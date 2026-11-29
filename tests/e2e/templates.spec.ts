@@ -6,13 +6,14 @@ import type {} from "../../packages/sdk/src/index"; // window.lab typing
 import { consolePanel, status, toolFrame } from "./helpers";
 
 const TEMPLATE_DIR = join(import.meta.dirname, "..", "..", "templates");
-const TITLES = readdirSync(TEMPLATE_DIR)
+const TEMPLATES = readdirSync(TEMPLATE_DIR)
   .filter((file) => file.endsWith(".html"))
-  .map((file) => parseToolFile(readFileSync(join(TEMPLATE_DIR, file), "utf8")).manifest.title);
+  .map((file) => ({ file: file.replace(/.html$/, ""), title: parseToolFile(readFileSync(join(TEMPLATE_DIR, file), "utf8")).manifest.title }));
+const TITLES = TEMPLATES.map((t) => t.title);
 
 async function openTemplate(page: Page, title: string) {
-  await page.goto("/");
-  await page.getByRole("navigation").getByRole("button", { name: title, exact: true }).click();
+  const template = TEMPLATES.find((t) => t.title === title)!;
+  await page.goto(`/templates/${template.file}/edit`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
   await expect(status(page)).toHaveText("running");
   return toolFrame(page);
@@ -126,8 +127,11 @@ test("rhythm reading renders the bar, plays it, and scores taps", async ({ page 
   await frame.locator("lab-play-button button").click();
   await expect(frame.locator("#phase")).toHaveText(/Listen/, { timeout: 6_000 });
   await expect(frame.locator("#phase")).toHaveText(/Your turn/, { timeout: 6_000 });
-  await frame.locator("#pad").dispatchEvent("pointerdown");
-  await expect(frame.locator("#last")).toHaveText(/ms|dead on|no note there/);
+  // Under load the first tap can land before the first scored note is queued; keep tapping.
+  await expect(async () => {
+    await frame.locator("#pad").dispatchEvent("pointerdown");
+    await expect(frame.locator("#last")).toHaveText(/ms|dead on|no note there/, { timeout: 400 });
+  }).toPass({ timeout: 8_000 });
   // After four tapping bars the run ends with a summary.
   await expect(frame.locator("#phase")).toHaveText(/hits|Clean run/, { timeout: 12_000 });
   await expect(frame.locator("lab-play-button button")).toHaveAttribute("aria-pressed", "false");

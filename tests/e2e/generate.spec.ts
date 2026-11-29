@@ -36,7 +36,7 @@ async function mockServer(page: Page, configured: boolean, generate?: (body: Rec
 
 test("asks for a key when neither the browser nor the server has one", async ({ page }) => {
   await mockServer(page, false);
-  await page.goto("/");
+  await page.goto("/new");
   await expect(page.getByTestId("ai-key")).toHaveText("Add API key");
   await page.getByTestId("ai-prompt").fill("a tapping game");
   await expect(page.getByTestId("ai-create")).toBeDisabled();
@@ -46,7 +46,7 @@ test("asks for a key when neither the browser nor the server has one", async ({ 
 
 test("generates through the server, then repairs a tool that fails on load", async ({ page }) => {
   const bodies = await mockServer(page, true, (body) => (body.mode === "create" ? broken : healthy()));
-  await page.goto("/");
+  await page.goto("/new");
   await expect(page.getByTestId("ai-key")).toHaveText("Server key");
   await page.getByTestId("ai-model").fill("anthropic/claude-haiku-5.5");
   await page.getByTestId("ai-effort").selectOption("low");
@@ -73,15 +73,20 @@ test("generates through the server, then repairs a tool that fails on load", asy
   await expect(page.getByTestId("fix-with-ai")).toBeVisible();
 });
 
-test("changes the current tool and remembers the model", async ({ page }) => {
+test("changing a template saves your own copy, and the model is remembered", async ({ page }) => {
   const bodies = await mockServer(page, true, () => healthy("Gap Click Ramp+"));
-  await page.goto("/");
+  await page.goto("/templates/gap-click-ramp/edit");
   await expect(status(page)).toHaveText("running");
+  await expect(page.getByTestId("template-banner")).toBeVisible();
   await page.getByTestId("ai-model").fill("anthropic/claude-haiku-5.5");
   await page.getByTestId("ai-prompt").fill("add a swing control");
   await page.getByTestId("ai-refine").click();
   await expect(toolFrame(page).locator("#ok")).toHaveText("Gap Click Ramp+ works");
-  expect(bodies[0]).toMatchObject({ mode: "refine", prompt: "add a swing control", base: { manifest: { id: "gap-click-ramp" } } });
+  // The template is sent as a fresh copy (new id), so the original is never changed.
+  expect(bodies[0]).toMatchObject({ mode: "refine", prompt: "add a swing control", base: { manifest: { title: "Gap Click Ramp" } } });
+  expect((bodies[0] as { base: { manifest: { id: string } } }).base.manifest.id).toMatch(/^gap-click-ramp-[0-9a-f]{6}$/);
+  await expect(page).toHaveURL(/\/t\/[^/]+\/edit$/);
+  await expect(page.getByTestId("template-banner")).toHaveCount(0);
 
   await page.reload();
   await expect(page.getByTestId("ai-model")).toHaveValue("anthropic/claude-haiku-5.5");
@@ -105,7 +110,7 @@ test("a key entered in the browser is stored encrypted and used directly with Op
     });
   });
 
-  await page.goto("/");
+  await page.goto("/new");
   await page.getByTestId("ai-key").click();
   await page.getByLabel("Your key").fill(TEST_KEY);
   await page.getByRole("button", { name: "Save" }).click();

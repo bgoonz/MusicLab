@@ -4,8 +4,8 @@ Custom music-practice tools, built by AI from your lessons and ideas. Each tool 
 app written against the **Practice SDK** and run in a locked-down sandbox: it can do anything
 inside its own page, but it can't reach the network, your account or the rest of the app.
 
-> This is the `rewrite` branch. Phases 1–4 (sandbox, SDK, templates, AI generation) are done;
-> see [docs/rewrite-plan.md](docs/rewrite-plan.md) for what comes next.
+> This is the `rewrite` branch. Phases 1–5 (sandbox, SDK, templates, AI generation, library and
+> saving) are done; see [docs/rewrite-plan.md](docs/rewrite-plan.md) for what comes next.
 
 ## Run it
 
@@ -16,8 +16,19 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173. This is the sandbox playground: pick a template from the sidebar,
-or edit/paste a tool file and press **Run** (Ctrl+Enter).
+Open http://localhost:5173:
+
+| Page | What |
+|---|---|
+| `/` Library | Describe what you want to practice, open your tools, import a tool file, or browse templates |
+| `/t/:id` | One of your tools, full size, with Export and Delete |
+| `/t/:id/edit` | The workshop: change the tool with AI or by hand, switch versions, see its console |
+| `/new` | The workshop for a new tool |
+| `/templates/:file` and `…/edit` | A template; changing it saves your own copy |
+
+Your tools and every version of them are saved in the browser (IndexedDB), so they survive
+reloads. Export a tool as a single `.html` file to keep or share it; importing a file for a tool
+you already have adds it as a new version.
 
 `npm run dev` starts three servers:
 
@@ -51,7 +62,7 @@ in the console does the same on demand. Every result is kept as a version you ca
 ## Layout
 
 ```
-apps/web           the app: playground, AI bar, ToolFrame + SandboxController, services
+apps/web           the app: library, tool page, workshop, AI bar, ToolFrame + SandboxController, services
 apps/sandbox       run.html bootstrap, security headers, static server
 apps/server        generation API (Hono): /api/status, /api/models, /api/generate
 packages/protocol  tool manifest, tool file format, host ↔ sandbox and generate API schemas, lint rules

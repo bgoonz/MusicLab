@@ -78,7 +78,8 @@ test("blocks network, storage, parent access, navigation and popups", async ({ p
   for (const [name, result] of Object.entries(escapes)) expect(result, name).toBe("blocked");
   expect(Object.keys(escapes)).toHaveLength(16);
 
-  expect(page.url()).toBe("http://localhost:5173/");
+  // The tool could not navigate the app: we are still on its workshop page.
+  expect(page.url()).toBe("http://localhost:5173/t/escape-attempts/edit");
   expect(leaked).toEqual([]);
   expect(popups).toEqual([]);
   await expect(consolePanel(page)).toContainText("Blocked by the sandbox (connect-src)");
@@ -162,7 +163,7 @@ test("persists saved progress between runs", async ({ page }) => {
 });
 
 test("shows manifest errors instead of running", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/new");
   await page.getByTestId("source").fill('<script type="application/lab-manifest">{"id":"x"}</script><p>hi</p>');
   await page.getByTestId("run").click();
   await expect(page.getByRole("alert")).toContainText("Invalid manifest");
