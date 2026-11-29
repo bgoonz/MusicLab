@@ -1,0 +1,57 @@
+# Sandbox security model
+
+Tools are written by an AI or by other users, so the app treats every tool as hostile. The
+goal: a tool can do anything with its own page and its own saved data, and nothing else.
+
+## Layers
+
+1. **Separate site.** The sandbox is served from a different site than the app (locally
+   `127.0.0.1:5174` vs `localhost:5173`; in production a dedicated domain, such as a second
+   Firebase Hosting site on `web.app`). Browsers with site isolation put it in its own process,
+   so a frozen tool can't freeze the app.
+2. **`sandbox="allow-scripts"` iframe** with no `allow-same-origin`. The document gets an opaque
+   origin, so it has no cookies, storage or access to the parent page. It also can't submit
+   forms, open popups, show modal dialogs or navigate the top window.
+3. **Content Security Policy** (`apps/sandbox/headers.mjs`): `connect-src 'none'` and
+   `default-src 'none'`. No fetch, XHR, WebSocket, beacons or remote images, fonts or scripts.
+   No eval. `frame-ancestors` restricts embedding to the app.
+4. **Host-side protocol** (`apps/web/src/sandbox/controller.ts`). Every message from the frame
+   must come from that iframe with origin `"null"` and pass a zod schema. Storage requests are
+   size-limited (100 KB) and rate-limited (10/s), and console output is capped.
+5. **Watchdogs.** The host pings the tool every second and removes the iframe after 4 s of
+   silence. A second `load` event means the tool navigated its frame; it is removed
+   immediately.
+
+## Verified by tests
+
+`tests/e2e/sandbox.spec.ts` runs hostile tools in real Chromium and checks that each of these
+is blocked: fetch (app, sandbox and external), XHR, WebSocket, remote images, cookies,
+localStorage, IndexedDB, reading the parent DOM or URL, top-level navigation, popups,
+WebRTC and oversized saves. It also checks self-navigation, infinite loops, error reporting and
+storage.
+
+## Known gaps
+
+- **Navigation can leak data before it is stopped.** A tool can navigate its own frame to an
+  external URL with data in the query string; the host removes the frame on the next `load`,
+  after the request was sent. What leaks is limited to what the tool knows: its own code and
+  its own saved progress. The tool never receives user identity, tokens or other tools' data,
+  and that must stay true.
+- **WebRTC and DNS prefetch** can reach the network outside CSP. The bootstrap removes the
+  `RTCPeerConnection` constructors, but a determined tool could recover them from a nested
+  `about:blank` frame. The same data limit applies.
+- **Same-process browsers.** Without site isolation (Safari, Chrome on Android below a memory
+  threshold) an infinite loop in a tool also blocks the app until the browser's hang dialog.
+  The watchdog can only act when the frame runs in its own process.
+- **Shared sandbox process.** All tools share the sandbox site, so a just-killed frozen tool
+  can delay the next tool by about a second while the browser tears down its process.
+  Per-tool subdomains on a public-suffix domain would remove this if it ever matters.
+
+## Production checklist
+
+- The sandbox domain must not be same-site with the app (different registrable domain, or a
+  public-suffix host like `*.web.app`).
+- Serve `run.html` with exactly the headers from `documentHeaders()`, and assets with
+  `assetHeaders()`. Generate `firebase.json` headers from `headers.mjs`; don't copy them by hand.
+- Set `APP_ORIGINS` and `SANDBOX_ORIGIN` at build time for both apps (`VITE_SANDBOX_ORIGIN` for
+  the web app).

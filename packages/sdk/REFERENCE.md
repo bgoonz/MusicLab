@@ -1,0 +1,137 @@
+# Practice SDK reference (v0)
+
+Tools are single HTML files that run in a sandboxed iframe with a global `lab` object. This
+reference is written for both people and the AI that will generate tools, so keep it accurate
+when the SDK changes.
+
+## Tool file format
+
+```html
+<script type="application/lab-manifest">
+{
+  "id": "gap-click-ramp",          // lowercase letters, digits, dashes
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Gap Click Ramp",
+  "description": "One or two sentences.",
+  "category": "Metronome",          // Metronome | Play-along | Rhythm | Ear training | Technique | Sight-reading | Theory
+  "instructions": "Optional: how to practice with it.",
+  "permissions": []                 // optional: "microphone", "midi"
+}
+</script>
+
+<style> /* your CSS */ </style>
+<div> <!-- your markup --> </div>
+<script> /* your code; `lab` is ready */ </script>
+```
+
+## What a tool can and can't do
+
+- It can do anything the browser can do inside the page: DOM, canvas, SVG, CSS animation,
+  Web Audio, keyboard and pointer input.
+- It has no network access: `fetch`, XHR, WebSocket and loading remote images, fonts or scripts
+  are all blocked. Everything it needs must be inline or come from the SDK.
+- No `localStorage`, cookies or IndexedDB. Use `lab.save` / `lab.load`.
+- No `alert`, `confirm`, `prompt`, popups, forms that submit, or navigation. Show messages in
+  the page instead.
+- No `eval` or `new Function`.
+- Audio starts after the first click or key press. Start sounds from a button.
+
+## `lab.clock`: musical time
+
+Sample-accurate scheduling on the audio clock (Tone.js Transport). Always schedule sound with
+the `time` you are given, and do visual updates inside `ui()`.
+
+| API | |
+|---|---|
+| `lab.clock.bpm` | Get/set tempo (20–400). |
+| `lab.clock.setBpm(bpm, time?)` | Set tempo; with `time` the change lands exactly on that beat. |
+| `lab.clock.rampTo(bpm, seconds)` | Glide the tempo. |
+| `lab.clock.setMeter(beats, unit = 4)` / `.meter` | Time signature, e.g. `setMeter(3)`, `setMeter(6, 8)`. |
+| `lab.clock.swing` / `.setSwing(amount, "8n" \| "16n")` | Swing 0–1. |
+| `await lab.clock.start({ countIn })` | Start, optionally with N bars of count-in clicks. |
+| `lab.clock.stop()` / `.pause()` / `.toggle()` / `.running` | Transport control. |
+| `lab.clock.onBeat(cb, { duringCountIn })` | Call back on every beat. Returns a cancel function. |
+| `lab.clock.every(interval, cb)` | Call back every `"8n"`, `"16n"`, `"8t"`, `"1m"`, … |
+| `lab.clock.on("start" \| "stop" \| "tempo" \| "meter", fn)` | Events. Returns an unsubscribe function. |
+| `lab.clock.position()` / `.now()` | Current position and audio time. |
+
+The callback receives `{ time, bar, beat, step, bpm, countingIn, isDownbeat, ui }`. `bar` is
+negative during a count-in. `step` is the subdivision index within the bar (0–15 for `"16n"`
+in 4/4).
+
+```js
+lab.clock.onBeat(({ time, beat, ui }) => {
+  lab.sound.click(time, { accent: beat === 0 });
+  ui(() => beats.highlight(beat));
+});
+```
+
+## `lab.sound`: instruments
+
+Pitches are note names (`"C4"`, `"F#3"`, `"Bb"`), MIDI numbers (0–127) or frequencies (≥ 128 Hz).
+Durations are Tone times (`"8n"`, `"2n"`) or seconds. `time` defaults to now.
+
+| API | |
+|---|---|
+| `click(time?, { accent, volume, sound: "beep" \| "wood" })` | Metronome click. |
+| `note(pitch, duration?, time?, { instrument, velocity })` | One note. Instruments: `keys` (default), `synth`, `bass`, `pad`. |
+| `notes(pitches, duration?, time?, opts)` | Several notes at once. |
+| `chord("Cmaj7" \| pitches, duration?, time?, { octave, instrument })` | A chord from a symbol, voiced upward. |
+| `sequence(items, { gap, duration, time, instrument })` | Melody or arpeggio; `null` is a rest, a nested array is a chord. Returns the end time. |
+| `drum("kick" \| "snare" \| "hat" \| "openhat" \| "rim" \| "clap", time?, { velocity })` | Synthesized drums. |
+| `drone(pitch, { waveform, volume, fade })` | Returns `{ setPitch, setVolume, stop }`. |
+| `volume` | Master volume 0–1. |
+| `stopAll()` | Silence everything. |
+
+All sounds are synthesized in v0. Sampled piano and drums are planned.
+
+## `lab.theory`: music theory
+
+All of [tonal](https://github.com/tonaljs/tonal) (`Note`, `Chord`, `Scale`, `Interval`, `Key`,
+`Progression`, `RomanNumeral`, …) plus:
+
+- `chordNotes("Dm7", 3)` gives `["D3","F3","A3","C4"]`
+- `scaleNotes("A minor pentatonic", 3, octaves = 1)` gives `["A3","C4","D4","E4","G4","A4"]`
+- `intervalName(7)` gives `"perfect 5th"`
+- `noteName(61, { flats: true, octave: false })` gives `"Db"`
+
+## `lab.random`
+
+`int(min, max)`, `float(min, max)`, `chance(p)`, `pick(list)`, `pickNew(list, previous)`,
+`shuffle(list)`, `sample(list, n)`.
+
+## `lab.notation`: staff notation
+
+- `await lab.notation.staff(el, ["C4", ["E4","G4"], null, "|", "D4"], { clef, key, meter, length })`
+- `await lab.notation.render(el, abcString)` renders any [ABC notation](https://abcnotation.com/).
+- `lab.notation.notesToAbc(items, options)` and `noteToAbc("C#4")` (gives `"^C"`)
+
+## `lab.save(data)` / `lab.load()`
+
+Persist JSON (≤ 100 KB) per tool and per user. `save` replaces what was there, and `load`
+resolves to the saved value or `null`. Save at meaningful moments (a new best score, a
+changed setting), not on every frame. More than 10 calls per second are rejected.
+
+## UI components
+
+The base stylesheet styles plain `button`, `input`, `select` and headings, and adds helper
+classes: `lab-card`, `lab-row`, `lab-stack`, `lab-center`, `lab-grid`, `lab-big`, `lab-label`,
+`lab-muted`, `lab-good`, `lab-bad`, and `button.lab-primary`, `.lab-correct`, `.lab-wrong`.
+Theme colours are CSS variables (`--lab-accent`, `--lab-ink`, `--lab-surface`, …) that follow
+light/dark mode.
+
+| Element | Attributes | API / events |
+|---|---|---|
+| `<lab-play-button clock count-in="1">` | `clock` controls `lab.clock`; otherwise emits `toggle` | `.playing` |
+| `<lab-tempo clock min max value>` | `clock` binds to `lab.clock.bpm` | `.value`; `change` → `{ bpm }`. Includes tap tempo. |
+| `<lab-slider label min max step value unit>` | | `.value` (number); native `input`/`change` |
+| `<lab-beats clock beats>` | `clock` lights beats automatically | `.highlight(i, { dim })`, `.clear()` |
+| `<lab-pads rows="Kick,Snare" steps="16" pattern="x...\|..X.">` | `x` on, `X` accent | `.value` (rows × steps of 0/1/2), `.highlight(step)`, `.clear()`; `change` |
+| `<lab-keyboard from="C4" to="B5" sound labels="c\|all\|none">` | `sound` plays pressed keys | `.highlight(notes, "active"\|"good"\|"bad"\|"hint")`, `.clear(mark?)`; `note` → `{ note, midi, pitchClass }` |
+| `<lab-fretboard tuning="E2 A2 D3 G3 B3 E4" frets="12" sound labels>` | string 0 = lowest | `.mark({ string, fret } \| "A" \| "A3", mark)`, `.clear(mark?)`; `note` → `{ string, fret, note, midi, pitchClass }` |
+| `<lab-staff notes="C4 E4+G4 \| z" clef key meter scale>` | `+` joins a chord, `z` is a rest | `.show(notes)`; or set `abc` for raw ABC |
+
+## `lab.tool`
+
+The running tool's manifest (read-only).

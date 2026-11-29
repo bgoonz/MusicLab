@@ -1,0 +1,431 @@
+import { Note } from "tonal";
+import type { Clock } from "../clock";
+import type { Notation } from "../notation";
+import type { Pitch, Sound } from "../sound";
+
+interface Deps {
+  clock: Clock;
+  sound: Sound;
+  notation: Notation;
+}
+
+export type Mark = "active" | "good" | "bad" | "hint";
+const MARKS: Mark[] = ["active", "good", "bad", "hint"];
+
+const PLAY_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z"/></svg>';
+const STOP_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
+
+function escapeHtml(value: string) {
+  return value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
+}
+
+function numberAttr(element: Element, name: string, fallback: number) {
+  const value = Number(element.getAttribute(name));
+  return element.hasAttribute(name) && Number.isFinite(value) ? value : fallback;
+}
+
+function toMidi(pitch: Pitch): number | null {
+  if (typeof pitch === "number") return pitch;
+  const midi = Note.midi(pitch);
+  return midi ?? null;
+}
+
+/** Pitch class (0–11) of a note name without octave, e.g. "C#" → 1; null when it has an octave. */
+function pitchClassOnly(pitch: Pitch): number | null {
+  if (typeof pitch !== "string") return null;
+  const parsed = Note.get(pitch);
+  return parsed.empty || parsed.oct !== undefined ? null : parsed.chroma;
+}
+
+function emit(element: HTMLElement, type: string, detail: unknown) {
+  element.dispatchEvent(new CustomEvent(type, { detail, bubbles: true }));
+}
+
+/** Base class: builds once on first connect, cleans up subscriptions on disconnect. */
+abstract class LabElement extends HTMLElement {
+  protected built = false;
+  protected cleanups: (() => void)[] = [];
+  connectedCallback() {
+    if (!this.built) {
+      this.built = true;
+      this.build();
+    }
+    this.subscribe();
+  }
+  disconnectedCallback() {
+    for (const cleanup of this.cleanups.splice(0)) cleanup();
+  }
+  protected abstract build(): void;
+  protected subscribe(): void {}
+}
+
+export function defineComponents({ clock, sound, notation }: Deps) {
+  // ---------- <lab-play-button clock> ----------
+  class PlayButton extends LabElement {
+    #button!: HTMLButtonElement;
+    #playing = false;
+    get playing() { return this.#playing; }
+    set playing(value: boolean) {
+      this.#playing = value;
+      this.#render();
+    }
+    protected build() {
+      this.innerHTML = '<button type="button" class="lab-play"></button>';
+      this.#button = this.querySelector("button")!;
+      this.#button.addEventListener("click", () => {
+        if (this.hasAttribute("clock")) {
+          void clock.toggle({ countIn: numberAttr(this, "count-in", 0) });
+        } else {
+          this.playing = !this.playing;
+          emit(this, "toggle", { playing: this.playing });
+        }
+      });
+      this.#render();
+    }
+    protected subscribe() {
+      if (!this.hasAttribute("clock")) return;
+      const sync = () => { this.playing = clock.running; };
+      this.cleanups.push(clock.on("start", sync), clock.on("stop", sync));
+      sync();
+    }
+    #render() {
+      if (!this.#button) return;
+      const label = this.getAttribute("label") ?? (this.#playing ? "Stop" : "Play");
+      this.#button.innerHTML = this.#playing ? STOP_ICON : PLAY_ICON;
+      this.#button.setAttribute("aria-label", label);
+      this.#button.setAttribute("aria-pressed", String(this.#playing));
+    }
+  }
+
+  // ---------- <lab-tempo clock min max value> ----------
+  class Tempo extends LabElement {
+    #value = 100;
+    #range!: HTMLInputElement;
+    #label!: HTMLElement;
+    #taps: number[] = [];
+    get value() { return this.#value; }
+    set value(bpm: number) { this.#set(bpm, false); }
+    get #min() { return numberAttr(this, "min", 30); }
+    get #max() { return numberAttr(this, "max", 240); }
+    protected build() {
+      this.innerHTML = `
+        <div class="lab-tempo-top">
+          <button type="button" class="lab-tempo-step" aria-label="Slower">−</button>
+          <div class="lab-tempo-value"><strong></strong><span class="lab-label">BPM</span></div>
+          <button type="button" class="lab-tempo-step" aria-label="Faster">+</button>
+        </div>
+        <div class="lab-tempo-bottom">
+          <input type="range" aria-label="Tempo" />
+          <button type="button" class="lab-tempo-tap">Tap</button>
+        </div>`;
+      this.#range = this.querySelector("input")!;
+      this.#label = this.querySelector("strong")!;
+      this.#range.min = String(this.#min);
+      this.#range.max = String(this.#max);
+      const [slower, faster] = this.querySelectorAll<HTMLButtonElement>(".lab-tempo-step");
+      slower!.addEventListener("click", () => this.#set(this.#value - 1, true));
+      faster!.addEventListener("click", () => this.#set(this.#value + 1, true));
+      this.#range.addEventListener("input", () => this.#set(Number(this.#range.value), true));
+      this.querySelector(".lab-tempo-tap")!.addEventListener("click", () => this.#tap());
+      const initial = this.hasAttribute("clock") && !this.hasAttribute("value") ? clock.bpm : numberAttr(this, "value", 100);
+      this.#set(initial, this.hasAttribute("clock"));
+    }
+    protected subscribe() {
+      if (!this.hasAttribute("clock")) return;
+      // Ramps change the tempo continuously, so poll while running.
+      const timer = window.setInterval(() => {
+        if (clock.running && Math.round(clock.bpm) !== this.#value) this.#set(clock.bpm, false);
+      }, 150);
+      this.cleanups.push(() => window.clearInterval(timer), clock.on("tempo", () => {
+        if (Math.round(clock.bpm) !== this.#value) this.#set(clock.bpm, false);
+      }));
+    }
+    #set(bpm: number, fromUser: boolean) {
+      const next = Math.round(Math.min(this.#max, Math.max(this.#min, bpm)));
+      this.#value = next;
+      if (this.#label) {
+        this.#label.textContent = String(next);
+        this.#range.value = String(next);
+      }
+      if (fromUser) {
+        if (this.hasAttribute("clock")) clock.bpm = next;
+        emit(this, "change", { bpm: next });
+      }
+    }
+    #tap() {
+      const now = performance.now();
+      this.#taps = this.#taps.filter((t) => now - t < 2500).concat(now).slice(-5);
+      if (this.#taps.length < 2) return;
+      const gaps = this.#taps.slice(1).map((t, i) => t - this.#taps[i]!);
+      this.#set(60_000 / (gaps.reduce((a, b) => a + b, 0) / gaps.length), true);
+    }
+  }
+
+  // ---------- <lab-slider label min max step value unit> ----------
+  class Slider extends LabElement {
+    #input!: HTMLInputElement;
+    #output!: HTMLOutputElement;
+    get value() { return this.#input ? Number(this.#input.value) : numberAttr(this, "value", 0); }
+    set value(value: number) {
+      if (!this.#input) { this.setAttribute("value", String(value)); return; }
+      this.#input.value = String(value);
+      this.#show();
+    }
+    protected build() {
+      const label = escapeHtml(this.getAttribute("label") ?? "");
+      this.innerHTML = `<label><span class="lab-slider-head"><span class="lab-label">${label}</span><output></output></span><input type="range" /></label>`;
+      this.#input = this.querySelector("input")!;
+      this.#output = this.querySelector("output")!;
+      this.#input.min = String(numberAttr(this, "min", 0));
+      this.#input.max = String(numberAttr(this, "max", 100));
+      this.#input.step = String(numberAttr(this, "step", 1));
+      this.#input.value = String(numberAttr(this, "value", 50));
+      this.#input.addEventListener("input", () => this.#show());
+      this.#show();
+    }
+    #show() {
+      const unit = this.getAttribute("unit");
+      this.#output.textContent = `${this.#input.value}${unit ? ` ${unit}` : ""}`;
+    }
+  }
+
+  // ---------- <lab-beats clock beats> ----------
+  class Beats extends LabElement {
+    protected build() { this.#render(); }
+    protected subscribe() {
+      if (!this.hasAttribute("clock")) return;
+      let cancelBeat = clock.onBeat(({ beat, ui }) => ui(() => this.highlight(beat)), { duringCountIn: true });
+      this.cleanups.push(
+        () => cancelBeat(),
+        clock.on("stop", () => this.clear()),
+        clock.on("meter", () => {
+          cancelBeat();
+          cancelBeat = clock.onBeat(({ beat, ui }) => ui(() => this.highlight(beat)), { duringCountIn: true });
+          this.#render();
+        }),
+      );
+    }
+    get count() {
+      return this.hasAttribute("beats") ? Math.max(1, Math.floor(numberAttr(this, "beats", 4))) : clock.meter.beats;
+    }
+    #render() {
+      this.innerHTML = Array.from({ length: this.count }, (_, i) => `<span class="lab-beat${i === 0 ? " accent" : ""}"></span>`).join("");
+    }
+    /** Light beat `index`. With { dim: true } it shows as an outline, e.g. for a silent bar. */
+    highlight(index: number, options: { dim?: boolean } = {}) {
+      this.querySelectorAll(".lab-beat").forEach((dot, i) => {
+        dot.classList.toggle("on", i === index);
+        dot.classList.toggle("dim", i === index && !!options.dim);
+      });
+    }
+    clear() { this.querySelectorAll(".lab-beat").forEach((dot) => dot.classList.remove("on", "dim")); }
+  }
+
+  // ---------- <lab-pads rows="Kick,Snare" steps="16" pattern="x...|..x."> ----------
+  class Pads extends LabElement {
+    #value: number[][] = [];
+    get value() { return this.#value.map((row) => [...row]); }
+    set value(rows: number[][]) {
+      this.#value = rows.map((row) => row.map((v) => (v === 2 ? 2 : v ? 1 : 0)));
+      if (this.built) this.#render();
+    }
+    get steps() { return Math.max(1, Math.floor(numberAttr(this, "steps", 16))); }
+    protected build() {
+      const names = (this.getAttribute("rows") ?? "").split(",").map((name) => name.trim()).filter(Boolean);
+      const rowCount = Math.max(1, names.length);
+      if (this.#value.length === 0) {
+        const pattern = (this.getAttribute("pattern") ?? "").split("|");
+        this.#value = Array.from({ length: rowCount }, (_, r) =>
+          Array.from({ length: this.steps }, (_, s) => {
+            const char = pattern[r]?.[s];
+            return char === "X" ? 2 : char === "x" ? 1 : 0;
+          }));
+      }
+      this.addEventListener("click", (event) => {
+        const pad = (event.target as HTMLElement).closest<HTMLElement>(".lab-pad");
+        if (!pad || !this.contains(pad)) return;
+        const r = Number(pad.dataset.row);
+        const s = Number(pad.dataset.step);
+        const row = this.#value[r];
+        if (!row) return;
+        row[s] = ((row[s] ?? 0) + 1) % 3;
+        this.#render();
+        emit(this, "change", { value: this.value, row: r, step: s });
+      });
+      this.#render();
+    }
+    #render() {
+      const names = (this.getAttribute("rows") ?? "").split(",").map((name) => name.trim()).filter(Boolean);
+      this.innerHTML = this.#value.map((row, r) => `
+        <div class="lab-pads-row">
+          ${names.length ? `<span class="lab-pads-name">${escapeHtml(names[r] ?? "")}</span>` : ""}
+          ${row.map((v, s) => `<button type="button" class="lab-pad v${v}${s > 0 && s % 4 === 0 ? " group" : ""}" data-row="${r}" data-step="${s}" aria-label="${escapeHtml(names[r] ?? "Row " + (r + 1))} step ${s + 1}" aria-pressed="${v > 0}"></button>`).join("")}
+        </div>`).join("");
+    }
+    /** Outline step `index` across all rows (the playhead). */
+    highlight(index: number) {
+      this.querySelectorAll<HTMLElement>(".lab-pad").forEach((pad) => pad.classList.toggle("now", Number(pad.dataset.step) === index));
+    }
+    clear() { this.querySelectorAll(".lab-pad.now").forEach((pad) => pad.classList.remove("now")); }
+  }
+
+  // ---------- <lab-keyboard from="C4" to="B5" sound labels="c|all|none"> ----------
+  class Keyboard extends LabElement {
+    protected build() {
+      const from = toMidi(this.getAttribute("from") ?? "C4") ?? 60;
+      const to = Math.max(from, toMidi(this.getAttribute("to") ?? "") ?? from + 12 * Math.max(1, numberAttr(this, "octaves", 1)) - 1);
+      const labels = this.getAttribute("labels") ?? "c";
+      const whites: number[] = [];
+      for (let m = from; m <= to; m++) if (![1, 3, 6, 8, 10].includes(m % 12)) whites.push(m);
+      const width = 100 / whites.length;
+      let html = '<div class="lab-keys">';
+      for (const m of whites) {
+        const name = Note.fromMidi(m);
+        const label = labels === "all" ? Note.pitchClass(name) : labels === "c" && m % 12 === 0 ? name : "";
+        html += `<button type="button" class="lab-key white" data-midi="${m}" aria-label="${name}">${label}</button>`;
+      }
+      for (let m = from; m <= to; m++) {
+        if (![1, 3, 6, 8, 10].includes(m % 12)) continue;
+        const leftWhite = whites.indexOf(m - 1);
+        if (leftWhite < 0) continue;
+        const name = Note.fromMidi(m);
+        const label = labels === "all" ? Note.pitchClass(name) : "";
+        html += `<button type="button" class="lab-key black" data-midi="${m}" aria-label="${name}" style="left:${(leftWhite + 1) * width - width * 0.3}%;width:${width * 0.6}%">${label}</button>`;
+      }
+      this.innerHTML = `${html}</div>`;
+      this.addEventListener("pointerdown", (event) => {
+        const key = (event.target as HTMLElement).closest<HTMLElement>(".lab-key");
+        if (!key || !this.contains(key)) return;
+        const midi = Number(key.dataset.midi);
+        key.classList.add("pressed");
+        const release = () => key.classList.remove("pressed");
+        window.addEventListener("pointerup", release, { once: true });
+        if (this.hasAttribute("sound")) sound.note(midi, "4n");
+        emit(this, "note", { midi, note: Note.fromMidi(midi), pitchClass: Note.pitchClass(Note.fromMidi(midi)) });
+      });
+    }
+    /** Mark keys: notes with octave ("E4"), pitch classes ("E" = every E) or MIDI numbers. */
+    highlight(notes: Pitch | Pitch[], mark: Mark = "active") {
+      for (const pitch of Array.isArray(notes) ? notes : [notes]) {
+        const chroma = pitchClassOnly(pitch);
+        const midi = chroma === null ? toMidi(pitch) : null;
+        this.querySelectorAll<HTMLElement>(".lab-key").forEach((key) => {
+          const m = Number(key.dataset.midi);
+          if ((chroma !== null && m % 12 === chroma) || m === midi) key.classList.add(mark);
+        });
+      }
+    }
+    clear(mark?: Mark) {
+      this.querySelectorAll(".lab-key").forEach((key) => key.classList.remove(...(mark ? [mark] : MARKS)));
+    }
+  }
+
+  // ---------- <lab-fretboard tuning="E2 A2 D3 G3 B3 E4" frets="12" sound labels> ----------
+  class Fretboard extends LabElement {
+    #tuning: number[] = [];
+    protected build() {
+      this.#tuning = (this.getAttribute("tuning") ?? "E2 A2 D3 G3 B3 E4").split(/\s+/).map((n) => toMidi(n)).filter((m): m is number => m !== null);
+      const frets = Math.max(1, Math.min(24, Math.floor(numberAttr(this, "frets", 12))));
+      const columns = `48px repeat(${frets}, 1fr)`;
+      const showLabels = this.hasAttribute("labels");
+      let html = `<div class="lab-frets" style="grid-template-columns:${columns}">`;
+      // Highest string on top, the way players see the neck.
+      for (let s = this.#tuning.length - 1; s >= 0; s--) {
+        const open = this.#tuning[s]!;
+        const thickness = 1 + (this.#tuning.length - 1 - s) * 0.4;
+        for (let f = 0; f <= frets; f++) {
+          const name = Note.fromMidi(open + f);
+          html += `<button type="button" class="lab-fret${f === 0 ? " open" : ""}" style="--string:${thickness}px" data-string="${s}" data-fret="${f}" aria-label="String ${s + 1} fret ${f} (${name})"><span>${showLabels ? Note.pitchClass(name) : ""}</span></button>`;
+        }
+      }
+      html += `</div><div class="lab-inlays" style="grid-template-columns:${columns}">`;
+      for (let f = 0; f <= frets; f++) html += `<i>${[3, 5, 7, 9, 12, 15, 17, 19, 21, 24].includes(f) ? (f % 12 === 0 ? "••" : "•") : ""}</i>`;
+      this.innerHTML = `${html}</div>`;
+      this.addEventListener("pointerdown", (event) => {
+        const cell = (event.target as HTMLElement).closest<HTMLElement>(".lab-fret");
+        if (!cell || !this.contains(cell)) return;
+        const string = Number(cell.dataset.string);
+        const fret = Number(cell.dataset.fret);
+        const midi = this.#tuning[string]! + fret;
+        cell.classList.add("pressed");
+        window.addEventListener("pointerup", () => cell.classList.remove("pressed"), { once: true });
+        if (this.hasAttribute("sound")) sound.note(midi, "4n", undefined, { instrument: "synth" });
+        emit(this, "note", { string, fret, midi, note: Note.fromMidi(midi), pitchClass: Note.pitchClass(Note.fromMidi(midi)) });
+      });
+    }
+    /**
+     * Mark positions: { string, fret } (string 0 = lowest), a note with octave ("A3": exact
+     * pitch), a pitch class ("A": every A) or a list of these.
+     */
+    mark(target: { string: number; fret: number } | Pitch | ({ string: number; fret: number } | Pitch)[], mark: Mark = "active") {
+      for (const item of Array.isArray(target) ? target : [target]) {
+        const chroma = typeof item === "object" ? null : pitchClassOnly(item);
+        const midi = typeof item === "object" || chroma !== null ? null : toMidi(item);
+        this.querySelectorAll<HTMLElement>(".lab-fret").forEach((cell) => {
+          const s = Number(cell.dataset.string);
+          const f = Number(cell.dataset.fret);
+          const m = this.#tuning[s]! + f;
+          const hit = typeof item === "object" ? item.string === s && item.fret === f : chroma !== null ? m % 12 === chroma : m === midi;
+          if (hit) cell.classList.add(mark);
+        });
+      }
+    }
+    clear(mark?: Mark) {
+      this.querySelectorAll(".lab-fret").forEach((cell) => cell.classList.remove(...(mark ? [mark] : MARKS)));
+    }
+  }
+
+  // ---------- <lab-staff notes="C4 E4 G4" clef="treble" key="C"> ----------
+  class Staff extends LabElement {
+    static observedAttributes = ["notes", "clef", "key", "abc", "meter", "scale"];
+    #renderId = 0;
+    protected build() { void this.#render(); }
+    attributeChangedCallback() { if (this.built) void this.#render(); }
+    /** Show notes: items are "E4", "C4+E4+G4" (a chord), "|" (bar line) or "z" (rest). */
+    show(notes: string | string[]) {
+      this.setAttribute("notes", Array.isArray(notes) ? notes.join(" ") : notes);
+    }
+    async #render() {
+      const id = ++this.#renderId;
+      const raw = this.getAttribute("abc");
+      const scale = numberAttr(this, "scale", 1.4);
+      const clef = (this.getAttribute("clef") ?? "treble") as "treble" | "bass" | "alto";
+      const abc = raw ?? notation.notesToAbc(
+        (this.getAttribute("notes") ?? "").split(/\s+/).filter(Boolean).map((token) =>
+          token === "z" ? null : token.includes("+") ? token.split("+") : token),
+        { clef, key: this.getAttribute("key") ?? "C", meter: this.getAttribute("meter") ?? undefined },
+      );
+      // abcjs measures text in the live document, so render into an attached element.
+      const target = document.createElement("div");
+      this.append(target);
+      // Lay the staff out at the element's real width; abcjs's default of 740px would be
+      // shrunk to fit and come out tiny.
+      const width = this.clientWidth || 300;
+      try {
+        await notation.render(target, abc, { scale, staffwidth: Math.max(80, Math.round(width / scale) - 20) });
+      } catch (error) {
+        target.remove();
+        throw error;
+      }
+      if (id !== this.#renderId) {
+        target.remove();
+        return;
+      }
+      for (const child of [...this.children]) if (child !== target) child.remove();
+    }
+  }
+
+  const definitions: [string, CustomElementConstructor][] = [
+    ["lab-play-button", PlayButton],
+    ["lab-tempo", Tempo],
+    ["lab-slider", Slider],
+    ["lab-beats", Beats],
+    ["lab-pads", Pads],
+    ["lab-keyboard", Keyboard],
+    ["lab-fretboard", Fretboard],
+    ["lab-staff", Staff],
+  ];
+  for (const [name, constructor] of definitions) {
+    if (!customElements.get(name)) customElements.define(name, constructor);
+  }
+}

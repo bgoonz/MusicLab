@@ -1,0 +1,27 @@
+import { describe, expect, it } from "vitest";
+import { assetHeaders, documentHeaders } from "./headers.mjs";
+
+const csp = documentHeaders({ sandboxOrigin: "https://sandbox.example", appOrigins: ["https://app.example"] })["Content-Security-Policy"];
+const directive = (name: string) => csp.split("; ").find((part) => part.startsWith(`${name} `));
+
+describe("sandbox headers", () => {
+  it("blocks all network access", () => {
+    expect(directive("connect-src")).toBe("connect-src 'none'");
+    expect(directive("default-src")).toBe("default-src 'none'");
+    expect(directive("form-action")).toBe("form-action 'none'");
+    expect(directive("frame-src")).toBe("frame-src 'none'");
+  });
+
+  it("only loads scripts inline, from blobs or from the sandbox origin", () => {
+    expect(directive("script-src")).toBe("script-src 'unsafe-inline' blob: https://sandbox.example");
+    expect(csp).not.toContain("unsafe-eval");
+  });
+
+  it("can only be embedded by the app", () => {
+    expect(directive("frame-ancestors")).toBe("frame-ancestors https://app.example");
+  });
+
+  it("serves assets to the opaque-origin sandbox with CORS", () => {
+    expect(assetHeaders()["Access-Control-Allow-Origin"]).toBe("*");
+  });
+});

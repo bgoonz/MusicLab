@@ -1,0 +1,95 @@
+<script type="application/lab-manifest">
+{
+  "id": "note-reader",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Note Reader",
+  "description": "A note appears on the staff and you find it on the keyboard. Treble or bass clef, with sharps and flats if you want them.",
+  "category": "Sight-reading",
+  "instructions": "Play the key that matches the note on the staff. Any octave counts. Try to keep your average response time going down."
+}
+</script>
+
+<style>
+  .reader { display: grid; gap: 18px; }
+  .top { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .staff-card { display: grid; place-items: center; min-height: 170px; }
+  lab-staff { width: 300px; }
+  .feedback { min-height: 1.5em; font-weight: 600; text-align: center; }
+</style>
+
+<div class="reader">
+  <div class="top">
+    <div class="lab-row">
+      <select id="clef" aria-label="Clef">
+        <option value="treble">Treble clef</option>
+        <option value="bass">Bass clef</option>
+      </select>
+      <label class="lab-row" style="gap: 6px"><input type="checkbox" id="accidentals" /> Sharps &amp; flats</label>
+    </div>
+    <div class="lab-row">
+      <span><span class="lab-label">Streak</span> <strong id="streak">0</strong></span>
+      <span><span class="lab-label">Avg</span> <strong id="avg">–</strong></span>
+      <span><span class="lab-label">Best streak</span> <strong id="best">0</strong></span>
+    </div>
+  </div>
+  <div class="lab-card staff-card"><lab-staff id="staff" clef="treble" scale="2"></lab-staff></div>
+  <div class="feedback" id="feedback">Find this note on the keyboard.</div>
+  <lab-keyboard id="keys" from="C3" to="B5" sound labels="c"></lab-keyboard>
+</div>
+
+<script>
+  const RANGES = { treble: ["C4", "A5"], bass: ["E2", "C4"] };
+  const $ = (id) => document.getElementById(id);
+  const staff = $("staff"), keys = $("keys");
+  let target = null, shownAt = 0, streak = 0, best = 0, times = [];
+
+  lab.load().then((saved) => { best = saved?.best ?? 0; $("best").textContent = best; });
+
+  function candidates() {
+    const [low, high] = RANGES[$("clef").value].map((n) => lab.theory.Note.midi(n));
+    const notes = [];
+    for (let midi = low; midi <= high; midi++) {
+      const sharp = lab.theory.noteName(midi);
+      if (!sharp.includes("#")) notes.push(sharp);
+      else if ($("accidentals").checked) notes.push(lab.random.chance(0.5) ? sharp : lab.theory.noteName(midi, { flats: true }));
+    }
+    return notes;
+  }
+
+  function next() {
+    target = lab.random.pickNew(candidates(), target);
+    staff.setAttribute("clef", $("clef").value);
+    staff.show(target);
+    keys.clear();
+    shownAt = performance.now();
+  }
+
+  keys.addEventListener("note", (event) => {
+    if (!target) return;
+    const targetChroma = lab.theory.Note.chroma(target);
+    const pressedChroma = event.detail.midi % 12;
+    keys.clear();
+    if (pressedChroma === targetChroma) {
+      times = [...times.slice(-9), performance.now() - shownAt];
+      streak += 1;
+      if (streak > best) { best = streak; lab.save({ best }); }
+      $("feedback").textContent = `Yes, ${lab.theory.Note.pitchClass(target)}.`;
+      $("feedback").className = "feedback lab-good";
+      keys.highlight(event.detail.midi, "good");
+      setTimeout(next, 450);
+    } else {
+      streak = 0;
+      $("feedback").textContent = `That's ${event.detail.pitchClass}. Try again.`;
+      $("feedback").className = "feedback lab-bad";
+      keys.highlight(event.detail.midi, "bad");
+    }
+    $("streak").textContent = streak;
+    $("best").textContent = best;
+    $("avg").textContent = times.length ? `${(times.reduce((a, b) => a + b, 0) / times.length / 1000).toFixed(1)}s` : "–";
+  });
+
+  $("clef").addEventListener("change", next);
+  $("accidentals").addEventListener("change", next);
+  next();
+</script>
