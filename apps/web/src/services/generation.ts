@@ -8,7 +8,7 @@ import {
 import type { GenerateEvent, GenerateRequest, ModelInfo, ServerStatus } from "@practice-lab/protocol";
 import reference from "../../../../packages/sdk/REFERENCE.md?raw";
 import conventions from "../../../../templates/README.md?raw";
-import { TEMPLATES } from "../playground/templates";
+import { TEMPLATES } from "../library/templates";
 
 /**
  * Generates tools either in the browser with the user's own OpenRouter key (the key goes only to

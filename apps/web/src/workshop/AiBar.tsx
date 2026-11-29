@@ -1,7 +1,8 @@
 import { EFFORTS, type Effort, type GenerateUsage, type ModelInfo } from "@practice-lab/protocol";
 import { useState } from "react";
 
-export type KeySource = "browser" | "server" | "none";
+import type { KeySource } from "../app/ai";
+export type { KeySource };
 
 export interface GenerationState {
   busy: boolean;
@@ -13,6 +14,8 @@ export interface GenerationState {
 }
 
 interface AiBarProps {
+  /** Text to start the prompt box with (e.g. from the library). */
+  initialPrompt?: string;
   hasTool: boolean;
   state: GenerationState;
   model: string;
@@ -43,7 +46,7 @@ function describeUsage(usage: GenerateUsage) {
 /** Prompt bar for creating and changing tools with AI. */
 export function AiBar(props: AiBarProps) {
   const { state, keySource } = props;
-  const [prompt, setPrompt] = useState("");
+  const [prompt, setPrompt] = useState(props.initialPrompt ?? "");
   const [lesson, setLesson] = useState("");
   const [showLesson, setShowLesson] = useState(false);
   const selected = props.models.find((m) => m.id === props.model);
