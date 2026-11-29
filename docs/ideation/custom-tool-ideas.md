@@ -22,4 +22,45 @@ New exercises and upgrades to [existing templates](../../templates/README.md).
 - **Ramp a section to performance tempo.** Extend Loop the hard part with a start speed, target speed, and estimated time to target. Keep repeating at the target until the player stops. [Aria tempo ramp](https://github.com/hdi200/aria/blob/main/MuseReaderiOS/MuseReaderiOS/Views/ScoreReaderTempoRampSheet.swift)
 - **Play your part with the ensemble.** For Chord Play-Along, let a player solo the bass to hear its line, then mute it and take over while the other parts continue. A later score-based version could do the same with imported parts. [Aria mixer](https://github.com/hdi200/aria/blob/main/MuseReaderiOS/MuseReaderiOS/Views/ScoreReaderMixerPanel.swift)
 
+## Community starters inspired by musictheory.net
+
+Seed the community catalog with starter tools that musicians can launch as-is or remix in the Workshop. Use Practice Lab’s own interface, question banks, and explanations. Give each starter a clear practice goal and a few settings that teachers and learners can change.
+
+### Exercises
+
+| Starter family | Modes to offer | Practice Lab starting point |
+|---|---|---|
+| Staff recognition | Name a written note, key signature, interval, scale, or chord. | Use Note Reader for the note mode and add prompts for the other four. |
+| Staff construction | Place a note, fill in a key signature, or build an interval, scale, or chord. | Start with keyboard or accidental controls that update the staff. |
+| Keyboard recognition | Name a highlighted note, find a named note on the keys, or identify a highlighted interval, scale, or chord. | Extend Keyboard Note Finder with both prompt directions and multi-note questions. |
+| Fretboard recognition | Identify a marked note, interval, scale, or chord shape. | Extend Fretboard Finder with multi-position questions and configurable string and fret ranges. |
+| Ear training | Match a heard note on the keyboard, name a note by ear, or identify a heard interval, scale, or chord. | Adapt the existing interval, scale, and chord quizzes. For single notes, offer an optional reference pitch. |
+
+[Source exercise catalog](https://www.musictheory.net/exercises)
+
+### Calculators and utilities
+
+| Community starter | What it does |
+|---|---|
+| Accidental helper | Given a note spelling and key signature, show whether the staff needs a sharp, flat, natural, or no accidental. |
+| Interval builder | Choose a starting note, interval, and key to see and hear the resulting pair. |
+| Scale builder | Choose a tonic and scale type to get the spelled scale, staff view, and playback. |
+| Chord builder | Choose a root, chord quality, and key to get the notes, with block and arpeggiated playback. |
+| Roman numeral decoder | Enter a key and an analysis symbol such as ii⁶ to get the chord spelling and hear it in context. |
+| Twelve-tone matrix | Enter a tone row and generate a matrix with labeled transformations and playable rows. |
+| Tap-to-tempo | Tap a steady pulse to estimate BPM, then open a Practice Lab metronome at that speed. Build on the SDK’s existing tap-tempo control. |
+| Printable staff paper | Choose page size, staves per page, and optional clefs or barlines, then print or save the sheet. |
+| Quick piano | Open a playable on-screen keyboard for checking pitches and trying a phrase or chord. Reuse the SDK keyboard component. |
+
+[Source tool catalog](https://www.musictheory.net/tools)
+
+### Teacher workflows
+
+- **Share a configured drill.** Let teachers choose settings such as clef, pitch range, answer choices, and question count, then share a link that opens the preset. Build on the teacher-to-student practice pack proposal.
+- **Check an exercise result.** Give students a shareable completion code so a teacher can check the exercise, settings, and recorded result. Decide what the code can verify before using it for scored assignments.
+
+[Source teacher tools](https://www.musictheory.net/exercises#teachers)
+
+**First community batch.** Publish staff note recognition, keyboard note finding in both directions, and interval ear training using the existing templates. Add staff construction and the Roman numeral decoder next to give learners a way to apply what they recognize.
+
 See [platform ideas](ideas.md) and [SDK expansion](sdk-expansion.md).
