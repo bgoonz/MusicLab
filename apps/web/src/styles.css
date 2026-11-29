@@ -208,3 +208,19 @@ input, select, textarea { font: inherit; color: var(--ink); }
 .key-message.good { color: var(--good); } .key-message.bad { color: var(--bad); } .key-message.info { color: var(--muted); }
 .key-notes { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
 .key-notes a { color: var(--accent); }
+
+/* ---------- input: permissions and the listening indicator ---------- */
+.permission-badges { display: inline-flex; gap: 6px; flex-wrap: wrap; vertical-align: middle; }
+.permission-badge {
+  font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px;
+  color: var(--ink); background: var(--surface-2); border: 1px solid var(--line);
+}
+.listening {
+  position: absolute; top: 10px; right: 10px; z-index: 2;
+  display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 12px; border-radius: 999px;
+  font-size: 13px; font-weight: 600; color: #fff; background: #b42318;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.2);
+}
+.listening button { padding: 2px 10px; font-size: 12px; color: #b42318; background: #fff; border: 0; }
+.listening-dot { width: 8px; height: 8px; border-radius: 50%; background: #fff; animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: 0.3; } }

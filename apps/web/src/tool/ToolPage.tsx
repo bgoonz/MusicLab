@@ -7,6 +7,7 @@ import { downloadTool, timeAgo } from "../library/files";
 import { TEMPLATES } from "../library/templates";
 import { ToolFrame } from "../sandbox/ToolFrame";
 import type { ToolRecord, ToolVersionRecord } from "../services/tools";
+import { PermissionBadges } from "./PermissionBadges";
 
 type Loaded =
   | { kind: "loading" }
@@ -68,6 +69,7 @@ export function ToolPage() {
             {loaded.kind === "template"
               ? `${tool.manifest.category} · Template`
               : `${tool.manifest.category} · Version ${loaded.version.number} of ${loaded.record.versionCount} · saved ${timeAgo(loaded.version.createdAt)}`}
+            {" "}<PermissionBadges permissions={tool.manifest.permissions} />
           </p>
         </div>
         <div className="row">

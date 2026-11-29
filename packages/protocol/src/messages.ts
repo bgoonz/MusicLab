@@ -16,6 +16,38 @@ export type Theme = (typeof THEMES)[number];
 export const STORAGE_METHODS = ["storage.load", "storage.save"] as const;
 export type StorageMethod = (typeof STORAGE_METHODS)[number];
 
+/** Requests a tool can make of the host: its storage, and musical input the host listens to for it. */
+export const REQUEST_METHODS = [...STORAGE_METHODS, "input.start", "input.stop"] as const;
+export type RequestMethod = (typeof REQUEST_METHODS)[number];
+
+export const INPUT_SOURCES = ["microphone", "midi"] as const;
+export type InputSource = (typeof INPUT_SOURCES)[number];
+export const InputRequestSchema = z.object({ source: z.enum(INPUT_SOURCES) });
+
+/**
+ * Musical input the host forwards to a tool. Tools never get raw audio: the host listens and
+ * sends only these events. `at` is wall-clock time in milliseconds (performance.timeOrigin +
+ * performance.now()), which both sides convert to their own audio clock.
+ */
+export const InputEventSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("pitch"), hz: z.number().positive().max(20_000), clarity: z.number().min(0).max(1), at: z.number() }),
+  z.object({ kind: z.literal("onset"), level: z.number().min(0).max(1), at: z.number() }),
+  z.object({ kind: z.literal("level"), value: z.number().min(0).max(1) }),
+  z.object({ kind: z.literal("silence"), at: z.number() }),
+  z.object({
+    kind: z.literal("midi"),
+    type: z.enum(["note-on", "note-off"]),
+    midi: z.number().int().min(0).max(127),
+    velocity: z.number().min(0).max(1),
+    channel: z.number().int().min(1).max(16),
+    input: z.string().max(200),
+    at: z.number(),
+  }),
+  z.object({ kind: z.literal("midi-inputs"), inputs: z.array(z.string().max(200)).max(64) }),
+  z.object({ kind: z.literal("stopped"), source: z.enum(INPUT_SOURCES), reason: z.string().max(400).optional() }),
+]);
+export type InputEvent = z.infer<typeof InputEventSchema>;
+
 // ---------- host → sandbox ----------
 
 export const InitMessage = z.object({
@@ -42,11 +74,17 @@ export const ThemeMessage = z.object({
   theme: z.enum(THEMES),
 });
 
+export const InputMessage = z.object({
+  type: z.literal("input"),
+  event: InputEventSchema,
+});
+
 export const HostToSandboxSchema = z.discriminatedUnion("type", [
   InitMessage,
   PingMessage,
   ResponseMessage,
   ThemeMessage,
+  InputMessage,
 ]);
 export type HostToSandbox = z.infer<typeof HostToSandboxSchema>;
 
@@ -86,7 +124,7 @@ export const ConsoleMessage = z.object({
 export const RequestMessage = z.object({
   type: z.literal("request"),
   id: z.number().int(),
-  method: z.enum(STORAGE_METHODS),
+  method: z.enum(REQUEST_METHODS),
   params: z.unknown().optional(),
 });
 

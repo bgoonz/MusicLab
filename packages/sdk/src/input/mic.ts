@@ -1,0 +1,130 @@
+import type { InputEvent, RequestMethod } from "@practice-lab/protocol";
+import { describePitch, type Onset, type PitchReading } from "./analysis";
+import { wallClockToAudioTime } from "./time";
+
+export interface TimedPitch extends PitchReading {
+  /** Audio-clock time of the reading, on the same timeline as clock callbacks. */
+  time: number;
+}
+
+/** What the input clients need from the sandbox bootstrap. */
+export interface InputHost {
+  permissions: readonly string[];
+  request(method: RequestMethod, params?: unknown): Promise<unknown>;
+  onInput(listener: (event: InputEvent) => void): void;
+}
+
+/**
+ * Microphone input. The app listens on the tool's behalf (a sandboxed tool can't open the
+ * microphone itself) and sends only musical events: pitch, attacks and level. Tools never get
+ * raw audio, so they can't record anyone.
+ */
+export function createMic(host: InputHost) {
+  let active = false;
+  let level = 0;
+  let latest: TimedPitch | null = null;
+  let latency = 0;
+  const pitchListeners = new Set<(reading: TimedPitch) => void>();
+  const onsetListeners = new Set<(onset: Onset) => void>();
+  const stateListeners = new Set<(active: boolean) => void>();
+
+  const setActive = (next: boolean) => {
+    if (active === next) return;
+    active = next;
+    if (!next) {
+      latest = null;
+      level = 0;
+    }
+    for (const listener of stateListeners) listener(next);
+  };
+
+  host.onInput((event) => {
+    switch (event.kind) {
+      case "pitch": {
+        latest = { ...describePitch(event.hz, event.clarity), time: wallClockToAudioTime(event.at) - latency };
+        for (const listener of pitchListeners) listener(latest);
+        break;
+      }
+      case "silence":
+        latest = null;
+        break;
+      case "onset": {
+        const onset = { time: wallClockToAudioTime(event.at) - latency, level: event.level };
+        for (const listener of onsetListeners) listener(onset);
+        break;
+      }
+      case "level":
+        level = event.value;
+        break;
+      case "stopped":
+        if (event.source === "microphone") setActive(false);
+        break;
+    }
+  });
+
+  return {
+    /**
+     * Start listening. Call it from a click; the browser asks the user the first time. Needs
+     * "microphone" in the manifest's permissions.
+     */
+    async start() {
+      if (!host.permissions.includes("microphone")) {
+        throw new Error('This tool needs "microphone" in its manifest permissions to use lab.mic.');
+      }
+      if (active) return;
+      await host.request("input.start", { source: "microphone" });
+      setActive(true);
+    },
+
+    async stop() {
+      if (!active) return;
+      await host.request("input.stop", { source: "microphone" });
+      setActive(false);
+    },
+
+    get active() {
+      return active;
+    },
+
+    /** Input loudness right now, 0–1 (for meters). */
+    get level() {
+      return level;
+    },
+
+    /** The latest clear pitch, or null while it's silent or unpitched. */
+    get pitch(): TimedPitch | null {
+      return latest;
+    },
+
+    /**
+     * Extra seconds subtracted from mic times, for a calibration step (the app already
+     * compensates for known device latency). Default 0.
+     */
+    get latency() {
+      return latency;
+    },
+    set latency(seconds: number) {
+      latency = Number.isFinite(seconds) ? Math.max(-0.5, Math.min(0.5, seconds)) : 0;
+    },
+
+    /** Called ~40 times a second with each clear pitch. Returns an unsubscribe function. */
+    onPitch(listener: (reading: TimedPitch) => void) {
+      pitchListeners.add(listener);
+      return () => { pitchListeners.delete(listener); };
+    },
+
+    /** Called on every attack (a clap, pluck, tongued or struck note). Returns an unsubscribe function. */
+    onOnset(listener: (onset: Onset) => void) {
+      onsetListeners.add(listener);
+      return () => { onsetListeners.delete(listener); };
+    },
+
+    /** Called with true/false when listening starts or stops. Returns an unsubscribe function. */
+    onChange(listener: (active: boolean) => void) {
+      stateListeners.add(listener);
+      return () => { stateListeners.delete(listener); };
+    },
+  };
+}
+
+export type Mic = ReturnType<typeof createMic>;

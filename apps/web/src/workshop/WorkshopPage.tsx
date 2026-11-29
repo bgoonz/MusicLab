@@ -17,6 +17,7 @@ import { TEMPLATES, type Template } from "../library/templates";
 import type { SandboxEvent, SandboxStatus } from "../sandbox/controller";
 import { ToolFrame } from "../sandbox/ToolFrame";
 import { asNewTool, type ToolRecord, type ToolVersionRecord, type VersionKind } from "../services/tools";
+import { PermissionBadges } from "../tool/PermissionBadges";
 import { AiBar, type GenerationState } from "./AiBar";
 
 /** Automatic repair attempts after a generated tool fails on load. */
@@ -350,7 +351,7 @@ export function WorkshopPage() {
             {subject.kind === "saved" && <> / <Link to={`/t/${subject.record.id}`}>Open tool</Link></>}
           </p>
           <h1>{tool?.manifest.title ?? "New tool"}</h1>
-          <p>{tool?.manifest.description}</p>
+          <p>{tool?.manifest.description} {tool && <PermissionBadges permissions={tool.manifest.permissions} />}</p>
         </div>
         <div className="pg-actions">
           {versions.length > 1 && (

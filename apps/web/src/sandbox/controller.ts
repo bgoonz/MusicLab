@@ -1,14 +1,17 @@
 import {
+  InputRequestSchema,
   LIMITS,
   SandboxToHostSchema,
   jsonByteLength,
   type HostToSandbox,
-  type Permission,
+  type InputSource,
+  type RequestMethod,
   type SandboxError,
   type Theme,
   type Tool,
 } from "@practice-lab/protocol";
 import type { ProgressRepository } from "../services/progress";
+import { InputBroker } from "./input";
 
 /**
  * - booting: iframe created, waiting for the tool to load
@@ -24,7 +27,9 @@ export type SandboxEvent =
   | { kind: "status"; status: SandboxStatus; reason?: string }
   | { kind: "console"; level: "log" | "info" | "warn" | "error" | "debug"; message: string }
   | ({ kind: "error" } & Omit<SandboxError, "type">)
-  | { kind: "host"; level: "info" | "warn"; message: string };
+  | { kind: "host"; level: "info" | "warn"; message: string }
+  /** The app started or stopped listening to the microphone or MIDI for this tool. */
+  | { kind: "input"; source: InputSource; active: boolean };
 
 export interface SandboxOptions {
   container: HTMLElement;
@@ -39,7 +44,6 @@ export interface SandboxOptions {
   bootTimeoutMs?: number;
 }
 
-const ALLOW: Record<Permission, string> = { microphone: "microphone", midi: "midi" };
 const MAX_EVENTS = 1_000;
 const MAX_REQUESTS_PER_SECOND = 10;
 
@@ -59,6 +63,7 @@ export class SandboxController {
   #invalidMessages = 0;
   #requestWindow = { start: 0, count: 0 };
   #timers: number[] = [];
+  #input: InputBroker | null = null;
 
   constructor(options: SandboxOptions) {
     this.#options = { watchdog: { intervalMs: 1_000, timeoutMs: 4_000 }, bootTimeoutMs: 15_000, ...options };
@@ -68,7 +73,9 @@ export class SandboxController {
     // allow-scripts only: an opaque origin with no same-origin access, forms, popups, modals
     // or top-level navigation.
     iframe.setAttribute("sandbox", "allow-scripts");
-    iframe.setAttribute("allow", ["autoplay", ...tool.manifest.permissions.map((p) => ALLOW[p])].join("; "));
+    // No microphone or MIDI delegation: browsers refuse capture in opaque-origin frames anyway.
+    // The app listens on the tool's behalf (see InputBroker) and sends only musical events.
+    iframe.setAttribute("allow", "autoplay");
     iframe.referrerPolicy = "no-referrer";
     iframe.title = tool.manifest.title;
     iframe.className = "tool-iframe";
@@ -96,6 +103,11 @@ export class SandboxController {
     if (this.#ready) this.#post({ type: "theme", theme });
   }
 
+  /** Stop listening to the microphone or MIDI for this tool (the user's stop button). */
+  stopInput(source: InputSource) {
+    this.#input?.stop(source, "Stopped by you.");
+  }
+
   /** Stop the tool. Initiated by the app, so it emits no status event. */
   dispose() {
     this.#teardown();
@@ -111,6 +123,9 @@ export class SandboxController {
   }
 
   #teardown() {
+    // Closing a tool always stops listening for it.
+    this.#input?.dispose();
+    this.#input = null;
     window.removeEventListener("message", this.#onMessage);
     this.#iframe.removeEventListener("load", this.#onLoad);
     for (const timer of this.#timers) {
@@ -205,7 +220,17 @@ export class SandboxController {
     }
   };
 
-  async #handleRequest(id: number, method: "storage.load" | "storage.save", params: unknown) {
+  #broker() {
+    this.#input ??= new InputBroker(
+      (event) => {
+        if (this.#ready && this.#status === "running") this.#post({ type: "input", event });
+      },
+      (source, active) => this.#options.onEvent({ kind: "input", source, active }),
+    );
+    return this.#input;
+  }
+
+  async #handleRequest(id: number, method: RequestMethod, params: unknown) {
     const respond = (ok: boolean, result?: unknown, error?: string) => {
       if (this.#ready && this.#status !== "stopped") this.#post({ type: "response", id, ok, result, error });
     };
@@ -215,6 +240,18 @@ export class SandboxController {
     }
     const toolId = this.#options.tool.manifest.id;
     try {
+      if (method === "input.start" || method === "input.stop") {
+        const parsed = InputRequestSchema.safeParse(params);
+        if (!parsed.success) return respond(false, undefined, "Unknown input source.");
+        const { source } = parsed.data;
+        // Only for sources the tool declared up front, which the app shows to the user.
+        if (!this.#options.tool.manifest.permissions.includes(source)) {
+          return respond(false, undefined, `This tool needs "${source}" in its manifest permissions.`);
+        }
+        if (method === "input.start") await this.#broker().start(source);
+        else this.#input?.stop(source);
+        return respond(true);
+      }
       if (method === "storage.load") {
         respond(true, await this.#options.progress.load(toolId));
       } else {

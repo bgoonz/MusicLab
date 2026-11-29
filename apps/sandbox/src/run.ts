@@ -6,7 +6,8 @@ import {
   LIMITS,
   SDK_VERSION,
   type SandboxToHost,
-  type StorageMethod,
+  type InputEvent,
+  type RequestMethod,
   type Theme,
   type Tool,
 } from "@practice-lab/protocol";
@@ -144,7 +145,7 @@ document.addEventListener("securitypolicyviolation", (event) => {
 let nextRequestId = 1;
 const pending = new Map<number, { resolve: (value: unknown) => void; reject: (error: Error) => void }>();
 
-function request(method: StorageMethod, params?: unknown): Promise<unknown> {
+function request(method: RequestMethod, params?: unknown): Promise<unknown> {
   const id = nextRequestId++;
   return new Promise((resolve, reject) => {
     const timer = window.setTimeout(() => {
@@ -158,6 +159,9 @@ function request(method: StorageMethod, params?: unknown): Promise<unknown> {
     send({ type: "request", id, method, params });
   });
 }
+
+// ---------- musical input forwarded by the host ----------
+const inputListeners = new Set<(event: InputEvent) => void>();
 
 // ---------- running a tool ----------
 function applyTheme(theme: Theme) {
@@ -180,7 +184,7 @@ function activateScripts(root: Node) {
 function runTool(tool: Tool, theme: Theme) {
   applyTheme(theme);
   document.title = tool.manifest.title;
-  installLab({ manifest: tool.manifest, request });
+  installLab({ manifest: tool.manifest, request, onInput: (listener) => inputListeners.add(listener) });
 
   const parsed = new DOMParser().parseFromString(tool.html, "text/html");
   for (const node of [...parsed.head.childNodes, ...parsed.body.childNodes]) {
@@ -215,6 +219,15 @@ window.addEventListener("message", (event: MessageEvent<unknown>) => {
       break;
     case "theme":
       applyTheme(message.theme);
+      break;
+    case "input":
+      for (const listener of inputListeners) {
+        try {
+          listener(message.event);
+        } catch (error) {
+          queueMicrotask(() => { throw error; });
+        }
+      }
       break;
     case "response": {
       const entry = pending.get(message.id);
