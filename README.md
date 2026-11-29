@@ -117,3 +117,22 @@ To re-render (after changing `packages/sdk/src/sound-catalog.ts`), download
 [`MS Basic.sf3`](https://github.com/musescore/MuseScore/tree/main/share/sound) and its
 `MS Basic_License.md` into `.cache/soundfonts/`, then run `npm run sounds`. It renders dry and
 mono, every third semitone, and prints a pitch check per instrument.
+
+## Accounts (Firebase)
+
+Signed out, the app is fully local: tools live on the device as a guest, and practicing never
+needs an account. When `apps/web/.env.local` holds a Firebase web config, a **Sign in** button
+appears; signing in with Google stores tools, versions and saved progress in that account's
+Firestore, and tools made as a guest can be moved into the account from the library.
+
+The dev project is `practice-lab-dev-9d0aa3` (`.firebaserc`), with Firestore in `nam5`. Security
+rules live in `firestore.rules`; deploy them with:
+
+```powershell
+npx firebase deploy --only firestore
+```
+
+To use another project, create a web app in it, copy its config into `apps/web/.env.local` as
+`VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`,
+`VITE_FIREBASE_APP_ID`, `VITE_FIREBASE_STORAGE_BUCKET` and `VITE_FIREBASE_MESSAGING_SENDER_ID`,
+enable Google sign-in under Authentication, and restart `npm run dev`.

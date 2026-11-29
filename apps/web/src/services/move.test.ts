@@ -1,0 +1,56 @@
+import "fake-indexeddb/auto";
+import { describe, expect, it } from "vitest";
+import { parseToolFile } from "@practice-lab/protocol";
+import { moveDeviceTools } from "./move";
+import type { ProgressRepository } from "./progress";
+import { IndexedDbToolRepository } from "./tools";
+
+const tool = (id: string, title: string, body = title) =>
+  parseToolFile(`<script type="application/lab-manifest">{"id":"${id}","version":1,"sdkVersion":"0","title":"${title}","category":"Rhythm"}</script><p>${body}</p>`);
+
+class MemoryProgress implements ProgressRepository {
+  data = new Map<string, unknown>();
+  async load(id: string) { return this.data.get(id) ?? null; }
+  async save(id: string, value: unknown) { this.data.set(id, value); }
+  async clear(id: string) { this.data.delete(id); }
+}
+
+let n = 0;
+const store = (owner: string) => ({ tools: new IndexedDbToolRepository(owner, `move-${++n}`), progress: new MemoryProgress() });
+
+describe("moveDeviceTools", () => {
+  it("moves every version, the selected version and saved progress, then clears the device", async () => {
+    const device = store("guest-1");
+    const account = store("uid-1");
+    await device.tools.addVersion({ tool: tool("drill", "Drill", "v1"), label: "Built", kind: "created" });
+    const v2 = await device.tools.addVersion({ tool: tool("drill", "Drill", "v2"), label: "Changed", kind: "changed" });
+    const versions = await device.tools.versions("drill");
+    await device.tools.setCurrent("drill", versions[0]!.id); // the guest went back to v1
+    await device.progress.save("drill", { best: 92 });
+    expect(v2.version.number).toBe(2);
+
+    const progress: number[] = [];
+    expect(await moveDeviceTools(device, account, (done) => progress.push(done))).toBe(1);
+    expect(progress).toEqual([1]);
+
+    const moved = await account.tools.versions("drill");
+    expect(moved.map((v) => [v.number, v.label])).toEqual([[1, "Built"], [2, "Changed"]]);
+    expect((await account.tools.current("drill"))?.tool.html).toContain("v1");
+    expect(await account.progress.load("drill")).toEqual({ best: 92 });
+    expect(await device.tools.list()).toEqual([]);
+    expect(await device.progress.load("drill")).toBeNull();
+  });
+
+  it("gives a tool a new id when the account already has that id", async () => {
+    const device = store("guest-2");
+    const account = store("uid-2");
+    await account.tools.addVersion({ tool: tool("drill", "Account Drill"), label: "Mine", kind: "created" });
+    await device.tools.addVersion({ tool: tool("drill", "Device Drill"), label: "Guest", kind: "created" });
+    await moveDeviceTools(device, account);
+    const titles = (await account.tools.list()).map((t) => t.title).sort();
+    expect(titles).toEqual(["Account Drill", "Device Drill"]);
+    const copy = (await account.tools.list()).find((t) => t.title === "Device Drill")!;
+    expect(copy.id).toMatch(/^device-drill-[0-9a-f]{6}$/);
+    expect(copy.basedOn).toBe("drill");
+  });
+});

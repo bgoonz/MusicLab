@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { useAi } from "../app/ai";
 import { useServices } from "../app/services";
+import { moveDeviceTools } from "../services/move";
 import type { ToolRecord } from "../services/tools";
 import { importToolFile, timeAgo } from "./files";
 import { TEMPLATES, groupByCategory } from "./templates";
@@ -17,7 +18,10 @@ const IDEAS = [
 
 /** Home: start a new tool, open one of yours, or start from a template. */
 export function LibraryPage() {
-  const { tools } = useServices();
+  const services = useServices();
+  const { tools, user, auth, device } = services;
+  const [deviceCount, setDeviceCount] = useState(0);
+  const [moving, setMoving] = useState<string | null>(null);
   const ai = useAi();
   const navigate = useNavigate();
   const [mine, setMine] = useState<ToolRecord[] | null>(null);
@@ -26,8 +30,24 @@ export function LibraryPage() {
   const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    setMine(null);
     void tools.list().then(setMine);
-  }, [tools]);
+    // Signed in: tools still on this device from guest use can be moved into the account.
+    if (!user.isGuest) void device.tools.list().then((list) => setDeviceCount(list.length));
+    else setDeviceCount(0);
+  }, [tools, user.isGuest, device]);
+
+  async function moveToAccount() {
+    setMoving("Moving…");
+    try {
+      await moveDeviceTools(device, { tools, progress: services.progress }, (done, total) => setMoving(`Moving ${done} of ${total}…`));
+      setDeviceCount(0);
+      setMine(await tools.list());
+      setMoving(null);
+    } catch (error) {
+      setMoving(`Couldn't move everything: ${(error as Error).message}`);
+    }
+  }
 
   function build(text = prompt) {
     if (!text.trim()) return;
@@ -80,9 +100,22 @@ export function LibraryPage() {
         )}
       </section>
 
+      {deviceCount > 0 && (
+        <div className="banner row" data-testid="move-banner">
+          <span>
+            {deviceCount === 1 ? "1 tool is" : `${deviceCount} tools are`} saved only on this device from before you signed in.
+          </span>
+          <button type="button" className="primary" disabled={moving !== null && !moving.startsWith("Couldn't")} onClick={() => void moveToAccount()}>
+            Move to my account
+          </button>
+          {moving && <span className="muted small">{moving}</span>}
+        </div>
+      )}
+
       <section className="shelf" aria-labelledby="mine-title">
         <div className="shelf-head">
           <h2 id="mine-title">Your tools</h2>
+          {auth.canSignIn && user.isGuest && <span className="muted small">Saved on this device. Sign in to keep them in your account.</span>}
           <div className="row">
             <button type="button" onClick={() => fileInput.current?.click()}>Import tool file</button>
             <input ref={fileInput} type="file" accept=".html,text/html" hidden data-testid="import-file" onChange={(event) => void onImport(event.target.files?.[0])} />

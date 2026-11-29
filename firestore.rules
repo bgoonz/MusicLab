@@ -1,0 +1,45 @@
+rules_version = '2';
+
+// Each signed-in user owns everything under users/{uid}. Nothing else is readable or writable
+// until community publishing (phase 9) adds its own collection and rules.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    match /users/{uid}/tools/{toolId} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.id == toolId
+        && request.resource.data.ownerId == uid
+        && request.resource.data.title is string
+        && request.resource.data.title.size() <= 80
+        && request.resource.data.versionCount is int;
+
+      match /versions/{versionId} {
+        allow read, delete: if isOwner(uid);
+        // Versions are history: written once, never edited.
+        allow create: if isOwner(uid)
+          && request.resource.data.toolId == toolId
+          && request.resource.data.tool.html is string
+          && request.resource.data.tool.html.size() <= 256000
+          && request.resource.data.label is string
+          && request.resource.data.label.size() <= 500;
+        allow update: if false;
+      }
+    }
+
+    // What a tool saves with lab.save(), stored as JSON text (Firestore can't hold nested arrays).
+    match /users/{uid}/progress/{toolId} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.json is string
+        && request.resource.data.json.size() <= 100000;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -2,8 +2,9 @@ import { BrowserRouter, Link, NavLink, Route, Routes } from "react-router";
 import { LibraryPage } from "../library/LibraryPage";
 import { ToolPage } from "../tool/ToolPage";
 import { WorkshopPage } from "../workshop/WorkshopPage";
+import { AccountButton } from "./Account";
 import { AiProvider } from "./ai";
-import { ServicesProvider, type Services } from "./services";
+import { ServicesProvider, type Platform } from "./services";
 import { ThemeProvider, useTheme } from "./theme";
 
 function Header() {
@@ -19,6 +20,7 @@ function Header() {
         <NavLink to="/new">New tool</NavLink>
       </nav>
       <button type="button" onClick={toggle}>{theme === "dark" ? "Light" : "Dark"} theme</button>
+      <AccountButton />
     </header>
   );
 }
@@ -32,9 +34,9 @@ function NotFound() {
   );
 }
 
-export function App({ services }: { services: Services }) {
+export function App({ platform }: { platform: Platform }) {
   return (
-    <ServicesProvider services={services}>
+    <ServicesProvider platform={platform}>
       <ThemeProvider>
         <AiProvider>
           <BrowserRouter>

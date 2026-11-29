@@ -1,0 +1,44 @@
+import { initializeApp, type FirebaseApp, type FirebaseOptions } from "firebase/app";
+import { getAuth, type Auth } from "firebase/auth";
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, type Firestore } from "firebase/firestore";
+
+/**
+ * Firebase is used only when its web config is present (apps/web/.env.local). Without it the
+ * app runs fully local, which is also how the automated tests run. The web config identifies the
+ * project; it isn't a secret (access is controlled by Auth and firestore.rules).
+ */
+export function firebaseConfig(): FirebaseOptions | null {
+  const env = import.meta.env;
+  if (!env.VITE_FIREBASE_API_KEY || !env.VITE_FIREBASE_PROJECT_ID || !env.VITE_FIREBASE_APP_ID) return null;
+  return {
+    apiKey: env.VITE_FIREBASE_API_KEY,
+    authDomain: env.VITE_FIREBASE_AUTH_DOMAIN ?? `${env.VITE_FIREBASE_PROJECT_ID}.firebaseapp.com`,
+    projectId: env.VITE_FIREBASE_PROJECT_ID,
+    appId: env.VITE_FIREBASE_APP_ID,
+    storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET,
+    messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+  };
+}
+
+export interface FirebaseHandles {
+  app: FirebaseApp;
+  auth: Auth;
+  db: Firestore;
+}
+
+let handles: FirebaseHandles | null = null;
+
+export function connectFirebase(config: FirebaseOptions): FirebaseHandles {
+  if (handles) return handles;
+  const app = initializeApp(config);
+  handles = {
+    app,
+    auth: getAuth(app),
+    // Cached on the device and shared across tabs, so your tools open offline and writes sync later.
+    db: initializeFirestore(app, {
+      localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+      ignoreUndefinedProperties: true,
+    }),
+  };
+  return handles;
+}
