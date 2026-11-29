@@ -1,0 +1,11 @@
+{
+  "name": "@practice-lab/sandbox",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently -k -n build,serve \"vite build --watch\" \"node --watch server.mjs\"",
+    "build": "vite build",
+    "serve": "node server.mjs"
+  }
+}

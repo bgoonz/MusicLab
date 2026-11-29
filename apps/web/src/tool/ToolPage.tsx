@@ -1,0 +1,89 @@
+import type { Tool } from "@practice-lab/protocol";
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router";
+import { useServices } from "../app/services";
+import { useTheme } from "../app/theme";
+import { downloadTool, timeAgo } from "../library/files";
+import { TEMPLATES } from "../library/templates";
+import { ToolFrame } from "../sandbox/ToolFrame";
+import type { ToolRecord, ToolVersionRecord } from "../services/tools";
+import { PermissionBadges } from "./PermissionBadges";
+
+type Loaded =
+  | { kind: "loading" }
+  | { kind: "missing" }
+  | { kind: "template"; tool: Tool; file: string }
+  | { kind: "saved"; tool: Tool; record: ToolRecord; version: ToolVersionRecord };
+
+/** Run a tool full size: one of yours (/t/:id) or a template (/templates/:file). */
+export function ToolPage() {
+  const { id, file } = useParams();
+  const { tools, progress } = useServices();
+  const { theme } = useTheme();
+  const navigate = useNavigate();
+  const [loaded, setLoaded] = useState<Loaded>({ kind: "loading" });
+
+  useEffect(() => {
+    if (file) {
+      const template = TEMPLATES.find((t) => t.file === file);
+      setLoaded(template?.tool ? { kind: "template", tool: template.tool, file } : { kind: "missing" });
+      return;
+    }
+    if (!id) return;
+    let live = true;
+    void Promise.all([tools.get(id), tools.current(id)]).then(([record, version]) => {
+      if (!live) return;
+      setLoaded(record && version ? { kind: "saved", tool: version.tool, record, version } : { kind: "missing" });
+    });
+    return () => { live = false; };
+  }, [id, file, tools]);
+
+  if (loaded.kind === "loading") return <main className="page" />;
+  if (loaded.kind === "missing") {
+    return (
+      <main className="page narrow">
+        <h1>Tool not found</h1>
+        <p className="muted">It may have been deleted. <Link to="/">Back to the library</Link>.</p>
+      </main>
+    );
+  }
+
+  const { tool } = loaded;
+  const editPath = loaded.kind === "saved" ? `/t/${loaded.record.id}/edit` : `/templates/${loaded.file}/edit`;
+
+  async function remove() {
+    if (loaded.kind !== "saved") return;
+    if (!window.confirm(`Delete "${loaded.record.title}" and all ${loaded.record.versionCount} of its versions? This can't be undone.`)) return;
+    await tools.remove(loaded.record.id);
+    navigate("/");
+  }
+
+  return (
+    <main className="page tool-page">
+      <div className="tool-head">
+        <div>
+          <p className="crumbs"><Link to="/">Library</Link> / {loaded.kind === "template" ? "Templates" : "Your tools"}</p>
+          <h1 data-testid="tool-title">{tool.manifest.title}</h1>
+          <p className="muted">{tool.manifest.description}</p>
+          <p className="muted small">
+            {loaded.kind === "template"
+              ? `${tool.manifest.category} · Template`
+              : `${tool.manifest.category} · Version ${loaded.version.number} of ${loaded.record.versionCount} · saved ${timeAgo(loaded.version.createdAt)}`}
+            {" "}<PermissionBadges permissions={tool.manifest.permissions} />
+          </p>
+        </div>
+        <div className="row">
+          <Link to={editPath} className="button primary" data-testid="edit-tool">
+            {loaded.kind === "template" ? "Customize" : "Change with AI"}
+          </Link>
+          <button type="button" onClick={() => downloadTool(tool)}>Export</button>
+          {loaded.kind === "saved" && <button type="button" className="danger" onClick={() => void remove()}>Delete</button>}
+        </div>
+      </div>
+      {tool.manifest.instructions && <p className="instructions">{tool.manifest.instructions}</p>}
+      <div className="tool-stage">
+        <ToolFrame tool={tool} theme={theme} progress={progress} />
+      </div>
+    </main>
+  );
+}

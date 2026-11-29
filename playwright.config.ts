@@ -1,0 +1,73 @@
+import { mkdirSync, writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { defineConfig, devices } from "@playwright/test";
+
+/**
+ * The microphone tests feed Chromium's fake microphone a known signal: bursts of A4 (440 Hz),
+ * 0.3 s on and 0.2 s off, so a tool should hear "A4" in tune and an attack every half second.
+ */
+function testMicrophoneFile() {
+  const path = fileURLToPath(new URL("./.cache/test-audio/a4-bursts.wav", import.meta.url));
+  mkdirSync(fileURLToPath(new URL("./.cache/test-audio/", import.meta.url)), { recursive: true });
+  const rate = 48_000;
+  const seconds = 4;
+  const samples = new Int16Array(rate * seconds);
+  for (let i = 0; i < samples.length; i++) {
+    const t = i / rate;
+    const inBurst = t % 0.5;
+    const envelope = inBurst < 0.3 ? Math.min(1, inBurst / 0.002) * Math.min(1, (0.3 - inBurst) / 0.01) : 0;
+    samples[i] = Math.round(envelope * 0.5 * 32767 * Math.sin(2 * Math.PI * 440 * t));
+  }
+  const header = Buffer.alloc(44);
+  header.write("RIFF", 0);
+  header.writeUInt32LE(36 + samples.byteLength, 4);
+  header.write("WAVEfmt ", 8);
+  header.writeUInt32LE(16, 16);
+  header.writeUInt16LE(1, 20); // PCM
+  header.writeUInt16LE(1, 22); // mono
+  header.writeUInt32LE(rate, 24);
+  header.writeUInt32LE(rate * 2, 28);
+  header.writeUInt16LE(2, 32);
+  header.writeUInt16LE(16, 34);
+  header.write("data", 36);
+  header.writeUInt32LE(samples.byteLength, 40);
+  writeFileSync(path, Buffer.concat([header, Buffer.from(samples.buffer)]));
+  return path;
+}
+
+export default defineConfig({
+  testDir: "tests/e2e",
+  timeout: 30_000,
+  expect: { timeout: 8_000 },
+  fullyParallel: true,
+  reporter: [["list"]],
+  use: {
+    baseURL: "http://localhost:5173",
+    trace: "retain-on-failure",
+    ...devices["Desktop Chrome"],
+    launchOptions: {
+      args: [
+        "--autoplay-policy=no-user-gesture-required",
+        "--site-per-process",
+        // A fake microphone that plays a known file, and no permission prompt.
+        "--use-fake-ui-for-media-stream",
+        "--use-fake-device-for-media-stream",
+        `--use-file-for-fake-audio-capture=${testMicrophoneFile()}`,
+      ],
+    },
+  },
+  webServer: [
+    {
+      command: "npm run build -w @practice-lab/sandbox && npm run serve -w @practice-lab/sandbox",
+      url: "http://127.0.0.1:5174/run.html",
+      reuseExistingServer: !process.env.CI,
+      timeout: 60_000,
+    },
+    {
+      command: "npm run dev -w @practice-lab/web",
+      url: "http://localhost:5173",
+      reuseExistingServer: !process.env.CI,
+      timeout: 60_000,
+    },
+  ],
+});

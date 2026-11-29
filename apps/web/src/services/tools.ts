@@ -1,0 +1,175 @@
+import type { Category, GenerateUsage, Tool } from "@practice-lab/protocol";
+import { openDB, type DBSchema, type IDBPDatabase } from "idb";
+
+/**
+ * Saved tools and their full version history. The app depends on this interface only: today
+ * it's IndexedDB in the browser; with accounts it becomes Firestore (or Postgres) without the
+ * pages changing.
+ */
+
+export type VersionKind = "created" | "changed" | "repaired" | "edited" | "imported" | "copied";
+
+export interface ToolRecord {
+  id: string;
+  ownerId: string;
+  title: string;
+  description: string;
+  category: Category;
+  createdAt: number;
+  updatedAt: number;
+  currentVersionId: string;
+  versionCount: number;
+  /** The template or tool this one was copied from, if any. */
+  basedOn?: string;
+}
+
+export interface ToolVersionRecord {
+  id: string;
+  toolId: string;
+  /** 1, 2, 3… in the order they were saved. */
+  number: number;
+  label: string;
+  kind: VersionKind;
+  tool: Tool;
+  createdAt: number;
+  usage?: GenerateUsage;
+}
+
+export interface NewVersion {
+  tool: Tool;
+  label: string;
+  kind: VersionKind;
+  usage?: GenerateUsage;
+  basedOn?: string;
+}
+
+export interface ToolRepository {
+  /** The owner's tools, most recently changed first. */
+  list(): Promise<ToolRecord[]>;
+  get(id: string): Promise<ToolRecord | null>;
+  /** A tool's versions, oldest first. */
+  versions(toolId: string): Promise<ToolVersionRecord[]>;
+  /** The version the tool currently shows. */
+  current(toolId: string): Promise<ToolVersionRecord | null>;
+  /** Save a version of `tool` (by its manifest id), creating the tool if it's new, and make it current. */
+  addVersion(input: NewVersion): Promise<{ record: ToolRecord; version: ToolVersionRecord }>;
+  /** Switch which version a tool shows. */
+  setCurrent(toolId: string, versionId: string): Promise<ToolRecord>;
+  /** Delete a tool and all its versions. */
+  remove(toolId: string): Promise<void>;
+}
+
+interface Schema extends DBSchema {
+  tools: { key: string; value: ToolRecord; indexes: { byOwner: string } };
+  versions: { key: string; value: ToolVersionRecord; indexes: { byTool: string } };
+}
+
+const newId = () => crypto.randomUUID();
+
+export class IndexedDbToolRepository implements ToolRepository {
+  #db: Promise<IDBPDatabase<Schema>>;
+
+  constructor(private readonly ownerId: string, name = "practice-lab") {
+    this.#db = openDB<Schema>(name, 1, {
+      upgrade(db) {
+        db.createObjectStore("tools", { keyPath: "id" }).createIndex("byOwner", "ownerId");
+        db.createObjectStore("versions", { keyPath: "id" }).createIndex("byTool", "toolId");
+      },
+    });
+  }
+
+  async list() {
+    const tools = await (await this.#db).getAllFromIndex("tools", "byOwner", this.ownerId);
+    return tools.sort((a, b) => b.updatedAt - a.updatedAt);
+  }
+
+  async get(id: string) {
+    const tool = await (await this.#db).get("tools", id);
+    return tool && tool.ownerId === this.ownerId ? tool : null;
+  }
+
+  async versions(toolId: string) {
+    if (!(await this.get(toolId))) return [];
+    const versions = await (await this.#db).getAllFromIndex("versions", "byTool", toolId);
+    return versions.sort((a, b) => a.number - b.number);
+  }
+
+  async current(toolId: string) {
+    const record = await this.get(toolId);
+    if (!record) return null;
+    return (await (await this.#db).get("versions", record.currentVersionId)) ?? null;
+  }
+
+  async addVersion(input: NewVersion) {
+    const db = await this.#db;
+    const tx = db.transaction(["tools", "versions"], "readwrite");
+    const id = input.tool.manifest.id;
+    const existing = await tx.objectStore("tools").get(id);
+    if (existing && existing.ownerId !== this.ownerId) throw new Error("That tool belongs to someone else.");
+    const now = Date.now();
+    const number = (existing?.versionCount ?? 0) + 1;
+    // The manifest's version always matches the saved version number.
+    const tool: Tool = { ...input.tool, manifest: { ...input.tool.manifest, version: number } };
+    const version: ToolVersionRecord = {
+      id: newId(), toolId: id, number, label: input.label, kind: input.kind, tool, createdAt: now,
+      ...(input.usage ? { usage: input.usage } : {}),
+    };
+    const record: ToolRecord = {
+      id,
+      ownerId: this.ownerId,
+      title: tool.manifest.title,
+      description: tool.manifest.description,
+      category: tool.manifest.category,
+      createdAt: existing?.createdAt ?? now,
+      updatedAt: now,
+      currentVersionId: version.id,
+      versionCount: number,
+      ...((existing?.basedOn ?? input.basedOn) ? { basedOn: existing?.basedOn ?? input.basedOn } : {}),
+    };
+    await tx.objectStore("versions").put(version);
+    await tx.objectStore("tools").put(record);
+    await tx.done;
+    return { record, version };
+  }
+
+  async setCurrent(toolId: string, versionId: string) {
+    const db = await this.#db;
+    const tx = db.transaction(["tools", "versions"], "readwrite");
+    const record = await tx.objectStore("tools").get(toolId);
+    const version = await tx.objectStore("versions").get(versionId);
+    if (!record || record.ownerId !== this.ownerId || !version || version.toolId !== toolId) throw new Error("Version not found.");
+    // Showing an older version also shows its title and description in the library.
+    const updated: ToolRecord = {
+      ...record,
+      currentVersionId: versionId,
+      title: version.tool.manifest.title,
+      description: version.tool.manifest.description,
+      category: version.tool.manifest.category,
+      updatedAt: Date.now(),
+    };
+    await tx.objectStore("tools").put(updated);
+    await tx.done;
+    return updated;
+  }
+
+  async remove(toolId: string) {
+    const db = await this.#db;
+    const tx = db.transaction(["tools", "versions"], "readwrite");
+    const record = await tx.objectStore("tools").get(toolId);
+    if (!record || record.ownerId !== this.ownerId) return;
+    for (const key of await tx.objectStore("versions").index("byTool").getAllKeys(toolId)) await tx.objectStore("versions").delete(key);
+    await tx.objectStore("tools").delete(toolId);
+    await tx.done;
+  }
+}
+
+/** A manifest id for a new tool: a readable slug plus a random suffix. */
+export function newToolId(title: string) {
+  const slug = title.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48) || "tool";
+  return `${slug}-${crypto.randomUUID().slice(0, 6)}`;
+}
+
+/** A copy of `tool` under a fresh id, so it saves as a new tool (e.g. customizing a template). */
+export function asNewTool(tool: Tool, title = tool.manifest.title): Tool {
+  return { ...tool, manifest: { ...tool.manifest, id: newToolId(title), version: 1 } };
+}

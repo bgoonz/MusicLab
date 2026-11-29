@@ -1,0 +1,117 @@
+import { readFileSync } from "node:fs";
+import { expect, test, type Page } from "@playwright/test";
+import { status, toolFile, toolFrame } from "./helpers";
+
+// The generation API is mocked; these tests are about what gets saved and where it shows up.
+async function mockGeneration(page: Page) {
+  let calls = 0;
+  await page.route("**/api/status", (route) => route.fulfill({ json: { configured: true, defaultModel: "anthropic/claude-opus-5.5", defaultEffort: "high" } }));
+  await page.route("**/api/models", (route) => route.fulfill({ json: [] }));
+  await page.route("**/api/generate", async (route) => {
+    calls += 1;
+    const body = route.request().postDataJSON() as { mode: string; base?: { manifest: { id: string } } };
+    const id = body.base?.manifest.id ?? "beat-keeper-1a2b3c";
+    const title = calls === 1 ? "Beat Keeper" : "Beat Keeper Plus";
+    const tool = {
+      manifest: { id, version: 1, sdkVersion: "0", title, description: "Keeps the beat.", category: "Metronome", instructions: "Play along.", permissions: [] },
+      html: `<p id="ok">${title}</p><script>lab.clock.bpm = 90;</script>`,
+    };
+    await route.fulfill({ contentType: "application/x-ndjson", body: `${JSON.stringify({ type: "tool", tool, summary: "Done." })}\n` });
+  });
+}
+
+test("a tool built from the library is saved, with its versions, across reloads", async ({ page }) => {
+  await mockGeneration(page);
+  await page.goto("/");
+  await page.getByTestId("hero-prompt").fill("a simple beat keeper");
+  await page.getByTestId("hero-build").click();
+
+  // Building starts on its own and lands on the new tool's workshop.
+  await expect(page).toHaveURL(/\/t\/beat-keeper-1a2b3c\/edit$/);
+  await expect(toolFrame(page).locator("#ok")).toHaveText("Beat Keeper");
+
+  await page.getByTestId("ai-prompt").fill("make it better");
+  await page.getByTestId("ai-refine").click();
+  await expect(toolFrame(page).locator("#ok")).toHaveText("Beat Keeper Plus");
+  await expect(page.getByTestId("versions").locator("option")).toHaveText(["v1 · Built: a simple beat keeper", "v2 · Changed: make it better"]);
+
+  // Everything is still there after a reload.
+  await page.reload();
+  await expect(toolFrame(page).locator("#ok")).toHaveText("Beat Keeper Plus");
+  await expect(page.getByTestId("versions").locator("option")).toHaveCount(2);
+
+  // Going back to v1 sticks too.
+  await page.getByTestId("versions").selectOption({ index: 0 });
+  await expect(toolFrame(page).locator("#ok")).toHaveText("Beat Keeper");
+  await page.reload();
+  await expect(toolFrame(page).locator("#ok")).toHaveText("Beat Keeper");
+
+  // The library lists it, and its page runs it.
+  await page.goto("/");
+  const card = page.getByTestId("my-tools").getByRole("link", { name: /Beat Keeper/ });
+  await expect(card).toContainText("v2");
+  await card.click();
+  await expect(page).toHaveURL(/\/t\/beat-keeper-1a2b3c$/);
+  await expect(page.getByTestId("tool-title")).toHaveText("Beat Keeper");
+  await expect(toolFrame(page).locator("#ok")).toHaveText("Beat Keeper");
+});
+
+test("customizing a template by hand saves a copy and leaves the template alone", async ({ page }) => {
+  await page.goto("/templates/gap-click-ramp");
+  await page.getByTestId("edit-tool").click();
+  await expect(page.getByTestId("template-banner")).toBeVisible();
+  const source = page.getByTestId("source");
+  await source.fill((await source.inputValue()).replace('"title": "Gap Click Ramp"', '"title": "My Gap Click"'));
+  await page.getByTestId("run").click();
+  await expect(page).toHaveURL(/\/t\/my-gap-click-[0-9a-f]{6}\/edit$/);
+  await expect(status(page)).toHaveText("running");
+
+  await page.goto("/");
+  await expect(page.getByTestId("my-tools").getByRole("link")).toHaveCount(1);
+  await expect(page.getByTestId("my-tools")).toContainText("My Gap Click");
+  await page.goto("/templates/gap-click-ramp");
+  await expect(page.getByTestId("tool-title")).toHaveText("Gap Click Ramp");
+});
+
+test("tools export to a file, import back as a new version, and can be deleted", async ({ page }) => {
+  await page.goto("/new");
+  await page.getByTestId("source").fill(toolFile("shareable-drill", `<p id="ok">shared</p>`, { title: "Shareable Drill", category: "Rhythm" }));
+  await page.getByTestId("run").click();
+  await expect(status(page)).toHaveText("running");
+
+  // Export from the tool page.
+  await page.goto("/t/shareable-drill");
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Export" }).click()]);
+  expect(download.suggestedFilename()).toBe("shareable-drill.html");
+  const path = await download.path();
+  expect(readFileSync(path, "utf8")).toContain('"title": "Shareable Drill"');
+
+  // Importing a file for a tool you already have adds a version to it.
+  await page.goto("/");
+  await page.getByTestId("import-file").setInputFiles(path);
+  await expect(page).toHaveURL(/\/t\/shareable-drill$/);
+  await expect(page.getByText(/Version 2 of 2/)).toBeVisible();
+
+  // Importing a template's file makes your own copy instead.
+  await page.goto("/");
+  await page.getByTestId("import-file").setInputFiles({
+    name: "gap-click-ramp.html",
+    mimeType: "text/html",
+    buffer: readFileSync("templates/gap-click-ramp.html"),
+  });
+  await expect(page).toHaveURL(/\/t\/gap-click-ramp-[0-9a-f]{6}$/);
+
+  // A file that isn't a tool is refused with a reason.
+  await page.goto("/");
+  await page.getByTestId("import-file").setInputFiles({ name: "notes.html", mimeType: "text/html", buffer: Buffer.from("<p>just notes</p>") });
+  await expect(page.getByRole("alert")).toContainText("isn't a valid tool file");
+
+  // Delete asks first, then removes the tool everywhere.
+  await page.goto("/t/shareable-drill");
+  page.once("dialog", (dialog) => void dialog.accept());
+  await page.getByRole("button", { name: "Delete" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByTestId("my-tools")).not.toContainText("Shareable Drill");
+  await page.goto("/t/shareable-drill");
+  await expect(page.getByRole("heading", { name: "Tool not found" })).toBeVisible();
+});

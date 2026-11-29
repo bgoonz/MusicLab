@@ -1,0 +1,91 @@
+<script type="application/lab-manifest">
+{
+  "id": "fretboard-finder",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Fretboard Finder",
+  "description": "Name the marked note on the guitar neck, then see every place that note appears.",
+  "category": "Theory",
+  "instructions": "Pick the name of the highlighted fret. After you answer, every position of that note lights up. Limit the frets to focus on one area."
+}
+</script>
+
+<style>
+  .finder { display: grid; gap: 18px; }
+  .names { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; }
+  .names button { padding: 10px 0; border-radius: 10px; }
+  @media (max-width: 640px) { .names { grid-template-columns: repeat(6, 1fr); } }
+  .feedback { min-height: 1.5em; font-weight: 600; }
+</style>
+
+<div class="finder">
+  <div class="lab-row" style="justify-content: space-between">
+    <div class="lab-row">
+      <lab-slider id="maxFret" label="Up to fret" min="3" max="12" value="5"></lab-slider>
+      <label class="lab-row" style="gap: 6px"><input type="checkbox" id="play" checked /> Play the note</label>
+    </div>
+    <span><span class="lab-label">Streak</span> <strong id="streak">0</strong> · <span class="lab-label">Best</span> <strong id="best">0</strong></span>
+  </div>
+  <lab-fretboard id="neck" frets="12"></lab-fretboard>
+  <div class="feedback" id="feedback"></div>
+  <div class="names" id="names"></div>
+  <div><button class="lab-primary" id="next" hidden>Next note</button></div>
+</div>
+
+<script>
+  const NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+  const TUNING = ["E2", "A2", "D3", "G3", "B3", "E4"].map((n) => lab.theory.Note.midi(n));
+  const $ = (id) => document.getElementById(id);
+  const neck = $("neck");
+  lab.sound.load("nylon-guitar");
+  let current = null, answered = false, streak = 0, best = 0;
+
+  lab.load().then((saved) => { best = saved?.best ?? 0; $("best").textContent = best; });
+
+  for (const name of NAMES) {
+    const button = document.createElement("button");
+    button.textContent = name;
+    button.addEventListener("click", () => answer(name, button));
+    $("names").append(button);
+  }
+
+  function next() {
+    const maxFret = $("maxFret").value;
+    let position;
+    do {
+      position = { string: lab.random.int(0, 5), fret: lab.random.int(0, maxFret) };
+    } while (current && position.string === current.string && position.fret === current.fret);
+    current = { ...position, midi: TUNING[position.string] + position.fret };
+    answered = false;
+    neck.clear();
+    neck.mark(position, "active");
+    $("feedback").textContent = "What note is this?";
+    $("feedback").className = "feedback";
+    $("next").hidden = true;
+    for (const button of $("names").children) button.classList.remove("lab-correct", "lab-wrong");
+    if ($("play").checked) lab.sound.note(current.midi, "4n", undefined, { instrument: "nylon-guitar" });
+  }
+
+  function answer(name, button) {
+    if (answered) return;
+    answered = true;
+    const correctName = NAMES[current.midi % 12];
+    const right = name === correctName;
+    streak = right ? streak + 1 : 0;
+    if (streak > best) { best = streak; lab.save({ best }); }
+    button.classList.add(right ? "lab-correct" : "lab-wrong");
+    if (!right) [...$("names").children].find((b) => b.textContent === correctName).classList.add("lab-correct");
+    neck.clear();
+    neck.mark(correctName, "hint");
+    neck.mark(current, right ? "good" : "bad");
+    $("feedback").textContent = right ? `Yes, ${correctName}. Here is every ${correctName} on the neck.` : `That was ${correctName}. Here is every ${correctName} on the neck.`;
+    $("feedback").className = `feedback ${right ? "lab-good" : "lab-bad"}`;
+    $("streak").textContent = streak;
+    $("best").textContent = best;
+    $("next").hidden = false;
+  }
+
+  $("next").addEventListener("click", next);
+  $("maxFret").addEventListener("change", next);
+  next();
+</script>

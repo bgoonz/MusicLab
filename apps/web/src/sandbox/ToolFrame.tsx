@@ -1,0 +1,82 @@
+import type { InputSource, Theme, Tool } from "@practice-lab/protocol";
+import { useEffect, useRef, useState } from "react";
+import { SANDBOX_ORIGIN } from "../config";
+import type { ProgressRepository } from "../services/progress";
+import { SandboxController, type SandboxEvent, type SandboxStatus } from "./controller";
+
+interface ToolFrameProps {
+  tool: Tool;
+  theme: Theme;
+  progress: ProgressRepository;
+  onEvent?: (event: SandboxEvent) => void;
+  className?: string;
+}
+
+const FAILURE_TITLES: Partial<Record<SandboxStatus, string>> = {
+  unresponsive: "This tool stopped responding",
+  navigated: "This tool tried to leave the sandbox",
+  unavailable: "The sandbox isn't available",
+};
+
+/** Runs a tool in an isolated iframe and shows a recovery screen if it has to be stopped. */
+export function ToolFrame({ tool, theme, progress, onEvent, className }: ToolFrameProps) {
+  const container = useRef<HTMLDivElement>(null);
+  const controller = useRef<SandboxController | null>(null);
+  const latest = useRef({ theme, onEvent });
+  latest.current = { theme, onEvent };
+  const [generation, setGeneration] = useState(0);
+  const [failure, setFailure] = useState<{ status: SandboxStatus; reason?: string } | null>(null);
+  const [listening, setListening] = useState<Record<InputSource, boolean>>({ microphone: false, midi: false });
+
+  useEffect(() => {
+    if (!container.current) return;
+    setFailure(null);
+    setListening({ microphone: false, midi: false });
+    const instance = new SandboxController({
+      container: container.current,
+      sandboxOrigin: SANDBOX_ORIGIN,
+      tool,
+      theme: latest.current.theme,
+      progress,
+      onEvent: (event) => {
+        if (event.kind === "status" && FAILURE_TITLES[event.status]) setFailure({ status: event.status, reason: event.reason });
+        if (event.kind === "input") setListening((current) => ({ ...current, [event.source]: event.active }));
+        if (event.kind === "status" && FAILURE_TITLES[event.status]) setListening({ microphone: false, midi: false });
+        latest.current.onEvent?.(event);
+      },
+    });
+    controller.current = instance;
+    return () => {
+      instance.dispose();
+      controller.current = null;
+    };
+  }, [tool, progress, generation]);
+
+  useEffect(() => {
+    controller.current?.setTheme(theme);
+  }, [theme]);
+
+  return (
+    <div className={`tool-frame ${className ?? ""}`}>
+      <div ref={container} className="tool-frame-host" />
+      {(listening.microphone || listening.midi) && !failure && (
+        // Drawn by the app, outside the sandbox, so a tool can't hide that it's listening.
+        <div className="listening" role="status" data-testid="listening">
+          <span className="listening-dot" aria-hidden="true" />
+          {listening.microphone && listening.midi ? "Listening to the microphone and MIDI" : listening.microphone ? "Listening to the microphone" : "Listening to MIDI"}
+          {listening.microphone && <button type="button" onClick={() => controller.current?.stopInput("microphone")}>Stop mic</button>}
+          {listening.midi && <button type="button" onClick={() => controller.current?.stopInput("midi")}>Stop MIDI</button>}
+        </div>
+      )}
+      {failure && (
+        <div className="tool-frame-failure" role="alert">
+          <strong>{FAILURE_TITLES[failure.status]}</strong>
+          {failure.reason && <p>{failure.reason}</p>}
+          <button type="button" className="primary" onClick={() => setGeneration((value) => value + 1)}>
+            Restart tool
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

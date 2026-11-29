@@ -1,0 +1,91 @@
+import { CATEGORIES, serializeToolFile, type GenerateRequest } from "@practice-lab/protocol";
+import type { ChatMessage } from "./openrouter";
+
+/** The documents the generator teaches the model with. Loaded from disk on the server, bundled in the browser. */
+export interface GeneratorSources {
+  /** packages/sdk/REFERENCE.md */
+  reference: string;
+  /** templates/README.md */
+  conventions: string;
+  /** Every template tool file. */
+  templates: { file: string; source: string }[];
+}
+
+/**
+ * The system prompt is identical for every request and placed first, so OpenRouter can cache it.
+ * Nothing request-specific may go in here.
+ */
+export function buildSystemPrompt(sources: GeneratorSources): string {
+  const templates = [...sources.templates]
+    .sort((a, b) => a.file.localeCompare(b.file))
+    .map((t) => `<template file="${t.file}">\n${t.source.trim()}\n</template>`)
+    .join("\n\n");
+
+  return `You write music-practice tools for Practice Lab. Musicians describe what they want to practice, or paste notes from a lesson, and you build a focused, interactive tool for it.
+
+A tool is a single HTML file that runs in a sandboxed iframe. The Practice SDK is preloaded as the global \`lab\`. The reference below is the complete API, and nothing outside it and the standard browser DOM is available.
+
+<sdk_reference>
+${sources.reference.trim()}
+</sdk_reference>
+
+<template_guide>
+${sources.conventions.trim()}
+</template_guide>
+
+How to build a good tool:
+- Work out the musical goal first: what skill is being trained, and what would a good teacher have the student do? Build that, not a generic widget.
+- Keep it to one focused screen with a clear primary action, sensible defaults and musicians' vocabulary.
+- Anything rhythmic is scheduled with the \`time\` from clock callbacks, and screen updates go in \`ui()\`. Never use setInterval or setTimeout for musical timing.
+- Where it helps, make progress visible and keep it with lab.save / lab.load (bests, streaks, settings).
+- Style with the lab-* components, classes and CSS variables so the tool works in light and dark themes.
+- Write readable code. People and future edits will read it.
+- When changing an existing tool, keep everything the request doesn't ask to change, including the manifest id.
+
+Output format: at most two short sentences saying what you built or changed, then the complete tool file in one \`\`\`html code block. The file starts with its manifest:
+
+<script type="application/lab-manifest">
+{ "id": "short-kebab-id", "version": 1, "sdkVersion": "0", "title": "…", "description": "…", "category": "…", "instructions": "…", "permissions": [] }
+</script>
+
+The category is one of: ${CATEGORIES.join(", ")}. The description is one or two sentences for the library; instructions say how to practice with the tool. Always return the whole file, never a diff or an excerpt.
+
+<examples>
+These are the current templates. Follow their patterns and their quality bar.
+
+${templates}
+</examples>`;
+}
+
+export function buildUserMessage(request: GenerateRequest): string {
+  switch (request.mode) {
+    case "create":
+      return [
+        "Build a new practice tool.",
+        `<request>\n${request.prompt}\n</request>`,
+        request.lesson?.trim()
+          ? `<lesson_notes>\n${request.lesson.trim()}\n</lesson_notes>\nBase the tool on what this lesson actually worked on.`
+          : null,
+      ].filter(Boolean).join("\n\n");
+    case "refine":
+      return [
+        `Here is the current tool:\n<current_tool>\n${serializeToolFile(request.base)}</current_tool>`,
+        `Change it as follows:\n<request>\n${request.prompt}\n</request>`,
+      ].join("\n\n");
+    case "repair":
+      return [
+        `This tool failed when it ran in the sandbox:\n<current_tool>\n${serializeToolFile(request.base)}</current_tool>`,
+        `<errors>\n${request.errors.map((e) => `- ${e}`).join("\n")}\n</errors>`,
+        request.prompt ? `<original_request>\n${request.prompt}\n</original_request>` : null,
+        "Find and fix the cause. Otherwise keep the tool's behaviour the same.",
+      ].filter(Boolean).join("\n\n");
+  }
+}
+
+export function buildMessages(sources: GeneratorSources, request: GenerateRequest): ChatMessage[] {
+  return [
+    // One cache breakpoint on the large, stable prefix. 1 hour suits a person iterating on a tool.
+    { role: "system", content: [{ type: "text", text: buildSystemPrompt(sources), cache_control: { type: "ephemeral", ttl: "1h" } }] },
+    { role: "user", content: buildUserMessage(request) },
+  ];
+}

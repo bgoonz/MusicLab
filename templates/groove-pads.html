@@ -1,0 +1,81 @@
+<script type="application/lab-manifest">
+{
+  "id": "groove-pads",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Groove Pads",
+  "description": "A 16-step drum machine to practice along with. Start from a preset groove, edit the steps and add swing.",
+  "category": "Play-along",
+  "instructions": "Click a step to cycle it: off, on, accent. Your pattern is saved automatically."
+}
+</script>
+
+<style>
+  .groove { display: grid; gap: 20px; }
+  .controls { display: grid; grid-template-columns: auto 1fr 1fr; gap: 24px; align-items: center; }
+  @media (max-width: 640px) { .controls { grid-template-columns: 1fr; justify-items: center; } }
+</style>
+
+<div class="groove">
+  <div class="controls lab-card">
+    <lab-play-button clock></lab-play-button>
+    <lab-tempo clock min="50" max="180" value="92"></lab-tempo>
+    <div class="lab-stack">
+      <lab-slider id="swing" label="Swing" min="0" max="80" value="0" unit="%"></lab-slider>
+      <select id="preset" aria-label="Preset groove">
+        <option value="">Load a preset…</option>
+        <option value="rock">Rock</option>
+        <option value="funk">Funk</option>
+        <option value="halftime">Half-time</option>
+        <option value="bossa">Bossa nova</option>
+      </select>
+    </div>
+  </div>
+  <lab-pads id="pads" rows="Kick,Snare,Hat,Open hat,Rim" steps="16"></lab-pads>
+</div>
+
+<script>
+  const DRUMS = ["kick", "snare", "hat", "openhat", "rim"];
+  const PRESETS = {
+    rock:     ["X.......X.x.....", "....X.......X...", "x.x.x.x.x.x.x.x.", "................", "................"],
+    funk:     ["X..x..x...X..x..", "....X..x.x..X...", "xxxxxxxxxxxxxxx.", "...............x", "................"],
+    halftime: ["X.........x.....", "........X.......", "x.x.x.x.x.x.x.x.", "................", "................"],
+    bossa:    ["X..x....X..x....", "................", "x.x.x.x.x.x.x.x.", "................", "x..x..x...x..x.."],
+  };
+  const toRows = (strings) => strings.map((row) => [...row].map((c) => (c === "X" ? 2 : c === "x" ? 1 : 0)));
+
+  const pads = document.getElementById("pads");
+  lab.sound.load("drums");
+  const swing = document.getElementById("swing");
+  let saveTimer;
+  const persist = () => {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => lab.save({ pattern: pads.value, swing: swing.value, bpm: Math.round(lab.clock.bpm) }), 400);
+  };
+
+  pads.value = toRows(PRESETS.rock);
+  lab.load().then((saved) => {
+    if (saved?.pattern) pads.value = saved.pattern;
+    if (saved?.swing !== undefined) { swing.value = saved.swing; lab.clock.setSwing(saved.swing / 100, "16n"); }
+    if (saved?.bpm) lab.clock.bpm = saved.bpm;
+  });
+
+  lab.clock.every("16n", ({ time, step, ui }) => {
+    const rows = pads.value;
+    rows.forEach((row, r) => {
+      const value = row[step % row.length];
+      if (value) lab.sound.drum(DRUMS[r], time, { velocity: value === 2 ? 1 : 0.55 });
+    });
+    ui(() => pads.highlight(step % 16));
+  });
+  lab.clock.on("stop", () => pads.clear());
+
+  pads.addEventListener("change", persist);
+  swing.addEventListener("input", () => { lab.clock.setSwing(swing.value / 100, "16n"); persist(); });
+  document.querySelector("lab-tempo").addEventListener("change", persist);
+  document.getElementById("preset").addEventListener("change", (event) => {
+    const preset = PRESETS[event.target.value];
+    if (preset) { pads.value = toRows(preset); persist(); }
+    event.target.value = "";
+  });
+</script>

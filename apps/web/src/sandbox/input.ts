@@ -1,0 +1,191 @@
+import { OnsetDetector, detectPitch, parseMidiMessage, rms } from "@practice-lab/sdk/analysis";
+import type { InputEvent, InputSource } from "@practice-lab/protocol";
+
+/**
+ * Listens to the microphone and MIDI keyboards on behalf of one running tool. Sandboxed tools
+ * can't open these themselves (browsers refuse capture in opaque-origin frames), and that's a
+ * feature: the tool only ever receives musical events — pitch, attacks, level, notes — never
+ * raw audio. Everything stops when the tool is closed.
+ */
+
+/** Wall-clock milliseconds both the app and the sandbox can convert to their own clocks. */
+const wallClock = () => performance.timeOrigin + performance.now();
+
+/**
+ * Runs on the audio thread: finds attacks with sample-level timing and hands 2048-sample frames
+ * to the page for pitch detection. Embeds the tested OnsetDetector's own source.
+ */
+function workletSource() {
+  return `
+const OnsetDetector = ${OnsetDetector.toString()};
+class LabInput extends AudioWorkletProcessor {
+  constructor() {
+    super();
+    this.detector = new OnsetDetector({ sampleRate });
+    this.frame = new Float32Array(2048);
+    this.since = 0;
+  }
+  process(inputs) {
+    const channel = inputs[0] && inputs[0][0];
+    if (!channel) return true;
+    for (const onset of this.detector.process(channel, currentTime)) {
+      this.port.postMessage({ type: "onset", time: onset.time, level: onset.level });
+    }
+    this.frame.copyWithin(0, channel.length);
+    this.frame.set(channel, this.frame.length - channel.length);
+    this.since += channel.length;
+    if (this.since >= 1024) {
+      this.since = 0;
+      this.port.postMessage({ type: "frame", samples: this.frame.slice(), time: currentTime });
+    }
+    return true;
+  }
+}
+registerProcessor("lab-input", LabInput);`;
+}
+
+function explain(error: unknown): Error {
+  const name = (error as { name?: string })?.name;
+  if (name === "NotAllowedError" || name === "SecurityError") return new Error("Microphone access was blocked. Allow the microphone for this site in the browser to use this tool.");
+  if (name === "NotFoundError") return new Error("No microphone was found. Connect one and try again.");
+  if (name === "NotReadableError") return new Error("The microphone is in use by another app.");
+  return error instanceof Error ? error : new Error(String(error));
+}
+
+export class InputBroker {
+  #send: (event: InputEvent) => void;
+  #onChange: (source: InputSource, active: boolean) => void;
+  #mic: { stream: MediaStream; context: AudioContext } | null = null;
+  #midi: MIDIAccess | null = null;
+
+  constructor(send: (event: InputEvent) => void, onChange: (source: InputSource, active: boolean) => void) {
+    this.#send = send;
+    this.#onChange = onChange;
+  }
+
+  get listening() {
+    return { microphone: this.#mic !== null, midi: this.#midi !== null };
+  }
+
+  async start(source: InputSource) {
+    if (source === "microphone") await this.#startMicrophone();
+    else await this.#startMidi();
+  }
+
+  stop(source: InputSource, reason?: string) {
+    if (source === "microphone" && this.#mic) {
+      for (const track of this.#mic.stream.getTracks()) track.stop();
+      void this.#mic.context.close();
+      this.#mic = null;
+    } else if (source === "midi" && this.#midi) {
+      for (const input of this.#midi.inputs.values()) input.onmidimessage = null;
+      this.#midi.onstatechange = null;
+      this.#midi = null;
+    } else {
+      return;
+    }
+    this.#send({ kind: "stopped", source, reason });
+    this.#onChange(source, false);
+  }
+
+  dispose() {
+    this.stop("microphone");
+    this.stop("midi");
+  }
+
+  async #startMicrophone() {
+    if (this.#mic) return;
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error("This browser can't use the microphone here.");
+    let stream: MediaStream;
+    try {
+      // Raw sound: echo cancellation and noise suppression would eat the notes we want to hear.
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    } catch (error) {
+      throw explain(error);
+    }
+    const context = new AudioContext({ latencyHint: "interactive" });
+    try {
+      const url = URL.createObjectURL(new Blob([workletSource()], { type: "application/javascript" }));
+      try {
+        await context.audioWorklet.addModule(url);
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+      await context.resume();
+    } catch (error) {
+      for (const track of stream.getTracks()) track.stop();
+      void context.close();
+      throw error;
+    }
+
+    const source = context.createMediaStreamSource(stream);
+    const node = new AudioWorkletNode(context, "lab-input", { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1] });
+    // The worklet must reach the output to keep running; its output is silent.
+    const sink = context.createGain();
+    sink.gain.value = 0;
+    source.connect(node).connect(sink).connect(context.destination);
+
+    const track = stream.getAudioTracks()[0];
+    const inputLatency = (track?.getSettings() as { latency?: number } | undefined)?.latency ?? 0.01;
+    /** Wall-clock time of the moment the sound reached the microphone. */
+    const toWallClock = (audioTime: number) => wallClock() - (context.currentTime - audioTime + inputLatency) * 1000;
+    let silent = true;
+
+    node.port.onmessage = (event: MessageEvent<{ type: "onset" | "frame"; time: number; level?: number; samples?: Float32Array }>) => {
+      const message = event.data;
+      if (message.type === "onset") {
+        this.#send({ kind: "onset", level: Math.min(1, message.level ?? 0), at: toWallClock(message.time) });
+        return;
+      }
+      const samples = message.samples!;
+      this.#send({ kind: "level", value: Math.min(1, rms(samples) * 4) });
+      const pitch = detectPitch(samples, context.sampleRate);
+      if (pitch && pitch.clarity >= 0.85) {
+        silent = false;
+        // A frame's pitch describes its middle; date it from there.
+        this.#send({ kind: "pitch", hz: pitch.hz, clarity: pitch.clarity, at: toWallClock(message.time - samples.length / 2 / context.sampleRate) });
+      } else if (!silent) {
+        silent = true;
+        this.#send({ kind: "silence", at: toWallClock(message.time) });
+      }
+    };
+    track?.addEventListener("ended", () => this.stop("microphone", "The microphone was disconnected."));
+
+    this.#mic = { stream, context };
+    this.#onChange("microphone", true);
+  }
+
+  async #startMidi() {
+    if (this.#midi) return;
+    if (!navigator.requestMIDIAccess) throw new Error("This browser doesn't support MIDI keyboards. Try Chrome or Edge.");
+    let access: MIDIAccess;
+    try {
+      access = await navigator.requestMIDIAccess();
+    } catch {
+      throw new Error("MIDI access was blocked. Allow MIDI devices for this site in the browser.");
+    }
+    const attach = (input: MIDIInput) => {
+      input.onmidimessage = (event: MIDIMessageEvent) => {
+        const note = event.data ? parseMidiMessage(event.data) : null;
+        if (!note) return;
+        this.#send({
+          kind: "midi", type: note.type, midi: note.midi, velocity: note.velocity, channel: note.channel,
+          input: (input.name ?? "MIDI input").slice(0, 200), at: performance.timeOrigin + event.timeStamp,
+        });
+      };
+    };
+    const announce = () => this.#send({
+      kind: "midi-inputs",
+      inputs: [...access.inputs.values()].filter((i) => i.state === "connected").map((i) => (i.name ?? "MIDI input").slice(0, 200)).slice(0, 64),
+    });
+    for (const input of access.inputs.values()) attach(input);
+    access.onstatechange = (event) => {
+      const port = (event as MIDIConnectionEvent).port;
+      if (port?.type === "input" && port.state === "connected") attach(port as MIDIInput);
+      announce();
+    };
+    this.#midi = access;
+    announce();
+    this.#onChange("midi", true);
+  }
+}

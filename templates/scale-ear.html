@@ -1,0 +1,178 @@
+<script type="application/lab-manifest">
+{
+  "id": "scale-ear",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Scale & Mode Ear Trainer",
+  "description": "Hear a scale played from a random root and name it, from major and minor up to modes, pentatonics and the blues scale.",
+  "category": "Ear training",
+  "instructions": "Pick the scales you're working on, then listen for the color of each one. A drone on the root can help you hear each note's relation to home."
+}
+</script>
+
+<style>
+  .ear { display: grid; gap: 20px; max-width: 680px; margin: 0 auto; }
+  .stats { display: flex; justify-content: center; gap: 32px; }
+  .stats div { text-align: center; }
+  .stats strong { display: block; font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+  .choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  .choices button { border-radius: 12px; padding: 12px 8px; }
+  .feedback { min-height: 1.5em; font-weight: 600; text-align: center; }
+  .notes { min-height: 1.4em; text-align: center; font-family: var(--lab-mono); color: var(--lab-muted); }
+  .types { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+  .types label { display: flex; gap: 6px; align-items: center; font-size: 0.9rem; }
+</style>
+
+<div class="ear">
+  <div class="stats">
+    <div><span class="lab-label">Score</span><strong id="score">0 / 0</strong></div>
+    <div><span class="lab-label">Streak</span><strong id="streak">0</strong></div>
+    <div><span class="lab-label">Best streak</span><strong id="best">0</strong></div>
+  </div>
+  <div class="lab-row" style="justify-content: center">
+    <button class="lab-primary" id="start">Start</button>
+    <button id="replay" disabled>Replay</button>
+    <select id="direction" aria-label="Direction">
+      <option value="up">Ascending</option>
+      <option value="updown">Up and down</option>
+    </select>
+    <label class="lab-row" style="gap: 6px"><input type="checkbox" id="drone" /> Root drone</label>
+  </div>
+  <div class="feedback" id="feedback"></div>
+  <div class="notes" id="notes"></div>
+  <div class="choices" id="choices"></div>
+  <details class="lab-card">
+    <summary class="lab-label">Scales</summary>
+    <div class="types" id="types" style="margin-top: 12px"></div>
+  </details>
+</div>
+
+<script>
+  const SCALES = [
+    { name: "Major", scale: "major", on: true },
+    { name: "Natural minor", scale: "minor", on: true },
+    { name: "Harmonic minor", scale: "harmonic minor", on: false },
+    { name: "Melodic minor", scale: "melodic minor", on: false },
+    { name: "Dorian", scale: "dorian", on: false },
+    { name: "Phrygian", scale: "phrygian", on: false },
+    { name: "Lydian", scale: "lydian", on: false },
+    { name: "Mixolydian", scale: "mixolydian", on: false },
+    { name: "Major pentatonic", scale: "major pentatonic", on: true },
+    { name: "Minor pentatonic", scale: "minor pentatonic", on: true },
+    { name: "Blues", scale: "blues", on: false },
+  ];
+  const $ = (id) => document.getElementById(id);
+  lab.sound.load("piano");
+  let current = null, answered = true, correct = 0, total = 0, streak = 0, best = 0, drone = null;
+
+  const enabled = () => SCALES.filter((s) => s.on);
+
+  function buildChoices() {
+    $("choices").replaceChildren(...enabled().map((scale) => {
+      const button = document.createElement("button");
+      button.textContent = scale.name;
+      button.disabled = answered;
+      button.addEventListener("click", () => answer(scale, button));
+      return button;
+    }));
+  }
+
+  function buildTypes() {
+    $("types").replaceChildren(...SCALES.map((scale) => {
+      const label = document.createElement("label");
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.checked = scale.on;
+      box.addEventListener("change", () => {
+        if (!box.checked && enabled().length <= 2) { box.checked = true; return; }
+        scale.on = box.checked;
+        buildChoices();
+        persist();
+      });
+      label.append(box, scale.name);
+      return label;
+    }));
+  }
+
+  function render() {
+    $("score").textContent = `${correct} / ${total}`;
+    $("streak").textContent = streak;
+    $("best").textContent = best;
+  }
+
+  function notes() {
+    const up = lab.theory.scaleNotes(`${current.root} ${current.scale.scale}`, 3);
+    return $("direction").value === "updown" ? [...up, ...up.slice(0, -1).reverse()] : up;
+  }
+
+  function play() {
+    drone?.stop();
+    drone = $("drone").checked ? lab.sound.drone(`${current.root}2`, { waveform: "triangle", volume: 0.25 }) : null;
+    const end = lab.sound.sequence(notes(), { gap: 0.3, duration: 0.35, time: lab.clock.now() + 0.3 });
+    if (drone) {
+      const droneRef = drone;
+      setTimeout(() => droneRef.stop(0.6), (end - lab.clock.now() + 0.4) * 1000);
+    }
+  }
+
+  function next() {
+    current = {
+      root: lab.random.pick(["C", "D", "Eb", "E", "F", "G", "A", "Bb"]),
+      scale: lab.random.pickNew(enabled(), current?.scale),
+    };
+    answered = false;
+    buildChoices();
+    $("feedback").textContent = "Which scale was that?";
+    $("feedback").className = "feedback";
+    $("notes").textContent = "";
+    $("start").textContent = "Next";
+    $("start").disabled = true;
+    $("replay").disabled = false;
+    play();
+  }
+
+  function answer(scale, button) {
+    if (answered) return;
+    answered = true;
+    total += 1;
+    const right = scale === current.scale;
+    if (right) {
+      correct += 1;
+      streak += 1;
+      if (streak > best) { best = streak; persist(); }
+    } else {
+      streak = 0;
+      button.classList.add("lab-wrong");
+    }
+    [...$("choices").children].forEach((choice, i) => {
+      if (enabled()[i] === current.scale) choice.classList.add("lab-correct");
+      choice.disabled = true;
+    });
+    $("feedback").textContent = right ? `Correct: ${current.root} ${current.scale.name.toLowerCase()}.` : `That was ${current.root} ${current.scale.name.toLowerCase()}.`;
+    $("feedback").className = `feedback ${right ? "lab-good" : "lab-bad"}`;
+    $("notes").textContent = lab.theory.scaleNotes(`${current.root} ${current.scale.scale}`, 3).map((n) => lab.theory.Note.pitchClass(n)).join(" ");
+    $("start").disabled = false;
+    render();
+  }
+
+  function persist() {
+    lab.save({ best, enabled: enabled().map((s) => s.scale), direction: $("direction").value, drone: $("drone").checked });
+  }
+
+  $("start").addEventListener("click", next);
+  $("replay").addEventListener("click", () => current && play());
+  $("direction").addEventListener("change", persist);
+  $("drone").addEventListener("change", persist);
+
+  lab.load().then((saved) => {
+    best = saved?.best ?? 0;
+    if (saved?.enabled?.length >= 2) SCALES.forEach((s) => { s.on = saved.enabled.includes(s.scale); });
+    if (saved?.direction) $("direction").value = saved.direction;
+    if (saved?.drone !== undefined) $("drone").checked = saved.drone;
+    buildTypes();
+    buildChoices();
+    render();
+  });
+  buildTypes();
+  buildChoices();
+</script>

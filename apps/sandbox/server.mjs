@@ -1,0 +1,56 @@
+// Minimal static server for the built sandbox (dist/). It exists so local development sends
+// the same security headers production will, which Vite's dev server can't do for an
+// opaque-origin document.
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { extname, join, normalize, sep } from "node:path";
+import { APP_ORIGINS, SANDBOX_ORIGIN } from "./config.mjs";
+import { assetHeaders, documentHeaders } from "./headers.mjs";
+
+const DIST = join(import.meta.dirname, "dist");
+const TYPES = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".map": "application/json; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".woff2": "font/woff2",
+  ".mp3": "audio/mpeg",
+  ".ogg": "audio/ogg",
+  ".wav": "audio/wav",
+};
+
+const url = new URL(SANDBOX_ORIGIN);
+const docHeaders = documentHeaders({ sandboxOrigin: SANDBOX_ORIGIN, appOrigins: APP_ORIGINS });
+
+const server = createServer(async (request, response) => {
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    response.writeHead(405).end();
+    return;
+  }
+  const pathname = decodeURIComponent(new URL(request.url ?? "/", SANDBOX_ORIGIN).pathname);
+  const file = normalize(join(DIST, pathname));
+  if (!file.startsWith(DIST + sep)) {
+    response.writeHead(404).end();
+    return;
+  }
+  const type = TYPES[/** @type {keyof typeof TYPES} */ (extname(file))];
+  if (!type) {
+    response.writeHead(404).end();
+    return;
+  }
+  try {
+    const body = await readFile(file);
+    const headers = type.startsWith("text/html") ? docHeaders : assetHeaders();
+    response.writeHead(200, { "Content-Type": type, "Content-Length": body.length, ...headers });
+    response.end(request.method === "HEAD" ? undefined : body);
+  } catch {
+    response.writeHead(404, assetHeaders()).end();
+  }
+});
+
+server.listen(Number(url.port || 80), url.hostname, () => {
+  console.log(`sandbox serving ${DIST} at ${SANDBOX_ORIGIN}/run.html (embeddable by ${APP_ORIGINS.join(", ")})`);
+});

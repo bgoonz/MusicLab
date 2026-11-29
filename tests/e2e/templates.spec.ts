@@ -1,0 +1,187 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { expect, test, type Page } from "@playwright/test";
+import { parseToolFile } from "../../packages/protocol/src/index";
+import type {} from "../../packages/sdk/src/index"; // window.lab typing
+import { consolePanel, status, toolFrame } from "./helpers";
+
+const TEMPLATE_DIR = join(import.meta.dirname, "..", "..", "templates");
+const TEMPLATES = readdirSync(TEMPLATE_DIR)
+  .filter((file) => file.endsWith(".html"))
+  .map((file) => ({ file: file.replace(/.html$/, ""), title: parseToolFile(readFileSync(join(TEMPLATE_DIR, file), "utf8")).manifest.title }));
+const TITLES = TEMPLATES.map((t) => t.title);
+
+async function openTemplate(page: Page, title: string) {
+  const template = TEMPLATES.find((t) => t.title === title)!;
+  await page.goto(`/templates/${template.file}/edit`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
+  await expect(status(page)).toHaveText("running");
+  return toolFrame(page);
+}
+
+for (const title of TITLES) {
+  test(`template "${title}" loads without errors or warnings`, async ({ page }) => {
+    await openTemplate(page, title);
+    await page.waitForTimeout(500);
+    await expect(consolePanel(page).locator("li.error, li.warn")).toHaveCount(0);
+  });
+}
+
+test("the metronome clock runs and counts in", async ({ page }) => {
+  const frame = await openTemplate(page, "Gap Click Ramp");
+  const play = frame.locator("lab-play-button button");
+  await play.click();
+  await expect(play).toHaveAttribute("aria-pressed", "true");
+  await expect(frame.locator("#state")).toHaveText(/Count-in|Bar \d/);
+  await expect(frame.locator("#state")).toHaveText(/Bar \d of 4/, { timeout: 6_000 });
+  await expect(frame.locator("lab-beats .lab-beat.on")).toHaveCount(1);
+  await play.click();
+  await expect(play).toHaveAttribute("aria-pressed", "false");
+  await expect(frame.locator("#state")).toHaveText(/Press play/);
+});
+
+test("the note reader renders notation and grades answers", async ({ page }) => {
+  const frame = await openTemplate(page, "Note Reader");
+  await expect(frame.locator("lab-staff svg")).toBeVisible();
+  await frame.locator("lab-keyboard .lab-key").first().dispatchEvent("pointerdown");
+  await expect(frame.locator("#feedback")).toHaveText(/Yes|Try again/);
+});
+
+test("the drone starts, paces long tones and stops", async ({ page }) => {
+  const frame = await openTemplate(page, "Intonation Drone");
+  const play = frame.locator("lab-play-button button");
+  await play.click();
+  await expect(frame.locator("#orb")).toHaveClass(/playing/);
+  await expect(frame.locator("#phase")).toHaveText(/Hold/);
+  await frame.locator("#add").selectOption("fifth");
+  await expect(frame.locator("#extra")).toHaveText("+ fifth");
+  await play.click();
+  await expect(frame.locator("#phase")).toHaveText(/Press play/);
+});
+
+test("the chord play-along follows the progression and flags bad symbols", async ({ page }) => {
+  const frame = await openTemplate(page, "Chord Play-Along");
+  await frame.locator("#progression").fill("C Q7 G");
+  await expect(frame.locator("#error")).toHaveText("Not recognized: Q7");
+  await expect(frame.locator(".chip.invalid")).toHaveText("Q7");
+  await frame.locator("lab-play-button button").click();
+  await expect(frame.locator("#current")).toHaveText("C", { timeout: 6_000 });
+  await expect(frame.locator(".chip.current")).toHaveText("C");
+});
+
+test("the chord play-along plays a drum groove with a crash at the top", async ({ page }) => {
+  const frame = await openTemplate(page, "Chord Play-Along");
+  const tool = page.frames().find((f) => f.url().endsWith("/run.html"))!;
+  // Count drum hits by wrapping the SDK call inside the sandbox.
+  await tool.evaluate(() => {
+    const hits: Record<string, number> = {};
+    const sound = window.lab.sound;
+    const original = sound.drum.bind(sound);
+    sound.drum = (name, time, options) => { hits[name] = (hits[name] ?? 0) + 1; original(name, time, options); };
+    (window as unknown as { hits: typeof hits }).hits = hits;
+  });
+  await frame.locator("#progression").fill("C G");
+  await frame.locator("#drums").selectOption("rock");
+  await frame.locator("lab-tempo input[type=range]").fill("200");
+  // Start audio first so pressing play doesn't race the audio context waking up under load.
+  await tool.evaluate(() => window.lab.sound.unlock());
+  await frame.locator("lab-play-button button").click();
+  await expect(frame.locator("#bar")).toHaveText(/Bar 3/, { timeout: 15_000 });
+  const hits = await tool.evaluate(() => (window as unknown as { hits: Record<string, number> }).hits);
+  expect(hits.kick).toBeGreaterThanOrEqual(4);
+  expect(hits.snare).toBeGreaterThanOrEqual(4);
+  expect(hits.hat).toBeGreaterThanOrEqual(16);
+  expect(hits.crash).toBe(2); // bars 1 and 3 start a pass through the two-chord loop
+
+  await frame.locator("#drums").selectOption("swing");
+  expect(await tool.evaluate(() => window.lab.clock.swing)).toBeCloseTo(0.5);
+  await frame.locator("#drums").selectOption("off");
+  expect(await tool.evaluate(() => window.lab.clock.swing)).toBe(0);
+});
+
+for (const title of ["Chord Quality Ear Trainer", "Scale & Mode Ear Trainer"]) {
+  test(`the ${title.toLowerCase()} quizzes and reveals the answer`, async ({ page }) => {
+    const frame = await openTemplate(page, title);
+    await expect(frame.locator("#choices button").first()).toBeDisabled();
+    await frame.locator("#start").click();
+    await frame.locator("#choices button").first().click();
+    await expect(frame.locator("#feedback")).toHaveText(/^(Correct|That was)/);
+    await expect(frame.locator("#choices .lab-correct")).toHaveCount(1);
+    await expect(frame.locator("#score")).toHaveText(/\d \/ 1/);
+  });
+}
+
+test("the keyboard note finder accepts the right key in any octave", async ({ page }) => {
+  const frame = await openTemplate(page, "Keyboard Note Finder");
+  const CHROMA: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  const target = (await frame.locator("#note").textContent()) ?? "C";
+  const chroma = CHROMA[target[0]!]! + (target.includes("♯") ? 1 : target.includes("♭") ? -1 : 0);
+  const midi = 60 + ((chroma + 12) % 12);
+  await frame.locator(`lab-keyboard .lab-key[data-midi="${midi}"]`).dispatchEvent("pointerdown");
+  await expect(frame.locator("#feedback")).toHaveText(/^Yes/);
+  await expect(frame.locator("#streak")).toHaveText("1");
+});
+
+test("rhythm reading renders the bar, plays it, and scores taps", async ({ page }) => {
+  const frame = await openTemplate(page, "Rhythm Reading");
+  await expect(frame.locator("lab-staff svg")).toBeVisible();
+  await frame.locator("lab-tempo input[type=range]").fill("140");
+  await frame.locator("lab-play-button button").click();
+  await expect(frame.locator("#phase")).toHaveText(/Listen/, { timeout: 6_000 });
+  await expect(frame.locator("#phase")).toHaveText(/Your turn/, { timeout: 6_000 });
+  // Under load the first tap can land before the first scored note is queued; keep tapping.
+  await expect(async () => {
+    await frame.locator("#pad").dispatchEvent("pointerdown");
+    await expect(frame.locator("#last")).toHaveText(/ms|dead on|no note there/, { timeout: 400 });
+  }).toPass({ timeout: 8_000 });
+  // After four tapping bars the run ends with a summary.
+  await expect(frame.locator("#phase")).toHaveText(/hits|Clean run/, { timeout: 12_000 });
+  await expect(frame.locator("lab-play-button button")).toHaveAttribute("aria-pressed", "false");
+});
+
+test("the tuner hears the fake microphone's A4 in tune and times the long tone", async ({ page }) => {
+  const frame = await openTemplate(page, "Tuner & Long Tones");
+  await expect(page.getByTestId("permissions")).toHaveText("Uses the microphone");
+  await frame.locator("#target").selectOption("A4");
+  await frame.locator("lab-tuner .lab-tuner-start").click();
+  await expect(page.getByTestId("listening")).toBeVisible();
+  await expect(frame.locator("lab-tuner .lab-tuner-note strong")).toHaveText("A4");
+  await expect(frame.locator("lab-tuner .lab-tuner-status")).toHaveText("In tune", { timeout: 8_000 });
+  // The bursts' 0.2 s gaps are shorter than the hold timer's grace period, so the hold keeps growing.
+  await expect.poll(async () => parseFloat((await frame.locator("#seconds").textContent()) ?? "0"), { timeout: 8_000 }).toBeGreaterThan(1);
+});
+
+test("rhythm reading scores claps from the microphone", async ({ page }) => {
+  const frame = await openTemplate(page, "Rhythm Reading");
+  await frame.locator("#input").selectOption("mic");
+  await expect(page.getByTestId("listening")).toBeVisible();
+  await frame.locator("lab-tempo input[type=range]").fill("120");
+  await frame.locator("lab-play-button button").click();
+  await expect(frame.locator("#phase")).toHaveText(/Your turn/, { timeout: 8_000 });
+  // No taps: the fake microphone's bursts are the "claps".
+  await expect(frame.locator("#last")).toHaveText(/ms|dead on|no note there/, { timeout: 6_000 });
+});
+
+test("the note reader offers a MIDI keyboard and explains if it can't connect", async ({ page }) => {
+  const frame = await openTemplate(page, "Note Reader");
+  await expect(page.getByTestId("permissions")).toHaveText("Uses MIDI keyboards");
+  await frame.locator("#connect").click();
+  // Headless Chromium has no MIDI devices; either way the tool must say what happened.
+  await expect(async () => {
+    const connect = (await frame.locator("#connect").textContent()) ?? "";
+    const feedback = (await frame.locator("#feedback").textContent()) ?? "";
+    expect(/^MIDI/.test(connect) || /MIDI/.test(feedback)).toBe(true);
+  }).toPass({ timeout: 8_000 });
+});
+
+test("the practice timer counts down and counts reps", async ({ page }) => {
+  const frame = await openTemplate(page, "Focused Practice Timer");
+  await expect(frame.locator("#time")).toHaveText("10:00");
+  await frame.locator("#start").click();
+  await expect(frame.locator("#time")).toHaveText(/9:5\d/, { timeout: 4_000 });
+  await frame.locator("#plus").click();
+  await frame.locator("body").press("Space");
+  await expect(frame.locator("#reps")).toHaveText("2");
+  await frame.locator("#start").click();
+  await expect(frame.locator("#start")).toHaveText("Resume");
+});

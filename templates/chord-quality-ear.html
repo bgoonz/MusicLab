@@ -1,0 +1,165 @@
+<script type="application/lab-manifest">
+{
+  "id": "chord-quality-ear",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Chord Quality Ear Trainer",
+  "description": "Hear a chord and name its quality: major, minor, diminished, augmented and the common sevenths.",
+  "category": "Ear training",
+  "instructions": "Choose which chord types to include, press Start, and name each chord. Broken mode plays the notes one by one first, which makes it easier."
+}
+</script>
+
+<style>
+  .ear { display: grid; gap: 20px; max-width: 680px; margin: 0 auto; }
+  .stats { display: flex; justify-content: center; gap: 32px; }
+  .stats div { text-align: center; }
+  .stats strong { display: block; font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+  .choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+  .choices button { border-radius: 12px; padding: 12px 8px; }
+  .feedback { min-height: 1.5em; font-weight: 600; text-align: center; }
+  .types { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+  .types label { display: flex; gap: 6px; align-items: center; font-size: 0.9rem; }
+</style>
+
+<div class="ear">
+  <div class="stats">
+    <div><span class="lab-label">Score</span><strong id="score">0 / 0</strong></div>
+    <div><span class="lab-label">Streak</span><strong id="streak">0</strong></div>
+    <div><span class="lab-label">Best streak</span><strong id="best">0</strong></div>
+  </div>
+  <div class="lab-row" style="justify-content: center">
+    <button class="lab-primary" id="start">Start</button>
+    <button id="replay" disabled>Replay</button>
+    <select id="mode" aria-label="How to play the chord">
+      <option value="block">Block chord</option>
+      <option value="broken">Broken, then block</option>
+    </select>
+  </div>
+  <div class="feedback" id="feedback"></div>
+  <div class="choices" id="choices"></div>
+  <details class="lab-card">
+    <summary class="lab-label">Chord types</summary>
+    <div class="types" id="types" style="margin-top: 12px"></div>
+  </details>
+</div>
+
+<script>
+  const QUALITIES = [
+    { name: "Major", symbol: "M", on: true },
+    { name: "Minor", symbol: "m", on: true },
+    { name: "Diminished", symbol: "dim", on: true },
+    { name: "Augmented", symbol: "aug", on: true },
+    { name: "Major 7th", symbol: "maj7", on: false },
+    { name: "Dominant 7th", symbol: "7", on: false },
+    { name: "Minor 7th", symbol: "m7", on: false },
+    { name: "Half-diminished", symbol: "m7b5", on: false },
+  ];
+  const $ = (id) => document.getElementById(id);
+  lab.sound.load("piano");
+  let current = null, answered = true, correct = 0, total = 0, streak = 0, best = 0;
+
+  const enabled = () => QUALITIES.filter((quality) => quality.on);
+
+  function buildChoices() {
+    $("choices").replaceChildren(...enabled().map((quality) => {
+      const button = document.createElement("button");
+      button.textContent = quality.name;
+      button.disabled = answered;
+      button.addEventListener("click", () => answer(quality, button));
+      return button;
+    }));
+  }
+
+  function buildTypes() {
+    $("types").replaceChildren(...QUALITIES.map((quality) => {
+      const label = document.createElement("label");
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.checked = quality.on;
+      box.addEventListener("change", () => {
+        // Keep at least two types, or there is nothing to choose between.
+        if (!box.checked && enabled().length <= 2) { box.checked = true; return; }
+        quality.on = box.checked;
+        buildChoices();
+        persist();
+      });
+      label.append(box, quality.name);
+      return label;
+    }));
+  }
+
+  function render() {
+    $("score").textContent = `${correct} / ${total}`;
+    $("streak").textContent = streak;
+    $("best").textContent = best;
+  }
+
+  function play() {
+    const notes = lab.theory.chordNotes(current.root + current.quality.symbol, 3);
+    if ($("mode").value === "broken") {
+      const end = lab.sound.sequence(notes, { gap: 0.32, duration: 0.45 });
+      lab.sound.notes(notes, "2n", end + 0.15);
+    } else {
+      lab.sound.notes(notes, "2n");
+    }
+  }
+
+  function next() {
+    current = {
+      root: lab.random.pick(["C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"]),
+      quality: lab.random.pickNew(enabled(), current?.quality),
+    };
+    answered = false;
+    buildChoices();
+    $("feedback").textContent = "What kind of chord is this?";
+    $("feedback").className = "feedback";
+    $("start").textContent = "Next";
+    $("start").disabled = true;
+    $("replay").disabled = false;
+    play();
+  }
+
+  function answer(quality, button) {
+    if (answered) return;
+    answered = true;
+    total += 1;
+    const right = quality === current.quality;
+    if (right) {
+      correct += 1;
+      streak += 1;
+      if (streak > best) { best = streak; persist(); }
+    } else {
+      streak = 0;
+      button.classList.add("lab-wrong");
+    }
+    [...$("choices").children].forEach((choice, i) => {
+      if (enabled()[i] === current.quality) choice.classList.add("lab-correct");
+      choice.disabled = true;
+    });
+    const chordName = `${current.root} ${current.quality.name.toLowerCase()}`;
+    $("feedback").textContent = right ? `Correct: ${chordName}.` : `That was ${chordName}.`;
+    $("feedback").className = `feedback ${right ? "lab-good" : "lab-bad"}`;
+    $("start").disabled = false;
+    render();
+  }
+
+  function persist() {
+    lab.save({ best, enabled: enabled().map((quality) => quality.symbol), mode: $("mode").value });
+  }
+
+  $("start").addEventListener("click", next);
+  $("replay").addEventListener("click", () => current && play());
+  $("mode").addEventListener("change", persist);
+
+  lab.load().then((saved) => {
+    best = saved?.best ?? 0;
+    if (saved?.enabled?.length >= 2) QUALITIES.forEach((quality) => { quality.on = saved.enabled.includes(quality.symbol); });
+    if (saved?.mode) $("mode").value = saved.mode;
+    buildTypes();
+    buildChoices();
+    render();
+  });
+  buildTypes();
+  buildChoices();
+</script>

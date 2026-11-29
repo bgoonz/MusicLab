@@ -1,0 +1,243 @@
+// Sandbox bootstrap. Runs inside an opaque-origin iframe, installs `window.lab`, receives one
+// tool from the host and executes it. Tool code shares this realm, so nothing here is a secret
+// from the tool. The sandbox attributes, CSP and the host's validation are the security boundary.
+import {
+  HostToSandboxSchema,
+  LIMITS,
+  SDK_VERSION,
+  type SandboxToHost,
+  type InputEvent,
+  type RequestMethod,
+  type Theme,
+  type Tool,
+} from "@practice-lab/protocol";
+import { installLab } from "@practice-lab/sdk";
+
+declare const __APP_ORIGINS__: string[];
+
+const allowedOrigins = new Set(__APP_ORIGINS__);
+let hostOrigin: string | null = null;
+let started = false;
+
+// ---------- side channels the CSP does not cover ----------
+// WebRTC can reach the network regardless of connect-src. Removing the constructors is a
+// best-effort measure. docs/sandbox-security.md lists the remaining channels.
+for (const name of ["RTCPeerConnection", "webkitRTCPeerConnection", "RTCDataChannel", "RTCIceTransport"]) {
+  try {
+    delete (window as unknown as Record<string, unknown>)[name];
+    Object.defineProperty(window, name, { value: undefined, writable: false, configurable: false });
+  } catch {
+    /* not present in this browser */
+  }
+}
+
+// Modal dialogs are blocked by the sandbox. Say so instead of failing silently.
+const dialogNotice = (name: string) => console.warn(`${name}() is not available in tools. Show the message in the page instead.`);
+window.alert = () => dialogNotice("alert");
+window.confirm = () => { dialogNotice("confirm"); return false; };
+window.prompt = () => { dialogNotice("prompt"); return null; };
+
+// ---------- messaging ----------
+function send(message: SandboxToHost) {
+  if (hostOrigin) {
+    window.parent.postMessage(message, hostOrigin);
+    return;
+  }
+  // Before the host has spoken we only know which origins may embed us. postMessage drops the
+  // message unless the target origin matches, so this reaches only an allowed host.
+  for (const origin of allowedOrigins) window.parent.postMessage(message, origin);
+}
+
+function clip(value: string) {
+  return value.length > LIMITS.logChars ? `${value.slice(0, LIMITS.logChars - 1)}…` : value;
+}
+
+function describe(value: unknown): string {
+  if (typeof value === "string") return value;
+  if (value instanceof Error) return `${value.name}: ${value.message}`;
+  if (value === undefined) return "undefined";
+  if (typeof value === "function") return `[function ${value.name || "anonymous"}]`;
+  if (value instanceof Node) return `<${value.nodeName.toLowerCase()}>`;
+  try {
+    const seen = new WeakSet();
+    return JSON.stringify(value, (_key, item: unknown) => {
+      if (typeof item === "object" && item !== null) {
+        if (seen.has(item)) return "[circular]";
+        seen.add(item);
+      }
+      return typeof item === "bigint" ? `${item}n` : item;
+    }) ?? String(value);
+  } catch {
+    return String(value);
+  }
+}
+
+// Simple rate limit so a tool logging in a tight loop can't flood the host.
+let windowStart = 0;
+let sentInWindow = 0;
+let throttled = false;
+function allowLog() {
+  const now = performance.now();
+  if (now - windowStart > 1000) {
+    windowStart = now;
+    sentInWindow = 0;
+    throttled = false;
+  }
+  sentInWindow += 1;
+  if (sentInWindow <= 60) return true;
+  if (!throttled) {
+    throttled = true;
+    send({ type: "console", level: "warn", message: "Console output throttled (more than 60 messages per second)." });
+  }
+  return false;
+}
+
+for (const level of ["log", "info", "warn", "error", "debug"] as const) {
+  const original = console[level].bind(console);
+  console[level] = (...args: unknown[]) => {
+    original(...args);
+    if (allowLog()) send({ type: "console", level, message: clip(args.map(describe).join(" ")) });
+  };
+}
+
+window.addEventListener("error", (event) => {
+  if (!allowLog()) return;
+  const error = event.error as Error | undefined;
+  send({
+    type: "error",
+    source: "runtime",
+    message: clip(event.message || describe(error) || "Unknown error"),
+    stack: error?.stack ? clip(error.stack) : undefined,
+    line: Number.isInteger(event.lineno) ? event.lineno : undefined,
+    column: Number.isInteger(event.colno) ? event.colno : undefined,
+  });
+});
+
+window.addEventListener("unhandledrejection", (event) => {
+  if (!allowLog()) return;
+  const reason = event.reason as unknown;
+  send({
+    type: "error",
+    source: "promise",
+    message: clip(`Unhandled promise rejection: ${describe(reason)}`),
+    stack: reason instanceof Error && reason.stack ? clip(reason.stack) : undefined,
+  });
+});
+
+// Policy violations are reported as warnings so the author (or the AI repair loop) can see
+// that a tool tried to use something the sandbox does not allow.
+document.addEventListener("securitypolicyviolation", (event) => {
+  if (!allowLog()) return;
+  const directive = event.effectiveDirective;
+  const why = directive === "connect-src"
+    ? "Tools cannot use the network."
+    : event.blockedURI === "eval"
+      ? "Tools cannot use eval() or new Function()."
+      : "Tools can only use code and assets that are part of the tool or the SDK.";
+  send({
+    type: "console",
+    level: "warn",
+    message: clip(`Blocked by the sandbox (${directive}): ${event.blockedURI || "inline"}. ${why}`),
+  });
+});
+
+// ---------- host requests (storage) ----------
+let nextRequestId = 1;
+const pending = new Map<number, { resolve: (value: unknown) => void; reject: (error: Error) => void }>();
+
+function request(method: RequestMethod, params?: unknown): Promise<unknown> {
+  const id = nextRequestId++;
+  return new Promise((resolve, reject) => {
+    const timer = window.setTimeout(() => {
+      pending.delete(id);
+      reject(new Error(`${method} timed out`));
+    }, 10_000);
+    pending.set(id, {
+      resolve: (value) => { window.clearTimeout(timer); resolve(value); },
+      reject: (error) => { window.clearTimeout(timer); reject(error); },
+    });
+    send({ type: "request", id, method, params });
+  });
+}
+
+// ---------- musical input forwarded by the host ----------
+const inputListeners = new Set<(event: InputEvent) => void>();
+
+// ---------- running a tool ----------
+function applyTheme(theme: Theme) {
+  document.documentElement.dataset.theme = theme;
+  document.documentElement.style.colorScheme = theme;
+}
+
+/** Scripts parsed by DOMParser are inert; recreate them so they execute, in document order. */
+function activateScripts(root: Node) {
+  const scripts = root instanceof HTMLScriptElement ? [root] : root instanceof Element ? [...root.querySelectorAll("script")] : [];
+  for (const inert of scripts) {
+    const live = document.createElement("script");
+    for (const attribute of inert.attributes) live.setAttribute(attribute.name, attribute.value);
+    if (inert.src) live.async = false;
+    live.textContent = inert.textContent;
+    inert.replaceWith(live);
+  }
+}
+
+function runTool(tool: Tool, theme: Theme) {
+  applyTheme(theme);
+  document.title = tool.manifest.title;
+  installLab({ manifest: tool.manifest, request, onInput: (listener) => inputListeners.add(listener) });
+
+  const parsed = new DOMParser().parseFromString(tool.html, "text/html");
+  for (const node of [...parsed.head.childNodes, ...parsed.body.childNodes]) {
+    const imported = document.importNode(node, true);
+    document.body.appendChild(imported);
+    try {
+      activateScripts(imported);
+    } catch (error) {
+      send({ type: "error", source: "load", message: clip(describe(error)) });
+    }
+  }
+  send({ type: "loaded" });
+}
+
+window.addEventListener("message", (event: MessageEvent<unknown>) => {
+  if (event.source !== window.parent || !allowedOrigins.has(event.origin)) return;
+  if (hostOrigin && event.origin !== hostOrigin) return;
+
+  const parsed = HostToSandboxSchema.safeParse(event.data);
+  if (!parsed.success) return;
+  const message = parsed.data;
+
+  switch (message.type) {
+    case "init":
+      if (started) return;
+      started = true;
+      hostOrigin = event.origin;
+      runTool(message.tool, message.theme);
+      break;
+    case "ping":
+      send({ type: "pong", id: message.id });
+      break;
+    case "theme":
+      applyTheme(message.theme);
+      break;
+    case "input":
+      for (const listener of inputListeners) {
+        try {
+          listener(message.event);
+        } catch (error) {
+          queueMicrotask(() => { throw error; });
+        }
+      }
+      break;
+    case "response": {
+      const entry = pending.get(message.id);
+      if (!entry) return;
+      pending.delete(message.id);
+      if (message.ok) entry.resolve(message.result);
+      else entry.reject(new Error(message.error ?? "Request failed"));
+      break;
+    }
+  }
+});
+
+send({ type: "ready", sdkVersion: SDK_VERSION });

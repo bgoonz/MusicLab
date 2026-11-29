@@ -1,0 +1,126 @@
+<script type="application/lab-manifest">
+{
+  "id": "keyboard-note-finder",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Keyboard Note Finder",
+  "description": "Find named notes on an unlabeled piano keyboard, untimed or as a 60-second sprint.",
+  "category": "Theory",
+  "instructions": "Press any key with the note name shown; any octave counts. Practice untimed until it feels easy, then try a sprint and beat your best score."
+}
+</script>
+
+<style>
+  .finder { display: grid; gap: 18px; }
+  .target { display: grid; justify-items: center; gap: 2px; }
+  .target strong { font-size: 4.5rem; line-height: 1; }
+  .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .feedback { min-height: 1.5em; font-weight: 600; text-align: center; }
+  .sprint { font-variant-numeric: tabular-nums; font-weight: 700; }
+</style>
+
+<div class="finder">
+  <div class="top">
+    <div class="lab-row">
+      <label class="lab-row" style="gap: 6px"><input type="checkbox" id="accidentals" /> Sharps &amp; flats</label>
+      <label class="lab-row" style="gap: 6px"><input type="checkbox" id="labels" /> Show C labels</label>
+    </div>
+    <div class="lab-row">
+      <span><span class="lab-label">Streak</span> <strong id="streak">0</strong></span>
+      <span><span class="lab-label">Best sprint</span> <strong id="best">0</strong></span>
+      <button class="lab-primary" id="sprint">60-second sprint</button>
+    </div>
+  </div>
+  <div class="target">
+    <span class="lab-label" id="mode">Find</span>
+    <strong id="note">C</strong>
+    <span class="sprint" id="clock"></span>
+  </div>
+  <div class="feedback" id="feedback">Press any matching key.</div>
+  <div id="keys-host"></div>
+</div>
+
+<script>
+  const NATURALS = ["C", "D", "E", "F", "G", "A", "B"];
+  const ACCIDENTALS = ["C#", "Db", "D#", "Eb", "F#", "Gb", "G#", "Ab", "A#", "Bb"];
+  const $ = (id) => document.getElementById(id);
+  lab.sound.load("piano");
+  let target = null, streak = 0, best = 0;
+  let sprint = null; // { endsAt, score, timer }
+  let keys;
+
+  const pretty = (name) => name.replace("#", "♯").replace(/(?<=[A-G])b/, "♭");
+
+  // Labels are fixed when a keyboard is built, so swap in a fresh one when the option changes.
+  function buildKeyboard() {
+    keys = document.createElement("lab-keyboard");
+    keys.setAttribute("from", "C3");
+    keys.setAttribute("to", "B4");
+    keys.setAttribute("sound", "");
+    keys.setAttribute("labels", $("labels").checked ? "c" : "none");
+    keys.addEventListener("note", onNote);
+    $("keys-host").replaceChildren(keys);
+  }
+
+  function next() {
+    const pool = $("accidentals").checked ? [...NATURALS, ...ACCIDENTALS] : NATURALS;
+    target = lab.random.pickNew(pool, target);
+    $("note").textContent = pretty(target);
+  }
+
+  function onNote(event) {
+    const right = event.detail.midi % 12 === lab.theory.Note.chroma(target);
+    keys.clear();
+    keys.highlight(event.detail.midi, right ? "good" : "bad");
+    if (right) {
+      streak += 1;
+      if (sprint) sprint.score += 1;
+      $("feedback").textContent = sprint ? `${sprint.score} found` : `Yes, ${pretty(target)}.`;
+      $("feedback").className = "feedback lab-good";
+      next();
+    } else {
+      streak = 0;
+      $("feedback").textContent = `That's ${pretty(event.detail.pitchClass)}.`;
+      $("feedback").className = "feedback lab-bad";
+    }
+    $("streak").textContent = streak;
+  }
+
+  function startSprint() {
+    if (sprint) return;
+    sprint = { endsAt: performance.now() + 60_000, score: 0 };
+    $("sprint").disabled = true;
+    $("mode").textContent = "Sprint: find";
+    $("feedback").textContent = "Go!";
+    $("feedback").className = "feedback";
+    next();
+    sprint.timer = setInterval(() => {
+      const left = Math.max(0, Math.ceil((sprint.endsAt - performance.now()) / 1000));
+      $("clock").textContent = `${left}s`;
+      if (left === 0) endSprint();
+    }, 200);
+  }
+
+  function endSprint() {
+    clearInterval(sprint.timer);
+    const score = sprint.score;
+    sprint = null;
+    const record = score > best;
+    if (record) { best = score; lab.save({ best }); }
+    $("best").textContent = best;
+    $("sprint").disabled = false;
+    $("mode").textContent = "Find";
+    $("clock").textContent = "";
+    $("feedback").textContent = record ? `New best: ${score} notes in 60 seconds!` : `${score} notes. Best: ${best}.`;
+    $("feedback").className = `feedback ${record ? "lab-good" : ""}`;
+    lab.sound.sequence(record ? ["C5", "E5", "G5", "C6"] : ["G4", "C5"], { gap: 0.12, duration: 0.4 });
+  }
+
+  $("sprint").addEventListener("click", startSprint);
+  $("accidentals").addEventListener("change", next);
+  $("labels").addEventListener("change", buildKeyboard);
+
+  lab.load().then((saved) => { best = saved?.best ?? 0; $("best").textContent = best; });
+  buildKeyboard();
+  next();
+</script>

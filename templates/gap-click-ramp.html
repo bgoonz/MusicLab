@@ -1,0 +1,106 @@
+<script type="application/lab-manifest">
+{
+  "id": "gap-click-ramp",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Gap Click Ramp",
+  "description": "A metronome that drops out for a few bars to test your inner pulse, then speeds up a little after every cycle.",
+  "category": "Metronome",
+  "instructions": "Play along while the clicks sound and keep the same pulse through the silent bars. After each full cycle the tempo goes up."
+}
+</script>
+
+<style>
+  .ramp { display: grid; gap: 24px; }
+  .state { font-weight: 600; min-height: 1.5em; }
+  .state.silent { color: var(--lab-muted); }
+  .settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 20px; }
+</style>
+
+<div class="ramp">
+  <div class="lab-center">
+    <lab-beats id="beats"></lab-beats>
+    <div class="state" id="state">Press play. You get one bar of count-in.</div>
+    <lab-play-button clock count-in="1"></lab-play-button>
+    <lab-tempo clock min="40" max="220" value="80"></lab-tempo>
+  </div>
+  <div class="lab-card settings">
+    <lab-slider id="on" label="Clicks on" min="1" max="8" value="4" unit="bars"></lab-slider>
+    <lab-slider id="off" label="Silent" min="0" max="8" value="2" unit="bars"></lab-slider>
+    <lab-slider id="step" label="Speed up by" min="0" max="10" value="2" unit="BPM"></lab-slider>
+    <label class="lab-stack" style="gap: 6px"><span class="lab-label">Click sound</span>
+      <select id="clickSound">
+        <option value="beep">Beep</option>
+        <option value="woodblock">Woodblock</option>
+        <option value="claves">Claves</option>
+        <option value="rim">Rim click</option>
+      </select>
+    </label>
+  </div>
+  <p class="lab-muted" id="summary"></p>
+</div>
+
+<script>
+  const on = document.getElementById("on");
+  const off = document.getElementById("off");
+  const step = document.getElementById("step");
+  const beats = document.getElementById("beats");
+  const state = document.getElementById("state");
+  const summary = document.getElementById("summary");
+
+  let startBpm = lab.clock.bpm;
+  let reached = startBpm;
+  let best = 0;
+
+  const clickSound = document.getElementById("clickSound");
+  // The sampled clicks come from the drum kit; load it when one is chosen.
+  const useClick = () => { if (clickSound.value !== "beep") lab.sound.load("drums"); };
+
+  lab.load().then((saved) => {
+    best = saved?.best ?? 0;
+    if (saved?.clickSound) clickSound.value = saved.clickSound;
+    useClick();
+    if (best) summary.textContent = `Your best so far: ${best} BPM.`;
+  });
+  clickSound.addEventListener("change", () => { useClick(); lab.save({ best, clickSound: clickSound.value }); });
+
+  lab.clock.on("start", () => {
+    startBpm = lab.clock.bpm;
+    reached = startBpm;
+  });
+
+  lab.clock.onBeat(({ time, bar, beat, bpm, countingIn, ui }) => {
+    if (countingIn) {
+      ui(() => { beats.highlight(beat); state.textContent = "Count-in…"; });
+      return;
+    }
+    const cycle = on.value + off.value;
+    const barInCycle = bar % cycle;
+    const silent = barInCycle >= on.value;
+
+    // Each new cycle after the first starts a little faster, exactly on its downbeat.
+    if (beat === 0 && barInCycle === 0 && bar > 0 && step.value > 0) {
+      reached = Math.round(bpm + step.value);
+      lab.clock.setBpm(reached, time);
+    }
+    if (!silent) lab.sound.click(time, { accent: beat === 0, sound: clickSound.value });
+
+    ui(() => {
+      beats.highlight(beat, { dim: silent });
+      state.classList.toggle("silent", silent);
+      state.textContent = silent ? "Silent: keep the pulse going" : `Bar ${barInCycle + 1} of ${on.value}`;
+    });
+  });
+
+  lab.clock.on("stop", () => {
+    beats.clear();
+    state.classList.remove("silent");
+    state.textContent = "Press play. You get one bar of count-in.";
+    if (reached > startBpm) {
+      best = Math.max(best, reached);
+      summary.textContent = `You went from ${startBpm} to ${reached} BPM. Best: ${best} BPM.`;
+      lab.save({ best, clickSound: clickSound.value });
+    }
+    lab.clock.bpm = startBpm;
+  });
+</script>
