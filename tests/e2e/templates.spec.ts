@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { parseToolFile } from "../../packages/protocol/src/index";
+import type {} from "../../packages/sdk/src/index"; // window.lab typing
 import { consolePanel, status, toolFrame } from "./helpers";
 
 const TEMPLATE_DIR = join(import.meta.dirname, "..", "..", "templates");
@@ -65,6 +66,34 @@ test("the chord play-along follows the progression and flags bad symbols", async
   await frame.locator("lab-play-button button").click();
   await expect(frame.locator("#current")).toHaveText("C", { timeout: 6_000 });
   await expect(frame.locator(".chip.current")).toHaveText("C");
+});
+
+test("the chord play-along plays a drum groove with a crash at the top", async ({ page }) => {
+  const frame = await openTemplate(page, "Chord Play-Along");
+  const tool = page.frames().find((f) => f.url().endsWith("/run.html"))!;
+  // Count drum hits by wrapping the SDK call inside the sandbox.
+  await tool.evaluate(() => {
+    const hits: Record<string, number> = {};
+    const sound = window.lab.sound;
+    const original = sound.drum.bind(sound);
+    sound.drum = (name, time, options) => { hits[name] = (hits[name] ?? 0) + 1; original(name, time, options); };
+    (window as unknown as { hits: typeof hits }).hits = hits;
+  });
+  await frame.locator("#progression").fill("C G");
+  await frame.locator("#drums").selectOption("rock");
+  await frame.locator("lab-tempo input[type=range]").fill("200");
+  await frame.locator("lab-play-button button").click();
+  await expect(frame.locator("#bar")).toHaveText(/Bar 3/, { timeout: 15_000 });
+  const hits = await tool.evaluate(() => (window as unknown as { hits: Record<string, number> }).hits);
+  expect(hits.kick).toBeGreaterThanOrEqual(4);
+  expect(hits.snare).toBeGreaterThanOrEqual(4);
+  expect(hits.hat).toBeGreaterThanOrEqual(16);
+  expect(hits.crash).toBe(2); // bars 1 and 3 start a pass through the two-chord loop
+
+  await frame.locator("#drums").selectOption("swing");
+  expect(await tool.evaluate(() => window.lab.clock.swing)).toBeCloseTo(0.5);
+  await frame.locator("#drums").selectOption("off");
+  expect(await tool.evaluate(() => window.lab.clock.swing)).toBe(0);
 });
 
 for (const title of ["Chord Quality Ear Trainer", "Scale & Mode Ear Trainer"]) {

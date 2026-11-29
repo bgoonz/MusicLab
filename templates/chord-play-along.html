@@ -4,9 +4,9 @@
   "version": 1,
   "sdkVersion": "0",
   "title": "Chord Play-Along",
-  "description": "Type any chord progression and play along with chords, bass and click. Practice changes at a tempo you choose.",
+  "description": "Type any chord progression and play along with a band: chords, bass and drums. Practice changes at a tempo you choose.",
   "category": "Play-along",
-  "instructions": "Enter chord symbols separated by spaces (for example: C G Am F). Watch the next chord coming up, and change on the downbeat. Raise the tempo once the changes are clean."
+  "instructions": "Enter chord symbols separated by spaces (for example: C G Am F) and pick a groove. Watch the next chord coming up, and change on the downbeat. Raise the tempo once the changes are clean."
 }
 </script>
 
@@ -20,8 +20,12 @@
   .chip.next { border-color: var(--lab-accent); }
   .chip.invalid { background: var(--lab-bad-soft); color: var(--lab-bad); text-decoration: line-through; }
   .controls { display: grid; grid-template-columns: auto 1fr; gap: 24px; align-items: center; }
-  .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; align-items: end; }
-  .options label { display: grid; gap: 6px; }
+  .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; align-items: end; }
+  .options > * { min-width: 0; }
+  .options > label { display: grid; gap: 6px; }
+  .options select { width: 100%; }
+  .options .toggles { display: flex; gap: 16px; align-items: center; min-height: 38px; }
+  .options .toggles label { display: flex; gap: 6px; align-items: center; }
   #progression { width: 100%; font-size: 1.1rem; }
   .error { min-height: 1.3em; font-size: 0.9rem; }
   @media (max-width: 640px) { .controls { grid-template-columns: 1fr; justify-items: center; } }
@@ -80,9 +84,20 @@
           <option value="acoustic-bass">Upright bass</option>
         </select>
       </label>
-      <div class="lab-row">
-        <label class="lab-row" style="gap: 6px"><input type="checkbox" id="bass" checked /> Bass</label>
-        <label class="lab-row" style="gap: 6px"><input type="checkbox" id="click" checked /> Click</label>
+      <label><span class="lab-label">Drums</span>
+        <select id="drums">
+          <option value="off">No drums</option>
+          <option value="rock">Rock</option>
+          <option value="pop" selected>Pop</option>
+          <option value="ballad">Ballad (cross-stick)</option>
+          <option value="swing">Swing (ride)</option>
+          <option value="bossa">Bossa nova</option>
+        </select>
+      </label>
+      <lab-slider id="drumVolume" label="Drum volume" min="0" max="100" value="70" unit="%"></lab-slider>
+      <div class="toggles">
+        <label><input type="checkbox" id="bass" checked /> Bass</label>
+        <label><input type="checkbox" id="click" /> Click</label>
       </div>
     </div>
   </div>
@@ -125,7 +140,42 @@
     return `${chord.bass || chord.tonic}${octave}`;
   }
 
-  lab.clock.onBeat(({ time, bar, beat, bpm, countingIn, ui }) => {
+  // One bar of 4/4 as eight eighth-note steps; each step lists [drum, velocity] hits.
+  const hat = (velocity) => ["hat", velocity];
+  const GROOVES = {
+    rock: [[["kick", 1], hat(0.7)], [hat(0.4)], [["snare", 0.9], hat(0.6)], [hat(0.4)], [["kick", 0.9], hat(0.7)], [hat(0.4)], [["snare", 0.9], hat(0.6)], [hat(0.4)]],
+    pop: [[["kick", 1], hat(0.6)], [hat(0.35)], [["snare", 0.85], hat(0.5)], [["kick", 0.7], hat(0.35)], [["kick", 0.85], hat(0.6)], [hat(0.35)], [["snare", 0.85], hat(0.5)], [["openhat", 0.4]]],
+    ballad: [[["kick", 0.8], hat(0.35)], [hat(0.25)], [["rim", 0.8], hat(0.3)], [hat(0.25)], [hat(0.35)], [["kick", 0.6], hat(0.25)], [["rim", 0.8], hat(0.3)], [hat(0.25)]],
+    // Jazz ride pattern with the hi-hat foot on 2 and 4 and a feathered kick; played swung.
+    swing: [[["ride", 0.6], ["kick", 0.25]], [], [["ride", 0.5], ["pedal-hat", 0.5], ["kick", 0.2]], [["ride", 0.4]], [["ride", 0.6], ["kick", 0.25]], [], [["ride", 0.5], ["pedal-hat", 0.5], ["kick", 0.2]], [["ride", 0.4]]],
+    // Cross-stick on 1, the and of 2, and 4 over a shaker and the bossa kick.
+    bossa: [[["kick", 0.8], ["rim", 0.6], ["shaker", 0.3]], [["shaker", 0.2]], [["shaker", 0.3]], [["kick", 0.6], ["rim", 0.6], ["shaker", 0.2]], [["kick", 0.8], ["shaker", 0.3]], [["shaker", 0.2]], [["rim", 0.6], ["shaker", 0.3]], [["kick", 0.6], ["shaker", 0.2]]],
+  };
+
+  const chordAt = (bar) => chords[Math.floor(bar / $("barsPerChord").value) % chords.length];
+
+  function useDrums() {
+    const style = $("drums").value;
+    if (style !== "off") lab.sound.load("drums");
+    // Swing feel moves every off-beat eighth, so drums and Charleston comping swing together.
+    lab.clock.setSwing(style === "swing" ? 0.5 : 0, "8n");
+  }
+
+  // Eighth-note grid: the drum groove and the Charleston's off-beat chord.
+  lab.clock.every("8n", ({ time, bar, step }) => {
+    if (!chords.length) return;
+    const groove = GROOVES[$("drums").value];
+    if ($("style").value === "charleston" && step === 3) {
+      lab.sound.chord(chordAt(bar), "8n", time, { instrument: $("sound").value, velocity: 0.55 });
+    }
+    if (!groove) return;
+    const level = $("drumVolume").value / 100;
+    // A crash marks the top of each pass through the progression.
+    if (step === 0 && bar % (chords.length * $("barsPerChord").value) === 0) lab.sound.drum("crash", time, { velocity: 0.55 * level });
+    for (const [name, velocity] of groove[step % groove.length]) lab.sound.drum(name, time, { velocity: velocity * level });
+  });
+
+  lab.clock.onBeat(({ time, bar, beat, countingIn, ui }) => {
     if (countingIn) {
       ui(() => $("bar").textContent = `Count-in ${beat + 1}`);
       return;
@@ -146,9 +196,6 @@
       lab.sound.chord(symbol, "8n", time, { instrument, velocity: beat === 0 ? 0.6 : 0.45 });
     } else if (style === "charleston" && beat === 0) {
       lab.sound.chord(symbol, "8n", time, { instrument, velocity: 0.6 });
-    } else if (style === "charleston" && beat === 1) {
-      // The "and" of beat 2 lands half a beat after this beat.
-      lab.sound.chord(symbol, "8n", time + 30 / bpm, { instrument, velocity: 0.55 });
     }
     if ($("bass").checked && (beat === 0 || (beats === 4 && beat === 2))) {
       lab.sound.note(rootNote(symbol, 2), "4n", time, { instrument: $("bassSound").value, velocity: beat === 0 ? 0.8 : 0.6 });
@@ -161,8 +208,16 @@
   lab.clock.on("stop", () => show(-1, -1, "Ready"));
 
   function persist() {
-    lab.save({ progression: $("progression").value, barsPerChord: $("barsPerChord").value, style: $("style").value, sound: $("sound").value, bassSound: $("bassSound").value, bpm: Math.round(lab.clock.bpm) });
+    lab.save({
+      progression: $("progression").value, barsPerChord: $("barsPerChord").value, style: $("style").value,
+      sound: $("sound").value, bassSound: $("bassSound").value, drums: $("drums").value,
+      drumVolume: $("drumVolume").value, bass: $("bass").checked, click: $("click").checked, bpm: Math.round(lab.clock.bpm),
+    });
   }
+  $("drums").addEventListener("change", () => { useDrums(); persist(); });
+  $("drumVolume").addEventListener("change", persist);
+  $("bass").addEventListener("change", persist);
+  $("click").addEventListener("change", persist);
 
   // Load the chosen samples ahead of time so the first bar isn't played by the synth stand-in.
   const preload = () => lab.sound.load($("sound").value, $("bassSound").value);
@@ -187,9 +242,15 @@
     if (saved?.style) $("style").value = saved.style;
     if (saved?.sound) $("sound").value = saved.sound;
     if (saved?.bassSound) $("bassSound").value = saved.bassSound;
+    if (saved?.drums) $("drums").value = saved.drums;
+    if (saved?.drumVolume !== undefined) $("drumVolume").value = saved.drumVolume;
+    if (saved?.bass !== undefined) $("bass").checked = saved.bass;
+    if (saved?.click !== undefined) $("click").checked = saved.click;
     if (saved?.bpm) lab.clock.bpm = saved.bpm;
     parse();
     preload();
+    useDrums();
   });
   parse();
+  useDrums();
 </script>
