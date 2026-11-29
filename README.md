@@ -4,8 +4,8 @@ Custom music-practice tools, built by AI from your lessons and ideas. Each tool 
 app written against the **Practice SDK** and run in a locked-down sandbox: it can do anything
 inside its own page, but it can't reach the network, your account or the rest of the app.
 
-> This is the `rewrite` branch. Phases 1–3 (sandbox, SDK, templates) are done; see
-> [docs/rewrite-plan.md](docs/rewrite-plan.md) for what comes next.
+> This is the `rewrite` branch. Phases 1–4 (sandbox, SDK, templates, AI generation) are done;
+> see [docs/rewrite-plan.md](docs/rewrite-plan.md) for what comes next.
 
 ## Run it
 
@@ -19,21 +19,43 @@ npm run dev
 Open http://localhost:5173. This is the sandbox playground: pick a template from the sidebar,
 or edit/paste a tool file and press **Run** (Ctrl+Enter).
 
-`npm run dev` starts two servers:
+`npm run dev` starts three servers:
 
 | Server | URL | What |
 |---|---|---|
-| web | http://localhost:5173 | The app (Vite + React) |
+| web | http://localhost:5173 | The app (Vite + React); `/api` is proxied to the API server |
 | sandbox | http://127.0.0.1:5174 | The sandbox page that runs tool code, rebuilt on change and served with production security headers |
+| api | http://127.0.0.1:8787 | Tool generation with the server's OpenRouter key (loopback only) |
 
-They must stay on different hosts (`localhost` vs `127.0.0.1`) so the browser isolates them.
+The app and sandbox must stay on different hosts (`localhost` vs `127.0.0.1`) so the browser
+isolates them.
+
+## Building tools with AI
+
+Generation runs on [OpenRouter](https://openrouter.ai), so any model it lists can be used. The
+default is `anthropic/claude-opus-5.5`. There are two ways to provide a key:
+
+- **In the app (bring your own key):** click **Add API key** in the AI bar. The key is
+  encrypted in your browser and sent only to openrouter.ai; requests go straight from the
+  browser to OpenRouter.
+- **On the server:** copy `.env.example` to `.env` and set `OPENROUTER_API_KEY`. Everyone
+  using this install can then generate without a key of their own. A key saved in the browser
+  takes precedence.
+
+Pick the model (any OpenRouter id; recommended ones are listed first) and the effort in the AI
+bar; both are remembered. **Build new tool** writes a tool from your description and, optionally,
+lesson notes. **Change this tool** edits the tool you're looking at. If a generated tool throws
+when it loads, its errors go back to the model for up to two automatic fixes; **Fix with AI**
+in the console does the same on demand. Every result is kept as a version you can switch back to.
 
 ## Layout
 
 ```
-apps/web           the app: playground, ToolFrame + SandboxController, services
+apps/web           the app: playground, AI bar, ToolFrame + SandboxController, services
 apps/sandbox       run.html bootstrap, security headers, static server
-packages/protocol  tool manifest, tool file format, host ↔ sandbox messages (zod)
+apps/server        generation API (Hono): /api/status, /api/models, /api/generate
+packages/protocol  tool manifest, tool file format, host ↔ sandbox and generate API schemas, lint rules
+packages/generator OpenRouter client, prompt, validation loop (runs in browser and server)
 packages/sdk       the Practice SDK, exposed to tools as window.lab
 templates/         starter tools, also the AI's examples (see templates/README.md)
 tests/e2e          Playwright tests, including hostile tools that try to escape

@@ -47,6 +47,20 @@ storage.
   can delay the next tool by about a second while the browser tears down its process.
   Per-tool subdomains on a public-suffix domain would remove this if it ever matters.
 
+## API keys
+
+- **Keys you bring:** stored in localStorage encrypted with AES-GCM; the encryption key is a
+  non-extractable `CryptoKey` in IndexedDB (`apps/web/src/services/secrets.ts`). Requests go
+  from the browser straight to openrouter.ai. The sandbox origin can't reach the app's storage,
+  so tools can never read the key. Code running on the app's own origin (XSS, a malicious
+  extension) could still use it, which is why the app must never run third-party or
+  user-provided script outside the sandbox.
+- **Server key:** `OPENROUTER_API_KEY` in `.env`, read only by `apps/server`, which listens on
+  loopback. Anyone who can reach the server can spend the key; before hosting it, put it
+  behind sign-in, App Check and per-user rate limits.
+- Generated code is untrusted like any other tool. It never sees either key and always runs in
+  the sandbox.
+
 ## Production checklist
 
 - The sandbox domain must not be same-site with the app (different registrable domain, or a
