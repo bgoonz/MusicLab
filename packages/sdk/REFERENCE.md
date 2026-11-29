@@ -54,7 +54,8 @@ the `time` you are given, and do visual updates inside `ui()`.
 | `lab.clock.onBeat(cb, { duringCountIn })` | Call back on every beat. Returns a cancel function. |
 | `lab.clock.every(interval, cb)` | Call back every `"8n"`, `"16n"`, `"8t"`, `"1m"`, … |
 | `lab.clock.on("start" \| "stop" \| "tempo" \| "meter", fn)` | Events. Returns an unsubscribe function. |
-| `lab.clock.position()` / `.now()` | Current position and audio time. |
+| `lab.clock.position()` / `.now()` | Current position and the scheduler's audio time (runs slightly ahead of what is heard). |
+| `lab.clock.inputTime()` | Audio time of what the listener hears right now. Compare taps or key presses against callback `time` values to score timing. |
 
 The callback receives `{ time, bar, beat, step, bpm, countingIn, isDownbeat, ui }`. `bar` is
 negative during a count-in. `step` is the subdivision index within the bar (0–15 for `"16n"`
@@ -64,6 +65,18 @@ in 4/4).
 lab.clock.onBeat(({ time, beat, ui }) => {
   lab.sound.click(time, { accent: beat === 0 });
   ui(() => beats.highlight(beat));
+});
+```
+
+Scoring a tap against the beat:
+
+```js
+const expected = [];
+lab.clock.onBeat(({ time }) => expected.push(time));
+document.addEventListener("keydown", () => {
+  const now = lab.clock.inputTime();
+  const nearest = expected.reduce((a, b) => (Math.abs(b - now) < Math.abs(a - now) ? b : a));
+  console.log(`${Math.round((now - nearest) * 1000)} ms`); // negative = early
 });
 ```
 

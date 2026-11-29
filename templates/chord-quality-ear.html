@@ -136,9 +136,8 @@
       if (enabled()[i] === current.quality) choice.classList.add("lab-correct");
       choice.disabled = true;
     });
-    $("feedback").textContent = right
-      ? `Correct: ${current.root}${current.quality.symbol === "M" ? "" : current.quality.symbol}.`
-      : `That was ${current.quality.name.toLowerCase()} (${current.root}${current.quality.symbol === "M" ? "" : current.quality.symbol}).`;
+    const chordName = `${current.root} ${current.quality.name.toLowerCase()}`;
+    $("feedback").textContent = right ? `Correct: ${chordName}.` : `That was ${chordName}.`;
     $("feedback").className = `feedback ${right ? "lab-good" : "lab-bad"}`;
     $("start").disabled = false;
     render();

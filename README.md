@@ -4,7 +4,7 @@ Custom music-practice tools, built by AI from your lessons and ideas. Each tool 
 app written against the **Practice SDK** and run in a locked-down sandbox: it can do anything
 inside its own page, but it can't reach the network, your account or the rest of the app.
 
-> This is the `rewrite` branch. Phases 1–2 (sandbox + SDK) are done; see
+> This is the `rewrite` branch. Phases 1–3 (sandbox, SDK, templates) are done; see
 > [docs/rewrite-plan.md](docs/rewrite-plan.md) for what comes next.
 
 ## Run it
@@ -16,8 +16,8 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173. This is the sandbox playground: pick an example, or paste a tool
-file into the editor and press **Run** (Ctrl+Enter).
+Open http://localhost:5173. This is the sandbox playground: pick a template from the sidebar,
+or edit/paste a tool file and press **Run** (Ctrl+Enter).
 
 `npm run dev` starts two servers:
 
@@ -35,6 +35,7 @@ apps/web           the app: playground, ToolFrame + SandboxController, services
 apps/sandbox       run.html bootstrap, security headers, static server
 packages/protocol  tool manifest, tool file format, host ↔ sandbox messages (zod)
 packages/sdk       the Practice SDK, exposed to tools as window.lab
+templates/         starter tools, also the AI's examples (see templates/README.md)
 tests/e2e          Playwright tests, including hostile tools that try to escape
 docs/              plan and security model
 ```
@@ -43,7 +44,7 @@ docs/              plan and security model
 
 A tool is one HTML file: a JSON manifest followed by markup, styles and scripts that use
 `lab`. See [packages/sdk/REFERENCE.md](packages/sdk/REFERENCE.md) for the full API, and
-`apps/web/src/playground/examples/` for working tools.
+[templates/](templates/README.md) for twelve working tools and the conventions they follow.
 
 ```html
 <script type="application/lab-manifest">

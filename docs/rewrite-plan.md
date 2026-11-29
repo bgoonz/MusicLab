@@ -13,8 +13,8 @@ interface, so switching means swapping an adapter, not rewriting.
 |---|---|---|
 | 1 | Sandbox + protocol: separate-origin iframe, CSP, typed messages, watchdog, hostile-tool tests | ✅ done |
 | 2 | SDK v0: clock, sound, theory, random, notation, UI components, save/load | ✅ done |
-| 3 | Templates: rebuild the old presets and starter exercises as SDK tools (also AI examples) | next |
-| 4 | Generation loop: AI writes manifest + code → checks → runs in preview → errors go back to the model for up to 2 fixes; refinement chat; versions | |
+| 3 | Templates: rebuild the old presets and starter exercises as SDK tools (also AI examples). 12 templates in `templates/`, every category covered | ✅ done |
+| 4 | Generation loop: AI writes manifest + code → checks → runs in preview → errors go back to the model for up to 2 fixes; refinement chat; versions | next |
 | 5 | App shell: library, create, run (`/t/:id`), edit; IndexedDB storage; tool export/import | |
 | 6 | Mic and MIDI: permission-gated input, pitch and onset detection, scoring | |
 
