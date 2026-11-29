@@ -58,6 +58,7 @@ export function createApp(deps: AppDeps) {
       const controller = new AbortController();
       out.onAbort(() => controller.abort());
       const send = (event: GenerateEvent) => out.write(`${JSON.stringify(event)}\n`);
+      const started = Date.now();
       try {
         const result = await generateTool(parsed.data, {
           chat,
@@ -67,6 +68,9 @@ export function createApp(deps: AppDeps) {
           signal: controller.signal,
           onEvent: (event) => void send(event),
         });
+        const u = result.usage;
+        console.log(`[generate] ${parsed.data.mode} "${result.tool.manifest.title}" in ${((Date.now() - started) / 1000).toFixed(1)}s · ${
+          u ? `${u.model} · ${u.promptTokens} in (${u.cachedTokens} cached) · ${u.completionTokens} out · ${u.cost !== undefined ? `$${u.cost.toFixed(4)}` : "cost n/a"}` : "no usage reported"}`);
         await send({ type: "tool", tool: result.tool, summary: result.summary, usage: result.usage });
       } catch (error) {
         if (controller.signal.aborted) return;

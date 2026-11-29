@@ -86,7 +86,9 @@ export function createOpenRouterModel(options: { apiKey: string; appTitle?: stri
           max_tokens: request.maxTokens ?? 64_000,
           // Reasoning improves the code; its text isn't needed, only the answer.
           reasoning: { effort: request.effort, exclude: true },
+          // Ask for the final usage chunk both ways OpenRouter understands.
           usage: { include: true },
+          stream_options: { include_usage: true },
         }),
       });
 
