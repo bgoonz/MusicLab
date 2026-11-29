@@ -94,8 +94,12 @@ export function serverGenerator(): ToolGenerator {
   };
 }
 
+/** False on the live site, which has no API server (set by scripts/build-prod.mjs). */
+const HAS_API = import.meta.env.VITE_API !== "off";
+
 /** The server's status, or null when no API server is running. */
 export async function fetchServerStatus(): Promise<ServerStatus | null> {
+  if (!HAS_API) return null;
   try {
     const response = await fetch("/api/status");
     return response.ok ? ((await response.json()) as ServerStatus) : null;
@@ -106,6 +110,7 @@ export async function fetchServerStatus(): Promise<ServerStatus | null> {
 
 /** Models for the picker: through the server when it's up, otherwise straight from OpenRouter. */
 export async function fetchModels(): Promise<ModelInfo[]> {
+  if (!HAS_API) return listModelsDirect();
   try {
     const response = await fetch("/api/models");
     if (response.ok) return (await response.json()) as ModelInfo[];

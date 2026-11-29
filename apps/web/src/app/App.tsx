@@ -1,8 +1,10 @@
-import { BrowserRouter, Link, NavLink, Route, Routes } from "react-router";
+import { BrowserRouter, Link, NavLink, Route, Routes, useLocation } from "react-router";
 import { LessonPage } from "../lessons/LessonPage";
 import { LessonsPage } from "../lessons/LessonsPage";
 import { NewLessonPage } from "../lessons/NewLessonPage";
 import { LibraryPage } from "../library/LibraryPage";
+import { PracticePage } from "../library/PracticePage";
+import { FEEDBACK_FORM, FeedbackPage } from "./FeedbackPage";
 import { ToolPage } from "../tool/ToolPage";
 import { WorkshopPage } from "../workshop/WorkshopPage";
 import { AccountButton } from "./Account";
@@ -26,6 +28,16 @@ function Header() {
       <button type="button" onClick={toggle}>{theme === "dark" ? "Light" : "Dark"} theme</button>
       <AccountButton />
     </header>
+  );
+}
+
+function Footer() {
+  const location = useLocation();
+  return (
+    <footer className="app-footer">
+      <span>Practice Lab</span>
+      {FEEDBACK_FORM && <Link to="/feedback" state={{ from: location.pathname }}>Send feedback</Link>}
+    </footer>
   );
 }
 
@@ -54,10 +66,13 @@ export function App({ platform }: { platform: Platform }) {
                 <Route path="/lessons/:lessonId" element={<LessonPage />} />
                 <Route path="/t/:id" element={<ToolPage />} />
                 <Route path="/t/:id/edit" element={<WorkshopPage />} />
+                <Route path="/practice/:slug" element={<PracticePage />} />
+                <Route path="/feedback" element={<FeedbackPage />} />
                 <Route path="/templates/:file" element={<ToolPage />} />
                 <Route path="/templates/:file/edit" element={<WorkshopPage />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
+              <Footer />
             </div>
           </BrowserRouter>
         </AiProvider>

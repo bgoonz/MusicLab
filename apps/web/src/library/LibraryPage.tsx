@@ -6,6 +6,7 @@ import { useServices } from "../app/services";
 import { moveDeviceLessons, moveDeviceTools } from "../services/move";
 import type { ToolRecord } from "../services/tools";
 import { importToolFile, timeAgo } from "./files";
+import { pageByFile } from "./seo";
 import { TEMPLATES, groupByCategory } from "./templates";
 
 const GROUPS = groupByCategory(TEMPLATES);
@@ -153,7 +154,7 @@ export function LibraryPage() {
             <h3>{group.category}</h3>
             <div className="cards">
               {group.templates.map((template) => (
-                <Link key={template.file} to={`/templates/${template.file}`} className="card template">
+                <Link key={template.file} to={pageByFile(template.file) ? `/practice/${pageByFile(template.file)!.slug}` : `/templates/${template.file}`} className="card template">
                   <strong>{template.tool?.manifest.title ?? template.file}</strong>
                   <span className="card-description">{template.tool?.manifest.description}</span>
                 </Link>

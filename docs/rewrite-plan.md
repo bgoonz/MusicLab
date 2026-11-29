@@ -27,12 +27,13 @@ musicians a routine, then deepen the drills and open up sharing.
 | # | Phase | Status |
 |---|---|---|
 | 7 | Accounts and sync on Firebase (project `practice-lab-dev-9d0aa3`, Firestore in nam5) | built; needs Google sign-in enabled and a signed-in check |
-| 8 | Go live and get found, all on free plans: app on Firebase Hosting (Spark), sandbox and sounds on Cloudflare Pages, bring-your-own-key only, public search-indexable pages for every built-in tool, feedback form | next |
+| 8 | Go live and get found, all on free plans: app on Firebase Hosting (Spark), sandbox and sounds on Cloudflare Pages, bring-your-own-key only, public search-indexable pages for every built-in tool, feedback form | built; not deployed yet (see README "Going live") |
 | 9 | Today's Practice: saved routines of drills with their settings, session recaps, lesson notes → practice pack, review what you missed | |
 | 10 | Deeper drills: SDK loops/ranges, backing parts, per-bar performance matching, seeded exercises, score playhead; template upgrades built on them | |
 | 11 | Community and teachers: publish and remix, moderation, musictheory.net-style starter catalog, shareable configured drills and practice packs | |
 | 12 | Your own audio: practice against a local recording (loop, slow down), record takes and compare; score excerpts later | |
 | 13 | Billing for the server key only (bring-your-own-key stays free) | later |
+| 14 | About page: product overview and Claude-created video demo, developer architecture guide, user guides, and security and data-retention notes | planned |
 
 Done alongside phase 8: **Lessons** (`/lessons`). Paste a lesson transcript or notes; AI cleans it
 up into organized notes and a practice plan whose items open a fitting template or build a linked
@@ -111,6 +112,17 @@ count-in and compare them. MusicXML excerpts as drill input after that.
 
 **13. Billing.** Only for generations on the server's key; prepaid credits or a subscription once
 usage is real.
+
+**14. About page.** Add a public `/about` page that helps musicians and developers understand
+Practice Lab and how it handles their data.
+- Include a short product overview and an embedded video demo created with Claude.
+- Add a **For developers** section describing the architecture: the web app, isolated tool sandbox,
+  Practice SDK, local-first storage and optional Firebase sync, and the user-key generation flow.
+- Provide user guides for the main workflows, including building a tool, practicing with it, managing
+  saved tools, and using lessons.
+- Explain the security boundaries and data-retention behavior in plain language, with links to the
+  detailed sandbox security notes and relevant privacy or provider policies. Document what is stored
+  locally versus in an account, what is sent to AI providers, and how users can remove their data.
 
 ## Planned Workshop feature — New tool history
 

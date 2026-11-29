@@ -156,3 +156,52 @@ To use another project, create a web app in it, copy its config into `apps/web/.
 `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`,
 `VITE_FIREBASE_APP_ID`, `VITE_FIREBASE_STORAGE_BUCKET` and `VITE_FIREBASE_MESSAGING_SENDER_ID`,
 enable Google sign-in under Authentication, and restart `npm run dev`.
+
+## Going live
+
+The live site runs entirely on free plans that stop instead of billing:
+
+| Part | Where | Address (from `deploy.json`) |
+|---|---|---|
+| The app, public pages, sign-in, Firestore | Firebase Hosting, Spark plan | `siteUrl` |
+| The sandbox and its sound library | Cloudflare Pages, free plan | `sandboxOrigin` |
+| AI generation | Each person's own OpenRouter key, from the browser | none |
+
+There is no API server on the live site, so the app never calls `/api`.
+
+`deploy.json` holds the addresses and the optional extras. Nothing in it is secret, since it all
+ends up in the public site.
+
+- `formspreeForm`: the id from a [Formspree](https://formspree.io) form's endpoint
+  (`https://formspree.io/f/<id>`). Turns on the **Send feedback** link.
+- `cloudflareAnalyticsToken`: a [Cloudflare Web Analytics](https://www.cloudflare.com/web-analytics/)
+  site token. Adds its cookie-free page-view counting.
+
+**Build:** `npm run build:prod` builds both parts into `apps/web/dist` and
+`apps/sandbox/dist-prod`.
+
+- The app build pre-renders one page per built-in tool at `/practice/<slug>`, plus `sitemap.xml`
+  and `robots.txt`. Each page has its title, description, canonical link, preview tags and text.
+  The copy lives in `apps/web/src/library/seo.ts`.
+- The sandbox build writes a `_headers` file with the same security headers the local sandbox
+  server sends.
+
+**Publish:**
+
+```powershell
+npm run deploy:sandbox
+```
+
+```powershell
+npm run deploy:app
+```
+
+**First time setup for the sandbox:**
+
+1. Run `npx wrangler login`.
+2. Run `npx wrangler pages project create practice-lab-sandbox --production-branch main`.
+3. If Cloudflare gives the project a different `*.pages.dev` address, put that address in
+   `sandboxOrigin` before deploying.
+
+To try a production build on your own machine first, point `DEPLOY_CONFIG` at a copy of
+`deploy.json` that uses local addresses.

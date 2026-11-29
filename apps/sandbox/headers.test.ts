@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assetHeaders, documentHeaders } from "./headers.mjs";
+import { assetHeaders, cloudflareHeadersFile, documentHeaders } from "./headers.mjs";
 
 const csp = documentHeaders({ sandboxOrigin: "https://sandbox.example", appOrigins: ["https://app.example"] })["Content-Security-Policy"];
 const directive = (name: string) => csp.split("; ").find((part) => part.startsWith(`${name} `));
@@ -23,5 +23,16 @@ describe("sandbox headers", () => {
 
   it("serves assets to the opaque-origin sandbox with CORS", () => {
     expect(assetHeaders()["Access-Control-Allow-Origin"]).toBe("*");
+  });
+
+  it("writes the same headers for Cloudflare Pages", () => {
+    const file = cloudflareHeadersFile({ sandboxOrigin: "https://sandbox.example", appOrigins: ["https://app.example"] });
+    const block = (path: string) => file.split("\n\n").find((b) => b.startsWith(`${path}\n`)) ?? "";
+    for (const path of ["/run.html", "/run"]) {
+      expect(block(path)).toContain(`  Content-Security-Policy: ${csp}`);
+      expect(block(path)).toContain("  Cache-Control: no-store");
+    }
+    expect(block("/sounds/*")).toContain("  Access-Control-Allow-Origin: *");
+    expect(block("/assets/*")).toContain("immutable");
   });
 });
