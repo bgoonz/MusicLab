@@ -77,6 +77,7 @@
   const TAP_BARS = [1, 2, 3, 4];
   const $ = (id) => document.getElementById(id);
 
+  lab.sound.load("drums");
   let bar = [];               // four cells
   let expected = [];          // { time, hit: false, error } for tap bars
   let taps = [];              // signed errors in seconds

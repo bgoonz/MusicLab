@@ -65,6 +65,21 @@
           <option value="charleston">Charleston (1, and-of-2)</option>
         </select>
       </label>
+      <label><span class="lab-label">Chord sound</span>
+        <select id="sound">
+          <option value="piano">Piano</option>
+          <option value="electric-piano">Electric piano</option>
+          <option value="organ">Organ</option>
+          <option value="nylon-guitar">Nylon guitar</option>
+          <option value="strings">Strings</option>
+        </select>
+      </label>
+      <label><span class="lab-label">Bass sound</span>
+        <select id="bassSound">
+          <option value="electric-bass">Electric bass</option>
+          <option value="acoustic-bass">Upright bass</option>
+        </select>
+      </label>
       <div class="lab-row">
         <label class="lab-row" style="gap: 6px"><input type="checkbox" id="bass" checked /> Bass</label>
         <label class="lab-row" style="gap: 6px"><input type="checkbox" id="click" checked /> Click</label>
@@ -123,19 +138,20 @@
     const nextIndex = lastBarOfChord && beat >= beats - 2 ? (index + 1) % chords.length : index;
     const symbol = chords[index];
     const style = $("style").value;
+    const instrument = $("sound").value;
 
     if (style === "sustain" && beat === 0 && bar % barsPerChord === 0) {
-      lab.sound.chord(symbol, `${barsPerChord}m`, time, { velocity: 0.55 });
+      lab.sound.chord(symbol, `${barsPerChord}m`, time, { instrument, velocity: 0.55 });
     } else if (style === "pulse") {
-      lab.sound.chord(symbol, "8n", time, { velocity: beat === 0 ? 0.6 : 0.45 });
+      lab.sound.chord(symbol, "8n", time, { instrument, velocity: beat === 0 ? 0.6 : 0.45 });
     } else if (style === "charleston" && beat === 0) {
-      lab.sound.chord(symbol, "8n", time, { velocity: 0.6 });
+      lab.sound.chord(symbol, "8n", time, { instrument, velocity: 0.6 });
     } else if (style === "charleston" && beat === 1) {
       // The "and" of beat 2 lands half a beat after this beat.
-      lab.sound.chord(symbol, "8n", time + 30 / bpm, { velocity: 0.55 });
+      lab.sound.chord(symbol, "8n", time + 30 / bpm, { instrument, velocity: 0.55 });
     }
     if ($("bass").checked && (beat === 0 || (beats === 4 && beat === 2))) {
-      lab.sound.note(rootNote(symbol, 2), "4n", time, { instrument: "bass", velocity: beat === 0 ? 0.8 : 0.6 });
+      lab.sound.note(rootNote(symbol, 2), "4n", time, { instrument: $("bassSound").value, velocity: beat === 0 ? 0.8 : 0.6 });
     }
     if ($("click").checked) lab.sound.click(time, { accent: beat === 0, volume: 0.5 });
 
@@ -145,8 +161,13 @@
   lab.clock.on("stop", () => show(-1, -1, "Ready"));
 
   function persist() {
-    lab.save({ progression: $("progression").value, barsPerChord: $("barsPerChord").value, style: $("style").value, bpm: Math.round(lab.clock.bpm) });
+    lab.save({ progression: $("progression").value, barsPerChord: $("barsPerChord").value, style: $("style").value, sound: $("sound").value, bassSound: $("bassSound").value, bpm: Math.round(lab.clock.bpm) });
   }
+
+  // Load the chosen samples ahead of time so the first bar isn't played by the synth stand-in.
+  const preload = () => lab.sound.load($("sound").value, $("bassSound").value);
+  $("sound").addEventListener("change", () => { preload(); persist(); });
+  $("bassSound").addEventListener("change", () => { preload(); persist(); });
 
   $("progression").addEventListener("input", () => { parse(); persist(); });
   $("preset").addEventListener("change", (event) => {
@@ -164,8 +185,11 @@
     if (saved?.progression) $("progression").value = saved.progression;
     if (saved?.barsPerChord) $("barsPerChord").value = saved.barsPerChord;
     if (saved?.style) $("style").value = saved.style;
+    if (saved?.sound) $("sound").value = saved.sound;
+    if (saved?.bassSound) $("bassSound").value = saved.bassSound;
     if (saved?.bpm) lab.clock.bpm = saved.bpm;
     parse();
+    preload();
   });
   parse();
 </script>

@@ -1,14 +1,42 @@
 import * as Tone from "tone";
 import { Chord, Note } from "tonal";
+import { createSampleLibrary } from "./samples";
+import { DRUM_KIT, SAMPLED_INSTRUMENTS, type SampledDrum, type SampledInstrumentId } from "./sound-catalog";
 
 /** A pitch: a note name ("C4", "F#3", "Bb"), a MIDI number (0–127) or a frequency in Hz (≥ 128). */
 export type Pitch = string | number;
 
-export const INSTRUMENTS = ["keys", "synth", "bass", "pad"] as const;
-export type Instrument = (typeof INSTRUMENTS)[number];
+/** Synthesized instruments: always available instantly, and used while samples load. */
+export const SYNTH_INSTRUMENTS = ["keys", "synth", "bass", "pad"] as const;
+export type SynthInstrument = (typeof SYNTH_INSTRUMENTS)[number];
 
-export const DRUMS = ["kick", "snare", "hat", "openhat", "rim", "clap"] as const;
-export type Drum = (typeof DRUMS)[number];
+/** Every instrument name: sampled ones first (the default is "piano"), then the synths. */
+export const INSTRUMENTS = [...SAMPLED_INSTRUMENTS.map((instrument) => instrument.id), ...SYNTH_INSTRUMENTS] as const;
+export type Instrument = SampledInstrumentId | SynthInstrument;
+
+export const DRUMS = Object.keys(DRUM_KIT) as SampledDrum[];
+export type Drum = SampledDrum;
+
+/** What plays a sampled instrument until its samples have loaded. */
+const STAND_IN: Record<SampledInstrumentId, SynthInstrument> = {
+  piano: "keys", "electric-piano": "keys", vibraphone: "keys", marimba: "keys",
+  "nylon-guitar": "synth", "steel-guitar": "synth", "electric-guitar": "synth",
+  "acoustic-bass": "bass", "electric-bass": "bass",
+  organ: "pad", violin: "pad", cello: "pad", strings: "pad", choir: "pad",
+  trumpet: "pad", trombone: "pad", "alto-sax": "pad", clarinet: "pad", flute: "pad",
+};
+
+type SynthDrum = "kick" | "snare" | "hat" | "openhat" | "rim" | "clap";
+/** What plays a drum until the sampled kit has loaded. */
+const DRUM_STAND_IN: Record<SampledDrum, SynthDrum> = {
+  kick: "kick", snare: "snare", hat: "hat", openhat: "openhat", rim: "rim", clap: "clap",
+  "pedal-hat": "hat", "tom-low": "kick", "tom-mid": "kick", "tom-high": "rim",
+  crash: "openhat", ride: "hat", "ride-bell": "rim", tambourine: "hat", cowbell: "rim",
+  shaker: "hat", claves: "rim", "woodblock-high": "rim", "woodblock-low": "rim",
+};
+
+const isSynthInstrument = (name: string): name is SynthInstrument => (SYNTH_INSTRUMENTS as readonly string[]).includes(name);
+const isSampledInstrument = (name: string): name is SampledInstrumentId => SAMPLED_INSTRUMENTS.some((i) => i.id === name);
 
 export interface NoteOptions {
   instrument?: Instrument;
@@ -102,11 +130,39 @@ export function createSound() {
   let output: Tone.Volume | null = null;
   const out = () => (output ??= new Tone.Volume(0).toDestination());
 
-  const instruments = new Map<Instrument, Tone.PolySynth>();
+  const instruments = new Map<SynthInstrument, Tone.PolySynth>();
   const drones = new Set<Drone>();
+  const library = createSampleLibrary(out);
+  const drumBus = () => (drumOutput ??= new Tone.Volume(-3).connect(out()));
+  let drumOutput: Tone.Volume | null = null;
+  const openHats = new Set<Tone.ToneBufferSource>();
 
-  function instrument(name: Instrument = "keys"): Tone.PolySynth {
-    if (!INSTRUMENTS.includes(name)) throw new RangeError(`Unknown instrument "${name}". Use one of: ${INSTRUMENTS.join(", ")}`);
+  /** Whatever can play `name` right now: its samples once loaded, a synth stand-in until then. */
+  function voice(name: string = "piano"): Tone.PolySynth | Tone.Sampler {
+    if (isSynthInstrument(name)) return synthInstrument(name);
+    if (!isSampledInstrument(name)) throw new RangeError(`Unknown instrument "${name}". Use one of: ${INSTRUMENTS.join(", ")}`);
+    const sampler = library.sampler(name);
+    if (sampler) return sampler;
+    void library.load(name);
+    return synthInstrument(STAND_IN[name]);
+  }
+
+  /** Play a one-shot from the sampled kit. Returns false when the kit isn't loaded yet. */
+  function playSample(name: SampledDrum, at: number, velocity: number, gain = 1) {
+    const buffer = library.drum(name);
+    if (!buffer) return false;
+    // A closed or pedal hi-hat cuts off a ringing open hi-hat, as on a real kit.
+    if (name === "hat" || name === "pedal-hat") {
+      for (const source of openHats) source.stop(at);
+      openHats.clear();
+    }
+    const source = new Tone.ToneBufferSource({ url: buffer, onended: () => { openHats.delete(source); source.dispose(); } }).connect(drumBus());
+    if (name === "openhat") openHats.add(source);
+    source.start(at, 0, undefined, Math.min(4, velocity * gain));
+    return true;
+  }
+
+  function synthInstrument(name: SynthInstrument): Tone.PolySynth {
     let synth = instruments.get(name);
     if (synth) return synth;
     switch (name) {
@@ -172,8 +228,12 @@ export function createSound() {
   const rim = pool(() => new Tone.MembraneSynth({ pitchDecay: 0.005, octaves: 1.5, envelope: { attack: 0.001, decay: 0.05, sustain: 0, release: 0.01 }, volume: -6 }).connect(out()), 2);
 
   const sound = {
-    /** Resume audio. The SDK calls this on the first click or key press. */
+    /**
+     * Resume audio. The SDK calls this on the first click or key press, which is also when the
+     * default piano starts loading (tools that never make a sound don't download it).
+     */
     async unlock() {
+      void library.load("piano");
       await Tone.start();
     },
 
@@ -185,23 +245,63 @@ export function createSound() {
       out().volume.value = Tone.gainToDb(clamp01(value, 1));
     },
 
-    /** A metronome click. */
-    click(time?: number, options: { accent?: boolean; volume?: number; sound?: "beep" | "wood" } = {}) {
+    /**
+     * A metronome click. "beep" (default) and "wood" are synthesized; "woodblock", "claves" and
+     * "rim" are sampled (the synth wood click stands in while the kit loads).
+     */
+    click(time?: number, options: { accent?: boolean; volume?: number; sound?: "beep" | "wood" | "woodblock" | "claves" | "rim" } = {}) {
       const at = time ?? Tone.now();
       const velocity = clamp01(options.volume, 1) * (options.accent ? 1 : 0.6);
-      if (options.sound === "wood") wood().triggerAttackRelease(options.accent ? 1250 : 900, 0.03, at, velocity);
-      else beep().triggerAttackRelease(options.accent ? 1760 : 1175, 0.03, at, velocity);
+      const sampled = { woodblock: options.accent ? "woodblock-high" : "woodblock-low", claves: "claves", rim: "rim" } as const;
+      const kind = options.sound ?? "beep";
+      if (kind === "woodblock" || kind === "claves" || kind === "rim") {
+        // These are quiet in a drum mix; lift them so they work as a click.
+        if (playSample(sampled[kind], at, velocity, 3)) return;
+        void library.load("drums");
+        wood().triggerAttackRelease(options.accent ? 1250 : 900, 0.03, at, velocity);
+      } else if (kind === "wood") {
+        wood().triggerAttackRelease(options.accent ? 1250 : 900, 0.03, at, velocity);
+      } else {
+        beep().triggerAttackRelease(options.accent ? 1760 : 1175, 0.03, at, velocity);
+      }
     },
 
-    /** Play one note. Duration is a Tone time ("8n", "2n") or seconds. */
+    /**
+     * Play one note. Duration is a Tone time ("8n", "2n") or seconds. The default instrument is
+     * the sampled "piano"; see `lab.sound.instruments` for all of them.
+     */
     note(pitch: Pitch, duration: string | number = "8n", time?: number, options: NoteOptions = {}) {
-      instrument(options.instrument).triggerAttackRelease(toFrequency(pitch), duration, time ?? Tone.now(), clamp01(options.velocity, 0.8));
+      voice(options.instrument).triggerAttackRelease(toFrequency(pitch), duration, time ?? Tone.now(), clamp01(options.velocity, 0.8));
     },
 
     /** Play several notes together. */
     notes(pitches: Pitch[], duration: string | number = "2n", time?: number, options: NoteOptions = {}) {
       if (pitches.length === 0) return;
-      instrument(options.instrument).triggerAttackRelease(pitches.map(toFrequency), duration, time ?? Tone.now(), clamp01(options.velocity, 0.7));
+      voice(options.instrument).triggerAttackRelease(pitches.map(toFrequency), duration, time ?? Tone.now(), clamp01(options.velocity, 0.7));
+    },
+
+    /** Every instrument name: the sampled ones, then the synths. */
+    get instruments(): readonly Instrument[] {
+      return INSTRUMENTS;
+    },
+
+    /** Every drum name. */
+    get drums(): readonly Drum[] {
+      return DRUMS;
+    },
+
+    /**
+     * Load sampled instruments (and/or "drums") ahead of time, e.g. when a tool opens, so the
+     * first notes don't use the synth stand-in. Resolves when they're ready.
+     */
+    async load(...names: (Instrument | "drums")[]) {
+      await Promise.all(names.filter((name) => name === "drums" || isSampledInstrument(name)).map((name) => library.load(name as SampledInstrumentId | "drums")));
+    },
+
+    /** Whether a sampled instrument (or "drums") has finished loading. Synths are always ready. */
+    isLoaded(name: Instrument | "drums") {
+      if (name === "drums") return library.drumsLoaded();
+      return isSynthInstrument(name) || library.sampler(name) !== undefined;
     },
 
     /** Play a chord from a symbol ("Cmaj7", "F#m7b5") or from a list of notes. */
@@ -227,18 +327,23 @@ export function createSound() {
       return at;
     },
 
-    /** A synthesized drum hit: kick, snare, hat, openhat, rim or clap. */
+    /**
+     * A drum hit from the sampled kit (see `lab.sound.drums`). Until the kit has loaded, a
+     * synthesized drum stands in.
+     */
     drum(name: Drum, time?: number, options: { velocity?: number } = {}) {
+      if (!(name in DRUM_KIT)) throw new RangeError(`Unknown drum "${String(name)}". Use one of: ${DRUMS.join(", ")}`);
       const at = time ?? Tone.now();
       const velocity = clamp01(options.velocity, 0.9);
-      switch (name) {
+      if (playSample(name, at, velocity)) return;
+      void library.load("drums");
+      switch (DRUM_STAND_IN[name]) {
         case "kick": kick().triggerAttackRelease("C1", "8n", at, velocity); break;
         case "snare": snare().triggerAttackRelease("16n", at, velocity); break;
         case "hat": hat().triggerAttackRelease("32n", at, velocity); break;
         case "openhat": openhat().triggerAttackRelease("8n", at, velocity); break;
         case "clap": clap().triggerAttackRelease("16n", at, velocity); break;
         case "rim": rim().triggerAttackRelease("E5", "32n", at, velocity); break;
-        default: throw new RangeError(`Unknown drum "${String(name)}". Use one of: ${DRUMS.join(", ")}`);
       }
     },
 
@@ -276,6 +381,9 @@ export function createSound() {
     /** Release every playing note and stop all drones. */
     stopAll() {
       for (const synth of instruments.values()) synth.releaseAll();
+      library.releaseAll();
+      for (const source of openHats) source.stop();
+      openHats.clear();
       for (const drone of [...drones]) drone.stop(0.05);
     },
   };

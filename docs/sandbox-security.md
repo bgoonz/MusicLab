@@ -12,9 +12,12 @@ goal: a tool can do anything with its own page and its own saved data, and nothi
 2. **`sandbox="allow-scripts"` iframe** with no `allow-same-origin`. The document gets an opaque
    origin, so it has no cookies, storage or access to the parent page. It also can't submit
    forms, open popups, show modal dialogs or navigate the top window.
-3. **Content Security Policy** (`apps/sandbox/headers.mjs`): `connect-src 'none'` and
-   `default-src 'none'`. No fetch, XHR, WebSocket, beacons or remote images, fonts or scripts.
-   No eval. `frame-ancestors` restricts embedding to the app.
+3. **Content Security Policy** (`apps/sandbox/headers.mjs`): `default-src 'none'`, and
+   `connect-src` limited to the sandbox's own `/sounds/` path so the SDK can load its sample
+   library. No other fetch, XHR, WebSocket or beacon, and no remote images, fonts or scripts.
+   No eval. `frame-ancestors` restricts embedding to the app. The `/sounds/` exception only
+   reaches static files we host; at worst a tool could put data in a query string that lands in
+   our own hosting logs.
 4. **Host-side protocol** (`apps/web/src/sandbox/controller.ts`). Every message from the frame
    must come from that iframe with origin `"null"` and pass a zod schema. Storage requests are
    size-limited (100 KB) and rate-limited (10/s), and console output is capped.
@@ -25,10 +28,10 @@ goal: a tool can do anything with its own page and its own saved data, and nothi
 ## Verified by tests
 
 `tests/e2e/sandbox.spec.ts` runs hostile tools in real Chromium and checks that each of these
-is blocked: fetch (app, sandbox and external), XHR, WebSocket, remote images, cookies,
-localStorage, IndexedDB, reading the parent DOM or URL, top-level navigation, popups,
-WebRTC and oversized saves. It also checks self-navigation, infinite loops, error reporting and
-storage.
+is blocked: fetch (app, external, the sandbox outside `/sounds/`, and a `/sounds/../` path
+escape), XHR, WebSocket, remote images, cookies, localStorage, IndexedDB, reading the parent DOM
+or URL, top-level navigation, popups, WebRTC and oversized saves. It also checks that the sample
+library loads, self-navigation, infinite loops, error reporting and storage.
 
 ## Known gaps
 

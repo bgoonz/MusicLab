@@ -1,7 +1,7 @@
 import { Note } from "tonal";
 import type { Clock } from "../clock";
 import type { Notation } from "../notation";
-import type { Pitch, Sound } from "../sound";
+import type { Instrument, Pitch, Sound } from "../sound";
 
 interface Deps {
   clock: Clock;
@@ -269,7 +269,7 @@ export function defineComponents({ clock, sound, notation }: Deps) {
     clear() { this.querySelectorAll(".lab-pad.now").forEach((pad) => pad.classList.remove("now")); }
   }
 
-  // ---------- <lab-keyboard from="C4" to="B5" sound labels="c|all|none"> ----------
+  // ---------- <lab-keyboard from="C4" to="B5" sound instrument="piano" labels="c|all|none"> ----------
   class Keyboard extends LabElement {
     protected build() {
       const from = toMidi(this.getAttribute("from") ?? "C4") ?? 60;
@@ -300,7 +300,7 @@ export function defineComponents({ clock, sound, notation }: Deps) {
         key.classList.add("pressed");
         const release = () => key.classList.remove("pressed");
         window.addEventListener("pointerup", release, { once: true });
-        if (this.hasAttribute("sound")) sound.note(midi, "4n");
+        if (this.hasAttribute("sound")) sound.note(midi, "4n", undefined, { instrument: (this.getAttribute("instrument") ?? "piano") as Instrument });
         emit(this, "note", { midi, note: Note.fromMidi(midi), pitchClass: Note.pitchClass(Note.fromMidi(midi)) });
       });
     }
@@ -320,7 +320,7 @@ export function defineComponents({ clock, sound, notation }: Deps) {
     }
   }
 
-  // ---------- <lab-fretboard tuning="E2 A2 D3 G3 B3 E4" frets="12" sound labels> ----------
+  // ---------- <lab-fretboard tuning="E2 A2 D3 G3 B3 E4" frets="12" sound instrument="nylon-guitar" labels> ----------
   class Fretboard extends LabElement {
     #tuning: number[] = [];
     protected build() {
@@ -349,7 +349,7 @@ export function defineComponents({ clock, sound, notation }: Deps) {
         const midi = this.#tuning[string]! + fret;
         cell.classList.add("pressed");
         window.addEventListener("pointerup", () => cell.classList.remove("pressed"), { once: true });
-        if (this.hasAttribute("sound")) sound.note(midi, "4n", undefined, { instrument: "synth" });
+        if (this.hasAttribute("sound")) sound.note(midi, "4n", undefined, { instrument: (this.getAttribute("instrument") ?? "nylon-guitar") as Instrument });
         emit(this, "note", { string, fret, midi, note: Note.fromMidi(midi), pitchClass: Note.pitchClass(Note.fromMidi(midi)) });
       });
     }

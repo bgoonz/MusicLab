@@ -87,17 +87,34 @@ Durations are Tone times (`"8n"`, `"2n"`) or seconds. `time` defaults to now.
 
 | API | |
 |---|---|
-| `click(time?, { accent, volume, sound: "beep" \| "wood" })` | Metronome click. |
-| `note(pitch, duration?, time?, { instrument, velocity })` | One note. Instruments: `keys` (default), `synth`, `bass`, `pad`. |
+| `click(time?, { accent, volume, sound })` | Metronome click. `sound`: `"beep"` (default) or `"wood"` (synthesized), `"woodblock"`, `"claves"`, `"rim"` (sampled). |
+| `note(pitch, duration?, time?, { instrument, velocity })` | One note. The default instrument is `"piano"`. |
 | `notes(pitches, duration?, time?, opts)` | Several notes at once. |
 | `chord("Cmaj7" \| pitches, duration?, time?, { octave, instrument })` | A chord from a symbol, voiced upward. |
 | `sequence(items, { gap, duration, time, instrument })` | Melody or arpeggio; `null` is a rest, a nested array is a chord. Returns the end time. |
-| `drum("kick" \| "snare" \| "hat" \| "openhat" \| "rim" \| "clap", time?, { velocity })` | Synthesized drums. |
-| `drone(pitch, { waveform, volume, fade })` | Returns `{ setPitch, setVolume, stop }`. |
+| `drum(name, time?, { velocity })` | A hit from the sampled drum kit (names below). A closed hi-hat cuts off an open one. |
+| `await load(...names)` | Load sampled instruments and/or `"drums"` ahead of time. Call it when the tool starts or when the user picks an instrument. |
+| `isLoaded(name)` | Whether a sampled instrument or `"drums"` is ready. |
+| `instruments` / `drums` | The available names. |
+| `drone(pitch, { waveform, volume, fade })` | A synthesized sustained tone that never runs out. Returns `{ setPitch, setVolume, stop }`. |
 | `volume` | Master volume 0–1. |
 | `stopAll()` | Silence everything. |
 
-All sounds are synthesized in v0. Sampled piano and drums are planned.
+**Sampled instruments** (real recordings from MuseScore's SoundFont): `piano`, `electric-piano`,
+`organ`, `vibraphone`, `marimba`, `nylon-guitar`, `steel-guitar`, `electric-guitar`,
+`acoustic-bass`, `electric-bass`, `violin`, `cello`, `strings`, `choir`, `trumpet`, `trombone`,
+`alto-sax`, `clarinet`, `flute`. Notes are held for up to about four seconds; for longer
+reference tones use `drone`.
+
+**Synthesized instruments**, always instant: `keys`, `synth`, `bass`, `pad`.
+
+**Drums:** `kick`, `snare`, `rim`, `clap`, `hat`, `pedal-hat`, `openhat`, `tom-low`, `tom-mid`,
+`tom-high`, `crash`, `ride`, `ride-bell`, `tambourine`, `cowbell`, `shaker`, `claves`,
+`woodblock-high`, `woodblock-low`.
+
+Samples download on first use (piano on the first click), and until they arrive a synth plays
+instead. Call `lab.sound.load(...)` for every sampled instrument the tool uses, at startup or when
+the user picks one: `lab.sound.load("cello", "drums")`.
 
 ## `lab.theory`: music theory
 

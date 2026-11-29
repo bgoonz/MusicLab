@@ -34,6 +34,13 @@
       <option value="down">Descending</option>
       <option value="together">Together</option>
     </select>
+    <select id="sound" aria-label="Instrument">
+      <option value="piano">Piano</option>
+      <option value="nylon-guitar">Guitar</option>
+      <option value="violin">Violin</option>
+      <option value="flute">Flute</option>
+      <option value="alto-sax">Alto sax</option>
+    </select>
   </div>
   <div class="feedback" id="feedback"></div>
   <div class="choices" id="choices"></div>
@@ -50,7 +57,17 @@
   let answered = true;
   let correct = 0, total = 0, streak = 0, best = 0;
 
-  lab.load().then((saved) => { best = saved?.best ?? 0; render(); });
+  // Hearing intervals on different instruments trains the ear beyond one timbre.
+  lab.load().then((saved) => {
+    best = saved?.best ?? 0;
+    if (saved?.sound) $("sound").value = saved.sound;
+    lab.sound.load($("sound").value);
+    render();
+  });
+  $("sound").addEventListener("change", () => {
+    lab.sound.load($("sound").value);
+    lab.save({ best, sound: $("sound").value });
+  });
 
   for (const interval of INTERVALS) {
     const button = document.createElement("button");
@@ -71,8 +88,9 @@
     const { root, interval } = current;
     const top = root + interval.semitones;
     const mode = $("direction").value;
-    if (mode === "together") lab.sound.notes([root, top], "2n");
-    else lab.sound.sequence(mode === "down" ? [top, root] : [root, top], { gap: 0.65, duration: 0.6 });
+    const instrument = $("sound").value;
+    if (mode === "together") lab.sound.notes([root, top], "2n", undefined, { instrument });
+    else lab.sound.sequence(mode === "down" ? [top, root] : [root, top], { gap: 0.65, duration: 0.6, instrument });
   }
 
   function next() {
@@ -98,7 +116,7 @@
     if (right) {
       correct += 1;
       streak += 1;
-      if (streak > best) { best = streak; lab.save({ best }); }
+      if (streak > best) { best = streak; lab.save({ best, sound: $("sound").value }); }
     } else {
       streak = 0;
       button.classList.add("lab-wrong");

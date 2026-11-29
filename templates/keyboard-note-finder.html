@@ -44,6 +44,7 @@
   const NATURALS = ["C", "D", "E", "F", "G", "A", "B"];
   const ACCIDENTALS = ["C#", "Db", "D#", "Eb", "F#", "Gb", "G#", "Ab", "A#", "Bb"];
   const $ = (id) => document.getElementById(id);
+  lab.sound.load("piano");
   let target = null, streak = 0, best = 0;
   let sprint = null; // { endsAt, score, timer }
   let keys;

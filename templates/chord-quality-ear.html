@@ -56,6 +56,7 @@
     { name: "Half-diminished", symbol: "m7b5", on: false },
   ];
   const $ = (id) => document.getElementById(id);
+  lab.sound.load("piano");
   let current = null, answered = true, correct = 0, total = 0, streak = 0, best = 0;
 
   const enabled = () => QUALITIES.filter((quality) => quality.on);

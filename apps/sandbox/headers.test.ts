@@ -5,8 +5,8 @@ const csp = documentHeaders({ sandboxOrigin: "https://sandbox.example", appOrigi
 const directive = (name: string) => csp.split("; ").find((part) => part.startsWith(`${name} `));
 
 describe("sandbox headers", () => {
-  it("blocks all network access", () => {
-    expect(directive("connect-src")).toBe("connect-src 'none'");
+  it("blocks all network access except the sample library", () => {
+    expect(directive("connect-src")).toBe("connect-src https://sandbox.example/sounds/");
     expect(directive("default-src")).toBe("default-src 'none'");
     expect(directive("form-action")).toBe("form-action 'none'");
     expect(directive("frame-src")).toBe("frame-src 'none'");

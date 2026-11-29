@@ -45,6 +45,7 @@
   const toRows = (strings) => strings.map((row) => [...row].map((c) => (c === "X" ? 2 : c === "x" ? 1 : 0)));
 
   const pads = document.getElementById("pads");
+  lab.sound.load("drums");
   const swing = document.getElementById("swing");
   let saveTimer;
   const persist = () => {

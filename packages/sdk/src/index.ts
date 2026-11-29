@@ -9,7 +9,8 @@ import { installStyles } from "./ui/styles";
 
 export type { BeatInfo, BeatCallback, Clock } from "./clock";
 export type { Meter, Position } from "./position";
-export type { Drum, Instrument, Pitch, Sound } from "./sound";
+export type { Drum, Instrument, Pitch, Sound, SynthInstrument } from "./sound";
+export { SAMPLED_INSTRUMENTS, DRUM_KIT } from "./sound-catalog";
 export { positionAt } from "./position";
 
 /** What the SDK needs from whoever embeds it (the sandbox bootstrap). */

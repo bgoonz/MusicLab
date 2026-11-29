@@ -15,8 +15,9 @@ export function documentHeaders({ sandboxOrigin, appOrigins }) {
     `img-src data: blob: ${sandboxOrigin}`,
     `font-src data: ${sandboxOrigin}`,
     `media-src data: blob: ${sandboxOrigin}`,
-    // No network at all: fetch, XHR, WebSocket, EventSource and sendBeacon are blocked.
-    "connect-src 'none'",
+    // No network except the SDK's own sample library on the sandbox origin: fetch, XHR,
+    // WebSocket, EventSource and sendBeacon to anywhere else are blocked.
+    `connect-src ${sandboxOrigin}/sounds/`,
     "worker-src blob:",
     "frame-src 'none'",
     "object-src 'none'",

@@ -41,6 +41,7 @@
 <script>
   const RANGES = { treble: ["C4", "A5"], bass: ["E2", "C4"] };
   const $ = (id) => document.getElementById(id);
+  lab.sound.load("piano");
   const staff = $("staff"), keys = $("keys");
   let target = null, shownAt = 0, streak = 0, best = 0, times = [];
 

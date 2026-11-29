@@ -62,6 +62,7 @@
     { name: "Blues", scale: "blues", on: false },
   ];
   const $ = (id) => document.getElementById(id);
+  lab.sound.load("piano");
   let current = null, answered = true, correct = 0, total = 0, streak = 0, best = 0, drone = null;
 
   const enabled = () => SCALES.filter((s) => s.on);

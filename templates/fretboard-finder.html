@@ -37,6 +37,7 @@
   const TUNING = ["E2", "A2", "D3", "G3", "B3", "E4"].map((n) => lab.theory.Note.midi(n));
   const $ = (id) => document.getElementById(id);
   const neck = $("neck");
+  lab.sound.load("nylon-guitar");
   let current = null, answered = false, streak = 0, best = 0;
 
   lab.load().then((saved) => { best = saved?.best ?? 0; $("best").textContent = best; });
@@ -62,7 +63,7 @@
     $("feedback").className = "feedback";
     $("next").hidden = true;
     for (const button of $("names").children) button.classList.remove("lab-correct", "lab-wrong");
-    if ($("play").checked) lab.sound.note(current.midi, "4n", undefined, { instrument: "synth" });
+    if ($("play").checked) lab.sound.note(current.midi, "4n", undefined, { instrument: "nylon-guitar" });
   }
 
   function answer(name, button) {

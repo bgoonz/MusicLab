@@ -28,6 +28,14 @@
     <lab-slider id="on" label="Clicks on" min="1" max="8" value="4" unit="bars"></lab-slider>
     <lab-slider id="off" label="Silent" min="0" max="8" value="2" unit="bars"></lab-slider>
     <lab-slider id="step" label="Speed up by" min="0" max="10" value="2" unit="BPM"></lab-slider>
+    <label class="lab-stack" style="gap: 6px"><span class="lab-label">Click sound</span>
+      <select id="clickSound">
+        <option value="beep">Beep</option>
+        <option value="woodblock">Woodblock</option>
+        <option value="claves">Claves</option>
+        <option value="rim">Rim click</option>
+      </select>
+    </label>
   </div>
   <p class="lab-muted" id="summary"></p>
 </div>
@@ -44,10 +52,17 @@
   let reached = startBpm;
   let best = 0;
 
+  const clickSound = document.getElementById("clickSound");
+  // The sampled clicks come from the drum kit; load it when one is chosen.
+  const useClick = () => { if (clickSound.value !== "beep") lab.sound.load("drums"); };
+
   lab.load().then((saved) => {
     best = saved?.best ?? 0;
+    if (saved?.clickSound) clickSound.value = saved.clickSound;
+    useClick();
     if (best) summary.textContent = `Your best so far: ${best} BPM.`;
   });
+  clickSound.addEventListener("change", () => { useClick(); lab.save({ best, clickSound: clickSound.value }); });
 
   lab.clock.on("start", () => {
     startBpm = lab.clock.bpm;
@@ -68,7 +83,7 @@
       reached = Math.round(bpm + step.value);
       lab.clock.setBpm(reached, time);
     }
-    if (!silent) lab.sound.click(time, { accent: beat === 0 });
+    if (!silent) lab.sound.click(time, { accent: beat === 0, sound: clickSound.value });
 
     ui(() => {
       beats.highlight(beat, { dim: silent });
@@ -84,7 +99,7 @@
     if (reached > startBpm) {
       best = Math.max(best, reached);
       summary.textContent = `You went from ${startBpm} to ${reached} BPM. Best: ${best} BPM.`;
-      lab.save({ best });
+      lab.save({ best, clickSound: clickSound.value });
     }
     lab.clock.bpm = startBpm;
   });

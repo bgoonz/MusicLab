@@ -68,6 +68,7 @@
   let reps = 0;
   let lastCheckin = 0;
   let timer = null;
+  lab.sound.load("vibraphone");
 
   const total = () => $("minutes").value * 60;
   const format = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
@@ -86,7 +87,7 @@
     const checkin = $("checkin").value * 60;
     if (checkin > 0 && Math.floor(spent / checkin) > lastCheckin) {
       lastCheckin = Math.floor(spent / checkin);
-      lab.sound.note("G5", "8n", undefined, { instrument: "keys", velocity: 0.5 });
+      lab.sound.note("G5", "4n", undefined, { instrument: "vibraphone", velocity: 0.5 });
     }
     if (spent >= total()) finish();
     render();
@@ -111,7 +112,7 @@
     elapsed = total();
     runningSince = null;
     $("time").classList.add("done");
-    lab.sound.sequence(["C5", "E5", "G5", "C6"], { gap: 0.12, duration: 0.5 });
+    lab.sound.sequence(["C5", "E5", "G5", "C6"], { gap: 0.14, duration: 0.8, instrument: "vibraphone" });
     history = [{ date: new Date().toISOString(), goal: $("goal").value.trim(), minutes: $("minutes").value, reps }, ...history].slice(0, 30);
     persist();
     renderLog();

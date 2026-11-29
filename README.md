@@ -94,3 +94,15 @@ First-time e2e setup: `npx playwright install chromium --only-shell`.
 
 See [docs/sandbox-security.md](docs/sandbox-security.md) for the threat model, what the tests
 verify, and the known gaps.
+
+## Sounds
+
+Sampled instruments and the drum kit are rendered from MuseScore's **MS Basic** SoundFont
+(MuseScore_General by S. Christian Collins, based on FluidR3; **MIT**). The rendered MP3s are
+committed under `apps/sandbox/public/sounds/ms-basic/` together with the SoundFont's license
+(`LICENSE.md`), which must stay with them.
+
+To re-render (after changing `packages/sdk/src/sound-catalog.ts`), download
+[`MS Basic.sf3`](https://github.com/musescore/MuseScore/tree/main/share/sound) and its
+`MS Basic_License.md` into `.cache/soundfonts/`, then run `npm run sounds`. It renders dry and
+mono, every third semitone, and prints a pitch check per instrument.
