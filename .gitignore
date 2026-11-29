@@ -12,3 +12,4 @@ playwright-report/
 .cache/
 firebase-debug.log
 *-debug.log
+.firebase/
