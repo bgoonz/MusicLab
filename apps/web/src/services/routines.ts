@@ -21,6 +21,8 @@ export interface Drill {
   settings: SettingValues | null;
   /** What to focus on, e.g. "ascending minor 6ths" or "bars 9–12 clean". */
   goal: string;
+  /** Bring back what this drill missed recently (tools with "review": true). Missing means yes. */
+  review?: boolean;
 }
 
 export interface RoutineRecord extends OwnedRecord {
@@ -41,6 +43,8 @@ export interface DrillOutcome {
   seconds: number;
   skipped: boolean;
   result: SessionResult | null;
+  /** Items the drill was asked to bring back this time. */
+  reviewed?: string[];
 }
 
 export interface SessionRecord extends OwnedRecord {
@@ -95,6 +99,24 @@ export function routineFromLesson(ownerId: string, lesson: LessonRecord): Routin
     return source ? [newDrill(source, item.title, item.minutes ?? 5, null, [item.title, item.details].filter(Boolean).join(". ").slice(0, 300))] : [];
   });
   return newRoutine(ownerId, `Practice: ${lesson.title}`.slice(0, 120), drills.slice(0, MAX_DRILLS), lesson.id);
+}
+
+/** How many recent sessions of a drill's tool to look at when picking what to review. */
+const REVIEW_SESSIONS = 5;
+
+/**
+ * What a drill's tool missed most in its recent sessions (from any routine), most often missed
+ * first, so the tool can bring those items back.
+ */
+export function recentMissed(sessions: SessionRecord[], source: DrillSource, limit = 8): string[] {
+  const key = sourceKey(source);
+  const outcomes = [...sessions]
+    .sort((a, b) => b.endedAt - a.endedAt)
+    .flatMap((s) => s.drills.filter((d) => sourceKey(d.source) === key && d.result?.missed?.length))
+    .slice(0, REVIEW_SESSIONS);
+  const counts = new Map<string, number>();
+  for (const outcome of outcomes) for (const item of outcome.result!.missed!) counts.set(item, (counts.get(item) ?? 0) + 1);
+  return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, limit).map(([item]) => item);
 }
 
 /** Suggested "pick up next time" text from what the drills reported. */

@@ -7,6 +7,7 @@
   "description": "Hear two notes and name the distance between them. Choose ascending, descending or both notes together.",
   "category": "Ear training",
   "instructions": "Press Start, listen, and pick the interval. Replay as often as you like. Your best streak is saved.",
+  "review": true,
   "settings": [
     { "key": "direction", "label": "Direction", "type": "select", "default": "up",
       "options": [{ "value": "up", "label": "Ascending" }, { "value": "down", "label": "Descending" }, { "value": "together", "label": "Together" }] },
@@ -103,6 +104,13 @@
     });
   }
 
+  // Intervals missed in recent sessions, as reported ("minor 6th ascending"), come back more often.
+  const REVIEW = lab.review.flatMap((label) => {
+    const direction = Object.keys(DIRECTION_NAMES).find((key) => label.endsWith(` ${DIRECTION_NAMES[key]}`));
+    const interval = direction && INTERVALS.find((i) => `${i.name} ${DIRECTION_NAMES[direction]}` === label);
+    return interval ? [{ interval, direction }] : [];
+  });
+
   function applyFocus() {
     const allowed = FOCUS[$("focus").value] ?? FOCUS.all;
     for (const button of $("choices").children) button.hidden = !allowed.includes(Number(button.dataset.semitones));
@@ -136,7 +144,7 @@
   function play() {
     const { root, interval } = current;
     const top = root + interval.semitones;
-    const mode = $("direction").value;
+    const mode = current.direction;
     const instrument = $("sound").value;
     if (mode === "together") lab.sound.notes([root, top], "2n", undefined, { instrument });
     else lab.sound.sequence(mode === "down" ? [top, root] : [root, top], { gap: 0.65, duration: 0.6, instrument });
@@ -145,7 +153,13 @@
   function next() {
     const allowed = FOCUS[$("focus").value] ?? FOCUS.all;
     const pool = INTERVALS.filter((i) => allowed.includes(i.semitones));
-    current = { root: lab.random.int(52, 67), interval: lab.random.pickNew(pool, current?.interval), direction: $("direction").value };
+    const review = REVIEW.length && lab.random.chance(0.5) ? lab.random.pick(REVIEW) : null;
+    current = review
+      ? { root: lab.random.int(52, 67), interval: review.interval, direction: review.direction }
+      : { root: lab.random.int(52, 67), interval: lab.random.pickNew(pool, current?.interval), direction: $("direction").value };
+    applyFocus();
+    // A reviewed interval outside the current focus still needs its answer button.
+    for (const button of $("choices").children) if (Number(button.dataset.semitones) === current.interval.semitones) button.hidden = false;
     answered = false;
     $("feedback").textContent = "Which interval was that?";
     $("feedback").className = "feedback";

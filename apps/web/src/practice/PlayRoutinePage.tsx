@@ -8,6 +8,7 @@ import {
   formatSeconds,
   loadDrillTool,
   newSession,
+  recentMissed,
   suggestPickUp,
   type DrillOutcome,
   type RoutineRecord,
@@ -43,6 +44,8 @@ export function PlayRoutinePage() {
   const navigate = useNavigate();
   const [routine, setRoutine] = useState<RoutineRecord | null | undefined>(undefined);
   const [drillTools, setDrillTools] = useState<(Tool | null)[]>([]);
+  /** Per drill: what to bring back this time. */
+  const [reviews, setReviews] = useState<string[][]>([]);
   const [index, setIndex] = useState(0);
   const [phase, setPhase] = useState<"practice" | "recap">("practice");
   const [paused, setPaused] = useState(false);
@@ -60,9 +63,11 @@ export function PlayRoutinePage() {
       setRoutine(found);
       if (!found) return;
       setSeconds(found.drills.map(() => 0));
-      setDrillTools(await Promise.all(found.drills.map((d) => loadDrillTool(d.source, tools))));
+      const [loadedTools, history] = await Promise.all([Promise.all(found.drills.map((d) => loadDrillTool(d.source, tools))), sessions.list()]);
+      setReviews(found.drills.map((d, i) => (loadedTools[i]?.manifest.review && d.review !== false ? recentMissed(history, d.source) : [])));
+      setDrillTools(loadedTools);
     });
-  }, [routineId, routines, tools]);
+  }, [routineId, routines, tools, sessions]);
 
   // Count practice time for the current drill, except while paused or on the recap.
   useEffect(() => {
@@ -108,6 +113,7 @@ export function PlayRoutinePage() {
       seconds: Math.round(seconds[i] ?? 0),
       skipped: skipped.has(d.id) || (seconds[i] ?? 0) < 1,
       result: results[d.id] ?? null,
+      ...(reviews[i]?.length ? { reviewed: reviews[i] } : {}),
     }));
 
   function advance(skip: boolean) {
@@ -151,6 +157,15 @@ export function PlayRoutinePage() {
               </div>
               {o.result?.summary && <p>{o.result.summary}</p>}
               {o.result?.attempts ? <p className="muted small">{Math.round(((o.result.correct ?? 0) / o.result.attempts) * 100)}% right</p> : null}
+              {o.reviewed?.length && !o.skipped ? (
+                <p className="small" data-testid="reviewed">
+                  Brought back: {o.reviewed.join(", ")}.{" "}
+                  {(() => {
+                    const still = o.reviewed.filter((item) => o.result?.missed?.includes(item));
+                    return still.length ? <>Still tricky: {still.join(", ")}.</> : o.result ? <>None of them missed this time.</> : null;
+                  })()}
+                </p>
+              ) : null}
               {o.result?.missed?.length ? (
                 <div className="row wrap">{o.result.missed.slice(0, 8).map((m) => <span key={m} className="tag">{m}</span>)}</div>
               ) : null}
@@ -180,6 +195,7 @@ export function PlayRoutinePage() {
           <p className="crumbs"><Link to="/today">Today's practice</Link> / {routine.title}</p>
           <h1 data-testid="drill-title">{tool?.manifest.title ?? drill!.title}</h1>
           <p className="muted small">Drill {index + 1} of {routine.drills.length}{drill!.goal ? <> · <strong>Goal:</strong> {drill!.goal}</> : null}</p>
+          {reviews[index]?.length ? <p className="small review-note" data-testid="review-note">Bringing back: {reviews[index]!.join(", ")}</p> : null}
         </div>
         <div className="play-timer">
           <span className={`clock${timeUp ? " over" : ""}`} data-testid="drill-timer">
@@ -204,7 +220,7 @@ export function PlayRoutinePage() {
       )}
       <div className="tool-stage">
         {tool ? (
-          <ToolFrame key={drill!.id} tool={tool} theme={theme} progress={progress} settings={drill!.settings}
+          <ToolFrame key={drill!.id} tool={tool} theme={theme} progress={progress} settings={drill!.settings} review={reviews[index]}
             onEvent={(event) => { if (event.kind === "result") setResults((current) => ({ ...current, [drill!.id]: event.result })); }} />
         ) : drillTools.length ? (
           <div className="pg-stopped"><p>This drill's tool couldn't be found. Skip it, or fix the routine.</p></div>

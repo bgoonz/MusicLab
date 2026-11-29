@@ -1,7 +1,7 @@
 import "./zod-config";
 import { z } from "zod";
 import { LIMITS, ToolSchema } from "./manifest";
-import { SessionResultSchema, SettingValuesSchema } from "./settings";
+import { ReviewItemsSchema, SessionResultSchema, SettingValuesSchema } from "./settings";
 
 /**
  * Messages between the host app (parent window) and the sandbox (iframe).
@@ -57,6 +57,8 @@ export const InitMessage = z.object({
   theme: z.enum(THEMES),
   /** Preset values for the tool's declared settings, when the host opens it with some (e.g. from a routine). */
   settings: SettingValuesSchema.optional(),
+  /** Items to bring back, from what this drill missed recently (only for tools with "review": true). */
+  review: ReviewItemsSchema.optional(),
 });
 
 export const PingMessage = z.object({

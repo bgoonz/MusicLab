@@ -10,6 +10,8 @@ interface ToolFrameProps {
   progress: ProgressRepository;
   /** Preset values for the tool's declared settings. Changing them restarts the tool. */
   settings?: SettingValues | null;
+  /** Items to bring back (for tools with "review": true). Changing them restarts the tool. */
+  review?: string[] | null;
   onEvent?: (event: SandboxEvent) => void;
   className?: string;
 }
@@ -21,8 +23,9 @@ const FAILURE_TITLES: Partial<Record<SandboxStatus, string>> = {
 };
 
 /** Runs a tool in an isolated iframe and shows a recovery screen if it has to be stopped. */
-export function ToolFrame({ tool, theme, progress, settings, onEvent, className }: ToolFrameProps) {
+export function ToolFrame({ tool, theme, progress, settings, review, onEvent, className }: ToolFrameProps) {
   const settingsKey = settings ? JSON.stringify(settings) : "";
+  const reviewKey = review?.length ? JSON.stringify(review) : "";
   const container = useRef<HTMLDivElement>(null);
   const controller = useRef<SandboxController | null>(null);
   const latest = useRef({ theme, onEvent });
@@ -42,6 +45,7 @@ export function ToolFrame({ tool, theme, progress, settings, onEvent, className 
       theme: latest.current.theme,
       progress,
       settings: settingsKey ? (JSON.parse(settingsKey) as SettingValues) : null,
+      review: reviewKey ? (JSON.parse(reviewKey) as string[]) : null,
       onEvent: (event) => {
         if (event.kind === "status" && FAILURE_TITLES[event.status]) setFailure({ status: event.status, reason: event.reason });
         if (event.kind === "input") setListening((current) => ({ ...current, [event.source]: event.active }));
@@ -54,7 +58,7 @@ export function ToolFrame({ tool, theme, progress, settings, onEvent, className 
       instance.dispose();
       controller.current = null;
     };
-  }, [tool, progress, generation, settingsKey]);
+  }, [tool, progress, generation, settingsKey, reviewKey]);
 
   useEffect(() => {
     controller.current?.setTheme(theme);

@@ -7,7 +7,11 @@
   "description": "A tuner that listens to you play or sing, with a long-tone challenge: hold a note in tune for as long as you can.",
   "category": "Technique",
   "instructions": "Press Start listening and play a sustained note. Pick a target note to practice a specific pitch, or leave it on Any note. The timer counts while you stay inside the green zone; your longest hold is saved.",
-  "permissions": ["microphone"]
+  "permissions": ["microphone"],
+  "settings": [
+    { "key": "target", "label": "Target note", "type": "text", "default": "", "maxLength": 4, "help": "A note from E2 to C6, like A3. Leave empty for any note." },
+    { "key": "tolerance", "label": "In tune within", "type": "number", "default": 10, "min": 3, "max": 25, "unit": "cents" }
+  ]
 }
 </script>
 
@@ -44,6 +48,17 @@
   const tuner = $("tuner");
   let holdStart = null;
   let best = 0;
+  // This session, for the practice recap: holds of at least two seconds.
+  const holds = [];
+
+  function report() {
+    const longest = Math.max(...holds);
+    lab.result({
+      summary: `${holds.length} long ${holds.length === 1 ? "tone" : "tones"} in tune, longest ${longest.toFixed(1)} s${$("target").value ? ` on ${$("target").value}` : ""}`,
+      reps: holds.length,
+      measurements: { "longest hold seconds": Math.round(longest * 10) / 10, "average hold seconds": Math.round((holds.reduce((a, b) => a + b, 0) / holds.length) * 10) / 10 },
+    });
+  }
 
   // Target choices: any note, or a specific one from E2 to C6.
   $("target").add(new Option("Any note", ""));
@@ -85,6 +100,7 @@
     const held = (lastInTune - holdStart) / 1000;
     holdStart = null;
     showHold(0);
+    if (held >= 2) { holds.push(held); report(); }
     if (held > best) {
       best = held;
       $("best").textContent = `Best: ${best.toFixed(1)} s`;
@@ -98,10 +114,14 @@
   $("target").addEventListener("change", () => { applySettings(); lab.sound.load("strings"); });
   $("tolerance").addEventListener("input", applySettings);
 
+  // A routine opens the tuner on its own target note; otherwise use the player's last choices.
   lab.load().then((saved) => {
     if (saved?.best) { best = saved.best; $("best").textContent = `Best: ${best.toFixed(1)} s`; }
-    if (saved?.target) $("target").value = saved.target;
-    if (saved?.tolerance) $("tolerance").value = saved.tolerance;
+    const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
+    const target = String(start.target ?? "").trim();
+    if ([...$("target").options].some((option) => option.value === target)) $("target").value = target;
+    $("tolerance").value = Number(start.tolerance);
+    if ($("target").value) lab.sound.load("strings");
     applySettings();
   });
   applySettings();

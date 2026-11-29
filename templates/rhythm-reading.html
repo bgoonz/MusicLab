@@ -197,13 +197,14 @@
     session.hits += taps.length;
     session.errors.push(...taps);
     const sessionAvg = session.errors.length ? Math.round((session.errors.reduce((sum, e) => sum + Math.abs(e), 0) / session.errors.length) * 1000) : null;
+    const sessionLean = session.errors.length ? session.errors.reduce((a, b) => a + b, 0) / session.errors.length : 0;
+    const habit = sessionLean > 0.008 ? ", tending to drag" : sessionLean < -0.008 ? ", tending to rush" : "";
     lab.result({
-      summary: `${session.clean} of ${session.runs} runs clean at ${lab.clock.bpm} BPM${sessionAvg !== null ? `, ${sessionAvg} ms average` : ""}`,
+      summary: `${session.clean} of ${session.runs} runs clean at ${lab.clock.bpm} BPM${sessionAvg !== null ? `, ${sessionAvg} ms average` : ""}${habit}`,
       attempts: session.notes,
       correct: session.hits,
       reps: session.runs,
       measurements: { ...(sessionAvg !== null ? { "average ms off": sessionAvg } : {}), "tempo BPM": lab.clock.bpm },
-      ...(lean > 0.008 ? { missed: ["dragging"] } : lean < -0.008 ? { missed: ["rushing"] } : {}),
     });
   });
 

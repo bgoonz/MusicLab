@@ -40,6 +40,8 @@ export interface LabHost {
   settings?: Record<string, unknown> | null;
   /** Send a session result to the host. */
   report?(result: SessionResult): void;
+  /** Items to bring back, when the host asks for review. */
+  review?: readonly string[] | null;
 }
 
 function createLab(host: LabHost) {
@@ -82,6 +84,13 @@ function createLab(host: LabHost) {
         return values[key];
       },
     }),
+
+    /**
+     * Items the player missed recently that a routine asks this tool to bring back, in the same
+     * words the tool reported them in lab.result({ missed }). Empty when there's nothing to review.
+     * Tools that support it set "review": true in the manifest and ask these items more often.
+     */
+    review: Object.freeze([...(host.manifest.review ? host.review ?? [] : [])]),
 
     /**
      * Report how this session is going, for the practice recap and history. Call it whenever the

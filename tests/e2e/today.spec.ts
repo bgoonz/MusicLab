@@ -84,3 +84,39 @@ test("a lesson's practice plan becomes a routine", async ({ page }) => {
   await expect(page.getByLabel("Minutes for Fifths by ear")).toHaveValue("4");
   await expect(page.getByTestId("drills").locator(".drill")).toHaveCount(1);
 });
+
+test("what a drill missed comes back the next time the routine runs", async ({ page }) => {
+  await page.goto("/today");
+  await page.getByTestId("starter-routine").click();
+  const frame = toolFrame(page);
+  await frame.getByRole("button", { name: "Start" }).click({ timeout: 15_000 });
+
+  // Answer until one is wrong (the right answer is 1 in 12 each time).
+  for (let i = 0; i < 12; i++) {
+    const buttons = frame.locator("#choices button:not([hidden])");
+    await buttons.first().click();
+    if ((await frame.locator("#feedback").textContent())?.startsWith("That was")) break;
+    await frame.getByRole("button", { name: "Next" }).click();
+  }
+  const missed = (await frame.locator("#feedback").textContent())!.match(/That was a (.+)\./)![1]!;
+  await page.getByText("End the session now").click();
+  await expect(page.getByTestId("recap")).toContainText(`${missed} ascending`);
+  await page.getByTestId("save-session").click();
+
+  // Next run: the player says what it brings back, and the tool receives it.
+  await page.getByRole("link", { name: "Start", exact: true }).first().click();
+  await expect(page.getByTestId("review-note")).toContainText(`${missed} ascending`);
+  await expect(frame.locator("#direction")).toHaveValue("up", { timeout: 15_000 });
+  const sandbox = page.frames().find((f) => f.url().includes("/run"))!;
+  expect(await sandbox.evaluate(() => (window as unknown as { lab: { review: string[] } }).lab.review)).toEqual([`${missed} ascending`]);
+
+  // Practice it this time (a drill left within a second counts as skipped).
+  await frame.getByRole("button", { name: "Start" }).click();
+  await frame.locator("#choices button:not([hidden])").first().click();
+  await expect(page.getByTestId("drill-timer")).not.toHaveText(/^2:00$/);
+  await page.waitForTimeout(1100);
+  await page.getByTestId("next-drill").click();
+  await page.getByTestId("next-drill").click();
+  await page.getByTestId("next-drill").click();
+  await expect(page.getByTestId("reviewed")).toContainText(`Brought back: ${missed} ascending`);
+});

@@ -33,5 +33,15 @@ describe("templates", () => {
       // Templates are what the AI learns from, so they must pass the same checks as its output.
       expect(lintToolHtml(tool.html), file).toEqual([]);
     });
+
+    it(`${file} works in routines: presettable settings, results, and review when it reports misses`, () => {
+      const tool = parseToolFile(source);
+      expect(tool.manifest.settings?.length ?? 0, file).toBeGreaterThan(0);
+      expect(tool.html, file).toContain("lab.settings.preset");
+      expect(tool.html, file).toContain("lab.result(");
+      // Reports the items it missed (missed: [...]) in lab.result, so it should be able to bring them back.
+      if (/lab\.result\(\{[\s\S]{0,800}?missed: \[/.test(tool.html)) expect(tool.manifest.review, `${file} reports missed items, so it should bring them back`).toBe(true);
+      if (tool.manifest.review) expect(tool.html, file).toContain("lab.review");
+    });
   }
 });

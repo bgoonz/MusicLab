@@ -70,10 +70,13 @@ with a goal and, when the tool declares them, preset settings (tempo, level, whi
   with a "where to pick up next time" note that the Today page shows next time.
 - Make routines from scratch, start from the **10-minute warm-up** (intervals, rhythm, chord
   changes), or press **Make a practice routine** on a lesson to turn its plan into one.
-- Tools take part through two SDK calls (see `packages/sdk/REFERENCE.md`): manifest
-  `settings` + `lab.settings` for presets, and `lab.result(...)` for the recap. Interval Ear
-  Trainer, Gap Click Ramp, Rhythm Reading, Chord Play-Along and the Practice Timer use both, and
-  the AI is taught to add them to new tools.
+- **Review what you missed**: quizzes report what you got wrong, and the next time a routine runs
+  them they bring those items back about half the time ("Bringing back: minor 6th ascending").
+  The recap says what came back and whether it was still tricky. Each drill can turn this off.
+- Tools take part through the SDK (see `packages/sdk/REFERENCE.md`): manifest `settings` +
+  `lab.settings` for presets, `lab.result(...)` for the recap, and `"review": true` +
+  `lab.review` for bringing misses back. Every built-in tool supports presets and results, the
+  seven quizzes support review, and the AI is taught to do the same in new tools.
 
 Routines and sessions are stored like lessons (`users/{uid}/routines`, `users/{uid}/sessions`).
 

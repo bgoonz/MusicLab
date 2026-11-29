@@ -44,6 +44,8 @@ export interface SandboxOptions {
   progress: ProgressRepository;
   /** Preset values for the tool's declared settings (e.g. from a routine). */
   settings?: SettingValues | null;
+  /** Items to bring back, for tools that declare "review": true. */
+  review?: string[] | null;
   onEvent: (event: SandboxEvent) => void;
   /** How often to ping the tool and how long it may stay silent before it is killed. */
   watchdog?: { intervalMs: number; timeoutMs: number };
@@ -204,7 +206,13 @@ export class SandboxController {
       case "ready":
         if (this.#ready) return;
         this.#ready = true;
-        this.#post({ type: "init", tool: this.#options.tool, theme: this.#options.theme, ...this.#presetSettings() });
+        this.#post({
+          type: "init",
+          tool: this.#options.tool,
+          theme: this.#options.theme,
+          ...this.#presetSettings(),
+          ...(this.#options.tool.manifest.review && this.#options.review?.length ? { review: this.#options.review.slice(0, 30) } : {}),
+        });
         this.#startWatchdog();
         break;
       case "loaded":

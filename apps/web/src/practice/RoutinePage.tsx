@@ -142,6 +142,12 @@ export function RoutinePage() {
                 <input type="text" maxLength={300} value={drill.goal} placeholder="What to focus on in this drill"
                   onChange={(event) => updateDrill(drill.id, { goal: event.target.value })} />
               </label>
+              {tool?.manifest.review && (
+                <label className="settings-toggle">
+                  <input type="checkbox" checked={drill.review !== false} onChange={(event) => updateDrill(drill.id, { review: event.target.checked })} />
+                  <span>Bring back what I missed recently</span>
+                </label>
+              )}
               {fields.length > 0 ? (
                 <SettingsForm idPrefix={drill.id} fields={fields} values={drill.settings} onChange={(settings) => updateDrill(drill.id, { settings })} />
               ) : tool ? (

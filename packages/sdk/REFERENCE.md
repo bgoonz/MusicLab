@@ -244,6 +244,21 @@ lab.result({
 Keep results separate from `lab.save`: results describe this session, saved data is what the
 tool restores next time.
 
+## `lab.review`: bring back what was missed
+
+Quiz-like tools (intervals, chords, notes) should help the player with what they keep missing. Set
+`"review": true` in the manifest, report misses with `lab.result({ missed: [...] })` using labels
+you can parse again, and read `lab.review`: the items this drill missed in recent sessions, most
+missed first, in your own words. It's empty unless a routine asks for review. Ask those items more
+often, for example half the time:
+
+```js
+const REVIEW = INTERVALS.filter((i) => lab.review.includes(i.name));
+function next() {
+  current = REVIEW.length && lab.random.chance(0.5) ? lab.random.pick(REVIEW) : lab.random.pick(pool);
+}
+```
+
 ## UI components
 
 The base stylesheet styles plain `button`, `input`, `select` and headings, and adds helper

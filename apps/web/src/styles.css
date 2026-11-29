@@ -394,3 +394,4 @@ a.button.disabled { opacity: 0.5; pointer-events: none; }
   button, a.button, select, .app input[type="text"], .app input[type="number"], .app input[type="date"], .app input[type="email"], .app input:not([type]) { min-height: 44px; }
   .plan-check input { width: 26px; height: 26px; }
 }
+.review-note { color: var(--accent); margin-top: 2px; }

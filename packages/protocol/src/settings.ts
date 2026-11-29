@@ -76,6 +76,9 @@ export function resolveSettings(fields: readonly SettingField[], values?: Record
   return Object.fromEntries(fields.map((field) => [field.key, resolveSetting(field, values?.[field.key])]));
 }
 
+/** Items a tool is asked to bring back (things recently missed), in the tool's own words. */
+export const ReviewItemsSchema = z.array(z.string().trim().min(1).max(60)).max(30);
+
 /** What a tool reports about a practice session with lab.result(). Each report replaces the last. */
 export const SessionResultSchema = z.object({
   /** One line for the recap, e.g. "18 of 20 intervals, best streak 9". */

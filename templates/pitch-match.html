@@ -7,7 +7,12 @@
   "description": "Hear a note, then sing or play it back. The microphone tells you how close you got, in cents.",
   "category": "Ear training",
   "instructions": "Choose a range that suits your voice or instrument and press Next note. Listen, then sing or play the note and hold it steady for a moment. Within 20 cents counts as a match. Headphones help, so the microphone hears only you.",
-  "permissions": ["microphone"]
+  "permissions": ["microphone"],
+  "review": true,
+  "settings": [
+    { "key": "range", "label": "Range", "type": "select", "default": "55-67",
+      "options": [{ "value": "48-60", "label": "Low voice (C3–C4)" }, { "value": "55-67", "label": "Middle voice (G3–G4)" }, { "value": "60-74", "label": "High voice (C4–D5)" }, { "value": "40-64", "label": "Guitar (E2–E4)" }] }
+  ]
 }
 </script>
 
@@ -53,10 +58,28 @@
   let target = null, listening = false, steadySince = null, readings = [];
   let tries = 0, matches = 0, streak = 0, best = 0, errors = [];
 
+  const missed = new Map();
+  let sessionBest = 0;
+  // Notes missed in recent sessions ("G3") come back about half the time.
+  const REVIEW = lab.review.map((name) => lab.theory.Note.midi(name)).filter((midi) => Number.isFinite(midi));
+
+  function report() {
+    const average = errors.length ? Math.round(errors.reduce((a, b) => a + Math.abs(b), 0) / errors.length) : null;
+    const lean = errors.length ? errors.reduce((a, b) => a + b, 0) / errors.length : 0;
+    lab.result({
+      summary: `${matches} of ${tries} notes matched${average !== null ? `, ${average} cents off on average` : ""}${Math.abs(lean) > 8 ? (lean > 0 ? ", tending sharp" : ", tending flat") : ""}`,
+      attempts: tries,
+      correct: matches,
+      measurements: { "best streak": sessionBest, ...(average !== null ? { "average cents off": average } : {}) },
+      missed: [...missed.entries()].sort((a, b) => b[1] - a[1]).map(([name]) => name),
+    });
+  }
+
   lab.sound.load("piano");
+  // A routine opens Pitch Match in its own range; otherwise use the player's last one.
   lab.load().then((saved) => {
     best = saved?.best ?? 0;
-    if (saved?.range) $("range").value = saved.range;
+    $("range").value = lab.settings.preset ? lab.settings.values.range : saved?.range ?? lab.settings.values.range;
     render();
   });
 
@@ -74,7 +97,7 @@
       return;
     }
     const [low, high] = $("range").value.split("-").map(Number);
-    target = lab.random.int(low, high);
+    target = REVIEW.length && lab.random.chance(0.5) ? lab.random.pick(REVIEW) : lab.random.int(low, high);
     readings = [];
     steadySince = null;
     listening = false;
@@ -125,10 +148,14 @@
     if (matched) {
       matches += 1;
       streak += 1;
+      sessionBest = Math.max(sessionBest, streak);
       if (streak > best) { best = streak; lab.save({ best, range: $("range").value }); }
     } else {
       streak = 0;
+      const name = lab.theory.noteName(target);
+      missed.set(name, (missed.get(name) ?? 0) + 1);
     }
+    report();
     const name = lab.theory.noteName(target).replace("#", "♯");
     $("sung").textContent = `${off > 0 ? "+" : off < 0 ? "−" : ""}${Math.abs(off)}¢`;
     $("sung").className = matched ? "lab-big lab-good" : "lab-big lab-bad";

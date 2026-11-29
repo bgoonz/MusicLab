@@ -36,7 +36,8 @@ Starter tools written against the [Practice SDK](../packages/sdk/REFERENCE.md). 
 - Make drills work in routines: declare presettable `settings` in the manifest (tempo, level,
   which items to practice) and apply `lab.settings` at startup when `lab.settings.preset` is
   true. Report the session with `lab.result(...)`: a one-line summary, attempts and correct
-  answers or reps, a few measurements, and what was missed.
+  answers or reps, a few measurements, and what was missed. Quizzes also set `"review": true`
+  and ask the items in `lab.review` more often. `templates.test.ts` checks all of this.
 - Use SDK components and `lab-*` classes before custom UI, so tools look like one product in
   both light and dark themes. Use theme variables (`var(--lab-accent)`) instead of fixed
   colours.

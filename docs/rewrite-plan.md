@@ -30,11 +30,11 @@ then deepen the drills and open up sharing.
 |---|---|---|
 | 7 | Accounts and sync on Firebase (project `practice-lab-dev-9d0aa3`, Firestore in nam5) | built; Google sign-in on, signed-in sync not yet checked end to end |
 | 8 | Go live and get found, all on free plans: app on Firebase Hosting (Spark), sandbox and sounds on Cloudflare Pages, bring-your-own-key only, public search-indexable pages for every built-in tool, feedback form | live at practice-lab-dev-9d0aa3.web.app (sandbox on practice-lab-sandbox.pages.dev); feedback form and analytics wait for their ids |
-| 9 | Today's Practice: routines, recaps, lesson → routine, a phone-friendly app, every template presettable, review what you missed | 9.1 built; 9.2–9.4 in progress |
+| 9 | Today's Practice: routines, recaps, lesson → routine, a phone-friendly app, every template presettable, review what you missed | 9.1–9.4 built; benchmarks later |
 | 10 | Your settings (`/settings`): practice preferences, AI key/model/instructions, light/dark/system theme, export, import and delete your data, delete account | |
-| 11 | Admin dashboard (`/admin`, owner only): usage stats, user browser, deployment health | |
+| 11 | Admin dashboard (`/admin`, owner only): usage stats, privacy-friendly product analytics, user browser, moderation, deployment health | |
 | 12 | Deeper drills: SDK loops/ranges, backing parts, per-bar performance matching, seeded exercises, score playhead; template upgrades built on them | |
-| 13 | Community and teachers: publish and remix, moderation (with the admin moderation queue), musictheory.net-style starter catalog, shareable configured drills and practice packs | |
+| 13 | Community and teachers: modify tools from any open-tool surface, publish/remix, AI categorization and discovery, community library with a lower-cost AI tool finder, moderation, starter catalog, shareable configured drills and practice packs | |
 | 14 | Your own audio: practice against a local recording (loop, slow down), record takes and compare; score excerpts later | |
 | 15 | Billing for the server key only (bring-your-own-key stays free) | later |
 | 16 | About page: product overview and Claude-created video demo, developer architecture guide, user guides, and security and data-retention notes | planned |
@@ -85,18 +85,19 @@ Musicians practice with a phone or tablet on the music stand, so routines have t
    Routines of drills (tool + settings + minutes + goal) on `/today`, a timed player, a recap with
    "where to pick up next time", recent practice, a 10-minute starter, routines from a lesson's plan.
    Five templates take part (intervals, gap click, rhythm reading, chord play-along, practice timer).
-2. **Phone-friendly app.** The ui-improvements review, done across every route: a compact header
+2. ✅ **Phone-friendly app.** The ui-improvements review, done across every route: a compact header
    with a menu on narrow screens, the Library prompt stacked with room for its text, shelf headings
    that flow, one-column cards, and the routine player, lessons, tool page and Workshop usable at
    320–430 px (timer and drill controls reachable, tool frame sized to the screen, 44 px touch
    targets). Screenshots at 320/390/768/1440 before and after.
-3. **Every template in routines.** Settings and results for the other nine templates (chord and
+3. ✅ **Every template in routines.** Settings and results for the other nine templates (chord and
    scale ear training, groove pads, intonation drone, keyboard and fretboard finders, note reader,
    pitch match, tuner).
-4. **Review what you missed.** A tool can declare a text setting with the key `review`. When a
-   drill is set to review, the player fills it with what that drill missed in recent sessions, and
-   the tool asks those items more often (intervals, chord qualities, scales, notes). The recap shows
-   what came back and whether it was right this time.
+4. ✅ **Review what you missed.** A tool declares `"review": true`; the player gives it `lab.review`,
+   the items that tool missed most in its last five sessions, and the tool asks them about half the
+   time (intervals, chord qualities, scales, staff notes, keyboard notes, fretboard positions, sung
+   notes). The player shows what it brings back; the recap says whether they were still tricky.
+   On by default per drill, with a switch in the routine editor.
 5. Later: **personal benchmarks**, a fixed assessment repeated every few weeks and compared.
 
 **10. Your settings.** ([admin-and-settings.md](ideation/admin-and-settings.md), phase A)
@@ -112,9 +113,12 @@ A `/settings` page from the account menu (guests get everything except account a
 
 **11. Admin dashboard.** ([admin-and-settings.md](ideation/admin-and-settings.md), phase B)
 Owner-only `/admin` behind an `isAdmin()` rule: counts of users, tools, lessons, routines and
-sessions (Firestore `count()` queries, no Cloud Functions), a read-only user browser, and deployment
-health (last deploy, sandbox ping, console links). The moderation queue comes with community
-publishing; rolled-up stats, announcements and feature flags later.
+sessions (Firestore `count()` queries, no Cloud Functions); aggregated product analytics for
+acquisition, tool discovery, practice conversion, return use, community engagement and generation
+health; a read-only user browser; and deployment health (last deploy, sandbox ping, console links).
+The moderation queue comes with community publishing. Analytics should use a minimal event schema
+and aggregated snapshots, respect the privacy and retention policy, and never include user prompts,
+lesson content, or API keys. Announcements and feature flags can come later.
 
 **12. Deeper drills.** (sdk-expansion 1–7, custom-tool-ideas)
 - SDK: musical ranges and loops (with count-in, repeats and tempo changes at the loop boundary),
@@ -126,14 +130,40 @@ publishing; rolled-up stats, announcements and feature flags later.
   your timing (replay your taps over the target), trade fours, chord voicing lab.
 
 **13. Community and teachers.** (custom-tool-ideas "community starters" and "teacher workflows")
-- Publish a version to a public catalog; anyone can open it, signed-in users can remix it into
-  their library. AI check of the text on publish, report button, takedown.
+- **Modify from anywhere a tool is open.** Show a Modify option on every tool view, including built-in
+  templates, saved tools, community tools and configured/shared tools. Open the tool in the Workshop
+  with the current version and a prompt describing the requested change. On completion, let the user
+  replace the current tool/version or keep both as a separate copy; preserve the original when they
+  choose to keep both. Respect ownership: a community tool is forked into the user's library before
+  edits, never silently changed for its publisher or other users.
+- **Assign a category with AI.** When creating or significantly modifying a tool, infer its best-fit
+  category from its purpose and content. Show the proposed category in the Workshop so the user can
+  change it before saving. Use the same category vocabulary in personal tools and community discovery.
+- **Publish and discover.** Let a user publish a chosen version to the community library, with a clear
+  preview of what will be public and an option to unpublish later. Anyone can open a published tool;
+  signed-in users can modify/remix it into their own library. Run an AI content check on publish and
+  provide report and takedown flows.
+- **Community library.** Add a dedicated browse page with search and useful filters, including AI
+  assigned category, skill or practice goal, instrument, difficulty, and popularity or freshness.
+  Provide descriptive public tool pages and links that make community tools easy to share and
+  rediscover. Seed the catalog with starter tools modelled on musictheory.net.
+- **AI tool finder.** Add a conversational search on the community library that turns a musician's
+  goal into relevant published tools, explains why each result fits, and links directly to open or
+  remix it. Give this assistant a separate OpenRouter model configuration from tool creation and use
+  a substantially lower-cost model suitable for search and recommendation; do not use the creation
+  model for these queries. Keep the selected model easy to change if quality or pricing changes.
 - Seed the catalog with starters modelled on musictheory.net: first staff note recognition,
   keyboard note finding in both directions and interval ear training (from existing templates),
   then staff construction and a Roman numeral decoder; calculators like interval, scale and chord
   builders.
 - Teachers share a configured drill or practice pack by link; students can choose to send a recap.
-- Before generating, show published tools similar to the request.
+- Before generating a new tool, show relevant published tools so users can open, remix, or continue
+  creating their own.
+
+**Generation default.** Set new tool creation's default reasoning effort to **medium**. Keep the
+effort selectable in the model picker and settings; existing explicit user preferences should remain
+respected. The community tool-finder assistant uses its separate lower-cost model regardless of the
+tool-creation effort setting.
 
 **14. Your own audio.** (sdk-expansion 9–10, custom-tool-ideas 10–11, Aria proposals)
 New host capabilities, like the mic broker: open a local recording and give the tool a scoped
@@ -156,12 +186,15 @@ Practice Lab and how it handles their data.
 
 ## Planned Workshop feature — New tool history
 
-Add a **History** panel on `/new` so users can find recently created tools, resume a draft, or reuse an earlier prompt without leaving the Workshop.
+Add a **History** panel on `/new` and make generation independent of the currently visible route. If a user starts a tool build and navigates elsewhere in the app while it is processing, keep the request running; when it finishes, save the new tool to the user's library and notify them with a direct link to open it. Do not require the user to return to `/new` to complete or save the build.
 
 - **Show recent builds and drafts.** List entries newest first with a tool title or prompt excerpt, date, and status such as Draft, Built, Failed, or Canceled.
+- **Continue builds across navigation.** Keep generation state in an app-level service/store rather than a Workshop component lifecycle. Route changes must not abort an in-progress generation. On success, persist the tool and its initial version through the active repository (local IndexedDB for guests or Firestore for signed-in users), mark history Built, and retain the resulting tool ID.
+- **Notify with a link.** Show a completion notification from any route, with an action that opens the newly created tool. Keep the completion in History until dismissed or opened, so the user can still find it if the notification disappears while navigating.
+- **Handle failure and duplicate actions.** If generation fails, retain the prompt and failure status in History with a way to retry. Prevent navigation, repeated renders, or notification handling from saving the same result twice.
 - **Continue or reuse.** Open a successful build in its existing Workshop editor. Restore a draft or failed attempt into the New tool form for editing. Offer **Use prompt again** to start a fresh draft without changing the earlier tool. Restoring an entry waits for the user to press Build.
 - **Save history locally.** Give each draft one entry and update it as its status changes. Store entries per owner in IndexedDB and link successful builds to their existing tool IDs. Keep version history in the existing editor and provide a way to remove history entries independently of saved tools.
-- **Verify the flow.** Check that entries survive a reload, reopening a successful build shows its existing versions, and restoring a failed or canceled attempt preserves the prompt without starting a generation request.
+- **Verify the flow.** Start a build, navigate to several routes before it completes, and confirm it finishes, is saved exactly once, and produces a notification whose link opens the new tool. Also verify entries survive a reload, successful builds open their existing versions, and restoring a failed or canceled attempt preserves its prompt without starting a generation request.
 
 ## Seams
 
