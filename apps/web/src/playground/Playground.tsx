@@ -3,7 +3,9 @@ import { useCallback, useMemo, useState } from "react";
 import type { SandboxEvent, SandboxStatus } from "../sandbox/controller";
 import { ToolFrame } from "../sandbox/ToolFrame";
 import { LocalProgressRepository } from "../services/progress";
-import { EXAMPLES, type Example } from "./examples";
+import { DEFAULT_TEMPLATE, TEMPLATES, groupByCategory, type Template } from "./templates";
+
+const GROUPS = groupByCategory(TEMPLATES);
 
 interface LogEntry {
   id: number;
@@ -21,9 +23,9 @@ function initialTheme(): Theme {
 /** Developer playground for the sandbox and SDK: run examples or paste a tool file. */
 export function Playground() {
   const [theme, setTheme] = useState<Theme>(initialTheme);
-  const [selected, setSelected] = useState<Example>(EXAMPLES[0]!);
-  const [source, setSource] = useState(EXAMPLES[0]!.source);
-  const [tool, setTool] = useState<Tool | null>(EXAMPLES[0]!.tool);
+  const [selected, setSelected] = useState<Template>(DEFAULT_TEMPLATE);
+  const [source, setSource] = useState(DEFAULT_TEMPLATE.source);
+  const [tool, setTool] = useState<Tool | null>(DEFAULT_TEMPLATE.tool);
   const [parseError, setParseError] = useState("");
   const [running, setRunning] = useState(true);
   const [runKey, setRunKey] = useState(0);
@@ -66,10 +68,10 @@ export function Playground() {
     }
   }
 
-  function choose(example: Example) {
-    setSelected(example);
-    setSource(example.source);
-    run(example.source);
+  function choose(template: Template) {
+    setSelected(template);
+    setSource(template.source);
+    run(template.source);
   }
 
   const statusLabel = useMemo(() => (running ? status : "stopped"), [running, status]);
@@ -88,18 +90,21 @@ export function Playground() {
       </header>
 
       <div className="pg-layout">
-        <nav className="pg-sidebar" aria-label="Example tools">
-          <h2>Examples</h2>
-          {EXAMPLES.map((example) => (
-            <button
-              key={example.file}
-              type="button"
-              className={example === selected ? "pg-example active" : "pg-example"}
-              onClick={() => choose(example)}
-            >
-              <strong>{example.tool?.manifest.title ?? example.file}</strong>
-              <span>{example.tool?.manifest.category ?? "Invalid file"}</span>
-            </button>
+        <nav className="pg-sidebar" aria-label="Templates">
+          {GROUPS.map((group) => (
+            <div className="pg-group" key={group.category}>
+              <h2>{group.category}</h2>
+              {group.templates.map((template) => (
+                <button
+                  key={template.file}
+                  type="button"
+                  className={template === selected ? "pg-example active" : "pg-example"}
+                  onClick={() => choose(template)}
+                >
+                  {template.tool?.manifest.title ?? template.file}
+                </button>
+              ))}
+            </div>
           ))}
         </nav>
 

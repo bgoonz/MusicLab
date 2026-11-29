@@ -53,14 +53,14 @@ button.primary { background: var(--accent); color: var(--accent-ink); border-col
 .pg-tag { font-weight: 500; font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; }
 
 .pg-layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); min-height: calc(100vh - 57px); }
-.pg-sidebar { border-right: 1px solid var(--line); padding: 20px 14px; display: flex; flex-direction: column; gap: 6px; }
-.pg-sidebar h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); padding: 0 8px 6px; }
+.pg-sidebar { border-right: 1px solid var(--line); padding: 16px 14px; display: flex; flex-direction: column; gap: 14px; }
+.pg-group { display: flex; flex-direction: column; gap: 2px; }
+.pg-sidebar h2 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); padding: 0 10px 4px; }
 .pg-example {
-  display: flex; flex-direction: column; align-items: flex-start; text-align: left;
-  border-radius: 10px; border-color: transparent; background: transparent; padding: 8px 10px;
+  text-align: left; font-weight: 500;
+  border-radius: 10px; border-color: transparent; background: transparent; padding: 6px 10px;
 }
-.pg-example span { font-size: 12px; color: var(--muted); }
-.pg-example.active { background: var(--surface); border-color: var(--line); }
+.pg-example.active { background: var(--surface); border-color: var(--line); font-weight: 600; }
 
 .pg-main { padding: 20px 24px 32px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .pg-toolbar { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
@@ -108,6 +108,8 @@ button.primary { background: var(--accent); color: var(--accent-ink); border-col
 @media (max-width: 900px) {
   .pg-layout { grid-template-columns: 1fr; }
   .pg-sidebar { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  .pg-group { flex-direction: row; }
   .pg-sidebar h2 { display: none; }
+  .pg-example { white-space: nowrap; }
   .pg-panels { grid-template-columns: 1fr; }
 }

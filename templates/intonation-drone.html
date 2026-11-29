@@ -1,0 +1,150 @@
+<script type="application/lab-manifest">
+{
+  "id": "intonation-drone",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Intonation Drone",
+  "description": "A steady reference pitch, optionally with a fifth, third or octave, for long tones, scales and tuning practice.",
+  "category": "Technique",
+  "instructions": "Start the drone and play long notes against it. When you're slightly out of tune you'll hear a slow wobble (beating); adjust until it disappears. The ring paces your long tones: hold while it fills, breathe when it says so."
+}
+</script>
+
+<style>
+  .drone { display: grid; gap: 24px; justify-items: center; }
+  .orb {
+    --progress: 0;
+    position: relative; width: 200px; height: 200px; border-radius: 50%;
+    display: grid; place-items: center; text-align: center;
+    background: conic-gradient(var(--lab-accent) calc(var(--progress) * 1turn), var(--lab-surface-2) 0);
+    transition: transform 0.4s;
+  }
+  .orb::before { content: ""; position: absolute; inset: 12px; border-radius: 50%; background: var(--lab-surface); }
+  .orb > div { position: relative; }
+  .orb strong { display: block; font-size: 3.4rem; line-height: 1; }
+  .orb.playing { transform: scale(1.03); }
+  .phase { min-height: 1.5em; font-weight: 600; }
+  .settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; width: 100%; }
+  .settings label { display: grid; gap: 6px; }
+</style>
+
+<div class="drone">
+  <div class="orb" id="orb">
+    <div><strong id="name">A</strong><span class="lab-label" id="extra">drone</span></div>
+  </div>
+  <div class="phase" id="phase">Press play to start the drone.</div>
+  <lab-play-button id="play" label="Start or stop the drone"></lab-play-button>
+
+  <div class="lab-card settings">
+    <label><span class="lab-label">Note</span><select id="root"></select></label>
+    <label><span class="lab-label">Octave</span>
+      <select id="octave"><option>2</option><option selected>3</option><option>4</option></select>
+    </label>
+    <label><span class="lab-label">Add</span>
+      <select id="add">
+        <option value="none">Root only</option>
+        <option value="fifth">Fifth</option>
+        <option value="third">Major third</option>
+        <option value="minor-third">Minor third</option>
+        <option value="octave">Octave</option>
+      </select>
+    </label>
+    <label><span class="lab-label">Tone</span>
+      <select id="wave">
+        <option value="sine">Pure (sine)</option>
+        <option value="triangle" selected>Soft (triangle)</option>
+        <option value="sawtooth">Bright (sawtooth)</option>
+      </select>
+    </label>
+    <lab-slider id="volume" label="Volume" min="5" max="100" value="50" unit="%"></lab-slider>
+    <lab-slider id="hold" label="Long tone" min="4" max="30" value="8" unit="s"></lab-slider>
+  </div>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const ADD = { none: [], fifth: [7], third: [4], "minor-third": [3], octave: [12] };
+  const BREATHE_SECONDS = 3;
+  const NAMES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
+
+  for (const name of NAMES) $("root").add(new Option(name.replace("#", "♯").replace("b", "♭"), name));
+  $("root").value = "A";
+
+  let drones = [];
+  let cycleStart = 0;
+  let frame = 0;
+
+  function pitches() {
+    const root = lab.theory.Note.midi(`${$("root").value}${$("octave").value}`);
+    return [root, ...ADD[$("add").value].map((semitones) => root + semitones)];
+  }
+
+  function label() {
+    $("name").textContent = $("root").selectedOptions[0].textContent;
+    $("extra").textContent = $("add").value === "none" ? "drone" : `+ ${$("add").selectedOptions[0].textContent.toLowerCase()}`;
+  }
+
+  function start() {
+    stop();
+    const volume = $("volume").value / 100;
+    // The root is loudest; added intervals sit underneath it.
+    drones = pitches().map((pitch, i) => lab.sound.drone(pitch, { waveform: $("wave").value, volume: i === 0 ? volume : volume * 0.6 }));
+    $("orb").classList.add("playing");
+    cycleStart = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  function stop() {
+    drones.forEach((drone) => drone.stop());
+    drones = [];
+    cancelAnimationFrame(frame);
+    $("orb").classList.remove("playing");
+    $("orb").style.setProperty("--progress", 0);
+    $("phase").textContent = "Press play to start the drone.";
+  }
+
+  // Long-tone pacing: the ring fills while you hold, then gives you a few seconds to breathe.
+  function tick(now) {
+    const hold = $("hold").value;
+    const elapsed = ((now - cycleStart) / 1000) % (hold + BREATHE_SECONDS);
+    const holding = elapsed < hold;
+    $("orb").style.setProperty("--progress", holding ? elapsed / hold : 1);
+    $("phase").textContent = holding ? `Hold… ${Math.ceil(hold - elapsed)}` : "Breathe";
+    frame = requestAnimationFrame(tick);
+  }
+
+  function retune() {
+    label();
+    persist();
+    if (!drones.length) return;
+    const next = pitches();
+    if (next.length !== drones.length) return start();
+    drones.forEach((drone, i) => drone.setPitch(next[i], 0.12));
+  }
+
+  function persist() {
+    lab.save({ root: $("root").value, octave: $("octave").value, add: $("add").value, wave: $("wave").value, volume: $("volume").value, hold: $("hold").value });
+  }
+
+  $("play").addEventListener("toggle", (event) => (event.detail.playing ? start() : stop()));
+  $("root").addEventListener("change", retune);
+  $("octave").addEventListener("change", retune);
+  $("add").addEventListener("change", retune);
+  $("wave").addEventListener("change", () => { persist(); if (drones.length) start(); });
+  $("volume").addEventListener("input", () => {
+    const volume = $("volume").value / 100;
+    drones.forEach((drone, i) => drone.setVolume(i === 0 ? volume : volume * 0.6));
+  });
+  $("volume").addEventListener("change", persist);
+  $("hold").addEventListener("change", persist);
+
+  lab.load().then((saved) => {
+    if (saved) {
+      for (const key of ["root", "octave", "add", "wave"]) if (saved[key]) $(key).value = saved[key];
+      if (saved.volume) $("volume").value = saved.volume;
+      if (saved.hold) $("hold").value = saved.hold;
+    }
+    label();
+  });
+  label();
+</script>
