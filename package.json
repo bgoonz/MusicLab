@@ -10,7 +10,7 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "concurrently -k -n sandbox,web -c magenta,cyan \"npm run dev -w @practice-lab/sandbox\" \"npm run dev -w @practice-lab/web\"",
+    "dev": "concurrently -k -n sandbox,api,web -c magenta,yellow,cyan \"npm run dev -w @practice-lab/sandbox\" \"npm run dev -w @practice-lab/server\" \"npm run dev -w @practice-lab/web\"",
     "build": "npm run build -w @practice-lab/sandbox && npm run build -w @practice-lab/web",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
@@ -24,6 +24,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
     "concurrently": "^10.0.7",
+    "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vite": "^8.4.0",
     "vitest": "^5.1.2"

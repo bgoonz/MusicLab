@@ -16,6 +16,12 @@ function watchTemplates(): Plugin {
 
 export default defineConfig({
   plugins: [react(), watchTemplates()],
-  server: { host: "localhost", port: 5173, strictPort: true },
+  server: {
+    host: "localhost",
+    port: 5173,
+    strictPort: true,
+    // The generation API (apps/server). Same-origin in the browser, like a hosting rewrite would be.
+    proxy: { "/api": "http://127.0.0.1:8787" },
+  },
   preview: { host: "localhost", port: 5173, strictPort: true },
 });

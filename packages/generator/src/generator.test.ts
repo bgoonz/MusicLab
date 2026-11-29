@@ -1,0 +1,154 @@
+import { describe, expect, it, vi } from "vitest";
+import { parseToolFile, type GenerateEvent } from "@practice-lab/protocol";
+import { buildMessages, buildSystemPrompt, createOpenRouterModel, extractToolFile, finalizeTool, generateTool, type ChatModel, type CompletionRequest } from "./index";
+
+const SOURCES = {
+  reference: "# SDK reference\nlab.clock …",
+  conventions: "# Templates\nConventions…",
+  templates: [{ file: "b.html", source: "<p>b</p>" }, { file: "a.html", source: "<p>a</p>" }],
+};
+
+const toolReply = (title = "Pulse Check", body = "<button id='go'>Go</button>\n<script>lab.clock.bpm = 90;</script>") =>
+  `Here's a pulse checker.\n\n\`\`\`html\n<script type="application/lab-manifest">\n${JSON.stringify({ id: "whatever", version: 7, sdkVersion: "0", title, description: "Checks your pulse.", category: "Metronome", instructions: "Play along with the click." })}\n</script>\n${body}\n\`\`\``;
+
+/** A model that returns scripted replies in order and records what it was asked. */
+function scripted(...replies: string[]) {
+  const calls: CompletionRequest[] = [];
+  const chat: ChatModel = {
+    async complete(request) {
+      calls.push(structuredClone({ ...request, signal: undefined, onText: undefined }));
+      const text = replies.shift() ?? "";
+      request.onText?.(text.length);
+      return { text, finishReason: "stop", usage: { model: request.model, promptTokens: 100, completionTokens: 50, cachedTokens: 80, cost: 0.01 } };
+    },
+  };
+  return { chat, calls };
+}
+
+describe("prompt", () => {
+  it("puts the reference and every template in a stable, cached system prompt", () => {
+    const system = buildSystemPrompt(SOURCES);
+    expect(system).toContain("# SDK reference");
+    expect(system.indexOf('file="a.html"')).toBeLessThan(system.indexOf('file="b.html"'));
+    expect(buildSystemPrompt({ ...SOURCES, templates: [...SOURCES.templates].reverse() })).toBe(system);
+    const [first] = buildMessages(SOURCES, { mode: "create", prompt: "x" });
+    expect(first).toMatchObject({ role: "system", content: [{ cache_control: { type: "ephemeral", ttl: "1h" } }] });
+  });
+});
+
+describe("extracting and finalizing", () => {
+  it("takes the fenced file and the summary before it", () => {
+    expect(extractToolFile(toolReply())).toMatchObject({ summary: "Here's a pulse checker." });
+    expect(extractToolFile("no tool here")).toBeNull();
+  });
+
+  it("accepts a reply whose closing fence is missing", () => {
+    const reply = toolReply().replace(/```$/, "");
+    expect(extractToolFile(reply)?.file).toContain("lab.clock.bpm = 90");
+  });
+
+  it("sets the id and version itself instead of trusting the model", () => {
+    const created = finalizeTool(extractToolFile(toolReply())!.file);
+    expect(created.ok && created.tool.manifest.id).toMatch(/^pulse-check-[0-9a-f]{6}$/);
+    expect(created.ok && created.tool.manifest.version).toBe(1);
+
+    const base = parseToolFile(`<script type="application/lab-manifest">{"id":"mine","version":3,"sdkVersion":"0","title":"Mine","category":"Rhythm"}</script><p>x</p>`);
+    const refined = finalizeTool(extractToolFile(toolReply())!.file, base);
+    expect(refined.ok && refined.tool.manifest).toMatchObject({ id: "mine", version: 4 });
+  });
+
+  it("reports sandbox violations and broken manifests as fixable problems", () => {
+    const networked = finalizeTool(extractToolFile(toolReply("T", "<script>fetch('/x'); localStorage.a = 1;</script>"))!.file);
+    expect(networked.ok).toBe(false);
+    expect(!networked.ok && networked.problems.join(" ")).toMatch(/network.*lab\.save/s);
+    const badJson = finalizeTool('<script type="application/lab-manifest">{oops</script><script></script>');
+    expect(!badJson.ok && badJson.problems[0]).toMatch(/not valid JSON/);
+  });
+});
+
+describe("generateTool", () => {
+  it("returns a valid tool, streaming status and progress", async () => {
+    const { chat, calls } = scripted(toolReply());
+    const events: GenerateEvent[] = [];
+    const result = await generateTool({ mode: "create", prompt: "a pulse checker", model: "anthropic/claude-sonnet-5.5", effort: "low" }, { chat, sources: SOURCES, onEvent: (e) => events.push(e) });
+    expect(result.tool.manifest.title).toBe("Pulse Check");
+    expect(result.usage).toMatchObject({ promptTokens: 100, cachedTokens: 80, cost: 0.01 });
+    expect(calls[0]).toMatchObject({ model: "anthropic/claude-sonnet-5.5", effort: "low" });
+    expect(events.map((e) => e.type)).toEqual(["status", "progress"]);
+  });
+
+  it("uses the configured defaults when the request names no model", async () => {
+    const { chat, calls } = scripted(toolReply());
+    await generateTool({ mode: "create", prompt: "x" }, { chat, sources: SOURCES, defaultModel: "openai/gpt-6.2-sol", defaultEffort: "medium" });
+    expect(calls[0]).toMatchObject({ model: "openai/gpt-6.2-sol", effort: "medium" });
+  });
+
+  it("sends problems back to the model and accepts the corrected file", async () => {
+    const { chat, calls } = scripted(toolReply("T", "<script>fetch('/x')</script>"), toolReply());
+    const result = await generateTool({ mode: "create", prompt: "x" }, { chat, sources: SOURCES });
+    expect(result.tool.manifest.title).toBe("Pulse Check");
+    expect(result.usage?.cost).toBeCloseTo(0.02);
+    const feedback = calls[1]!.messages.at(-1)!;
+    expect(feedback).toMatchObject({ role: "user" });
+    expect(String(feedback.content)).toMatch(/no network access/);
+    expect(calls[1]!.messages.at(-2)).toMatchObject({ role: "assistant" });
+  });
+
+  it("gives up after the attempt limit with the remaining problems", async () => {
+    const { chat } = scripted("nothing useful", "still nothing");
+    await expect(generateTool({ mode: "create", prompt: "x" }, { chat, sources: SOURCES })).rejects.toThrow(/after 2 attempts.*did not contain a tool file/);
+  });
+
+  it("includes the current tool and errors when repairing", async () => {
+    const base = parseToolFile(`<script type="application/lab-manifest">{"id":"mine","version":1,"sdkVersion":"0","title":"Mine","category":"Rhythm"}</script><script>lab.nope()</script>`);
+    const { chat, calls } = scripted(toolReply());
+    const result = await generateTool({ mode: "repair", base, errors: ["lab.nope is not a function"], prompt: "a rhythm tool" }, { chat, sources: SOURCES });
+    const message = String(calls[0]!.messages[1]!.content);
+    expect(message).toContain("lab.nope()");
+    expect(message).toContain("- lab.nope is not a function");
+    expect(message).toContain("<original_request>");
+    expect(result.tool.manifest).toMatchObject({ id: "mine", version: 2 });
+  });
+});
+
+describe("OpenRouter client", () => {
+  function sse(lines: string[], status = 200) {
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        // Split mid-line to exercise buffering.
+        const text = lines.join("\n") + "\n";
+        const encoder = new TextEncoder();
+        controller.enqueue(encoder.encode(text.slice(0, 37)));
+        controller.enqueue(encoder.encode(text.slice(37)));
+        controller.close();
+      },
+    });
+    return vi.fn(async () => new Response(body, { status }));
+  }
+
+  it("streams text, ignores keep-alive comments and reads usage", async () => {
+    const fetch = sse([
+      ": OPENROUTER PROCESSING",
+      'data: {"choices":[{"delta":{"content":"Hello "}}]}',
+      "",
+      'data: {"choices":[{"delta":{"content":"world"},"finish_reason":"stop"}]}',
+      'data: {"choices":[{"delta":{"content":""},"finish_reason":"stop"}],"model":"anthropic/claude-opus-5.5","usage":{"prompt_tokens":10,"completion_tokens":2,"cost":0.003,"prompt_tokens_details":{"cached_tokens":8}}}',
+      "data: [DONE]",
+    ]);
+    const progress: number[] = [];
+    const chat = createOpenRouterModel({ apiKey: "sk-or-test", fetch });
+    const result = await chat.complete({ model: "anthropic/claude-opus-5.5", effort: "high", messages: [{ role: "user", content: "hi" }], onText: (n) => progress.push(n) });
+    expect(result).toEqual({ text: "Hello world", finishReason: "stop", usage: { model: "anthropic/claude-opus-5.5", promptTokens: 10, completionTokens: 2, cachedTokens: 8, cost: 0.003 } });
+    expect(progress).toEqual([6, 11]);
+    const [, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
+    expect(JSON.parse(String(init.body))).toMatchObject({ stream: true, reasoning: { effort: "high", exclude: true } });
+    expect((init.headers as Record<string, string>).Authorization).toBe("Bearer sk-or-test");
+  });
+
+  it("turns HTTP and mid-stream errors into readable messages", async () => {
+    const unauthorized = vi.fn(async () => Response.json({ error: { message: "No auth" } }, { status: 401 }));
+    await expect(createOpenRouterModel({ apiKey: "bad", fetch: unauthorized }).complete({ model: "m/x", effort: "low", messages: [] })).rejects.toThrow(/rejected the API key/);
+    const midStream = sse(['data: {"error":{"code":502,"message":"Provider overloaded"},"choices":[{"finish_reason":"error"}]}']);
+    await expect(createOpenRouterModel({ apiKey: "k", fetch: midStream }).complete({ model: "m/x", effort: "low", messages: [] })).rejects.toThrow(/Provider overloaded/);
+  });
+});

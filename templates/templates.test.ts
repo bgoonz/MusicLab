@@ -1,20 +1,10 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { CATEGORIES, parseToolFile } from "../packages/protocol/src/index";
+import { CATEGORIES, lintToolHtml, parseToolFile } from "../packages/protocol/src/index";
 
 const files = readdirSync(import.meta.dirname).filter((file) => file.endsWith(".html"));
 const templates = files.map((file) => ({ file, source: readFileSync(join(import.meta.dirname, file), "utf8") }));
-
-// Templates are what the AI learns from, so they must only use what the sandbox allows.
-const FORBIDDEN = [
-  { pattern: /\bfetch\s*\(|XMLHttpRequest|WebSocket|sendBeacon/, reason: "tools have no network" },
-  { pattern: /localStorage|sessionStorage|indexedDB|document\.cookie/, reason: "use lab.save / lab.load" },
-  { pattern: /\b(alert|confirm|prompt)\s*\(/, reason: "dialogs are blocked; show messages in the page" },
-  { pattern: /\beval\s*\(|new Function\s*\(/, reason: "eval is blocked" },
-  { pattern: /<script[^>]+src=|<link[^>]+href=|@import\s/, reason: "external files cannot load" },
-  { pattern: /new (AudioContext|webkitAudioContext)/, reason: "use lab.sound / lab.clock" },
-];
 
 describe("templates", () => {
   it("exist", () => {
@@ -40,9 +30,8 @@ describe("templates", () => {
       const tool = parseToolFile(source);
       expect(tool.manifest.description.length).toBeGreaterThan(20);
       expect(tool.manifest.instructions?.length ?? 0).toBeGreaterThan(20);
-      for (const { pattern, reason } of FORBIDDEN) {
-        expect(tool.html, `${file}: ${reason}`).not.toMatch(pattern);
-      }
+      // Templates are what the AI learns from, so they must pass the same checks as its output.
+      expect(lintToolHtml(tool.html), file).toEqual([]);
     });
   }
 });

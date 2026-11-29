@@ -1,0 +1,72 @@
+import "./zod-config";
+import { z } from "zod";
+import { ToolSchema } from "./manifest";
+
+/** API between the app and the generation server (POST /api/generate). */
+
+export const EFFORTS = ["low", "medium", "high"] as const;
+export type Effort = (typeof EFFORTS)[number];
+
+/** An OpenRouter model id such as "anthropic/claude-opus-5.5". */
+export const ModelIdSchema = z.string().regex(/^~?[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._:-]*$/i, "Not a valid model id").max(120);
+
+export const GenerateRequestSchema = z.discriminatedUnion("mode", [
+  z.object({
+    mode: z.literal("create"),
+    prompt: z.string().trim().min(1).max(4_000),
+    /** Lesson notes or a transcript to build from. */
+    lesson: z.string().max(30_000).optional(),
+    model: ModelIdSchema.optional(),
+    effort: z.enum(EFFORTS).optional(),
+  }),
+  z.object({
+    mode: z.literal("refine"),
+    prompt: z.string().trim().min(1).max(4_000),
+    base: ToolSchema,
+    model: ModelIdSchema.optional(),
+    effort: z.enum(EFFORTS).optional(),
+  }),
+  z.object({
+    mode: z.literal("repair"),
+    base: ToolSchema,
+    errors: z.array(z.string().max(4_000)).min(1).max(20),
+    /** What the user originally asked for, so the fix keeps the intent. */
+    prompt: z.string().max(4_000).optional(),
+    model: ModelIdSchema.optional(),
+    effort: z.enum(EFFORTS).optional(),
+  }),
+]);
+export type GenerateRequest = z.infer<typeof GenerateRequestSchema>;
+
+/** The server streams newline-delimited JSON events. */
+export type GenerateEvent =
+  | { type: "status"; message: string }
+  | { type: "progress"; chars: number }
+  | { type: "tool"; tool: z.infer<typeof ToolSchema>; summary: string; usage?: GenerateUsage }
+  | { type: "error"; message: string };
+
+export interface GenerateUsage {
+  model: string;
+  promptTokens: number;
+  completionTokens: number;
+  cachedTokens: number;
+  /** Cost in US dollars as reported by OpenRouter, when available. */
+  cost?: number;
+}
+
+export interface ModelInfo {
+  id: string;
+  name: string;
+  /** US dollars per million tokens. */
+  inputPrice: number | null;
+  outputPrice: number | null;
+  contextLength: number | null;
+  recommended: boolean;
+}
+
+export interface ServerStatus {
+  configured: boolean;
+  defaultModel: string;
+  defaultEffort: Effort;
+  message?: string;
+}
