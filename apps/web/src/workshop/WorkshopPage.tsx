@@ -12,7 +12,9 @@ import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { useAi } from "../app/ai";
 import { useServices } from "../app/services";
 import { useTheme } from "../app/theme";
+import type { LessonLink } from "../lessons/LessonPage";
 import { downloadTool } from "../library/files";
+import type { LessonRecord } from "../services/lessons";
 import { TEMPLATES, type Template } from "../library/templates";
 import type { SandboxEvent, SandboxStatus } from "../sandbox/controller";
 import { ToolFrame } from "../sandbox/ToolFrame";
@@ -57,7 +59,7 @@ export function WorkshopPage() {
   const { id, file } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
-  const { tools, progress } = useServices();
+  const { tools, progress, lessons } = useServices();
   const ai = useAi();
   const { theme } = useTheme();
 
@@ -81,7 +83,17 @@ export function WorkshopPage() {
   const abort = useRef<AbortController | null>(null);
   /** Set when we navigate to a tool we just saved, so the route change doesn't reload it. */
   const selfNavigated = useRef<string | null>(null);
-  const pendingPrompt = useRef<string | null>((location.state as { prompt?: string } | null)?.prompt ?? null);
+  const handoff = location.state as { prompt?: string; lesson?: string; lessonLink?: LessonLink } | null;
+  const pendingPrompt = useRef<string | null>(handoff?.prompt ?? null);
+  const pendingLesson = useRef<string | null>(handoff?.lesson ?? null);
+  /** Building for a lesson's plan item: the first tool built is linked to it. */
+  const [lessonLink] = useState<LessonLink | null>(handoff?.lessonLink ?? null);
+  const linkPending = useRef(lessonLink !== null);
+  const [savedLessons, setSavedLessons] = useState<LessonRecord[]>([]);
+
+  useEffect(() => {
+    void lessons.list().then(setSavedLessons).catch(() => setSavedLessons([]));
+  }, [lessons]);
 
   // ---------- running ----------
 
@@ -224,7 +236,8 @@ export function WorkshopPage() {
       }, controller.signal);
       const kind: VersionKind = request.mode === "create" ? "created" : request.mode === "repair" ? "repaired" : "changed";
       const saved = await save(result.tool, label, kind, { usage: result.usage, basedOn });
-      setGen({ busy: false, summary: result.summary || "Your tool is ready.", usage: result.usage });
+      const linked = request.mode === "create" && (await linkToLesson(saved.manifest.id));
+      setGen({ busy: false, summary: `${result.summary || "Your tool is ready."}${linked ? " It's linked to your lesson plan." : ""}`, usage: result.usage });
       setSource(serializeToolFile(saved));
       startRun(saved);
       check.current = { runKey: runKeyRef.current, attempt, prompt: "prompt" in request ? request.prompt : undefined, tool: saved };
@@ -232,6 +245,20 @@ export function WorkshopPage() {
       setGen({ busy: false, error: controller.signal.aborted ? "Cancelled." : (error as Error).message });
     } finally {
       if (abort.current === controller) abort.current = null;
+    }
+  }
+
+  /** Point the lesson's plan item at the tool just built (once). */
+  async function linkToLesson(toolId: string) {
+    if (!lessonLink || !linkPending.current) return false;
+    linkPending.current = false;
+    try {
+      const lesson = await lessons.get(lessonLink.lessonId);
+      if (!lesson || !lesson.plan.some((item) => item.id === lessonLink.itemId)) return false;
+      await lessons.save({ ...lesson, plan: lesson.plan.map((item) => (item.id === lessonLink.itemId ? { ...item, toolId } : item)) });
+      return true;
+    } catch {
+      return false;
     }
   }
 
@@ -246,12 +273,13 @@ export function WorkshopPage() {
     const prompt = pendingPrompt.current;
     if (!prompt || !ai.ready || subject.kind !== "new") return;
     pendingPrompt.current = null;
+    const lesson = pendingLesson.current ?? undefined;
     navigate(".", { replace: true, state: null });
     if (ai.keySource === "none") {
       ai.openKeySettings();
       return;
     }
-    void generate({ mode: "create", prompt }, `Built: ${prompt}`, 0);
+    void generate({ mode: "create", prompt, lesson }, `Built: ${prompt}`, 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ai.ready, subject.kind]);
 
@@ -321,6 +349,8 @@ export function WorkshopPage() {
     <main className="page workshop">
       <AiBar
         initialPrompt={pendingPrompt.current ?? undefined}
+        initialLesson={pendingLesson.current ?? undefined}
+        savedLessons={savedLessons}
         hasTool={tool !== null}
         state={gen}
         model={ai.model}
@@ -337,6 +367,12 @@ export function WorkshopPage() {
         }}
         onCancel={() => abort.current?.abort()}
       />
+
+      {lessonLink && (
+        <p className="banner" data-testid="lesson-banner">
+          Building a tool for your lesson <strong>{lessonLink.lessonTitle}</strong>. <Link to={`/lessons/${lessonLink.lessonId}`}>Back to the lesson</Link>
+        </p>
+      )}
 
       {subject.kind === "template" && (
         <p className="banner" data-testid="template-banner">

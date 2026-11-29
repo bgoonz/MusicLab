@@ -1,3 +1,4 @@
+import type { LessonRepository } from "./lessons";
 import type { ProgressRepository } from "./progress";
 import { newToolId, type ToolRepository } from "./tools";
 
@@ -10,6 +11,8 @@ export async function moveDeviceTools(
   from: { tools: ToolRepository; progress: ProgressRepository },
   to: { tools: ToolRepository; progress: ProgressRepository },
   onProgress?: (done: number, total: number) => void,
+  /** Filled with old id → new id for tools that had to be renamed. */
+  renamed?: Map<string, string>,
 ): Promise<number> {
   const tools = await from.tools.list();
   let done = 0;
@@ -18,6 +21,7 @@ export async function moveDeviceTools(
     if (versions.length === 0) continue;
     const taken = (await to.tools.get(record.id)) !== null;
     const id = taken ? newToolId(record.title) : record.id;
+    if (taken) renamed?.set(record.id, id);
     let currentNumber = versions.length;
     for (const version of versions) {
       const { version: saved } = await to.tools.addVersion({
@@ -40,4 +44,18 @@ export async function moveDeviceTools(
     onProgress?.(++done, tools.length);
   }
   return done;
+}
+
+/**
+ * Move the lessons saved on this device into the account, pointing plan items at the tools'
+ * new ids where a tool was renamed while moving. Returns how many were moved.
+ */
+export async function moveDeviceLessons(from: LessonRepository, to: LessonRepository, renamed: Map<string, string> = new Map()): Promise<number> {
+  const lessons = await from.list();
+  for (const lesson of lessons) {
+    const plan = lesson.plan.map((item) => (item.toolId && renamed.has(item.toolId) ? { ...item, toolId: renamed.get(item.toolId)! } : item));
+    await to.save({ ...lesson, plan });
+    await from.remove(lesson.id);
+  }
+  return lessons.length;
 }

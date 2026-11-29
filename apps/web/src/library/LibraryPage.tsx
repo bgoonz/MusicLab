@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { useAi } from "../app/ai";
 import { useServices } from "../app/services";
-import { moveDeviceTools } from "../services/move";
+import { moveDeviceLessons, moveDeviceTools } from "../services/move";
 import type { ToolRecord } from "../services/tools";
 import { importToolFile, timeAgo } from "./files";
 import { TEMPLATES, groupByCategory } from "./templates";
@@ -33,14 +33,16 @@ export function LibraryPage() {
     setMine(null);
     void tools.list().then(setMine);
     // Signed in: tools still on this device from guest use can be moved into the account.
-    if (!user.isGuest) void device.tools.list().then((list) => setDeviceCount(list.length));
+    if (!user.isGuest) void Promise.all([device.tools.list(), device.lessons.list()]).then(([t, l]) => setDeviceCount(t.length + l.length));
     else setDeviceCount(0);
   }, [tools, user.isGuest, device]);
 
   async function moveToAccount() {
     setMoving("Moving…");
     try {
-      await moveDeviceTools(device, { tools, progress: services.progress }, (done, total) => setMoving(`Moving ${done} of ${total}…`));
+      const renamed = new Map<string, string>();
+      await moveDeviceTools(device, { tools, progress: services.progress }, (done, total) => setMoving(`Moving tool ${done} of ${total}…`), renamed);
+      await moveDeviceLessons(device.lessons, services.lessons, renamed);
       setDeviceCount(0);
       setMine(await tools.list());
       setMoving(null);
@@ -71,7 +73,10 @@ export function LibraryPage() {
     <main className="page library">
       <section className="hero" aria-labelledby="hero-title">
         <h1 id="hero-title">What do you want to practice?</h1>
-        <p className="muted">Describe it, or paste notes from a lesson on the next screen. Practice Lab builds a tool for it.</p>
+        <p className="muted">
+          Describe it and Practice Lab builds a tool for it. Had a lesson? <Link to="/lessons/new">Paste the transcript or your notes</Link> to
+          get clean notes and a practice plan.
+        </p>
         <form className="hero-form" onSubmit={(event) => { event.preventDefault(); build(); }}>
           <textarea
             data-testid="hero-prompt"
@@ -103,7 +108,7 @@ export function LibraryPage() {
       {deviceCount > 0 && (
         <div className="banner row" data-testid="move-banner">
           <span>
-            {deviceCount === 1 ? "1 tool is" : `${deviceCount} tools are`} saved only on this device from before you signed in.
+            {deviceCount === 1 ? "1 tool or lesson is" : `${deviceCount} tools and lessons are`} saved only on this device from before you signed in.
           </span>
           <button type="button" className="primary" disabled={moving !== null && !moving.startsWith("Couldn't")} onClick={() => void moveToAccount()}>
             Move to my account

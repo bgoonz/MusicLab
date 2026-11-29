@@ -1,7 +1,8 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { FirebaseAuthService, LocalAuthService, guestUser, type AppUser, type AuthService } from "../services/auth";
 import { connectFirebase, firebaseConfig } from "../services/firebase";
-import { FirestoreProgressRepository, FirestoreToolRepository } from "../services/firestore";
+import { FirestoreLessonRepository, FirestoreProgressRepository, FirestoreToolRepository } from "../services/firestore";
+import { IndexedDbLessonRepository, type LessonRepository } from "../services/lessons";
 import { LocalProgressRepository, type ProgressRepository } from "../services/progress";
 import { BrowserSecretStore, type SecretStore } from "../services/secrets";
 import { IndexedDbToolRepository, type ToolRepository } from "../services/tools";
@@ -17,9 +18,10 @@ export interface Services {
   user: AppUser;
   tools: ToolRepository;
   progress: ProgressRepository;
+  lessons: LessonRepository;
   secrets: SecretStore;
-  /** This device's guest storage, so its tools can be moved into an account after signing in. */
-  device: { tools: ToolRepository; progress: ProgressRepository };
+  /** This device's guest storage, so its tools and lessons can be moved into an account after signing in. */
+  device: { tools: ToolRepository; progress: ProgressRepository; lessons: LessonRepository };
 }
 
 /** Long-lived pieces chosen once at startup. */
@@ -58,7 +60,11 @@ export function ServicesProvider({ platform, children }: { platform: Platform; c
 
   const device = useMemo(() => {
     const guest = guestUser();
-    return { tools: new IndexedDbToolRepository(guest.id) as ToolRepository, progress: new LocalProgressRepository() as ProgressRepository };
+    return {
+      tools: new IndexedDbToolRepository(guest.id) as ToolRepository,
+      progress: new LocalProgressRepository() as ProgressRepository,
+      lessons: new IndexedDbLessonRepository(guest.id) as LessonRepository,
+    };
   }, []);
 
   const services = useMemo<Services>(() => {
@@ -70,6 +76,7 @@ export function ServicesProvider({ platform, children }: { platform: Platform; c
       device,
       tools: cloud ? new FirestoreToolRepository(platform.db!, user.id) : device.tools,
       progress: cloud ? new FirestoreProgressRepository(platform.db!, user.id) : device.progress,
+      lessons: cloud ? new FirestoreLessonRepository(platform.db!, user.id) : device.lessons,
     };
     // Rebuild only when the signed-in account changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps

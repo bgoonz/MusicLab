@@ -1,7 +1,9 @@
 import { EFFORTS, type Effort, type GenerateUsage, type ModelInfo } from "@practice-lab/protocol";
 import { useState } from "react";
 
+import { Link } from "react-router";
 import type { KeySource } from "../app/ai";
+import type { LessonRecord } from "../services/lessons";
 export type { KeySource };
 
 export interface GenerationState {
@@ -16,6 +18,10 @@ export interface GenerationState {
 interface AiBarProps {
   /** Text to start the prompt box with (e.g. from the library). */
   initialPrompt?: string;
+  /** Lesson notes to start with (e.g. building for a lesson's plan item). */
+  initialLesson?: string;
+  /** Saved lessons whose notes can be used. */
+  savedLessons?: LessonRecord[];
   hasTool: boolean;
   state: GenerationState;
   model: string;
@@ -47,8 +53,9 @@ function describeUsage(usage: GenerateUsage) {
 export function AiBar(props: AiBarProps) {
   const { state, keySource } = props;
   const [prompt, setPrompt] = useState(props.initialPrompt ?? "");
-  const [lesson, setLesson] = useState("");
-  const [showLesson, setShowLesson] = useState(false);
+  const [lesson, setLesson] = useState(props.initialLesson ?? "");
+  const [showLesson, setShowLesson] = useState(Boolean(props.initialLesson));
+  const saved = props.savedLessons ?? [];
   const selected = props.models.find((m) => m.id === props.model);
   const canGenerate = keySource !== "none" && !state.busy && prompt.trim().length > 0;
 
@@ -65,6 +72,25 @@ export function AiBar(props: AiBarProps) {
             if (event.key === "Enter" && (event.metaKey || event.ctrlKey) && canGenerate) props.onCreate(prompt.trim(), lesson);
           }}
         />
+        {showLesson && (
+          <div className="row ai-lesson-pick">
+            {saved.length > 0 ? (
+              <select
+                aria-label="Use notes from a saved lesson"
+                data-testid="ai-lesson-pick"
+                value=""
+                onChange={(event) => {
+                  const picked = saved.find((l) => l.id === event.target.value);
+                  if (picked) setLesson(`Lesson: ${picked.title} (${picked.lessonDate})\n\n${picked.notes}`.slice(0, 30_000));
+                }}
+              >
+                <option value="">Use notes from a saved lesson…</option>
+                {saved.map((l) => <option key={l.id} value={l.id}>{l.title} · {l.lessonDate}</option>)}
+              </select>
+            ) : null}
+            <span className="muted small"><Link to="/lessons/new">Save a lesson</Link> to get cleaned-up notes and a practice plan.</span>
+          </div>
+        )}
         {showLesson && (
           <textarea
             className="ai-lesson"

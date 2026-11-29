@@ -27,12 +27,16 @@ musicians a routine, then deepen the drills and open up sharing.
 | # | Phase | Status |
 |---|---|---|
 | 7 | Accounts and sync on Firebase (project `practice-lab-dev-9d0aa3`, Firestore in nam5) | built; needs Google sign-in enabled and a signed-in check |
-| 8 | Go live and get found: Hosting for app and sandbox, public search-indexable pages for every built-in tool, feedback form, API as a Cloud Function | next |
+| 8 | Go live and get found, all on free plans: app on Firebase Hosting (Spark), sandbox and sounds on Cloudflare Pages, bring-your-own-key only, public search-indexable pages for every built-in tool, feedback form | next |
 | 9 | Today's Practice: saved routines of drills with their settings, session recaps, lesson notes → practice pack, review what you missed | |
 | 10 | Deeper drills: SDK loops/ranges, backing parts, per-bar performance matching, seeded exercises, score playhead; template upgrades built on them | |
 | 11 | Community and teachers: publish and remix, moderation, musictheory.net-style starter catalog, shareable configured drills and practice packs | |
 | 12 | Your own audio: practice against a local recording (loop, slow down), record takes and compare; score excerpts later | |
 | 13 | Billing for the server key only (bring-your-own-key stays free) | later |
+
+Done alongside phase 8: **Lessons** (`/lessons`). Paste a lesson transcript or notes; AI cleans it
+up into organized notes and a practice plan whose items open a fitting template or build a linked
+tool. Saved per account like tools (`users/{uid}/lessons`). Phase 9's practice packs build on it.
 
 Small, any time: the Workshop **New tool history** panel (below) and **My Repertoire** pages once
 routines exist.
@@ -49,8 +53,15 @@ routines exist.
   fully local.
 
 **8. Go live and get found.** (ideas.md: "Help musicians find Practice Lab through search")
-- Two Hosting sites: the app (SPA rewrite) and the sandbox on its own `web.app` domain with the
-  headers from `apps/sandbox/headers.mjs`.
+
+Everything stays on free plans that stop rather than bill: nothing in this phase can charge money.
+- The app, Google sign-in and Firestore on Firebase's **Spark** plan, with the app on Firebase Hosting
+  (SPA rewrite to `/index.html`). Spark has no Cloud Functions, so the deployed app has no API server.
+- The sandbox and its sound library on **Cloudflare Pages** (free, no bandwidth charges), on its own
+  domain, with the CSP and CORS headers generated from `apps/sandbox/headers.mjs` into a `_headers`
+  file. This also keeps the ~10 MB of sounds off Spark Hosting's 360 MB/day transfer limit.
+- Generation only with the user's own OpenRouter key (the in-app guide explains how to get one and set
+  a spending limit on it). `apps/server` stays for local development.
 - One pre-rendered page per built-in tool at a descriptive URL ("interval ear training",
   "metronome with silent bars", "rhythm reading practice"): what it trains, a short example, related
   exercises by skill, share previews, sitemap, and the tool itself, playable without an account.
@@ -59,8 +70,9 @@ routines exist.
 - Measure which queries and pages bring visitors and how many start practicing (privacy-friendly
   analytics), to decide which pages to add next.
 - Feedback form (Formspree) so users can send feedback straight to the maintainer.
-- The Hono API as a Cloud Function (Blaze plan); the server key only for signed-in users, behind
-  App Check with a daily quota.
+- Later, only if the app should pay for generations: the Hono API on Cloudflare Workers (free plan) or
+  as a Cloud Function on Blaze, the server key only for signed-in users, behind App Check with a daily
+  quota and a budget alert.
 
 **9. Today's Practice.** (ideas.md 1–3, sdk-expansion 11–12)
 - SDK first: **configurable presets** (a tool declares a settings schema; the host can open it
@@ -68,8 +80,8 @@ routines exist.
   kept apart from `lab.save` state.
 - A routine is an ordered list of drills (tool + preset + minutes). "Start today's practice" walks
   through it with a timer and ends with a recap of what you did and where to pick up.
-- Lesson notes → practice pack: the AI drafts a routine from existing tools and presets, generating
-  a new tool only where none fits.
+- Lesson → practice pack: a saved lesson's practice plan (already built: items point to a template or
+  a linked tool) becomes a routine with presets and minutes, generating a new tool only where none fits.
 - Review what you missed: results feed spaced review, e.g. bringing back the intervals you miss most.
 - Later: personal benchmarks (a fixed assessment repeated every few weeks).
 
@@ -116,8 +128,8 @@ Add a **History** panel on `/new` so users can find recently created tools, resu
 | Auth | `AuthService` → `LocalAuthService` / `FirebaseAuthService` (Google sign-in; the local guest while signed out) | ✅ in place |
 | Tool storage | `ToolRepository` → `IndexedDbToolRepository` (guest) / `FirestoreToolRepository` (signed in) | ✅ in place |
 | Progress | `ProgressRepository` → localStorage (guest) / `FirestoreProgressRepository` (signed in) | ✅ in place |
-| AI endpoint | `ToolGenerator` interface: in-browser with the user's key, or `apps/server` (a Hono app, `app.fetch`) with the server's key | the same Hono app mounted in a Cloud Function; add Firebase Auth + App Check and per-user limits before exposing a server key |
-| Hosting | two local servers: app + sandbox | two Firebase Hosting sites; sandbox headers generated from `apps/sandbox/headers.mjs`; the app site rewrites every path to `/index.html` so routes like `/t/:id` load |
+| AI endpoint | `ToolGenerator` interface: in-browser with the user's key, or `apps/server` (a Hono app, `app.fetch`) with the server's key | deployed: the user's key only. Later, the same Hono app on Cloudflare Workers or a Cloud Function, with Firebase Auth + App Check and per-user limits before exposing a server key |
+| Hosting | two local servers: app + sandbox | the app on Firebase Hosting (rewrites every path to `/index.html` so routes like `/t/:id` load); the sandbox and sounds on Cloudflare Pages with a `_headers` file generated from `apps/sandbox/headers.mjs` |
 
 User IDs are opaque random strings, never emails.
 

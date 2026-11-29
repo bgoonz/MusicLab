@@ -38,6 +38,22 @@ service cloud.firestore {
         && request.resource.data.json.size() <= 100000;
     }
 
+    // Lessons: what the user pasted, cleaned-up notes and a practice plan.
+    match /users/{uid}/lessons/{lessonId} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.id == lessonId
+        && request.resource.data.ownerId == uid
+        && request.resource.data.title is string
+        && request.resource.data.title.size() <= 120
+        && request.resource.data.notes is string
+        && request.resource.data.notes.size() <= 40000
+        && request.resource.data.transcript is string
+        && request.resource.data.transcript.size() <= 120000
+        && request.resource.data.plan is list
+        && request.resource.data.plan.size() <= 20;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

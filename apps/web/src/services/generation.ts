@@ -1,11 +1,22 @@
 import {
   createOpenRouterModel,
+  digestLesson,
   generateTool,
+  summarizeTemplates,
   listModels as listModelsDirect,
   type GenerateResult,
   type GeneratorSources,
 } from "@practice-lab/generator";
-import type { GenerateEvent, GenerateRequest, ModelInfo, ServerStatus } from "@practice-lab/protocol";
+import type {
+  DigestLessonEvent,
+  DigestLessonRequest,
+  GenerateEvent,
+  GenerateRequest,
+  GenerateUsage,
+  LessonDigest,
+  ModelInfo,
+  ServerStatus,
+} from "@practice-lab/protocol";
 import reference from "../../../../packages/sdk/REFERENCE.md?raw";
 import conventions from "../../../../templates/README.md?raw";
 import { TEMPLATES } from "../library/templates";
@@ -18,6 +29,8 @@ import { TEMPLATES } from "../library/templates";
 export interface ToolGenerator {
   readonly kind: "browser" | "server";
   generate(request: GenerateRequest, onEvent: (event: GenerateEvent) => void, signal: AbortSignal): Promise<GenerateResult>;
+  /** Clean up a lesson transcript into notes and a practice plan. */
+  digestLesson(request: DigestLessonRequest, onEvent: (event: DigestLessonEvent) => void, signal: AbortSignal): Promise<{ digest: LessonDigest; usage?: GenerateUsage }>;
 }
 
 const sources: GeneratorSources = {
@@ -26,45 +39,58 @@ const sources: GeneratorSources = {
   templates: TEMPLATES.map((t) => ({ file: `${t.file}.html`, source: t.source })),
 };
 
+const templateSummaries = summarizeTemplates(sources.templates);
+
 export function browserGenerator(apiKey: string): ToolGenerator {
   const chat = createOpenRouterModel({ apiKey, referer: window.location.origin });
   return {
     kind: "browser",
     generate: (request, onEvent, signal) => generateTool(request, { chat, sources, onEvent, signal }),
+    digestLesson: (request, onEvent, signal) => digestLesson(request, { chat, templates: templateSummaries, onEvent, signal }),
   };
+}
+
+/** POST to the API server and read its newline-delimited JSON events until `done` returns a result. */
+async function postStream<E extends { type: string }, R>(
+  path: string,
+  body: unknown,
+  signal: AbortSignal,
+  onEvent: (event: E) => void,
+  done: (event: E) => R | undefined,
+): Promise<R> {
+  const response = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal });
+  if (!response.ok || !response.body) {
+    const error = (await response.json().catch(() => null)) as { error?: string } | null;
+    throw new Error(error?.error ?? `The server couldn't do that (${response.status}).`);
+  }
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "";
+  for (;;) {
+    const { done: ended, value } = await reader.read();
+    buffer += value ?? "";
+    const lines = buffer.split("\n");
+    buffer = ended ? "" : lines.pop() ?? "";
+    for (const line of lines) {
+      if (!line.trim()) continue;
+      const event = JSON.parse(line) as E;
+      const result = done(event);
+      if (result !== undefined) return result;
+      if (event.type === "error") throw new Error((event as unknown as { message: string }).message);
+      onEvent(event);
+    }
+    if (ended) throw new Error("The server ended the response early.");
+  }
 }
 
 export function serverGenerator(): ToolGenerator {
   return {
     kind: "server",
-    async generate(request, onEvent, signal) {
-      const response = await fetch("/api/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(request),
-        signal,
-      });
-      if (!response.ok || !response.body) {
-        const body = (await response.json().catch(() => null)) as { error?: string } | null;
-        throw new Error(body?.error ?? `The server couldn't generate (${response.status}).`);
-      }
-      const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
-      let buffer = "";
-      for (;;) {
-        const { done, value } = await reader.read();
-        buffer += value ?? "";
-        const lines = buffer.split("\n");
-        buffer = done ? "" : lines.pop() ?? "";
-        for (const line of lines) {
-          if (!line.trim()) continue;
-          const event = JSON.parse(line) as GenerateEvent;
-          if (event.type === "tool") return { tool: event.tool, summary: event.summary, usage: event.usage };
-          if (event.type === "error") throw new Error(event.message);
-          onEvent(event);
-        }
-        if (done) throw new Error("The server ended the response without a tool.");
-      }
-    },
+    generate: (request, onEvent, signal) =>
+      postStream<GenerateEvent, GenerateResult>("/api/generate", request, signal, onEvent, (event) =>
+        event.type === "tool" ? { tool: event.tool, summary: event.summary, usage: event.usage } : undefined),
+    digestLesson: (request, onEvent, signal) =>
+      postStream<DigestLessonEvent, { digest: LessonDigest; usage?: GenerateUsage }>("/api/lesson", request, signal, onEvent, (event) =>
+        event.type === "lesson" ? { digest: event.digest, usage: event.usage } : undefined),
   };
 }
 

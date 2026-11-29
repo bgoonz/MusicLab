@@ -46,9 +46,10 @@ isolates them.
 Generation runs on [OpenRouter](https://openrouter.ai), so any model it lists can be used. The
 default is `anthropic/claude-opus-5.5`. There are two ways to provide a key:
 
-- **In the app (bring your own key):** click **Add API key** in the AI bar. The key is
-  encrypted in your browser and sent only to openrouter.ai; requests go straight from the
-  browser to OpenRouter.
+- **In the app (bring your own key):** click **Add API key** in the AI bar. The dialog walks
+  through creating an OpenRouter account, adding credits and creating a key with a credit limit.
+  The key is encrypted in your browser and sent only to openrouter.ai; requests go straight from
+  the browser to OpenRouter. This is the only option on the deployed site.
 - **On the server:** copy `.env.example` to `.env` and set `OPENROUTER_API_KEY`. Everyone
   using this install can then generate without a key of their own. A key saved in the browser
   takes precedence.
@@ -59,12 +60,30 @@ lesson notes. **Change this tool** edits the tool you're looking at. If a genera
 when it loads, its errors go back to the model for up to two automatic fixes; **Fix with AI**
 in the console does the same on demand. Every result is kept as a version you can switch back to.
 
+## Lessons
+
+**Lessons** (`/lessons`) keeps notes from music lessons. Paste a transcript (or open a `.txt`,
+`.vtt` or `.srt` caption file; timestamps are stripped) or your own notes, then:
+
+- **Clean up with AI** fixes speech-to-text mistakes ("be flat" → B♭), drops small talk, and
+  writes organized notes plus a practice plan of 2–8 items with minutes, how to practice, and
+  either a built-in template that fits or an idea for a new tool. The original stays with the
+  lesson, and **Redo with AI** writes the notes again (keeping plan items you checked off or built
+  tools for).
+- **Build a tool for this** on a plan item opens the Workshop and builds a tool from the item,
+  with the lesson's notes as context, and links it back so the item then opens the tool.
+- Notes, title, date and plan are editable; plan items can be checked off as practiced.
+
+Lessons are stored like tools: on the device as a guest, in Firestore (`users/{uid}/lessons`) when
+signed in, and moved into the account along with tools. In the Workshop, **+ Lesson notes** can
+pull in a saved lesson's notes.
+
 ## Layout
 
 ```
-apps/web           the app: library, tool page, workshop, AI bar, ToolFrame + SandboxController, services
+apps/web           the app: library, tool page, workshop, lessons, AI bar, ToolFrame + SandboxController, services
 apps/sandbox       run.html bootstrap, security headers, static server
-apps/server        generation API (Hono): /api/status, /api/models, /api/generate
+apps/server        generation API (Hono): /api/status, /api/models, /api/generate, /api/lesson
 packages/protocol  tool manifest, tool file format, host ↔ sandbox and generate API schemas, lint rules
 packages/generator OpenRouter client, prompt, validation loop (runs in browser and server)
 packages/sdk       the Practice SDK, exposed to tools as window.lab
@@ -122,8 +141,9 @@ mono, every third semitone, and prints a pitch check per instrument.
 
 Signed out, the app is fully local: tools live on the device as a guest, and practicing never
 needs an account. When `apps/web/.env.local` holds a Firebase web config, a **Sign in** button
-appears; signing in with Google stores tools, versions and saved progress in that account's
-Firestore, and tools made as a guest can be moved into the account from the library.
+appears; signing in with Google stores tools, versions, lessons and saved progress in that
+account's Firestore, and tools and lessons made as a guest can be moved into the account from the
+library.
 
 The dev project is `practice-lab-dev-9d0aa3` (`.firebaserc`), with Firestore in `nam5`. Security
 rules live in `firestore.rules`; deploy them with:

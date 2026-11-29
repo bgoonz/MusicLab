@@ -25,7 +25,7 @@ export interface GenerateResult {
   usage?: GenerateUsage;
 }
 
-function addUsage(total: GenerateUsage | undefined, next: GenerateUsage | undefined): GenerateUsage | undefined {
+export function addUsage(total: GenerateUsage | undefined, next: GenerateUsage | undefined): GenerateUsage | undefined {
   if (!next) return total;
   if (!total) return next;
   return {

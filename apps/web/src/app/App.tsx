@@ -1,4 +1,7 @@
 import { BrowserRouter, Link, NavLink, Route, Routes } from "react-router";
+import { LessonPage } from "../lessons/LessonPage";
+import { LessonsPage } from "../lessons/LessonsPage";
+import { NewLessonPage } from "../lessons/NewLessonPage";
 import { LibraryPage } from "../library/LibraryPage";
 import { ToolPage } from "../tool/ToolPage";
 import { WorkshopPage } from "../workshop/WorkshopPage";
@@ -17,6 +20,7 @@ function Header() {
       </Link>
       <nav className="app-nav" aria-label="Main">
         <NavLink to="/" end>Library</NavLink>
+        <NavLink to="/lessons">Lessons</NavLink>
         <NavLink to="/new">New tool</NavLink>
       </nav>
       <button type="button" onClick={toggle}>{theme === "dark" ? "Light" : "Dark"} theme</button>
@@ -45,6 +49,9 @@ export function App({ platform }: { platform: Platform }) {
               <Routes>
                 <Route path="/" element={<LibraryPage />} />
                 <Route path="/new" element={<WorkshopPage />} />
+                <Route path="/lessons" element={<LessonsPage />} />
+                <Route path="/lessons/new" element={<NewLessonPage />} />
+                <Route path="/lessons/:lessonId" element={<LessonPage />} />
                 <Route path="/t/:id" element={<ToolPage />} />
                 <Route path="/t/:id/edit" element={<WorkshopPage />} />
                 <Route path="/templates/:file" element={<ToolPage />} />
