@@ -137,3 +137,14 @@ test("a key entered in the browser is stored encrypted and used directly with Op
   await page.getByRole("button", { name: "Close" }).click();
   await expect(page.getByTestId("ai-key")).toHaveText("Add API key");
 });
+
+test("without a server, new tools start at medium effort, and a chosen effort is kept", async ({ page }) => {
+  await page.route("**/api/status", (route) => route.fulfill({ status: 404, body: "" }));
+  await page.route("**/api/models", (route) => route.fulfill({ status: 404, body: "" }));
+  await page.route("https://openrouter.ai/api/v1/models", (route) => route.fulfill({ json: { data: [] } }));
+  await page.goto("/new");
+  await expect(page.getByTestId("ai-effort")).toHaveValue("medium");
+  await page.getByTestId("ai-effort").selectOption("high");
+  await page.reload();
+  await expect(page.getByTestId("ai-effort")).toHaveValue("high");
+});

@@ -41,7 +41,8 @@ export function AiProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [models, setModels] = useState<ModelInfo[]>([]);
   const [model, setModel] = useState(() => savedSettings().model ?? DEFAULT_MODEL);
-  const [effort, setEffort] = useState<Effort>(() => savedSettings().effort ?? "high");
+  // New tools start at medium effort (ideation/custom-tool-ideas.md); a saved choice is kept.
+  const [effort, setEffort] = useState<Effort>(() => savedSettings().effort ?? "medium");
   const [keyOpen, setKeyOpen] = useState(false);
 
   useEffect(() => {
