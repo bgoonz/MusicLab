@@ -21,19 +21,23 @@ to the account. Both sit behind the same small interfaces.
 ## Roadmap after the rewrite
 
 Ordered by the ideation docs ([platform ideas](ideation/ideas.md), [SDK expansion](ideation/sdk-expansion.md),
-[custom tool ideas](ideation/custom-tool-ideas.md)): get found through search, give returning
-musicians a routine, then deepen the drills and open up sharing.
+[custom tool ideas](ideation/custom-tool-ideas.md), [admin and settings](ideation/admin-and-settings.md),
+[UI improvements](ideation/ui-improvements.md)): get found through search, give returning
+musicians a routine that works on the phone on their music stand, let them make the app theirs,
+then deepen the drills and open up sharing.
 
 | # | Phase | Status |
 |---|---|---|
-| 7 | Accounts and sync on Firebase (project `practice-lab-dev-9d0aa3`, Firestore in nam5) | built; needs Google sign-in enabled and a signed-in check |
+| 7 | Accounts and sync on Firebase (project `practice-lab-dev-9d0aa3`, Firestore in nam5) | built; Google sign-in on, signed-in sync not yet checked end to end |
 | 8 | Go live and get found, all on free plans: app on Firebase Hosting (Spark), sandbox and sounds on Cloudflare Pages, bring-your-own-key only, public search-indexable pages for every built-in tool, feedback form | live at practice-lab-dev-9d0aa3.web.app (sandbox on practice-lab-sandbox.pages.dev); feedback form and analytics wait for their ids |
-| 9 | Today's Practice: saved routines of drills with their settings, session recaps, lesson notes → practice pack, review what you missed | first part built: tool settings and results in the SDK, routines, the practice player and recap, routines from lessons. Next: settings and results for the other 9 templates, review what you missed, benchmarks |
-| 10 | Deeper drills: SDK loops/ranges, backing parts, per-bar performance matching, seeded exercises, score playhead; template upgrades built on them | |
-| 11 | Community and teachers: publish and remix, moderation, musictheory.net-style starter catalog, shareable configured drills and practice packs | |
-| 12 | Your own audio: practice against a local recording (loop, slow down), record takes and compare; score excerpts later | |
-| 13 | Billing for the server key only (bring-your-own-key stays free) | later |
-| 14 | About page: product overview and Claude-created video demo, developer architecture guide, user guides, and security and data-retention notes | planned |
+| 9 | Today's Practice: routines, recaps, lesson → routine, a phone-friendly app, every template presettable, review what you missed | 9.1 built; 9.2–9.4 in progress |
+| 10 | Your settings (`/settings`): practice preferences, AI key/model/instructions, light/dark/system theme, export, import and delete your data, delete account | |
+| 11 | Admin dashboard (`/admin`, owner only): usage stats, user browser, deployment health | |
+| 12 | Deeper drills: SDK loops/ranges, backing parts, per-bar performance matching, seeded exercises, score playhead; template upgrades built on them | |
+| 13 | Community and teachers: publish and remix, moderation (with the admin moderation queue), musictheory.net-style starter catalog, shareable configured drills and practice packs | |
+| 14 | Your own audio: practice against a local recording (loop, slow down), record takes and compare; score excerpts later | |
+| 15 | Billing for the server key only (bring-your-own-key stays free) | later |
+| 16 | About page: product overview and Claude-created video demo, developer architecture guide, user guides, and security and data-retention notes | planned |
 
 Done alongside phase 8: **Lessons** (`/lessons`). Paste a lesson transcript or notes; AI cleans it
 up into organized notes and a practice plan whose items open a fitting template or build a linked
@@ -75,18 +79,44 @@ Everything stays on free plans that stop rather than bill: nothing in this phase
   as a Cloud Function on Blaze, the server key only for signed-in users, behind App Check with a daily
   quota and a budget alert.
 
-**9. Today's Practice.** (ideas.md 1–3, sdk-expansion 11–12)
-- SDK first: **configurable presets** (a tool declares a settings schema; the host can open it
-  with values) and **session results** (`lab.result(...)`: duration, reps, named measurements),
-  kept apart from `lab.save` state.
-- A routine is an ordered list of drills (tool + preset + minutes). "Start today's practice" walks
-  through it with a timer and ends with a recap of what you did and where to pick up.
-- Lesson → practice pack: a saved lesson's practice plan (already built: items point to a template or
-  a linked tool) becomes a routine with presets and minutes, generating a new tool only where none fits.
-- Review what you missed: results feed spaced review, e.g. bringing back the intervals you miss most.
-- Later: personal benchmarks (a fixed assessment repeated every few weeks).
+**9. Today's Practice.** (ideas.md 1–3, sdk-expansion 11–12, ui-improvements.md)
+Musicians practice with a phone or tablet on the music stand, so routines have to work there first.
+1. ✅ **Routines and recaps.** Tools declare presettable `settings` and report `lab.result(...)`.
+   Routines of drills (tool + settings + minutes + goal) on `/today`, a timed player, a recap with
+   "where to pick up next time", recent practice, a 10-minute starter, routines from a lesson's plan.
+   Five templates take part (intervals, gap click, rhythm reading, chord play-along, practice timer).
+2. **Phone-friendly app.** The ui-improvements review, done across every route: a compact header
+   with a menu on narrow screens, the Library prompt stacked with room for its text, shelf headings
+   that flow, one-column cards, and the routine player, lessons, tool page and Workshop usable at
+   320–430 px (timer and drill controls reachable, tool frame sized to the screen, 44 px touch
+   targets). Screenshots at 320/390/768/1440 before and after.
+3. **Every template in routines.** Settings and results for the other nine templates (chord and
+   scale ear training, groove pads, intonation drone, keyboard and fretboard finders, note reader,
+   pitch match, tuner).
+4. **Review what you missed.** A tool can declare a text setting with the key `review`. When a
+   drill is set to review, the player fills it with what that drill missed in recent sessions, and
+   the tool asks those items more often (intervals, chord qualities, scales, notes). The recap shows
+   what came back and whether it was right this time.
+5. Later: **personal benchmarks**, a fixed assessment repeated every few weeks and compared.
 
-**10. Deeper drills.** (sdk-expansion 1–7, custom-tool-ideas)
+**10. Your settings.** ([admin-and-settings.md](ideation/admin-and-settings.md), phase A)
+A `/settings` page from the account menu (guests get everything except account and data export):
+- Practice preferences (default tempo, clef, instrument, count-in, timer counting up or down, sound),
+  stored in `users/{uid}/settings/prefs` or localStorage, merged with defaults on read, and applied
+  as defaults by the routine player and offered to tools.
+- AI: the OpenRouter key section inline, the preferred model, and generation instructions ("I play
+  guitar, intermediate") added to every generation.
+- Appearance: light, dark or follow the system; a compact library list.
+- Data: export everything as JSON, import tools, delete tools, lessons or routines in bulk, clear
+  device data, and delete the account (all of `users/{uid}`).
+
+**11. Admin dashboard.** ([admin-and-settings.md](ideation/admin-and-settings.md), phase B)
+Owner-only `/admin` behind an `isAdmin()` rule: counts of users, tools, lessons, routines and
+sessions (Firestore `count()` queries, no Cloud Functions), a read-only user browser, and deployment
+health (last deploy, sandbox ping, console links). The moderation queue comes with community
+publishing; rolled-up stats, announcements and feature flags later.
+
+**12. Deeper drills.** (sdk-expansion 1–7, custom-tool-ideas)
 - SDK: musical ranges and loops (with count-in, repeats and tempo changes at the loop boundary),
   backing parts with mute/solo/volume, per-bar performance matching built on `lab.score.timing`,
   seeded random for reproducible exercises, an interactive score playhead, reusable rhythm/comping
@@ -95,7 +125,7 @@ Everything stays on free plans that stop rather than bill: nothing in this phase
   performance speed), the band drops out, take it through the keys, one-take sight-reading, hear
   your timing (replay your taps over the target), trade fours, chord voicing lab.
 
-**11. Community and teachers.** (custom-tool-ideas "community starters" and "teacher workflows")
+**13. Community and teachers.** (custom-tool-ideas "community starters" and "teacher workflows")
 - Publish a version to a public catalog; anyone can open it, signed-in users can remix it into
   their library. AI check of the text on publish, report button, takedown.
 - Seed the catalog with starters modelled on musictheory.net: first staff note recognition,
@@ -105,15 +135,15 @@ Everything stays on free plans that stop rather than bill: nothing in this phase
 - Teachers share a configured drill or practice pack by link; students can choose to send a recap.
 - Before generating, show published tools similar to the request.
 
-**12. Your own audio.** (sdk-expansion 9–10, custom-tool-ideas 10–11, Aria proposals)
+**14. Your own audio.** (sdk-expansion 9–10, custom-tool-ideas 10–11, Aria proposals)
 New host capabilities, like the mic broker: open a local recording and give the tool a scoped
 playback handle (seek, loop, pitch-preserving slowdown, waveform peaks); record takes against a
 count-in and compare them. MusicXML excerpts as drill input after that.
 
-**13. Billing.** Only for generations on the server's key; prepaid credits or a subscription once
+**15. Billing.** Only for generations on the server's key; prepaid credits or a subscription once
 usage is real.
 
-**14. About page.** Add a public `/about` page that helps musicians and developers understand
+**16. About page.** Add a public `/about` page that helps musicians and developers understand
 Practice Lab and how it handles their data.
 - Include a short product overview and an embedded video demo created with Claude.
 - Add a **For developers** section describing the architecture: the web app, isolated tool sandbox,

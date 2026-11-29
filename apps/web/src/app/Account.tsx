@@ -39,7 +39,7 @@ export function AccountButton() {
     <div className="account">
       <button type="button" className="account-button" aria-expanded={open} onClick={() => setOpen(!open)} data-testid="account">
         {user.photoUrl ? <img src={user.photoUrl} alt="" referrerPolicy="no-referrer" /> : <span className="account-initial">{user.name[0]}</span>}
-        <span>{user.name}</span>
+        <span className="account-name">{user.name}</span>
       </button>
       {open && (
         <div className="account-menu" role="menu">

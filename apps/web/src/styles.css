@@ -125,7 +125,7 @@ button.danger:hover { border-color: var(--bad); }
 .pg-status.unresponsive, .pg-status.navigated, .pg-status.unavailable { color: var(--bad); }
 
 .pg-stage { height: 560px; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--surface); }
-.pg-stopped { height: 100%; display: grid; place-content: center; justify-items: center; gap: 12px; color: var(--muted); }
+.pg-stopped { height: 100%; display: grid; place-content: center; justify-items: center; gap: 12px; color: var(--muted); padding: 16px; text-align: center; }
 
 .tool-frame, .tool-frame-host { position: relative; width: 100%; height: 100%; }
 .tool-iframe { display: block; width: 100%; height: 100%; border: 0; background: transparent; }
@@ -328,3 +328,69 @@ a.button.disabled { opacity: 0.5; pointer-events: none; }
 .recap-list li { display: grid; gap: 6px; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); }
 .recap-list li.skipped { opacity: 0.6; }
 .recap-head { display: flex; justify-content: space-between; gap: 12px; }
+
+/* ---------- narrow screens and touch (ideation/ui-improvements.md) ---------- */
+.header-menu { display: flex; align-items: center; gap: 24px; flex: 1; min-width: 0; }
+.menu-button { display: none; }
+.page > *, .cards > *, .tool-head > * { min-width: 0; }
+.hero-form textarea { min-height: 56px; }
+.shelf-head { flex-wrap: wrap; }
+.tool-stage { height: max(560px, calc(100dvh - 290px)); }
+
+@media (max-width: 720px) {
+  .app-header { flex-wrap: wrap; gap: 8px 12px; padding: 8px 16px; }
+  .brand { flex: 1; min-width: 0; white-space: nowrap; }
+  .account { order: 2; }
+  .account-name { display: none; }
+  .account-button { padding: 4px; }
+  .menu-button { display: inline-flex; align-items: center; justify-content: center; order: 3; }
+  .header-menu { display: none; order: 4; flex: 1 1 100%; flex-direction: column; align-items: stretch; gap: 8px; padding: 4px 0 8px; }
+  .app-header.menu-open .header-menu { display: flex; }
+  .app-nav { flex-direction: column; gap: 2px; }
+  .app-nav a { padding: 12px 14px; border-radius: 12px; }
+  .theme-button { align-self: flex-start; }
+  .account-menu, .account-error { right: 0; max-width: calc(100vw - 32px); }
+
+  .page { padding: 16px; gap: 14px; }
+  .library { gap: 28px; }
+  .page.narrow { padding-top: 32px; }
+  .hero { padding: 16px 0 0; }
+  .hero-form { flex-direction: column; }
+  .hero-form textarea { min-height: 112px; font-size: 16px; }
+  .hero-form button { padding: 12px 22px; }
+  .ideas { justify-content: stretch; }
+  .ideas .chip { text-align: left; border-radius: 12px; }
+  .shelf-head { flex-direction: column; align-items: flex-start; gap: 6px; }
+  .cards { grid-template-columns: 1fr; }
+  .tool-head h1 { font-size: 22px; }
+  .tool-head .row { width: 100%; }
+
+  /* The tool gets most of the screen; its own content scrolls inside. */
+  .tool-stage, .pg-stage { height: calc(100dvh - 160px); min-height: 420px; border-radius: 12px; }
+
+  /* Routine player: timer and controls first, easy to hit with one hand. */
+  .play-head { flex-direction: column; gap: 10px; }
+  .play-timer { width: 100%; justify-items: stretch; grid-template-columns: auto 1fr; align-items: center; }
+  .play-timer .clock { font-size: 28px; }
+  .play-timer .row { justify-content: flex-end; flex-wrap: nowrap; }
+  .play-timer .row button { padding: 8px 12px; }
+  .drill-head strong { min-width: 0; flex-basis: 100%; order: -1; }
+  .drill-head { gap: 8px; }
+  .settings-fields { grid-template-columns: 1fr; }
+  .add-drill { max-width: none; }
+  .title-input, .app .title-input { width: 100%; font-size: 20px; }
+
+  /* Workshop */
+  .pg-toolbar { flex-direction: column; }
+  .pg-actions { flex-wrap: wrap; }
+  .ai-actions, .ai-settings { width: 100%; }
+  .ai-model, .ai-model input { width: 100%; }
+  .practice-copy { grid-template-columns: 1fr; }
+  .lesson-fields > label { flex: 1 1 100%; }
+  .modal-backdrop { padding: 12px; align-items: start; }
+}
+
+@media (pointer: coarse) {
+  button, a.button, select, .app input[type="text"], .app input[type="number"], .app input[type="date"], .app input[type="email"], .app input:not([type]) { min-height: 44px; }
+  .plan-check input { width: 26px; height: 26px; }
+}

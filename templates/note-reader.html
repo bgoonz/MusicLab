@@ -15,7 +15,8 @@
   .reader { display: grid; gap: 18px; }
   .top { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
   .staff-card { display: grid; place-items: center; min-height: 170px; }
-  lab-staff { width: 300px; }
+  lab-staff { width: min(300px, 100%); }
+  .reader > * { min-width: 0; }
   .feedback { min-height: 1.5em; font-weight: 600; text-align: center; }
 </style>
 
