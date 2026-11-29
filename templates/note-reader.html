@@ -6,7 +6,8 @@
   "title": "Note Reader",
   "description": "A note appears on the staff and you find it on the keyboard. Treble or bass clef, with sharps and flats if you want them.",
   "category": "Sight-reading",
-  "instructions": "Play the key that matches the note on the staff. Any octave counts. Try to keep your average response time going down."
+  "permissions": ["midi"],
+  "instructions": "Play the key that matches the note on the staff. Any octave counts. Try to keep your average response time going down. Connect a MIDI keyboard to play the answers on real keys."
 }
 </script>
 
@@ -26,6 +27,7 @@
         <option value="bass">Bass clef</option>
       </select>
       <label class="lab-row" style="gap: 6px"><input type="checkbox" id="accidentals" /> Sharps &amp; flats</label>
+      <button id="connect">Use a MIDI keyboard</button>
     </div>
     <div class="lab-row">
       <span><span class="lab-label">Streak</span> <strong id="streak">0</strong></span>
@@ -35,7 +37,7 @@
   </div>
   <div class="lab-card staff-card"><lab-staff id="staff" clef="treble" scale="2"></lab-staff></div>
   <div class="feedback" id="feedback">Find this note on the keyboard.</div>
-  <lab-keyboard id="keys" from="C3" to="B5" sound labels="c"></lab-keyboard>
+  <lab-keyboard id="keys" from="C3" to="B5" sound labels="c" midi></lab-keyboard>
 </div>
 
 <script>
@@ -92,5 +94,20 @@
 
   $("clef").addEventListener("change", next);
   $("accidentals").addEventListener("change", next);
+
+  // Notes from a MIDI keyboard arrive as the same "note" events as clicks (the midi attribute).
+  $("connect").addEventListener("click", async () => {
+    try {
+      await lab.midi.start();
+      const names = lab.midi.inputs;
+      $("connect").textContent = names.length ? `MIDI: ${names[0]}` : "MIDI on: plug in a keyboard";
+      $("connect").disabled = true;
+    } catch (error) {
+      $("feedback").textContent = error.message;
+    }
+  });
+  lab.midi.onChange(() => {
+    if (lab.midi.active) $("connect").textContent = lab.midi.inputs.length ? `MIDI: ${lab.midi.inputs[0]}` : "MIDI on: plug in a keyboard";
+  });
   next();
 </script>

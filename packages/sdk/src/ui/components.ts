@@ -1,5 +1,8 @@
 import { Note } from "tonal";
 import type { Clock } from "../clock";
+import { centsFrom } from "../input/analysis";
+import type { Mic } from "../input/mic";
+import type { Midi } from "../input/midi";
 import type { Notation } from "../notation";
 import type { Instrument, Pitch, Sound } from "../sound";
 
@@ -7,6 +10,8 @@ interface Deps {
   clock: Clock;
   sound: Sound;
   notation: Notation;
+  mic: Mic;
+  midi: Midi;
 }
 
 export type Mark = "active" | "good" | "bad" | "hint";
@@ -59,7 +64,7 @@ abstract class LabElement extends HTMLElement {
   protected subscribe(): void {}
 }
 
-export function defineComponents({ clock, sound, notation }: Deps) {
+export function defineComponents({ clock, sound, notation, mic, midi }: Deps) {
   // ---------- <lab-play-button clock> ----------
   class PlayButton extends LabElement {
     #button!: HTMLButtonElement;
@@ -269,8 +274,22 @@ export function defineComponents({ clock, sound, notation }: Deps) {
     clear() { this.querySelectorAll(".lab-pad.now").forEach((pad) => pad.classList.remove("now")); }
   }
 
-  // ---------- <lab-keyboard from="C4" to="B5" sound instrument="piano" labels="c|all|none"> ----------
+  // ---------- <lab-keyboard from="C4" to="B5" sound instrument="piano" labels="c|all|none" midi> ----------
   class Keyboard extends LabElement {
+    /** With the midi attribute, keys played on a MIDI keyboard light up and fire "note" events too. */
+    protected subscribe() {
+      if (!this.hasAttribute("midi")) return;
+      this.cleanups.push(midi.onNote((played) => {
+        const key = this.querySelector<HTMLElement>(`.lab-key[data-midi="${played.midi}"]`);
+        if (played.type === "note-off") {
+          key?.classList.remove("pressed");
+          return;
+        }
+        key?.classList.add("pressed");
+        if (this.hasAttribute("sound")) sound.note(played.midi, "4n", undefined, { instrument: (this.getAttribute("instrument") ?? "piano") as Instrument, velocity: played.velocity });
+        emit(this, "note", { midi: played.midi, note: played.note, pitchClass: Note.pitchClass(played.note), source: "midi", time: played.time, velocity: played.velocity });
+      }));
+    }
     protected build() {
       const from = toMidi(this.getAttribute("from") ?? "C4") ?? 60;
       const to = Math.max(from, toMidi(this.getAttribute("to") ?? "") ?? from + 12 * Math.max(1, numberAttr(this, "octaves", 1)) - 1);
@@ -301,7 +320,7 @@ export function defineComponents({ clock, sound, notation }: Deps) {
         const release = () => key.classList.remove("pressed");
         window.addEventListener("pointerup", release, { once: true });
         if (this.hasAttribute("sound")) sound.note(midi, "4n", undefined, { instrument: (this.getAttribute("instrument") ?? "piano") as Instrument });
-        emit(this, "note", { midi, note: Note.fromMidi(midi), pitchClass: Note.pitchClass(Note.fromMidi(midi)) });
+        emit(this, "note", { midi, note: Note.fromMidi(midi), pitchClass: Note.pitchClass(Note.fromMidi(midi)), source: "pointer" });
       });
     }
     /** Mark keys: notes with octave ("E4"), pitch classes ("E" = every E) or MIDI numbers. */
@@ -375,6 +394,77 @@ export function defineComponents({ clock, sound, notation }: Deps) {
     }
   }
 
+  // ---------- <lab-tuner target="A4" tolerance="10"> ----------
+  class Tuner extends LabElement {
+    static observedAttributes = ["target"];
+    #smoothed: number | null = null;
+    #lastHeard = 0;
+    #timer = 0;
+    protected build() {
+      this.innerHTML = `
+        <div class="lab-tuner-note"><strong>–</strong><span class="lab-tuner-cents"></span></div>
+        <div class="lab-tuner-scale" aria-hidden="true"><span class="lab-tuner-zone"></span><span class="lab-tuner-needle"></span></div>
+        <div class="lab-tuner-ticks" aria-hidden="true"><span>−50</span><span>0</span><span>+50</span></div>
+        <div class="lab-tuner-status"></div>
+        <button type="button" class="lab-primary lab-tuner-start">Start listening</button>`;
+      this.querySelector(".lab-tuner-start")!.addEventListener("click", () => {
+        mic.start().catch((error: Error) => { this.querySelector(".lab-tuner-status")!.textContent = error.message; });
+      });
+      this.#showActive(mic.active);
+      this.#idle();
+    }
+    protected subscribe() {
+      this.cleanups.push(
+        mic.onChange((active) => this.#showActive(active)),
+        mic.onPitch((reading) => {
+          const target = this.getAttribute("target");
+          const targetMidi = target ? Note.midi(target) : null;
+          const cents = targetMidi !== null && targetMidi !== undefined ? centsFrom(reading.hz, targetMidi) : reading.cents;
+          // Smooth the needle so it doesn't jitter, but follow real changes quickly.
+          this.#smoothed = this.#smoothed === null || Math.abs(cents - this.#smoothed) > 30 ? cents : this.#smoothed * 0.6 + cents * 0.4;
+          this.#lastHeard = performance.now();
+          this.#show(target && targetMidi !== null ? target : reading.note, this.#smoothed);
+          emit(this, "pitch", { ...reading, cents: Math.round(this.#smoothed), inTune: Math.abs(this.#smoothed) <= this.tolerance });
+        }),
+      );
+      // Fade back to idle when the sound stops.
+      this.#timer = window.setInterval(() => {
+        if (this.#smoothed !== null && performance.now() - this.#lastHeard > 400) this.#idle();
+      }, 200);
+      this.cleanups.push(() => window.clearInterval(this.#timer));
+    }
+    attributeChangedCallback() {
+      if (this.built) this.#idle();
+    }
+    get tolerance() {
+      return Math.max(1, numberAttr(this, "tolerance", 10));
+    }
+    #showActive(active: boolean) {
+      const button = this.querySelector<HTMLButtonElement>(".lab-tuner-start");
+      if (button) button.hidden = active;
+      this.classList.toggle("listening", active);
+    }
+    #idle() {
+      this.#smoothed = null;
+      this.querySelector(".lab-tuner-note strong")!.textContent = this.getAttribute("target") ?? "–";
+      this.querySelector(".lab-tuner-cents")!.textContent = "";
+      this.querySelector(".lab-tuner-status")!.textContent = mic.active ? "Play or sing a note" : "";
+      this.style.setProperty("--cents", "0");
+      this.classList.remove("in-tune", "heard");
+    }
+    #show(note: string, cents: number) {
+      const rounded = Math.round(cents);
+      const inTune = Math.abs(cents) <= this.tolerance;
+      this.querySelector(".lab-tuner-note strong")!.textContent = note;
+      this.querySelector(".lab-tuner-cents")!.textContent = `${rounded > 0 ? "+" : rounded < 0 ? "−" : ""}${Math.abs(rounded)}¢`;
+      this.querySelector(".lab-tuner-status")!.textContent = inTune ? "In tune" : cents > 0 ? "Sharp: bring it down" : "Flat: bring it up";
+      this.style.setProperty("--cents", String(Math.max(-50, Math.min(50, cents))));
+      this.style.setProperty("--zone", String(this.tolerance));
+      this.classList.add("heard");
+      this.classList.toggle("in-tune", inTune);
+    }
+  }
+
   // ---------- <lab-staff notes="C4 E4 G4" clef="treble" key="C"> ----------
   class Staff extends LabElement {
     static observedAttributes = ["notes", "clef", "key", "abc", "meter", "scale"];
@@ -424,6 +514,7 @@ export function defineComponents({ clock, sound, notation }: Deps) {
     ["lab-keyboard", Keyboard],
     ["lab-fretboard", Fretboard],
     ["lab-staff", Staff],
+    ["lab-tuner", Tuner],
   ];
   for (const [name, constructor] of definitions) {
     if (!customElements.get(name)) customElements.define(name, constructor);

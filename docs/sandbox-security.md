@@ -64,6 +64,17 @@ library loads, self-navigation, infinite loops, error reporting and storage.
 - Generated code is untrusted like any other tool. It never sees either key and always runs in
   the sandbox.
 
+## Microphone and MIDI
+
+Browsers refuse `getUserMedia` in opaque-origin frames ("Invalid security origin"), so a tool
+can never open the microphone, and the iframe gets no microphone or MIDI delegation at all. When
+a tool that declares `"microphone"` or `"midi"` in its manifest asks, the app
+(`apps/web/src/sandbox/input.ts`) opens the device itself and forwards only musical events:
+pitch readings, attack times, a level and MIDI notes. A tool can't record audio, the browser's
+permission prompt names the app, the app shows a "Listening" indicator with Stop buttons outside
+the sandbox, and input stops when the tool is closed. The app re-checks the manifest on every
+request, so a tool that skips the SDK and posts `input.start` itself is refused (tested).
+
 ## Production checklist
 
 - The sandbox domain must not be same-site with the app (different registrable domain, or a

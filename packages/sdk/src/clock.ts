@@ -133,7 +133,14 @@ export function createClock(sound: Sound) {
     async start(options: StartOptions = {}) {
       if (running) return;
       running = true;
-      await sound.unlock();
+      try {
+        await sound.unlock();
+      } catch (error) {
+        // Don't leave the clock claiming to run when audio couldn't start.
+        running = false;
+        emit("stop");
+        throw error;
+      }
       if (!running) return; // stopped while audio was starting
       if (transport.state === "stopped") {
         countInBars = Math.max(0, Math.min(8, Math.floor(options.countIn ?? 0)));

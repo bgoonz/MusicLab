@@ -16,10 +16,19 @@ interface, so switching means swapping an adapter, not rewriting.
 | 3 | Templates: rebuild the old presets and starter exercises as SDK tools (also AI examples). 12 templates in `templates/`, every category covered | ✅ done |
 | 4 | Generation loop on OpenRouter: model picker, bring-your-own key (encrypted in the browser) or server key, validation loop, auto-repair on load errors, refine, versions | ✅ done |
 | 5 | App shell: library, tool page (`/t/:id`), workshop (`/t/:id/edit`, `/new`); tools and every version saved in IndexedDB; templates fork into your own copy; export/import | ✅ done |
-| 6 | Mic and MIDI: permission-gated input, pitch and onset detection, scoring | |
+| 6 | Mic and MIDI: the app listens for tools that declare it and forwards pitch, attacks and MIDI notes (never audio); `lab.mic`, `lab.midi`, `lab.score`, `<lab-tuner>`; tuner and pitch-match templates | ✅ done |
 
 Later, not now: Firebase Auth, a real database, community publishing with moderation and
 remixes, duplicate detection, practice plans, billing.
+
+## Planned Workshop feature — New tool history
+
+Add a **History** panel on `/new` so users can find recently created tools, resume a draft, or reuse an earlier prompt without leaving the Workshop.
+
+- **Show recent builds and drafts.** List entries newest first with a tool title or prompt excerpt, date, and status such as Draft, Built, Failed, or Canceled.
+- **Continue or reuse.** Open a successful build in its existing Workshop editor. Restore a draft or failed attempt into the New tool form for editing. Offer **Use prompt again** to start a fresh draft without changing the earlier tool. Restoring an entry waits for the user to press Build.
+- **Save history locally.** Give each draft one entry and update it as its status changes. Store entries per owner in IndexedDB and link successful builds to their existing tool IDs. Keep version history in the existing editor and provide a way to remove history entries independently of saved tools.
+- **Verify the flow.** Check that entries survive a reload, reopening a successful build shows its existing versions, and restoring a failed or canceled attempt preserves the prompt without starting a generation request.
 
 ## Firebase seams
 

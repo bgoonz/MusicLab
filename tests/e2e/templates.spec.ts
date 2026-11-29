@@ -83,6 +83,8 @@ test("the chord play-along plays a drum groove with a crash at the top", async (
   await frame.locator("#progression").fill("C G");
   await frame.locator("#drums").selectOption("rock");
   await frame.locator("lab-tempo input[type=range]").fill("200");
+  // Start audio first so pressing play doesn't race the audio context waking up under load.
+  await tool.evaluate(() => window.lab.sound.unlock());
   await frame.locator("lab-play-button button").click();
   await expect(frame.locator("#bar")).toHaveText(/Bar 3/, { timeout: 15_000 });
   const hits = await tool.evaluate(() => (window as unknown as { hits: Record<string, number> }).hits);
@@ -135,6 +137,41 @@ test("rhythm reading renders the bar, plays it, and scores taps", async ({ page 
   // After four tapping bars the run ends with a summary.
   await expect(frame.locator("#phase")).toHaveText(/hits|Clean run/, { timeout: 12_000 });
   await expect(frame.locator("lab-play-button button")).toHaveAttribute("aria-pressed", "false");
+});
+
+test("the tuner hears the fake microphone's A4 in tune and times the long tone", async ({ page }) => {
+  const frame = await openTemplate(page, "Tuner & Long Tones");
+  await expect(page.getByTestId("permissions")).toHaveText("Uses the microphone");
+  await frame.locator("#target").selectOption("A4");
+  await frame.locator("lab-tuner .lab-tuner-start").click();
+  await expect(page.getByTestId("listening")).toBeVisible();
+  await expect(frame.locator("lab-tuner .lab-tuner-note strong")).toHaveText("A4");
+  await expect(frame.locator("lab-tuner .lab-tuner-status")).toHaveText("In tune", { timeout: 8_000 });
+  // The bursts' 0.2 s gaps are shorter than the hold timer's grace period, so the hold keeps growing.
+  await expect.poll(async () => parseFloat((await frame.locator("#seconds").textContent()) ?? "0"), { timeout: 8_000 }).toBeGreaterThan(1);
+});
+
+test("rhythm reading scores claps from the microphone", async ({ page }) => {
+  const frame = await openTemplate(page, "Rhythm Reading");
+  await frame.locator("#input").selectOption("mic");
+  await expect(page.getByTestId("listening")).toBeVisible();
+  await frame.locator("lab-tempo input[type=range]").fill("120");
+  await frame.locator("lab-play-button button").click();
+  await expect(frame.locator("#phase")).toHaveText(/Your turn/, { timeout: 8_000 });
+  // No taps: the fake microphone's bursts are the "claps".
+  await expect(frame.locator("#last")).toHaveText(/ms|dead on|no note there/, { timeout: 6_000 });
+});
+
+test("the note reader offers a MIDI keyboard and explains if it can't connect", async ({ page }) => {
+  const frame = await openTemplate(page, "Note Reader");
+  await expect(page.getByTestId("permissions")).toHaveText("Uses MIDI keyboards");
+  await frame.locator("#connect").click();
+  // Headless Chromium has no MIDI devices; either way the tool must say what happened.
+  await expect(async () => {
+    const connect = (await frame.locator("#connect").textContent()) ?? "";
+    const feedback = (await frame.locator("#feedback").textContent()) ?? "";
+    expect(/^MIDI/.test(connect) || /MIDI/.test(feedback)).toBe(true);
+  }).toPass({ timeout: 8_000 });
 });
 
 test("the practice timer counts down and counts reps", async ({ page }) => {

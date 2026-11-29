@@ -4,9 +4,10 @@
   "version": 1,
   "sdkVersion": "0",
   "title": "Rhythm Reading",
-  "description": "Read a one-bar rhythm, hear it once, then tap it along with the click. Every tap is scored in milliseconds, early or late.",
+  "description": "Read a one-bar rhythm, hear it once, then tap, clap or play it along with the click. Every note is scored in milliseconds, early or late.",
   "category": "Rhythm",
-  "instructions": "Press play: one bar of count-in, one bar where the rhythm is played for you, then four bars to tap it yourself with the space bar or the Tap pad. Aim for under 30 ms average, then raise the tempo."
+  "instructions": "Press play: one bar of count-in, one bar where the rhythm is played for you, then four bars to perform it yourself, tapping the space bar or the pad, or clapping or playing into the microphone (wear headphones so it hears only you). Aim for under 30 ms average, then raise the tempo.",
+  "permissions": ["microphone"]
 }
 </script>
 
@@ -40,6 +41,10 @@
         <option value="3">Level 3: dotted and off-beats</option>
       </select>
       <button id="new">New rhythm</button>
+      <select id="input" aria-label="How you play">
+        <option value="tap">Tap (space or pad)</option>
+        <option value="mic">Clap or play (microphone)</option>
+      </select>
     </div>
   </div>
   <div class="lab-card score-card"><lab-staff id="staff" scale="1.6"></lab-staff></div>
@@ -126,10 +131,10 @@
     }
   });
 
-  function tap() {
-    // Taps during the count-in and the listening bar don't count.
+  /** Score one played note. `now` is its audio-clock time: from a tap, or from the microphone. */
+  function tap(now = lab.clock.inputTime()) {
+    // Notes during the count-in and the listening bar don't count.
     if (!lab.clock.running || !expected.length) return;
-    const now = lab.clock.inputTime();
     const window = Math.min(0.15, (60 / lab.clock.bpm) * 0.2);
     let nearest = null;
     for (const note of expected) {
@@ -185,6 +190,22 @@
     if (event.code !== "Space" || event.repeat || event.target instanceof HTMLSelectElement) return;
     event.preventDefault();
     tap();
+  });
+  // With the microphone, every clap or played note is an attack the app hears and timestamps.
+  lab.mic.onOnset((onset) => { if ($("input").value === "mic") tap(onset.time); });
+  $("input").addEventListener("change", async () => {
+    $("pad").textContent = $("input").value === "mic" ? "Clap or play the rhythm" : "Tap (space)";
+    if ($("input").value === "mic") {
+      try {
+        await lab.mic.start();
+      } catch (error) {
+        $("input").value = "tap";
+        $("pad").textContent = "Tap (space)";
+        $("phase").textContent = error.message;
+      }
+    } else {
+      lab.mic.stop();
+    }
   });
   $("new").addEventListener("click", () => { lab.clock.stop(); newRhythm(); });
   $("level").addEventListener("change", () => { lab.clock.stop(); newRhythm(); });

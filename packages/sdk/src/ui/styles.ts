@@ -154,6 +154,24 @@ lab-fretboard .lab-fret.hint span { box-shadow: 0 0 0 2px var(--lab-accent); }
 lab-fretboard .lab-inlays { display: grid; min-width: 560px; height: 14px; }
 lab-fretboard .lab-inlays i { display: grid; place-items: center; font-style: normal; font-size: 0.65rem; color: var(--lab-muted); }
 
+/* lab-tuner */
+lab-tuner { display: grid; justify-items: center; gap: 10px; width: 100%; max-width: 460px; margin: 0 auto; --cents: 0; --zone: 10; }
+lab-tuner .lab-tuner-note { display: flex; align-items: baseline; gap: 10px; }
+lab-tuner .lab-tuner-note strong { font-size: 4rem; line-height: 1; font-variant-numeric: tabular-nums; }
+lab-tuner .lab-tuner-cents { font-size: 1.3rem; font-weight: 600; color: var(--lab-muted); min-width: 4ch; font-variant-numeric: tabular-nums; }
+lab-tuner .lab-tuner-scale { position: relative; width: 100%; height: 44px; border-radius: 12px; background: var(--lab-surface-2); overflow: hidden; }
+lab-tuner .lab-tuner-zone { position: absolute; top: 0; bottom: 0; left: calc(50% - var(--zone) * 1%); width: calc(var(--zone) * 2%); background: var(--lab-good-soft); }
+lab-tuner .lab-tuner-needle {
+  position: absolute; top: 4px; bottom: 4px; width: 4px; border-radius: 2px; background: var(--lab-muted);
+  left: calc(50% + var(--cents) * 1% - 2px); transition: left 0.08s linear, background-color 0.15s;
+}
+lab-tuner.heard .lab-tuner-needle { background: var(--lab-bad); }
+lab-tuner.in-tune .lab-tuner-needle { background: var(--lab-good); }
+lab-tuner.in-tune .lab-tuner-note strong { color: var(--lab-good); }
+lab-tuner .lab-tuner-ticks { display: flex; justify-content: space-between; width: 100%; font-size: 0.75rem; color: var(--lab-muted); }
+lab-tuner .lab-tuner-status { min-height: 1.4em; font-weight: 600; }
+lab-tuner.in-tune .lab-tuner-status { color: var(--lab-good); }
+
 /* lab-staff */
 lab-staff { display: block; color: var(--lab-ink); min-height: 60px; }
 `;

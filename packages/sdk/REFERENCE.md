@@ -137,6 +137,54 @@ All of [tonal](https://github.com/tonaljs/tonal) (`Note`, `Chord`, `Scale`, `Int
 - `await lab.notation.render(el, abcString)` renders any [ABC notation](https://abcnotation.com/).
 - `lab.notation.notesToAbc(items, options)` and `noteToAbc("C#4")` (gives `"^C"`)
 
+## `lab.mic`: hearing the player
+
+Needs `"permissions": ["microphone"]` in the manifest. The app listens on the tool's behalf and
+sends only musical events (pitch, attacks, level), never raw audio. Call `start()` from a click;
+the browser asks the user the first time. The app shows a "Listening" indicator with a Stop
+button while it's on.
+
+| API | |
+|---|---|
+| `await lab.mic.start()` / `lab.mic.stop()` / `lab.mic.active` | Start or stop listening. `start` throws a readable error if the user refuses. |
+| `lab.mic.onPitch(cb)` | ~40 times a second while a clear pitch sounds: `{ hz, note, midi, cents, clarity, time }`. `cents` is from the nearest note (−50…+50). |
+| `lab.mic.onOnset(cb)` | Each attack (clap, pluck, tongued or struck note): `{ time, level }`. |
+| `lab.mic.pitch` / `lab.mic.level` | The latest pitch (or `null` when silent) and loudness 0–1. |
+| `lab.mic.onChange(cb)` | Listening started (`true`) or stopped (`false`), including by the user. |
+| `lab.mic.latency` | Extra seconds subtracted from mic times, for a calibration step. Default 0. |
+
+`time` values are on the same clock as clock callbacks, so a clap can be compared directly with
+the `time` of the beat it was meant for. Pitch detection works on sustained notes (voice, winds,
+strings, guitar); chords and noisy sounds give no pitch. Ask players to wear headphones in tools
+that play sound while listening, or the microphone hears the speakers too.
+
+## `lab.midi`: MIDI keyboards
+
+Needs `"permissions": ["midi"]`. Call `await lab.midi.start()` from a click.
+
+| API | |
+|---|---|
+| `lab.midi.onNote(cb)` | Every key press and release: `{ type: "note-on" \| "note-off", midi, note, velocity, channel, input, time }`. |
+| `lab.midi.held` | MIDI numbers of keys held now (for chords). |
+| `lab.midi.inputs` | Names of connected devices; `onChange(cb)` when they change. |
+
+## `lab.score`: judging what was played
+
+- `lab.score.timing(expectedTimes, playedTimes, window = 0.1)` matches each played time to the
+  nearest expected one: `{ hits: [{ expected, played, error }], missed, extra, meanAbsError,
+  meanError }` (seconds; positive error = late).
+- `lab.score.cents(hz, targetMidi)`: how far a frequency is from a note (positive = sharp).
+- `lab.score.pitch(hz)`: `{ note, midi, cents }` for a frequency.
+
+```js
+const beats = [];
+lab.clock.onBeat(({ time }) => { beats.push(time); lab.sound.click(time); });
+lab.mic.onOnset(({ time }) => {
+  const { meanError } = lab.score.timing(beats, [time]);
+  if (meanError !== null) show(`${Math.round(meanError * 1000)} ms`);
+});
+```
+
 ## `lab.save(data)` / `lab.load()`
 
 Persist JSON (≤ 100 KB) per tool and per user. `save` replaces what was there, and `load`
@@ -158,9 +206,10 @@ light/dark mode.
 | `<lab-slider label min max step value unit>` | | `.value` (number); native `input`/`change` |
 | `<lab-beats clock beats>` | `clock` lights beats automatically | `.highlight(i, { dim })`, `.clear()` |
 | `<lab-pads rows="Kick,Snare" steps="16" pattern="x...\|..X.">` | `x` on, `X` accent | `.value` (rows × steps of 0/1/2), `.highlight(step)`, `.clear()`; `change` |
-| `<lab-keyboard from="C4" to="B5" sound labels="c\|all\|none">` | `sound` plays pressed keys | `.highlight(notes, "active"\|"good"\|"bad"\|"hint")`, `.clear(mark?)`; `note` → `{ note, midi, pitchClass }` |
+| `<lab-keyboard from="C4" to="B5" sound instrument="piano" labels="c\|all\|none" midi>` | `sound` plays pressed keys; `midi` also takes keys from a MIDI keyboard (after `lab.midi.start()`) | `.highlight(notes, "active"\|"good"\|"bad"\|"hint")`, `.clear(mark?)`; `note` → `{ note, midi, pitchClass, source: "pointer" \| "midi" }` |
 | `<lab-fretboard tuning="E2 A2 D3 G3 B3 E4" frets="12" sound labels>` | string 0 = lowest | `.mark({ string, fret } \| "A" \| "A3", mark)`, `.clear(mark?)`; `note` → `{ string, fret, note, midi, pitchClass }` |
 | `<lab-staff notes="C4 E4+G4 \| z" clef key meter scale>` | `+` joins a chord, `z` is a rest | `.show(notes)`; or set `abc` for raw ABC |
+| `<lab-tuner target="A4" tolerance="10">` | Needs the microphone permission. Shows note, cents needle and in-tune zone; has its own Start listening button | `pitch` → `{ note, hz, cents, inTune }` |
 
 ## `lab.tool`
 
