@@ -67,6 +67,43 @@ test("the chord play-along follows the progression and flags bad symbols", async
   await expect(frame.locator(".chip.current")).toHaveText("C");
 });
 
+for (const title of ["Chord Quality Ear Trainer", "Scale & Mode Ear Trainer"]) {
+  test(`the ${title.toLowerCase()} quizzes and reveals the answer`, async ({ page }) => {
+    const frame = await openTemplate(page, title);
+    await expect(frame.locator("#choices button").first()).toBeDisabled();
+    await frame.locator("#start").click();
+    await frame.locator("#choices button").first().click();
+    await expect(frame.locator("#feedback")).toHaveText(/^(Correct|That was)/);
+    await expect(frame.locator("#choices .lab-correct")).toHaveCount(1);
+    await expect(frame.locator("#score")).toHaveText(/\d \/ 1/);
+  });
+}
+
+test("the keyboard note finder accepts the right key in any octave", async ({ page }) => {
+  const frame = await openTemplate(page, "Keyboard Note Finder");
+  const CHROMA: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  const target = (await frame.locator("#note").textContent()) ?? "C";
+  const chroma = CHROMA[target[0]!]! + (target.includes("♯") ? 1 : target.includes("♭") ? -1 : 0);
+  const midi = 60 + ((chroma + 12) % 12);
+  await frame.locator(`lab-keyboard .lab-key[data-midi="${midi}"]`).dispatchEvent("pointerdown");
+  await expect(frame.locator("#feedback")).toHaveText(/^Yes/);
+  await expect(frame.locator("#streak")).toHaveText("1");
+});
+
+test("rhythm reading renders the bar, plays it, and scores taps", async ({ page }) => {
+  const frame = await openTemplate(page, "Rhythm Reading");
+  await expect(frame.locator("lab-staff svg")).toBeVisible();
+  await frame.locator("lab-tempo input[type=range]").fill("140");
+  await frame.locator("lab-play-button button").click();
+  await expect(frame.locator("#phase")).toHaveText(/Listen/, { timeout: 6_000 });
+  await expect(frame.locator("#phase")).toHaveText(/Your turn/, { timeout: 6_000 });
+  await frame.locator("#pad").dispatchEvent("pointerdown");
+  await expect(frame.locator("#last")).toHaveText(/ms|dead on|no note there/);
+  // After four tapping bars the run ends with a summary.
+  await expect(frame.locator("#phase")).toHaveText(/hits|Clean run/, { timeout: 12_000 });
+  await expect(frame.locator("lab-play-button button")).toHaveAttribute("aria-pressed", "false");
+});
+
 test("the practice timer counts down and counts reps", async ({ page }) => {
   const frame = await openTemplate(page, "Focused Practice Timer");
   await expect(frame.locator("#time")).toHaveText("10:00");

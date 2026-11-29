@@ -17,5 +17,5 @@
     "noEmit": true,
     "types": ["vite/client", "node"]
   },
-  "include": ["apps/*/src", "apps/*/*.ts", "packages/*/src", "tests", "*.ts"]
+  "include": ["apps/*/src", "apps/*/*.ts", "packages/*/src", "templates", "tests", "*.ts"]
 }

@@ -214,9 +214,19 @@ export function createClock(sound: Sound) {
       return infoAt(Tone.now());
     },
 
-    /** Current audio-clock time in seconds. */
+    /** Audio-clock time the scheduler is working at (slightly ahead of what is heard). */
     now() {
       return Tone.now();
+    },
+
+    /**
+     * Audio-clock time of what the listener hears right now. Use it to time user input (taps,
+     * key presses) against the `time` values from clock callbacks: an on-time tap gives
+     * inputTime() ≈ the beat's `time`.
+     */
+    inputTime() {
+      const context = Tone.getContext().rawContext as AudioContext;
+      return context.currentTime - (context.outputLatency || context.baseLatency || 0);
     },
 
     /** Subscribe to "start", "stop", "tempo" or "meter". Returns an unsubscribe function. */

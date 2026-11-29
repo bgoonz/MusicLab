@@ -1,0 +1,196 @@
+<script type="application/lab-manifest">
+{
+  "id": "rhythm-reading",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Rhythm Reading",
+  "description": "Read a one-bar rhythm, hear it once, then tap it along with the click. Every tap is scored in milliseconds, early or late.",
+  "category": "Rhythm",
+  "instructions": "Press play: one bar of count-in, one bar where the rhythm is played for you, then four bars to tap it yourself with the space bar or the Tap pad. Aim for under 30 ms average, then raise the tempo."
+}
+</script>
+
+<style>
+  .rhythm { display: grid; gap: 18px; }
+  .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .score-card { display: grid; place-items: center; min-height: 150px; }
+  lab-staff { width: 100%; max-width: 560px; }
+  .phase { text-align: center; font-weight: 600; min-height: 1.5em; }
+  .pad {
+    width: 100%; height: 96px; border-radius: 18px; font-size: 1.3rem; font-weight: 700;
+    background: var(--lab-surface-2); touch-action: manipulation;
+  }
+  .pad.hit { background: var(--lab-good-soft); border-color: var(--lab-good); }
+  .pad.miss { background: var(--lab-bad-soft); border-color: var(--lab-bad); }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; text-align: center; }
+  .stats strong { display: block; font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+  .last { text-align: center; font-family: var(--lab-mono); min-height: 1.4em; }
+</style>
+
+<div class="rhythm">
+  <div class="top">
+    <div class="lab-row">
+      <lab-play-button id="play" clock count-in="1"></lab-play-button>
+      <lab-tempo clock min="50" max="140" value="72"></lab-tempo>
+    </div>
+    <div class="lab-row">
+      <select id="level" aria-label="Level">
+        <option value="1">Level 1: quarters and eighths</option>
+        <option value="2">Level 2: sixteenths</option>
+        <option value="3">Level 3: dotted and off-beats</option>
+      </select>
+      <button id="new">New rhythm</button>
+    </div>
+  </div>
+  <div class="lab-card score-card"><lab-staff id="staff" scale="1.6"></lab-staff></div>
+  <div class="phase" id="phase">Press play, listen once, then tap.</div>
+  <button class="pad" id="pad">Tap (space)</button>
+  <div class="last" id="last"></div>
+  <div class="stats lab-card">
+    <div><span class="lab-label">Hits</span><strong id="hits">–</strong></div>
+    <div><span class="lab-label">Missed</span><strong id="missed">–</strong></div>
+    <div><span class="lab-label">Avg error</span><strong id="avg">–</strong></div>
+    <div><span class="lab-label">Best avg</span><strong id="best">–</strong></div>
+  </div>
+</div>
+
+<script>
+  // One-beat rhythm cells: ABC for one beat at L:1/16, and onsets as fractions of the beat.
+  const CELLS = {
+    1: [
+      { abc: "B4", onsets: [0] },
+      { abc: "B2B2", onsets: [0, 0.5] },
+      { abc: "z4", onsets: [] },
+    ],
+    2: [
+      { abc: "BBBB", onsets: [0, 0.25, 0.5, 0.75] },
+      { abc: "B2BB", onsets: [0, 0.5, 0.75] },
+      { abc: "BBB2", onsets: [0, 0.25, 0.5] },
+    ],
+    3: [
+      { abc: "B3B", onsets: [0, 0.75] },
+      { abc: "z2B2", onsets: [0.5] },
+      { abc: "BB2B", onsets: [0, 0.25, 0.75] },
+    ],
+  };
+  const LISTEN_BAR = 0;      // bar 0 plays the rhythm for you
+  const TAP_BARS = [1, 2, 3, 4];
+  const $ = (id) => document.getElementById(id);
+
+  let bar = [];               // four cells
+  let expected = [];          // { time, hit: false, error } for tap bars
+  let taps = [];              // signed errors in seconds
+  let extra = 0;
+  let best = null;
+
+  function cellsFor(level) {
+    return Array.from({ length: level }, (_, i) => CELLS[i + 1]).flat();
+  }
+
+  function newRhythm() {
+    const pool = cellsFor(Number($("level").value));
+    do {
+      bar = Array.from({ length: 4 }, () => lab.random.pick(pool));
+    } while (bar.every((cell) => cell.onsets.length === 0)); // never an empty bar
+    $("staff").setAttribute("abc", `X:1\nM:4/4\nL:1/16\nK:C clef=treble\n${bar.map((cell) => cell.abc).join(" ")} |`);
+    resetStats();
+  }
+
+  function resetStats() {
+    expected = [];
+    taps = [];
+    extra = 0;
+    for (const id of ["hits", "missed", "avg"]) $(id).textContent = "–";
+    $("last").textContent = "";
+  }
+
+  lab.clock.onBeat(({ time, bar: barIndex, beat, bpm, countingIn, ui }) => {
+    if (countingIn) {
+      ui(() => $("phase").textContent = `Count-in ${beat + 1}…`);
+      return;
+    }
+    const secondsPerBeat = 60 / bpm;
+    lab.sound.click(time, { accent: beat === 0, volume: 0.45 });
+    const cell = bar[beat];
+
+    if (barIndex === LISTEN_BAR) {
+      for (const onset of cell.onsets) lab.sound.drum("rim", time + onset * secondsPerBeat);
+      if (beat === 0) ui(() => $("phase").textContent = "Listen…");
+    } else if (TAP_BARS.includes(barIndex)) {
+      for (const onset of cell.onsets) expected.push({ time: time + onset * secondsPerBeat, hit: false });
+      if (beat === 0) ui(() => $("phase").textContent = `Your turn: bar ${barIndex} of ${TAP_BARS.length}`);
+    } else if (beat === 0) {
+      // The bar after the last tapping bar: finish once its downbeat is heard.
+      ui(() => lab.clock.stop());
+    }
+  });
+
+  function tap() {
+    // Taps during the count-in and the listening bar don't count.
+    if (!lab.clock.running || !expected.length) return;
+    const now = lab.clock.inputTime();
+    const window = Math.min(0.15, (60 / lab.clock.bpm) * 0.2);
+    let nearest = null;
+    for (const note of expected) {
+      if (note.hit) continue;
+      if (!nearest || Math.abs(note.time - now) < Math.abs(nearest.time - now)) nearest = note;
+    }
+    const pad = $("pad");
+    pad.classList.remove("hit", "miss");
+    void pad.offsetWidth; // restart the flash
+    if (nearest && Math.abs(nearest.time - now) <= window) {
+      nearest.hit = true;
+      const error = now - nearest.time;
+      taps.push(error);
+      const ms = Math.round(error * 1000);
+      $("last").textContent = ms === 0 ? "dead on" : `${Math.abs(ms)} ms ${ms > 0 ? "late" : "early"}`;
+      pad.classList.add("hit");
+    } else {
+      extra += 1;
+      $("last").textContent = "no note there";
+      pad.classList.add("miss");
+    }
+    showStats(false);
+  }
+
+  function showStats(final) {
+    const due = expected.filter((note) => note.hit || note.time < lab.clock.inputTime() - 0.15);
+    const missed = final ? expected.filter((note) => !note.hit).length : due.filter((note) => !note.hit).length;
+    const avg = taps.length ? Math.round((taps.reduce((sum, e) => sum + Math.abs(e), 0) / taps.length) * 1000) : null;
+    $("hits").textContent = taps.length;
+    $("missed").textContent = missed + extra;
+    $("avg").textContent = avg === null ? "–" : `${avg} ms`;
+    return { missed: missed + extra, avg };
+  }
+
+  lab.clock.on("start", resetStats);
+  lab.clock.on("stop", () => {
+    if (!expected.length) { $("phase").textContent = "Press play, listen once, then tap."; return; }
+    const { missed, avg } = showStats(true);
+    const lean = taps.length ? taps.reduce((a, b) => a + b, 0) / taps.length : 0;
+    const tendency = Math.abs(lean) < 0.008 ? "nicely centered" : lean > 0 ? "you tend to be late" : "you tend to rush";
+    $("phase").textContent = missed === 0 && avg !== null
+      ? `Clean run: ${avg} ms average, ${tendency}.`
+      : `${taps.length} hits, ${missed} missed or extra. ${avg !== null ? `${avg} ms average, ${tendency}.` : ""}`;
+    if (missed === 0 && avg !== null && (best === null || avg < best)) {
+      best = avg;
+      $("best").textContent = `${best} ms`;
+      lab.save({ best, level: $("level").value });
+    }
+  });
+
+  $("pad").addEventListener("pointerdown", (event) => { event.preventDefault(); tap(); });
+  document.addEventListener("keydown", (event) => {
+    if (event.code !== "Space" || event.repeat || event.target instanceof HTMLSelectElement) return;
+    event.preventDefault();
+    tap();
+  });
+  $("new").addEventListener("click", () => { lab.clock.stop(); newRhythm(); });
+  $("level").addEventListener("change", () => { lab.clock.stop(); newRhythm(); });
+
+  lab.load().then((saved) => {
+    if (saved?.level) { $("level").value = saved.level; newRhythm(); }
+    if (saved?.best) { best = saved.best; $("best").textContent = `${best} ms`; }
+  });
+  newRhythm();
+</script>
