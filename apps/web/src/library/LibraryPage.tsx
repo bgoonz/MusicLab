@@ -4,6 +4,8 @@ import { Link, useNavigate } from "react-router";
 import { useAi } from "../app/ai";
 import { useServices } from "../app/services";
 import { moveDeviceLessons, moveDeviceTools } from "../services/move";
+import { moveRecords } from "../services/records";
+import type { DrillSource } from "../services/routines";
 import type { ToolRecord } from "../services/tools";
 import { importToolFile, timeAgo } from "./files";
 import { pageByFile } from "./seo";
@@ -34,7 +36,9 @@ export function LibraryPage() {
     setMine(null);
     void tools.list().then(setMine);
     // Signed in: tools still on this device from guest use can be moved into the account.
-    if (!user.isGuest) void Promise.all([device.tools.list(), device.lessons.list()]).then(([t, l]) => setDeviceCount(t.length + l.length));
+    if (!user.isGuest) {
+      void Promise.all([device.tools.list(), device.lessons.list(), device.routines.list()]).then(([t, l, r]) => setDeviceCount(t.length + l.length + r.length));
+    }
     else setDeviceCount(0);
   }, [tools, user.isGuest, device]);
 
@@ -44,6 +48,9 @@ export function LibraryPage() {
       const renamed = new Map<string, string>();
       await moveDeviceTools(device, { tools, progress: services.progress }, (done, total) => setMoving(`Moving tool ${done} of ${total}…`), renamed);
       await moveDeviceLessons(device.lessons, services.lessons, renamed);
+      const follow = (source: DrillSource): DrillSource => (source.kind === "tool" && renamed.has(source.id) ? { kind: "tool", id: renamed.get(source.id)! } : source);
+      await moveRecords(device.routines, services.routines, (r) => ({ ...r, drills: r.drills.map((d) => ({ ...d, source: follow(d.source) })) }));
+      await moveRecords(device.sessions, services.sessions, (s) => ({ ...s, drills: s.drills.map((d) => ({ ...d, source: follow(d.source) })) }));
       setDeviceCount(0);
       setMine(await tools.list());
       setMoving(null);
@@ -109,7 +116,7 @@ export function LibraryPage() {
       {deviceCount > 0 && (
         <div className="banner row" data-testid="move-banner">
           <span>
-            {deviceCount === 1 ? "1 tool or lesson is" : `${deviceCount} tools and lessons are`} saved only on this device from before you signed in.
+            {deviceCount === 1 ? "1 item is" : `${deviceCount} tools, lessons and routines are`} saved only on this device from before you signed in.
           </span>
           <button type="button" className="primary" disabled={moving !== null && !moving.startsWith("Couldn't")} onClick={() => void moveToAccount()}>
             Move to my account

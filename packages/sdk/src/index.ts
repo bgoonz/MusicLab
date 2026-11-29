@@ -1,4 +1,15 @@
-import { LIMITS, SDK_VERSION, jsonByteLength, type InputEvent, type RequestMethod, type ToolManifest } from "@practice-lab/protocol";
+import {
+  LIMITS,
+  SDK_VERSION,
+  SessionResultSchema,
+  jsonByteLength,
+  resolveSettings,
+  type InputEvent,
+  type RequestMethod,
+  type SessionResult,
+  type SettingValue,
+  type ToolManifest,
+} from "@practice-lab/protocol";
 import { createClock } from "./clock";
 import { centsFrom, describePitch, scoreTiming } from "./input/analysis";
 import { createMic } from "./input/mic";
@@ -25,12 +36,18 @@ export interface LabHost {
   request(method: RequestMethod, params?: unknown): Promise<unknown>;
   /** Register for musical input events the host forwards (microphone and MIDI). */
   onInput(listener: (event: InputEvent) => void): void;
+  /** Preset values for the tool's declared settings, when the host opened it with some. */
+  settings?: Record<string, unknown> | null;
+  /** Send a session result to the host. */
+  report?(result: SessionResult): void;
 }
 
 function createLab(host: LabHost) {
   const sound = createSound();
   const input = { permissions: host.manifest.permissions, request: host.request, onInput: host.onInput };
   const clock = createClock(sound);
+  const fields = host.manifest.settings ?? [];
+  const values = Object.freeze(resolveSettings(fields, host.settings));
   return {
     version: SDK_VERSION,
     /** The running tool's manifest. */
@@ -52,6 +69,31 @@ function createLab(host: LabHost) {
       cents: centsFrom,
       /** Note name, MIDI number and cents for a frequency. */
       pitch: describePitch,
+    },
+
+    /**
+     * The tool's declared settings (manifest "settings"): defaults, or the values a routine opened
+     * it with. When `preset` is true, start from these instead of preferences saved with lab.save.
+     */
+    settings: Object.freeze({
+      values,
+      preset: Boolean(host.settings && fields.length > 0),
+      get(key: string): SettingValue | undefined {
+        return values[key];
+      },
+    }),
+
+    /**
+     * Report how this session is going, for the practice recap and history. Call it whenever the
+     * tally changes; each report replaces the previous one. All fields are optional:
+     * { summary, attempts, correct, reps, measurements: { name: number }, missed: [ "item" ] }.
+     */
+    result(result: SessionResult): void {
+      const parsed = SessionResultSchema.safeParse(result);
+      if (!parsed.success) {
+        throw new TypeError(`lab.result: ${parsed.error.issues.map((i) => `${i.path.join(".") || "result"}: ${i.message}`).join("; ")}`);
+      }
+      host.report?.(parsed.data);
     },
 
     /** Save JSON-serializable progress or settings for this tool (≤ 100 KB). Replaces what was saved. */

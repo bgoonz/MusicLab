@@ -6,7 +6,15 @@
   "title": "Gap Click Ramp",
   "description": "A metronome that drops out for a few bars to test your inner pulse, then speeds up a little after every cycle.",
   "category": "Metronome",
-  "instructions": "Play along while the clicks sound and keep the same pulse through the silent bars. After each full cycle the tempo goes up."
+  "instructions": "Play along while the clicks sound and keep the same pulse through the silent bars. After each full cycle the tempo goes up.",
+  "settings": [
+    { "key": "bpm", "label": "Starting tempo", "type": "number", "default": 80, "min": 40, "max": 220, "unit": "BPM" },
+    { "key": "on", "label": "Bars with clicks", "type": "number", "default": 4, "min": 1, "max": 8, "unit": "bars" },
+    { "key": "off", "label": "Silent bars", "type": "number", "default": 2, "min": 0, "max": 8, "unit": "bars" },
+    { "key": "step", "label": "Speed up each cycle by", "type": "number", "default": 2, "min": 0, "max": 10, "unit": "BPM" },
+    { "key": "clickSound", "label": "Click sound", "type": "select", "default": "beep",
+      "options": [{ "value": "beep", "label": "Beep" }, { "value": "woodblock", "label": "Woodblock" }, { "value": "claves", "label": "Claves" }, { "value": "rim", "label": "Rim click" }] }
+  ]
 }
 </script>
 
@@ -51,22 +59,34 @@
   let startBpm = lab.clock.bpm;
   let reached = startBpm;
   let best = 0;
+  // This session, across every time play is pressed: for the practice recap.
+  let cycles = 0, sessionStart = null, sessionTop = 0;
 
   const clickSound = document.getElementById("clickSound");
   // The sampled clicks come from the drum kit; load it when one is chosen.
   const useClick = () => { if (clickSound.value !== "beep") lab.sound.load("drums"); };
 
+  const preferences = () => ({ best, clickSound: clickSound.value, bpm: lab.clock.bpm, on: on.value, off: off.value, step: step.value });
+
+  // A routine opens the drill with its own settings; otherwise pick up the player's last ones.
   lab.load().then((saved) => {
     best = saved?.best ?? 0;
-    if (saved?.clickSound) clickSound.value = saved.clickSound;
+    const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
+    lab.clock.bpm = start.bpm;
+    on.value = start.on;
+    off.value = start.off;
+    step.value = start.step;
+    clickSound.value = start.clickSound;
     useClick();
     if (best) summary.textContent = `Your best so far: ${best} BPM.`;
   });
-  clickSound.addEventListener("change", () => { useClick(); lab.save({ best, clickSound: clickSound.value }); });
+  clickSound.addEventListener("change", () => { useClick(); lab.save(preferences()); });
+  for (const slider of [on, off, step]) slider.addEventListener("change", () => lab.save(preferences()));
 
   lab.clock.on("start", () => {
     startBpm = lab.clock.bpm;
     reached = startBpm;
+    sessionStart ??= startBpm;
   });
 
   lab.clock.onBeat(({ time, bar, beat, bpm, countingIn, ui }) => {
@@ -79,9 +99,12 @@
     const silent = barInCycle >= on.value;
 
     // Each new cycle after the first starts a little faster, exactly on its downbeat.
-    if (beat === 0 && barInCycle === 0 && bar > 0 && step.value > 0) {
-      reached = Math.round(bpm + step.value);
-      lab.clock.setBpm(reached, time);
+    if (beat === 0 && barInCycle === 0 && bar > 0) {
+      cycles += 1;
+      if (step.value > 0) {
+        reached = Math.round(bpm + step.value);
+        lab.clock.setBpm(reached, time);
+      }
     }
     if (!silent) lab.sound.click(time, { accent: beat === 0, sound: clickSound.value });
 
@@ -99,8 +122,14 @@
     if (reached > startBpm) {
       best = Math.max(best, reached);
       summary.textContent = `You went from ${startBpm} to ${reached} BPM. Best: ${best} BPM.`;
-      lab.save({ best, clickSound: clickSound.value });
     }
+    sessionTop = Math.max(sessionTop, reached);
     lab.clock.bpm = startBpm;
+    lab.save(preferences());
+    lab.result({
+      summary: `${cycles} ${cycles === 1 ? "cycle" : "cycles"}, from ${sessionStart} up to ${sessionTop} BPM`,
+      reps: cycles,
+      measurements: { "start BPM": sessionStart, "top BPM": sessionTop },
+    });
   });
 </script>

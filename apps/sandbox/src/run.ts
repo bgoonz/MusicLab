@@ -8,6 +8,7 @@ import {
   type SandboxToHost,
   type InputEvent,
   type RequestMethod,
+  type SettingValues,
   type Theme,
   type Tool,
 } from "@practice-lab/protocol";
@@ -181,10 +182,29 @@ function activateScripts(root: Node) {
   }
 }
 
-function runTool(tool: Tool, theme: Theme) {
+// Results are small, but a tool calling lab.result() in a loop shouldn't flood the host.
+let lastResultAt = 0;
+let pendingResult: ReturnType<typeof setTimeout> | null = null;
+function reportResult(message: SandboxToHost) {
+  const wait = 250 - (performance.now() - lastResultAt);
+  if (pendingResult) clearTimeout(pendingResult);
+  pendingResult = setTimeout(() => {
+    pendingResult = null;
+    lastResultAt = performance.now();
+    send(message);
+  }, Math.max(0, wait));
+}
+
+function runTool(tool: Tool, theme: Theme, settings?: SettingValues) {
   applyTheme(theme);
   document.title = tool.manifest.title;
-  installLab({ manifest: tool.manifest, request, onInput: (listener) => inputListeners.add(listener) });
+  installLab({
+    manifest: tool.manifest,
+    request,
+    onInput: (listener) => inputListeners.add(listener),
+    settings,
+    report: (result) => reportResult({ type: "result", result }),
+  });
 
   const parsed = new DOMParser().parseFromString(tool.html, "text/html");
   for (const node of [...parsed.head.childNodes, ...parsed.body.childNodes]) {
@@ -212,7 +232,7 @@ window.addEventListener("message", (event: MessageEvent<unknown>) => {
       if (started) return;
       started = true;
       hostOrigin = event.origin;
-      runTool(message.tool, message.theme);
+      runTool(message.tool, message.theme, message.settings);
       break;
     case "ping":
       send({ type: "pong", id: message.id });

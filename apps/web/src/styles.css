@@ -287,3 +287,44 @@ input, select, textarea { font: inherit; color: var(--ink); }
 .feedback-form textarea, .feedback-form input { padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-size: 15px; font-weight: 400; }
 .app-footer { display: flex; gap: 20px; justify-content: center; padding: 28px 24px 36px; color: var(--muted); font-size: 13px; }
 .app-footer a { color: var(--muted); }
+
+/* ---------- today's practice ---------- */
+.today, .routine-editor, .recap { max-width: 920px; }
+.row.center { justify-content: center; }
+.pick-up { font-size: 14px; }
+.routine-card .row { margin-top: 6px; }
+a.button.disabled { opacity: 0.5; pointer-events: none; }
+.history { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.history li { display: grid; gap: 2px; padding: 10px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
+.title-input { font: 600 22px/1.3 inherit; border: 1px solid transparent; background: transparent; padding: 2px 6px; margin-left: -6px; border-radius: 8px; width: min(560px, 100%); }
+.app .title-input { font-size: 22px; font-weight: 600; background: transparent; border-color: transparent; }
+.title-input:hover, .app .title-input:focus { border-color: var(--line); background: var(--surface); }
+.drills { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.drill { display: grid; gap: 10px; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); }
+.drill-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.drill-head strong { flex: 1; min-width: 160px; }
+.drill-number { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--surface-2); font-size: 13px; font-weight: 600; }
+.drill-minutes { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+.drill-minutes input { width: 64px; }
+.drill-goal, .add-drill, .pick-up-input { display: grid; gap: 4px; font-size: 13px; font-weight: 500; }
+.drill-goal input, .add-drill select, .pick-up-input textarea, .drill-minutes input, .settings-fields input, .settings-fields select {
+  padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-size: 14px; font-weight: 400;
+}
+.add-drill { max-width: 360px; }
+.settings-form { display: grid; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); }
+.settings-toggle { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; }
+.settings-fields { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.settings-fields label { display: grid; gap: 4px; font-size: 13px; }
+.settings-fields label.inline { display: flex; align-items: center; gap: 8px; }
+.play-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.play-timer { display: grid; justify-items: end; gap: 8px; }
+.play-timer .clock { font: 600 34px/1 var(--mono); font-variant-numeric: tabular-nums; }
+.play-timer .clock.over { color: var(--accent); }
+.drill-progress { display: flex; gap: 6px; }
+.drill-progress span { flex: 1; height: 5px; border-radius: 3px; background: var(--line); }
+.drill-progress span.done { background: var(--good); }
+.drill-progress span.current { background: var(--accent); }
+.recap-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.recap-list li { display: grid; gap: 6px; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); }
+.recap-list li.skipped { opacity: 0.6; }
+.recap-head { display: flex; justify-content: space-between; gap: 12px; }

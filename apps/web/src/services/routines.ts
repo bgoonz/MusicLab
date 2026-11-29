@@ -1,0 +1,110 @@
+import type { SessionResult, SettingValues, Tool } from "@practice-lab/protocol";
+import { TEMPLATES } from "../library/templates";
+import type { LessonRecord } from "./lessons";
+import type { OwnedRecord } from "./records";
+import type { ToolRepository } from "./tools";
+
+/**
+ * Routines (Today's Practice): an ordered list of drills, each a tool opened with saved settings
+ * for a number of minutes. Playing one records a session with what each drill reported.
+ */
+
+export type DrillSource = { kind: "template"; file: string } | { kind: "tool"; id: string };
+
+export interface Drill {
+  id: string;
+  source: DrillSource;
+  /** The tool's title when the drill was added (shown if the tool can't be found). */
+  title: string;
+  minutes: number;
+  /** Values for the tool's declared settings, or null for its defaults / last-used settings. */
+  settings: SettingValues | null;
+  /** What to focus on, e.g. "ascending minor 6ths" or "bars 9–12 clean". */
+  goal: string;
+}
+
+export interface RoutineRecord extends OwnedRecord {
+  title: string;
+  drills: Drill[];
+  /** The lesson this routine was made from, if any. */
+  lessonId: string | null;
+  createdAt: number;
+  lastPracticedAt: number | null;
+}
+
+export interface DrillOutcome {
+  drillId: string;
+  title: string;
+  source: DrillSource;
+  plannedMinutes: number;
+  /** Seconds actually spent, not counting pauses. */
+  seconds: number;
+  skipped: boolean;
+  result: SessionResult | null;
+}
+
+export interface SessionRecord extends OwnedRecord {
+  routineId: string;
+  routineTitle: string;
+  startedAt: number;
+  endedAt: number;
+  drills: DrillOutcome[];
+  /** "Where to pick up next time", written at the end. */
+  pickUp: string;
+}
+
+export const MAX_DRILLS = 30;
+const shortId = () => crypto.randomUUID().slice(0, 8);
+
+export function newRoutine(ownerId: string, title = "New routine", drills: Drill[] = [], lessonId: string | null = null): RoutineRecord {
+  const now = Date.now();
+  return { id: `routine-${crypto.randomUUID().slice(0, 12)}`, ownerId, title, drills, lessonId, createdAt: now, updatedAt: now, lastPracticedAt: null };
+}
+
+export function newDrill(source: DrillSource, title: string, minutes = 5, settings: SettingValues | null = null, goal = ""): Drill {
+  return { id: shortId(), source, title, minutes, settings, goal };
+}
+
+export function newSession(ownerId: string, routine: RoutineRecord): SessionRecord {
+  const now = Date.now();
+  return { id: `session-${crypto.randomUUID().slice(0, 12)}`, ownerId, routineId: routine.id, routineTitle: routine.title, startedAt: now, endedAt: now, drills: [], pickUp: "", updatedAt: now };
+}
+
+export const totalMinutes = (routine: RoutineRecord) => routine.drills.reduce((sum, drill) => sum + drill.minutes, 0);
+export const sourceKey = (source: DrillSource) => (source.kind === "template" ? `template:${source.file}` : `tool:${source.id}`);
+
+/** The tool a drill opens: a built-in template, or the current version of one of yours. */
+export async function loadDrillTool(source: DrillSource, tools: ToolRepository): Promise<Tool | null> {
+  if (source.kind === "template") return TEMPLATES.find((t) => t.file === source.file)?.tool ?? null;
+  return (await tools.current(source.id))?.tool ?? null;
+}
+
+/** The 10-minute warm-up from the ideas doc: intervals, rhythm, then chord changes. */
+export function starterRoutine(ownerId: string): RoutineRecord {
+  return newRoutine(ownerId, "10-minute warm-up", [
+    newDrill({ kind: "template", file: "interval-ear" }, "Interval Ear Trainer", 2, { direction: "up", focus: "all", sound: "piano" }, "Name each interval before replaying"),
+    newDrill({ kind: "template", file: "rhythm-reading" }, "Rhythm Reading", 3, { bpm: 72, level: "1" }, "A clean run under 30 ms average"),
+    newDrill({ kind: "template", file: "chord-play-along" }, "Chord Play-Along", 5, { progression: "C G Am F", bpm: 80, barsPerChord: 1, drums: "pop", style: "sustain", sound: "piano" }, "Change on the downbeat without stopping"),
+  ]);
+}
+
+/** A routine from a lesson's practice plan: every item that has a tool or a template becomes a drill. */
+export function routineFromLesson(ownerId: string, lesson: LessonRecord): RoutineRecord {
+  const drills = lesson.plan.flatMap((item) => {
+    const source: DrillSource | null = item.toolId ? { kind: "tool", id: item.toolId } : item.template ? { kind: "template", file: item.template } : null;
+    return source ? [newDrill(source, item.title, item.minutes ?? 5, null, [item.title, item.details].filter(Boolean).join(". ").slice(0, 300))] : [];
+  });
+  return newRoutine(ownerId, `Practice: ${lesson.title}`.slice(0, 120), drills.slice(0, MAX_DRILLS), lesson.id);
+}
+
+/** Suggested "pick up next time" text from what the drills reported. */
+export function suggestPickUp(outcomes: DrillOutcome[]): string {
+  const missed = outcomes.flatMap((o) => (o.result?.missed ?? []).slice(0, 3).map((item) => `${item} (${o.title})`));
+  const skipped = outcomes.filter((o) => o.skipped).map((o) => o.title);
+  return [
+    missed.length ? `Review: ${missed.slice(0, 6).join(", ")}.` : "",
+    skipped.length ? `Skipped: ${skipped.join(", ")}.` : "",
+  ].filter(Boolean).join(" ");
+}
+
+export const formatSeconds = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;

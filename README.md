@@ -60,6 +60,23 @@ lesson notes. **Change this tool** edits the tool you're looking at. If a genera
 when it loads, its errors go back to the model for up to two automatic fixes; **Fix with AI**
 in the console does the same on demand. Every result is kept as a version you can switch back to.
 
+## Today's practice
+
+**Today** (`/today`) holds routines: drills in order, each a tool opened for a set number of minutes
+with a goal and, when the tool declares them, preset settings (tempo, level, which intervals…).
+
+- **Start** walks through the drills with a timer (a chime and a banner when time is up; you
+  decide when to move on), then shows a **recap** of the time spent and what each tool reported,
+  with a "where to pick up next time" note that the Today page shows next time.
+- Make routines from scratch, start from the **10-minute warm-up** (intervals, rhythm, chord
+  changes), or press **Make a practice routine** on a lesson to turn its plan into one.
+- Tools take part through two SDK calls (see `packages/sdk/REFERENCE.md`): manifest
+  `settings` + `lab.settings` for presets, and `lab.result(...)` for the recap. Interval Ear
+  Trainer, Gap Click Ramp, Rhythm Reading, Chord Play-Along and the Practice Timer use both, and
+  the AI is taught to add them to new tools.
+
+Routines and sessions are stored like lessons (`users/{uid}/routines`, `users/{uid}/sessions`).
+
 ## Lessons
 
 **Lessons** (`/lessons`) keeps notes from music lessons. Paste a transcript (or open a `.txt`,

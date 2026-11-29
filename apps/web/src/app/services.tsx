@@ -3,6 +3,8 @@ import { FirebaseAuthService, LocalAuthService, guestUser, type AppUser, type Au
 import { connectFirebase, firebaseConfig } from "../services/firebase";
 import { FirestoreLessonRepository, FirestoreProgressRepository, FirestoreToolRepository } from "../services/firestore";
 import { IndexedDbLessonRepository, type LessonRepository } from "../services/lessons";
+import { FirestoreRecords, IndexedDbRecords, type RecordRepository } from "../services/records";
+import type { RoutineRecord, SessionRecord } from "../services/routines";
 import { LocalProgressRepository, type ProgressRepository } from "../services/progress";
 import { BrowserSecretStore, type SecretStore } from "../services/secrets";
 import { IndexedDbToolRepository, type ToolRepository } from "../services/tools";
@@ -19,9 +21,17 @@ export interface Services {
   tools: ToolRepository;
   progress: ProgressRepository;
   lessons: LessonRepository;
+  routines: RecordRepository<RoutineRecord>;
+  sessions: RecordRepository<SessionRecord>;
   secrets: SecretStore;
-  /** This device's guest storage, so its tools and lessons can be moved into an account after signing in. */
-  device: { tools: ToolRepository; progress: ProgressRepository; lessons: LessonRepository };
+  /** This device's guest storage, so what was made as a guest can be moved into an account after signing in. */
+  device: {
+    tools: ToolRepository;
+    progress: ProgressRepository;
+    lessons: LessonRepository;
+    routines: RecordRepository<RoutineRecord>;
+    sessions: RecordRepository<SessionRecord>;
+  };
 }
 
 /** Long-lived pieces chosen once at startup. */
@@ -64,6 +74,8 @@ export function ServicesProvider({ platform, children }: { platform: Platform; c
       tools: new IndexedDbToolRepository(guest.id) as ToolRepository,
       progress: new LocalProgressRepository() as ProgressRepository,
       lessons: new IndexedDbLessonRepository(guest.id) as LessonRepository,
+      routines: new IndexedDbRecords<RoutineRecord>(guest.id, "routines") as RecordRepository<RoutineRecord>,
+      sessions: new IndexedDbRecords<SessionRecord>(guest.id, "sessions") as RecordRepository<SessionRecord>,
     };
   }, []);
 
@@ -77,6 +89,8 @@ export function ServicesProvider({ platform, children }: { platform: Platform; c
       tools: cloud ? new FirestoreToolRepository(platform.db!, user.id) : device.tools,
       progress: cloud ? new FirestoreProgressRepository(platform.db!, user.id) : device.progress,
       lessons: cloud ? new FirestoreLessonRepository(platform.db!, user.id) : device.lessons,
+      routines: cloud ? new FirestoreRecords<RoutineRecord>(platform.db!, user.id, "routines") : device.routines,
+      sessions: cloud ? new FirestoreRecords<SessionRecord>(platform.db!, user.id, "sessions") : device.sessions,
     };
     // Rebuild only when the signed-in account changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -4,6 +4,9 @@ import { LessonsPage } from "../lessons/LessonsPage";
 import { NewLessonPage } from "../lessons/NewLessonPage";
 import { LibraryPage } from "../library/LibraryPage";
 import { PracticePage } from "../library/PracticePage";
+import { PlayRoutinePage } from "../practice/PlayRoutinePage";
+import { RoutinePage } from "../practice/RoutinePage";
+import { TodayPage } from "../practice/TodayPage";
 import { FEEDBACK_FORM, FeedbackPage } from "./FeedbackPage";
 import { ToolPage } from "../tool/ToolPage";
 import { WorkshopPage } from "../workshop/WorkshopPage";
@@ -22,6 +25,7 @@ function Header() {
       </Link>
       <nav className="app-nav" aria-label="Main">
         <NavLink to="/" end>Library</NavLink>
+        <NavLink to="/today">Today</NavLink>
         <NavLink to="/lessons">Lessons</NavLink>
         <NavLink to="/new">New tool</NavLink>
       </nav>
@@ -61,6 +65,9 @@ export function App({ platform }: { platform: Platform }) {
               <Routes>
                 <Route path="/" element={<LibraryPage />} />
                 <Route path="/new" element={<WorkshopPage />} />
+                <Route path="/today" element={<TodayPage />} />
+                <Route path="/routines/:routineId" element={<RoutinePage />} />
+                <Route path="/routines/:routineId/play" element={<PlayRoutinePage />} />
                 <Route path="/lessons" element={<LessonsPage />} />
                 <Route path="/lessons/new" element={<NewLessonPage />} />
                 <Route path="/lessons/:lessonId" element={<LessonPage />} />

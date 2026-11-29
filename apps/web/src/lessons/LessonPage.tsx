@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router";
 import { useServices } from "../app/services";
 import { TEMPLATES } from "../library/templates";
 import { applyDigest, newPlanItemId, type LessonRecord, type PlanItem } from "../services/lessons";
+import { routineFromLesson } from "../services/routines";
 import { formatLessonDate } from "./LessonsPage";
 import { Notes } from "./Notes";
 import { CleanupStatus, useLessonCleanup } from "./useCleanup";
@@ -29,7 +30,7 @@ function blankItem(): PlanItem {
 /** One lesson: notes, the practice plan (with tools for its items) and the original transcript. */
 export function LessonPage() {
   const { lessonId } = useParams();
-  const { lessons, tools } = useServices();
+  const { lessons, tools, routines, user } = useServices();
   const navigate = useNavigate();
   const cleanup = useLessonCleanup();
   const [lesson, setLesson] = useState<LessonRecord | null | undefined>(undefined);
@@ -97,6 +98,12 @@ export function LessonPage() {
     navigate("/new", { state: { prompt, lesson: lessonContext(lesson, item), lessonLink: link } });
   }
 
+  async function makeRoutine() {
+    if (!lesson) return;
+    const routine = await routines.save(routineFromLesson(user.id, lesson));
+    navigate(`/routines/${routine.id}`);
+  }
+
   async function saveDraft() {
     if (!draft) return;
     const cleaned = { ...draft, title: draft.title.trim() || lesson!.title, plan: draft.plan.filter((item) => item.title.trim()) };
@@ -156,6 +163,11 @@ export function LessonPage() {
         <div className="shelf-head">
           <h2 id="plan-title">Practice plan</h2>
           {editing && <button type="button" onClick={() => setDraft({ ...view, plan: [...view.plan, blankItem()] })}>Add item</button>}
+          {!editing && lesson.plan.some((item) => item.toolId || item.template) && (
+            <button type="button" data-testid="make-routine" onClick={() => void makeRoutine()}>
+              Make a practice routine ({lesson.plan.filter((item) => item.toolId || item.template).length} drills)
+            </button>
+          )}
         </div>
         {view.plan.length === 0 && !editing && (
           <p className="muted">

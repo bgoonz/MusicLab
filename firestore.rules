@@ -54,6 +54,29 @@ service cloud.firestore {
         && request.resource.data.plan.size() <= 20;
     }
 
+    // Today's Practice: routines of drills, and the sessions practiced from them.
+    match /users/{uid}/routines/{routineId} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.id == routineId
+        && request.resource.data.ownerId == uid
+        && request.resource.data.title is string
+        && request.resource.data.title.size() <= 120
+        && request.resource.data.drills is list
+        && request.resource.data.drills.size() <= 30;
+    }
+
+    match /users/{uid}/sessions/{sessionId} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.id == sessionId
+        && request.resource.data.ownerId == uid
+        && request.resource.data.drills is list
+        && request.resource.data.drills.size() <= 30
+        && request.resource.data.pickUp is string
+        && request.resource.data.pickUp.size() <= 2000;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

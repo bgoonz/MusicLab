@@ -1,6 +1,7 @@
 import "./zod-config";
 import { z } from "zod";
 import { LIMITS, ToolSchema } from "./manifest";
+import { SessionResultSchema, SettingValuesSchema } from "./settings";
 
 /**
  * Messages between the host app (parent window) and the sandbox (iframe).
@@ -54,6 +55,8 @@ export const InitMessage = z.object({
   type: z.literal("init"),
   tool: ToolSchema,
   theme: z.enum(THEMES),
+  /** Preset values for the tool's declared settings, when the host opens it with some (e.g. from a routine). */
+  settings: SettingValuesSchema.optional(),
 });
 
 export const PingMessage = z.object({
@@ -128,7 +131,14 @@ export const RequestMessage = z.object({
   params: z.unknown().optional(),
 });
 
+/** A session result the tool reported with lab.result(). */
+export const ResultMessage = z.object({
+  type: z.literal("result"),
+  result: SessionResultSchema,
+});
+
 export const SandboxToHostSchema = z.discriminatedUnion("type", [
+  ResultMessage,
   ReadyMessage,
   LoadedMessage,
   PongMessage,
