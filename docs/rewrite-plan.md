@@ -27,7 +27,7 @@ musicians a routine, then deepen the drills and open up sharing.
 | # | Phase | Status |
 |---|---|---|
 | 7 | Accounts and sync on Firebase (project `practice-lab-dev-9d0aa3`, Firestore in nam5) | built; needs Google sign-in enabled and a signed-in check |
-| 8 | Go live and get found, all on free plans: app on Firebase Hosting (Spark), sandbox and sounds on Cloudflare Pages, bring-your-own-key only, public search-indexable pages for every built-in tool, feedback form | built; not deployed yet (see README "Going live") |
+| 8 | Go live and get found, all on free plans: app on Firebase Hosting (Spark), sandbox and sounds on Cloudflare Pages, bring-your-own-key only, public search-indexable pages for every built-in tool, feedback form | live at practice-lab-dev-9d0aa3.web.app (sandbox on practice-lab-sandbox.pages.dev); feedback form and analytics wait for their ids |
 | 9 | Today's Practice: saved routines of drills with their settings, session recaps, lesson notes → practice pack, review what you missed | |
 | 10 | Deeper drills: SDK loops/ranges, backing parts, per-bar performance matching, seeded exercises, score playhead; template upgrades built on them | |
 | 11 | Community and teachers: publish and remix, moderation, musictheory.net-style starter catalog, shareable configured drills and practice packs | |

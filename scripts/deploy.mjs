@@ -8,9 +8,9 @@ import { join } from "node:path";
 const root = join(import.meta.dirname, "..");
 const config = JSON.parse(readFileSync(join(root, "deploy.json"), "utf8"));
 const which = process.argv[2];
-const run = (command) => {
+const run = (command, cwd = root) => {
   console.log(`\n> ${command}`);
-  execSync(command, { cwd: root, stdio: "inherit" });
+  execSync(command, { cwd, stdio: "inherit" });
 };
 
 if (which === "app") {
@@ -18,7 +18,8 @@ if (which === "app") {
   run(`npx firebase deploy --only hosting --project ${config.firebaseProject}`);
 } else if (which === "sandbox") {
   run("node scripts/build-prod.mjs sandbox");
-  run(`npx --yes wrangler@4 pages deploy apps/sandbox/dist-prod --project-name ${config.pagesProject} --branch main --commit-dirty=true`);
+  // Wrangler refuses to run from a workspace root, so it runs in the sandbox app's folder.
+  run(`npx --yes wrangler@4 pages deploy dist-prod --project-name ${config.pagesProject} --branch main --commit-dirty=true`, join(root, "apps/sandbox"));
 } else {
   console.error("Usage: node scripts/deploy.mjs app|sandbox");
   process.exit(1);

@@ -159,7 +159,8 @@ enable Google sign-in under Authentication, and restart `npm run dev`.
 
 ## Going live
 
-The live site runs entirely on free plans that stop instead of billing:
+Live at https://practice-lab-dev-9d0aa3.web.app, with the sandbox at
+https://practice-lab-sandbox.pages.dev. Everything runs on free plans that stop instead of billing:
 
 | Part | Where | Address (from `deploy.json`) |
 |---|---|---|
@@ -199,7 +200,10 @@ npm run deploy:app
 **First time setup for the sandbox:**
 
 1. Run `npx wrangler login`.
-2. Run `npx wrangler pages project create practice-lab-sandbox --production-branch main`.
+2. In `apps/sandbox` (Wrangler won't run from the workspace root), run
+   `npx wrangler pages project create practice-lab-sandbox --production-branch main --force`.
+   `--force` creates a plain Pages project instead of Wrangler's framework detection, which
+   misreads this folder.
 3. If Cloudflare gives the project a different `*.pages.dev` address, put that address in
    `sandboxOrigin` before deploying.
 
