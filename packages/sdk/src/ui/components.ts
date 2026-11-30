@@ -4,6 +4,7 @@ import { centsFrom } from "../input/analysis";
 import type { Mic } from "../input/mic";
 import type { Midi } from "../input/midi";
 import type { Notation } from "../notation";
+import type { MatchResult } from "../input/match";
 import type { Instrument, Pitch, Sound } from "../sound";
 
 interface Deps {
@@ -264,7 +265,7 @@ export function defineComponents({ clock, sound, notation, mic, midi }: Deps) {
       this.innerHTML = this.#value.map((row, r) => `
         <div class="lab-pads-row">
           ${names.length ? `<span class="lab-pads-name">${escapeHtml(names[r] ?? "")}</span>` : ""}
-          ${row.map((v, s) => `<button type="button" class="lab-pad v${v}${s > 0 && s % 4 === 0 ? " group" : ""}" data-row="${r}" data-step="${s}" aria-label="${escapeHtml(names[r] ?? "Row " + (r + 1))} step ${s + 1}" aria-pressed="${v > 0}"></button>`).join("")}
+          ${row.map((v, s) => `<button type="button" class="lab-pad v${v}${s > 0 && s % 4 === 0 ? " group" : ""}${s % 8 === 0 ? " line" : ""}" data-row="${r}" data-step="${s}" aria-label="${escapeHtml(names[r] ?? "Row " + (r + 1))} step ${s + 1}" aria-pressed="${v > 0}"></button>`).join("")}
         </div>`).join("");
     }
     /** Outline step `index` across all rows (the playhead). */
@@ -276,8 +277,16 @@ export function defineComponents({ clock, sound, notation, mic, midi }: Deps) {
 
   // ---------- <lab-keyboard from="C4" to="B5" sound instrument="piano" labels="c|all|none" midi> ----------
   class Keyboard extends LabElement {
+    /** White keys narrower than this show a window of the keyboard with octave buttons instead. */
+    static MIN_KEY = 32;
+    #whites: number[] = [];
+    #start = 0;
+    #shown = 0;
     /** With the midi attribute, keys played on a MIDI keyboard light up and fire "note" events too. */
     protected subscribe() {
+      const resize = new ResizeObserver(() => this.#fit());
+      resize.observe(this);
+      this.cleanups.push(() => resize.disconnect());
       if (!this.hasAttribute("midi")) return;
       this.cleanups.push(midi.onNote((played) => {
         const key = this.querySelector<HTMLElement>(`.lab-key[data-midi="${played.midi}"]`);
@@ -311,7 +320,17 @@ export function defineComponents({ clock, sound, notation, mic, midi }: Deps) {
         const label = labels === "all" ? Note.pitchClass(name) : "";
         html += `<button type="button" class="lab-key black" data-midi="${m}" aria-label="${name}" style="left:${(leftWhite + 1) * width - width * 0.3}%;width:${width * 0.6}%">${label}</button>`;
       }
-      this.innerHTML = `${html}</div>`;
+      this.#whites = whites;
+      this.innerHTML = `<div class="lab-keys-view">${html}</div></div>
+        <div class="lab-keys-nav" hidden>
+          <button type="button" data-shift="-7" aria-label="Lower octave">‹ Lower</button>
+          <span aria-live="polite"></span>
+          <button type="button" data-shift="7" aria-label="Higher octave">Higher ›</button>
+        </div>`;
+      this.addEventListener("click", (event) => {
+        const shift = (event.target as HTMLElement).closest<HTMLElement>("[data-shift]");
+        if (shift && this.contains(shift)) this.#show(this.#start + Number(shift.dataset.shift));
+      });
       this.addEventListener("pointerdown", (event) => {
         const key = (event.target as HTMLElement).closest<HTMLElement>(".lab-key");
         if (!key || !this.contains(key)) return;
@@ -322,6 +341,37 @@ export function defineComponents({ clock, sound, notation, mic, midi }: Deps) {
         if (this.hasAttribute("sound")) sound.note(midi, "4n", undefined, { instrument: (this.getAttribute("instrument") ?? "piano") as Instrument });
         emit(this, "note", { midi, note: Note.fromMidi(midi), pitchClass: Note.pitchClass(Note.fromMidi(midi)), source: "pointer" });
       });
+      this.#fit();
+    }
+    /** Fit the keys to the width: all of them when they fit, else a window of whole octaves. */
+    #fit() {
+      const view = this.querySelector<HTMLElement>(".lab-keys-view");
+      const width = view?.clientWidth ?? 0;
+      if (!view || !width || !this.#whites.length) return;
+      const total = this.#whites.length;
+      const fits = Math.floor(width / Keyboard.MIN_KEY);
+      const shown = fits >= total ? total : Math.min(total, Math.max(7, Math.floor(fits / 7) * 7));
+      if (shown === this.#shown) return;
+      const first = this.#shown ? this.#start : null;
+      this.#shown = shown;
+      const keys = this.querySelector<HTMLElement>(".lab-keys")!;
+      keys.style.width = `${(total / shown) * 100}%`;
+      this.querySelector<HTMLElement>(".lab-keys-nav")!.hidden = shown === total;
+      // Start on the octave around middle C when it is in range, else the middle of the range.
+      const middleC = this.#whites.indexOf(60);
+      this.#show(first ?? (middleC >= 0 ? middleC : Math.floor((total - shown) / 2)));
+    }
+    #show(start: number) {
+      const total = this.#whites.length;
+      this.#start = Math.max(0, Math.min(total - this.#shown, start));
+      const keys = this.querySelector<HTMLElement>(".lab-keys");
+      if (keys) keys.style.transform = `translateX(${(-this.#start / total) * 100}%)`;
+      const nav = this.querySelector<HTMLElement>(".lab-keys-nav");
+      if (!nav) return;
+      const [lower, label, higher] = [...nav.children] as HTMLElement[];
+      (lower as HTMLButtonElement).disabled = this.#start === 0;
+      (higher as HTMLButtonElement).disabled = this.#start + this.#shown >= total;
+      label!.textContent = `${Note.fromMidi(this.#whites[this.#start]!)}–${Note.fromMidi(this.#whites[this.#start + this.#shown - 1]!)}`;
     }
     /** Mark keys: notes with octave ("E4"), pitch classes ("E" = every E) or MIDI numbers. */
     highlight(notes: Pitch | Pitch[], mark: Mark = "active") {
@@ -332,6 +382,12 @@ export function defineComponents({ clock, sound, notation, mic, midi }: Deps) {
           const m = Number(key.dataset.midi);
           if ((chroma !== null && m % 12 === chroma) || m === midi) key.classList.add(mark);
         });
+        // A specific key outside the window: move the window to it.
+        if (midi !== null && this.#shown < this.#whites.length) {
+          const white = this.#whites.findIndex((w) => w >= midi);
+          const index = white < 0 ? this.#whites.length - 1 : white;
+          if (index < this.#start || index >= this.#start + this.#shown) this.#show(index - (index % 7));
+        }
       }
     }
     clear(mark?: Mark) {
@@ -346,6 +402,8 @@ export function defineComponents({ clock, sound, notation, mic, midi }: Deps) {
       this.#tuning = (this.getAttribute("tuning") ?? "E2 A2 D3 G3 B3 E4").split(/\s+/).map((n) => toMidi(n)).filter((m): m is number => m !== null);
       const frets = Math.max(1, Math.min(24, Math.floor(numberAttr(this, "frets", 12))));
       const columns = `48px repeat(${frets}, 1fr)`;
+      // Wide enough for a finger per fret; narrower screens scroll the neck sideways.
+      this.style.setProperty("--neck-width", `${48 + frets * 40}px`);
       const showLabels = this.hasAttribute("labels");
       let html = `<div class="lab-frets" style="grid-template-columns:${columns}">`;
       // Highest string on top, the way players see the neck.
@@ -387,6 +445,14 @@ export function defineComponents({ clock, sound, notation, mic, midi }: Deps) {
           const hit = typeof item === "object" ? item.string === s && item.fret === f : chroma !== null ? m % 12 === chroma : m === midi;
           if (hit) cell.classList.add(mark);
         });
+      }
+      // On a neck wider than the screen, bring a single marked position into view.
+      const only = !Array.isArray(target) || target.length === 1 ? this.querySelectorAll<HTMLElement>(`.lab-fret.${mark}`) : [];
+      if (only.length === 1 && this.scrollWidth > this.clientWidth) {
+        const cell = only[0]!;
+        const box = cell.getBoundingClientRect();
+        const left = this.scrollLeft + box.left - this.getBoundingClientRect().left - this.clientWidth / 2 + box.width / 2;
+        this.scrollTo({ left: Math.max(0, left), behavior: "smooth" });
       }
     }
     clear(mark?: Mark) {
@@ -505,6 +571,239 @@ export function defineComponents({ clock, sound, notation, mic, midi }: Deps) {
     }
   }
 
+  // ---------- <lab-score abc="…" clock start-bar="1" selectable> ----------
+  interface ScoreNote {
+    /** Index among the score's notes and chords (rests aren't counted). */
+    index: number;
+    /** Measure from 0 within the score. */
+    measure: number;
+    /** Beats from the start of the score. */
+    beat: number;
+    /** Length in beats. */
+    beats: number;
+    /** MIDI numbers sounding (one for a note, several for a chord). */
+    pitches: number[];
+  }
+  type ScoreMark = "active" | "good" | "ok" | "bad" | "hint" | "selected";
+  const SCORE_MARKS: ScoreMark[] = ["active", "good", "ok", "bad", "hint", "selected"];
+
+  class Score extends LabElement {
+    static observedAttributes = ["abc", "notes", "clef", "key", "meter", "length", "scale", "start-bar"];
+    #renderId = 0;
+    #notes: (ScoreNote & { elements: Element[] })[] = [];
+    #measureElements = new Map<number, Element[]>();
+    #marks = new Map<number, { mark: ScoreMark; title?: string }>();
+    #selection: { from: number; to: number } | null = null;
+    #anchor: number | null = null;
+    #beatsPerMeasure = 4;
+    #lastWidth = 0;
+    #active = -1;
+
+    protected build() {
+      // The observer reports the size as soon as the element is laid out, so the first render
+      // happens once, at the real width (and a hidden score waits until it's shown). After that it
+      // lays out again when the width changes; marks, selection and anchors carry over.
+      const observer = new ResizeObserver(() => {
+        if (this.clientWidth > 0 && Math.abs(this.clientWidth - this.#lastWidth) > 24) void this.#render();
+      });
+      observer.observe(this);
+      this.cleanups.push(() => observer.disconnect());
+    }
+    attributeChangedCallback() { if (this.built) { this.#marks.clear(); this.#selection = null; void this.#render(); } }
+
+    protected subscribe() {
+      if (!this.hasAttribute("clock")) return;
+      // Playhead: light the note being played, on the clock's own timing.
+      const cancel = clock.every("16n", ({ bar, beat, step, ui, countingIn }) => {
+        if (countingIn) return;
+        const perBeat = 16 / clock.meter.unit / 1; // sixteenths per beat
+        const position = (bar - this.startBar) * this.#beatsPerMeasure + beat + (step % perBeat) / perBeat;
+        const note = this.#notes.find((n) => position >= n.beat - 1e-6 && position < n.beat + n.beats - 1e-6);
+        const index = note ? note.index : -1;
+        if (index !== this.#active) ui(() => { this.#active = index; this.#paint(); });
+      });
+      this.cleanups.push(cancel, clock.on("stop", () => { this.#active = -1; this.#paint(); }));
+    }
+
+    /** The clock bar where the score's first measure plays (attribute start-bar, default 0). */
+    get startBar() { return numberAttr(this, "start-bar", 0); }
+    /** Every note and chord: { index, measure, beat, beats, pitches }. */
+    get notes(): ScoreNote[] { return this.#notes.map(({ elements: _e, ...note }) => note); }
+    get measures() { return this.#measureElements.size; }
+    /** The selected measures { from, to } (inclusive, from 0), or null. */
+    get selection() { return this.#selection ? { ...this.#selection } : null; }
+
+    /** Select measures (inclusive, from 0), as clicking does; null clears. */
+    select(from: number | null, to = from) {
+      this.#selection = from === null ? null : { from: Math.min(from, to!), to: Math.max(from, to!) };
+      this.#paint();
+    }
+
+    /**
+     * Expected notes for lab.score.match, played from audio time `start` at `bpm`:
+     * { time, pitch, bar, id } where `bar` is the clock bar and `id` the note index.
+     */
+    expected({ start, bpm, pass, measures }: { start: number; bpm: number; pass?: number; measures?: { from: number; to: number } }) {
+      const perBeat = 60 / bpm;
+      const offset = measures ? measures.from * this.#beatsPerMeasure : 0;
+      return this.#notes
+        .filter((n) => !measures || (n.measure >= measures.from && n.measure <= measures.to))
+        .map((n) => ({ time: start + (n.beat - offset) * perBeat, pitch: n.pitches[0], bar: this.startBar + n.measure, id: n.index, ...(pass !== undefined ? { pass } : {}) }));
+    }
+
+    /** Mark notes by index: "active", "good", "ok", "bad" or "hint". `title` shows on hover. */
+    highlight(indexes: number | number[], mark: Exclude<ScoreMark, "selected"> = "active", title?: string) {
+      for (const index of Array.isArray(indexes) ? indexes : [indexes]) this.#marks.set(index, { mark, title });
+      this.#paint();
+    }
+    /** Clear marks (all, or one kind). */
+    clear(mark?: ScoreMark) {
+      for (const [index, value] of [...this.#marks]) if (!mark || value.mark === mark) this.#marks.delete(index);
+      if (!mark || mark === "selected") this.#selection = null;
+      this.#paint();
+    }
+    /** Colour notes from a lab.score.match result whose expected notes came from expected(). */
+    mark(result: Pick<MatchResult, "results">) {
+      for (const note of result.results) {
+        if (typeof note.id !== "number" || note.rating === "pending") continue;
+        const ms = note.offsetMs === null ? "" : ` ${Math.abs(Math.round(note.offsetMs))} ms ${note.offsetMs < 0 ? "early" : "late"}`;
+        const mark = note.rating === "good" ? "good" : note.rating === "ok" ? "ok" : "bad";
+        this.#marks.set(note.id, { mark: note.pitchOk === false ? "bad" : mark, title: `${note.rating}${ms}${note.pitchOk === false ? ", wrong note" : ""}` });
+      }
+      this.#paint();
+    }
+
+    /**
+     * Where a measure is drawn, relative to this element: { x, y, width, height }. Use it to
+     * place annotations; listen for "render" to place them again after the layout changes.
+     */
+    measureBox(measure: number) {
+      const elements = this.#measureElements.get(measure);
+      if (!elements?.length) return null;
+      const host = this.getBoundingClientRect();
+      const boxes = elements.map((e) => e.getBoundingClientRect());
+      const left = Math.min(...boxes.map((b) => b.left));
+      const top = Math.min(...boxes.map((b) => b.top));
+      return { x: left - host.left, y: top - host.top, width: Math.max(...boxes.map((b) => b.right)) - left, height: Math.max(...boxes.map((b) => b.bottom)) - top };
+    }
+
+    #paint() {
+      for (const note of this.#notes) {
+        const mark = note.index === this.#active ? { mark: "active" as ScoreMark } : this.#marks.get(note.index);
+        for (const element of note.elements) {
+          for (const name of SCORE_MARKS) element.classList.toggle(`lab-score-${name}`, mark?.mark === name);
+          if (mark && "title" in mark && mark.title) element.setAttribute("data-title", mark.title);
+          else element.removeAttribute("data-title");
+        }
+      }
+      for (const [measure, elements] of this.#measureElements) {
+        const on = this.#selection !== null && measure >= this.#selection.from && measure <= this.#selection.to;
+        for (const element of elements) element.classList.toggle("lab-score-in-selection", on);
+      }
+    }
+
+    async #render() {
+      const id = ++this.#renderId;
+      const scale = numberAttr(this, "scale", 1.3);
+      const abc = this.getAttribute("abc") ?? notation.notesToAbc(
+        (this.getAttribute("notes") ?? "").split(/\s+/).filter(Boolean).map((token) =>
+          token === "z" ? null : token.includes("+") ? token.split("+") : token),
+        {
+          clef: (this.getAttribute("clef") ?? "treble") as "treble" | "bass" | "alto",
+          key: this.getAttribute("key") ?? "C",
+          meter: this.getAttribute("meter") ?? "4/4",
+          length: this.getAttribute("length") ?? undefined,
+        },
+      );
+      const target = document.createElement("div");
+      this.append(target);
+      const width = this.clientWidth || 300;
+      this.#lastWidth = width;
+      let tunes: unknown;
+      try {
+        tunes = await notation.render(target, abc, {
+          scale, staffwidth: Math.max(80, Math.round(width / scale) - 20),
+          clickListener: (_element: unknown, _tune: number, classes: string, _analysis: unknown, drag: { step: number } | undefined) => {
+            if (!this.hasAttribute("selectable") || (drag && drag.step)) return;
+            // abcjs gives the measure across the tune as abcjs-mm, and within the line as abcjs-m.
+            const across = /abcjs-mm(\d+)/.exec(classes)?.[1];
+            const within = /abcjs-m(\d+)/.exec(classes)?.[1];
+            if (across === undefined && within === undefined) return;
+            const line = Number(/abcjs-l(\d+)/.exec(classes)?.[1] ?? 0);
+            const absolute = across !== undefined ? Number(across) : this.#lineMeasureToAbsolute(line, Number(within));
+            if (this.#anchor !== null && this.#selection && this.#selection.from === this.#selection.to && this.#anchor !== absolute) {
+              this.select(this.#anchor, absolute);
+              this.#anchor = null;
+            } else {
+              this.#anchor = absolute;
+              this.select(absolute, absolute);
+            }
+            this.dispatchEvent(new CustomEvent("select", { detail: this.selection }));
+          },
+        });
+      } catch (error) {
+        target.remove();
+        throw error;
+      }
+      if (id !== this.#renderId) {
+        target.remove();
+        return;
+      }
+      for (const child of [...this.children]) if (child !== target) child.remove();
+      this.#index(tunes);
+      this.#paint();
+      this.dispatchEvent(new CustomEvent("render"));
+    }
+
+    #lineStarts: number[] = [0];
+    #lineMeasureToAbsolute(line: number, measure: number) {
+      return (this.#lineStarts[line] ?? 0) + measure;
+    }
+
+    /** Work out where each note is in time from abcjs's timing, and which elements draw each measure. */
+    #index(tunes: unknown) {
+      type Timing = { type: string; milliseconds: number; millisecondsPerMeasure: number; elements?: Element[][]; midiPitches?: { pitch: number; duration?: number }[] };
+      const tune = (tunes as { setUpAudio(): unknown; setTiming(bpm: number): void; noteTimings?: Timing[]; getBeatsPerMeasure(): number }[])[0];
+      this.#notes = [];
+      this.#measureElements.clear();
+      if (!tune) return;
+      this.#beatsPerMeasure = tune.getBeatsPerMeasure() || 4;
+      // Building the (unused) audio sequence is what gives each timing event its pitches.
+      tune.setUpAudio();
+      tune.setTiming(60);
+      const events = (tune.noteTimings ?? []).filter((e) => e.type === "event");
+      const sounding = events.filter((e) => e.midiPitches?.length);
+      sounding.forEach((event, i) => {
+        const measures = event.milliseconds / event.millisecondsPerMeasure;
+        const nextEvent = events.find((e) => e.milliseconds > event.milliseconds);
+        const endMs = nextEvent?.milliseconds ?? event.milliseconds + (event.midiPitches?.[0]?.duration ?? 0.25) * event.millisecondsPerMeasure;
+        const elements = (event.elements ?? []).flat();
+        this.#notes.push({
+          index: i,
+          measure: Math.floor(measures + 1e-6),
+          beat: Math.round(measures * this.#beatsPerMeasure * 1000) / 1000,
+          beats: Math.round(((endMs - event.milliseconds) / event.millisecondsPerMeasure) * this.#beatsPerMeasure * 1000) / 1000,
+          pitches: (event.midiPitches ?? []).map((p) => p.pitch),
+          elements,
+        });
+      });
+      // Measures, by the timing of what's in them (rests included), so anchors match the music.
+      for (const event of events) {
+        const measure = Math.floor(event.milliseconds / event.millisecondsPerMeasure + 1e-6);
+        const list = this.#measureElements.get(measure) ?? [];
+        list.push(...(event.elements ?? []).flat());
+        this.#measureElements.set(measure, list);
+      }
+      // abcjs numbers measures per line in click classes; remember where each line starts.
+      const starts: number[] = [];
+      for (const [measure, elements] of [...this.#measureElements].sort((a, b) => a[0] - b[0])) {
+        const line = Number(/abcjs-l(\d+)/.exec(elements[0]?.getAttribute("class") ?? "")?.[1] ?? 0);
+        if (starts[line] === undefined) starts[line] = measure;
+      }
+      this.#lineStarts = starts.map((start) => start ?? 0);
+    }
+  }
+
   const definitions: [string, CustomElementConstructor][] = [
     ["lab-play-button", PlayButton],
     ["lab-tempo", Tempo],
@@ -514,6 +813,7 @@ export function defineComponents({ clock, sound, notation, mic, midi }: Deps) {
     ["lab-keyboard", Keyboard],
     ["lab-fretboard", Fretboard],
     ["lab-staff", Staff],
+    ["lab-score", Score],
     ["lab-tuner", Tuner],
   ];
   for (const [name, constructor] of definitions) {

@@ -47,7 +47,9 @@ the `time` you are given, and do visual updates inside `ui()`.
 
 | API | |
 |---|---|
-| `lab.clock.bpm` | Get/set tempo (20–400). |
+| `lab.clock.bpm` | Get/set the written tempo (20–400). The clock plays it times `speed`. |
+| `lab.clock.speed` | Practice speed 0.25–2 (default 1): `0.7` plays every written tempo (bpm, tempo map, a range's tempo plan) at 70%. Show the player the effective BPM. |
+| `lab.clock.setTempoMap([{ bar, beat?, bpm }, …])` / `.tempoAt(bar, beat?)` | Written tempo changes through a piece, landing exactly on their beat (bars from 0). `null` removes it. Loops replay the marks in their range. |
 | `lab.clock.setBpm(bpm, time?)` | Set tempo; with `time` the change lands exactly on that beat. |
 | `lab.clock.rampTo(bpm, seconds)` | Glide the tempo. |
 | `lab.clock.setMeter(beats, unit = 4)` / `.meter` | Time signature, e.g. `setMeter(3)`, `setMeter(6, 8)`. |
@@ -59,10 +61,13 @@ the `time` you are given, and do visual updates inside `ui()`.
 | `lab.clock.on("start" \| "stop" \| "tempo" \| "meter", fn)` | Events. Returns an unsubscribe function. |
 | `lab.clock.position()` / `.now()` | Current position and the scheduler's audio time (runs slightly ahead of what is heard). |
 | `lab.clock.inputTime()` | Audio time of what the listener hears right now. Compare taps or key presses against callback `time` values to score timing. |
+| `lab.clock.setRange({ from, bars, repeat, tempo })` / `.range` | Play or loop a range of bars instead of from bar 0 (below). `setRange(null)` goes back to the whole piece. |
 
-The callback receives `{ time, bar, beat, step, bpm, countingIn, isDownbeat, ui }`. `bar` is
-negative during a count-in. `step` is the subdivision index within the bar (0–15 for `"16n"`
-in 4/4).
+The callback receives `{ time, bar, beat, step, bpm, writtenBpm, countingIn, isDownbeat, pass, passStart, ui }`.
+`bpm` is what's being played (use it for timing maths: `60 / bpm` seconds per beat);
+`writtenBpm` is the written tempo before the practice speed.
+`bar` is negative during a count-in. `step` is the subdivision index within the bar (0–15 for
+`"16n"` in 4/4). `pass` and `passStart` belong to ranges (below); without one, `pass` is 0.
 
 ```js
 lab.clock.onBeat(({ time, beat, ui }) => {
@@ -70,6 +75,33 @@ lab.clock.onBeat(({ time, beat, ui }) => {
   ui(() => beats.highlight(beat));
 });
 ```
+
+### Ranges and loops: `lab.clock.setRange`
+
+Start somewhere other than bar 0, or loop a few bars, on the same clock everything else uses:
+
+```js
+lab.clock.setRange({
+  from: 4,                        // bar 4 (bars count from 0; show people bar + 1). Or { bar: 4, beat: 2 }.
+  bars: 2,                        // length of one pass (or `beats: 6`); leave out to play on from `from`
+  repeat: 4,                      // passes, then the clock stops itself (default: until stopped)
+  tempo: { step: 4, to: 120 },    // +4 BPM at each pass boundary, held at 120 (or { start, step, to },
+                                  // or { passes: [80, 90, 100] }); negative steps slow down
+});
+await lab.clock.start({ countIn: 1 });  // the count-in plays once, before the first pass
+```
+
+- Callbacks get the musical `bar`/`beat` inside the range, so code like
+  `chords[bar % chords.length]` plays the right chord. `pass` counts passes from 0 and
+  `passStart` is true on the first step of each one.
+- `time` keeps increasing through every pass (the clock never jumps back), so collect expected
+  notes from callbacks with their `pass` and `lab.score.match` scores across the whole loop,
+  with `result.passes` giving each pass's tally.
+- Tempo changes land exactly on the pass boundary; the first callback of a pass already sees
+  the new `bpm`. The count-in plays at the first pass's tempo. When play stops, a range that
+  changed the tempo puts back the tempo play was pressed at.
+- Set the range before starting. Calling `setRange` while running restarts from the count-in,
+  so only call it when the range really changes. It throws a readable error for a bad range.
 
 Scoring a tap against the beat:
 
@@ -119,6 +151,67 @@ Samples download on first use (piano on the first click), and until they arrive 
 instead. Call `lab.sound.load(...)` for every sampled instrument the tool uses, at startup or when
 the user picks one: `lab.sound.load("cello", "drums")`.
 
+## `lab.patterns`: reusable rhythms, grooves and melodies
+
+Beat-relative events you build once and reuse: transpose, retempo, join, play on the clock,
+and score. Events are `{ beat, duration?, velocity?, pitch?, drum?, chord? }` (beats from 0).
+
+| Make | |
+|---|---|
+| `rhythm("x.x.X--.", { step, pitch?, drum?, chord? })` | `x` note, `X` accent, `.` rest, `-` holds; each character is `step` beats (default 0.25). |
+| `drums({ kick: "x...x...", snare: "..x...x." }, { step: 0.5 })` | A groove, one grid per drum. |
+| `melody(["C4", "E4", null, "G4"], { step: 0.5 })` | Notes in a row; `null` is a rest. |
+| `pattern(events, { beats })` | Anything else. `chord: true` means "the current chord" (comping). |
+| `grooves.rock` … `pop`, `ballad`, `swing`, `bossa`, `funk` | One bar of 4/4 drums. |
+| `comping.sustain` … `pulse`, `charleston`, `"half notes"`, `anticipation` | One bar of chord rhythm. |
+| `rhythms.tresillo` … `quarters`, `eighths`, `"son clave"`, `"rumba clave"`, `backbeat`, `offbeats` | Rhythm cells. |
+| `transposeChord("Dm7", 2)` | `"Em7"` (keeps quality and slash bass). |
+
+A pattern has `events`, `beats`, and returns new patterns from `transpose(semitones)`,
+`stretch(factor)` (2 = half speed), `shift(beats)`, `then(other)`, `repeat(n)`,
+`slice(from, to)`, `filter(fn)`. `at(time, bpm)` gives events with audio `time` and `duration`
+in seconds; `expected({ start, bpm, bar, beatsPerBar, pass })` gives notes for
+`lab.score.match` (each `id` is the event index). Call and response: play a phrase, then
+expect it back one phrase later:
+
+```js
+const call = lab.patterns.rhythm("x.x.xx.x", { step: 0.5, drum: "rim" });
+lab.clock.onBeat(({ time, bar, beat, bpm }) => {
+  if (beat !== 0) return;
+  if (bar % 2 === 0) lab.parts.create("call").play(call, time, bpm);      // bandmate plays
+  else expected.push(...call.expected({ start: time, bpm, bar }));        // you answer
+});
+```
+
+## `lab.parts` and `lab.band`: backing parts
+
+`lab.parts.create(name, { volume, instrument })` makes a named layer with the same calls as
+`lab.sound` (`note`, `notes`, `chord`, `drum`, `click`) plus `play(pattern, time, bpm,
+{ chord, instrument })`. Each part has `mute(on = true)`, `unmute()`, `solo(on = true)`,
+`volume` (0–1, scales velocity), `muted`, `soloed` and `audible(time)`. While any part is soloed
+only soloed parts play. **While the clock runs, mute and solo land on the next downbeat** (or the
+start of the next pass in a range), so the band drops out and comes back in time; pass
+`{ now: true }` to change at once. `lab.parts.muteAll(on)`, `lab.parts.unsolo()`,
+`lab.parts.get(name)`, `lab.parts.all`.
+
+`lab.clock.nextDownbeat()` gives the audio time of that next downbeat (null when stopped).
+
+`lab.band(options)` is a ready backing band on the clock, made of the parts `"chords"`,
+`"bass"`, `"drums"` and `"click"`:
+
+```js
+const band = lab.band({
+  chords: ["Dm7", "G7", "Cmaj7", "Cmaj7"], barsPerChord: 1,
+  groove: "swing",            // a name from lab.patterns.grooves, a pattern, or "off"
+  comping: "charleston",      // a name from lab.patterns.comping, a pattern, or "off"
+  bass: true, click: false, instrument: "piano", bassInstrument: "acoustic-bass", crash: true,
+});
+band.set({ groove: "bossa" });            // change anything; applies from the next beat
+band.parts.drums.mute();                  // the drums drop out at the next downbeat
+band.chordAt(bar);                        // the chord at a bar
+band.remove();                            // take the band off the clock
+```
+
 ## `lab.theory`: music theory
 
 All of [tonal](https://github.com/tonaljs/tonal) (`Note`, `Chord`, `Scale`, `Interval`, `Key`,
@@ -129,10 +222,33 @@ All of [tonal](https://github.com/tonaljs/tonal) (`Note`, `Chord`, `Scale`, `Int
 - `intervalName(7)` gives `"perfect 5th"`
 - `noteName(61, { flats: true, octave: false })` gives `"Db"`
 
+## `lab.voicings`: chord shapes for real instruments
+
+| API | |
+|---|---|
+| `keyboard("Cmaj7", { inversion, octave, range })` | Close-position voicing, e.g. inversion 1 → `["E4","G4","B4","C5"]`. Slash chords put the bass lowest. `range` (default `["C3","C6"]`) moves it by octaves to fit. |
+| `keyboardVoicings(symbol, { range })` | Every inversion that fits the range, lowest first. |
+| `guitar("Bm", { tuning, maxFret, maxSpan, rootInBass, limit })` | Playable shapes, easiest first: `{ frets: [null,2,4,4,3,2], notes, position, span }` (lowest string first, `null` = not played, 0 = open). Any fretted instrument via `tuning`, e.g. ukulele `["G4","C4","E4","A4"]` with `rootInBass: false`. |
+| `voiceLead(["Dm7","G7","Cmaj7"], { range })` | Keyboard voicings for a progression with the least total movement. `{ instrument: "guitar", ...guitarOptions }` returns shapes. |
+| `nearest(previous, candidates)` / `movement(a, b)` | The candidate closest to the previous voicing; semitones moved. |
+| `chordParts(symbol)` | `{ root, bass, tones, fifth }` as pitch classes 0–11. |
+
+Show shapes with `<lab-fretboard>` (`mark({ string, fret })`, string 0 = lowest) and voicings
+with `<lab-keyboard>` (`highlight(notes)`); play them with `lab.sound.notes(voicing)`.
+
 ## `lab.random`
 
-`int(min, max)`, `float(min, max)`, `chance(p)`, `pick(list)`, `pickNew(list, previous)`,
+`next()`, `int(min, max)`, `float(min, max)`, `chance(p)`, `pick(list)`, `pickNew(list, previous)`,
 `shuffle(list)`, `sample(list, n)`.
+
+`lab.random.seeded(seed)` returns the same helpers driven by a seed (text or number), so an
+exercise can be repeated exactly: a benchmark, an assignment, a drill a teacher shares. Offer a
+"seed" or "passage number" setting and generate from it:
+
+```js
+const rng = lab.random.seeded(`${level}-${lab.settings.get("passage")}`);
+const bar = Array.from({ length: 4 }, () => rng.pick(cells));   // same passage every time
+```
 
 ## `lab.notation`: staff notation
 
@@ -154,10 +270,28 @@ button while it's on.
 | `lab.mic.onOnset(cb)` | Each attack (clap, pluck, tongued or struck note): `{ time, level }`. |
 | `lab.mic.pitch` / `lab.mic.level` | The latest pitch (or `null` when silent) and loudness 0–1. |
 | `lab.mic.onChange(cb)` | Listening started (`true`) or stopped (`false`), including by the user. |
-| `lab.mic.latency` | Extra seconds subtracted from mic times, for a calibration step. Default 0. |
+| `lab.mic.latency` | Seconds subtracted from mic times to correct this device's delay. Starts at the musician's measured value (0 if never measured). Don't set it yourself unless you offer a manual nudge. |
+| `await lab.mic.calibrate()` | Measure this device's latency: the app plays 8 clicks through the speakers and listens (~7 s). Resolves `{ ok: true, latencyMs, spreadMs, heard, clicks }` or `{ ok: false, reason: "not-heard" \| "inconsistent", message, heard, clicks }`. A good result is saved for every tool on the device and applied at once. |
 
 `time` values are on the same clock as clock callbacks, so a clap can be compared directly with
-the `time` of the beat it was meant for. Pitch detection works on sustained notes (voice, winds,
+the `time` of the beat it was meant for. Mic times already have the device's measured latency
+taken off, so don't add your own correction.
+
+**Microphone timing.** Every device takes some milliseconds to hear a sound. Musicians measure it
+once in Settings, and every tool gets it. In tools that score mic timing, show whether it's been
+measured and offer a button that calls `calibrate()` (from a click, with the clock stopped). Tell
+the player to use speakers, not headphones, in a quiet room, and show `message` when `ok` is false:
+
+```js
+const ms = Math.round(lab.mic.latency * 1000);
+status.textContent = ms ? `Mic timing corrected by ${ms} ms.` : "Mic timing not measured on this device.";
+measureButton.addEventListener("click", async () => {
+  lab.clock.stop();
+  status.textContent = "Speakers on, no headphones, stay quiet: listening for 8 clicks…";
+  const result = await lab.mic.calibrate();
+  status.textContent = result.ok ? `Measured ${result.latencyMs} ms.` : result.message;
+});
+``` Pitch detection works on sustained notes (voice, winds,
 strings, guitar); chords and noisy sounds give no pitch. Ask players to wear headphones in tools
 that play sound while listening, or the microphone hears the speakers too.
 
@@ -176,6 +310,8 @@ Needs `"permissions": ["midi"]`. Call `await lab.midi.start()` from a click.
 - `lab.score.timing(expectedTimes, playedTimes, window = 0.1)` matches each played time to the
   nearest expected one: `{ hits: [{ expected, played, error }], missed, extra, meanAbsError,
   meanError }` (seconds; positive error = late).
+- `lab.score.match(expected, played, options)`: performance matching (below). Prefer it to
+  `timing` for anything with more than one note.
 - `lab.score.cents(hz, targetMidi)`: how far a frequency is from a note (positive = sharp).
 - `lab.score.pitch(hz)`: `{ note, midi, cents }` for a frequency.
 
@@ -185,6 +321,55 @@ lab.clock.onBeat(({ time }) => { beats.push(time); lab.sound.click(time); });
 lab.mic.onOnset(({ time }) => {
   const { meanError } = lab.score.timing(beats, [time]);
   if (meanError !== null) show(`${Math.round(meanError * 1000)} ms`);
+});
+```
+
+### `lab.score.match`: early, late, missed, extra
+
+Compare what the player was meant to play with what they played. Each played event pairs with at
+most one written note, in order, choosing the pairing with the most matches and the smallest
+errors (and right pitches over wrong ones). Call it again whenever input arrives; it's fast.
+
+- **`expected`**: `[{ time } | { beat }, …]`, each optionally with `pitch` (`"E4"` or MIDI
+  number), `bar`, `pass` (from a looped range), and `id` (anything; it comes back on the result). `beat` counts from
+  `options.start` at `options.bpm`; bars are worked out from beats (`beatsPerBar`, default 4).
+- **`played`**: audio times (`lab.clock.inputTime()` for taps), mic onsets or pitches
+  (`{ time, midi }`), MIDI notes (note-offs are ignored), or `{ time, pitch }`.
+- **`options`**: `goodMs` (35), `okMs` (75), `missMs` (150): within `missMs` a note is matched,
+  beyond it the note is missed and the input is extra. Keep `missMs` under half the shortest gap
+  between notes, e.g. `Math.min(150, secondsPerBeat * 200)`. `latencyMs` subtracts extra latency
+  (mic times are already corrected, so leave it 0 for them). `pitch`: `"exact"` (default),
+  `"pitch-class"` or `"ignore"`. `now`: while the player is still going, pass
+  `lab.clock.inputTime()` so notes still to come are `"pending"` rather than missed.
+
+Returns `{ results, extras, bars, notes, matched, good, ok, off, missed, extra, wrongPitch,
+meanOffsetMs, meanAbsOffsetMs, score, tendency, pending }`:
+
+- `results[i]` (same order as `expected`): `{ index, time, bar, pitch, id, rating:
+  "good" | "ok" | "off" | "missed" | "pending", offsetMs, pitchOk, played }`. `offsetMs` is
+  negative when early, positive when late, `null` when missed.
+- `extras`: `{ index, time, pitch, bar }` for input that matched nothing.
+- `bars`: the same tallies per bar, each with its own `score`.
+- `passes`: per pass through a loop (`{ pass, score, missed, …, bars }`), when notes have a
+  `pass`; otherwise a single pass 0.
+- `score` is 0–100 (good 1, ok 0.75, off 0.4, wrong pitch halves, each extra costs 0.5).
+  `tendency` is `"early"`, `"late"` or `"centered"`. `lab.score.windows` has the defaults.
+
+```js
+const expected = [];   // filled from the clock: { time, bar, id }
+const played = [];
+lab.clock.onBeat(({ time, bar, beat }) => { if (bar >= 1) expected.push({ time, bar, id: beat }); });
+function onInput(time) {
+  played.push(time);
+  const result = lab.score.match(expected, played, { now: lab.clock.inputTime() });
+  const note = result.results.find((r) => r.played?.index === played.length - 1);
+  show(note ? `${Math.abs(Math.round(note.offsetMs))} ms ${note.offsetMs < 0 ? "early" : "late"}` : "extra note");
+}
+document.addEventListener("keydown", () => onInput(lab.clock.inputTime()));
+lab.mic.onOnset(({ time }) => onInput(time));
+lab.clock.on("stop", () => {
+  const { score, bars, tendency } = lab.score.match(expected, played);   // final: unplayed notes are missed
+  lab.result({ summary: `Score ${score}, ${tendency}`, measurements: { score } });
 });
 ```
 
@@ -277,7 +462,35 @@ light/dark mode.
 | `<lab-keyboard from="C4" to="B5" sound instrument="piano" labels="c\|all\|none" midi>` | `sound` plays pressed keys; `midi` also takes keys from a MIDI keyboard (after `lab.midi.start()`) | `.highlight(notes, "active"\|"good"\|"bad"\|"hint")`, `.clear(mark?)`; `note` → `{ note, midi, pitchClass, source: "pointer" \| "midi" }` |
 | `<lab-fretboard tuning="E2 A2 D3 G3 B3 E4" frets="12" sound labels>` | string 0 = lowest | `.mark({ string, fret } \| "A" \| "A3", mark)`, `.clear(mark?)`; `note` → `{ string, fret, note, midi, pitchClass }` |
 | `<lab-staff notes="C4 E4+G4 \| z" clef key meter scale>` | `+` joins a chord, `z` is a rest | `.show(notes)`; or set `abc` for raw ABC |
+| `<lab-score abc="…" clock start-bar="0" selectable>` (or `notes`, `clef`, `key`, `meter`, `length` like `<lab-staff>`) | Interactive score (below) | `.notes`, `.expected()`, `.mark(result)`, `.highlight()`, `.clear()`, `.select()`, `.selection`, `.measureBox(m)`; `select` → `{ from, to }`, `render` |
 | `<lab-tuner target="A4" tolerance="10">` | Needs the microphone permission. Shows note, cents needle and in-tune zone; has its own Start listening button | `pitch` → `{ note, hz, cents, inTune }` |
+
+### `<lab-score>`: interactive score
+
+Shows ABC notation (or `notes` like `<lab-staff>`) and links it to the clock and to scoring:
+
+- `.notes`: every note and chord `{ index, measure, beat, beats, pitches }` (measures and beats
+  from 0 in the score, rests skipped, `pitches` as MIDI numbers).
+- With `clock`, a playhead lights the note being played. `start-bar` is the clock bar where the
+  score's first measure plays (e.g. `1` after a one-bar listen).
+- `.expected({ start, bpm, pass?, measures? })` gives expected notes for `lab.score.match`
+  (`id` = note index, `bar` = clock bar). `.mark(result)` then colours each note good / ok / bad
+  (with "12 ms late" on hover), so timing results sit on the music.
+- `.highlight(indexes, "active" | "good" | "ok" | "bad" | "hint", title?)`, `.clear(mark?)`.
+- With `selectable`, clicking a measure selects it and clicking another extends the selection;
+  `select` fires with `{ from, to }` (measures from 0), `.selection` reads it and `.select(from, to)`
+  sets it. Use it to pick bars to loop: `lab.clock.setRange({ from: startBar + from, bars: to - from + 1 })`.
+- Measure anchors: `.measureBox(measure)` gives `{ x, y, width, height }` relative to the element
+  for placing notes or feedback next to a measure. The score lays itself out again when its
+  width changes, keeping marks and selection, and fires `render`: place annotations again then.
+
+```js
+const score = document.querySelector("lab-score");
+lab.clock.onBeat(({ time, bar, beat, bpm }) => {
+  if (bar === score.startBar && beat === 0) expected = score.expected({ start: time, bpm });
+});
+lab.clock.on("stop", () => score.mark(lab.score.match(expected, played)));
+```
 
 ## `lab.tool`
 

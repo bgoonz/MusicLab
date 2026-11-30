@@ -6,9 +6,15 @@ import { TEMPLATES } from "../library/templates";
 import { MAX_DRILLS, loadDrillTool, newDrill, sourceKey, totalMinutes, type Drill, type DrillSource, type RoutineRecord } from "../services/routines";
 import type { ToolRecord } from "../services/tools";
 import { SettingsForm } from "./SettingsForm";
+import { usePageMeta } from "../app/page-meta";
+import { classes } from "../app/classes";
+import styles from "./RoutinePage.module.css";
+
+const c = classes(styles);
 
 /** Edit a routine: its drills, their minutes, goals and preset settings. Changes save as you go. */
 export function RoutinePage() {
+  usePageMeta("Routine | Practice Lab", "Edit a practice routine.", { index: false });
   const { routineId } = useParams();
   const { routines, tools } = useServices();
   const navigate = useNavigate();
@@ -81,69 +87,69 @@ export function RoutinePage() {
     if (!routine || !window.confirm(`Delete the routine "${routine.title}"? Your practice history stays.`)) return;
     latest.current = null;
     await routines.remove(routine.id);
-    navigate("/today");
+    navigate("/calendar");
   }
 
-  if (routine === undefined) return <main className="page" />;
+  if (routine === undefined) return <main className={c("page")} />;
   if (routine === null) {
     return (
-      <main className="page narrow">
+      <main className={c("page narrow")}>
         <h1>Routine not found</h1>
-        <p className="muted">It may have been deleted. <Link to="/today">Back to Today's practice</Link>.</p>
+        <p className={c("muted")}>It may have been deleted. <Link to="/calendar">Back to the calendar</Link>.</p>
       </main>
     );
   }
 
   return (
-    <main className="page routine-editor">
-      <div className="tool-head">
-        <div className="grow">
-          <p className="crumbs"><Link to="/today">Today's practice</Link></p>
-          <input className="title-input" aria-label="Routine name" data-testid="routine-title" maxLength={120} value={routine.title}
+    <main className={c("page routine-editor")}>
+      <div className={c("tool-head")}>
+        <div className={c("grow")}>
+          <p className={c("crumbs")}><Link to="/calendar">Calendar</Link></p>
+          <input className={c("title-input")} aria-label="Routine name" data-testid="routine-title" maxLength={120} value={routine.title}
             onChange={(event) => update((r) => ({ ...r, title: event.target.value }))} />
-          <p className="muted small">
+          <p className={c("muted small")}>
             {totalMinutes(routine)} min · {routine.drills.length} {routine.drills.length === 1 ? "drill" : "drills"} ·{" "}
             <span data-testid="save-state">{saveState === "saving" ? "Saving…" : saveState === "error" ? "Couldn't save" : "Saved"}</span>
           </p>
         </div>
-        <div className="row">
-          <button type="button" className="primary" data-testid="play-routine" disabled={!routine.drills.length}
+        <div className={c("row")}>
+          <button type="button" className={c("primary")} data-testid="play-routine" disabled={!routine.drills.length}
             onClick={() => void flush().then(() => navigate(`/routines/${routine.id}/play`))}>
             Start
           </button>
-          <button type="button" className="danger" onClick={() => void remove()}>Delete</button>
+          <button type="button" className={c("danger")} onClick={() => void remove()}>Delete</button>
         </div>
       </div>
 
-      <ol className="drills" data-testid="drills">
+      <ol className={c("drills")} data-testid="drills">
         {routine.drills.map((drill, index) => {
           const entry = loaded[sourceKey(drill.source)];
           const tool = entry && entry !== "loading" ? entry : null;
           const fields = tool?.manifest.settings ?? [];
           return (
-            <li key={drill.id} className="drill">
-              <div className="drill-head">
-                <span className="drill-number">{index + 1}</span>
+            <li key={drill.id} className={c("drill")} data-testid="drill">
+              <div className={c("drill-head")}>
+                <span className={c("drill-number")}>{index + 1}</span>
                 <strong>{tool?.manifest.title ?? drill.title}</strong>
-                {entry === null && <span className="error small">Tool not found</span>}
-                <label className="drill-minutes">
+                {entry === null && <span className={c("error small")}>Tool not found</span>}
+                <label className={c("drill-minutes")}>
                   <input type="number" min={1} max={120} value={drill.minutes} aria-label={`Minutes for ${drill.title}`}
                     onChange={(event) => updateDrill(drill.id, { minutes: Math.min(120, Math.max(1, Math.round(Number(event.target.value) || 1))) })} />
                   <span>min</span>
                 </label>
-                <div className="row">
+                <div className={c("row")}>
                   <button type="button" aria-label="Move up" disabled={index === 0} onClick={() => move(index, -1)}>↑</button>
                   <button type="button" aria-label="Move down" disabled={index === routine.drills.length - 1} onClick={() => move(index, 1)}>↓</button>
-                  <button type="button" className="danger" aria-label={`Remove ${drill.title}`} onClick={() => update((r) => ({ ...r, drills: r.drills.filter((d) => d.id !== drill.id) }))}>Remove</button>
+                  <button type="button" className={c("danger")} aria-label={`Remove ${drill.title}`} onClick={() => update((r) => ({ ...r, drills: r.drills.filter((d) => d.id !== drill.id) }))}>Remove</button>
                 </div>
               </div>
-              <label className="drill-goal">
+              <label className={c("drill-goal")}>
                 <span>Goal</span>
                 <input type="text" maxLength={300} value={drill.goal} placeholder="What to focus on in this drill"
                   onChange={(event) => updateDrill(drill.id, { goal: event.target.value })} />
               </label>
               {tool?.manifest.review && (
-                <label className="settings-toggle">
+                <label className={c("settings-toggle")}>
                   <input type="checkbox" checked={drill.review !== false} onChange={(event) => updateDrill(drill.id, { review: event.target.checked })} />
                   <span>Bring back what I missed recently</span>
                 </label>
@@ -151,14 +157,14 @@ export function RoutinePage() {
               {fields.length > 0 ? (
                 <SettingsForm idPrefix={drill.id} fields={fields} values={drill.settings} onChange={(settings) => updateDrill(drill.id, { settings })} />
               ) : tool ? (
-                <p className="muted small">This tool has no presettable settings; it opens as you last left it.</p>
+                <p className={c("muted small")}>This tool has no presettable settings; it opens as you last left it.</p>
               ) : null}
             </li>
           );
         })}
       </ol>
 
-      <label className="add-drill">
+      <label className={c("add-drill")}>
         <span>Add a drill</span>
         <select data-testid="add-drill" value="" disabled={routine.drills.length >= MAX_DRILLS} onChange={(event) => addDrill(event.target.value)}>
           <option value="">Choose a tool…</option>

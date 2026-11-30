@@ -1,0 +1,5 @@
+.lesson-notes { display: grid; gap: 8px; padding: 16px 20px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
+.lesson-notes h3 { margin: 10px 0 0; font-size: 16px; }
+.lesson-notes h3:first-child { margin-top: 0; }
+.lesson-notes h4, .lesson-notes h5 { margin: 6px 0 0; font-size: 14px; }
+.lesson-notes ul, .lesson-notes ol { margin: 0; padding-left: 22px; display: grid; gap: 4px; }

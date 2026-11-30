@@ -1,70 +1,94 @@
-import { readFileSync, readdirSync, writeFileSync, mkdirSync } from "node:fs";
-import { join } from "node:path";
+import { execFileSync } from "node:child_process";
+import { writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
-import { HOME_DESCRIPTION, HOME_TITLE, PRACTICE_PAGES, SKILL_NAMES, relatedPages, type PracticePage } from "./src/library/seo.ts";
+import { HOME_DESCRIPTION, HOME_TITLE, PRACTICE_PAGES, type PracticePage } from "./src/library/seo.ts";
 
 /**
- * Build step for search engines and link previews. After the app is built it writes:
- * - practice/{slug}/index.html for every built-in tool: the app shell with that page's title, meta
- *   description, canonical link, Open Graph tags, structured data and the page's text already in
- *   the HTML (the app replaces it when it starts);
+ * Build step for search engines and link previews. It puts the home page's tags in the app shell and,
+ * after the app is built, writes:
  * - sitemap.xml and robots.txt when a site URL is set;
  * - the Cloudflare Web Analytics beacon in every page when a token is set (no cookies).
+ * The public pages themselves, including each built-in tool's /practice/{slug}, are rendered from the
+ * real app by prerender-snapshots.ts, so their HTML always matches the app's (scoped) styles.
  */
-
-interface Manifest {
-  title: string;
-  description?: string;
-  instructions?: string;
-}
 
 const escape = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-function manifests(templatesDir: string): Map<string, Manifest> {
-  const result = new Map<string, Manifest>();
-  for (const file of readdirSync(templatesDir).filter((f) => f.endsWith(".html"))) {
-    const match = /<script\s+type=["']application\/lab-manifest["']\s*>([\s\S]*?)<\/script>/i.exec(readFileSync(join(templatesDir, file), "utf8"));
-    if (match) result.set(file.replace(/\.html$/, ""), JSON.parse(match[1]!) as Manifest);
+/** The address of a page on the live site, as used in canonical links and the sitemap. */
+export const sitemapUrl = (site: string, path: string) => (path === "/" ? `${site}/` : `${site}${path}`);
+
+const REPO = join(dirname(fileURLToPath(import.meta.url)), "../..");
+
+/**
+ * The day (YYYY-MM-DD) of the last commit that changed any of these repository paths, for a sitemap
+ * <lastmod>. Undefined outside a git checkout, so the entry simply has no date rather than a wrong one.
+ */
+export function lastChanged(paths: string[]): string | undefined {
+  try {
+    return execFileSync("git", ["log", "-1", "--format=%cs", "--", ...paths], { cwd: REPO, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim() || undefined;
+  } catch {
+    return undefined;
   }
-  return result;
 }
 
-function headTags(meta: { title: string; description: string; url?: string; jsonLd?: object }) {
+/** One sitemap <url> entry. */
+export const sitemapEntry = (site: string, path: string, lastmod?: string) =>
+  `  <url><loc>${sitemapUrl(site, path)}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ""}</url>`;
+
+/** The page's title, description, canonical link, share-preview tags and structured data. */
+export function headTags(meta: { title: string; description: string; url?: string; image?: string; jsonLd?: object; noindex?: boolean }) {
   return [
     "<!-- page-meta -->",
     `<title>${escape(meta.title)}</title>`,
     `<meta name="description" content="${escape(meta.description)}" />`,
+    meta.noindex ? `<meta name="robots" content="noindex" />` : "",
     meta.url ? `<link rel="canonical" href="${escape(meta.url)}" />` : "",
     `<meta property="og:type" content="website" />`,
     `<meta property="og:site_name" content="Practice Lab" />`,
+    `<meta property="og:locale" content="en_US" />`,
     `<meta property="og:title" content="${escape(meta.title)}" />`,
     `<meta property="og:description" content="${escape(meta.description)}" />`,
     meta.url ? `<meta property="og:url" content="${escape(meta.url)}" />` : "",
-    `<meta name="twitter:card" content="summary" />`,
+    meta.image ? `<meta property="og:image" content="${escape(meta.image)}" />` : "",
+    meta.image ? `<meta property="og:image:width" content="1200" />` : "",
+    meta.image ? `<meta property="og:image:height" content="630" />` : "",
+    meta.image ? `<meta property="og:image:alt" content="${escape(meta.title)}" />` : "",
+    `<meta name="twitter:card" content="${meta.image ? "summary_large_image" : "summary"}" />`,
+    meta.image ? `<meta name="twitter:image" content="${escape(meta.image)}" />` : "",
     // "<" is escaped so the JSON can't close the script element.
     meta.jsonLd ? `<script type="application/ld+json">${JSON.stringify(meta.jsonLd).replace(/</g, "\\u003c")}</script>` : "",
     "<!-- /page-meta -->",
   ].filter(Boolean).join("\n    ");
 }
 
-/** The page's text, in the same structure the app renders. */
-function pageBody(page: PracticePage, manifest: Manifest) {
-  const related = relatedPages(page).map((other) => `<li><a href="/practice/${other.slug}">${escape(other.title)}</a></li>`).join("");
-  return `<main class="page tool-page practice-page">
-      <div class="tool-head"><div>
-        <p class="crumbs"><a href="/">Practice Lab</a> / ${escape(page.skills.map((s) => SKILL_NAMES[s]).join(" · "))}</p>
-        <h1>${escape(page.title)}</h1>
-        <p class="muted">${escape(page.description)}</p>
-        <p class="muted small">Free, no account needed.</p>
-      </div></div>
-      ${manifest.instructions ? `<p class="instructions">${escape(manifest.instructions)}</p>` : ""}
-      <div class="practice-copy">
-        <section><h2>What it trains</h2><p>${escape(page.trains)}</p></section>
-        <section><h2>Try this</h2><p>${escape(page.example)}</p></section>
-        <section><h2>Related practice</h2><ul>${related}</ul></section>
-        <section><h2>Need something different?</h2><p>Describe what you want to practice, or paste notes from a lesson, and Practice Lab builds a tool for it. <a href="/">Build your own</a>.</p></section>
-      </div>
-    </main>`;
+/** Structured data for a built-in tool's practice page: the app itself, and where it sits on the site. */
+export function practiceJsonLd(page: PracticePage, site: string) {
+  const url = `${site}/practice/${page.slug}`;
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        name: page.title,
+        description: page.description,
+        url,
+        image: `${site}/social/${page.slug}.png`,
+        applicationCategory: "EducationalApplication",
+        operatingSystem: "Any (web browser)",
+        isAccessibleForFree: true,
+        offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Practice Lab", item: `${site}/` },
+          { "@type": "ListItem", position: 2, name: page.title, item: url },
+        ],
+      },
+    ],
+  };
 }
 
 export function publicPages(options: { templatesDir: string; siteUrl?: string; analyticsToken?: string }): Plugin {
@@ -77,6 +101,7 @@ export function publicPages(options: { templatesDir: string; siteUrl?: string; a
         title: HOME_TITLE,
         description: HOME_DESCRIPTION,
         url: site ? `${site}/` : undefined,
+        image: site ? `${site}/social/home.png` : undefined,
         jsonLd: { "@context": "https://schema.org", "@type": "WebSite", name: "Practice Lab", url: site ? `${site}/` : undefined, description: HOME_DESCRIPTION },
       }));
       if (options.analyticsToken) {
@@ -87,40 +112,17 @@ export function publicPages(options: { templatesDir: string; siteUrl?: string; a
     },
     writeBundle(output) {
       const dir = output.dir!;
-      const shell = readFileSync(join(dir, "index.html"), "utf8");
-      const tools = manifests(options.templatesDir);
-      // The home page's title and meta tags, replaced on each practice page.
-      const homeHead = /<!-- page-meta -->[\s\S]*?<!-- \/page-meta -->/;
-      mkdirSync(join(dir, "practice"), { recursive: true });
-      for (const page of PRACTICE_PAGES) {
-        const manifest = tools.get(page.file);
-        if (!manifest) throw new Error(`Practice page ${page.slug} points to a missing template: ${page.file}`);
-        const url = site ? `${site}/practice/${page.slug}` : undefined;
-        const html = shell
-          .replace(homeHead, headTags({
-            title: `${page.title} | Practice Lab`,
-            description: page.description,
-            url,
-            jsonLd: {
-              "@context": "https://schema.org",
-              "@type": "WebApplication",
-              name: page.title,
-              description: page.description,
-              url,
-              applicationCategory: "EducationalApplication",
-              operatingSystem: "Any (web browser)",
-              isAccessibleForFree: true,
-              offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
-            },
-          }))
-          .replace('<div id="root"></div>', `<div id="root">${pageBody(page, manifest)}</div>`);
-        // practice/{slug}/index.html: served at /practice/{slug} without a redirect.
-        mkdirSync(join(dir, "practice", page.slug), { recursive: true });
-        writeFileSync(join(dir, "practice", page.slug, "index.html"), html);
-      }
       if (site) {
-        const urls = ["/", ...PRACTICE_PAGES.map((page) => `/practice/${page.slug}`)];
-        writeFileSync(join(dir, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${site}${u}</loc></url>`).join("\n")}\n</urlset>\n`);
+        // prerender-snapshots.ts adds the published community tools.
+        // Each page is dated by the last commit that changed what it shows: a practice page by its
+        // template and copy, the rest by the app's source.
+        const appChanged = lastChanged(["apps/web/src"]);
+        const entries = [
+          ...["/", "/about", "/community"].map((path) => sitemapEntry(site, path, appChanged)),
+          ...PRACTICE_PAGES.map((page) => sitemapEntry(site, `/practice/${page.slug}`, lastChanged([`templates/${page.file}.html`, "apps/web/src/library/seo.ts"]))),
+          ...["/terms", "/privacy"].map((path) => sitemapEntry(site, path, appChanged)),
+        ];
+        writeFileSync(join(dir, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries.join("\n")}\n</urlset>\n`);
         writeFileSync(join(dir, "robots.txt"), `User-agent: *\nAllow: /\n\nSitemap: ${site}/sitemap.xml\n`);
       }
     },

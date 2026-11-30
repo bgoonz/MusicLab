@@ -1,0 +1,19 @@
+.lesson { max-width: 880px; }
+.plan-item.editing label { display: grid; gap: 4px; font-size: 13px; font-weight: 500; }
+.plan-item.editing input, .plan-item.editing textarea, .notes-editor { padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-size: 15px; font-weight: 400; }
+.notes-editor { width: 100%; resize: vertical; font: 14px/1.5 var(--mono); }
+.lesson-section { display: grid; gap: 12px; padding-top: 8px; }
+.lesson-section h2 { font-size: 18px; }
+.plan { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.plan-item { display: flex; gap: 12px; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); }
+.plan-item.editing { display: grid; gap: 10px; }
+.plan-item.done .plan-title strong { text-decoration: line-through; color: var(--muted); }
+.plan-check input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--accent); cursor: pointer; }
+.plan-body { display: grid; gap: 6px; flex: 1; min-width: 0; }
+.plan-title { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.plan-actions { margin-top: 4px; }
+.transcript summary { cursor: pointer; color: var(--muted); }
+.transcript pre { white-space: pre-wrap; font: 13px/1.5 var(--mono); max-height: 420px; overflow: auto; padding: 12px 16px; border-radius: 12px; background: var(--surface-2); margin: 8px 0 0; }
+@media (pointer: coarse) {
+  .plan-check input { width: 26px; height: 26px; }
+}

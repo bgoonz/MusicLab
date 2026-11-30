@@ -1,4 +1,8 @@
 import { optionLabel, optionValue, resolveSettings, type SettingField, type SettingValues } from "@practice-lab/protocol";
+import { classes } from "../app/classes";
+import styles from "./SettingsForm.module.css";
+
+const c = classes(styles);
 
 interface SettingsFormProps {
   fields: SettingField[];
@@ -14,20 +18,20 @@ export function SettingsForm({ fields, values, onChange, idPrefix }: SettingsFor
   const set = (key: string, value: SettingValues[string]) => onChange(resolveSettings(fields, { ...current, [key]: value }));
 
   return (
-    <div className="settings-form">
-      <label className="settings-toggle">
+    <div className={c("settings-form")}>
+      <label className={c("settings-toggle")}>
         <input type="checkbox" checked={values !== null} onChange={(event) => onChange(event.target.checked ? current : null)} />
         <span>Open with these settings</span>
       </label>
       {values === null ? (
-        <p className="muted small">The tool opens with the settings you last used in it.</p>
+        <p className={c("muted small")}>The tool opens with the settings you last used in it.</p>
       ) : (
-        <div className="settings-fields">
+        <div className={c("settings-fields")}>
           {fields.map((field) => {
             const id = `${idPrefix}-${field.key}`;
             const value = current[field.key];
             return (
-              <label key={field.key} htmlFor={id} className={field.type === "boolean" ? "inline" : ""} title={field.help}>
+              <label key={field.key} htmlFor={id} className={c(field.type === "boolean" ? "inline" : "")} title={field.help}>
                 <span>{field.label}{field.type === "number" && field.unit ? ` (${field.unit})` : ""}</span>
                 {field.type === "number" && (
                   <input id={id} type="number" min={field.min} max={field.max} step={field.step ?? 1} value={Number(value)}

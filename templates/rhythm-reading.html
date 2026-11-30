@@ -4,14 +4,18 @@
   "version": 1,
   "sdkVersion": "0",
   "title": "Rhythm Reading",
-  "description": "Read a one-bar rhythm, hear it once, then tap, clap or play it along with the click. Every note is scored in milliseconds, early or late.",
+  "description": "Read rhythms and tap, clap or play them with the click: practice one bar until it's clean, or sight-read a fresh four-bar passage in one take. Every note is scored early or late in milliseconds, and you can hear your timing back.",
   "category": "Rhythm",
-  "instructions": "Press play: one bar of count-in, one bar where the rhythm is played for you, then four bars to perform it yourself, tapping the space bar or the pad, or clapping or playing into the microphone (wear headphones so it hears only you). Aim for under 30 ms average, then raise the tempo.",
+  "instructions": "Press play: one bar of count-in, one bar where the rhythm is played for you, then four bars to perform it yourself, tapping the space bar or the pad, or clapping or playing into the microphone (wear headphones so it hears only you). Each dot shows where your note landed against the written one: left is early, right is late. Measure your microphone's timing once (speakers on, no headphones) so claps are scored fairly. Aim for under 30 ms average, then raise the tempo. One take: read the passage while the countdown runs, then play it straight through; the beat doesn't stop for mistakes. Afterwards, Hear your timing plays your notes over the written rhythm.",
   "permissions": ["microphone"],
   "settings": [
     { "key": "bpm", "label": "Tempo", "type": "number", "default": 72, "min": 50, "max": 140, "unit": "BPM" },
     { "key": "level", "label": "Level", "type": "select", "default": "1",
-      "options": [{ "value": "1", "label": "Quarters and eighths" }, { "value": "2", "label": "Sixteenths" }, { "value": "3", "label": "Dotted and off-beats" }] }
+      "options": [{ "value": "1", "label": "Quarters and eighths" }, { "value": "2", "label": "Sixteenths" }, { "value": "3", "label": "Dotted and off-beats" }] },
+    { "key": "mode", "label": "Mode", "type": "select", "default": "practice",
+      "options": [{ "value": "practice", "label": "Practice one bar" }, { "value": "one-take", "label": "One-take sight-reading" }] },
+    { "key": "passage", "label": "Passage number", "type": "number", "default": 1, "min": 1, "max": 9999, "help": "The same number always gives the same passage" },
+    { "key": "scan", "label": "Reading time", "type": "number", "default": 8, "min": 0, "max": 30, "unit": "s" }
   ]
 }
 </script>
@@ -31,12 +35,42 @@
   .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; text-align: center; }
   .stats strong { display: block; font-size: 1.5rem; font-variant-numeric: tabular-nums; }
   .last { text-align: center; font-family: var(--lab-mono); min-height: 1.4em; }
+  .mic-timing { display: none; justify-content: center; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 0.9rem; }
+  .mic-timing.on { display: flex; }
+
+  /* One row per tapping bar: written notes as ticks, played notes as dots offset early/late. */
+  .timeline { display: grid; gap: 6px; }
+  .tl-row { display: grid; grid-template-columns: 3.2em 1fr 3.4em; align-items: center; gap: 8px; }
+  .tl-bar { font-size: 0.8rem; color: var(--lab-muted); }
+  .tl-score { font-family: var(--lab-mono); font-size: 0.85rem; text-align: right; }
+  .tl-track { position: relative; height: 34px; border-radius: 8px; background: var(--lab-surface-2); }
+  .tl-beat { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--lab-line); }
+  .tl-tick { position: absolute; top: 5px; width: 2px; height: 14px; margin-left: -1px; background: var(--lab-muted); opacity: 0.6; }
+  .tl-dot {
+    position: absolute; top: 7px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%;
+    background: var(--lab-muted); border: 2px solid transparent;
+  }
+  .tl-dot.good { background: var(--lab-good); }
+  .tl-dot.ok { background: var(--lab-accent); }
+  .tl-dot.off { background: var(--lab-bad); }
+  .tl-dot.missed { background: transparent; border-color: var(--lab-bad); }
+  .tl-dot.extra { background: var(--lab-bad); border-radius: 2px; transform: rotate(45deg); }
+  .tl-ms { position: absolute; bottom: 1px; transform: translateX(-50%); font-size: 0.62rem; font-family: var(--lab-mono); color: var(--lab-muted); white-space: nowrap; }
+  .legend { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; font-size: 0.8rem; color: var(--lab-muted); }
+  .best-line { text-align: center; margin: 0; }
+  .take-row { display: flex; gap: 12px; align-items: end; flex-wrap: wrap; }
+  .take-row label { display: grid; gap: 6px; }
+  .take-row input { width: 5.5em; }
+  [data-mode="practice"] .one-take-only, [data-mode="one-take"] .practice-only { display: none !important; }
+  #passage-score { min-height: 120px; }
+  .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
 </style>
 
-<div class="rhythm">
+<div class="rhythm" id="root" data-mode="practice">
   <div class="top">
     <div class="lab-row">
-      <lab-play-button id="play" clock count-in="1"></lab-play-button>
+      <lab-play-button id="play" class="practice-only" clock count-in="1"></lab-play-button>
+      <button id="take" class="lab-primary one-take-only">Start the take</button>
       <lab-tempo clock min="50" max="140" value="72"></lab-tempo>
     </div>
     <div class="lab-row">
@@ -45,6 +79,10 @@
         <option value="2">Level 2: sixteenths</option>
         <option value="3">Level 3: dotted and off-beats</option>
       </select>
+      <select id="mode" aria-label="Mode">
+        <option value="practice">Practice one bar</option>
+        <option value="one-take">One-take sight-reading</option>
+      </select>
       <button id="new">New rhythm</button>
       <select id="input" aria-label="How you play">
         <option value="tap">Tap (space or pad)</option>
@@ -52,16 +90,39 @@
       </select>
     </div>
   </div>
-  <div class="lab-card score-card"><lab-staff id="staff" scale="1.6"></lab-staff></div>
+  <div class="lab-card score-card practice-only"><lab-staff id="staff" scale="1.6"></lab-staff></div>
+  <div class="lab-card lab-stack one-take-only">
+    <div class="take-row">
+      <label><span class="lab-label">Passage</span><input type="number" id="passage" min="1" max="9999" value="1" /></label>
+      <label><span class="lab-label">Reading time (s)</span><input type="number" id="scan" min="0" max="30" value="8" /></label>
+    </div>
+    <lab-score id="passage-score" clock start-bar="0" scale="1.2"></lab-score>
+  </div>
   <div class="phase" id="phase">Press play, listen once, then tap.</div>
   <button class="pad" id="pad">Tap (space)</button>
   <div class="last" id="last"></div>
+  <div class="mic-timing lab-muted" id="mic-timing">
+    <span id="latency"></span>
+    <button id="calibrate">Measure mic timing</button>
+  </div>
+  <div class="lab-row" style="justify-content: center"><button id="replay" disabled>Hear your timing</button><span class="lab-muted" id="replay-note"></span></div>
+  <div class="lab-card lab-stack practice-only">
+    <div class="timeline" id="timeline"></div>
+    <div class="legend">
+      <span><i style="background: var(--lab-good)"></i>within 30 ms</span>
+      <span><i style="background: var(--lab-accent)"></i>within 60 ms</span>
+      <span><i style="background: var(--lab-bad)"></i>further off</span>
+      <span><i style="border: 2px solid var(--lab-bad)"></i>missed</span>
+      <span><i style="background: var(--lab-bad); border-radius: 1px; transform: rotate(45deg)"></i>extra</span>
+    </div>
+  </div>
   <div class="stats lab-card">
     <div><span class="lab-label">Hits</span><strong id="hits">–</strong></div>
     <div><span class="lab-label">Missed</span><strong id="missed">–</strong></div>
     <div><span class="lab-label">Avg error</span><strong id="avg">–</strong></div>
-    <div><span class="lab-label">Best avg</span><strong id="best">–</strong></div>
+    <div><span class="lab-label">Score</span><strong id="score">–</strong></div>
   </div>
+  <p class="lab-muted best-line">Best clean average: <strong id="best">–</strong></p>
 </div>
 
 <script>
@@ -83,18 +144,32 @@
       { abc: "BB2B", onsets: [0, 0.25, 0.75] },
     ],
   };
-  const LISTEN_BAR = 0;      // bar 0 plays the rhythm for you
+  // Practice: bar 0 plays the rhythm for you, then four bars to tap it. One take: four bars of a
+  // fresh passage, straight through.
+  const LISTEN_BAR = 0;
   const TAP_BARS = [1, 2, 3, 4];
+  const oneTake = () => $("mode").value === "one-take";
+  let passage = [];           // one take: four bars of four cells
   const $ = (id) => document.getElementById(id);
 
   lab.sound.load("drums");
   let bar = [];               // four cells
-  let expected = [];          // { time, hit: false, error } for tap bars
-  let taps = [];              // signed errors in seconds
-  let extra = 0;
+  let expected = [];          // { time, bar, id: position in the bar (beats) } for the tapping bars
+  let played = [];            // audio times of taps, claps and played notes
+  let secondsPerBeat = 60 / 72;
   let best = null;
   // This session's runs, for the practice recap.
-  const session = { runs: 0, clean: 0, notes: 0, hits: 0, errors: [] };
+  const session = { runs: 0, clean: 0, notes: 0, hits: 0, offsets: [] };
+
+  /** Timing windows (ms): good and ok, and the most a note can be off and still count. */
+  function windows() {
+    return { goodMs: 30, okMs: 60, missMs: Math.min(150, secondsPerBeat * 1000 * 0.2) };
+  }
+
+  /** Match everything played so far against the written notes. With `live`, notes still to come aren't missed yet. */
+  function match(live) {
+    return lab.score.match(expected, played, { ...windows(), ...(live ? { now: lab.clock.inputTime() } : {}) });
+  }
 
   function cellsFor(level) {
     return Array.from({ length: level }, (_, i) => CELLS[i + 1]).flat();
@@ -111,10 +186,10 @@
 
   function resetStats() {
     expected = [];
-    taps = [];
-    extra = 0;
-    for (const id of ["hits", "missed", "avg"]) $(id).textContent = "–";
+    played = [];
+    for (const id of ["hits", "missed", "avg", "score"]) $(id).textContent = "–";
     $("last").textContent = "";
+    drawTimeline(null);
   }
 
   lab.clock.onBeat(({ time, bar: barIndex, beat, bpm, countingIn, ui }) => {
@@ -122,16 +197,28 @@
       ui(() => $("phase").textContent = `Count-in ${beat + 1}…`);
       return;
     }
-    const secondsPerBeat = 60 / bpm;
+    secondsPerBeat = 60 / bpm;
     lab.sound.click(time, { accent: beat === 0, volume: 0.45 });
+    if (oneTake()) {
+      if (barIndex < passage.length) {
+        for (const onset of passage[barIndex][beat].onsets) expected.push({ time: time + onset * secondsPerBeat, bar: barIndex, id: expected.length });
+        if (beat === 0) ui(() => $("phase").textContent = `Bar ${barIndex + 1} of ${passage.length}: keep going`);
+      } else if (beat === 0) {
+        ui(() => lab.clock.stop());
+      }
+      return;
+    }
     const cell = bar[beat];
 
     if (barIndex === LISTEN_BAR) {
       for (const onset of cell.onsets) lab.sound.drum("rim", time + onset * secondsPerBeat);
       if (beat === 0) ui(() => $("phase").textContent = "Listen…");
     } else if (TAP_BARS.includes(barIndex)) {
-      for (const onset of cell.onsets) expected.push({ time: time + onset * secondsPerBeat, hit: false });
-      if (beat === 0) ui(() => $("phase").textContent = `Your turn: bar ${barIndex} of ${TAP_BARS.length}`);
+      for (const onset of cell.onsets) expected.push({ time: time + onset * secondsPerBeat, bar: barIndex, id: beat + onset });
+      ui(() => {
+        if (beat === 0) $("phase").textContent = `Your turn: bar ${barIndex} of ${TAP_BARS.length}`;
+        drawTimeline(match(true)); // notes nobody played turn into misses as the bar goes by
+      });
     } else if (beat === 0) {
       // The bar after the last tapping bar: finish once its downbeat is heard.
       ui(() => lab.clock.stop());
@@ -142,70 +229,155 @@
   function tap(now = lab.clock.inputTime()) {
     // Notes during the count-in and the listening bar don't count.
     if (!lab.clock.running || !expected.length) return;
-    const window = Math.min(0.15, (60 / lab.clock.bpm) * 0.2);
-    let nearest = null;
-    for (const note of expected) {
-      if (note.hit) continue;
-      if (!nearest || Math.abs(note.time - now) < Math.abs(nearest.time - now)) nearest = note;
-    }
+    played.push(now);
+    const result = match(true);
+    const mine = played.length - 1;
+    const note = result.results.find((r) => r.played?.index === mine);
     const pad = $("pad");
     pad.classList.remove("hit", "miss");
     void pad.offsetWidth; // restart the flash
-    if (nearest && Math.abs(nearest.time - now) <= window) {
-      nearest.hit = true;
-      const error = now - nearest.time;
-      taps.push(error);
-      const ms = Math.round(error * 1000);
+    if (note) {
+      const ms = Math.round(note.offsetMs);
       $("last").textContent = ms === 0 ? "dead on" : `${Math.abs(ms)} ms ${ms > 0 ? "late" : "early"}`;
-      pad.classList.add("hit");
+      pad.classList.add(note.rating === "off" ? "miss" : "hit");
     } else {
-      extra += 1;
       $("last").textContent = "no note there";
       pad.classList.add("miss");
     }
-    showStats(false);
+    showStats(result);
+    drawTimeline(result);
   }
 
-  function showStats(final) {
-    const due = expected.filter((note) => note.hit || note.time < lab.clock.inputTime() - 0.15);
-    const missed = final ? expected.filter((note) => !note.hit).length : due.filter((note) => !note.hit).length;
-    const avg = taps.length ? Math.round((taps.reduce((sum, e) => sum + Math.abs(e), 0) / taps.length) * 1000) : null;
-    $("hits").textContent = taps.length;
-    $("missed").textContent = missed + extra;
-    $("avg").textContent = avg === null ? "–" : `${avg} ms`;
-    return { missed: missed + extra, avg };
+  function showStats(result) {
+    $("hits").textContent = result.matched;
+    $("missed").textContent = result.missed + result.extra;
+    $("avg").textContent = result.meanAbsOffsetMs === null ? "–" : `${result.meanAbsOffsetMs} ms`;
+    $("score").textContent = result.notes ? `${result.score}` : "–";
+  }
+
+  /** One row per tapping bar: written notes as ticks, what was played as dots shifted early or late. */
+  function drawTimeline(result) {
+    if (oneTake()) return;
+    const timeline = $("timeline");
+    timeline.replaceChildren();
+    const beatsAcross = 4;
+    const at = (beats) => `${Math.max(0, Math.min(100, (beats / beatsAcross) * 100))}%`;
+    for (const barIndex of TAP_BARS) {
+      const row = document.createElement("div");
+      row.className = "tl-row";
+      row.dataset.bar = barIndex;
+      const label = document.createElement("span");
+      label.className = "tl-bar";
+      label.textContent = `Bar ${barIndex}`;
+      const track = document.createElement("div");
+      track.className = "tl-track";
+      for (let beat = 1; beat < beatsAcross; beat++) {
+        const line = document.createElement("div");
+        line.className = "tl-beat";
+        line.style.left = at(beat);
+        track.append(line);
+      }
+      // Written notes come from the rhythm itself, so they show before the bar is played.
+      bar.forEach((cell, beat) => cell.onsets.forEach((onset) => {
+        const tick = document.createElement("div");
+        tick.className = "tl-tick";
+        tick.style.left = at(beat + onset);
+        track.append(tick);
+      }));
+      const summary = result?.bars.find((b) => b.bar === barIndex);
+      for (const note of result?.results ?? []) {
+        if (note.bar !== barIndex || note.rating === "pending") continue;
+        const shift = note.offsetMs === null ? 0 : note.offsetMs / 1000 / secondsPerBeat;
+        const dot = document.createElement("div");
+        dot.className = `tl-dot ${note.rating}`;
+        dot.style.left = at(note.id + shift);
+        dot.title = note.offsetMs === null ? "missed" : `${Math.abs(Math.round(note.offsetMs))} ms ${note.offsetMs < 0 ? "early" : "late"}`;
+        track.append(dot);
+        if (note.offsetMs !== null && Math.abs(note.offsetMs) >= 10) {
+          const ms = document.createElement("span");
+          ms.className = "tl-ms";
+          ms.style.left = at(note.id + shift);
+          ms.textContent = `${note.offsetMs > 0 ? "+" : "−"}${Math.abs(Math.round(note.offsetMs))}`;
+          track.append(ms);
+        }
+      }
+      for (const extra of result?.extras ?? []) {
+        if (extra.bar !== barIndex) continue;
+        const first = expected.find((e) => e.bar === barIndex);
+        if (!first) continue;
+        const dot = document.createElement("div");
+        dot.className = "tl-dot extra";
+        dot.title = "extra note";
+        dot.style.left = at(first.id + (extra.time - first.time) / secondsPerBeat);
+        track.append(dot);
+      }
+      const score = document.createElement("span");
+      score.className = "tl-score";
+      score.textContent = summary?.notes ? `${summary.score}` : "";
+      row.append(label, track, score);
+      timeline.append(row);
+    }
   }
 
   lab.clock.on("start", resetStats);
   lab.clock.on("stop", () => {
     if (!expected.length) { $("phase").textContent = "Press play, listen once, then tap."; return; }
-    const { missed, avg } = showStats(true);
-    const lean = taps.length ? taps.reduce((a, b) => a + b, 0) / taps.length : 0;
-    const tendency = Math.abs(lean) < 0.008 ? "nicely centered" : lean > 0 ? "you tend to be late" : "you tend to rush";
+    const result = match(false);
+    showStats(result);
+    drawTimeline(result);
+    if (oneTake()) $("passage-score").mark(result);
+    lastRun = { expected: expected.map((e) => e.time), played: [...played], bpm: lab.clock.bpm * lab.clock.speed };
+    $("replay").disabled = false;
+    const missed = result.missed + result.extra;
+    const avg = result.meanAbsOffsetMs;
+    const tendency = result.tendency === "late" ? "you tend to be late" : result.tendency === "early" ? "you tend to rush" : "nicely centered";
+    const worst = result.bars.filter((b) => b.notes).sort((a, b) => a.score - b.score)[0];
     $("phase").textContent = missed === 0 && avg !== null
-      ? `Clean run: ${avg} ms average, ${tendency}.`
-      : `${taps.length} hits, ${missed} missed or extra. ${avg !== null ? `${avg} ms average, ${tendency}.` : ""}`;
+      ? `Clean run: ${avg} ms average, ${tendency}. Score ${result.score}.`
+      : `${result.matched} hits, ${missed} missed or extra. ${avg !== null ? `${avg} ms average, ${tendency}. ` : ""}${worst && worst.score < 100 ? `Bar ${worst.bar} was hardest.` : ""}`;
     if (missed === 0 && avg !== null && (best === null || avg < best)) {
       best = avg;
       $("best").textContent = `${best} ms`;
     }
-    lab.save({ best, level: $("level").value, bpm: lab.clock.bpm });
+    persist();
 
     session.runs += 1;
     if (missed === 0) session.clean += 1;
-    session.notes += expected.length;
-    session.hits += taps.length;
-    session.errors.push(...taps);
-    const sessionAvg = session.errors.length ? Math.round((session.errors.reduce((sum, e) => sum + Math.abs(e), 0) / session.errors.length) * 1000) : null;
-    const sessionLean = session.errors.length ? session.errors.reduce((a, b) => a + b, 0) / session.errors.length : 0;
-    const habit = sessionLean > 0.008 ? ", tending to drag" : sessionLean < -0.008 ? ", tending to rush" : "";
+    session.notes += result.notes;
+    session.hits += result.matched;
+    session.offsets.push(...result.results.filter((r) => r.offsetMs !== null).map((r) => r.offsetMs));
+    const sessionAvg = session.offsets.length ? Math.round(session.offsets.reduce((sum, e) => sum + Math.abs(e), 0) / session.offsets.length) : null;
+    const sessionLean = session.offsets.length ? session.offsets.reduce((a, b) => a + b, 0) / session.offsets.length : 0;
+    const habit = sessionLean > 8 ? ", tending to drag" : sessionLean < -8 ? ", tending to rush" : "";
     lab.result({
       summary: `${session.clean} of ${session.runs} runs clean at ${lab.clock.bpm} BPM${sessionAvg !== null ? `, ${sessionAvg} ms average` : ""}${habit}`,
       attempts: session.notes,
       correct: session.hits,
       reps: session.runs,
-      measurements: { ...(sessionAvg !== null ? { "average ms off": sessionAvg } : {}), "tempo BPM": lab.clock.bpm },
+      measurements: { ...(sessionAvg !== null ? { "average ms off": sessionAvg } : {}), "tempo BPM": lab.clock.bpm, "last score": result.score },
     });
+  });
+
+  /** Mic timing: the device's measured latency is already applied to mic times; offer to measure it. */
+  function showLatency() {
+    const ms = Math.round(lab.mic.latency * 1000);
+    $("latency").textContent = ms ? `Mic timing corrected by ${ms} ms.` : "Mic timing not measured on this device.";
+    $("calibrate").textContent = ms ? "Measure again" : "Measure mic timing";
+  }
+  $("calibrate").addEventListener("click", async () => {
+    lab.clock.stop();
+    $("calibrate").disabled = true;
+    $("latency").textContent = "Speakers on, no headphones, stay quiet: listening for 8 clicks…";
+    try {
+      const result = await lab.mic.calibrate();
+      showLatency();
+      $("phase").textContent = result.ok ? `Measured ${result.latencyMs} ms. Claps are now scored with it.` : result.message;
+    } catch (error) {
+      showLatency();
+      $("phase").textContent = error.message;
+    } finally {
+      $("calibrate").disabled = false;
+    }
   });
 
   $("pad").addEventListener("pointerdown", (event) => { event.preventDefault(); tap(); });
@@ -218,26 +390,102 @@
   lab.mic.onOnset((onset) => { if ($("input").value === "mic") tap(onset.time); });
   $("input").addEventListener("change", async () => {
     $("pad").textContent = $("input").value === "mic" ? "Clap or play the rhythm" : "Tap (space)";
+    $("mic-timing").classList.toggle("on", $("input").value === "mic");
+    showLatency();
     if ($("input").value === "mic") {
       try {
         await lab.mic.start();
       } catch (error) {
         $("input").value = "tap";
         $("pad").textContent = "Tap (space)";
+        $("mic-timing").classList.remove("on");
         $("phase").textContent = error.message;
       }
     } else {
       lab.mic.stop();
     }
   });
-  $("new").addEventListener("click", () => { lab.clock.stop(); newRhythm(); });
-  $("level").addEventListener("change", () => { lab.clock.stop(); newRhythm(); });
+  $("new").addEventListener("click", () => {
+    lab.clock.stop();
+    if (oneTake()) { $("passage").value = Number($("passage").value) + 1; newPassage(); }
+    else newRhythm();
+  });
+
+  // ---- One take: a seeded passage (the same number gives the same passage), a reading period, then go. ----
+  function newPassage() {
+    const level = Number($("level").value);
+    const rng = lab.random.seeded(`rhythm-${level}-${$("passage").value}`);
+    const pool = cellsFor(level);
+    passage = Array.from({ length: 4 }, () => {
+      let cells;
+      do cells = Array.from({ length: 4 }, () => rng.pick(pool)); while (cells.every((c) => !c.onsets.length));
+      return cells;
+    });
+    $("passage-score").setAttribute("abc", `X:1\nM:4/4\nL:1/16\nK:C clef=treble\n${passage.map((cells) => cells.map((c) => c.abc).join(" ")).join(" | ")} |]`);
+    resetStats();
+    $("phase").textContent = "Read it through, then start the take.";
+  }
+  let countdown = null;
+  $("take").addEventListener("click", () => {
+    if (countdown || lab.clock.running) {
+      clearInterval(countdown);
+      countdown = null;
+      lab.clock.stop();
+      $("take").textContent = "Start the take";
+      return;
+    }
+    $("passage-score").clear();
+    let left = Math.max(0, Math.round(Number($("scan").value) || 0));
+    $("take").textContent = "Stop";
+    const go = () => {
+      clearInterval(countdown);
+      countdown = null;
+      void lab.clock.start({ countIn: 1 });
+    };
+    if (!left) return go();
+    $("phase").textContent = `Read it: ${left}…`;
+    countdown = setInterval(() => {
+      left -= 1;
+      if (left <= 0) go();
+      else $("phase").textContent = `Read it: ${left}…`;
+    }, 1000);
+  });
+  lab.clock.on("stop", () => { $("take").textContent = "Start the take"; });
+  function setMode() {
+    lab.clock.stop();
+    $("root").dataset.mode = $("mode").value;
+    $("new").textContent = oneTake() ? "New passage" : "New rhythm";
+    if (oneTake()) newPassage(); else newRhythm();
+  }
+  $("mode").addEventListener("change", () => { setMode(); persist(); });
+  $("passage").addEventListener("change", () => { if (oneTake()) { lab.clock.stop(); newPassage(); persist(); } });
+  $("scan").addEventListener("change", persist);
+
+  // ---- Hear your timing: the written rhythm (rim) with what you played (clap) on top. ----
+  let lastRun = null;
+  $("replay").addEventListener("click", async () => {
+    if (!lastRun || lab.clock.running) return;
+    await lab.sound.unlock();
+    const first = Math.min(...lastRun.expected, ...lastRun.played);
+    const start = lab.clock.now() + 0.3 - first;
+    for (const time of lastRun.expected) lab.sound.drum("rim", start + time, { velocity: 0.6 });
+    for (const time of lastRun.played) lab.sound.drum("clap", start + time, { velocity: 0.9 });
+    $("replay-note").textContent = "Rim: what's written. Clap: what you played.";
+  });
+  function persist() {
+    lab.save({ best, level: $("level").value, bpm: lab.clock.bpm, mode: $("mode").value, passage: Number($("passage").value), scan: Number($("scan").value) });
+  }
+  $("level").addEventListener("change", () => { lab.clock.stop(); if (oneTake()) newPassage(); else newRhythm(); });
 
   // A routine opens the drill at its own tempo and level; otherwise use the last ones.
   lab.load().then((saved) => {
     const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
     lab.clock.bpm = Number(start.bpm);
-    if (String(start.level) !== $("level").value) { $("level").value = String(start.level); newRhythm(); }
+    $("level").value = String(start.level);
+    $("passage").value = Number(start.passage ?? 1);
+    $("scan").value = Number(start.scan ?? 8);
+    $("mode").value = String(start.mode ?? "practice");
+    setMode();
     if (saved?.best) { best = saved.best; $("best").textContent = `${best} ms`; }
   });
   newRhythm();

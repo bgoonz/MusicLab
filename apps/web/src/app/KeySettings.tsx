@@ -1,11 +1,21 @@
 import { checkApiKey } from "@practice-lab/generator";
-import type { ServerStatus } from "@practice-lab/protocol";
+import type { FreeOffer, FreeStatus, ServerStatus } from "@practice-lab/protocol";
 import { useState } from "react";
 import { maskKey } from "../services/secrets";
+import { FreeAiNote } from "./free-ai";
+import { classes } from "./classes";
+import styles from "./KeySettings.module.css";
+
+const c = classes(styles);
 
 interface KeySettingsProps {
   savedKey: string | null;
   server: ServerStatus | null;
+  /** About the free builds on the app's key, when that's why a key is needed (or how to avoid one). */
+  freeMessage?: string | null;
+  /** The free AI on offer, explained in the dialog. */
+  free?: FreeStatus | null;
+  freeOffer?: FreeOffer | null;
   onSave: (key: string) => Promise<void>;
   onRemove: () => Promise<void>;
   /** Shown as a dialog unless inline (the settings page). */
@@ -14,7 +24,7 @@ interface KeySettingsProps {
 }
 
 /** Bring-your-own-key: enter, test and remove an OpenRouter API key kept in this browser. */
-export function KeySettings({ savedKey, server, onSave, onRemove, onClose, inline }: KeySettingsProps) {
+export function KeySettings({ savedKey, server, freeMessage, free, freeOffer, onSave, onRemove, onClose, inline }: KeySettingsProps) {
   const [draft, setDraft] = useState("");
   const [message, setMessage] = useState<{ tone: "good" | "bad" | "info"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -50,24 +60,27 @@ export function KeySettings({ savedKey, server, onSave, onRemove, onClose, inlin
       <>
 
         {savedKey ? (
-          <div className="key-saved">
+          <div className={c("key-saved")}>
             <span>Using your key <code>{maskKey(savedKey)}</code></span>
-            <div className="row">
+            <div className={c("row")}>
               <button type="button" disabled={busy} onClick={() => void test(savedKey)}>Test</button>
               <button type="button" disabled={busy} onClick={() => { void onRemove(); setMessage({ tone: "info", text: "Key removed from this browser." }); }}>Remove</button>
             </div>
           </div>
         ) : (
-          <p className="muted">
+          <p className={c("muted")}>
+            {freeMessage && <><span data-testid="key-free-message">{freeMessage}</span><br /></>}
             {server?.configured
               ? "This server has its own key, so you can generate without one. Add yours to use your own OpenRouter account."
               : "Add a key to generate tools. You pay OpenRouter directly for what you use."}
           </p>
         )}
 
-        <details className="key-guide" open={!savedKey} data-testid="key-guide">
+        {!savedKey && <FreeAiNote status={free ?? null} offer={freeOffer ?? null} />}
+
+        <details className={c("key-guide")} open={!savedKey} data-testid="key-guide">
           <summary>How to get a key</summary>
-          <p className="muted small">
+          <p className={c("muted small")}>
             Practice Lab uses OpenRouter, a service that gives one account access to many AI models. You pay
             OpenRouter for what you use, and you decide the limit.
           </p>
@@ -91,21 +104,21 @@ export function KeySettings({ savedKey, server, onSave, onRemove, onClose, inlin
               <em>Save</em>. Practice Lab checks it with OpenRouter before saving.
             </li>
           </ol>
-          <p className="muted small">
+          <p className={c("muted small")}>
             Each build shows what it cost under the prompt box. Cheaper models in the model picker cost less per build;
             the default writes the best tools.
           </p>
         </details>
 
         <form
-          className="key-form"
+          className={c("key-form")}
           onSubmit={(event) => {
             event.preventDefault();
             void save();
           }}
         >
           <label htmlFor="key-input">{savedKey ? "Replace with a new key" : "Your key"}</label>
-          <div className="row">
+          <div className={c("row")}>
             <input
               id="key-input"
               type="password"
@@ -115,13 +128,13 @@ export function KeySettings({ savedKey, server, onSave, onRemove, onClose, inlin
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
             />
-            <button type="submit" className="primary" disabled={busy || !draft.trim()}>Save</button>
+            <button type="submit" className={c("primary")} disabled={busy || !draft.trim()}>Save</button>
           </div>
         </form>
 
-        {message && <p className={`key-message ${message.tone}`} role="status">{message.text}</p>}
+        {message && <p className={c(`key-message ${message.tone}`)} role="status" data-testid="key-message">{message.text}</p>}
 
-        <ul className="key-notes">
+        <ul className={c("key-notes")}>
           <li>If a key leaks, delete it on the <a href="https://openrouter.ai/keys" target="_blank" rel="noreferrer">Keys page</a> and make a new one.</li>
           <li>The key is encrypted in this browser with a key that can't be exported, and is only ever sent to openrouter.ai.</li>
           <li>Tools can't read it: they run on a separate, sandboxed origin.</li>
@@ -130,11 +143,11 @@ export function KeySettings({ savedKey, server, onSave, onRemove, onClose, inlin
       </>
   );
 
-  if (inline) return <div className="key-panel">{content}</div>;
+  if (inline) return <div className={c("key-panel")}>{content}</div>;
   return (
-    <div className="modal-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && onClose?.()}>
-      <section className="modal" role="dialog" aria-modal="true" aria-labelledby="key-title">
-        <div className="modal-head">
+    <div className={c("modal-backdrop")} role="presentation" onMouseDown={(event) => event.target === event.currentTarget && onClose?.()}>
+      <section className={c("modal")} role="dialog" aria-modal="true" aria-labelledby="key-title">
+        <div className={c("modal-head")}>
           <h2 id="key-title">OpenRouter API key</h2>
           <button type="button" aria-label="Close" onClick={onClose}>×</button>
         </div>

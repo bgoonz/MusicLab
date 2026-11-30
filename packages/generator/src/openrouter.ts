@@ -144,15 +144,22 @@ export function createOpenRouterModel(options: { apiKey: string; appTitle?: stri
   };
 }
 
+/** What new users start with: Claude Opus 5.5 at medium effort (see the model comparison in the admin dashboard). */
 export const DEFAULT_MODEL = "anthropic/claude-opus-5.5";
+export const DEFAULT_EFFORT = "medium" as const;
 
-/** Shown first in the model picker, in this order, when OpenRouter lists them. */
+/**
+ * Shown first in the model picker, in this order, when OpenRouter lists them. The first four
+ * are the ones tested in the model comparison; keep in step with apps/web/src/workshop/model-guide.ts.
+ */
 export const RECOMMENDED_MODELS = [
   "anthropic/claude-opus-5.5",
-  "anthropic/claude-sonnet-5.5",
-  "anthropic/claude-fable-5.2",
-  "anthropic/claude-haiku-5.5",
   "openai/gpt-6.2-sol",
+  "moonshotai/kimi-k3",
+  "deepseek/deepseek-v4.1-flash",
+  "anthropic/claude-sonnet-5.5",
+  "anthropic/claude-haiku-5.5",
+  "anthropic/claude-fable-5.2",
   "google/gemini-4-carbon",
 ];
 

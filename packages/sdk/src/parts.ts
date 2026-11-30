@@ -1,0 +1,234 @@
+import * as Tone from "tone";
+import type { BeatInfo, Clock } from "./clock";
+import { COMPING, GROOVES, type Pattern } from "./patterns";
+import type { ChordOptions, Drum, Instrument, NoteOptions, Pitch, Sound } from "./sound";
+import { Chord } from "tonal";
+
+/**
+ * Backing parts: named layers (chords, bass, drums, click, or any a tool makes) that play on the
+ * same clock, each with mute, solo and volume. Mute and solo changes made while the clock runs
+ * land on the next downbeat, so the band drops out and comes back in time.
+ */
+
+interface PartState {
+  muted: boolean;
+  soloed: boolean;
+}
+
+/** Which states apply at which audio time; the latest change at or before a time wins. Pure. */
+export function stateAt<T>(history: readonly { at: number; state: T }[], time: number): T {
+  let current = history[0]!.state;
+  for (const entry of history) {
+    if (entry.at <= time + 1e-6) current = entry.state;
+    else break;
+  }
+  return current;
+}
+
+export function createParts(sound: Sound, clock: Clock) {
+  const parts = new Map<string, ReturnType<typeof makePart>>();
+
+  /** When a change made now takes effect: the next downbeat while the clock runs, else now. */
+  const changeTime = (now: boolean) => (now ? null : clock.nextDownbeat()) ?? Tone.now();
+
+  const anySoloAt = (time: number) => [...parts.values()].some((part) => part.stateAt(time).soloed);
+
+  function makePart(name: string, options: { volume?: number; instrument?: Instrument } = {}) {
+    let history: { at: number; state: PartState }[] = [{ at: -Infinity, state: { muted: false, soloed: false } }];
+    let volume = Math.min(1, Math.max(0, options.volume ?? 1));
+    const current = () => history[history.length - 1]!.state;
+    const set = (next: Partial<PartState>, now: boolean) => {
+      const at = changeTime(now);
+      // Keep the starting state and the last half minute (sounds are scheduled moments ahead);
+      // a change replaces any that was waiting for a later time.
+      history = [...history.filter((entry) => entry.at === -Infinity || (entry.at >= at - 30 && entry.at < at)), { at, state: { ...current(), ...next } }];
+    };
+    const audible = (time: number) => {
+      const state = part.stateAt(time);
+      return !state.muted && (state.soloed || !anySoloAt(time));
+    };
+    const at = (time: number | undefined) => time ?? Tone.now();
+    const level = (velocity: number | undefined, fallback: number) => (velocity ?? fallback) * volume;
+
+    const part = {
+      name,
+      /** The instrument used when a call doesn't name one. */
+      instrument: options.instrument,
+      stateAt(time: number): PartState {
+        return stateAt(history, time);
+      },
+      /** True if this part plays at `time` (now by default). */
+      audible(time?: number) {
+        return audible(at(time));
+      },
+      get volume() {
+        return volume;
+      },
+      /** 0–1; scales every note's velocity. Applies at once. */
+      set volume(value: number) {
+        volume = Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : volume;
+      },
+      /** As set, including a change waiting for the next downbeat. */
+      get muted() {
+        return current().muted;
+      },
+      get soloed() {
+        return current().soloed;
+      },
+      /** Mute (or unmute with false). While the clock runs it lands on the next downbeat; { now: true } for at once. */
+      mute(on = true, options: { now?: boolean } = {}) {
+        set({ muted: on }, Boolean(options.now));
+      },
+      unmute(options: { now?: boolean } = {}) {
+        set({ muted: false }, Boolean(options.now));
+      },
+      /** Solo: while any part is soloed, only soloed parts play. */
+      solo(on = true, options: { now?: boolean } = {}) {
+        set({ soloed: on }, Boolean(options.now));
+      },
+      note(pitch: Pitch, duration?: string | number, time?: number, opts: NoteOptions = {}) {
+        if (audible(at(time))) sound.note(pitch, duration, at(time), { instrument: part.instrument, ...opts, velocity: level(opts.velocity, 0.8) });
+      },
+      notes(pitches: Pitch[], duration?: string | number, time?: number, opts: NoteOptions = {}) {
+        if (audible(at(time))) sound.notes(pitches, duration, at(time), { instrument: part.instrument, ...opts, velocity: level(opts.velocity, 0.7) });
+      },
+      chord(chord: string | Pitch[], duration?: string | number, time?: number, opts: ChordOptions = {}) {
+        if (audible(at(time))) sound.chord(chord, duration, at(time), { instrument: part.instrument, ...opts, velocity: level(opts.velocity, 0.7) });
+      },
+      drum(drum: Drum, time?: number, opts: { velocity?: number } = {}) {
+        if (audible(at(time))) sound.drum(drum, at(time), { velocity: level(opts.velocity, 0.9) });
+      },
+      click(time?: number, opts: Parameters<Sound["click"]>[1] = {}) {
+        if (audible(at(time))) sound.click(at(time), { ...opts, volume: level(opts?.volume, 1) });
+      },
+      /**
+       * Play a pattern starting at `time` at `bpm`: drum events as drums, pitches as notes, chord
+       * events as chords (`chord: true` uses `options.chord`).
+       */
+      play(pattern: Pattern, time: number, bpm: number, opts: { chord?: string; octave?: number; instrument?: Instrument } = {}) {
+        for (const event of pattern.at(time, bpm)) {
+          if (event.drum) part.drum(event.drum as Drum, event.time, { velocity: event.velocity });
+          else if (event.chord) {
+            const symbol = event.chord === true ? opts.chord : event.chord;
+            if (symbol) part.chord(symbol, event.duration, event.time, { octave: opts.octave, instrument: opts.instrument, velocity: event.velocity });
+          } else if (event.pitch !== undefined) part.note(event.pitch, event.duration, event.time, { instrument: opts.instrument, velocity: event.velocity });
+        }
+      },
+    };
+    return part;
+  }
+
+  return {
+    /** Make (or get) a named part: lab.parts.create("drums", { volume: 0.8 }). */
+    create(name: string, options: { volume?: number; instrument?: Instrument } = {}) {
+      const existing = parts.get(name);
+      if (existing) return existing;
+      const part = makePart(name, options);
+      parts.set(name, part);
+      return part;
+    },
+    get(name: string) {
+      return parts.get(name);
+    },
+    get all() {
+      return [...parts.values()];
+    },
+    /** Mute or unmute every part (on the next downbeat while running). */
+    muteAll(on = true, options: { now?: boolean } = {}) {
+      for (const part of parts.values()) part.mute(on, options);
+    },
+    /** Clear every solo. */
+    unsolo(options: { now?: boolean } = {}) {
+      for (const part of parts.values()) part.solo(false, options);
+    },
+  };
+}
+
+export type Parts = ReturnType<typeof createParts>;
+export type Part = ReturnType<Parts["create"]>;
+
+export interface BandOptions {
+  /** Chord symbols, one per `barsPerChord` bars, looping. */
+  chords?: string[];
+  barsPerChord?: number;
+  /** Drum groove name (see lab.patterns.grooves) or a pattern, or "off". */
+  groove?: string | Pattern;
+  /** Comping rhythm name (see lab.patterns.comping) or a pattern, or "off". */
+  comping?: string | Pattern;
+  /** Root notes on beats 1 and 3. Default true. */
+  bass?: boolean;
+  click?: boolean;
+  instrument?: Instrument;
+  bassInstrument?: Instrument;
+  /** Crash cymbal at the top of each pass through the chords. Default true. */
+  crash?: boolean;
+}
+
+/**
+ * A backing band on the clock: chords, bass, drums and click as parts (lab.parts "chords",
+ * "bass", "drums", "click"), following a chord list. Returns a handle to change it or stop it.
+ */
+export function createBand(clock: Clock, parts: Parts, sound: Sound) {
+  return function band(initial: BandOptions = {}) {
+    let options: Required<Omit<BandOptions, "groove" | "comping">> & Pick<BandOptions, "groove" | "comping"> = {
+      chords: ["C"], barsPerChord: 1, groove: "pop", comping: "sustain", bass: true, click: false,
+      instrument: "piano", bassInstrument: "electric-bass", crash: true,
+    };
+    const named = {
+      chords: parts.create("chords"), bass: parts.create("bass"), drums: parts.create("drums"), click: parts.create("click"),
+    };
+    const resolve = (value: string | Pattern | undefined, library: Record<string, Pattern>) =>
+      value === undefined || value === "off" ? null : typeof value === "string" ? library[value] ?? null : value;
+    let groove: Pattern | null = null;
+    let comping: Pattern | null = null;
+
+    function update(next: BandOptions) {
+      if (next.groove !== undefined && typeof next.groove === "string" && next.groove !== "off" && !GROOVES[next.groove]) throw new RangeError(`band: unknown groove "${next.groove}". Use one of: ${Object.keys(GROOVES).join(", ")}`);
+      if (next.comping !== undefined && typeof next.comping === "string" && next.comping !== "off" && !COMPING[next.comping]) throw new RangeError(`band: unknown comping "${next.comping}". Use one of: ${Object.keys(COMPING).join(", ")}`);
+      const chords = (next.chords ?? options.chords).filter((symbol) => !Chord.get(symbol.split("/")[0]!).empty);
+      options = { ...options, ...next, chords: chords.length ? chords : ["C"] };
+      groove = resolve(options.groove, GROOVES);
+      comping = resolve(options.comping, COMPING);
+      if (groove) void sound.load("drums");
+      void sound.load(options.instrument, options.bassInstrument);
+    }
+    update(initial);
+
+    const chordAt = (bar: number) => options.chords[Math.floor(Math.max(0, bar) / options.barsPerChord) % options.chords.length]!;
+    const handle = (info: BeatInfo) => {
+      const { time, bar, beat, bpm, isDownbeat } = info;
+      const symbol = chordAt(bar);
+      const beats = clock.meter.beats;
+      if (isDownbeat) {
+        if (groove) named.drums.play(groove.slice(0, beats), time, bpm);
+        if (comping) named.chords.play(comping.slice(0, beats), time, bpm, { chord: symbol, instrument: options.instrument });
+        if (options.crash && groove && bar % (options.chords.length * options.barsPerChord) === 0) named.drums.drum("crash", time, { velocity: 0.5 });
+      }
+      if (options.bass && (beat === 0 || (beats === 4 && beat === 2))) {
+        const chord = Chord.get(symbol.split("/")[0]!);
+        const root = symbol.includes("/") ? symbol.split("/")[1]! : chord.tonic!;
+        named.bass.note(`${root}2`, "4n", time, { instrument: options.bassInstrument, velocity: beat === 0 ? 0.8 : 0.6 });
+      }
+      if (options.click) named.click.click(time, { accent: beat === 0, volume: 0.5 });
+    };
+    let cancel: (() => void) | null = clock.onBeat(handle);
+
+    return {
+      parts: named,
+      /** Change chords, groove, comping, bass, click or sounds; takes effect from the next beat. */
+      set: update,
+      /** The chord playing at a bar. */
+      chordAt,
+      get options() {
+        return { ...options };
+      },
+      /** Stop the band for good (the clock keeps running). */
+      remove() {
+        cancel?.();
+        cancel = null;
+      },
+    };
+  };
+}
+
+export type Band = ReturnType<ReturnType<typeof createBand>>;

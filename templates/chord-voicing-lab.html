@@ -1,0 +1,224 @@
+<script type="application/lab-manifest">
+{
+  "id": "chord-voicing-lab",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Chord Voicing Lab",
+  "description": "See and hear the same chord changes voiced on guitar, ukulele or keyboard, with shapes that move smoothly from chord to chord.",
+  "category": "Theory",
+  "instructions": "Type a progression and pick an instrument. Each chord gets a playable shape chosen so the notes move as little as possible; click a chord to see it, use the arrows to try other shapes, and press play to hear the changes. Then play along on your own instrument with the same shapes.",
+  "settings": [
+    { "key": "progression", "label": "Chord progression", "type": "text", "default": "Dm7 G7 Cmaj7 A7", "maxLength": 200 },
+    { "key": "instrument", "label": "Instrument", "type": "select", "default": "guitar",
+      "options": [{ "value": "guitar", "label": "Guitar" }, { "value": "ukulele", "label": "Ukulele" }, { "value": "keyboard", "label": "Keyboard" }] },
+    { "key": "smooth", "label": "Smooth voice leading", "type": "boolean", "default": true },
+    { "key": "bpm", "label": "Tempo", "type": "number", "default": 80, "min": 40, "max": 160, "unit": "BPM" }
+  ]
+}
+</script>
+
+<style>
+  .lab-voicing { display: grid; gap: 18px; }
+  .top { display: grid; grid-template-columns: 1fr auto auto; gap: 14px; align-items: end; }
+  .top label { display: grid; gap: 6px; }
+  #progression { width: 100%; font-size: 1.1rem; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+  .card { display: grid; gap: 6px; padding: 10px; border-radius: 12px; background: var(--lab-surface-2); border: 2px solid transparent; cursor: pointer; text-align: left; font: inherit; color: inherit; }
+  .card.selected { border-color: var(--lab-accent); }
+  .card.playing { background: var(--lab-accent-soft); }
+  .card strong { font-size: 1.3rem; }
+  .card .shape { font-family: var(--lab-mono); font-size: 1rem; letter-spacing: 0.08em; }
+  .card .notes { font-size: 0.8rem; color: var(--lab-muted); }
+  .detail { display: grid; gap: 12px; }
+  .detail-head { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .error { min-height: 1.3em; font-size: 0.9rem; }
+  @media (max-width: 640px) { .top { grid-template-columns: 1fr; } }
+</style>
+
+<div class="lab-voicing">
+  <div class="lab-card top">
+    <label><span class="lab-label">Progression</span><input id="progression" type="text" value="Dm7 G7 Cmaj7 A7" spellcheck="false" /></label>
+    <label><span class="lab-label">Instrument</span>
+      <select id="instrument"><option value="guitar">Guitar</option><option value="ukulele">Ukulele</option><option value="keyboard">Keyboard</option></select></label>
+    <label class="lab-row" style="gap: 6px"><input type="checkbox" id="smooth" checked /> Smooth voice leading</label>
+  </div>
+  <div class="error lab-bad" id="error"></div>
+  <div class="cards" id="cards"></div>
+  <div class="lab-card detail">
+    <div class="detail-head">
+      <div><span class="lab-label">Shape</span> <strong id="detail-name">–</strong> <span class="lab-muted" id="detail-info"></span></div>
+      <div class="lab-row">
+        <button id="prev" aria-label="Previous shape">◀</button>
+        <span class="lab-muted" id="which"></span>
+        <button id="next" aria-label="Next shape">▶</button>
+        <button id="hear">Hear it</button>
+      </div>
+    </div>
+    <div id="view"></div>
+    <div class="lab-muted" id="movement"></div>
+  </div>
+  <div class="lab-card lab-row" style="gap: 24px">
+    <lab-play-button clock count-in="0"></lab-play-button>
+    <lab-tempo clock min="40" max="160" value="80"></lab-tempo>
+  </div>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const TUNINGS = { guitar: ["E2", "A2", "D3", "G3", "B3", "E4"], ukulele: ["G4", "C4", "E4", "A4"] };
+  const SOUNDS = { guitar: "nylon-guitar", ukulele: "nylon-guitar", keyboard: "piano" };
+  let chords = [];
+  let options = [];      // per chord: the shapes or voicings to choose from
+  let chosen = [];       // per chord: index into options
+  let selected = 0;
+
+  const instrument = () => $("instrument").value;
+  const notesOf = (voicing) => (Array.isArray(voicing) ? voicing : voicing.notes);
+  // Fret numbers run together (x32010) unless one has two digits or it isn't a guitar.
+  const shapeText = (voicing) => Array.isArray(voicing)
+    ? voicing.join(" ")
+    : voicing.frets.map((f) => (f === null ? "x" : f)).join(instrument() === "guitar" && voicing.frets.every((f) => f === null || f < 10) ? "" : " ");
+
+  function build() {
+    const tokens = $("progression").value.split(/[\s|,]+/).filter(Boolean);
+    const bad = tokens.filter((symbol) => lab.theory.Chord.get(symbol.split("/")[0]).empty);
+    chords = tokens.filter((symbol) => !bad.includes(symbol));
+    $("error").textContent = bad.length ? `Not recognized: ${bad.join(", ")}` : "";
+    const kind = instrument();
+    options = chords.map((symbol) => {
+      try {
+        return kind === "keyboard"
+          ? lab.voicings.keyboardVoicings(symbol, { range: ["C3", "C5"] })
+          : lab.voicings.guitar(symbol, { tuning: TUNINGS[kind], rootInBass: kind === "guitar", limit: 10 });
+      } catch { return []; }
+    });
+    const missing = chords.filter((_, i) => !options[i].length);
+    if (missing.length) $("error").textContent = `No ${kind} shape found for ${missing.join(", ")}`;
+    // Smooth: the voicings with the least movement over the whole progression; otherwise the easiest each.
+    chosen = options.map(() => 0);
+    const usable = chords.filter((_, i) => options[i].length);
+    if ($("smooth").checked && usable.length > 1) {
+      const lead = kind === "keyboard"
+        ? lab.voicings.voiceLead(usable, { range: ["C3", "C5"] })
+        : lab.voicings.voiceLead(usable, { instrument: "guitar", tuning: TUNINGS[kind], rootInBass: kind === "guitar", limit: 10 });
+      let k = 0;
+      chords.forEach((_, i) => {
+        if (!options[i].length) return;
+        const pick = lead[k++];
+        chosen[i] = Math.max(0, options[i].findIndex((o) => shapeText(o) === shapeText(pick)));
+      });
+    }
+    selected = Math.min(selected, Math.max(0, chords.length - 1));
+    render();
+  }
+
+  function render() {
+    $("cards").replaceChildren(...chords.map((symbol, i) => {
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = `card${i === selected ? " selected" : ""}`;
+      card.dataset.index = i;
+      const voicing = options[i][chosen[i]];
+      card.innerHTML = `<strong></strong><span class="shape"></span><span class="notes"></span>`;
+      card.querySelector("strong").textContent = symbol;
+      card.querySelector(".shape").textContent = voicing ? shapeText(voicing) : "–";
+      card.querySelector(".notes").textContent = voicing ? notesOf(voicing).join(" ") : "";
+      card.addEventListener("click", () => { selected = i; render(); hear(i); });
+      return card;
+    }));
+    showDetail();
+    const moves = chords.slice(1).map((_, i) => {
+      const a = options[i][chosen[i]];
+      const b = options[i + 1][chosen[i + 1]];
+      return a && b ? lab.voicings.movement(notesOf(a), notesOf(b)) : 0;
+    });
+    $("movement").textContent = moves.length ? `The voices move ${moves.reduce((x, y) => x + y, 0)} semitones in total (${moves.join(" + ")}).` : "";
+  }
+
+  function showDetail() {
+    const voicing = options[selected]?.[chosen[selected]];
+    $("detail-name").textContent = chords[selected] ?? "–";
+    $("which").textContent = options[selected]?.length ? `${chosen[selected] + 1} of ${options[selected].length}` : "";
+    $("detail-info").textContent = voicing && !Array.isArray(voicing) ? (voicing.position ? `around fret ${voicing.position}` : "open position") : "";
+    const view = $("view");
+    if (instrument() === "keyboard") {
+      let keys = view.querySelector("lab-keyboard");
+      if (!keys) { view.replaceChildren(); keys = document.createElement("lab-keyboard"); keys.setAttribute("from", "C3"); keys.setAttribute("to", "B5"); keys.setAttribute("labels", "c"); keys.setAttribute("sound", ""); view.append(keys); }
+      keys.clear();
+      if (voicing) keys.highlight(voicing, "active");
+    } else {
+      const tuning = TUNINGS[instrument()].join(" ");
+      let neck = view.querySelector("lab-fretboard");
+      if (!neck || neck.getAttribute("tuning") !== tuning) {
+        view.replaceChildren();
+        neck = document.createElement("lab-fretboard");
+        neck.setAttribute("tuning", tuning);
+        neck.setAttribute("frets", "12");
+        neck.setAttribute("sound", "");
+        neck.setAttribute("labels", "");
+        view.append(neck);
+      }
+      neck.clear();
+      if (voicing) neck.mark(voicing.frets.flatMap((fret, string) => (fret === null ? [] : [{ string, fret }])), "active");
+    }
+  }
+
+  function hear(i, time) {
+    const voicing = options[i]?.[chosen[i]];
+    if (!voicing) return;
+    const notes = notesOf(voicing);
+    if (instrument() === "keyboard") lab.sound.notes(notes, "2n", time, { instrument: SOUNDS.keyboard });
+    else lab.sound.sequence(notes, { gap: 0.03, duration: "2n", time, instrument: SOUNDS[instrument()] });
+  }
+
+  $("prev").addEventListener("click", () => { if (!options[selected]?.length) return; chosen[selected] = (chosen[selected] - 1 + options[selected].length) % options[selected].length; render(); hear(selected); });
+  $("next").addEventListener("click", () => { if (!options[selected]?.length) return; chosen[selected] = (chosen[selected] + 1) % options[selected].length; render(); hear(selected); });
+  $("hear").addEventListener("click", () => hear(selected));
+
+  // Play the changes: one chord a bar, the shape strummed on beat 1, the card lighting up.
+  let barsPlayed = 0;
+  lab.clock.onBeat(({ time, bar, beat, ui }) => {
+    if (!chords.length) return;
+    const i = bar % chords.length;
+    if (beat === 0) {
+      hear(i, time);
+      barsPlayed += 1;
+      ui(() => {
+        document.querySelectorAll(".card").forEach((card) => card.classList.toggle("playing", Number(card.dataset.index) === i));
+        selected = i;
+        showDetail();
+        document.querySelectorAll(".card").forEach((card) => card.classList.toggle("selected", Number(card.dataset.index) === i));
+      });
+    }
+    lab.sound.click(time, { accent: beat === 0, volume: 0.25 });
+  });
+  lab.clock.on("stop", () => {
+    document.querySelectorAll(".card.playing").forEach((card) => card.classList.remove("playing"));
+    if (!barsPlayed) return;
+    lab.result({
+      summary: `${chords.join(" ")} on ${instrument()}, ${barsPlayed} bars at ${Math.round(lab.clock.bpm)} BPM`.slice(0, 200),
+      reps: Math.floor(barsPlayed / Math.max(1, chords.length)),
+      measurements: { "bars played": barsPlayed, "tempo BPM": Math.round(lab.clock.bpm) },
+    });
+  });
+
+  function persist() {
+    lab.save({ progression: $("progression").value, instrument: instrument(), smooth: $("smooth").checked, bpm: Math.round(lab.clock.bpm) });
+  }
+  $("progression").addEventListener("input", () => { build(); persist(); });
+  $("instrument").addEventListener("change", () => { lab.sound.load(SOUNDS[instrument()]); build(); persist(); });
+  $("smooth").addEventListener("change", () => { build(); persist(); });
+  document.querySelector("lab-tempo").addEventListener("change", persist);
+
+  // A routine opens it with its own progression and instrument; otherwise the last ones.
+  lab.load().then((saved) => {
+    const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
+    $("progression").value = start.progression;
+    $("instrument").value = start.instrument;
+    $("smooth").checked = Boolean(start.smooth);
+    lab.clock.bpm = Number(start.bpm);
+    lab.sound.load(SOUNDS[instrument()]);
+    build();
+  });
+  build();
+</script>

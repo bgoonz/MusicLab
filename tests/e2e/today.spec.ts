@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
-import { toolFrame } from "./helpers";
+import { practiceOverASecond, toolFrame } from "./helpers";
 
 test("a routine opens each drill with its settings, collects results and ends with a saved recap", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Today", exact: true }).click();
+  await page.getByRole("link", { name: "Calendar", exact: true }).click();
   await page.getByTestId("starter-routine").click();
 
   // Drill 1: the interval trainer, opened with the routine's settings.
@@ -16,6 +16,7 @@ test("a routine opens each drill with its settings, collects results and ends wi
   await frame.getByRole("button", { name: "Start" }).click();
   await frame.locator("#choices button:not([hidden])").first().click();
   await expect(frame.locator("#score")).toHaveText(/^[01] \/ 1$/);
+  await practiceOverASecond(page);
 
   // Drill 2 and 3, then the recap.
   await page.getByTestId("next-drill").click();
@@ -31,14 +32,14 @@ test("a routine opens each drill with its settings, collects results and ends wi
   await page.getByTestId("pick-up-note").fill("Try descending next time");
   await page.getByTestId("save-session").click();
 
-  await expect(page).toHaveURL(/\/today$/);
+  await expect(page).toHaveURL(/\/calendar$/);
   await expect(page.getByTestId("pick-up")).toContainText("Try descending next time");
   await expect(page.getByTestId("history")).toContainText("10-minute warm-up");
   await expect(page.getByTestId("routines")).toContainText("Practiced");
 });
 
 test("routine settings reach the tool, and edits are saved", async ({ page }) => {
-  await page.goto("/today");
+  await page.goto("/calendar");
   await page.getByTestId("new-routine").click();
   await page.getByTestId("routine-title").fill("Fifths only");
   await page.getByTestId("add-drill").selectOption({ label: "Interval Ear Trainer" });
@@ -82,11 +83,11 @@ test("a lesson's practice plan becomes a routine", async ({ page }) => {
   await expect(page.getByTestId("routine-title")).toHaveValue("Practice: Ear lesson");
   await expect(page.getByTestId("drills")).toContainText("Interval Ear Trainer");
   await expect(page.getByLabel("Minutes for Fifths by ear")).toHaveValue("4");
-  await expect(page.getByTestId("drills").locator(".drill")).toHaveCount(1);
+  await expect(page.getByTestId("drills").getByTestId("drill")).toHaveCount(1);
 });
 
 test("what a drill missed comes back the next time the routine runs", async ({ page }) => {
-  await page.goto("/today");
+  await page.goto("/calendar");
   await page.getByTestId("starter-routine").click();
   const frame = toolFrame(page);
   await frame.getByRole("button", { name: "Start" }).click({ timeout: 15_000 });
@@ -99,6 +100,7 @@ test("what a drill missed comes back the next time the routine runs", async ({ p
     await frame.getByRole("button", { name: "Next" }).click();
   }
   const missed = (await frame.locator("#feedback").textContent())!.match(/That was a (.+)\./)![1]!;
+  await practiceOverASecond(page);
   await page.getByText("End the session now").click();
   await expect(page.getByTestId("recap")).toContainText(`${missed} ascending`);
   await page.getByTestId("save-session").click();
@@ -113,8 +115,7 @@ test("what a drill missed comes back the next time the routine runs", async ({ p
   // Practice it this time (a drill left within a second counts as skipped).
   await frame.getByRole("button", { name: "Start" }).click();
   await frame.locator("#choices button:not([hidden])").first().click();
-  await expect(page.getByTestId("drill-timer")).not.toHaveText(/^2:00$/);
-  await page.waitForTimeout(1100);
+  await practiceOverASecond(page);
   await page.getByTestId("next-drill").click();
   await page.getByTestId("next-drill").click();
   await page.getByTestId("next-drill").click();

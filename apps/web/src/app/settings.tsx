@@ -11,7 +11,7 @@ interface SettingsContextValue {
 }
 
 const SettingsContext = createContext<SettingsContextValue | null>(null);
-const TEXT_FIELDS = new Set<string>(["instrument", "generationInstructions", "defaultTempo", "preferredModel"]);
+const TEXT_FIELDS = new Set<string>(["instrument", "generationInstructions", "defaultTempo", "preferredModel", "plannerModel"]);
 
 /**
  * The musician's preferences for every page. Signed in, they live in the account; the first time

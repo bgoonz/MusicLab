@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { consolePanel, runTool, toolFile, toolFrame } from "./helpers";
+import { consolePanel, openCode, runTool, toolFile, toolFrame } from "./helpers";
 
 // Chromium's fake microphone plays A4 bursts (see playwright.config.ts).
 
@@ -35,6 +35,7 @@ test("a tool with the microphone permission hears pitch and attacks in the sandb
   // Bursts start every 0.5 s.
   const gap = Number(await frame.locator("#onsets").getAttribute("data-gap"));
   expect(Math.abs(gap - 0.5)).toBeLessThan(0.03);
+  await openCode(page);
   await expect(consolePanel(page).locator("li.error")).toHaveCount(0);
 });
 

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { status, toolFile, toolFrame } from "./helpers";
+import { openCode, status, toolFile, toolFrame } from "./helpers";
 
 // The generation API is mocked; these tests are about what gets saved and where it shows up.
 async function mockGeneration(page: Page) {
@@ -60,6 +60,7 @@ test("customizing a template by hand saves a copy and leaves the template alone"
   await page.goto("/templates/gap-click-ramp");
   await page.getByTestId("edit-tool").click();
   await expect(page.getByTestId("template-banner")).toBeVisible();
+  await openCode(page);
   const source = page.getByTestId("source");
   await source.fill((await source.inputValue()).replace('"title": "Gap Click Ramp"', '"title": "My Gap Click"'));
   await page.getByTestId("run").click();
@@ -75,6 +76,7 @@ test("customizing a template by hand saves a copy and leaves the template alone"
 
 test("tools export to a file, import back as a new version, and can be deleted", async ({ page }) => {
   await page.goto("/new");
+  await openCode(page);
   await page.getByTestId("source").fill(toolFile("shareable-drill", `<p id="ok">shared</p>`, { title: "Shareable Drill", category: "Rhythm" }));
   await page.getByTestId("run").click();
   await expect(status(page)).toHaveText("running");
@@ -114,4 +116,25 @@ test("tools export to a file, import back as a new version, and can be deleted",
   await expect(page.getByTestId("my-tools")).not.toContainText("Shareable Drill");
   await page.goto("/t/shareable-drill");
   await expect(page.getByRole("heading", { name: "Tool not found" })).toBeVisible();
+});
+
+test("the Workshop gives the tool the page; code and console open on demand", async ({ page }) => {
+  await page.goto("/new");
+  await expect(page.getByTestId("source")).toHaveCount(0);
+  await page.getByTestId("show-code").click();
+  await page.getByTestId("source").fill(toolFile("broken-drill", `<p>hi</p><script>lab.nope();</script>`, { title: "Broken Drill" }));
+  await page.getByTestId("run").click();
+  await expect(status(page)).toHaveText("running");
+
+  // Hidden code: errors still show, with a way to the console.
+  await page.getByTestId("show-code").click();
+  await expect(page.getByTestId("source")).toHaveCount(0);
+  const bar = page.getByRole("alert").filter({ hasText: "The tool reported" });
+  await expect(bar).toContainText("lab.nope");
+  await bar.getByRole("button", { name: "Show console" }).click();
+  await expect(page.getByTestId("console")).toContainText("lab.nope");
+
+  // The choice is remembered.
+  await page.reload();
+  await expect(page.getByTestId("show-code")).toHaveText("Hide code");
 });

@@ -8,6 +8,90 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == uid;
     }
 
+    // Who can see the admin dashboard (phase 11): the owner's Google account, plus emails added there.
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && (request.auth.token.email == 'bryan.guner@gmail.com' || isListedAdmin());
+    }
+
+    // Other admins are added by email on the admin page (admin/config.adminEmails).
+    function isListedAdmin() {
+      return exists(/databases/$(database)/documents/admin/config)
+        && request.auth.token.email in get(/databases/$(database)/documents/admin/config).data.get('adminEmails', []);
+    }
+
+    // A small profile per account (name, first seen, last active, last practiced) for the admin
+    // dashboard. No email and no content.
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'createdAt', 'lastActiveAt', 'lastPracticedAt'])
+        && request.resource.data.uid == uid
+        && request.resource.data.name is string && request.resource.data.name.size() <= 80
+        && request.resource.data.createdAt is int
+        && request.resource.data.lastActiveAt is int;
+    }
+
+    // The admin dashboard reads across accounts (counts and the user browser), never writes.
+    match /{path=**}/tools/{toolId} { allow read: if isAdmin(); }
+    match /{path=**}/versions/{versionId} { allow read: if isAdmin(); }
+    match /{path=**}/lessons/{lessonId} { allow read: if isAdmin(); }
+    match /{path=**}/routines/{routineId} { allow read: if isAdmin(); }
+    match /{path=**}/sessions/{sessionId} { allow read: if isAdmin(); }
+    match /{path=**}/calendar/{weekId} { allow read: if isAdmin(); }
+
+    // Model comparison runs (admin dashboard): one document per run, one per generated tool.
+    match /bench/{runId} {
+      allow read, write: if isAdmin();
+      match /results/{resultId} {
+        allow read, write: if isAdmin()
+          && (request.resource == null || request.resource.data.get('tool', {}).get('html', '').size() <= 256000);
+      }
+    }
+
+    // Admin-only documents (configuration, later announcements and feature flags).
+    match /admin/{docId} {
+      allow read, delete: if isAdmin();
+      allow create, update: if isAdmin()
+        && (docId != 'config' || (request.resource.data.get('adminEmails', []) is list
+          && request.resource.data.get('adminEmails', []).size() <= 50));
+    }
+
+    // Daily usage counters (analytics/{YYYY-MM-DD}): anyone may add a little to known counters, only
+    // the admin can read them. No ids, addresses or text are stored.
+    match /analytics/{day} {
+      allow read: if isAdmin();
+      allow create, update: if day.matches('^20[0-9][0-9]-[01][0-9]-[0-3][0-9]$')
+        && request.resource.data.keys().hasOnly(['visits', 'visits_search', 'visits_social', 'visits_direct', 'visits_other', 'land_home', 'land_practice', 'land_community', 'land_other', 'tool_opened', 'routine_started', 'session_completed', 'gen_started', 'gen_completed', 'gen_failed', 'gen_ms', 'gen_cost_micro_usd', 'lesson_cleaned'])
+        && counterOk('visits', 1)
+        && counterOk('visits_search', 1)
+        && counterOk('visits_social', 1)
+        && counterOk('visits_direct', 1)
+        && counterOk('visits_other', 1)
+        && counterOk('land_home', 1)
+        && counterOk('land_practice', 1)
+        && counterOk('land_community', 1)
+        && counterOk('land_other', 1)
+        && counterOk('tool_opened', 50)
+        && counterOk('routine_started', 20)
+        && counterOk('session_completed', 20)
+        && counterOk('gen_started', 20)
+        && counterOk('gen_completed', 20)
+        && counterOk('gen_failed', 20)
+        && counterOk('gen_ms', 3600000)
+        && counterOk('gen_cost_micro_usd', 20000000)
+        && counterOk('lesson_cleaned', 20);
+    }
+
+    function counterOk(key, cap) {
+      return !(key in request.resource.data)
+        || (request.resource.data[key] is int
+          && request.resource.data[key] - (resource == null ? 0 : resource.data.get(key, 0)) >= 0
+          && request.resource.data[key] - (resource == null ? 0 : resource.data.get(key, 0)) <= cap);
+    }
+
     match /users/{uid}/tools/{toolId} {
       allow read, delete: if isOwner(uid);
       allow create, update: if isOwner(uid)
@@ -66,6 +150,19 @@ service cloud.firestore {
         && request.resource.data.drills.size() <= 30;
     }
 
+    // The practice calendar: one document per ISO week, with that week's planner chat.
+    match /users/{uid}/calendar/{weekId} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && weekId.matches('^[0-9]{4}-W[0-9]{2}$')
+        && request.resource.data.id == weekId
+        && request.resource.data.ownerId == uid
+        && request.resource.data.days is map
+        && request.resource.data.days.size() <= 7
+        && request.resource.data.chat is list
+        && request.resource.data.chat.size() <= 50;
+    }
+
     match /users/{uid}/sessions/{sessionId} {
       allow read, delete: if isOwner(uid);
       allow create, update: if isOwner(uid)
@@ -99,7 +196,7 @@ service cloud.firestore {
         && request.resource.data.ownerId == request.auth.uid
         && request.resource.data.id == publishedId
         && validPublished(request.resource.data);
-      allow delete: if request.auth != null && resource.data.ownerId == request.auth.uid;
+      allow delete: if request.auth != null && (resource.data.ownerId == request.auth.uid || isAdmin());
     }
 
     function validPublished(data) {
@@ -126,6 +223,8 @@ service cloud.firestore {
 
     // Reports of published tools, read later by the admin dashboard (phase 11).
     match /reports/{reportId} {
+      allow read: if isAdmin();
+      allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'resolvedAt']);
       allow create: if request.auth != null
         && request.resource.data.reporterId == request.auth.uid
         && request.resource.data.reason is string && request.resource.data.reason.size() <= 500;

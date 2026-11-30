@@ -1,0 +1,179 @@
+import { expect, test, type Locator, type Page } from "@playwright/test";
+
+// The planner is mocked at /api/plan (the server path), like the other AI features. No model is called.
+
+const today = () => {
+  const now = new Date();
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+};
+const addDays = (key: string, days: number) => {
+  const [y, m, d] = key.split("-").map(Number);
+  const date = new Date(y!, m! - 1, d! + days);
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+};
+
+async function withStarterRoutine(page: Page) {
+  await page.goto("/calendar");
+  await page.getByTestId("new-routine").waitFor();
+  await page.getByTestId("starter-routine").click();
+  // The player opens once the routine is saved; leaving sooner can lose the save.
+  await expect(page).toHaveURL(/\/routines\/[^/]+\/play$/);
+  await page.goto("/calendar");
+}
+
+test("the Today page now lives in the calendar", async ({ page }) => {
+  await page.goto("/today");
+  await expect(page).toHaveURL(/\/calendar$/);
+  await expect(page.getByRole("heading", { name: "Calendar", level: 1 })).toBeVisible();
+  await expect(page.getByTestId("starter-routine")).toBeVisible();
+  await expect(page.getByTestId("streak")).toContainText("Practiced 0 of the last 7 days");
+});
+
+test("routines can be planned on days, moved, removed, and days marked as rest", async ({ page }) => {
+  await withStarterRoutine(page);
+  const day = today();
+  await page.getByTestId(`add-${day}`).click();
+  await page.getByRole("menuitem", { name: "10-minute warm-up · 10 min" }).click();
+  const card = page.getByTestId(`day-${day}`);
+  await expect(card).toContainText("10-minute warm-up");
+  await expect(card.getByRole("link", { name: "Start" })).toBeVisible();
+
+  // It's saved.
+  await page.reload();
+  await expect(page.getByTestId(`day-${day}`)).toContainText("10-minute warm-up");
+
+  // Move it to another day of this week (Monday if today isn't Monday, otherwise Tuesday).
+  const target = page.getByTestId("week").locator('section[data-testid^="day-"]').filter({ hasNot: page.getByText("Today") }).last();
+  const targetLabel = (await target.getAttribute("aria-label"))!.split(",")[0]!;
+  await card.getByRole("button", { name: "More for 10-minute warm-up" }).click();
+  await card.getByRole("menuitem", { name: targetLabel }).click();
+  await expect(page.getByTestId(`day-${day}`).getByTestId("slot")).toHaveCount(0);
+  await expect(target.getByTestId("slot")).toContainText("10-minute warm-up");
+  await target.getByRole("button", { name: "More for 10-minute warm-up" }).click();
+  await target.getByRole("menuitem", { name: "Remove" }).click();
+  await expect(target.getByTestId("slot")).toHaveCount(0);
+
+  await page.getByTestId(`day-${day}`).getByRole("button", { name: /^Options for/ }).click();
+  await page.getByRole("menuitem", { name: "Mark as rest day" }).click();
+  await expect(page.getByTestId(`day-${day}`)).toContainText("Rest day");
+  // A rest day can't take routines, and can be undone.
+  await expect(page.getByTestId(`add-${day}`)).toHaveCount(0);
+  await page.getByTestId(`day-${day}`).getByRole("button", { name: /^Options for/ }).click();
+  await page.getByRole("menuitem", { name: "Not a rest day" }).click();
+  await expect(page.getByTestId(`add-${day}`)).toBeVisible();
+
+  // A note shows only once there is one.
+  await expect(page.getByTestId(`day-${day}`).getByTestId("day-note")).toHaveCount(0);
+  await page.getByTestId(`day-${day}`).getByRole("button", { name: /^Options for/ }).click();
+  await page.getByRole("menuitem", { name: "Add a note" }).click();
+  await page.getByTestId(`day-${day}`).getByTestId("day-note").fill("Slow practice");
+  await page.getByTestId("streak").click(); // leaving the box saves the note
+  await expect(page.getByTestId("calendar-save")).toHaveText("Saved");
+  await page.reload();
+  await expect(page.getByTestId(`day-${day}`).getByTestId("day-note")).toHaveValue("Slow practice");
+
+  // The month view shows the month.
+  await page.getByTestId("month-view").click();
+  await expect(page.getByTestId("month")).toBeVisible();
+});
+
+test("the planner proposes changes that apply only when accepted", async ({ page }) => {
+  await page.route("**/api/status", (route) => route.fulfill({ json: { configured: true, defaultModel: "anthropic/claude-opus-5.5", defaultEffort: "medium" } }));
+  await page.route("**/api/models", (route) => route.fulfill({ json: [] }));
+  const requests: Record<string, unknown>[] = [];
+  const tomorrow = addDays(today(), 1);
+  await page.route("**/api/plan", async (route) => {
+    const body = route.request().postDataJSON() as { messages: { text: string }[]; context: string };
+    requests.push(body);
+    const context = JSON.parse(body.context) as { routines: { id: string }[] };
+    const plan = {
+      reply: "Here's a light plan: your warm-up tomorrow, plus a short interval drill.",
+      actions: [
+        { type: "schedule", date: tomorrow, routineId: context.routines[0]!.id },
+        { type: "create_routine", title: "Fifths and fourths", drills: [{ template: "interval-ear", minutes: 5, goal: "Name each one first time", settings: { focus: "perfect" } }], dates: [tomorrow] },
+        { type: "rest", date: addDays(today(), 2), rest: true },
+      ],
+    };
+    await route.fulfill({ contentType: "application/x-ndjson", body: `${JSON.stringify({ type: "plan", plan })}\n` });
+  });
+
+  await withStarterRoutine(page);
+  await page.getByRole("button", { name: "Plan my week" }).click();
+  await expect(page.getByTestId("planner")).toContainText("Here's a light plan");
+  expect(requests[0]).toMatchObject({ model: "anthropic/claude-haiku-5.5", effort: "low" });
+  expect(String(requests[0]!.context)).toContain("10-minute warm-up");
+
+  const proposals = page.getByTestId("proposal");
+  await expect(proposals).toHaveCount(3);
+  await expect(proposals.nth(1)).toContainText('New routine "Fifths and fourths"');
+  // Nothing changed yet.
+  await expect(page.getByTestId("routines")).not.toContainText("Fifths and fourths");
+
+  await proposals.nth(2).getByRole("button", { name: "Skip" }).click();
+  await expect(proposals.nth(2)).toContainText("Skipped");
+  await page.getByTestId("accept-all").click();
+  await expect(proposals.nth(0)).toContainText("Done");
+  await expect(proposals.nth(1)).toContainText("Done");
+
+  // Tomorrow may be next week; open it if so.
+  if (!(await page.getByTestId(`day-${tomorrow}`).count())) await page.getByRole("button", { name: "Next week" }).click();
+  const day = page.getByTestId(`day-${tomorrow}`);
+  await expect(day).toContainText("10-minute warm-up");
+  await expect(day).toContainText("Fifths and fourths");
+  await expect(page.getByTestId("routines")).toContainText("Fifths and fourths");
+
+  // The conversation is kept.
+  await page.goto("/calendar");
+  await expect(page.getByTestId("planner")).toContainText("Plan my week");
+});
+
+/** Drags with real mouse moves (Playwright's dragTo sometimes doesn't start an HTML drag). */
+async function drag(page: Page, from: Locator, to: Locator) {
+  // The tray sits right above the week, so with it in view the top of every day is too.
+  await from.scrollIntoViewIfNeeded();
+  const a = (await from.boundingBox())!;
+  const b = (await to.boundingBox())!;
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(b.x + b.width / 2, b.y + Math.min(b.height / 2, 60), { steps: 8 });
+  await page.mouse.up();
+}
+
+test("routines dragged from the tray onto a day are planned and saved", async ({ page }) => {
+  await withStarterRoutine(page);
+  const day = today();
+  const card = page.getByTestId(`day-${day}`);
+  const chip = page.getByTestId("tray-routine").filter({ hasText: "10-minute warm-up" });
+  await drag(page, chip, card);
+  await expect(card.getByTestId("slot")).toContainText("10-minute warm-up");
+  await expect(page.getByTestId("calendar-save")).toHaveText("Saved");
+
+  // Two more quick drops, the last onto a routine already there: all three saved.
+  await drag(page, chip, card);
+  await drag(page, chip, card.getByTestId("slot").first());
+  await expect(card.getByTestId("slot")).toHaveCount(3);
+  await expect(page.getByTestId("calendar-save")).toHaveText("Saved");
+
+  await page.reload();
+  await expect(page.getByTestId(`day-${day}`).getByTestId("slot")).toHaveCount(3);
+
+  // A past day doesn't take drops.
+  const yesterday = page.getByTestId(`day-${addDays(day, -1)}`);
+  if (await yesterday.count()) {
+    await drag(page, chip, yesterday);
+    await expect(yesterday.getByTestId("slot")).toHaveCount(0);
+    await expect(page.getByTestId("calendar-save")).toContainText("Past days can't be planned");
+  }
+});
+
+test("a routine card under the week can be dragged onto a day too", async ({ page }) => {
+  await withStarterRoutine(page);
+  const day = page.getByTestId(`day-${today()}`);
+  const card = page.getByTestId("routine-card").filter({ hasText: "10-minute warm-up" });
+  // The routines sit right under the week, above the planner.
+  const [cardBox, plannerBox] = [await card.boundingBox(), await page.getByTestId("planner").boundingBox()];
+  expect(cardBox!.y).toBeLessThan(plannerBox!.y);
+  await drag(page, card, day);
+  await expect(day.getByTestId("slot")).toContainText("10-minute warm-up");
+  await expect(page.getByTestId("calendar-save")).toHaveText("Saved");
+});

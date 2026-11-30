@@ -1,12 +1,15 @@
-import { DEFAULT_MODEL } from "@practice-lab/generator";
-import { EFFORTS, ModelIdSchema, aboutTheMusician, type Effort, type ModelInfo, type ServerStatus } from "@practice-lab/protocol";
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { browserGenerator, fetchModels, fetchServerStatus, serverGenerator, type ToolGenerator } from "../services/generation";
+import { DEFAULT_EFFORT, DEFAULT_MODEL } from "@practice-lab/generator";
+import { EFFORTS, ModelIdSchema, aboutTheMusician, type Effort, type FreeOffer, type FreeStatus, type ModelInfo, type ServerStatus } from "@practice-lab/protocol";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { FREE_API, browserGenerator, fetchFreeOffer, fetchFreeStatus, fetchModels, fetchServerStatus, freeGenerator, serverGenerator, type ToolGenerator } from "../services/generation";
+import { modelName } from "./free-ai";
 import { KeySettings } from "./KeySettings";
 import { useServices } from "./services";
 import { useUserSettings } from "./settings";
 
 export type KeySource = "browser" | "server" | "none";
+/** How tools get built right now: a key, the free builds on the app's key, or not at all. */
+export type ToolSource = KeySource | "free";
 
 interface AiContextValue {
   /** True once the saved key and server status have been checked. */
@@ -20,6 +23,24 @@ interface AiContextValue {
   openKeySettings: () => void;
   /** The generator to use right now, or null when there's no key anywhere. */
   generator: () => ToolGenerator | null;
+  /** How tool builds run: like keySource, plus "free" when a signed-in user has free builds left. */
+  toolSource: ToolSource;
+  /** The generator for building tools, which can use free builds; null when nothing can build. */
+  toolGenerator: () => ToolGenerator | null;
+  /** This user's free builds and requests (null when signed out or not offered). */
+  free: FreeStatus | null;
+  /** What every account gets (null when free AI isn't offered), for people not signed in yet. */
+  freeOffer: FreeOffer | null;
+  /** How lesson notes and the planner run: like keySource, plus "free" while free requests are left. */
+  assistSource: ToolSource;
+  /** The generator for lesson notes and the planner, which can use free requests; null when nothing can. */
+  assistGenerator: () => ToolGenerator | null;
+  /** Why free requests can't be used for lesson notes and the planner, when that's why nothing can. */
+  assistMessage: string | null;
+  /** Why free builds can't be used right now, when that's the reason nothing can build. */
+  freeMessage: string | null;
+  /** Check the free builds again (after one is used). */
+  refreshFree: () => void;
   /** What the musician told us about themselves in settings, for AI requests. */
   about: string | undefined;
   /** Key management for the settings page. */
@@ -32,7 +53,7 @@ const AiContext = createContext<AiContextValue | null>(null);
 
 /** AI settings shared by every page: the key (yours or the server's), model and effort. */
 export function AiProvider({ children }: { children: ReactNode }) {
-  const { secrets } = useServices();
+  const { secrets, auth, user } = useServices();
   const { settings, loaded, update } = useUserSettings();
   const [apiKey, setApiKey] = useState<string | null>(null);
   const [server, setServer] = useState<ServerStatus | null>(null);
@@ -41,6 +62,29 @@ export function AiProvider({ children }: { children: ReactNode }) {
   // The model box can hold a half-typed id; only valid ids are saved to settings.
   const [modelDraft, setModelDraft] = useState<string | null>(null);
   const [keyOpen, setKeyOpen] = useState(false);
+  const [free, setFree] = useState<FreeStatus | null>(null);
+  // Until a signed-in user's free builds are known, the app doesn't decide they need a key.
+  const [freeLoaded, setFreeLoaded] = useState(user.isGuest || !FREE_API);
+  const [freeChecks, setFreeChecks] = useState(0);
+  const [freeOffer, setFreeOffer] = useState<FreeOffer | null>(null);
+  useEffect(() => { void fetchFreeOffer().then(setFreeOffer); }, []);
+  const refreshFree = useCallback(() => setFreeChecks((n) => n + 1), []);
+
+  // Free builds belong to the signed-in account; ask again whenever that changes.
+  useEffect(() => {
+    let live = true;
+    if (user.isGuest || !FREE_API) {
+      setFree(null);
+      setFreeLoaded(true);
+      return;
+    }
+    void auth.idToken().then((token) => (token ? fetchFreeStatus(token) : null)).then((status) => {
+      if (!live) return;
+      setFree(status);
+      setFreeLoaded(true);
+    });
+    return () => { live = false; };
+  }, [auth, user.id, user.isGuest, freeChecks]);
 
   useEffect(() => {
     void Promise.all([
@@ -52,9 +96,10 @@ export function AiProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => setModelDraft(null), [settings.preferredModel]);
 
-  const model = modelDraft ?? settings.preferredModel ?? server?.defaultModel ?? DEFAULT_MODEL;
-  // New tools start at medium effort (ideation/custom-tool-ideas.md); a saved choice is kept.
-  const effort: Effort = settings.effort ?? server?.defaultEffort ?? "medium";
+  // Everyone starts on Claude Opus 5.5 at medium effort; a saved choice is kept. The server's
+  // OPENROUTER_MODEL / OPENROUTER_EFFORT only apply to API requests that name no model or effort.
+  const model = modelDraft ?? settings.preferredModel ?? DEFAULT_MODEL;
+  const effort: Effort = settings.effort ?? DEFAULT_EFFORT;
   const setModel = (next: string) => {
     setModelDraft(next);
     if (ModelIdSchema.safeParse(next).success) update({ preferredModel: next });
@@ -69,9 +114,30 @@ export function AiProvider({ children }: { children: ReactNode }) {
   };
 
   const keySource: KeySource = apiKey ? "browser" : server?.configured ? "server" : "none";
+  // Tool builds carry on with the DeepSeek requests once the builds are used up (the service decides).
+  const freeUsable = Boolean(free && free.budgetOpen && !free.paused && (free.remaining > 0 || free.assists.remaining > 0));
+  const toolSource: ToolSource = keySource !== "none" ? keySource : freeUsable ? "free" : "none";
+  const budgetBack = free ? new Date(free.resetsAt).toLocaleDateString(undefined, { month: "long", day: "numeric", timeZone: "UTC" }) : "";
+  const builds = freeOffer ? freeOffer.tiers.reduce((total, tier) => total + tier.builds, 0) : 0;
+  /** Why a kind of free AI can't be used, when that's why nothing can run it (null otherwise). */
+  const whyNot = (usable: boolean, usedUp: string, signedOut: string) =>
+    keySource !== "none" || !FREE_API || usable ? null
+      : user.isGuest ? (auth.canSignIn && freeOffer ? signedOut : null)
+      : !free ? null
+      : free.paused ? "Free AI is paused for your account because several of your free requests ended without a result. Add your own OpenRouter key to keep going, or send feedback if something's wrong."
+      : !free.budgetOpen ? `Other new users have used up this month's free AI budget. It comes back on ${budgetBack}; until then you can add your own OpenRouter key.`
+      : usedUp;
+  const freeMessage = whyNot(freeUsable,
+    `You've used all your free AI: your ${free?.limit ?? builds} tool builds and their fixes, and your ${free?.assists.limit ?? 0} requests on ${free ? modelName(free.assists.model) : "the backup model"}. Add your own OpenRouter key to keep building.`,
+    `Sign in to get ${builds} free AI tool builds, or add your own OpenRouter key.`);
+  const assistUsable = Boolean(free && free.assists.remaining > 0 && free.budgetOpen && !free.paused);
+  const assistSource: ToolSource = keySource !== "none" ? keySource : assistUsable ? "free" : "none";
+  const assistMessage = whyNot(assistUsable,
+    `You've used your ${free?.assists.limit ?? 0} free AI requests for lesson notes and the planner. Add your own OpenRouter key to keep using them.`,
+    `Sign in to get ${freeOffer?.assists.builds ?? 0} free AI requests for lesson notes and the planner, or add your own OpenRouter key.`);
 
   const value = useMemo<AiContextValue>(() => ({
-    ready: ready && loaded,
+    ready: ready && loaded && freeLoaded,
     keySource,
     model,
     effort,
@@ -80,10 +146,19 @@ export function AiProvider({ children }: { children: ReactNode }) {
     setEffort: (next) => { if (EFFORTS.includes(next)) update({ effort: next }); },
     openKeySettings: () => setKeyOpen(true),
     generator: () => (apiKey ? browserGenerator(apiKey) : server?.configured ? serverGenerator() : null),
+    toolSource,
+    toolGenerator: () => (apiKey ? browserGenerator(apiKey) : server?.configured ? serverGenerator() : freeUsable ? freeGenerator(() => auth.idToken()) : null),
+    free,
+    freeOffer,
+    freeMessage,
+    refreshFree,
+    assistSource,
+    assistGenerator: () => (apiKey ? browserGenerator(apiKey) : server?.configured ? serverGenerator() : assistUsable ? freeGenerator(() => auth.idToken()) : null),
+    assistMessage,
     about: aboutTheMusician(settings),
     key: { saved: apiKey, server, save: saveKey, remove: removeKey },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [ready, loaded, keySource, model, effort, models, apiKey, server, settings]);
+  }), [ready, loaded, freeLoaded, keySource, toolSource, assistSource, free, freeOffer, freeMessage, assistMessage, model, effort, models, apiKey, server, settings]);
 
   return (
     <AiContext.Provider value={value}>
@@ -92,6 +167,9 @@ export function AiProvider({ children }: { children: ReactNode }) {
         <KeySettings
           savedKey={apiKey}
           server={server}
+          freeMessage={freeMessage ?? assistMessage}
+          free={free}
+          freeOffer={freeOffer}
           onClose={() => setKeyOpen(false)}
           onSave={saveKey}
           onRemove={removeKey}

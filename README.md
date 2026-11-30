@@ -60,14 +60,32 @@ lesson notes. **Change this tool** edits the tool you're looking at. If a genera
 when it loads, its errors go back to the model for up to two automatic fixes; **Fix with AI**
 in the console does the same on demand. Every result is kept as a version you can switch back to.
 
-## Today's practice
+## Calendar and routines
 
-**Today** (`/today`) holds routines: drills in order, each a tool opened for a set number of minutes
-with a goal and, when the tool declares them, preset settings (tempo, level, which intervals…).
+**Calendar** (`/calendar`; it replaced the old Today page, and `/today` forwards there) is where
+practice is planned and tracked:
+
+- **Week view:** each day shows its planned routines (Start, Move to…, drag to another day, Remove),
+  the sessions finished that day (with their results), a rest-day switch and a note. A day over
+  75 minutes gets a gentle warning. **Month view** shows practiced and planned days at a glance.
+- **Streaks:** how many of the last 7 and 30 days had a finished session. No notifications.
+- **Practice planner:** an AI chat beside the calendar ("Plan my week", "I have a recital in three
+  weeks", "I only have 15 minutes tomorrow"). It reads a summary of your routines, recent sessions
+  and misses, lessons, settings, the next four weeks and the available tools, and replies with
+  proposals: schedule, move or remove a routine, rest days, notes, a new routine with drills and
+  settings, a drill change, or a new tool to build. **Nothing changes until you accept** a card
+  (or Accept all). It uses its own, lower-cost model (Settings → AI → Planner model; default
+  `anthropic/claude-haiku-5.5`), with your key or the local server's (`/api/plan`).
+- The week is stored at `users/{uid}/calendar/{2026-W49}` with that week's planner conversation.
+  Whether a planned routine was practiced comes from the sessions, so the two never disagree.
+
+Below the calendar are your **routines**: drills in order, each a tool opened for a set number of
+minutes with a goal and, when the tool declares them, preset settings (tempo, level, which
+intervals…).
 
 - **Start** walks through the drills with a timer (a chime and a banner when time is up; you
   decide when to move on), then shows a **recap** of the time spent and what each tool reported,
-  with a "where to pick up next time" note that the Today page shows next time.
+  with a "where to pick up next time" note that the calendar shows next time.
 - Make routines from scratch, start from the **10-minute warm-up** (intervals, rhythm, chord
   changes), or press **Make a practice routine** on a lesson to turn its plan into one.
 - **Review what you missed**: quizzes report what you got wrong, and the next time a routine runs
@@ -227,6 +245,7 @@ ends up in the public site.
 
 - `formspreeForm`: the id from a [Formspree](https://formspree.io) form's endpoint
   (`https://formspree.io/f/<id>`). Turns on the **Send feedback** link.
+- Google Search Console verification and sitemap: see [docs/search-and-indexing.md](docs/search-and-indexing.md).
 - `cloudflareAnalyticsToken`: a [Cloudflare Web Analytics](https://www.cloudflare.com/web-analytics/)
   site token. Adds its cookie-free page-view counting.
 

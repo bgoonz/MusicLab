@@ -17,6 +17,7 @@ import {
 } from "firebase/firestore";
 import { openDB, type IDBPDatabase } from "idb";
 import type { AppUser } from "./auth";
+import type { ToolRecord, ToolVersionRecord } from "./tools";
 
 /**
  * The community: tools people chose to publish, and ratings out of 10 with short reviews for every
@@ -248,3 +249,18 @@ export class DeviceCommunity implements CommunityRepository {
 
 /** Ratings shown as "8.4". */
 export const formatRating = (value: number | null) => (value === null ? "–" : (Math.round(value * 10) / 10).toFixed(1));
+
+/** Publish (or republish) one version of a tool the user built, under the name they chose. */
+export function publishVersion(community: CommunityRepository, user: AppUser, record: ToolRecord, version: ToolVersionRecord, name = publicName(user)) {
+  return community.publish({
+    id: publishedId(user.id, record.id),
+    ownerId: user.id,
+    ownerName: name.trim().slice(0, 40) || publicName(user),
+    toolId: record.id,
+    version: version.number,
+    title: version.tool.manifest.title,
+    description: version.tool.manifest.description,
+    category: version.tool.manifest.category,
+    tool: version.tool,
+  });
+}

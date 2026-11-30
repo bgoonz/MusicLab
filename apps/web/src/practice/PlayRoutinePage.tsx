@@ -14,6 +14,11 @@ import {
   type DrillOutcome,
   type RoutineRecord,
 } from "../services/routines";
+import { usePageMeta } from "../app/page-meta";
+import { classes } from "../app/classes";
+import styles from "./PlayRoutinePage.module.css";
+
+const c = classes(styles);
 
 /** A short, quiet two-note chime from the app itself, when a drill's time is up. */
 function chime() {
@@ -39,8 +44,9 @@ function chime() {
 
 /** Practice a routine: each drill in turn with its settings and a timer, then a recap. */
 export function PlayRoutinePage() {
+  usePageMeta("Practicing | Practice Lab", "Play through a practice routine.", { index: false });
   const { routineId } = useParams();
-  const { routines, sessions, tools, progress, user } = useServices();
+  const { routines, sessions, tools, progress, user, analytics, profiles } = useServices();
   const { theme } = useTheme();
   const { settings: preferences } = useUserSettings();
   const navigate = useNavigate();
@@ -64,6 +70,7 @@ export function PlayRoutinePage() {
     void routines.get(routineId).then(async (found) => {
       setRoutine(found);
       if (!found) return;
+      if (found.drills.length) analytics.count("routine_started");
       setSeconds(found.drills.map(() => 0));
       const [loadedTools, history] = await Promise.all([Promise.all(found.drills.map((d) => loadDrillTool(d.source, tools))), sessions.list()]);
       setReviews(found.drills.map((d, i) => (loadedTools[i]?.manifest.review && d.review !== false ? recentMissed(history, d.source) : [])));
@@ -96,12 +103,12 @@ export function PlayRoutinePage() {
     }
   }, [timeUp, index, phase]);
 
-  if (routine === undefined) return <main className="page" />;
+  if (routine === undefined) return <main className={c("page")} />;
   if (routine === null || routine.drills.length === 0) {
     return (
-      <main className="page narrow">
+      <main className={c("page narrow")}>
         <h1>{routine ? "This routine has no drills" : "Routine not found"}</h1>
-        <p className="muted"><Link to={routine ? `/routines/${routine.id}` : "/today"}>{routine ? "Add some drills" : "Back to Today's practice"}</Link></p>
+        <p className={c("muted")}><Link to={routine ? `/routines/${routine.id}` : "/calendar"}>{routine ? "Add some drills" : "Back to the calendar"}</Link></p>
       </main>
     );
   }
@@ -137,30 +144,32 @@ export function PlayRoutinePage() {
     const session = { ...newSession(user.id, routine), startedAt: startedAt.current, endedAt: Date.now(), drills: outcomes(), pickUp: pickUp.trim().slice(0, 2000) };
     await sessions.save(session);
     await routines.save({ ...routine, lastPracticedAt: session.endedAt });
-    navigate("/today");
+    analytics.count("session_completed");
+    void profiles.practiced(user).catch(() => {});
+    navigate("/calendar");
   }
 
   if (phase === "recap") {
     const list = outcomes();
     const totalSeconds = list.reduce((sum, o) => sum + o.seconds, 0);
     return (
-      <main className="page recap">
+      <main className={c("page recap")}>
         <div>
-          <p className="crumbs"><Link to="/today">Today's practice</Link></p>
+          <p className={c("crumbs")}><Link to="/calendar">Calendar</Link></p>
           <h1>Nice work</h1>
-          <p className="muted">{routine.title}: {formatSeconds(totalSeconds)} of practice.</p>
+          <p className={c("muted")}>{routine.title}: {formatSeconds(totalSeconds)} of practice.</p>
         </div>
-        <ol className="recap-list" data-testid="recap">
+        <ol className={c("recap-list")} data-testid="recap">
           {list.map((o) => (
-            <li key={o.drillId} className={o.skipped ? "skipped" : ""}>
-              <div className="recap-head">
+            <li key={o.drillId} className={c(o.skipped ? "skipped" : "")}>
+              <div className={c("recap-head")}>
                 <strong>{o.title}</strong>
-                <span className="muted small">{o.skipped ? "Skipped" : `${formatSeconds(o.seconds)} of ${o.plannedMinutes}:00`}</span>
+                <span className={c("muted small")}>{o.skipped ? "Skipped" : `${formatSeconds(o.seconds)} of ${o.plannedMinutes}:00`}</span>
               </div>
               {o.result?.summary && <p>{o.result.summary}</p>}
-              {o.result?.attempts ? <p className="muted small">{Math.round(((o.result.correct ?? 0) / o.result.attempts) * 100)}% right</p> : null}
+              {o.result?.attempts ? <p className={c("muted small")}>{Math.round(((o.result.correct ?? 0) / o.result.attempts) * 100)}% right</p> : null}
               {o.reviewed?.length && !o.skipped ? (
-                <p className="small" data-testid="reviewed">
+                <p className={c("small")} data-testid="reviewed">
                   Brought back: {o.reviewed.join(", ")}.{" "}
                   {(() => {
                     const still = o.reviewed.filter((item) => o.result?.missed?.includes(item));
@@ -169,21 +178,21 @@ export function PlayRoutinePage() {
                 </p>
               ) : null}
               {o.result?.missed?.length ? (
-                <div className="row wrap">{o.result.missed.slice(0, 8).map((m) => <span key={m} className="tag">{m}</span>)}</div>
+                <div className={c("row wrap")}>{o.result.missed.slice(0, 8).map((m) => <span key={m} className={c("tag")}>{m}</span>)}</div>
               ) : null}
-              {!o.skipped && !o.result && <p className="muted small">This tool doesn't report results.</p>}
+              {!o.skipped && !o.result && <p className={c("muted small")}>This tool doesn't report results.</p>}
             </li>
           ))}
         </ol>
-        <label className="pick-up-input">
+        <label className={c("pick-up-input")}>
           <span>Where to pick up next time</span>
           <textarea rows={3} maxLength={2000} value={pickUp} data-testid="pick-up-note" placeholder="e.g. Rhythm level 2 at 76 BPM; minor 6ths still shaky"
             onChange={(event) => setPickUp(event.target.value)} />
         </label>
-        <div className="row">
-          <button type="button" className="primary" data-testid="save-session" disabled={saving} onClick={() => void save()}>Save and finish</button>
+        <div className={c("row")}>
+          <button type="button" className={c("primary")} data-testid="save-session" disabled={saving} onClick={() => void save()}>Save and finish</button>
           <button type="button" onClick={() => setPhase("practice")}>Back to the drills</button>
-          <Link to="/today" className="button">Discard</Link>
+          <Link to="/calendar" className={c("button")}>Discard</Link>
         </div>
       </main>
     );
@@ -191,46 +200,46 @@ export function PlayRoutinePage() {
 
   const tool = drillTools[index];
   return (
-    <main className="page play-routine">
-      <div className="play-head">
+    <main className={c("page play-routine")}>
+      <div className={c("play-head")}>
         <div>
-          <p className="crumbs"><Link to="/today">Today's practice</Link> / {routine.title}</p>
+          <p className={c("crumbs")}><Link to="/calendar">Calendar</Link> / {routine.title}</p>
           <h1 data-testid="drill-title">{tool?.manifest.title ?? drill!.title}</h1>
-          <p className="muted small">Drill {index + 1} of {routine.drills.length}{drill!.goal ? <> · <strong>Goal:</strong> {drill!.goal}</> : null}</p>
-          {reviews[index]?.length ? <p className="small review-note" data-testid="review-note">Bringing back: {reviews[index]!.join(", ")}</p> : null}
+          <p className={c("muted small")}>Drill {index + 1} of {routine.drills.length}{drill!.goal ? <> · <strong>Goal:</strong> {drill!.goal}</> : null}</p>
+          {reviews[index]?.length ? <p className={c("small review-note")} data-testid="review-note">Bringing back: {reviews[index]!.join(", ")}</p> : null}
         </div>
-        <div className="play-timer">
-          <span className={`clock${timeUp ? " over" : ""}`} data-testid="drill-timer">
+        <div className={c("play-timer")}>
+          <span className={c(`clock${timeUp ? " over" : ""}`)} data-testid="drill-timer">
             {preferences.timerMode === "count-up"
               ? `${formatSeconds(spent)} / ${formatSeconds(planned)}`
               : timeUp ? `+${formatSeconds(spent - planned)}` : formatSeconds(planned - spent)}
           </span>
-          <div className="row">
+          <div className={c("row")}>
             <button type="button" onClick={() => setPaused(!paused)}>{paused ? "Resume" : "Pause"}</button>
             <button type="button" onClick={() => advance(true)}>Skip</button>
-            <button type="button" className="primary" data-testid="next-drill" onClick={() => advance(false)}>
+            <button type="button" className={c("primary")} data-testid="next-drill" onClick={() => advance(false)}>
               {index + 1 < routine.drills.length ? "Next drill" : "Finish"}
             </button>
           </div>
         </div>
       </div>
-      <div className="drill-progress" aria-hidden="true">
-        {routine.drills.map((d, i) => <span key={d.id} className={i < index ? "done" : i === index ? "current" : ""} />)}
+      <div className={c("drill-progress")} aria-hidden="true">
+        {routine.drills.map((d, i) => <span key={d.id} className={c(i < index ? "done" : i === index ? "current" : "")} />)}
       </div>
       {timeUp && (
-        <p className="banner" role="status" data-testid="time-up">
+        <p className={c("banner")} role="status" data-testid="time-up">
           Time's up for this drill. Finish your phrase, then go to the {index + 1 < routine.drills.length ? "next drill" : "recap"}.
         </p>
       )}
-      <div className="tool-stage">
+      <div className={c("tool-stage")}>
         {tool ? (
           <ToolFrame key={drill!.id} tool={tool} theme={theme} progress={progress} settings={drill!.settings} review={reviews[index]}
             onEvent={(event) => { if (event.kind === "result") setResults((current) => ({ ...current, [drill!.id]: event.result })); }} />
         ) : drillTools.length ? (
-          <div className="pg-stopped"><p>This drill's tool couldn't be found. Skip it, or fix the routine.</p></div>
+          <div className={c("pg-stopped")}><p>This drill's tool couldn't be found. Skip it, or fix the routine.</p></div>
         ) : null}
       </div>
-      <p className="muted small"><button type="button" className="link" onClick={finish}>End the session now</button></p>
+      <p className={c("muted small")}><button type="button" className={c("link")} onClick={finish}>End the session now</button></p>
     </main>
   );
 }

@@ -1,0 +1,27 @@
+.modal-backdrop { position: fixed; inset: 0; display: grid; place-items: center; padding: 20px; background: rgb(0 0 0 / 0.45); z-index: 10; }
+.modal { width: min(520px, 100%); background: var(--surface); color: var(--ink); border-radius: 18px; border: 1px solid var(--line); padding: 20px; display: grid; gap: 14px; }
+.modal-head { display: flex; justify-content: space-between; align-items: center; }
+.modal-head h2 { font-size: 18px; }
+.modal-head button { width: 32px; height: 32px; padding: 0; font-size: 18px; }
+.key-saved { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); }
+.key-saved code { font-family: var(--mono); }
+.key-form { display: grid; gap: 6px; }
+.key-form label { font-size: 13px; font-weight: 600; }
+.key-form input { flex: 1; min-width: 0; font-family: var(--mono); }
+.key-message { font-size: 13px; }
+.key-message.good { color: var(--good); }
+.key-message.bad { color: var(--bad); }
+.key-message.info { color: var(--muted); }
+.key-guide { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; display: grid; gap: 8px; }
+.key-guide summary { cursor: pointer; font-weight: 600; }
+.key-guide[open] summary { margin-bottom: 4px; }
+.key-guide p { margin: 0; }
+.key-guide ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; }
+.key-guide a { color: var(--accent); }
+.modal { max-height: calc(100vh - 40px); overflow-y: auto; }
+.key-notes { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+.key-notes a { color: var(--accent); }
+@media (max-width: 720px) {
+  .modal-backdrop { padding: 12px; align-items: start; }
+}
+.key-panel { display: grid; gap: 12px; }

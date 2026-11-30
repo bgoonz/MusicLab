@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { LESSON_LIMITS } from "@practice-lab/protocol";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useServices } from "../app/services";
 import { TEMPLATES } from "../library/templates";
@@ -7,6 +8,12 @@ import { routineFromLesson } from "../services/routines";
 import { formatLessonDate } from "./LessonsPage";
 import { Notes } from "./Notes";
 import { CleanupStatus, useLessonCleanup } from "./useCleanup";
+import { usePageMeta } from "../app/page-meta";
+import { AiUsage } from "../app/free-ai";
+import { classes } from "../app/classes";
+import styles from "./LessonPage.module.css";
+
+const c = classes(styles);
 
 /** What the Workshop gets when building a tool for a plan item. */
 export interface LessonLink {
@@ -29,6 +36,7 @@ function blankItem(): PlanItem {
 
 /** One lesson: notes, the practice plan (with tools for its items) and the original transcript. */
 export function LessonPage() {
+  usePageMeta("Lesson | Practice Lab", "Your lesson notes and practice plan.", { index: false });
   const { lessonId } = useParams();
   const { lessons, tools, routines, user } = useServices();
   const navigate = useNavigate();
@@ -37,38 +45,76 @@ export function LessonPage() {
   const [draft, setDraft] = useState<LessonRecord | null>(null);
   const [toolTitles, setToolTitles] = useState<Map<string, string>>(new Map());
   const [error, setError] = useState("");
+  const [loadError, setLoadError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  /** The lesson as last saved, and saves waiting their turn (one at a time). */
+  const saved = useRef<LessonRecord | null>(null);
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const pending = useRef(0);
 
   useEffect(() => {
     if (!lessonId) return;
-    void lessons.get(lessonId).then(setLesson);
-  }, [lessonId, lessons]);
+    // A different lesson or account: forget the old one, and ignore a slow answer for it.
+    let live = true;
+    setLesson(undefined);
+    setLoadError("");
+    saved.current = null;
+    lessons.get(lessonId).then((found) => {
+      if (!live) return;
+      saved.current = found;
+      setLesson(found);
+    }).catch((e: unknown) => live && setLoadError((e as Error).message));
+    return () => { live = false; };
+  }, [lessonId, lessons, attempt]);
 
   // Titles of the tools the plan links to, and which of them still exist.
   useEffect(() => {
     void tools.list().then((list) => setToolTitles(new Map(list.map((t) => [t.id, t.title]))));
   }, [tools]);
 
-  async function persist(next: LessonRecord) {
+  /**
+   * Apply a change to the lesson and save it. Changes run one at a time, each on top of the latest
+   * saved lesson, so a check-off made while "Redo with AI" is running isn't lost.
+   */
+  function persist(change: (current: LessonRecord) => LessonRecord): Promise<LessonRecord | null> {
     setError("");
-    const before = lesson;
-    setLesson(next); // show the change right away
-    try {
-      const saved = await lessons.save(next);
-      setLesson(saved);
-      return saved;
-    } catch (e) {
-      setLesson(before);
-      setError(`Couldn't save: ${(e as Error).message}`);
-      return null;
-    }
+    setLesson((current) => (current ? change(current) : current)); // show it right away
+    pending.current += 1;
+    const run = queue.current.then(async () => {
+      const base = saved.current;
+      if (!base) return null;
+      try {
+        const next = await lessons.save(change(base));
+        saved.current = next;
+        return next;
+      } catch (e) {
+        setError(`Couldn't save: ${(e as Error).message}`);
+        return null;
+      } finally {
+        pending.current -= 1;
+        // Once nothing else is waiting, show exactly what was saved.
+        if (pending.current === 0) setLesson(saved.current);
+      }
+    });
+    queue.current = run;
+    return run;
   }
 
-  if (lesson === undefined) return <main className="page" />;
+  if (loadError) {
+    return (
+      <main className={c("page narrow")}>
+        <h1>Couldn't load this lesson</h1>
+        <p className={c("error")}>{loadError}</p>
+        <p><button type="button" onClick={() => setAttempt((n) => n + 1)}>Try again</button> or <Link to="/lessons">go back to your lessons</Link>.</p>
+      </main>
+    );
+  }
+  if (lesson === undefined) return <main className={c("page")} />;
   if (lesson === null) {
     return (
-      <main className="page narrow">
+      <main className={c("page narrow")}>
         <h1>Lesson not found</h1>
-        <p className="muted">It may have been deleted. <Link to="/lessons">Back to your lessons</Link>.</p>
+        <p className={c("muted")}>It may have been deleted. <Link to="/lessons">Back to your lessons</Link>.</p>
       </main>
     );
   }
@@ -82,13 +128,17 @@ export function LessonPage() {
     if (!lesson || !lesson.transcript) return;
     if (lesson.cleaned && !window.confirm("Write the notes and plan again from the transcript? Your edits to the notes will be replaced. Plan items you've built tools for or checked off are kept.")) return;
     const result = await cleanup.run(lesson.transcript);
-    if (result) await persist(applyDigest(lesson, result.digest, result.usage));
+    if (result) await persist((current) => applyDigest(current, result.digest, result.usage));
   }
 
   async function remove() {
     if (!lesson || !window.confirm(`Delete "${lesson.title}"? Tools built from it stay in your library.`)) return;
-    await lessons.remove(lesson.id);
-    navigate("/lessons");
+    try {
+      await lessons.remove(lesson.id);
+      navigate("/lessons");
+    } catch (e) {
+      setError(`Couldn't delete the lesson: ${(e as Error).message}. Try again.`);
+    }
   }
 
   function build(item: PlanItem) {
@@ -106,18 +156,18 @@ export function LessonPage() {
 
   async function saveDraft() {
     if (!draft) return;
-    const cleaned = { ...draft, title: draft.title.trim() || lesson!.title, plan: draft.plan.filter((item) => item.title.trim()) };
-    if (await persist(cleaned)) setDraft(null);
+    const edited = { title: draft.title.trim() || lesson!.title, lessonDate: draft.lessonDate, notes: draft.notes, plan: draft.plan.filter((item) => item.title.trim()).slice(0, LESSON_LIMITS.planItems) };
+    if (await persist((current) => ({ ...current, ...edited }))) setDraft(null);
   }
 
   return (
-    <main className="page lesson">
-      <div className="tool-head">
-        <div className="grow">
-          <p className="crumbs"><Link to="/lessons">Lessons</Link></p>
+    <main className={c("page lesson")}>
+      <div className={c("tool-head")}>
+        <div className={c("grow")}>
+          <p className={c("crumbs")}><Link to="/lessons">Lessons</Link></p>
           {editing ? (
-            <div className="lesson-fields">
-              <label className="grow">
+            <div className={c("lesson-fields")}>
+              <label className={c("grow")}>
                 <span>Title</span>
                 <input type="text" maxLength={120} value={view.title} data-testid="edit-title" onChange={(e) => setDraft({ ...view, title: e.target.value })} />
               </label>
@@ -129,14 +179,14 @@ export function LessonPage() {
           ) : (
             <>
               <h1 data-testid="lesson-heading">{lesson.title}</h1>
-              <p className="muted">{formatLessonDate(lesson.lessonDate)}</p>
+              <p className={c("muted")}>{formatLessonDate(lesson.lessonDate)}</p>
             </>
           )}
         </div>
-        <div className="row">
+        <div className={c("row")}>
           {editing ? (
             <>
-              <button type="button" className="primary" data-testid="save-lesson" onClick={() => void saveDraft()}>Save</button>
+              <button type="button" className={c("primary")} data-testid="save-lesson" onClick={() => void saveDraft()}>Save</button>
               <button type="button" onClick={() => setDraft(null)}>Cancel</button>
             </>
           ) : (
@@ -146,23 +196,27 @@ export function LessonPage() {
                 <button type="button" data-testid="redo-lesson" onClick={() => void redo()}>{lesson.cleaned ? "Redo with AI" : "Clean up with AI"}</button>
               )}
               {cleanup.state.busy && <button type="button" onClick={cleanup.cancel}>Cancel</button>}
-              <button type="button" className="danger" onClick={() => void remove()}>Delete</button>
+              <button type="button" className={c("danger")} onClick={() => void remove()}>Delete</button>
             </>
           )}
         </div>
       </div>
       <CleanupStatus state={cleanup.state} />
-      {error && <p className="error" role="alert">{error}</p>}
+      {lesson.transcript && !draft && <AiUsage kind="assist" />}
+      {error && <p className={c("error")} role="alert">{error}</p>}
 
-      {lesson.summary && !editing && <p className="instructions" data-testid="lesson-summary">{lesson.summary}</p>}
+      {lesson.summary && !editing && <p className={c("instructions")} data-testid="lesson-summary">{lesson.summary}</p>}
       {lesson.topics.length > 0 && !editing && (
-        <div className="row wrap">{lesson.topics.map((topic) => <span key={topic} className="tag">{topic}</span>)}</div>
+        <div className={c("row wrap")}>{lesson.topics.map((topic) => <span key={topic} className={c("tag")}>{topic}</span>)}</div>
       )}
 
-      <section className="lesson-section" aria-labelledby="plan-title">
-        <div className="shelf-head">
+      <section className={c("lesson-section")} aria-labelledby="plan-title">
+        <div className={c("shelf-head")}>
           <h2 id="plan-title">Practice plan</h2>
-          {editing && <button type="button" onClick={() => setDraft({ ...view, plan: [...view.plan, blankItem()] })}>Add item</button>}
+          {editing && (
+            <button type="button" disabled={view.plan.length >= LESSON_LIMITS.planItems} title={view.plan.length >= LESSON_LIMITS.planItems ? `A plan holds up to ${LESSON_LIMITS.planItems} items` : undefined}
+              onClick={() => setDraft({ ...view, plan: [...view.plan, blankItem()] })}>Add item</button>
+          )}
           {!editing && lesson.plan.some((item) => item.toolId || item.template) && (
             <button type="button" data-testid="make-routine" onClick={() => void makeRoutine()}>
               Make a practice routine ({lesson.plan.filter((item) => item.toolId || item.template).length} drills)
@@ -170,16 +224,16 @@ export function LessonPage() {
           )}
         </div>
         {view.plan.length === 0 && !editing && (
-          <p className="muted">
+          <p className={c("muted")}>
             {lesson.cleaned ? "No practice items. Use Edit to add some." : "Clean up the lesson with AI to get a practice plan, or use Edit to write one."}
           </p>
         )}
-        <ol className="plan" data-testid="plan">
+        <ol className={c("plan")} data-testid="plan">
           {view.plan.map((item) =>
             editing ? (
-              <li key={item.id} className="plan-item editing">
-                <div className="lesson-fields">
-                  <label className="grow">
+              <li key={item.id} className={c("plan-item editing")}>
+                <div className={c("lesson-fields")}>
+                  <label className={c("grow")}>
                     <span>What to practice</span>
                     <input type="text" maxLength={120} value={item.title} onChange={(e) => updateItem(item.id, { title: e.target.value })} />
                   </label>
@@ -196,37 +250,37 @@ export function LessonPage() {
                   <span>Tool to build for it</span>
                   <textarea rows={2} maxLength={800} value={item.toolIdea} placeholder="A metronome that…" onChange={(e) => updateItem(item.id, { toolIdea: e.target.value })} />
                 </label>
-                <div className="row">
-                  <button type="button" className="danger" onClick={() => setDraft({ ...view, plan: view.plan.filter((p) => p.id !== item.id) })}>Remove item</button>
+                <div className={c("row")}>
+                  <button type="button" className={c("danger")} onClick={() => setDraft({ ...view, plan: view.plan.filter((p) => p.id !== item.id) })}>Remove item</button>
                 </div>
               </li>
             ) : (
-              <li key={item.id} className={`plan-item${item.done ? " done" : ""}`}>
-                <label className="plan-check">
+              <li key={item.id} className={c(`plan-item${item.done ? " done" : ""}`)}>
+                <label className={c("plan-check")}>
                   <input
                     type="checkbox"
                     checked={item.done}
                     aria-label={`Practiced: ${item.title}`}
-                    onChange={() => void persist({ ...lesson, plan: lesson.plan.map((p) => (p.id === item.id ? { ...p, done: !p.done } : p)) })}
+                    onChange={() => void persist((current) => ({ ...current, plan: current.plan.map((p) => (p.id === item.id ? { ...p, done: !item.done } : p)) }))}
                   />
                 </label>
-                <div className="plan-body">
-                  <div className="plan-title">
+                <div className={c("plan-body")}>
+                  <div className={c("plan-title")}>
                     <strong>{item.title}</strong>
-                    {item.minutes !== null && <span className="tag">{item.minutes} min</span>}
+                    {item.minutes !== null && <span className={c("tag")}>{item.minutes} min</span>}
                   </div>
-                  {item.details && <p className="muted">{item.details}</p>}
-                  <div className="row wrap plan-actions">
+                  {item.details && <p className={c("muted")}>{item.details}</p>}
+                  <div className={c("row wrap plan-actions")}>
                     {item.toolId && toolTitles.has(item.toolId) ? (
-                      <Link to={`/t/${item.toolId}`} className="button primary" data-testid="open-plan-tool">Practice with {toolTitles.get(item.toolId)}</Link>
+                      <Link to={`/t/${item.toolId}`} className={c("button primary")} data-testid="open-plan-tool">Practice with {toolTitles.get(item.toolId)}</Link>
                     ) : (
                       (item.toolIdea || !item.template) && (
-                        <button type="button" data-testid="build-plan-tool" className={item.template ? "" : "primary"} onClick={() => build(item)}>
+                        <button type="button" data-testid="build-plan-tool" className={c(item.template ? "" : "primary")} onClick={() => build(item)}>
                           Build a tool for this
                         </button>
                       )
                     )}
-                    {item.template && <Link to={`/templates/${item.template}`} className="button" data-testid="open-plan-template">Use {templateTitle(item.template)}</Link>}
+                    {item.template && <Link to={`/templates/${item.template}`} className={c("button")} data-testid="open-plan-template">Use {templateTitle(item.template)}</Link>}
                   </div>
                 </div>
               </li>
@@ -235,24 +289,24 @@ export function LessonPage() {
         </ol>
       </section>
 
-      <section className="lesson-section" aria-labelledby="notes-title">
+      <section className={c("lesson-section")} aria-labelledby="notes-title">
         <h2 id="notes-title">Notes</h2>
         {editing ? (
-          <textarea className="notes-editor" rows={18} maxLength={40_000} value={view.notes} data-testid="edit-notes" onChange={(e) => setDraft({ ...view, notes: e.target.value })} />
+          <textarea className={c("notes-editor")} rows={18} maxLength={40_000} value={view.notes} data-testid="edit-notes" onChange={(e) => setDraft({ ...view, notes: e.target.value })} />
         ) : lesson.notes ? (
           <Notes source={lesson.notes} />
         ) : (
-          <p className="muted">No notes yet.</p>
+          <p className={c("muted")}>No notes yet.</p>
         )}
       </section>
 
-      {lesson.transcript && lesson.cleaned && (
-        <details className="lesson-section transcript">
+      {lesson.transcript && lesson.transcript !== lesson.notes && (
+        <details className={c("lesson-section transcript")}>
           <summary>Original transcript</summary>
           <pre>{lesson.transcript}</pre>
         </details>
       )}
-      {lesson.usage && <p className="muted small">Cleaned up with {lesson.usage.model}{lesson.usage.cost !== undefined ? ` · $${lesson.usage.cost.toFixed(3)}` : ""}</p>}
+      {lesson.usage && <p className={c("muted small")}>Cleaned up with {lesson.usage.model}{lesson.usage.cost !== undefined ? ` · $${lesson.usage.cost.toFixed(3)}` : ""}</p>}
     </main>
   );
 }

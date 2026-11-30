@@ -129,6 +129,11 @@ window.addEventListener("unhandledrejection", (event) => {
 // that a tool tried to use something the sandbox does not allow.
 document.addEventListener("securitypolicyviolation", (event) => {
   if (!allowLog()) return;
+  // The browser's developer tools fetching the sandbox's own source maps (or scripts) through the
+  // page can trip connect-src. That isn't the tool's doing, so it isn't reported: reporting it would
+  // show every tool as broken and start the AI repair loop for nothing.
+  const sandboxFile = event.blockedURI.startsWith(`${location.origin}/assets/`);
+  if (event.effectiveDirective === "connect-src" && (sandboxFile || /\.map(\?|#|$)/.test(event.blockedURI))) return;
   const directive = event.effectiveDirective;
   const why = directive === "connect-src"
     ? "Tools cannot use the network."
@@ -146,13 +151,16 @@ document.addEventListener("securitypolicyviolation", (event) => {
 let nextRequestId = 1;
 const pending = new Map<number, { resolve: (value: unknown) => void; reject: (error: Error) => void }>();
 
+// Measuring latency plays clicks for several seconds, and may wait for a microphone prompt.
+const REQUEST_TIMEOUTS: Partial<Record<RequestMethod, number>> = { "latency.calibrate": 60_000 };
+
 function request(method: RequestMethod, params?: unknown): Promise<unknown> {
   const id = nextRequestId++;
   return new Promise((resolve, reject) => {
     const timer = window.setTimeout(() => {
       pending.delete(id);
       reject(new Error(`${method} timed out`));
-    }, 10_000);
+    }, REQUEST_TIMEOUTS[method] ?? 10_000);
     pending.set(id, {
       resolve: (value) => { window.clearTimeout(timer); resolve(value); },
       reject: (error) => { window.clearTimeout(timer); reject(error); },
@@ -195,7 +203,7 @@ function reportResult(message: SandboxToHost) {
   }, Math.max(0, wait));
 }
 
-function runTool(tool: Tool, theme: Theme, settings?: SettingValues, review?: string[], defaults?: SettingValues) {
+function runTool(tool: Tool, theme: Theme, settings?: SettingValues, review?: string[], defaults?: SettingValues, inputLatencyMs?: number) {
   applyTheme(theme);
   document.title = tool.manifest.title;
   installLab({
@@ -205,6 +213,7 @@ function runTool(tool: Tool, theme: Theme, settings?: SettingValues, review?: st
     settings,
     defaults,
     review,
+    inputLatencyMs,
     report: (result) => reportResult({ type: "result", result }),
   });
 
@@ -219,6 +228,35 @@ function runTool(tool: Tool, theme: Theme, settings?: SettingValues, review?: st
     }
   }
   send({ type: "loaded" });
+  reportSize();
+}
+
+/**
+ * Tell the host how tall the page's content is. Measured from the body, not the viewport, so a
+ * tool sized to the frame (height: 100vh) reports the frame's height and doesn't grow it.
+ */
+function reportSize() {
+  let last = -1;
+  let queued = false;
+  const measure = () => {
+    queued = false;
+    const body = document.body;
+    // The body's box, or what overflows it when a tool gives the body a fixed height.
+    const bottom = Math.max(body.getBoundingClientRect().bottom + window.scrollY, body.offsetTop + body.scrollHeight);
+    const height = Math.ceil(bottom + (parseFloat(getComputedStyle(body).marginBottom) || 0));
+    if (height === last) return;
+    last = height;
+    send({ type: "size", height: Math.min(100_000, Math.max(0, height)) });
+  };
+  const queue = () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(measure);
+  };
+  new ResizeObserver(queue).observe(document.body);
+  // Content can also grow inside a body whose own size is fixed.
+  new MutationObserver(queue).observe(document.body, { childList: true, subtree: true });
+  queue();
 }
 
 window.addEventListener("message", (event: MessageEvent<unknown>) => {
@@ -234,7 +272,7 @@ window.addEventListener("message", (event: MessageEvent<unknown>) => {
       if (started) return;
       started = true;
       hostOrigin = event.origin;
-      runTool(message.tool, message.theme, message.settings, message.review, message.defaults);
+      runTool(message.tool, message.theme, message.settings, message.review, message.defaults, message.inputLatencyMs);
       break;
     case "ping":
       send({ type: "pong", id: message.id });

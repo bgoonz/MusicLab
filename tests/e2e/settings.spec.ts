@@ -14,7 +14,7 @@ test("practice preferences become tools' starting values, but a tool's own setti
   await expect.poll(async () => sandbox()?.evaluate(() => (window as unknown as { lab: { clock: { bpm: number } } }).lab.clock.bpm)).toBe(104);
 
   await page.goto("/templates/note-reader");
-  await expect(page.frameLocator("iframe.tool-iframe").locator("#clef")).toHaveValue("bass", { timeout: 15_000 });
+  await expect(page.frameLocator('iframe[data-testid="tool-iframe"]').locator("#clef")).toHaveValue("bass", { timeout: 15_000 });
 
   // Settings survive a reload.
   await page.goto("/settings");

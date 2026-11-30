@@ -2,6 +2,7 @@ import {
   createOpenRouterModel,
   digestLesson,
   generateTool,
+  planPractice,
   summarizeTemplates,
   listModels as listModelsDirect,
   type GenerateResult,
@@ -14,6 +15,11 @@ import type {
   GenerateRequest,
   GenerateUsage,
   LessonDigest,
+  PlannerEvent,
+  PlannerReply,
+  PlannerRequest,
+  FreeOffer,
+  FreeStatus,
   ModelInfo,
   ServerStatus,
 } from "@practice-lab/protocol";
@@ -27,10 +33,12 @@ import { TEMPLATES } from "../library/templates";
  * interface; a hosted backend (e.g. a Cloud Function) is another implementation.
  */
 export interface ToolGenerator {
-  readonly kind: "browser" | "server";
+  readonly kind: "browser" | "server" | "free";
   generate(request: GenerateRequest, onEvent: (event: GenerateEvent) => void, signal: AbortSignal): Promise<GenerateResult>;
   /** Clean up a lesson transcript into notes and a practice plan. */
   digestLesson(request: DigestLessonRequest, onEvent: (event: DigestLessonEvent) => void, signal: AbortSignal): Promise<{ digest: LessonDigest; usage?: GenerateUsage }>;
+  /** One turn of the practice planner chat. */
+  plan(request: PlannerRequest, onEvent: (event: PlannerEvent) => void, signal: AbortSignal): Promise<{ plan: PlannerReply; usage?: GenerateUsage }>;
 }
 
 const sources: GeneratorSources = {
@@ -47,6 +55,7 @@ export function browserGenerator(apiKey: string): ToolGenerator {
     kind: "browser",
     generate: (request, onEvent, signal) => generateTool(request, { chat, sources, onEvent, signal }),
     digestLesson: (request, onEvent, signal) => digestLesson(request, { chat, templates: templateSummaries, onEvent, signal }),
+    plan: (request, onEvent, signal) => planPractice(request, { chat, onEvent, signal }),
   };
 }
 
@@ -57,8 +66,9 @@ async function postStream<E extends { type: string }, R>(
   signal: AbortSignal,
   onEvent: (event: E) => void,
   done: (event: E) => R | undefined,
+  headers: Record<string, string> = {},
 ): Promise<R> {
-  const response = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal });
+  const response = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body), signal });
   if (!response.ok || !response.body) {
     const error = (await response.json().catch(() => null)) as { error?: string } | null;
     throw new Error(error?.error ?? `The server couldn't do that (${response.status}).`);
@@ -88,6 +98,9 @@ export function serverGenerator(): ToolGenerator {
     generate: (request, onEvent, signal) =>
       postStream<GenerateEvent, GenerateResult>("/api/generate", request, signal, onEvent, (event) =>
         event.type === "tool" ? { tool: event.tool, summary: event.summary, usage: event.usage } : undefined),
+    plan: (request, onEvent, signal) =>
+      postStream<PlannerEvent, { plan: PlannerReply; usage?: GenerateUsage }>("/api/plan", request, signal, onEvent, (event) =>
+        event.type === "plan" ? { plan: event.plan, usage: event.usage } : undefined),
     digestLesson: (request, onEvent, signal) =>
       postStream<DigestLessonEvent, { digest: LessonDigest; usage?: GenerateUsage }>("/api/lesson", request, signal, onEvent, (event) =>
         event.type === "lesson" ? { digest: event.digest, usage: event.usage } : undefined),
@@ -118,4 +131,53 @@ export async function fetchModels(): Promise<ModelInfo[]> {
     // fall through
   }
   return listModelsDirect();
+}
+
+/**
+ * The free-builds API (apps/worker): a few tool builds per signed-in user on the app's own key.
+ * Set at build time from deploy.json ("freeApi"); empty when the deployment doesn't offer them.
+ */
+export const FREE_API: string = (import.meta.env.VITE_FREE_API ?? "").replace(/\/$/, "");
+
+/** This user's free builds, or null when free builds aren't offered or can't be reached. */
+export async function fetchFreeStatus(token: string): Promise<FreeStatus | null> {
+  if (!FREE_API) return null;
+  try {
+    const response = await fetch(`${FREE_API}/free/status`, { headers: { Authorization: `Bearer ${token}` } });
+    return response.ok ? ((await response.json()) as FreeStatus) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** What every account gets, shown before signing in; null when free AI isn't offered. */
+export async function fetchFreeOffer(): Promise<FreeOffer | null> {
+  if (!FREE_API) return null;
+  try {
+    const response = await fetch(`${FREE_API}/free/offer`);
+    return response.ok ? ((await response.json()) as FreeOffer) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Uses the free AI API: tool builds, lesson notes and the planner, each on the model the API picks. */
+export function freeGenerator(idToken: () => Promise<string | null>): ToolGenerator {
+  const auth = async () => {
+    const token = await idToken();
+    if (!token) throw new Error("Sign in to use your free AI requests.");
+    return { Authorization: `Bearer ${token}` };
+  };
+  return {
+    kind: "free",
+    generate: async (request, onEvent, signal) =>
+      postStream<GenerateEvent, GenerateResult>(`${FREE_API}/free/generate`, request, signal, onEvent, (event) =>
+        event.type === "tool" ? { tool: event.tool, summary: event.summary, usage: event.usage } : undefined, await auth()),
+    digestLesson: async (request, onEvent, signal) =>
+      postStream<DigestLessonEvent, { digest: LessonDigest; usage?: GenerateUsage }>(`${FREE_API}/free/lesson`, request, signal, onEvent, (event) =>
+        event.type === "lesson" ? { digest: event.digest, usage: event.usage } : undefined, await auth()),
+    plan: async (request, onEvent, signal) =>
+      postStream<PlannerEvent, { plan: PlannerReply; usage?: GenerateUsage }>(`${FREE_API}/free/plan`, request, signal, onEvent, (event) =>
+        event.type === "plan" ? { plan: event.plan, usage: event.usage } : undefined, await auth()),
+  };
 }

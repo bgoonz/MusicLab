@@ -1,0 +1,9 @@
+.latency { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+.latency p { margin: 0; }
+.latency-tips { margin: 0; padding-left: 18px; display: grid; gap: 2px; }
+.latency-actions { align-items: center; flex-wrap: wrap; gap: 12px; }
+.latency-manual { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; }
+.latency-manual input { width: 80px; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-size: 14px; }
+.latency-status { padding: 8px 12px; border-radius: 10px; background: var(--surface-2); }
+.latency-status:global(.failed) { color: var(--bad); }
+.latency-status:global(.done) { color: var(--good); }

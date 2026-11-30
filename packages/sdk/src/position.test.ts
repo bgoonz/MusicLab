@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { positionAt, ticksPerBar, ticksPerBeat } from "./position";
+import { normalizeTempoMap, passTempo, positionAt, resolveRange, tempoAt, ticksPerBar, ticksPerBeat, writtenTempo } from "./position";
 
 const PPQ = 192;
 const fourFour = { beats: 4, unit: 4 };
@@ -32,5 +32,88 @@ describe("positionAt", () => {
 
   it("tolerates floating-point ticks from the audio clock", () => {
     expect(positionAt(PPQ * 4 - 0.0001, { ppq: PPQ, meter: fourFour })).toMatchObject({ bar: 1, beat: 0, isDownbeat: true });
+  });
+});
+
+describe("ranges and loops", () => {
+  const bar = PPQ * 4;
+
+  it("resolves bars, beats and repeats into ticks", () => {
+    expect(resolveRange({ from: 4, bars: 2, repeat: 3 }, PPQ, fourFour)).toEqual({ start: 4 * bar, length: 2 * bar, repeat: 3 });
+    expect(resolveRange({ from: { bar: 2, beat: 2 }, beats: 6 }, PPQ, fourFour)).toEqual({ start: 2 * bar + 2 * PPQ, length: 6 * PPQ, repeat: Infinity });
+    expect(resolveRange({ from: 3 }, PPQ, fourFour)).toEqual({ start: 3 * bar, length: null, repeat: Infinity });
+    expect(resolveRange({}, PPQ, { beats: 6, unit: 8 })).toEqual({ start: 0, length: null, repeat: Infinity });
+  });
+
+  it("explains bad ranges", () => {
+    expect(() => resolveRange({ from: -1 }, PPQ, fourFour)).toThrow(/from must be a bar number/);
+    expect(() => resolveRange({ from: { bar: 1, beat: 4 } }, PPQ, fourFour)).toThrow(/from.beat must be 0 to 3/);
+    expect(() => resolveRange({ bars: 0 }, PPQ, fourFour)).toThrow(/at least 1/);
+    expect(() => resolveRange({ bars: 2, repeat: 0 }, PPQ, fourFour)).toThrow(/repeat must be at least 1/);
+    expect(() => resolveRange({ repeat: 2 }, PPQ, fourFour)).toThrow(/needs a length/);
+  });
+
+  it("maps the running clock onto the range, pass by pass, after the count-in", () => {
+    const range = resolveRange({ from: 4, bars: 2, repeat: 2 }, PPQ, fourFour);
+    const at = (ticks: number) => positionAt(ticks, { ppq: PPQ, meter: fourFour, countInBars: 1, range });
+    expect(at(0)).toMatchObject({ bar: -1, countingIn: true, pass: 0, done: false });
+    expect(at(bar)).toMatchObject({ bar: 4, beat: 0, pass: 0, passStart: true, isDownbeat: true });
+    expect(at(bar + 5 * PPQ)).toMatchObject({ bar: 5, beat: 1, pass: 0, passStart: false });
+    expect(at(3 * bar)).toMatchObject({ bar: 4, beat: 0, pass: 1, passStart: true, done: false });
+    expect(at(4 * bar + 3 * PPQ)).toMatchObject({ bar: 5, beat: 3, pass: 1 });
+    expect(at(5 * bar)).toMatchObject({ pass: 2, done: true });
+  });
+
+  it("handles ranges that start mid-bar, and playing on from a bar", () => {
+    const midBar = resolveRange({ from: { bar: 1, beat: 2 }, beats: 4 }, PPQ, fourFour);
+    expect(positionAt(0, { ppq: PPQ, meter: fourFour, range: midBar })).toMatchObject({ bar: 1, beat: 2, passStart: true, isDownbeat: false });
+    expect(positionAt(2 * PPQ, { ppq: PPQ, meter: fourFour, range: midBar })).toMatchObject({ bar: 2, beat: 0, isDownbeat: true, passStart: false });
+    expect(positionAt(4 * PPQ, { ppq: PPQ, meter: fourFour, range: midBar })).toMatchObject({ bar: 1, beat: 2, pass: 1, passStart: true });
+    const playOn = resolveRange({ from: 8 }, PPQ, fourFour);
+    expect(positionAt(10 * bar, { ppq: PPQ, meter: fourFour, range: playOn })).toMatchObject({ bar: 18, pass: 0, done: false });
+  });
+
+  it("plans the tempo for each pass", () => {
+    const ramp = { step: 4, to: 100 };
+    expect([0, 1, 2, 5, 9].map((pass) => passTempo(pass, ramp, 88))).toEqual([88, 92, 96, 100, 100]);
+    expect([0, 1, 3].map((pass) => passTempo(pass, { start: 120, step: -10, to: 100 }, 80))).toEqual([120, 110, 100]);
+    expect([0, 1, 2, 7].map((pass) => passTempo(pass, { passes: [60, 70, 80] }, 90))).toEqual([60, 70, 80, 80]);
+    expect(passTempo(3, undefined, 90)).toBe(90);
+    expect(passTempo(3, { step: 5 }, 90)).toBe(105);
+  });
+});
+
+describe("tempo maps", () => {
+  const map = normalizeTempoMap([{ bar: 8, bpm: 120 }, { bar: 0, bpm: 90 }, { bar: 8, beat: 2, bpm: 60 }]);
+
+  it("sorts and checks marks", () => {
+    expect(map).toEqual([{ bar: 0, beat: 0, bpm: 90 }, { bar: 8, beat: 0, bpm: 120 }, { bar: 8, beat: 2, bpm: 60 }]);
+    expect(() => normalizeTempoMap([{ bar: -1, bpm: 90 }])).toThrow(/bar number/);
+    expect(() => normalizeTempoMap([{ bar: 0, bpm: 900 }])).toThrow(/bpm from 20 to 400/);
+  });
+
+  it("gives the written tempo at a position", () => {
+    expect([[0, 0], [7, 3], [8, 0], [8, 1], [8, 2], [20, 0]].map(([bar, beat]) => tempoAt(map, bar!, beat!, 100))).toEqual([90, 90, 120, 120, 60, 60]);
+    expect(tempoAt(normalizeTempoMap([{ bar: 4, bpm: 70 }]), 2, 0, 100)).toBe(100);
+  });
+
+  it("lets a range's tempo plan win, ramping from the written tempo", () => {
+    expect(writtenTempo({ bar: 8, beat: 0, pass: 2 }, { map, base: 100 })).toBe(120);
+    expect(writtenTempo({ bar: 8, beat: 0, pass: 2 }, { map, base: 100, plan: { step: 5 } })).toBe(130);
+    expect(writtenTempo({ bar: 3, beat: 0, pass: 1 }, { base: 100, plan: { passes: [80, 85] } })).toBe(85);
+  });
+});
+
+describe("seeded random", () => {
+  it("repeats exactly for the same seed and differs for another", async () => {
+    const { random } = await import("./random");
+    const a = random.seeded("week-3");
+    const b = random.seeded("week-3");
+    const run = (r: typeof a) => [r.int(1, 100), r.pick(["a", "b", "c", "d"]), r.shuffle([1, 2, 3, 4, 5]).join(""), r.chance(0.5)];
+    expect(run(a)).toEqual(run(b));
+    expect(run(random.seeded("week-4"))).not.toEqual(run(random.seeded("week-3")));
+    expect(random.seeded(42).next()).toBe(random.seeded(42).next());
+    const r = random.seeded(7);
+    for (let i = 0; i < 200; i++) { const n = r.int(3, 5); expect(n >= 3 && n <= 5).toBe(true); }
   });
 });

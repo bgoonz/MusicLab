@@ -1,0 +1,25 @@
+.ai-bar {
+  display: grid; gap: 10px; padding: 14px; border-radius: 16px;
+  background: var(--surface); border: 1px solid var(--line);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.ai-input { display: grid; gap: 8px; }
+.ai-input textarea {
+  width: 100%; resize: vertical; border-radius: 12px; padding: 10px 12px; font-size: 15px;
+  background: var(--surface-2); border: 1px solid var(--line); color: var(--ink);
+}
+.ai-input textarea:focus { outline: 2px solid var(--accent); outline-offset: 0; }
+.ai-actions { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ai-model input { width: 240px; font: 13px var(--mono); }
+.ai-settings { position: relative; }
+.key-button.none { border-color: var(--accent); color: var(--accent); }
+.key-button.browser::before, .key-button.server::before { content: "● "; color: var(--good); }
+.ai-status { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; min-height: 1.4em; font-size: 13px; }
+.ai-status :global(.error) { color: var(--bad); }
+.ai-status :global(.busy) { display: inline-flex; align-items: center; gap: 8px; }
+.ai-status .usage { font: 12px var(--mono); }
+.ai-lesson-pick select { padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-size: 15px; font-weight: 400; }
+.ai-lesson-pick { gap: 12px; }
+@media (max-width: 720px) {
+  .ai-actions, .ai-settings, .ai-model, .ai-model input { width: 100%; }
+}

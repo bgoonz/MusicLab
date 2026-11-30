@@ -1,0 +1,4 @@
+.lesson-new { max-width: 880px; }
+.lesson-paste { display: grid; gap: 4px; font-size: 13px; font-weight: 500; }
+.lesson-paste textarea { padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-size: 15px; font-weight: 400; }
+.lesson-paste textarea { resize: vertical; min-height: 240px; line-height: 1.5; }

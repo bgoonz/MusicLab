@@ -34,7 +34,20 @@ if (which === "all" || which === "app") {
     // The live site has no API server: generation uses each person's own OpenRouter key.
     VITE_API: "off",
     VITE_FORMSPREE_FORM: config.formspreeForm ?? "",
+    // The free-builds Worker (apps/worker); empty means no free builds on this deployment.
+    VITE_FREE_API: config.freeApi ?? "",
     VITE_CF_ANALYTICS_TOKEN: config.cloudflareAnalyticsToken ?? "",
   });
+  // Render the public pages in headless Chromium so search engines get their text without
+  // JavaScript, and write the shells firebase.json serves (shell.html, app.html, 404.html).
+  run(`npx tsx apps/web/prerender-snapshots.ts apps/web/dist ${JSON.stringify(config.siteUrl)}`, {});
+  // Read by the admin dashboard's deployment health panel.
+  let commit = "";
+  try {
+    commit = execSync("git rev-parse --short HEAD", { cwd: root }).toString().trim();
+  } catch {
+    // not a git checkout
+  }
+  writeFileSync(join(root, "apps/web/dist/deploy-meta.json"), JSON.stringify({ deployedAt: new Date().toISOString(), commit }));
   console.log(`App built for ${config.siteUrl}`);
 }

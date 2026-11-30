@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./analysis": "./src/input/analysis.ts"
+    "./analysis": "./src/input/analysis.ts",
+    "./calibration": "./src/input/calibration.ts"
   },
   "dependencies": {
     "abcjs": "^6.7.3",

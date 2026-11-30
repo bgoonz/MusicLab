@@ -26,6 +26,26 @@ New exercises and upgrades to [existing templates](../../templates/README.md).
 
 Seed the community catalog with starter tools that musicians can launch as-is or remix in the Workshop. Use Practice Lab’s own interface, question banks, and explanations. Give each starter a clear practice goal and a few settings that teachers and learners can change.
 
+## Modify and discover tools
+
+- **Modify from every open tool.** Add a Modify action wherever a tool can be opened: built-in,
+  personal, published, or configured from a shared link. The Workshop starts from the open version
+  and asks for the change. On save, offer **Replace this copy** or **Keep both**. Published tools are
+  forked first; changes never overwrite the community publisher's version.
+- **Infer the category.** Have AI suggest a category from what the tool teaches and does. Show the
+  suggestion during creation or modification and let the user correct it. Use the resulting category
+  consistently in personal and community libraries.
+- **Community library page.** Create a dedicated catalog with search and filters for category, skill
+  goal, instrument, difficulty, and recency/popularity. Each entry should state what it helps the
+  musician practice and provide direct open and remix actions. Support publish, preview, unpublish,
+  reporting, moderation, and takedown.
+- **Conversational tool finder.** Let musicians describe what they want to improve and return
+  relevant published tools with a short explanation of each match. Use a separate, lower-cost
+  OpenRouter model for this discovery assistant than for tool creation; keep that model configurable
+  independently so discovery traffic does not incur creation-model costs.
+- **Creation default.** Start new tool generation at medium reasoning effort. Keep the setting
+  adjustable and preserve a user's saved preference.
+
 ### Exercises
 
 | Starter family | Modes to offer | Practice Lab starting point |

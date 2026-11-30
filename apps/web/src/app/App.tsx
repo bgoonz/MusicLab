@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { BrowserRouter, Link, NavLink, Route, Routes, useLocation } from "react-router";
+import { lazy, Suspense, useEffect, useState } from "react";
+import { BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation } from "react-router";
 import { LessonPage } from "../lessons/LessonPage";
 import { LessonsPage } from "../lessons/LessonsPage";
 import { NewLessonPage } from "../lessons/NewLessonPage";
@@ -8,10 +8,14 @@ import { PracticePage } from "../library/PracticePage";
 import { CommunityPage } from "../community/CommunityPage";
 import { CommunityToolPage } from "../community/CommunityToolPage";
 import { SettingsPage } from "./SettingsPage";
+import { AdminPage } from "../admin/AdminPage";
+import { useIsAdmin } from "../admin/access";
 import { PlayRoutinePage } from "../practice/PlayRoutinePage";
 import { RoutinePage } from "../practice/RoutinePage";
-import { TodayPage } from "../practice/TodayPage";
+import { CalendarPage } from "../calendar/CalendarPage";
 import { FEEDBACK_FORM, FeedbackPage } from "./FeedbackPage";
+import { AboutPage } from "./AboutPage";
+import { PrivacyPage, TermsPage } from "../legal/LegalPages";
 import { ToolPage } from "../tool/ToolPage";
 import { WorkshopPage } from "../workshop/WorkshopPage";
 import { AccountButton } from "./Account";
@@ -19,23 +23,29 @@ import { AiProvider } from "./ai";
 import { ServicesProvider, type Platform } from "./services";
 import { SettingsProvider } from "./settings";
 import { ThemeProvider, useTheme } from "./theme";
+import { usePageMeta } from "./page-meta";
+import { classes } from "./classes";
+import styles from "./App.module.css";
+
+const c = classes(styles);
 
 function Header() {
   const { mode, cycle } = useTheme();
+  const isAdmin = useIsAdmin();
   const location = useLocation();
   // On narrow screens the nav and theme toggle live in a menu under the header.
   const [menuOpen, setMenuOpen] = useState(false);
   useEffect(() => setMenuOpen(false), [location.pathname]);
 
   return (
-    <header className={`app-header${menuOpen ? " menu-open" : ""}`}>
-      <Link to="/" className="brand">
-        <span className="brand-mark">♪</span>
+    <header className={c(`app-header${menuOpen ? " menu-open" : ""}`)} data-testid="app-header">
+      <Link to="/" className={c("brand")}>
+        <span className={c("brand-mark")}>♪</span>
         <span>Practice Lab</span>
       </Link>
       <button
         type="button"
-        className="menu-button"
+        className={c("menu-button")}
         aria-expanded={menuOpen}
         aria-controls="main-menu"
         data-testid="menu-button"
@@ -44,39 +54,47 @@ function Header() {
       >
         {menuOpen ? "Close" : "Menu"}
       </button>
-      <div className="header-menu" id="main-menu" onKeyDown={(event) => { if (event.key === "Escape") setMenuOpen(false); }}>
-        <nav className="app-nav" aria-label="Main">
+      <div className={c("header-menu")} id="main-menu" onKeyDown={(event) => { if (event.key === "Escape") setMenuOpen(false); }}>
+        <nav className={c("app-nav")} aria-label="Main">
           <NavLink to="/" end>Library</NavLink>
-          <NavLink to="/today">Today</NavLink>
+          <NavLink to="/calendar">Calendar</NavLink>
           <NavLink to="/lessons">Lessons</NavLink>
           <NavLink to="/community">Community</NavLink>
+          {isAdmin && <NavLink to="/admin" data-testid="nav-admin">Admin</NavLink>}
           <NavLink to="/new">New tool</NavLink>
         </nav>
-        <button type="button" className="theme-button" onClick={cycle} title="Switch between light, dark and your system's setting">
+        <button type="button" className={c("theme-button")} onClick={cycle} title="Switch between light, dark and your system's setting">
           Theme: {mode === "system" ? "Auto" : mode === "dark" ? "Dark" : "Light"}
         </button>
-        <NavLink to="/settings" className="settings-link">Settings</NavLink>
+        <NavLink to="/settings" className={c("settings-link")}>Settings</NavLink>
       </div>
       <AccountButton />
     </header>
   );
 }
 
+// Local development only; left out of the live site's build.
+const DevModelsPage = import.meta.env.DEV ? lazy(() => import("../admin/DevModelsPage")) : null;
+
 function Footer() {
   const location = useLocation();
   return (
-    <footer className="app-footer">
+    <footer className={c("app-footer")} data-testid="app-footer">
       <span>Practice Lab</span>
+      <Link to="/about">About</Link>
+      <Link to="/terms">Terms of use</Link>
+      <Link to="/privacy">Privacy policy</Link>
       {FEEDBACK_FORM && <Link to="/feedback" state={{ from: location.pathname }}>Send feedback</Link>}
     </footer>
   );
 }
 
 function NotFound() {
+  usePageMeta("Not found | Practice Lab", "", { index: false });
   return (
-    <main className="page narrow">
+    <main className={c("page narrow")}>
       <h1>Not found</h1>
-      <p className="muted">That page doesn't exist. <Link to="/">Back to the library</Link>.</p>
+      <p className={c("muted")}>That page doesn't exist. <Link to="/">Back to the library</Link>.</p>
     </main>
   );
 }
@@ -88,12 +106,14 @@ export function App({ platform }: { platform: Platform }) {
       <ThemeProvider>
         <AiProvider>
           <BrowserRouter>
-            <div className="app">
+            <div className={c("app")}>
               <Header />
               <Routes>
                 <Route path="/" element={<LibraryPage />} />
                 <Route path="/new" element={<WorkshopPage />} />
-                <Route path="/today" element={<TodayPage />} />
+                <Route path="/calendar" element={<CalendarPage />} />
+                {/* The Today page became part of the calendar. */}
+                <Route path="/today" element={<Navigate to="/calendar" replace />} />
                 <Route path="/routines/:routineId" element={<RoutinePage />} />
                 <Route path="/routines/:routineId/play" element={<PlayRoutinePage />} />
                 <Route path="/lessons" element={<LessonsPage />} />
@@ -103,9 +123,14 @@ export function App({ platform }: { platform: Platform }) {
                 <Route path="/t/:id/edit" element={<WorkshopPage />} />
                 <Route path="/practice/:slug" element={<PracticePage />} />
                 <Route path="/feedback" element={<FeedbackPage />} />
+                <Route path="/about" element={<AboutPage />} />
+                <Route path="/terms" element={<TermsPage />} />
+                <Route path="/privacy" element={<PrivacyPage />} />
                 <Route path="/community" element={<CommunityPage />} />
                 <Route path="/community/:publishedId" element={<CommunityToolPage />} />
                 <Route path="/settings" element={<SettingsPage />} />
+                <Route path="/admin" element={<AdminPage />} />
+                {DevModelsPage && <Route path="/dev/models" element={<Suspense fallback={null}><DevModelsPage /></Suspense>} />}
                 <Route path="/templates/:file" element={<ToolPage />} />
                 <Route path="/templates/:file/edit" element={<WorkshopPage />} />
                 <Route path="*" element={<NotFound />} />

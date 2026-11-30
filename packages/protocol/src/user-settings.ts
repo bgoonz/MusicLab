@@ -29,6 +29,8 @@ export const UserSettingsSchema = z.object({
 
   // AI
   preferredModel: ModelIdSchema.nullable().catch(null),
+  /** The calendar planner's model; a lower-cost one by default (DEFAULT_PLANNER_MODEL). */
+  plannerModel: ModelIdSchema.nullable().catch(null),
   effort: z.enum(EFFORTS).nullable().catch(null),
   /** Added to every generation, e.g. "Intermediate guitarist; I prefer tab". */
   generationInstructions: z.string().max(500).catch(""),

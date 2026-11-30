@@ -2,22 +2,24 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useServices } from "../app/services";
 import { useTheme } from "../app/theme";
-import { usePageMeta } from "../library/PracticePage";
+import { usePageMeta } from "../app/page-meta";
 import { ToolFrame } from "../sandbox/ToolFrame";
 import { communityKey, type PublishedTool } from "../services/community";
 import { asNewTool } from "../services/tools";
 import { PermissionBadges } from "../tool/PermissionBadges";
+import { useCountOpened } from "../tool/useCountOpened";
 import { Ratings } from "./Ratings";
 
 /** One published tool: practice with it, rate it, add it to your library, or report it. */
 export function CommunityToolPage() {
   const { publishedId = "" } = useParams();
-  const { community, tools, progress, user } = useServices();
+  const { community, tools, progress, user, analytics } = useServices();
   const { theme } = useTheme();
   const navigate = useNavigate();
   const [entry, setEntry] = useState<PublishedTool | null | undefined>(undefined);
   const [message, setMessage] = useState("");
-  usePageMeta(entry ? `${entry.title} | Practice Lab community` : "Practice Lab community", entry?.description ?? "");
+  usePageMeta(entry ? `${entry.title} | Practice Lab community` : "Practice Lab community", entry?.description ?? "", { index: entry !== null });
+  useCountOpened(Boolean(entry), analytics);
 
   useEffect(() => {
     void community.get(publishedId).then(setEntry).catch(() => setEntry(null));

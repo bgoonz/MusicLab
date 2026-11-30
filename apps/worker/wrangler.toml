@@ -1,0 +1,35 @@
+# The free-builds API on Cloudflare Workers (see src/app.ts). Deploy with:
+#   npm run deploy -w @practice-lab/worker
+# The OpenRouter key is a secret, never in this file:
+#   npx wrangler@4 secret put OPENROUTER_API_KEY
+name = "practice-lab-free"
+main = "dist/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[build]
+command = "npm run build"
+
+[vars]
+FIREBASE_PROJECT_ID = "practice-lab-dev-9d0aa3"
+APP_ORIGINS = "https://practicelabmusic.com,https://practice-lab-dev-9d0aa3.web.app,https://practice-lab-dev-9d0aa3.firebaseapp.com"
+# Free builds per user, in order, as model:effort:count. 2 on Claude Opus 5.5, then 10 on GPT-6.2 Sol.
+FREE_TIERS = "anthropic/claude-opus-5.5:low:2,openai/gpt-6.2-sol:medium:10"
+FREE_REPAIRS_PER_BUILD = "2"
+# Free requests for everything else (lesson notes, the planner), as model:effort:count.
+FREE_ASSISTS = "deepseek/deepseek-v4.1-flash:medium:10"
+# $50 for the launch period (until the end of LAUNCH_ENDS, UTC), then $10 each calendar month.
+LAUNCH_CAP_USD = "50"
+LAUNCH_ENDS = "2026-12-31"
+MONTHLY_CAP_USD = "10"
+# Held from the budget while a build runs; the real cost is charged when it ends. A first Opus
+# build measured $0.66 on 2026-11-30, so this holds a little more than that.
+RESERVE_USD = "1"
+ASSIST_RESERVE_USD = "0.05"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "practice-lab-free"
+# From `npx wrangler@4 d1 create practice-lab-free` (2026-11-30).
+database_id = "dbd52c3c-7c67-4d80-8d50-362fd378f3ae"
+migrations_dir = "migrations"

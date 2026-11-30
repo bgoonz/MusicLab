@@ -21,6 +21,13 @@ import { ToolFrame } from "../sandbox/ToolFrame";
 import { asNewTool, type ToolRecord, type ToolVersionRecord, type VersionKind } from "../services/tools";
 import { PermissionBadges } from "../tool/PermissionBadges";
 import { AiBar, type GenerationState } from "./AiBar";
+import { usePageMeta } from "../app/page-meta";
+import { classes } from "../app/classes";
+import styles from "./WorkshopPage.module.css";
+
+const c = classes(styles);
+
+const CODE_KEY = "practice-lab:workshop-code";
 
 /** Automatic repair attempts after a generated tool fails on load. */
 const MAX_REPAIRS = 2;
@@ -56,10 +63,11 @@ const toItem = (version: ToolVersionRecord): VersionItem => ({ id: version.id, n
  * saved as a version; changing a template saves your own copy.
  */
 export function WorkshopPage() {
+  usePageMeta("Build a tool | Practice Lab", "Describe what you want to practice and AI builds a tool for it.", { index: false });
   const { id, file } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
-  const { tools, progress, lessons } = useServices();
+  const { tools, progress, lessons, analytics } = useServices();
   const ai = useAi();
   const { theme } = useTheme();
 
@@ -74,6 +82,12 @@ export function WorkshopPage() {
   const [status, setStatus] = useState<SandboxStatus>("booting");
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const [gen, setGen] = useState<GenerationState>({ busy: false });
+  // The code editor and console stay out of the way unless you open them; the choice is remembered.
+  const [showCode, setShowCodeState] = useState(() => localStorage.getItem(CODE_KEY) === "open");
+  const setShowCode = (open: boolean) => {
+    localStorage.setItem(CODE_KEY, open ? "open" : "closed");
+    setShowCodeState(open);
+  };
 
   const subjectRef = useRef<Subject>(subject);
   subjectRef.current = subject;
@@ -89,6 +103,9 @@ export function WorkshopPage() {
   /** Building for a lesson's plan item: the first tool built is linked to it. */
   const [lessonLink] = useState<LessonLink | null>(handoff?.lessonLink ?? null);
   const linkPending = useRef(lessonLink !== null);
+  const keyAsked = useRef(false);
+  /** Linking the built tool to its lesson failed: the tool to retry with, and why. */
+  const [linkFailure, setLinkFailure] = useState<{ toolId: string; message: string } | null>(null);
   const [savedLessons, setSavedLessons] = useState<LessonRecord[]>([]);
 
   useEffect(() => {
@@ -216,7 +233,7 @@ export function WorkshopPage() {
   // ---------- generation ----------
 
   async function generate(request: GenerateRequest, label: string, attempt: number, basedOn?: string) {
-    const generator = ai.generator();
+    const generator = ai.toolGenerator();
     if (!generator) {
       ai.openKeySettings();
       return;
@@ -229,11 +246,16 @@ export function WorkshopPage() {
     const controller = new AbortController();
     abort.current = controller;
     setGen({ busy: true, message: "Starting…" });
+    const started = performance.now();
+    analytics.count("gen_started");
     try {
       const result = await generator.generate({ ...request, model: ai.model, effort: ai.effort, ...(ai.about ? { about: ai.about } : {}) }, (event) => {
         if (event.type === "status") setGen((s) => ({ ...s, message: event.message }));
         if (event.type === "progress") setGen((s) => ({ ...s, chars: event.chars }));
       }, controller.signal);
+      analytics.count("gen_completed");
+      analytics.count("gen_ms", performance.now() - started);
+      if (result.usage?.cost) analytics.count("gen_cost_micro_usd", result.usage.cost * 1e6);
       const kind: VersionKind = request.mode === "create" ? "created" : request.mode === "repair" ? "repaired" : "changed";
       const saved = await save(result.tool, label, kind, { usage: result.usage, basedOn });
       const linked = request.mode === "create" && (await linkToLesson(saved.manifest.id));
@@ -242,22 +264,32 @@ export function WorkshopPage() {
       startRun(saved);
       check.current = { runKey: runKeyRef.current, attempt, prompt: "prompt" in request ? request.prompt : undefined, tool: saved };
     } catch (error) {
+      if (!controller.signal.aborted) analytics.count("gen_failed");
       setGen({ busy: false, error: controller.signal.aborted ? "Cancelled." : (error as Error).message });
     } finally {
       if (abort.current === controller) abort.current = null;
+      if (generator.kind === "free") ai.refreshFree();
     }
   }
 
-  /** Point the lesson's plan item at the tool just built (once). */
+  /**
+   * Point the lesson's plan item at the tool just built. Stays pending until it works; a failure is
+   * shown in the lesson banner with a way to try again.
+   */
   async function linkToLesson(toolId: string) {
     if (!lessonLink || !linkPending.current) return false;
-    linkPending.current = false;
     try {
       const lesson = await lessons.get(lessonLink.lessonId);
-      if (!lesson || !lesson.plan.some((item) => item.id === lessonLink.itemId)) return false;
+      if (!lesson || !lesson.plan.some((item) => item.id === lessonLink.itemId)) {
+        linkPending.current = false; // the lesson or item is gone: nothing to link
+        return false;
+      }
       await lessons.save({ ...lesson, plan: lesson.plan.map((item) => (item.id === lessonLink.itemId ? { ...item, toolId } : item)) });
+      linkPending.current = false;
+      setLinkFailure(null);
       return true;
-    } catch {
+    } catch (error) {
+      setLinkFailure({ toolId, message: (error as Error).message });
       return false;
     }
   }
@@ -272,16 +304,18 @@ export function WorkshopPage() {
   useEffect(() => {
     const prompt = pendingPrompt.current;
     if (!prompt || !ai.ready || subject.kind !== "new") return;
+    // No key yet: ask for one and keep the request (and its lesson) until a key is saved.
+    if (ai.toolSource === "none") {
+      if (!keyAsked.current) ai.openKeySettings();
+      keyAsked.current = true;
+      return;
+    }
     pendingPrompt.current = null;
     const lesson = pendingLesson.current ?? undefined;
     navigate(".", { replace: true, state: null });
-    if (ai.keySource === "none") {
-      ai.openKeySettings();
-      return;
-    }
     void generate({ mode: "create", prompt, lesson }, `Built: ${prompt}`, 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ai.ready, subject.kind]);
+  }, [ai.ready, ai.toolSource, subject.kind]);
 
   /** After a generated tool has run for a moment: done, or send its errors back for a fix. */
   const verifyRef = useRef<() => void>(() => {});
@@ -335,18 +369,18 @@ export function WorkshopPage() {
   const statusLabel = useMemo(() => (running ? status : "stopped"), [running, status]);
   const errorLines = logs.filter((l) => l.level === "error" || (l.level === "warn" && l.text.startsWith("Blocked by the sandbox")));
 
-  if (subject.kind === "loading") return <main className="page" />;
+  if (subject.kind === "loading") return <main className={c("page")} />;
   if (subject.kind === "missing") {
     return (
-      <main className="page narrow">
+      <main className={c("page narrow")}>
         <h1>Tool not found</h1>
-        <p className="muted">It may have been deleted. <Link to="/">Back to the library</Link>.</p>
+        <p className={c("muted")}>It may have been deleted. <Link to="/">Back to the library</Link>.</p>
       </main>
     );
   }
 
   return (
-    <main className="page workshop">
+    <main className={c("page workshop")}>
       <AiBar
         initialPrompt={pendingPrompt.current ?? undefined}
         initialLesson={pendingLesson.current ?? undefined}
@@ -356,7 +390,7 @@ export function WorkshopPage() {
         model={ai.model}
         effort={ai.effort}
         models={ai.models}
-        keySource={ai.keySource}
+        keySource={ai.toolSource}
         onModelChange={ai.setModel}
         onEffortChange={ai.setEffort}
         onOpenKey={ai.openKeySettings}
@@ -369,27 +403,36 @@ export function WorkshopPage() {
       />
 
       {lessonLink && (
-        <p className="banner" data-testid="lesson-banner">
+        <p className={c("banner")} data-testid="lesson-banner">
           Building a tool for your lesson <strong>{lessonLink.lessonTitle}</strong>. <Link to={`/lessons/${lessonLink.lessonId}`}>Back to the lesson</Link>
+        {linkFailure && (
+            <>
+              {" "}<span className={c("error")}>Couldn't link the tool to the lesson ({linkFailure.message}).</span>{" "}
+              <button type="button" className={c("link")} data-testid="retry-link"
+                onClick={() => void linkToLesson(linkFailure.toolId).then((ok) => ok && setGen((g) => ({ ...g, summary: "It's linked to your lesson plan." })))}>
+                Try again
+              </button>
+            </>
+          )}
         </p>
       )}
 
       {subject.kind === "template" && (
-        <p className="banner" data-testid="template-banner">
+        <p className={c("banner")} data-testid="template-banner">
           This is the <strong>{subject.tool.manifest.title}</strong> template. Changes you make are saved as your own copy.
         </p>
       )}
 
-      <div className="pg-toolbar">
+      <div className={c("pg-toolbar")}>
         <div>
-          <p className="crumbs">
+          <p className={c("crumbs")}>
             <Link to="/">Library</Link>
             {subject.kind === "saved" && <> / <Link to={`/t/${subject.record.id}`}>Open tool</Link></>}
           </p>
           <h1>{tool?.manifest.title ?? "New tool"}</h1>
           <p>{tool?.manifest.description} {tool && <PermissionBadges permissions={tool.manifest.permissions} />}</p>
         </div>
-        <div className="pg-actions">
+        <div className={c("pg-actions")}>
           {versions.length > 1 && (
             <select aria-label="Version" data-testid="versions" value={versionId ?? ""} onChange={(event) => void chooseVersion(event.target.value)}>
               {versions.map((v) => (
@@ -397,35 +440,53 @@ export function WorkshopPage() {
               ))}
             </select>
           )}
-          {tool && <span className={`pg-status ${statusLabel}`} data-testid="status">{statusLabel}</span>}
+          {tool && <span className={c(`pg-status ${statusLabel}`)} data-testid="status">{statusLabel}</span>}
           {tool && <button type="button" onClick={() => startRun(tool)}>Restart</button>}
           {tool && <button type="button" onClick={() => setRunning(false)} disabled={!running}>Stop</button>}
           {tool && <button type="button" onClick={() => downloadTool(tool)}>Export</button>}
+          <button type="button" data-testid="show-code" aria-expanded={showCode} onClick={() => setShowCode(!showCode)}>
+            {showCode ? "Hide code" : "Show code"}
+          </button>
         </div>
       </div>
 
-      <div className="pg-stage">
+      {!showCode && errorLines.length > 0 && tool && (
+        <div className={c("pg-error-bar")} role="alert">
+          <span>{errorLines.length === 1 ? "The tool reported an error" : `The tool reported ${errorLines.length} errors`}: {errorLines.at(-1)!.text}</span>
+          <div className={c("row")}>
+            {ai.toolSource !== "none" && (
+              <button type="button" data-testid="fix-with-ai" disabled={gen.busy} onClick={() => repair(errorLines.map((l) => l.text), undefined, 1)}>Fix with AI</button>
+            )}
+            <button type="button" onClick={() => setShowCode(true)}>Show console</button>
+          </div>
+        </div>
+      )}
+
+      <div className={c(`pg-stage${showCode ? "" : " tall"}`)}>
         {tool && running ? (
           <ToolFrame key={runKey} tool={tool} theme={theme} progress={progress} onEvent={onEvent} />
         ) : (
-          <div className="pg-stopped">
+          <div className={c("pg-stopped")}>
             {tool ? (
               <>
                 <p>Tool stopped.</p>
-                <button type="button" className="primary" onClick={() => startRun(tool)}>Run</button>
+                <button type="button" className={c("primary")} onClick={() => startRun(tool)}>Run</button>
               </>
             ) : (
-              <p className="muted">Describe a tool above to build it, or <Link to="/">start from a template</Link>.</p>
+              <p className={c("muted")}>
+                Describe a tool above to build it, <Link to="/">start from a template</Link>, or{" "}
+                <button type="button" className={c("link")} onClick={() => setShowCode(true)}>paste a tool file</button>.
+              </p>
             )}
           </div>
         )}
       </div>
 
-      <div className="pg-panels">
-        <section className="pg-panel">
-          <div className="pg-panel-head">
+      {showCode && <div className={c("pg-panels")}>
+        <section className={c("pg-panel")}>
+          <div className={c("pg-panel-head")}>
             <h2>Tool file</h2>
-            <button type="button" className="primary" data-testid="run" onClick={() => void run()}>Run</button>
+            <button type="button" className={c("primary")} data-testid="run" onClick={() => void run()}>Run</button>
           </div>
           <textarea
             data-testid="source"
@@ -437,13 +498,13 @@ export function WorkshopPage() {
               if ((event.metaKey || event.ctrlKey) && event.key === "Enter") void run();
             }}
           />
-          {parseError && <p className="pg-error" role="alert">{parseError}</p>}
+          {parseError && <p className={c("pg-error")} role="alert">{parseError}</p>}
         </section>
-        <section className="pg-panel">
-          <div className="pg-panel-head">
+        <section className={c("pg-panel")}>
+          <div className={c("pg-panel-head")}>
             <h2>Console</h2>
-            <div className="row">
-              {errorLines.length > 0 && tool && ai.keySource !== "none" && (
+            <div className={c("row")}>
+              {errorLines.length > 0 && tool && ai.toolSource !== "none" && (
                 <button type="button" data-testid="fix-with-ai" disabled={gen.busy} onClick={() => repair(errorLines.map((l) => l.text), undefined, 1)}>
                   Fix with AI
                 </button>
@@ -451,14 +512,14 @@ export function WorkshopPage() {
               <button type="button" onClick={() => setLogs([])}>Clear</button>
             </div>
           </div>
-          <ol className="pg-console" data-testid="console">
-            {logs.length === 0 && <li className="empty">No output yet.</li>}
+          <ol className={c("pg-console")} data-testid="console">
+            {logs.length === 0 && <li className={c("empty")}>No output yet.</li>}
             {logs.map((entry) => (
-              <li key={entry.id} className={entry.level}>{entry.text}</li>
+              <li key={entry.id} className={c(entry.level)}>{entry.text}</li>
             ))}
           </ol>
         </section>
-      </div>
+      </div>}
     </main>
   );
 }

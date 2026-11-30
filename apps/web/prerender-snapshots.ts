@@ -1,0 +1,195 @@
+/**
+ * Second pre-render step, run after the production build (scripts/build-prod.mjs):
+ *   tsx apps/web/prerender-snapshots.ts <dist dir> <site URL>
+ *
+ * Opens the built app in headless Chromium, renders each public page the way a visitor's browser
+ * would, and saves the result as that page's HTML, so search engines and link previews get the real
+ * text and links before any JavaScript runs (static pre-rendering: the search benefit of server
+ * rendering without a server). It covers the home page, About, Terms, Privacy, the Community list and
+ * every built-in tool's practice page, and every published community tool.
+ *
+ * It also writes the shells the hosting rewrites serve (firebase.json):
+ * - shell.html: public pages that aren't pre-rendered (community tools published after the build);
+ * - app.html: personal and app-only pages, marked noindex;
+ * - 404.html: any other address, served with a real 404 status, also noindex.
+ * Each shell starts the full app, so every address still works for people.
+ */
+import { createReadStream, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { extname, join, normalize, resolve } from "node:path";
+import { chromium } from "@playwright/test";
+import { headTags, practiceJsonLd, sitemapEntry, sitemapUrl } from "./prerender.ts";
+import { HOME_DESCRIPTION, HOME_TITLE, PRACTICE_PAGES } from "./src/library/seo.ts";
+
+const [distArg, siteArg] = process.argv.slice(2);
+if (!distArg || !siteArg) {
+  console.error("Usage: tsx apps/web/prerender-snapshots.ts <dist dir> <site URL>");
+  process.exit(1);
+}
+const dist = resolve(distArg);
+const site = siteArg.replace(/\/$/, "");
+const shell = readFileSync(join(dist, "index.html"), "utf8");
+const PAGE_META = /<!-- page-meta -->[\s\S]*?<!-- \/page-meta -->/;
+
+/** Public pages rendered from the app, with the structured data each one describes. */
+const PAGES: { path: string; image?: string; jsonLd?: (meta: { title: string; description: string; url: string }) => object }[] = [
+  {
+    path: "/",
+    jsonLd: ({ url }) => ({
+      "@context": "https://schema.org",
+      "@graph": [
+        { "@type": "WebSite", "@id": `${url}#website`, name: "Practice Lab", url, description: HOME_DESCRIPTION, publisher: { "@id": `${url}#organization` } },
+        { "@type": "Organization", "@id": `${url}#organization`, name: "Practice Lab", url, logo: `${site}/icon-512.png` },
+        {
+          "@type": "WebApplication",
+          name: "Practice Lab",
+          url,
+          description: HOME_DESCRIPTION,
+          applicationCategory: "EducationalApplication",
+          operatingSystem: "Any (web browser)",
+          isAccessibleForFree: true,
+          offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+        },
+      ],
+    }),
+  },
+  { path: "/about", jsonLd: ({ title, description, url }) => ({ "@context": "https://schema.org", "@type": "AboutPage", name: title, description, url }) },
+  { path: "/terms" },
+  { path: "/privacy" },
+  { path: "/community", jsonLd: ({ title, description, url }) => ({ "@context": "https://schema.org", "@type": "CollectionPage", name: title, description, url }) },
+  // One page per built-in tool, with its own share image.
+  ...PRACTICE_PAGES.map((p) => ({ path: `/practice/${p.slug}`, image: `${site}/social/${p.slug}.png`, jsonLd: () => practiceJsonLd(p, site) })),
+];
+
+const TYPES: Record<string, string> = {
+  ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json",
+  ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon", ".webmanifest": "application/manifest+json",
+  ".xml": "application/xml", ".txt": "text/plain", ".woff2": "font/woff2",
+};
+
+/** Serves the build like the hosting does, with the plain shell for every app address. */
+function serve(): Promise<{ origin: string; close: () => void }> {
+  const server = createServer((request, response) => {
+    const path = decodeURIComponent(new URL(request.url ?? "/", "http://x").pathname);
+    const file = normalize(join(dist, path));
+    if (file.startsWith(dist) && existsSync(file) && statSync(file).isFile()) {
+      response.writeHead(200, { "Content-Type": TYPES[extname(file)] ?? "application/octet-stream" });
+      createReadStream(file).pipe(response);
+    } else {
+      response.writeHead(200, { "Content-Type": TYPES[".html"] });
+      response.end(shell);
+    }
+  });
+  return new Promise((done) => server.listen(0, "127.0.0.1", () => {
+    const address = server.address();
+    if (!address || typeof address === "string") throw new Error("No server address");
+    // "localhost", not 127.0.0.1: Firebase sign-in allows localhost by default.
+    done({ origin: `http://localhost:${address.port}`, close: () => server.close() });
+  }));
+}
+
+interface Snapshot {
+  title: string;
+  description: string;
+  html: string;
+  links: string[];
+}
+
+async function snapshot(browser: import("@playwright/test").Browser, url: string): Promise<Snapshot> {
+  const page = await browser.newPage();
+  try {
+    await page.goto(url, { waitUntil: "load" });
+    await page.waitForSelector("#root main", { timeout: 15_000 });
+    // Wait for loading messages to go and the page to stop changing. (The in-page code is a string:
+    // tsx would otherwise add helpers to it that don't exist in the browser.)
+    await page.evaluate(`new Promise((done) => {
+      const started = Date.now();
+      let last = Date.now();
+      const observer = new MutationObserver(() => { last = Date.now(); });
+      observer.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true });
+      (function check() {
+        const loading = [...document.querySelectorAll("#root main p")].some((p) => p.textContent.trim() === "Loading…");
+        if ((!loading && Date.now() - last > 1000) || Date.now() - started > 15000) {
+          observer.disconnect();
+          done();
+        } else setTimeout(check, 100);
+      })();
+    })`);
+    return await page.evaluate<Snapshot>(`(() => {
+      const root = document.getElementById("root").cloneNode(true);
+      // Tool frames and scripts start when the app does; the snapshot only needs the text and links.
+      root.querySelectorAll("iframe, script").forEach((element) => element.remove());
+      return {
+        title: document.title,
+        description: document.querySelector('meta[name="description"]')?.getAttribute("content") ?? "",
+        html: root.innerHTML,
+        links: [...document.querySelectorAll("#root a[href]")].map((a) => a.getAttribute("href")),
+      };
+    })()`);
+  } finally {
+    await page.close();
+  }
+}
+
+function write(path: string, html: string) {
+  const dir = path === "/" ? dist : join(dist, path);
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, "index.html"), html);
+}
+
+const page = (snap: Snapshot, path: string, jsonLd?: (meta: { title: string; description: string; url: string }) => object, image = `${site}/social/home.png`) => {
+  const url = sitemapUrl(site, path);
+  const meta = { title: snap.title, description: snap.description, url };
+  return shell
+    .replace(PAGE_META, headTags({ ...meta, image, jsonLd: jsonLd?.(meta) }))
+    .replace('<div id="root"></div>', `<div id="root">${snap.html}</div>`);
+};
+
+const { origin, close } = await serve();
+const browser = await chromium.launch();
+try {
+  const community: string[] = [];
+  for (const { path, jsonLd, image } of PAGES) {
+    const snap = await snapshot(browser, `${origin}${path}`);
+    if (!snap.html.includes("<h1")) throw new Error(`${path} rendered without a heading; is the build broken?`);
+    if (snap.title.startsWith("Not found")) throw new Error(`${path} rendered "Not found": does its template still exist?`);
+    write(path, page(snap, path, jsonLd, image));
+    console.log(`Pre-rendered ${path}: ${snap.title}`);
+    if (path === "/community") community.push(...new Set(snap.links.filter((href) => /^\/community\/[\w-]+$/.test(href))));
+  }
+
+  for (const path of community) {
+    const snap = await snapshot(browser, `${origin}${path}`);
+    if (snap.title === "Practice Lab community") continue; // not found any more
+    write(path, page(snap, path, ({ title, description, url }) => ({
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      name: title.replace(/ \| Practice Lab community$/, ""),
+      description,
+      url,
+      applicationCategory: "EducationalApplication",
+      operatingSystem: "Any (web browser)",
+      isAccessibleForFree: true,
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+    })));
+    console.log(`Pre-rendered ${path}: ${snap.title}`);
+  }
+
+  // Published community tools join the sitemap that prerender.ts wrote.
+  if (community.length) {
+    const sitemap = join(dist, "sitemap.xml");
+    const entries = community.map((path) => sitemapEntry(site, path)).join("\n");
+    writeFileSync(sitemap, readFileSync(sitemap, "utf8").replace("</urlset>", `${entries}\n</urlset>`));
+  }
+  console.log(`Sitemap: ${community.length} community tools added.`);
+} finally {
+  await browser.close();
+  close();
+}
+
+// The shells. None has a canonical link; the app sets one for the page it shows.
+const shellHead = (title: string, index: boolean) => headTags({ title, description: HOME_DESCRIPTION, image: `${site}/social/home.png`, noindex: !index });
+writeFileSync(join(dist, "shell.html"), shell.replace(PAGE_META, shellHead(HOME_TITLE, true)));
+writeFileSync(join(dist, "app.html"), shell.replace(PAGE_META, shellHead("Practice Lab", false)));
+writeFileSync(join(dist, "404.html"), shell.replace(PAGE_META, shellHead("Not found | Practice Lab", false)));
+console.log("Wrote shell.html, app.html and 404.html");

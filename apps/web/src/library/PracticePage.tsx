@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import { Link, useParams } from "react-router";
 import { useServices } from "../app/services";
 import { Ratings } from "../community/Ratings";
@@ -6,27 +5,14 @@ import { templateKey } from "../services/community";
 import { useTheme } from "../app/theme";
 import { ToolFrame } from "../sandbox/ToolFrame";
 import { PermissionBadges } from "../tool/PermissionBadges";
-import { HOME_DESCRIPTION, HOME_TITLE, SKILL_NAMES, pageBySlug, relatedPages } from "./seo";
+import { useCountOpened } from "../tool/useCountOpened";
+import { usePageMeta } from "../app/page-meta";
+import { SKILL_NAMES, pageBySlug, relatedPages } from "./seo";
 import { TEMPLATES } from "./templates";
+import { classes } from "../app/classes";
+import styles from "./PracticePage.module.css";
 
-/** Sets the document title and meta description while a page is shown. */
-export function usePageMeta(title: string, description: string) {
-  useEffect(() => {
-    // The built pages have this tag; the dev server's page doesn't.
-    let meta = document.querySelector<HTMLMetaElement>('meta[name="description"]');
-    if (!meta) {
-      meta = document.createElement("meta");
-      meta.name = "description";
-      document.head.append(meta);
-    }
-    document.title = title;
-    meta.content = description;
-    return () => {
-      document.title = HOME_TITLE;
-      meta.content = HOME_DESCRIPTION;
-    };
-  }, [title, description]);
-}
+const c = classes(styles);
 
 /**
  * A built-in tool's public page (/practice/:slug): what it trains, an example and the tool itself,
@@ -36,37 +22,38 @@ export function PracticePage() {
   const { slug = "" } = useParams();
   const page = pageBySlug(slug);
   const tool = page ? TEMPLATES.find((t) => t.file === page.file)?.tool : null;
-  const { progress } = useServices();
+  const { progress, analytics } = useServices();
   const { theme } = useTheme();
-  usePageMeta(page ? `${page.title} | Practice Lab` : "Not found | Practice Lab", page?.description ?? "");
+  usePageMeta(page ? `${page.title} | Practice Lab` : "Not found | Practice Lab", page?.description ?? "", { index: Boolean(page) });
+  useCountOpened(Boolean(tool), analytics);
 
   if (!page || !tool) {
     return (
-      <main className="page narrow">
+      <main className={c("page narrow")}>
         <h1>Not found</h1>
-        <p className="muted">That practice page doesn't exist. <Link to="/">See all tools</Link>.</p>
+        <p className={c("muted")}>That practice page doesn't exist. <Link to="/">See all tools</Link>.</p>
       </main>
     );
   }
 
   return (
-    <main className="page tool-page practice-page">
-      <div className="tool-head">
+    <main className={c("page tool-page practice-page")}>
+      <div className={c("tool-head")}>
         <div>
-          <p className="crumbs"><Link to="/">Practice Lab</Link> / {page.skills.map((s) => SKILL_NAMES[s]).join(" · ")}</p>
+          <p className={c("crumbs")}><Link to="/">Practice Lab</Link> / {page.skills.map((s) => SKILL_NAMES[s]).join(" · ")}</p>
           <h1 data-testid="practice-title">{page.title}</h1>
-          <p className="muted">{page.description}</p>
-          <p className="muted small">Free, no account needed. <PermissionBadges permissions={tool.manifest.permissions} /></p>
+          <p className={c("muted")}>{page.description}</p>
+          <p className={c("muted small")}>Free, no account needed. <PermissionBadges permissions={tool.manifest.permissions} /></p>
         </div>
-        <div className="row">
-          <Link to={`/templates/${page.file}/edit`} className="button primary">Customize with AI</Link>
+        <div className={c("row")}>
+          <Link to={`/templates/${page.file}/edit`} className={c("button primary")}>Customize with AI</Link>
         </div>
       </div>
-      {tool.manifest.instructions && <p className="instructions">{tool.manifest.instructions}</p>}
-      <div className="tool-stage">
+      {tool.manifest.instructions && <p className={c("instructions")}>{tool.manifest.instructions}</p>}
+      <div className={c("tool-stage")}>
         <ToolFrame tool={tool} theme={theme} progress={progress} />
       </div>
-      <div className="practice-copy">
+      <div className={c("practice-copy")}>
         <section>
           <h2>What it trains</h2>
           <p>{page.trains}</p>
