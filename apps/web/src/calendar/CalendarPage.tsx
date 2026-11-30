@@ -30,6 +30,8 @@ type View = "week" | "month";
 
 const label = (key: string, options: Intl.DateTimeFormatOptions) => fromDateKey(key).toLocaleDateString(undefined, options);
 
+const PAST_NOTICE = "Past days can't be planned. Drop on today or a later day, or use → for next week.";
+
 /** Drag data: a routine from the tray (added to a day), or a planned slot (moved between days). */
 const ROUTINE_TYPE = "application/x-practice-routine";
 const SLOT_TYPE = "application/x-practice-slot";
@@ -50,6 +52,8 @@ export function CalendarPage() {
   const [refresh, setRefresh] = useState(0);
   const [error, setError] = useState("");
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
+  const [dragging, setDragging] = useState(false);
+  const [notice, setNotice] = useState("");
   // The latest week, so quick changes (several drops in a row) build on each other, and a queue
   // so their saves land in order.
   const weekRef = useRef<CalendarWeek | null>(null);
@@ -97,6 +101,7 @@ export function CalendarPage() {
     setWeek(next);
     setSaveState("saving");
     setError("");
+    setNotice("");
     saveQueue.current = saveQueue.current.then(async () => {
       try {
         const saved = await calendar.save(next);
@@ -145,10 +150,13 @@ export function CalendarPage() {
                 <p className="muted small week-label">
                   {label(dates[0]!, { month: "long", day: "numeric" })} – {label(dates[6]!, { month: "long", day: "numeric", year: "numeric" })}
                 </p>
-                <span className="muted small" role="status" data-testid="calendar-save">{saveState === "saving" ? "Saving…" : saveState === "saved" ? "Saved" : ""}</span>
+                <span className={notice ? "small warn" : "muted small"} role="status" data-testid="calendar-save">
+                  {notice || (saveState === "saving" ? "Saving…" : saveState === "saved" ? "Saved" : "")}
+                </span>
               </div>
-              <RoutineTray routines={routineList} />
-              <div className="week-grid" data-testid="week">
+              <div onDragStartCapture={() => { setDragging(true); setNotice(""); }} onDragEndCapture={() => setDragging(false)}>
+              <RoutineTray routines={routineList} daysLeft={dates.filter((d) => d >= today).length} onNextWeek={() => setStart(addDays(start, 7))} />
+              <div className={`week-grid${dragging ? " dragging" : ""}`} data-testid="week">
                 {dates.map((date) => (
                   <DayCard
                     key={date}
@@ -163,8 +171,10 @@ export function CalendarPage() {
                     onMove={(routineId, to) => move(routineId, date, to)}
                     onMoveHere={(routineId, from) => move(routineId, from, date)}
                     onAddHere={(routineId) => saveDay(date, (day) => addSlot(day, routineId))}
+                    onRefused={() => setNotice(PAST_NOTICE)}
                   />
                 ))}
+              </div>
               </div>
             </>
           ) : (
@@ -194,14 +204,18 @@ interface DayCardProps {
   onMoveHere: (routineId: string, from: string) => void;
   /** A routine dragged here from the tray. */
   onAddHere: (routineId: string) => void;
+  /** Something was dragged over a day that can't take it (a past day). */
+  onRefused: () => void;
 }
 
 /** Your routines as chips to drag onto a day. */
-function RoutineTray({ routines }: { routines: RoutineRecord[] }) {
+function RoutineTray({ routines, daysLeft, onNextWeek }: { routines: RoutineRecord[]; daysLeft: number; onNextWeek: () => void }) {
   if (!routines.length) return <p className="muted small routine-tray">Make a routine below, then drag it onto a day to plan it.</p>;
   return (
     <div className="routine-tray" data-testid="routine-tray">
-      <span className="muted small">Drag onto a day:</span>
+      <span className="muted small">
+        Drag onto today or a later day{daysLeft <= 2 ? <>, or <button type="button" className="link small" onClick={onNextWeek}>plan the following week</button></> : null}:
+      </span>
       {routines.map((r) => (
         <span key={r.id} className="tray-routine" draggable data-testid="tray-routine" title={`Drag "${r.title}" onto a day to plan it`}
           onDragStart={(event) => { event.dataTransfer.setData(ROUTINE_TYPE, r.id); event.dataTransfer.effectAllowed = "copy"; }}>
@@ -212,7 +226,7 @@ function RoutineTray({ routines }: { routines: RoutineRecord[] }) {
   );
 }
 
-function DayCard({ date, today, day, weekDates: dates, routines, routineById, sessions, onChange, onMove, onMoveHere, onAddHere }: DayCardProps) {
+function DayCard({ date, today, day, weekDates: dates, routines, routineById, sessions, onChange, onMove, onMoveHere, onAddHere, onRefused }: DayCardProps) {
   const [over, setOver] = useState(false);
   const [note, setNote] = useState(day.note);
   useEffect(() => setNote(day.note), [day.note]);
@@ -220,15 +234,19 @@ function DayCard({ date, today, day, weekDates: dates, routines, routineById, se
   const minutes = day.slots.reduce((sum, slot) => sum + routineMinutes(routineById.get(slot.routineId)), 0);
   const doneRoutines = new Set(sessions.map((s) => s.routineId));
   const unplanned = sessions.filter((s) => !day.slots.some((slot) => slot.routineId === s.routineId));
+  const ours = (event: DragEvent) => event.dataTransfer.types.includes(ROUTINE_TYPE) || event.dataTransfer.types.includes(SLOT_TYPE);
   // Past days can't be planned.
-  const accepts = (event: DragEvent) => !past && (event.dataTransfer.types.includes(ROUTINE_TYPE) || event.dataTransfer.types.includes(SLOT_TYPE));
+  const accepts = (event: DragEvent) => !past && ours(event);
 
   return (
     <section
       className={`day-card${date === today ? " today" : ""}${past ? " past" : ""}${day.rest ? " rest" : ""}${over ? " drop" : ""}`}
       aria-label={label(date, { weekday: "long", month: "long", day: "numeric" })}
       data-testid={`day-${date}`}
-      onDragEnter={(event) => { if (accepts(event)) { event.preventDefault(); setOver(true); } }}
+      onDragEnter={(event) => {
+        if (accepts(event)) { event.preventDefault(); setOver(true); }
+        else if (past && ours(event)) onRefused();
+      }}
       onDragOver={(event) => {
         if (!accepts(event)) return;
         event.preventDefault();

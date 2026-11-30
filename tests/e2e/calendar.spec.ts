@@ -108,7 +108,8 @@ test("the planner proposes changes that apply only when accepted", async ({ page
 
 /** Drags with real mouse moves (Playwright's dragTo sometimes doesn't start an HTML drag). */
 async function drag(page: Page, from: Locator, to: Locator) {
-  await to.scrollIntoViewIfNeeded();
+  // The tray sits right above the week, so with it in view the top of every day is too.
+  await from.scrollIntoViewIfNeeded();
   const a = (await from.boundingBox())!;
   const b = (await to.boundingBox())!;
   await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
@@ -140,5 +141,6 @@ test("routines dragged from the tray onto a day are planned and saved", async ({
   if (await yesterday.count()) {
     await drag(page, chip, yesterday);
     await expect(yesterday.locator(".slot")).toHaveCount(0);
+    await expect(page.getByTestId("calendar-save")).toContainText("Past days can't be planned");
   }
 });
