@@ -7,7 +7,7 @@ Written 2026-11-30.
 
 - Branch `rewrite`, pushed to GitHub. The live site runs it:
   app https://practice-lab-dev-9d0aa3.web.app (Firebase Hosting), sandbox https://practice-lab-sandbox.pages.dev (Cloudflare Pages).
-- Phases 1–12 are done (see `rewrite-plan.md`); next on the roadmap (`roadmap.md`) is phase 13, deeper drills. Not started.
+- Phases 1–13 have shipped. The [roadmap](roadmap.md) tracks remaining work, including community discovery and teacher sharing.
 - Recent work:
   - Model picker: the four benchmarked models first, a **?** guide on hover, Opus 5.5 at medium effort by default (`apps/web/src/workshop/model-guide.ts`, `ModelGuide.tsx`).
   - Model comparison in the admin dashboard and `npm run bench` (`apps/web/src/admin/ModelLab.tsx`, `scripts/benchmark.ts`).

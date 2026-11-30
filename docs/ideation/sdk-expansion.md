@@ -14,7 +14,7 @@ The [Practice SDK](../../packages/sdk/REFERENCE.md) provides a musical clock, in
 
 ## Input, audio, and host integration
 
-8. **Unified performance input.** Expose timestamped note and onset events through one interface for taps, MIDI, and microphone analysis. Let the host handle permission prompts and expose pitch confidence and cents deviation for mic-based drills. Mic and MIDI are already planned in the [rewrite roadmap](../rewrite-plan.md).
+8. **Unified performance input.** Expose timestamped note and onset events through one interface for taps, MIDI, and microphone analysis. Let the host handle permission prompts and expose pitch confidence and cents deviation for mic-based drills. The [microphone and MIDI broker](../roadmap.md#phase-6--microphone-and-midi) already ships.
 9. **User-selected audio.** Let the host open a local audio file and give tools a scoped playback handle with seek, loop, and pitch-preserving slowdown. Expose waveform peaks for a reusable region selector.
 10. **Take capture and aligned playback.** Provide a host-managed recording session that can start at a scheduled count-in and play back against a reference at the same musical offset. Give tools control over take selection and annotations while keeping audio separate from their JSON state.
 11. **Session results.** Add an optional structured result event alongside `lab.save()`. A tool could report duration, completed reps, and named measurements to a host practice history while keeping its preferences and drill-specific state in its existing storage.

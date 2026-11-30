@@ -4,8 +4,7 @@ Custom music-practice tools, built by AI from your lessons and ideas. Each tool 
 app written against the **Practice SDK** and run in a locked-down sandbox: it can do anything
 inside its own page, but it can't reach the network, your account or the rest of the app.
 
-> This is the `rewrite` branch. Phases 1–6 (sandbox, SDK, templates, AI generation, library and
-> saving, mic and MIDI input) are done; see [docs/rewrite-plan.md](docs/rewrite-plan.md) for what comes next.
+See the [roadmap](docs/roadmap.md) for the original rewrite, shipped phases, and planned work.
 
 ## Run it
 
