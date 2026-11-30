@@ -12,7 +12,7 @@ command = "npm run build"
 
 [vars]
 FIREBASE_PROJECT_ID = "practice-lab-dev-9d0aa3"
-APP_ORIGINS = "https://practice-lab-dev-9d0aa3.web.app,https://practice-lab-dev-9d0aa3.firebaseapp.com"
+APP_ORIGINS = "https://practicelabmusic.com,https://practice-lab-dev-9d0aa3.web.app,https://practice-lab-dev-9d0aa3.firebaseapp.com"
 # Free builds per user, in order, as model:effort:count. 2 on Claude Opus 5.5, then 10 on GPT-6.2 Sol.
 FREE_TIERS = "anthropic/claude-opus-5.5:low:2,openai/gpt-6.2-sol:medium:10"
 FREE_REPAIRS_PER_BUILD = "2"

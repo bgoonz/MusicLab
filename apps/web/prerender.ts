@@ -1,5 +1,7 @@
+import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
 import { HOME_DESCRIPTION, HOME_TITLE, PRACTICE_PAGES, type PracticePage } from "./src/library/seo.ts";
 
@@ -16,6 +18,24 @@ const escape = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;
 
 /** The address of a page on the live site, as used in canonical links and the sitemap. */
 export const sitemapUrl = (site: string, path: string) => (path === "/" ? `${site}/` : `${site}${path}`);
+
+const REPO = join(dirname(fileURLToPath(import.meta.url)), "../..");
+
+/**
+ * The day (YYYY-MM-DD) of the last commit that changed any of these repository paths, for a sitemap
+ * <lastmod>. Undefined outside a git checkout, so the entry simply has no date rather than a wrong one.
+ */
+export function lastChanged(paths: string[]): string | undefined {
+  try {
+    return execFileSync("git", ["log", "-1", "--format=%cs", "--", ...paths], { cwd: REPO, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim() || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** One sitemap <url> entry. */
+export const sitemapEntry = (site: string, path: string, lastmod?: string) =>
+  `  <url><loc>${sitemapUrl(site, path)}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ""}</url>`;
 
 /** The page's title, description, canonical link, share-preview tags and structured data. */
 export function headTags(meta: { title: string; description: string; url?: string; image?: string; jsonLd?: object; noindex?: boolean }) {
@@ -94,8 +114,15 @@ export function publicPages(options: { templatesDir: string; siteUrl?: string; a
       const dir = output.dir!;
       if (site) {
         // prerender-snapshots.ts adds the published community tools.
-        const urls = ["/", "/about", "/community", ...PRACTICE_PAGES.map((page) => `/practice/${page.slug}`), "/terms", "/privacy"];
-        writeFileSync(join(dir, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${sitemapUrl(site, u)}</loc></url>`).join("\n")}\n</urlset>\n`);
+        // Each page is dated by the last commit that changed what it shows: a practice page by its
+        // template and copy, the rest by the app's source.
+        const appChanged = lastChanged(["apps/web/src"]);
+        const entries = [
+          ...["/", "/about", "/community"].map((path) => sitemapEntry(site, path, appChanged)),
+          ...PRACTICE_PAGES.map((page) => sitemapEntry(site, `/practice/${page.slug}`, lastChanged([`templates/${page.file}.html`, "apps/web/src/library/seo.ts"]))),
+          ...["/terms", "/privacy"].map((path) => sitemapEntry(site, path, appChanged)),
+        ];
+        writeFileSync(join(dir, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries.join("\n")}\n</urlset>\n`);
         writeFileSync(join(dir, "robots.txt"), `User-agent: *\nAllow: /\n\nSitemap: ${site}/sitemap.xml\n`);
       }
     },

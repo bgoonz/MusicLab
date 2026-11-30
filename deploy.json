@@ -3,6 +3,7 @@
   "firebaseProject": "practice-lab-dev-9d0aa3",
   "siteUrl": "https://practice-lab-dev-9d0aa3.web.app",
   "appOrigins": [
+    "https://practicelabmusic.com",
     "https://practice-lab-dev-9d0aa3.web.app",
     "https://practice-lab-dev-9d0aa3.firebaseapp.com"
   ],

@@ -18,7 +18,7 @@ import { createReadStream, existsSync, mkdirSync, readFileSync, statSync, writeF
 import { createServer } from "node:http";
 import { extname, join, normalize, resolve } from "node:path";
 import { chromium } from "@playwright/test";
-import { headTags, practiceJsonLd, sitemapUrl } from "./prerender.ts";
+import { headTags, practiceJsonLd, sitemapEntry, sitemapUrl } from "./prerender.ts";
 import { HOME_DESCRIPTION, HOME_TITLE, PRACTICE_PAGES } from "./src/library/seo.ts";
 
 const [distArg, siteArg] = process.argv.slice(2);
@@ -178,7 +178,7 @@ try {
   // Published community tools join the sitemap that prerender.ts wrote.
   if (community.length) {
     const sitemap = join(dist, "sitemap.xml");
-    const entries = community.map((path) => `  <url><loc>${sitemapUrl(site, path)}</loc></url>`).join("\n");
+    const entries = community.map((path) => sitemapEntry(site, path)).join("\n");
     writeFileSync(sitemap, readFileSync(sitemap, "utf8").replace("</urlset>", `${entries}\n</urlset>`));
   }
   console.log(`Sitemap: ${community.length} community tools added.`);
