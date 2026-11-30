@@ -7,6 +7,7 @@ import { useAi } from "./ai";
 import { KeySettings } from "./KeySettings";
 import { useServices } from "./services";
 import { useUserSettings } from "./settings";
+import { ModelGuide, modelOptions } from "../workshop/ModelGuide";
 
 const SECTIONS = [["account", "Account"], ["practice", "Practice"], ["ai", "AI"], ["appearance", "Appearance"], ["data", "Your data"]] as const;
 const SOUND_NAMES: Record<(typeof PREFERRED_SOUNDS)[number], string> = {
@@ -176,10 +177,16 @@ export function SettingsPage() {
                 <input type="text" maxLength={40} value={settings.instrument} placeholder="e.g. guitar, alto sax, voice" data-testid="pref-instrument"
                   onChange={(event) => set("instrument")(event.target.value)} />
               </label>
-              <label>
-                <span>Model</span>
-                <input type="text" spellCheck={false} value={ai.model} onChange={(event) => ai.setModel(event.target.value.trim())} />
-              </label>
+              <div className="settings-model">
+                <label>
+                  <span>Model</span>
+                  <input type="text" list="settings-models" spellCheck={false} value={ai.model} data-testid="pref-model" onChange={(event) => ai.setModel(event.target.value.trim())} />
+                </label>
+                <ModelGuide models={ai.models} current={ai.model} onPick={ai.setModel} />
+                <datalist id="settings-models">
+                  {modelOptions(ai.models).map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+                </datalist>
+              </div>
               <label>
                 <span>Planner model</span>
                 <input type="text" spellCheck={false} value={settings.plannerModel ?? ""} placeholder={DEFAULT_PLANNER_MODEL} data-testid="pref-planner-model"

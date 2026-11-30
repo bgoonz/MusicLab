@@ -184,6 +184,38 @@ input, select, textarea { font: inherit; color: var(--ink); }
 .ai-input textarea:focus { outline: 2px solid var(--accent); outline-offset: 0; }
 .ai-actions { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
 .ai-model input { width: 240px; font: 13px var(--mono); }
+.ai-settings { position: relative; }
+
+/* ---------- model guide (hover "?" next to a model box) ---------- */
+.model-guide { position: relative; display: inline-flex; }
+.model-guide-trigger {
+  width: 28px; height: 28px; padding: 0; border-radius: 50%; font-weight: 700; font-size: 14px;
+  display: inline-grid; place-items: center; color: var(--muted);
+}
+.model-guide-trigger[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
+.model-guide-panel {
+  position: fixed; z-index: 30; overflow: auto; padding: 16px; display: grid; gap: 10px;
+  background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 16px;
+  box-shadow: 0 16px 40px rgb(0 0 0 / 0.2); text-align: left; font-size: 14px; font-weight: 400;
+}
+.model-guide-panel h3 { margin: 0; font-size: 16px; }
+.model-guide-panel h4 { margin: 4px 0 0; font-size: 14px; }
+.model-guide-panel p { margin: 0; }
+.model-guide-head { display: flex; justify-content: space-between; align-items: center; }
+.model-guide-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.model-guide-list li { display: grid; gap: 3px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); }
+.model-guide-list li.chosen { border-color: var(--accent); }
+.model-guide-title { display: flex; align-items: center; gap: 8px; }
+.model-guide-title button { margin-left: auto; padding: 3px 12px; font-size: 13px; }
+.model-guide-tag { font-size: 12px; padding: 1px 8px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
+.model-guide-stats { display: flex; flex-wrap: wrap; gap: 4px 14px; font: 12px var(--mono); color: var(--muted); }
+.model-guide-effort { margin: 0; display: grid; gap: 4px; }
+.model-guide-effort div { display: grid; grid-template-columns: 70px 1fr; gap: 8px; }
+.model-guide-effort dt { font-weight: 600; }
+.model-guide-effort dd { margin: 0; }
+.settings-model { display: flex; align-items: end; gap: 6px; }
+.settings-model > label { display: grid; gap: 4px; font-size: 13px; font-weight: 500; flex: 1; min-width: 0; }
+
 .key-button.none { border-color: var(--accent); color: var(--accent); }
 .key-button.browser::before, .key-button.server::before { content: "● "; color: var(--good); }
 .ai-status { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; min-height: 1.4em; font-size: 13px; }

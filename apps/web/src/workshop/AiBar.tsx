@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import type { KeySource } from "../app/ai";
 import type { LessonRecord } from "../services/lessons";
+import { ModelGuide, modelOptions } from "./ModelGuide";
 export type { KeySource };
 
 export interface GenerationState {
@@ -134,11 +135,10 @@ export function AiBar(props: AiBarProps) {
               title={price(selected) ?? "Any OpenRouter model id"}
             />
             <datalist id="ai-models">
-              {props.models.map((m) => (
-                <option key={m.id} value={m.id}>{`${m.recommended ? "★ " : ""}${m.name}${m.inputPrice !== null ? ` · $${m.inputPrice}/$${m.outputPrice}` : ""}`}</option>
-              ))}
+              {modelOptions(props.models).map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
             </datalist>
           </label>
+          <ModelGuide models={props.models} current={props.model} onPick={props.onModelChange} />
           <select aria-label="Effort" data-testid="ai-effort" value={props.effort} onChange={(event) => props.onEffortChange(event.target.value as Effort)}>
             {EFFORTS.map((effort) => <option key={effort} value={effort}>{effort[0]!.toUpperCase() + effort.slice(1)} effort</option>)}
           </select>

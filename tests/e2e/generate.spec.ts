@@ -148,3 +148,23 @@ test("without a server, new tools start at medium effort, and a chosen effort is
   await page.reload();
   await expect(page.getByTestId("ai-effort")).toHaveValue("high");
 });
+
+test("new users start on Opus 5.5 at medium, and the model guide picks a tested model", async ({ page }) => {
+  // The server's own default effort (here "high") doesn't change what users start with.
+  await mockServer(page, true);
+  await page.goto("/new");
+  await expect(page.getByTestId("ai-model")).toHaveValue("anthropic/claude-opus-5.5");
+  await expect(page.getByTestId("ai-effort")).toHaveValue("medium");
+  // Tested models are offered even when OpenRouter's list (mocked to two models) leaves them out.
+  await expect(page.locator("#ai-models option[value='moonshotai/kimi-k3']")).toHaveCount(1);
+  await expect(page.locator("#ai-models option[value='deepseek/deepseek-v4.1-flash']")).toHaveCount(1);
+
+  await page.getByTestId("model-guide-open").hover();
+  const guide = page.getByTestId("model-guide");
+  await expect(guide).toBeVisible();
+  await expect(guide).toContainText("Claude Opus 5.5");
+  await expect(guide).toContainText("$4 in · $20 out per M tokens");
+  await guide.getByTestId("model-guide-item").filter({ hasText: "Kimi K3" }).getByTestId("model-guide-use").click();
+  await expect(guide).toBeHidden();
+  await expect(page.getByTestId("ai-model")).toHaveValue("moonshotai/kimi-k3");
+});

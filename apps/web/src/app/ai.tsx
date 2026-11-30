@@ -1,4 +1,4 @@
-import { DEFAULT_MODEL } from "@practice-lab/generator";
+import { DEFAULT_EFFORT, DEFAULT_MODEL } from "@practice-lab/generator";
 import { EFFORTS, ModelIdSchema, aboutTheMusician, type Effort, type ModelInfo, type ServerStatus } from "@practice-lab/protocol";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { browserGenerator, fetchModels, fetchServerStatus, serverGenerator, type ToolGenerator } from "../services/generation";
@@ -52,9 +52,10 @@ export function AiProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => setModelDraft(null), [settings.preferredModel]);
 
-  const model = modelDraft ?? settings.preferredModel ?? server?.defaultModel ?? DEFAULT_MODEL;
-  // New tools start at medium effort (ideation/custom-tool-ideas.md); a saved choice is kept.
-  const effort: Effort = settings.effort ?? server?.defaultEffort ?? "medium";
+  // Everyone starts on Claude Opus 5.5 at medium effort; a saved choice is kept. The server's
+  // OPENROUTER_MODEL / OPENROUTER_EFFORT only apply to API requests that name no model or effort.
+  const model = modelDraft ?? settings.preferredModel ?? DEFAULT_MODEL;
+  const effort: Effort = settings.effort ?? DEFAULT_EFFORT;
   const setModel = (next: string) => {
     setModelDraft(next);
     if (ModelIdSchema.safeParse(next).success) update({ preferredModel: next });
