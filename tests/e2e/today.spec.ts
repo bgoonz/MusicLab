@@ -3,7 +3,7 @@ import { toolFrame } from "./helpers";
 
 test("a routine opens each drill with its settings, collects results and ends with a saved recap", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Today", exact: true }).click();
+  await page.getByRole("link", { name: "Calendar", exact: true }).click();
   await page.getByTestId("starter-routine").click();
 
   // Drill 1: the interval trainer, opened with the routine's settings.
@@ -31,14 +31,14 @@ test("a routine opens each drill with its settings, collects results and ends wi
   await page.getByTestId("pick-up-note").fill("Try descending next time");
   await page.getByTestId("save-session").click();
 
-  await expect(page).toHaveURL(/\/today$/);
+  await expect(page).toHaveURL(/\/calendar$/);
   await expect(page.getByTestId("pick-up")).toContainText("Try descending next time");
   await expect(page.getByTestId("history")).toContainText("10-minute warm-up");
   await expect(page.getByTestId("routines")).toContainText("Practiced");
 });
 
 test("routine settings reach the tool, and edits are saved", async ({ page }) => {
-  await page.goto("/today");
+  await page.goto("/calendar");
   await page.getByTestId("new-routine").click();
   await page.getByTestId("routine-title").fill("Fifths only");
   await page.getByTestId("add-drill").selectOption({ label: "Interval Ear Trainer" });
@@ -86,7 +86,7 @@ test("a lesson's practice plan becomes a routine", async ({ page }) => {
 });
 
 test("what a drill missed comes back the next time the routine runs", async ({ page }) => {
-  await page.goto("/today");
+  await page.goto("/calendar");
   await page.getByTestId("starter-routine").click();
   const frame = toolFrame(page);
   await frame.getByRole("button", { name: "Start" }).click({ timeout: 15_000 });

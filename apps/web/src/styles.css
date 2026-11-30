@@ -510,3 +510,73 @@ a.button.disabled { opacity: 0.5; pointer-events: none; }
 .cards.compact .tool-card { flex-direction: row; align-items: center; }
 .cards.compact .tool-card .card-link { flex-direction: row; align-items: baseline; padding: 10px 14px; }
 .cards.compact .tool-card .card-actions { padding: 0 14px; }
+
+/* ---------- calendar ---------- */
+.calendar-page { max-width: 1320px; }
+.calendar-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.segmented { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+.segmented button { border: 0; border-radius: 0; }
+.segmented button[aria-pressed="true"] { background: var(--surface-2); font-weight: 600; }
+.calendar-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+.week-label { margin-bottom: 8px; }
+.week-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+.day-card { display: flex; flex-direction: column; gap: 6px; min-height: 200px; padding: 10px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); min-width: 0; }
+.day-card.today { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.day-card.past { opacity: 0.8; }
+.day-card.rest { background: color-mix(in srgb, var(--surface-2) 60%, var(--surface)); }
+.day-card.drop { outline: 2px dashed var(--accent); }
+.day-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.day-head strong { font-size: 14px; }
+.rest-toggle { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); }
+.slots { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.slot { display: grid; gap: 4px; padding: 8px; border-radius: 10px; background: var(--surface-2); cursor: grab; font-size: 13px; }
+.slot.done { background: color-mix(in srgb, var(--good) 12%, var(--surface)); cursor: default; }
+.slot-title { display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
+.slot-title strong { font-size: 13px; overflow-wrap: anywhere; }
+.slot-actions { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+.check { color: var(--good); font-weight: 700; }
+.small-select { font-size: 12px; padding: 3px 6px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); max-width: 100%; }
+.day-note { width: 100%; resize: vertical; font-size: 12px; padding: 4px 8px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: var(--ink); margin-top: auto; }
+.day-note:hover, .day-note:focus { border-color: var(--line); background: var(--surface); }
+.warn { color: var(--warn); }
+.month-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.month-weekday { text-align: center; font-size: 12px; color: var(--muted); text-transform: capitalize; }
+.month-cell { display: grid; align-content: start; gap: 4px; min-height: 72px; padding: 6px; border-radius: 10px; text-align: left; background: var(--surface); }
+.month-cell.outside { opacity: 0.4; }
+.month-cell.today { border-color: var(--accent); }
+.month-day { font-size: 13px; font-weight: 600; }
+.month-marks { display: flex; gap: 3px; flex-wrap: wrap; align-items: center; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; }
+.dot.done { background: var(--good); }
+.dot.planned { border: 2px solid var(--accent); }
+.rest-mark { font-size: 10px; color: var(--muted); }
+.planner { position: sticky; top: 76px; display: flex; flex-direction: column; gap: 10px; max-height: calc(100vh - 100px); padding: 14px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }
+.planner-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.planner-head h2 { font-size: 16px; }
+.planner-messages { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; overflow-y: auto; min-height: 80px; }
+.planner-message { display: grid; gap: 6px; padding: 8px 10px; border-radius: 12px; font-size: 14px; }
+.planner-message p { margin: 0; white-space: pre-wrap; }
+.planner-message.user { background: color-mix(in srgb, var(--accent) 12%, var(--surface)); justify-self: end; max-width: 90%; }
+.planner-message.assistant { background: var(--surface-2); }
+.proposals { display: grid; gap: 6px; }
+.proposal { display: grid; gap: 6px; padding: 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-size: 13px; }
+.proposal.accepted { border-color: color-mix(in srgb, var(--good) 50%, var(--line)); }
+.proposal.skipped { opacity: 0.6; }
+.proposal-status { font-size: 12px; color: var(--muted); }
+.proposal-status.accepted { color: var(--good); }
+.proposal-status.failed { color: var(--bad); }
+.planner-form { display: grid; gap: 6px; }
+.planner-form textarea { resize: vertical; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-size: 14px; }
+.planner-ideas { justify-content: flex-start; }
+.routines-section { display: grid; gap: 14px; }
+
+@media (max-width: 1100px) {
+  .calendar-layout { grid-template-columns: 1fr; }
+  .planner { position: static; max-height: none; }
+  .planner-messages { max-height: 420px; }
+}
+@media (max-width: 860px) {
+  .week-grid { grid-template-columns: 1fr; }
+  .day-card { min-height: 0; }
+}
+.day-card > .small-select { width: 100%; }

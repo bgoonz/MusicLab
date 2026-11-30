@@ -81,7 +81,7 @@ export function RoutinePage() {
     if (!routine || !window.confirm(`Delete the routine "${routine.title}"? Your practice history stays.`)) return;
     latest.current = null;
     await routines.remove(routine.id);
-    navigate("/today");
+    navigate("/calendar");
   }
 
   if (routine === undefined) return <main className="page" />;
@@ -89,7 +89,7 @@ export function RoutinePage() {
     return (
       <main className="page narrow">
         <h1>Routine not found</h1>
-        <p className="muted">It may have been deleted. <Link to="/today">Back to Today's practice</Link>.</p>
+        <p className="muted">It may have been deleted. <Link to="/calendar">Back to the calendar</Link>.</p>
       </main>
     );
   }
@@ -98,7 +98,7 @@ export function RoutinePage() {
     <main className="page routine-editor">
       <div className="tool-head">
         <div className="grow">
-          <p className="crumbs"><Link to="/today">Today's practice</Link></p>
+          <p className="crumbs"><Link to="/calendar">Calendar</Link></p>
           <input className="title-input" aria-label="Routine name" data-testid="routine-title" maxLength={120} value={routine.title}
             onChange={(event) => update((r) => ({ ...r, title: event.target.value }))} />
           <p className="muted small">

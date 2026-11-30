@@ -8,6 +8,7 @@ import { FirestoreLessonRepository, FirestoreProgressRepository, FirestoreToolRe
 import { IndexedDbLessonRepository, type LessonRepository } from "../services/lessons";
 import { FirestoreRecords, IndexedDbRecords, type RecordRepository } from "../services/records";
 import type { RoutineRecord, SessionRecord } from "../services/routines";
+import type { CalendarWeek } from "../services/calendar";
 import { FirestoreSettingsRepository, LocalSettingsRepository, type SettingsRepository } from "../services/user-settings";
 import { LocalProgressRepository, type ProgressRepository } from "../services/progress";
 import { BrowserSecretStore, type SecretStore } from "../services/secrets";
@@ -27,6 +28,8 @@ export interface Services {
   lessons: LessonRepository;
   routines: RecordRepository<RoutineRecord>;
   sessions: RecordRepository<SessionRecord>;
+  /** The practice calendar, one record per week. */
+  calendar: RecordRepository<CalendarWeek>;
   settings: SettingsRepository;
   /** Published tools and ratings, shared with everyone (or on this device without accounts). */
   community: CommunityRepository;
@@ -44,6 +47,7 @@ export interface Services {
     lessons: LessonRepository;
     routines: RecordRepository<RoutineRecord>;
     sessions: RecordRepository<SessionRecord>;
+    calendar: RecordRepository<CalendarWeek>;
     settings: SettingsRepository;
   };
 }
@@ -103,6 +107,7 @@ export function ServicesProvider({ platform, children }: { platform: Platform; c
       lessons: new IndexedDbLessonRepository(guest.id) as LessonRepository,
       routines: new IndexedDbRecords<RoutineRecord>(guest.id, "routines") as RecordRepository<RoutineRecord>,
       sessions: new IndexedDbRecords<SessionRecord>(guest.id, "sessions") as RecordRepository<SessionRecord>,
+      calendar: new IndexedDbRecords<CalendarWeek>(guest.id, "calendar") as RecordRepository<CalendarWeek>,
       settings: new LocalSettingsRepository() as SettingsRepository,
     };
   }, []);
@@ -123,6 +128,7 @@ export function ServicesProvider({ platform, children }: { platform: Platform; c
       lessons: cloud ? new FirestoreLessonRepository(platform.db!, user.id) : device.lessons,
       routines: cloud ? new FirestoreRecords<RoutineRecord>(platform.db!, user.id, "routines") : device.routines,
       sessions: cloud ? new FirestoreRecords<SessionRecord>(platform.db!, user.id, "sessions") : device.sessions,
+      calendar: cloud ? new FirestoreRecords<CalendarWeek>(platform.db!, user.id, "calendar") : device.calendar,
       settings: cloud ? new FirestoreSettingsRepository(platform.db!, user.id) : device.settings,
     };
     // Rebuild only when the signed-in account changes.

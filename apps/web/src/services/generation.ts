@@ -2,6 +2,7 @@ import {
   createOpenRouterModel,
   digestLesson,
   generateTool,
+  planPractice,
   summarizeTemplates,
   listModels as listModelsDirect,
   type GenerateResult,
@@ -14,6 +15,9 @@ import type {
   GenerateRequest,
   GenerateUsage,
   LessonDigest,
+  PlannerEvent,
+  PlannerReply,
+  PlannerRequest,
   ModelInfo,
   ServerStatus,
 } from "@practice-lab/protocol";
@@ -31,6 +35,8 @@ export interface ToolGenerator {
   generate(request: GenerateRequest, onEvent: (event: GenerateEvent) => void, signal: AbortSignal): Promise<GenerateResult>;
   /** Clean up a lesson transcript into notes and a practice plan. */
   digestLesson(request: DigestLessonRequest, onEvent: (event: DigestLessonEvent) => void, signal: AbortSignal): Promise<{ digest: LessonDigest; usage?: GenerateUsage }>;
+  /** One turn of the practice planner chat. */
+  plan(request: PlannerRequest, onEvent: (event: PlannerEvent) => void, signal: AbortSignal): Promise<{ plan: PlannerReply; usage?: GenerateUsage }>;
 }
 
 const sources: GeneratorSources = {
@@ -47,6 +53,7 @@ export function browserGenerator(apiKey: string): ToolGenerator {
     kind: "browser",
     generate: (request, onEvent, signal) => generateTool(request, { chat, sources, onEvent, signal }),
     digestLesson: (request, onEvent, signal) => digestLesson(request, { chat, templates: templateSummaries, onEvent, signal }),
+    plan: (request, onEvent, signal) => planPractice(request, { chat, onEvent, signal }),
   };
 }
 
@@ -88,6 +95,9 @@ export function serverGenerator(): ToolGenerator {
     generate: (request, onEvent, signal) =>
       postStream<GenerateEvent, GenerateResult>("/api/generate", request, signal, onEvent, (event) =>
         event.type === "tool" ? { tool: event.tool, summary: event.summary, usage: event.usage } : undefined),
+    plan: (request, onEvent, signal) =>
+      postStream<PlannerEvent, { plan: PlannerReply; usage?: GenerateUsage }>("/api/plan", request, signal, onEvent, (event) =>
+        event.type === "plan" ? { plan: event.plan, usage: event.usage } : undefined),
     digestLesson: (request, onEvent, signal) =>
       postStream<DigestLessonEvent, { digest: LessonDigest; usage?: GenerateUsage }>("/api/lesson", request, signal, onEvent, (event) =>
         event.type === "lesson" ? { digest: event.digest, usage: event.usage } : undefined),

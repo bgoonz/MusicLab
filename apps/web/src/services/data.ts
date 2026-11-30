@@ -1,4 +1,5 @@
 import { parseUserSettings, type UserSettings } from "@practice-lab/protocol";
+import type { CalendarWeek } from "./calendar";
 import type { CommunityRepository } from "./community";
 import type { LessonRecord, LessonRepository } from "./lessons";
 import type { ProgressRepository } from "./progress";
@@ -20,6 +21,7 @@ export interface DataStores {
   routines: RecordRepository<RoutineRecord>;
   sessions: RecordRepository<SessionRecord>;
   settings: SettingsRepository;
+  calendar?: RecordRepository<CalendarWeek>;
 }
 
 export const EXPORT_FORMAT = "practice-lab-export";
@@ -143,9 +145,10 @@ export async function deleteAllLessons(stores: Pick<DataStores, "lessons">) {
   for (const lesson of await stores.lessons.list()) await stores.lessons.remove(lesson.id);
 }
 
-export async function deleteAllRoutines(stores: Pick<DataStores, "routines" | "sessions">) {
+export async function deleteAllRoutines(stores: Pick<DataStores, "routines" | "sessions" | "calendar">) {
   for (const routine of await stores.routines.list()) await stores.routines.remove(routine.id);
   for (const session of await stores.sessions.list()) await stores.sessions.remove(session.id);
+  for (const week of (await stores.calendar?.list()) ?? []) await stores.calendar!.remove(week.id);
 }
 
 /** Everything stored for this person: tools, progress, lessons, routines, history and settings. */

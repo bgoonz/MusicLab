@@ -1,4 +1,4 @@
-import { EFFORTS, PREFERRED_SOUNDS, THEME_MODES, type UserSettings } from "@practice-lab/protocol";
+import { DEFAULT_PLANNER_MODEL, EFFORTS, PREFERRED_SOUNDS, THEME_MODES, type UserSettings } from "@practice-lab/protocol";
 import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { usePageMeta } from "../library/PracticePage";
@@ -27,7 +27,7 @@ export function SettingsPage() {
   const importInput = useRef<HTMLInputElement>(null);
   usePageMeta("Settings | Practice Lab", "Your Practice Lab preferences.");
 
-  const stores = { tools: services.tools, progress: services.progress, lessons: services.lessons, routines: services.routines, sessions: services.sessions, settings: services.settings };
+  const stores = { tools: services.tools, progress: services.progress, lessons: services.lessons, routines: services.routines, sessions: services.sessions, settings: services.settings, calendar: services.calendar };
   const set = <K extends keyof UserSettings>(key: K) => (value: UserSettings[K]) => update({ [key]: value } as Partial<UserSettings>);
 
   async function run(message: string, task: () => Promise<string>) {
@@ -181,6 +181,11 @@ export function SettingsPage() {
                 <input type="text" spellCheck={false} value={ai.model} onChange={(event) => ai.setModel(event.target.value.trim())} />
               </label>
               <label>
+                <span>Planner model</span>
+                <input type="text" spellCheck={false} value={settings.plannerModel ?? ""} placeholder={DEFAULT_PLANNER_MODEL} data-testid="pref-planner-model"
+                  onChange={(event) => set("plannerModel")(event.target.value.trim() || null)} />
+              </label>
+              <label>
                 <span>Effort</span>
                 <select value={ai.effort} onChange={(event) => ai.setEffort(event.target.value as (typeof EFFORTS)[number])}>
                   {EFFORTS.map((effort) => <option key={effort} value={effort}>{effort[0]!.toUpperCase() + effort.slice(1)}</option>)}
@@ -237,7 +242,7 @@ export function SettingsPage() {
                 <div className="row">
                   <button type="button" className="danger" onClick={() => void confirmDelete("all your tools and their saved progress", () => deleteAllTools(stores))}>Delete all tools</button>
                   <button type="button" className="danger" onClick={() => void confirmDelete("all your lessons", () => deleteAllLessons(stores))}>Delete all lessons</button>
-                  <button type="button" className="danger" onClick={() => void confirmDelete("all your routines and practice history", () => deleteAllRoutines(stores))}>Delete all routines</button>
+                  <button type="button" className="danger" onClick={() => void confirmDelete("all your routines, practice history and calendar", () => deleteAllRoutines(stores))}>Delete all routines</button>
                 </div>
               </div>
               {!user.isGuest && (

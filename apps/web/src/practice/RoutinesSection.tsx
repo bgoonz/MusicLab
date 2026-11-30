@@ -4,8 +4,11 @@ import { useServices } from "../app/services";
 import { timeAgo } from "../library/files";
 import { newRoutine, starterRoutine, totalMinutes, type RoutineRecord, type SessionRecord } from "../services/routines";
 
-/** Today's Practice: your routines, where you left off, and recent sessions. */
-export function TodayPage() {
+/**
+ * Your routines, where you left off, and recent sessions: the practice part of the calendar page
+ * (it used to be the Today page). `refreshKey` reloads it after the calendar or planner changes data.
+ */
+export function RoutinesSection({ refreshKey = 0 }: { refreshKey?: number }) {
   const { routines, sessions, user, auth } = useServices();
   const navigate = useNavigate();
   const [list, setList] = useState<RoutineRecord[] | null>(null);
@@ -15,7 +18,7 @@ export function TodayPage() {
     setList(null);
     void routines.list().then((all) => setList(all.sort((a, b) => (b.lastPracticedAt ?? b.updatedAt) - (a.lastPracticedAt ?? a.updatedAt))));
     void sessions.list().then((all) => setRecent(all.sort((a, b) => b.endedAt - a.endedAt).slice(0, 6)));
-  }, [routines, sessions]);
+  }, [routines, sessions, refreshKey]);
 
   async function create(routine: RoutineRecord, then: "edit" | "play") {
     const saved = await routines.save(routine);
@@ -25,11 +28,11 @@ export function TodayPage() {
   const last = recent[0];
 
   return (
-    <main className="page today">
-      <div className="tool-head">
+    <div className="routines-section">
+      <div className="shelf-head">
         <div>
-          <h1>Today's practice</h1>
-          <p className="muted">Routines open each drill with its settings and a timer, and end with a recap of what you did.</p>
+          <h2>Your routines</h2>
+          <p className="muted small">Routines open each drill with its settings and a timer, and end with a recap of what you did.</p>
         </div>
         <button type="button" className="primary" data-testid="new-routine" onClick={() => void create(newRoutine(user.id), "edit")}>New routine</button>
       </div>
@@ -89,6 +92,6 @@ export function TodayPage() {
           </ul>
         </section>
       )}
-    </main>
+    </div>
   );
 }

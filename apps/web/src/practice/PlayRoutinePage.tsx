@@ -102,7 +102,7 @@ export function PlayRoutinePage() {
     return (
       <main className="page narrow">
         <h1>{routine ? "This routine has no drills" : "Routine not found"}</h1>
-        <p className="muted"><Link to={routine ? `/routines/${routine.id}` : "/today"}>{routine ? "Add some drills" : "Back to Today's practice"}</Link></p>
+        <p className="muted"><Link to={routine ? `/routines/${routine.id}` : "/calendar"}>{routine ? "Add some drills" : "Back to the calendar"}</Link></p>
       </main>
     );
   }
@@ -140,7 +140,7 @@ export function PlayRoutinePage() {
     await routines.save({ ...routine, lastPracticedAt: session.endedAt });
     analytics.count("session_completed");
     void profiles.practiced(user).catch(() => {});
-    navigate("/today");
+    navigate("/calendar");
   }
 
   if (phase === "recap") {
@@ -149,7 +149,7 @@ export function PlayRoutinePage() {
     return (
       <main className="page recap">
         <div>
-          <p className="crumbs"><Link to="/today">Today's practice</Link></p>
+          <p className="crumbs"><Link to="/calendar">Calendar</Link></p>
           <h1>Nice work</h1>
           <p className="muted">{routine.title}: {formatSeconds(totalSeconds)} of practice.</p>
         </div>
@@ -186,7 +186,7 @@ export function PlayRoutinePage() {
         <div className="row">
           <button type="button" className="primary" data-testid="save-session" disabled={saving} onClick={() => void save()}>Save and finish</button>
           <button type="button" onClick={() => setPhase("practice")}>Back to the drills</button>
-          <Link to="/today" className="button">Discard</Link>
+          <Link to="/calendar" className="button">Discard</Link>
         </div>
       </main>
     );
@@ -197,7 +197,7 @@ export function PlayRoutinePage() {
     <main className="page play-routine">
       <div className="play-head">
         <div>
-          <p className="crumbs"><Link to="/today">Today's practice</Link> / {routine.title}</p>
+          <p className="crumbs"><Link to="/calendar">Calendar</Link> / {routine.title}</p>
           <h1 data-testid="drill-title">{tool?.manifest.title ?? drill!.title}</h1>
           <p className="muted small">Drill {index + 1} of {routine.drills.length}{drill!.goal ? <> · <strong>Goal:</strong> {drill!.goal}</> : null}</p>
           {reviews[index]?.length ? <p className="small review-note" data-testid="review-note">Bringing back: {reviews[index]!.join(", ")}</p> : null}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { BrowserRouter, Link, NavLink, Route, Routes, useLocation } from "react-router";
+import { BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation } from "react-router";
 import { LessonPage } from "../lessons/LessonPage";
 import { LessonsPage } from "../lessons/LessonsPage";
 import { NewLessonPage } from "../lessons/NewLessonPage";
@@ -12,7 +12,7 @@ import { AdminPage } from "../admin/AdminPage";
 import { useIsAdmin } from "../admin/access";
 import { PlayRoutinePage } from "../practice/PlayRoutinePage";
 import { RoutinePage } from "../practice/RoutinePage";
-import { TodayPage } from "../practice/TodayPage";
+import { CalendarPage } from "../calendar/CalendarPage";
 import { FEEDBACK_FORM, FeedbackPage } from "./FeedbackPage";
 import { ToolPage } from "../tool/ToolPage";
 import { WorkshopPage } from "../workshop/WorkshopPage";
@@ -50,7 +50,7 @@ function Header() {
       <div className="header-menu" id="main-menu" onKeyDown={(event) => { if (event.key === "Escape") setMenuOpen(false); }}>
         <nav className="app-nav" aria-label="Main">
           <NavLink to="/" end>Library</NavLink>
-          <NavLink to="/today">Today</NavLink>
+          <NavLink to="/calendar">Calendar</NavLink>
           <NavLink to="/lessons">Lessons</NavLink>
           <NavLink to="/community">Community</NavLink>
           {isAdmin && <NavLink to="/admin" data-testid="nav-admin">Admin</NavLink>}
@@ -97,7 +97,9 @@ export function App({ platform }: { platform: Platform }) {
               <Routes>
                 <Route path="/" element={<LibraryPage />} />
                 <Route path="/new" element={<WorkshopPage />} />
-                <Route path="/today" element={<TodayPage />} />
+                <Route path="/calendar" element={<CalendarPage />} />
+                {/* The Today page became part of the calendar. */}
+                <Route path="/today" element={<Navigate to="/calendar" replace />} />
                 <Route path="/routines/:routineId" element={<RoutinePage />} />
                 <Route path="/routines/:routineId/play" element={<PlayRoutinePage />} />
                 <Route path="/lessons" element={<LessonsPage />} />

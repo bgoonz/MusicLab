@@ -60,6 +60,7 @@ export function LibraryPage() {
       const follow = (source: DrillSource): DrillSource => (source.kind === "tool" && renamed.has(source.id) ? { kind: "tool", id: renamed.get(source.id)! } : source);
       await moveRecords(device.routines, services.routines, (r) => ({ ...r, drills: r.drills.map((d) => ({ ...d, source: follow(d.source) })) }));
       await moveRecords(device.sessions, services.sessions, (s) => ({ ...s, drills: s.drills.map((d) => ({ ...d, source: follow(d.source) })) }));
+      await moveRecords(device.calendar, services.calendar);
       localStorage.removeItem(key);
       setDeviceCount(0);
       setMine(await tools.list());

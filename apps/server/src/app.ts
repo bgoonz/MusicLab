@@ -3,6 +3,8 @@ import { bodyLimit } from "hono/body-limit";
 import { stream } from "hono/streaming";
 import {
   DigestLessonRequestSchema,
+  PlannerRequestSchema,
+  type PlannerEvent,
   GenerateRequestSchema,
   type DigestLessonEvent,
   type Effort,
@@ -10,7 +12,7 @@ import {
   type ModelInfo,
   type ServerStatus,
 } from "@practice-lab/protocol";
-import { GenerationError, OpenRouterError, digestLesson, generateTool, summarizeTemplates, type ChatModel, type GeneratorSources } from "@practice-lab/generator";
+import { GenerationError, OpenRouterError, digestLesson, generateTool, planPractice, summarizeTemplates, type ChatModel, type GeneratorSources } from "@practice-lab/generator";
 
 export interface AppDeps {
   /** Null when the server has no OpenRouter key; users can still bring their own in the browser. */
@@ -100,6 +102,28 @@ export function createApp(deps: AppDeps) {
     });
   });
 
+  app.post("/api/plan", bodyLimit({ maxSize: 512 * 1024 }), async (c) => {
+    if (!deps.chat) return c.json({ error: "The server has no OpenRouter key. Add your own key in the app." }, 503);
+    const parsed = PlannerRequestSchema.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) return c.json({ error: parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ") }, 400);
+    const chat = deps.chat;
+    c.header("Content-Type", "application/x-ndjson; charset=utf-8");
+    c.header("Cache-Control", "no-store");
+    return stream(c, async (out) => {
+      const controller = new AbortController();
+      out.onAbort(() => controller.abort());
+      const send = (event: PlannerEvent) => out.write(`${JSON.stringify(event)}\n`);
+      try {
+        const { plan, usage } = await planPractice(parsed.data, { chat, signal: controller.signal, onEvent: (event) => void send(event) });
+        await send({ type: "plan", plan, usage });
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        const message = error instanceof GenerationError || error instanceof OpenRouterError ? error.message : `Planning failed: ${(error as Error).message}`;
+        await send({ type: "error", message });
+      }
+    });
+  });
+
   app.post("/api/lesson", bodyLimit({ maxSize: 512 * 1024 }), async (c) => {
     if (!deps.chat) return c.json({ error: "The server has no OpenRouter key. Add your own key in the app." }, 503);
     const parsed = DigestLessonRequestSchema.safeParse(await c.req.json().catch(() => null));
@@ -111,8 +135,7 @@ export function createApp(deps: AppDeps) {
     return stream(c, async (out) => {
       const controller = new AbortController();
       out.onAbort(() => controller.abort());
-      const send = (event: DigestLessonEvent) => out.write(`${JSON.stringify(event)}
-`);
+      const send = (event: DigestLessonEvent) => out.write(`${JSON.stringify(event)}\n`);
       try {
         const { digest, usage } = await digestLesson(parsed.data, {
           chat,
