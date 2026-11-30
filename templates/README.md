@@ -10,7 +10,7 @@ Starter tools written against the [Practice SDK](../packages/sdk/REFERENCE.md). 
 | Template | Category | Shows |
 |---|---|---|
 | `gap-click-ramp` | Metronome | `onBeat`, count-in, `setBpm(bpm, time)` on a downbeat, silent bars, saving a best |
-| `chord-play-along` | Play-along | Parsing chord symbols, `chord`/`note` on the clock, comping patterns, next-chord preview |
+| `chord-play-along` | Play-along | Parsing chord symbols, `chord`/`note` on the clock, comping patterns, next-chord preview, looping the hard part with `setRange` (bars picked by clicking chords, repeat count, tempo ramp per pass) |
 | `groove-pads` | Play-along | `every("16n")`, `<lab-pads>`, drums, 16th swing, autosaved pattern |
 | `rhythm-reading` | Rhythm | ABC notation, `lab.score.match` for per-note early/late and per-bar scores (taps via `inputTime()`, mic attacks via `onOnset`), an early/late timeline, `lab.mic.calibrate()` for mic timing, multi-phase runs |
 | `chord-quality-ear` | Ear training | Quiz loop, `chordNotes`, broken vs block playback, user-selectable answer set |
@@ -41,6 +41,10 @@ Starter tools written against the [Practice SDK](../packages/sdk/REFERENCE.md). 
 - Use SDK components and `lab-*` classes before custom UI, so tools look like one product in
   both light and dark themes. Use theme variables (`var(--lab-accent)`) instead of fixed
   colours.
+- Drills that practice part of a piece use `lab.clock.setRange` for count-in, looping and
+  tempo ramps instead of counting bars by hand. Show bars to people from 1, show the pass and
+  tempo while looping, and make the loop presettable (`loop`, `loopFrom`, `loopTo`, …) so
+  routines can reopen it.
 - Score timing with `lab.score.match`, not hand-rolled nearest-note code: show each note early
   or late in ms, count misses and extras, and summarise per bar. Mic times are already corrected
   for the device's measured latency; tools that score mic timing show whether it's measured and

@@ -23,7 +23,7 @@ import { defineComponents } from "./ui/components";
 import { installStyles } from "./ui/styles";
 
 export type { BeatInfo, BeatCallback, Clock } from "./clock";
-export type { Meter, Position } from "./position";
+export type { Meter, Position, RangeOptions, TempoPlan } from "./position";
 export type { Drum, Instrument, Pitch, Sound, SynthInstrument } from "./sound";
 export { SAMPLED_INSTRUMENTS, DRUM_KIT } from "./sound-catalog";
 export { positionAt } from "./position";
@@ -31,7 +31,7 @@ export type { Mic, TimedPitch } from "./input/mic";
 export type { Midi, TimedMidiNote } from "./input/midi";
 export type { Onset, PitchReading, TimingResult } from "./input/analysis";
 export type { CalibrationResult } from "./input/calibration";
-export type { BarSummary, ExpectedNote, ExtraNote, MatchOptions, MatchResult, NoteRating, NoteResult, PlayedInput } from "./input/match";
+export type { BarSummary, ExpectedNote, ExtraNote, MatchOptions, MatchResult, NoteRating, NoteResult, PassSummary, PlayedInput } from "./input/match";
 export { matchPerformance } from "./input/match";
 
 /** What the SDK needs from whoever embeds it (the sandbox bootstrap). */

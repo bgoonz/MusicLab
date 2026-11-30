@@ -59,10 +59,11 @@ the `time` you are given, and do visual updates inside `ui()`.
 | `lab.clock.on("start" \| "stop" \| "tempo" \| "meter", fn)` | Events. Returns an unsubscribe function. |
 | `lab.clock.position()` / `.now()` | Current position and the scheduler's audio time (runs slightly ahead of what is heard). |
 | `lab.clock.inputTime()` | Audio time of what the listener hears right now. Compare taps or key presses against callback `time` values to score timing. |
+| `lab.clock.setRange({ from, bars, repeat, tempo })` / `.range` | Play or loop a range of bars instead of from bar 0 (below). `setRange(null)` goes back to the whole piece. |
 
-The callback receives `{ time, bar, beat, step, bpm, countingIn, isDownbeat, ui }`. `bar` is
-negative during a count-in. `step` is the subdivision index within the bar (0–15 for `"16n"`
-in 4/4).
+The callback receives `{ time, bar, beat, step, bpm, countingIn, isDownbeat, pass, passStart, ui }`.
+`bar` is negative during a count-in. `step` is the subdivision index within the bar (0–15 for
+`"16n"` in 4/4). `pass` and `passStart` belong to ranges (below); without one, `pass` is 0.
 
 ```js
 lab.clock.onBeat(({ time, beat, ui }) => {
@@ -70,6 +71,33 @@ lab.clock.onBeat(({ time, beat, ui }) => {
   ui(() => beats.highlight(beat));
 });
 ```
+
+### Ranges and loops: `lab.clock.setRange`
+
+Start somewhere other than bar 0, or loop a few bars, on the same clock everything else uses:
+
+```js
+lab.clock.setRange({
+  from: 4,                        // bar 4 (bars count from 0; show people bar + 1). Or { bar: 4, beat: 2 }.
+  bars: 2,                        // length of one pass (or `beats: 6`); leave out to play on from `from`
+  repeat: 4,                      // passes, then the clock stops itself (default: until stopped)
+  tempo: { step: 4, to: 120 },    // +4 BPM at each pass boundary, held at 120 (or { start, step, to },
+                                  // or { passes: [80, 90, 100] }); negative steps slow down
+});
+await lab.clock.start({ countIn: 1 });  // the count-in plays once, before the first pass
+```
+
+- Callbacks get the musical `bar`/`beat` inside the range, so code like
+  `chords[bar % chords.length]` plays the right chord. `pass` counts passes from 0 and
+  `passStart` is true on the first step of each one.
+- `time` keeps increasing through every pass (the clock never jumps back), so collect expected
+  notes from callbacks with their `pass` and `lab.score.match` scores across the whole loop,
+  with `result.passes` giving each pass's tally.
+- Tempo changes land exactly on the pass boundary; the first callback of a pass already sees
+  the new `bpm`. The count-in plays at the first pass's tempo. When play stops, a range that
+  changed the tempo puts back the tempo play was pressed at.
+- Set the range before starting. Calling `setRange` while running restarts from the count-in,
+  so only call it when the range really changes. It throws a readable error for a bad range.
 
 Scoring a tap against the beat:
 
@@ -215,7 +243,7 @@ most one written note, in order, choosing the pairing with the most matches and 
 errors (and right pitches over wrong ones). Call it again whenever input arrives; it's fast.
 
 - **`expected`**: `[{ time } | { beat }, …]`, each optionally with `pitch` (`"E4"` or MIDI
-  number), `bar`, and `id` (anything; it comes back on the result). `beat` counts from
+  number), `bar`, `pass` (from a looped range), and `id` (anything; it comes back on the result). `beat` counts from
   `options.start` at `options.bpm`; bars are worked out from beats (`beatsPerBar`, default 4).
 - **`played`**: audio times (`lab.clock.inputTime()` for taps), mic onsets or pitches
   (`{ time, midi }`), MIDI notes (note-offs are ignored), or `{ time, pitch }`.
@@ -234,6 +262,8 @@ meanOffsetMs, meanAbsOffsetMs, score, tendency, pending }`:
   negative when early, positive when late, `null` when missed.
 - `extras`: `{ index, time, pitch, bar }` for input that matched nothing.
 - `bars`: the same tallies per bar, each with its own `score`.
+- `passes`: per pass through a loop (`{ pass, score, missed, …, bars }`), when notes have a
+  `pass`; otherwise a single pass 0.
 - `score` is 0–100 (good 1, ok 0.75, off 0.4, wrong pitch halves, each extra costs 0.5).
   `tendency` is `"early"`, `"late"` or `"centered"`. `lab.score.windows` has the defaults.
 

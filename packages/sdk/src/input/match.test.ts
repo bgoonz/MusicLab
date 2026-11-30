@@ -80,6 +80,18 @@ describe("matchPerformance", () => {
     expect(result.results.map((r) => [r.index, r.id, r.rating])).toEqual([[0, "b", "good"], [1, "a", "good"]]);
   });
 
+  it("summarises each pass through a loop, with its own bars", () => {
+    const expected = [0, 1].flatMap((pass) => [0, 1].map((bar) => ({ time: pass * 4 + bar * 2 + 1, bar: bar + 4, pass })));
+    // Pass 0 clean; pass 1 misses bar 5 and has an extra in bar 4.
+    const result = matchPerformance(expected, [1, 3, 5.01, 5.6]);
+    expect(result.passes.map((p) => [p.pass, p.score, p.missed, p.extra])).toEqual([[0, 100, 0, 0], [1, 25, 1, 1]]);
+    expect(result.passes[1]!.bars.map((b) => [b.bar, b.matched])).toEqual([[4, 1], [5, 0]]);
+    expect(result.results.map((r) => r.pass)).toEqual([0, 0, 1, 1]);
+    expect(result.extras[0]).toMatchObject({ bar: 4, pass: 1 });
+    // Without passes there is one, pass 0.
+    expect(matchPerformance(at(1), [1]).passes.map((p) => p.pass)).toEqual([0]);
+  });
+
   it("names a note without a time", () => {
     expect(() => matchPerformance([{}], [])).toThrow(/needs a "time" or a "beat"/);
   });

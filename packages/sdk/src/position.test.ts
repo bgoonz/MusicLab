@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { positionAt, ticksPerBar, ticksPerBeat } from "./position";
+import { passTempo, positionAt, resolveRange, ticksPerBar, ticksPerBeat } from "./position";
 
 const PPQ = 192;
 const fourFour = { beats: 4, unit: 4 };
@@ -32,5 +32,53 @@ describe("positionAt", () => {
 
   it("tolerates floating-point ticks from the audio clock", () => {
     expect(positionAt(PPQ * 4 - 0.0001, { ppq: PPQ, meter: fourFour })).toMatchObject({ bar: 1, beat: 0, isDownbeat: true });
+  });
+});
+
+describe("ranges and loops", () => {
+  const bar = PPQ * 4;
+
+  it("resolves bars, beats and repeats into ticks", () => {
+    expect(resolveRange({ from: 4, bars: 2, repeat: 3 }, PPQ, fourFour)).toEqual({ start: 4 * bar, length: 2 * bar, repeat: 3 });
+    expect(resolveRange({ from: { bar: 2, beat: 2 }, beats: 6 }, PPQ, fourFour)).toEqual({ start: 2 * bar + 2 * PPQ, length: 6 * PPQ, repeat: Infinity });
+    expect(resolveRange({ from: 3 }, PPQ, fourFour)).toEqual({ start: 3 * bar, length: null, repeat: Infinity });
+    expect(resolveRange({}, PPQ, { beats: 6, unit: 8 })).toEqual({ start: 0, length: null, repeat: Infinity });
+  });
+
+  it("explains bad ranges", () => {
+    expect(() => resolveRange({ from: -1 }, PPQ, fourFour)).toThrow(/from must be a bar number/);
+    expect(() => resolveRange({ from: { bar: 1, beat: 4 } }, PPQ, fourFour)).toThrow(/from.beat must be 0 to 3/);
+    expect(() => resolveRange({ bars: 0 }, PPQ, fourFour)).toThrow(/at least 1/);
+    expect(() => resolveRange({ bars: 2, repeat: 0 }, PPQ, fourFour)).toThrow(/repeat must be at least 1/);
+    expect(() => resolveRange({ repeat: 2 }, PPQ, fourFour)).toThrow(/needs a length/);
+  });
+
+  it("maps the running clock onto the range, pass by pass, after the count-in", () => {
+    const range = resolveRange({ from: 4, bars: 2, repeat: 2 }, PPQ, fourFour);
+    const at = (ticks: number) => positionAt(ticks, { ppq: PPQ, meter: fourFour, countInBars: 1, range });
+    expect(at(0)).toMatchObject({ bar: -1, countingIn: true, pass: 0, done: false });
+    expect(at(bar)).toMatchObject({ bar: 4, beat: 0, pass: 0, passStart: true, isDownbeat: true });
+    expect(at(bar + 5 * PPQ)).toMatchObject({ bar: 5, beat: 1, pass: 0, passStart: false });
+    expect(at(3 * bar)).toMatchObject({ bar: 4, beat: 0, pass: 1, passStart: true, done: false });
+    expect(at(4 * bar + 3 * PPQ)).toMatchObject({ bar: 5, beat: 3, pass: 1 });
+    expect(at(5 * bar)).toMatchObject({ pass: 2, done: true });
+  });
+
+  it("handles ranges that start mid-bar, and playing on from a bar", () => {
+    const midBar = resolveRange({ from: { bar: 1, beat: 2 }, beats: 4 }, PPQ, fourFour);
+    expect(positionAt(0, { ppq: PPQ, meter: fourFour, range: midBar })).toMatchObject({ bar: 1, beat: 2, passStart: true, isDownbeat: false });
+    expect(positionAt(2 * PPQ, { ppq: PPQ, meter: fourFour, range: midBar })).toMatchObject({ bar: 2, beat: 0, isDownbeat: true, passStart: false });
+    expect(positionAt(4 * PPQ, { ppq: PPQ, meter: fourFour, range: midBar })).toMatchObject({ bar: 1, beat: 2, pass: 1, passStart: true });
+    const playOn = resolveRange({ from: 8 }, PPQ, fourFour);
+    expect(positionAt(10 * bar, { ppq: PPQ, meter: fourFour, range: playOn })).toMatchObject({ bar: 18, pass: 0, done: false });
+  });
+
+  it("plans the tempo for each pass", () => {
+    const ramp = { step: 4, to: 100 };
+    expect([0, 1, 2, 5, 9].map((pass) => passTempo(pass, ramp, 88))).toEqual([88, 92, 96, 100, 100]);
+    expect([0, 1, 3].map((pass) => passTempo(pass, { start: 120, step: -10, to: 100 }, 80))).toEqual([120, 110, 100]);
+    expect([0, 1, 2, 7].map((pass) => passTempo(pass, { passes: [60, 70, 80] }, 90))).toEqual([60, 70, 80, 80]);
+    expect(passTempo(3, undefined, 90)).toBe(90);
+    expect(passTempo(3, { step: 5 }, 90)).toBe(105);
   });
 });

@@ -1,5 +1,5 @@
 import * as Tone from "tone";
-import { positionAt, ticksPerBar, type Meter, type Position } from "./position";
+import { passTempo, positionAt, resolveRange, ticksPerBar, type Meter, type Position, type RangeOptions, type TickRange } from "./position";
 import type { Sound } from "./sound";
 
 export interface BeatInfo extends Position {
@@ -40,6 +40,12 @@ export function createClock(sound: Sound) {
   let meter: Meter = { beats: 4, unit: 4 };
   let countInBars = 0;
   let countInId: number | null = null;
+  // Where to play (lab.clock.setRange), and what the clock scheduled for it on this run.
+  let rangeOptions: RangeOptions | null = null;
+  let range: TickRange | null = null;
+  let rangeIds: number[] = [];
+  let tempoBeforeRange: number | null = null;
+  let lastStart: StartOptions = {};
   // Our own flag: the transport only reports "started" once its scheduled start time arrives,
   // a few milliseconds after start() returns.
   let running = false;
@@ -63,6 +69,7 @@ export function createClock(sound: Sound) {
       meter,
       countInBars,
       stepTicks,
+      range,
     });
     return {
       ...position,
@@ -72,6 +79,37 @@ export function createClock(sound: Sound) {
         draw.schedule(update, time);
       },
     };
+  }
+
+  /** Resolve the range for this run and schedule its tempo changes and its end. */
+  function scheduleRange() {
+    range = rangeOptions ? resolveRange(rangeOptions, transport.PPQ, meter) : null;
+    tempoBeforeRange = null;
+    if (!range || range.length === null) return;
+    const { length, repeat } = range;
+    const offset = countInBars * ticksPerBar(transport.PPQ, meter);
+    const plan = rangeOptions?.tempo;
+    if (plan) {
+      const startBpm = transport.bpm.value;
+      tempoBeforeRange = startBpm;
+      const clamp = (bpm: number) => Math.min(MAX_BPM, Math.max(MIN_BPM, bpm));
+      transport.bpm.value = clamp(passTempo(0, plan, startBpm)); // the count-in is at the first pass's tempo
+      emit("tempo");
+      // Runs one tick before each boundary, so the change is in place when callbacks on the
+      // pass's first beat ask for the tempo.
+      rangeIds.push(transport.scheduleRepeat((time) => {
+        const pass = Math.round((transport.getTicksAtTime(time) + 1 - offset) / length);
+        if (pass < 1 || pass >= repeat) return;
+        const boundary = time + 60 / transport.bpm.getValueAtTime(time) / transport.PPQ - 1e-6;
+        transport.bpm.setValueAtTime(clamp(passTempo(pass, plan, startBpm)), boundary);
+        draw.schedule(() => emit("tempo"), boundary);
+      }, `${length}i`, `${offset + length - 1}i`));
+    }
+    if (repeat !== Infinity) {
+      rangeIds.push(transport.scheduleOnce((time) => {
+        draw.schedule(() => { if (running) clock.stop(); }, time);
+      }, `${offset + repeat * length}i`));
+    }
   }
 
   const clock = {
@@ -143,7 +181,9 @@ export function createClock(sound: Sound) {
       }
       if (!running) return; // stopped while audio was starting
       if (transport.state === "stopped") {
+        lastStart = options;
         countInBars = Math.max(0, Math.min(8, Math.floor(options.countIn ?? 0)));
+        scheduleRange();
         if (countInBars > 0) {
           countInId = transport.scheduleRepeat(
             (time) => {
@@ -167,8 +207,39 @@ export function createClock(sound: Sound) {
       transport.stop();
       if (countInId !== null) transport.clear(countInId);
       countInId = null;
+      for (const id of rangeIds) transport.clear(id);
+      rangeIds = [];
       draw.cancel(0);
+      // A range that changed the tempo puts back the tempo play was pressed at.
+      if (tempoBeforeRange !== null) {
+        transport.bpm.cancelScheduledValues(0);
+        transport.bpm.value = tempoBeforeRange;
+        tempoBeforeRange = null;
+        emit("tempo");
+      }
       emit("stop");
+    },
+
+    /**
+     * Play a range of bars instead of from bar 0: { from, bars | beats, repeat, tempo }. Bars
+     * count from 0; `from` can be { bar, beat }. With a length it loops (`repeat` passes, then
+     * stops); without one it plays on from `from`. `tempo` changes the tempo at each pass
+     * boundary, e.g. { step: 4, to: 120 }. Callbacks get the musical `bar`/`beat` inside the
+     * range plus `pass`; their `time` keeps increasing, so scoring works across passes.
+     * null goes back to playing from bar 0. Changing it while running restarts from the count-in.
+     */
+    setRange(options: RangeOptions | null) {
+      if (options) resolveRange(options, transport.PPQ, meter); // validate now, with a clear error
+      rangeOptions = options ? { ...options } : null;
+      if (running) {
+        clock.stop();
+        void clock.start(lastStart);
+      }
+    },
+
+    /** The range set with setRange, or null. */
+    get range(): RangeOptions | null {
+      return rangeOptions ? { ...rangeOptions } : null;
     },
 
     /** Pause, keeping the position. start() resumes. */
@@ -193,7 +264,7 @@ export function createClock(sound: Sound) {
       if (!(stepTicks > 0)) throw new RangeError(`Invalid interval "${interval}"`);
       const id = transport.scheduleRepeat((time) => {
         const info = infoAt(time, stepTicks);
-        if (info.countingIn && !options.duringCountIn) return;
+        if (info.done || (info.countingIn && !options.duringCountIn)) return;
         try {
           callback(info);
         } catch (error) {

@@ -70,6 +70,32 @@ test("the chord play-along follows the progression and flags bad symbols", async
   await expect(frame.locator(".chip.current")).toHaveText("C");
 });
 
+test("the chord play-along loops the hard part, ramping the tempo each pass", async ({ page }) => {
+  const frame = await openTemplate(page, "Chord Play-Along");
+  await frame.locator("#progression").fill("C G Am F");
+  // Click the first and last chord of the hard part: Am and F are bars 3–4.
+  await frame.locator(".chip", { hasText: "Am" }).click();
+  await frame.locator(".chip", { hasText: "F" }).click();
+  await expect(frame.locator("#loop")).toBeChecked();
+  await expect(frame.locator("#loopFrom")).toHaveValue("3");
+  await expect(frame.locator("#loopTo")).toHaveValue("4");
+  await expect(frame.locator(".chip.in-loop")).toHaveText(["Am", "F"]);
+  await frame.locator("#loopRepeat").selectOption("2");
+  await frame.locator("#rampStep").selectOption("10");
+  await frame.locator("#rampTo").fill("195");
+  await frame.locator("#rampTo").dispatchEvent("change");
+  await expect(frame.locator("#loop-info")).toHaveText("Bars 3–4, 2 times, +10 BPM a pass up to 195.");
+  await frame.locator("lab-tempo input[type=range]").fill("180");
+  await frame.locator("lab-play-button button").click();
+  await expect(frame.locator("#bar")).toHaveText(/^Bar 3 · beat \d · pass 1 of 2 · 180 BPM$/, { timeout: 8_000 });
+  await expect(frame.locator("#current")).toHaveText(/Am|F/);
+  // The second pass is 10 BPM faster (180 + 10, under the 195 target).
+  await expect(frame.locator("#bar")).toHaveText(/pass 2 of 2 · 190 BPM$/, { timeout: 8_000 });
+  // After two passes it stops by itself and the starting tempo comes back.
+  await expect(frame.locator("lab-play-button button")).toHaveAttribute("aria-pressed", "false", { timeout: 8_000 });
+  await expect(frame.locator("lab-tempo strong")).toHaveText("180");
+});
+
 test("the chord play-along plays a drum groove with a crash at the top", async ({ page }) => {
   const frame = await openTemplate(page, "Chord Play-Along");
   const tool = page.frames().find((f) => f.url().endsWith("/run.html"))!;

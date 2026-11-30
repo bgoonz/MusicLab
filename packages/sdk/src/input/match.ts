@@ -18,6 +18,8 @@ export interface ExpectedNote {
   bar?: number;
   /** Expected pitch, when the pitch matters too. */
   pitch?: PitchLike;
+  /** Pass through a looped range (the clock callback's `pass`), for per-pass results. */
+  pass?: number;
   /** Anything the tool wants back on the result, e.g. an index into its score. */
   id?: unknown;
 }
@@ -55,6 +57,7 @@ export interface NoteResult {
   index: number;
   time: number;
   bar: number;
+  pass: number;
   pitch: number | null;
   id?: unknown;
   rating: NoteRating;
@@ -71,8 +74,9 @@ export interface ExtraNote {
   index: number;
   time: number;
   pitch: number | null;
-  /** Bar of the nearest expected note. */
+  /** Bar and pass of the nearest expected note. */
   bar: number;
+  pass: number;
 }
 
 export interface MatchTally {
@@ -96,12 +100,21 @@ export interface BarSummary extends MatchTally {
   bar: number;
 }
 
+export interface PassSummary extends MatchTally {
+  pass: number;
+  /** Per-bar tallies within this pass. */
+  bars: BarSummary[];
+}
+
 export interface MatchResult extends MatchTally {
   /** One result per expected note, in time order of the input list. */
   notes: number;
   results: NoteResult[];
   extras: ExtraNote[];
+  /** Per bar, over every pass. */
   bars: BarSummary[];
+  /** Per pass through a looped range, when notes have a `pass`; one entry (pass 0) otherwise. */
+  passes: PassSummary[];
   /** "early", "late" or "centered", from the average offset. */
   tendency: "early" | "late" | "centered" | null;
   pending: number;
@@ -171,7 +184,7 @@ export function matchPerformance(expected: readonly ExpectedNote[], played: read
     const time = note.time ?? (note.beat !== undefined ? start + note.beat * secondsPerBeat : NaN);
     if (!Number.isFinite(time)) throw new TypeError(`lab.score.match: expected note ${index} needs a "time" or a "beat"`);
     const bar = note.bar ?? (note.beat !== undefined ? Math.floor(note.beat / beatsPerBar) : 0);
-    return { index, time, bar, pitch: toMidi(note.pitch), id: note.id };
+    return { index, time, bar, pass: note.pass ?? 0, pitch: toMidi(note.pitch), id: note.id };
   }).sort((a, b) => a.time - b.time || a.index - b.index);
 
   // Played events (note-offs are not attacks), sorted.
@@ -228,7 +241,7 @@ export function matchPerformance(expected: readonly ExpectedNote[], played: read
   const now = options.now;
   const results: NoteResult[] = notes.map((note, position) => {
     const inputPosition = pairs.get(position);
-    const base = { index: note.index, time: note.time, bar: note.bar, pitch: note.pitch, ...(note.id !== undefined ? { id: note.id } : {}) };
+    const base = { index: note.index, time: note.time, bar: note.bar, pass: note.pass, pitch: note.pitch, ...(note.id !== undefined ? { id: note.id } : {}) };
     if (inputPosition === undefined) {
       const open = now !== undefined && note.time + window > now;
       return { ...base, rating: open ? "pending" : "missed", played: null, offsetMs: null, pitchOk: null };
@@ -245,28 +258,35 @@ export function matchPerformance(expected: readonly ExpectedNote[], played: read
     };
   });
 
-  const nearestBar = (time: number) => {
-    let bar = 0;
+  const nearest = (time: number) => {
+    let found = { bar: 0, pass: 0 };
     let distance = Infinity;
     for (const note of notes) {
-      if (Math.abs(note.time - time) < distance) { distance = Math.abs(note.time - time); bar = note.bar; }
+      if (Math.abs(note.time - time) < distance) { distance = Math.abs(note.time - time); found = note; }
     }
-    return bar;
+    return { bar: found.bar, pass: found.pass };
   };
   const extras: ExtraNote[] = extraPositions.reverse().map((position) => {
     const input = inputs[position]!;
-    return { index: input.index, time: input.time, pitch: input.pitch, bar: nearestBar(input.time) };
+    return { index: input.index, time: input.time, pitch: input.pitch, ...nearest(input.time) };
   });
 
-  const barNumbers = [...new Set([...results.map((r) => r.bar), ...extras.map((e) => e.bar)])].sort((a, b) => a - b);
-  const bars = barNumbers.map((bar) => ({
-    bar,
-    ...tally(results.filter((r) => r.bar === bar), extras.filter((e) => e.bar === bar).length),
-  }));
+  const byBar = (rs: NoteResult[], es: ExtraNote[]) =>
+    [...new Set([...rs.map((r) => r.bar), ...es.map((e) => e.bar)])].sort((a, b) => a - b).map((bar) => ({
+      bar,
+      ...tally(rs.filter((r) => r.bar === bar), es.filter((e) => e.bar === bar).length),
+    }));
+  const bars = byBar(results, extras);
+  const passNumbers = [...new Set([0, ...results.map((r) => r.pass), ...extras.map((e) => e.pass)])].sort((a, b) => a - b);
+  const passes = passNumbers.map((pass) => {
+    const rs = results.filter((r) => r.pass === pass);
+    const es = extras.filter((e) => e.pass === pass);
+    return { pass, ...tally(rs, es.length), bars: byBar(rs, es) };
+  });
 
   const total = tally(results, extras.length);
   const tendency = total.meanOffsetMs === null ? null : Math.abs(total.meanOffsetMs) < 10 ? "centered" : total.meanOffsetMs < 0 ? "early" : "late";
   // Results in the order the tool gave the notes.
   results.sort((a, b) => a.index - b.index);
-  return { ...total, results, extras, bars, tendency, pending: results.filter((r) => r.rating === "pending").length };
+  return { ...total, results, extras, bars, passes, tendency, pending: results.filter((r) => r.rating === "pending").length };
 }

@@ -90,3 +90,44 @@ test("lab.score.match scores simulated input in the sandbox, applying the latenc
     windows: { goodMs: 35, okMs: 75, missMs: 150 },
   });
 });
+
+test("a clock range loops bars with a tempo per pass, stops after its repeats, and matching scores each pass", async ({ page }) => {
+  await runTool(page, toolFile("range-check", `
+    <button id="go">Go</button><output id="out">…</output>
+    <script>
+      const beats = [];
+      lab.clock.bpm = 100;
+      lab.clock.setRange({ from: 2, bars: 1, repeat: 2, tempo: { passes: [200, 240] } });
+      lab.clock.onBeat(({ time, bar, beat, pass, passStart, bpm }) => beats.push({ time, bar, beat, pass, passStart, bpm: Math.round(bpm) }));
+      lab.clock.on("stop", () => {
+        const expected = beats.map((b) => ({ time: b.time, bar: b.bar, pass: b.pass }));
+        const played = beats.map((b, i) => b.time + (b.pass === 0 ? 0.01 : (i % 2 ? 0.06 : -0.02)));
+        const r = lab.score.match(expected, played);
+        document.getElementById("out").textContent = JSON.stringify({
+          bars: beats.map((b) => b.bar), passes: beats.map((b) => b.pass), starts: beats.filter((b) => b.passStart).length,
+          bpm: beats.map((b) => b.bpm), increasing: beats.every((b, i) => i === 0 || b.time > beats[i - 1].time),
+          after: Math.round(lab.clock.bpm), scores: r.passes.map((p) => [p.pass, p.notes, p.good, p.ok]),
+        });
+      });
+      document.getElementById("go").addEventListener("click", () => lab.clock.start());
+    </script>`));
+  const frame = toolFrame(page);
+  await frame.locator("#go").click();
+  await expect(frame.locator("#out")).not.toHaveText("…", { timeout: 10_000 });
+  expect(JSON.parse((await frame.locator("#out").textContent())!)).toEqual({
+    bars: [2, 2, 2, 2, 2, 2, 2, 2],
+    passes: [0, 0, 0, 0, 1, 1, 1, 1],
+    starts: 2,
+    bpm: [200, 200, 200, 200, 240, 240, 240, 240],
+    increasing: true,
+    after: 100, // the tempo play was pressed at comes back
+    scores: [[0, 4, 4, 0], [1, 4, 2, 2]],
+  });
+});
+
+test("setRange explains a bad range", async ({ page }) => {
+  await runTool(page, toolFile("range-bad", `
+    <output id="out">…</output>
+    <script>try { lab.clock.setRange({ from: 1, repeat: 3 }); } catch (e) { document.getElementById("out").textContent = e.message; }</script>`));
+  await expect(toolFrame(page).locator("#out")).toHaveText("setRange: repeat needs a length (bars or beats)");
+});
