@@ -23,3 +23,18 @@ export async function openCode(page: Page) {
   const toggle = page.getByTestId("show-code");
   if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
 }
+
+/**
+ * A drill left within its first second counts as skipped, so wait until the current drill has
+ * counted more than a second. The timer shows whole seconds left (rounded down), so two ticks
+ * down from any reading is always more than a second in.
+ */
+export async function practiceOverASecond(page: Page) {
+  const timer = page.getByTestId("drill-timer");
+  const secondsLeft = async () => {
+    const [minutes, seconds] = (await timer.textContent())!.split(":").map(Number);
+    return minutes! * 60 + seconds!;
+  };
+  const first = await secondsLeft();
+  await expect.poll(secondsLeft, { timeout: 5_000 }).toBeLessThanOrEqual(first - 2);
+}

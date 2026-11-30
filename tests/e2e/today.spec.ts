@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { toolFrame } from "./helpers";
+import { practiceOverASecond, toolFrame } from "./helpers";
 
 test("a routine opens each drill with its settings, collects results and ends with a saved recap", async ({ page }) => {
   await page.goto("/");
@@ -16,6 +16,7 @@ test("a routine opens each drill with its settings, collects results and ends wi
   await frame.getByRole("button", { name: "Start" }).click();
   await frame.locator("#choices button:not([hidden])").first().click();
   await expect(frame.locator("#score")).toHaveText(/^[01] \/ 1$/);
+  await practiceOverASecond(page);
 
   // Drill 2 and 3, then the recap.
   await page.getByTestId("next-drill").click();
@@ -99,6 +100,7 @@ test("what a drill missed comes back the next time the routine runs", async ({ p
     await frame.getByRole("button", { name: "Next" }).click();
   }
   const missed = (await frame.locator("#feedback").textContent())!.match(/That was a (.+)\./)![1]!;
+  await practiceOverASecond(page);
   await page.getByText("End the session now").click();
   await expect(page.getByTestId("recap")).toContainText(`${missed} ascending`);
   await page.getByTestId("save-session").click();
@@ -113,8 +115,7 @@ test("what a drill missed comes back the next time the routine runs", async ({ p
   // Practice it this time (a drill left within a second counts as skipped).
   await frame.getByRole("button", { name: "Start" }).click();
   await frame.locator("#choices button:not([hidden])").first().click();
-  await expect(page.getByTestId("drill-timer")).not.toHaveText(/^2:00$/);
-  await page.waitForTimeout(1100);
+  await practiceOverASecond(page);
   await page.getByTestId("next-drill").click();
   await page.getByTestId("next-drill").click();
   await page.getByTestId("next-drill").click();

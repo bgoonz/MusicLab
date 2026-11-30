@@ -16,6 +16,8 @@ async function withStarterRoutine(page: Page) {
   await page.goto("/calendar");
   await page.getByTestId("new-routine").waitFor();
   await page.getByTestId("starter-routine").click();
+  // The player opens once the routine is saved; leaving sooner can lose the save.
+  await expect(page).toHaveURL(/\/routines\/[^/]+\/play$/);
   await page.goto("/calendar");
 }
 
