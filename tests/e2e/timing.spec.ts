@@ -156,3 +156,35 @@ test("a tempo map changes tempo on its bars, scaled by the practice speed", asyn
   expect(out.beats).toEqual([[0, 80, 160], [0, 80, 160], [0, 80, 160], [0, 80, 160], [1, 120, 240], [1, 120, 240], [1, 120, 240], [1, 120, 240]]);
   expect(out).toMatchObject({ after: 100, at1: 240, speed: 0.5 });
 });
+
+test("the band's parts mute and come back on downbeats, and solo leaves only the soloed part", async ({ page }) => {
+  await runTool(page, toolFile("band-check", `
+    <button id="go">Go</button><output id="out">…</output>
+    <script>
+      const hits = { drum: [], bass: [] };
+      const drum = lab.sound.drum.bind(lab.sound);
+      const note = lab.sound.note.bind(lab.sound);
+      lab.sound.drum = (name, time, o) => { hits.drum.push(time); drum(name, time, o); };
+      lab.sound.note = (p, d, time, o) => { hits.bass.push(time); note(p, d, time, o); };
+      lab.clock.bpm = 240;
+      const band = lab.band({ chords: ["C", "G"], groove: "rock", comping: "off" });
+      const downbeats = [];
+      lab.clock.onBeat(({ time, bar, beat }) => {
+        if (beat === 0) downbeats[bar] = time;
+        if (bar === 1 && beat === 1) band.parts.drums.mute();          // lands on bar 2
+        if (bar === 2 && beat === 1) { band.parts.drums.unmute(); band.parts.bass.solo(); } // bar 3: bass only
+        if (bar === 4 && beat === 0) lab.clock.stop();
+      });
+      lab.clock.on("stop", () => {
+        const count = (times, bar) => times.filter((t) => t >= downbeats[bar] - 0.001 && t < downbeats[bar + 1] - 0.001).length;
+        document.getElementById("out").textContent = JSON.stringify([0, 1, 2, 3].map((bar) => [count(hits.drum, bar), count(hits.bass, bar)]));
+      });
+      document.getElementById("go").addEventListener("click", () => lab.clock.start());
+    </script>`));
+  const frame = toolFrame(page);
+  await frame.locator("#go").click();
+  await expect(frame.locator("#out")).not.toHaveText("…", { timeout: 10_000 });
+  const bars = JSON.parse((await frame.locator("#out").textContent())!) as [number, number][];
+  // Rock: 12 drum hits a bar (plus a crash at the top of each pass through C G); bass on 1 and 3.
+  expect(bars).toEqual([[13, 2], [12, 2], [0, 2], [0, 2]]);
+});

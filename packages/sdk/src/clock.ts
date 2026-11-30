@@ -341,6 +341,26 @@ export function createClock(sound: Sound) {
       emit("tempo");
     },
 
+    /**
+     * Audio time of the next downbeat (or the start of the next pass in a range) after what's
+     * being heard, or null when stopped. Use it to make a change land in time.
+     */
+    nextDownbeat(): number | null {
+      if (!running || transport.state !== "started") return null;
+      const perBeat = ticksPerBeat(transport.PPQ, meter);
+      const now = transport.getTicksAtTime(Tone.now());
+      let tick = Math.floor(now / perBeat) * perBeat + perBeat;
+      for (let i = 0; i < meter.beats * 2 + 1; i++, tick += perBeat) {
+        const position = positionAt(tick, { ppq: transport.PPQ, meter, countInBars, range });
+        if (position.isDownbeat || position.passStart) {
+          // The transport's own tick clock knows every scheduled tempo change.
+          const internal = (transport as unknown as { _clock: { getTimeOfTick(tick: number): number } })._clock;
+          return internal.getTimeOfTick(tick);
+        }
+      }
+      return null;
+    },
+
     /** The position right now, for polling-style UIs. */
     position(): BeatInfo {
       return infoAt(Tone.now());

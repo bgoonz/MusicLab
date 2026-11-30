@@ -151,6 +151,67 @@ Samples download on first use (piano on the first click), and until they arrive 
 instead. Call `lab.sound.load(...)` for every sampled instrument the tool uses, at startup or when
 the user picks one: `lab.sound.load("cello", "drums")`.
 
+## `lab.patterns`: reusable rhythms, grooves and melodies
+
+Beat-relative events you build once and reuse: transpose, retempo, join, play on the clock,
+and score. Events are `{ beat, duration?, velocity?, pitch?, drum?, chord? }` (beats from 0).
+
+| Make | |
+|---|---|
+| `rhythm("x.x.X--.", { step, pitch?, drum?, chord? })` | `x` note, `X` accent, `.` rest, `-` holds; each character is `step` beats (default 0.25). |
+| `drums({ kick: "x...x...", snare: "..x...x." }, { step: 0.5 })` | A groove, one grid per drum. |
+| `melody(["C4", "E4", null, "G4"], { step: 0.5 })` | Notes in a row; `null` is a rest. |
+| `pattern(events, { beats })` | Anything else. `chord: true` means "the current chord" (comping). |
+| `grooves.rock` … `pop`, `ballad`, `swing`, `bossa`, `funk` | One bar of 4/4 drums. |
+| `comping.sustain` … `pulse`, `charleston`, `"half notes"`, `anticipation` | One bar of chord rhythm. |
+| `rhythms.tresillo` … `quarters`, `eighths`, `"son clave"`, `"rumba clave"`, `backbeat`, `offbeats` | Rhythm cells. |
+| `transposeChord("Dm7", 2)` | `"Em7"` (keeps quality and slash bass). |
+
+A pattern has `events`, `beats`, and returns new patterns from `transpose(semitones)`,
+`stretch(factor)` (2 = half speed), `shift(beats)`, `then(other)`, `repeat(n)`,
+`slice(from, to)`, `filter(fn)`. `at(time, bpm)` gives events with audio `time` and `duration`
+in seconds; `expected({ start, bpm, bar, beatsPerBar, pass })` gives notes for
+`lab.score.match` (each `id` is the event index). Call and response: play a phrase, then
+expect it back one phrase later:
+
+```js
+const call = lab.patterns.rhythm("x.x.xx.x", { step: 0.5, drum: "rim" });
+lab.clock.onBeat(({ time, bar, beat, bpm }) => {
+  if (beat !== 0) return;
+  if (bar % 2 === 0) lab.parts.create("call").play(call, time, bpm);      // bandmate plays
+  else expected.push(...call.expected({ start: time, bpm, bar }));        // you answer
+});
+```
+
+## `lab.parts` and `lab.band`: backing parts
+
+`lab.parts.create(name, { volume, instrument })` makes a named layer with the same calls as
+`lab.sound` (`note`, `notes`, `chord`, `drum`, `click`) plus `play(pattern, time, bpm,
+{ chord, instrument })`. Each part has `mute(on = true)`, `unmute()`, `solo(on = true)`,
+`volume` (0–1, scales velocity), `muted`, `soloed` and `audible(time)`. While any part is soloed
+only soloed parts play. **While the clock runs, mute and solo land on the next downbeat** (or the
+start of the next pass in a range), so the band drops out and comes back in time; pass
+`{ now: true }` to change at once. `lab.parts.muteAll(on)`, `lab.parts.unsolo()`,
+`lab.parts.get(name)`, `lab.parts.all`.
+
+`lab.clock.nextDownbeat()` gives the audio time of that next downbeat (null when stopped).
+
+`lab.band(options)` is a ready backing band on the clock, made of the parts `"chords"`,
+`"bass"`, `"drums"` and `"click"`:
+
+```js
+const band = lab.band({
+  chords: ["Dm7", "G7", "Cmaj7", "Cmaj7"], barsPerChord: 1,
+  groove: "swing",            // a name from lab.patterns.grooves, a pattern, or "off"
+  comping: "charleston",      // a name from lab.patterns.comping, a pattern, or "off"
+  bass: true, click: false, instrument: "piano", bassInstrument: "acoustic-bass", crash: true,
+});
+band.set({ groove: "bossa" });            // change anything; applies from the next beat
+band.parts.drums.mute();                  // the drums drop out at the next downbeat
+band.chordAt(bar);                        // the chord at a bar
+band.remove();                            // take the band off the clock
+```
+
 ## `lab.theory`: music theory
 
 All of [tonal](https://github.com/tonaljs/tonal) (`Note`, `Chord`, `Scale`, `Interval`, `Key`,

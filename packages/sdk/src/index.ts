@@ -16,6 +16,8 @@ import { matchPerformance, DEFAULT_WINDOWS } from "./input/match";
 import { createMic } from "./input/mic";
 import { createMidi } from "./input/midi";
 import { notation } from "./notation";
+import { createBand, createParts } from "./parts";
+import { COMPING, GROOVES, RHYTHMS, drums, melody, pattern, rhythm, transposeChord } from "./patterns";
 import { random } from "./random";
 import { createSound } from "./sound";
 import { createTheory } from "./theory";
@@ -28,6 +30,8 @@ export type { Drum, Instrument, Pitch, Sound, SynthInstrument } from "./sound";
 export { SAMPLED_INSTRUMENTS, DRUM_KIT } from "./sound-catalog";
 export { positionAt } from "./position";
 export type { Mic, TimedPitch } from "./input/mic";
+export type { Band, BandOptions, Part, Parts } from "./parts";
+export type { Pattern, PatternEvent, TimedEvent } from "./patterns";
 export type { Midi, TimedMidiNote } from "./input/midi";
 export type { Onset, PitchReading, TimingResult } from "./input/analysis";
 export type { CalibrationResult } from "./input/calibration";
@@ -56,6 +60,7 @@ function createLab(host: LabHost) {
   const sound = createSound();
   const input = { permissions: host.manifest.permissions, request: host.request, onInput: host.onInput, inputLatencyMs: host.inputLatencyMs };
   const clock = createClock(sound);
+  const parts = createParts(sound, clock);
   const fields = host.manifest.settings ?? [];
   const values = Object.freeze(resolveSettings(fields, host.settings ?? host.defaults));
   return {
@@ -67,6 +72,18 @@ function createLab(host: LabHost) {
     theory: createTheory(),
     random,
     notation,
+    /**
+     * Reusable patterns: beat-relative rhythms, grooves, comping and melodies you can transpose,
+     * stretch, join, play and score. See REFERENCE.md.
+     */
+    patterns: Object.freeze({
+      pattern, rhythm, drums, melody, transposeChord,
+      grooves: GROOVES, comping: COMPING, rhythms: RHYTHMS,
+    }),
+    /** Backing parts with mute, solo and volume; mute/solo changes land on the next downbeat. */
+    parts,
+    /** A backing band (chords, bass, drums, click) on the clock, built from parts. */
+    band: createBand(clock, parts, sound),
     /** Microphone input: pitch and note attacks. Needs "microphone" in the manifest permissions. */
     mic: createMic(input),
     /** MIDI keyboard input. Needs "midi" in the manifest permissions. */
