@@ -139,6 +139,48 @@ test("the chord play-along loops the hard part and speeds up each pass", async (
   await expect(frame.locator("#loopOptions")).toBeHidden();
 });
 
+test("the chord play-along takes the progression through the keys", async ({ page }) => {
+  const frame = await openTemplate(page, "Chord Play-Along");
+  const tool = page.frames().find((f) => f.url().endsWith("/run.html"))!;
+  await frame.locator("#progression").fill("C G7");
+  await frame.locator("#keys").selectOption("fourths");
+  await expect(frame.locator("#key")).toHaveText("Key: C");
+  await frame.locator("lab-tempo input[type=range]").fill("200");
+  await tool.evaluate(() => window.lab.sound.unlock());
+  await frame.locator("lab-play-button button").click();
+
+  // At the end of the first pass the hint already names the next key's first chord.
+  await expect(frame.locator("#current")).toHaveText("G7", { timeout: 8_000 });
+  await expect(frame.locator("#next")).toHaveText("Next: F", { timeout: 4_000 });
+  await expect(frame.locator("#current")).toHaveText("F", { timeout: 4_000 });
+  await expect(frame.locator("#key")).toHaveText("Key: F");
+  await expect(frame.locator(".chip")).toHaveText(["F", "C7"]);
+  // Then on round the circle of fourths, spelled with flats.
+  await expect(frame.locator("#key")).toHaveText("Key: Bb", { timeout: 6_000 });
+  await expect(frame.locator(".chip")).toHaveText(["Bb", "F7"]);
+  await frame.locator("lab-play-button button").click();
+  await expect(frame.locator(".chip")).toHaveText(["C", "G7"]);
+  await expect(frame.locator("#key")).toHaveText("Key: C");
+
+  // Up a half step from A minor uses flats; up a whole step from C goes to D with sharps.
+  await frame.locator("#progression").fill("Am7 D7/F#");
+  await frame.locator("#keys").selectOption("half");
+  await frame.locator("lab-play-button button").click();
+  await expect(frame.locator("#key")).toHaveText("Key: Bb minor", { timeout: 8_000 });
+  await expect(frame.locator(".chip")).toHaveText(["Bbm7", "Eb7/G"]);
+  await frame.locator("lab-play-button button").click();
+  await frame.locator("#progression").fill("C F");
+  await frame.locator("#keys").selectOption("whole");
+  await frame.locator("#keysEvery").fill("2");
+  await frame.locator("#keysEvery").dispatchEvent("change");
+  await frame.locator("lab-play-button button").click();
+  await expect(frame.locator("#bar")).toHaveText(/Bar 4/, { timeout: 8_000 });
+  await expect(frame.locator("#key")).toHaveText("Key: C");
+  await expect(frame.locator("#key")).toHaveText("Key: D", { timeout: 4_000 });
+  await expect(frame.locator(".chip")).toHaveText(["D", "G"]);
+  await frame.locator("lab-play-button button").click();
+});
+
 test("the chord play-along's mixer mutes and solos parts, and keeps the mix", async ({ page }) => {
   const frame = await openTemplate(page, "Chord Play-Along");
   const tool = () => page.frames().find((f) => f.url().endsWith("/run.html"))!;

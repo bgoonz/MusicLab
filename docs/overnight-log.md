@@ -130,3 +130,20 @@ Every commit on this branch passed `npm run typecheck`, `npm test` (Vitest) and
   before this change carry over (drum volume, bass off, click on).
 - Tests: `parts.test.ts` (6), a template test (mute, solo, volume, kept after reload) and an
   SDK test that a change "at bar" takes effect exactly on the next downbeat.
+
+### 8. Take it through the keys (phase 13)
+
+- Chord Play-Along has a new **Through the keys** choice: stay in one key, around the circle of
+  4ths, up a half step, up a whole step, or a new key each time, and **Times through each key**
+  (1–8). The band moves to the next key at the top of each pass through the progression, or
+  through the loop when looping the hard part. The chord strip, the big chord and the "Next:"
+  hint show the new key's chords (the hint names the next key's first chord before it arrives),
+  and a "Key:" label shows where you are. Moved chords are spelled the way the new key is
+  written (Bb, Eb7/G in flat keys; F#, C# in sharp keys), and slash chords move their bass too.
+  Both settings are routine/share presets; the recap counts the keys played.
+- Fixed an SDK bug found on the way: `lab.theory.noteName(61)` returned "Db4", not "C#4" as
+  documented, and `{ flats: true }` gave sharps (Tonal's `fromMidi` already spells with flats).
+  This also affected Note Reader's sharp/flat mix and Pitch Match's labels, which now show the
+  sharps they meant to. New `packages/sdk/src/theory.test.ts`.
+- Test: "the chord play-along takes the progression through the keys" (fourths with the hint and
+  strip, half step from A minor to Bb minor with a slash chord, whole step every 2 passes).

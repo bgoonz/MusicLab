@@ -6,7 +6,7 @@
   "title": "Chord Play-Along",
   "description": "Type any chord progression and play along with a band: chords, bass and drums. Practice changes at a tempo you choose.",
   "category": "Play-along",
-  "instructions": "Enter chord symbols separated by spaces (for example: C G Am F) and pick a groove. Watch the next chord coming up, and change on the downbeat. To drill a hard change, loop just those chords and let each pass speed up until you reach your target tempo.",
+  "instructions": "Enter chord symbols separated by spaces (for example: C G Am F) and pick a groove. Watch the next chord coming up, and change on the downbeat. To learn the changes in every key, take it through the keys: the band moves to a new key each time round. To drill a hard change, loop just those chords and let each pass speed up until you reach your target tempo.",
   "settings": [
     { "key": "progression", "label": "Chord progression", "type": "text", "default": "C G Am F", "maxLength": 200, "help": "Chord symbols separated by spaces" },
     { "key": "bpm", "label": "Tempo", "type": "number", "default": 90, "min": 40, "max": 200, "unit": "BPM" },
@@ -23,7 +23,10 @@
     { "key": "ramp", "label": "Speed up each pass", "type": "boolean", "default": false },
     { "key": "rampStart", "label": "Start at", "type": "number", "default": 60, "min": 40, "max": 200, "unit": "BPM" },
     { "key": "rampTarget", "label": "Work up to", "type": "number", "default": 100, "min": 40, "max": 200, "unit": "BPM" },
-    { "key": "rampStep", "label": "Faster by", "type": "number", "default": 4, "min": 1, "max": 20, "unit": "BPM", "help": "Added after each pass" }
+    { "key": "rampStep", "label": "Faster by", "type": "number", "default": 4, "min": 1, "max": 20, "unit": "BPM", "help": "Added after each pass" },
+    { "key": "keys", "label": "Take it through the keys", "type": "select", "default": "off",
+      "options": [{ "value": "off", "label": "Stay in one key" }, { "value": "fourths", "label": "Around the circle of 4ths" }, { "value": "half", "label": "Up a half step" }, { "value": "whole", "label": "Up a whole step" }, { "value": "random", "label": "A new key each time" }] },
+    { "key": "keysEvery", "label": "Times through each key", "type": "number", "default": 1, "min": 1, "max": 8 }
   ]
 }
 </script>
@@ -41,7 +44,7 @@
   .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; align-items: end; }
   .options > * { min-width: 0; }
   .options > label { display: grid; gap: 6px; }
-  .options select { width: 100%; }
+  .options select, .options input[type=number] { width: 100%; }
   .options .mix { grid-column: 1 / -1; display: grid; gap: 8px; max-width: 520px; }
   #progression { width: 100%; font-size: 1.1rem; }
   .error { min-height: 1.3em; font-size: 0.9rem; }
@@ -61,6 +64,7 @@
     <span class="lab-label" id="bar">Ready</span>
     <strong id="current">–</strong>
     <span class="lab-muted" id="next">&nbsp;</span>
+    <span class="lab-label" id="key"></span>
   </div>
   <div class="strip" id="strip"></div>
 
@@ -120,6 +124,18 @@
           <option value="strings">Strings</option>
         </select>
       </label>
+      <label><span class="lab-label">Through the keys</span>
+        <select id="keys">
+          <option value="off">Stay in one key</option>
+          <option value="fourths">Around the circle of 4ths</option>
+          <option value="half">Up a half step</option>
+          <option value="whole">Up a whole step</option>
+          <option value="random">A new key each time</option>
+        </select>
+      </label>
+      <label><span class="lab-label">Times through each key</span>
+        <input type="number" id="keysEvery" min="1" max="8" value="1" />
+      </label>
       <label><span class="lab-label">Bass sound</span>
         <select id="bassSound">
           <option value="electric-bass">Electric bass</option>
@@ -164,12 +180,57 @@
       return chip;
     }));
     fillLoopChoices();
+    showKey(lab.clock.running ? shift : 0);
   }
 
   const clampNumber = (value, min, max, fallback) => {
     const number = Math.round(Number(value));
     return Number.isFinite(number) ? Math.min(max, Math.max(min, number)) : fallback;
   };
+
+  // Take it through the keys: each time round the progression (or the loop) can move to a new key.
+  // A key is a shift in semitones from the progression as typed; offsets[n] is the nth key.
+  const KEY_MOVES = { fourths: 5, half: 1, whole: 2 };
+  const SHARP_KEYS = new Set([7, 2, 9, 4, 11]); // G D A E B major: spell with sharps
+  let offsets = [0], passCount = 0, shift = 0;
+  const keysEvery = () => clampNumber($("keysEvery").value, 1, 8, 1);
+  function offsetFor(pass) {
+    const mode = $("keys").value;
+    if (mode === "off") return 0;
+    const round = Math.floor(pass / keysEvery());
+    while (offsets.length <= round) {
+      const previous = offsets.at(-1);
+      const all = Array.from({ length: 12 }, (_, i) => i);
+      offsets.push(mode === "random" ? lab.random.pickNew(all, previous) : (previous + (KEY_MOVES[mode] ?? 0)) % 12);
+    }
+    return offsets[round];
+  }
+  function resetKeys() { offsets = [0]; passCount = 0; shift = 0; }
+
+  // Spell a moved chord the way its new key is written (flats in F, Bb, Eb…; sharps in G, D, A…).
+  function usesSharps(semitones) {
+    const first = lab.theory.Chord.get(chords[0] ?? "C");
+    const tonic = lab.theory.Note.chroma(first.tonic ?? "C") ?? 0;
+    const major = (tonic + semitones + (first.quality === "Minor" ? 3 : 0)) % 12;
+    return SHARP_KEYS.has(major);
+  }
+  function transpose(symbol, semitones) {
+    if (!semitones || !symbol) return symbol;
+    const match = symbol.match(/^([A-G][#b]*)(.*?)(?:\/([A-G][#b]*))?$/);
+    if (!match) return symbol;
+    const flats = !usesSharps(semitones);
+    const move = (note) => lab.theory.noteName(60 + ((lab.theory.Note.chroma(note) + semitones) % 12), { flats, octave: false });
+    return move(match[1]) + match[2] + (match[3] ? `/${move(match[3])}` : "");
+  }
+  function keyName(semitones) {
+    const first = lab.theory.Chord.get(transpose(chords[0], semitones) ?? "");
+    return first.empty ? "" : `${first.tonic}${first.quality === "Minor" ? " minor" : ""}`;
+  }
+  function showKey(semitones) {
+    const chips = chipsForValid();
+    chips.forEach((chip, i) => { chip.textContent = transpose(chords[i], semitones); });
+    $("key").textContent = $("keys").value === "off" || !chords.length ? "" : `Key: ${keyName(semitones)}`;
+  }
 
   // The loop is chosen by chord number (from 1); the clock counts bars.
   function fillLoopChoices(from = $("loopFrom").value, to = $("loopTo").value) {
@@ -230,14 +291,14 @@
     return [...$("strip").children].filter((chip) => !chip.classList.contains("invalid"));
   }
 
-  function show(index, nextIndex, barText) {
+  function show(index, nextIndex, barText, nextShift = shift) {
     const chips = chipsForValid();
     chips.forEach((chip, i) => {
       chip.classList.toggle("current", i === index);
       chip.classList.toggle("next", i === nextIndex && nextIndex !== index);
     });
-    $("current").textContent = chords[index] ?? "–";
-    $("next").textContent = nextIndex !== index && chords[nextIndex] ? `Next: ${chords[nextIndex]}` : " ";
+    $("current").textContent = index >= 0 ? transpose(chords[index], shift) ?? "–" : "–";
+    $("next").textContent = nextIndex !== index && chords[nextIndex] ? `Next: ${transpose(chords[nextIndex], nextShift)}` : " ";
     $("bar").textContent = barText;
   }
 
@@ -272,7 +333,7 @@
     if (!chords.length) return;
     const groove = GROOVES[$("drums").value];
     if ($("style").value === "charleston" && step === 3) {
-      lab.sound.chord(chordAt(bar), "8n", time, { instrument: $("sound").value, velocity: 0.55, part: "chords" });
+      lab.sound.chord(transpose(chordAt(bar), shift), "8n", time, { instrument: $("sound").value, velocity: 0.55, part: "chords" });
     }
     if (!groove) return;
     // A crash marks the top of each pass through the progression, or through the loop.
@@ -288,13 +349,25 @@
     if (!chords.length) return;
     const barsPerChord = $("barsPerChord").value;
     const beats = lab.clock.meter.beats;
+    const looping = lab.clock.looping;
+    // The top of each pass through the progression (or the loop) may move to the next key.
+    if (beat === 0) {
+      const top = looping ? bar === looping.from : bar % (chords.length * barsPerChord) === 0;
+      if (top && barsInRun > 0) passCount += 1;
+      barsInRun += 1;
+      const before = shift;
+      shift = offsetFor(passCount);
+      keysPlayed.add(shift);
+      if (shift !== before) ui(() => showKey(shift));
+    }
     const index = Math.floor(bar / barsPerChord) % chords.length;
     const lastBarOfChord = bar % barsPerChord === barsPerChord - 1;
     let nextIndex = lastBarOfChord && beat >= beats - 2 ? (index + 1) % chords.length : index;
     // At the end of a loop the next chord is the loop's first.
-    const looping = lab.clock.looping;
-    if (looping && nextIndex !== index && bar === looping.to) nextIndex = Math.floor(looping.from / barsPerChord) % chords.length;
-    const symbol = chords[index];
+    let wraps = !looping && nextIndex !== index && nextIndex === 0;
+    if (looping && nextIndex !== index && bar === looping.to) { nextIndex = Math.floor(looping.from / barsPerChord) % chords.length; wraps = true; }
+    const nextShift = wraps ? offsetFor(passCount + 1) : shift;
+    const symbol = transpose(chords[index], shift);
     const style = $("style").value;
     const instrument = $("sound").value;
 
@@ -310,14 +383,15 @@
     }
     lab.sound.click(time, { accent: beat === 0, volume: 0.5, part: "click" });
 
-    ui(() => show(index, nextIndex, `Bar ${bar + 1} · beat ${beat + 1}`));
+    ui(() => show(index, nextIndex, `Bar ${bar + 1} · beat ${beat + 1}`, nextShift));
   });
 
   // This session, across every time play is pressed: for the practice recap.
   // Tempos are what was heard, so a practice speed below 100% counts as slower.
-  let barsPlayed = 0, topBpm = 0, passes = 0;
+  let barsPlayed = 0, topBpm = 0, passes = 0, barsInRun = 0;
+  const keysPlayed = new Set();
   const noteTempo = () => { topBpm = Math.max(topBpm, Math.round(lab.clock.effectiveBpm)); };
-  lab.clock.on("start", () => { noteTempo(); showLoopInfo(); });
+  lab.clock.on("start", () => { noteTempo(); showLoopInfo(); resetKeys(); barsInRun = 0; });
   lab.clock.on("loop", () => {
     if (lab.clock.running && lab.clock.looping?.pass) { passes += 1; noteTempo(); }
     showLoopInfo();
@@ -325,14 +399,17 @@
   lab.clock.onBeat(({ beat, countingIn }) => { if (!countingIn && beat === 0 && chords.length) barsPlayed += 1; });
 
   lab.clock.on("stop", () => {
+    resetKeys();
     show(-1, -1, "Ready");
+    showKey(0);
     showLoopInfo();
     if (!barsPlayed) return;
     noteTempo();
     const measurements = { "top BPM": topBpm, "bars played": barsPlayed };
     if (passes) measurements["loop passes"] = passes;
+    if (keysPlayed.size > 1) measurements.keys = keysPlayed.size;
     lab.result({
-      summary: `${barsPlayed} bars of ${chords.join(" ")} up to ${topBpm} BPM${passes ? `, ${passes} loop passes` : ""}`.slice(0, 200),
+      summary: `${barsPlayed} bars of ${chords.join(" ")} up to ${topBpm} BPM${passes ? `, ${passes} loop passes` : ""}${keysPlayed.size > 1 ? ` in ${keysPlayed.size} keys` : ""}`.slice(0, 200),
       reps: barsPlayed,
       measurements,
     });
@@ -348,6 +425,7 @@
       loop: $("loop").checked, loopFrom: Number($("loopFrom").value) || 1, loopTo: Number($("loopTo").value) || 1,
       ramp: $("ramp").checked, rampStart: clampNumber($("rampStart").value, 40, 200, 60), rampTarget: rampTarget(),
       rampStep: clampNumber($("rampStep").value, 1, 20, 4), speed: $("speed").value,
+      keys: $("keys").value, keysEvery: keysEvery(),
     });
   }
   const useSpeed = () => { lab.clock.speed = $("speed").value / 100; };
@@ -375,6 +453,10 @@
   });
   $("barsPerChord").addEventListener("change", () => { applyLoop(); persist(); });
   $("style").addEventListener("change", persist);
+  // A new key plan starts from the key you're in now.
+  const useKeys = () => { offsets = [shift]; passCount = 0; showKey(lab.clock.running ? shift : 0); };
+  $("keys").addEventListener("change", () => { useKeys(); persist(); });
+  $("keysEvery").addEventListener("change", () => { $("keysEvery").value = keysEvery(); useKeys(); persist(); });
   document.querySelector("lab-tempo").addEventListener("change", persist);
 
   // A routine opens the play-along with its own progression, tempo and groove; otherwise the last ones.
@@ -400,6 +482,8 @@
     $("rampStart").value = clampNumber(start.rampStart, 40, 200, 60);
     $("rampTarget").value = clampNumber(start.rampTarget, 40, 200, 100);
     $("rampStep").value = clampNumber(start.rampStep, 1, 20, 4);
+    if ([...$("keys").options].some((o) => o.value === start.keys)) $("keys").value = start.keys;
+    $("keysEvery").value = clampNumber(start.keysEvery, 1, 8, 1);
     parse();
     fillLoopChoices(start.loopFrom, start.loopTo);
     useSpeed();
