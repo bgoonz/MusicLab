@@ -18,6 +18,8 @@ export const GenerateRequestSchema = z.discriminatedUnion("mode", [
     lesson: z.string().max(30_000).optional(),
     model: ModelIdSchema.optional(),
     effort: z.enum(EFFORTS).optional(),
+    /** About the musician (instrument, level, preferences), from their settings. */
+    about: z.string().max(600).optional(),
   }),
   z.object({
     mode: z.literal("refine"),
@@ -25,6 +27,8 @@ export const GenerateRequestSchema = z.discriminatedUnion("mode", [
     base: ToolSchema,
     model: ModelIdSchema.optional(),
     effort: z.enum(EFFORTS).optional(),
+    /** About the musician (instrument, level, preferences), from their settings. */
+    about: z.string().max(600).optional(),
   }),
   z.object({
     mode: z.literal("repair"),
@@ -34,6 +38,8 @@ export const GenerateRequestSchema = z.discriminatedUnion("mode", [
     prompt: z.string().max(4_000).optional(),
     model: ModelIdSchema.optional(),
     effort: z.enum(EFFORTS).optional(),
+    /** About the musician (instrument, level, preferences), from their settings. */
+    about: z.string().max(600).optional(),
   }),
 ]);
 export type GenerateRequest = z.infer<typeof GenerateRequestSchema>;

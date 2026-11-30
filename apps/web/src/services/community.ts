@@ -1,0 +1,250 @@
+import type { Category, Tool } from "@practice-lab/protocol";
+import {
+  average,
+  collection,
+  count,
+  deleteDoc,
+  doc,
+  getAggregateFromServer,
+  getDoc,
+  getDocs,
+  limit as limitTo,
+  orderBy,
+  query,
+  setDoc,
+  where,
+  type Firestore,
+} from "firebase/firestore";
+import { openDB, type IDBPDatabase } from "idb";
+import type { AppUser } from "./auth";
+
+/**
+ * The community: tools people chose to publish, and ratings out of 10 with short reviews for every
+ * public tool (published ones and the built-in templates). Firestore when accounts exist
+ * (community/{id}, reviews/{toolKey__uid}), or a catalog kept on this device otherwise.
+ */
+
+export interface PublishedTool {
+  id: string;
+  ownerId: string;
+  /** The name the publisher chose to show. */
+  ownerName: string;
+  /** The publisher's own tool id, so republishing updates the same entry. */
+  toolId: string;
+  /** Which of the publisher's versions is public. */
+  version: number;
+  title: string;
+  description: string;
+  category: Category;
+  tool: Tool;
+  publishedAt: number;
+  updatedAt: number;
+}
+
+export interface Review {
+  id: string;
+  /** "community:{publishedId}" or "template:{file}". */
+  toolKey: string;
+  uid: string;
+  name: string;
+  /** 1 to 10. */
+  rating: number;
+  text: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface RatingSummary {
+  average: number | null;
+  count: number;
+}
+
+export const RATING_MAX = 10;
+export const REVIEW_MAX_CHARS = 1000;
+export const communityKey = (publishedId: string) => `community:${publishedId}`;
+export const templateKey = (file: string) => `template:${file}`;
+export const reviewId = (toolKey: string, uid: string) => `${toolKey}__${uid}`;
+/** One entry per publisher and tool, so publishing again updates it. */
+export const publishedId = (ownerId: string, toolId: string) => `${ownerId.replace(/[^a-zA-Z0-9]/g, "").slice(0, 10).toLowerCase()}-${toolId}`;
+/** A short public name from an account name: the first name only. */
+export const publicName = (user: AppUser) => (user.isGuest ? "Guest" : user.name.split(/\s+/)[0]!.slice(0, 40) || "Musician");
+
+export interface CommunityRepository {
+  /** Where published tools and reviews are kept, for the page to explain. */
+  readonly scope: "everyone" | "device";
+  /** Whether this user can publish and review (accounts need to be signed in). */
+  canWrite(user: AppUser): boolean;
+  list(): Promise<PublishedTool[]>;
+  get(id: string): Promise<PublishedTool | null>;
+  publish(entry: Omit<PublishedTool, "publishedAt" | "updatedAt">): Promise<PublishedTool>;
+  unpublish(id: string): Promise<void>;
+  summary(toolKey: string): Promise<RatingSummary>;
+  reviews(toolKey: string, limit?: number): Promise<Review[]>;
+  saveReview(review: Omit<Review, "id" | "createdAt" | "updatedAt">): Promise<Review>;
+  removeReview(toolKey: string, uid: string): Promise<void>;
+  report(input: { publishedId: string; reporterId: string; reason: string }): Promise<void>;
+  /** Unpublish everything this person published and delete their reviews. */
+  removeAllBy(uid: string): Promise<void>;
+}
+
+export function checkRating(rating: number) {
+  if (!Number.isInteger(rating) || rating < 1 || rating > RATING_MAX) throw new Error(`Ratings are whole numbers from 1 to ${RATING_MAX}.`);
+}
+
+function summarize(reviews: Review[]): RatingSummary {
+  if (!reviews.length) return { average: null, count: 0 };
+  return { average: reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length, count: reviews.length };
+}
+
+// ---------- Firestore: shared with everyone ----------
+
+export class FirestoreCommunity implements CommunityRepository {
+  readonly scope = "everyone" as const;
+  constructor(private readonly db: Firestore) {}
+
+  canWrite(user: AppUser) {
+    return !user.isGuest;
+  }
+
+  async list() {
+    const snapshot = await getDocs(query(collection(this.db, "community"), orderBy("updatedAt", "desc"), limitTo(200)));
+    return snapshot.docs.map((d) => d.data() as PublishedTool);
+  }
+
+  async get(id: string) {
+    const snapshot = await getDoc(doc(this.db, "community", id));
+    return snapshot.exists() ? (snapshot.data() as PublishedTool) : null;
+  }
+
+  async publish(entry: Omit<PublishedTool, "publishedAt" | "updatedAt">) {
+    const existing = await this.get(entry.id);
+    const now = Date.now();
+    const saved: PublishedTool = { ...entry, publishedAt: existing?.publishedAt ?? now, updatedAt: now };
+    await setDoc(doc(this.db, "community", entry.id), saved);
+    return saved;
+  }
+
+  async unpublish(id: string) {
+    await deleteDoc(doc(this.db, "community", id));
+  }
+
+  async summary(toolKey: string) {
+    const result = await getAggregateFromServer(query(collection(this.db, "reviews"), where("toolKey", "==", toolKey)), {
+      average: average("rating"),
+      count: count(),
+    });
+    const data = result.data();
+    return { average: data.count ? data.average : null, count: data.count };
+  }
+
+  async reviews(toolKey: string, limit = 20) {
+    const snapshot = await getDocs(query(collection(this.db, "reviews"), where("toolKey", "==", toolKey), orderBy("updatedAt", "desc"), limitTo(limit)));
+    return snapshot.docs.map((d) => d.data() as Review);
+  }
+
+  async saveReview(input: Omit<Review, "id" | "createdAt" | "updatedAt">) {
+    checkRating(input.rating);
+    const id = reviewId(input.toolKey, input.uid);
+    const existing = await getDoc(doc(this.db, "reviews", id));
+    const now = Date.now();
+    const review: Review = { ...input, text: input.text.trim().slice(0, REVIEW_MAX_CHARS), id, createdAt: existing.exists() ? (existing.data() as Review).createdAt : now, updatedAt: now };
+    await setDoc(doc(this.db, "reviews", id), review);
+    return review;
+  }
+
+  async removeReview(toolKey: string, uid: string) {
+    await deleteDoc(doc(this.db, "reviews", reviewId(toolKey, uid)));
+  }
+
+  async report(input: { publishedId: string; reporterId: string; reason: string }) {
+    await setDoc(doc(collection(this.db, "reports")), { ...input, reason: input.reason.slice(0, 500), createdAt: Date.now(), status: "open" });
+  }
+
+  async removeAllBy(uid: string) {
+    const [published, reviews] = await Promise.all([
+      getDocs(query(collection(this.db, "community"), where("ownerId", "==", uid))),
+      getDocs(query(collection(this.db, "reviews"), where("uid", "==", uid))),
+    ]);
+    for (const d of [...published.docs, ...reviews.docs]) await deleteDoc(d.ref);
+  }
+}
+
+// ---------- this device only (no accounts configured, and tests) ----------
+
+export class DeviceCommunity implements CommunityRepository {
+  readonly scope = "device" as const;
+  #db: Promise<IDBPDatabase>;
+
+  constructor(name = "practice-lab-community") {
+    this.#db = openDB(name, 1, {
+      upgrade(db) {
+        db.createObjectStore("community", { keyPath: "id" });
+        db.createObjectStore("reviews", { keyPath: "id" }).createIndex("byTool", "toolKey");
+        db.createObjectStore("reports", { autoIncrement: true });
+      },
+    });
+  }
+
+  canWrite() {
+    return true;
+  }
+
+  async list() {
+    return ((await (await this.#db).getAll("community")) as PublishedTool[]).sort((a, b) => b.updatedAt - a.updatedAt);
+  }
+
+  async get(id: string) {
+    return ((await (await this.#db).get("community", id)) as PublishedTool | undefined) ?? null;
+  }
+
+  async publish(entry: Omit<PublishedTool, "publishedAt" | "updatedAt">) {
+    const existing = await this.get(entry.id);
+    const now = Date.now();
+    const saved: PublishedTool = { ...entry, publishedAt: existing?.publishedAt ?? now, updatedAt: now };
+    await (await this.#db).put("community", saved);
+    return saved;
+  }
+
+  async unpublish(id: string) {
+    await (await this.#db).delete("community", id);
+  }
+
+  async #all(toolKey: string) {
+    return (await (await this.#db).getAllFromIndex("reviews", "byTool", toolKey)) as Review[];
+  }
+
+  async summary(toolKey: string) {
+    return summarize(await this.#all(toolKey));
+  }
+
+  async reviews(toolKey: string, limit = 20) {
+    return (await this.#all(toolKey)).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, limit);
+  }
+
+  async saveReview(input: Omit<Review, "id" | "createdAt" | "updatedAt">) {
+    checkRating(input.rating);
+    const id = reviewId(input.toolKey, input.uid);
+    const existing = (await (await this.#db).get("reviews", id)) as Review | undefined;
+    const now = Date.now();
+    const review: Review = { ...input, text: input.text.trim().slice(0, REVIEW_MAX_CHARS), id, createdAt: existing?.createdAt ?? now, updatedAt: now };
+    await (await this.#db).put("reviews", review);
+    return review;
+  }
+
+  async removeReview(toolKey: string, uid: string) {
+    await (await this.#db).delete("reviews", reviewId(toolKey, uid));
+  }
+
+  async report(input: { publishedId: string; reporterId: string; reason: string }) {
+    await (await this.#db).add("reports", { ...input, createdAt: Date.now() });
+  }
+
+  async removeAllBy(uid: string) {
+    const db = await this.#db;
+    for (const entry of (await db.getAll("community")) as PublishedTool[]) if (entry.ownerId === uid) await db.delete("community", entry.id);
+    for (const review of (await db.getAll("reviews")) as Review[]) if (review.uid === uid) await db.delete("reviews", review.id);
+  }
+}
+
+/** Ratings shown as "8.4". */
+export const formatRating = (value: number | null) => (value === null ? "–" : (Math.round(value * 10) / 10).toFixed(1));

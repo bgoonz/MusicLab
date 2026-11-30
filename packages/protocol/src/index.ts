@@ -5,3 +5,4 @@ export * from "./lint";
 export * from "./generate";
 export * from "./lesson";
 export * from "./settings";
+export * from "./user-settings";

@@ -46,6 +46,8 @@ export interface SandboxOptions {
   settings?: SettingValues | null;
   /** Items to bring back, for tools that declare "review": true. */
   review?: string[] | null;
+  /** Starting values from the musician's preferences (e.g. { bpm: 90 }), used where nothing else is set. */
+  defaults?: SettingValues | null;
   onEvent: (event: SandboxEvent) => void;
   /** How often to ping the tool and how long it may stay silent before it is killed. */
   watchdog?: { intervalMs: number; timeoutMs: number };
@@ -211,6 +213,7 @@ export class SandboxController {
           tool: this.#options.tool,
           theme: this.#options.theme,
           ...this.#presetSettings(),
+          ...this.#defaultSettings(),
           ...(this.#options.tool.manifest.review && this.#options.review?.length ? { review: this.#options.review.slice(0, 30) } : {}),
         });
         this.#startWatchdog();
@@ -237,6 +240,14 @@ export class SandboxController {
         break;
     }
   };
+
+  /** Preference defaults for the settings the tool declares (only keys it has, checked by the SDK too). */
+  #defaultSettings(): { defaults?: SettingValues } {
+    const fields = this.#options.tool.manifest.settings;
+    if (!this.#options.defaults || !fields?.length) return {};
+    const defaults = Object.fromEntries(Object.entries(this.#options.defaults).filter(([key]) => fields.some((f) => f.key === key)));
+    return Object.keys(defaults).length ? { defaults: resolveSettings(fields, { ...resolveSettings(fields), ...defaults }) } : {};
+  }
 
   /** Preset values, checked against the settings the tool declares. */
   #presetSettings(): { settings?: SettingValues } {

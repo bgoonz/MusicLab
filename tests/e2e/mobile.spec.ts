@@ -8,7 +8,9 @@ const ROUTES = ["/", "/today", "/lessons", "/lessons/new", "/new", "/practice/in
 test("main pages fit a 360px screen without sideways scrolling", async ({ page }) => {
   for (const route of ROUTES) {
     await page.goto(route);
-    await page.waitForLoadState("networkidle");
+    // Pages with ratings keep a database connection open, so wait for the content, not the network.
+    await page.locator("main h1").first().waitFor();
+    await page.waitForTimeout(800);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow, route).toBeLessThanOrEqual(0);
   }

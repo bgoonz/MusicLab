@@ -136,6 +136,26 @@ export class FirestoreProgressRepository implements ProgressRepository {
   async clear(toolId: string) {
     await deleteDoc(this.#ref(toolId));
   }
+
+  async list() {
+    const snapshot = await getDocs(collection(this.db, "users", this.uid, "progress"));
+    return snapshot.docs.flatMap((d) => {
+      try {
+        return [{ toolId: d.id, data: JSON.parse((d.data() as { json: string }).json) as unknown }];
+      } catch {
+        return [];
+      }
+    });
+  }
+
+  async clearAll() {
+    const snapshot = await getDocs(collection(this.db, "users", this.uid, "progress"));
+    for (let i = 0; i < snapshot.docs.length; i += 450) {
+      const batch = writeBatch(this.db);
+      for (const d of snapshot.docs.slice(i, i + 450)) batch.delete(d.ref);
+      await batch.commit();
+    }
+  }
 }
 
 /** The account's lessons: users/{uid}/lessons/{lessonId}. */

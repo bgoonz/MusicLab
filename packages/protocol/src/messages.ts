@@ -57,6 +57,8 @@ export const InitMessage = z.object({
   theme: z.enum(THEMES),
   /** Preset values for the tool's declared settings, when the host opens it with some (e.g. from a routine). */
   settings: SettingValuesSchema.optional(),
+  /** Starting values from the musician's preferences, used only where nothing else is set. */
+  defaults: SettingValuesSchema.optional(),
   /** Items to bring back, from what this drill missed recently (only for tools with "review": true). */
   review: ReviewItemsSchema.optional(),
 });

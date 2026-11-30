@@ -13,6 +13,8 @@ class MemoryProgress implements ProgressRepository {
   async load(id: string) { return this.data.get(id) ?? null; }
   async save(id: string, value: unknown) { this.data.set(id, value); }
   async clear(id: string) { this.data.delete(id); }
+  async list() { return [...this.data.entries()].map(([toolId, data]) => ({ toolId, data })); }
+  async clearAll() { this.data.clear(); }
 }
 
 let n = 0;

@@ -1,6 +1,8 @@
 import { useEffect } from "react";
 import { Link, useParams } from "react-router";
 import { useServices } from "../app/services";
+import { Ratings } from "../community/Ratings";
+import { templateKey } from "../services/community";
 import { useTheme } from "../app/theme";
 import { ToolFrame } from "../sandbox/ToolFrame";
 import { PermissionBadges } from "../tool/PermissionBadges";
@@ -89,6 +91,7 @@ export function PracticePage() {
           </p>
         </section>
       </div>
+      <Ratings toolKey={templateKey(page.file)} />
     </main>
   );
 }

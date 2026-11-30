@@ -38,6 +38,8 @@ export interface LabHost {
   onInput(listener: (event: InputEvent) => void): void;
   /** Preset values for the tool's declared settings, when the host opened it with some. */
   settings?: Record<string, unknown> | null;
+  /** Starting values from the musician's preferences, used when there is no preset. */
+  defaults?: Record<string, unknown> | null;
   /** Send a session result to the host. */
   report?(result: SessionResult): void;
   /** Items to bring back, when the host asks for review. */
@@ -49,7 +51,7 @@ function createLab(host: LabHost) {
   const input = { permissions: host.manifest.permissions, request: host.request, onInput: host.onInput };
   const clock = createClock(sound);
   const fields = host.manifest.settings ?? [];
-  const values = Object.freeze(resolveSettings(fields, host.settings));
+  const values = Object.freeze(resolveSettings(fields, host.settings ?? host.defaults));
   return {
     version: SDK_VERSION,
     /** The running tool's manifest. */
@@ -74,8 +76,9 @@ function createLab(host: LabHost) {
     },
 
     /**
-     * The tool's declared settings (manifest "settings"): defaults, or the values a routine opened
-     * it with. When `preset` is true, start from these instead of preferences saved with lab.save.
+     * The tool's declared settings (manifest "settings"): the values a routine opened it with, or
+     * else the defaults (adjusted by the musician's preferences, like their usual tempo). When
+     * `preset` is true, start from these instead of preferences saved with lab.save.
      */
     settings: Object.freeze({
       values,

@@ -230,7 +230,7 @@ export function WorkshopPage() {
     abort.current = controller;
     setGen({ busy: true, message: "Starting…" });
     try {
-      const result = await generator.generate({ ...request, model: ai.model, effort: ai.effort }, (event) => {
+      const result = await generator.generate({ ...request, model: ai.model, effort: ai.effort, ...(ai.about ? { about: ai.about } : {}) }, (event) => {
         if (event.type === "status") setGen((s) => ({ ...s, message: event.message }));
         if (event.type === "progress") setGen((s) => ({ ...s, chars: event.chars }));
       }, controller.signal);

@@ -32,7 +32,7 @@ export function useLessonCleanup() {
     abort.current = controller;
     setState({ busy: true, message: "Starting…" });
     try {
-      const result = await generator.digestLesson({ transcript, model: ai.model, effort: "medium" }, (event) => {
+      const result = await generator.digestLesson({ transcript, model: ai.model, effort: "medium", ...(ai.about ? { about: ai.about } : {}) }, (event) => {
         if (event.type === "status") setState((s) => ({ ...s, message: event.message }));
         if (event.type === "progress") setState((s) => ({ ...s, chars: event.chars }));
       }, controller.signal);

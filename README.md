@@ -80,6 +80,38 @@ with a goal and, when the tool declares them, preset settings (tempo, level, whi
 
 Routines and sessions are stored like lessons (`users/{uid}/routines`, `users/{uid}/sessions`).
 
+## Settings
+
+**Settings** (`/settings`, also in the header and account menu) are saved to the account when signed
+in, otherwise in the browser. Choices save immediately; text fields save as you stop typing.
+
+- **Practice:** a usual tempo, clef and sound become the starting values for any tool with a `bpm`,
+  `clef` or `sound` setting (only until you change that setting in the tool, and a routine's
+  presets come first). Each defaults to "each tool's own". The routine timer can count up or down.
+- **AI:** your instrument and a short "about me" note go with every tool generation and lesson
+  cleanup. Model, effort and the OpenRouter key (the same panel as the key dialog) live here too.
+- **Appearance:** light, dark or follow the device; a compact one-line library.
+- **Your data:** export everything as one JSON file, import an export (tools whose id you already
+  use come in as copies), delete tools, lessons or routines in bulk, clear the browser's guest data,
+  and delete the account with everything in it (including anything published or reviewed).
+
+## Community and ratings
+
+**Community** (`/community`) lists tools people published, with search, a category filter, and
+newest or top-rated order. On one of your own tools, **Publish to community** shares the version you
+are looking at under a name you choose; you can publish a newer version or unpublish later. Anyone
+can open a published tool and practice with it; others can **Add to my library** to get their own
+copy, or report it.
+
+Every public tool, published or built in, has **ratings out of 10** with an optional review: one per
+person, editable and deletable, with the average shown on cards and pages. Publishers can't rate
+their own tools.
+
+Stored in Firestore as `community/{id}` and `reviews/{toolKey__uid}` (anyone can read; only the
+publisher or reviewer can write theirs), averaged with Firestore aggregate queries. Without Firebase
+the catalog lives in the browser; e2e tests use that mode by setting
+`localStorage["practice-lab:community"] = "device"`.
+
 ## Lessons
 
 **Lessons** (`/lessons`) keeps notes from music lessons. Paste a transcript (or open a `.txt`,

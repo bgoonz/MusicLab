@@ -90,7 +90,13 @@ export async function digestLesson(request: DigestLessonRequest, options: Digest
   const known = new Set(options.templates.map((t) => t.file));
   const messages: ChatMessage[] = [
     { role: "system", content: [{ type: "text", text: buildLessonSystemPrompt(options.templates), cache_control: { type: "ephemeral", ttl: "1h" } }] },
-    { role: "user", content: `<lesson>\n${request.transcript.trim()}\n</lesson>` },
+    {
+      role: "user",
+      content: [
+        `<lesson>\n${request.transcript.trim()}\n</lesson>`,
+        request.about?.trim() ? `<about_the_student>\n${request.about.trim()}\n</about_the_student>` : "",
+      ].filter(Boolean).join("\n\n"),
+    },
   ];
   let usage: GenerateUsage | undefined;
   let problems: string[] = [];

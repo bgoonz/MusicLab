@@ -5,6 +5,9 @@ import { LessonsPage } from "../lessons/LessonsPage";
 import { NewLessonPage } from "../lessons/NewLessonPage";
 import { LibraryPage } from "../library/LibraryPage";
 import { PracticePage } from "../library/PracticePage";
+import { CommunityPage } from "../community/CommunityPage";
+import { CommunityToolPage } from "../community/CommunityToolPage";
+import { SettingsPage } from "./SettingsPage";
 import { PlayRoutinePage } from "../practice/PlayRoutinePage";
 import { RoutinePage } from "../practice/RoutinePage";
 import { TodayPage } from "../practice/TodayPage";
@@ -14,10 +17,11 @@ import { WorkshopPage } from "../workshop/WorkshopPage";
 import { AccountButton } from "./Account";
 import { AiProvider } from "./ai";
 import { ServicesProvider, type Platform } from "./services";
+import { SettingsProvider } from "./settings";
 import { ThemeProvider, useTheme } from "./theme";
 
 function Header() {
-  const { theme, toggle } = useTheme();
+  const { mode, cycle } = useTheme();
   const location = useLocation();
   // On narrow screens the nav and theme toggle live in a menu under the header.
   const [menuOpen, setMenuOpen] = useState(false);
@@ -45,9 +49,13 @@ function Header() {
           <NavLink to="/" end>Library</NavLink>
           <NavLink to="/today">Today</NavLink>
           <NavLink to="/lessons">Lessons</NavLink>
+          <NavLink to="/community">Community</NavLink>
           <NavLink to="/new">New tool</NavLink>
         </nav>
-        <button type="button" className="theme-button" onClick={toggle}>{theme === "dark" ? "Light" : "Dark"} theme</button>
+        <button type="button" className="theme-button" onClick={cycle} title="Switch between light, dark and your system's setting">
+          Theme: {mode === "system" ? "Auto" : mode === "dark" ? "Dark" : "Light"}
+        </button>
+        <NavLink to="/settings" className="settings-link">Settings</NavLink>
       </div>
       <AccountButton />
     </header>
@@ -76,6 +84,7 @@ function NotFound() {
 export function App({ platform }: { platform: Platform }) {
   return (
     <ServicesProvider platform={platform}>
+      <SettingsProvider>
       <ThemeProvider>
         <AiProvider>
           <BrowserRouter>
@@ -94,6 +103,9 @@ export function App({ platform }: { platform: Platform }) {
                 <Route path="/t/:id/edit" element={<WorkshopPage />} />
                 <Route path="/practice/:slug" element={<PracticePage />} />
                 <Route path="/feedback" element={<FeedbackPage />} />
+                <Route path="/community" element={<CommunityPage />} />
+                <Route path="/community/:publishedId" element={<CommunityToolPage />} />
+                <Route path="/settings" element={<SettingsPage />} />
                 <Route path="/templates/:file" element={<ToolPage />} />
                 <Route path="/templates/:file/edit" element={<WorkshopPage />} />
                 <Route path="*" element={<NotFound />} />
@@ -103,6 +115,7 @@ export function App({ platform }: { platform: Platform }) {
           </BrowserRouter>
         </AiProvider>
       </ThemeProvider>
+      </SettingsProvider>
     </ServicesProvider>
   );
 }

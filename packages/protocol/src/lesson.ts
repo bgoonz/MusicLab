@@ -41,6 +41,8 @@ export const DigestLessonRequestSchema = z.object({
   transcript: z.string().trim().min(1).max(LESSON_LIMITS.transcript),
   model: ModelIdSchema.optional(),
   effort: z.enum(EFFORTS).optional(),
+  /** About the musician (instrument, level), from their settings. */
+  about: z.string().max(600).optional(),
 });
 export type DigestLessonRequest = z.infer<typeof DigestLessonRequestSchema>;
 

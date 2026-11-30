@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { useAi } from "../app/ai";
 import { useServices } from "../app/services";
+import { useUserSettings } from "../app/settings";
 import { moveDeviceLessons, moveDeviceTools } from "../services/move";
 import { moveRecords } from "../services/records";
 import type { DrillSource } from "../services/routines";
@@ -26,6 +27,8 @@ export function LibraryPage() {
   const [deviceCount, setDeviceCount] = useState(0);
   const [moving, setMoving] = useState<string | null>(null);
   const ai = useAi();
+  const { settings } = useUserSettings();
+  const cardsClass = settings.compactLibrary ? "cards compact" : "cards";
   const navigate = useNavigate();
   const [mine, setMine] = useState<ToolRecord[] | null>(null);
   const [prompt, setPrompt] = useState("");
@@ -138,7 +141,7 @@ export function LibraryPage() {
         {mine === null ? null : mine.length === 0 ? (
           <p className="empty-shelf muted">Tools you build, customize or import are saved here, with every version.</p>
         ) : (
-          <div className="cards" data-testid="my-tools">
+          <div className={cardsClass} data-testid="my-tools">
             {mine.map((tool) => (
               <Link key={tool.id} to={`/t/${tool.id}`} className="card">
                 <span className="card-category">{tool.category}</span>
@@ -159,7 +162,7 @@ export function LibraryPage() {
         {GROUPS.map((group) => (
           <div key={group.category} className="template-group">
             <h3>{group.category}</h3>
-            <div className="cards">
+            <div className={cardsClass}>
               {group.templates.map((template) => (
                 <Link key={template.file} to={pageByFile(template.file) ? `/practice/${pageByFile(template.file)!.slug}` : `/templates/${template.file}`} className="card template">
                   <strong>{template.tool?.manifest.title ?? template.file}</strong>

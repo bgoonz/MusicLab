@@ -8,11 +8,13 @@ interface KeySettingsProps {
   server: ServerStatus | null;
   onSave: (key: string) => Promise<void>;
   onRemove: () => Promise<void>;
-  onClose: () => void;
+  /** Shown as a dialog unless inline (the settings page). */
+  onClose?: () => void;
+  inline?: boolean;
 }
 
 /** Bring-your-own-key: enter, test and remove an OpenRouter API key kept in this browser. */
-export function KeySettings({ savedKey, server, onSave, onRemove, onClose }: KeySettingsProps) {
+export function KeySettings({ savedKey, server, onSave, onRemove, onClose, inline }: KeySettingsProps) {
   const [draft, setDraft] = useState("");
   const [message, setMessage] = useState<{ tone: "good" | "bad" | "info"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -44,13 +46,8 @@ export function KeySettings({ savedKey, server, onSave, onRemove, onClose }: Key
     setMessage({ tone: "good", text: "Saved. Tools are now generated with your key." });
   }
 
-  return (
-    <div className="modal-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
-      <section className="modal" role="dialog" aria-modal="true" aria-labelledby="key-title">
-        <div className="modal-head">
-          <h2 id="key-title">OpenRouter API key</h2>
-          <button type="button" aria-label="Close" onClick={onClose}>×</button>
-        </div>
+  const content = (
+      <>
 
         {savedKey ? (
           <div className="key-saved">
@@ -130,6 +127,18 @@ export function KeySettings({ savedKey, server, onSave, onRemove, onClose }: Key
           <li>Tools can't read it: they run on a separate, sandboxed origin.</li>
           <li>Anyone using this browser profile can still use it. Remove it on shared computers.</li>
         </ul>
+      </>
+  );
+
+  if (inline) return <div className="key-panel">{content}</div>;
+  return (
+    <div className="modal-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && onClose?.()}>
+      <section className="modal" role="dialog" aria-modal="true" aria-labelledby="key-title">
+        <div className="modal-head">
+          <h2 id="key-title">OpenRouter API key</h2>
+          <button type="button" aria-label="Close" onClick={onClose}>×</button>
+        </div>
+        {content}
       </section>
     </div>
   );

@@ -1,7 +1,7 @@
 rules_version = '2';
 
-// Each signed-in user owns everything under users/{uid}. Nothing else is readable or writable
-// until community publishing (phase 9) adds its own collection and rules.
+// Each signed-in user owns everything under users/{uid}. The community (published tools and
+// reviews) is readable by everyone and writable only by the person it belongs to.
 service cloud.firestore {
   match /databases/{database}/documents {
     function isOwner(uid) {
@@ -75,6 +75,60 @@ service cloud.firestore {
         && request.resource.data.drills.size() <= 30
         && request.resource.data.pickUp is string
         && request.resource.data.pickUp.size() <= 2000;
+    }
+
+    // The musician's preferences (the settings page): one small document.
+    match /users/{uid}/settings/{docId} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && docId == 'prefs'
+        && request.resource.data.keys().size() <= 20
+        && request.resource.data.get('generationInstructions', '') is string
+        && request.resource.data.get('generationInstructions', '').size() <= 500;
+    }
+
+    // Community: tools people chose to publish. Anyone can read; only the publisher can change one.
+    match /community/{publishedId} {
+      allow read: if true;
+      allow create: if request.auth != null
+        && request.resource.data.id == publishedId
+        && request.resource.data.ownerId == request.auth.uid
+        && validPublished(request.resource.data);
+      allow update: if request.auth != null
+        && resource.data.ownerId == request.auth.uid
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.id == publishedId
+        && validPublished(request.resource.data);
+      allow delete: if request.auth != null && resource.data.ownerId == request.auth.uid;
+    }
+
+    function validPublished(data) {
+      return data.title is string && data.title.size() <= 80
+        && data.description is string && data.description.size() <= 300
+        && data.ownerName is string && data.ownerName.size() <= 40
+        && data.tool.html is string && data.tool.html.size() <= 256000
+        && data.version is int;
+    }
+
+    // Ratings out of 10 and short reviews, one per person per tool. Anyone can read them.
+    match /reviews/{reviewId} {
+      allow read: if true;
+      allow create, update: if request.auth != null
+        && request.resource.data.uid == request.auth.uid
+        && reviewId == request.resource.data.toolKey + '__' + request.auth.uid
+        && request.resource.data.toolKey is string && request.resource.data.toolKey.size() <= 200
+        && request.resource.data.rating is int
+        && request.resource.data.rating >= 1 && request.resource.data.rating <= 10
+        && request.resource.data.text is string && request.resource.data.text.size() <= 1000
+        && request.resource.data.name is string && request.resource.data.name.size() <= 40;
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
+
+    // Reports of published tools, read later by the admin dashboard (phase 11).
+    match /reports/{reportId} {
+      allow create: if request.auth != null
+        && request.resource.data.reporterId == request.auth.uid
+        && request.resource.data.reason is string && request.resource.data.reason.size() <= 500;
     }
 
     match /{document=**} {

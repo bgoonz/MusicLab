@@ -2,6 +2,7 @@ import type { SessionResult, Tool } from "@practice-lab/protocol";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useServices } from "../app/services";
+import { useUserSettings } from "../app/settings";
 import { useTheme } from "../app/theme";
 import { ToolFrame } from "../sandbox/ToolFrame";
 import {
@@ -41,6 +42,7 @@ export function PlayRoutinePage() {
   const { routineId } = useParams();
   const { routines, sessions, tools, progress, user } = useServices();
   const { theme } = useTheme();
+  const { settings: preferences } = useUserSettings();
   const navigate = useNavigate();
   const [routine, setRoutine] = useState<RoutineRecord | null | undefined>(undefined);
   const [drillTools, setDrillTools] = useState<(Tool | null)[]>([]);
@@ -199,7 +201,9 @@ export function PlayRoutinePage() {
         </div>
         <div className="play-timer">
           <span className={`clock${timeUp ? " over" : ""}`} data-testid="drill-timer">
-            {timeUp ? `+${formatSeconds(spent - planned)}` : formatSeconds(planned - spent)}
+            {preferences.timerMode === "count-up"
+              ? `${formatSeconds(spent)} / ${formatSeconds(planned)}`
+              : timeUp ? `+${formatSeconds(spent - planned)}` : formatSeconds(planned - spent)}
           </span>
           <div className="row">
             <button type="button" onClick={() => setPaused(!paused)}>{paused ? "Resume" : "Pause"}</button>

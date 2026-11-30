@@ -195,7 +195,7 @@ function reportResult(message: SandboxToHost) {
   }, Math.max(0, wait));
 }
 
-function runTool(tool: Tool, theme: Theme, settings?: SettingValues, review?: string[]) {
+function runTool(tool: Tool, theme: Theme, settings?: SettingValues, review?: string[], defaults?: SettingValues) {
   applyTheme(theme);
   document.title = tool.manifest.title;
   installLab({
@@ -203,6 +203,7 @@ function runTool(tool: Tool, theme: Theme, settings?: SettingValues, review?: st
     request,
     onInput: (listener) => inputListeners.add(listener),
     settings,
+    defaults,
     review,
     report: (result) => reportResult({ type: "result", result }),
   });
@@ -233,7 +234,7 @@ window.addEventListener("message", (event: MessageEvent<unknown>) => {
       if (started) return;
       started = true;
       hostOrigin = event.origin;
-      runTool(message.tool, message.theme, message.settings, message.review);
+      runTool(message.tool, message.theme, message.settings, message.review, message.defaults);
       break;
     case "ping":
       send({ type: "pong", id: message.id });
