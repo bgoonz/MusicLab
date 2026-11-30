@@ -14,6 +14,7 @@ import { PlayRoutinePage } from "../practice/PlayRoutinePage";
 import { RoutinePage } from "../practice/RoutinePage";
 import { CalendarPage } from "../calendar/CalendarPage";
 import { FEEDBACK_FORM, FeedbackPage } from "./FeedbackPage";
+import { PrivacyPage, TermsPage } from "../legal/LegalPages";
 import { ToolPage } from "../tool/ToolPage";
 import { WorkshopPage } from "../workshop/WorkshopPage";
 import { AccountButton } from "./Account";
@@ -74,6 +75,8 @@ function Footer() {
   return (
     <footer className="app-footer">
       <span>Practice Lab</span>
+      <Link to="/terms">Terms of use</Link>
+      <Link to="/privacy">Privacy policy</Link>
       {FEEDBACK_FORM && <Link to="/feedback" state={{ from: location.pathname }}>Send feedback</Link>}
     </footer>
   );
@@ -112,6 +115,8 @@ export function App({ platform }: { platform: Platform }) {
                 <Route path="/t/:id/edit" element={<WorkshopPage />} />
                 <Route path="/practice/:slug" element={<PracticePage />} />
                 <Route path="/feedback" element={<FeedbackPage />} />
+                <Route path="/terms" element={<TermsPage />} />
+                <Route path="/privacy" element={<PrivacyPage />} />
                 <Route path="/community" element={<CommunityPage />} />
                 <Route path="/community/:publishedId" element={<CommunityToolPage />} />
                 <Route path="/settings" element={<SettingsPage />} />
