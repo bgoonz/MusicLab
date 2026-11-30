@@ -369,20 +369,34 @@ a.button.disabled { opacity: 0.5; pointer-events: none; }
 .shelf-head { flex-wrap: wrap; }
 .tool-stage { height: max(560px, calc(100dvh - 290px)); }
 
-@media (max-width: 720px) {
-  .app-header { flex-wrap: wrap; gap: 8px 12px; padding: 8px 16px; }
+/* The full nav needs about 950px; below that (tablets, phones in landscape) it goes in a menu. */
+@media (max-width: 960px) {
+  .app-header { gap: 8px 12px; padding: 8px 16px; }
   .brand { flex: 1; min-width: 0; white-space: nowrap; }
   .account { order: 2; }
   .account-name { display: none; }
   .account-button { padding: 4px; }
   .menu-button { display: inline-flex; align-items: center; justify-content: center; order: 3; }
-  .header-menu { display: none; order: 4; flex: 1 1 100%; flex-direction: column; align-items: stretch; gap: 8px; padding: 4px 0 8px; }
+  /* The open menu drops down over the page instead of pushing it down. */
+  .header-menu {
+    display: none; position: absolute; top: 100%; left: 0; right: 0; flex-direction: column; align-items: stretch;
+    gap: 8px; padding: 8px 16px 14px; background: var(--surface); border-bottom: 1px solid var(--line);
+    box-shadow: 0 12px 24px rgb(0 0 0 / 0.25); max-height: calc(100dvh - 60px); overflow-y: auto;
+  }
   .app-header.menu-open .header-menu { display: flex; }
   .app-nav { flex-direction: column; gap: 2px; }
-  .app-nav a { padding: 12px 14px; border-radius: 12px; }
+  .app-nav a, .header-menu .settings-link { padding: 12px 14px; border-radius: 12px; font-size: 16px; font-weight: 500; }
+  .header-menu .settings-link.active { background: var(--surface-2); }
   .theme-button { align-self: flex-start; }
   .account-menu, .account-error { right: 0; max-width: calc(100vw - 32px); }
+}
 
+/* Short screens (phones in landscape): a sticky header would eat a fifth of the height. */
+@media (max-height: 500px) {
+  .app-header { position: relative; }
+}
+
+@media (max-width: 720px) {
   .page { padding: 16px; gap: 14px; }
   .library { gap: 28px; }
   .page.narrow { padding-top: 32px; }
@@ -397,8 +411,11 @@ a.button.disabled { opacity: 0.5; pointer-events: none; }
   .tool-head h1 { font-size: 22px; }
   .tool-head .row { width: 100%; }
 
-  /* The tool gets most of the screen; its own content scrolls inside. */
-  .tool-stage, .pg-stage { height: calc(100dvh - 160px); min-height: 420px; border-radius: 12px; }
+  /* The tool gets at least most of the screen, and grows with its content so the page scrolls,
+     not a frame inside the page. (The Workshop keeps a fixed stage beside its code.) */
+  .pg-stage { height: calc(100dvh - 160px); min-height: 420px; border-radius: 12px; }
+  .tool-stage { height: auto; border-radius: 12px; }
+  .tool-stage .tool-frame { height: max(420px, calc(100dvh - 160px), var(--content-height, 0px)); }
 
   /* Routine player: timer and controls first, easy to hit with one hand. */
   .play-head { flex-direction: column; gap: 10px; }

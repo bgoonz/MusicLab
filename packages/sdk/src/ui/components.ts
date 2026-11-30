@@ -264,7 +264,7 @@ export function defineComponents({ clock, sound, notation, mic, midi }: Deps) {
       this.innerHTML = this.#value.map((row, r) => `
         <div class="lab-pads-row">
           ${names.length ? `<span class="lab-pads-name">${escapeHtml(names[r] ?? "")}</span>` : ""}
-          ${row.map((v, s) => `<button type="button" class="lab-pad v${v}${s > 0 && s % 4 === 0 ? " group" : ""}" data-row="${r}" data-step="${s}" aria-label="${escapeHtml(names[r] ?? "Row " + (r + 1))} step ${s + 1}" aria-pressed="${v > 0}"></button>`).join("")}
+          ${row.map((v, s) => `<button type="button" class="lab-pad v${v}${s > 0 && s % 4 === 0 ? " group" : ""}${s % 8 === 0 ? " line" : ""}" data-row="${r}" data-step="${s}" aria-label="${escapeHtml(names[r] ?? "Row " + (r + 1))} step ${s + 1}" aria-pressed="${v > 0}"></button>`).join("")}
         </div>`).join("");
     }
     /** Outline step `index` across all rows (the playhead). */
@@ -276,8 +276,16 @@ export function defineComponents({ clock, sound, notation, mic, midi }: Deps) {
 
   // ---------- <lab-keyboard from="C4" to="B5" sound instrument="piano" labels="c|all|none" midi> ----------
   class Keyboard extends LabElement {
+    /** White keys narrower than this show a window of the keyboard with octave buttons instead. */
+    static MIN_KEY = 32;
+    #whites: number[] = [];
+    #start = 0;
+    #shown = 0;
     /** With the midi attribute, keys played on a MIDI keyboard light up and fire "note" events too. */
     protected subscribe() {
+      const resize = new ResizeObserver(() => this.#fit());
+      resize.observe(this);
+      this.cleanups.push(() => resize.disconnect());
       if (!this.hasAttribute("midi")) return;
       this.cleanups.push(midi.onNote((played) => {
         const key = this.querySelector<HTMLElement>(`.lab-key[data-midi="${played.midi}"]`);
@@ -311,7 +319,17 @@ export function defineComponents({ clock, sound, notation, mic, midi }: Deps) {
         const label = labels === "all" ? Note.pitchClass(name) : "";
         html += `<button type="button" class="lab-key black" data-midi="${m}" aria-label="${name}" style="left:${(leftWhite + 1) * width - width * 0.3}%;width:${width * 0.6}%">${label}</button>`;
       }
-      this.innerHTML = `${html}</div>`;
+      this.#whites = whites;
+      this.innerHTML = `<div class="lab-keys-view">${html}</div></div>
+        <div class="lab-keys-nav" hidden>
+          <button type="button" data-shift="-7" aria-label="Lower octave">‹ Lower</button>
+          <span aria-live="polite"></span>
+          <button type="button" data-shift="7" aria-label="Higher octave">Higher ›</button>
+        </div>`;
+      this.addEventListener("click", (event) => {
+        const shift = (event.target as HTMLElement).closest<HTMLElement>("[data-shift]");
+        if (shift && this.contains(shift)) this.#show(this.#start + Number(shift.dataset.shift));
+      });
       this.addEventListener("pointerdown", (event) => {
         const key = (event.target as HTMLElement).closest<HTMLElement>(".lab-key");
         if (!key || !this.contains(key)) return;
@@ -322,6 +340,37 @@ export function defineComponents({ clock, sound, notation, mic, midi }: Deps) {
         if (this.hasAttribute("sound")) sound.note(midi, "4n", undefined, { instrument: (this.getAttribute("instrument") ?? "piano") as Instrument });
         emit(this, "note", { midi, note: Note.fromMidi(midi), pitchClass: Note.pitchClass(Note.fromMidi(midi)), source: "pointer" });
       });
+      this.#fit();
+    }
+    /** Fit the keys to the width: all of them when they fit, else a window of whole octaves. */
+    #fit() {
+      const view = this.querySelector<HTMLElement>(".lab-keys-view");
+      const width = view?.clientWidth ?? 0;
+      if (!view || !width || !this.#whites.length) return;
+      const total = this.#whites.length;
+      const fits = Math.floor(width / Keyboard.MIN_KEY);
+      const shown = fits >= total ? total : Math.min(total, Math.max(7, Math.floor(fits / 7) * 7));
+      if (shown === this.#shown) return;
+      const first = this.#shown ? this.#start : null;
+      this.#shown = shown;
+      const keys = this.querySelector<HTMLElement>(".lab-keys")!;
+      keys.style.width = `${(total / shown) * 100}%`;
+      this.querySelector<HTMLElement>(".lab-keys-nav")!.hidden = shown === total;
+      // Start on the octave around middle C when it is in range, else the middle of the range.
+      const middleC = this.#whites.indexOf(60);
+      this.#show(first ?? (middleC >= 0 ? middleC : Math.floor((total - shown) / 2)));
+    }
+    #show(start: number) {
+      const total = this.#whites.length;
+      this.#start = Math.max(0, Math.min(total - this.#shown, start));
+      const keys = this.querySelector<HTMLElement>(".lab-keys");
+      if (keys) keys.style.transform = `translateX(${(-this.#start / total) * 100}%)`;
+      const nav = this.querySelector<HTMLElement>(".lab-keys-nav");
+      if (!nav) return;
+      const [lower, label, higher] = [...nav.children] as HTMLElement[];
+      (lower as HTMLButtonElement).disabled = this.#start === 0;
+      (higher as HTMLButtonElement).disabled = this.#start + this.#shown >= total;
+      label!.textContent = `${Note.fromMidi(this.#whites[this.#start]!)}–${Note.fromMidi(this.#whites[this.#start + this.#shown - 1]!)}`;
     }
     /** Mark keys: notes with octave ("E4"), pitch classes ("E" = every E) or MIDI numbers. */
     highlight(notes: Pitch | Pitch[], mark: Mark = "active") {
@@ -332,6 +381,12 @@ export function defineComponents({ clock, sound, notation, mic, midi }: Deps) {
           const m = Number(key.dataset.midi);
           if ((chroma !== null && m % 12 === chroma) || m === midi) key.classList.add(mark);
         });
+        // A specific key outside the window: move the window to it.
+        if (midi !== null && this.#shown < this.#whites.length) {
+          const white = this.#whites.findIndex((w) => w >= midi);
+          const index = white < 0 ? this.#whites.length - 1 : white;
+          if (index < this.#start || index >= this.#start + this.#shown) this.#show(index - (index % 7));
+        }
       }
     }
     clear(mark?: Mark) {
@@ -346,6 +401,8 @@ export function defineComponents({ clock, sound, notation, mic, midi }: Deps) {
       this.#tuning = (this.getAttribute("tuning") ?? "E2 A2 D3 G3 B3 E4").split(/\s+/).map((n) => toMidi(n)).filter((m): m is number => m !== null);
       const frets = Math.max(1, Math.min(24, Math.floor(numberAttr(this, "frets", 12))));
       const columns = `48px repeat(${frets}, 1fr)`;
+      // Wide enough for a finger per fret; narrower screens scroll the neck sideways.
+      this.style.setProperty("--neck-width", `${48 + frets * 40}px`);
       const showLabels = this.hasAttribute("labels");
       let html = `<div class="lab-frets" style="grid-template-columns:${columns}">`;
       // Highest string on top, the way players see the neck.
@@ -387,6 +444,14 @@ export function defineComponents({ clock, sound, notation, mic, midi }: Deps) {
           const hit = typeof item === "object" ? item.string === s && item.fret === f : chroma !== null ? m % 12 === chroma : m === midi;
           if (hit) cell.classList.add(mark);
         });
+      }
+      // On a neck wider than the screen, bring a single marked position into view.
+      const only = !Array.isArray(target) || target.length === 1 ? this.querySelectorAll<HTMLElement>(`.lab-fret.${mark}`) : [];
+      if (only.length === 1 && this.scrollWidth > this.clientWidth) {
+        const cell = only[0]!;
+        const box = cell.getBoundingClientRect();
+        const left = this.scrollLeft + box.left - this.getBoundingClientRect().left - this.clientWidth / 2 + box.width / 2;
+        this.scrollTo({ left: Math.max(0, left), behavior: "smooth" });
       }
     }
     clear(mark?: Mark) {

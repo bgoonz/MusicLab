@@ -141,8 +141,15 @@ export const ResultMessage = z.object({
   result: SessionResultSchema,
 });
 
+/** How tall the tool's page is, so the host can let it grow instead of scrolling inside (phones). */
+export const SizeMessage = z.object({
+  type: z.literal("size"),
+  height: z.number().int().min(0).max(100_000),
+});
+
 export const SandboxToHostSchema = z.discriminatedUnion("type", [
   ResultMessage,
+  SizeMessage,
   ReadyMessage,
   LoadedMessage,
   PongMessage,

@@ -139,7 +139,7 @@ lab-keyboard .lab-key.hint { box-shadow: inset 0 -6px 0 var(--lab-accent); }
 
 /* lab-fretboard */
 lab-fretboard { display: block; overflow-x: auto; user-select: none; }
-lab-fretboard .lab-frets { display: grid; min-width: 560px; background: color-mix(in srgb, #b07a43 22%, var(--lab-surface)); border-radius: 8px; padding: 4px 0; }
+lab-fretboard .lab-frets { display: grid; min-width: var(--neck-width, 560px); background: color-mix(in srgb, #b07a43 22%, var(--lab-surface)); border-radius: 8px; padding: 4px 0; }
 lab-fretboard .lab-fret {
   position: relative; height: 30px; padding: 0; border: none; border-radius: 0; background: transparent;
   border-right: 2px solid color-mix(in srgb, var(--lab-muted) 55%, transparent); font-size: 0.7rem; color: var(--lab-muted);
@@ -151,7 +151,7 @@ lab-fretboard .lab-fret.active span, lab-fretboard .lab-fret.pressed span { back
 lab-fretboard .lab-fret.good span { background: var(--lab-good); color: #fff; }
 lab-fretboard .lab-fret.bad span { background: var(--lab-bad); color: #fff; }
 lab-fretboard .lab-fret.hint span { box-shadow: 0 0 0 2px var(--lab-accent); }
-lab-fretboard .lab-inlays { display: grid; min-width: 560px; height: 14px; }
+lab-fretboard .lab-inlays { display: grid; min-width: var(--neck-width, 560px); height: 14px; }
 lab-fretboard .lab-inlays i { display: grid; place-items: center; font-style: normal; font-size: 0.65rem; color: var(--lab-muted); }
 
 /* lab-tuner */
@@ -174,6 +174,46 @@ lab-tuner.in-tune .lab-tuner-status { color: var(--lab-good); }
 
 /* lab-staff */
 lab-staff { display: block; color: var(--lab-ink); min-height: 60px; }
+
+/* lab-keyboard on narrow screens: a window of keys at a playable width, moved by octave. */
+lab-keyboard .lab-keys-view { overflow: hidden; border-radius: 0 0 8px 8px; }
+lab-keyboard .lab-keys { transition: transform 0.2s ease; }
+lab-keyboard .lab-keys-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+lab-keyboard .lab-keys-nav[hidden] { display: none; }
+lab-keyboard .lab-keys-nav span { font-size: 0.85rem; color: var(--lab-muted); font-variant-numeric: tabular-nums; }
+lab-keyboard .lab-keys-nav button { padding: 0.4em 0.9em; font-size: 0.9rem; }
+
+/* lab-pads on narrow screens: the name above, eight steps per line. */
+lab-pads { container-type: inline-size; }
+@container (max-width: 520px) {
+  lab-pads .lab-pads-row { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; margin-bottom: 10px; }
+  lab-pads .lab-pads-name { grid-column: 1 / -1; width: auto; }
+  lab-pads .lab-pad { height: 36px; min-width: 0; }
+  lab-pads .lab-pad.group { margin-left: 4px; }
+  lab-pads .lab-pad.line { margin-left: 0; }
+}
+
+/* Narrow screens: less padding so the tool, not the frame, gets the width. */
+@media (max-width: 520px) {
+  body { padding: 12px; }
+  .lab-card { padding: 14px; }
+  .lab-big { font-size: 2.6rem; }
+}
+
+/* Touch screens: controls big enough for a finger, labels readable from a music stand. */
+@media (pointer: coarse) {
+  .lab-label { font-size: 0.8125rem; }
+  input[type="checkbox"], input[type="radio"] { width: 22px; height: 22px; vertical-align: middle; }
+  label:has(> input[type="checkbox"]), label:has(> input[type="radio"]) { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; }
+  input[type="range"] { height: 32px; }
+  input[type="text"], input[type="number"], select { min-height: 40px; }
+  button { min-height: 40px; }
+  lab-tempo .lab-tempo-step { width: 44px; height: 44px; }
+  lab-tempo .lab-tempo-tap { min-height: 40px; padding: 0.4em 1.1em; font-size: 0.95rem; }
+  lab-keyboard .lab-key, lab-fretboard .lab-fret, lab-pads .lab-pad { min-height: 0; }
+  lab-fretboard .lab-fret { height: 36px; }
+  lab-fretboard .lab-fret span { min-width: 26px; height: 26px; }
+}
 `;
 
 export function installStyles() {

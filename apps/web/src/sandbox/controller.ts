@@ -34,7 +34,9 @@ export type SandboxEvent =
   /** The app started or stopped listening to the microphone or MIDI for this tool. */
   | { kind: "input"; source: InputSource; active: boolean }
   /** The tool reported how the session is going (lab.result). */
-  | { kind: "result"; result: SessionResult };
+  | { kind: "result"; result: SessionResult }
+  /** How tall the tool's content is, in CSS pixels. */
+  | { kind: "size"; height: number };
 
 export interface SandboxOptions {
   container: HTMLElement;
@@ -57,6 +59,7 @@ export interface SandboxOptions {
 
 const MAX_EVENTS = 1_000;
 const MAX_REQUESTS_PER_SECOND = 10;
+const MAX_SIZES_PER_SECOND = 30;
 
 /**
  * Owns one sandboxed iframe running one tool. Everything that arrives from the iframe is
@@ -73,6 +76,7 @@ export class SandboxController {
   #events = 0;
   #invalidMessages = 0;
   #requestWindow = { start: 0, count: 0 };
+  #sizeWindow = { start: 0, count: 0 };
   #timers: number[] = [];
   #input: InputBroker | null = null;
 
@@ -238,6 +242,14 @@ export class SandboxController {
       case "result":
         this.#emit({ kind: "result", result: message.result });
         break;
+      case "size": {
+        // Not counted as tool output, but rate-limited: a tool could post these itself.
+        const now = performance.now();
+        if (now - this.#sizeWindow.start > 1_000) this.#sizeWindow = { start: now, count: 0 };
+        this.#sizeWindow.count += 1;
+        if (this.#sizeWindow.count <= MAX_SIZES_PER_SECOND) this.#options.onEvent({ kind: "size", height: message.height });
+        break;
+      }
     }
   };
 

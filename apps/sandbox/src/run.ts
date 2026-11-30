@@ -219,6 +219,35 @@ function runTool(tool: Tool, theme: Theme, settings?: SettingValues, review?: st
     }
   }
   send({ type: "loaded" });
+  reportSize();
+}
+
+/**
+ * Tell the host how tall the page's content is. Measured from the body, not the viewport, so a
+ * tool sized to the frame (height: 100vh) reports the frame's height and doesn't grow it.
+ */
+function reportSize() {
+  let last = -1;
+  let queued = false;
+  const measure = () => {
+    queued = false;
+    const body = document.body;
+    // The body's box, or what overflows it when a tool gives the body a fixed height.
+    const bottom = Math.max(body.getBoundingClientRect().bottom + window.scrollY, body.offsetTop + body.scrollHeight);
+    const height = Math.ceil(bottom + (parseFloat(getComputedStyle(body).marginBottom) || 0));
+    if (height === last) return;
+    last = height;
+    send({ type: "size", height: Math.min(100_000, Math.max(0, height)) });
+  };
+  const queue = () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(measure);
+  };
+  new ResizeObserver(queue).observe(document.body);
+  // Content can also grow inside a body whose own size is fixed.
+  new MutationObserver(queue).observe(document.body, { childList: true, subtree: true });
+  queue();
 }
 
 window.addEventListener("message", (event: MessageEvent<unknown>) => {
