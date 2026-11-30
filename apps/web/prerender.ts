@@ -5,7 +5,7 @@ import { HOME_DESCRIPTION, HOME_TITLE, PRACTICE_PAGES, SKILL_NAMES, relatedPages
 
 /**
  * Build step for search engines and link previews. After the app is built it writes:
- * - practice/{slug}.html for every built-in tool: the app shell with that page's title, meta
+ * - practice/{slug}/index.html for every built-in tool: the app shell with that page's title, meta
  *   description, canonical link, Open Graph tags, structured data and the page's text already in
  *   the HTML (the app replaces it when it starts);
  * - sitemap.xml and robots.txt when a site URL is set;
@@ -114,7 +114,9 @@ export function publicPages(options: { templatesDir: string; siteUrl?: string; a
             },
           }))
           .replace('<div id="root"></div>', `<div id="root">${pageBody(page, manifest)}</div>`);
-        writeFileSync(join(dir, "practice", `${page.slug}.html`), html);
+        // practice/{slug}/index.html: served at /practice/{slug} without a redirect.
+        mkdirSync(join(dir, "practice", page.slug), { recursive: true });
+        writeFileSync(join(dir, "practice", page.slug, "index.html"), html);
       }
       if (site) {
         const urls = ["/", ...PRACTICE_PAGES.map((page) => `/practice/${page.slug}`)];
