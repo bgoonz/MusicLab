@@ -188,3 +188,42 @@ test("the band's parts mute and come back on downbeats, and solo leaves only the
   // Rock: 12 drum hits a bar (plus a crash at the top of each pass through C G); bass on 1 and 3.
   expect(bars).toEqual([[13, 2], [12, 2], [0, 2], [0, 2]]);
 });
+
+test("<lab-score> knows its notes' timing, follows the clock, takes clicks on measures and shows match results", async ({ page }) => {
+  await runTool(page, toolFile("score-check", `
+    <lab-score id="score" selectable clock start-bar="0" abc="X:1&#10;M:4/4&#10;L:1/4&#10;K:C&#10;C D E2 | [CEG] z G G |"></lab-score>
+    <output id="sel">none</output>
+    <script>
+      const score = document.getElementById("score");
+      score.addEventListener("select", (e) => { document.getElementById("sel").textContent = JSON.stringify(e.detail); });
+    </script>`));
+  const frame = toolFrame(page);
+  const sandbox = page.frames().find((f) => f.url().includes("/run"))!;
+  await expect(frame.locator("lab-score svg")).toBeVisible();
+  await expect.poll(() => sandbox.evaluate("document.getElementById('score').notes.length")).toBe(6);
+  expect(await sandbox.evaluate("JSON.stringify(document.getElementById('score').notes.map((n) => [n.measure, n.beat, n.beats, n.pitches.length]))"))
+    .toBe(JSON.stringify([[0, 0, 1, 1], [0, 1, 1, 1], [0, 2, 2, 1], [1, 4, 1, 3], [1, 6, 1, 1], [1, 7, 1, 1]]));
+  expect(await sandbox.evaluate("JSON.stringify(document.getElementById('score').expected({ start: 10, bpm: 120 }).map((n) => [n.time, n.bar, n.id]))"))
+    .toBe(JSON.stringify([[10, 0, 0], [10.5, 0, 1], [11, 0, 2], [12, 1, 3], [13, 1, 4], [13.5, 1, 5]]));
+
+  // Timing results colour the notes.
+  await sandbox.evaluate(`(() => {
+    const score = document.getElementById("score");
+    const expected = score.expected({ start: 10, bpm: 120 });
+    score.mark(lab.score.match(expected, [10.01, 10.56, 12.2, 13, 13.5]));
+  })()`);
+  await expect(frame.locator(".lab-score-good")).not.toHaveCount(0);
+  await expect(frame.locator(".lab-score-ok")).not.toHaveCount(0);
+  await expect(frame.locator(".lab-score-bad")).not.toHaveCount(0);
+
+  // Clicking the first measure, then the second, selects both.
+  await frame.locator("lab-score .abcjs-note").first().click({ force: true });
+  await expect(frame.locator("#sel")).toHaveText('{"from":0,"to":0}');
+  await frame.locator("lab-score .abcjs-note").last().click({ force: true });
+  await expect(frame.locator("#sel")).toHaveText('{"from":0,"to":1}');
+  expect(await sandbox.evaluate("document.getElementById('score').measureBox(1).width")).toBeGreaterThan(20);
+
+  // The playhead follows the clock.
+  await sandbox.evaluate("document.getElementById('score').clear(); lab.clock.bpm = 60; lab.clock.start()");
+  await expect(frame.locator(".lab-score-active").first()).toBeVisible({ timeout: 4_000 });
+});

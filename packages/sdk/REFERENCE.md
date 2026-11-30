@@ -462,7 +462,35 @@ light/dark mode.
 | `<lab-keyboard from="C4" to="B5" sound instrument="piano" labels="c\|all\|none" midi>` | `sound` plays pressed keys; `midi` also takes keys from a MIDI keyboard (after `lab.midi.start()`) | `.highlight(notes, "active"\|"good"\|"bad"\|"hint")`, `.clear(mark?)`; `note` → `{ note, midi, pitchClass, source: "pointer" \| "midi" }` |
 | `<lab-fretboard tuning="E2 A2 D3 G3 B3 E4" frets="12" sound labels>` | string 0 = lowest | `.mark({ string, fret } \| "A" \| "A3", mark)`, `.clear(mark?)`; `note` → `{ string, fret, note, midi, pitchClass }` |
 | `<lab-staff notes="C4 E4+G4 \| z" clef key meter scale>` | `+` joins a chord, `z` is a rest | `.show(notes)`; or set `abc` for raw ABC |
+| `<lab-score abc="…" clock start-bar="0" selectable>` (or `notes`, `clef`, `key`, `meter`, `length` like `<lab-staff>`) | Interactive score (below) | `.notes`, `.expected()`, `.mark(result)`, `.highlight()`, `.clear()`, `.select()`, `.selection`, `.measureBox(m)`; `select` → `{ from, to }`, `render` |
 | `<lab-tuner target="A4" tolerance="10">` | Needs the microphone permission. Shows note, cents needle and in-tune zone; has its own Start listening button | `pitch` → `{ note, hz, cents, inTune }` |
+
+### `<lab-score>`: interactive score
+
+Shows ABC notation (or `notes` like `<lab-staff>`) and links it to the clock and to scoring:
+
+- `.notes`: every note and chord `{ index, measure, beat, beats, pitches }` (measures and beats
+  from 0 in the score, rests skipped, `pitches` as MIDI numbers).
+- With `clock`, a playhead lights the note being played. `start-bar` is the clock bar where the
+  score's first measure plays (e.g. `1` after a one-bar listen).
+- `.expected({ start, bpm, pass?, measures? })` gives expected notes for `lab.score.match`
+  (`id` = note index, `bar` = clock bar). `.mark(result)` then colours each note good / ok / bad
+  (with "12 ms late" on hover), so timing results sit on the music.
+- `.highlight(indexes, "active" | "good" | "ok" | "bad" | "hint", title?)`, `.clear(mark?)`.
+- With `selectable`, clicking a measure selects it and clicking another extends the selection;
+  `select` fires with `{ from, to }` (measures from 0), `.selection` reads it and `.select(from, to)`
+  sets it. Use it to pick bars to loop: `lab.clock.setRange({ from: startBar + from, bars: to - from + 1 })`.
+- Measure anchors: `.measureBox(measure)` gives `{ x, y, width, height }` relative to the element
+  for placing notes or feedback next to a measure. The score lays itself out again when its
+  width changes, keeping marks and selection, and fires `render`: place annotations again then.
+
+```js
+const score = document.querySelector("lab-score");
+lab.clock.onBeat(({ time, bar, beat, bpm }) => {
+  if (bar === score.startBar && beat === 0) expected = score.expected({ start: time, bpm });
+});
+lab.clock.on("stop", () => score.mark(lab.score.match(expected, played)));
+```
 
 ## `lab.tool`
 

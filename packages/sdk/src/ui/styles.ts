@@ -154,6 +154,16 @@ lab-fretboard .lab-fret.hint span { box-shadow: 0 0 0 2px var(--lab-accent); }
 lab-fretboard .lab-inlays { display: grid; min-width: var(--neck-width, 560px); height: 14px; }
 lab-fretboard .lab-inlays i { display: grid; place-items: center; font-style: normal; font-size: 0.65rem; color: var(--lab-muted); }
 
+/* lab-score */
+lab-score { display: block; width: 100%; position: relative; }
+lab-score .lab-score-active, lab-score .lab-score-active * { fill: var(--lab-accent); }
+lab-score .lab-score-good, lab-score .lab-score-good * { fill: var(--lab-good); }
+lab-score .lab-score-ok, lab-score .lab-score-ok * { fill: #d08a1c; }
+lab-score .lab-score-bad, lab-score .lab-score-bad * { fill: var(--lab-bad); }
+lab-score .lab-score-hint, lab-score .lab-score-hint * { fill: var(--lab-muted); }
+lab-score[selectable] svg { cursor: pointer; }
+lab-score .lab-score-in-selection, lab-score .lab-score-in-selection * { fill: var(--lab-accent); opacity: 0.75; }
+
 /* lab-tuner */
 lab-tuner { display: grid; justify-items: center; gap: 10px; width: 100%; max-width: 460px; margin: 0 auto; --cents: 0; --zone: 10; }
 lab-tuner .lab-tuner-note { display: flex; align-items: baseline; gap: 10px; }
