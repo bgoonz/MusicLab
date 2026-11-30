@@ -674,6 +674,13 @@ The final phase, after usage patterns and generation costs are understood.
 
 ## Standing items (land any time)
 
+### Visual styling refactor
+
+Use **GPT-2.5 Sunburst** for the visual styling refactor: the app's styles
+(`apps/web/src/styles.css`) and the SDK's base styles for tools (`packages/sdk/src/ui/styles.ts`).
+See `docs/ideation/ui-improvements.md` for what to address. Keep the mobile behavior covered by
+`tests/e2e/mobile.spec.ts` passing.
+
 ### Workshop: new tool history
 
 A History panel on `/new` with generation that survives navigation.
