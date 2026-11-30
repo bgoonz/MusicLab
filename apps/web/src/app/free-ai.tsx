@@ -1,5 +1,8 @@
 import type { FreeOffer, FreeStatus, FreeTier } from "@practice-lab/protocol";
+import type { ReactNode } from "react";
 import { guideFor } from "../workshop/model-guide";
+import { useAi } from "./ai";
+import { useServices } from "./services";
 
 /** A model's name for people ("Claude Opus 5.5"), from the model guide when it's there. */
 export const modelName = (id: string) => guideFor(id)?.name ?? id.replace(/^.*\//, "");
@@ -51,5 +54,43 @@ export function FreeAiNote({ status, offer }: { status: FreeStatus | null; offer
       </summary>
       <p>{explained}</p>
     </details>
+  );
+}
+
+/**
+ * What an AI feature will use, shown next to every one: your key, the free AI (which model, how many
+ * left), or why it can't run, with sign-in and key buttons and the "How free AI works" explanation.
+ * `kind` is "build" for making and changing tools, "assist" for everything else (lesson notes, the planner).
+ */
+export function AiUsage({ kind, explain = true, children }: { kind: "build" | "assist"; explain?: boolean; children?: ReactNode }) {
+  const ai = useAi();
+  const { user, auth } = useServices();
+  if (!ai.ready) return null;
+  const source = kind === "build" ? ai.toolSource : ai.assistSource;
+  const why = kind === "build" ? ai.freeMessage : ai.assistMessage;
+  const what = kind === "build" ? "Building tools" : "Lesson notes and the planner";
+  const note = explain && (ai.free || ai.freeOffer) ? <FreeAiNote status={ai.free} offer={ai.freeOffer} /> : null;
+
+  let line: ReactNode;
+  if (source === "browser") line = <>Uses your OpenRouter key: you pay OpenRouter for each request, at the model you choose. {children}</>;
+  else if (source === "server") line = <>Uses this server's OpenRouter key. {children}</>;
+  else if (source === "free" && ai.free) {
+    line = kind === "build"
+      ? <>Free build on {modelName(ai.free.model)}: {ai.free.remaining} of {ai.free.limit} left{ai.free.tiers.length > 1 ? ` (${buildsLeft(ai.free)})` : ""}. Free builds always use this model, whatever you pick.</>
+      : <>Free AI request on {modelName(ai.free.assists.model)}: {ai.free.assists.remaining} of {ai.free.assists.limit} left for lesson notes and the planner. Free requests always use this model.</>;
+  } else {
+    line = (
+      <>
+        {why ?? `${what} needs an OpenRouter API key.`}{" "}
+        {user.isGuest && auth.canSignIn && ai.freeOffer && <><button type="button" className="link" onClick={() => void auth.signIn()}>Sign in</button>{" · "}</>}
+        <button type="button" className="link" onClick={ai.openKeySettings}>Add a key</button>
+      </>
+    );
+  }
+  return (
+    <div className="ai-usage muted small" data-testid={`ai-usage-${kind}`} data-source={source}>
+      <p>{line}</p>
+      {source !== "browser" && source !== "server" && note}
+    </div>
   );
 }

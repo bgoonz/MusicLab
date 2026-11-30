@@ -244,6 +244,8 @@ input, select, textarea { font: inherit; color: var(--ink); }
 .key-guide p { margin: 0; }
 .key-guide ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; }
 .free-ai { margin: 6px auto 0; max-width: 640px; }
+.ai-usage p { margin: 0; }
+.ai-usage .free-ai { margin: 4px 0 0; max-width: none; }
 .free-ai summary { cursor: pointer; }
 .free-ai summary::marker { color: var(--accent); }
 .free-ai p { margin: 6px 0 0; text-align: left; line-height: 1.45; }

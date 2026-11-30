@@ -2,7 +2,7 @@ import { ToolFileError } from "@practice-lab/protocol";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { useAi } from "../app/ai";
-import { FreeAiNote } from "../app/free-ai";
+import { AiUsage } from "../app/free-ai";
 import { useServices } from "../app/services";
 import { useUserSettings } from "../app/settings";
 import { moveDeviceLessons, moveDeviceTools } from "../services/move";
@@ -118,14 +118,7 @@ export function LibraryPage() {
             <button key={idea} type="button" className="chip" onClick={() => setPrompt(idea)}>{idea}</button>
           ))}
         </div>
-        {ai.ready && ai.toolSource === "none" && (
-          <p className="muted small" data-testid="build-needs">
-            {ai.freeMessage ?? "You'll need an OpenRouter API key to build tools."}{" "}
-            {user.isGuest && auth.canSignIn && ai.freeMessage && <><button type="button" className="link" onClick={() => void auth.signIn()}>Sign in</button>{" · "}</>}
-            <button type="button" className="link" onClick={ai.openKeySettings}>Add a key</button>
-          </p>
-        )}
-        {ai.ready && ai.keySource === "none" && <FreeAiNote status={ai.free} offer={ai.freeOffer} />}
+        {ai.keySource === "none" && <AiUsage kind="build" />}
       </section>
 
       {deviceCount > 0 && (

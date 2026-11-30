@@ -6,7 +6,7 @@ import { newLesson, today } from "../services/lessons";
 import { tidyTranscript } from "./transcript";
 import { CleanupStatus, useLessonCleanup } from "./useCleanup";
 import { usePageMeta } from "../app/page-meta";
-import { modelName } from "../app/free-ai";
+import { AiUsage } from "../app/free-ai";
 
 /** Paste a lesson transcript or notes; AI turns it into clean notes and a practice plan. */
 export function NewLessonPage() {
@@ -116,16 +116,7 @@ export function NewLessonPage() {
         <CleanupStatus state={cleanup.state} />
       </div>
       {saveError && <p className="error" role="alert">{saveError}</p>}
-      {cleanup.ready && !cleanup.hasKey && (
-        <p className="muted small">
-          {cleanup.needs ?? "Cleaning up needs an OpenRouter API key."} <button type="button" className="link" onClick={cleanup.openKeySettings}>Add a key</button>
-        </p>
-      )}
-      {cleanup.free && (
-        <p className="muted small" data-testid="lesson-free">
-          Cleanup is a free AI request on {modelName(cleanup.free.model)}: {cleanup.free.remaining} of {cleanup.free.limit} left for lessons and the planner.
-        </p>
-      )}
+      <AiUsage kind="assist" />
       <p className="muted small">
         The lesson is saved {!user.isGuest ? "to your account" : auth.canSignIn ? "on this device (sign in to keep it in your account)" : "on this device"}. With AI cleanup, the
         text is sent to OpenRouter and the model you chose.

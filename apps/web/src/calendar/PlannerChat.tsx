@@ -7,7 +7,7 @@ import { useUserSettings } from "../app/settings";
 import { MAX_CHAT, addDays, emptyWeek, weekId, type CalendarWeek, type PlannerChatMessage } from "../services/calendar";
 import { applyPlannerAction, buildPlannerContext, describeAction } from "../services/planner";
 import type { RoutineRecord } from "../services/routines";
-import { modelName } from "../app/free-ai";
+import { AiUsage } from "../app/free-ai";
 
 const SUGGESTIONS = ["Plan my week", "What should I work on today?", "I only have 15 minutes tomorrow"];
 
@@ -178,13 +178,9 @@ export function PlannerChat({ today, week, onWeekChange, onDataChange, routines 
         {busy && <li className="busy small"><span className="spinner" aria-hidden="true" /> {busy}</li>}
       </ol>
       {error && <p className="error small" role="alert">{error}</p>}
-      {ai.ready && ai.assistSource === "none" ? (
-        <p className="muted small" data-testid="planner-needs">{ai.assistMessage ?? "The planner needs an OpenRouter key."} <button type="button" className="link" onClick={ai.openKeySettings}>Add a key</button></p>
-      ) : (
+      <AiUsage kind="assist" />
+      {ai.ready && ai.assistSource === "none" ? null : (
         <>
-          {ai.assistSource === "free" && ai.free && (
-            <p className="muted small" data-testid="planner-free">Free AI request on {modelName(ai.free.assists.model)} · {ai.free.assists.remaining} of {ai.free.assists.limit} left for lessons and the planner.</p>
-          )}
           <div className="ideas planner-ideas">
             {SUGGESTIONS.map((s) => <button key={s} type="button" className="chip" disabled={busy !== null || !week} onClick={() => void send(s)}>{s}</button>)}
           </div>

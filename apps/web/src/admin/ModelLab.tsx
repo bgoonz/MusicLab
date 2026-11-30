@@ -230,7 +230,7 @@ function NewComparison({ db, onStarted, onResult }: { db: Firestore; onStarted: 
             </button>
           )}
           {progress && <span className="small" role="status">{progress.done} of {progress.total} done{progress.failed ? `, ${progress.failed} failed` : ""}</span>}
-          <span className="muted small">Uses your OpenRouter key ({ai.keySource === "none" ? "none yet" : ai.keySource === "browser" ? "this browser's" : "the server's"}). Each run costs real credit.</span>
+          <span className="muted small">Uses your OpenRouter key ({ai.keySource === "none" ? "none yet" : ai.keySource === "browser" ? "this browser's" : "the server's"}). Each run costs real credit. Free AI is never used here.</span>
         </div>
       </div>
     </details>

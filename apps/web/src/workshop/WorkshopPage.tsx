@@ -387,8 +387,6 @@ export function WorkshopPage() {
         effort={ai.effort}
         models={ai.models}
         keySource={ai.toolSource}
-        free={ai.free}
-        freeMessage={ai.freeMessage}
         onModelChange={ai.setModel}
         onEffortChange={ai.setEffort}
         onOpenKey={ai.openKeySettings}

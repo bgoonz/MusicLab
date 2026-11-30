@@ -1,10 +1,10 @@
-import { EFFORTS, type Effort, type FreeStatus, type GenerateUsage, type ModelInfo } from "@practice-lab/protocol";
+import { EFFORTS, type Effort, type GenerateUsage, type ModelInfo } from "@practice-lab/protocol";
 import { useState } from "react";
 
 import { Link } from "react-router";
 import type { KeySource, ToolSource } from "../app/ai";
 import type { LessonRecord } from "../services/lessons";
-import { buildsLeft, modelName } from "../app/free-ai";
+import { AiUsage } from "../app/free-ai";
 import { ModelGuide, modelOptions } from "./ModelGuide";
 export type { KeySource };
 
@@ -30,9 +30,6 @@ interface AiBarProps {
   effort: Effort;
   models: ModelInfo[];
   keySource: ToolSource;
-  /** The signed-in user's free builds, and why they can't be used when that's the case. */
-  free?: FreeStatus | null;
-  freeMessage?: string | null;
   onModelChange: (model: string) => void;
   onEffortChange: (effort: Effort) => void;
   onOpenKey: () => void;
@@ -162,17 +159,11 @@ export function AiBar(props: AiBarProps) {
         )}
         {!state.busy && state.error && <span className="error">{state.error}</span>}
         {!state.busy && !state.error && state.summary && <span>{state.summary}</span>}
-        {!state.busy && !state.error && !state.summary && keySource === "none" && (
-          <span className="muted" data-testid="free-message">{props.freeMessage ?? "Add an OpenRouter API key to build tools with AI."}</span>
-        )}
-        {!state.busy && keySource === "free" && props.free && (
-          <span className="muted" data-testid="free-left">
-            Free build on {modelName(props.free.model)} · {props.free.remaining} of {props.free.limit} left{props.free.tiers.length > 1 ? ` (${buildsLeft(props.free)})` : ""}. Free builds always use this model.
-          </span>
-        )}
+
         {!state.busy && state.usage && <span className="muted usage">{describeUsage(state.usage)}</span>}
-        {selected && !state.busy && !state.usage && price(selected) && <span className="muted usage">{selected.name} · {price(selected)}</span>}
+        {selected && !state.busy && !state.usage && keySource !== "free" && price(selected) && <span className="muted usage">{selected.name} · {price(selected)}</span>}
       </div>
+      <AiUsage kind="build" />
     </section>
   );
 }

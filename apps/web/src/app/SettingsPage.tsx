@@ -4,6 +4,7 @@ import { Link, useNavigate } from "react-router";
 import { usePageMeta } from "./page-meta";
 import { countAll, deleteAllLessons, deleteAllRoutines, deleteAllTools, deleteEverything, downloadExport, exportAll, importAll, parseExport } from "../services/data";
 import { useAi } from "./ai";
+import { AiUsage } from "./free-ai";
 import { KeySettings } from "./KeySettings";
 import { useServices } from "./services";
 import { useUserSettings } from "./settings";
@@ -171,6 +172,13 @@ export function SettingsPage() {
 
           <section id="ai" className="settings-section" aria-labelledby="ai-title">
             <h2 id="ai-title">AI</h2>
+            {ai.keySource === "none" && (ai.free || ai.freeOffer) && (
+              <p className="muted small" data-testid="settings-free-ai">
+                Free AI always uses its own models, so the model, planner model and effort below apply only once you add your own key.
+              </p>
+            )}
+            <AiUsage kind="build" explain={false} />
+            <AiUsage kind="assist" />
             <div className="settings-grid">
               <label>
                 <span>Your instrument</span>

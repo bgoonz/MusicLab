@@ -55,10 +55,6 @@ export function useLessonCleanup() {
     run,
     cancel: () => abort.current?.abort(),
     hasKey: ai.assistSource !== "none",
-    /** Why cleanup can't run (no key, free requests used up…), or null. */
-    needs: ai.assistMessage,
-    /** Free requests left, when cleanup uses them. */
-    free: ai.assistSource === "free" && ai.free ? ai.free.assists : null,
     ready: ai.ready,
     openKeySettings: ai.openKeySettings,
   };
