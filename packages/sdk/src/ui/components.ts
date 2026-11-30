@@ -533,14 +533,118 @@ export function defineComponents({ clock, sound, notation, mic, midi, parts }: D
   }
 
   // ---------- <lab-staff notes="C4 E4 G4" clef="treble" key="C"> ----------
+  /** A note, chord or rest in a `<lab-staff>`, in the order written. */
+  interface ScoreEvent {
+    index: number;
+    /** Bar from 0. */
+    bar: number;
+    /** Where it starts in its bar, 0–1. */
+    at: number;
+    /** How long it lasts, as a fraction of a bar. */
+    length: number;
+    rest: boolean;
+  }
+  interface ScoreBox { line: number; left: number; top: number; width: number; height: number }
+
   class Staff extends LabElement {
     static observedAttributes = ["notes", "clef", "key", "abc", "meter", "scale"];
     #renderId = 0;
-    protected build() { void this.#render(); }
-    attributeChangedCallback() { if (this.built) void this.#render(); }
+    #events: ScoreEvent[] = [];
+    #elements: Element[][] = [];
+    #boxes: ScoreBox[] = [];
+    #bars = 0;
+    #marks = new Map<number, Mark>();
+    #playhead: SVGRectElement | null = null;
+    #frame = 0;
+    #ready: Promise<void> = Promise.resolve();
+    protected build() { this.#redraw(); }
+    attributeChangedCallback() { if (this.built) this.#redraw(); }
+    #redraw() {
+      const drawing = this.#render();
+      this.#ready = drawing.catch(() => {});
+      void drawing;
+    }
+    protected subscribe() {
+      if (!this.hasAttribute("follow")) return;
+      const follow = () => {
+        cancelAnimationFrame(this.#frame);
+        const tick = () => {
+          const heard = clock.barsHeard();
+          if (heard === null) return this.playhead(null);
+          const position = heard - numberAttr(this, "follow", 0);
+          this.playhead(position < 0 || !this.#bars ? null : position % this.#bars);
+          this.#frame = requestAnimationFrame(tick);
+        };
+        tick();
+      };
+      if (clock.running) follow();
+      this.cleanups.push(
+        clock.on("start", follow),
+        clock.on("stop", () => { cancelAnimationFrame(this.#frame); this.playhead(null); }),
+        () => cancelAnimationFrame(this.#frame),
+      );
+    }
     /** Show notes: items are "E4", "C4+E4+G4" (a chord), "|" (bar line) or "z" (rest). */
     show(notes: string | string[]) {
       this.setAttribute("notes", Array.isArray(notes) ? notes.join(" ") : notes);
+    }
+    /** Resolves once the latest notes are drawn, so `events` and `mark()` refer to them. */
+    get ready(): Promise<void> { return this.#ready; }
+    /** Every note, chord and rest drawn, in order: { index, bar, at, length, rest }. */
+    get events(): ScoreEvent[] { return this.#events.map((event) => ({ ...event })); }
+    /** How many bars are drawn. */
+    get bars(): number { return this.#bars; }
+    /** Color notes by index (from `events`): "good", "bad", "active" or "hint". Marks stay until cleared or redrawn. */
+    mark(indexes: number | number[], mark: Mark = "active") {
+      for (const index of Array.isArray(indexes) ? indexes : [indexes]) {
+        if (!this.#elements[index]) continue;
+        this.#marks.set(index, mark);
+        this.#paint(index);
+      }
+    }
+    /** Color every note in a bar. */
+    markBar(bar: number, mark: Mark = "active") {
+      this.mark(this.#events.filter((event) => event.bar === bar && !event.rest).map((event) => event.index), mark);
+    }
+    /** Take marks off: all of them, or only one kind. */
+    clear(mark?: Mark) {
+      for (const [index, kind] of [...this.#marks]) {
+        if (mark && kind !== mark) continue;
+        this.#marks.delete(index);
+        this.#paint(index);
+      }
+    }
+    /** Put the playhead at a position in bars from the start (1.5 is halfway through bar 1); null hides it. */
+    playhead(position: number | null) {
+      const head = this.#playhead;
+      if (!head) return;
+      const spot = position === null || !Number.isFinite(position) ? null : this.#spotAt(position);
+      if (!spot) { head.style.display = "none"; return; }
+      head.style.display = "";
+      head.setAttribute("x", String(spot.x - 1.5));
+      head.setAttribute("y", String(spot.top));
+      head.setAttribute("height", String(spot.height));
+    }
+    #paint(index: number) {
+      const mark = this.#marks.get(index);
+      for (const element of this.#elements[index] ?? []) {
+        element.classList.remove(...MARKS.map((kind) => `lab-mark-${kind}`));
+        if (mark) element.classList.add(`lab-mark-${mark}`);
+      }
+    }
+    /** Where the playhead goes: between one note's left edge and the next, on the first note's line. */
+    #spotAt(position: number): { x: number; top: number; height: number } | null {
+      const starts = this.#events.map((event) => event.bar + event.at);
+      let index = -1;
+      for (let i = 0; i < starts.length; i++) if (starts[i]! <= position + 1e-9) index = i;
+      if (index < 0) return null;
+      const event = this.#events[index]!, box = this.#boxes[index]!;
+      if (position > event.bar + event.at + event.length + 1e-9 && index === this.#events.length - 1) return null;
+      const next = this.#boxes[index + 1];
+      const span = Math.max(1e-9, (starts[index + 1] ?? event.bar + event.at + event.length) - starts[index]!);
+      const fraction = Math.min(1, (position - starts[index]!) / span);
+      const toX = next && next.line === box.line ? next.left : box.left + box.width + 12;
+      return { x: box.left + fraction * (toX - box.left), top: box.top, height: box.height };
     }
     async #render() {
       const id = ++this.#renderId;
@@ -558,8 +662,9 @@ export function defineComponents({ clock, sound, notation, mic, midi, parts }: D
       // Lay the staff out at the element's real width; abcjs's default of 740px would be
       // shrunk to fit and come out tiny.
       const width = this.clientWidth || 300;
+      let tunes: unknown;
       try {
-        await notation.render(target, abc, { scale, staffwidth: Math.max(80, Math.round(width / scale) - 20) });
+        tunes = await notation.render(target, abc, { scale, staffwidth: Math.max(80, Math.round(width / scale) - 20) });
       } catch (error) {
         target.remove();
         throw error;
@@ -569,6 +674,50 @@ export function defineComponents({ clock, sound, notation, mic, midi, parts }: D
         return;
       }
       for (const child of [...this.children]) if (child !== target) child.remove();
+      this.#index((tunes as unknown[])?.[0], target);
+      this.dispatchEvent(new CustomEvent("render"));
+    }
+    /** Read the drawn notes' timing and positions from abcjs. */
+    #index(tune: unknown, target: HTMLElement) {
+      this.#events = [];
+      this.#elements = [];
+      this.#boxes = [];
+      this.#marks.clear();
+      this.#bars = 0;
+      this.#playhead = null;
+      type Timing = { type: string; milliseconds: number; millisecondsPerMeasure: number; measureNumber?: number; measureStart?: boolean; elements?: Element[][]; left?: number; top?: number; width?: number; height?: number; line?: number };
+      const visual = tune as { setTiming?: (bpm: number) => void; noteTimings?: Timing[] } | undefined;
+      const svg = target.querySelector("svg");
+      if (!visual?.setTiming || !svg) return;
+      try { visual.setTiming(60); } catch { return; }
+      const timings = (visual.noteTimings ?? []).filter((t) => t.type === "event" || t.type === "end");
+      const perBar = timings[0]?.millisecondsPerMeasure || 1;
+      const barStarts = new Map<number, number>();
+      for (const t of timings) if (t.type === "event" && t.measureStart && t.measureNumber !== undefined) barStarts.set(t.measureNumber, t.milliseconds);
+      timings.forEach((t, i) => {
+        if (t.type !== "event") return;
+        const bar = t.measureNumber ?? Math.floor(t.milliseconds / perBar);
+        const barStart = barStarts.get(bar) ?? bar * perBar;
+        const end = timings[i + 1]?.milliseconds ?? t.milliseconds;
+        const elements = (t.elements ?? []).flat();
+        this.#events.push({
+          index: this.#events.length,
+          bar,
+          at: Number(((t.milliseconds - barStart) / perBar).toFixed(6)),
+          length: Number(((end - t.milliseconds) / perBar).toFixed(6)),
+          rest: elements.length > 0 && elements.every((element) => element.classList.contains("abcjs-rest")),
+        });
+        this.#elements.push(elements);
+        this.#boxes.push({ line: t.line ?? 0, left: t.left ?? 0, top: t.top ?? 0, width: t.width ?? 0, height: t.height ?? 0 });
+        this.#bars = Math.max(this.#bars, bar + 1);
+      });
+      const head = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+      head.setAttribute("class", "lab-staff-playhead");
+      head.setAttribute("width", "3");
+      head.setAttribute("rx", "1.5");
+      head.style.display = "none";
+      svg.append(head);
+      this.#playhead = head;
     }
   }
 

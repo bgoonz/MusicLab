@@ -61,6 +61,7 @@ the `time` you are given, and do visual updates inside `ui()`.
 | `lab.clock.looping` | `{ from, to, pass, repeats }` while a loop is set (`pass` counts finished passes), else `null`. |
 | `lab.clock.on("start" \| "stop" \| "tempo" \| "meter" \| "loop", fn)` | Events (`"loop"` at each new pass). Returns an unsubscribe function. |
 | `lab.clock.position()` / `.now()` | Current position and the scheduler's audio time (runs slightly ahead of what is heard). |
+| `lab.clock.barsHeard()` | Where the listener is now in bars, with the fraction (1.5 = halfway through bar 1); negative during a count-in, `null` when stopped. For a playhead or anything drawn every frame. |
 | `lab.clock.inputTime()` | Audio time of what the listener hears right now. Compare taps or key presses against callback `time` values to score timing. |
 
 The callback receives `{ time, bar, beat, step, bpm, speed, countingIn, isDownbeat, ui }`. `bar` is
@@ -340,7 +341,7 @@ light/dark mode.
 | `<lab-pads rows="Kick,Snare" steps="16" pattern="x...\|..X.">` | `x` on, `X` accent | `.value` (rows × steps of 0/1/2), `.highlight(step)`, `.clear()`; `change` |
 | `<lab-keyboard from="C4" to="B5" sound instrument="piano" labels="c\|all\|none" midi>` | `sound` plays pressed keys; `midi` also takes keys from a MIDI keyboard (after `lab.midi.start()`) | `.highlight(notes, "active"\|"good"\|"bad"\|"hint")`, `.clear(mark?)`; `note` → `{ note, midi, pitchClass, source: "pointer" \| "midi" }` |
 | `<lab-fretboard tuning="E2 A2 D3 G3 B3 E4" frets="12" sound labels>` | string 0 = lowest | `.mark({ string, fret } \| "A" \| "A3", mark)`, `.clear(mark?)`; `note` → `{ string, fret, note, midi, pitchClass }` |
-| `<lab-staff notes="C4 E4+G4 \| z" clef key meter scale>` | `+` joins a chord, `z` is a rest | `.show(notes)`; or set `abc` for raw ABC |
+| `<lab-staff notes="C4 E4+G4 \| z" clef key meter scale follow>` | `+` joins a chord, `z` is a rest; `follow` (or `follow="2"`, the clock bar the score starts at) runs a playhead with the clock, wrapping round the score | `.show(notes)`; or set `abc` for raw ABC. `await .ready`, then `.events` (`{ index, bar, at, length, rest }` per note, chord and rest), `.bars`, `.mark(indexes, "good"\|"bad"\|"active"\|"hint")`, `.markBar(bar, mark)`, `.clear(mark?)`, `.playhead(bars \| null)`; `render` event when redrawn |
 | `<lab-mixer parts="chords bass drums" at="bar">` | A row per part with mute, solo and volume; `at="bar"` makes changes land on the next downbeat. Without `parts` it lists every part in use. | `change` → `{ part, volume, mute, solo }` |
 | `<lab-tuner target="A4" tolerance="10">` | Needs the microphone permission. Shows note, cents needle and in-tune zone; has its own Start listening button | `pitch` → `{ note, hz, cents, inTune }` |
 

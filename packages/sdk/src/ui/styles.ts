@@ -183,6 +183,11 @@ lab-tuner.in-tune .lab-tuner-status { color: var(--lab-good); }
 
 /* lab-staff */
 lab-staff { display: block; color: var(--lab-ink); min-height: 60px; }
+lab-staff .lab-mark-good { color: var(--lab-good); }
+lab-staff .lab-mark-bad { color: var(--lab-bad); }
+lab-staff .lab-mark-active { color: var(--lab-accent); }
+lab-staff .lab-mark-hint { opacity: 0.45; }
+lab-staff .lab-staff-playhead { fill: var(--lab-accent); opacity: 0.55; pointer-events: none; }
 
 /* lab-keyboard on narrow screens: a window of keys at a playable width, moved by octave. */
 lab-keyboard .lab-keys-view { overflow: hidden; border-radius: 0 0 8px 8px; }

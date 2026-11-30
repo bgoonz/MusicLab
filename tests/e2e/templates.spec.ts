@@ -302,6 +302,9 @@ test("rhythm reading draws the run and replays the rhythm with your taps", async
   expect(notes).toBeGreaterThan(0);
   expect(taps).toBeGreaterThanOrEqual(12);
   expect(await frame.locator("#timeline line.tap.on-time").count()).toBeGreaterThan(0);
+  // Every written note is colored: green if each of its four taps landed, red if one was missed.
+  const marked = (await frame.locator("lab-staff .abcjs-note.lab-mark-good").count()) + (await frame.locator("lab-staff .abcjs-note.lab-mark-bad").count());
+  expect(marked).toBe(await frame.locator("lab-staff .abcjs-note").count());
 
   // The replay plays every note on the rim and every tap as a clap.
   await tool.evaluate(() => {
@@ -353,8 +356,18 @@ test("rhythm reading's one take sight-reads four bars, and a passage code repeat
   await expect(frame.locator("#phase")).toHaveText("Scan the passage… 1");
   await expect(frame.locator("#startTake")).toBeDisabled();
   await expect(frame.locator("#phase")).toHaveText("Bar 1 of 4: keep going", { timeout: 6_000 });
+  // A playhead follows the beat across the score.
+  await expect(frame.locator("lab-staff .lab-staff-playhead")).toBeVisible();
+  const x1 = Number(await frame.locator("lab-staff .lab-staff-playhead").getAttribute("x"));
+  await expect.poll(async () => Number(await frame.locator("lab-staff .lab-staff-playhead").getAttribute("x"))).not.toBe(x1);
   await expect(frame.locator("#phase")).toHaveText("Bar 4 of 4: keep going", { timeout: 8_000 });
   await expect(frame.locator("#phase")).toHaveText(/hits|Clean run/, { timeout: 6_000 });
+  await expect(frame.locator("lab-staff .lab-staff-playhead")).toBeHidden();
+  // Nothing was tapped, so every written note is marked missed.
+  const written = await frame.locator("lab-staff .abcjs-note").count();
+  expect(written).toBeGreaterThan(3);
+  await expect(frame.locator("lab-staff .abcjs-note.lab-mark-bad")).toHaveCount(written);
+  await expect(frame.locator("lab-staff .lab-mark-good")).toHaveCount(0);
   expect(await frame.locator("lab-staff").getAttribute("abc")).toBe(abc);
   await expect(frame.locator("#replay")).toBeVisible();
 

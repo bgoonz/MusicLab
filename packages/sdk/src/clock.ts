@@ -401,6 +401,18 @@ export function createClock(sound: Sound) {
       return context.currentTime - (context.outputLatency || context.baseLatency || 0);
     },
 
+    /**
+     * Where the listener is now, in bars from bar 0 with the fraction (1.5 is halfway through
+     * bar 1), for a playhead or anything drawn continuously. Negative during a count-in; null
+     * when stopped.
+     */
+    barsHeard(): number | null {
+      if (!running) return null;
+      const perBar = ticksPerBar(transport.PPQ, meter);
+      const ticks = transport.getTicksAtTime(Math.max(0, clock.inputTime()));
+      return startBar + (ticks - countInBars * perBar) / perBar;
+    },
+
     /** Subscribe to "start", "stop", "tempo", "meter" or "loop" (each pass). Returns an unsubscribe function. */
     on(event: ClockEvent, listener: () => void) {
       const set = listeners.get(event) ?? new Set();

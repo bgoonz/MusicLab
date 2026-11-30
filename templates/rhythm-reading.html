@@ -6,7 +6,7 @@
   "title": "Rhythm Reading",
   "description": "Read a one-bar rhythm, hear it once, then tap, clap or play it along with the click. Every note is scored in milliseconds, early or late.",
   "category": "Rhythm",
-  "instructions": "Press play: one bar of count-in, one bar where the rhythm is played for you, then four bars to perform it yourself, tapping the space bar or the pad, or clapping or playing into the microphone (wear headphones so it hears only you). Aim for under 30 ms average, then raise the tempo. For sight-reading, switch to One take: a fresh four-bar passage, a few seconds to scan it, then one take with no listening bar, where the beat keeps going through mistakes. Share a passage code so someone else reads the same passage. After a run, Hear your timing plays the rhythm and your taps together (slower if you like) and shows each one early or late.",
+  "instructions": "Press play: one bar of count-in, one bar where the rhythm is played for you, then four bars to perform it yourself, tapping the space bar or the pad, or clapping or playing into the microphone (wear headphones so it hears only you). Aim for under 30 ms average, then raise the tempo. For sight-reading, switch to One take: a fresh four-bar passage, a few seconds to scan it, then one take with no listening bar, where the beat keeps going through mistakes. Share a passage code so someone else reads the same passage. A line follows the beat across the score, and after a run each written note turns green if you hit it every time and red if you missed it. Hear your timing then plays the rhythm and your taps together (slower if you like) and shows each one early or late.",
   "permissions": ["microphone"],
   "settings": [
     { "key": "bpm", "label": "Tempo", "type": "number", "default": 72, "min": 50, "max": 140, "unit": "BPM" },
@@ -87,7 +87,7 @@
     <button type="button" id="startTake" class="lab-primary">Start one take</button>
     <span class="lab-muted">Passage <strong id="passage">–</strong></span>
   </div>
-  <div class="lab-card score-card"><lab-staff id="staff" scale="1.6"></lab-staff></div>
+  <div class="lab-card score-card"><lab-staff id="staff" scale="1.6" follow></lab-staff></div>
   <div class="phase" id="phase">Press play, listen once, then tap.</div>
   <button class="pad" id="pad">Tap (space)</button>
   <div class="last" id="last"></div>
@@ -212,7 +212,10 @@
       if (beat === 0) ui(() => $("phase").textContent = "Listen…");
     } else if (tapBars.includes(barIndex)) {
       if (barIndex === tapBars[0] && beat === 0) { firstBarTime = time; runBeat = secondsPerBeat; }
-      for (const onset of cell.onsets) expected.push({ time: time + onset * secondsPerBeat, hit: false });
+      // Which written note each one is, so the score can be colored after the run.
+      const scoreBar = oneTake() ? tapBars.indexOf(barIndex) : 0;
+      const before = passage[tapBars.indexOf(barIndex)].slice(0, beat).reduce((sum, c) => sum + c.onsets.length, 0);
+      cell.onsets.forEach((onset, i) => expected.push({ time: time + onset * secondsPerBeat, hit: false, scoreBar, note: before + i }));
       const number = tapBars.indexOf(barIndex) + 1;
       if (beat === 0) ui(() => $("phase").textContent = oneTake() ? `Bar ${number} of ${tapBars.length}: keep going` : `Your turn: bar ${number} of ${tapBars.length}`);
     } else if (beat === 0) {
@@ -261,7 +264,21 @@
     return { missed: missed + extra, avg };
   }
 
-  lab.clock.on("start", resetStats);
+  /** Color the written notes: green when every one of its taps landed, red when one was missed. */
+  function markScore() {
+    const staff = $("staff");
+    staff.clear();
+    const notes = staff.events.filter((event) => !event.rest);
+    const missed = new Map();
+    for (const note of expected) {
+      const event = notes.filter((e) => e.bar === note.scoreBar)[note.note];
+      if (event) missed.set(event.index, (missed.get(event.index) ?? false) || !note.hit);
+    }
+    staff.mark([...missed].filter(([, miss]) => !miss).map(([index]) => index), "good");
+    staff.mark([...missed].filter(([, miss]) => miss).map(([index]) => index), "bad");
+  }
+
+  lab.clock.on("start", () => { resetStats(); $("staff").clear(); });
   lab.clock.on("stop", () => {
     if (!expected.length) { $("phase").textContent = "Press play, listen once, then tap."; return; }
     const { missed, avg } = showStats(true);
@@ -276,6 +293,7 @@
     }
     lab.save({ best, level: $("level").value, bpm: lab.clock.bpm, mode: $("mode").value, scanSeconds: scanSeconds(), seed: $("seedInput").value.trim() });
     keepRun();
+    markScore();
 
     session.runs += 1;
     if (oneTake()) { session.takes += 1; session.takeNotes += expected.length; session.takeHits += taps.length; }

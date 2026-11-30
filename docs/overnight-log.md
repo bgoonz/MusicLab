@@ -220,3 +220,17 @@ Every commit on this branch passed `npm run typecheck`, `npm test` (Vitest) and
 - Fixed a unit test I had broken in step 9: the starter routine's Rhythm Reading drill now
   gives the new one-take settings. The check script's summary showed passing counts, so I
   missed it then; it's caught now and every unit test passes (181).
+
+### 14. An interactive score: playhead and note marks (phase 13)
+
+- `<lab-staff>` now reads abcjs's timing for what it draws. After `await staff.ready`,
+  `staff.events` lists every note, chord and rest with its bar and where it falls in the bar;
+  `mark(indexes, "good" | "bad" | "active" | "hint")`, `markBar` and `clear` color notes; and
+  `playhead(bars)` draws a line at any position. With the `follow` attribute the playhead runs
+  with the clock, using the new `lab.clock.barsHeard()` (position in bars at what the listener
+  hears, so it lines up with the sound, not the scheduler). Documented in `REFERENCE.md`.
+- Rhythm Reading uses it: the playhead follows the beat across the score in both modes, and
+  after a run each written note turns green if every tap on it landed and red if one was missed.
+- Tests: the one-take test checks the playhead appears, moves and hides at the end, and that
+  untapped notes are all marked missed; the replay test checks every written note is colored.
+  I also checked a screenshot of the playhead and marks lined up with the notes.
