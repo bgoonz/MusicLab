@@ -4,9 +4,9 @@
   "version": 1,
   "sdkVersion": "0",
   "title": "Chord Play-Along",
-  "description": "Type any chord progression and play along with a band: chords, bass and drums. Loop the hard bars and let the tempo climb each pass.",
+  "description": "Type any chord progression and play along with a band: chords, bass and drums. Loop the hard bars, let the tempo climb each pass, practice at a slower speed, or take it through every key.",
   "category": "Play-along",
-  "instructions": "Enter chord symbols separated by spaces (for example: C G Am F) and pick a groove. Watch the next chord coming up, and change on the downbeat. Raise the tempo once the changes are clean. To work on a tricky spot, turn on Loop, click the first and last chord of it (or type the bars), choose how many times, and let the tempo rise a few BPM each pass up to your performance tempo.",
+  "instructions": "Enter chord symbols separated by spaces (for example: C G Am F) and pick a groove. Watch the next chord coming up, and change on the downbeat. Raise the tempo once the changes are clean. To work on a tricky spot, turn on Loop, click the first and last chord of it (or type the bars), choose how many times, and let the tempo rise a few BPM each pass up to your performance tempo. Practice speed plays everything slower without changing the written tempo, and Through the keys moves the whole progression to a new key each time around.",
   "settings": [
     { "key": "progression", "label": "Chord progression", "type": "text", "default": "C G Am F", "maxLength": 200, "help": "Chord symbols separated by spaces" },
     { "key": "bpm", "label": "Tempo", "type": "number", "default": 90, "min": 40, "max": 200, "unit": "BPM" },
@@ -23,7 +23,11 @@
     { "key": "loopRepeat", "label": "Times through", "type": "select", "default": "4",
       "options": [{ "value": "2", "label": "2" }, { "value": "4", "label": "4" }, { "value": "8", "label": "8" }, { "value": "0", "label": "Until stopped" }] },
     { "key": "rampStep", "label": "Tempo increase per pass", "type": "number", "default": 0, "min": 0, "max": 20, "unit": "BPM", "help": "0 keeps the tempo steady" },
-    { "key": "rampTo", "label": "Performance tempo", "type": "number", "default": 120, "min": 40, "max": 200, "unit": "BPM" }
+    { "key": "rampTo", "label": "Performance tempo", "type": "number", "default": 120, "min": 40, "max": 200, "unit": "BPM" },
+    { "key": "speed", "label": "Practice speed", "type": "select", "default": "100",
+      "options": [{ "value": "50", "label": "50%" }, { "value": "60", "label": "60%" }, { "value": "70", "label": "70%" }, { "value": "80", "label": "80%" }, { "value": "90", "label": "90%" }, { "value": "100", "label": "100%" }] },
+    { "key": "keys", "label": "Through the keys", "type": "select", "default": "off",
+      "options": [{ "value": "off", "label": "Stay in one key" }, { "value": "5", "label": "Up a 4th each time (all 12)" }, { "value": "1", "label": "Up a half step each time" }, { "value": "2", "label": "Up a whole step each time" }, { "value": "3", "label": "Up a minor 3rd each time" }] }
   ]
 }
 </script>
@@ -54,6 +58,8 @@
   .loop-card .lab-label input { margin-right: 6px; }
   .loop-card[data-on="false"] .loop-detail { opacity: 0.5; }
   .pass { font-variant-numeric: tabular-nums; }
+  .speed-row { grid-column: 1 / -1; display: flex; gap: 16px; align-items: end; flex-wrap: wrap; }
+  .speed-row label { display: grid; gap: 6px; }
   @media (max-width: 640px) { .controls { grid-template-columns: 1fr; justify-items: center; } }
 </style>
 
@@ -68,6 +74,24 @@
   <div class="lab-card controls">
     <lab-play-button clock count-in="1"></lab-play-button>
     <lab-tempo clock min="40" max="200" value="90"></lab-tempo>
+    <div class="speed-row">
+      <label><span class="lab-label">Practice speed</span>
+        <select id="speed">
+          <option value="50">50%</option><option value="60">60%</option><option value="70">70%</option>
+          <option value="80">80%</option><option value="90">90%</option><option value="100" selected>100%</option>
+        </select>
+      </label>
+      <label><span class="lab-label">Through the keys</span>
+        <select id="keys">
+          <option value="off">Stay in one key</option>
+          <option value="5">Up a 4th each time (all 12)</option>
+          <option value="1">Up a half step each time</option>
+          <option value="2">Up a whole step each time</option>
+          <option value="3">Up a minor 3rd each time</option>
+        </select>
+      </label>
+      <span class="lab-muted" id="speed-info"></span>
+    </div>
   </div>
 
   <div class="lab-card lab-stack loop-card" id="loop-card" data-on="false">
@@ -224,16 +248,34 @@
     return [...$("strip").children].filter((chip) => !chip.classList.contains("invalid"));
   }
 
-  function show(index, nextIndex, barText) {
+  // Through the keys: each time around, everything moves up by the chosen interval.
+  function keyShift(bar, pass) {
+    const step = Number($("keys").value);
+    if (!step || !chords.length) return 0;
+    const time = lab.clock.range?.bars ? pass : Math.floor(Math.max(0, bar) / (chords.length * Number($("barsPerChord").value)));
+    return (step * time) % 12;
+  }
+  const inKey = (symbol, shift) => (shift ? lab.patterns.transposeChord(symbol, shift) : symbol);
+
+  function show(index, nextIndex, barText, shift = 0, nextShift = shift) {
     const chips = chipsForValid();
     chips.forEach((chip, i) => {
       chip.classList.toggle("current", i === index);
       chip.classList.toggle("next", i === nextIndex && nextIndex !== index);
+      chip.textContent = inKey(chords[i], shift);
     });
-    $("current").textContent = chords[index] ?? "–";
-    $("next").textContent = nextIndex !== index && chords[nextIndex] ? `Next: ${chords[nextIndex]}` : " ";
+    $("current").textContent = chords[index] ? inKey(chords[index], shift) : "–";
+    $("next").textContent = nextIndex !== index && chords[nextIndex] ? `Next: ${inKey(chords[nextIndex], nextShift)}` : "  ";
     $("bar").textContent = barText;
   }
+
+  function showSpeed() {
+    const speed = lab.clock.speed;
+    $("speed-info").textContent = speed < 1 ? `Playing at ${Math.round(lab.clock.bpm * speed)} BPM (${Math.round(speed * 100)}% of ${Math.round(lab.clock.bpm)})` : "";
+  }
+  lab.clock.on("tempo", showSpeed);
+  $("speed").addEventListener("change", () => { lab.clock.speed = Number($("speed").value) / 100; showSpeed(); persist(); });
+  $("keys").addEventListener("change", persist);
 
   function rootNote(symbol, octave) {
     const chord = lab.theory.Chord.get(symbol);
@@ -252,7 +294,7 @@
     bossa: [[["kick", 0.8], ["rim", 0.6], ["shaker", 0.3]], [["shaker", 0.2]], [["shaker", 0.3]], [["kick", 0.6], ["rim", 0.6], ["shaker", 0.2]], [["kick", 0.8], ["shaker", 0.3]], [["shaker", 0.2]], [["rim", 0.6], ["shaker", 0.3]], [["kick", 0.6], ["shaker", 0.2]]],
   };
 
-  const chordAt = (bar) => chords[Math.floor(bar / $("barsPerChord").value) % chords.length];
+  const chordAt = (bar, pass) => inKey(chords[Math.floor(bar / $("barsPerChord").value) % chords.length], keyShift(bar, pass));
 
   function useDrums() {
     const style = $("drums").value;
@@ -262,11 +304,11 @@
   }
 
   // Eighth-note grid: the drum groove and the Charleston's off-beat chord.
-  lab.clock.every("8n", ({ time, bar, step, passStart }) => {
+  lab.clock.every("8n", ({ time, bar, step, pass, passStart }) => {
     if (!chords.length) return;
     const groove = GROOVES[$("drums").value];
     if ($("style").value === "charleston" && step === 3) {
-      lab.sound.chord(chordAt(bar), "8n", time, { instrument: $("sound").value, velocity: 0.55 });
+      lab.sound.chord(chordAt(bar, pass), "8n", time, { instrument: $("sound").value, velocity: 0.55 });
     }
     if (!groove) return;
     const level = $("drumVolume").value / 100;
@@ -287,7 +329,14 @@
     const index = Math.floor(bar / barsPerChord) % chords.length;
     const lastBarOfChord = bar % barsPerChord === barsPerChord - 1;
     const nextIndex = lastBarOfChord && beat >= beats - 2 ? (index + 1) % chords.length : index;
-    const symbol = chords[index];
+    const shift = keyShift(bar, pass);
+    const symbol = inKey(chords[index], shift);
+    // The next chord may already be in the next key.
+    const range = lab.clock.range;
+    const endOfPass = range?.bars
+      ? bar === (typeof range.from === "number" ? range.from : 0) + range.bars - 1 && lastBarOfChord
+      : index === chords.length - 1 && lastBarOfChord;
+    const nextShift = endOfPass && nextIndex !== index ? keyShift(range?.bars ? bar : bar + 1, pass + 1) : shift;
     const style = $("style").value;
     const instrument = $("sound").value;
 
@@ -303,11 +352,11 @@
     }
     if ($("click").checked) lab.sound.click(time, { accent: beat === 0, volume: 0.5 });
 
-    const range = lab.clock.range;
     if (range && passStart) passesPlayed += 1;
     const repeat = range?.repeat;
     const passText = range?.bars ? ` · pass ${pass + 1}${repeat ? ` of ${repeat}` : ""} · ${Math.round(bpm)} BPM` : "";
-    ui(() => show(index, nextIndex, `Bar ${bar + 1} · beat ${beat + 1}${passText}`));
+    const keyText = $("keys").value !== "off" ? ` · in ${inKey(chords[0], shift)}` : "";
+    ui(() => show(index, nextIndex, `Bar ${bar + 1} · beat ${beat + 1}${passText}${keyText}`, shift, nextShift));
   });
 
   // This session, across every time play is pressed: for the practice recap.
@@ -337,6 +386,7 @@
       drumVolume: $("drumVolume").value, bass: $("bass").checked, click: $("click").checked, bpm: Math.round(lab.clock.bpm),
       loop: $("loop").checked, loopFrom: Number($("loopFrom").value), loopTo: Number($("loopTo").value),
       loopRepeat: $("loopRepeat").value, rampStep: Number($("rampStep").value), rampTo: Number($("rampTo").value),
+      speed: $("speed").value, keys: $("keys").value,
     });
   }
   $("drums").addEventListener("change", () => { useDrums(); persist(); });
@@ -386,6 +436,10 @@
     const steps = [...$("rampStep").options].map((o) => Number(o.value));
     $("rampStep").value = String(steps.reduce((a, b) => (Math.abs(b - start.rampStep) < Math.abs(a - start.rampStep) ? b : a)));
     $("rampTo").value = Number(start.rampTo);
+    $("speed").value = String(start.speed ?? "100");
+    $("keys").value = String(start.keys ?? "off");
+    lab.clock.speed = Number($("speed").value) / 100;
+    showSpeed();
     parse();
     applyLoop();
     preload();

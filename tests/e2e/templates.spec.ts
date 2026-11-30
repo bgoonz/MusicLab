@@ -114,6 +114,26 @@ test("the chord play-along loops the hard part, ramping the tempo each pass", as
   await expect(frame.locator("lab-tempo strong")).toHaveText("180");
 });
 
+test("the chord play-along takes the progression through the keys at a practice speed", async ({ page }) => {
+  const frame = await openTemplate(page, "Chord Play-Along");
+  await frame.locator("#progression").fill("C G");
+  await frame.locator("lab-tempo input[type=range]").fill("200");
+  await frame.locator("#speed").selectOption("70");
+  await expect(frame.locator("#speed-info")).toHaveText("Playing at 140 BPM (70% of 200)");
+  await frame.locator("#keys").selectOption("5");
+  await frame.locator("lab-play-button button").click();
+  await expect(frame.locator("#bar")).toHaveText(/in C$/, { timeout: 8_000 });
+  // Second time around, everything is up a 4th: F and C.
+  await expect(frame.locator("#bar")).toHaveText(/^Bar 3 .* in F$/, { timeout: 8_000 });
+  await expect(frame.locator("#current")).toHaveText("F");
+  await expect(frame.locator(".chip")).toHaveText(["F", "C"]);
+  await expect(frame.locator("#bar")).toHaveText(/^Bar 5 .* in Bb$/, { timeout: 8_000 });
+  const sandbox = page.frames().find((f) => f.url().includes("/run"))!;
+  expect(await sandbox.evaluate("[lab.clock.speed, Math.round(lab.clock.bpm)]")).toEqual([0.7, 200]);
+  await frame.locator("lab-play-button button").click();
+  await expect(frame.locator(".chip")).toHaveText(["C", "G"]);
+});
+
 test("the chord play-along plays a drum groove with a crash at the top", async ({ page }) => {
   const frame = await openTemplate(page, "Chord Play-Along");
   const tool = page.frames().find((f) => f.url().endsWith("/run.html"))!;
