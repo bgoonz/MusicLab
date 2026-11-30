@@ -275,6 +275,42 @@ test("rhythm reading's one-take mode reads a seeded passage, plays it once and m
   expect(drums.filter((d) => d === "rim").length).toBe(await sandbox.evaluate("expected.length"));
 });
 
+test("trade fours: the bandmate plays a phrase, you echo it, and the trade is scored", async ({ page }) => {
+  const frame = await openTemplate(page, "Trade Fours");
+  await frame.locator("lab-tempo input[type=range]").fill("160");
+  await frame.locator("lab-play-button button").click();
+  await expect(frame.locator("#what")).toHaveText("Listen…", { timeout: 8_000 });
+  await expect(frame.locator("#what")).toHaveText("Echo it", { timeout: 6_000 });
+  const sandbox = page.frames().find((f) => f.url().includes("/run"))!;
+  // Echo the phrase 20 ms late (the answer's expected notes are known once the turn starts).
+  await sandbox.evaluate("for (const e of expected.filter((e) => e.pass === 0)) tap(e.time + 0.02)");
+  await expect(frame.locator("#trades li")).toHaveCount(1, { timeout: 6_000 });
+  await expect(frame.locator("#trades li").first()).toContainText(/^Trade 1\s*\d+\s*20 ms off · (\d+) of \1 notes/);
+  await expect(frame.locator("#trades li .bar-score").first()).toHaveText(/^(100|9\d)$/);
+  await frame.locator("lab-play-button button").click();
+});
+
+test("the chord voicing lab voices a progression smoothly and shows each shape", async ({ page }) => {
+  const frame = await openTemplate(page, "Chord Voicing Lab");
+  await frame.locator("#progression").fill("C Am F G");
+  await expect(frame.locator(".card")).toHaveCount(4);
+  await frame.locator("#smooth").uncheck();
+  // Easiest shapes: the open chords.
+  await expect(frame.locator(".card .shape").nth(0)).toHaveText("x32010");
+  await expect(frame.locator(".card .shape").nth(1)).toHaveText("x02210");
+  await frame.locator(".card").nth(0).click();
+  await expect(frame.locator("lab-fretboard .lab-fret.active")).toHaveCount(5);
+  await frame.locator("#next").click();
+  await expect(frame.locator("#which")).toHaveText(/^2 of \d+$/);
+  await frame.locator("#smooth").check();
+  await expect(frame.locator("#movement")).toContainText("semitones in total");
+  await frame.locator("#instrument").selectOption("keyboard");
+  await expect(frame.locator("lab-keyboard")).toBeVisible();
+  await expect(frame.locator(".card").first().locator(".shape")).toHaveText(/^[A-G]#?\d( [A-G]#?\d){2}$/);
+  await frame.locator("#instrument").selectOption("ukulele");
+  await expect(frame.locator(".card").first().locator(".shape")).toHaveText("0 0 0 3");
+});
+
 test("the tuner hears the fake microphone's A4 in tune and times the long tone", async ({ page }) => {
   const frame = await openTemplate(page, "Tuner & Long Tones");
   await expect(page.getByTestId("permissions")).toHaveText("Uses the microphone");

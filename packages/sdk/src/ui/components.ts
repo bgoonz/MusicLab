@@ -600,10 +600,11 @@ export function defineComponents({ clock, sound, notation, mic, midi }: Deps) {
     #active = -1;
 
     protected build() {
-      void this.#render();
+      // The observer reports the size as soon as the element is laid out, so the first render
+      // happens once, at the real width (and a hidden score waits until it's shown). After that it
+      // lays out again when the width changes; marks, selection and anchors carry over.
       const observer = new ResizeObserver(() => {
-        // Lay out again when the width changes; marks, selection and anchors carry over.
-        if (Math.abs(this.clientWidth - this.#lastWidth) > 24) void this.#render();
+        if (this.clientWidth > 0 && Math.abs(this.clientWidth - this.#lastWidth) > 24) void this.#render();
       });
       observer.observe(this);
       this.cleanups.push(() => observer.disconnect());

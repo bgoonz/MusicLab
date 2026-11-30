@@ -217,8 +217,11 @@ test("<lab-score> knows its notes' timing, follows the clock, takes clicks on me
   await expect(frame.locator(".lab-score-bad")).not.toHaveCount(0);
 
   // Clicking the first measure, then the second, selects both.
-  await frame.locator("lab-score .abcjs-note").first().click({ force: true });
-  await expect(frame.locator("#sel")).toHaveText('{"from":0,"to":0}');
+  // abcjs can miss a click in the first moments after drawing; a person never clicks that fast.
+  await expect(async () => {
+    await frame.locator("lab-score .abcjs-note").first().click({ force: true });
+    await expect(frame.locator("#sel")).toHaveText('{"from":0,"to":0}', { timeout: 500 });
+  }).toPass({ timeout: 6_000 });
   await frame.locator("lab-score .abcjs-note").last().click({ force: true });
   await expect(frame.locator("#sel")).toHaveText('{"from":0,"to":1}');
   expect(await sandbox.evaluate("document.getElementById('score').measureBox(1).width")).toBeGreaterThan(20);

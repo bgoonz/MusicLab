@@ -79,7 +79,7 @@ export function keyboardVoicings(symbol: string, options: Omit<KeyboardOptions, 
 export interface GuitarShape {
   /** One entry per string, lowest string first: a fret number (0 = open) or null (not played). */
   frets: (number | null)[];
-  /** The notes that sound, lowest first. */
+  /** The notes that sound, lowest pitch first. */
   notes: string[];
   /** Lowest fretted fret (0 for an all-open shape). */
   position: number;
@@ -112,7 +112,8 @@ export function guitar(symbol: string, options: GuitarOptions = {}): GuitarShape
   const rootInBass = options.rootInBass ?? true;
   const { tones, bass, fifth } = chordParts(symbol);
   const required = tones.length >= 4 && fifth !== null ? tones.filter((t) => t !== fifth) : tones;
-  const minStrings = Math.min(tuning.length, Math.max(3, required.length));
+  // Four strings or fewer (ukulele, mandolin pairs): every string sounds.
+  const minStrings = tuning.length <= 4 ? tuning.length : Math.min(tuning.length, Math.max(3, required.length));
   const found = new Map<string, GuitarShape & { cost: number }>();
 
   for (let base = 1; base <= Math.max(1, maxFret - maxSpan + 1); base++) {
@@ -143,7 +144,8 @@ export function guitar(symbol: string, options: GuitarOptions = {}): GuitarShape
     if (frets.slice(first, last + 1).some((f) => f === null)) return; // no gaps
     const pcs = new Set(sounding.map((m) => m % 12));
     if (!required.every((t) => pcs.has(t))) return;
-    if (rootInBass && sounding[0]! % 12 !== bass) return;
+    // The lowest pitch (an open string can sound below a fretted lower string).
+    if (rootInBass && Math.min(...sounding) % 12 !== bass) return;
     const fretted = frets.filter((f): f is number => f !== null && f > 0);
     const low = fretted.length ? Math.min(...fretted) : 0;
     const high = fretted.length ? Math.max(...fretted) : 0;
@@ -159,27 +161,26 @@ export function guitar(symbol: string, options: GuitarOptions = {}): GuitarShape
     const mutedLow = first;
     const mutedHigh = frets.length - 1 - last;
     const openHighUp = low >= 5 ? frets.filter((f) => f === 0).length : 0;
-    const cost = span + low * 0.15 + fingers * 0.4 - sounding.length * 0.6 + mutedLow * 0.6 + mutedHigh * 1.5 + openHighUp + (atLow > 1 ? 0.8 : 0);
+    const cost = span + low * 0.3 + fingers * 0.4 - sounding.length * 0.6 + mutedLow * 0.6 + mutedHigh * 1.5 + openHighUp + (atLow > 1 ? 0.8 : 0);
     const key = frets.join(",");
-    if (!found.has(key)) found.set(key, { frets, notes: sounding.map((m) => Note.fromMidi(m)), position: low, span, cost });
+    if (!found.has(key)) found.set(key, { frets, notes: [...sounding].sort((a, b) => a - b).map((m) => Note.fromMidi(m)), position: low, span, cost });
   }
 
   return [...found.values()].sort((a, b) => a.cost - b.cost).slice(0, options.limit ?? 12).map(({ cost: _cost, ...shape }) => shape);
 }
 
-/** How far the voices move from one voicing to the next (semitones, voices matched low to high). */
+/**
+ * How far the voices move from one voicing to the next, in semitones: each note's distance to the
+ * nearest note of the other chord, both ways, halved. Works when the chords have different
+ * numbers of notes (a 6-string shape to a 4-string one).
+ */
 export function movement(from: readonly (string | number)[], to: readonly (string | number)[]): number {
-  const a = from.map(midiOf).sort((x, y) => x - y);
-  const b = to.map(midiOf).sort((x, y) => x - y);
-  const n = Math.max(a.length, b.length);
-  let total = 0;
-  for (let i = 0; i < n; i++) {
-    // Extra voices are compared with the nearest end of the other chord.
-    const x = a[Math.min(i, a.length - 1)]!;
-    const y = b[Math.min(i, b.length - 1)]!;
-    total += Math.abs(x - y);
-  }
-  return total;
+  const a = from.map(midiOf);
+  const b = to.map(midiOf);
+  if (!a.length || !b.length) return 0;
+  const nearestIn = (list: number[], m: number) => Math.min(...list.map((x) => Math.abs(x - m)));
+  const total = b.reduce((sum, m) => sum + nearestIn(a, m), 0) + a.reduce((sum, m) => sum + nearestIn(b, m), 0);
+  return Math.round(total / 2);
 }
 
 /** The candidate voicing nearest the previous one. */

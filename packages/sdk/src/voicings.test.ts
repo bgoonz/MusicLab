@@ -29,6 +29,11 @@ describe("guitar shapes", () => {
     expect(guitar("Em")[0]!.frets).toEqual([0, 2, 2, 0, 0, 0]);
   });
 
+  it("puts the root lowest by pitch, not by string", () => {
+    expect(guitar("Dm7")[0]!.frets).toEqual([null, null, 0, 2, 1, 1]);
+    for (const shape of guitar("Dm7", { limit: 30 })) expect(shape.notes[0]!.replace(/\d/, "")).toBe("D");
+  });
+
   it("finds barre shapes up the neck, every one playable", () => {
     const shapes = guitar("Bm", { limit: 30 });
     expect(shapes.map((s) => s.frets)).toContainEqual([null, 2, 4, 4, 3, 2]);
@@ -47,11 +52,15 @@ describe("guitar shapes", () => {
     }
     // Ukulele (re-entrant G): C is 0003.
     expect(guitar("C", { tuning: ["G4", "C4", "E4", "A4"], rootInBass: false })[0]!.frets).toEqual([0, 0, 0, 3]);
+    // On four strings every string sounds.
+    for (const shape of guitar("G7", { tuning: ["G4", "C4", "E4", "A4"], rootInBass: false, limit: 20 })) expect(shape.frets).not.toContain(null);
   });
 });
 
 describe("voice leading", () => {
   it("measures movement and picks the nearest voicing", () => {
+    // Chords of different sizes: each note to the nearest note of the other chord.
+    expect(movement(["G2", "D3", "G3", "B3", "D4", "G4"], ["G3", "B3", "D4"])).toBe(11);
     expect(movement(["C4", "E4", "G4"], ["B3", "D4", "G4"])).toBe(3);
     const options = [["G3", "B3", "D4"], ["B3", "D4", "G4"], ["D4", "G4", "B4"]];
     expect(nearest(["C4", "E4", "G4"], options)).toEqual(["B3", "D4", "G4"]);
@@ -66,6 +75,8 @@ describe("voice leading", () => {
   });
 
   it("chooses guitar shapes that stay near each other", () => {
+    const jazz = voiceLead(["Dm7", "G7", "Cmaj7", "A7"], { instrument: "guitar" });
+    expect(jazz.slice(1).reduce((sum, s, i) => sum + movement(jazz[i]!.notes, s.notes), 0)).toBeLessThanOrEqual(20);
     const shapes = voiceLead(["C", "Am", "F", "G"], { instrument: "guitar" });
     expect(shapes.map((s) => s.position)).toEqual(expect.arrayContaining([expect.any(Number)]));
     expect(Math.max(...shapes.map((s) => s.position)) - Math.min(...shapes.map((s) => s.position))).toBeLessThanOrEqual(5);
