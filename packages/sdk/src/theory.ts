@@ -1,5 +1,6 @@
 import * as Tonal from "tonal";
 import { voiceChord } from "./sound";
+import { chordToRoman, diatonicNumerals, romanToChord } from "./roman";
 import { guitarLead, guitarShapes, voiceLead, voicing } from "./voicings";
 
 const INTERVAL_NAMES = [
@@ -26,6 +27,15 @@ export function createTheory() {
 
     /** Guitar shapes for a progression that keep the hand close: guitarLead(["C","Am","F","G"]). */
     guitarLead,
+
+    /** The chord for a Roman numeral in a key: romanToChord("V7/V", "C") → "D7"; "iiø7" in "A minor" → "Bm7b5". */
+    romanToChord,
+
+    /** The Roman numeral for a chord in a key: chordToRoman("Bm7b5", "C") → "viiø7". */
+    chordToRoman,
+
+    /** A key's diatonic chords as { numeral, chord }: diatonicNumerals("G", { sevenths: true }). */
+    diatonicNumerals,
 
     /** Scale notes with octaves: scaleNotes("A minor pentatonic", 3) → ["A3","C4","D4","E4","G4","A4"]. */
     scaleNotes(name: string, octave = 4, octaves = 1): string[] {

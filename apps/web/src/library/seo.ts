@@ -91,6 +91,15 @@ export const PRACTICE_PAGES: PracticePage[] = [
     skills: ["harmony", "piano", "guitar"],
   },
   {
+    slug: "roman-numeral-chord-decoder",
+    file: "roman-numerals",
+    title: "Roman Numeral Decoder – Chord Numerals in Any Key",
+    description: "Turn Roman numerals like ii7 V7 Imaj7 into chords in any key and hear them, then quiz yourself from chord to numeral and back.",
+    trains: "Reading and naming chords by their function in a key, so you can read a lead sheet's analysis, transpose a progression and talk about changes the way musicians do.",
+    example: "Decode I vi IV V in G and play along, then quiz yourself on triads in C until you get ten in a row, and move on to sevenths in a flat key.",
+    skills: ["harmony", "reading"],
+  },
+  {
     slug: "interval-ear-training",
     file: "interval-ear",
     title: "Interval Ear Training – Name the Distance Between Notes",

@@ -508,3 +508,41 @@ test("Chord Voicing Lab voices a progression smoothly and shows held and moved n
   await expect(frame.locator("#error")).toHaveText("Not recognized: Xq7");
   await expect(chords).toHaveCount(2);
 });
+
+test("Roman Numeral Decoder decodes numerals in a key and quizzes both ways", async ({ page }) => {
+  const frame = await openTemplate(page, "Roman Numeral Decoder");
+  const chips = frame.locator("#decoded strong");
+  await expect(chips).toHaveText(["I = C", "vi = Am", "IV = F", "V = G"]);
+
+  // Sevenths, a secondary dominant and a borrowed chord, in another key.
+  await frame.locator("#key").selectOption("G");
+  await frame.locator("#numerals").fill("ii7 V7/V bVII Imaj7");
+  await expect(chips).toHaveText(["ii7 = Am7", "V7/V = A7", "♭VII = F", "Imaj7 = Gmaj7"]);
+  await expect(frame.locator("#decoded span").nth(1)).toHaveText("A C# E G");
+  await frame.locator("#numerals").fill("I VIII IV");
+  await expect(frame.locator("#error")).toHaveText("Not recognized: VIII");
+  await expect(chips).toHaveCount(2);
+
+  // Quiz: chord to numeral, in C major triads.
+  await frame.locator("#mode").selectOption("quiz");
+  await frame.locator("#key").selectOption("C");
+  await expect(frame.locator("#decode")).toBeHidden();
+  await frame.locator("#start").click();
+  const choices = frame.locator("#choices button");
+  await expect(choices).toHaveText(["I", "ii", "iii", "IV", "V", "vi", "vii°"]);
+  const chord = await frame.locator("#question b").textContent();
+  const numeral = { C: "I", Dm: "ii", Em: "iii", F: "IV", G: "V", Am: "vi", Bdim: "vii°" }[chord!]!;
+  await choices.filter({ hasText: new RegExp(`^${numeral}$`) }).click();
+  await expect(frame.locator("#feedback")).toHaveText("Correct!");
+  await expect(frame.locator("#score")).toHaveText("1 / 1");
+
+  // Numeral to chord: a wrong answer shows the right one.
+  await frame.locator("#direction").selectOption("chord");
+  await frame.locator("#start").click();
+  await expect(choices).toHaveText(["C", "Dm", "Em", "F", "G", "Am", "Bdim"]);
+  const asked = await frame.locator("#question b").textContent();
+  const answer = { I: "C", ii: "Dm", iii: "Em", IV: "F", V: "G", vi: "Am", "vii°": "Bdim" }[asked!]!;
+  await choices.filter({ hasNotText: new RegExp(`^${answer}$`) }).first().click();
+  await expect(frame.locator("#feedback")).toHaveText(`${asked} in C major is ${answer}.`);
+  await expect(frame.locator("#score")).toHaveText("1 / 2");
+});

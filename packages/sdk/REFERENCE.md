@@ -154,6 +154,14 @@ All of [tonal](https://github.com/tonaljs/tonal) (`Note`, `Chord`, `Scale`, `Int
   the 3rd and 7th, one hand span and at most four fingers. Mark one with
   `fretboard.mark({ string, fret })` for each string that isn't `null`.
 - `guitarLead(["C","Am","F","G"], { start: 0 })` picks a shape per chord that keeps the hand close.
+- `romanToChord("V7/V", "C")` gives `"D7"`: upper case is major, lower case minor, `°` (or `o`)
+  diminished, `ø7` half-diminished, `+` augmented, `b`/`#` alter the degree, and `X/Y` is read in
+  the key of Y. Keys are names like `"C"`, `"Eb major"`, `"F#m"` or `"A minor"`; in minor, `vii°`
+  sits on the raised leading tone (`"G#dim"` in A minor). Throws on anything it can't read.
+- `chordToRoman("Bm7b5", "C")` gives `"viiø7"`, `chordToRoman("Bb", "C")` gives `"bVII"`, or
+  `null` for a chord type with no usual numeral.
+- `diatonicNumerals("D", { sevenths: true })` gives the key's chords as
+  `[{ numeral: "Imaj7", chord: "Dmaj7" }, { numeral: "ii7", chord: "Em7" }, …]`.
 
 ## `lab.random`
 

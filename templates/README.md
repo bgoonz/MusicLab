@@ -24,6 +24,7 @@ Starter tools written against the [Practice SDK](../packages/sdk/REFERENCE.md). 
 | `pitch-match` | Ear training | `lab.mic.onPitch`, waiting for a steady pitch, octave-independent cents scoring, not listening while the reference plays |
 | `fretboard-finder` | Theory | `<lab-fretboard>` marks, showing every position of a note |
 | `chord-voicing-lab` | Theory | `lab.theory.voiceLead` and `voicing` for close, drop 2, shell and spread shapes, `guitarLead` shapes on `<lab-fretboard>`, held vs moved notes, a progression looped on the clock |
+| `roman-numerals` | Theory | `lab.theory.romanToChord`, `chordToRoman` and `diatonicNumerals`, a decoder and a two-way quiz with review of missed numerals |
 | `keyboard-note-finder` | Theory | Rebuilding a component when an option changes, a timed sprint mode |
 
 ## Conventions

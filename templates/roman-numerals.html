@@ -1,0 +1,270 @@
+<script type="application/lab-manifest">
+{
+  "id": "roman-numerals",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Roman Numeral Decoder",
+  "description": "Turn Roman numerals into chords in any key and hear them, then quiz yourself both ways: name a chord's numeral, or find the chord a numeral stands for.",
+  "category": "Theory",
+  "instructions": "Decode: pick a key and type numerals like I vi IV V7 or ii7 V7 Imaj7. Each becomes its chord, which you can click to hear or play in order. Upper case is a major chord, lower case minor, ° diminished, ø half-diminished, and V7/V is the V7 of V. Quiz: you're given a key and a chord (or a numeral) and pick the matching numeral (or chord). Hear it in the key plays the key's I chord first. Start with triads, then sevenths, then chromatic chords like ♭VII and secondary dominants. Numerals you miss come back more often.",
+  "review": true,
+  "settings": [
+    { "key": "mode", "label": "Mode", "type": "select", "default": "decode",
+      "options": [{ "value": "decode", "label": "Decode" }, { "value": "quiz", "label": "Quiz" }] },
+    { "key": "key", "label": "Key", "type": "select", "default": "C",
+      "options": [{ "value": "random", "label": "A different key each question (quiz)" }, { "value": "C", "label": "C major" }, { "value": "G", "label": "G major" }, { "value": "D", "label": "D major" }, { "value": "A", "label": "A major" }, { "value": "E", "label": "E major" }, { "value": "F", "label": "F major" }, { "value": "Bb", "label": "B♭ major" }, { "value": "Eb", "label": "E♭ major" }, { "value": "Ab", "label": "A♭ major" }, { "value": "Am", "label": "A minor" }, { "value": "Em", "label": "E minor" }, { "value": "Dm", "label": "D minor" }, { "value": "Gm", "label": "G minor" }, { "value": "Cm", "label": "C minor" }] },
+    { "key": "level", "label": "Chords", "type": "select", "default": "triads",
+      "options": [{ "value": "triads", "label": "Triads" }, { "value": "sevenths", "label": "Seventh chords" }, { "value": "chromatic", "label": "Sevenths plus chromatic chords" }] },
+    { "key": "direction", "label": "Quiz direction", "type": "select", "default": "numeral",
+      "options": [{ "value": "numeral", "label": "Chord to numeral" }, { "value": "chord", "label": "Numeral to chord" }] },
+    { "key": "progression", "label": "Numerals to decode", "type": "text", "default": "I vi IV V", "maxLength": 120 }
+  ]
+}
+</script>
+
+<style>
+  .roman { display: grid; gap: 18px; max-width: 760px; margin: 0 auto; }
+  .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; justify-content: center; }
+  .bar label { display: grid; gap: 4px; }
+  #numerals { width: 100%; font-size: 1.15rem; }
+  .decoded { display: flex; flex-wrap: wrap; gap: 8px; }
+  .decoded button { display: grid; gap: 2px; min-width: 88px; padding: 8px 12px; border-radius: 10px; text-align: left; font-weight: 400; background: var(--lab-surface-2); }
+  .decoded strong { font-size: 1.2rem; }
+  .decoded span { font-family: var(--lab-mono); font-size: 0.8rem; color: var(--lab-muted); }
+  .decoded button.playing { background: var(--lab-accent); color: var(--lab-accent-ink); }
+  .decoded button.playing span { color: inherit; }
+  .stats { display: flex; justify-content: center; gap: 32px; }
+  .stats div { text-align: center; }
+  .stats strong { display: block; font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+  .question { text-align: center; font-size: 1.4rem; min-height: 1.6em; }
+  .question b { font-size: 2rem; }
+  .choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+  .choices button { border-radius: 12px; padding: 12px 6px; font-size: 1.1rem; }
+  .feedback { min-height: 1.5em; font-weight: 600; text-align: center; }
+  .error { min-height: 1.3em; font-size: 0.9rem; }
+  [hidden] { display: none !important; }
+</style>
+
+<div class="roman">
+  <div class="lab-card bar">
+    <label><span class="lab-label">Mode</span>
+      <select id="mode"><option value="decode">Decode</option><option value="quiz">Quiz</option></select>
+    </label>
+    <label><span class="lab-label">Key</span><select id="key"></select></label>
+    <label><span class="lab-label">Chords</span>
+      <select id="level"><option value="triads">Triads</option><option value="sevenths">Seventh chords</option><option value="chromatic">Plus chromatic</option></select>
+    </label>
+    <label class="quiz-only"><span class="lab-label">Direction</span>
+      <select id="direction"><option value="numeral">Chord to numeral</option><option value="chord">Numeral to chord</option></select>
+    </label>
+  </div>
+
+  <!-- Decode -->
+  <div id="decode" class="lab-stack">
+    <div class="lab-card lab-stack">
+      <label class="lab-stack" style="gap: 6px">
+        <span class="lab-label">Numerals</span>
+        <input type="text" id="numerals" value="I vi IV V" spellcheck="false" autocomplete="off" />
+      </label>
+      <div class="error lab-bad" id="error"></div>
+      <div class="lab-row">
+        <button class="lab-primary" id="playAll">Play in order</button>
+        <span class="lab-muted" id="diatonic"></span>
+      </div>
+    </div>
+    <div class="decoded" id="decoded"></div>
+  </div>
+
+  <!-- Quiz -->
+  <div id="quiz" class="lab-stack" hidden>
+    <div class="stats">
+      <div><span class="lab-label">Score</span><strong id="score">0 / 0</strong></div>
+      <div><span class="lab-label">Streak</span><strong id="streak">0</strong></div>
+      <div><span class="lab-label">Best streak</span><strong id="best">0</strong></div>
+    </div>
+    <div class="question" id="question">Press Start.</div>
+    <div class="lab-row" style="justify-content: center">
+      <button class="lab-primary" id="start">Start</button>
+      <button id="hear" disabled>Hear it in the key</button>
+    </div>
+    <div class="feedback" id="feedback"></div>
+    <div class="choices" id="choices"></div>
+  </div>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const KEYS = lab.tool.settings.find((s) => s.key === "key").options;
+  for (const { value, label } of KEYS) $("key").append(new Option(label, value));
+  const keyName = (key) => KEYS.find((k) => k.value === key)?.label ?? key;
+  const pretty = (text) => text.replace(/b(?=[IViv])/g, "♭").replace(/#(?=[IViv])/g, "♯");
+  const minor = (key) => key.endsWith("m");
+
+  // Chromatic chords that turn up in real music, by key type.
+  const CHROMATIC = {
+    major: ["bVII", "bVI", "bIII", "iv", "V7/V", "V7/vi", "V7/ii", "V7/IV"],
+    minor: ["V7", "vii°7", "bII", "IV", "V7/iv", "V7/III"],
+  };
+
+  /** The numerals a level practices in a key, each with its chord. */
+  function pool(key, level) {
+    const diatonic = lab.theory.diatonicNumerals(key, { sevenths: level !== "triads" });
+    if (level !== "chromatic") return diatonic;
+    const extra = CHROMATIC[minor(key) ? "minor" : "major"].map((numeral) => ({ numeral, chord: lab.theory.romanToChord(numeral, key) }));
+    return [...diatonic, ...extra];
+  }
+
+  // ---------- Decode ----------
+  let decoded = [];
+  function decode() {
+    const key = $("key").value === "random" ? "C" : $("key").value;
+    const tokens = $("numerals").value.split(/[\s,|-]+/).filter(Boolean);
+    const bad = [];
+    decoded = tokens.flatMap((numeral) => {
+      try { return [{ numeral, chord: lab.theory.romanToChord(numeral, key) }]; }
+      catch { bad.push(numeral); return []; }
+    });
+    $("error").textContent = bad.length ? `Not recognized: ${bad.join(", ")}` : "";
+    $("diatonic").textContent = `In ${keyName(key)}: ${lab.theory.diatonicNumerals(key).map((d) => `${pretty(d.numeral)} ${d.chord}`).join(" · ")}`;
+    $("decoded").replaceChildren(...decoded.map(({ numeral, chord }, i) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      const name = document.createElement("strong");
+      name.textContent = `${pretty(numeral)} = ${chord}`;
+      const notes = document.createElement("span");
+      notes.textContent = lab.theory.Chord.get(chord).notes.join(" ");
+      button.append(name, notes);
+      button.addEventListener("click", () => playChord(chord, undefined, i));
+      return button;
+    }));
+  }
+
+  function playChord(chord, time, index) {
+    lab.sound.chord(chord, "2n", time, { octave: 3, velocity: 0.6 });
+    const light = () => [...$("decoded").children].forEach((chip, i) => chip.classList.toggle("playing", i === index));
+    if (time === undefined) { light(); setTimeout(() => [...$("decoded").children][index]?.classList.remove("playing"), 600); }
+    else setTimeout(light, Math.max(0, (time - lab.clock.now()) * 1000));
+  }
+
+  $("playAll").addEventListener("click", () => {
+    const start = lab.clock.now() + 0.05;
+    decoded.forEach(({ chord }, i) => playChord(chord, start + i * 0.9, i));
+    setTimeout(() => [...$("decoded").children].forEach((chip) => chip.classList.remove("playing")), decoded.length * 900 + 400);
+  });
+
+  // ---------- Quiz ----------
+  let current = null, answered = true;
+  let correct = 0, total = 0, streak = 0, best = 0, sessionBest = 0;
+  const missed = new Map();
+  const REVIEW = lab.review.filter((numeral) => { try { lab.theory.romanToChord(numeral, "C"); return true; } catch { return false; } });
+
+  function next() {
+    const key = $("key").value === "random" ? lab.random.pick(KEYS.filter((k) => k.value !== "random")).value : $("key").value;
+    const items = pool(key, $("level").value);
+    // Numerals missed recently come back about a third of the time, when they work in this key.
+    const review = REVIEW.length && lab.random.chance(0.35) ? lab.random.pick(REVIEW) : null;
+    let item = null;
+    if (review) { try { item = { numeral: review, chord: lab.theory.romanToChord(review, key) }; } catch { item = null; } }
+    item ??= lab.random.pick(items.length > 1 ? items.filter((i) => i.numeral !== current?.item.numeral) : items);
+    const choices = items.some((i) => i.numeral === item.numeral) ? items : [...items, item];
+    current = { key, item, choices };
+    answered = false;
+    const toNumeral = $("direction").value === "numeral";
+    $("question").innerHTML = "";
+    $("question").append(`In ${keyName(key)}, `, Object.assign(document.createElement("b"), { textContent: toNumeral ? item.chord : pretty(item.numeral) }), toNumeral ? " is…" : " is the chord…");
+    $("choices").replaceChildren(...choices.map((choice) => {
+      const button = document.createElement("button");
+      button.textContent = toNumeral ? pretty(choice.numeral) : choice.chord;
+      button.dataset.numeral = choice.numeral;
+      button.addEventListener("click", () => answer(choice, button));
+      return button;
+    }));
+    $("feedback").textContent = "";
+    $("feedback").className = "feedback";
+    $("start").textContent = "Next";
+    $("start").disabled = true;
+    $("hear").disabled = false;
+  }
+
+  /** The key's I chord, then the question's chord, so the ear hears it as a function. */
+  function hear() {
+    if (!current) return;
+    const tonic = lab.theory.romanToChord(minor(current.key) ? "i" : "I", current.key);
+    const now = lab.clock.now() + 0.05;
+    lab.sound.chord(tonic, "4n", now, { octave: 3, velocity: 0.5 });
+    lab.sound.chord(current.item.chord, "2n", now + 0.7, { octave: 3, velocity: 0.6 });
+  }
+
+  function answer(choice, button) {
+    if (answered) return;
+    answered = true;
+    total += 1;
+    const right = choice.numeral === current.item.numeral;
+    if (right) {
+      correct += 1;
+      streak += 1;
+      sessionBest = Math.max(sessionBest, streak);
+      if (streak > best) { best = streak; persist(); }
+    } else {
+      streak = 0;
+      button.classList.add("lab-wrong");
+      missed.set(current.item.numeral, (missed.get(current.item.numeral) ?? 0) + 1);
+    }
+    $("choices").querySelector(`[data-numeral="${CSS.escape(current.item.numeral)}"]`)?.classList.add("lab-correct");
+    $("feedback").textContent = right ? "Correct!" : `${pretty(current.item.numeral)} in ${keyName(current.key)} is ${current.item.chord}.`;
+    $("feedback").className = `feedback ${right ? "lab-good" : "lab-bad"}`;
+    for (const b of $("choices").children) b.disabled = true;
+    $("start").disabled = false;
+    hear();
+    render();
+    lab.result({
+      summary: `${correct} of ${total} Roman numerals, best streak ${sessionBest}`,
+      attempts: total,
+      correct,
+      measurements: { "best streak": sessionBest },
+      missed: [...missed.entries()].sort((a, b) => b[1] - a[1]).slice(0, 30).map(([numeral]) => numeral),
+    });
+  }
+
+  function render() {
+    $("score").textContent = `${correct} / ${total}`;
+    $("streak").textContent = streak;
+    $("best").textContent = best;
+  }
+
+  // ---------- Modes, settings, saving ----------
+  function showMode() {
+    const quiz = $("mode").value === "quiz";
+    $("quiz").hidden = !quiz;
+    $("decode").hidden = quiz;
+    for (const element of document.querySelectorAll(".quiz-only")) element.hidden = !quiz;
+    // A random key only makes sense for questions.
+    $("key").querySelector('option[value="random"]').disabled = !quiz;
+    if (!quiz && $("key").value === "random") $("key").value = "C";
+  }
+
+  const persist = () => lab.save({ best, mode: $("mode").value, key: $("key").value, level: $("level").value, direction: $("direction").value, progression: $("numerals").value });
+  $("numerals").addEventListener("input", () => { decode(); persist(); });
+  for (const id of ["mode", "key", "level", "direction"]) {
+    $(id).addEventListener("change", () => {
+      showMode();
+      decode();
+      if ($("mode").value === "quiz" && !answered) next();
+      persist();
+    });
+  }
+  $("start").addEventListener("click", next);
+  $("hear").addEventListener("click", hear);
+
+  lab.load().then((saved) => {
+    best = saved?.best ?? 0;
+    const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
+    for (const id of ["mode", "key", "level", "direction"]) if ([...$(id).options].some((o) => o.value === start[id])) $(id).value = start[id];
+    $("numerals").value = start.progression ?? lab.settings.values.progression;
+    showMode();
+    decode();
+    render();
+  });
+  showMode();
+  decode();
+</script>

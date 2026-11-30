@@ -264,3 +264,19 @@ Every commit on this branch passed `npm run typecheck`, `npm test` (Vitest) and
   high, and the sound switches to a guitar. Its public page now covers guitar too.
 - Tests: 4 more unit tests (known shapes, playability rules across chords, drop D tuning, voice
   leading) and the browser test now checks the guitar view. Screenshot checked.
+
+### 17. Roman numerals in the SDK, and a Roman Numeral Decoder (phase 14)
+
+- `lab.theory.romanToChord(numeral, key)`, `chordToRoman(symbol, key)` and
+  `diatonicNumerals(key, { sevenths })` in `packages/sdk/src/roman.ts`: case for major or minor,
+  `°`, `ø7`, `+`, sus and added-note chords, `b`/`#` degrees and secondary chords like `V7/V`.
+  In minor keys the plain numerals follow natural minor except `vii°`, which sits on the raised
+  leading tone, as it is usually taught. Documented in `REFERENCE.md`.
+- New built-in tool, Roman Numeral Decoder (Theory, from phase 14's musictheory.net-style
+  starters): type numerals in a key and hear each chord or the whole line; or a quiz from chord
+  to numeral or numeral to chord, with triads, sevenths or chromatic chords (♭VII, ♭VI, iv,
+  secondary dominants), a random key option, hearing the I chord before the question's chord,
+  and missed numerals coming back through review. It has a public practice page and a README row.
+- Tests: 5 unit tests (major and minor keys, qualities, secondaries, round trips, errors) and a
+  browser test of decoding, the error line and both quiz directions. Full run: 197 unit tests
+  pass; 111 browser tests pass with the 2 failures that were already on `rewrite`.
