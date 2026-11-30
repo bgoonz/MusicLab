@@ -11,7 +11,10 @@ export default defineConfig({
     outDir: process.env.SANDBOX_OUT_DIR ?? "dist",
     // Emptying on every watch rebuild would briefly 404 the running sandbox.
     emptyOutDir: !process.argv.includes("--watch"),
-    sourcemap: true,
+    // Local builds keep source maps for debugging. The live build makes them without pointing to them
+    // ("hidden"): an open developer tools panel fetching a map trips the sandbox's connect-src, which
+    // made every tool look broken.
+    sourcemap: process.env.SANDBOX_OUT_DIR ? "hidden" : true,
     chunkSizeWarningLimit: 1500,
     rollupOptions: {
       input: { run: "run.html" },

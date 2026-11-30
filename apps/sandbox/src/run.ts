@@ -129,6 +129,11 @@ window.addEventListener("unhandledrejection", (event) => {
 // that a tool tried to use something the sandbox does not allow.
 document.addEventListener("securitypolicyviolation", (event) => {
   if (!allowLog()) return;
+  // The browser's developer tools fetching the sandbox's own source maps (or scripts) through the
+  // page can trip connect-src. That isn't the tool's doing, so it isn't reported: reporting it would
+  // show every tool as broken and start the AI repair loop for nothing.
+  const sandboxFile = event.blockedURI.startsWith(`${location.origin}/assets/`);
+  if (event.effectiveDirective === "connect-src" && (sandboxFile || /\.map(\?|#|$)/.test(event.blockedURI))) return;
   const directive = event.effectiveDirective;
   const why = directive === "connect-src"
     ? "Tools cannot use the network."
