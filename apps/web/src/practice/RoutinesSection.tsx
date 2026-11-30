@@ -5,6 +5,7 @@ import { timeAgo } from "../library/files";
 import { newRoutine, starterRoutine, totalMinutes, type RoutineRecord, type SessionRecord } from "../services/routines";
 import { classes } from "../app/classes";
 import styles from "./RoutinesSection.module.css";
+import { ROUTINE_TYPE } from "../calendar/drag";
 
 const c = classes(styles);
 
@@ -12,7 +13,7 @@ const c = classes(styles);
  * Your routines, where you left off, and recent sessions: the practice part of the calendar page
  * (it used to be the Today page). `refreshKey` reloads it after the calendar or planner changes data.
  */
-export function RoutinesSection({ refreshKey = 0 }: { refreshKey?: number }) {
+export function RoutinesSection({ refreshKey = 0, draggable = false }: { refreshKey?: number; /** Cards can be dragged onto the calendar. */ draggable?: boolean }) {
   const { routines, sessions, user, auth } = useServices();
   const navigate = useNavigate();
   const [list, setList] = useState<RoutineRecord[] | null>(null);
@@ -62,7 +63,9 @@ export function RoutinesSection({ refreshKey = 0 }: { refreshKey?: number }) {
       ) : (
         <div className={c("cards")} data-testid="routines">
           {list.map((routine) => (
-            <div key={routine.id} className={c("card routine-card")}>
+            <div key={routine.id} className={c(`card routine-card${draggable ? " draggable" : ""}`)} data-testid="routine-card" draggable={draggable}
+              title={draggable ? `Drag "${routine.title}" onto a day to plan it` : undefined}
+              onDragStart={(event) => { event.dataTransfer.setData(ROUTINE_TYPE, routine.id); event.dataTransfer.effectAllowed = "copy"; }}>
               <span className={c("card-category")}>{totalMinutes(routine)} min · {routine.drills.length} {routine.drills.length === 1 ? "drill" : "drills"}</span>
               <strong>{routine.title}</strong>
               <span className={c("card-description")}>{routine.drills.map((d) => d.title).join(" → ") || "No drills yet"}</span>

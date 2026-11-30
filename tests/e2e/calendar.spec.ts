@@ -67,7 +67,8 @@ test("routines can be planned on days, moved, removed, and days marked as rest",
   await page.getByTestId(`day-${day}`).getByRole("button", { name: /^Options for/ }).click();
   await page.getByRole("menuitem", { name: "Add a note" }).click();
   await page.getByTestId(`day-${day}`).getByTestId("day-note").fill("Slow practice");
-  await page.getByTestId("streak").click();
+  await page.getByTestId("streak").click(); // leaving the box saves the note
+  await expect(page.getByTestId("calendar-save")).toHaveText("Saved");
   await page.reload();
   await expect(page.getByTestId(`day-${day}`).getByTestId("day-note")).toHaveValue("Slow practice");
 
@@ -163,4 +164,16 @@ test("routines dragged from the tray onto a day are planned and saved", async ({
     await expect(yesterday.getByTestId("slot")).toHaveCount(0);
     await expect(page.getByTestId("calendar-save")).toContainText("Past days can't be planned");
   }
+});
+
+test("a routine card under the week can be dragged onto a day too", async ({ page }) => {
+  await withStarterRoutine(page);
+  const day = page.getByTestId(`day-${today()}`);
+  const card = page.getByTestId("routine-card").filter({ hasText: "10-minute warm-up" });
+  // The routines sit right under the week, above the planner.
+  const [cardBox, plannerBox] = [await card.boundingBox(), await page.getByTestId("planner").boundingBox()];
+  expect(cardBox!.y).toBeLessThan(plannerBox!.y);
+  await drag(page, card, day);
+  await expect(day.getByTestId("slot")).toContainText("10-minute warm-up");
+  await expect(page.getByTestId("calendar-save")).toHaveText("Saved");
 });

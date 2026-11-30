@@ -24,6 +24,7 @@ import {
   type CalendarWeek,
 } from "../services/calendar";
 import type { RoutineRecord, SessionRecord } from "../services/routines";
+import { ROUTINE_TYPE, SLOT_TYPE } from "./drag";
 import { Menu, MenuHeading, MenuItem } from "./Menu";
 import { PlannerChat } from "./PlannerChat";
 import { classes } from "../app/classes";
@@ -35,11 +36,11 @@ type View = "week" | "month";
 
 const label = (key: string, options: Intl.DateTimeFormatOptions) => fromDateKey(key).toLocaleDateString(undefined, options);
 
+/** Touch screens can't drag and drop, so the calendar talks about + Add there instead. */
+const TOUCH = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+
 const PAST_NOTICE = "Past days can't be planned. Drop on today or a later day, or use → for next week.";
 
-/** Drag data: a routine from the tray (added to a day), or a planned slot (moved between days). */
-const ROUTINE_TYPE = "application/x-practice-routine";
-const SLOT_TYPE = "application/x-practice-slot";
 
 /**
  * The practice calendar: a week of planned routines and finished sessions (or a month at a glance),
@@ -149,7 +150,7 @@ export function CalendarPage() {
       </div>
       {error && <p className={c("error")} role="alert">{error}</p>}
 
-      <div className={c("calendar-layout")}>
+      <div className={c("calendar-layout")} onDragStartCapture={() => { setDragging(true); setNotice(""); }} onDragEndCapture={() => setDragging(false)}>
         <div className={c("calendar-main")}>
           {view === "week" ? (
             <>
@@ -161,7 +162,6 @@ export function CalendarPage() {
                   {notice || (saveState === "saving" ? "Saving…" : saveState === "saved" ? "Saved" : "")}
                 </span>
               </div>
-              <div onDragStartCapture={() => { setDragging(true); setNotice(""); }} onDragEndCapture={() => setDragging(false)}>
               <RoutineTray routines={routineList} daysLeft={dates.filter((d) => d >= today).length} onNextWeek={() => setStart(addDays(start, 7))} />
               <div className={c(`week-grid${dragging ? " dragging" : ""}`)} data-testid="week">
                 {dates.map((date) => (
@@ -182,17 +182,16 @@ export function CalendarPage() {
                   />
                 ))}
               </div>
-              </div>
             </>
           ) : (
             <MonthView start={start} today={today} weeks={[...monthWeeks, ...(week ? [week] : [])]} byDate={byDate}
               onPick={(date) => { setStart(weekStart(date)); setView("week"); }} />
           )}
         </div>
+        {/* Your routines right under the week, to drag onto it; the planner last. */}
+        <RoutinesSection refreshKey={refresh} draggable={view === "week"} />
         <PlannerChat today={today} week={week} onWeekChange={(next) => { weekRef.current = next; setWeek(next); }} onDataChange={reload} routines={routineList} />
       </div>
-
-      <RoutinesSection refreshKey={refresh} />
     </main>
   );
 }
@@ -221,7 +220,7 @@ function RoutineTray({ routines, daysLeft, onNextWeek }: { routines: RoutineReco
   return (
     <div className={c("routine-tray")} data-testid="routine-tray">
       <span className={c("muted small")}>
-        Your routines. Drag one onto a day, or use + Add{daysLeft <= 2 ? <>, or <button type="button" className={c("link small")} onClick={onNextWeek}>plan next week</button></> : null}:
+        {TOUCH ? "Your routines. Use + Add on a day to plan one" : "Your routines. Drag one onto a day, or use + Add"}{daysLeft <= 2 ? <>, or <button type="button" className={c("link small")} onClick={onNextWeek}>plan next week</button></> : null}:
       </span>
       {routines.map((r) => (
         <span key={r.id} className={c("tray-routine")} draggable data-testid="tray-routine" title={`Drag "${r.title}" onto a day to plan it`}
@@ -283,12 +282,14 @@ function DayCard({ date, today, day, weekDates: dates, routines, routineById, se
       }}
     >
       <header className={c("day-head")}>
-        <span className={c("day-date")}>
-          <span className={c("day-weekday")}>{label(date, { weekday: "short" })}</span>
-          <span className={c("day-number")}>{label(date, { day: "numeric" })}</span>
-        </span>
-        {date === today && <span className={c("tag")}>Today</span>}
-        {minutes > 0 && <span className={c(`day-minutes${minutes > LONG_DAY_MINUTES ? " warn" : ""}`)} title={minutes > LONG_DAY_MINUTES ? "That's a long session" : undefined}>{minutes} min</span>}
+        <div className={c("day-meta")}>
+          <span className={c("day-date")}>
+            <span className={c("day-weekday")}>{label(date, { weekday: "short" })}</span>
+            <span className={c("day-number")}>{label(date, { day: "numeric" })}</span>
+          </span>
+          {date === today && <span className={c("tag")}>Today</span>}
+          {minutes > 0 && <span className={c(`day-minutes${minutes > LONG_DAY_MINUTES ? " warn" : ""}`)} title={minutes > LONG_DAY_MINUTES ? "That's a long session" : undefined}>{minutes} min</span>}
+        </div>
         <Menu label="⋯" ariaLabel={`Options for ${weekday}`} className={c("day-menu")}>
           {!past && <MenuItem onSelect={() => onChange((d) => ({ ...d, rest: !d.rest }))}>{day.rest ? "Not a rest day" : "Mark as rest day"}</MenuItem>}
           <MenuItem onSelect={() => setEditingNote(true)}>{day.note ? "Edit note" : "Add a note"}</MenuItem>
@@ -335,7 +336,7 @@ function DayCard({ date, today, day, weekDates: dates, routines, routineById, se
         </ul>
       )}
 
-      {empty && <p className={c("day-empty")}>{day.rest ? "Rest day" : past ? "No practice" : "Drop a routine here"}</p>}
+      {empty && <p className={c("day-empty")}>{day.rest ? "Rest day" : past ? "No practice" : TOUCH ? "Nothing planned yet" : "Drop a routine here"}</p>}
       {!empty && day.rest && <p className={c("day-empty")}>Rest day</p>}
 
       {(day.note || editingNote) && (
@@ -345,10 +346,34 @@ function DayCard({ date, today, day, weekDates: dates, routines, routineById, se
 
       {!past && !day.rest && routines.length > 0 && (
         <Menu label="+ Add" ariaLabel={`Add a routine on ${weekday}`} className={c("day-add")} variant="add" align="left" testId={`add-${date}`}>
-          {routines.map((r) => <MenuItem key={r.id} onSelect={() => onChange((d) => addSlot(d, r.id))}>{r.title} · {routineMinutes(r)} min</MenuItem>)}
+          <RoutinePicker routines={routines} weekday={weekday} onPick={(id) => onChange((d) => addSlot(d, id))} />
         </Menu>
       )}
     </section>
+  );
+}
+
+/** The "+ Add" list: type part of a routine's name to narrow it, Enter adds the first match. */
+function RoutinePicker({ routines, weekday, onPick }: { routines: RoutineRecord[]; weekday: string; onPick: (routineId: string) => void }) {
+  const [query, setQuery] = useState("");
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const matches = routines.filter((r) => words.every((w) => r.title.toLowerCase().includes(w)));
+  return (
+    <>
+      {routines.length > 3 && (
+        <input type="search" className={c("picker-search")} placeholder="Find a routine…" aria-label={`Find a routine to add on ${weekday}`} autoFocus value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && matches.length) {
+              event.preventDefault();
+              // Choose the first match the way a click does: it adds the routine and closes the menu.
+              (event.currentTarget.closest("[role=menu]")?.querySelector("[role=menuitem]") as HTMLElement | null)?.click();
+            }
+          }} />
+      )}
+      {matches.map((r) => <MenuItem key={r.id} onSelect={() => onPick(r.id)}>{r.title} · {routineMinutes(r)} min</MenuItem>)}
+      {!matches.length && <p className={c("picker-empty")}>No routine called “{query}”.</p>}
+    </>
   );
 }
 
