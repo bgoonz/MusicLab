@@ -1,4 +1,5 @@
 import * as Tone from "tone";
+import type { Parts } from "./parts";
 import { Chord, Note } from "tonal";
 import { createSampleLibrary } from "./samples";
 import { DRUM_KIT, SAMPLED_INSTRUMENTS, type SampledDrum, type SampledInstrumentId } from "./sound-catalog";
@@ -42,6 +43,8 @@ export interface NoteOptions {
   instrument?: Instrument;
   /** 0–1, default 0.8. */
   velocity?: number;
+  /** The backing part this belongs to ("chords", "bass"…), for its volume, mute and solo. */
+  part?: string;
 }
 
 export interface ChordOptions extends NoteOptions {
@@ -126,7 +129,9 @@ function pool<T>(create: () => T, size: number) {
   };
 }
 
-export function createSound() {
+export function createSound(parts?: Parts) {
+  /** A part's level when the sound is heard (1 with no part). */
+  const partGain = (part: string | undefined, at: number) => (parts && part !== undefined ? parts.gain(part, at) : 1);
   let output: Tone.Volume | null = null;
   const out = () => (output ??= new Tone.Volume(0).toDestination());
 
@@ -249,9 +254,11 @@ export function createSound() {
      * A metronome click. "beep" (default) and "wood" are synthesized; "woodblock", "claves" and
      * "rim" are sampled (the synth wood click stands in while the kit loads).
      */
-    click(time?: number, options: { accent?: boolean; volume?: number; sound?: "beep" | "wood" | "woodblock" | "claves" | "rim" } = {}) {
+    click(time?: number, options: { accent?: boolean; volume?: number; sound?: "beep" | "wood" | "woodblock" | "claves" | "rim"; part?: string } = {}) {
       const at = time ?? Tone.now();
-      const velocity = clamp01(options.volume, 1) * (options.accent ? 1 : 0.6);
+      const gain = partGain(options.part, at);
+      if (gain <= 0) return;
+      const velocity = clamp01(options.volume, 1) * (options.accent ? 1 : 0.6) * gain;
       const sampled = { woodblock: options.accent ? "woodblock-high" : "woodblock-low", claves: "claves", rim: "rim" } as const;
       const kind = options.sound ?? "beep";
       if (kind === "woodblock" || kind === "claves" || kind === "rim") {
@@ -271,13 +278,19 @@ export function createSound() {
      * the sampled "piano"; see `lab.sound.instruments` for all of them.
      */
     note(pitch: Pitch, duration: string | number = "8n", time?: number, options: NoteOptions = {}) {
-      voice(options.instrument).triggerAttackRelease(toFrequency(pitch), duration, time ?? Tone.now(), clamp01(options.velocity, 0.8));
+      const at = time ?? Tone.now();
+      const gain = partGain(options.part, at);
+      if (gain <= 0) return;
+      voice(options.instrument).triggerAttackRelease(toFrequency(pitch), duration, at, clamp01(options.velocity, 0.8) * gain);
     },
 
     /** Play several notes together. */
     notes(pitches: Pitch[], duration: string | number = "2n", time?: number, options: NoteOptions = {}) {
       if (pitches.length === 0) return;
-      voice(options.instrument).triggerAttackRelease(pitches.map(toFrequency), duration, time ?? Tone.now(), clamp01(options.velocity, 0.7));
+      const at = time ?? Tone.now();
+      const gain = partGain(options.part, at);
+      if (gain <= 0) return;
+      voice(options.instrument).triggerAttackRelease(pitches.map(toFrequency), duration, at, clamp01(options.velocity, 0.7) * gain);
     },
 
     /** Every instrument name: the sampled ones, then the synths. */
@@ -331,10 +344,12 @@ export function createSound() {
      * A drum hit from the sampled kit (see `lab.sound.drums`). Until the kit has loaded, a
      * synthesized drum stands in.
      */
-    drum(name: Drum, time?: number, options: { velocity?: number } = {}) {
+    drum(name: Drum, time?: number, options: { velocity?: number; part?: string } = {}) {
       if (!(name in DRUM_KIT)) throw new RangeError(`Unknown drum "${String(name)}". Use one of: ${DRUMS.join(", ")}`);
       const at = time ?? Tone.now();
-      const velocity = clamp01(options.velocity, 0.9);
+      const gain = partGain(options.part, at);
+      if (gain <= 0) return;
+      const velocity = clamp01(options.velocity, 0.9) * gain;
       if (playSample(name, at, velocity)) return;
       void library.load("drums");
       switch (DRUM_STAND_IN[name]) {

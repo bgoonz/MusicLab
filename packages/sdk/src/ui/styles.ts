@@ -106,6 +106,15 @@ lab-slider { display: block; min-width: 160px; }
 lab-slider .lab-slider-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 lab-slider output { font-weight: 600; font-variant-numeric: tabular-nums; }
 
+/* lab-mixer */
+lab-mixer { display: grid; gap: 6px; min-width: 220px; }
+lab-mixer .lab-mixer-row { display: grid; grid-template-columns: minmax(56px, auto) 36px 36px 1fr; align-items: center; gap: 8px; }
+lab-mixer .lab-mixer-name { font-size: 0.9rem; font-weight: 600; }
+lab-mixer .lab-mixer-row.silent .lab-mixer-name { color: var(--lab-muted); text-decoration: line-through; }
+lab-mixer button { width: 36px; height: 32px; padding: 0; font-size: 0.8rem; font-weight: 700; }
+lab-mixer .lab-mixer-mute[aria-pressed="true"] { background: var(--lab-bad); color: #fff; border-color: transparent; }
+lab-mixer .lab-mixer-solo[aria-pressed="true"] { background: var(--lab-accent); color: var(--lab-accent-ink); border-color: transparent; }
+
 /* lab-beats */
 lab-beats { display: flex; gap: 10px; justify-content: center; align-items: center; flex-wrap: wrap; }
 lab-beats .lab-beat { width: 18px; height: 18px; border-radius: 50%; background: var(--lab-surface-2); border: 2px solid var(--lab-line); transition: background-color 0.06s, transform 0.06s; }

@@ -88,3 +88,31 @@ test("a loop can play on after its last pass, and starting again repeats it", as
   await toolFrame(page).locator("#go").click();
   await expect(toolFrame(page).locator("#out")).toHaveText("1,1,2,3 | 1,1,2,3", { timeout: 15_000 });
 });
+
+test("a part change at the next bar lands on the downbeat while the clock plays", async ({ page }) => {
+  await runTool(page, toolFile("parts-bar", `
+    <button id="go">Go</button><output id="out"></output>
+    <script>
+      lab.clock.bpm = 240;
+      const downbeats = [];
+      let changeAt = null;
+      lab.clock.onBeat(({ beat, time, bar }) => {
+        if (beat === 0) downbeats.push(time);
+        if (bar === 1 && beat === 1 && changeAt === null) changeAt = lab.parts.set("bass", { mute: true }, { at: "bar" });
+        if (bar === 3) {
+          lab.clock.stop();
+          const next = downbeats.find((t) => t >= changeAt - 0.001);
+          document.getElementById("out").textContent = [
+            Math.abs(next - changeAt) < 0.01,
+            lab.parts.gain("bass", changeAt - 0.05),
+            lab.parts.gain("bass", changeAt + 0.01),
+            lab.parts.get("bass").mute,
+          ].join(" ");
+        }
+      });
+      document.getElementById("go").onclick = () => lab.clock.start();
+    </script>`));
+  await toolFrame(page).locator("#go").click();
+  await expect(toolFrame(page).locator("#out")).toHaveText("true 1 0 true", { timeout: 10_000 });
+});
+

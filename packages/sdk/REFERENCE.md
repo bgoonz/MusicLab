@@ -101,12 +101,12 @@ Durations are Tone times (`"8n"`, `"2n"`) or seconds. `time` defaults to now.
 
 | API | |
 |---|---|
-| `click(time?, { accent, volume, sound })` | Metronome click. `sound`: `"beep"` (default) or `"wood"` (synthesized), `"woodblock"`, `"claves"`, `"rim"` (sampled). |
-| `note(pitch, duration?, time?, { instrument, velocity })` | One note. The default instrument is `"piano"`. |
+| `click(time?, { accent, volume, sound, part })` | Metronome click. `sound`: `"beep"` (default) or `"wood"` (synthesized), `"woodblock"`, `"claves"`, `"rim"` (sampled). |
+| `note(pitch, duration?, time?, { instrument, velocity, part })` | One note. The default instrument is `"piano"`. `part` names its backing part (see `lab.parts`); every sound takes it. |
 | `notes(pitches, duration?, time?, opts)` | Several notes at once. |
 | `chord("Cmaj7" \| pitches, duration?, time?, { octave, instrument })` | A chord from a symbol, voiced upward. |
 | `sequence(items, { gap, duration, time, instrument })` | Melody or arpeggio; `null` is a rest, a nested array is a chord. Returns the end time. |
-| `drum(name, time?, { velocity })` | A hit from the sampled drum kit (names below). A closed hi-hat cuts off an open one. |
+| `drum(name, time?, { velocity, part })` | A hit from the sampled drum kit (names below). A closed hi-hat cuts off an open one. |
 | `await load(...names)` | Load sampled instruments and/or `"drums"` ahead of time. Call it when the tool starts or when the user picks an instrument. |
 | `isLoaded(name)` | Whether a sampled instrument or `"drums"` is ready. |
 | `instruments` / `drums` | The available names. |
@@ -291,6 +291,30 @@ function next() {
 }
 ```
 
+## `lab.parts`: backing parts
+
+Name the lines of a backing track (`part: "bass"` on any sound) and each gets its own volume, mute
+and solo. A change can wait for the next downbeat so the band doesn't drop out mid-bar.
+
+| API | |
+|---|---|
+| `lab.parts.set(name, { volume, mute, solo }, { at })` | Change a part. `at`: `"now"` (default), `"bar"` (the next downbeat while the clock plays, else now) or an audio time. Returns the time it takes effect. |
+| `lab.parts.get(name)` | `{ volume, mute, solo }`, including a change still waiting for its downbeat. |
+| `lab.parts.gain(name, time?)` | How loud the part plays then, 0–1 (0 when muted, or when another part is soloed). |
+| `lab.parts.define(...names)` / `.names()` | List parts before they play, so a mixer can show them. |
+| `lab.parts.onChange(fn)` | Called on any change. Returns an unsubscribe function. |
+
+At most 16 parts. Sounds with no `part` always play.
+
+```js
+lab.parts.set("click", { mute: true });
+lab.clock.onBeat(({ time, beat }) => {
+  lab.sound.chord("Am7", "4n", time, { part: "chords" });
+  if (beat === 0) lab.sound.note("A2", "4n", time, { instrument: "bass", part: "bass" });
+});
+// <lab-mixer parts="chords bass click" at="bar"> gives the player the faders.
+```
+
 ## UI components
 
 The base stylesheet styles plain `button`, `input`, `select` and headings, and adds helper
@@ -309,6 +333,7 @@ light/dark mode.
 | `<lab-keyboard from="C4" to="B5" sound instrument="piano" labels="c\|all\|none" midi>` | `sound` plays pressed keys; `midi` also takes keys from a MIDI keyboard (after `lab.midi.start()`) | `.highlight(notes, "active"\|"good"\|"bad"\|"hint")`, `.clear(mark?)`; `note` → `{ note, midi, pitchClass, source: "pointer" \| "midi" }` |
 | `<lab-fretboard tuning="E2 A2 D3 G3 B3 E4" frets="12" sound labels>` | string 0 = lowest | `.mark({ string, fret } \| "A" \| "A3", mark)`, `.clear(mark?)`; `note` → `{ string, fret, note, midi, pitchClass }` |
 | `<lab-staff notes="C4 E4+G4 \| z" clef key meter scale>` | `+` joins a chord, `z` is a rest | `.show(notes)`; or set `abc` for raw ABC |
+| `<lab-mixer parts="chords bass drums" at="bar">` | A row per part with mute, solo and volume; `at="bar"` makes changes land on the next downbeat. Without `parts` it lists every part in use. | `change` → `{ part, volume, mute, solo }` |
 | `<lab-tuner target="A4" tolerance="10">` | Needs the microphone permission. Shows note, cents needle and in-tune zone; has its own Start listening button | `pitch` → `{ note, hz, cents, inTune }` |
 
 ## `lab.tool`

@@ -17,6 +17,8 @@ import { createMidi } from "./input/midi";
 import { scorePerformance } from "./input/performance";
 import { notation } from "./notation";
 import { random } from "./random";
+import * as Tone from "tone";
+import { createParts } from "./parts";
 import { createSound } from "./sound";
 import { createTheory } from "./theory";
 import { defineComponents } from "./ui/components";
@@ -32,6 +34,7 @@ export type { Midi, TimedMidiNote } from "./input/midi";
 export type { Onset, PitchReading, TimingResult } from "./input/analysis";
 export type { BarSummary, ExpectedEvent, PerformanceEvent, PerformanceOptions, PerformanceResult, Verdict } from "./input/performance";
 export type { SeededRandom } from "./random";
+export type { Parts, PartState, PartChange } from "./parts";
 
 /** What the SDK needs from whoever embeds it (the sandbox bootstrap). */
 export interface LabHost {
@@ -50,9 +53,12 @@ export interface LabHost {
 }
 
 function createLab(host: LabHost) {
-  const sound = createSound();
+  // Parts need the clock's next downbeat and the clock needs sound, so the bar source is late-bound.
+  let clock: ReturnType<typeof createClock> | null = null;
+  const parts = createParts({ now: () => Tone.now(), nextBar: () => (clock?.running ? Tone.getTransport().nextSubdivision("1m") : null) });
+  const sound = createSound(parts);
   const input = { permissions: host.manifest.permissions, request: host.request, onInput: host.onInput };
-  const clock = createClock(sound);
+  clock = createClock(sound);
   const fields = host.manifest.settings ?? [];
   const values = Object.freeze(resolveSettings(fields, host.settings ?? host.defaults));
   return {
@@ -61,6 +67,11 @@ function createLab(host: LabHost) {
     tool: Object.freeze({ ...host.manifest }),
     clock,
     sound,
+    /**
+     * Backing parts: give sounds a part ({ part: "bass" }) and set each part's volume, mute and
+     * solo, e.g. lab.parts.set("drums", { mute: true }, { at: "bar" }). <lab-mixer> shows them.
+     */
+    parts,
     theory: createTheory(),
     random,
     notation,

@@ -4,6 +4,7 @@ import { centsFrom } from "../input/analysis";
 import type { Mic } from "../input/mic";
 import type { Midi } from "../input/midi";
 import type { Notation } from "../notation";
+import type { Parts } from "../parts";
 import type { Instrument, Pitch, Sound } from "../sound";
 
 interface Deps {
@@ -12,6 +13,7 @@ interface Deps {
   notation: Notation;
   mic: Mic;
   midi: Midi;
+  parts: Parts;
 }
 
 export type Mark = "active" | "good" | "bad" | "hint";
@@ -64,7 +66,7 @@ abstract class LabElement extends HTMLElement {
   protected subscribe(): void {}
 }
 
-export function defineComponents({ clock, sound, notation, mic, midi }: Deps) {
+export function defineComponents({ clock, sound, notation, mic, midi, parts }: Deps) {
   // ---------- <lab-play-button clock> ----------
   class PlayButton extends LabElement {
     #button!: HTMLButtonElement;
@@ -570,7 +572,59 @@ export function defineComponents({ clock, sound, notation, mic, midi }: Deps) {
     }
   }
 
+  // ---------- <lab-mixer parts="chords, bass, drums" at="bar"> ----------
+  // A row per backing part: mute, solo and volume. Without "parts" it lists every part in use.
+  class Mixer extends LabElement {
+    #names: string[] = [];
+    #partNames() {
+      const list = (this.getAttribute("parts") ?? "").split(/[\s,]+/).filter(Boolean);
+      return list.length ? list : parts.names();
+    }
+    protected build() {
+      const declared = (this.getAttribute("parts") ?? "").split(/[\s,]+/).filter(Boolean);
+      if (declared.length) parts.define(...declared);
+      this.#render();
+    }
+    protected subscribe() {
+      this.cleanups.push(parts.onChange(() => this.#sync()));
+      this.#sync();
+    }
+    #render() {
+      this.#names = this.#partNames();
+      this.innerHTML = this.#names.map((name, i) => `
+        <div class="lab-mixer-row" data-part="${escapeHtml(name)}">
+          <span class="lab-mixer-name">${escapeHtml(name.charAt(0).toUpperCase() + name.slice(1))}</span>
+          <button type="button" class="lab-mixer-mute" aria-pressed="false" aria-label="Mute ${escapeHtml(name)}">M</button>
+          <button type="button" class="lab-mixer-solo" aria-pressed="false" aria-label="Solo ${escapeHtml(name)}">S</button>
+          <input type="range" min="0" max="100" step="1" aria-label="${escapeHtml(name)} volume" data-index="${i}" />
+        </div>`).join("");
+      for (const row of this.querySelectorAll<HTMLElement>(".lab-mixer-row")) {
+        const name = this.#names[Number(row.querySelector("input")!.dataset.index)]!;
+        row.querySelector(".lab-mixer-mute")!.addEventListener("click", () => this.#set(name, { mute: !parts.get(name).mute }));
+        row.querySelector(".lab-mixer-solo")!.addEventListener("click", () => this.#set(name, { solo: !parts.get(name).solo }));
+        row.querySelector("input")!.addEventListener("input", (event) => this.#set(name, { volume: Number((event.target as HTMLInputElement).value) / 100 }));
+      }
+      this.#sync();
+    }
+    #set(name: string, change: { mute?: boolean; solo?: boolean; volume?: number }) {
+      parts.set(name, change, { at: this.getAttribute("at") === "bar" ? "bar" : "now" });
+      emit(this, "change", { part: name, ...parts.get(name) });
+    }
+    #sync() {
+      if (!this.hasAttribute("parts") && this.#names.join("\n") !== parts.names().join("\n")) return this.#render();
+      for (const row of this.querySelectorAll<HTMLElement>(".lab-mixer-row")) {
+        const input = row.querySelector("input")!;
+        const state = parts.get(this.#names[Number(input.dataset.index)]!);
+        row.querySelector(".lab-mixer-mute")!.setAttribute("aria-pressed", String(state.mute));
+        row.querySelector(".lab-mixer-solo")!.setAttribute("aria-pressed", String(state.solo));
+        if (document.activeElement !== input) input.value = String(Math.round(state.volume * 100));
+        row.classList.toggle("silent", state.mute);
+      }
+    }
+  }
+
   const definitions: [string, CustomElementConstructor][] = [
+    ["lab-mixer", Mixer],
     ["lab-play-button", PlayButton],
     ["lab-tempo", Tempo],
     ["lab-slider", Slider],

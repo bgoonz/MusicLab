@@ -42,8 +42,7 @@
   .options > * { min-width: 0; }
   .options > label { display: grid; gap: 6px; }
   .options select { width: 100%; }
-  .options .toggles { display: flex; gap: 16px; align-items: center; min-height: 38px; }
-  .options .toggles label { display: flex; gap: 6px; align-items: center; }
+  .options .mix { grid-column: 1 / -1; display: grid; gap: 8px; max-width: 520px; }
   #progression { width: 100%; font-size: 1.1rem; }
   .error { min-height: 1.3em; font-size: 0.9rem; }
   .loop-head { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; }
@@ -137,10 +136,9 @@
           <option value="bossa">Bossa nova</option>
         </select>
       </label>
-      <lab-slider id="drumVolume" label="Drum volume" min="0" max="100" value="70" unit="%"></lab-slider>
-      <div class="toggles">
-        <label><input type="checkbox" id="bass" checked /> Bass</label>
-        <label><input type="checkbox" id="click" /> Click</label>
+      <div class="mix">
+        <span class="lab-label">Band (M mutes, S plays only that part; changes land on the next bar)</span>
+        <lab-mixer id="mixer" parts="chords bass drums click" at="bar"></lab-mixer>
       </div>
     </div>
   </div>
@@ -148,6 +146,10 @@
 
 <script>
   const $ = (id) => document.getElementById(id);
+  // The band's parts, each with its own volume, mute and solo in the mixer.
+  const PARTS = ["chords", "bass", "drums", "click"];
+  lab.parts.set("drums", { volume: 0.7 });
+  lab.parts.set("click", { mute: true });
   let chords = [];
 
   function parse() {
@@ -270,13 +272,12 @@
     if (!chords.length) return;
     const groove = GROOVES[$("drums").value];
     if ($("style").value === "charleston" && step === 3) {
-      lab.sound.chord(chordAt(bar), "8n", time, { instrument: $("sound").value, velocity: 0.55 });
+      lab.sound.chord(chordAt(bar), "8n", time, { instrument: $("sound").value, velocity: 0.55, part: "chords" });
     }
     if (!groove) return;
-    const level = $("drumVolume").value / 100;
     // A crash marks the top of each pass through the progression, or through the loop.
-    if (step === 0 && (bar % (chords.length * $("barsPerChord").value) === 0 || bar === lab.clock.looping?.from)) lab.sound.drum("crash", time, { velocity: 0.55 * level });
-    for (const [name, velocity] of groove[step % groove.length]) lab.sound.drum(name, time, { velocity: velocity * level });
+    if (step === 0 && (bar % (chords.length * $("barsPerChord").value) === 0 || bar === lab.clock.looping?.from)) lab.sound.drum("crash", time, { velocity: 0.55, part: "drums" });
+    for (const [name, velocity] of groove[step % groove.length]) lab.sound.drum(name, time, { velocity, part: "drums" });
   });
 
   lab.clock.onBeat(({ time, bar, beat, countingIn, ui }) => {
@@ -298,16 +299,16 @@
     const instrument = $("sound").value;
 
     if (style === "sustain" && beat === 0 && bar % barsPerChord === 0) {
-      lab.sound.chord(symbol, `${barsPerChord}m`, time, { instrument, velocity: 0.55 });
+      lab.sound.chord(symbol, `${barsPerChord}m`, time, { instrument, velocity: 0.55, part: "chords" });
     } else if (style === "pulse") {
-      lab.sound.chord(symbol, "8n", time, { instrument, velocity: beat === 0 ? 0.6 : 0.45 });
+      lab.sound.chord(symbol, "8n", time, { instrument, velocity: beat === 0 ? 0.6 : 0.45, part: "chords" });
     } else if (style === "charleston" && beat === 0) {
-      lab.sound.chord(symbol, "8n", time, { instrument, velocity: 0.6 });
+      lab.sound.chord(symbol, "8n", time, { instrument, velocity: 0.6, part: "chords" });
     }
-    if ($("bass").checked && (beat === 0 || (beats === 4 && beat === 2))) {
-      lab.sound.note(rootNote(symbol, 2), "4n", time, { instrument: $("bassSound").value, velocity: beat === 0 ? 0.8 : 0.6 });
+    if (beat === 0 || (beats === 4 && beat === 2)) {
+      lab.sound.note(rootNote(symbol, 2), "4n", time, { instrument: $("bassSound").value, velocity: beat === 0 ? 0.8 : 0.6, part: "bass" });
     }
-    if ($("click").checked) lab.sound.click(time, { accent: beat === 0, volume: 0.5 });
+    lab.sound.click(time, { accent: beat === 0, volume: 0.5, part: "click" });
 
     ui(() => show(index, nextIndex, `Bar ${bar + 1} · beat ${beat + 1}`));
   });
@@ -341,7 +342,7 @@
     lab.save({
       progression: $("progression").value, barsPerChord: $("barsPerChord").value, style: $("style").value,
       sound: $("sound").value, bassSound: $("bassSound").value, drums: $("drums").value,
-      drumVolume: $("drumVolume").value, bass: $("bass").checked, click: $("click").checked,
+      mix: Object.fromEntries(PARTS.map((name) => [name, lab.parts.get(name)])),
       // While ramping the clock shows the ramp's tempo; keep the tempo being worked up to.
       bpm: ramping ? rampTarget() : Math.round(lab.clock.bpm),
       loop: $("loop").checked, loopFrom: Number($("loopFrom").value) || 1, loopTo: Number($("loopTo").value) || 1,
@@ -356,9 +357,7 @@
     $(id).addEventListener("change", () => { applyLoop(); persist(); });
   }
   $("drums").addEventListener("change", () => { useDrums(); persist(); });
-  $("drumVolume").addEventListener("change", persist);
-  $("bass").addEventListener("change", persist);
-  $("click").addEventListener("change", persist);
+  $("mixer").addEventListener("change", persist);
 
   // Load the chosen samples ahead of time so the first bar isn't played by the synth stand-in.
   const preload = () => lab.sound.load($("sound").value, $("bassSound").value);
@@ -388,9 +387,13 @@
     $("drums").value = start.drums;
     lab.clock.bpm = Number(start.bpm);
     if (saved?.bassSound) $("bassSound").value = saved.bassSound;
-    if (saved?.drumVolume !== undefined) $("drumVolume").value = saved.drumVolume;
-    if (saved?.bass !== undefined) $("bass").checked = saved.bass;
-    if (saved?.click !== undefined) $("click").checked = saved.click;
+    // The band mix; older saves had a drum volume and bass and click switches.
+    const mix = saved?.mix ?? {
+      drums: { volume: saved?.drumVolume !== undefined ? saved.drumVolume / 100 : 0.7 },
+      bass: { mute: saved?.bass === false },
+      click: { mute: saved?.click !== true },
+    };
+    for (const name of PARTS) if (mix[name]) lab.parts.set(name, mix[name]);
     if (saved?.speed !== undefined) $("speed").value = saved.speed;
     $("loop").checked = Boolean(start.loop);
     $("ramp").checked = Boolean(start.ramp);

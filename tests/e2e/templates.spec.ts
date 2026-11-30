@@ -139,6 +139,30 @@ test("the chord play-along loops the hard part and speeds up each pass", async (
   await expect(frame.locator("#loopOptions")).toBeHidden();
 });
 
+test("the chord play-along's mixer mutes and solos parts, and keeps the mix", async ({ page }) => {
+  const frame = await openTemplate(page, "Chord Play-Along");
+  const tool = () => page.frames().find((f) => f.url().endsWith("/run.html"))!;
+  const gains = () => tool().evaluate(() => ["chords", "bass", "drums", "click"].map((name) => window.lab.parts.gain(name)).join(","));
+  const mixer = frame.locator("lab-mixer");
+  await expect(mixer.locator(".lab-mixer-row")).toHaveCount(4);
+  // Click starts muted and drums a little lower, as before.
+  expect(await gains()).toBe("1,1,0.7,0");
+  await mixer.getByRole("button", { name: "Mute bass" }).click();
+  await expect(mixer.getByRole("button", { name: "Mute bass" })).toHaveAttribute("aria-pressed", "true");
+  expect(await gains()).toBe("1,0,0.7,0");
+  await mixer.getByRole("button", { name: "Solo drums" }).click();
+  expect(await gains()).toBe("0,0,0.7,0");
+  await mixer.getByRole("button", { name: "Solo drums" }).click();
+  await mixer.getByRole("slider", { name: "chords volume" }).fill("40");
+  expect(await gains()).toBe("0.4,0,0.7,0");
+
+  // The mix is saved with the tool's other settings.
+  await page.reload();
+  await expect(status(page)).toHaveText("running");
+  await expect(frame.locator("lab-mixer").getByRole("button", { name: "Mute bass" })).toHaveAttribute("aria-pressed", "true");
+  expect(await gains()).toBe("0.4,0,0.7,0");
+});
+
 for (const title of ["Chord Quality Ear Trainer", "Scale & Mode Ear Trainer"]) {
   test(`the ${title.toLowerCase()} quizzes and reveals the answer`, async ({ page }) => {
     const frame = await openTemplate(page, title);

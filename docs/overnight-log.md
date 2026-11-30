@@ -116,3 +116,17 @@ Every commit on this branch passed `npm run typecheck`, `npm test` (Vitest) and
   `tests/e2e/shared-drill.spec.ts` covers making, opening and leaving a shared drill and a
   link with out-of-range values.
 - Your own (private) tools don't get a share button, since their pages only open for you.
+
+### 7. Backing parts and a mixer (phase 13)
+
+- New `lab.parts` in the SDK: any sound can name its part (`{ part: "bass" }`), and each part
+  has volume, mute and solo. `lab.parts.set(name, change, { at: "bar" })` makes the change land
+  on the next downbeat while the clock plays, so muting the drums doesn't cut a bar in half.
+  The logic (`packages/sdk/src/parts.ts`) has no audio nodes and is unit-tested.
+- New `<lab-mixer parts="chords bass drums click" at="bar">` component: a row per part with
+  M/S buttons and a volume fader. Documented in `packages/sdk/REFERENCE.md`.
+- Chord Play-Along now uses it: its drum volume slider and bass/click checkboxes became one
+  mixer for chords, bass, drums and click, saved with the tool's other settings. Saves from
+  before this change carry over (drum volume, bass off, click on).
+- Tests: `parts.test.ts` (6), a template test (mute, solo, volume, kept after reload) and an
+  SDK test that a change "at bar" takes effect exactly on the next downbeat.
