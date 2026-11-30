@@ -4,10 +4,12 @@
   "version": 1,
   "sdkVersion": "0",
   "title": "Chord Voicing Lab",
-  "description": "See and hear the same chord changes voiced different ways on the keyboard: close, drop 2, shells or spread, in any inversion or with smooth voice leading.",
+  "description": "See and hear the same chord changes voiced different ways: on the keyboard as close, drop 2, shell or spread voicings, or on the guitar as playable shapes, with smooth voice leading.",
   "category": "Theory",
-  "instructions": "Type a progression (or pick a preset) and choose a voicing style. With voice leading on, each chord takes the shape that moves least from the one before: green keys are notes held over from the last chord, blue keys the ones that move. Click a chord to hear it, or press play to loop the changes and play along. Try the same changes as shells for the left hand, then as drop 2 for both hands.",
+  "instructions": "Type a progression (or pick a preset) and choose a voicing style. With voice leading on, each chord takes the shape that moves least from the one before: green keys are notes held over from the last chord, blue keys the ones that move. Click a chord to hear it, or press play to loop the changes and play along. Try the same changes as shells for the left hand, then as drop 2 for both hands. On guitar, each chord is a playable shape in one hand position, and voice leading keeps your hand close to where it was.",
   "settings": [
+    { "key": "instrument", "label": "Instrument", "type": "select", "default": "keyboard",
+      "options": [{ "value": "keyboard", "label": "Keyboard" }, { "value": "guitar", "label": "Guitar" }] },
     { "key": "progression", "label": "Chord progression", "type": "text", "default": "Dm7 G7 Cmaj7 Cmaj7", "maxLength": 200, "help": "Chord symbols separated by spaces" },
     { "key": "style", "label": "Voicing", "type": "select", "default": "close",
       "options": [{ "value": "close", "label": "Close" }, { "value": "drop2", "label": "Drop 2" }, { "value": "shell", "label": "Shells (root, 3rd, 7th)" }, { "value": "spread", "label": "Spread" }] },
@@ -38,6 +40,7 @@
   .chord.playing { background: var(--lab-accent); color: var(--lab-accent-ink); }
   .chord.playing span { color: inherit; }
   .error { min-height: 1.3em; font-size: 0.9rem; }
+  .keys-only[hidden], lab-keyboard[hidden], lab-fretboard[hidden] { display: none; }
   .moves { min-height: 1.3em; text-align: center; }
   @media (max-width: 640px) { .controls { grid-template-columns: 1fr; justify-items: center; } }
 </style>
@@ -65,7 +68,13 @@
           <option value="Cmaj7 C7 Fmaj7 Fm6">Line clichés in C</option>
         </select>
       </label>
-      <label><span class="lab-label">Voicing</span>
+      <label><span class="lab-label">Instrument</span>
+        <select id="instrument">
+          <option value="keyboard">Keyboard</option>
+          <option value="guitar">Guitar</option>
+        </select>
+      </label>
+      <label class="keys-only"><span class="lab-label">Voicing</span>
         <select id="style">
           <option value="close">Close</option>
           <option value="drop2">Drop 2</option>
@@ -74,7 +83,7 @@
         </select>
       </label>
       <label class="check"><input type="checkbox" id="lead" checked /> Smooth voice leading</label>
-      <label><span class="lab-label">Inversion</span>
+      <label class="keys-only"><span class="lab-label">Inversion</span>
         <select id="inversion" disabled>
           <option value="0">Root position</option>
           <option value="1">1st inversion</option>
@@ -88,6 +97,9 @@
           <option value="electric-piano">Electric piano</option>
           <option value="organ">Organ</option>
           <option value="strings">Strings</option>
+          <option value="nylon-guitar">Nylon-string guitar</option>
+          <option value="steel-guitar">Steel-string guitar</option>
+          <option value="electric-guitar">Clean electric guitar</option>
         </select>
       </label>
     </div>
@@ -96,12 +108,17 @@
   <div class="chords" id="chords"></div>
   <div class="moves lab-muted" id="moves">&nbsp;</div>
   <lab-keyboard id="keys" from="C2" to="C6" sound labels="c"></lab-keyboard>
+  <lab-fretboard id="neck" frets="15" sound instrument="nylon-guitar" hidden></lab-fretboard>
 </div>
 
 <script>
   const $ = (id) => document.getElementById(id);
   let symbols = [];
   let voiced = [];      // one voicing per chord: note names, low to high
+  let shapes = [];      // guitar: one shape per chord, { frets, notes, position, barre }
+  const TUNING = ["E2", "A2", "D3", "G3", "B3", "E4"];
+  const guitar = () => $("instrument").value === "guitar";
+  const fretText = (shape) => shape.frets.map((f) => (f === null ? "x" : f)).join(" ");
   let selected = 0;
 
   function revoice() {
@@ -111,13 +128,25 @@
     $("error").textContent = bad.length ? `Not recognized: ${bad.join(", ")}` : "";
     const style = $("style").value;
     $("inversion").disabled = $("lead").checked;
+    for (const element of document.querySelectorAll(".keys-only")) element.hidden = guitar();
+    $("keys").hidden = guitar();
+    $("neck").hidden = !guitar();
+    shapes = [];
     try {
-      voiced = $("lead").checked
-        ? lab.theory.voiceLead(symbols, { style, low: "C2", high: "C6" })
-        : symbols.map((symbol) => lab.theory.voicing(symbol, { style, inversion: Number($("inversion").value) }));
+      if (guitar()) {
+        // Playable shapes: with voice leading the hand stays close; without, the lowest shape.
+        shapes = $("lead").checked ? lab.theory.guitarLead(symbols) : symbols.map((symbol) => lab.theory.guitarShapes(symbol)[0]);
+        if (shapes.some((shape) => !shape)) throw new Error("No guitar shape for one of these chords");
+        voiced = shapes.map((shape) => shape.notes);
+      } else {
+        voiced = $("lead").checked
+          ? lab.theory.voiceLead(symbols, { style, low: "C2", high: "C6" })
+          : symbols.map((symbol) => lab.theory.voicing(symbol, { style, inversion: Number($("inversion").value) }));
+      }
     } catch (error) {
       $("error").textContent = error.message;
       voiced = symbols.map(() => []);
+      shapes = [];
     }
     $("chords").replaceChildren(...symbols.map((symbol, i) => {
       const button = document.createElement("button");
@@ -127,9 +156,9 @@
       const name = document.createElement("strong");
       name.textContent = symbol;
       const notes = document.createElement("span");
-      notes.textContent = voiced[i].join(" ");
+      notes.textContent = shapes[i] ? fretText(shapes[i]) : voiced[i].join(" ");
       button.append(name, notes);
-      button.addEventListener("click", () => { select(i); lab.sound.notes(voiced[i], "2n", undefined, { instrument: $("sound").value, velocity: 0.6 }); });
+      button.addEventListener("click", () => { select(i); playChord(voiced[i], "2n", lab.clock.now() + 0.02, 0.6); });
       return button;
     }));
     select(Math.min(selected, Math.max(0, symbols.length - 1)));
@@ -137,11 +166,19 @@
 
   const midi = (note) => lab.theory.Note.midi(note);
 
+  /** Block chord on keys; on guitar a quick strum, low string first. */
+  function playChord(notes, duration, time, velocity) {
+    const options = { instrument: $("sound").value, velocity };
+    if (!guitar()) return lab.sound.notes(notes, duration, time, options);
+    notes.forEach((note, i) => lab.sound.note(note, duration, time + i * 0.025, options));
+  }
+
   /** Show one chord on the keyboard: held-over notes green, moved notes blue. */
   function select(index, playing = false) {
     selected = index;
-    const keys = $("keys");
+    const keys = $("keys"), neck = $("neck");
     keys.clear();
+    neck.clear();
     for (const [i, chip] of [...$("chords").children].entries()) {
       chip.classList.toggle("selected", i === index);
       chip.classList.toggle("playing", playing && i === index);
@@ -151,8 +188,17 @@
     const before = index > 0 ? voiced[index - 1] : symbols.length > 1 ? voiced[voiced.length - 1] : [];
     const held = now.filter((note) => before.some((b) => midi(b) === midi(note)));
     const moved = now.filter((note) => !held.includes(note));
-    keys.highlight(held, "good");
-    keys.highlight(moved, "active");
+    if (shapes[index]) {
+      // Each string's own fret, so the same pitch on another string isn't marked too.
+      shapes[index].frets.forEach((fret, string) => {
+        if (fret === null) return;
+        const pitch = midi(TUNING[string]) + fret;
+        neck.mark({ string, fret }, before.some((b) => midi(b) === pitch) ? "good" : "active");
+      });
+    } else {
+      keys.highlight(held, "good");
+      keys.highlight(moved, "active");
+    }
     if (!before.length) { $("moves").textContent = `${symbols[index]}: ${now.join(" ")}`; return; }
     const lows = [...before].map(midi).sort((a, b) => a - b), highs = [...now].map(midi).sort((a, b) => a - b);
     const travel = lows.length === highs.length ? lows.reduce((sum, m, i) => sum + Math.abs(m - highs[i]), 0) : null;
@@ -165,7 +211,7 @@
     if (!symbols.length) return;
     const index = bar % symbols.length;
     if (beat === 0) {
-      lab.sound.notes(voiced[index], "1m", time, { instrument: $("sound").value, velocity: 0.55 });
+      playChord(voiced[index], "1m", time, 0.55);
       barsPlayed += 1;
       if (index === 0 && bar > 0) passes += 1;
       ui(() => select(index, true));
@@ -176,8 +222,9 @@
     select(selected);
     if (!barsPlayed) return;
     const styleName = $("style").selectedOptions[0].textContent.toLowerCase();
+    const shapeName = guitar() ? "guitar shapes" : styleName;
     lab.result({
-      summary: `${symbols.join(" ")} as ${styleName}${$("lead").checked ? " with voice leading" : ""}, ${barsPlayed} bars`.slice(0, 200),
+      summary: `${symbols.join(" ")} as ${shapeName}${$("lead").checked ? " with voice leading" : ""}, ${barsPlayed} bars`.slice(0, 200),
       reps: passes + 1,
       measurements: { "bars played": barsPlayed, "tempo BPM": Math.round(lab.clock.bpm) },
     });
@@ -186,12 +233,20 @@
   });
 
   const persist = () => lab.save({
-    progression: $("progression").value, style: $("style").value, lead: $("lead").checked,
+    instrument: $("instrument").value, progression: $("progression").value, style: $("style").value, lead: $("lead").checked,
     inversion: $("inversion").value, sound: $("sound").value, bpm: Math.round(lab.clock.bpm),
   });
   $("progression").addEventListener("input", () => { revoice(); persist(); });
   for (const id of ["style", "lead", "inversion"]) $(id).addEventListener("change", () => { revoice(); persist(); });
   $("sound").addEventListener("change", () => { lab.sound.load($("sound").value); persist(); });
+  $("instrument").addEventListener("change", () => {
+    // Switch to a sound that suits the instrument, unless one already does.
+    const guitarSound = $("sound").value.endsWith("guitar");
+    if (guitar() !== guitarSound) { $("sound").value = guitar() ? "nylon-guitar" : "piano"; lab.sound.load($("sound").value); }
+    selected = Math.min(selected, symbols.length - 1);
+    revoice();
+    persist();
+  });
   $("preset").addEventListener("change", (event) => {
     if (!event.target.value) return;
     $("progression").value = event.target.value;
@@ -205,11 +260,13 @@
   // A routine opens it with its own changes and voicing; otherwise the last ones.
   lab.load().then((saved) => {
     const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
+    if ([...$("instrument").options].some((o) => o.value === start.instrument)) $("instrument").value = start.instrument;
     $("progression").value = start.progression;
     if ([...$("style").options].some((o) => o.value === start.style)) $("style").value = start.style;
     $("lead").checked = start.lead !== false;
     if ([...$("inversion").options].some((o) => o.value === String(start.inversion))) $("inversion").value = String(start.inversion);
-    if (saved?.sound) $("sound").value = saved.sound;
+    if (saved?.sound && (lab.settings.preset ? saved.sound.endsWith("guitar") === guitar() : true)) $("sound").value = saved.sound;
+    else if (guitar()) $("sound").value = "nylon-guitar";
     lab.clock.bpm = Number(start.bpm);
     lab.sound.load($("sound").value);
     revoice();

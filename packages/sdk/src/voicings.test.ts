@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { voiceLead, voicing } from "./voicings";
+import { guitarLead, guitarShapes, voiceLead, voicing } from "./voicings";
 
 describe("voicing", () => {
   it("stacks close voicings and their inversions, spelled as in the symbol", () => {
@@ -62,5 +62,44 @@ describe("voiceLead", () => {
     expect(a).toHaveLength(3);
     expect(b).toHaveLength(3);
     expect(() => voiceLead(["Cmaj7"], { low: "C4", high: "E4" })).toThrow(/doesn't fit/);
+  });
+});
+
+const frets = (shape: { frets: (number | null)[] }) => shape.frets.map((f) => (f === null ? "x" : f)).join("-");
+
+describe("guitar shapes", () => {
+  it("finds the familiar open and barre shapes first", () => {
+    expect(frets(guitarShapes("C")[0]!)).toBe("x-3-2-0-1-0");
+    expect(frets(guitarShapes("G")[0]!)).toBe("3-2-0-0-0-3");
+    expect(frets(guitarShapes("Am")[0]!)).toBe("x-0-2-2-1-0");
+    expect(frets(guitarShapes("Cmaj7")[0]!)).toBe("x-3-2-0-0-0");
+    const f = guitarShapes("F")[0]!;
+    expect(f).toMatchObject({ frets: [1, 3, 3, 2, 1, 1], position: 1, barre: 1, notes: ["F2", "C3", "F3", "A3", "C4", "F4"] });
+    expect(guitarShapes("F#m7b5").map(frets)).toContain("2-x-2-2-1-x");
+  });
+
+  it("keeps every shape playable: root in the bass, the 3rd and 7th, one hand span, four fingers", () => {
+    for (const symbol of ["Dm7", "G7", "Bbmaj7", "E7#9", "Abm"]) {
+      const shapes = guitarShapes(symbol);
+      expect(shapes.length, symbol).toBeGreaterThan(3);
+      for (const shape of shapes) {
+        const pressed = shape.frets.filter((f): f is number => f !== null && f > 0);
+        if (pressed.length) expect(Math.max(...pressed) - Math.min(...pressed)).toBeLessThan(4);
+        expect(shape.notes.length).toBeGreaterThanOrEqual(3);
+        expect(shape.notes[0]!.replace(/\d/g, "")).toBe(symbol.match(/^[A-G][b#]?/)![0]);
+      }
+    }
+    expect(guitarShapes("C/E")[0]!.notes[0]).toBe("E2");
+  });
+
+  it("follows other tunings", () => {
+    const dropD = guitarShapes("D", { tuning: "D2 A2 D3 G3 B3 E4" });
+    expect(dropD[0]!.notes[0]).toBe("D2");
+  });
+
+  it("leads a progression with the hand close", () => {
+    expect(guitarLead(["C", "Am", "F", "G"]).map(frets)).toEqual(["x-3-2-0-1-0", "x-0-2-2-1-0", "1-3-3-2-1-1", "3-2-0-0-0-3"]);
+    const high = guitarLead(["Dm7", "G7", "Cmaj7"], { start: 8 });
+    for (const shape of high) expect(shape.position).toBeGreaterThanOrEqual(5);
   });
 });

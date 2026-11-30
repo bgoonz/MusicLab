@@ -1,6 +1,6 @@
 import * as Tonal from "tonal";
 import { voiceChord } from "./sound";
-import { voiceLead, voicing } from "./voicings";
+import { guitarLead, guitarShapes, voiceLead, voicing } from "./voicings";
 
 const INTERVAL_NAMES = [
   "unison", "minor 2nd", "major 2nd", "minor 3rd", "major 3rd", "perfect 4th", "tritone",
@@ -20,6 +20,12 @@ export function createTheory() {
 
     /** Voicings for a progression that move as little as possible: voiceLead(["Dm7","G7","Cmaj7"]). */
     voiceLead,
+
+    /** Playable guitar shapes for a chord, lowest position first: guitarShapes("C")[0].frets → [null,3,2,0,1,0]. */
+    guitarShapes,
+
+    /** Guitar shapes for a progression that keep the hand close: guitarLead(["C","Am","F","G"]). */
+    guitarLead,
 
     /** Scale notes with octaves: scaleNotes("A minor pentatonic", 3) → ["A3","C4","D4","E4","G4","A4"]. */
     scaleNotes(name: string, octave = 4, octaves = 1): string[] {

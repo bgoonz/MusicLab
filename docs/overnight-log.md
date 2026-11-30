@@ -250,3 +250,17 @@ Every commit on this branch passed `npm run typecheck`, `npm test` (Vitest) and
   in the kit, bass notes from chords and slash chords) and a browser test that a pattern plays
   only in the bars asked, with the right velocities and bass notes. The full run had the
   microphone test's known load flake; it passed when run alone.
+
+### 16. Guitar shapes, and guitar in the Chord Voicing Lab (phase 13)
+
+- `lab.theory.guitarShapes(symbol, { tuning, maxFret, span, inversions })` finds playable shapes
+  for any chord and tuning: root in the bass, the 3rd and 7th present, within one hand span, at
+  most four fingers (a barre counts as one), lowest position first with open-position shapes as
+  position 0. The familiar ones come first (open C, G, Am, Cmaj7, the F barre).
+  `lab.theory.guitarLead(symbols)` picks a shape per chord that keeps the hand close and favours
+  fuller shapes; C Am F G comes out as the textbook open shapes and the F barre.
+- Chord Voicing Lab has an Instrument choice: on guitar the chips show frets ("x 3 2 0 1 0"),
+  a fretboard marks held notes green and moved notes blue string by string, chords strum low to
+  high, and the sound switches to a guitar. Its public page now covers guitar too.
+- Tests: 4 more unit tests (known shapes, playability rules across chords, drop D tuning, voice
+  leading) and the browser test now checks the guitar view. Screenshot checked.

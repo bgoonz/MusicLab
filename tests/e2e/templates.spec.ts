@@ -487,6 +487,22 @@ test("Chord Voicing Lab voices a progression smoothly and shows held and moved n
   await frame.locator("#inversion").selectOption("1");
   await expect(chords.nth(2).locator("span")).toHaveText("E4 G4 B4 C5");
 
+  // On guitar: playable shapes that keep the hand close, marked on the fretboard.
+  await frame.locator("#lead").check();
+  await frame.locator("#progression").fill("C Am F G");
+  await frame.locator("#instrument").selectOption("guitar");
+  await expect(frame.locator("lab-keyboard")).toBeHidden();
+  await expect(frame.locator("lab-fretboard")).toBeVisible();
+  await expect(frame.locator("#style")).toBeHidden();
+  await expect(frame.locator("#sound")).toHaveValue("nylon-guitar");
+  await expect(chords.locator("span")).toHaveText(["x 3 2 0 1 0", "x 0 2 2 1 0", "1 3 3 2 1 1", "3 2 0 0 0 3"]);
+  await chords.nth(1).click();
+  // C to Am keeps E3, C4 and E4; A2 and A3 are new.
+  await expect(frame.locator("lab-fretboard .lab-fret.good")).toHaveCount(3);
+  await expect(frame.locator("lab-fretboard .lab-fret.active")).toHaveCount(2);
+  await frame.locator("#instrument").selectOption("keyboard");
+  await expect(frame.locator("#sound")).toHaveValue("piano");
+
   // A typo is named, and the rest still play.
   await frame.locator("#progression").fill("C Xq7 F");
   await expect(frame.locator("#error")).toHaveText("Not recognized: Xq7");

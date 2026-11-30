@@ -148,6 +148,12 @@ All of [tonal](https://github.com/tonaljs/tonal) (`Note`, `Chord`, `Scale`, `Int
   progression so each chord moves as little as possible from the last (common tones held):
   `[["A3","C4","D4","F4"],["G3","B3","D4","F4"],["G3","B3","C4","E4"]]`. Play a voicing with
   `lab.sound.notes(voicing, "2n", time)`.
+- `guitarShapes("C", { tuning, maxFret: 12, span: 4, inversions: false })` gives playable guitar
+  shapes, lowest position first: `{ frets: [null,3,2,0,1,0], notes: ["C3","E3","G3","C4","E4"],
+  position: 0, barre: null }`, strings lowest first, `null` muted. Each has the root in the bass,
+  the 3rd and 7th, one hand span and at most four fingers. Mark one with
+  `fretboard.mark({ string, fret })` for each string that isn't `null`.
+- `guitarLead(["C","Am","F","G"], { start: 0 })` picks a shape per chord that keeps the hand close.
 
 ## `lab.random`
 

@@ -162,3 +162,135 @@ export function voiceLead(symbols: string[], options: VoiceLeadOptions = {}): st
     return best.map((n) => spell(n.pc, n.midi));
   });
 }
+
+// ---------- Guitar shapes ----------
+
+export interface GuitarShape {
+  /** One entry per string, lowest string first: the fret, 0 for open, null for a muted string. */
+  frets: (number | null)[];
+  /** Sounding notes, lowest first. */
+  notes: string[];
+  /** The hand's position: the lowest fret pressed, or 0 for an open-position shape. */
+  position: number;
+  /** The fret a finger lays across several strings, if any. */
+  barre: number | null;
+}
+
+export interface GuitarShapeOptions {
+  /** Open strings, lowest first (default standard tuning "E2 A2 D3 G3 B3 E4"). */
+  tuning?: string[] | string;
+  /** Highest fret to use (default 12). */
+  maxFret?: number;
+  /** Frets one hand covers (default 4). */
+  span?: number;
+  /** Allow a chord tone other than the root in the bass (default false). */
+  inversions?: boolean;
+}
+
+const STANDARD = ["E2", "A2", "D3", "G3", "B3", "E4"];
+
+function tuningMidis(tuning: GuitarShapeOptions["tuning"]): number[] {
+  const list = typeof tuning === "string" ? tuning.split(/\s+/).filter(Boolean) : tuning ?? STANDARD;
+  const midis = list.map((note) => Tonal.Note.midi(note));
+  if (midis.length < 3 || midis.length > 8 || midis.some((m) => m === null)) throw new RangeError("guitarShapes: tuning is 3–8 notes, lowest string first");
+  return midis as number[];
+}
+
+/**
+ * Playable guitar shapes for a chord, lowest position first: guitarShapes("C") includes the open
+ * shape [null, 3, 2, 0, 1, 0]. Every shape has the root in the bass (unless `inversions`), the
+ * chord's 3rd and 7th, no more than four fingers (a barre counts as one) and at least three strings.
+ */
+export function guitarShapes(symbol: string, options: GuitarShapeOptions = {}): GuitarShape[] {
+  const parsed = parse(symbol);
+  const tuning = tuningMidis(options.tuning);
+  const maxFret = Math.max(3, Math.min(24, Math.floor(options.maxFret ?? 12)));
+  const span = Math.max(2, Math.min(6, Math.floor(options.span ?? 4)));
+  const chromas = new Map(parsed.tones.map((t) => [chroma(t.pc), t]));
+  if (parsed.bass) chromas.set(chroma(parsed.bass), { pc: parsed.bass, interval: "bass" });
+  const essential = new Set(styleTones(parsed, "shell").map(chroma));
+  const bassChroma = chroma(parsed.bass ?? parsed.tones[0]!.pc);
+  const found = new Map<string, { shape: GuitarShape; cost: number }>();
+
+  for (let low = 1; low <= maxFret - span + 1; low++) {
+    // Each string: muted, open, or a fret in this hand position that plays a chord tone.
+    const choices = tuning.map((open) => {
+      const options: (number | null)[] = [null];
+      if (chromas.has(open % 12)) options.push(0);
+      for (let fret = low; fret < low + span; fret++) if (chromas.has((open + fret) % 12)) options.push(fret);
+      return options;
+    });
+    const frets: (number | null)[] = new Array(tuning.length).fill(null);
+    const walk = (string: number) => {
+      if (string < tuning.length) {
+        for (const choice of choices[string]!) {
+          frets[string] = choice;
+          walk(string + 1);
+        }
+        return;
+      }
+      const sounding = frets.flatMap((fret, s) => (fret === null ? [] : [tuning[s]! + fret]));
+      if (sounding.length < 3) return;
+      // Sounding strings in one block, except a single muted string inside it (as in many jazz shapes).
+      const first = frets.findIndex((f) => f !== null), last = frets.length - 1 - [...frets].reverse().findIndex((f) => f !== null);
+      const gaps = frets.slice(first, last + 1).filter((f) => f === null).length;
+      if (gaps > 1) return;
+      const bass = Math.min(...sounding);
+      if (!options.inversions && bass % 12 !== bassChroma) return;
+      const present = new Set(sounding.map((m) => m % 12));
+      for (const tone of essential) if (!present.has(tone)) return;
+      const pressed = frets.filter((f): f is number => f !== null && f > 0);
+      if (pressed.length && Math.max(...pressed) - Math.min(...pressed) >= span) return;
+      const lowest = pressed.length ? Math.min(...pressed) : 0;
+      const atLowest = pressed.filter((f) => f === lowest).length;
+      const barre = atLowest >= 2 && lowest > 0 ? lowest : null;
+      const fingers = pressed.length - (barre ? atLowest - 1 : 0);
+      if (fingers > 4) return;
+      // A barre must cover every string from where it starts, so nothing above it can be open.
+      if (barre) {
+        const from = frets.findIndex((f) => f === barre);
+        if (frets.slice(from).some((f) => f === 0)) return;
+      }
+      // Open position: open strings ringing with the hand at the nut.
+      const open = frets.includes(0) && (!pressed.length || Math.max(...pressed) <= span);
+      const position = open ? 0 : lowest;
+      const key = frets.map((f) => (f === null ? "x" : f)).join(",");
+      if (found.has(key)) return;
+      // Prefer full, low and easy shapes: more strings, open strings, fewer fingers and gaps.
+      const cost = -sounding.length * 2 - (open ? 1 : 0) + fingers + gaps * 2 + lowest * 0.1;
+      found.set(key, {
+        shape: { frets: [...frets], notes: frets.flatMap((fret, s) => (fret === null ? [] : [tuning[s]! + fret])).sort((a, b) => a - b).map((midi) => spell(chromas.get(midi % 12)!.pc, midi)), position, barre },
+        cost,
+      });
+    };
+    walk(0);
+  }
+  // The best few at each position, lowest position first.
+  const byPosition = new Map<number, { shape: GuitarShape; cost: number }[]>();
+  for (const entry of found.values()) byPosition.set(entry.shape.position, [...(byPosition.get(entry.shape.position) ?? []), entry]);
+  return [...byPosition.keys()].sort((a, b) => a - b).flatMap((position) =>
+    byPosition.get(position)!.sort((a, b) => a.cost - b.cost).slice(0, 3).map((entry) => entry.shape));
+}
+
+/**
+ * Guitar shapes for a progression that keep the hand close: each chord takes the shape that moves
+ * least (in position and in its notes) from the one before. `start` is the fret to begin near (default 0).
+ */
+export function guitarLead(symbols: string[], options: GuitarShapeOptions & { start?: number } = {}): GuitarShape[] {
+  let previous: GuitarShape | null = null;
+  const tuning = tuningMidis(options.tuning).length;
+  return symbols.map((symbol) => {
+    const shapes = guitarShapes(symbol, options);
+    if (!shapes.length) throw new RangeError(`No guitar shape for "${symbol}" within fret ${options.maxFret ?? 12}`);
+    const midis = (shape: GuitarShape) => shape.notes.map((note) => Tonal.Note.midi(note)!);
+    // Fuller shapes sound better; a thin one has to save a lot of movement to win.
+    const thin = (shape: GuitarShape) => (Math.min(tuning, 6) - shape.notes.length) * 1.5;
+    const cost = (shape: GuitarShape) => thin(shape) + (previous
+      ? Math.abs(shape.position - previous.position) * 1.5 + movement(midis(previous), midis(shape)) * 0.25
+      : Math.abs(shape.position - (options.start ?? 0)) + shapes.indexOf(shape) * 0.01);
+    let best = shapes[0]!;
+    for (const shape of shapes) if (cost(shape) < cost(best)) best = shape;
+    previous = best;
+    return best;
+  });
+}
