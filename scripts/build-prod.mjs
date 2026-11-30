@@ -36,6 +36,9 @@ if (which === "all" || which === "app") {
     VITE_FORMSPREE_FORM: config.formspreeForm ?? "",
     VITE_CF_ANALYTICS_TOKEN: config.cloudflareAnalyticsToken ?? "",
   });
+  // Render the public pages in headless Chromium so search engines get their text without
+  // JavaScript, and write the shells firebase.json serves (shell.html, app.html, 404.html).
+  run(`npx tsx apps/web/prerender-snapshots.ts apps/web/dist ${JSON.stringify(config.siteUrl)}`, {});
   // Read by the admin dashboard's deployment health panel.
   let commit = "";
   try {

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { Link } from "react-router";
 import { useServices } from "../app/services";
-import { usePageMeta } from "../library/PracticePage";
+import { usePageMeta } from "../app/page-meta";
 import { RoutinesSection } from "../practice/RoutinesSection";
 import {
   LONG_DAY_MINUTES,
@@ -59,7 +59,7 @@ export function CalendarPage() {
   const weekRef = useRef<CalendarWeek | null>(null);
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
   useEffect(() => { weekRef.current = week; }, [week]);
-  usePageMeta("Calendar | Practice Lab", "Plan and track your practice week.");
+  usePageMeta("Calendar | Practice Lab", "Plan and track your practice week.", { index: false });
 
   const id = weekId(start);
   // A notice about the last drag is about the week it happened in.

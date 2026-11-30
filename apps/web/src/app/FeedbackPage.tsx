@@ -1,10 +1,12 @@
 import { Link, useLocation } from "react-router";
 import { ContactForm } from "./ContactForm";
+import { usePageMeta } from "./page-meta";
 
 export { FEEDBACK_FORM } from "./ContactForm";
 
 /** Send feedback straight to the maintainer through Formspree. */
 export function FeedbackPage() {
+  usePageMeta("Feedback | Practice Lab", "Send feedback about Practice Lab.", { index: false });
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from ?? "";
 

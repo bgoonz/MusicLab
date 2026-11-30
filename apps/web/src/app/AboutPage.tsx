@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { usePageMeta } from "../library/PracticePage";
+import { usePageMeta } from "./page-meta";
 import { ContactForm } from "./ContactForm";
 
 const TITLE = "About Practice Lab";

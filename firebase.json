@@ -13,8 +13,52 @@
     "trailingSlash": false,
     "rewrites": [
       {
-        "source": "**",
-        "destination": "/index.html"
+        "source": "/community/**",
+        "destination": "/shell.html"
+      },
+      {
+        "source": "/new",
+        "destination": "/app.html"
+      },
+      {
+        "source": "/calendar",
+        "destination": "/app.html"
+      },
+      {
+        "source": "/today",
+        "destination": "/app.html"
+      },
+      {
+        "source": "/routines/**",
+        "destination": "/app.html"
+      },
+      {
+        "source": "/lessons",
+        "destination": "/app.html"
+      },
+      {
+        "source": "/lessons/**",
+        "destination": "/app.html"
+      },
+      {
+        "source": "/t/**",
+        "destination": "/app.html"
+      },
+      {
+        "source": "/templates/**",
+        "destination": "/app.html"
+      },
+      {
+        "source": "/feedback",
+        "destination": "/app.html"
+      },
+      {
+        "source": "/settings",
+        "destination": "/app.html"
+      },
+      {
+        "source": "/admin",
+        "destination": "/app.html"
       }
     ],
     "headers": [

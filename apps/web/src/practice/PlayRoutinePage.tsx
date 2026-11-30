@@ -14,6 +14,7 @@ import {
   type DrillOutcome,
   type RoutineRecord,
 } from "../services/routines";
+import { usePageMeta } from "../app/page-meta";
 
 /** A short, quiet two-note chime from the app itself, when a drill's time is up. */
 function chime() {
@@ -39,6 +40,7 @@ function chime() {
 
 /** Practice a routine: each drill in turn with its settings and a timer, then a recap. */
 export function PlayRoutinePage() {
+  usePageMeta("Practicing | Practice Lab", "Play through a practice routine.", { index: false });
   const { routineId } = useParams();
   const { routines, sessions, tools, progress, user, analytics, profiles } = useServices();
   const { theme } = useTheme();

@@ -12,6 +12,7 @@ import { Ratings } from "../community/Ratings";
 import { templateKey } from "../services/community";
 import { PermissionBadges } from "./PermissionBadges";
 import { useCountOpened } from "./useCountOpened";
+import { usePageMeta } from "../app/page-meta";
 
 type Loaded =
   | { kind: "loading" }
@@ -21,6 +22,7 @@ type Loaded =
 
 /** Run a tool full size: one of yours (/t/:id) or a template (/templates/:file). */
 export function ToolPage() {
+  usePageMeta("Tool | Practice Lab", "A practice tool in your library.", { index: false });
   const { id, file } = useParams();
   const { tools, progress, analytics } = useServices();
   const { theme } = useTheme();

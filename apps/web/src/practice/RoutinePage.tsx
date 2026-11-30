@@ -6,9 +6,11 @@ import { TEMPLATES } from "../library/templates";
 import { MAX_DRILLS, loadDrillTool, newDrill, sourceKey, totalMinutes, type Drill, type DrillSource, type RoutineRecord } from "../services/routines";
 import type { ToolRecord } from "../services/tools";
 import { SettingsForm } from "./SettingsForm";
+import { usePageMeta } from "../app/page-meta";
 
 /** Edit a routine: its drills, their minutes, goals and preset settings. Changes save as you go. */
 export function RoutinePage() {
+  usePageMeta("Routine | Practice Lab", "Edit a practice routine.", { index: false });
   const { routineId } = useParams();
   const { routines, tools } = useServices();
   const navigate = useNavigate();

@@ -8,6 +8,7 @@ import { routineFromLesson } from "../services/routines";
 import { formatLessonDate } from "./LessonsPage";
 import { Notes } from "./Notes";
 import { CleanupStatus, useLessonCleanup } from "./useCleanup";
+import { usePageMeta } from "../app/page-meta";
 
 /** What the Workshop gets when building a tool for a plan item. */
 export interface LessonLink {
@@ -30,6 +31,7 @@ function blankItem(): PlanItem {
 
 /** One lesson: notes, the practice plan (with tools for its items) and the original transcript. */
 export function LessonPage() {
+  usePageMeta("Lesson | Practice Lab", "Your lesson notes and practice plan.", { index: false });
   const { lessonId } = useParams();
   const { lessons, tools, routines, user } = useServices();
   const navigate = useNavigate();

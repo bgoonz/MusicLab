@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useServices } from "../app/services";
 import { useTheme } from "../app/theme";
-import { usePageMeta } from "../library/PracticePage";
+import { usePageMeta } from "../app/page-meta";
 import { ToolFrame } from "../sandbox/ToolFrame";
 import { communityKey, type PublishedTool } from "../services/community";
 import { asNewTool } from "../services/tools";
@@ -18,7 +18,7 @@ export function CommunityToolPage() {
   const navigate = useNavigate();
   const [entry, setEntry] = useState<PublishedTool | null | undefined>(undefined);
   const [message, setMessage] = useState("");
-  usePageMeta(entry ? `${entry.title} | Practice Lab community` : "Practice Lab community", entry?.description ?? "");
+  usePageMeta(entry ? `${entry.title} | Practice Lab community` : "Practice Lab community", entry?.description ?? "", { index: entry !== null });
   useCountOpened(Boolean(entry), analytics);
 
   useEffect(() => {

@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import { Link, useParams } from "react-router";
 import { useServices } from "../app/services";
 import { Ratings } from "../community/Ratings";
@@ -7,45 +6,9 @@ import { useTheme } from "../app/theme";
 import { ToolFrame } from "../sandbox/ToolFrame";
 import { PermissionBadges } from "../tool/PermissionBadges";
 import { useCountOpened } from "../tool/useCountOpened";
-import { HOME_DESCRIPTION, HOME_TITLE, SKILL_NAMES, pageBySlug, relatedPages } from "./seo";
+import { usePageMeta } from "../app/page-meta";
+import { SKILL_NAMES, pageBySlug, relatedPages } from "./seo";
 import { TEMPLATES } from "./templates";
-
-/** Set a head tag's attribute, creating the tag if the page doesn't have it (the dev server's page). */
-function setHead(selector: string, create: () => HTMLElement, attribute: string, value: string) {
-  let element = document.head.querySelector<HTMLElement>(selector);
-  if (!element) {
-    element = create();
-    document.head.append(element);
-  }
-  element.setAttribute(attribute, value);
-}
-
-const meta = (key: "name" | "property", value: string) => () => {
-  const element = document.createElement("meta");
-  element.setAttribute(key, value);
-  return element;
-};
-
-/** Title, description, canonical link and share-preview tags for the page being shown. */
-function applyPageMeta(title: string, description: string, url: string) {
-  document.title = title;
-  setHead('meta[name="description"]', meta("name", "description"), "content", description);
-  setHead('meta[property="og:title"]', meta("property", "og:title"), "content", title);
-  setHead('meta[property="og:description"]', meta("property", "og:description"), "content", description);
-  setHead('meta[property="og:url"]', meta("property", "og:url"), "content", url);
-  setHead('link[rel="canonical"]', () => Object.assign(document.createElement("link"), { rel: "canonical" }), "href", url);
-}
-
-/**
- * Sets the page's title, description, canonical link and share-preview tags while it's shown, and
- * puts the home page's back when leaving, so moving around the app never leaves another page's tags.
- */
-export function usePageMeta(title: string, description: string) {
-  useEffect(() => {
-    applyPageMeta(title, description, `${location.origin}${location.pathname}`);
-    return () => applyPageMeta(HOME_TITLE, HOME_DESCRIPTION, `${location.origin}/`);
-  }, [title, description]);
-}
 
 /**
  * A built-in tool's public page (/practice/:slug): what it trains, an example and the tool itself,
@@ -57,7 +20,7 @@ export function PracticePage() {
   const tool = page ? TEMPLATES.find((t) => t.file === page.file)?.tool : null;
   const { progress, analytics } = useServices();
   const { theme } = useTheme();
-  usePageMeta(page ? `${page.title} | Practice Lab` : "Not found | Practice Lab", page?.description ?? "");
+  usePageMeta(page ? `${page.title} | Practice Lab` : "Not found | Practice Lab", page?.description ?? "", { index: Boolean(page) });
   useCountOpened(Boolean(tool), analytics);
 
   if (!page || !tool) {

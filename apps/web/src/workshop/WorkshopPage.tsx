@@ -21,6 +21,7 @@ import { ToolFrame } from "../sandbox/ToolFrame";
 import { asNewTool, type ToolRecord, type ToolVersionRecord, type VersionKind } from "../services/tools";
 import { PermissionBadges } from "../tool/PermissionBadges";
 import { AiBar, type GenerationState } from "./AiBar";
+import { usePageMeta } from "../app/page-meta";
 
 const CODE_KEY = "practice-lab:workshop-code";
 
@@ -58,6 +59,7 @@ const toItem = (version: ToolVersionRecord): VersionItem => ({ id: version.id, n
  * saved as a version; changing a template saves your own copy.
  */
 export function WorkshopPage() {
+  usePageMeta("Build a tool | Practice Lab", "Describe what you want to practice and AI builds a tool for it.", { index: false });
   const { id, file } = useParams();
   const location = useLocation();
   const navigate = useNavigate();

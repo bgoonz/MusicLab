@@ -14,7 +14,7 @@ test("each built-in tool has a public practice page that plays without an accoun
   await expect(page.getByTestId("practice-title")).toHaveText(/Chord Ear Training/);
   await page.getByRole("link", { name: "Customize with AI" }).click();
   await expect(page).toHaveURL(/\/templates\/chord-quality-ear\/edit$/);
-  await expect(page).toHaveTitle(/^Practice Lab/); // the page title resets when leaving
+  await expect(page).toHaveTitle("Build a tool | Practice Lab"); // the next page sets its own title
 });
 
 test("an unknown practice page says so", async ({ page }) => {

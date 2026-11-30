@@ -5,9 +5,11 @@ import { useServices } from "../app/services";
 import { newLesson, today } from "../services/lessons";
 import { tidyTranscript } from "./transcript";
 import { CleanupStatus, useLessonCleanup } from "./useCleanup";
+import { usePageMeta } from "../app/page-meta";
 
 /** Paste a lesson transcript or notes; AI turns it into clean notes and a practice plan. */
 export function NewLessonPage() {
+  usePageMeta("New lesson | Practice Lab", "Turn a lesson transcript into notes and a practice plan.", { index: false });
   const { lessons, user, auth } = useServices();
   const navigate = useNavigate();
   const cleanup = useLessonCleanup();

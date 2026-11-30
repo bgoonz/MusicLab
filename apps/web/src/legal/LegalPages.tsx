@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
+import { usePageMeta } from "../app/page-meta";
 
 /** Last changed date shown on both pages. Update it when the text changes. */
 export const LEGAL_UPDATED = "29 November 2026";
@@ -15,6 +16,7 @@ function Legal({ title, children }: { title: string; children: ReactNode }) {
 }
 
 export function TermsPage() {
+  usePageMeta("Terms of use | Practice Lab", "The terms for using Practice Lab, the free music practice app: your tools, lessons and routines, sharing in the community, and AI-built tools.");
   return (
     <Legal title="Terms of use">
       <section>
@@ -131,6 +133,7 @@ export function TermsPage() {
 }
 
 export function PrivacyPage() {
+  usePageMeta("Privacy policy | Practice Lab", "What Practice Lab stores, where it lives and who can see it, with or without an account. No ads and no selling of data.");
   return (
     <Legal title="Privacy policy">
       <section>

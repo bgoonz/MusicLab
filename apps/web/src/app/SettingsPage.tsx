@@ -1,7 +1,7 @@
 import { DEFAULT_PLANNER_MODEL, EFFORTS, PREFERRED_SOUNDS, THEME_MODES, type UserSettings } from "@practice-lab/protocol";
 import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { usePageMeta } from "../library/PracticePage";
+import { usePageMeta } from "./page-meta";
 import { countAll, deleteAllLessons, deleteAllRoutines, deleteAllTools, deleteEverything, downloadExport, exportAll, importAll, parseExport } from "../services/data";
 import { useAi } from "./ai";
 import { KeySettings } from "./KeySettings";
@@ -26,7 +26,7 @@ export function SettingsPage() {
   const navigate = useNavigate();
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const importInput = useRef<HTMLInputElement>(null);
-  usePageMeta("Settings | Practice Lab", "Your Practice Lab preferences.");
+  usePageMeta("Settings | Practice Lab", "Your Practice Lab preferences.", { index: false });
 
   const stores = { tools: services.tools, progress: services.progress, lessons: services.lessons, routines: services.routines, sessions: services.sessions, settings: services.settings, calendar: services.calendar };
   const set = <K extends keyof UserSettings>(key: K) => (value: UserSettings[K]) => update({ [key]: value } as Partial<UserSettings>);

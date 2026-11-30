@@ -23,6 +23,7 @@ import { AiProvider } from "./ai";
 import { ServicesProvider, type Platform } from "./services";
 import { SettingsProvider } from "./settings";
 import { ThemeProvider, useTheme } from "./theme";
+import { usePageMeta } from "./page-meta";
 
 function Header() {
   const { mode, cycle } = useTheme();
@@ -85,6 +86,7 @@ function Footer() {
 }
 
 function NotFound() {
+  usePageMeta("Not found | Practice Lab", "", { index: false });
   return (
     <main className="page narrow">
       <h1>Not found</h1>

@@ -2,7 +2,7 @@ import { CATEGORIES } from "@practice-lab/protocol";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { useServices } from "../app/services";
-import { usePageMeta } from "../library/PracticePage";
+import { usePageMeta } from "../app/page-meta";
 import { timeAgo } from "../library/files";
 import { communityKey, type PublishedTool, type RatingSummary } from "../services/community";
 import { RatingBadge } from "./Ratings";

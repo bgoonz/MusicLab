@@ -22,7 +22,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { useServices } from "../app/services";
 import { SANDBOX_ORIGIN } from "../config";
-import { usePageMeta } from "../library/PracticePage";
+import { usePageMeta } from "../app/page-meta";
 import { timeAgo } from "../library/files";
 import { COUNTERS, dayKey, type Counter } from "../services/analytics";
 import type { PublishedTool } from "../services/community";
@@ -38,7 +38,7 @@ const since = (days: number) => Date.now() - days * DAY;
 export function AdminPage() {
   const { db } = useServices();
   const isAdmin = useIsAdmin();
-  usePageMeta("Admin | Practice Lab", "");
+  usePageMeta("Admin | Practice Lab", "", { index: false });
 
   if (isAdmin === null) return <main className="page"><p className="muted">Checking access…</p></main>;
   if (!isAdmin || !db) {

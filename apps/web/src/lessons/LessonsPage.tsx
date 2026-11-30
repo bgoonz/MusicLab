@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useServices } from "../app/services";
 import type { LessonRecord } from "../services/lessons";
+import { usePageMeta } from "../app/page-meta";
 
 export function formatLessonDate(date: string) {
   const [y, m, d] = date.split("-").map(Number);
@@ -11,6 +12,7 @@ export function formatLessonDate(date: string) {
 
 /** Saved lessons, newest first. */
 export function LessonsPage() {
+  usePageMeta("Lessons | Practice Lab", "Your lesson notes and practice plans.", { index: false });
   const { lessons, user, auth } = useServices();
   const [list, setList] = useState<LessonRecord[] | null>(null);
   const [error, setError] = useState("");
