@@ -177,3 +177,17 @@ test("a routine card under the week can be dragged onto a day too", async ({ pag
   await expect(day.getByTestId("slot")).toContainText("10-minute warm-up");
   await expect(page.getByTestId("calendar-save")).toHaveText("Saved");
 });
+
+test("a past week says it can't be planned, and a refused drop says why where you can see it", async ({ page }) => {
+  await withStarterRoutine(page);
+  await page.getByRole("button", { name: "Previous week" }).click();
+  await expect(page.getByTestId("past-week")).toContainText("These days are in the past");
+  const lastWeek = page.getByTestId(`day-${addDays(today(), -7)}`);
+  await drag(page, page.getByTestId("routine-card").first(), lastWeek);
+  await expect(lastWeek.getByTestId("slot")).toHaveCount(0);
+  await expect(page.getByTestId("calendar-toast")).toContainText("Past days can't be planned");
+  await expect(page.getByTestId("calendar-toast")).toBeInViewport();
+  await page.getByRole("button", { name: "Go to this week" }).click();
+  await expect(page.getByTestId(`day-${today()}`)).toBeVisible();
+  await expect(page.getByTestId("past-week")).toHaveCount(0);
+});

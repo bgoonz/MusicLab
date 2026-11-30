@@ -70,6 +70,12 @@ export function CalendarPage() {
   const id = weekId(start);
   // A notice about the last drag is about the week it happened in.
   useEffect(() => setNotice(""), [id]);
+  // ...and fades after a few seconds.
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(""), 6000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
   const reload = useCallback(() => setRefresh((n) => n + 1), []);
 
   useEffect(() => {
@@ -162,6 +168,12 @@ export function CalendarPage() {
                   {notice || (saveState === "saving" ? "Saving…" : saveState === "saved" ? "Saved" : "")}
                 </span>
               </div>
+              {dates[6]! < today && (
+                <div className={c("banner past-week")} data-testid="past-week">
+                  These days are in the past, so they can't be planned.{" "}
+                  <button type="button" className={c("link")} onClick={() => setStart(weekStart(today))}>Go to this week</button>
+                </div>
+              )}
               <RoutineTray routines={routineList} daysLeft={dates.filter((d) => d >= today).length} onNextWeek={() => setStart(addDays(start, 7))} />
               <div className={c(`week-grid${dragging ? " dragging" : ""}`)} data-testid="week">
                 {dates.map((date) => (
@@ -192,6 +204,8 @@ export function CalendarPage() {
         <RoutinesSection refreshKey={refresh} draggable={view === "week"} />
         <PlannerChat today={today} week={week} onWeekChange={(next) => { weekRef.current = next; setWeek(next); }} onDataChange={reload} routines={routineList} />
       </div>
+      {/* A refused drop is explained where you'll see it, wherever the page is scrolled. */}
+      {notice && <div className={c("toast")} role="alert" data-testid="calendar-toast">{notice}</div>}
     </main>
   );
 }
