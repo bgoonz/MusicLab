@@ -50,3 +50,16 @@ Every commit on this branch passed `npm run typecheck`, `npm test` (Vitest) and
   in `tests/e2e/sdk.spec.ts` runs both inside the real sandbox.
 - Test fix: `settings.spec.ts` read `lab.clock.bpm` before the tool had loaded and failed about
   half the time; it now waits for `lab`.
+
+### 3. SDK: loops over bars, tempo ramps and practice speed (phase 13)
+
+- `lab.clock.loop({ from, to, repeats, then, ramp })` loops a range of bars. Set before
+  `start()`, the music starts at `from` after the count-in (bar numbers stay the piece's own).
+  `repeats` passes then stop, or `then: "continue"` to play on; `ramp` steps the tempo each pass
+  up or down to a target. `lab.clock.looping` and a `"loop"` event report the pass.
+- `lab.clock.speed` (0.25–2) is a practice-speed multiplier on every written tempo, ramps
+  included; `lab.clock.bpm` stays the written tempo and `effectiveBpm` is what's heard.
+- Tone.js skips the first beat of a loop after it wraps; `every()`/`onBeat()` now fire that beat
+  themselves (de-duplicated). The pure parts (`packages/sdk/src/loop.ts`, bar numbering from a
+  loop's first bar in `position.ts`) have unit tests; `tests/e2e/sdk.spec.ts` runs the real
+  audio clock in Chromium: count-in, three ramped passes and a stop; play-on and restart; speed.

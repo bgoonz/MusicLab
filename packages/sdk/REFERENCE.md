@@ -56,11 +56,14 @@ the `time` you are given, and do visual updates inside `ui()`.
 | `lab.clock.stop()` / `.pause()` / `.toggle()` / `.running` | Transport control. |
 | `lab.clock.onBeat(cb, { duringCountIn })` | Call back on every beat. Returns a cancel function. |
 | `lab.clock.every(interval, cb)` | Call back every `"8n"`, `"16n"`, `"8t"`, `"1m"`, … |
-| `lab.clock.on("start" \| "stop" \| "tempo" \| "meter", fn)` | Events. Returns an unsubscribe function. |
+| `lab.clock.speed` | Practice speed, 0.25–2 (default 1): `0.7` plays at 70% of every written tempo, ramps included. `lab.clock.bpm` stays the written tempo; `lab.clock.effectiveBpm` is what is heard. |
+| `lab.clock.loop({ from, to, repeats, then, ramp })` | Loop bars `from`–`to` (inclusive, from 0). Set it before `start()` and the music starts at `from`, after any count-in. `repeats` passes (omit to loop until stopped), then `"stop"` (default) or `"continue"` past the loop. `ramp: { start, target, step = 4, every = 1 }` changes the tempo between passes up (or down) to `target`. `loop(null)` ends it. |
+| `lab.clock.looping` | `{ from, to, pass, repeats }` while a loop is set (`pass` counts finished passes), else `null`. |
+| `lab.clock.on("start" \| "stop" \| "tempo" \| "meter" \| "loop", fn)` | Events (`"loop"` at each new pass). Returns an unsubscribe function. |
 | `lab.clock.position()` / `.now()` | Current position and the scheduler's audio time (runs slightly ahead of what is heard). |
 | `lab.clock.inputTime()` | Audio time of what the listener hears right now. Compare taps or key presses against callback `time` values to score timing. |
 
-The callback receives `{ time, bar, beat, step, bpm, countingIn, isDownbeat, ui }`. `bar` is
+The callback receives `{ time, bar, beat, step, bpm, speed, countingIn, isDownbeat, ui }`. `bar` is
 negative during a count-in. `step` is the subdivision index within the bar (0–15 for `"16n"`
 in 4/4).
 
@@ -69,6 +72,14 @@ lab.clock.onBeat(({ time, beat, ui }) => {
   lab.sound.click(time, { accent: beat === 0 });
   ui(() => beats.highlight(beat));
 });
+```
+
+Loop the hard part, working up to performance tempo (bars 8–11, four beats a bar):
+
+```js
+lab.clock.loop({ from: 8, to: 11, ramp: { start: 60, target: 92, step: 4 } });
+lab.clock.on("loop", () => show(`Pass ${lab.clock.looping.pass + 1} at ${lab.clock.bpm} BPM`));
+await lab.clock.start({ countIn: 1 });
 ```
 
 Scoring a tap against the beat:

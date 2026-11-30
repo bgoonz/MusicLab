@@ -26,17 +26,23 @@ export function ticksPerBar(ppq: number, meter: Meter) {
   return ticksPerBeat(ppq, meter) * meter.beats;
 }
 
-/** Musical position for a transport tick. Pure, so it is unit-tested apart from the audio engine. */
+/**
+ * Musical position for a transport tick. Pure, so it is unit-tested apart from the audio engine.
+ * The transport always starts at tick 0: first `countInBars` bars of count-in (negative bar
+ * numbers), then bar `startBar` (0 unless the clock started at a loop further into the piece).
+ */
 export function positionAt(
   rawTicks: number,
-  options: { ppq: number; meter: Meter; countInBars?: number; stepTicks?: number },
+  options: { ppq: number; meter: Meter; countInBars?: number; stepTicks?: number; startBar?: number },
 ): Position {
   const perBeat = ticksPerBeat(options.ppq, options.meter);
   const perBar = perBeat * options.meter.beats;
-  const tick = Math.round(rawTicks) - (options.countInBars ?? 0) * perBar;
+  const sinceCountIn = Math.round(rawTicks) - (options.countInBars ?? 0) * perBar;
+  const countingIn = sinceCountIn < 0;
+  const tick = countingIn ? sinceCountIn : sinceCountIn + (options.startBar ?? 0) * perBar;
   const bar = Math.floor(tick / perBar);
   const inBar = tick - bar * perBar;
   const beat = Math.floor(inBar / perBeat);
   const step = Math.floor(inBar / (options.stepTicks ?? perBeat));
-  return { bar, beat, step, tick, countingIn: bar < 0, isDownbeat: inBar === 0 };
+  return { bar, beat, step, tick, countingIn, isDownbeat: inBar === 0 };
 }

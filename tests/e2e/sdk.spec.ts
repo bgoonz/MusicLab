@@ -27,3 +27,64 @@ test("performance matching judges a passage bar by bar, inside a tool", async ({
     </script>`));
   await expect(toolFrame(page).locator("#out")).toHaveText("on time,early,late,missed | 0:0,1:1");
 });
+
+test("the clock loops a range of bars, ramps the tempo each pass and stops after the last", async ({ page }) => {
+  await runTool(page, toolFile("loop-clock", `
+    <button id="go">Go</button><output id="out"></output><output id="loops"></output>
+    <script>
+      const seen = [];
+      let loops = 0;
+      lab.clock.setMeter(2);
+      lab.clock.loop({ from: 3, to: 4, repeats: 3, ramp: { start: 300, target: 340, step: 20 } });
+      lab.clock.onBeat(({ bar, beat, bpm }) => seen.push(bar + "." + beat + "@" + Math.round(bpm)), { duringCountIn: true });
+      lab.clock.on("loop", () => { loops += 1; document.getElementById("loops").textContent = String(loops); });
+      lab.clock.on("stop", () => { document.getElementById("out").textContent = seen.join(" ") + " | " + lab.clock.running; });
+      document.getElementById("go").onclick = () => lab.clock.start({ countIn: 1 });
+    </script>`));
+  await toolFrame(page).locator("#go").click();
+  await expect(toolFrame(page).locator("#out")).toHaveText(
+    "-1.0@300 -1.1@300 3.0@300 3.1@300 4.0@300 4.1@300 3.0@320 3.1@320 4.0@320 4.1@320 3.0@340 3.1@340 4.0@340 4.1@340 | false",
+    { timeout: 15_000 },
+  );
+  await expect(toolFrame(page).locator("#loops")).toHaveText("2");
+});
+
+test("practice speed scales the tempo heard but keeps the written tempo", async ({ page }) => {
+  await runTool(page, toolFile("speed-clock", `
+    <output id="out"></output>
+    <script>
+      lab.clock.bpm = 100;
+      lab.clock.speed = 0.7;
+      const a = [lab.clock.bpm, Math.round(lab.clock.effectiveBpm)];
+      lab.clock.bpm = 120;
+      const b = [lab.clock.bpm, Math.round(lab.clock.effectiveBpm)];
+      lab.clock.speed = 5;
+      document.getElementById("out").textContent = [...a, ...b, lab.clock.speed, Math.round(lab.clock.bpm)].join(",");
+    </script>`));
+  await expect(toolFrame(page).locator("#out")).toHaveText("100,70,120,84,2,120");
+});
+
+test("a loop can play on after its last pass, and starting again repeats it", async ({ page }) => {
+  await runTool(page, toolFile("loop-continue", `
+    <button id="go">Go</button><output id="out"></output>
+    <script>
+      let seen = [];
+      const runs = [];
+      lab.clock.setMeter(1);
+      lab.clock.bpm = 400;
+      lab.clock.loop({ from: 1, to: 1, repeats: 2, then: "continue" });
+      lab.clock.onBeat(({ bar }) => {
+        seen.push(bar);
+        if (bar === 3) lab.clock.stop();
+      });
+      lab.clock.on("stop", () => {
+        runs.push(seen.join(","));
+        seen = [];
+        if (runs.length === 1) lab.clock.start();
+        else document.getElementById("out").textContent = runs.join(" | ");
+      });
+      document.getElementById("go").onclick = () => lab.clock.start();
+    </script>`));
+  await toolFrame(page).locator("#go").click();
+  await expect(toolFrame(page).locator("#out")).toHaveText("1,1,2,3 | 1,1,2,3", { timeout: 15_000 });
+});
