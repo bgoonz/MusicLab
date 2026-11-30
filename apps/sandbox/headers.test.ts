@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assetHeaders, cloudflareHeadersFile, documentHeaders } from "./headers.mjs";
+import { assetHeaders, cloudflareHeadersFile, documentHeaders, youtubeHeaders } from "./headers.mjs";
 
 const csp = documentHeaders({ sandboxOrigin: "https://sandbox.example", appOrigins: ["https://app.example"] })["Content-Security-Policy"];
 const directive = (name: string) => csp.split("; ").find((part) => part.startsWith(`${name} `));
@@ -34,5 +34,9 @@ describe("sandbox headers", () => {
     }
     expect(block("/sounds/*")).toContain("  Access-Control-Allow-Origin: *");
     expect(block("/assets/*")).toContain("immutable");
+    const player = youtubeHeaders({ sandboxOrigin: "https://sandbox.example", appOrigins: ["https://app.example"] });
+    expect(block("/youtube")).toContain(`Content-Security-Policy: ${player["Content-Security-Policy"]}`);
+    expect(block("/youtube.html")).toContain("frame-src https://www.youtube-nocookie.com");
+    expect(csp).not.toContain("youtube");
   });
 });

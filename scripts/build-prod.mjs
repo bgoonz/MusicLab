@@ -37,6 +37,7 @@ if (which === "all" || which === "app") {
     // The free-builds Worker (apps/worker); empty means no free builds on this deployment.
     VITE_FREE_API: config.freeApi ?? "",
     VITE_CF_ANALYTICS_TOKEN: config.cloudflareAnalyticsToken ?? "",
+    ...(config.firebaseMeasurementId ? { VITE_FIREBASE_MEASUREMENT_ID: config.firebaseMeasurementId } : {}),
   });
   // Render the public pages in headless Chromium so search engines get their text without
   // JavaScript, and write the shells firebase.json serves (shell.html, app.html, 404.html).

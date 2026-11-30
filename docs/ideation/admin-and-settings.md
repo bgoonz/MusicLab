@@ -203,7 +203,7 @@ Directly useful to every user. No new infrastructure.
 2. **Stats overview.** A single page at `/admin` with live Firestore aggregate queries for user, tool, lesson, routine, and session counts. No Cloud Functions yet — just `getCountFromServer` or collection-group queries.
 3. **Product analytics.** Add aggregated acquisition, discovery, practice conversion, return-use, community, and generation-health views. Define events and privacy/retention limits before wiring a provider; avoid collecting prompts, lesson content, or API keys.
 4. **User browser.** Paginated user list with expandable detail rows.
-5. **Moderation queue.** Build alongside phase 13 (community publishing) since there's nothing to moderate until tools are public.
+5. **Moderation queue.** Build alongside [community publishing](../roadmap.md#phase-14--community-and-teachers) so public tools can be reported and removed.
 6. **Deployment health panel.** Ping checks and links to the Firebase and Cloudflare consoles.
 
 ### Phase C — Deeper admin features (later)

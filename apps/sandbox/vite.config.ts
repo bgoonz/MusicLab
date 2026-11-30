@@ -17,7 +17,7 @@ export default defineConfig({
     sourcemap: process.env.SANDBOX_OUT_DIR ? "hidden" : true,
     chunkSizeWarningLimit: 1500,
     rollupOptions: {
-      input: { run: "run.html" },
+      input: { run: "run.html", youtube: "youtube.html" },
     },
   },
 });

@@ -3,6 +3,7 @@ import {
   ToolFileError,
   parseToolFile,
   serializeToolFile,
+  type Excerpt,
   type GenerateRequest,
   type GenerateUsage,
   type Tool,
@@ -18,6 +19,7 @@ import type { LessonRecord } from "../services/lessons";
 import { TEMPLATES, type Template } from "../library/templates";
 import type { SandboxEvent, SandboxStatus } from "../sandbox/controller";
 import { ToolFrame } from "../sandbox/ToolFrame";
+import { ExcerptPicker } from "../excerpts/ExcerptPicker";
 import { asNewTool, type ToolRecord, type ToolVersionRecord, type VersionKind } from "../services/tools";
 import { PermissionBadges } from "../tool/PermissionBadges";
 import { AiBar, type GenerationState } from "./AiBar";
@@ -73,6 +75,8 @@ export function WorkshopPage() {
 
   const [subject, setSubject] = useState<Subject>({ kind: "loading" });
   const [versions, setVersions] = useState<VersionItem[]>([]);
+  /** A passage of music for tools with "excerpt": true (see ExcerptPicker). */
+  const [excerpt, setExcerpt] = useState<Excerpt | null>(null);
   const [versionId, setVersionId] = useState<string | null>(null);
   const [source, setSource] = useState("");
   const [tool, setTool] = useState<Tool | null>(null);
@@ -462,9 +466,10 @@ export function WorkshopPage() {
         </div>
       )}
 
+      {tool?.manifest.excerpt && <ExcerptPicker toolKey={`workshop:${tool.manifest.id}`} onChange={setExcerpt} />}
       <div className={c(`pg-stage${showCode ? "" : " tall"}`)}>
         {tool && running ? (
-          <ToolFrame key={runKey} tool={tool} theme={theme} progress={progress} onEvent={onEvent} />
+          <ToolFrame key={runKey} tool={tool} theme={theme} progress={progress} onEvent={onEvent} excerpt={tool.manifest.excerpt ? excerpt : null} />
         ) : (
           <div className={c("pg-stopped")}>
             {tool ? (

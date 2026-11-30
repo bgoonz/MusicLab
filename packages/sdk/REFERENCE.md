@@ -16,7 +16,8 @@ when the SDK changes.
   "description": "One or two sentences.",
   "category": "Metronome",          // Metronome | Play-along | Rhythm | Ear training | Technique | Sight-reading | Theory
   "instructions": "Optional: how to practice with it.",
-  "permissions": [],                // optional: "microphone", "midi"
+  "permissions": [],                // optional: "microphone", "midi", "youtube"
+  "excerpt": true,                  // optional: the tool can use a passage of real music (lab.excerpt)
   "settings": [                     // optional: what a routine can preset (see lab.settings)
     { "key": "bpm", "label": "Tempo", "type": "number", "default": 80, "min": 40, "max": 200, "unit": "BPM" }
   ]
@@ -39,6 +40,28 @@ when the SDK changes.
   the page instead.
 - No `eval` or `new Function`.
 - Audio starts after the first click or key press. Start sounds from a button.
+
+## `lab.youtube`
+
+Declare `"permissions": ["youtube"]` to offer a video alongside the tool. The app displays a
+Load YouTube video button and connects to YouTube only after the musician clicks it.
+
+- `lab.youtube.videoId(source)` returns the video ID or `null`. Pass an ID or an HTTPS YouTube
+  watch, short-link, embed, Shorts, or live link. Link timestamps and playlist parameters are ignored.
+- `await lab.youtube.show(source, { start, end, loop, rate })` offers one video. Set `start` and
+  `end` in seconds from the beginning of the video (fractions accepted, 0–86400, end > start).
+  Set `loop: true` to repeat the passage or whole video. `rate` suggests the initial speed (1×
+  is normal). YouTube limits playback to the rates it offers for each video and rounds an
+  unsupported speed toward 1×. The promise resolves when the app accepts the offer.
+- `await lab.youtube.hide()` dismisses the offer or closes the player.
+
+```js
+await lab.youtube.show("https://youtu.be/M7lc1UVf-VE", { start: 12.5, end: 28, loop: true, rate: 0.75 });
+```
+
+Use the musician’s link when available, or ask them to paste one. YouTube must allow embedding
+the video. Treat clip boundaries as practice cues rather than sample-accurate timings.
+See [YouTube’s player parameters](https://developers.google.com/youtube/player_parameters).
 
 ## `lab.clock`: musical time
 
@@ -372,6 +395,43 @@ lab.clock.on("stop", () => {
   lab.result({ summary: `Score ${score}, ${tendency}`, measurements: { score } });
 });
 ```
+
+## `lab.excerpt`: a passage of real music
+
+Musicians import MusicXML (.musicxml or .mxl, exported from MuseScore, Sibelius, Finale, Dorico)
+in the app, choose a part (or one hand of a piano part) and bars, and pick that passage for a tool.
+Declare `"excerpt": true` in the manifest to be offered one. `lab.excerpt` is then the chosen
+passage, or `null` when there is none: **always keep the tool's own material for that case.**
+
+Positions and lengths are in quarter notes ("quarters"), the unit `lab.clock.bpm` counts, from
+the start of the passage. Ties are already joined; notes that start together are one chord.
+
+| | |
+|---|---|
+| `title`, `part`, `clef` | e.g. `"Minuet, bars 1–8"`, `"Violin"`, `"treble"` / `"bass"` / `"alto"` / `"tenor"` / `"percussion"` |
+| `meter`, `key`, `tempo` | At the start: `{ beats: 3, unit: 4 }`, `"G"` / `"Em"` / `null`, quarter-note BPM or `null` |
+| `measures` | `[{ number, start, length, meter, key }]`: `number` as printed ("12"); a pickup is shorter than its meter |
+| `notes` | `[{ start, length, measure, pitches }]`: `measure` indexes `measures`; `pitches` are MIDI numbers |
+| `tempoMarks` | Tempo changes inside the passage: `[{ start, bpm }]` |
+| `bars`, `length` | Number of measures; total length in quarters |
+| `toAbc({ rhythmOnly, from, to, clef })` | ABC for `<lab-score abc>` or `lab.notation.render`: one ABC note per excerpt note, so `<lab-score>` note indexes match `notes` indexes. `rhythmOnly` puts every note on one line |
+| `expected({ start, bpm, from, to, pass })` | Expected notes for `lab.score.match` (`id` = index in `notes`, `bar` = measure index, `pitch` = top note) |
+| `tempoMap()` | The marked tempos for `lab.clock.setTempoMap(...)` |
+
+```js
+if (lab.excerpt) {
+  lab.clock.setMeter(lab.excerpt.meter.beats, lab.excerpt.meter.unit);
+  if (lab.excerpt.tempo) lab.clock.bpm = lab.excerpt.tempo;
+  score.setAttribute("abc", lab.excerpt.toAbc());
+}
+lab.clock.onBeat(({ time, bar, beat, bpm }) => {
+  if (lab.excerpt && bar === 0 && beat === 0) expected = lab.excerpt.expected({ start: time, bpm });
+});
+lab.clock.on("stop", () => score.mark(lab.score.match(expected, played)));
+```
+
+The clock keeps one meter, so in passages that change time signature the clicks keep the first
+meter while the notes keep their real timing.
 
 ## `lab.save(data)` / `lab.load()`
 

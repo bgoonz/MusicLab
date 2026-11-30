@@ -3,12 +3,13 @@ import { FirebaseAuthService, LocalAuthService, guestUser, type AppUser, type Au
 import { FirestoreAnalytics, NoAnalytics, type Analytics } from "../services/analytics";
 import { DeviceCommunity, FirestoreCommunity, type CommunityRepository } from "../services/community";
 import { FirestoreProfiles, NoProfiles, type ProfileRepository } from "../services/profiles";
-import { connectFirebase, firebaseConfig } from "../services/firebase";
+import { connectFirebase, firebaseConfig, startGoogleAnalytics } from "../services/firebase";
 import { FirestoreLessonRepository, FirestoreProgressRepository, FirestoreToolRepository } from "../services/firestore";
 import { IndexedDbLessonRepository, type LessonRepository } from "../services/lessons";
 import { FirestoreRecords, IndexedDbRecords, type RecordRepository } from "../services/records";
 import type { RoutineRecord, SessionRecord } from "../services/routines";
 import type { CalendarWeek } from "../services/calendar";
+import type { ExcerptRecord } from "../services/excerpts";
 import { FirestoreSettingsRepository, LocalSettingsRepository, type SettingsRepository } from "../services/user-settings";
 import { LocalProgressRepository, type ProgressRepository } from "../services/progress";
 import { BrowserSecretStore, type SecretStore } from "../services/secrets";
@@ -30,6 +31,8 @@ export interface Services {
   sessions: RecordRepository<SessionRecord>;
   /** The practice calendar, one record per week. */
   calendar: RecordRepository<CalendarWeek>;
+  /** Passages of music the musician imported (MusicXML), for tools that use them. */
+  excerpts: RecordRepository<ExcerptRecord>;
   settings: SettingsRepository;
   /** Published tools and ratings, shared with everyone (or on this device without accounts). */
   community: CommunityRepository;
@@ -48,6 +51,7 @@ export interface Services {
     routines: RecordRepository<RoutineRecord>;
     sessions: RecordRepository<SessionRecord>;
     calendar: RecordRepository<CalendarWeek>;
+    excerpts: RecordRepository<ExcerptRecord>;
     settings: SettingsRepository;
   };
 }
@@ -66,6 +70,8 @@ export function createPlatform(): Platform {
   const config = firebaseConfig();
   if (!config) return { auth: new LocalAuthService(), secrets: new BrowserSecretStore(), db: null, community: new DeviceCommunity(), profiles: new NoProfiles(), analytics: new NoAnalytics() };
   const firebase = connectFirebase(config);
+  const live = import.meta.env.PROD && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+  if (live) void startGoogleAnalytics(firebase.app);
   // Tests (and anyone trying the community without an account) can keep it on the device.
   const deviceCommunity = localStorage.getItem("practice-lab:community") === "device";
   return {
@@ -75,7 +81,7 @@ export function createPlatform(): Platform {
     community: deviceCommunity ? new DeviceCommunity() : new FirestoreCommunity(firebase.db),
     profiles: new FirestoreProfiles(firebase.db),
     // Only the built site counts usage; local development and tests don't.
-    analytics: import.meta.env.PROD && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? new FirestoreAnalytics(firebase.db) : new NoAnalytics(),
+    analytics: live ? new FirestoreAnalytics(firebase.db) : new NoAnalytics(),
   };
 }
 
@@ -108,6 +114,7 @@ export function ServicesProvider({ platform, children }: { platform: Platform; c
       routines: new IndexedDbRecords<RoutineRecord>(guest.id, "routines") as RecordRepository<RoutineRecord>,
       sessions: new IndexedDbRecords<SessionRecord>(guest.id, "sessions") as RecordRepository<SessionRecord>,
       calendar: new IndexedDbRecords<CalendarWeek>(guest.id, "calendar") as RecordRepository<CalendarWeek>,
+      excerpts: new IndexedDbRecords<ExcerptRecord>(guest.id, "excerpts") as RecordRepository<ExcerptRecord>,
       settings: new LocalSettingsRepository() as SettingsRepository,
     };
   }, []);
@@ -129,6 +136,7 @@ export function ServicesProvider({ platform, children }: { platform: Platform; c
       routines: cloud ? new FirestoreRecords<RoutineRecord>(platform.db!, user.id, "routines") : device.routines,
       sessions: cloud ? new FirestoreRecords<SessionRecord>(platform.db!, user.id, "sessions") : device.sessions,
       calendar: cloud ? new FirestoreRecords<CalendarWeek>(platform.db!, user.id, "calendar") : device.calendar,
+      excerpts: cloud ? new FirestoreRecords<ExcerptRecord>(platform.db!, user.id, "excerpts") : device.excerpts,
       settings: cloud ? new FirestoreSettingsRepository(platform.db!, user.id) : device.settings,
     };
     // Rebuild only when the signed-in account changes.

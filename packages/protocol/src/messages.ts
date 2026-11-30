@@ -1,6 +1,7 @@
 import "./zod-config";
 import { z } from "zod";
 import { LIMITS, ToolSchema } from "./manifest";
+import { ExcerptSchema } from "./excerpt";
 import { ReviewItemsSchema, SessionResultSchema, SettingValuesSchema } from "./settings";
 
 /**
@@ -21,7 +22,7 @@ export type StorageMethod = (typeof STORAGE_METHODS)[number];
  * Requests a tool can make of the host: its storage, musical input the host listens to for it, and
  * measuring this device's microphone latency (the host plays clicks and listens; needs "microphone").
  */
-export const REQUEST_METHODS = [...STORAGE_METHODS, "input.start", "input.stop", "latency.calibrate"] as const;
+export const REQUEST_METHODS = [...STORAGE_METHODS, "input.start", "input.stop", "latency.calibrate", "youtube.player"] as const;
 export type RequestMethod = (typeof REQUEST_METHODS)[number];
 
 export const INPUT_SOURCES = ["microphone", "midi"] as const;
@@ -66,6 +67,8 @@ export const InitMessage = z.object({
   review: ReviewItemsSchema.optional(),
   /** This device's measured microphone latency in ms (Settings → Practice), applied to mic times. */
   inputLatencyMs: z.number().int().min(-500).max(500).optional(),
+  /** A passage the musician chose, for tools with "excerpt": true. */
+  excerpt: ExcerptSchema.optional(),
 });
 
 export const PingMessage = z.object({

@@ -163,6 +163,21 @@ service cloud.firestore {
         && request.resource.data.chat.size() <= 50;
     }
 
+    // Passages of music imported from MusicXML (score excerpts for drills).
+    match /users/{uid}/excerpts/{excerptId} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.id == excerptId
+        && request.resource.data.ownerId == uid
+        && request.resource.data.title is string && request.resource.data.title.size() <= 120
+        && request.resource.data.source is map
+        && request.resource.data.source.measures is list
+        && request.resource.data.source.measures.size() <= 400
+        && request.resource.data.source.notes is list
+        && request.resource.data.source.notes.size() <= 6000
+        && request.resource.data.from is int && request.resource.data.to is int;
+    }
+
     match /users/{uid}/sessions/{sessionId} {
       allow read, delete: if isOwner(uid);
       allow create, update: if isOwner(uid)

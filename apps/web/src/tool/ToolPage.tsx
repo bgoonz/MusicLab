@@ -1,4 +1,5 @@
-import type { Tool } from "@practice-lab/protocol";
+import type { Excerpt, Tool } from "@practice-lab/protocol";
+import { ExcerptPicker } from "../excerpts/ExcerptPicker";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useServices } from "../app/services";
@@ -28,6 +29,8 @@ export function ToolPage() {
   const { theme } = useTheme();
   const navigate = useNavigate();
   const [loaded, setLoaded] = useState<Loaded>({ kind: "loading" });
+  // For tools that use a passage of music: undefined until the picker knows which one.
+  const [excerpt, setExcerpt] = useState<Excerpt | null | undefined>(undefined);
 
   useEffect(() => {
     if (file) {
@@ -91,8 +94,9 @@ export function ToolPage() {
       </div>
       {loaded.kind === "saved" && <PublishPanel record={loaded.record} version={loaded.version} />}
       {tool.manifest.instructions && <p className="instructions">{tool.manifest.instructions}</p>}
+      {tool.manifest.excerpt && <ExcerptPicker toolKey={loaded.kind === "saved" ? `tool:${loaded.record.id}` : `template:${loaded.file}`} onChange={setExcerpt} />}
       <div className="tool-stage">
-        <ToolFrame tool={tool} theme={theme} progress={progress} />
+        {(!tool.manifest.excerpt || excerpt !== undefined) && <ToolFrame tool={tool} theme={theme} progress={progress} excerpt={excerpt ?? null} />}
       </div>
       {loaded.kind === "template" && <Ratings toolKey={templateKey(loaded.file)} />}
     </main>

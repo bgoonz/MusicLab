@@ -20,7 +20,7 @@ export type Category = (typeof CATEGORIES)[number];
  * Capabilities a tool must declare before the host grants them.
  * Everything else (network, storage of its own, popups, navigation) is never available.
  */
-export const PERMISSIONS = ["microphone", "midi"] as const;
+export const PERMISSIONS = ["microphone", "midi", "youtube"] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
 export const LIMITS = {
@@ -45,6 +45,8 @@ export const ToolManifestSchema = z.object({
   settings: SettingsSchema.optional(),
   /** True when the tool can bring back items it reported as missed (lab.review). */
   review: z.boolean().optional(),
+  /** True when the tool can use a score excerpt the musician imported (lab.excerpt). */
+  excerpt: z.boolean().optional(),
 });
 export type ToolManifest = z.infer<typeof ToolManifestSchema>;
 export type ToolManifestInput = z.input<typeof ToolManifestSchema>;

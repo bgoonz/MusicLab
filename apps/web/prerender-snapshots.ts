@@ -58,7 +58,7 @@ const PAGES: { path: string; image?: string; jsonLd?: (meta: { title: string; de
   { path: "/privacy" },
   { path: "/community", jsonLd: ({ title, description, url }) => ({ "@context": "https://schema.org", "@type": "CollectionPage", name: title, description, url }) },
   // One page per built-in tool, with its own share image.
-  ...PRACTICE_PAGES.map((p) => ({ path: `/practice/${p.slug}`, image: `${site}/social/${p.slug}.png`, jsonLd: () => practiceJsonLd(p, site) })),
+  ...PRACTICE_PAGES.map((p) => ({ path: `/practice/${p.slug}`, image: `${site}/social/${p.socialImage ?? `${p.slug}.png`}`, jsonLd: () => practiceJsonLd(p, site) })),
 ];
 
 const TYPES: Record<string, string> = {

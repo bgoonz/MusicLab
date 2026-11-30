@@ -4,6 +4,7 @@ import {
   SessionResultSchema,
   jsonByteLength,
   resolveSettings,
+  type Excerpt,
   type InputEvent,
   type RequestMethod,
   type SessionResult,
@@ -11,6 +12,7 @@ import {
   type ToolManifest,
 } from "@practice-lab/protocol";
 import { createClock } from "./clock";
+import { createExcerpt } from "./excerpt";
 import { centsFrom, describePitch, scoreTiming } from "./input/analysis";
 import { matchPerformance, DEFAULT_WINDOWS } from "./input/match";
 import { createMic } from "./input/mic";
@@ -22,6 +24,7 @@ import { random } from "./random";
 import { STANDARD_TUNING, chordParts, guitar, keyboard, keyboardVoicings, movement, nearest, voiceLead } from "./voicings";
 import { createSound } from "./sound";
 import { createTheory } from "./theory";
+import { createYouTube } from "./youtube";
 import { defineComponents } from "./ui/components";
 import { installStyles } from "./ui/styles";
 
@@ -37,6 +40,8 @@ export type { GuitarOptions, GuitarShape, KeyboardOptions } from "./voicings";
 export type { Midi, TimedMidiNote } from "./input/midi";
 export type { Onset, PitchReading, TimingResult } from "./input/analysis";
 export type { CalibrationResult } from "./input/calibration";
+export type { LabExcerpt } from "./excerpt";
+export type { YouTubeOptions } from "./youtube";
 export type { BarSummary, ExpectedNote, ExtraNote, MatchOptions, MatchResult, NoteRating, NoteResult, PassSummary, PlayedInput } from "./input/match";
 export { matchPerformance } from "./input/match";
 
@@ -56,6 +61,8 @@ export interface LabHost {
   review?: readonly string[] | null;
   /** This device's measured microphone latency in ms (applied to lab.mic times). */
   inputLatencyMs?: number | null;
+  /** A passage the musician chose, for tools with "excerpt": true in the manifest. */
+  excerpt?: Excerpt | null;
 }
 
 function createLab(host: LabHost) {
@@ -92,6 +99,8 @@ function createLab(host: LabHost) {
     mic: createMic(input),
     /** MIDI keyboard input. Needs "midi" in the manifest permissions. */
     midi: createMidi(input),
+    /** An optional YouTube player shown by the app, with the musician's consent. */
+    youtube: createYouTube(host.manifest.permissions.includes("youtube"), host.request),
     /** Scoring helpers for what the player did. */
     score: {
       /** Match played times to expected ones within `window` seconds (default 0.1). */
@@ -129,6 +138,12 @@ function createLab(host: LabHost) {
      * Tools that support it set "review": true in the manifest and ask these items more often.
      */
     review: Object.freeze([...(host.manifest.review ? host.review ?? [] : [])]),
+
+    /**
+     * A passage of real music the musician imported (MusicXML) and chose for this tool, or null.
+     * Only for tools with "excerpt": true in the manifest. See REFERENCE.md.
+     */
+    excerpt: createExcerpt(host.manifest.excerpt ? host.excerpt : null),
 
     /**
      * Report how this session is going, for the practice recap and history. Call it whenever the

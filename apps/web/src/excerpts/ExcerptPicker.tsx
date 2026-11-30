@@ -1,0 +1,172 @@
+import type { Excerpt } from "@practice-lab/protocol";
+import { useEffect, useRef, useState } from "react";
+import { useServices } from "../app/services";
+import { classes } from "../app/classes";
+import { barsLabel, newExcerptRecord, toExcerpt, type ExcerptRecord } from "../services/excerpts";
+import { readScoreFile, type ParsedPart, type ParsedScore } from "./musicxml";
+import styles from "./ExcerptPicker.module.css";
+
+const c = classes(styles);
+
+type Editing =
+  | { mode: "new"; score: ParsedScore; fileName: string; part: number; from: number; to: number; title: string | null }
+  | { mode: "edit"; record: ExcerptRecord; from: number; to: number; title: string };
+
+const chosenKey = (toolKey: string) => `practice-lab:excerpt-for:${toolKey}`;
+
+/**
+ * Pick the passage of real music a tool works with (tools with "excerpt": true): one of your
+ * imported excerpts, or import a MusicXML file and choose a part and bars. The choice is
+ * remembered for the tool on this device.
+ */
+export function ExcerptPicker({ toolKey, onChange }: { toolKey: string; onChange: (excerpt: Excerpt | null) => void }) {
+  const { excerpts } = useServices();
+  const [records, setRecords] = useState<ExcerptRecord[] | null>(null);
+  const [selected, setSelected] = useState<string>(() => localStorage.getItem(chosenKey(toolKey)) ?? "");
+  const [editing, setEditing] = useState<Editing | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const latest = useRef(onChange);
+  latest.current = onChange;
+
+  useEffect(() => {
+    let live = true;
+    void excerpts.list().then((list) => { if (live) setRecords(list.sort((a, b) => b.updatedAt - a.updatedAt)); });
+    return () => { live = false; };
+  }, [excerpts]);
+
+  // Tell the page what the tool should get whenever the choice (or the record) changes.
+  const current = records?.find((r) => r.id === selected) ?? null;
+  const currentKey = current ? `${current.id}:${current.updatedAt}` : "";
+  useEffect(() => {
+    if (records === null) return;
+    if (!current) { latest.current(null); return; }
+    try {
+      latest.current(toExcerpt(current));
+      setError(null);
+    } catch (e) {
+      setError((e as Error).message);
+      latest.current(null);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentKey, records === null]);
+
+  function choose(id: string) {
+    setSelected(id);
+    if (id) localStorage.setItem(chosenKey(toolKey), id);
+    else localStorage.removeItem(chosenKey(toolKey));
+  }
+
+  async function onFile(file: File | undefined) {
+    if (fileInput.current) fileInput.current.value = "";
+    if (!file) return;
+    setError(null);
+    setBusy(true);
+    try {
+      const score = await readScoreFile(file);
+      const part = score.parts[0]!;
+      setEditing({ mode: "new", score, fileName: file.name, part: 0, from: 0, to: Math.min(part.measures.length - 1, 7), title: null });
+    } catch (e) {
+      setError(`Couldn't read ${file.name}: ${(e as Error).message}`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const editingPart: ParsedPart | null = editing ? (editing.mode === "new" ? editing.score.parts[editing.part]! : editing.record.source) : null;
+  const defaultTitle = editing?.mode === "new" && editingPart ? `${editing.score.title}, ${barsLabel({ source: editingPart, from: editing.from, to: editing.to })}` : "";
+  const noteCount = editing && editingPart ? editingPart.notes.filter((n) => n.measure >= editing.from && n.measure <= editing.to).length : 0;
+
+  async function save() {
+    if (!editing || !editingPart) return;
+    setError(null);
+    setBusy(true);
+    try {
+      const record = editing.mode === "new"
+        ? newExcerptRecord("", { title: editing.title ?? defaultTitle, pieceTitle: editing.score.title, fileName: editing.fileName, part: editingPart, from: editing.from, to: editing.to })
+        : { ...editing.record, title: editing.title.trim().slice(0, 120) || editing.record.pieceTitle, from: editing.from, to: editing.to };
+      toExcerpt(record); // check it fits before saving
+      const saved = await excerpts.save(record);
+      setRecords((list) => [saved, ...(list ?? []).filter((r) => r.id !== saved.id)]);
+      choose(saved.id);
+      setEditing(null);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function remove(record: ExcerptRecord) {
+    if (!window.confirm(`Delete "${record.title}"? Tools that use it go back to their own material.`)) return;
+    await excerpts.remove(record.id);
+    setRecords((list) => (list ?? []).filter((r) => r.id !== record.id));
+    choose("");
+  }
+
+  const measureOptions = editingPart?.measures.map((m, i) => <option key={i} value={i}>{m.number}</option>);
+
+  return (
+    <section className={c("excerpt-picker")} data-testid="excerpt-picker" aria-label="Passage of music">
+      <div className={c("row excerpt-row")}>
+        <label className={c("excerpt-choice")}>
+          <span>Music</span>
+          <select value={current ? selected : ""} data-testid="excerpt-select" onChange={(event) => choose(event.target.value)} disabled={records === null}>
+            <option value="">The tool's own</option>
+            {records?.map((record) => <option key={record.id} value={record.id}>{record.title}</option>)}
+          </select>
+        </label>
+        {current && (
+          <>
+            <span className={c("muted small")} data-testid="excerpt-summary">{current.source.name} · {barsLabel(current)}</span>
+            <button type="button" className={c("small-button")} onClick={() => setEditing({ mode: "edit", record: current, from: current.from, to: current.to, title: current.title })}>Change bars</button>
+            <button type="button" className={c("small-button danger")} onClick={() => void remove(current)}>Delete</button>
+          </>
+        )}
+        <button type="button" className={c("small-button")} data-testid="excerpt-import" disabled={busy} onClick={() => fileInput.current?.click()}>Import MusicXML…</button>
+        <input ref={fileInput} type="file" hidden accept=".musicxml,.xml,.mxl,application/vnd.recordare.musicxml+xml,application/vnd.recordare.musicxml" data-testid="excerpt-file"
+          onChange={(event) => void onFile(event.target.files?.[0])} />
+      </div>
+
+      {editing && editingPart && (
+        <div className={c("excerpt-form")} data-testid="excerpt-form">
+          {editing.mode === "new" && editing.score.parts.length > 1 && (
+            <label>
+              <span>Part</span>
+              <select value={editing.part} data-testid="excerpt-part" onChange={(event) => {
+                const part = Number(event.target.value);
+                const count = editing.score.parts[part]!.measures.length;
+                setEditing({ ...editing, part, from: Math.min(editing.from, count - 1), to: Math.min(editing.to, count - 1) });
+              }}>
+                {editing.score.parts.map((part, i) => <option key={part.id} value={i}>{part.name}</option>)}
+              </select>
+            </label>
+          )}
+          <label>
+            <span>From bar</span>
+            <select value={editing.from} data-testid="excerpt-from" onChange={(event) => { const from = Number(event.target.value); setEditing({ ...editing, from, to: Math.max(from, editing.to) }); }}>{measureOptions}</select>
+          </label>
+          <label>
+            <span>To bar</span>
+            <select value={editing.to} data-testid="excerpt-to" onChange={(event) => { const to = Number(event.target.value); setEditing({ ...editing, to, from: Math.min(to, editing.from) }); }}>{measureOptions}</select>
+          </label>
+          <label className={c("excerpt-title")}>
+            <span>Name</span>
+            <input type="text" maxLength={120} data-testid="excerpt-title" value={editing.mode === "new" ? editing.title ?? defaultTitle : editing.title}
+              onChange={(event) => setEditing({ ...editing, title: event.target.value } as Editing)} />
+          </label>
+          <span className={c("muted small")}>{editingPart.measures.length} bars in all; {noteCount} notes chosen.</span>
+          <div className={c("row")}>
+            <button type="button" className={c("primary")} data-testid="excerpt-save" disabled={busy || noteCount === 0} onClick={() => void save()}>Use these bars</button>
+            <button type="button" onClick={() => setEditing(null)}>Cancel</button>
+          </div>
+        </div>
+      )}
+      {error && <p className={c("excerpt-error")} role="alert" data-testid="excerpt-error">{error}</p>}
+      {!current && !editing && (
+        <p className={c("muted small")}>This tool can work with a passage of real music. Export MusicXML (.musicxml or .mxl) from MuseScore, Sibelius, Finale or Dorico and import it here.</p>
+      )}
+    </section>
+  );
+}

@@ -12,7 +12,8 @@ Starter tools written against the [Practice SDK](../packages/sdk/REFERENCE.md). 
 | `gap-click-ramp` | Metronome | `onBeat`, count-in, `setBpm(bpm, time)` on a downbeat, silent bars, saving a best |
 | `chord-play-along` | Play-along | Parsing chord symbols, `chord`/`note` on the clock, comping patterns, next-chord preview, looping the hard part with `setRange` (bars picked by clicking chords, repeat count, tempo ramp per pass), `lab.clock.speed`, through the keys with `lab.patterns.transposeChord` |
 | `groove-pads` | Play-along | `every("16n")`, `<lab-pads>`, drums, 16th swing, autosaved pattern, the band dropping out via a `lab.parts` part muted on downbeats, drift scored with `lab.score.match` |
-| `rhythm-reading` | Rhythm | ABC notation, `lab.score.match` for per-note early/late and per-bar scores (taps via `inputTime()`, mic attacks via `onOnset`), an early/late timeline, `lab.mic.calibrate()` for mic timing, multi-phase runs, one-take sight-reading on `<lab-score>` with a `lab.random.seeded` passage, replaying taps over the written rhythm |
+| `youtube-practice` | Play-along | Offers a YouTube video through `lab.youtube`, presets passage boundaries, and counts finished reps |
+| `rhythm-reading` | Rhythm | ABC notation, `lab.score.match` for per-note early/late and per-bar scores (taps via `inputTime()`, mic attacks via `onOnset`), an early/late timeline, `lab.mic.calibrate()` for mic timing, multi-phase runs, one-take sight-reading on `<lab-score>` with a `lab.random.seeded` passage or an imported excerpt (`"excerpt": true`, `lab.excerpt`), replaying taps over the written rhythm |
 | `chord-quality-ear` | Ear training | Quiz loop, `chordNotes`, broken vs block playback, user-selectable answer set |
 | `interval-ear` | Ear training | Quiz loop, `sequence`, `intervalName`, `pickNew` to avoid repeats |
 | `scale-ear` | Ear training | `scaleNotes`, up/down playback, a drone under a melody |
@@ -47,6 +48,9 @@ Starter tools written against the [Practice SDK](../packages/sdk/REFERENCE.md). 
   tempo ramps instead of counting bars by hand. Show bars to people from 1, show the pass and
   tempo while looping, and make the loop presettable (`loop`, `loopFrom`, `loopTo`, …) so
   routines can reopen it.
+- Drills built on reading or playing music can take a passage the musician imported: declare
+  `"excerpt": true`, use `lab.excerpt` when it's there (its meter, key, tempo and `toAbc()`), and
+  keep the tool's own generated material for when it's `null`.
 - Score timing with `lab.score.match`, not hand-rolled nearest-note code: show each note early
   or late in ms, count misses and extras, and summarise per bar. Mic times are already corrected
   for the device's measured latency; tools that score mic timing show whether it's measured and
