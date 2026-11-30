@@ -1,33 +1,18 @@
-import { readFileSync, readdirSync, writeFileSync, mkdirSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Plugin } from "vite";
-import { HOME_DESCRIPTION, HOME_TITLE, PRACTICE_PAGES, SKILL_NAMES, relatedPages, type PracticePage } from "./src/library/seo.ts";
+import { HOME_DESCRIPTION, HOME_TITLE, PRACTICE_PAGES, type PracticePage } from "./src/library/seo.ts";
 
 /**
- * Build step for search engines and link previews. After the app is built it writes:
- * - practice/{slug}/index.html for every built-in tool: the app shell with that page's title, meta
- *   description, canonical link, Open Graph tags, structured data and the page's text already in
- *   the HTML (the app replaces it when it starts);
+ * Build step for search engines and link previews. It puts the home page's tags in the app shell and,
+ * after the app is built, writes:
  * - sitemap.xml and robots.txt when a site URL is set;
  * - the Cloudflare Web Analytics beacon in every page when a token is set (no cookies).
+ * The public pages themselves, including each built-in tool's /practice/{slug}, are rendered from the
+ * real app by prerender-snapshots.ts, so their HTML always matches the app's (scoped) styles.
  */
 
-interface Manifest {
-  title: string;
-  description?: string;
-  instructions?: string;
-}
-
 const escape = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-
-function manifests(templatesDir: string): Map<string, Manifest> {
-  const result = new Map<string, Manifest>();
-  for (const file of readdirSync(templatesDir).filter((f) => f.endsWith(".html"))) {
-    const match = /<script\s+type=["']application\/lab-manifest["']\s*>([\s\S]*?)<\/script>/i.exec(readFileSync(join(templatesDir, file), "utf8"));
-    if (match) result.set(file.replace(/\.html$/, ""), JSON.parse(match[1]!) as Manifest);
-  }
-  return result;
-}
 
 /** The address of a page on the live site, as used in canonical links and the sitemap. */
 export const sitemapUrl = (site: string, path: string) => (path === "/" ? `${site}/` : `${site}${path}`);
@@ -58,24 +43,32 @@ export function headTags(meta: { title: string; description: string; url?: strin
   ].filter(Boolean).join("\n    ");
 }
 
-/** The page's text, in the same structure the app renders. */
-function pageBody(page: PracticePage, manifest: Manifest) {
-  const related = relatedPages(page).map((other) => `<li><a href="/practice/${other.slug}">${escape(other.title)}</a></li>`).join("");
-  return `<main class="page tool-page practice-page">
-      <div class="tool-head"><div>
-        <p class="crumbs"><a href="/">Practice Lab</a> / ${escape(page.skills.map((s) => SKILL_NAMES[s]).join(" · "))}</p>
-        <h1>${escape(page.title)}</h1>
-        <p class="muted">${escape(page.description)}</p>
-        <p class="muted small">Free, no account needed.</p>
-      </div></div>
-      ${manifest.instructions ? `<p class="instructions">${escape(manifest.instructions)}</p>` : ""}
-      <div class="practice-copy">
-        <section><h2>What it trains</h2><p>${escape(page.trains)}</p></section>
-        <section><h2>Try this</h2><p>${escape(page.example)}</p></section>
-        <section><h2>Related practice</h2><ul>${related}</ul></section>
-        <section><h2>Need something different?</h2><p>Describe what you want to practice, or paste notes from a lesson, and Practice Lab builds a tool for it. <a href="/">Build your own</a>.</p></section>
-      </div>
-    </main>`;
+/** Structured data for a built-in tool's practice page: the app itself, and where it sits on the site. */
+export function practiceJsonLd(page: PracticePage, site: string) {
+  const url = `${site}/practice/${page.slug}`;
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        name: page.title,
+        description: page.description,
+        url,
+        image: `${site}/social/${page.slug}.png`,
+        applicationCategory: "EducationalApplication",
+        operatingSystem: "Any (web browser)",
+        isAccessibleForFree: true,
+        offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Practice Lab", item: `${site}/` },
+          { "@type": "ListItem", position: 2, name: page.title, item: url },
+        ],
+      },
+    ],
+  };
 }
 
 export function publicPages(options: { templatesDir: string; siteUrl?: string; analyticsToken?: string }): Plugin {
@@ -99,50 +92,6 @@ export function publicPages(options: { templatesDir: string; siteUrl?: string; a
     },
     writeBundle(output) {
       const dir = output.dir!;
-      const shell = readFileSync(join(dir, "index.html"), "utf8");
-      const tools = manifests(options.templatesDir);
-      // The home page's title and meta tags, replaced on each practice page.
-      const homeHead = /<!-- page-meta -->[\s\S]*?<!-- \/page-meta -->/;
-      mkdirSync(join(dir, "practice"), { recursive: true });
-      for (const page of PRACTICE_PAGES) {
-        const manifest = tools.get(page.file);
-        if (!manifest) throw new Error(`Practice page ${page.slug} points to a missing template: ${page.file}`);
-        const url = site ? `${site}/practice/${page.slug}` : undefined;
-        const html = shell
-          .replace(homeHead, headTags({
-            title: `${page.title} | Practice Lab`,
-            description: page.description,
-            url,
-            image: site ? `${site}/social/${page.slug}.png` : undefined,
-            jsonLd: {
-              "@context": "https://schema.org",
-              "@graph": [
-                {
-                  "@type": "WebApplication",
-                  name: page.title,
-                  description: page.description,
-                  url,
-                  image: site ? `${site}/social/${page.slug}.png` : undefined,
-                  applicationCategory: "EducationalApplication",
-                  operatingSystem: "Any (web browser)",
-                  isAccessibleForFree: true,
-                  offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
-                },
-                {
-                  "@type": "BreadcrumbList",
-                  itemListElement: [
-                    { "@type": "ListItem", position: 1, name: "Practice Lab", item: site ? `${site}/` : undefined },
-                    { "@type": "ListItem", position: 2, name: page.title, item: url },
-                  ],
-                },
-              ],
-            },
-          }))
-          .replace('<div id="root"></div>', `<div id="root">${pageBody(page, manifest)}</div>`);
-        // practice/{slug}/index.html: served at /practice/{slug} without a redirect.
-        mkdirSync(join(dir, "practice", page.slug), { recursive: true });
-        writeFileSync(join(dir, "practice", page.slug, "index.html"), html);
-      }
       if (site) {
         // prerender-snapshots.ts adds the published community tools.
         const urls = ["/", "/about", "/community", ...PRACTICE_PAGES.map((page) => `/practice/${page.slug}`), "/terms", "/privacy"];

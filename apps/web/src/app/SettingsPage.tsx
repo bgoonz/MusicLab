@@ -9,6 +9,10 @@ import { KeySettings } from "./KeySettings";
 import { useServices } from "./services";
 import { useUserSettings } from "./settings";
 import { ModelGuide, modelOptions } from "../workshop/ModelGuide";
+import { classes } from "./classes";
+import styles from "./SettingsPage.module.css";
+
+const c = classes(styles);
 
 const SECTIONS = [["account", "Account"], ["practice", "Practice"], ["ai", "AI"], ["appearance", "Appearance"], ["data", "Your data"]] as const;
 const SOUND_NAMES: Record<(typeof PREFERRED_SOUNDS)[number], string> = {
@@ -84,56 +88,56 @@ export function SettingsPage() {
   }
 
   return (
-    <main className="page settings-page">
+    <main className={c("page settings-page")}>
       <div>
         <h1>Settings</h1>
-        <p className="muted">
+        <p className={c("muted")}>
           {user.isGuest ? "Saved in this browser." : "Saved to your account, so they follow you to any device."}{" "}
           Changes save as you make them.
         </p>
       </div>
-      <div className="settings-layout">
-        <nav className="settings-nav" aria-label="Settings sections">
+      <div className={c("settings-layout")}>
+        <nav className={c("settings-nav")} aria-label="Settings sections">
           {SECTIONS.map(([id, label]) => <a key={id} href={`#${id}`}>{label}</a>)}
         </nav>
 
-        <div className="settings-sections">
-          <section id="account" className="settings-section" aria-labelledby="account-title">
+        <div className={c("settings-sections")}>
+          <section id="account" className={c("settings-section")} aria-labelledby="account-title">
             <h2 id="account-title">Account</h2>
             {user.isGuest ? (
               auth.canSignIn ? (
                 <p>
-                  You're using Practice Lab without an account. <button type="button" className="link" onClick={() => void auth.signIn().catch(() => {})}>Sign in with Google</button>{" "}
+                  You're using Practice Lab without an account. <button type="button" className={c("link")} onClick={() => void auth.signIn().catch(() => {})}>Sign in with Google</button>{" "}
                   to keep your tools, lessons, routines and settings in your account and publish to the community.
                 </p>
               ) : (
-                <p className="muted">Accounts aren't set up on this copy of Practice Lab, so everything stays in this browser.</p>
+                <p className={c("muted")}>Accounts aren't set up on this copy of Practice Lab, so everything stays in this browser.</p>
               )
             ) : (
               <>
-                <div className="profile">
+                <div className={c("profile")}>
                   {user.photoUrl && <img src={user.photoUrl} alt="" referrerPolicy="no-referrer" />}
                   <div>
                     <strong>{user.name}</strong>
-                    {user.email && <div className="muted small">{user.email}</div>}
-                    <div className="muted small">Your name and photo come from Google. Practice Lab doesn't keep a separate profile.</div>
+                    {user.email && <div className={c("muted small")}>{user.email}</div>}
+                    <div className={c("muted small")}>Your name and photo come from Google. Practice Lab doesn't keep a separate profile.</div>
                   </div>
                 </div>
-                <div className="row">
+                <div className={c("row")}>
                   <button type="button" onClick={() => void auth.signOut()}>Sign out</button>
-                  <button type="button" className="danger" data-testid="delete-account" onClick={() => void deleteAccount()}>Delete account</button>
+                  <button type="button" className={c("danger")} data-testid="delete-account" onClick={() => void deleteAccount()}>Delete account</button>
                 </div>
               </>
             )}
           </section>
 
-          <section id="practice" className="settings-section" aria-labelledby="practice-title">
+          <section id="practice" className={c("settings-section")} aria-labelledby="practice-title">
             <h2 id="practice-title">Practice</h2>
-            <p className="muted small">Starting points for tools that have these settings. A tool you've already set up keeps its own, and a routine's settings come first.</p>
-            <div className="settings-grid">
+            <p className={c("muted small")}>Starting points for tools that have these settings. A tool you've already set up keeps its own, and a routine's settings come first.</p>
+            <div className={c("settings-grid")}>
               <label>
                 <span>Usual tempo</span>
-                <div className="row">
+                <div className={c("row")}>
                   <select aria-label="Usual tempo" value={settings.defaultTempo === null ? "" : "custom"} data-testid="pref-tempo-mode"
                     onChange={(event) => set("defaultTempo")(event.target.value ? settings.defaultTempo ?? 80 : null)}>
                     <option value="">Each tool's own</option>
@@ -170,22 +174,22 @@ export function SettingsPage() {
             </div>
           </section>
 
-          <section id="ai" className="settings-section" aria-labelledby="ai-title">
+          <section id="ai" className={c("settings-section")} aria-labelledby="ai-title">
             <h2 id="ai-title">AI</h2>
             {ai.keySource === "none" && (ai.free || ai.freeOffer) && (
-              <p className="muted small" data-testid="settings-free-ai">
+              <p className={c("muted small")} data-testid="settings-free-ai">
                 Free AI always uses its own models, so the model, planner model and effort below apply only once you add your own key.
               </p>
             )}
             <AiUsage kind="build" explain={false} />
             <AiUsage kind="assist" />
-            <div className="settings-grid">
+            <div className={c("settings-grid")}>
               <label>
                 <span>Your instrument</span>
                 <input type="text" maxLength={40} value={settings.instrument} placeholder="e.g. guitar, alto sax, voice" data-testid="pref-instrument"
                   onChange={(event) => set("instrument")(event.target.value)} />
               </label>
-              <div className="settings-model">
+              <div className={c("settings-model")}>
                 <label>
                   <span>Model</span>
                   <input type="text" list="settings-models" spellCheck={false} value={ai.model} data-testid="pref-model" onChange={(event) => ai.setModel(event.target.value.trim())} />
@@ -207,63 +211,63 @@ export function SettingsPage() {
                 </select>
               </label>
             </div>
-            <label className="settings-wide">
+            <label className={c("settings-wide")}>
               <span>Tell the AI about yourself</span>
               <textarea rows={3} maxLength={500} value={settings.generationInstructions} data-testid="pref-instructions"
                 placeholder="e.g. Intermediate player working on jazz standards. I read treble clef and prefer tab for guitar parts."
                 onChange={(event) => set("generationInstructions")(event.target.value)} />
-              <span className="muted small">Added to every tool you build and every lesson you clean up. {500 - settings.generationInstructions.length} characters left.</span>
+              <span className={c("muted small")}>Added to every tool you build and every lesson you clean up. {500 - settings.generationInstructions.length} characters left.</span>
             </label>
             <h3>OpenRouter key</h3>
             <KeySettings inline savedKey={ai.key.saved} server={ai.key.server} onSave={ai.key.save} onRemove={ai.key.remove} />
           </section>
 
-          <section id="appearance" className="settings-section" aria-labelledby="appearance-title">
+          <section id="appearance" className={c("settings-section")} aria-labelledby="appearance-title">
             <h2 id="appearance-title">Appearance</h2>
-            <div className="settings-grid">
-              <fieldset className="choice-group">
+            <div className={c("settings-grid")}>
+              <fieldset className={c("choice-group")}>
                 <legend>Theme</legend>
                 {THEME_MODES.map((mode) => (
-                  <label key={mode} className="inline">
+                  <label key={mode} className={c("inline")}>
                     <input type="radio" name="theme" checked={settings.theme === mode} onChange={() => set("theme")(mode)} />
                     {THEME_NAMES[mode]}
                   </label>
                 ))}
               </fieldset>
-              <label className="inline">
+              <label className={c("inline")}>
                 <input type="checkbox" checked={settings.compactLibrary} data-testid="pref-compact" onChange={(event) => set("compactLibrary")(event.target.checked)} />
                 Compact library (a list instead of cards)
               </label>
             </div>
           </section>
 
-          <section id="data" className="settings-section" aria-labelledby="data-title">
+          <section id="data" className={c("settings-section")} aria-labelledby="data-title">
             <h2 id="data-title">Your data</h2>
-            <div className="data-actions">
+            <div className={c("data-actions")}>
               <div>
                 <strong>Export everything</strong>
-                <p className="muted small">One JSON file with every tool and version, saved progress, lessons, routines, practice history and settings.</p>
+                <p className={c("muted small")}>One JSON file with every tool and version, saved progress, lessons, routines, practice history and settings.</p>
                 <button type="button" data-testid="export-all" onClick={() => void run("Exporting…", async () => { downloadExport(await exportAll(stores)); return "Your export is downloading."; })}>Export</button>
               </div>
               <div>
                 <strong>Import an export</strong>
-                <p className="muted small">Adds what's in the file. Tools whose id you already use come in as copies; lessons and routines you already have are skipped.</p>
+                <p className={c("muted small")}>Adds what's in the file. Tools whose id you already use come in as copies; lessons and routines you already have are skipped.</p>
                 <button type="button" onClick={() => importInput.current?.click()}>Import file</button>
                 <input ref={importInput} type="file" accept=".json,application/json" hidden data-testid="import-all" onChange={(event) => void onImport(event.target.files?.[0])} />
               </div>
               <div>
                 <strong>Delete in bulk</strong>
-                <p className="muted small">Clear one area and keep the rest.</p>
-                <div className="row">
-                  <button type="button" className="danger" onClick={() => void confirmDelete("all your tools and their saved progress", () => deleteAllTools(stores))}>Delete all tools</button>
-                  <button type="button" className="danger" onClick={() => void confirmDelete("all your lessons", () => deleteAllLessons(stores))}>Delete all lessons</button>
-                  <button type="button" className="danger" onClick={() => void confirmDelete("all your routines, practice history and calendar", () => deleteAllRoutines(stores))}>Delete all routines</button>
+                <p className={c("muted small")}>Clear one area and keep the rest.</p>
+                <div className={c("row")}>
+                  <button type="button" className={c("danger")} onClick={() => void confirmDelete("all your tools and their saved progress", () => deleteAllTools(stores))}>Delete all tools</button>
+                  <button type="button" className={c("danger")} onClick={() => void confirmDelete("all your lessons", () => deleteAllLessons(stores))}>Delete all lessons</button>
+                  <button type="button" className={c("danger")} onClick={() => void confirmDelete("all your routines, practice history and calendar", () => deleteAllRoutines(stores))}>Delete all routines</button>
                 </div>
               </div>
               {!user.isGuest && (
                 <div>
                   <strong>Clear this device</strong>
-                  <p className="muted small">Removes what this browser kept from before you signed in (after moving it into your account, you won't need it).</p>
+                  <p className={c("muted small")}>Removes what this browser kept from before you signed in (after moving it into your account, you won't need it).</p>
                   <button type="button" onClick={() => void clearDevice()}>Clear device data</button>
                 </div>
               )}
@@ -271,11 +275,11 @@ export function SettingsPage() {
           </section>
 
           {status.kind !== "idle" && (
-            <p className={`settings-status ${status.kind}`} role={status.kind === "error" ? "alert" : "status"} data-testid="settings-status">
+            <p className={c(`settings-status ${status.kind}`)} role={status.kind === "error" ? "alert" : "status"} data-testid="settings-status">
               {status.kind === "error" ? `Something went wrong: ${status.message}` : status.message}
             </p>
           )}
-          <p className="muted small">Want something else here? <Link to="/feedback">Send feedback</Link>.</p>
+          <p className={c("muted small")}>Want something else here? <Link to="/feedback">Send feedback</Link>.</p>
         </div>
       </div>
     </main>

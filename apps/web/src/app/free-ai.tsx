@@ -3,6 +3,10 @@ import type { ReactNode } from "react";
 import { guideFor } from "../workshop/model-guide";
 import { useAi } from "./ai";
 import { useServices } from "./services";
+import { classes } from "./classes";
+import styles from "./free-ai.module.css";
+
+const c = classes(styles);
 
 /** A model's name for people ("Claude Opus 5.5"), from the model guide when it's there. */
 export const modelName = (id: string) => guideFor(id)?.name ?? id.replace(/^.*\//, "");
@@ -49,7 +53,7 @@ export function FreeAiNote({ status, offer }: { status: FreeStatus | null; offer
   if (!about) return null;
   const explained = explainFree(status ? { limit: status.limit, tiers: status.tiers, repairsPerBuild: status.repairsPerBuild, assists: { ...status.assists, builds: status.assists.limit } } : offer!);
   return (
-    <details className="free-ai muted small" data-testid="free-ai">
+    <details className={c("free-ai muted small")} data-testid="free-ai">
       <summary>
         {status
           ? `You have ${status.remaining} free AI tool ${status.remaining === 1 ? "build" : "builds"} left${status.remaining ? `: ${buildsLeft(status)}` : ""}, and ${status.assists.remaining} free AI ${status.assists.remaining === 1 ? "request" : "requests"} for lessons and the planner.`
@@ -87,13 +91,13 @@ export function AiUsage({ kind, explain = true, children }: { kind: "build" | "a
     line = (
       <>
         {why ?? `${what} needs an OpenRouter API key.`}{" "}
-        {user.isGuest && auth.canSignIn && ai.freeOffer && <><button type="button" className="link" onClick={() => void auth.signIn()}>Sign in</button>{" · "}</>}
-        <button type="button" className="link" onClick={ai.openKeySettings}>Add a key</button>
+        {user.isGuest && auth.canSignIn && ai.freeOffer && <><button type="button" className={c("link")} onClick={() => void auth.signIn()}>Sign in</button>{" · "}</>}
+        <button type="button" className={c("link")} onClick={ai.openKeySettings}>Add a key</button>
       </>
     );
   }
   return (
-    <div className="ai-usage muted small" data-testid={`ai-usage-${kind}`} data-source={source}>
+    <div className={c("ai-usage muted small")} data-testid={`ai-usage-${kind}`} data-source={source}>
       <p>{line}</p>
       {source !== "browser" && source !== "server" && note}
     </div>

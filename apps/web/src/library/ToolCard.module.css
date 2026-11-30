@@ -1,0 +1,9 @@
+.tool-card { padding: 0; gap: 0; }
+.tool-card:hover { transform: none; }
+.tool-card .card-link { display: flex; flex-direction: column; gap: 6px; padding: 16px 16px 10px; color: var(--ink); text-decoration: none; flex: 1; }
+.tool-card .card-actions { display: flex; align-items: center; justify-content: flex-start; padding: 0 16px 12px; min-height: 36px; }
+.published-badge { font-size: 13px; color: var(--muted); text-decoration: none; }
+.published-badge:hover { color: var(--ink); }
+:global(.cards):global(.compact) .tool-card { flex-direction: row; align-items: center; }
+:global(.cards):global(.compact) .tool-card .card-link { flex-direction: row; align-items: baseline; padding: 10px 14px; }
+:global(.cards):global(.compact) .tool-card .card-actions { padding: 0 14px; }

@@ -1,0 +1,26 @@
+.rating-badge { font-size: 13px; white-space: nowrap; }
+.star, .stars .on, .star-input .on { color: #e8a317; }
+.stars { letter-spacing: 1px; color: var(--line); }
+.stars.large { font-size: 20px; }
+.ratings { display: grid; gap: 12px; padding: 18px 20px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }
+.ratings-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.ratings-head h2 { font-size: 18px; }
+.ratings-summary { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.ratings-summary strong { font-size: 24px; }
+.review-form { display: grid; gap: 8px; }
+.review-form textarea { padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-size: 14px; }
+.star-input { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; }
+.star-input button { border: 0; background: none; padding: 4px 3px; font-size: 34px; line-height: 1; color: var(--line); min-height: 0; border-radius: 6px; cursor: pointer; }
+.star-input button:hover { transform: scale(1.12); }
+.star-input button:not(.on) { color: color-mix(in srgb, var(--muted) 45%, transparent); }
+.star-input button.on { color: #e8a317; }
+.star-input button:focus-visible { outline-offset: 0; }
+.star-value { margin-left: 8px; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.review-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.review-list li { display: grid; gap: 4px; padding-top: 10px; border-top: 1px solid var(--line); }
+.review-list p { margin: 0; }
+.review-head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+@media (max-width: 720px) {
+  .ratings { padding: 14px; }
+  .star-input button { font-size: 28px; padding: 6px 1px; }
+}

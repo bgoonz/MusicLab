@@ -39,7 +39,7 @@ test.describe("phone in landscape", () => {
     await page.goto("/");
     await expect(page.getByTestId("menu-button")).toBeVisible();
     await expect(page.getByRole("link", { name: "Calendar", exact: true })).toBeHidden();
-    const header = page.locator(".app-header");
+    const header = page.getByTestId("app-header");
     expect(await header.evaluate((el) => getComputedStyle(el).position)).not.toBe("sticky");
     expect((await header.boundingBox())!.height).toBeLessThanOrEqual(64);
   });
@@ -47,16 +47,16 @@ test.describe("phone in landscape", () => {
 
 test("on a phone a tall tool grows the page instead of scrolling inside its frame", async ({ page }) => {
   await page.goto("/practice/chord-progression-play-along");
-  const frame = page.locator(".tool-stage .tool-frame");
+  const frame = page.locator(".tool-stage").getByTestId("tool-frame");
   // The play-along is about twice the screen's height; the frame follows it.
   await expect.poll(async () => (await frame.boundingBox())?.height ?? 0, { timeout: 10_000 }).toBeGreaterThan(1_000);
-  const overflow = await page.frameLocator("iframe.tool-iframe").locator("html").evaluate((el) => el.scrollHeight - el.clientHeight);
+  const overflow = await page.frameLocator('iframe[data-testid="tool-iframe"]').locator("html").evaluate((el) => el.scrollHeight - el.clientHeight);
   expect(overflow).toBeLessThanOrEqual(1);
 });
 
 test("a three-octave keyboard shows one playable octave at a time on a phone", async ({ page }) => {
   await page.goto("/practice/note-reading-practice");
-  const tool = page.frameLocator("iframe.tool-iframe");
+  const tool = page.frameLocator('iframe[data-testid="tool-iframe"]');
   const key = tool.locator("lab-keyboard .lab-key.white").first();
   await expect.poll(async () => (await key.boundingBox())?.width ?? 0).toBeGreaterThanOrEqual(32);
   const nav = tool.locator("lab-keyboard .lab-keys-nav");
@@ -69,7 +69,7 @@ test("a three-octave keyboard shows one playable octave at a time on a phone", a
 
 test("the drum grid fits a phone, eight steps to a line", async ({ page }) => {
   await page.goto("/practice/online-drum-machine");
-  const pads = page.frameLocator("iframe.tool-iframe").locator("lab-pads");
+  const pads = page.frameLocator('iframe[data-testid="tool-iframe"]').locator("lab-pads");
   await expect(pads.locator(".lab-pad").first()).toBeVisible();
   const fits = await pads.evaluate((el) => el.scrollWidth <= el.clientWidth);
   expect(fits).toBe(true);

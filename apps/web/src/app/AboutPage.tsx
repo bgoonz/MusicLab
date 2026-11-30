@@ -1,6 +1,10 @@
 import { Link } from "react-router";
 import { usePageMeta } from "./page-meta";
 import { ContactForm } from "./ContactForm";
+import { classes } from "./classes";
+import styles from "./AboutPage.module.css";
+
+const c = classes(styles);
 
 const TITLE = "About Practice Lab";
 const DESCRIPTION =
@@ -11,9 +15,9 @@ export function AboutPage() {
   usePageMeta(`${TITLE} | Practice Lab`, DESCRIPTION);
 
   return (
-    <main className="page narrow about">
+    <main className={c("page narrow about")}>
       <h1>{TITLE}</h1>
-      <p className="about-lead">
+      <p className={c("about-lead")}>
         Practice Lab turns a lesson or an idea into a practice tool made for you. Describe what you want to work on, and AI
         builds a small app for it: a metronome that drops out, an ear trainer for the chords you keep missing, a drill
         with a countdown.
@@ -50,7 +54,7 @@ export function AboutPage() {
         <ContactForm
           subject="Practice Lab: message from the About page"
           page="/about"
-          intro={<p className="muted">Questions, ideas, bugs, or a tool you wish existed: it goes straight to the person who builds Practice Lab.</p>}
+          intro={<p className={c("muted")}>Questions, ideas, bugs, or a tool you wish existed: it goes straight to the person who builds Practice Lab.</p>}
           sent={<p data-testid="feedback-sent">Thanks! Your message was sent.</p>}
         />
       </section>

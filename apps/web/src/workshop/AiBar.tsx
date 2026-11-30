@@ -6,6 +6,10 @@ import type { KeySource, ToolSource } from "../app/ai";
 import type { LessonRecord } from "../services/lessons";
 import { AiUsage } from "../app/free-ai";
 import { ModelGuide, modelOptions } from "./ModelGuide";
+import { classes } from "../app/classes";
+import styles from "./AiBar.module.css";
+
+const c = classes(styles);
 export type { KeySource };
 
 export interface GenerationState {
@@ -62,8 +66,8 @@ export function AiBar(props: AiBarProps) {
   const canGenerate = keySource !== "none" && !state.busy && prompt.trim().length > 0;
 
   return (
-    <section className="ai-bar" aria-label="Build with AI">
-      <div className="ai-input">
+    <section className={c("ai-bar")} aria-label="Build with AI">
+      <div className={c("ai-input")}>
         <textarea
           data-testid="ai-prompt"
           rows={2}
@@ -75,7 +79,7 @@ export function AiBar(props: AiBarProps) {
           }}
         />
         {showLesson && (
-          <div className="row ai-lesson-pick">
+          <div className={c("row ai-lesson-pick")}>
             {saved.length > 0 ? (
               <select
                 aria-label="Use notes from a saved lesson"
@@ -90,12 +94,12 @@ export function AiBar(props: AiBarProps) {
                 {saved.map((l) => <option key={l.id} value={l.id}>{l.title} · {l.lessonDate}</option>)}
               </select>
             ) : null}
-            <span className="muted small"><Link to="/lessons/new">Save a lesson</Link> to get cleaned-up notes and a practice plan.</span>
+            <span className={c("muted small")}><Link to="/lessons/new">Save a lesson</Link> to get cleaned-up notes and a practice plan.</span>
           </div>
         )}
         {showLesson && (
           <textarea
-            className="ai-lesson"
+            className={c("ai-lesson")}
             data-testid="ai-lesson"
             rows={4}
             value={lesson}
@@ -105,13 +109,13 @@ export function AiBar(props: AiBarProps) {
         )}
       </div>
 
-      <div className="ai-actions">
-        <div className="row">
+      <div className={c("ai-actions")}>
+        <div className={c("row")}>
           {state.busy ? (
             <button type="button" onClick={props.onCancel}>Cancel</button>
           ) : (
             <>
-              <button type="button" className="primary" data-testid="ai-create" disabled={!canGenerate} onClick={() => props.onCreate(prompt.trim(), lesson)}>
+              <button type="button" className={c("primary")} data-testid="ai-create" disabled={!canGenerate} onClick={() => props.onCreate(prompt.trim(), lesson)}>
                 Build new tool
               </button>
               <button type="button" data-testid="ai-refine" disabled={!canGenerate || !props.hasTool} onClick={() => props.onRefine(prompt.trim())}>
@@ -119,14 +123,14 @@ export function AiBar(props: AiBarProps) {
               </button>
             </>
           )}
-          <button type="button" className="link" onClick={() => setShowLesson(!showLesson)}>
+          <button type="button" className={c("link")} onClick={() => setShowLesson(!showLesson)}>
             {showLesson ? "Hide lesson notes" : "+ Lesson notes"}
           </button>
         </div>
 
-        <div className="row ai-settings">
-          <label className="ai-model">
-            <span className="sr-only">Model</span>
+        <div className={c("row ai-settings")}>
+          <label className={c("ai-model")}>
+            <span className={c("sr-only")}>Model</span>
             <input
               list="ai-models"
               data-testid="ai-model"
@@ -143,25 +147,25 @@ export function AiBar(props: AiBarProps) {
           <select aria-label="Effort" data-testid="ai-effort" value={props.effort} onChange={(event) => props.onEffortChange(event.target.value as Effort)}>
             {EFFORTS.map((effort) => <option key={effort} value={effort}>{effort[0]!.toUpperCase() + effort.slice(1)} effort</option>)}
           </select>
-          <button type="button" className={`key-button ${keySource}`} data-testid="ai-key" onClick={props.onOpenKey}>
+          <button type="button" className={c(`key-button ${keySource}`)} data-testid="ai-key" onClick={props.onOpenKey}>
             {KEY_LABEL[keySource]}
           </button>
         </div>
       </div>
 
-      <div className="ai-status" role="status" data-testid="ai-status">
+      <div className={c("ai-status")} role="status" data-testid="ai-status">
         {state.busy && (
-          <span className="busy">
-            <span className="spinner" aria-hidden="true" />
+          <span className={c("busy")}>
+            <span className={c("spinner")} aria-hidden="true" />
             {state.message ?? "Working…"}
             {state.chars ? ` · ${(state.chars / 1000).toFixed(1)}k characters written` : ""}
           </span>
         )}
-        {!state.busy && state.error && <span className="error">{state.error}</span>}
+        {!state.busy && state.error && <span className={c("error")}>{state.error}</span>}
         {!state.busy && !state.error && state.summary && <span>{state.summary}</span>}
 
-        {!state.busy && state.usage && <span className="muted usage">{describeUsage(state.usage)}</span>}
-        {selected && !state.busy && !state.usage && keySource !== "free" && price(selected) && <span className="muted usage">{selected.name} · {price(selected)}</span>}
+        {!state.busy && state.usage && <span className={c("muted usage")}>{describeUsage(state.usage)}</span>}
+        {selected && !state.busy && !state.usage && keySource !== "free" && price(selected) && <span className={c("muted usage")}>{selected.name} · {price(selected)}</span>}
       </div>
       <AiUsage kind="build" />
     </section>

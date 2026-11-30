@@ -1,4 +1,8 @@
 import type { Permission } from "@practice-lab/protocol";
+import { classes } from "../app/classes";
+import styles from "./PermissionBadges.module.css";
+
+const c = classes(styles);
 
 const LABELS: Record<Permission, string> = {
   microphone: "Uses the microphone",
@@ -9,9 +13,9 @@ const LABELS: Record<Permission, string> = {
 export function PermissionBadges({ permissions }: { permissions: readonly Permission[] }) {
   if (permissions.length === 0) return null;
   return (
-    <span className="permission-badges" data-testid="permissions">
+    <span className={c("permission-badges")} data-testid="permissions">
       {permissions.map((permission) => (
-        <span key={permission} className="permission-badge" title="The app listens for the tool and sends it only musical events, never audio.">
+        <span key={permission} className={c("permission-badge")} title="The app listens for the tool and sends it only musical events, never audio.">
           {LABELS[permission]}
         </span>
       ))}

@@ -8,6 +8,10 @@ import { MAX_CHAT, addDays, emptyWeek, weekId, type CalendarWeek, type PlannerCh
 import { applyPlannerAction, buildPlannerContext, describeAction } from "../services/planner";
 import type { RoutineRecord } from "../services/routines";
 import { AiUsage } from "../app/free-ai";
+import { classes } from "../app/classes";
+import styles from "./PlannerChat.module.css";
+
+const c = classes(styles);
 
 const SUGGESTIONS = ["Plan my week", "What should I work on today?", "I only have 15 minutes tomorrow"];
 
@@ -133,32 +137,32 @@ export function PlannerChat({ today, week, onWeekChange, onDataChange, routines 
   }
 
   return (
-    <aside className="planner" aria-labelledby="planner-title" data-testid="planner">
-      <div className="planner-head">
+    <aside className={c("planner")} aria-labelledby="planner-title" data-testid="planner">
+      <div className={c("planner-head")}>
         <h2 id="planner-title">Practice planner</h2>
-        <span className="muted small">AI · {settings.plannerModel ?? DEFAULT_PLANNER_MODEL}</span>
+        <span className={c("muted small")}>AI · {settings.plannerModel ?? DEFAULT_PLANNER_MODEL}</span>
       </div>
-      <ol className="planner-messages" ref={list}>
+      <ol className={c("planner-messages")} ref={list}>
         {chat.length === 0 && (
-          <li className="muted small">
+          <li className={c("muted small")}>
             Ask me to plan your week, work toward a recital, or fit practice into a busy day. I'll suggest changes you can accept or skip.
           </li>
         )}
         {chat.map((message) => (
-          <li key={message.at} className={`planner-message ${message.role}`}>
+          <li key={message.at} className={c(`planner-message ${message.role}`)}>
             <p>{message.text}</p>
             {message.actions && (
-              <div className="proposals">
+              <div className={c("proposals")}>
                 {message.actions.map((proposal, index) => (
-                  <div key={index} className={`proposal ${proposal.status}`} data-testid="proposal">
+                  <div key={index} className={c(`proposal ${proposal.status}`)} data-testid="proposal">
                     <span>{describeAction(proposal.action, routines)}</span>
                     {proposal.status === "proposed" ? (
-                      <div className="row">
-                        <button type="button" className="primary small-button" disabled={busy !== null} onClick={() => void decide(message.at, [index], true)}>Accept</button>
-                        <button type="button" className="small-button" disabled={busy !== null} onClick={() => void decide(message.at, [index], false)}>Skip</button>
+                      <div className={c("row")}>
+                        <button type="button" className={c("primary small-button")} disabled={busy !== null} onClick={() => void decide(message.at, [index], true)}>Accept</button>
+                        <button type="button" className={c("small-button")} disabled={busy !== null} onClick={() => void decide(message.at, [index], false)}>Skip</button>
                       </div>
                     ) : (
-                      <span className={`proposal-status ${proposal.status}`}>
+                      <span className={c(`proposal-status ${proposal.status}`)}>
                         {proposal.status === "accepted" ? "✓ Done" : proposal.status === "skipped" ? "Skipped" : "Couldn't do this"}
                         {proposal.detail ? `: ${proposal.detail}` : ""}
                       </span>
@@ -166,7 +170,7 @@ export function PlannerChat({ today, week, onWeekChange, onDataChange, routines 
                   </div>
                 ))}
                 {message.actions.filter((a) => a.status === "proposed").length > 1 && (
-                  <button type="button" className="small-button" data-testid="accept-all" disabled={busy !== null}
+                  <button type="button" className={c("small-button")} data-testid="accept-all" disabled={busy !== null}
                     onClick={() => void decide(message.at, message.actions!.map((_, i) => i), true)}>
                     Accept all
                   </button>
@@ -175,23 +179,23 @@ export function PlannerChat({ today, week, onWeekChange, onDataChange, routines 
             )}
           </li>
         ))}
-        {busy && <li className="busy small"><span className="spinner" aria-hidden="true" /> {busy}</li>}
+        {busy && <li className={c("busy small")}><span className={c("spinner")} aria-hidden="true" /> {busy}</li>}
       </ol>
-      {error && <p className="error small" role="alert">{error}</p>}
+      {error && <p className={c("error small")} role="alert">{error}</p>}
       <AiUsage kind="assist" />
       {ai.ready && ai.assistSource === "none" ? null : (
         <>
-          <div className="ideas planner-ideas">
-            {SUGGESTIONS.map((s) => <button key={s} type="button" className="chip" disabled={busy !== null || !week} onClick={() => void send(s)}>{s}</button>)}
+          <div className={c("ideas planner-ideas")}>
+            {SUGGESTIONS.map((s) => <button key={s} type="button" className={c("chip")} disabled={busy !== null || !week} onClick={() => void send(s)}>{s}</button>)}
           </div>
-          <form className="planner-form" onSubmit={(event) => { event.preventDefault(); void send(); }}>
+          <form className={c("planner-form")} onSubmit={(event) => { event.preventDefault(); void send(); }}>
             <textarea rows={2} value={text} placeholder="e.g. I have a recital in three weeks: Bb minor with fast arpeggios" aria-label="Message the planner" data-testid="planner-input"
               onChange={(event) => setText(event.target.value)}
               onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void send(); } }} />
             {busy && abort.current ? (
               <button type="button" onClick={() => abort.current?.abort()}>Cancel</button>
             ) : (
-              <button type="submit" className="primary" data-testid="planner-send" disabled={!text.trim() || busy !== null || !week}>Send</button>
+              <button type="submit" className={c("primary")} data-testid="planner-send" disabled={!text.trim() || busy !== null || !week}>Send</button>
             )}
           </form>
         </>

@@ -7,6 +7,10 @@ import { tidyTranscript } from "./transcript";
 import { CleanupStatus, useLessonCleanup } from "./useCleanup";
 import { usePageMeta } from "../app/page-meta";
 import { AiUsage } from "../app/free-ai";
+import { classes } from "../app/classes";
+import styles from "./NewLessonPage.module.css";
+
+const c = classes(styles);
 
 /** Paste a lesson transcript or notes; AI turns it into clean notes and a practice plan. */
 export function NewLessonPage() {
@@ -61,31 +65,31 @@ export function NewLessonPage() {
   }
 
   return (
-    <main className="page lesson-new">
+    <main className={c("page lesson-new")}>
       <div>
-        <p className="crumbs"><Link to="/lessons">Lessons</Link></p>
+        <p className={c("crumbs")}><Link to="/lessons">Lessons</Link></p>
         <h1>Add a lesson</h1>
-        <p className="muted">
+        <p className={c("muted")}>
           Paste a transcript of your lesson (from Zoom, a voice recorder or a transcription app) or your own notes. AI cleans it
           up into organized notes and a practice plan, and you can build a practice tool for anything in the plan.
         </p>
       </div>
 
-      <div className="lesson-fields">
+      <div className={c("lesson-fields")}>
         <label>
           <span>Lesson date</span>
           <input type="date" disabled={busy} value={lessonDate} max={today()} onChange={(event) => setLessonDate(event.target.value || today())} />
         </label>
-        <label className="grow">
-          <span>Title <span className="muted">(optional, AI suggests one)</span></span>
+        <label className={c("grow")}>
+          <span>Title <span className={c("muted")}>(optional, AI suggests one)</span></span>
           <input type="text" disabled={busy} maxLength={120} value={title} placeholder="Guitar with Sam: barre chords" data-testid="lesson-title" onChange={(event) => setTitle(event.target.value)} />
         </label>
       </div>
 
-      <label className="lesson-paste">
-        <span className="row spread">
+      <label className={c("lesson-paste")}>
+        <span className={c("row spread")}>
           <span>Transcript or notes</span>
-          <button type="button" className="link" onClick={() => fileInput.current?.click()}>Open a text or caption file</button>
+          <button type="button" className={c("link")} onClick={() => fileInput.current?.click()}>Open a text or caption file</button>
         </span>
         <textarea
           disabled={busy}
@@ -96,18 +100,18 @@ export function NewLessonPage() {
           onChange={(event) => setTranscript(event.target.value)}
         />
         <input ref={fileInput} type="file" hidden accept=".txt,.vtt,.srt,.md,text/plain,text/vtt" data-testid="lesson-file" onChange={(event) => void openFile(event.target.files?.[0])} />
-        <span className={`small ${tooLong ? "error" : "muted"}`}>
+        <span className={c(`small ${tooLong ? "error" : "muted"}`)}>
           {transcript.length.toLocaleString()} / {LESSON_LIMITS.transcript.toLocaleString()} characters
           {tooLong && ". That's longer than a lesson usually is; split it into parts."}
         </span>
       </label>
 
-      <div className="row">
+      <div className={c("row")}>
         {cleanup.state.busy ? (
           <button type="button" onClick={cleanup.cancel}>Cancel</button>
         ) : (
           <>
-            <button type="button" className="primary" data-testid="lesson-cleanup" disabled={!canSave} onClick={() => void save(true)}>
+            <button type="button" className={c("primary")} data-testid="lesson-cleanup" disabled={!canSave} onClick={() => void save(true)}>
               Clean up with AI
             </button>
             <button type="button" data-testid="lesson-save-raw" disabled={!canSave} onClick={() => void save(false)}>Save without AI</button>
@@ -115,9 +119,9 @@ export function NewLessonPage() {
         )}
         <CleanupStatus state={cleanup.state} />
       </div>
-      {saveError && <p className="error" role="alert">{saveError}</p>}
+      {saveError && <p className={c("error")} role="alert">{saveError}</p>}
       <AiUsage kind="assist" />
-      <p className="muted small">
+      <p className={c("muted small")}>
         The lesson is saved {!user.isGuest ? "to your account" : auth.canSignIn ? "on this device (sign in to keep it in your account)" : "on this device"}. With AI cleanup, the
         text is sent to OpenRouter and the model you chose.
       </p>

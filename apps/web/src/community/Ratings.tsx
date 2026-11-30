@@ -1,24 +1,28 @@
 import { useEffect, useState } from "react";
 import { useServices } from "../app/services";
 import { RATING_MAX, REVIEW_MAX_CHARS, formatRating, publicName, type RatingSummary, type Review } from "../services/community";
+import { classes } from "../app/classes";
+import styles from "./Ratings.module.css";
+
+const c = classes(styles);
 
 /** Ten stars, filled up to `value`. */
 export function Stars({ value, size = "small" }: { value: number | null; size?: "small" | "large" }) {
   const filled = value === null ? 0 : Math.round(value);
   return (
-    <span className={`stars ${size}`} aria-hidden="true">
-      {Array.from({ length: RATING_MAX }, (_, i) => <span key={i} className={i < filled ? "on" : ""}>★</span>)}
+    <span className={c(`stars ${size}`)} aria-hidden="true">
+      {Array.from({ length: RATING_MAX }, (_, i) => <span key={i} className={c(i < filled ? "on" : "")}>★</span>)}
     </span>
   );
 }
 
 /** "★ 8.4 / 10 · 12 ratings", compact for cards. */
 export function RatingBadge({ summary }: { summary: RatingSummary | null | undefined }) {
-  if (!summary) return <span className="rating-badge muted">…</span>;
-  if (!summary.count) return <span className="rating-badge muted">No ratings yet</span>;
+  if (!summary) return <span className={c("rating-badge muted")}>…</span>;
+  if (!summary.count) return <span className={c("rating-badge muted")}>No ratings yet</span>;
   return (
-    <span className="rating-badge" aria-label={`Rated ${formatRating(summary.average)} out of ${RATING_MAX} by ${summary.count} ${summary.count === 1 ? "person" : "people"}`}>
-      <span className="star">★</span> {formatRating(summary.average)}<span className="muted">/{RATING_MAX} · {summary.count}</span>
+    <span className={c("rating-badge")} aria-label={`Rated ${formatRating(summary.average)} out of ${RATING_MAX} by ${summary.count} ${summary.count === 1 ? "person" : "people"}`}>
+      <span className={c("star")}>★</span> {formatRating(summary.average)}<span className={c("muted")}>/{RATING_MAX} · {summary.count}</span>
     </span>
   );
 }
@@ -28,7 +32,7 @@ function StarInput({ value, onChange }: { value: number; onChange: (value: numbe
   const [hover, setHover] = useState<number | null>(null);
   const shown = hover ?? value;
   return (
-    <div className="star-input" role="radiogroup" aria-label={`Your rating out of ${RATING_MAX}`} onMouseLeave={() => setHover(null)}>
+    <div className={c("star-input")} role="radiogroup" aria-label={`Your rating out of ${RATING_MAX}`} onMouseLeave={() => setHover(null)}>
       {Array.from({ length: RATING_MAX }, (_, i) => {
         const rating = i + 1;
         return (
@@ -39,7 +43,7 @@ function StarInput({ value, onChange }: { value: number; onChange: (value: numbe
             aria-checked={value === rating}
             aria-label={`${rating} out of ${RATING_MAX}`}
             tabIndex={value === rating || (value === 0 && rating === 1) ? 0 : -1}
-            className={rating <= shown ? "on" : ""}
+            className={c(rating <= shown ? "on" : "")}
             onMouseEnter={() => setHover(rating)}
             onClick={() => onChange(rating)}
             onKeyDown={(event) => {
@@ -51,7 +55,7 @@ function StarInput({ value, onChange }: { value: number; onChange: (value: numbe
           </button>
         );
       })}
-      <span className="star-value">{shown ? `${shown}/${RATING_MAX}` : ""}</span>
+      <span className={c("star-value")}>{shown ? `${shown}/${RATING_MAX}` : ""}</span>
     </div>
   );
 }
@@ -124,46 +128,46 @@ export function Ratings({ toolKey, ownerId, onChange }: { toolKey: string; owner
   }
 
   return (
-    <section className="ratings" aria-labelledby={`ratings-${toolKey}`} data-testid="ratings">
-      <div className="ratings-head">
+    <section className={c("ratings")} aria-labelledby={`ratings-${toolKey}`} data-testid="ratings">
+      <div className={c("ratings-head")}>
         <h2 id={`ratings-${toolKey}`}>Ratings and reviews</h2>
         {summary && (
-          <div className="ratings-summary" data-testid="rating-summary">
-            <strong>{formatRating(summary.average)}</strong><span className="muted">/{RATING_MAX}</span>
+          <div className={c("ratings-summary")} data-testid="rating-summary">
+            <strong>{formatRating(summary.average)}</strong><span className={c("muted")}>/{RATING_MAX}</span>
             <Stars value={summary.average} />
-            <span className="muted small">{summary.count === 0 ? "No ratings yet" : `${summary.count} ${summary.count === 1 ? "rating" : "ratings"}`}</span>
+            <span className={c("muted small")}>{summary.count === 0 ? "No ratings yet" : `${summary.count} ${summary.count === 1 ? "rating" : "ratings"}`}</span>
           </div>
         )}
       </div>
 
       {isOwner ? (
-        <p className="muted small">You published this tool, so you can't rate it.</p>
+        <p className={c("muted small")}>You published this tool, so you can't rate it.</p>
       ) : (
-        <form className="review-form" onSubmit={(event) => { event.preventDefault(); void save(); }}>
-          <span className="small">{mine ? "Your rating" : `Rate this tool: tap a star from 1 to ${RATING_MAX}`}</span>
+        <form className={c("review-form")} onSubmit={(event) => { event.preventDefault(); void save(); }}>
+          <span className={c("small")}>{mine ? "Your rating" : `Rate this tool: tap a star from 1 to ${RATING_MAX}`}</span>
           <StarInput value={rating} onChange={(value) => { setRating(value); setState({ kind: "idle" }); }} />
           <textarea rows={3} maxLength={REVIEW_MAX_CHARS} value={text} placeholder="What did it help you practice? (optional)" data-testid="review-text"
             onChange={(event) => { setText(event.target.value); setState({ kind: "idle" }); }} />
-          <div className="row">
-            <button type="submit" className="primary" data-testid="save-review" disabled={!rating || state.kind === "saving"}>
+          <div className={c("row")}>
+            <button type="submit" className={c("primary")} data-testid="save-review" disabled={!rating || state.kind === "saving"}>
               {!canWrite ? "Sign in to post" : mine ? "Update review" : "Post review"}
             </button>
-            {!canWrite && <span className="muted small">Ratings are posted under your first name.</span>}
+            {!canWrite && <span className={c("muted small")}>Ratings are posted under your first name.</span>}
             {mine && <button type="button" onClick={() => void remove()}>Delete my review</button>}
-            {state.kind === "saved" && <span className="muted small" role="status">Thanks! Your review is posted as {publicName(user)}.</span>}
-            {state.kind === "error" && <span className="error small" role="alert">{state.message}</span>}
+            {state.kind === "saved" && <span className={c("muted small")} role="status">Thanks! Your review is posted as {publicName(user)}.</span>}
+            {state.kind === "error" && <span className={c("error small")} role="alert">{state.message}</span>}
           </div>
         </form>
       )}
 
       {reviews.filter((r) => r.text).length > 0 && (
-        <ul className="review-list" data-testid="reviews">
+        <ul className={c("review-list")} data-testid="reviews">
           {reviews.filter((r) => r.text).map((review) => (
             <li key={review.id}>
-              <div className="review-head">
+              <div className={c("review-head")}>
                 <strong>{review.name}</strong>
-                <span className="small"><span className="star">★</span> {review.rating}/{RATING_MAX}</span>
-                <span className="muted small">{new Date(review.updatedAt).toLocaleDateString()}</span>
+                <span className={c("small")}><span className={c("star")}>★</span> {review.rating}/{RATING_MAX}</span>
+                <span className={c("muted small")}>{new Date(review.updatedAt).toLocaleDateString()}</span>
               </div>
               <p>{review.text}</p>
             </li>

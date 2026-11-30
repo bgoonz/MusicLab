@@ -50,7 +50,7 @@ test("a pasted transcript becomes saved notes and a plan, and a plan item become
   await expect(page.getByTestId("lesson-heading")).toHaveText(DIGEST.title);
   expect(requests.lesson[0]).toMatchObject({ transcript: expect.stringContaining("index finger"), effort: "medium" });
   await expect(page.getByTestId("lesson-summary")).toContainText("clean changes");
-  await expect(page.locator(".lesson-notes strong")).toHaveText("index finger");
+  await expect(page.getByTestId("lesson-notes").locator("strong")).toHaveText("index finger");
   await expect(page.getByTestId("open-plan-template")).toHaveText("Use Interval Ear Trainer");
 
   // It's saved: it survives a reload and shows in the list.
@@ -90,7 +90,7 @@ test("lessons can be saved without AI, edited and deleted", async ({ page }) => 
   await page.getByTestId("edit-notes").fill("## Rudiments\n- Paradiddles at 60");
   await page.getByTestId("save-lesson").click();
   await expect(page.getByTestId("plan")).toContainText("Paradiddles");
-  await expect(page.locator(".lesson-notes h3")).toHaveText("Rudiments");
+  await expect(page.getByTestId("lesson-notes").locator("h3")).toHaveText("Rudiments");
 
   page.once("dialog", (dialog) => void dialog.accept());
   await page.getByRole("button", { name: "Delete" }).click();
@@ -120,5 +120,5 @@ test("the key dialog explains how to get an OpenRouter key", async ({ page }) =>
   await expect(guide.getByRole("link", { name: "Keys page" })).toHaveAttribute("href", "https://openrouter.ai/keys");
   await page.getByLabel("Your key").fill("not-a-key");
   await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.locator(".key-message")).toContainText("start with sk-or-v1-");
+  await expect(page.getByTestId("key-message")).toContainText("start with sk-or-v1-");
 });

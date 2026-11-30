@@ -30,6 +30,10 @@ import { firebaseConfig } from "../services/firebase";
 import type { Profile } from "../services/profiles";
 import { useIsAdmin } from "./access";
 import { ModelLab } from "./ModelLab";
+import { classes } from "../app/classes";
+import styles from "./AdminPage.module.css";
+
+const c = classes(styles);
 
 const DAY = 86_400_000;
 const since = (days: number) => Date.now() - days * DAY;
@@ -40,22 +44,22 @@ export function AdminPage() {
   const isAdmin = useIsAdmin();
   usePageMeta("Admin | Practice Lab", "", { index: false });
 
-  if (isAdmin === null) return <main className="page"><p className="muted">Checking access…</p></main>;
+  if (isAdmin === null) return <main className={c("page")}><p className={c("muted")}>Checking access…</p></main>;
   if (!isAdmin || !db) {
     return (
-      <main className="page narrow">
+      <main className={c("page narrow")}>
         <h1>Admins only</h1>
-        <p className="muted">This page is for the people who run Practice Lab. <Link to="/">Back to the library</Link>.</p>
+        <p className={c("muted")}>This page is for the people who run Practice Lab. <Link to="/">Back to the library</Link>.</p>
       </main>
     );
   }
   return (
-    <main className="page admin-page">
+    <main className={c("page admin-page")}>
       <div>
         <h1>Admin</h1>
-        <p className="muted small">Read straight from Firestore. Counts cost one read per 1,000 documents.</p>
+        <p className={c("muted small")}>Read straight from Firestore. Counts cost one read per 1,000 documents.</p>
       </div>
-      <nav className="admin-nav" aria-label="Admin sections">
+      <nav className={c("admin-nav")} aria-label="Admin sections">
         {["admins", "usage", "analytics", "users", "models", "moderation", "health"].map((id) => <a key={id} href={`#${id}`}>{id[0]!.toUpperCase() + id.slice(1)}</a>)}
       </nav>
       <Admins db={db} />
@@ -107,25 +111,25 @@ function Admins({ db }: { db: Firestore }) {
   }
 
   return (
-    <section id="admins" className="admin-section" aria-labelledby="admins-title">
+    <section id="admins" className={c("admin-section")} aria-labelledby="admins-title">
       <h2 id="admins-title">Admins</h2>
-      <p className="muted small">People who can open this page, by the email of the Google account they sign in with.</p>
-      <ul className="admin-list" data-testid="admin-emails">
-        <li><span>{OWNER_EMAIL} <span className="muted small">(owner, always an admin)</span></span></li>
+      <p className={c("muted small")}>People who can open this page, by the email of the Google account they sign in with.</p>
+      <ul className={c("admin-list")} data-testid="admin-emails">
+        <li><span>{OWNER_EMAIL} <span className={c("muted small")}>(owner, always an admin)</span></span></li>
         {(emails ?? []).map((email) => (
           <li key={email}>
-            <span>{email}{email === user.email?.toLowerCase() && <span className="muted small"> (you)</span>}</span>
-            <button type="button" className="danger" onClick={() => {
+            <span>{email}{email === user.email?.toLowerCase() && <span className={c("muted small")}> (you)</span>}</span>
+            <button type="button" className={c("danger")} onClick={() => {
               if (window.confirm(`Remove ${email} as an admin?`)) void save((emails ?? []).filter((e) => e !== email), `${email} is no longer an admin.`);
             }}>Remove</button>
           </li>
         ))}
       </ul>
-      <form className="row" onSubmit={(event) => { event.preventDefault(); void add(); }}>
+      <form className={c("row")} onSubmit={(event) => { event.preventDefault(); void add(); }}>
         <input type="email" aria-label="Email to add as admin" placeholder="name@example.com" value={draft} data-testid="admin-email-input" onChange={(event) => setDraft(event.target.value)} />
         <button type="submit" disabled={!draft.trim() || emails === null}>Add admin</button>
       </form>
-      {message && <p className="small" role="status">{message}</p>}
+      {message && <p className={c("small")} role="status">{message}</p>}
     </section>
   );
 }
@@ -142,10 +146,10 @@ function Stat({ label, load }: { label: string; load: () => Promise<number> }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
-    <div className="stat" title={error || undefined}>
-      <span className="stat-value">{error ? "!" : value === null ? "…" : value.toLocaleString()}</span>
-      <span className="stat-label">{label}</span>
-      {error && <span className="error small">{error.slice(0, 120)}</span>}
+    <div className={c("stat")} title={error || undefined}>
+      <span className={c("stat-value")}>{error ? "!" : value === null ? "…" : value.toLocaleString()}</span>
+      <span className={c("stat-label")}>{label}</span>
+      {error && <span className={c("error small")}>{error.slice(0, 120)}</span>}
     </div>
   );
 }
@@ -155,9 +159,9 @@ const countOf = (q: Query) => () => getCountFromServer(q).then((s) => s.data().c
 function Usage({ db }: { db: Firestore }) {
   const users = collection(db, "users");
   return (
-    <section id="usage" className="admin-section" aria-labelledby="usage-title">
+    <section id="usage" className={c("admin-section")} aria-labelledby="usage-title">
       <h2 id="usage-title">Usage</h2>
-      <div className="stats">
+      <div className={c("stats")}>
         <Stat label="Accounts" load={countOf(users)} />
         <Stat label="New accounts, 7 days" load={countOf(query(users, where("createdAt", ">=", since(7))))} />
         <Stat label="New accounts, 30 days" load={countOf(query(users, where("createdAt", ">=", since(30))))} />
@@ -173,7 +177,7 @@ function Usage({ db }: { db: Firestore }) {
         <Stat label="Reviews" load={countOf(collection(db, "reviews"))} />
         <Stat label="Open reports" load={countOf(query(collection(db, "reports"), where("status", "==", "open")))} />
       </div>
-      <p className="muted small">Guests (no account) aren't counted here; their data stays in their browser. Visits from everyone are under Analytics.</p>
+      <p className={c("muted small")}>Guests (no account) aren't counted here; their data stays in their browser. Visits from everyone are under Analytics.</p>
     </section>
   );
 }
@@ -199,27 +203,27 @@ function Analytics({ db }: { db: Firestore }) {
   const pct = (part: number, whole: number) => (whole ? `${Math.round((part / whole) * 100)}%` : "–");
 
   return (
-    <section id="analytics" className="admin-section" aria-labelledby="analytics-title">
+    <section id="analytics" className={c("admin-section")} aria-labelledby="analytics-title">
       <h2 id="analytics-title">Analytics, last 30 days</h2>
-      {error && <p className="error">{error}</p>}
-      {days === null && !error ? <p className="muted">Loading…</p> : days && (
+      {error && <p className={c("error")}>{error}</p>}
+      {days === null && !error ? <p className={c("muted")}>Loading…</p> : days && (
         <>
-          <div className="analytics-grid">
+          <div className={c("analytics-grid")}>
             <div>
               <h3>Where visits come from</h3>
-              <table className="admin-table">
+              <table className={c("admin-table")}>
                 <tbody>
                   <tr><th>Visits</th><td>{total.visits}</td></tr>
-                  <tr><th>Search</th><td>{total.visits_search} <span className="muted">{pct(total.visits_search, total.visits)}</span></td></tr>
-                  <tr><th>Social</th><td>{total.visits_social} <span className="muted">{pct(total.visits_social, total.visits)}</span></td></tr>
-                  <tr><th>Direct</th><td>{total.visits_direct} <span className="muted">{pct(total.visits_direct, total.visits)}</span></td></tr>
-                  <tr><th>Other sites</th><td>{total.visits_other} <span className="muted">{pct(total.visits_other, total.visits)}</span></td></tr>
+                  <tr><th>Search</th><td>{total.visits_search} <span className={c("muted")}>{pct(total.visits_search, total.visits)}</span></td></tr>
+                  <tr><th>Social</th><td>{total.visits_social} <span className={c("muted")}>{pct(total.visits_social, total.visits)}</span></td></tr>
+                  <tr><th>Direct</th><td>{total.visits_direct} <span className={c("muted")}>{pct(total.visits_direct, total.visits)}</span></td></tr>
+                  <tr><th>Other sites</th><td>{total.visits_other} <span className={c("muted")}>{pct(total.visits_other, total.visits)}</span></td></tr>
                 </tbody>
               </table>
             </div>
             <div>
               <h3>Landing pages</h3>
-              <table className="admin-table">
+              <table className={c("admin-table")}>
                 <tbody>
                   <tr><th>Home</th><td>{total.land_home}</td></tr>
                   <tr><th>Practice pages</th><td>{total.land_practice}</td></tr>
@@ -230,21 +234,21 @@ function Analytics({ db }: { db: Firestore }) {
             </div>
             <div>
               <h3>Practice funnel</h3>
-              <table className="admin-table">
+              <table className={c("admin-table")}>
                 <tbody>
                   <tr><th>Visits</th><td>{total.visits}</td></tr>
                   <tr><th>Tools opened</th><td>{total.tool_opened}</td></tr>
                   <tr><th>Routines started</th><td>{total.routine_started}</td></tr>
-                  <tr><th>Sessions finished</th><td>{total.session_completed} <span className="muted">{pct(total.session_completed, total.routine_started)} of started</span></td></tr>
+                  <tr><th>Sessions finished</th><td>{total.session_completed} <span className={c("muted")}>{pct(total.session_completed, total.routine_started)} of started</span></td></tr>
                 </tbody>
               </table>
             </div>
             <div>
               <h3>AI generation</h3>
-              <table className="admin-table">
+              <table className={c("admin-table")}>
                 <tbody>
                   <tr><th>Builds started</th><td>{total.gen_started}</td></tr>
-                  <tr><th>Finished</th><td>{total.gen_completed} <span className="muted">{pct(total.gen_completed, total.gen_started)}</span></td></tr>
+                  <tr><th>Finished</th><td>{total.gen_completed} <span className={c("muted")}>{pct(total.gen_completed, total.gen_started)}</span></td></tr>
                   <tr><th>Failed</th><td>{total.gen_failed}</td></tr>
                   <tr><th>Average time</th><td>{total.gen_completed ? `${Math.round(total.gen_ms / total.gen_completed / 1000)} s` : "–"}</td></tr>
                   <tr><th>Reported cost</th><td>${(total.gen_cost_micro_usd / 1e6).toFixed(2)}</td></tr>
@@ -254,7 +258,7 @@ function Analytics({ db }: { db: Firestore }) {
             </div>
           </div>
           {days.length > 0 ? (
-            <table className="admin-table by-day">
+            <table className={c("admin-table by-day")}>
               <thead><tr><th>Day</th><th>Visits</th><th>Search</th><th>Tools opened</th><th>Sessions</th><th>Builds</th><th>Failed</th></tr></thead>
               <tbody>
                 {days.slice(0, 14).map((d) => (
@@ -263,7 +267,7 @@ function Analytics({ db }: { db: Firestore }) {
               </tbody>
             </table>
           ) : (
-            <p className="muted small">No visits counted yet. Only the live site counts (not localhost), and only from this release on.</p>
+            <p className={c("muted small")}>No visits counted yet. Only the live site counts (not localhost), and only from this release on.</p>
           )}
         </>
       )}
@@ -296,10 +300,10 @@ function Users({ db }: { db: Firestore }) {
   useEffect(() => { void load(null); }, [db]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <section id="users" className="admin-section" aria-labelledby="users-title">
+    <section id="users" className={c("admin-section")} aria-labelledby="users-title">
       <h2 id="users-title">Accounts</h2>
-      {error && <p className="error">{error}</p>}
-      <table className="admin-table users">
+      {error && <p className={c("error")}>{error}</p>}
+      <table className={c("admin-table users")}>
         <thead><tr><th>Name</th><th>Id</th><th>First seen</th><th>Last active</th><th>Last practiced</th><th /></tr></thead>
         <tbody>
           {rows.map((profile) => (
@@ -307,7 +311,7 @@ function Users({ db }: { db: Firestore }) {
           ))}
         </tbody>
       </table>
-      {rows.length === 0 && !error && <p className="muted small">No accounts have signed in since profiles were added.</p>}
+      {rows.length === 0 && !error && <p className={c("muted small")}>No accounts have signed in since profiles were added.</p>}
       {more && rows.length > 0 && <button type="button" onClick={() => void load(cursor)}>Load more</button>}
     </section>
   );
@@ -338,15 +342,15 @@ function UserRow({ db, profile, open, onToggle }: { db: Firestore; profile: Prof
         <td>{new Date(profile.createdAt).toLocaleDateString()}</td>
         <td>{timeAgo(profile.lastActiveAt)}</td>
         <td>{profile.lastPracticedAt ? timeAgo(profile.lastPracticedAt) : "–"}</td>
-        <td><button type="button" className="link" aria-expanded={open} onClick={onToggle}>{open ? "Hide" : "Details"}</button></td>
+        <td><button type="button" className={c("link")} aria-expanded={open} onClick={onToggle}>{open ? "Hide" : "Details"}</button></td>
       </tr>
       {open && (
-        <tr className="user-detail">
+        <tr className={c("user-detail")}>
           <td colSpan={6}>
             {!detail ? "Loading…" : (
               <>
                 {Object.entries(detail.counts).map(([name, n]) => `${n} ${name}`).join(" · ") || "No data"}
-                {detail.tools.length > 0 && <div className="muted small">Recent tools: {detail.tools.join(", ")}</div>}
+                {detail.tools.length > 0 && <div className={c("muted small")}>Recent tools: {detail.tools.join(", ")}</div>}
               </>
             )}
           </td>
@@ -404,24 +408,24 @@ function Moderation({ db }: { db: Firestore }) {
   }
 
   return (
-    <section id="moderation" className="admin-section" aria-labelledby="moderation-title">
+    <section id="moderation" className={c("admin-section")} aria-labelledby="moderation-title">
       <h2 id="moderation-title">Moderation</h2>
-      {message && <p className="small" role="status">{message}</p>}
+      {message && <p className={c("small")} role="status">{message}</p>}
       <h3>Open reports</h3>
-      {reports === null ? <p className="muted">Loading…</p> : reports.length === 0 ? <p className="muted small">No open reports.</p> : (
-        <ul className="admin-list">
+      {reports === null ? <p className={c("muted")}>Loading…</p> : reports.length === 0 ? <p className={c("muted small")}>No open reports.</p> : (
+        <ul className={c("admin-list")}>
           {reports.map((report) => {
             const entry = titles[report.publishedId];
             return (
               <li key={report.id}>
                 <div>
                   <strong>{entry ? <Link to={`/community/${entry.id}`}>{entry.title}</Link> : "(already unpublished)"}</strong>
-                  {entry && <span className="muted small"> by {entry.ownerName}</span>}
+                  {entry && <span className={c("muted small")}> by {entry.ownerName}</span>}
                   <div>{report.reason}</div>
-                  <div className="muted small">Reported {timeAgo(report.createdAt)} by <code>{report.reporterId.slice(0, 8)}</code></div>
+                  <div className={c("muted small")}>Reported {timeAgo(report.createdAt)} by <code>{report.reporterId.slice(0, 8)}</code></div>
                 </div>
-                <div className="row">
-                  {entry && <button type="button" className="danger" onClick={() => void unpublish(entry.id, entry.title, report.id)}>Unpublish</button>}
+                <div className={c("row")}>
+                  {entry && <button type="button" className={c("danger")} onClick={() => void unpublish(entry.id, entry.title, report.id)}>Unpublish</button>}
                   <button type="button" onClick={() => void dismiss(report)}>Dismiss</button>
                 </div>
               </li>
@@ -430,19 +434,19 @@ function Moderation({ db }: { db: Firestore }) {
         </ul>
       )}
       <h3>Published tools ({published.length})</h3>
-      {published.length === 0 ? <p className="muted small">Nothing published yet.</p> : (
-        <ul className="admin-list">
+      {published.length === 0 ? <p className={c("muted small")}>Nothing published yet.</p> : (
+        <ul className={c("admin-list")}>
           {published.map((entry) => (
             <li key={entry.id}>
               <div>
-                <Link to={`/community/${entry.id}`}>{entry.title}</Link> <span className="muted small">by {entry.ownerName} · v{entry.version} · {timeAgo(entry.updatedAt)}</span>
+                <Link to={`/community/${entry.id}`}>{entry.title}</Link> <span className={c("muted small")}>by {entry.ownerName} · v{entry.version} · {timeAgo(entry.updatedAt)}</span>
               </div>
-              <button type="button" className="danger" onClick={() => void unpublish(entry.id, entry.title)}>Unpublish</button>
+              <button type="button" className={c("danger")} onClick={() => void unpublish(entry.id, entry.title)}>Unpublish</button>
             </li>
           ))}
         </ul>
       )}
-      <p className="muted small">Warning and banning publishers come later.</p>
+      <p className={c("muted small")}>Warning and banning publishers come later.</p>
     </section>
   );
 }
@@ -466,9 +470,9 @@ function Health() {
   }, []);
 
   return (
-    <section id="health" className="admin-section" aria-labelledby="health-title">
+    <section id="health" className={c("admin-section")} aria-labelledby="health-title">
       <h2 id="health-title">Deployment health</h2>
-      <table className="admin-table">
+      <table className={c("admin-table")}>
         <tbody>
           <tr>
             <th>Last app deploy</th>
@@ -476,11 +480,11 @@ function Health() {
           </tr>
           <tr>
             <th>Sandbox ({SANDBOX_ORIGIN.replace(/^https?:\/\//, "")})</th>
-            <td>{sandbox === null ? "…" : sandbox.ok ? <span className="good">Responding ({sandbox.ms} ms)</span> : <span className="error">Not responding</span>}</td>
+            <td>{sandbox === null ? "…" : sandbox.ok ? <span className={c("good")}>Responding ({sandbox.ms} ms)</span> : <span className={c("error")}>Not responding</span>}</td>
           </tr>
         </tbody>
       </table>
-      <ul className="admin-links">
+      <ul className={c("admin-links")}>
         {project && <li><a href={`https://console.firebase.google.com/project/${project}/overview`} target="_blank" rel="noreferrer">Firebase console</a></li>}
         {project && <li><a href={`https://console.firebase.google.com/project/${project}/firestore/databases/-default-/usage`} target="_blank" rel="noreferrer">Firestore usage (free plan limits)</a></li>}
         <li><a href="https://dash.cloudflare.com/?to=/:account/pages" target="_blank" rel="noreferrer">Cloudflare Pages (sandbox)</a></li>

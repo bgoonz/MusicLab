@@ -1,0 +1,5 @@
+.permission-badges { display: inline-flex; gap: 6px; flex-wrap: wrap; vertical-align: middle; }
+.permission-badge {
+  font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px;
+  color: var(--ink); background: var(--surface-2); border: 1px solid var(--line);
+}

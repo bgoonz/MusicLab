@@ -5,6 +5,10 @@ import { RatingBadge } from "../community/Ratings";
 import { communityKey, publishVersion, publishedId, type RatingSummary } from "../services/community";
 import type { ToolRecord } from "../services/tools";
 import { timeAgo } from "./files";
+import { classes } from "../app/classes";
+import styles from "./ToolCard.module.css";
+
+const c = classes(styles);
 
 /**
  * One of your tools in the library: opens the tool, and publishes it to the community in one step
@@ -47,20 +51,20 @@ export function ToolCard({ tool }: { tool: ToolRecord }) {
   }
 
   return (
-    <div className="card tool-card">
-      <Link to={`/t/${tool.id}`} className="card-link">
-        <span className="card-category">{tool.category}</span>
+    <div className={c("card tool-card")} data-testid="tool-card">
+      <Link to={`/t/${tool.id}`} className={c("card-link")}>
+        <span className={c("card-category")}>{tool.category}</span>
         <strong>{tool.title}</strong>
-        <span className="card-description">{tool.description}</span>
-        <span className="card-meta">v{tool.versionCount} · {timeAgo(tool.updatedAt)}</span>
+        <span className={c("card-description")}>{tool.description}</span>
+        <span className={c("card-meta")}>v{tool.versionCount} · {timeAgo(tool.updatedAt)}</span>
       </Link>
-      <div className="card-actions">
+      <div className={c("card-actions")}>
         {published === true ? (
-          <Link to={`/community/${id}`} className="published-badge" title="Open it in the community">
+          <Link to={`/community/${id}`} className={c("published-badge")} title="Open it in the community">
             Published · <RatingBadge summary={rating} />
           </Link>
         ) : published === false ? (
-          <button type="button" className="small-button" data-testid="card-publish" disabled={state === "busy"} onClick={() => void publish()}>
+          <button type="button" className={c("small-button")} data-testid="card-publish" disabled={state === "busy"} onClick={() => void publish()}>
             {state === "busy" ? "Publishing…" : state === "error" ? "Couldn't publish, try again" : "Publish"}
           </button>
         ) : null}

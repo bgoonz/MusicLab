@@ -106,7 +106,7 @@ test("loads sampled instruments and drums from the sandbox's sound library", asy
 test("kills a tool that navigates its own frame", async ({ page }) => {
   await runTool(page, toolFile("self-navigation", `<script>setTimeout(() => { location.href = "http://localhost:5173/?escaped"; }, 300);</script>`), "navigated");
   await expect(page.getByRole("alert")).toContainText("tried to leave the sandbox");
-  await expect(page.locator("iframe.tool-iframe")).toHaveCount(0);
+  await expect(page.locator('iframe[data-testid="tool-iframe"]')).toHaveCount(0);
 });
 
 test("kills a frozen tool while the app stays responsive", async ({ page }) => {

@@ -30,12 +30,12 @@ The site is verified in Google Search Console with the HTML-file method (verifie
 Every public page is pre-rendered at build time, so search engines and link previews get its title,
 description, canonical link, share image, structured data and text before any JavaScript runs:
 
-- `/practice/{slug}`: one page per built-in tool, written by `apps/web/prerender.ts` from the copy in
-  `apps/web/src/library/seo.ts` (WebApplication and BreadcrumbList structured data).
-- `/`, `/about`, `/terms`, `/privacy`, `/community` and every published community tool
-  (`/community/{id}`): rendered from the real app in headless Chromium by
-  `apps/web/prerender-snapshots.ts`, which `scripts/build-prod.mjs` runs after the build. The community
-  tools are read from Firestore at build time, so a deploy picks up newly published ones.
+- `/`, `/about`, `/terms`, `/privacy`, `/community`, one `/practice/{slug}` page per built-in tool
+  (copy in `apps/web/src/library/seo.ts`, WebApplication and BreadcrumbList structured data) and
+  every published community tool (`/community/{id}`): rendered from the real app in headless Chromium
+  by `apps/web/prerender-snapshots.ts`, which `scripts/build-prod.mjs` runs after the build, so the
+  HTML always matches the app's scoped CSS-module class names. The community tools are read from
+  Firestore at build time, so a deploy picks up newly published ones.
 - `sitemap.xml` lists all of these; `robots.txt` points to it.
 
 Everything else is kept out of results:

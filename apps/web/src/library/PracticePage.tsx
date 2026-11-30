@@ -9,6 +9,10 @@ import { useCountOpened } from "../tool/useCountOpened";
 import { usePageMeta } from "../app/page-meta";
 import { SKILL_NAMES, pageBySlug, relatedPages } from "./seo";
 import { TEMPLATES } from "./templates";
+import { classes } from "../app/classes";
+import styles from "./PracticePage.module.css";
+
+const c = classes(styles);
 
 /**
  * A built-in tool's public page (/practice/:slug): what it trains, an example and the tool itself,
@@ -25,31 +29,31 @@ export function PracticePage() {
 
   if (!page || !tool) {
     return (
-      <main className="page narrow">
+      <main className={c("page narrow")}>
         <h1>Not found</h1>
-        <p className="muted">That practice page doesn't exist. <Link to="/">See all tools</Link>.</p>
+        <p className={c("muted")}>That practice page doesn't exist. <Link to="/">See all tools</Link>.</p>
       </main>
     );
   }
 
   return (
-    <main className="page tool-page practice-page">
-      <div className="tool-head">
+    <main className={c("page tool-page practice-page")}>
+      <div className={c("tool-head")}>
         <div>
-          <p className="crumbs"><Link to="/">Practice Lab</Link> / {page.skills.map((s) => SKILL_NAMES[s]).join(" · ")}</p>
+          <p className={c("crumbs")}><Link to="/">Practice Lab</Link> / {page.skills.map((s) => SKILL_NAMES[s]).join(" · ")}</p>
           <h1 data-testid="practice-title">{page.title}</h1>
-          <p className="muted">{page.description}</p>
-          <p className="muted small">Free, no account needed. <PermissionBadges permissions={tool.manifest.permissions} /></p>
+          <p className={c("muted")}>{page.description}</p>
+          <p className={c("muted small")}>Free, no account needed. <PermissionBadges permissions={tool.manifest.permissions} /></p>
         </div>
-        <div className="row">
-          <Link to={`/templates/${page.file}/edit`} className="button primary">Customize with AI</Link>
+        <div className={c("row")}>
+          <Link to={`/templates/${page.file}/edit`} className={c("button primary")}>Customize with AI</Link>
         </div>
       </div>
-      {tool.manifest.instructions && <p className="instructions">{tool.manifest.instructions}</p>}
-      <div className="tool-stage">
+      {tool.manifest.instructions && <p className={c("instructions")}>{tool.manifest.instructions}</p>}
+      <div className={c("tool-stage")}>
         <ToolFrame tool={tool} theme={theme} progress={progress} />
       </div>
-      <div className="practice-copy">
+      <div className={c("practice-copy")}>
         <section>
           <h2>What it trains</h2>
           <p>{page.trains}</p>

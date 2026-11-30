@@ -93,7 +93,7 @@ test("unpublishing takes a tool out of the community", async ({ page }) => {
 test("tools in the library can be published straight from their card", async ({ page }) => {
   await runTool(page, toolFile("card-drill-abc123", `<p>card</p>`, { title: "Card Drill", category: "Rhythm" }));
   await page.goto("/");
-  const card = page.getByTestId("my-tools").locator(".tool-card").filter({ hasText: "Card Drill" });
+  const card = page.getByTestId("my-tools").getByTestId("tool-card").filter({ hasText: "Card Drill" });
   page.once("dialog", (dialog) => void dialog.accept());
   await card.getByTestId("card-publish").click();
   await expect(card.getByRole("link", { name: /Published/ })).toBeVisible();

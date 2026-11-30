@@ -7,6 +7,10 @@ import { useTheme } from "../app/theme";
 import { ToolFrame } from "../sandbox/ToolFrame";
 import { BENCH_PROMPTS, BENCH_SETUPS, resultKey, runId, setupId, type BenchPrompt, type BenchResult, type BenchRun, type BenchSetup } from "./bench-config";
 import { importRun, listLocalRuns, listRuns, loadLocalRun, loadRun, normalizeRun, saveResult, saveRunMeta, saveScore, type RunSummary } from "./bench-store";
+import { classes } from "../app/classes";
+import styles from "./ModelLab.module.css";
+
+const c = classes(styles);
 
 const SETUPS_KEY = "practice-lab:bench-setups";
 const PARALLEL = 3;
@@ -68,9 +72,9 @@ export function ModelLab({ db }: { db: Firestore }) {
   }
 
   return (
-    <section id="models" className="admin-section" aria-labelledby="models-title">
+    <section id="models" className={c("admin-section")} aria-labelledby="models-title">
       <h2 id="models-title">Model comparison</h2>
-      <p className="muted small">
+      <p className={c("muted small")}>
         The same prompts through several models and effort levels. Play each tool, score it from 1 to 10, and compare cost and speed
         to choose the default model. Add any OpenRouter model to try new ones.
       </p>
@@ -79,8 +83,8 @@ export function ModelLab({ db }: { db: Firestore }) {
         setRun((current) => (current?.id === id ? { ...current, results: [...current.results.filter((r) => resultKey(r.promptId, r.setupId) !== resultKey(result.promptId, result.setupId)), result] } : current));
       }} />
 
-      <div className="row">
-        <label className="row small">
+      <div className={c("row")}>
+        <label className={c("row small")}>
           <span>Run</span>
           <select data-testid="bench-run" value={selected ? `${selected.where}:${selected.id}` : ""} onChange={(event) => {
             const [where, ...id] = event.target.value.split(":");
@@ -98,11 +102,11 @@ export function ModelLab({ db }: { db: Firestore }) {
         <button type="button" onClick={() => fileInput.current?.click()}>Import a run file</button>
         <input ref={fileInput} type="file" accept=".json,application/json" hidden onChange={(event) => void importFile(event.target.files?.[0])} />
       </div>
-      {message && <p className="small" role="status">{message}</p>}
+      {message && <p className={c("small")} role="status">{message}</p>}
       {run ? <RunView db={db} run={run} scorable={selected?.where === "account"} onScored={(result) => setRun((current) => current && {
         ...current,
         results: current.results.map((r) => (resultKey(r.promptId, r.setupId) === resultKey(result.promptId, result.setupId) ? result : r)),
-      })} /> : runs?.length ? <p className="muted">Loading…</p> : null}
+      })} /> : runs?.length ? <p className={c("muted")}>Loading…</p> : null}
     </section>
   );
 }
@@ -191,46 +195,46 @@ function NewComparison({ db, onStarted, onResult }: { db: Firestore; onStarted: 
   const count = (promptIds.length + (custom.trim() ? 1 : 0)) * setups.length;
 
   return (
-    <details className="bench-new" open={open} onToggle={(event) => setOpen((event.target as HTMLDetailsElement).open)}>
+    <details className={c("bench-new")} open={open} onToggle={(event) => setOpen((event.target as HTMLDetailsElement).open)}>
       <summary>New comparison</summary>
-      <div className="bench-new-body">
-        <fieldset className="choice-group">
+      <div className={c("bench-new-body")}>
+        <fieldset className={c("choice-group")}>
           <legend>Prompts</legend>
           {BENCH_PROMPTS.map((p) => (
-            <label key={p.id} className="inline">
+            <label key={p.id} className={c("inline")}>
               <input type="checkbox" checked={promptIds.includes(p.id)} onChange={(event) => setPromptIds(event.target.checked ? [...promptIds, p.id] : promptIds.filter((id) => id !== p.id))} />
               {p.text}
             </label>
           ))}
           <textarea rows={2} maxLength={1000} placeholder="Your own prompt (optional)" value={custom} data-testid="bench-custom" onChange={(event) => setCustom(event.target.value)} />
         </fieldset>
-        <fieldset className="choice-group">
+        <fieldset className={c("choice-group")}>
           <legend>Models</legend>
           {setups.map((setup) => (
-            <div key={setup.id} className="row small">
-              <span className="grow">{setup.label} <code className="muted">{setup.model}</code></span>
-              <button type="button" className="link" onClick={() => setSetups(setups.filter((s) => s.id !== setup.id))}>Remove</button>
+            <div key={setup.id} className={c("row small")}>
+              <span className={c("grow")}>{setup.label} <code className={c("muted")}>{setup.model}</code></span>
+              <button type="button" className={c("link")} onClick={() => setSetups(setups.filter((s) => s.id !== setup.id))}>Remove</button>
             </div>
           ))}
-          <div className="row">
+          <div className={c("row")}>
             <input type="text" spellCheck={false} placeholder="provider/model, e.g. google/gemini-4-carbon" value={newModel} aria-label="OpenRouter model id" onChange={(event) => setNewModel(event.target.value)} />
             <select value={newEffort} aria-label="Effort" onChange={(event) => setNewEffort(event.target.value as Effort)}>
               {EFFORTS.map((e) => <option key={e} value={e}>{e}</option>)}
             </select>
             <button type="button" disabled={!ModelIdSchema.safeParse(newModel.trim()).success} onClick={addSetup}>Add model</button>
-            <button type="button" className="link" onClick={() => setSetups(BENCH_SETUPS)}>Reset to defaults</button>
+            <button type="button" className={c("link")} onClick={() => setSetups(BENCH_SETUPS)}>Reset to defaults</button>
           </div>
         </fieldset>
-        <div className="row">
+        <div className={c("row")}>
           {running ? (
             <button type="button" onClick={() => abort.current?.abort()}>Stop</button>
           ) : (
-            <button type="button" className="primary" data-testid="bench-start" disabled={!count} onClick={() => void start()}>
+            <button type="button" className={c("primary")} data-testid="bench-start" disabled={!count} onClick={() => void start()}>
               Run {count} {count === 1 ? "generation" : "generations"}
             </button>
           )}
-          {progress && <span className="small" role="status">{progress.done} of {progress.total} done{progress.failed ? `, ${progress.failed} failed` : ""}</span>}
-          <span className="muted small">Uses your OpenRouter key ({ai.keySource === "none" ? "none yet" : ai.keySource === "browser" ? "this browser's" : "the server's"}). Each run costs real credit. Free AI is never used here.</span>
+          {progress && <span className={c("small")} role="status">{progress.done} of {progress.total} done{progress.failed ? `, ${progress.failed} failed` : ""}</span>}
+          <span className={c("muted small")}>Uses your OpenRouter key ({ai.keySource === "none" ? "none yet" : ai.keySource === "browser" ? "this browser's" : "the server's"}). Each run costs real credit. Free AI is never used here.</span>
         </div>
       </div>
     </details>
@@ -265,22 +269,22 @@ function RunView({ db, run, scorable, onScored }: { db: Firestore; run: BenchRun
   });
 
   return (
-    <div className="bench-run">
+    <div className={c("bench-run")}>
       {opened?.tool && (
-        <div className="bench-play" data-testid="bench-play">
-          <div className="row spread">
+        <div className={c("bench-play")} data-testid="bench-play">
+          <div className={c("row spread")}>
             <strong>{run.setups.find((s) => s.id === opened.setupId)?.label} · {opened.tool.manifest.title}</strong>
-            <div className="row">
-              <span className={`small ${errors[open!] ? "error" : "muted"}`}>{errors[open!] ? `${errors[open!]} errors while running` : "No errors so far"}</span>
-              <button type="button" className="small-button" onClick={() => setShowCode(!showCode)}>{showCode ? "Hide code" : "Code"}</button>
-              <button type="button" className="small-button" onClick={() => setOpen(null)}>Close</button>
+            <div className={c("row")}>
+              <span className={c(`small ${errors[open!] ? "error" : "muted"}`)}>{errors[open!] ? `${errors[open!]} errors while running` : "No errors so far"}</span>
+              <button type="button" className={c("small-button")} onClick={() => setShowCode(!showCode)}>{showCode ? "Hide code" : "Code"}</button>
+              <button type="button" className={c("small-button")} onClick={() => setOpen(null)}>Close</button>
             </div>
           </div>
-          <p className="muted small">{opened.tool.manifest.description}</p>
+          <p className={c("muted small")}>{opened.tool.manifest.description}</p>
           {showCode ? (
-            <pre className="bench-code">{opened.tool.html}</pre>
+            <pre className={c("bench-code")}>{opened.tool.html}</pre>
           ) : (
-            <div className="bench-stage">
+            <div className={c("bench-stage")}>
               <ToolFrame key={open} tool={opened.tool} theme={theme} progress={progress}
                 onEvent={(event) => { if (event.kind === "error" || (event.kind === "console" && event.level === "error")) setErrors((e) => ({ ...e, [open!]: (e[open!] ?? 0) + 1 })); }} />
             </div>
@@ -288,32 +292,32 @@ function RunView({ db, run, scorable, onScored }: { db: Firestore; run: BenchRun
         </div>
       )}
 
-      <div className="bench-table-wrap">
-        <table className="admin-table bench-table" data-testid="bench-table">
+      <div className={c("bench-table-wrap")}>
+        <table className={c("admin-table bench-table")} data-testid="bench-table">
           <thead>
             <tr>
               <th>Prompt</th>
-              {run.setups.map((s) => <th key={s.id}>{s.label}<div className="muted small"><code>{s.model}</code></div></th>)}
+              {run.setups.map((s) => <th key={s.id}>{s.label}<div className={c("muted small")}><code>{s.model}</code></div></th>)}
             </tr>
           </thead>
           <tbody>
             {run.prompts.map((prompt) => (
               <tr key={prompt.id}>
-                <th className="bench-prompt">{prompt.text}</th>
+                <th className={c("bench-prompt")}>{prompt.text}</th>
                 {run.setups.map((setup) => {
                   const key = resultKey(prompt.id, setup.id);
                   const result = byKey.get(key);
                   return (
-                    <td key={setup.id} className={`bench-cell${open === key ? " open" : ""}`}>
-                      {!result ? <span className="muted small">Waiting…</span> : result.ok ? (
+                    <td key={setup.id} className={c(`bench-cell${open === key ? " open" : ""}`)}>
+                      {!result ? <span className={c("muted small")}>Waiting…</span> : result.ok ? (
                         <>
-                          <strong className="small">{result.tool?.manifest.title}</strong>
-                          <div className="muted small">
+                          <strong className={c("small")}>{result.tool?.manifest.title}</strong>
+                          <div className={c("muted small")}>
                             {Math.round(result.seconds)}s · {money(result.usage?.cost ?? 0)} · {k(result.usage?.completionTokens ?? 0)} out{result.attempts > 1 ? " · fixed once" : ""}
                           </div>
-                          <div className="row">
-                            <button type="button" className="small-button primary" data-testid="bench-open" onClick={() => { setOpen(key); setShowCode(false); }}>Play</button>
-                            <button type="button" className="small-button" onClick={() => { setOpen(key); setShowCode(true); }}>Code</button>
+                          <div className={c("row")}>
+                            <button type="button" className={c("small-button primary")} data-testid="bench-open" onClick={() => { setOpen(key); setShowCode(false); }}>Play</button>
+                            <button type="button" className={c("small-button")} onClick={() => { setOpen(key); setShowCode(true); }}>Code</button>
                           </div>
                           <Score result={result} disabled={!scorable} onSave={async (score, note) => {
                             await saveScore(db, run.id, result, score, note);
@@ -321,7 +325,7 @@ function RunView({ db, run, scorable, onScored }: { db: Firestore; run: BenchRun
                           }} />
                         </>
                       ) : (
-                        <span className="error small" title={result.error}>Failed: {result.error?.slice(0, 120)}</span>
+                        <span className={c("error small")} title={result.error}>Failed: {result.error?.slice(0, 120)}</span>
                       )}
                     </td>
                   );
@@ -333,7 +337,7 @@ function RunView({ db, run, scorable, onScored }: { db: Firestore; run: BenchRun
             <tr>
               <th>Totals</th>
               {totals.map((t) => (
-                <td key={t.setup.id} className="small" data-testid="bench-total">
+                <td key={t.setup.id} className={c("small")} data-testid="bench-total">
                   <div><strong>{t.score !== null ? `${t.score.toFixed(1)}/10` : "–"}</strong> your score</div>
                   <div>{t.ok}/{t.total} built{t.fixed ? ` (${t.fixed} fixed once)` : ""}</div>
                   <div>{t.seconds !== null ? `${Math.round(t.seconds)}s` : "–"} average</div>
@@ -345,7 +349,7 @@ function RunView({ db, run, scorable, onScored }: { db: Firestore; run: BenchRun
           </tfoot>
         </table>
       </div>
-      {!scorable && <p className="muted small">This run is a local file from <code>npm run bench</code>. Save it to your account to score it.</p>}
+      {!scorable && <p className={c("muted small")}>This run is a local file from <code>npm run bench</code>. Save it to your account to score it.</p>}
     </div>
   );
 }
@@ -354,7 +358,7 @@ function Score({ result, disabled, onSave }: { result: BenchResult; disabled: bo
   const [note, setNote] = useState(result.note ?? "");
   useEffect(() => setNote(result.note ?? ""), [result.note]);
   return (
-    <div className="bench-score">
+    <div className={c("bench-score")}>
       <select aria-label="Your score" value={result.score ?? ""} disabled={disabled} onChange={(event) => void onSave(event.target.value ? Number(event.target.value) : null, note)}>
         <option value="">Score…</option>
         {Array.from({ length: 10 }, (_, i) => 10 - i).map((n) => <option key={n} value={n}>{n}/10</option>)}

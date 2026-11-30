@@ -24,7 +24,12 @@ import {
   type CalendarWeek,
 } from "../services/calendar";
 import type { RoutineRecord, SessionRecord } from "../services/routines";
+import { Menu, MenuHeading, MenuItem } from "./Menu";
 import { PlannerChat } from "./PlannerChat";
+import { classes } from "../app/classes";
+import styles from "./CalendarPage.module.css";
+
+const c = classes(styles);
 
 type View = "week" | "month";
 
@@ -126,39 +131,39 @@ export function CalendarPage() {
   const last30 = practicedDays(sessionList, today, 30);
 
   return (
-    <main className="page calendar-page">
-      <div className="calendar-head">
+    <main className={c("page calendar-page")}>
+      <div className={c("calendar-head")}>
         <div>
           <h1>Calendar</h1>
-          <p className="muted small" data-testid="streak">Practiced {last7} of the last 7 days · {last30} of the last 30</p>
+          <p className={c("muted small")} data-testid="streak">Practiced {last7} of the last 7 days · {last30} of the last 30</p>
         </div>
-        <div className="row">
+        <div className={c("row")}>
           <button type="button" aria-label={view === "week" ? "Previous week" : "Previous month"} onClick={() => setStart(view === "week" ? addDays(start, -7) : weekStart(toDateKey(new Date(fromDateKey(start).getFullYear(), fromDateKey(start).getMonth() - 1, 1))))}>←</button>
           <button type="button" onClick={() => setStart(weekStart(today))}>{view === "week" ? "This week" : "This month"}</button>
           <button type="button" aria-label={view === "week" ? "Next week" : "Next month"} onClick={() => setStart(view === "week" ? addDays(start, 7) : weekStart(toDateKey(new Date(fromDateKey(start).getFullYear(), fromDateKey(start).getMonth() + 1, 1))))}>→</button>
-          <div className="segmented" role="group" aria-label="View">
+          <div className={c("segmented")} role="group" aria-label="View">
             <button type="button" aria-pressed={view === "week"} onClick={() => setView("week")}>Week</button>
             <button type="button" aria-pressed={view === "month"} data-testid="month-view" onClick={() => setView("month")}>Month</button>
           </div>
         </div>
       </div>
-      {error && <p className="error" role="alert">{error}</p>}
+      {error && <p className={c("error")} role="alert">{error}</p>}
 
-      <div className="calendar-layout">
-        <div className="calendar-main">
+      <div className={c("calendar-layout")}>
+        <div className={c("calendar-main")}>
           {view === "week" ? (
             <>
-              <div className="week-bar">
-                <p className="muted small week-label">
+              <div className={c("week-bar")}>
+                <p className={c("muted small week-label")}>
                   {label(dates[0]!, { month: "long", day: "numeric" })} – {label(dates[6]!, { month: "long", day: "numeric", year: "numeric" })}
                 </p>
-                <span className={notice ? "small warn" : "muted small"} role="status" data-testid="calendar-save">
+                <span className={c(notice ? "small warn" : "muted small")} role="status" data-testid="calendar-save">
                   {notice || (saveState === "saving" ? "Saving…" : saveState === "saved" ? "Saved" : "")}
                 </span>
               </div>
               <div onDragStartCapture={() => { setDragging(true); setNotice(""); }} onDragEndCapture={() => setDragging(false)}>
               <RoutineTray routines={routineList} daysLeft={dates.filter((d) => d >= today).length} onNextWeek={() => setStart(addDays(start, 7))} />
-              <div className={`week-grid${dragging ? " dragging" : ""}`} data-testid="week">
+              <div className={c(`week-grid${dragging ? " dragging" : ""}`)} data-testid="week">
                 {dates.map((date) => (
                   <DayCard
                     key={date}
@@ -212,16 +217,16 @@ interface DayCardProps {
 
 /** Your routines as chips to drag onto a day. */
 function RoutineTray({ routines, daysLeft, onNextWeek }: { routines: RoutineRecord[]; daysLeft: number; onNextWeek: () => void }) {
-  if (!routines.length) return <p className="muted small routine-tray">Make a routine below, then drag it onto a day to plan it.</p>;
+  if (!routines.length) return <p className={c("muted small routine-tray")}>Make a routine below, then drag it onto a day to plan it.</p>;
   return (
-    <div className="routine-tray" data-testid="routine-tray">
-      <span className="muted small">
-        Drag onto today or a later day{daysLeft <= 2 ? <>, or <button type="button" className="link small" onClick={onNextWeek}>plan the following week</button></> : null}:
+    <div className={c("routine-tray")} data-testid="routine-tray">
+      <span className={c("muted small")}>
+        Your routines. Drag one onto a day, or use + Add{daysLeft <= 2 ? <>, or <button type="button" className={c("link small")} onClick={onNextWeek}>plan next week</button></> : null}:
       </span>
       {routines.map((r) => (
-        <span key={r.id} className="tray-routine" draggable data-testid="tray-routine" title={`Drag "${r.title}" onto a day to plan it`}
+        <span key={r.id} className={c("tray-routine")} draggable data-testid="tray-routine" title={`Drag "${r.title}" onto a day to plan it`}
           onDragStart={(event) => { event.dataTransfer.setData(ROUTINE_TYPE, r.id); event.dataTransfer.effectAllowed = "copy"; }}>
-          {r.title} <span className="muted">{routineMinutes(r)} min</span>
+          {r.title} <span className={c("muted")}>{routineMinutes(r)} min</span>
         </span>
       ))}
     </div>
@@ -231,18 +236,27 @@ function RoutineTray({ routines, daysLeft, onNextWeek }: { routines: RoutineReco
 function DayCard({ date, today, day, weekDates: dates, routines, routineById, sessions, onChange, onMove, onMoveHere, onAddHere, onRefused }: DayCardProps) {
   const [over, setOver] = useState(false);
   const [note, setNote] = useState(day.note);
+  const [editingNote, setEditingNote] = useState(false);
   useEffect(() => setNote(day.note), [day.note]);
   const past = date < today;
+  const weekday = label(date, { weekday: "long" });
   const minutes = day.slots.reduce((sum, slot) => sum + routineMinutes(routineById.get(slot.routineId)), 0);
   const doneRoutines = new Set(sessions.map((s) => s.routineId));
   const unplanned = sessions.filter((s) => !day.slots.some((slot) => slot.routineId === s.routineId));
   const ours = (event: DragEvent) => event.dataTransfer.types.includes(ROUTINE_TYPE) || event.dataTransfer.types.includes(SLOT_TYPE);
   // Past days can't be planned.
   const accepts = (event: DragEvent) => !past && ours(event);
+  // Routines move only to today or later, like dragging.
+  const moveTargets = dates.filter((d) => d !== date && d >= today);
+  const empty = !day.slots.length && !unplanned.length;
+  const saveNote = () => {
+    setEditingNote(false);
+    if (note !== day.note) onChange((d) => ({ ...d, note }));
+  };
 
   return (
     <section
-      className={`day-card${date === today ? " today" : ""}${past ? " past" : ""}${day.rest ? " rest" : ""}${over ? " drop" : ""}`}
+      className={c(`day-card${date === today ? " today" : ""}${past ? " past" : ""}${day.rest ? " rest" : ""}${over ? " drop" : ""}`)}
       aria-label={label(date, { weekday: "long", month: "long", day: "numeric" })}
       data-testid={`day-${date}`}
       onDragEnter={(event) => {
@@ -268,65 +282,74 @@ function DayCard({ date, today, day, weekDates: dates, routines, routineById, se
         if (from !== date) onMoveHere(moved, from);
       }}
     >
-      <div className="day-head">
-        <strong>{label(date, { weekday: "short" })} {label(date, { day: "numeric" })}</strong>
-        {date === today && <span className="tag">Today</span>}
-        <label className="rest-toggle" title="Mark as a rest day">
-          <input type="checkbox" checked={day.rest} onChange={(event) => onChange((d) => ({ ...d, rest: event.target.checked }))} /> Rest
-        </label>
-      </div>
+      <header className={c("day-head")}>
+        <span className={c("day-date")}>
+          <span className={c("day-weekday")}>{label(date, { weekday: "short" })}</span>
+          <span className={c("day-number")}>{label(date, { day: "numeric" })}</span>
+        </span>
+        {date === today && <span className={c("tag")}>Today</span>}
+        {minutes > 0 && <span className={c(`day-minutes${minutes > LONG_DAY_MINUTES ? " warn" : ""}`)} title={minutes > LONG_DAY_MINUTES ? "That's a long session" : undefined}>{minutes} min</span>}
+        <Menu label="⋯" ariaLabel={`Options for ${weekday}`} className={c("day-menu")}>
+          {!past && <MenuItem onSelect={() => onChange((d) => ({ ...d, rest: !d.rest }))}>{day.rest ? "Not a rest day" : "Mark as rest day"}</MenuItem>}
+          <MenuItem onSelect={() => setEditingNote(true)}>{day.note ? "Edit note" : "Add a note"}</MenuItem>
+        </Menu>
+      </header>
 
-      <ul className="slots">
-        {day.slots.map((slot, index) => {
-          const routine = routineById.get(slot.routineId);
-          const done = doneRoutines.has(slot.routineId);
-          const session = sessions.find((s) => s.routineId === slot.routineId);
-          return (
-            <li key={`${slot.routineId}-${index}`} className={`slot${done ? " done" : ""}`} draggable={!done}
-              onDragStart={(event) => { event.dataTransfer.setData(SLOT_TYPE, JSON.stringify({ routineId: slot.routineId, from: date })); event.dataTransfer.effectAllowed = "move"; }}>
-              <div className="slot-title">
-                {done && <span className="check" aria-label="Done">✓</span>}
-                <strong>{routine?.title ?? "Deleted routine"}</strong>
-                <span className="muted small">{routineMinutes(routine)} min</span>
-              </div>
-              {done && session && <span className="muted small">{session.drills.map((d) => d.result?.summary).filter(Boolean).join(" · ") || "Practiced"}</span>}
-              <div className="slot-actions">
-                {routine && !done && date >= today && <Link to={`/routines/${routine.id}/play`} className="button small-button primary">Start</Link>}
-                {!done && (
-                  <select aria-label={`Move ${routine?.title ?? "routine"} to another day`} value="" className="small-select"
-                    onChange={(event) => event.target.value && onMove(slot.routineId, event.target.value)}>
-                    <option value="">Move to…</option>
-                    {dates.filter((d) => d !== date).map((d) => <option key={d} value={d}>{label(d, { weekday: "long" })}</option>)}
-                  </select>
-                )}
-                <button type="button" className="link small" aria-label={`Remove ${routine?.title ?? "routine"}`} onClick={() => onChange((d) => removeSlot(d, slot.routineId))}>Remove</button>
-              </div>
+      {(day.slots.length > 0 || unplanned.length > 0) && (
+        <ul className={c("slots")}>
+          {day.slots.map((slot, index) => {
+            const routine = routineById.get(slot.routineId);
+            const title = routine?.title ?? "Deleted routine";
+            const done = doneRoutines.has(slot.routineId);
+            const session = sessions.find((s) => s.routineId === slot.routineId);
+            return (
+              <li key={`${slot.routineId}-${index}`} className={c(`slot${done ? " done" : ""}`)} data-testid="slot" draggable={!done}
+                title={done ? undefined : "Drag to another day"}
+                onDragStart={(event) => { event.dataTransfer.setData(SLOT_TYPE, JSON.stringify({ routineId: slot.routineId, from: date })); event.dataTransfer.effectAllowed = "move"; }}>
+                <div className={c("slot-title")}>
+                  {done && <span className={c("check")} aria-label="Done">✓</span>}
+                  <strong>{title}</strong>
+                </div>
+                <div className={c("slot-foot")}>
+                  <span className={c("muted small")}>{done ? (session?.drills.map((d) => d.result?.summary).filter(Boolean).join(" · ") || "Practiced") : `${routineMinutes(routine)} min`}</span>
+                  {!done && (
+                    <span className={c("slot-actions")}>
+                      {routine && date >= today && <Link to={`/routines/${routine.id}/play`} className={c("button small-button primary")}>Start</Link>}
+                      <Menu label="⋯" ariaLabel={`More for ${title}`}>
+                        {moveTargets.length > 0 && <MenuHeading>Move to</MenuHeading>}
+                        {moveTargets.map((d) => <MenuItem key={d} onSelect={() => onMove(slot.routineId, d)}>{label(d, { weekday: "long" })}</MenuItem>)}
+                        <MenuItem danger onSelect={() => onChange((d) => removeSlot(d, slot.routineId))}>Remove</MenuItem>
+                      </Menu>
+                    </span>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+          {unplanned.map((session) => (
+            <li key={session.id} className={c("slot done")} data-testid="slot">
+              <div className={c("slot-title")}><span className={c("check")} aria-label="Done">✓</span><strong>{session.routineTitle}</strong></div>
+              <span className={c("muted small")}>Practiced{day.rest ? " on a rest day" : ""}</span>
             </li>
-          );
-        })}
-        {unplanned.map((session) => (
-          <li key={session.id} className="slot done">
-            <div className="slot-title"><span className="check" aria-label="Done">✓</span><strong>{session.routineTitle}</strong></div>
-            <span className="muted small">Practiced{day.rest ? " on a rest day" : ""}</span>
-          </li>
-        ))}
-      </ul>
+          ))}
+        </ul>
+      )}
 
-      {minutes > LONG_DAY_MINUTES && <p className="warn small">{minutes} minutes: that's a long session.</p>}
-      {!day.slots.length && !unplanned.length && <p className="muted small">{day.rest ? "Rest day" : past ? "No practice" : "Plan this day"}</p>}
+      {empty && <p className={c("day-empty")}>{day.rest ? "Rest day" : past ? "No practice" : "Drop a routine here"}</p>}
+      {!empty && day.rest && <p className={c("day-empty")}>Rest day</p>}
+
+      {(day.note || editingNote) && (
+        <textarea className={c("day-note")} data-testid="day-note" rows={2} maxLength={500} placeholder="Note for this day" aria-label={`Note for ${weekday}`} value={note} autoFocus={editingNote}
+          onChange={(event) => setNote(event.target.value)} onBlur={saveNote} />
+      )}
 
       {!past && !day.rest && routines.length > 0 && (
-        <select aria-label={`Add a routine on ${label(date, { weekday: "long" })}`} value="" className="small-select" data-testid={`add-${date}`}
-          onChange={(event) => event.target.value && onChange((d) => addSlot(d, event.target.value))}>
-          <option value="">+ Add routine</option>
-          {routines.map((r) => <option key={r.id} value={r.id}>{r.title} ({routineMinutes(r)} min)</option>)}
-        </select>
+        <Menu label="+ Add" ariaLabel={`Add a routine on ${weekday}`} className={c("day-add")} variant="add" align="left" testId={`add-${date}`}>
+          {routines.map((r) => <MenuItem key={r.id} onSelect={() => onChange((d) => addSlot(d, r.id))}>{r.title} · {routineMinutes(r)} min</MenuItem>)}
+        </Menu>
       )}
-      <textarea className="day-note" rows={1} maxLength={500} placeholder="Note" aria-label="Note for this day" value={note}
-        onChange={(event) => setNote(event.target.value)} onBlur={() => note !== day.note && onChange((d) => ({ ...d, note }))} />
     </section>
   );
-
 }
 
 function MonthView({ start, today, weeks, byDate, onPick }: { start: string; today: string; weeks: CalendarWeek[]; byDate: Map<string, SessionRecord[]>; onPick: (date: string) => void }) {
@@ -344,27 +367,27 @@ function MonthView({ start, today, weeks, byDate, onPick }: { start: string; tod
   const month = first.getMonth();
 
   return (
-    <div className="month">
-      <p className="muted small week-label">{first.toLocaleDateString(undefined, { month: "long", year: "numeric" })}</p>
-      <div className="month-grid" data-testid="month">
-        {WEEKDAYS.map((d) => <span key={d} className="month-weekday">{d}</span>)}
+    <div className={c("month")}>
+      <p className={c("muted small week-label")}>{first.toLocaleDateString(undefined, { month: "long", year: "numeric" })}</p>
+      <div className={c("month-grid")} data-testid="month">
+        {WEEKDAYS.map((d) => <span key={d} className={c("month-weekday")}>{d}</span>)}
         {cells.map((date) => {
           const done = byDate.get(date)?.length ?? 0;
           const { count, rest } = planned(date);
           return (
-            <button key={date} type="button" className={`month-cell${fromDateKey(date).getMonth() !== month ? " outside" : ""}${date === today ? " today" : ""}${done ? " practiced" : ""}`}
+            <button key={date} type="button" className={c(`month-cell${fromDateKey(date).getMonth() !== month ? " outside" : ""}${date === today ? " today" : ""}${done ? " practiced" : ""}`)}
               onClick={() => onPick(date)} aria-label={`${label(date, { weekday: "long", month: "long", day: "numeric" })}: ${done} practiced, ${count} planned${rest ? ", rest day" : ""}`}>
-              <span className="month-day">{fromDateKey(date).getDate()}</span>
-              <span className="month-marks">
-                {Array.from({ length: Math.min(done, 4) }, (_, i) => <span key={`d${i}`} className="dot done" />)}
-                {Array.from({ length: Math.min(Math.max(count - done, 0), 4) }, (_, i) => <span key={`p${i}`} className="dot planned" />)}
-                {rest && <span className="rest-mark">rest</span>}
+              <span className={c("month-day")}>{fromDateKey(date).getDate()}</span>
+              <span className={c("month-marks")}>
+                {Array.from({ length: Math.min(done, 4) }, (_, i) => <span key={`d${i}`} className={c("dot done")} />)}
+                {Array.from({ length: Math.min(Math.max(count - done, 0), 4) }, (_, i) => <span key={`p${i}`} className={c("dot planned")} />)}
+                {rest && <span className={c("rest-mark")}>rest</span>}
               </span>
             </button>
           );
         })}
       </div>
-      <p className="muted small"><span className="dot done" /> practiced · <span className="dot planned" /> planned · pick a day to open its week</p>
+      <p className={c("muted small")}><span className={c("dot done")} /> practiced · <span className={c("dot planned")} /> planned · pick a day to open its week</p>
     </div>
   );
 }

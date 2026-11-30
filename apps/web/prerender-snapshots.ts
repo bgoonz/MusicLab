@@ -6,7 +6,7 @@
  * would, and saves the result as that page's HTML, so search engines and link previews get the real
  * text and links before any JavaScript runs (static pre-rendering: the search benefit of server
  * rendering without a server). It covers the home page, About, Terms, Privacy, the Community list and
- * every published community tool. The built-in practice pages are written by prerender.ts.
+ * every built-in tool's practice page, and every published community tool.
  *
  * It also writes the shells the hosting rewrites serve (firebase.json):
  * - shell.html: public pages that aren't pre-rendered (community tools published after the build);
@@ -18,8 +18,8 @@ import { createReadStream, existsSync, mkdirSync, readFileSync, statSync, writeF
 import { createServer } from "node:http";
 import { extname, join, normalize, resolve } from "node:path";
 import { chromium } from "@playwright/test";
-import { headTags, sitemapUrl } from "./prerender.ts";
-import { HOME_DESCRIPTION, HOME_TITLE } from "./src/library/seo.ts";
+import { headTags, practiceJsonLd, sitemapUrl } from "./prerender.ts";
+import { HOME_DESCRIPTION, HOME_TITLE, PRACTICE_PAGES } from "./src/library/seo.ts";
 
 const [distArg, siteArg] = process.argv.slice(2);
 if (!distArg || !siteArg) {
@@ -32,7 +32,7 @@ const shell = readFileSync(join(dist, "index.html"), "utf8");
 const PAGE_META = /<!-- page-meta -->[\s\S]*?<!-- \/page-meta -->/;
 
 /** Public pages rendered from the app, with the structured data each one describes. */
-const PAGES: { path: string; jsonLd?: (meta: { title: string; description: string; url: string }) => object }[] = [
+const PAGES: { path: string; image?: string; jsonLd?: (meta: { title: string; description: string; url: string }) => object }[] = [
   {
     path: "/",
     jsonLd: ({ url }) => ({
@@ -57,6 +57,8 @@ const PAGES: { path: string; jsonLd?: (meta: { title: string; description: strin
   { path: "/terms" },
   { path: "/privacy" },
   { path: "/community", jsonLd: ({ title, description, url }) => ({ "@context": "https://schema.org", "@type": "CollectionPage", name: title, description, url }) },
+  // One page per built-in tool, with its own share image.
+  ...PRACTICE_PAGES.map((p) => ({ path: `/practice/${p.slug}`, image: `${site}/social/${p.slug}.png`, jsonLd: () => practiceJsonLd(p, site) })),
 ];
 
 const TYPES: Record<string, string> = {
@@ -135,11 +137,11 @@ function write(path: string, html: string) {
   writeFileSync(join(dir, "index.html"), html);
 }
 
-const page = (snap: Snapshot, path: string, jsonLd?: (meta: { title: string; description: string; url: string }) => object) => {
+const page = (snap: Snapshot, path: string, jsonLd?: (meta: { title: string; description: string; url: string }) => object, image = `${site}/social/home.png`) => {
   const url = sitemapUrl(site, path);
   const meta = { title: snap.title, description: snap.description, url };
   return shell
-    .replace(PAGE_META, headTags({ ...meta, image: `${site}/social/home.png`, jsonLd: jsonLd?.(meta) }))
+    .replace(PAGE_META, headTags({ ...meta, image, jsonLd: jsonLd?.(meta) }))
     .replace('<div id="root"></div>', `<div id="root">${snap.html}</div>`);
 };
 
@@ -147,10 +149,11 @@ const { origin, close } = await serve();
 const browser = await chromium.launch();
 try {
   const community: string[] = [];
-  for (const { path, jsonLd } of PAGES) {
+  for (const { path, jsonLd, image } of PAGES) {
     const snap = await snapshot(browser, `${origin}${path}`);
     if (!snap.html.includes("<h1")) throw new Error(`${path} rendered without a heading; is the build broken?`);
-    write(path, page(snap, path, jsonLd));
+    if (snap.title.startsWith("Not found")) throw new Error(`${path} rendered "Not found": does its template still exist?`);
+    write(path, page(snap, path, jsonLd, image));
     console.log(`Pre-rendered ${path}: ${snap.title}`);
     if (path === "/community") community.push(...new Set(snap.links.filter((href) => /^\/community\/[\w-]+$/.test(href))));
   }

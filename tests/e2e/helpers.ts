@@ -7,7 +7,7 @@ export function toolFile(id: string, html: string, extra: Record<string, unknown
 
 export const status = (page: Page) => page.getByTestId("status");
 export const consolePanel = (page: Page) => page.getByTestId("console");
-export const toolFrame = (page: Page) => page.frameLocator("iframe.tool-iframe");
+export const toolFrame = (page: Page) => page.frameLocator('iframe[data-testid="tool-iframe"]');
 
 /** Paste a tool file into a fresh workshop and run it (this also saves it as one of your tools). */
 export async function runTool(page: Page, source: string, expectedStatus = "running") {

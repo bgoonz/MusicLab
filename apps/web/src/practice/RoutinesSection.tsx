@@ -3,6 +3,10 @@ import { Link, useNavigate } from "react-router";
 import { useServices } from "../app/services";
 import { timeAgo } from "../library/files";
 import { newRoutine, starterRoutine, totalMinutes, type RoutineRecord, type SessionRecord } from "../services/routines";
+import { classes } from "../app/classes";
+import styles from "./RoutinesSection.module.css";
+
+const c = classes(styles);
 
 /**
  * Your routines, where you left off, and recent sessions: the practice part of the calendar page
@@ -28,47 +32,47 @@ export function RoutinesSection({ refreshKey = 0 }: { refreshKey?: number }) {
   const last = recent[0];
 
   return (
-    <div className="routines-section">
-      <div className="shelf-head">
+    <div className={c("routines-section")}>
+      <div className={c("shelf-head")}>
         <div>
           <h2>Your routines</h2>
-          <p className="muted small">Routines open each drill with its settings and a timer, and end with a recap of what you did.</p>
+          <p className={c("muted small")}>Routines open each drill with its settings and a timer, and end with a recap of what you did.</p>
         </div>
-        <button type="button" className="primary" data-testid="new-routine" onClick={() => void create(newRoutine(user.id), "edit")}>New routine</button>
+        <button type="button" className={c("primary")} data-testid="new-routine" onClick={() => void create(newRoutine(user.id), "edit")}>New routine</button>
       </div>
-      {auth.canSignIn && user.isGuest && <p className="muted small">Saved on this device. Sign in to keep routines and your practice history in your account.</p>}
+      {auth.canSignIn && user.isGuest && <p className={c("muted small")}>Saved on this device. Sign in to keep routines and your practice history in your account.</p>}
 
       {last && (
-        <section className="banner pick-up" data-testid="pick-up">
+        <section className={c("banner pick-up")} data-testid="pick-up">
           <strong>Last time</strong>: {last.routineTitle}, {timeAgo(last.endedAt)}.{" "}
           {last.pickUp ? <>Pick up with: {last.pickUp}</> : null}
         </section>
       )}
 
       {list === null ? null : list.length === 0 ? (
-        <div className="empty-shelf">
-          <p className="muted">No routines yet. Start with a ready-made warm-up, build your own, or make one from a lesson's practice plan.</p>
-          <div className="row center">
-            <button type="button" className="primary" data-testid="starter-routine" onClick={() => void create(starterRoutine(user.id), "play")}>
+        <div className={c("empty-shelf")}>
+          <p className={c("muted")}>No routines yet. Start with a ready-made warm-up, build your own, or make one from a lesson's practice plan.</p>
+          <div className={c("row center")}>
+            <button type="button" className={c("primary")} data-testid="starter-routine" onClick={() => void create(starterRoutine(user.id), "play")}>
               Start the 10-minute warm-up
             </button>
             <Link to="/lessons">From a lesson</Link>
           </div>
         </div>
       ) : (
-        <div className="cards" data-testid="routines">
+        <div className={c("cards")} data-testid="routines">
           {list.map((routine) => (
-            <div key={routine.id} className="card routine-card">
-              <span className="card-category">{totalMinutes(routine)} min · {routine.drills.length} {routine.drills.length === 1 ? "drill" : "drills"}</span>
+            <div key={routine.id} className={c("card routine-card")}>
+              <span className={c("card-category")}>{totalMinutes(routine)} min · {routine.drills.length} {routine.drills.length === 1 ? "drill" : "drills"}</span>
               <strong>{routine.title}</strong>
-              <span className="card-description">{routine.drills.map((d) => d.title).join(" → ") || "No drills yet"}</span>
-              <span className="card-meta">{routine.lastPracticedAt ? `Practiced ${timeAgo(routine.lastPracticedAt)}` : "Not practiced yet"}</span>
-              <div className="row">
-                <Link to={`/routines/${routine.id}/play`} className={`button primary${routine.drills.length ? "" : " disabled"}`} aria-disabled={!routine.drills.length}
+              <span className={c("card-description")}>{routine.drills.map((d) => d.title).join(" → ") || "No drills yet"}</span>
+              <span className={c("card-meta")}>{routine.lastPracticedAt ? `Practiced ${timeAgo(routine.lastPracticedAt)}` : "Not practiced yet"}</span>
+              <div className={c("row")}>
+                <Link to={`/routines/${routine.id}/play`} className={c(`button primary${routine.drills.length ? "" : " disabled"}`)} aria-disabled={!routine.drills.length}
                   onClick={(event) => { if (!routine.drills.length) event.preventDefault(); }}>
                   Start
                 </Link>
-                <Link to={`/routines/${routine.id}`} className="button">Edit</Link>
+                <Link to={`/routines/${routine.id}`} className={c("button")}>Edit</Link>
               </div>
             </div>
           ))}
@@ -76,16 +80,16 @@ export function RoutinesSection({ refreshKey = 0 }: { refreshKey?: number }) {
       )}
 
       {recent.length > 0 && (
-        <section className="shelf" aria-labelledby="history-title">
-          <div className="shelf-head"><h2 id="history-title">Recent practice</h2></div>
-          <ul className="history" data-testid="history">
+        <section className={c("shelf")} aria-labelledby="history-title">
+          <div className={c("shelf-head")}><h2 id="history-title">Recent practice</h2></div>
+          <ul className={c("history")} data-testid="history">
             {recent.map((session) => {
               const minutes = Math.round(session.drills.reduce((sum, d) => sum + d.seconds, 0) / 60);
               return (
                 <li key={session.id}>
                   <strong>{session.routineTitle}</strong>
-                  <span className="muted small">{new Date(session.endedAt).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })} · {minutes} min</span>
-                  <span className="small">{session.drills.filter((d) => d.result?.summary).map((d) => `${d.title}: ${d.result!.summary}`).join(" · ")}</span>
+                  <span className={c("muted small")}>{new Date(session.endedAt).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })} · {minutes} min</span>
+                  <span className={c("small")}>{session.drills.filter((d) => d.result?.summary).map((d) => `${d.title}: ${d.result!.summary}`).join(" · ")}</span>
                 </li>
               );
             })}

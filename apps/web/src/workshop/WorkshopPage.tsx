@@ -22,6 +22,10 @@ import { asNewTool, type ToolRecord, type ToolVersionRecord, type VersionKind } 
 import { PermissionBadges } from "../tool/PermissionBadges";
 import { AiBar, type GenerationState } from "./AiBar";
 import { usePageMeta } from "../app/page-meta";
+import { classes } from "../app/classes";
+import styles from "./WorkshopPage.module.css";
+
+const c = classes(styles);
 
 const CODE_KEY = "practice-lab:workshop-code";
 
@@ -365,18 +369,18 @@ export function WorkshopPage() {
   const statusLabel = useMemo(() => (running ? status : "stopped"), [running, status]);
   const errorLines = logs.filter((l) => l.level === "error" || (l.level === "warn" && l.text.startsWith("Blocked by the sandbox")));
 
-  if (subject.kind === "loading") return <main className="page" />;
+  if (subject.kind === "loading") return <main className={c("page")} />;
   if (subject.kind === "missing") {
     return (
-      <main className="page narrow">
+      <main className={c("page narrow")}>
         <h1>Tool not found</h1>
-        <p className="muted">It may have been deleted. <Link to="/">Back to the library</Link>.</p>
+        <p className={c("muted")}>It may have been deleted. <Link to="/">Back to the library</Link>.</p>
       </main>
     );
   }
 
   return (
-    <main className="page workshop">
+    <main className={c("page workshop")}>
       <AiBar
         initialPrompt={pendingPrompt.current ?? undefined}
         initialLesson={pendingLesson.current ?? undefined}
@@ -399,12 +403,12 @@ export function WorkshopPage() {
       />
 
       {lessonLink && (
-        <p className="banner" data-testid="lesson-banner">
+        <p className={c("banner")} data-testid="lesson-banner">
           Building a tool for your lesson <strong>{lessonLink.lessonTitle}</strong>. <Link to={`/lessons/${lessonLink.lessonId}`}>Back to the lesson</Link>
         {linkFailure && (
             <>
-              {" "}<span className="error">Couldn't link the tool to the lesson ({linkFailure.message}).</span>{" "}
-              <button type="button" className="link" data-testid="retry-link"
+              {" "}<span className={c("error")}>Couldn't link the tool to the lesson ({linkFailure.message}).</span>{" "}
+              <button type="button" className={c("link")} data-testid="retry-link"
                 onClick={() => void linkToLesson(linkFailure.toolId).then((ok) => ok && setGen((g) => ({ ...g, summary: "It's linked to your lesson plan." })))}>
                 Try again
               </button>
@@ -414,21 +418,21 @@ export function WorkshopPage() {
       )}
 
       {subject.kind === "template" && (
-        <p className="banner" data-testid="template-banner">
+        <p className={c("banner")} data-testid="template-banner">
           This is the <strong>{subject.tool.manifest.title}</strong> template. Changes you make are saved as your own copy.
         </p>
       )}
 
-      <div className="pg-toolbar">
+      <div className={c("pg-toolbar")}>
         <div>
-          <p className="crumbs">
+          <p className={c("crumbs")}>
             <Link to="/">Library</Link>
             {subject.kind === "saved" && <> / <Link to={`/t/${subject.record.id}`}>Open tool</Link></>}
           </p>
           <h1>{tool?.manifest.title ?? "New tool"}</h1>
           <p>{tool?.manifest.description} {tool && <PermissionBadges permissions={tool.manifest.permissions} />}</p>
         </div>
-        <div className="pg-actions">
+        <div className={c("pg-actions")}>
           {versions.length > 1 && (
             <select aria-label="Version" data-testid="versions" value={versionId ?? ""} onChange={(event) => void chooseVersion(event.target.value)}>
               {versions.map((v) => (
@@ -436,7 +440,7 @@ export function WorkshopPage() {
               ))}
             </select>
           )}
-          {tool && <span className={`pg-status ${statusLabel}`} data-testid="status">{statusLabel}</span>}
+          {tool && <span className={c(`pg-status ${statusLabel}`)} data-testid="status">{statusLabel}</span>}
           {tool && <button type="button" onClick={() => startRun(tool)}>Restart</button>}
           {tool && <button type="button" onClick={() => setRunning(false)} disabled={!running}>Stop</button>}
           {tool && <button type="button" onClick={() => downloadTool(tool)}>Export</button>}
@@ -447,9 +451,9 @@ export function WorkshopPage() {
       </div>
 
       {!showCode && errorLines.length > 0 && tool && (
-        <div className="pg-error-bar" role="alert">
+        <div className={c("pg-error-bar")} role="alert">
           <span>{errorLines.length === 1 ? "The tool reported an error" : `The tool reported ${errorLines.length} errors`}: {errorLines.at(-1)!.text}</span>
-          <div className="row">
+          <div className={c("row")}>
             {ai.toolSource !== "none" && (
               <button type="button" data-testid="fix-with-ai" disabled={gen.busy} onClick={() => repair(errorLines.map((l) => l.text), undefined, 1)}>Fix with AI</button>
             )}
@@ -458,31 +462,31 @@ export function WorkshopPage() {
         </div>
       )}
 
-      <div className={`pg-stage${showCode ? "" : " tall"}`}>
+      <div className={c(`pg-stage${showCode ? "" : " tall"}`)}>
         {tool && running ? (
           <ToolFrame key={runKey} tool={tool} theme={theme} progress={progress} onEvent={onEvent} />
         ) : (
-          <div className="pg-stopped">
+          <div className={c("pg-stopped")}>
             {tool ? (
               <>
                 <p>Tool stopped.</p>
-                <button type="button" className="primary" onClick={() => startRun(tool)}>Run</button>
+                <button type="button" className={c("primary")} onClick={() => startRun(tool)}>Run</button>
               </>
             ) : (
-              <p className="muted">
+              <p className={c("muted")}>
                 Describe a tool above to build it, <Link to="/">start from a template</Link>, or{" "}
-                <button type="button" className="link" onClick={() => setShowCode(true)}>paste a tool file</button>.
+                <button type="button" className={c("link")} onClick={() => setShowCode(true)}>paste a tool file</button>.
               </p>
             )}
           </div>
         )}
       </div>
 
-      {showCode && <div className="pg-panels">
-        <section className="pg-panel">
-          <div className="pg-panel-head">
+      {showCode && <div className={c("pg-panels")}>
+        <section className={c("pg-panel")}>
+          <div className={c("pg-panel-head")}>
             <h2>Tool file</h2>
-            <button type="button" className="primary" data-testid="run" onClick={() => void run()}>Run</button>
+            <button type="button" className={c("primary")} data-testid="run" onClick={() => void run()}>Run</button>
           </div>
           <textarea
             data-testid="source"
@@ -494,12 +498,12 @@ export function WorkshopPage() {
               if ((event.metaKey || event.ctrlKey) && event.key === "Enter") void run();
             }}
           />
-          {parseError && <p className="pg-error" role="alert">{parseError}</p>}
+          {parseError && <p className={c("pg-error")} role="alert">{parseError}</p>}
         </section>
-        <section className="pg-panel">
-          <div className="pg-panel-head">
+        <section className={c("pg-panel")}>
+          <div className={c("pg-panel-head")}>
             <h2>Console</h2>
-            <div className="row">
+            <div className={c("row")}>
               {errorLines.length > 0 && tool && ai.toolSource !== "none" && (
                 <button type="button" data-testid="fix-with-ai" disabled={gen.busy} onClick={() => repair(errorLines.map((l) => l.text), undefined, 1)}>
                   Fix with AI
@@ -508,10 +512,10 @@ export function WorkshopPage() {
               <button type="button" onClick={() => setLogs([])}>Clear</button>
             </div>
           </div>
-          <ol className="pg-console" data-testid="console">
-            {logs.length === 0 && <li className="empty">No output yet.</li>}
+          <ol className={c("pg-console")} data-testid="console">
+            {logs.length === 0 && <li className={c("empty")}>No output yet.</li>}
             {logs.map((entry) => (
-              <li key={entry.id} className={entry.level}>{entry.text}</li>
+              <li key={entry.id} className={c(entry.level)}>{entry.text}</li>
             ))}
           </ol>
         </section>

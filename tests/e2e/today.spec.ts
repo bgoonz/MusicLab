@@ -83,7 +83,7 @@ test("a lesson's practice plan becomes a routine", async ({ page }) => {
   await expect(page.getByTestId("routine-title")).toHaveValue("Practice: Ear lesson");
   await expect(page.getByTestId("drills")).toContainText("Interval Ear Trainer");
   await expect(page.getByLabel("Minutes for Fifths by ear")).toHaveValue("4");
-  await expect(page.getByTestId("drills").locator(".drill")).toHaveCount(1);
+  await expect(page.getByTestId("drills").getByTestId("drill")).toHaveCount(1);
 });
 
 test("what a drill missed comes back the next time the routine runs", async ({ page }) => {

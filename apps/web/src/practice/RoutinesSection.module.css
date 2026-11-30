@@ -1,0 +1,6 @@
+:global(.row).center { justify-content: center; }
+.pick-up { font-size: 14px; }
+.routine-card :global(.row) { margin-top: 6px; }
+.history { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.history li { display: grid; gap: 2px; padding: 10px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
+.routines-section { display: grid; gap: 14px; }

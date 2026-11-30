@@ -1,6 +1,10 @@
 import type { ModelInfo } from "@practice-lab/protocol";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { EFFORT_GUIDE, MODEL_GUIDE } from "./model-guide";
+import { classes } from "../app/classes";
+import styles from "./ModelGuide.module.css";
+
+const c = classes(styles);
 
 function livePrice(models: ModelInfo[], id: string) {
   const m = models.find((x) => x.id === id);
@@ -68,11 +72,11 @@ export function ModelGuide({ models, current, onPick }: {
   }, [open]);
 
   return (
-    <div className="model-guide" ref={root} onMouseEnter={show} onMouseLeave={hideSoon}>
+    <div className={c("model-guide")} ref={root} onMouseEnter={show} onMouseLeave={hideSoon}>
       <button
         type="button"
         ref={trigger}
-        className="model-guide-trigger"
+        className={c("model-guide-trigger")}
         aria-label="Which model should I use?"
         aria-expanded={open}
         aria-controls={panelId}
@@ -83,30 +87,30 @@ export function ModelGuide({ models, current, onPick }: {
         ?
       </button>
       {open && (
-        <div id={panelId} className="model-guide-panel" style={place} role="dialog" aria-label="Choosing a model" data-testid="model-guide">
-          <div className="model-guide-head">
+        <div id={panelId} className={c("model-guide-panel")} style={place} role="dialog" aria-label="Choosing a model" data-testid="model-guide">
+          <div className={c("model-guide-head")}>
             <h3>Choosing a model</h3>
-            <button type="button" className="link" onClick={close}>Close</button>
+            <button type="button" className={c("link")} onClick={close}>Close</button>
           </div>
-          <p className="muted small">
+          <p className={c("muted small")}>
             The first four were tested by building the same 4 practice tools with each. Times and costs are per tool at medium effort. Prices are OpenRouter's current ones.
           </p>
-          <ul className="model-guide-list">
+          <ul className={c("model-guide-list")}>
             {MODEL_GUIDE.map((m) => {
               const price = livePrice(models, m.id);
               const chosen = m.id === current;
               return (
-                <li key={m.id} className={chosen ? "chosen" : undefined} data-testid="model-guide-item">
-                  <div className="model-guide-title">
+                <li key={m.id} className={c(chosen ? "chosen" : undefined)} data-testid="model-guide-item">
+                  <div className={c("model-guide-title")}>
                     <strong>{m.name}</strong>
-                    <span className="model-guide-tag">{m.tag}</span>
-                    <button type="button" className={chosen ? "" : "primary"} disabled={chosen} onClick={() => { onPick(m.id); close(); }} data-testid="model-guide-use">
+                    <span className={c("model-guide-tag")}>{m.tag}</span>
+                    <button type="button" className={c(chosen ? "" : "primary")} disabled={chosen} onClick={() => { onPick(m.id); close(); }} data-testid="model-guide-use">
                       {chosen ? "In use" : "Use"}
                     </button>
                   </div>
                   <p>{m.bestFor}</p>
-                  {m.watchOut && <p className="muted">{m.watchOut}</p>}
-                  <p className="model-guide-stats">
+                  {m.watchOut && <p className={c("muted")}>{m.watchOut}</p>}
+                  <p className={c("model-guide-stats")}>
                     {m.tested ? <span>Tested: {m.tested.seconds} s · {money(m.tested.costPerTool)} per tool · {m.tested.clean} ran without errors</span> : <span>Not tested yet</span>}
                     {price && <span>{price}</span>}
                   </p>
@@ -115,12 +119,12 @@ export function ModelGuide({ models, current, onPick }: {
             })}
           </ul>
           <h4>Effort</h4>
-          <dl className="model-guide-effort">
+          <dl className={c("model-guide-effort")}>
             {EFFORT_GUIDE.map((e) => (
               <div key={e.effort}><dt>{e.effort[0]!.toUpperCase() + e.effort.slice(1)}</dt><dd>{e.text}</dd></div>
             ))}
           </dl>
-          <p className="muted small">You can also type any model ID from openrouter.ai/models.</p>
+          <p className={c("muted small")}>You can also type any model ID from openrouter.ai/models.</p>
         </div>
       )}
     </div>

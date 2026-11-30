@@ -1,4 +1,8 @@
 import { Fragment, type ReactNode } from "react";
+import { classes } from "../app/classes";
+import styles from "./Notes.module.css";
+
+const c = classes(styles);
 
 /** **bold** inside a line, as React elements (never HTML). */
 function inline(text: string): ReactNode {
@@ -49,7 +53,7 @@ export function parseNotes(source: string): Block[] {
 /** Lesson notes in light Markdown: headings, bullet and numbered lists, paragraphs and bold. */
 export function Notes({ source }: { source: string }) {
   return (
-    <div className="lesson-notes">
+    <div className={c("lesson-notes")} data-testid="lesson-notes">
       {parseNotes(source).map((block, i) => {
         if (block.kind === "heading") {
           const Tag = `h${block.level}` as const;

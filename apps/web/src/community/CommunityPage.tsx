@@ -6,6 +6,10 @@ import { usePageMeta } from "../app/page-meta";
 import { timeAgo } from "../library/files";
 import { communityKey, type PublishedTool, type RatingSummary } from "../services/community";
 import { RatingBadge } from "./Ratings";
+import { classes } from "../app/classes";
+import styles from "./CommunityPage.module.css";
+
+const c = classes(styles);
 
 type Sort = "new" | "top";
 
@@ -48,17 +52,17 @@ export function CommunityPage() {
   }, [tools, search, category, sort, ratings]);
 
   return (
-    <main className="page community">
+    <main className={c("page community")}>
       <div>
         <h1>Community</h1>
-        <p className="muted">
+        <p className={c("muted")}>
           Practice tools other musicians built and shared. Open one to practice with it, rate it out of 10, or add it to
           your library to make it your own.
           {community.scope === "device" && " Accounts aren't set up here, so this catalog lives on this device."}
         </p>
       </div>
 
-      <div className="community-filters">
+      <div className={c("community-filters")}>
         <input type="search" aria-label="Search community tools" placeholder="Search: intervals, swing, bass clef…" value={search} data-testid="community-search"
           onChange={(event) => setSearch(event.target.value)} />
         <select aria-label="Category" value={category} onChange={(event) => setCategory(event.target.value)}>
@@ -71,23 +75,23 @@ export function CommunityPage() {
         </select>
       </div>
 
-      {error && <p className="error" role="alert">Couldn't load the community: {error}</p>}
+      {error && <p className={c("error")} role="alert">Couldn't load the community: {error}</p>}
       {tools === null && !error ? (
-        <p className="muted">Loading…</p>
+        <p className={c("muted")}>Loading…</p>
       ) : tools?.length === 0 ? (
-        <div className="empty-shelf muted">
+        <div className={c("empty-shelf muted")}>
           <p>Nobody has published a tool yet. Open one of <Link to="/">your tools</Link> and choose <strong>Publish to community</strong> to be the first.</p>
         </div>
       ) : shown.length === 0 && tools ? (
-        <p className="muted">No tools match.</p>
+        <p className={c("muted")}>No tools match.</p>
       ) : (
-        <div className="cards" data-testid="community-list">
+        <div className={c("cards")} data-testid="community-list">
           {shown.map((tool) => (
-            <Link key={tool.id} to={`/community/${tool.id}`} className="card">
-              <span className="card-category">{tool.category}</span>
+            <Link key={tool.id} to={`/community/${tool.id}`} className={c("card")}>
+              <span className={c("card-category")}>{tool.category}</span>
               <strong>{tool.title}</strong>
-              <span className="card-description">{tool.description}</span>
-              <span className="card-meta row spread">
+              <span className={c("card-description")}>{tool.description}</span>
+              <span className={c("card-meta row spread")}>
                 <RatingBadge summary={ratings[tool.id]} />
                 <span>by {tool.ownerName} · {timeAgo(tool.updatedAt)}</span>
               </span>

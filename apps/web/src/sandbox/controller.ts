@@ -15,6 +15,7 @@ import {
 } from "@practice-lab/protocol";
 import type { ProgressRepository } from "../services/progress";
 import { InputBroker } from "./input";
+import styles from "./controller.module.css";
 
 /**
  * - booting: iframe created, waiting for the tool to load
@@ -93,7 +94,8 @@ export class SandboxController {
     iframe.setAttribute("allow", "autoplay");
     iframe.referrerPolicy = "no-referrer";
     iframe.title = tool.manifest.title;
-    iframe.className = "tool-iframe";
+    iframe.className = styles["tool-iframe"] ?? "tool-iframe";
+    iframe.dataset.testid = "tool-iframe";
     this.#iframe = iframe;
 
     window.addEventListener("message", this.#onMessage);

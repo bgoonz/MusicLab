@@ -4,6 +4,10 @@ import { useServices } from "../app/services";
 import { communityKey, publicName, publishVersion, publishedId, type PublishedTool, type RatingSummary } from "../services/community";
 import type { ToolRecord, ToolVersionRecord } from "../services/tools";
 import { RatingBadge } from "./Ratings";
+import { classes } from "../app/classes";
+import styles from "./PublishPanel.module.css";
+
+const c = classes(styles);
 
 /**
  * On a tool you built: publish the version you're looking at to the community, update it, or take
@@ -32,8 +36,8 @@ export function PublishPanel({ record, version }: { record: ToolRecord; version:
 
   if (!community.canWrite(user)) {
     return (
-      <p className="publish-panel muted small">
-        <button type="button" className="link" onClick={() => void auth.signIn().catch(() => {})}>Sign in</button> to share this tool with the community.
+      <p className={c("publish-panel muted small")}>
+        <button type="button" className={c("link")} onClick={() => void auth.signIn().catch(() => {})}>Sign in</button> to share this tool with the community.
       </p>
     );
   }
@@ -59,37 +63,37 @@ export function PublishPanel({ record, version }: { record: ToolRecord; version:
   }
 
   return (
-    <div className="publish-panel" data-testid="publish-panel">
+    <div className={c("publish-panel")} data-testid="publish-panel">
       {published ? (
-        <div className="row">
-          <span className="small">
+        <div className={c("row")}>
+          <span className={c("small")}>
             <strong>Published</strong> (version {published.version}) as {published.ownerName} · <RatingBadge summary={summary} />
           </span>
-          <Link to={`/community/${published.id}`} className="button" data-testid="view-published">View in community</Link>
+          <Link to={`/community/${published.id}`} className={c("button")} data-testid="view-published">View in community</Link>
           {published.version !== version.number && (
             <button type="button" disabled={state.kind === "busy"} onClick={() => void publish()}>Publish version {version.number} instead</button>
           )}
-          <button type="button" className="danger" disabled={state.kind === "busy"} onClick={() => void unpublish()}>Unpublish</button>
+          <button type="button" className={c("danger")} disabled={state.kind === "busy"} onClick={() => void unpublish()}>Unpublish</button>
         </div>
       ) : open ? (
-        <form className="publish-form" onSubmit={(event) => { event.preventDefault(); void publish(); }}>
-          <p className="small">
+        <form className={c("publish-form")} onSubmit={(event) => { event.preventDefault(); void publish(); }}>
+          <p className={c("small")}>
             Anyone will be able to open, use and copy version {version.number} of <strong>{version.tool.manifest.title}</strong>: its title,
             description and code. Your saved progress and other versions stay private.
           </p>
           <label>
-            <span className="small">Show my name as</span>
+            <span className={c("small")}>Show my name as</span>
             <input type="text" maxLength={40} value={name} data-testid="publish-name" onChange={(event) => setName(event.target.value)} />
           </label>
-          <div className="row">
-            <button type="submit" className="primary" data-testid="confirm-publish" disabled={state.kind === "busy"}>Publish</button>
+          <div className={c("row")}>
+            <button type="submit" className={c("primary")} data-testid="confirm-publish" disabled={state.kind === "busy"}>Publish</button>
             <button type="button" onClick={() => setOpen(false)}>Cancel</button>
           </div>
         </form>
       ) : (
         <button type="button" data-testid="publish" onClick={() => setOpen(true)}>Publish to community</button>
       )}
-      {state.kind === "error" && <p className="error small" role="alert">Couldn't publish: {state.message}</p>}
+      {state.kind === "error" && <p className={c("error small")} role="alert">Couldn't publish: {state.message}</p>}
     </div>
   );
 }

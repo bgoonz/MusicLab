@@ -13,6 +13,10 @@ import { importToolFile, timeAgo } from "./files";
 import { pageByFile } from "./seo";
 import { TEMPLATES, groupByCategory } from "./templates";
 import { ToolCard } from "./ToolCard";
+import { classes } from "../app/classes";
+import styles from "./LibraryPage.module.css";
+
+const c = classes(styles);
 
 const GROUPS = groupByCategory(TEMPLATES);
 const TEMPLATE_IDS = new Set(TEMPLATES.flatMap((t) => (t.tool ? [t.tool.manifest.id] : [])));
@@ -90,14 +94,14 @@ export function LibraryPage() {
   }
 
   return (
-    <main className="page library">
-      <section className="hero" aria-labelledby="hero-title">
+    <main className={c("page library")}>
+      <section className={c("hero")} aria-labelledby="hero-title">
         <h1 id="hero-title">What do you want to practice?</h1>
-        <p className="muted">
+        <p className={c("muted")}>
           Describe it and Practice Lab builds a tool for it. Had a lesson? <Link to="/lessons/new">Paste the transcript or your notes</Link> to
           get clean notes and a practice plan.
         </p>
-        <form className="hero-form" onSubmit={(event) => { event.preventDefault(); build(); }}>
+        <form className={c("hero-form")} onSubmit={(event) => { event.preventDefault(); build(); }}>
           <textarea
             data-testid="hero-prompt"
             rows={2}
@@ -111,60 +115,60 @@ export function LibraryPage() {
               }
             }}
           />
-          <button type="submit" className="primary" data-testid="hero-build" disabled={!prompt.trim()}>Build it</button>
+          <button type="submit" className={c("primary")} data-testid="hero-build" disabled={!prompt.trim()}>Build it</button>
         </form>
-        <div className="ideas">
+        <div className={c("ideas")}>
           {IDEAS.slice(1).map((idea) => (
-            <button key={idea} type="button" className="chip" onClick={() => setPrompt(idea)}>{idea}</button>
+            <button key={idea} type="button" className={c("chip")} onClick={() => setPrompt(idea)}>{idea}</button>
           ))}
         </div>
         {ai.keySource === "none" && <AiUsage kind="build" />}
       </section>
 
       {deviceCount > 0 && (
-        <div className="banner row" data-testid="move-banner">
+        <div className={c("banner row")} data-testid="move-banner">
           <span>
             {deviceCount === 1 ? "1 item is" : `${deviceCount} tools, lessons and routines are`} saved only on this device from before you signed in.
           </span>
-          <button type="button" className="primary" disabled={moving !== null && !moving.startsWith("Couldn't")} onClick={() => void moveToAccount()}>
+          <button type="button" className={c("primary")} disabled={moving !== null && !moving.startsWith("Couldn't")} onClick={() => void moveToAccount()}>
             Move to my account
           </button>
-          {moving && <span className="muted small">{moving}</span>}
+          {moving && <span className={c("muted small")}>{moving}</span>}
         </div>
       )}
 
-      <section className="shelf" aria-labelledby="mine-title">
-        <div className="shelf-head">
+      <section className={c("shelf")} aria-labelledby="mine-title">
+        <div className={c("shelf-head")}>
           <h2 id="mine-title">Your tools</h2>
-          {auth.canSignIn && user.isGuest && <span className="muted small">Saved on this device. Sign in to keep them in your account.</span>}
-          <div className="row">
+          {auth.canSignIn && user.isGuest && <span className={c("muted small")}>Saved on this device. Sign in to keep them in your account.</span>}
+          <div className={c("row")}>
             <button type="button" onClick={() => fileInput.current?.click()}>Import tool file</button>
             <input ref={fileInput} type="file" accept=".html,text/html" hidden data-testid="import-file" onChange={(event) => void onImport(event.target.files?.[0])} />
           </div>
         </div>
-        {importError && <p className="error" role="alert">{importError}</p>}
+        {importError && <p className={c("error")} role="alert">{importError}</p>}
         {mine === null ? null : mine.length === 0 ? (
-          <p className="empty-shelf muted">Tools you build, customize or import are saved here, with every version.</p>
+          <p className={c("empty-shelf muted")}>Tools you build, customize or import are saved here, with every version.</p>
         ) : (
-          <div className={cardsClass} data-testid="my-tools">
+          <div className={c(cardsClass)} data-testid="my-tools">
             {mine.map((tool) => <ToolCard key={tool.id} tool={tool} />)}
           </div>
         )}
       </section>
 
-      <section className="shelf" aria-labelledby="templates-title">
-        <div className="shelf-head">
+      <section className={c("shelf")} aria-labelledby="templates-title">
+        <div className={c("shelf-head")}>
           <h2 id="templates-title">Templates</h2>
-          <span className="muted small">Ready to use, or customize them into your own</span>
+          <span className={c("muted small")}>Ready to use, or customize them into your own</span>
         </div>
         {GROUPS.map((group) => (
-          <div key={group.category} className="template-group">
+          <div key={group.category} className={c("template-group")}>
             <h3>{group.category}</h3>
-            <div className={cardsClass}>
+            <div className={c(cardsClass)}>
               {group.templates.map((template) => (
-                <Link key={template.file} to={pageByFile(template.file) ? `/practice/${pageByFile(template.file)!.slug}` : `/templates/${template.file}`} className="card template">
+                <Link key={template.file} to={pageByFile(template.file) ? `/practice/${pageByFile(template.file)!.slug}` : `/templates/${template.file}`} className={c("card template")}>
                   <strong>{template.tool?.manifest.title ?? template.file}</strong>
-                  <span className="card-description">{template.tool?.manifest.description}</span>
+                  <span className={c("card-description")}>{template.tool?.manifest.description}</span>
                 </Link>
               ))}
             </div>

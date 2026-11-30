@@ -4,6 +4,10 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { SANDBOX_ORIGIN } from "../config";
 import type { ProgressRepository } from "../services/progress";
 import { SandboxController, type SandboxEvent, type SandboxStatus } from "./controller";
+import { classes } from "../app/classes";
+import styles from "./ToolFrame.module.css";
+
+const c = classes(styles);
 
 interface ToolFrameProps {
   tool: Tool;
@@ -81,24 +85,25 @@ export function ToolFrame({ tool, theme, progress, settings, review, onEvent, cl
 
   return (
     <div
-      className={`tool-frame ${className ?? ""}`}
+      className={c(`tool-frame ${className ?? ""}`)}
+      data-testid="tool-frame"
       style={contentHeight ? ({ "--content-height": `${contentHeight}px` } as CSSProperties) : undefined}
     >
-      <div ref={container} className="tool-frame-host" />
+      <div ref={container} className={c("tool-frame-host")} />
       {(listening.microphone || listening.midi) && !failure && (
         // Drawn by the app, outside the sandbox, so a tool can't hide that it's listening.
-        <div className="listening" role="status" data-testid="listening">
-          <span className="listening-dot" aria-hidden="true" />
+        <div className={c("listening")} role="status" data-testid="listening">
+          <span className={c("listening-dot")} aria-hidden="true" />
           {listening.microphone && listening.midi ? "Listening to the microphone and MIDI" : listening.microphone ? "Listening to the microphone" : "Listening to MIDI"}
           {listening.microphone && <button type="button" onClick={() => controller.current?.stopInput("microphone")}>Stop mic</button>}
           {listening.midi && <button type="button" onClick={() => controller.current?.stopInput("midi")}>Stop MIDI</button>}
         </div>
       )}
       {failure && (
-        <div className="tool-frame-failure" role="alert">
+        <div className={c("tool-frame-failure")} role="alert">
           <strong>{FAILURE_TITLES[failure.status]}</strong>
           {failure.reason && <p>{failure.reason}</p>}
-          <button type="button" className="primary" onClick={() => setGeneration((value) => value + 1)}>
+          <button type="button" className={c("primary")} onClick={() => setGeneration((value) => value + 1)}>
             Restart tool
           </button>
         </div>

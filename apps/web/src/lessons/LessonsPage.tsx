@@ -3,6 +3,10 @@ import { Link } from "react-router";
 import { useServices } from "../app/services";
 import type { LessonRecord } from "../services/lessons";
 import { usePageMeta } from "../app/page-meta";
+import { classes } from "../app/classes";
+import styles from "./LessonsPage.module.css";
+
+const c = classes(styles);
 
 export function formatLessonDate(date: string) {
   const [y, m, d] = date.split("-").map(Number);
@@ -28,36 +32,36 @@ export function LessonsPage() {
   }, [lessons, attempt]);
 
   return (
-    <main className="page lessons">
-      <div className="tool-head">
+    <main className={c("page lessons")}>
+      <div className={c("tool-head")}>
         <div>
           <h1>Lessons</h1>
-          <p className="muted">Your lesson notes and what to practice from each one.</p>
+          <p className={c("muted")}>Your lesson notes and what to practice from each one.</p>
         </div>
-        <Link to="/lessons/new" className="button primary" data-testid="new-lesson">Add a lesson</Link>
+        <Link to="/lessons/new" className={c("button primary")} data-testid="new-lesson">Add a lesson</Link>
       </div>
-      {auth.canSignIn && user.isGuest && <p className="muted small">Saved on this device. Sign in to keep lessons in your account.</p>}
+      {auth.canSignIn && user.isGuest && <p className={c("muted small")}>Saved on this device. Sign in to keep lessons in your account.</p>}
 
       {error && (
-        <p className="error" role="alert">
+        <p className={c("error")} role="alert">
           Couldn't load your lessons: {error} <button type="button" onClick={() => setAttempt((n) => n + 1)}>Try again</button>
         </p>
       )}
       {list === null ? null : list.length === 0 ? (
-        <div className="empty-shelf muted">
+        <div className={c("empty-shelf muted")}>
           <p>Paste the transcript of a lesson, or your notes from it. AI tidies it up into notes and a practice plan, and builds tools for the plan.</p>
           <p><Link to="/lessons/new">Add your first lesson</Link></p>
         </div>
       ) : (
-        <div className="cards" data-testid="lesson-list">
+        <div className={c("cards")} data-testid="lesson-list">
           {list.map((lesson) => {
             const done = lesson.plan.filter((item) => item.done).length;
             return (
-              <Link key={lesson.id} to={`/lessons/${lesson.id}`} className="card">
-                <span className="card-category">{formatLessonDate(lesson.lessonDate)}</span>
+              <Link key={lesson.id} to={`/lessons/${lesson.id}`} className={c("card")}>
+                <span className={c("card-category")}>{formatLessonDate(lesson.lessonDate)}</span>
                 <strong>{lesson.title}</strong>
-                <span className="card-description">{lesson.summary || lesson.notes.slice(0, 200)}</span>
-                <span className="card-meta">
+                <span className={c("card-description")}>{lesson.summary || lesson.notes.slice(0, 200)}</span>
+                <span className={c("card-meta")}>
                   {lesson.plan.length > 0 ? `${done} of ${lesson.plan.length} practiced` : lesson.cleaned ? "No practice plan" : "Not cleaned up yet"}
                 </span>
               </Link>
