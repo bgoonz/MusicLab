@@ -324,6 +324,53 @@ test("rhythm reading draws the run and replays the rhythm with your taps", async
   await expect(frame.locator("#replay")).toBeHidden();
 });
 
+test("rhythm reading's one take sight-reads four bars, and a passage code repeats a passage", async ({ page }) => {
+  const frame = await openTemplate(page, "Rhythm Reading");
+  const tool = page.frames().find((f) => f.url().endsWith("/run.html"))!;
+  await expect(frame.locator("#take")).toBeHidden();
+  await frame.locator("#mode").selectOption("onetake");
+  await expect(frame.locator("#take")).toBeVisible();
+  await expect(frame.locator("#new")).toHaveText("New passage");
+  await frame.locator("lab-tempo input[type=range]").fill("140");
+  await frame.locator("#scanSeconds").fill("1");
+  await frame.locator("#scanSeconds").dispatchEvent("change");
+  await frame.locator("#seedInput").fill("lesson4");
+  await frame.locator("#seedInput").dispatchEvent("change");
+  await expect(frame.locator("#passage")).toHaveText("lesson4");
+  const abc = await frame.locator("lab-staff").getAttribute("abc");
+  expect(abc!.split("|").length - 1).toBe(4);
+
+  // The same code gives the same four bars; another code gives others.
+  await frame.locator("#seedInput").fill("other");
+  await frame.locator("#seedInput").dispatchEvent("change");
+  await frame.locator("#seedInput").fill("lesson4");
+  await frame.locator("#seedInput").dispatchEvent("change");
+  expect(await frame.locator("lab-staff").getAttribute("abc")).toBe(abc);
+
+  // Scan, count in, then four bars with no listening bar; the beat keeps going.
+  await tool.evaluate(() => window.lab.sound.unlock());
+  await frame.locator("#startTake").click();
+  await expect(frame.locator("#phase")).toHaveText("Scan the passage… 1");
+  await expect(frame.locator("#startTake")).toBeDisabled();
+  await expect(frame.locator("#phase")).toHaveText("Bar 1 of 4: keep going", { timeout: 6_000 });
+  await expect(frame.locator("#phase")).toHaveText("Bar 4 of 4: keep going", { timeout: 8_000 });
+  await expect(frame.locator("#phase")).toHaveText(/hits|Clean run/, { timeout: 6_000 });
+  expect(await frame.locator("lab-staff").getAttribute("abc")).toBe(abc);
+  await expect(frame.locator("#replay")).toBeVisible();
+
+  // With no code, each take is a new passage with its own code shown.
+  await frame.locator("#seedInput").fill("");
+  await frame.locator("#seedInput").dispatchEvent("change");
+  const code = await frame.locator("#passage").textContent();
+  expect(code).not.toBe("lesson4");
+  expect(code).toMatch(/^[a-z0-9]{6}$/);
+
+  await page.reload();
+  await expect(status(page)).toHaveText("running");
+  await expect(frame.locator("#mode")).toHaveValue("onetake");
+  await expect(frame.locator("#scanSeconds")).toHaveValue("1");
+});
+
 test("the tuner hears the fake microphone's A4 in tune and times the long tone", async ({ page }) => {
   const frame = await openTemplate(page, "Tuner & Long Tones");
   await expect(page.getByTestId("permissions")).toHaveText("Uses the microphone");

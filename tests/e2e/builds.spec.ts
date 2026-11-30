@@ -53,7 +53,12 @@ function savedCounts(page: Page) {
   }));
 }
 
-const nav = (page: Page, name: string) => page.locator(".app-nav").getByRole("link", { name, exact: true }).click();
+/** Go to another page from the nav, and wait until it is the current page (the Workshop has let go). */
+async function nav(page: Page, name: string) {
+  const link = page.locator(".app-nav").getByRole("link", { name, exact: true });
+  await link.click();
+  await expect(link).toHaveAttribute("aria-current", "page");
+}
 
 async function startBuild(page: Page, prompt: string) {
   await page.getByTestId("ai-prompt").fill(prompt);

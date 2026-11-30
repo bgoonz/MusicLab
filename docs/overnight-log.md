@@ -172,3 +172,20 @@ Every commit on this branch passed `npm run typecheck`, `npm test` (Vitest) and
   rim per note and one clap per tap.
 - One unrelated flake seen once under full load (the Scale & Mode ear trainer test timing out);
   it passed on its own four times and on the next full run.
+
+### 11. One-take sight-reading (phase 13)
+
+- Rhythm Reading has a **One take** mode beside the usual "hear it, then play it". Start one
+  take shows a fresh four-bar passage, counts down the scan time ("Scan the passage… 8"), gives
+  one bar of count-in, then four different bars with no listening bar; the beat keeps going
+  through mistakes ("Bar 2 of 4: keep going"). Scoring, the summary and Hear your timing work
+  the same way.
+- Every passage has a short **passage code**. Type a code to get exactly that passage (with
+  seeded random, per level), so a teacher can assign one and a student can retry it; leave it
+  empty for a new passage each time. Mode, scan seconds and code are presettable settings, so
+  a shared drill link can carry a specific passage. The recap adds one takes and the share of
+  their notes hit.
+- Test: the same code gives the same four bars, another code gives others, scan then four
+  bars then the summary, and the settings survive a reload.
+- Steadied a builds test that could release a build before the page had left the Workshop
+  under heavy load (it now waits for the new page to be current).
