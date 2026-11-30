@@ -1,12 +1,14 @@
 import { DEFAULT_EFFORT, DEFAULT_MODEL } from "@practice-lab/generator";
-import { EFFORTS, ModelIdSchema, aboutTheMusician, type Effort, type ModelInfo, type ServerStatus } from "@practice-lab/protocol";
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { browserGenerator, fetchModels, fetchServerStatus, serverGenerator, type ToolGenerator } from "../services/generation";
+import { EFFORTS, ModelIdSchema, aboutTheMusician, type Effort, type FreeStatus, type ModelInfo, type ServerStatus } from "@practice-lab/protocol";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { FREE_API, browserGenerator, fetchFreeStatus, fetchModels, fetchServerStatus, freeGenerator, serverGenerator, type ToolGenerator } from "../services/generation";
 import { KeySettings } from "./KeySettings";
 import { useServices } from "./services";
 import { useUserSettings } from "./settings";
 
 export type KeySource = "browser" | "server" | "none";
+/** How tools get built right now: a key, the free builds on the app's key, or not at all. */
+export type ToolSource = KeySource | "free";
 
 interface AiContextValue {
   /** True once the saved key and server status have been checked. */
@@ -20,6 +22,16 @@ interface AiContextValue {
   openKeySettings: () => void;
   /** The generator to use right now, or null when there's no key anywhere. */
   generator: () => ToolGenerator | null;
+  /** How tool builds run: like keySource, plus "free" when a signed-in user has free builds left. */
+  toolSource: ToolSource;
+  /** The generator for building tools, which can use free builds; null when nothing can build. */
+  toolGenerator: () => ToolGenerator | null;
+  /** This user's free builds (null when signed out or not offered). */
+  free: FreeStatus | null;
+  /** Why free builds can't be used right now, when that's the reason nothing can build. */
+  freeMessage: string | null;
+  /** Check the free builds again (after one is used). */
+  refreshFree: () => void;
   /** What the musician told us about themselves in settings, for AI requests. */
   about: string | undefined;
   /** Key management for the settings page. */
@@ -32,7 +44,7 @@ const AiContext = createContext<AiContextValue | null>(null);
 
 /** AI settings shared by every page: the key (yours or the server's), model and effort. */
 export function AiProvider({ children }: { children: ReactNode }) {
-  const { secrets } = useServices();
+  const { secrets, auth, user } = useServices();
   const { settings, loaded, update } = useUserSettings();
   const [apiKey, setApiKey] = useState<string | null>(null);
   const [server, setServer] = useState<ServerStatus | null>(null);
@@ -41,6 +53,27 @@ export function AiProvider({ children }: { children: ReactNode }) {
   // The model box can hold a half-typed id; only valid ids are saved to settings.
   const [modelDraft, setModelDraft] = useState<string | null>(null);
   const [keyOpen, setKeyOpen] = useState(false);
+  const [free, setFree] = useState<FreeStatus | null>(null);
+  // Until a signed-in user's free builds are known, the app doesn't decide they need a key.
+  const [freeLoaded, setFreeLoaded] = useState(user.isGuest || !FREE_API);
+  const [freeChecks, setFreeChecks] = useState(0);
+  const refreshFree = useCallback(() => setFreeChecks((n) => n + 1), []);
+
+  // Free builds belong to the signed-in account; ask again whenever that changes.
+  useEffect(() => {
+    let live = true;
+    if (user.isGuest || !FREE_API) {
+      setFree(null);
+      setFreeLoaded(true);
+      return;
+    }
+    void auth.idToken().then((token) => (token ? fetchFreeStatus(token) : null)).then((status) => {
+      if (!live) return;
+      setFree(status);
+      setFreeLoaded(true);
+    });
+    return () => { live = false; };
+  }, [auth, user.id, user.isGuest, freeChecks]);
 
   useEffect(() => {
     void Promise.all([
@@ -70,9 +103,16 @@ export function AiProvider({ children }: { children: ReactNode }) {
   };
 
   const keySource: KeySource = apiKey ? "browser" : server?.configured ? "server" : "none";
+  const freeUsable = Boolean(free && free.remaining > 0 && free.budgetOpen);
+  const toolSource: ToolSource = keySource !== "none" ? keySource : freeUsable ? "free" : "none";
+  const freeMessage = keySource !== "none" || !FREE_API || freeUsable ? null
+    : user.isGuest ? (auth.canSignIn ? "Sign in to get 2 free AI tool builds, or add your own OpenRouter key." : null)
+    : !free ? null
+    : free.remaining === 0 ? `You've used your ${free.limit} free tool builds. Add your own OpenRouter key to keep building.`
+    : `Other new users have used up this month's free AI budget. Free builds come back on ${new Date(free.resetsAt).toLocaleDateString(undefined, { month: "long", day: "numeric", timeZone: "UTC" })}; until then you can add your own OpenRouter key.`;
 
   const value = useMemo<AiContextValue>(() => ({
-    ready: ready && loaded,
+    ready: ready && loaded && freeLoaded,
     keySource,
     model,
     effort,
@@ -81,10 +121,15 @@ export function AiProvider({ children }: { children: ReactNode }) {
     setEffort: (next) => { if (EFFORTS.includes(next)) update({ effort: next }); },
     openKeySettings: () => setKeyOpen(true),
     generator: () => (apiKey ? browserGenerator(apiKey) : server?.configured ? serverGenerator() : null),
+    toolSource,
+    toolGenerator: () => (apiKey ? browserGenerator(apiKey) : server?.configured ? serverGenerator() : freeUsable ? freeGenerator(() => auth.idToken()) : null),
+    free,
+    freeMessage,
+    refreshFree,
     about: aboutTheMusician(settings),
     key: { saved: apiKey, server, save: saveKey, remove: removeKey },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [ready, loaded, keySource, model, effort, models, apiKey, server, settings]);
+  }), [ready, loaded, freeLoaded, keySource, toolSource, free, freeMessage, model, effort, models, apiKey, server, settings]);
 
   return (
     <AiContext.Provider value={value}>
@@ -93,6 +138,7 @@ export function AiProvider({ children }: { children: ReactNode }) {
         <KeySettings
           savedKey={apiKey}
           server={server}
+          freeMessage={freeMessage}
           onClose={() => setKeyOpen(false)}
           onSave={saveKey}
           onRemove={removeKey}

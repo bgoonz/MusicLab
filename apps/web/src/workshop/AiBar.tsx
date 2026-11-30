@@ -1,8 +1,8 @@
-import { EFFORTS, type Effort, type GenerateUsage, type ModelInfo } from "@practice-lab/protocol";
+import { EFFORTS, type Effort, type FreeStatus, type GenerateUsage, type ModelInfo } from "@practice-lab/protocol";
 import { useState } from "react";
 
 import { Link } from "react-router";
-import type { KeySource } from "../app/ai";
+import type { KeySource, ToolSource } from "../app/ai";
 import type { LessonRecord } from "../services/lessons";
 import { ModelGuide, modelOptions } from "./ModelGuide";
 export type { KeySource };
@@ -28,7 +28,10 @@ interface AiBarProps {
   model: string;
   effort: Effort;
   models: ModelInfo[];
-  keySource: KeySource;
+  keySource: ToolSource;
+  /** The signed-in user's free builds, and why they can't be used when that's the case. */
+  free?: FreeStatus | null;
+  freeMessage?: string | null;
   onModelChange: (model: string) => void;
   onEffortChange: (effort: Effort) => void;
   onOpenKey: () => void;
@@ -37,7 +40,7 @@ interface AiBarProps {
   onCancel: () => void;
 }
 
-const KEY_LABEL: Record<KeySource, string> = { browser: "Your key", server: "Server key", none: "Add API key" };
+const KEY_LABEL: Record<ToolSource, string> = { browser: "Your key", server: "Server key", free: "Free builds", none: "Add API key" };
 
 function price(model: ModelInfo | undefined) {
   if (!model || model.inputPrice === null || model.outputPrice === null) return null;
@@ -159,7 +162,12 @@ export function AiBar(props: AiBarProps) {
         {!state.busy && state.error && <span className="error">{state.error}</span>}
         {!state.busy && !state.error && state.summary && <span>{state.summary}</span>}
         {!state.busy && !state.error && !state.summary && keySource === "none" && (
-          <span className="muted">Add an OpenRouter API key to build tools with AI.</span>
+          <span className="muted" data-testid="free-message">{props.freeMessage ?? "Add an OpenRouter API key to build tools with AI."}</span>
+        )}
+        {!state.busy && keySource === "free" && props.free && (
+          <span className="muted" data-testid="free-left">
+            Free build: {props.free.remaining} of {props.free.limit} left · always {props.free.model.replace(/^.*\//, "")} at {props.free.effort} effort
+          </span>
         )}
         {!state.busy && state.usage && <span className="muted usage">{describeUsage(state.usage)}</span>}
         {selected && !state.busy && !state.usage && price(selected) && <span className="muted usage">{selected.name} · {price(selected)}</span>}

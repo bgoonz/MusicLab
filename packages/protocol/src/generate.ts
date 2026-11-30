@@ -76,3 +76,21 @@ export interface ServerStatus {
   defaultEffort: Effort;
   message?: string;
 }
+
+/** A signed-in user's free AI tool builds, paid for with the app's key (apps/worker). */
+export interface FreeStatus {
+  /** Free builds each account gets. */
+  limit: number;
+  used: number;
+  remaining: number;
+  /** False once this month's free-build budget is spent by everyone together. */
+  budgetOpen: boolean;
+  /** The model and effort free builds always use. */
+  model: string;
+  effort: Effort;
+  /** When the budget starts again (ISO date). */
+  resetsAt: string;
+}
+
+/** Why a free build was refused. */
+export type FreeRefusal = "used_up" | "busy" | "budget" | "signed_out";

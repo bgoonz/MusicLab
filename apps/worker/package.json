@@ -1,0 +1,15 @@
+{
+  "name": "@practice-lab/worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "dev": "npx --yes wrangler@4 dev",
+    "deploy": "npx --yes wrangler@4 deploy"
+  },
+  "dependencies": {
+    "hono": "^4.13.23",
+    "jose": "^6.2.18"
+  }
+}

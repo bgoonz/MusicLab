@@ -229,7 +229,7 @@ export function WorkshopPage() {
   // ---------- generation ----------
 
   async function generate(request: GenerateRequest, label: string, attempt: number, basedOn?: string) {
-    const generator = ai.generator();
+    const generator = ai.toolGenerator();
     if (!generator) {
       ai.openKeySettings();
       return;
@@ -264,6 +264,7 @@ export function WorkshopPage() {
       setGen({ busy: false, error: controller.signal.aborted ? "Cancelled." : (error as Error).message });
     } finally {
       if (abort.current === controller) abort.current = null;
+      if (generator.kind === "free") ai.refreshFree();
     }
   }
 
@@ -300,7 +301,7 @@ export function WorkshopPage() {
     const prompt = pendingPrompt.current;
     if (!prompt || !ai.ready || subject.kind !== "new") return;
     // No key yet: ask for one and keep the request (and its lesson) until a key is saved.
-    if (ai.keySource === "none") {
+    if (ai.toolSource === "none") {
       if (!keyAsked.current) ai.openKeySettings();
       keyAsked.current = true;
       return;
@@ -310,7 +311,7 @@ export function WorkshopPage() {
     navigate(".", { replace: true, state: null });
     void generate({ mode: "create", prompt, lesson }, `Built: ${prompt}`, 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ai.ready, ai.keySource, subject.kind]);
+  }, [ai.ready, ai.toolSource, subject.kind]);
 
   /** After a generated tool has run for a moment: done, or send its errors back for a fix. */
   const verifyRef = useRef<() => void>(() => {});
@@ -385,7 +386,9 @@ export function WorkshopPage() {
         model={ai.model}
         effort={ai.effort}
         models={ai.models}
-        keySource={ai.keySource}
+        keySource={ai.toolSource}
+        free={ai.free}
+        freeMessage={ai.freeMessage}
         onModelChange={ai.setModel}
         onEffortChange={ai.setEffort}
         onOpenKey={ai.openKeySettings}
@@ -449,7 +452,7 @@ export function WorkshopPage() {
         <div className="pg-error-bar" role="alert">
           <span>{errorLines.length === 1 ? "The tool reported an error" : `The tool reported ${errorLines.length} errors`}: {errorLines.at(-1)!.text}</span>
           <div className="row">
-            {ai.keySource !== "none" && (
+            {ai.toolSource !== "none" && (
               <button type="button" data-testid="fix-with-ai" disabled={gen.busy} onClick={() => repair(errorLines.map((l) => l.text), undefined, 1)}>Fix with AI</button>
             )}
             <button type="button" onClick={() => setShowCode(true)}>Show console</button>
@@ -499,7 +502,7 @@ export function WorkshopPage() {
           <div className="pg-panel-head">
             <h2>Console</h2>
             <div className="row">
-              {errorLines.length > 0 && tool && ai.keySource !== "none" && (
+              {errorLines.length > 0 && tool && ai.toolSource !== "none" && (
                 <button type="button" data-testid="fix-with-ai" disabled={gen.busy} onClick={() => repair(errorLines.map((l) => l.text), undefined, 1)}>
                   Fix with AI
                 </button>

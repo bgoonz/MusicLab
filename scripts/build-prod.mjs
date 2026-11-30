@@ -34,6 +34,8 @@ if (which === "all" || which === "app") {
     // The live site has no API server: generation uses each person's own OpenRouter key.
     VITE_API: "off",
     VITE_FORMSPREE_FORM: config.formspreeForm ?? "",
+    // The free-builds Worker (apps/worker); empty means no free builds on this deployment.
+    VITE_FREE_API: config.freeApi ?? "",
     VITE_CF_ANALYTICS_TOKEN: config.cloudflareAnalyticsToken ?? "",
   });
   // Render the public pages in headless Chromium so search engines get their text without

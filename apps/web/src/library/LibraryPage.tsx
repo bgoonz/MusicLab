@@ -117,9 +117,16 @@ export function LibraryPage() {
             <button key={idea} type="button" className="chip" onClick={() => setPrompt(idea)}>{idea}</button>
           ))}
         </div>
-        {ai.ready && ai.keySource === "none" && (
-          <p className="muted small">
-            You'll need an OpenRouter API key to build tools. <button type="button" className="link" onClick={ai.openKeySettings}>Add a key</button>
+        {ai.ready && ai.toolSource === "none" && (
+          <p className="muted small" data-testid="build-needs">
+            {ai.freeMessage ?? "You'll need an OpenRouter API key to build tools."}{" "}
+            {user.isGuest && auth.canSignIn && ai.freeMessage && <><button type="button" className="link" onClick={() => void auth.signIn()}>Sign in</button>{" · "}</>}
+            <button type="button" className="link" onClick={ai.openKeySettings}>Add a key</button>
+          </p>
+        )}
+        {ai.ready && ai.toolSource === "free" && ai.free && (
+          <p className="muted small" data-testid="free-left">
+            You have {ai.free.remaining} free AI tool {ai.free.remaining === 1 ? "build" : "builds"} left.
           </p>
         )}
       </section>

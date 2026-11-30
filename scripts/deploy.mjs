@@ -1,6 +1,7 @@
 // Builds and publishes the live site from deploy.json:
 //   node scripts/deploy.mjs app       the app on Firebase Hosting (needs `firebase login`)
 //   node scripts/deploy.mjs sandbox   the sandbox and sounds on Cloudflare Pages (needs `npx wrangler login`)
+//   node scripts/deploy.mjs worker    the free-builds API on Cloudflare Workers (needs `npx wrangler login`)
 import { execSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -30,7 +31,11 @@ if (which === "app") {
   run("node scripts/build-prod.mjs sandbox");
   // Wrangler refuses to run from a workspace root, so it runs in the sandbox app's folder.
   run(`npx --yes wrangler@4 pages deploy dist-prod --project-name ${config.pagesProject} --branch main --commit-dirty=true`, join(root, "apps/sandbox"));
+} else if (which === "worker") {
+  // Database changes first, then the code that uses them. wrangler.toml runs the Vite build.
+  run("npx --yes wrangler@4 d1 migrations apply practice-lab-free --remote", join(root, "apps/worker"));
+  run("npx --yes wrangler@4 deploy", join(root, "apps/worker"));
 } else {
-  console.error("Usage: node scripts/deploy.mjs app|sandbox");
+  console.error("Usage: node scripts/deploy.mjs app|sandbox|worker");
   process.exit(1);
 }

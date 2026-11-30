@@ -18,6 +18,7 @@ import type {
   PlannerEvent,
   PlannerReply,
   PlannerRequest,
+  FreeStatus,
   ModelInfo,
   ServerStatus,
 } from "@practice-lab/protocol";
@@ -31,7 +32,7 @@ import { TEMPLATES } from "../library/templates";
  * interface; a hosted backend (e.g. a Cloud Function) is another implementation.
  */
 export interface ToolGenerator {
-  readonly kind: "browser" | "server";
+  readonly kind: "browser" | "server" | "free";
   generate(request: GenerateRequest, onEvent: (event: GenerateEvent) => void, signal: AbortSignal): Promise<GenerateResult>;
   /** Clean up a lesson transcript into notes and a practice plan. */
   digestLesson(request: DigestLessonRequest, onEvent: (event: DigestLessonEvent) => void, signal: AbortSignal): Promise<{ digest: LessonDigest; usage?: GenerateUsage }>;
@@ -64,8 +65,9 @@ async function postStream<E extends { type: string }, R>(
   signal: AbortSignal,
   onEvent: (event: E) => void,
   done: (event: E) => R | undefined,
+  headers: Record<string, string> = {},
 ): Promise<R> {
-  const response = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal });
+  const response = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body), signal });
   if (!response.ok || !response.body) {
     const error = (await response.json().catch(() => null)) as { error?: string } | null;
     throw new Error(error?.error ?? `The server couldn't do that (${response.status}).`);
@@ -128,4 +130,37 @@ export async function fetchModels(): Promise<ModelInfo[]> {
     // fall through
   }
   return listModelsDirect();
+}
+
+/**
+ * The free-builds API (apps/worker): a few tool builds per signed-in user on the app's own key.
+ * Set at build time from deploy.json ("freeApi"); empty when the deployment doesn't offer them.
+ */
+export const FREE_API: string = (import.meta.env.VITE_FREE_API ?? "").replace(/\/$/, "");
+
+/** This user's free builds, or null when free builds aren't offered or can't be reached. */
+export async function fetchFreeStatus(token: string): Promise<FreeStatus | null> {
+  if (!FREE_API) return null;
+  try {
+    const response = await fetch(`${FREE_API}/free/status`, { headers: { Authorization: `Bearer ${token}` } });
+    return response.ok ? ((await response.json()) as FreeStatus) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Builds tools through the free-builds API. Lessons and the planner still need the user's own key. */
+export function freeGenerator(idToken: () => Promise<string | null>): ToolGenerator {
+  const ownKeyOnly = () => Promise.reject(new Error("Free builds only cover tools. Add your own OpenRouter key for lesson notes and the planner."));
+  return {
+    kind: "free",
+    generate: async (request, onEvent, signal) => {
+      const token = await idToken();
+      if (!token) throw new Error("Sign in to use your free tool builds.");
+      return postStream<GenerateEvent, GenerateResult>(`${FREE_API}/free/generate`, request, signal, onEvent, (event) =>
+        event.type === "tool" ? { tool: event.tool, summary: event.summary, usage: event.usage } : undefined, { Authorization: `Bearer ${token}` });
+    },
+    digestLesson: ownKeyOnly,
+    plan: ownKeyOnly,
+  };
 }

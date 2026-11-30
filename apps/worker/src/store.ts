@@ -1,0 +1,121 @@
+/**
+ * Free-build accounting in Cloudflare D1 (SQLite). Every check-and-change is one conditional UPDATE,
+ * so two requests can't both take the last free build or the last of the budget.
+ */
+
+/** The part of Cloudflare's D1 API this uses (tests run it on node:sqlite). */
+export interface D1Result {
+  meta: { changes: number };
+}
+export interface D1PreparedStatement {
+  bind(...values: unknown[]): D1PreparedStatement;
+  first<T = Record<string, unknown>>(): Promise<T | null>;
+  run(): Promise<D1Result>;
+}
+export interface D1Database {
+  prepare(sql: string): D1PreparedStatement;
+  batch(statements: D1PreparedStatement[]): Promise<D1Result[]>;
+}
+
+export type RunKind = "build" | "repair";
+
+export interface Limits {
+  /** Free builds per user. */
+  builds: number;
+  /** Repairs ("fix the error") allowed per build used. */
+  repairsPerBuild: number;
+}
+
+export interface UserUsage {
+  builds: number;
+  repairs: number;
+}
+
+export interface BudgetUsage {
+  spentMicro: number;
+  reservedMicro: number;
+}
+
+export type BeginResult = { ok: true } | { ok: false; reason: "used_up" | "busy" | "budget" };
+
+/** How long a run may hold its user's slot and its budget reservation before it's presumed dead. */
+export const RUN_TIMEOUT_MS = 15 * 60_000;
+
+export class FreeStore {
+  constructor(private readonly db: D1Database) {}
+
+  async usage(uid: string): Promise<UserUsage> {
+    const row = await this.db.prepare("SELECT builds, repairs FROM free_users WHERE uid = ?").bind(uid).first<UserUsage>();
+    return row ?? { builds: 0, repairs: 0 };
+  }
+
+  async budget(period: string): Promise<BudgetUsage> {
+    const row = await this.db
+      .prepare("SELECT spent_micro AS spentMicro, reserved_micro AS reservedMicro FROM free_budget WHERE period = ?")
+      .bind(period)
+      .first<BudgetUsage>();
+    return row ?? { spentMicro: 0, reservedMicro: 0 };
+  }
+
+  /** Take the user's slot and reserve budget for one run, or say why not. */
+  async begin(run: { id: string; uid: string; kind: RunKind; period: string; capMicro: number; reserveMicro: number; limits: Limits; now: number }): Promise<BeginResult> {
+    await this.reclaimStale(run.now);
+    await this.db.prepare("INSERT OR IGNORE INTO free_users (uid, created_at) VALUES (?, ?)").bind(run.uid, run.now).run();
+    const allowed = run.kind === "build" ? "builds < ?" : "repairs < builds * ?";
+    const limit = run.kind === "build" ? run.limits.builds : run.limits.repairsPerBuild;
+    const took = await this.db
+      .prepare(`UPDATE free_users SET busy_until = ? WHERE uid = ? AND busy_until < ? AND ${allowed}`)
+      .bind(run.now + RUN_TIMEOUT_MS, run.uid, run.now, limit)
+      .run();
+    if (took.meta.changes !== 1) {
+      const row = await this.db.prepare("SELECT builds, repairs, busy_until AS busyUntil FROM free_users WHERE uid = ?").bind(run.uid).first<UserUsage & { busyUntil: number }>();
+      const usedUp = run.kind === "build" ? row!.builds >= run.limits.builds : row!.repairs >= row!.builds * run.limits.repairsPerBuild;
+      return { ok: false, reason: usedUp ? "used_up" : "busy" };
+    }
+
+    await this.db.prepare("INSERT OR IGNORE INTO free_budget (period) VALUES (?)").bind(run.period).run();
+    const reserved = await this.db
+      .prepare("UPDATE free_budget SET reserved_micro = reserved_micro + ?1 WHERE period = ?2 AND spent_micro + reserved_micro + ?1 <= ?3")
+      .bind(run.reserveMicro, run.period, run.capMicro)
+      .run();
+    if (reserved.meta.changes !== 1) {
+      await this.db.prepare("UPDATE free_users SET busy_until = 0 WHERE uid = ?").bind(run.uid).run();
+      return { ok: false, reason: "budget" };
+    }
+
+    await this.db
+      .prepare("INSERT INTO free_runs (id, uid, period, kind, reserved_micro, started_at) VALUES (?, ?, ?, ?, ?, ?)")
+      .bind(run.id, run.uid, run.period, run.kind, run.reserveMicro, run.now)
+      .run();
+    return { ok: true };
+  }
+
+  /** Settle a run: charge what it cost, free the reservation and the user's slot, and count it if it worked. */
+  async finish(run: { id: string; uid: string; kind: RunKind; period: string; reserveMicro: number; costMicro: number; ok: boolean; title?: string; error?: string; now: number; releaseUser?: boolean }) {
+    const counter = run.kind === "build" ? "builds" : "repairs";
+    await this.db.batch([
+      this.db
+        .prepare("UPDATE free_budget SET reserved_micro = MAX(0, reserved_micro - ?), spent_micro = spent_micro + ? WHERE period = ?")
+        .bind(run.reserveMicro, run.costMicro, run.period),
+      this.db
+        .prepare(`UPDATE free_users SET busy_until = CASE WHEN ? THEN 0 ELSE busy_until END, ${counter} = ${counter} + ? WHERE uid = ?`)
+        .bind(run.releaseUser === false ? 0 : 1, run.ok ? 1 : 0, run.uid),
+      this.db
+        .prepare("UPDATE free_runs SET finished_at = ?, ok = ?, cost_micro = ?, title = ?, error = ? WHERE id = ? AND finished_at IS NULL")
+        .bind(run.now, run.ok ? 1 : 0, run.costMicro, run.title ?? null, run.error?.slice(0, 500) ?? null, run.id),
+    ]);
+  }
+
+  /** Runs that never settled (the Worker was stopped): charge their whole reservation and close them. */
+  async reclaimStale(now: number) {
+    for (;;) {
+      const stale = await this.db
+        .prepare("SELECT id, uid, kind, period, reserved_micro AS reserveMicro FROM free_runs WHERE finished_at IS NULL AND started_at < ? LIMIT 1")
+        .bind(now - RUN_TIMEOUT_MS)
+        .first<{ id: string; uid: string; kind: RunKind; period: string; reserveMicro: number }>();
+      if (!stale) return;
+      // The user's slot expired on its own and may belong to a newer run by now, so leave it.
+      await this.finish({ ...stale, costMicro: stale.reserveMicro, ok: false, error: "Timed out", now, releaseUser: false });
+    }
+  }
+}

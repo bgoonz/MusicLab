@@ -25,6 +25,8 @@ export interface AuthService {
   signOut(): Promise<void>;
   /** Delete the signed-in account itself (its data is deleted first by the caller). */
   deleteAccount(): Promise<void>;
+  /** A short-lived token proving who's signed in (for the free-builds API), or null when signed out. */
+  idToken(): Promise<string | null>;
 }
 
 const GUEST_KEY = "practice-lab:guest-id";
@@ -57,6 +59,9 @@ export class LocalAuthService implements AuthService {
   async signOut() {}
   async deleteAccount() {
     throw new Error("There's no account to delete.");
+  }
+  async idToken() {
+    return null;
   }
 }
 
@@ -104,6 +109,10 @@ export class FirebaseAuthService implements AuthService {
 
   async signOut() {
     await signOut(this.auth);
+  }
+
+  async idToken() {
+    return (await this.auth.currentUser?.getIdToken()) ?? null;
   }
 
   async deleteAccount() {
