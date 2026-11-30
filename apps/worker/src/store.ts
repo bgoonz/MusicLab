@@ -27,12 +27,15 @@ export interface Limits {
   repairsPerBuild: number;
   /** Free requests for everything else (lesson notes, the planner). */
   assists: number;
+  /** Runs that may end without a result (failed or cancelled) before free AI stops for the account. */
+  failures: number;
 }
 
 export interface UserUsage {
   builds: number;
   repairs: number;
   assists: number;
+  failures: number;
 }
 
 export interface BudgetUsage {
@@ -40,7 +43,7 @@ export interface BudgetUsage {
   reservedMicro: number;
 }
 
-export type BeginResult = { ok: true } | { ok: false; reason: "used_up" | "busy" | "budget" };
+export type BeginResult = { ok: true } | { ok: false; reason: "used_up" | "busy" | "budget" | "failing" };
 
 /** How long a run may hold its user's slot and its budget reservation before it's presumed dead. */
 export const RUN_TIMEOUT_MS = 15 * 60_000;
@@ -49,8 +52,17 @@ export class FreeStore {
   constructor(private readonly db: D1Database) {}
 
   async usage(uid: string): Promise<UserUsage> {
-    const row = await this.db.prepare("SELECT builds, repairs, assists FROM free_users WHERE uid = ?").bind(uid).first<UserUsage>();
-    return row ?? { builds: 0, repairs: 0, assists: 0 };
+    const row = await this.db.prepare("SELECT builds, repairs, assists, failures FROM free_users WHERE uid = ?").bind(uid).first<UserUsage>();
+    return row ?? { builds: 0, repairs: 0, assists: 0, failures: 0 };
+  }
+
+  /** The model of this user's run that made the tool with this fingerprint, or null if none did. */
+  async madeBy(uid: string, outputHash: string): Promise<string | null> {
+    const row = await this.db
+      .prepare("SELECT model FROM free_runs WHERE uid = ? AND output_hash = ? AND ok = 1 ORDER BY started_at DESC LIMIT 1")
+      .bind(uid, outputHash)
+      .first<{ model: string | null }>();
+    return row?.model ?? null;
   }
 
   async budget(period: string): Promise<BudgetUsage> {
@@ -68,11 +80,12 @@ export class FreeStore {
     const allowed = { build: "builds < ?", repair: "repairs < builds * ?", assist: "assists < ?" }[run.kind];
     const limit = { build: run.limits.builds, repair: run.limits.repairsPerBuild, assist: run.limits.assists }[run.kind];
     const took = await this.db
-      .prepare(`UPDATE free_users SET busy_until = ? WHERE uid = ? AND busy_until < ? AND ${allowed}`)
-      .bind(run.now + RUN_TIMEOUT_MS, run.uid, run.now, limit)
+      .prepare(`UPDATE free_users SET busy_until = ? WHERE uid = ? AND busy_until < ? AND failures < ? AND ${allowed}`)
+      .bind(run.now + RUN_TIMEOUT_MS, run.uid, run.now, run.limits.failures, limit)
       .run();
     if (took.meta.changes !== 1) {
-      const row = (await this.db.prepare("SELECT builds, repairs, assists FROM free_users WHERE uid = ?").bind(run.uid).first<UserUsage>())!;
+      const row = (await this.db.prepare("SELECT builds, repairs, assists, failures FROM free_users WHERE uid = ?").bind(run.uid).first<UserUsage>())!;
+      if (row.failures >= run.limits.failures) return { ok: false, reason: "failing" };
       const usedUp = {
         build: row.builds >= run.limits.builds,
         repair: row.repairs >= row.builds * run.limits.repairsPerBuild,
@@ -99,18 +112,18 @@ export class FreeStore {
   }
 
   /** Settle a run: charge what it cost, free the reservation and the user's slot, and count it if it worked. */
-  async finish(run: { id: string; uid: string; kind: RunKind; period: string; reserveMicro: number; costMicro: number; ok: boolean; title?: string; error?: string; now: number; releaseUser?: boolean }) {
+  async finish(run: { id: string; uid: string; kind: RunKind; period: string; reserveMicro: number; costMicro: number; ok: boolean; title?: string; error?: string; model?: string; outputHash?: string; now: number; releaseUser?: boolean }) {
     const counter = ({ build: "builds", repair: "repairs", assist: "assists" } as const)[run.kind];
     await this.db.batch([
       this.db
         .prepare("UPDATE free_budget SET reserved_micro = MAX(0, reserved_micro - ?), spent_micro = spent_micro + ? WHERE period = ?")
         .bind(run.reserveMicro, run.costMicro, run.period),
       this.db
-        .prepare(`UPDATE free_users SET busy_until = CASE WHEN ? THEN 0 ELSE busy_until END, ${counter} = ${counter} + ? WHERE uid = ?`)
-        .bind(run.releaseUser === false ? 0 : 1, run.ok ? 1 : 0, run.uid),
+        .prepare(`UPDATE free_users SET busy_until = CASE WHEN ? THEN 0 ELSE busy_until END, ${counter} = ${counter} + ?, failures = failures + ? WHERE uid = ?`)
+        .bind(run.releaseUser === false ? 0 : 1, run.ok ? 1 : 0, run.ok ? 0 : 1, run.uid),
       this.db
-        .prepare("UPDATE free_runs SET finished_at = ?, ok = ?, cost_micro = ?, title = ?, error = ? WHERE id = ? AND finished_at IS NULL")
-        .bind(run.now, run.ok ? 1 : 0, run.costMicro, run.title ?? null, run.error?.slice(0, 500) ?? null, run.id),
+        .prepare("UPDATE free_runs SET finished_at = ?, ok = ?, cost_micro = ?, title = ?, error = ?, model = COALESCE(?, model), output_hash = ? WHERE id = ? AND finished_at IS NULL")
+        .bind(run.now, run.ok ? 1 : 0, run.costMicro, run.title ?? null, run.error?.slice(0, 500) ?? null, run.model ?? null, run.outputHash ?? null, run.id),
     ]);
   }
 

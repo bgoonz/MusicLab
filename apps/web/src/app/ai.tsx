@@ -2,6 +2,7 @@ import { DEFAULT_EFFORT, DEFAULT_MODEL } from "@practice-lab/generator";
 import { EFFORTS, ModelIdSchema, aboutTheMusician, type Effort, type FreeOffer, type FreeStatus, type ModelInfo, type ServerStatus } from "@practice-lab/protocol";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { FREE_API, browserGenerator, fetchFreeOffer, fetchFreeStatus, fetchModels, fetchServerStatus, freeGenerator, serverGenerator, type ToolGenerator } from "../services/generation";
+import { modelName } from "./free-ai";
 import { KeySettings } from "./KeySettings";
 import { useServices } from "./services";
 import { useUserSettings } from "./settings";
@@ -113,7 +114,8 @@ export function AiProvider({ children }: { children: ReactNode }) {
   };
 
   const keySource: KeySource = apiKey ? "browser" : server?.configured ? "server" : "none";
-  const freeUsable = Boolean(free && free.remaining > 0 && free.budgetOpen);
+  // Tool builds carry on with the DeepSeek requests once the builds are used up (the service decides).
+  const freeUsable = Boolean(free && free.budgetOpen && !free.paused && (free.remaining > 0 || free.assists.remaining > 0));
   const toolSource: ToolSource = keySource !== "none" ? keySource : freeUsable ? "free" : "none";
   const budgetBack = free ? new Date(free.resetsAt).toLocaleDateString(undefined, { month: "long", day: "numeric", timeZone: "UTC" }) : "";
   const builds = freeOffer ? freeOffer.tiers.reduce((total, tier) => total + tier.builds, 0) : 0;
@@ -122,12 +124,13 @@ export function AiProvider({ children }: { children: ReactNode }) {
     keySource !== "none" || !FREE_API || usable ? null
       : user.isGuest ? (auth.canSignIn && freeOffer ? signedOut : null)
       : !free ? null
+      : free.paused ? "Free AI is paused for your account because several of your free requests ended without a result. Add your own OpenRouter key to keep going, or send feedback if something's wrong."
       : !free.budgetOpen ? `Other new users have used up this month's free AI budget. It comes back on ${budgetBack}; until then you can add your own OpenRouter key.`
       : usedUp;
   const freeMessage = whyNot(freeUsable,
-    `You've used your ${free?.limit ?? builds} free AI tool builds. Add your own OpenRouter key to keep building.`,
+    `You've used all your free AI: your ${free?.limit ?? builds} tool builds and their fixes, and your ${free?.assists.limit ?? 0} requests on ${free ? modelName(free.assists.model) : "the backup model"}. Add your own OpenRouter key to keep building.`,
     `Sign in to get ${builds} free AI tool builds, or add your own OpenRouter key.`);
-  const assistUsable = Boolean(free && free.assists.remaining > 0 && free.budgetOpen);
+  const assistUsable = Boolean(free && free.assists.remaining > 0 && free.budgetOpen && !free.paused);
   const assistSource: ToolSource = keySource !== "none" ? keySource : assistUsable ? "free" : "none";
   const assistMessage = whyNot(assistUsable,
     `You've used your ${free?.assists.limit ?? 0} free AI requests for lesson notes and the planner. Add your own OpenRouter key to keep using them.`,

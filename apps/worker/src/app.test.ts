@@ -39,6 +39,15 @@ const TOOL_REPLY = `Done.\n\`\`\`html\n<script type="application/lab-manifest">{
 const APP = "https://practice-lab.example";
 const BASE_TOOL = { manifest: { id: "drone-lab", version: 1, sdkVersion: "0", title: "Drone Lab", category: "Technique", description: "A drone.", permissions: [] }, html: "<p>x</p>" };
 
+/** A different tool each time (the service tells tools apart by their HTML). */
+function numberedTools() {
+  let n = 0;
+  return () => TOOL_REPLY.replace('lab.sound.drone("A3")', `lab.sound.drone("A3"); // ${++n}`);
+}
+type ToolEvent = Extract<GenerateEvent, { type: "tool" }>;
+const toolOf = (result: { events?: GenerateEvent[] }) => (result.events!.at(-1) as ToolEvent).tool;
+const fix = (base: unknown) => ({ mode: "repair", base, errors: ["Oops"] });
+
 const LESSON_REPLY = "```json\n" + JSON.stringify({ title: "Ear training", summary: "We worked on fifths.", topics: ["intervals"], notes: "## Fifths", plan: [] }) + "\n```";
 const PLAN_REPLY = '```json\n{"reply":"Rest tomorrow.","actions":[]}\n```';
 
@@ -111,24 +120,65 @@ describe("free builds", () => {
 
     for (let i = 0; i < 10; i++) expect((await t.build("ann")).events?.at(-1)).toMatchObject({ type: "tool" });
     expect(t.calls.slice(2).every((c) => c.model === "openai/gpt-6.2-sol" && c.effort === "medium")).toBe(true);
-    const thirteenth = await t.build("ann");
-    expect(thirteenth.status).toBe(403);
-    expect(thirteenth.json).toMatchObject({ code: "used_up", error: expect.stringContaining("12 free tool builds") });
-    expect(await t.status("ann")).toMatchObject({ used: 12, remaining: 0 });
+    expect(await t.status("ann")).toMatchObject({ used: 12, remaining: 0, model: "deepseek/deepseek-v4.1-flash" });
+
+    // Then builds carry on with the 10 DeepSeek requests, and only after those are they used up.
+    for (let i = 0; i < 10; i++) expect((await t.build("ann")).events?.at(-1)).toMatchObject({ type: "tool" });
+    expect(t.calls.slice(12).every((c) => c.model === "deepseek/deepseek-v4.1-flash")).toBe(true);
+    const last = await t.build("ann");
+    expect(last.status).toBe(403);
+    expect(last.json).toMatchObject({ code: "used_up", error: expect.stringContaining("used all your free AI") });
+    expect(last.json?.error).toContain("10 free requests on deepseek-v4.1-flash");
+    expect(await t.status("ann")).toMatchObject({ used: 12, remaining: 0, assists: { remaining: 0 } });
     // Each account has its own.
     expect(await t.status("bob")).toMatchObject({ remaining: 12 });
   });
 
-  it("fixes a build's errors with the model that built it", async () => {
-    const t = setup();
-    const repair = { mode: "repair", base: BASE_TOOL, errors: ["Oops"] };
+  it("fixes a tool with the model that built it, without using a build", async () => {
+    const t = setup({ reply: numberedTools() });
+    const first = toolOf(await t.build("ann"));
     await t.build("ann");
-    await t.build("ann");
-    await t.build("ann", repair);
-    expect(t.calls.at(-1)).toMatchObject({ model: "anthropic/claude-opus-5.5" });
-    await t.build("ann");
-    await t.build("ann", repair);
-    expect(t.calls.at(-1)).toMatchObject({ model: "openai/gpt-6.2-sol" });
+    const third = toolOf(await t.build("ann"));
+    await t.build("ann", fix(first));
+    expect(t.calls.at(-1)).toMatchObject({ model: "anthropic/claude-opus-5.5", effort: "low" });
+    await t.build("ann", fix(third));
+    expect(t.calls.at(-1)).toMatchObject({ model: "openai/gpt-6.2-sol", effort: "medium" });
+    expect(await t.status("ann")).toMatchObject({ used: 3, assists: { used: 0 } });
+  });
+
+  it("allows 2 fixes per build, then fixes with a DeepSeek request instead of refusing", async () => {
+    const t = setup({ reply: numberedTools() });
+    let tool = toolOf(await t.build("ann"));
+    for (let i = 0; i < 2; i++) tool = toolOf(await t.build("ann", fix(tool)));
+    expect(t.calls.map((c) => c.model)).toEqual(Array(3).fill("anthropic/claude-opus-5.5"));
+    // The fixes are used up: the next one uses a DeepSeek request, not a tool build.
+    expect((await t.build("ann", fix(tool))).events?.at(-1)).toMatchObject({ type: "tool" });
+    expect(t.calls.at(-1)).toMatchObject({ model: "deepseek/deepseek-v4.1-flash" });
+    expect(await t.status("ann")).toMatchObject({ used: 1, remaining: 11, assists: { used: 1, remaining: 9 } });
+  });
+
+  it("counts fixing a tool the free AI didn't make (a template, your edits) as a build", async () => {
+    const t = setup({ reply: numberedTools() });
+    const made = toolOf(await t.build("ann"));
+    await t.build("ann", fix(BASE_TOOL));
+    await t.build("ann", fix({ ...made, html: `${made.html}<!-- edited -->` }));
+    expect(await t.status("ann")).toMatchObject({ used: 3 });
+    // Fixes only count for the account whose free AI made the tool.
+    await t.build("bob", fix(made));
+    expect(await t.status("bob")).toMatchObject({ used: 1 });
+  });
+
+  it("pauses free AI for an account after several runs end without a result", async () => {
+    const t = setup({ reply: "No tool here, sorry.", cost: 0.01 });
+    for (let i = 0; i < 6; i++) expect((await t.build("ann")).events?.at(-1)).toMatchObject({ type: "error" });
+    const refused = await t.build("ann");
+    expect(refused.status).toBe(403);
+    expect(refused.json).toMatchObject({ code: "failing", error: expect.stringContaining("paused") });
+    expect((await t.assist("ann", "/free/plan")).json).toMatchObject({ code: "failing" });
+    expect(await t.status("ann")).toMatchObject({ used: 0, remaining: 12, paused: true });
+    expect(await t.status("bob")).toMatchObject({ paused: false });
+    // Others are unaffected.
+    expect((await t.build("bob")).events?.at(-1)).toMatchObject({ type: "error" });
   });
 
   it("gives 10 requests on DeepSeek for lesson notes and the planner, apart from tool builds", async () => {
@@ -170,17 +220,6 @@ describe("free builds", () => {
     expect(await t.store.budget("launch")).toEqual({ spentMicro: 400_000, reservedMicro: 0 });
   });
 
-  it("allows a couple of repairs per build without using up a build", async () => {
-    const t = setup();
-    const repair = { mode: "repair", base: BASE_TOOL, errors: ["Oops"] };
-    expect((await t.build("ann", repair)).json).toMatchObject({ code: "used_up" });
-    await t.build("ann");
-    expect((await t.build("ann", repair)).events?.at(-1)).toMatchObject({ type: "tool" });
-    expect((await t.build("ann", repair)).events?.at(-1)).toMatchObject({ type: "tool" });
-    expect((await t.build("ann", repair)).json).toMatchObject({ code: "used_up" });
-    expect(await t.status("ann")).toMatchObject({ used: 1, remaining: 11 });
-  });
-
   it("stops when everyone's builds have spent the budget, and says why", async () => {
     // $1 cap, $0.50 held per build, each build really costing $0.40.
     const t = setup({ config: { launchCapUsd: 1, reserveUsd: 0.5 }, cost: 0.4 });
@@ -198,14 +237,14 @@ describe("free builds", () => {
   it("runs one free build at a time per user", async () => {
     const t = setup();
     const store = t.store;
-    await store.begin({ id: "r1", uid: "ann", kind: "build", period: "launch", capMicro: 50_000_000, reserveMicro: 500_000, limits: { builds: 12, repairsPerBuild: 2, assists: 10 }, now: Date.parse("2026-12-05T12:00:00Z") });
+    await store.begin({ id: "r1", uid: "ann", kind: "build", period: "launch", capMicro: 50_000_000, reserveMicro: 500_000, limits: { builds: 12, repairsPerBuild: 2, assists: 10, failures: 6 }, now: Date.parse("2026-12-05T12:00:00Z") });
     expect((await t.build("ann")).json).toMatchObject({ code: "busy" });
   });
 
   it("releases a run that never finished after the timeout, charging its reservation", async () => {
     const t = setup();
     const start = Date.parse("2026-12-05T12:00:00Z");
-    await t.store.begin({ id: "r1", uid: "ann", kind: "build", period: "launch", capMicro: 50_000_000, reserveMicro: 500_000, limits: { builds: 12, repairsPerBuild: 2, assists: 10 }, now: start });
+    await t.store.begin({ id: "r1", uid: "ann", kind: "build", period: "launch", capMicro: 50_000_000, reserveMicro: 500_000, limits: { builds: 12, repairsPerBuild: 2, assists: 10, failures: 6 }, now: start });
     t.setClock(new Date(start + RUN_TIMEOUT_MS + 1000));
     expect((await t.build("ann")).events?.at(-1)).toMatchObject({ type: "tool" });
     const budget = await t.store.budget("launch");

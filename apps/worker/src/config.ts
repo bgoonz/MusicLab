@@ -33,13 +33,13 @@ export function readConfig(env: Record<string, unknown>): FreeConfig {
   const projectId = String(env.FIREBASE_PROJECT_ID ?? "");
   if (!projectId) throw new Error("FIREBASE_PROJECT_ID is required");
   return {
-    limits: { builds: tiers.reduce((sum, tier) => sum + tier.builds, 0), repairsPerBuild: number("FREE_REPAIRS_PER_BUILD", 2), assists: assists[0]!.builds },
+    limits: { builds: tiers.reduce((sum, tier) => sum + tier.builds, 0), repairsPerBuild: number("FREE_REPAIRS_PER_BUILD", 2), assists: assists[0]!.builds, failures: number("FREE_FAILURES", 6) },
     tiers,
     assists: assists[0]!,
     monthlyCapUsd: number("MONTHLY_CAP_USD", 10),
     launchCapUsd: number("LAUNCH_CAP_USD", 50),
     launchEnds: String(env.LAUNCH_ENDS ?? ""),
-    reserveUsd: number("RESERVE_USD", 0.5),
+    reserveUsd: number("RESERVE_USD", 1),
     assistReserveUsd: number("ASSIST_RESERVE_USD", 0.05),
     firebaseProjectId: projectId,
     appOrigins: String(env.APP_ORIGINS ?? "").split(",").map((o) => o.trim()).filter(Boolean),

@@ -248,7 +248,8 @@ input, select, textarea { font: inherit; color: var(--ink); }
 .ai-usage .free-ai { margin: 4px 0 0; max-width: none; }
 .free-ai summary { cursor: pointer; }
 .free-ai summary::marker { color: var(--accent); }
-.free-ai p { margin: 6px 0 0; text-align: left; line-height: 1.45; }
+.free-ai p, .free-ai ul { margin: 6px 0 0; text-align: left; line-height: 1.45; }
+.free-ai ul { padding-left: 18px; display: grid; gap: 4px; }
 .key-guide a { color: var(--accent); }
 .modal { max-height: calc(100vh - 40px); overflow-y: auto; }
 .key-notes { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 13px; color: var(--muted); }

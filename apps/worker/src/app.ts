@@ -44,16 +44,21 @@ export interface FreeAppDeps {
 
 type Env = { Variables: { uid: string } };
 
-const REFUSALS: Record<FreeRefusal, { status: 401 | 403 | 409 | 503; message: (d: { kind: RunKind; limit: number; resetsAt: string }) => string }> = {
+const REFUSALS: Record<FreeRefusal, { status: 401 | 403 | 409 | 503; message: (d: { kind: RunKind; limit: number; model: string; resetsAt: string }) => string }> = {
   signed_out: { status: 401, message: () => "Sign in to use your free AI requests." },
   used_up: {
     status: 403,
-    message: ({ kind, limit }) =>
+    message: ({ kind, limit, model }) =>
       kind === "assist"
         ? `You've used your ${limit} free AI requests for lesson notes and the planner. Add your own OpenRouter key to keep using them.`
-        : `You've used your ${limit} free tool builds. Add your own OpenRouter key to keep building.`,
+        : `You've used all your free AI: your tool builds and their fixes, and then your ${limit} free requests on ${model}. Add your own OpenRouter key to keep building.`,
   },
   busy: { status: 409, message: () => "One of your free AI requests is already running. Wait for it to finish, then try again." },
+  failing: {
+    status: 403,
+    message: () =>
+      "Free AI is paused for your account because several of your free requests ended without a result. Add your own OpenRouter key to keep going, or send feedback if something's wrong.",
+  },
   budget: {
     status: 503,
     message: ({ resetsAt }) =>
@@ -81,6 +86,12 @@ function metered(chat: ChatModel) {
   return { model, totals };
 }
 
+/** A tool's fingerprint: SHA-256 of its HTML (saving a tool only changes its manifest's version). */
+async function fingerprint(html: string) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(html));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 const issues = (error: z.ZodError) => error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
 
 /**
@@ -88,7 +99,8 @@ const issues = (error: z.ZodError) => error.issues.map((i) => `${i.path.join("."
  * budget shared by everyone:
  * - a set number of tool builds, the first few on the best model and the rest on a cheaper one
  *   (FREE_TIERS), plus a couple of error fixes per build;
- * - a set number of requests for everything else, lesson notes and the planner (FREE_ASSISTS).
+ * - a set number of requests for everything else, lesson notes and the planner (FREE_ASSISTS), which
+ *   tool builds and fixes also fall back to once their own allowance is used up.
  *
  *   GET  /free/offer     → FreeOffer (no sign-in needed)
  *   GET  /free/status    → FreeStatus
@@ -119,7 +131,7 @@ export function createFreeApp(deps: FreeAppDeps) {
     if (!origin || !config.appOrigins.includes(origin)) return c.json({ error: "Requests from other sites aren't allowed." }, 403);
     const token = /^Bearer (.+)$/.exec(c.req.header("authorization") ?? "")?.[1];
     const user = token ? await deps.verify(token) : null;
-    if (!user) return c.json({ error: REFUSALS.signed_out.message({ kind: "build", limit: 0, resetsAt: "" }), code: "signed_out" }, 401);
+    if (!user) return c.json({ error: REFUSALS.signed_out.message({ kind: "build", limit: 0, model: "", resetsAt: "" }), code: "signed_out" }, 401);
     c.set("uid", user.uid);
     return next();
   });
@@ -127,12 +139,15 @@ export function createFreeApp(deps: FreeAppDeps) {
   app.get("/free/status", async (c) => {
     const { period, capMicro, resetsAt } = budgetPeriod(config, now());
     const [usage, budget] = await Promise.all([store.usage(c.get("uid")), store.budget(period)]);
-    const next = tierFor(config.tiers, usage.builds);
+    // The next tool build's model: its tier while builds are left, then the backup model.
+    const next = usage.builds < config.limits.builds ? tierFor(config.tiers, usage.builds) : config.assists;
     const status: FreeStatus = {
       limit: config.limits.builds,
       used: Math.min(usage.builds, config.limits.builds),
       remaining: Math.max(0, config.limits.builds - usage.builds),
       budgetOpen: budget.spentMicro + budget.reservedMicro + toMicro(config.reserveUsd) <= capMicro,
+      paused: usage.failures >= config.limits.failures,
+      repairsPerBuild: config.limits.repairsPerBuild,
       tiers: config.tiers,
       model: next.model,
       effort: next.effort,
@@ -155,27 +170,39 @@ export function createFreeApp(deps: FreeAppDeps) {
    */
   async function run<E extends { type: string }>(
     c: Context<Env>,
-    kind: RunKind,
-    work: (tier: FreeTier, chat: ChatModel, signal: AbortSignal, send: (event: E) => Promise<unknown>) => Promise<{ title: string }>,
+    requested: RunKind,
+    work: (tier: FreeTier, chat: ChatModel, signal: AbortSignal, send: (event: E) => Promise<unknown>) => Promise<{ title: string; outputHash?: string }>,
     failure: string,
+    /** For a fix: the tier of the model that made the tool being fixed. */
+    repairTier?: FreeTier,
   ) {
     const uid = c.get("uid");
+    let kind = requested;
     const at = now();
     const { period, capMicro, resetsAt } = budgetPeriod(config, at);
-    const reserveMicro = toMicro(kind === "assist" ? config.assistReserveUsd : config.reserveUsd);
+    const asked = kind;
+    let reserveMicro = toMicro(kind === "assist" ? config.assistReserveUsd : config.reserveUsd);
     const id = newId();
-    const begun = await store.begin({ id, uid, kind, period, capMicro, reserveMicro, limits: config.limits, now: at.getTime() });
+    const begin = () => store.begin({ id, uid, kind, period, capMicro, reserveMicro, limits: config.limits, now: at.getTime() });
+    let begun = await begin();
+    // Out of tool builds, or of fixes for this build: carry on with the free requests on the backup
+    // model (FREE_ASSISTS) before saying everything's used up.
+    if (!begun.ok && begun.reason === "used_up" && kind !== "assist") {
+      kind = "assist";
+      reserveMicro = toMicro(config.assistReserveUsd);
+      begun = await begin();
+    }
     if (!begun.ok) {
       const refusal = REFUSALS[begun.reason];
-      const limit = kind === "assist" ? config.limits.assists : config.limits.builds;
-      return c.json({ error: refusal.message({ kind, limit, resetsAt }), code: begun.reason }, refusal.status);
+      return c.json({ error: refusal.message({ kind: asked, limit: config.limits.assists, model: config.assists.model.replace(/^.*\//, ""), resetsAt }), code: begun.reason }, refusal.status);
     }
 
-    // The model comes from the user's usage, whatever the request asked for: a build uses the tier of
-    // the build it is (their 3rd build, the 3rd slot), a repair the tier of the build it fixes. The
-    // user's slot is held now, so their counts can't change underneath this.
+    // The model comes from here, never from the request: a build uses the tier of the build it is
+    // (their 3rd build, the 3rd slot), a fix the model that made the tool, and anything on the
+    // fallback the backup model. The user's slot is held now, so their counts can't change.
     const { builds } = await store.usage(uid);
-    const tier = kind === "assist" ? config.assists : tierFor(config.tiers, kind === "build" ? builds : Math.max(0, builds - 1));
+    const tier = kind === "assist" ? config.assists : kind === "repair" ? repairTier! : tierFor(config.tiers, builds);
+    c.header("X-Free-Model", tier.model);
     const { model: chat, totals } = metered(deps.chat);
     c.header("Content-Type", "application/x-ndjson; charset=utf-8");
     c.header("Cache-Control", "no-store");
@@ -183,10 +210,10 @@ export function createFreeApp(deps: FreeAppDeps) {
       const controller = new AbortController();
       out.onAbort(() => controller.abort());
       const send = (event: E) => out.write(`${JSON.stringify(event)}\n`);
-      let outcome: { ok: boolean; title?: string; error?: string } = { ok: false, error: "Cancelled" };
+      let outcome: { ok: boolean; title?: string; error?: string; outputHash?: string } = { ok: false, error: "Cancelled" };
       try {
-        const { title } = await work(tier, chat, controller.signal, send);
-        outcome = { ok: true, title };
+        const { title, outputHash } = await work(tier, chat, controller.signal, send);
+        outcome = { ok: true, title, outputHash };
       } catch (error) {
         const message = error instanceof GenerationError || error instanceof OpenRouterError ? error.message : `${failure}: ${(error as Error).message}`;
         outcome = { ok: false, error: message };
@@ -194,7 +221,7 @@ export function createFreeApp(deps: FreeAppDeps) {
       } finally {
         // Charge what OpenRouter reported; if a call's cost is unknown, charge the whole reservation.
         const costMicro = totals.unknown ? Math.max(reserveMicro, toMicro(totals.costUsd)) : toMicro(totals.costUsd);
-        const settled = store.finish({ id, uid, kind, period, reserveMicro, costMicro, ...outcome, now: now().getTime() });
+        const settled = store.finish({ id, uid, kind, period, reserveMicro, costMicro, ...outcome, model: tier.model, now: now().getTime() });
         deps.waitUntil?.(settled);
         await settled;
       }
@@ -211,13 +238,23 @@ export function createFreeApp(deps: FreeAppDeps) {
   app.post("/free/generate", bodyLimit({ maxSize: 512 * 1024 }), async (c) => {
     const read = await body(c, GenerateRequestSchema);
     if ("response" in read) return read.response;
-    const kind: RunKind = read.data.mode === "repair" ? "repair" : "build";
+    // A fix is free only for a tool the free AI made for this user, and uses the model that made it.
+    // Fixing anything else (a template, your own edits, a tool from your own key) is a build.
+    let kind: RunKind = "build";
+    let repairTier: FreeTier | undefined;
+    if (read.data.mode === "repair") {
+      const madeWith = await store.madeBy(c.get("uid"), await fingerprint(read.data.base.html));
+      if (madeWith) {
+        kind = "repair";
+        repairTier = [...config.tiers, config.assists].find((tier) => tier.model === madeWith) ?? config.tiers.at(-1)!;
+      }
+    }
     return run<GenerateEvent>(c, kind, async (tier, chat, signal, send) => {
       const request = { ...read.data, model: tier.model, effort: tier.effort };
       const result = await generateTool(request, { chat, sources: deps.sources, signal, onEvent: (event) => void send(event) });
       await send({ type: "tool", tool: result.tool, summary: result.summary, usage: result.usage });
-      return { title: result.tool.manifest.title };
-    }, "Generation failed");
+      return { title: result.tool.manifest.title, outputHash: await fingerprint(result.tool.html) };
+    }, "Generation failed", repairTier);
   });
 
   app.post("/free/lesson", bodyLimit({ maxSize: 512 * 1024 }), async (c) => {

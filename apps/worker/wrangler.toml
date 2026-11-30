@@ -22,8 +22,9 @@ FREE_ASSISTS = "deepseek/deepseek-v4.1-flash:medium:10"
 LAUNCH_CAP_USD = "50"
 LAUNCH_ENDS = "2026-12-31"
 MONTHLY_CAP_USD = "10"
-# Held from the budget while a build runs; the real cost is charged when it ends.
-RESERVE_USD = "0.5"
+# Held from the budget while a build runs; the real cost is charged when it ends. A first Opus
+# build measured $0.66 on 2026-11-30, so this holds a little more than that.
+RESERVE_USD = "1"
 ASSIST_RESERVE_USD = "0.05"
 
 [[d1_databases]]

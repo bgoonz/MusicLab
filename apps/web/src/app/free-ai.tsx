@@ -19,14 +19,17 @@ function tierList(tiers: { model: string; builds: number }[]) {
   return tiers.map((tier, i) => `${i === 0 ? (tiers.length > 1 ? "the first " : "") : "then "}${tier.builds} on ${withTag(tier.model)}`).join(", ");
 }
 
-/** The whole offer in a few sentences, for "how free AI works". */
-export function explainFree(offer: FreeOffer) {
+/** The whole offer, point by point, for "How free AI works". */
+export function explainFree(offer: FreeOffer & { repairsPerBuild?: number }) {
+  const fixes = offer.repairsPerBuild ?? 2;
+  const backup = modelName(offer.assists.model);
   return [
-    `Every account gets ${sum(offer.tiers)} free AI tool builds: ${tierList(offer.tiers)}.`,
-    "Building or changing a tool counts as one; asking the AI to fix a tool's errors doesn't.",
-    `You also get ${offer.assists.builds} free AI requests for lesson notes and the practice planner, on ${modelName(offer.assists.model)}.`,
-    "They're paid for by Practice Lab from a monthly budget shared by everyone. To use more, or pick the model yourself, add your own OpenRouter key.",
-  ].join(" ");
+    `Every account gets ${sum(offer.tiers)} free AI tool builds: ${tierList(offer.tiers)}. Building or changing a tool counts as one.`,
+    `Fixing errors in a tool the free AI made for you is free: ${fixes} fixes per build, on the model that built it. Fixing any other tool (a template, or one you've edited) counts as a build.`,
+    `You also get ${offer.assists.builds} free AI requests on ${backup} for lesson notes and the practice planner. Once your tool builds, or a tool's free fixes, run out, building and fixing carry on with these.`,
+    "Requests that fail don't use up anything, but after several, free AI pauses for your account.",
+    "Free AI always uses these models, whatever you pick. It's paid for by Practice Lab from a monthly budget shared by everyone. To use more, or choose the model yourself, add your own OpenRouter key.",
+  ];
 }
 
 /** How many free builds are left on each model, e.g. "1 on Claude Opus 5.5, then 10 on GPT-6.2 Sol". */
@@ -44,7 +47,7 @@ export function buildsLeft(status: FreeStatus) {
 export function FreeAiNote({ status, offer }: { status: FreeStatus | null; offer: FreeOffer | null }) {
   const about = status ?? offer;
   if (!about) return null;
-  const explained = explainFree(status ? { limit: status.limit, tiers: status.tiers, assists: { ...status.assists, builds: status.assists.limit } } : offer!);
+  const explained = explainFree(status ? { limit: status.limit, tiers: status.tiers, repairsPerBuild: status.repairsPerBuild, assists: { ...status.assists, builds: status.assists.limit } } : offer!);
   return (
     <details className="free-ai muted small" data-testid="free-ai">
       <summary>
@@ -52,7 +55,7 @@ export function FreeAiNote({ status, offer }: { status: FreeStatus | null; offer
           ? `You have ${status.remaining} free AI tool ${status.remaining === 1 ? "build" : "builds"} left${status.remaining ? `: ${buildsLeft(status)}` : ""}, and ${status.assists.remaining} free AI ${status.assists.remaining === 1 ? "request" : "requests"} for lessons and the planner.`
           : "How free AI works"}
       </summary>
-      <p>{explained}</p>
+      <ul>{explained.map((point) => <li key={point}>{point}</li>)}</ul>
     </details>
   );
 }
@@ -76,7 +79,9 @@ export function AiUsage({ kind, explain = true, children }: { kind: "build" | "a
   else if (source === "server") line = <>Uses this server's OpenRouter key. {children}</>;
   else if (source === "free" && ai.free) {
     line = kind === "build"
-      ? <>Free build on {modelName(ai.free.model)}: {ai.free.remaining} of {ai.free.limit} left{ai.free.tiers.length > 1 ? ` (${buildsLeft(ai.free)})` : ""}. Free builds always use this model, whatever you pick.</>
+      ? ai.free.remaining > 0
+        ? <>Free build on {modelName(ai.free.model)}: {ai.free.remaining} of {ai.free.limit} left{ai.free.tiers.length > 1 ? ` (${buildsLeft(ai.free)})` : ""}. Fixing a tool the free AI made is free ({ai.free.repairsPerBuild} per build). Free builds always use this model, whatever you pick.</>
+        : <>Your {ai.free.limit} free tool builds are used up, so building and fixing now use your free requests on {modelName(ai.free.assists.model)}: {ai.free.assists.remaining} of {ai.free.assists.limit} left.</>
       : <>Free AI request on {modelName(ai.free.assists.model)}: {ai.free.assists.remaining} of {ai.free.assists.limit} left for lesson notes and the planner. Free requests always use this model.</>;
   } else {
     line = (

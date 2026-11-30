@@ -100,6 +100,10 @@ export interface FreeStatus {
   remaining: number;
   /** False once this month's free-build budget is spent by everyone together. */
   budgetOpen: boolean;
+  /** True once too many of this account's free requests ended without a result. */
+  paused: boolean;
+  /** Free fixes allowed per build, for tools the free AI made. */
+  repairsPerBuild: number;
   /** In order: e.g. 2 builds on the best model, then 10 on a faster, cheaper one. */
   tiers: FreeTier[];
   /** The model and effort the next free build uses (the last tier's once all are used). */
@@ -112,4 +116,4 @@ export interface FreeStatus {
 }
 
 /** Why a free build was refused. */
-export type FreeRefusal = "used_up" | "busy" | "budget" | "signed_out";
+export type FreeRefusal = "used_up" | "busy" | "budget" | "failing" | "signed_out";
