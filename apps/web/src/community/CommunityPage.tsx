@@ -1,0 +1,100 @@
+import { CATEGORIES } from "@practice-lab/protocol";
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router";
+import { useServices } from "../app/services";
+import { usePageMeta } from "../library/PracticePage";
+import { timeAgo } from "../library/files";
+import { communityKey, type PublishedTool, type RatingSummary } from "../services/community";
+import { RatingBadge } from "./Ratings";
+
+type Sort = "new" | "top";
+
+/** Tools other musicians published: search, filter by category, sort by newest or rating. */
+export function CommunityPage() {
+  const { community } = useServices();
+  const [tools, setTools] = useState<PublishedTool[] | null>(null);
+  const [error, setError] = useState("");
+  const [ratings, setRatings] = useState<Record<string, RatingSummary>>({});
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("");
+  const [sort, setSort] = useState<Sort>("new");
+  usePageMeta("Community tools | Practice Lab", "Practice tools other musicians built and shared, rated out of 10.");
+
+  useEffect(() => {
+    let live = true;
+    setTools(null);
+    community.list().then((list) => {
+      if (!live) return;
+      setTools(list);
+      for (const tool of list) {
+        void community.summary(communityKey(tool.id)).then((summary) => live && setRatings((current) => ({ ...current, [tool.id]: summary }))).catch(() => {});
+      }
+    }).catch((e: unknown) => live && setError((e as Error).message));
+    return () => { live = false; };
+  }, [community]);
+
+  const shown = useMemo(() => {
+    const words = search.toLowerCase().split(/\s+/).filter(Boolean);
+    const matches = (tools ?? []).filter((tool) => {
+      if (category && tool.category !== category) return false;
+      const haystack = `${tool.title} ${tool.description} ${tool.ownerName} ${tool.category}`.toLowerCase();
+      return words.every((word) => haystack.includes(word));
+    });
+    if (sort === "top") {
+      const score = (id: string) => ratings[id]?.average ?? -1;
+      return [...matches].sort((a, b) => score(b.id) - score(a.id) || (ratings[b.id]?.count ?? 0) - (ratings[a.id]?.count ?? 0));
+    }
+    return matches;
+  }, [tools, search, category, sort, ratings]);
+
+  return (
+    <main className="page community">
+      <div>
+        <h1>Community</h1>
+        <p className="muted">
+          Practice tools other musicians built and shared. Open one to practice with it, rate it out of 10, or add it to
+          your library to make it your own.
+          {community.scope === "device" && " Accounts aren't set up here, so this catalog lives on this device."}
+        </p>
+      </div>
+
+      <div className="community-filters">
+        <input type="search" aria-label="Search community tools" placeholder="Search: intervals, swing, bass clef…" value={search} data-testid="community-search"
+          onChange={(event) => setSearch(event.target.value)} />
+        <select aria-label="Category" value={category} onChange={(event) => setCategory(event.target.value)}>
+          <option value="">All categories</option>
+          {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+        </select>
+        <select aria-label="Sort" value={sort} data-testid="community-sort" onChange={(event) => setSort(event.target.value as Sort)}>
+          <option value="new">Newest</option>
+          <option value="top">Top rated</option>
+        </select>
+      </div>
+
+      {error && <p className="error" role="alert">Couldn't load the community: {error}</p>}
+      {tools === null && !error ? (
+        <p className="muted">Loading…</p>
+      ) : tools?.length === 0 ? (
+        <div className="empty-shelf muted">
+          <p>Nobody has published a tool yet. Open one of <Link to="/">your tools</Link> and choose <strong>Publish to community</strong> to be the first.</p>
+        </div>
+      ) : shown.length === 0 && tools ? (
+        <p className="muted">No tools match.</p>
+      ) : (
+        <div className="cards" data-testid="community-list">
+          {shown.map((tool) => (
+            <Link key={tool.id} to={`/community/${tool.id}`} className="card">
+              <span className="card-category">{tool.category}</span>
+              <strong>{tool.title}</strong>
+              <span className="card-description">{tool.description}</span>
+              <span className="card-meta row spread">
+                <RatingBadge summary={ratings[tool.id]} />
+                <span>by {tool.ownerName} · {timeAgo(tool.updatedAt)}</span>
+              </span>
+            </Link>
+          ))}
+        </div>
+      )}
+    </main>
+  );
+}

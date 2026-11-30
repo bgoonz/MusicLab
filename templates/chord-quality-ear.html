@@ -6,7 +6,14 @@
   "title": "Chord Quality Ear Trainer",
   "description": "Hear a chord and name its quality: major, minor, diminished, augmented and the common sevenths.",
   "category": "Ear training",
-  "instructions": "Choose which chord types to include, press Start, and name each chord. Broken mode plays the notes one by one first, which makes it easier."
+  "instructions": "Choose which chord types to include, press Start, and name each chord. Broken mode plays the notes one by one first, which makes it easier.",
+  "review": true,
+  "settings": [
+    { "key": "types", "label": "Chord types", "type": "select", "default": "triads",
+      "options": [{ "value": "major-minor", "label": "Major and minor" }, { "value": "triads", "label": "All four triads" }, { "value": "sevenths", "label": "Seventh chords" }, { "value": "all", "label": "Triads and sevenths" }] },
+    { "key": "mode", "label": "How to play the chord", "type": "select", "default": "block",
+      "options": [{ "value": "block", "label": "Block chord" }, { "value": "broken", "label": "Broken, then block" }] }
+  ]
 }
 </script>
 
@@ -57,7 +64,29 @@
   ];
   const $ = (id) => document.getElementById(id);
   lab.sound.load("piano");
-  let current = null, answered = true, correct = 0, total = 0, streak = 0, best = 0;
+  let current = null, answered = true, correct = 0, total = 0, streak = 0, best = 0, sessionBest = 0;
+  const missed = new Map();
+
+  // Chord-type sets a routine can preset.
+  const TYPE_SETS = {
+    "major-minor": ["M", "m"],
+    triads: ["M", "m", "dim", "aug"],
+    sevenths: ["maj7", "7", "m7", "m7b5"],
+    all: QUALITIES.map((quality) => quality.symbol),
+  };
+  // Chord qualities missed in recent sessions come back about half the time.
+  const REVIEW = QUALITIES.filter((quality) => lab.review.includes(quality.name));
+  for (const quality of REVIEW) quality.on = true;
+
+  function report() {
+    lab.result({
+      summary: `${correct} of ${total} chords, best streak ${sessionBest}`,
+      attempts: total,
+      correct,
+      measurements: { "best streak": sessionBest },
+      missed: [...missed.entries()].sort((a, b) => b[1] - a[1]).map(([name]) => name),
+    });
+  }
 
   const enabled = () => QUALITIES.filter((quality) => quality.on);
 
@@ -108,7 +137,7 @@
   function next() {
     current = {
       root: lab.random.pick(["C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"]),
-      quality: lab.random.pickNew(enabled(), current?.quality),
+      quality: REVIEW.length && lab.random.chance(0.5) ? lab.random.pick(REVIEW) : lab.random.pickNew(enabled(), current?.quality),
     };
     answered = false;
     buildChoices();
@@ -128,11 +157,14 @@
     if (right) {
       correct += 1;
       streak += 1;
+      sessionBest = Math.max(sessionBest, streak);
       if (streak > best) { best = streak; persist(); }
     } else {
       streak = 0;
       button.classList.add("lab-wrong");
+      missed.set(current.quality.name, (missed.get(current.quality.name) ?? 0) + 1);
     }
+    report();
     [...$("choices").children].forEach((choice, i) => {
       if (enabled()[i] === current.quality) choice.classList.add("lab-correct");
       choice.disabled = true;
@@ -152,10 +184,12 @@
   $("replay").addEventListener("click", () => current && play());
   $("mode").addEventListener("change", persist);
 
+  // A routine opens the trainer with its own chord types; otherwise use the player's last choices.
   lab.load().then((saved) => {
     best = saved?.best ?? 0;
-    if (saved?.enabled?.length >= 2) QUALITIES.forEach((quality) => { quality.on = saved.enabled.includes(quality.symbol); });
-    if (saved?.mode) $("mode").value = saved.mode;
+    const symbols = lab.settings.preset ? TYPE_SETS[lab.settings.values.types] : saved?.enabled?.length >= 2 ? saved.enabled : TYPE_SETS[lab.settings.values.types];
+    QUALITIES.forEach((quality) => { quality.on = symbols.includes(quality.symbol) || REVIEW.includes(quality); });
+    $("mode").value = lab.settings.preset ? lab.settings.values.mode : saved?.mode ?? lab.settings.values.mode;
     buildTypes();
     buildChoices();
     render();

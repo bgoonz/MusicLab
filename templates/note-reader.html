@@ -7,7 +7,12 @@
   "description": "A note appears on the staff and you find it on the keyboard. Treble or bass clef, with sharps and flats if you want them.",
   "category": "Sight-reading",
   "permissions": ["midi"],
-  "instructions": "Play the key that matches the note on the staff. Any octave counts. Try to keep your average response time going down. Connect a MIDI keyboard to play the answers on real keys."
+  "instructions": "Play the key that matches the note on the staff. Any octave counts. Try to keep your average response time going down. Connect a MIDI keyboard to play the answers on real keys.",
+  "review": true,
+  "settings": [
+    { "key": "clef", "label": "Clef", "type": "select", "default": "treble", "options": [{ "value": "treble", "label": "Treble clef" }, { "value": "bass", "label": "Bass clef" }] },
+    { "key": "accidentals", "label": "Sharps and flats", "type": "boolean", "default": false }
+  ]
 }
 </script>
 
@@ -15,7 +20,8 @@
   .reader { display: grid; gap: 18px; }
   .top { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
   .staff-card { display: grid; place-items: center; min-height: 170px; }
-  lab-staff { width: 300px; }
+  lab-staff { width: min(300px, 100%); }
+  .reader > * { min-width: 0; }
   .feedback { min-height: 1.5em; font-weight: 600; text-align: center; }
 </style>
 
@@ -46,8 +52,35 @@
   lab.sound.load("piano");
   const staff = $("staff"), keys = $("keys");
   let target = null, shownAt = 0, streak = 0, best = 0, times = [];
+  // This session, for the practice recap: first tries only.
+  let attempts = 0, firstTry = 0, sessionBest = 0, missedThis = false;
+  const missed = new Map();
+  const label = (note) => `${note} ${$("clef").value} clef`;
 
-  lab.load().then((saved) => { best = saved?.best ?? 0; $("best").textContent = best; });
+  // Notes missed in recent sessions ("F5 treble clef") come back about half the time.
+  const reviewFor = (clef) => lab.review.filter((item) => item.endsWith(` ${clef} clef`)).map((item) => item.split(" ")[0]);
+
+  function report() {
+    const avg = times.length ? Math.round((times.reduce((a, b) => a + b, 0) / times.length) / 100) / 10 : null;
+    lab.result({
+      summary: `${firstTry} of ${attempts} notes right first time${avg !== null ? `, ${avg}s average` : ""}`,
+      attempts,
+      correct: firstTry,
+      measurements: { "best streak": sessionBest, ...(avg !== null ? { "average seconds": avg } : {}) },
+      missed: [...missed.entries()].sort((a, b) => b[1] - a[1]).map(([item]) => item),
+    });
+  }
+
+  // A routine opens the reader with its own clef; otherwise use the player's last choices.
+  lab.load().then((saved) => {
+    best = saved?.best ?? 0;
+    $("best").textContent = best;
+    const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
+    $("clef").value = start.clef;
+    $("accidentals").checked = Boolean(start.accidentals);
+    next();
+  });
+  const persist = () => lab.save({ best, clef: $("clef").value, accidentals: $("accidentals").checked });
 
   function candidates() {
     const [low, high] = RANGES[$("clef").value].map((n) => lab.theory.Note.midi(n));
@@ -61,7 +94,9 @@
   }
 
   function next() {
-    target = lab.random.pickNew(candidates(), target);
+    const review = reviewFor($("clef").value);
+    target = review.length && lab.random.chance(0.5) ? lab.random.pick(review) : lab.random.pickNew(candidates(), target);
+    missedThis = false;
     staff.setAttribute("clef", $("clef").value);
     staff.show(target);
     keys.clear();
@@ -76,13 +111,22 @@
     if (pressedChroma === targetChroma) {
       times = [...times.slice(-9), performance.now() - shownAt];
       streak += 1;
-      if (streak > best) { best = streak; lab.save({ best }); }
+      if (!missedThis) { attempts += 1; firstTry += 1; }
+      sessionBest = Math.max(sessionBest, streak);
+      if (streak > best) { best = streak; persist(); }
+      report();
       $("feedback").textContent = `Yes, ${lab.theory.Note.pitchClass(target)}.`;
       $("feedback").className = "feedback lab-good";
       keys.highlight(event.detail.midi, "good");
       setTimeout(next, 450);
     } else {
       streak = 0;
+      if (!missedThis) {
+        missedThis = true;
+        attempts += 1;
+        missed.set(label(target), (missed.get(label(target)) ?? 0) + 1);
+        report();
+      }
       $("feedback").textContent = `That's ${event.detail.pitchClass}. Try again.`;
       $("feedback").className = "feedback lab-bad";
       keys.highlight(event.detail.midi, "bad");
@@ -92,8 +136,8 @@
     $("avg").textContent = times.length ? `${(times.reduce((a, b) => a + b, 0) / times.length / 1000).toFixed(1)}s` : "–";
   });
 
-  $("clef").addEventListener("change", next);
-  $("accidentals").addEventListener("change", next);
+  $("clef").addEventListener("change", () => { persist(); next(); });
+  $("accidentals").addEventListener("change", () => { persist(); next(); });
 
   // Notes from a MIDI keyboard arrive as the same "note" events as clicks (the midi attribute).
   $("connect").addEventListener("click", async () => {
@@ -109,5 +153,4 @@
   lab.midi.onChange(() => {
     if (lab.midi.active) $("connect").textContent = lab.midi.inputs.length ? `MIDI: ${lab.midi.inputs[0]}` : "MIDI on: plug in a keyboard";
   });
-  next();
 </script>

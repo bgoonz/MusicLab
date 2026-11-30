@@ -6,7 +6,12 @@
   "title": "Focused Practice Timer",
   "description": "Timed practice blocks with a goal, a rep counter and optional check-in chimes. Keeps a log of your sessions.",
   "category": "Technique",
-  "instructions": "Write down what this block is for, set the length and start. Count clean repetitions with the +1 button or the space bar. A chime marks each check-in and the end."
+  "instructions": "Write down what this block is for, set the length and start. Count clean repetitions with the +1 button or the space bar. A chime marks each check-in and the end.",
+  "settings": [
+    { "key": "goal", "label": "Goal for this block", "type": "text", "default": "", "maxLength": 120 },
+    { "key": "minutes", "label": "Length", "type": "number", "default": 10, "min": 1, "max": 30, "unit": "min" },
+    { "key": "checkin", "label": "Check-in every", "type": "number", "default": 0, "min": 0, "max": 10, "unit": "min", "help": "0 for no check-in chimes" }
+  ]
 }
 </script>
 
@@ -116,6 +121,7 @@
     history = [{ date: new Date().toISOString(), goal: $("goal").value.trim(), minutes: $("minutes").value, reps }, ...history].slice(0, 30);
     persist();
     renderLog();
+    report();
   }
 
   function reset() {
@@ -148,14 +154,23 @@
     }));
   }
 
+  function report() {
+    const minutes = Math.floor(currentElapsed() / 60);
+    lab.result({
+      summary: `${reps} clean ${reps === 1 ? "rep" : "reps"} in ${minutes} min${$("goal").value.trim() ? ` on "${$("goal").value.trim().slice(0, 80)}"` : ""}`,
+      reps,
+      measurements: { "minutes timed": minutes },
+    });
+  }
+
   function persist() {
     lab.save({ history, minutes: $("minutes").value, checkin: $("checkin").value, goal: $("goal").value });
   }
 
   $("start").addEventListener("click", start);
   $("reset").addEventListener("click", reset);
-  $("plus").addEventListener("click", () => { reps += 1; render(); });
-  $("minus").addEventListener("click", () => { reps = Math.max(0, reps - 1); render(); });
+  $("plus").addEventListener("click", () => { reps += 1; render(); report(); });
+  $("minus").addEventListener("click", () => { reps = Math.max(0, reps - 1); render(); report(); });
   $("minutes").addEventListener("input", render);
   $("minutes").addEventListener("change", persist);
   $("checkin").addEventListener("change", persist);
@@ -165,13 +180,16 @@
     event.preventDefault();
     reps += 1;
     render();
+    report();
   });
 
+  // A routine opens the timer with its own goal and length; otherwise use the last ones.
   lab.load().then((saved) => {
     history = saved?.history ?? [];
-    if (saved?.minutes) $("minutes").value = saved.minutes;
-    if (saved?.checkin !== undefined) $("checkin").value = saved.checkin;
-    if (saved?.goal) $("goal").value = saved.goal;
+    const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
+    $("minutes").value = Number(start.minutes);
+    $("checkin").value = Number(start.checkin);
+    $("goal").value = start.goal ?? "";
     render();
     renderLog();
   });

@@ -6,7 +6,12 @@
   "title": "Keyboard Note Finder",
   "description": "Find named notes on an unlabeled piano keyboard, untimed or as a 60-second sprint.",
   "category": "Theory",
-  "instructions": "Press any key with the note name shown; any octave counts. Practice untimed until it feels easy, then try a sprint and beat your best score."
+  "instructions": "Press any key with the note name shown; any octave counts. Practice untimed until it feels easy, then try a sprint and beat your best score.",
+  "review": true,
+  "settings": [
+    { "key": "accidentals", "label": "Sharps and flats", "type": "boolean", "default": false },
+    { "key": "labels", "label": "Show C labels", "type": "boolean", "default": false }
+  ]
 }
 </script>
 
@@ -48,6 +53,22 @@
   let target = null, streak = 0, best = 0;
   let sprint = null; // { endsAt, score, timer }
   let keys;
+  // This session, for the practice recap: first tries only.
+  let attempts = 0, firstTry = 0, missedThis = false, topSprint = 0;
+  const missed = new Map();
+  // Note names missed in recent sessions come back about half the time.
+  const REVIEW = lab.review.filter((name) => [...NATURALS, ...ACCIDENTALS].includes(name));
+
+  function report() {
+    lab.result({
+      summary: `${firstTry} of ${attempts} notes found first time${topSprint ? `, sprint ${topSprint}` : ""}`,
+      attempts,
+      correct: firstTry,
+      measurements: topSprint ? { "sprint score": topSprint } : {},
+      missed: [...missed.entries()].sort((a, b) => b[1] - a[1]).map(([name]) => name),
+    });
+  }
+  const persist = () => lab.save({ best, accidentals: $("accidentals").checked, labels: $("labels").checked });
 
   const pretty = (name) => name.replace("#", "♯").replace(/(?<=[A-G])b/, "♭");
 
@@ -64,7 +85,8 @@
 
   function next() {
     const pool = $("accidentals").checked ? [...NATURALS, ...ACCIDENTALS] : NATURALS;
-    target = lab.random.pickNew(pool, target);
+    target = REVIEW.length && !sprint && lab.random.chance(0.5) ? lab.random.pick(REVIEW) : lab.random.pickNew(pool, target);
+    missedThis = false;
     $("note").textContent = pretty(target);
   }
 
@@ -73,6 +95,7 @@
     keys.clear();
     keys.highlight(event.detail.midi, right ? "good" : "bad");
     if (right) {
+      if (!missedThis) { attempts += 1; firstTry += 1; }
       streak += 1;
       if (sprint) sprint.score += 1;
       $("feedback").textContent = sprint ? `${sprint.score} found` : `Yes, ${pretty(target)}.`;
@@ -80,10 +103,16 @@
       next();
     } else {
       streak = 0;
+      if (!missedThis) {
+        missedThis = true;
+        attempts += 1;
+        missed.set(target, (missed.get(target) ?? 0) + 1);
+      }
       $("feedback").textContent = `That's ${pretty(event.detail.pitchClass)}.`;
       $("feedback").className = "feedback lab-bad";
     }
     $("streak").textContent = streak;
+    report();
   }
 
   function startSprint() {
@@ -106,7 +135,10 @@
     const score = sprint.score;
     sprint = null;
     const record = score > best;
-    if (record) { best = score; lab.save({ best }); }
+    topSprint = Math.max(topSprint, score);
+    if (record) best = score;
+    persist();
+    report();
     $("best").textContent = best;
     $("sprint").disabled = false;
     $("mode").textContent = "Find";
@@ -117,10 +149,19 @@
   }
 
   $("sprint").addEventListener("click", startSprint);
-  $("accidentals").addEventListener("change", next);
-  $("labels").addEventListener("change", buildKeyboard);
+  $("accidentals").addEventListener("change", () => { persist(); next(); });
+  $("labels").addEventListener("change", () => { persist(); buildKeyboard(); });
 
-  lab.load().then((saved) => { best = saved?.best ?? 0; $("best").textContent = best; });
+  // A routine opens the finder with its own options; otherwise use the player's last ones.
+  lab.load().then((saved) => {
+    best = saved?.best ?? 0;
+    $("best").textContent = best;
+    const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
+    $("accidentals").checked = Boolean(start.accidentals);
+    $("labels").checked = Boolean(start.labels);
+    buildKeyboard();
+    next();
+  });
   buildKeyboard();
   next();
 </script>

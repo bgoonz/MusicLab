@@ -6,7 +6,18 @@
   "title": "Chord Play-Along",
   "description": "Type any chord progression and play along with a band: chords, bass and drums. Practice changes at a tempo you choose.",
   "category": "Play-along",
-  "instructions": "Enter chord symbols separated by spaces (for example: C G Am F) and pick a groove. Watch the next chord coming up, and change on the downbeat. Raise the tempo once the changes are clean."
+  "instructions": "Enter chord symbols separated by spaces (for example: C G Am F) and pick a groove. Watch the next chord coming up, and change on the downbeat. Raise the tempo once the changes are clean.",
+  "settings": [
+    { "key": "progression", "label": "Chord progression", "type": "text", "default": "C G Am F", "maxLength": 200, "help": "Chord symbols separated by spaces" },
+    { "key": "bpm", "label": "Tempo", "type": "number", "default": 90, "min": 40, "max": 200, "unit": "BPM" },
+    { "key": "barsPerChord", "label": "Bars per chord", "type": "number", "default": 1, "min": 1, "max": 4 },
+    { "key": "drums", "label": "Groove", "type": "select", "default": "pop",
+      "options": [{ "value": "off", "label": "No drums" }, { "value": "rock", "label": "Rock" }, { "value": "pop", "label": "Pop" }, { "value": "ballad", "label": "Ballad" }, { "value": "swing", "label": "Swing" }, { "value": "bossa", "label": "Bossa nova" }] },
+    { "key": "style", "label": "Chord rhythm", "type": "select", "default": "sustain",
+      "options": [{ "value": "sustain", "label": "Sustained" }, { "value": "pulse", "label": "On every beat" }, { "value": "charleston", "label": "Charleston" }] },
+    { "key": "sound", "label": "Chord sound", "type": "select", "default": "piano",
+      "options": [{ "value": "piano", "label": "Piano" }, { "value": "electric-piano", "label": "Electric piano" }, { "value": "organ", "label": "Organ" }, { "value": "nylon-guitar", "label": "Nylon guitar" }, { "value": "strings", "label": "Strings" }] }
+  ]
 }
 </script>
 
@@ -205,7 +216,21 @@
     ui(() => show(index, nextIndex, `Bar ${bar + 1} · beat ${beat + 1}`));
   });
 
-  lab.clock.on("stop", () => show(-1, -1, "Ready"));
+  // This session, across every time play is pressed: for the practice recap.
+  let barsPlayed = 0, topBpm = 0;
+  lab.clock.on("start", () => { topBpm = Math.max(topBpm, Math.round(lab.clock.bpm)); });
+  lab.clock.onBeat(({ beat, countingIn }) => { if (!countingIn && beat === 0 && chords.length) barsPlayed += 1; });
+
+  lab.clock.on("stop", () => {
+    show(-1, -1, "Ready");
+    if (!barsPlayed) return;
+    topBpm = Math.max(topBpm, Math.round(lab.clock.bpm));
+    lab.result({
+      summary: `${barsPlayed} bars of ${chords.join(" ")} up to ${topBpm} BPM`.slice(0, 200),
+      reps: barsPlayed,
+      measurements: { "top BPM": topBpm, "bars played": barsPlayed },
+    });
+  });
 
   function persist() {
     lab.save({
@@ -236,17 +261,19 @@
   $("style").addEventListener("change", persist);
   document.querySelector("lab-tempo").addEventListener("change", persist);
 
+  // A routine opens the play-along with its own progression, tempo and groove; otherwise the last ones.
   lab.load().then((saved) => {
-    if (saved?.progression) $("progression").value = saved.progression;
-    if (saved?.barsPerChord) $("barsPerChord").value = saved.barsPerChord;
-    if (saved?.style) $("style").value = saved.style;
-    if (saved?.sound) $("sound").value = saved.sound;
+    const start = lab.settings.preset ? { ...saved, ...lab.settings.values } : { ...lab.settings.values, ...saved };
+    $("progression").value = start.progression;
+    $("barsPerChord").value = Number(start.barsPerChord);
+    $("style").value = start.style;
+    $("sound").value = start.sound;
+    $("drums").value = start.drums;
+    lab.clock.bpm = Number(start.bpm);
     if (saved?.bassSound) $("bassSound").value = saved.bassSound;
-    if (saved?.drums) $("drums").value = saved.drums;
     if (saved?.drumVolume !== undefined) $("drumVolume").value = saved.drumVolume;
     if (saved?.bass !== undefined) $("bass").checked = saved.bass;
     if (saved?.click !== undefined) $("click").checked = saved.click;
-    if (saved?.bpm) lab.clock.bpm = saved.bpm;
     parse();
     preload();
     useDrums();

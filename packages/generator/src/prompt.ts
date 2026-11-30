@@ -57,6 +57,13 @@ ${templates}
 </examples>`;
 }
 
+/** What the musician told us about themselves (settings), for requests that build or change a tool. */
+function aboutBlock(about: string | undefined) {
+  return about?.trim()
+    ? `<about_the_musician>\n${about.trim()}\n</about_the_musician>\nFit the tool to this musician where it makes sense (instrument, range, notation, level).`
+    : null;
+}
+
 export function buildUserMessage(request: GenerateRequest): string {
   switch (request.mode) {
     case "create":
@@ -66,12 +73,14 @@ export function buildUserMessage(request: GenerateRequest): string {
         request.lesson?.trim()
           ? `<lesson_notes>\n${request.lesson.trim()}\n</lesson_notes>\nBase the tool on what this lesson actually worked on.`
           : null,
+        aboutBlock(request.about),
       ].filter(Boolean).join("\n\n");
     case "refine":
       return [
         `Here is the current tool:\n<current_tool>\n${serializeToolFile(request.base)}</current_tool>`,
         `Change it as follows:\n<request>\n${request.prompt}\n</request>`,
-      ].join("\n\n");
+        aboutBlock(request.about),
+      ].filter(Boolean).join("\n\n");
     case "repair":
       return [
         `This tool failed when it ran in the sandbox:\n<current_tool>\n${serializeToolFile(request.base)}</current_tool>`,

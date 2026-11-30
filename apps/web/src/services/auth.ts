@@ -1,4 +1,4 @@
-import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut, type Auth, type User } from "firebase/auth";
+import { GoogleAuthProvider, deleteUser, onAuthStateChanged, reauthenticateWithPopup, signInWithPopup, signOut, type Auth, type User } from "firebase/auth";
 
 /**
  * Who is using the app. Signed out, everyone is a local guest with a stable random id (their
@@ -23,6 +23,8 @@ export interface AuthService {
   onChange(listener: (user: AppUser) => void): () => void;
   signIn(): Promise<void>;
   signOut(): Promise<void>;
+  /** Delete the signed-in account itself (its data is deleted first by the caller). */
+  deleteAccount(): Promise<void>;
 }
 
 const GUEST_KEY = "practice-lab:guest-id";
@@ -53,6 +55,9 @@ export class LocalAuthService implements AuthService {
     throw new Error("Accounts aren't set up for this app.");
   }
   async signOut() {}
+  async deleteAccount() {
+    throw new Error("There's no account to delete.");
+  }
 }
 
 function toAppUser(user: User): AppUser {
@@ -99,5 +104,18 @@ export class FirebaseAuthService implements AuthService {
 
   async signOut() {
     await signOut(this.auth);
+  }
+
+  async deleteAccount() {
+    const user = this.auth.currentUser;
+    if (!user) throw new Error("You're not signed in.");
+    try {
+      await deleteUser(user);
+    } catch (error) {
+      // Google asks for a fresh sign-in before an account can be deleted.
+      if ((error as { code?: string }).code !== "auth/requires-recent-login") throw error;
+      await reauthenticateWithPopup(user, new GoogleAuthProvider());
+      await deleteUser(user);
+    }
   }
 }

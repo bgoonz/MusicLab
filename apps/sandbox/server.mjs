@@ -7,7 +7,7 @@ import { extname, join, normalize, sep } from "node:path";
 import { APP_ORIGINS, SANDBOX_ORIGIN } from "./config.mjs";
 import { assetHeaders, documentHeaders } from "./headers.mjs";
 
-const DIST = join(import.meta.dirname, "dist");
+const DIST = join(import.meta.dirname, process.env.SANDBOX_OUT_DIR ?? "dist");
 const TYPES = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",

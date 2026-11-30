@@ -6,7 +6,15 @@
   "title": "Intonation Drone",
   "description": "A steady reference pitch, optionally with a fifth, third or octave, for long tones, scales and tuning practice.",
   "category": "Technique",
-  "instructions": "Start the drone and play long notes against it. When you're slightly out of tune you'll hear a slow wobble (beating); adjust until it disappears. The ring paces your long tones: hold while it fills, breathe when it says so."
+  "instructions": "Start the drone and play long notes against it. When you're slightly out of tune you'll hear a slow wobble (beating); adjust until it disappears. The ring paces your long tones: hold while it fills, breathe when it says so.",
+  "settings": [
+    { "key": "root", "label": "Note", "type": "select", "default": "A",
+      "options": ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"] },
+    { "key": "octave", "label": "Octave", "type": "select", "default": "3", "options": ["2", "3", "4"] },
+    { "key": "add", "label": "Add", "type": "select", "default": "none",
+      "options": [{ "value": "none", "label": "Root only" }, { "value": "fifth", "label": "Fifth" }, { "value": "third", "label": "Major third" }, { "value": "minor-third", "label": "Minor third" }, { "value": "octave", "label": "Octave" }] },
+    { "key": "hold", "label": "Long tone", "type": "number", "default": 8, "min": 4, "max": 30, "unit": "s" }
+  ]
 }
 </script>
 
@@ -73,6 +81,16 @@
   let drones = [];
   let cycleStart = 0;
   let frame = 0;
+  // This session, for the practice recap: long tones paced and seconds with the drone on.
+  let tones = 0, droneSeconds = 0, tonesThisRun = 0;
+
+  function report() {
+    lab.result({
+      summary: `${tones} long ${tones === 1 ? "tone" : "tones"} against ${$("name").textContent} in ${Math.round(droneSeconds / 60)} min`,
+      reps: tones,
+      measurements: { "drone minutes": Math.round(droneSeconds / 6) / 10, "long tone seconds": $("hold").value },
+    });
+  }
 
   function pitches() {
     const root = lab.theory.Note.midi(`${$("root").value}${$("octave").value}`);
@@ -95,6 +113,12 @@
   }
 
   function stop() {
+    if (drones.length) {
+      droneSeconds += (performance.now() - cycleStart) / 1000;
+      tones += tonesThisRun;
+      tonesThisRun = 0;
+      report();
+    }
     drones.forEach((drone) => drone.stop());
     drones = [];
     cancelAnimationFrame(frame);
@@ -106,7 +130,9 @@
   // Long-tone pacing: the ring fills while you hold, then gives you a few seconds to breathe.
   function tick(now) {
     const hold = $("hold").value;
-    const elapsed = ((now - cycleStart) / 1000) % (hold + BREATHE_SECONDS);
+    const total = (now - cycleStart) / 1000;
+    tonesThisRun = Math.floor((total + BREATHE_SECONDS) / (hold + BREATHE_SECONDS));
+    const elapsed = total % (hold + BREATHE_SECONDS);
     const holding = elapsed < hold;
     $("orb").style.setProperty("--progress", holding ? elapsed / hold : 1);
     $("phase").textContent = holding ? `Hold… ${Math.ceil(hold - elapsed)}` : "Breathe";
@@ -138,12 +164,13 @@
   $("volume").addEventListener("change", persist);
   $("hold").addEventListener("change", persist);
 
+  // A routine opens the drone on its own note; otherwise use the player's last choices.
   lab.load().then((saved) => {
-    if (saved) {
-      for (const key of ["root", "octave", "add", "wave"]) if (saved[key]) $(key).value = saved[key];
-      if (saved.volume) $("volume").value = saved.volume;
-      if (saved.hold) $("hold").value = saved.hold;
-    }
+    const start = lab.settings.preset ? { ...saved, ...lab.settings.values } : { ...lab.settings.values, ...saved };
+    for (const key of ["root", "octave", "add"]) $(key).value = String(start[key]);
+    if (saved?.wave) $("wave").value = saved.wave;
+    if (saved?.volume) $("volume").value = saved.volume;
+    $("hold").value = Number(start.hold);
     label();
   });
   label();

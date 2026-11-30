@@ -8,11 +8,13 @@ interface KeySettingsProps {
   server: ServerStatus | null;
   onSave: (key: string) => Promise<void>;
   onRemove: () => Promise<void>;
-  onClose: () => void;
+  /** Shown as a dialog unless inline (the settings page). */
+  onClose?: () => void;
+  inline?: boolean;
 }
 
 /** Bring-your-own-key: enter, test and remove an OpenRouter API key kept in this browser. */
-export function KeySettings({ savedKey, server, onSave, onRemove, onClose }: KeySettingsProps) {
+export function KeySettings({ savedKey, server, onSave, onRemove, onClose, inline }: KeySettingsProps) {
   const [draft, setDraft] = useState("");
   const [message, setMessage] = useState<{ tone: "good" | "bad" | "info"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -34,19 +36,18 @@ export function KeySettings({ savedKey, server, onSave, onRemove, onClose }: Key
   async function save() {
     const key = draft.trim();
     if (!key) return;
+    if (!key.startsWith("sk-or-")) {
+      setMessage({ tone: "bad", text: "That doesn't look like an OpenRouter key. OpenRouter keys start with sk-or-v1-." });
+      return;
+    }
     if (!(await test(key))) return;
     await onSave(key);
     setDraft("");
     setMessage({ tone: "good", text: "Saved. Tools are now generated with your key." });
   }
 
-  return (
-    <div className="modal-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
-      <section className="modal" role="dialog" aria-modal="true" aria-labelledby="key-title">
-        <div className="modal-head">
-          <h2 id="key-title">OpenRouter API key</h2>
-          <button type="button" aria-label="Close" onClick={onClose}>×</button>
-        </div>
+  const content = (
+      <>
 
         {savedKey ? (
           <div className="key-saved">
@@ -63,6 +64,38 @@ export function KeySettings({ savedKey, server, onSave, onRemove, onClose }: Key
               : "Add a key to generate tools. You pay OpenRouter directly for what you use."}
           </p>
         )}
+
+        <details className="key-guide" open={!savedKey} data-testid="key-guide">
+          <summary>How to get a key</summary>
+          <p className="muted small">
+            Practice Lab uses OpenRouter, a service that gives one account access to many AI models. You pay
+            OpenRouter for what you use, and you decide the limit.
+          </p>
+          <ol>
+            <li>
+              <strong>Create an account</strong> at{" "}
+              <a href="https://openrouter.ai" target="_blank" rel="noreferrer">openrouter.ai</a> with <em>Sign up</em>.
+            </li>
+            <li>
+              <strong>Add credits</strong> on the{" "}
+              <a href="https://openrouter.ai/settings/credits" target="_blank" rel="noreferrer">Credits page</a>. A few
+              dollars is plenty to start. OpenRouter adds a small fee to each purchase.
+            </li>
+            <li>
+              <strong>Create a key</strong> on the{" "}
+              <a href="https://openrouter.ai/keys" target="_blank" rel="noreferrer">Keys page</a>. Name it "Practice Lab"
+              and set a <strong>credit limit</strong> (for example $5), so the key can never spend more than that.
+            </li>
+            <li>
+              <strong>Copy the key</strong> (it starts with <code>sk-or-v1-</code>), paste it below and press{" "}
+              <em>Save</em>. Practice Lab checks it with OpenRouter before saving.
+            </li>
+          </ol>
+          <p className="muted small">
+            Each build shows what it cost under the prompt box. Cheaper models in the model picker cost less per build;
+            the default writes the best tools.
+          </p>
+        </details>
 
         <form
           className="key-form"
@@ -89,11 +122,23 @@ export function KeySettings({ savedKey, server, onSave, onRemove, onClose }: Key
         {message && <p className={`key-message ${message.tone}`} role="status">{message.text}</p>}
 
         <ul className="key-notes">
-          <li>Get a key at <a href="https://openrouter.ai/keys" target="_blank" rel="noreferrer">openrouter.ai/keys</a>. Setting a spending limit on it is a good idea.</li>
+          <li>If a key leaks, delete it on the <a href="https://openrouter.ai/keys" target="_blank" rel="noreferrer">Keys page</a> and make a new one.</li>
           <li>The key is encrypted in this browser with a key that can't be exported, and is only ever sent to openrouter.ai.</li>
           <li>Tools can't read it: they run on a separate, sandboxed origin.</li>
           <li>Anyone using this browser profile can still use it. Remove it on shared computers.</li>
         </ul>
+      </>
+  );
+
+  if (inline) return <div className="key-panel">{content}</div>;
+  return (
+    <div className="modal-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && onClose?.()}>
+      <section className="modal" role="dialog" aria-modal="true" aria-labelledby="key-title">
+        <div className="modal-head">
+          <h2 id="key-title">OpenRouter API key</h2>
+          <button type="button" aria-label="Close" onClick={onClose}>×</button>
+        </div>
+        {content}
       </section>
     </div>
   );

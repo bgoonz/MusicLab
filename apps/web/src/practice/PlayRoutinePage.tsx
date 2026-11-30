@@ -1,0 +1,236 @@
+import type { SessionResult, Tool } from "@practice-lab/protocol";
+import { useEffect, useRef, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router";
+import { useServices } from "../app/services";
+import { useUserSettings } from "../app/settings";
+import { useTheme } from "../app/theme";
+import { ToolFrame } from "../sandbox/ToolFrame";
+import {
+  formatSeconds,
+  loadDrillTool,
+  newSession,
+  recentMissed,
+  suggestPickUp,
+  type DrillOutcome,
+  type RoutineRecord,
+} from "../services/routines";
+
+/** A short, quiet two-note chime from the app itself, when a drill's time is up. */
+function chime() {
+  try {
+    const context = new AudioContext();
+    for (const [i, frequency] of [880, 1318.5].entries()) {
+      const osc = context.createOscillator();
+      const gain = context.createGain();
+      const start = context.currentTime + i * 0.18;
+      osc.frequency.value = frequency;
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(0.12, start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.6);
+      osc.connect(gain).connect(context.destination);
+      osc.start(start);
+      osc.stop(start + 0.65);
+    }
+    window.setTimeout(() => void context.close(), 1500);
+  } catch {
+    // No audio: the banner is enough.
+  }
+}
+
+/** Practice a routine: each drill in turn with its settings and a timer, then a recap. */
+export function PlayRoutinePage() {
+  const { routineId } = useParams();
+  const { routines, sessions, tools, progress, user } = useServices();
+  const { theme } = useTheme();
+  const { settings: preferences } = useUserSettings();
+  const navigate = useNavigate();
+  const [routine, setRoutine] = useState<RoutineRecord | null | undefined>(undefined);
+  const [drillTools, setDrillTools] = useState<(Tool | null)[]>([]);
+  /** Per drill: what to bring back this time. */
+  const [reviews, setReviews] = useState<string[][]>([]);
+  const [index, setIndex] = useState(0);
+  const [phase, setPhase] = useState<"practice" | "recap">("practice");
+  const [paused, setPaused] = useState(false);
+  const [seconds, setSeconds] = useState<number[]>([]);
+  const [results, setResults] = useState<Record<string, SessionResult>>({});
+  const [skipped, setSkipped] = useState<Set<string>>(new Set());
+  const [pickUp, setPickUp] = useState("");
+  const [saving, setSaving] = useState(false);
+  const startedAt = useRef(Date.now());
+  const chimed = useRef(new Set<number>());
+
+  useEffect(() => {
+    if (!routineId) return;
+    void routines.get(routineId).then(async (found) => {
+      setRoutine(found);
+      if (!found) return;
+      setSeconds(found.drills.map(() => 0));
+      const [loadedTools, history] = await Promise.all([Promise.all(found.drills.map((d) => loadDrillTool(d.source, tools))), sessions.list()]);
+      setReviews(found.drills.map((d, i) => (loadedTools[i]?.manifest.review && d.review !== false ? recentMissed(history, d.source) : [])));
+      setDrillTools(loadedTools);
+    });
+  }, [routineId, routines, tools, sessions]);
+
+  // Count practice time for the current drill, except while paused or on the recap.
+  useEffect(() => {
+    if (phase !== "practice" || paused || !routine) return;
+    let last = performance.now();
+    const timer = window.setInterval(() => {
+      const now = performance.now();
+      const delta = (now - last) / 1000;
+      last = now;
+      setSeconds((current) => current.map((value, i) => (i === index ? value + delta : value)));
+    }, 250);
+    return () => window.clearInterval(timer);
+  }, [phase, paused, index, routine]);
+
+  const drill = routine?.drills[index];
+  const spent = seconds[index] ?? 0;
+  const planned = (drill?.minutes ?? 0) * 60;
+  const timeUp = drill !== undefined && spent >= planned;
+
+  useEffect(() => {
+    if (timeUp && phase === "practice" && !chimed.current.has(index)) {
+      chimed.current.add(index);
+      chime();
+    }
+  }, [timeUp, index, phase]);
+
+  if (routine === undefined) return <main className="page" />;
+  if (routine === null || routine.drills.length === 0) {
+    return (
+      <main className="page narrow">
+        <h1>{routine ? "This routine has no drills" : "Routine not found"}</h1>
+        <p className="muted"><Link to={routine ? `/routines/${routine.id}` : "/today"}>{routine ? "Add some drills" : "Back to Today's practice"}</Link></p>
+      </main>
+    );
+  }
+
+  const outcomes = (): DrillOutcome[] =>
+    routine.drills.map((d, i) => ({
+      drillId: d.id,
+      title: drillTools[i]?.manifest.title ?? d.title,
+      source: d.source,
+      plannedMinutes: d.minutes,
+      seconds: Math.round(seconds[i] ?? 0),
+      skipped: skipped.has(d.id) || (seconds[i] ?? 0) < 1,
+      result: results[d.id] ?? null,
+      ...(reviews[i]?.length ? { reviewed: reviews[i] } : {}),
+    }));
+
+  function advance(skip: boolean) {
+    if (!routine || !drill) return;
+    if (skip) setSkipped((current) => new Set(current).add(drill.id));
+    setPaused(false);
+    if (index + 1 < routine.drills.length) setIndex(index + 1);
+    else finish();
+  }
+
+  function finish() {
+    setPickUp(suggestPickUp(outcomes()));
+    setPhase("recap");
+  }
+
+  async function save() {
+    if (!routine) return;
+    setSaving(true);
+    const session = { ...newSession(user.id, routine), startedAt: startedAt.current, endedAt: Date.now(), drills: outcomes(), pickUp: pickUp.trim().slice(0, 2000) };
+    await sessions.save(session);
+    await routines.save({ ...routine, lastPracticedAt: session.endedAt });
+    navigate("/today");
+  }
+
+  if (phase === "recap") {
+    const list = outcomes();
+    const totalSeconds = list.reduce((sum, o) => sum + o.seconds, 0);
+    return (
+      <main className="page recap">
+        <div>
+          <p className="crumbs"><Link to="/today">Today's practice</Link></p>
+          <h1>Nice work</h1>
+          <p className="muted">{routine.title}: {formatSeconds(totalSeconds)} of practice.</p>
+        </div>
+        <ol className="recap-list" data-testid="recap">
+          {list.map((o) => (
+            <li key={o.drillId} className={o.skipped ? "skipped" : ""}>
+              <div className="recap-head">
+                <strong>{o.title}</strong>
+                <span className="muted small">{o.skipped ? "Skipped" : `${formatSeconds(o.seconds)} of ${o.plannedMinutes}:00`}</span>
+              </div>
+              {o.result?.summary && <p>{o.result.summary}</p>}
+              {o.result?.attempts ? <p className="muted small">{Math.round(((o.result.correct ?? 0) / o.result.attempts) * 100)}% right</p> : null}
+              {o.reviewed?.length && !o.skipped ? (
+                <p className="small" data-testid="reviewed">
+                  Brought back: {o.reviewed.join(", ")}.{" "}
+                  {(() => {
+                    const still = o.reviewed.filter((item) => o.result?.missed?.includes(item));
+                    return still.length ? <>Still tricky: {still.join(", ")}.</> : o.result ? <>None of them missed this time.</> : null;
+                  })()}
+                </p>
+              ) : null}
+              {o.result?.missed?.length ? (
+                <div className="row wrap">{o.result.missed.slice(0, 8).map((m) => <span key={m} className="tag">{m}</span>)}</div>
+              ) : null}
+              {!o.skipped && !o.result && <p className="muted small">This tool doesn't report results.</p>}
+            </li>
+          ))}
+        </ol>
+        <label className="pick-up-input">
+          <span>Where to pick up next time</span>
+          <textarea rows={3} maxLength={2000} value={pickUp} data-testid="pick-up-note" placeholder="e.g. Rhythm level 2 at 76 BPM; minor 6ths still shaky"
+            onChange={(event) => setPickUp(event.target.value)} />
+        </label>
+        <div className="row">
+          <button type="button" className="primary" data-testid="save-session" disabled={saving} onClick={() => void save()}>Save and finish</button>
+          <button type="button" onClick={() => setPhase("practice")}>Back to the drills</button>
+          <Link to="/today" className="button">Discard</Link>
+        </div>
+      </main>
+    );
+  }
+
+  const tool = drillTools[index];
+  return (
+    <main className="page play-routine">
+      <div className="play-head">
+        <div>
+          <p className="crumbs"><Link to="/today">Today's practice</Link> / {routine.title}</p>
+          <h1 data-testid="drill-title">{tool?.manifest.title ?? drill!.title}</h1>
+          <p className="muted small">Drill {index + 1} of {routine.drills.length}{drill!.goal ? <> · <strong>Goal:</strong> {drill!.goal}</> : null}</p>
+          {reviews[index]?.length ? <p className="small review-note" data-testid="review-note">Bringing back: {reviews[index]!.join(", ")}</p> : null}
+        </div>
+        <div className="play-timer">
+          <span className={`clock${timeUp ? " over" : ""}`} data-testid="drill-timer">
+            {preferences.timerMode === "count-up"
+              ? `${formatSeconds(spent)} / ${formatSeconds(planned)}`
+              : timeUp ? `+${formatSeconds(spent - planned)}` : formatSeconds(planned - spent)}
+          </span>
+          <div className="row">
+            <button type="button" onClick={() => setPaused(!paused)}>{paused ? "Resume" : "Pause"}</button>
+            <button type="button" onClick={() => advance(true)}>Skip</button>
+            <button type="button" className="primary" data-testid="next-drill" onClick={() => advance(false)}>
+              {index + 1 < routine.drills.length ? "Next drill" : "Finish"}
+            </button>
+          </div>
+        </div>
+      </div>
+      <div className="drill-progress" aria-hidden="true">
+        {routine.drills.map((d, i) => <span key={d.id} className={i < index ? "done" : i === index ? "current" : ""} />)}
+      </div>
+      {timeUp && (
+        <p className="banner" role="status" data-testid="time-up">
+          Time's up for this drill. Finish your phrase, then go to the {index + 1 < routine.drills.length ? "next drill" : "recap"}.
+        </p>
+      )}
+      <div className="tool-stage">
+        {tool ? (
+          <ToolFrame key={drill!.id} tool={tool} theme={theme} progress={progress} settings={drill!.settings} review={reviews[index]}
+            onEvent={(event) => { if (event.kind === "result") setResults((current) => ({ ...current, [drill!.id]: event.result })); }} />
+        ) : drillTools.length ? (
+          <div className="pg-stopped"><p>This drill's tool couldn't be found. Skip it, or fix the routine.</p></div>
+        ) : null}
+      </div>
+      <p className="muted small"><button type="button" className="link" onClick={finish}>End the session now</button></p>
+    </main>
+  );
+}

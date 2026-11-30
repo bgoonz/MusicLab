@@ -1,0 +1,97 @@
+import "./zod-config";
+import { z } from "zod";
+
+/**
+ * Tool settings and session results.
+ *
+ * A tool can declare the settings a musician would want to preset (tempo, clef, which intervals…)
+ * in its manifest. The host shows them as a form, saves chosen values in a routine and passes
+ * them back when it opens the tool. A tool can also report a session result (reps, accuracy,
+ * named measurements, what was missed) that the host keeps in the practice history.
+ */
+
+const KEY = z.string().regex(/^[a-zA-Z][a-zA-Z0-9_]{0,31}$/, "setting keys are letters, digits and _ (max 32)");
+const LABEL = z.string().trim().min(1).max(60);
+
+const OptionSchema = z.union([
+  z.string().min(1).max(60),
+  z.object({ value: z.string().min(1).max(60), label: LABEL }),
+]);
+
+export const SettingFieldSchema = z.discriminatedUnion("type", [
+  z.object({
+    key: KEY, label: LABEL, help: z.string().max(200).optional(),
+    type: z.literal("number"), default: z.number(),
+    min: z.number().optional(), max: z.number().optional(), step: z.number().positive().optional(),
+    unit: z.string().max(12).optional(),
+  }),
+  z.object({
+    key: KEY, label: LABEL, help: z.string().max(200).optional(),
+    type: z.literal("select"), default: z.string().max(60), options: z.array(OptionSchema).min(1).max(40),
+  }),
+  z.object({
+    key: KEY, label: LABEL, help: z.string().max(200).optional(),
+    type: z.literal("text"), default: z.string().max(200), maxLength: z.number().int().min(1).max(200).optional(),
+  }),
+  z.object({
+    key: KEY, label: LABEL, help: z.string().max(200).optional(),
+    type: z.literal("boolean"), default: z.boolean(),
+  }),
+]);
+export type SettingField = z.infer<typeof SettingFieldSchema>;
+
+export const SettingsSchema = z.array(SettingFieldSchema).max(16).refine(
+  (fields) => new Set(fields.map((f) => f.key)).size === fields.length,
+  "setting keys must be unique",
+);
+
+export type SettingValue = number | string | boolean;
+export type SettingValues = Record<string, SettingValue>;
+export const SettingValuesSchema = z.record(KEY, z.union([z.number(), z.string().max(200), z.boolean()]));
+
+export const optionValue = (option: z.infer<typeof OptionSchema>) => (typeof option === "string" ? option : option.value);
+export const optionLabel = (option: z.infer<typeof OptionSchema>) => (typeof option === "string" ? option : option.label);
+
+/** One field's value from `input`, or its default when `input` doesn't fit the field. */
+export function resolveSetting(field: SettingField, input: unknown): SettingValue {
+  switch (field.type) {
+    case "number": {
+      if (typeof input !== "number" || !Number.isFinite(input)) return field.default;
+      let value = input;
+      if (field.min !== undefined) value = Math.max(field.min, value);
+      if (field.max !== undefined) value = Math.min(field.max, value);
+      return value;
+    }
+    case "select":
+      return typeof input === "string" && field.options.some((o) => optionValue(o) === input) ? input : field.default;
+    case "text":
+      return typeof input === "string" ? input.slice(0, field.maxLength ?? 200) : field.default;
+    case "boolean":
+      return typeof input === "boolean" ? input : field.default;
+  }
+}
+
+/** Every declared setting, from `values` where they fit and defaults otherwise. Unknown keys are dropped. */
+export function resolveSettings(fields: readonly SettingField[], values?: Record<string, unknown> | null): SettingValues {
+  return Object.fromEntries(fields.map((field) => [field.key, resolveSetting(field, values?.[field.key])]));
+}
+
+/** Items a tool is asked to bring back (things recently missed), in the tool's own words. */
+export const ReviewItemsSchema = z.array(z.string().trim().min(1).max(60)).max(30);
+
+/** What a tool reports about a practice session with lab.result(). Each report replaces the last. */
+export const SessionResultSchema = z.object({
+  /** One line for the recap, e.g. "18 of 20 intervals, best streak 9". */
+  summary: z.string().trim().max(200).optional(),
+  /** Attempts and how many were right, for accuracy. */
+  attempts: z.number().int().min(0).max(1_000_000).optional(),
+  correct: z.number().int().min(0).max(1_000_000).optional(),
+  /** Repetitions completed (clean reps, cycles, rounds). */
+  reps: z.number().int().min(0).max(1_000_000).optional(),
+  /** Named numbers worth tracking over time, e.g. { "average ms off": 23, "top BPM": 112 }. */
+  measurements: z.record(z.string().trim().min(1).max(40), z.number().finite()).optional()
+    .refine((m) => !m || Object.keys(m).length <= 10, "at most 10 measurements"),
+  /** Items to review later, e.g. ["minor 6th ascending", "F#"]. */
+  missed: z.array(z.string().trim().min(1).max(60)).max(30).optional(),
+});
+export type SessionResult = z.infer<typeof SessionResultSchema>;

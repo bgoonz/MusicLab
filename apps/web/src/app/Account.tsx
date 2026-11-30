@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router";
 import { useServices } from "./services";
 
 function explainSignInError(error: unknown) {
@@ -39,13 +40,14 @@ export function AccountButton() {
     <div className="account">
       <button type="button" className="account-button" aria-expanded={open} onClick={() => setOpen(!open)} data-testid="account">
         {user.photoUrl ? <img src={user.photoUrl} alt="" referrerPolicy="no-referrer" /> : <span className="account-initial">{user.name[0]}</span>}
-        <span>{user.name}</span>
+        <span className="account-name">{user.name}</span>
       </button>
       {open && (
         <div className="account-menu" role="menu">
           <strong>{user.name}</strong>
           {user.email && <span className="muted small">{user.email}</span>}
           <span className="muted small">Your tools are saved to your account.</span>
+          <Link to="/settings" role="menuitem" onClick={() => setOpen(false)}>Settings</Link>
           <button type="button" role="menuitem" onClick={() => { setOpen(false); void auth.signOut(); }}>Sign out</button>
         </div>
       )}

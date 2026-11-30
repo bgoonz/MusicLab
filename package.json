@@ -12,6 +12,9 @@
   "scripts": {
     "dev": "concurrently -k -n sandbox,api,web -c magenta,yellow,cyan \"npm run dev -w @practice-lab/sandbox\" \"npm run dev -w @practice-lab/server\" \"npm run dev -w @practice-lab/web\"",
     "build": "npm run build -w @practice-lab/sandbox && npm run build -w @practice-lab/web",
+    "build:prod": "node scripts/build-prod.mjs",
+    "deploy:app": "node scripts/deploy.mjs app",
+    "deploy:sandbox": "node scripts/deploy.mjs sandbox",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",

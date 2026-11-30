@@ -7,6 +7,9 @@ import { downloadTool, timeAgo } from "../library/files";
 import { TEMPLATES } from "../library/templates";
 import { ToolFrame } from "../sandbox/ToolFrame";
 import type { ToolRecord, ToolVersionRecord } from "../services/tools";
+import { PublishPanel } from "../community/PublishPanel";
+import { Ratings } from "../community/Ratings";
+import { templateKey } from "../services/community";
 import { PermissionBadges } from "./PermissionBadges";
 
 type Loaded =
@@ -80,10 +83,12 @@ export function ToolPage() {
           {loaded.kind === "saved" && <button type="button" className="danger" onClick={() => void remove()}>Delete</button>}
         </div>
       </div>
+      {loaded.kind === "saved" && <PublishPanel record={loaded.record} version={loaded.version} />}
       {tool.manifest.instructions && <p className="instructions">{tool.manifest.instructions}</p>}
       <div className="tool-stage">
         <ToolFrame tool={tool} theme={theme} progress={progress} />
       </div>
+      {loaded.kind === "template" && <Ratings toolKey={templateKey(loaded.file)} />}
     </main>
   );
 }

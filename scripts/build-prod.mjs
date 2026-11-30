@@ -1,0 +1,40 @@
+// Builds the live site from deploy.json:
+//   node scripts/build-prod.mjs [app|sandbox]   (both when no argument is given)
+// The sandbox build gets the production origins and a Cloudflare Pages _headers file; the app
+// build gets the sandbox origin, the site URL (for canonical links and the sitemap) and the
+// optional feedback form and analytics token. Neither build needs the API server.
+import { execSync } from "node:child_process";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { cloudflareHeadersFile } from "../apps/sandbox/headers.mjs";
+
+const root = join(import.meta.dirname, "..");
+// DEPLOY_CONFIG points at another settings file, e.g. to try a production build locally.
+const config = JSON.parse(readFileSync(process.env.DEPLOY_CONFIG ?? join(root, "deploy.json"), "utf8"));
+const which = process.argv[2] ?? "all";
+
+/** @param {string} command @param {Record<string, string>} env */
+function run(command, env) {
+  console.log(`\n> ${command}`);
+  execSync(command, { cwd: root, stdio: "inherit", env: { ...process.env, ...env } });
+}
+
+if (which === "all" || which === "sandbox") {
+  const origins = { sandboxOrigin: config.sandboxOrigin, appOrigins: config.appOrigins };
+  // --bypass-lock: the dev watcher (npm run dev) may be building dist/ at the same time; this writes dist-prod/.
+  run("npm run build -w @practice-lab/sandbox -- --bypass-lock", { SANDBOX_ORIGIN: origins.sandboxOrigin, APP_ORIGINS: origins.appOrigins.join(","), SANDBOX_OUT_DIR: "dist-prod" });
+  writeFileSync(join(root, "apps/sandbox/dist-prod/_headers"), cloudflareHeadersFile(origins));
+  console.log(`Sandbox built for ${origins.sandboxOrigin}, embeddable by ${origins.appOrigins.join(", ")}`);
+}
+
+if (which === "all" || which === "app") {
+  run("npm run build -w @practice-lab/web", {
+    VITE_SANDBOX_ORIGIN: config.sandboxOrigin,
+    VITE_SITE_URL: config.siteUrl,
+    // The live site has no API server: generation uses each person's own OpenRouter key.
+    VITE_API: "off",
+    VITE_FORMSPREE_FORM: config.formspreeForm ?? "",
+    VITE_CF_ANALYTICS_TOKEN: config.cloudflareAnalyticsToken ?? "",
+  });
+  console.log(`App built for ${config.siteUrl}`);
+}

@@ -7,7 +7,8 @@ export default defineConfig({
   },
   build: {
     target: "es2022",
-    outDir: "dist",
+    // The production build goes elsewhere so it never replaces what the local sandbox serves.
+    outDir: process.env.SANDBOX_OUT_DIR ?? "dist",
     // Emptying on every watch rebuild would briefly 404 the running sandbox.
     emptyOutDir: !process.argv.includes("--watch"),
     sourcemap: true,

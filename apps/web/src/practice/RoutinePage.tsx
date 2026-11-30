@@ -1,0 +1,177 @@
+import type { Tool } from "@practice-lab/protocol";
+import { useEffect, useRef, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router";
+import { useServices } from "../app/services";
+import { TEMPLATES } from "../library/templates";
+import { MAX_DRILLS, loadDrillTool, newDrill, sourceKey, totalMinutes, type Drill, type DrillSource, type RoutineRecord } from "../services/routines";
+import type { ToolRecord } from "../services/tools";
+import { SettingsForm } from "./SettingsForm";
+
+/** Edit a routine: its drills, their minutes, goals and preset settings. Changes save as you go. */
+export function RoutinePage() {
+  const { routineId } = useParams();
+  const { routines, tools } = useServices();
+  const navigate = useNavigate();
+  const [routine, setRoutine] = useState<RoutineRecord | null | undefined>(undefined);
+  const [myTools, setMyTools] = useState<ToolRecord[]>([]);
+  const [loaded, setLoaded] = useState<Record<string, Tool | null | "loading">>({});
+  const [saveState, setSaveState] = useState<"saved" | "saving" | "error">("saved");
+  const timer = useRef<number | null>(null);
+  const latest = useRef<RoutineRecord | null>(null);
+
+  useEffect(() => {
+    if (routineId) void routines.get(routineId).then(setRoutine);
+    void tools.list().then(setMyTools);
+  }, [routineId, routines, tools]);
+
+  // Each drill's tool, for its title and declared settings.
+  useEffect(() => {
+    for (const drill of routine?.drills ?? []) {
+      const key = sourceKey(drill.source);
+      if (key in loaded) continue;
+      setLoaded((current) => ({ ...current, [key]: "loading" }));
+      void loadDrillTool(drill.source, tools).then((tool) => setLoaded((current) => ({ ...current, [key]: tool })));
+    }
+  }, [routine, tools, loaded]);
+
+  // Save shortly after the last change, and right away when leaving the page.
+  async function flush() {
+    if (timer.current) window.clearTimeout(timer.current);
+    timer.current = null;
+    if (!latest.current) return;
+    const toSave = latest.current;
+    latest.current = null;
+    try {
+      await routines.save(toSave);
+      setSaveState("saved");
+    } catch {
+      setSaveState("error");
+    }
+  }
+  useEffect(() => () => { void flush(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function update(change: (r: RoutineRecord) => RoutineRecord) {
+    setRoutine((current) => {
+      if (!current) return current;
+      const next = change(current);
+      latest.current = next;
+      setSaveState("saving");
+      if (timer.current) window.clearTimeout(timer.current);
+      timer.current = window.setTimeout(() => void flush(), 600);
+      return next;
+    });
+  }
+  const updateDrill = (id: string, change: Partial<Drill>) => update((r) => ({ ...r, drills: r.drills.map((d) => (d.id === id ? { ...d, ...change } : d)) }));
+  const move = (index: number, by: -1 | 1) => update((r) => {
+    const drills = [...r.drills];
+    const [drill] = drills.splice(index, 1);
+    drills.splice(index + by, 0, drill!);
+    return { ...r, drills };
+  });
+
+  function addDrill(value: string) {
+    if (!value) return;
+    const [kind, id] = value.split(":") as ["template" | "tool", string];
+    const source: DrillSource = kind === "template" ? { kind, file: id } : { kind, id };
+    const title = kind === "template" ? TEMPLATES.find((t) => t.file === id)?.tool?.manifest.title ?? id : myTools.find((t) => t.id === id)?.title ?? id;
+    update((r) => ({ ...r, drills: [...r.drills, newDrill(source, title)].slice(0, MAX_DRILLS) }));
+  }
+
+  async function remove() {
+    if (!routine || !window.confirm(`Delete the routine "${routine.title}"? Your practice history stays.`)) return;
+    latest.current = null;
+    await routines.remove(routine.id);
+    navigate("/today");
+  }
+
+  if (routine === undefined) return <main className="page" />;
+  if (routine === null) {
+    return (
+      <main className="page narrow">
+        <h1>Routine not found</h1>
+        <p className="muted">It may have been deleted. <Link to="/today">Back to Today's practice</Link>.</p>
+      </main>
+    );
+  }
+
+  return (
+    <main className="page routine-editor">
+      <div className="tool-head">
+        <div className="grow">
+          <p className="crumbs"><Link to="/today">Today's practice</Link></p>
+          <input className="title-input" aria-label="Routine name" data-testid="routine-title" maxLength={120} value={routine.title}
+            onChange={(event) => update((r) => ({ ...r, title: event.target.value }))} />
+          <p className="muted small">
+            {totalMinutes(routine)} min · {routine.drills.length} {routine.drills.length === 1 ? "drill" : "drills"} ·{" "}
+            <span data-testid="save-state">{saveState === "saving" ? "Saving…" : saveState === "error" ? "Couldn't save" : "Saved"}</span>
+          </p>
+        </div>
+        <div className="row">
+          <button type="button" className="primary" data-testid="play-routine" disabled={!routine.drills.length}
+            onClick={() => void flush().then(() => navigate(`/routines/${routine.id}/play`))}>
+            Start
+          </button>
+          <button type="button" className="danger" onClick={() => void remove()}>Delete</button>
+        </div>
+      </div>
+
+      <ol className="drills" data-testid="drills">
+        {routine.drills.map((drill, index) => {
+          const entry = loaded[sourceKey(drill.source)];
+          const tool = entry && entry !== "loading" ? entry : null;
+          const fields = tool?.manifest.settings ?? [];
+          return (
+            <li key={drill.id} className="drill">
+              <div className="drill-head">
+                <span className="drill-number">{index + 1}</span>
+                <strong>{tool?.manifest.title ?? drill.title}</strong>
+                {entry === null && <span className="error small">Tool not found</span>}
+                <label className="drill-minutes">
+                  <input type="number" min={1} max={120} value={drill.minutes} aria-label={`Minutes for ${drill.title}`}
+                    onChange={(event) => updateDrill(drill.id, { minutes: Math.min(120, Math.max(1, Math.round(Number(event.target.value) || 1))) })} />
+                  <span>min</span>
+                </label>
+                <div className="row">
+                  <button type="button" aria-label="Move up" disabled={index === 0} onClick={() => move(index, -1)}>↑</button>
+                  <button type="button" aria-label="Move down" disabled={index === routine.drills.length - 1} onClick={() => move(index, 1)}>↓</button>
+                  <button type="button" className="danger" aria-label={`Remove ${drill.title}`} onClick={() => update((r) => ({ ...r, drills: r.drills.filter((d) => d.id !== drill.id) }))}>Remove</button>
+                </div>
+              </div>
+              <label className="drill-goal">
+                <span>Goal</span>
+                <input type="text" maxLength={300} value={drill.goal} placeholder="What to focus on in this drill"
+                  onChange={(event) => updateDrill(drill.id, { goal: event.target.value })} />
+              </label>
+              {tool?.manifest.review && (
+                <label className="settings-toggle">
+                  <input type="checkbox" checked={drill.review !== false} onChange={(event) => updateDrill(drill.id, { review: event.target.checked })} />
+                  <span>Bring back what I missed recently</span>
+                </label>
+              )}
+              {fields.length > 0 ? (
+                <SettingsForm idPrefix={drill.id} fields={fields} values={drill.settings} onChange={(settings) => updateDrill(drill.id, { settings })} />
+              ) : tool ? (
+                <p className="muted small">This tool has no presettable settings; it opens as you last left it.</p>
+              ) : null}
+            </li>
+          );
+        })}
+      </ol>
+
+      <label className="add-drill">
+        <span>Add a drill</span>
+        <select data-testid="add-drill" value="" disabled={routine.drills.length >= MAX_DRILLS} onChange={(event) => addDrill(event.target.value)}>
+          <option value="">Choose a tool…</option>
+          <optgroup label="Built-in tools">
+            {TEMPLATES.filter((t) => t.tool).map((t) => <option key={t.file} value={`template:${t.file}`}>{t.tool!.manifest.title}</option>)}
+          </optgroup>
+          {myTools.length > 0 && (
+            <optgroup label="Your tools">
+              {myTools.map((t) => <option key={t.id} value={`tool:${t.id}`}>{t.title}</option>)}
+            </optgroup>
+          )}
+        </select>
+      </label>
+    </main>
+  );
+}

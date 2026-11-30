@@ -25,7 +25,7 @@ export interface GenerateResult {
   usage?: GenerateUsage;
 }
 
-function addUsage(total: GenerateUsage | undefined, next: GenerateUsage | undefined): GenerateUsage | undefined {
+export function addUsage(total: GenerateUsage | undefined, next: GenerateUsage | undefined): GenerateUsage | undefined {
   if (!next) return total;
   if (!total) return next;
   return {
@@ -50,7 +50,7 @@ const STATUS: Record<GenerateRequest["mode"], string> = {
 export async function generateTool(request: GenerateRequest, options: GenerateOptions): Promise<GenerateResult> {
   const emit = options.onEvent ?? (() => {});
   const model = request.model ?? options.defaultModel ?? DEFAULT_MODEL;
-  const effort = request.effort ?? options.defaultEffort ?? "high";
+  const effort = request.effort ?? options.defaultEffort ?? "medium";
   const maxAttempts = options.maxAttempts ?? 2;
   const base = request.mode === "create" ? undefined : request.base;
   const messages: ChatMessage[] = buildMessages(options.sources, request);

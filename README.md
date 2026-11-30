@@ -46,9 +46,10 @@ isolates them.
 Generation runs on [OpenRouter](https://openrouter.ai), so any model it lists can be used. The
 default is `anthropic/claude-opus-5.5`. There are two ways to provide a key:
 
-- **In the app (bring your own key):** click **Add API key** in the AI bar. The key is
-  encrypted in your browser and sent only to openrouter.ai; requests go straight from the
-  browser to OpenRouter.
+- **In the app (bring your own key):** click **Add API key** in the AI bar. The dialog walks
+  through creating an OpenRouter account, adding credits and creating a key with a credit limit.
+  The key is encrypted in your browser and sent only to openrouter.ai; requests go straight from
+  the browser to OpenRouter. This is the only option on the deployed site.
 - **On the server:** copy `.env.example` to `.env` and set `OPENROUTER_API_KEY`. Everyone
   using this install can then generate without a key of their own. A key saved in the browser
   takes precedence.
@@ -59,12 +60,82 @@ lesson notes. **Change this tool** edits the tool you're looking at. If a genera
 when it loads, its errors go back to the model for up to two automatic fixes; **Fix with AI**
 in the console does the same on demand. Every result is kept as a version you can switch back to.
 
+## Today's practice
+
+**Today** (`/today`) holds routines: drills in order, each a tool opened for a set number of minutes
+with a goal and, when the tool declares them, preset settings (tempo, level, which intervals…).
+
+- **Start** walks through the drills with a timer (a chime and a banner when time is up; you
+  decide when to move on), then shows a **recap** of the time spent and what each tool reported,
+  with a "where to pick up next time" note that the Today page shows next time.
+- Make routines from scratch, start from the **10-minute warm-up** (intervals, rhythm, chord
+  changes), or press **Make a practice routine** on a lesson to turn its plan into one.
+- **Review what you missed**: quizzes report what you got wrong, and the next time a routine runs
+  them they bring those items back about half the time ("Bringing back: minor 6th ascending").
+  The recap says what came back and whether it was still tricky. Each drill can turn this off.
+- Tools take part through the SDK (see `packages/sdk/REFERENCE.md`): manifest `settings` +
+  `lab.settings` for presets, `lab.result(...)` for the recap, and `"review": true` +
+  `lab.review` for bringing misses back. Every built-in tool supports presets and results, the
+  seven quizzes support review, and the AI is taught to do the same in new tools.
+
+Routines and sessions are stored like lessons (`users/{uid}/routines`, `users/{uid}/sessions`).
+
+## Settings
+
+**Settings** (`/settings`, also in the header and account menu) are saved to the account when signed
+in, otherwise in the browser. Choices save immediately; text fields save as you stop typing.
+
+- **Practice:** a usual tempo, clef and sound become the starting values for any tool with a `bpm`,
+  `clef` or `sound` setting (only until you change that setting in the tool, and a routine's
+  presets come first). Each defaults to "each tool's own". The routine timer can count up or down.
+- **AI:** your instrument and a short "about me" note go with every tool generation and lesson
+  cleanup. Model, effort and the OpenRouter key (the same panel as the key dialog) live here too.
+- **Appearance:** light, dark or follow the device; a compact one-line library.
+- **Your data:** export everything as one JSON file, import an export (tools whose id you already
+  use come in as copies), delete tools, lessons or routines in bulk, clear the browser's guest data,
+  and delete the account with everything in it (including anything published or reviewed).
+
+## Community and ratings
+
+**Community** (`/community`) lists tools people published, with search, a category filter, and
+newest or top-rated order. On one of your own tools, **Publish to community** shares the version you
+are looking at under a name you choose; you can publish a newer version or unpublish later. Anyone
+can open a published tool and practice with it; others can **Add to my library** to get their own
+copy, or report it.
+
+Every public tool, published or built in, has **ratings out of 10** with an optional review: one per
+person, editable and deletable, with the average shown on cards and pages. Publishers can't rate
+their own tools.
+
+Stored in Firestore as `community/{id}` and `reviews/{toolKey__uid}` (anyone can read; only the
+publisher or reviewer can write theirs), averaged with Firestore aggregate queries. Without Firebase
+the catalog lives in the browser; e2e tests use that mode by setting
+`localStorage["practice-lab:community"] = "device"`.
+
+## Lessons
+
+**Lessons** (`/lessons`) keeps notes from music lessons. Paste a transcript (or open a `.txt`,
+`.vtt` or `.srt` caption file; timestamps are stripped) or your own notes, then:
+
+- **Clean up with AI** fixes speech-to-text mistakes ("be flat" → B♭), drops small talk, and
+  writes organized notes plus a practice plan of 2–8 items with minutes, how to practice, and
+  either a built-in template that fits or an idea for a new tool. The original stays with the
+  lesson, and **Redo with AI** writes the notes again (keeping plan items you checked off or built
+  tools for).
+- **Build a tool for this** on a plan item opens the Workshop and builds a tool from the item,
+  with the lesson's notes as context, and links it back so the item then opens the tool.
+- Notes, title, date and plan are editable; plan items can be checked off as practiced.
+
+Lessons are stored like tools: on the device as a guest, in Firestore (`users/{uid}/lessons`) when
+signed in, and moved into the account along with tools. In the Workshop, **+ Lesson notes** can
+pull in a saved lesson's notes.
+
 ## Layout
 
 ```
-apps/web           the app: library, tool page, workshop, AI bar, ToolFrame + SandboxController, services
+apps/web           the app: library, tool page, workshop, lessons, AI bar, ToolFrame + SandboxController, services
 apps/sandbox       run.html bootstrap, security headers, static server
-apps/server        generation API (Hono): /api/status, /api/models, /api/generate
+apps/server        generation API (Hono): /api/status, /api/models, /api/generate, /api/lesson
 packages/protocol  tool manifest, tool file format, host ↔ sandbox and generate API schemas, lint rules
 packages/generator OpenRouter client, prompt, validation loop (runs in browser and server)
 packages/sdk       the Practice SDK, exposed to tools as window.lab
@@ -122,8 +193,9 @@ mono, every third semitone, and prints a pitch check per instrument.
 
 Signed out, the app is fully local: tools live on the device as a guest, and practicing never
 needs an account. When `apps/web/.env.local` holds a Firebase web config, a **Sign in** button
-appears; signing in with Google stores tools, versions and saved progress in that account's
-Firestore, and tools made as a guest can be moved into the account from the library.
+appears; signing in with Google stores tools, versions, lessons and saved progress in that
+account's Firestore, and tools and lessons made as a guest can be moved into the account from the
+library.
 
 The dev project is `practice-lab-dev-9d0aa3` (`.firebaserc`), with Firestore in `nam5`. Security
 rules live in `firestore.rules`; deploy them with:
@@ -136,3 +208,56 @@ To use another project, create a web app in it, copy its config into `apps/web/.
 `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`,
 `VITE_FIREBASE_APP_ID`, `VITE_FIREBASE_STORAGE_BUCKET` and `VITE_FIREBASE_MESSAGING_SENDER_ID`,
 enable Google sign-in under Authentication, and restart `npm run dev`.
+
+## Going live
+
+Live at https://practice-lab-dev-9d0aa3.web.app, with the sandbox at
+https://practice-lab-sandbox.pages.dev. Everything runs on free plans that stop instead of billing:
+
+| Part | Where | Address (from `deploy.json`) |
+|---|---|---|
+| The app, public pages, sign-in, Firestore | Firebase Hosting, Spark plan | `siteUrl` |
+| The sandbox and its sound library | Cloudflare Pages, free plan | `sandboxOrigin` |
+| AI generation | Each person's own OpenRouter key, from the browser | none |
+
+There is no API server on the live site, so the app never calls `/api`.
+
+`deploy.json` holds the addresses and the optional extras. Nothing in it is secret, since it all
+ends up in the public site.
+
+- `formspreeForm`: the id from a [Formspree](https://formspree.io) form's endpoint
+  (`https://formspree.io/f/<id>`). Turns on the **Send feedback** link.
+- `cloudflareAnalyticsToken`: a [Cloudflare Web Analytics](https://www.cloudflare.com/web-analytics/)
+  site token. Adds its cookie-free page-view counting.
+
+**Build:** `npm run build:prod` builds both parts into `apps/web/dist` and
+`apps/sandbox/dist-prod`.
+
+- The app build pre-renders one page per built-in tool at `/practice/<slug>`, plus `sitemap.xml`
+  and `robots.txt`. Each page has its title, description, canonical link, preview tags and text.
+  The copy lives in `apps/web/src/library/seo.ts`.
+- The sandbox build writes a `_headers` file with the same security headers the local sandbox
+  server sends.
+
+**Publish:**
+
+```powershell
+npm run deploy:sandbox
+```
+
+```powershell
+npm run deploy:app
+```
+
+**First time setup for the sandbox:**
+
+1. Run `npx wrangler login`.
+2. In `apps/sandbox` (Wrangler won't run from the workspace root), run
+   `npx wrangler pages project create practice-lab-sandbox --production-branch main --force`.
+   `--force` creates a plain Pages project instead of Wrangler's framework detection, which
+   misreads this folder.
+3. If Cloudflare gives the project a different `*.pages.dev` address, put that address in
+   `sandboxOrigin` before deploying.
+
+To try a production build on your own machine first, point `DEPLOY_CONFIG` at a copy of
+`deploy.json` that uses local addresses.

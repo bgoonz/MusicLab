@@ -113,7 +113,7 @@ test("kills a frozen tool while the app stays responsive", async ({ page }) => {
   await expect(page.getByRole("alert")).toContainText("stopped responding");
 
   // The app itself was never blocked: it still reacts immediately.
-  const toggle = page.getByRole("button", { name: /theme/ });
+  const toggle = page.getByRole("button", { name: /theme/i });
   const before = await toggle.textContent();
   await toggle.click();
   await expect(toggle).not.toHaveText(before ?? "");

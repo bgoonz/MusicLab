@@ -1,0 +1,57 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router";
+import { useServices } from "../app/services";
+import type { LessonRecord } from "../services/lessons";
+
+export function formatLessonDate(date: string) {
+  const [y, m, d] = date.split("-").map(Number);
+  if (!y || !m || !d) return date;
+  return new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+}
+
+/** Saved lessons, newest first. */
+export function LessonsPage() {
+  const { lessons, user, auth } = useServices();
+  const [list, setList] = useState<LessonRecord[] | null>(null);
+
+  useEffect(() => {
+    setList(null);
+    void lessons.list().then(setList);
+  }, [lessons]);
+
+  return (
+    <main className="page lessons">
+      <div className="tool-head">
+        <div>
+          <h1>Lessons</h1>
+          <p className="muted">Your lesson notes and what to practice from each one.</p>
+        </div>
+        <Link to="/lessons/new" className="button primary" data-testid="new-lesson">Add a lesson</Link>
+      </div>
+      {auth.canSignIn && user.isGuest && <p className="muted small">Saved on this device. Sign in to keep lessons in your account.</p>}
+
+      {list === null ? null : list.length === 0 ? (
+        <div className="empty-shelf muted">
+          <p>Paste the transcript of a lesson, or your notes from it. AI tidies it up into notes and a practice plan, and builds tools for the plan.</p>
+          <p><Link to="/lessons/new">Add your first lesson</Link></p>
+        </div>
+      ) : (
+        <div className="cards" data-testid="lesson-list">
+          {list.map((lesson) => {
+            const done = lesson.plan.filter((item) => item.done).length;
+            return (
+              <Link key={lesson.id} to={`/lessons/${lesson.id}`} className="card">
+                <span className="card-category">{formatLessonDate(lesson.lessonDate)}</span>
+                <strong>{lesson.title}</strong>
+                <span className="card-description">{lesson.summary || lesson.notes.slice(0, 200)}</span>
+                <span className="card-meta">
+                  {lesson.plan.length > 0 ? `${done} of ${lesson.plan.length} practiced` : lesson.cleaned ? "No practice plan" : "Not cleaned up yet"}
+                </span>
+              </Link>
+            );
+          })}
+        </div>
+      )}
+    </main>
+  );
+}

@@ -1,0 +1,263 @@
+import { EFFORTS, PREFERRED_SOUNDS, THEME_MODES, type UserSettings } from "@practice-lab/protocol";
+import { useRef, useState } from "react";
+import { Link, useNavigate } from "react-router";
+import { usePageMeta } from "../library/PracticePage";
+import { countAll, deleteAllLessons, deleteAllRoutines, deleteAllTools, deleteEverything, downloadExport, exportAll, importAll, parseExport } from "../services/data";
+import { useAi } from "./ai";
+import { KeySettings } from "./KeySettings";
+import { useServices } from "./services";
+import { useUserSettings } from "./settings";
+
+const SECTIONS = [["account", "Account"], ["practice", "Practice"], ["ai", "AI"], ["appearance", "Appearance"], ["data", "Your data"]] as const;
+const SOUND_NAMES: Record<(typeof PREFERRED_SOUNDS)[number], string> = {
+  piano: "Piano", "electric-piano": "Electric piano", organ: "Organ", "nylon-guitar": "Nylon guitar", strings: "Strings", violin: "Violin", flute: "Flute", "alto-sax": "Alto sax",
+};
+const THEME_NAMES: Record<(typeof THEME_MODES)[number], string> = { light: "Light", dark: "Dark", system: "Same as my device" };
+
+type Status = { kind: "idle" } | { kind: "busy"; message: string } | { kind: "done"; message: string } | { kind: "error"; message: string };
+
+/** The musician's preferences and data: account, practice defaults, AI, appearance, export and delete. */
+export function SettingsPage() {
+  const services = useServices();
+  const { user, auth } = services;
+  const { settings, update } = useUserSettings();
+  const ai = useAi();
+  const navigate = useNavigate();
+  const [status, setStatus] = useState<Status>({ kind: "idle" });
+  const importInput = useRef<HTMLInputElement>(null);
+  usePageMeta("Settings | Practice Lab", "Your Practice Lab preferences.");
+
+  const stores = { tools: services.tools, progress: services.progress, lessons: services.lessons, routines: services.routines, sessions: services.sessions, settings: services.settings };
+  const set = <K extends keyof UserSettings>(key: K) => (value: UserSettings[K]) => update({ [key]: value } as Partial<UserSettings>);
+
+  async function run(message: string, task: () => Promise<string>) {
+    setStatus({ kind: "busy", message });
+    try {
+      setStatus({ kind: "done", message: await task() });
+    } catch (error) {
+      setStatus({ kind: "error", message: (error as Error).message });
+    }
+  }
+
+  async function confirmDelete(what: string, task: () => Promise<void>) {
+    if (!window.confirm(`Delete ${what}? This can't be undone.`)) return;
+    await run("Deleting…", async () => { await task(); return `Deleted ${what}.`; });
+  }
+
+  async function deleteAccount() {
+    const counts = await countAll(stores);
+    const typed = window.prompt(
+      `This deletes your account and everything in it: ${counts.tools} tools with all their versions, ${counts.lessons} lessons, ${counts.routines} routines, ${counts.sessions} practice sessions, your settings, and anything you published or reviewed in the community. It can't be undone.\n\nType DELETE to confirm.`,
+    );
+    if (typed?.trim() !== "DELETE") return;
+    await run("Deleting your account…", async () => {
+      await deleteEverything(stores, { repository: services.community, uid: user.id });
+      await auth.deleteAccount();
+      navigate("/");
+      return "Your account was deleted.";
+    });
+  }
+
+  async function clearDevice() {
+    const { device } = services;
+    const counts = await countAll({ ...device, settings: device.settings });
+    if (!window.confirm(`Clear what's saved in this browser from before you signed in (${counts.tools} tools, ${counts.lessons} lessons, ${counts.routines} routines)? Your account isn't affected. Your OpenRouter key stays.`)) return;
+    await run("Clearing…", async () => {
+      await deleteAllTools(device);
+      await deleteAllLessons(device);
+      await deleteAllRoutines(device);
+      return "Cleared this device's guest data.";
+    });
+  }
+
+  async function onImport(file: File | undefined) {
+    if (!file) return;
+    if (importInput.current) importInput.current.value = "";
+    await run("Reading the file…", async () => {
+      const data = parseExport(await file.text());
+      const counts = await importAll(stores, data, (message) => setStatus({ kind: "busy", message }));
+      return `Imported ${counts.tools} tools, ${counts.lessons} lessons, ${counts.routines} routines and ${counts.sessions} sessions${counts.skipped ? ` (${counts.skipped} already here, skipped)` : ""}.`;
+    });
+  }
+
+  return (
+    <main className="page settings-page">
+      <div>
+        <h1>Settings</h1>
+        <p className="muted">
+          {user.isGuest ? "Saved in this browser." : "Saved to your account, so they follow you to any device."}{" "}
+          Changes save as you make them.
+        </p>
+      </div>
+      <div className="settings-layout">
+        <nav className="settings-nav" aria-label="Settings sections">
+          {SECTIONS.map(([id, label]) => <a key={id} href={`#${id}`}>{label}</a>)}
+        </nav>
+
+        <div className="settings-sections">
+          <section id="account" className="settings-section" aria-labelledby="account-title">
+            <h2 id="account-title">Account</h2>
+            {user.isGuest ? (
+              auth.canSignIn ? (
+                <p>
+                  You're using Practice Lab without an account. <button type="button" className="link" onClick={() => void auth.signIn().catch(() => {})}>Sign in with Google</button>{" "}
+                  to keep your tools, lessons, routines and settings in your account and publish to the community.
+                </p>
+              ) : (
+                <p className="muted">Accounts aren't set up on this copy of Practice Lab, so everything stays in this browser.</p>
+              )
+            ) : (
+              <>
+                <div className="profile">
+                  {user.photoUrl && <img src={user.photoUrl} alt="" referrerPolicy="no-referrer" />}
+                  <div>
+                    <strong>{user.name}</strong>
+                    {user.email && <div className="muted small">{user.email}</div>}
+                    <div className="muted small">Your name and photo come from Google. Practice Lab doesn't keep a separate profile.</div>
+                  </div>
+                </div>
+                <div className="row">
+                  <button type="button" onClick={() => void auth.signOut()}>Sign out</button>
+                  <button type="button" className="danger" data-testid="delete-account" onClick={() => void deleteAccount()}>Delete account</button>
+                </div>
+              </>
+            )}
+          </section>
+
+          <section id="practice" className="settings-section" aria-labelledby="practice-title">
+            <h2 id="practice-title">Practice</h2>
+            <p className="muted small">Starting points for tools that have these settings. A tool you've already set up keeps its own, and a routine's settings come first.</p>
+            <div className="settings-grid">
+              <label>
+                <span>Usual tempo</span>
+                <div className="row">
+                  <select aria-label="Usual tempo" value={settings.defaultTempo === null ? "" : "custom"} data-testid="pref-tempo-mode"
+                    onChange={(event) => set("defaultTempo")(event.target.value ? settings.defaultTempo ?? 80 : null)}>
+                    <option value="">Each tool's own</option>
+                    <option value="custom">Start at…</option>
+                  </select>
+                  {settings.defaultTempo !== null && (
+                    <input type="number" min={40} max={300} value={settings.defaultTempo} aria-label="Tempo in BPM" data-testid="pref-tempo"
+                      onChange={(event) => event.target.value && set("defaultTempo")(Math.min(300, Math.max(40, Math.round(Number(event.target.value)))))} />
+                  )}
+                </div>
+              </label>
+              <label>
+                <span>Clef</span>
+                <select value={settings.clef ?? ""} data-testid="pref-clef" onChange={(event) => set("clef")((event.target.value || null) as UserSettings["clef"])}>
+                  <option value="">Each tool's own</option>
+                  <option value="treble">Treble</option>
+                  <option value="bass">Bass</option>
+                </select>
+              </label>
+              <label>
+                <span>Sound</span>
+                <select value={settings.sound ?? ""} data-testid="pref-sound" onChange={(event) => set("sound")((event.target.value || null) as UserSettings["sound"])}>
+                  <option value="">Each tool's own</option>
+                  {PREFERRED_SOUNDS.map((sound) => <option key={sound} value={sound}>{SOUND_NAMES[sound]}</option>)}
+                </select>
+              </label>
+              <label>
+                <span>Routine timer</span>
+                <select value={settings.timerMode} onChange={(event) => set("timerMode")(event.target.value as UserSettings["timerMode"])}>
+                  <option value="count-down">Counts down to zero</option>
+                  <option value="count-up">Counts up</option>
+                </select>
+              </label>
+            </div>
+          </section>
+
+          <section id="ai" className="settings-section" aria-labelledby="ai-title">
+            <h2 id="ai-title">AI</h2>
+            <div className="settings-grid">
+              <label>
+                <span>Your instrument</span>
+                <input type="text" maxLength={40} value={settings.instrument} placeholder="e.g. guitar, alto sax, voice" data-testid="pref-instrument"
+                  onChange={(event) => set("instrument")(event.target.value)} />
+              </label>
+              <label>
+                <span>Model</span>
+                <input type="text" spellCheck={false} value={ai.model} onChange={(event) => ai.setModel(event.target.value.trim())} />
+              </label>
+              <label>
+                <span>Effort</span>
+                <select value={ai.effort} onChange={(event) => ai.setEffort(event.target.value as (typeof EFFORTS)[number])}>
+                  {EFFORTS.map((effort) => <option key={effort} value={effort}>{effort[0]!.toUpperCase() + effort.slice(1)}</option>)}
+                </select>
+              </label>
+            </div>
+            <label className="settings-wide">
+              <span>Tell the AI about yourself</span>
+              <textarea rows={3} maxLength={500} value={settings.generationInstructions} data-testid="pref-instructions"
+                placeholder="e.g. Intermediate player working on jazz standards. I read treble clef and prefer tab for guitar parts."
+                onChange={(event) => set("generationInstructions")(event.target.value)} />
+              <span className="muted small">Added to every tool you build and every lesson you clean up. {500 - settings.generationInstructions.length} characters left.</span>
+            </label>
+            <h3>OpenRouter key</h3>
+            <KeySettings inline savedKey={ai.key.saved} server={ai.key.server} onSave={ai.key.save} onRemove={ai.key.remove} />
+          </section>
+
+          <section id="appearance" className="settings-section" aria-labelledby="appearance-title">
+            <h2 id="appearance-title">Appearance</h2>
+            <div className="settings-grid">
+              <fieldset className="choice-group">
+                <legend>Theme</legend>
+                {THEME_MODES.map((mode) => (
+                  <label key={mode} className="inline">
+                    <input type="radio" name="theme" checked={settings.theme === mode} onChange={() => set("theme")(mode)} />
+                    {THEME_NAMES[mode]}
+                  </label>
+                ))}
+              </fieldset>
+              <label className="inline">
+                <input type="checkbox" checked={settings.compactLibrary} data-testid="pref-compact" onChange={(event) => set("compactLibrary")(event.target.checked)} />
+                Compact library (a list instead of cards)
+              </label>
+            </div>
+          </section>
+
+          <section id="data" className="settings-section" aria-labelledby="data-title">
+            <h2 id="data-title">Your data</h2>
+            <div className="data-actions">
+              <div>
+                <strong>Export everything</strong>
+                <p className="muted small">One JSON file with every tool and version, saved progress, lessons, routines, practice history and settings.</p>
+                <button type="button" data-testid="export-all" onClick={() => void run("Exporting…", async () => { downloadExport(await exportAll(stores)); return "Your export is downloading."; })}>Export</button>
+              </div>
+              <div>
+                <strong>Import an export</strong>
+                <p className="muted small">Adds what's in the file. Tools whose id you already use come in as copies; lessons and routines you already have are skipped.</p>
+                <button type="button" onClick={() => importInput.current?.click()}>Import file</button>
+                <input ref={importInput} type="file" accept=".json,application/json" hidden data-testid="import-all" onChange={(event) => void onImport(event.target.files?.[0])} />
+              </div>
+              <div>
+                <strong>Delete in bulk</strong>
+                <p className="muted small">Clear one area and keep the rest.</p>
+                <div className="row">
+                  <button type="button" className="danger" onClick={() => void confirmDelete("all your tools and their saved progress", () => deleteAllTools(stores))}>Delete all tools</button>
+                  <button type="button" className="danger" onClick={() => void confirmDelete("all your lessons", () => deleteAllLessons(stores))}>Delete all lessons</button>
+                  <button type="button" className="danger" onClick={() => void confirmDelete("all your routines and practice history", () => deleteAllRoutines(stores))}>Delete all routines</button>
+                </div>
+              </div>
+              {!user.isGuest && (
+                <div>
+                  <strong>Clear this device</strong>
+                  <p className="muted small">Removes what this browser kept from before you signed in (after moving it into your account, you won't need it).</p>
+                  <button type="button" onClick={() => void clearDevice()}>Clear device data</button>
+                </div>
+              )}
+            </div>
+          </section>
+
+          {status.kind !== "idle" && (
+            <p className={`settings-status ${status.kind}`} role={status.kind === "error" ? "alert" : "status"} data-testid="settings-status">
+              {status.kind === "error" ? `Something went wrong: ${status.message}` : status.message}
+            </p>
+          )}
+          <p className="muted small">Want something else here? <Link to="/feedback">Send feedback</Link>.</p>
+        </div>
+      </div>
+    </main>
+  );
+}
+

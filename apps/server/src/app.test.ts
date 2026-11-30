@@ -47,6 +47,17 @@ describe("API server", () => {
     expect(all.at(-1)).toMatchObject({ type: "error", message: expect.stringContaining("did not contain a tool file") });
   });
 
+  it("cleans up a lesson into notes and a plan", async () => {
+    const lesson = createApp({
+      chat: { complete: async () => ({ text: '```json\n{"title":"Drones","notes":"## Long tones","plan":[{"title":"Long tones on A"}]}\n```', finishReason: "stop" }) },
+      loadSources: sources, listModels: models, defaultModel: "m/x", defaultEffort: "low",
+    });
+    const all = (await (await lesson.request("/api/lesson", { method: "POST", body: JSON.stringify({ transcript: "so uh long tones" }) })).text()).trim().split("\n").map((l) => JSON.parse(l));
+    expect(all.at(-1)).toMatchObject({ type: "lesson", digest: { title: "Drones", plan: [{ title: "Long tones on A", template: null }] } });
+    expect((await app().request("/api/lesson", { method: "POST", body: JSON.stringify({ transcript: "" }) })).status).toBe(400);
+    expect((await app(false).request("/api/lesson", { method: "POST", body: JSON.stringify({ transcript: "x" }) })).status).toBe(503);
+  });
+
   it("serves the model list", async () => {
     expect(await (await app().request("/api/models")).json()).toEqual(await models());
   });

@@ -1,5 +1,6 @@
 node_modules/
 dist/
+dist-prod/
 coverage/
 test-results/
 playwright-report/
@@ -11,3 +12,4 @@ playwright-report/
 .cache/
 firebase-debug.log
 *-debug.log
+.firebase/

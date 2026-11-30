@@ -6,7 +6,13 @@
   "title": "Groove Pads",
   "description": "A 16-step drum machine to practice along with. Start from a preset groove, edit the steps and add swing.",
   "category": "Play-along",
-  "instructions": "Click a step to cycle it: off, on, accent. Your pattern is saved automatically."
+  "instructions": "Click a step to cycle it: off, on, accent. Your pattern is saved automatically.",
+  "settings": [
+    { "key": "groove", "label": "Groove", "type": "select", "default": "saved",
+      "options": [{ "value": "saved", "label": "My saved pattern" }, { "value": "rock", "label": "Rock" }, { "value": "funk", "label": "Funk" }, { "value": "halftime", "label": "Half-time" }, { "value": "bossa", "label": "Bossa nova" }] },
+    { "key": "bpm", "label": "Tempo", "type": "number", "default": 92, "min": 50, "max": 180, "unit": "BPM" },
+    { "key": "swing", "label": "Swing", "type": "number", "default": 0, "min": 0, "max": 80, "unit": "%" }
+  ]
 }
 </script>
 
@@ -54,10 +60,28 @@
   };
 
   pads.value = toRows(PRESETS.rock);
+  // A routine can open a preset groove at its own tempo; "My saved pattern" keeps the player's own.
   lab.load().then((saved) => {
-    if (saved?.pattern) pads.value = saved.pattern;
-    if (saved?.swing !== undefined) { swing.value = saved.swing; lab.clock.setSwing(saved.swing / 100, "16n"); }
-    if (saved?.bpm) lab.clock.bpm = saved.bpm;
+    const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
+    const preset = lab.settings.preset ? PRESETS[start.groove] : null;
+    if (preset) pads.value = toRows(preset);
+    else if (saved?.pattern) pads.value = saved.pattern;
+    swing.value = Number(start.swing);
+    lab.clock.setSwing(swing.value / 100, "16n");
+    lab.clock.bpm = Number(start.bpm);
+  });
+
+  // This session, for the practice recap.
+  let barsPlayed = 0, topBpm = 0;
+  lab.clock.on("start", () => { topBpm = Math.max(topBpm, Math.round(lab.clock.bpm)); });
+  lab.clock.every("1m", () => { barsPlayed += 1; });
+  lab.clock.on("stop", () => {
+    if (!barsPlayed) return;
+    lab.result({
+      summary: `${barsPlayed} bars of groove up to ${topBpm} BPM${swing.value > 0 ? ` with ${swing.value}% swing` : ""}`,
+      reps: barsPlayed,
+      measurements: { "top BPM": topBpm, "bars played": barsPlayed },
+    });
   });
 
   lab.clock.every("16n", ({ time, step, ui }) => {

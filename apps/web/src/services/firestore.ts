@@ -12,6 +12,7 @@ import {
   writeBatch,
   type Firestore,
 } from "firebase/firestore";
+import { sortLessons, type LessonRecord, type LessonRepository } from "./lessons";
 import type { ProgressRepository } from "./progress";
 import type { NewVersion, ToolRecord, ToolRepository, ToolVersionRecord } from "./tools";
 
@@ -134,5 +135,53 @@ export class FirestoreProgressRepository implements ProgressRepository {
 
   async clear(toolId: string) {
     await deleteDoc(this.#ref(toolId));
+  }
+
+  async list() {
+    const snapshot = await getDocs(collection(this.db, "users", this.uid, "progress"));
+    return snapshot.docs.flatMap((d) => {
+      try {
+        return [{ toolId: d.id, data: JSON.parse((d.data() as { json: string }).json) as unknown }];
+      } catch {
+        return [];
+      }
+    });
+  }
+
+  async clearAll() {
+    const snapshot = await getDocs(collection(this.db, "users", this.uid, "progress"));
+    for (let i = 0; i < snapshot.docs.length; i += 450) {
+      const batch = writeBatch(this.db);
+      for (const d of snapshot.docs.slice(i, i + 450)) batch.delete(d.ref);
+      await batch.commit();
+    }
+  }
+}
+
+/** The account's lessons: users/{uid}/lessons/{lessonId}. */
+export class FirestoreLessonRepository implements LessonRepository {
+  constructor(private readonly db: Firestore, private readonly uid: string) {}
+
+  #lessons() {
+    return collection(this.db, "users", this.uid, "lessons");
+  }
+
+  async list() {
+    return sortLessons((await getDocs(this.#lessons())).docs.map((d) => d.data() as LessonRecord));
+  }
+
+  async get(id: string) {
+    const snapshot = await getDoc(doc(this.#lessons(), id));
+    return snapshot.exists() ? (snapshot.data() as LessonRecord) : null;
+  }
+
+  async save(lesson: LessonRecord) {
+    const saved = { ...lesson, ownerId: this.uid, updatedAt: Date.now() };
+    await setDoc(doc(this.#lessons(), lesson.id), saved);
+    return saved;
+  }
+
+  async remove(id: string) {
+    await deleteDoc(doc(this.#lessons(), id));
   }
 }

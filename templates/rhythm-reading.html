@@ -7,7 +7,12 @@
   "description": "Read a one-bar rhythm, hear it once, then tap, clap or play it along with the click. Every note is scored in milliseconds, early or late.",
   "category": "Rhythm",
   "instructions": "Press play: one bar of count-in, one bar where the rhythm is played for you, then four bars to perform it yourself, tapping the space bar or the pad, or clapping or playing into the microphone (wear headphones so it hears only you). Aim for under 30 ms average, then raise the tempo.",
-  "permissions": ["microphone"]
+  "permissions": ["microphone"],
+  "settings": [
+    { "key": "bpm", "label": "Tempo", "type": "number", "default": 72, "min": 50, "max": 140, "unit": "BPM" },
+    { "key": "level", "label": "Level", "type": "select", "default": "1",
+      "options": [{ "value": "1", "label": "Quarters and eighths" }, { "value": "2", "label": "Sixteenths" }, { "value": "3", "label": "Dotted and off-beats" }] }
+  ]
 }
 </script>
 
@@ -88,6 +93,8 @@
   let taps = [];              // signed errors in seconds
   let extra = 0;
   let best = null;
+  // This session's runs, for the practice recap.
+  const session = { runs: 0, clean: 0, notes: 0, hits: 0, errors: [] };
 
   function cellsFor(level) {
     return Array.from({ length: level }, (_, i) => CELLS[i + 1]).flat();
@@ -181,8 +188,24 @@
     if (missed === 0 && avg !== null && (best === null || avg < best)) {
       best = avg;
       $("best").textContent = `${best} ms`;
-      lab.save({ best, level: $("level").value });
     }
+    lab.save({ best, level: $("level").value, bpm: lab.clock.bpm });
+
+    session.runs += 1;
+    if (missed === 0) session.clean += 1;
+    session.notes += expected.length;
+    session.hits += taps.length;
+    session.errors.push(...taps);
+    const sessionAvg = session.errors.length ? Math.round((session.errors.reduce((sum, e) => sum + Math.abs(e), 0) / session.errors.length) * 1000) : null;
+    const sessionLean = session.errors.length ? session.errors.reduce((a, b) => a + b, 0) / session.errors.length : 0;
+    const habit = sessionLean > 0.008 ? ", tending to drag" : sessionLean < -0.008 ? ", tending to rush" : "";
+    lab.result({
+      summary: `${session.clean} of ${session.runs} runs clean at ${lab.clock.bpm} BPM${sessionAvg !== null ? `, ${sessionAvg} ms average` : ""}${habit}`,
+      attempts: session.notes,
+      correct: session.hits,
+      reps: session.runs,
+      measurements: { ...(sessionAvg !== null ? { "average ms off": sessionAvg } : {}), "tempo BPM": lab.clock.bpm },
+    });
   });
 
   $("pad").addEventListener("pointerdown", (event) => { event.preventDefault(); tap(); });
@@ -210,8 +233,11 @@
   $("new").addEventListener("click", () => { lab.clock.stop(); newRhythm(); });
   $("level").addEventListener("change", () => { lab.clock.stop(); newRhythm(); });
 
+  // A routine opens the drill at its own tempo and level; otherwise use the last ones.
   lab.load().then((saved) => {
-    if (saved?.level) { $("level").value = saved.level; newRhythm(); }
+    const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
+    lab.clock.bpm = Number(start.bpm);
+    if (String(start.level) !== $("level").value) { $("level").value = String(start.level); newRhythm(); }
     if (saved?.best) { best = saved.best; $("best").textContent = `${best} ms`; }
   });
   newRhythm();

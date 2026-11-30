@@ -3,9 +3,13 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { useAi } from "../app/ai";
 import { useServices } from "../app/services";
-import { moveDeviceTools } from "../services/move";
+import { useUserSettings } from "../app/settings";
+import { moveDeviceLessons, moveDeviceTools } from "../services/move";
+import { moveRecords } from "../services/records";
+import type { DrillSource } from "../services/routines";
 import type { ToolRecord } from "../services/tools";
 import { importToolFile, timeAgo } from "./files";
+import { pageByFile } from "./seo";
 import { TEMPLATES, groupByCategory } from "./templates";
 
 const GROUPS = groupByCategory(TEMPLATES);
@@ -23,6 +27,8 @@ export function LibraryPage() {
   const [deviceCount, setDeviceCount] = useState(0);
   const [moving, setMoving] = useState<string | null>(null);
   const ai = useAi();
+  const { settings } = useUserSettings();
+  const cardsClass = settings.compactLibrary ? "cards compact" : "cards";
   const navigate = useNavigate();
   const [mine, setMine] = useState<ToolRecord[] | null>(null);
   const [prompt, setPrompt] = useState("");
@@ -33,14 +39,21 @@ export function LibraryPage() {
     setMine(null);
     void tools.list().then(setMine);
     // Signed in: tools still on this device from guest use can be moved into the account.
-    if (!user.isGuest) void device.tools.list().then((list) => setDeviceCount(list.length));
+    if (!user.isGuest) {
+      void Promise.all([device.tools.list(), device.lessons.list(), device.routines.list()]).then(([t, l, r]) => setDeviceCount(t.length + l.length + r.length));
+    }
     else setDeviceCount(0);
   }, [tools, user.isGuest, device]);
 
   async function moveToAccount() {
     setMoving("Moving…");
     try {
-      await moveDeviceTools(device, { tools, progress: services.progress }, (done, total) => setMoving(`Moving ${done} of ${total}…`));
+      const renamed = new Map<string, string>();
+      await moveDeviceTools(device, { tools, progress: services.progress }, (done, total) => setMoving(`Moving tool ${done} of ${total}…`), renamed);
+      await moveDeviceLessons(device.lessons, services.lessons, renamed);
+      const follow = (source: DrillSource): DrillSource => (source.kind === "tool" && renamed.has(source.id) ? { kind: "tool", id: renamed.get(source.id)! } : source);
+      await moveRecords(device.routines, services.routines, (r) => ({ ...r, drills: r.drills.map((d) => ({ ...d, source: follow(d.source) })) }));
+      await moveRecords(device.sessions, services.sessions, (s) => ({ ...s, drills: s.drills.map((d) => ({ ...d, source: follow(d.source) })) }));
       setDeviceCount(0);
       setMine(await tools.list());
       setMoving(null);
@@ -71,7 +84,10 @@ export function LibraryPage() {
     <main className="page library">
       <section className="hero" aria-labelledby="hero-title">
         <h1 id="hero-title">What do you want to practice?</h1>
-        <p className="muted">Describe it, or paste notes from a lesson on the next screen. Practice Lab builds a tool for it.</p>
+        <p className="muted">
+          Describe it and Practice Lab builds a tool for it. Had a lesson? <Link to="/lessons/new">Paste the transcript or your notes</Link> to
+          get clean notes and a practice plan.
+        </p>
         <form className="hero-form" onSubmit={(event) => { event.preventDefault(); build(); }}>
           <textarea
             data-testid="hero-prompt"
@@ -103,7 +119,7 @@ export function LibraryPage() {
       {deviceCount > 0 && (
         <div className="banner row" data-testid="move-banner">
           <span>
-            {deviceCount === 1 ? "1 tool is" : `${deviceCount} tools are`} saved only on this device from before you signed in.
+            {deviceCount === 1 ? "1 item is" : `${deviceCount} tools, lessons and routines are`} saved only on this device from before you signed in.
           </span>
           <button type="button" className="primary" disabled={moving !== null && !moving.startsWith("Couldn't")} onClick={() => void moveToAccount()}>
             Move to my account
@@ -125,7 +141,7 @@ export function LibraryPage() {
         {mine === null ? null : mine.length === 0 ? (
           <p className="empty-shelf muted">Tools you build, customize or import are saved here, with every version.</p>
         ) : (
-          <div className="cards" data-testid="my-tools">
+          <div className={cardsClass} data-testid="my-tools">
             {mine.map((tool) => (
               <Link key={tool.id} to={`/t/${tool.id}`} className="card">
                 <span className="card-category">{tool.category}</span>
@@ -146,9 +162,9 @@ export function LibraryPage() {
         {GROUPS.map((group) => (
           <div key={group.category} className="template-group">
             <h3>{group.category}</h3>
-            <div className="cards">
+            <div className={cardsClass}>
               {group.templates.map((template) => (
-                <Link key={template.file} to={`/templates/${template.file}`} className="card template">
+                <Link key={template.file} to={pageByFile(template.file) ? `/practice/${pageByFile(template.file)!.slug}` : `/templates/${template.file}`} className="card template">
                   <strong>{template.tool?.manifest.title ?? template.file}</strong>
                   <span className="card-description">{template.tool?.manifest.description}</span>
                 </Link>

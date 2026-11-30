@@ -3,7 +3,10 @@ import {
   LIMITS,
   SandboxToHostSchema,
   jsonByteLength,
+  resolveSettings,
   type HostToSandbox,
+  type SessionResult,
+  type SettingValues,
   type InputSource,
   type RequestMethod,
   type SandboxError,
@@ -29,7 +32,9 @@ export type SandboxEvent =
   | ({ kind: "error" } & Omit<SandboxError, "type">)
   | { kind: "host"; level: "info" | "warn"; message: string }
   /** The app started or stopped listening to the microphone or MIDI for this tool. */
-  | { kind: "input"; source: InputSource; active: boolean };
+  | { kind: "input"; source: InputSource; active: boolean }
+  /** The tool reported how the session is going (lab.result). */
+  | { kind: "result"; result: SessionResult };
 
 export interface SandboxOptions {
   container: HTMLElement;
@@ -37,6 +42,12 @@ export interface SandboxOptions {
   tool: Tool;
   theme: Theme;
   progress: ProgressRepository;
+  /** Preset values for the tool's declared settings (e.g. from a routine). */
+  settings?: SettingValues | null;
+  /** Items to bring back, for tools that declare "review": true. */
+  review?: string[] | null;
+  /** Starting values from the musician's preferences (e.g. { bpm: 90 }), used where nothing else is set. */
+  defaults?: SettingValues | null;
   onEvent: (event: SandboxEvent) => void;
   /** How often to ping the tool and how long it may stay silent before it is killed. */
   watchdog?: { intervalMs: number; timeoutMs: number };
@@ -197,7 +208,14 @@ export class SandboxController {
       case "ready":
         if (this.#ready) return;
         this.#ready = true;
-        this.#post({ type: "init", tool: this.#options.tool, theme: this.#options.theme });
+        this.#post({
+          type: "init",
+          tool: this.#options.tool,
+          theme: this.#options.theme,
+          ...this.#presetSettings(),
+          ...this.#defaultSettings(),
+          ...(this.#options.tool.manifest.review && this.#options.review?.length ? { review: this.#options.review.slice(0, 30) } : {}),
+        });
         this.#startWatchdog();
         break;
       case "loaded":
@@ -217,8 +235,26 @@ export class SandboxController {
       case "request":
         void this.#handleRequest(message.id, message.method, message.params);
         break;
+      case "result":
+        this.#emit({ kind: "result", result: message.result });
+        break;
     }
   };
+
+  /** Preference defaults for the settings the tool declares (only keys it has, checked by the SDK too). */
+  #defaultSettings(): { defaults?: SettingValues } {
+    const fields = this.#options.tool.manifest.settings;
+    if (!this.#options.defaults || !fields?.length) return {};
+    const defaults = Object.fromEntries(Object.entries(this.#options.defaults).filter(([key]) => fields.some((f) => f.key === key)));
+    return Object.keys(defaults).length ? { defaults: resolveSettings(fields, { ...resolveSettings(fields), ...defaults }) } : {};
+  }
+
+  /** Preset values, checked against the settings the tool declares. */
+  #presetSettings(): { settings?: SettingValues } {
+    const fields = this.#options.tool.manifest.settings;
+    if (!this.#options.settings || !fields?.length) return {};
+    return { settings: resolveSettings(fields, this.#options.settings) };
+  }
 
   #broker() {
     this.#input ??= new InputBroker(

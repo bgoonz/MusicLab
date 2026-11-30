@@ -1,7 +1,12 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { FirebaseAuthService, LocalAuthService, guestUser, type AppUser, type AuthService } from "../services/auth";
+import { DeviceCommunity, FirestoreCommunity, type CommunityRepository } from "../services/community";
 import { connectFirebase, firebaseConfig } from "../services/firebase";
-import { FirestoreProgressRepository, FirestoreToolRepository } from "../services/firestore";
+import { FirestoreLessonRepository, FirestoreProgressRepository, FirestoreToolRepository } from "../services/firestore";
+import { IndexedDbLessonRepository, type LessonRepository } from "../services/lessons";
+import { FirestoreRecords, IndexedDbRecords, type RecordRepository } from "../services/records";
+import type { RoutineRecord, SessionRecord } from "../services/routines";
+import { FirestoreSettingsRepository, LocalSettingsRepository, type SettingsRepository } from "../services/user-settings";
 import { LocalProgressRepository, type ProgressRepository } from "../services/progress";
 import { BrowserSecretStore, type SecretStore } from "../services/secrets";
 import { IndexedDbToolRepository, type ToolRepository } from "../services/tools";
@@ -17,9 +22,22 @@ export interface Services {
   user: AppUser;
   tools: ToolRepository;
   progress: ProgressRepository;
+  lessons: LessonRepository;
+  routines: RecordRepository<RoutineRecord>;
+  sessions: RecordRepository<SessionRecord>;
+  settings: SettingsRepository;
+  /** Published tools and ratings, shared with everyone (or on this device without accounts). */
+  community: CommunityRepository;
   secrets: SecretStore;
-  /** This device's guest storage, so its tools can be moved into an account after signing in. */
-  device: { tools: ToolRepository; progress: ProgressRepository };
+  /** This device's guest storage, so what was made as a guest can be moved into an account after signing in. */
+  device: {
+    tools: ToolRepository;
+    progress: ProgressRepository;
+    lessons: LessonRepository;
+    routines: RecordRepository<RoutineRecord>;
+    sessions: RecordRepository<SessionRecord>;
+    settings: SettingsRepository;
+  };
 }
 
 /** Long-lived pieces chosen once at startup. */
@@ -27,13 +45,21 @@ export interface Platform {
   auth: AuthService;
   secrets: SecretStore;
   db: Firestore | null;
+  community: CommunityRepository;
 }
 
 export function createPlatform(): Platform {
   const config = firebaseConfig();
-  if (!config) return { auth: new LocalAuthService(), secrets: new BrowserSecretStore(), db: null };
+  if (!config) return { auth: new LocalAuthService(), secrets: new BrowserSecretStore(), db: null, community: new DeviceCommunity() };
   const firebase = connectFirebase(config);
-  return { auth: new FirebaseAuthService(firebase.auth), secrets: new BrowserSecretStore(), db: firebase.db };
+  // Tests (and anyone trying the community without an account) can keep it on the device.
+  const deviceCommunity = localStorage.getItem("practice-lab:community") === "device";
+  return {
+    auth: new FirebaseAuthService(firebase.auth),
+    secrets: new BrowserSecretStore(),
+    db: firebase.db,
+    community: deviceCommunity ? new DeviceCommunity() : new FirestoreCommunity(firebase.db),
+  };
 }
 
 const ServicesContext = createContext<Services | null>(null);
@@ -58,7 +84,14 @@ export function ServicesProvider({ platform, children }: { platform: Platform; c
 
   const device = useMemo(() => {
     const guest = guestUser();
-    return { tools: new IndexedDbToolRepository(guest.id) as ToolRepository, progress: new LocalProgressRepository() as ProgressRepository };
+    return {
+      tools: new IndexedDbToolRepository(guest.id) as ToolRepository,
+      progress: new LocalProgressRepository() as ProgressRepository,
+      lessons: new IndexedDbLessonRepository(guest.id) as LessonRepository,
+      routines: new IndexedDbRecords<RoutineRecord>(guest.id, "routines") as RecordRepository<RoutineRecord>,
+      sessions: new IndexedDbRecords<SessionRecord>(guest.id, "sessions") as RecordRepository<SessionRecord>,
+      settings: new LocalSettingsRepository() as SettingsRepository,
+    };
   }, []);
 
   const services = useMemo<Services>(() => {
@@ -67,9 +100,14 @@ export function ServicesProvider({ platform, children }: { platform: Platform; c
       auth: platform.auth,
       user,
       secrets: platform.secrets,
+      community: platform.community,
       device,
       tools: cloud ? new FirestoreToolRepository(platform.db!, user.id) : device.tools,
       progress: cloud ? new FirestoreProgressRepository(platform.db!, user.id) : device.progress,
+      lessons: cloud ? new FirestoreLessonRepository(platform.db!, user.id) : device.lessons,
+      routines: cloud ? new FirestoreRecords<RoutineRecord>(platform.db!, user.id, "routines") : device.routines,
+      sessions: cloud ? new FirestoreRecords<SessionRecord>(platform.db!, user.id, "sessions") : device.sessions,
+      settings: cloud ? new FirestoreSettingsRepository(platform.db!, user.id) : device.settings,
     };
     // Rebuild only when the signed-in account changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps

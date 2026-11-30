@@ -16,7 +16,10 @@ when the SDK changes.
   "description": "One or two sentences.",
   "category": "Metronome",          // Metronome | Play-along | Rhythm | Ear training | Technique | Sight-reading | Theory
   "instructions": "Optional: how to practice with it.",
-  "permissions": []                 // optional: "microphone", "midi"
+  "permissions": [],                // optional: "microphone", "midi"
+  "settings": [                     // optional: what a routine can preset (see lab.settings)
+    { "key": "bpm", "label": "Tempo", "type": "number", "default": 80, "min": 40, "max": 200, "unit": "BPM" }
+  ]
 }
 </script>
 
@@ -190,6 +193,71 @@ lab.mic.onOnset(({ time }) => {
 Persist JSON (≤ 100 KB) per tool and per user. `save` replaces what was there, and `load`
 resolves to the saved value or `null`. Save at meaningful moments (a new best score, a
 changed setting), not on every frame. More than 10 calls per second are rejected.
+
+## `lab.settings`: presets from a routine
+
+Musicians save drills in routines ("Today's Practice") with exact settings. Declare the settings a
+musician would want to preset in the manifest's `"settings"` array (up to 16), and the app shows
+them as a form and passes chosen values back when it opens the tool.
+
+| Field type | Keys |
+|---|---|
+| `"number"` | `key`, `label`, `default`, optional `min`, `max`, `step`, `unit`, `help` |
+| `"select"` | `key`, `label`, `default`, `options`: strings or `{ "value", "label" }` |
+| `"text"` | `key`, `label`, `default`, optional `maxLength` (≤ 200) |
+| `"boolean"` | `key`, `label`, `default` |
+
+Keys are letters, digits and `_`. Use the same keys as the matching controls in the tool.
+
+| | |
+|---|---|
+| `lab.settings.values` | Every declared setting: the routine's values when opened from one, otherwise the defaults. Already validated and clamped. |
+| `lab.settings.preset` | `true` when a routine opened the tool with values. |
+| `lab.settings.get(key)` | One value. |
+
+Apply them at startup, preferring the routine's values over what the tool saved for itself:
+
+```js
+lab.load().then((saved) => {
+  const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
+  lab.clock.bpm = start.bpm;
+  levelSelect.value = start.level;
+});
+```
+
+## `lab.result(result)`: what happened this session
+
+Report how the session is going so the routine's recap and the practice history can show it.
+Call it whenever the tally changes (after an answer, when the clock stops); each call replaces
+the previous report. Every field is optional:
+
+```js
+lab.result({
+  summary: "18 of 20 intervals, best streak 9",   // one line for the recap (≤ 200 chars)
+  attempts: 20, correct: 18,                       // for accuracy
+  reps: 6,                                         // clean reps, cycles or runs
+  measurements: { "average ms off": 23, "top BPM": 112 }, // up to 10 named numbers
+  missed: ["minor 6th ascending", "F#"],          // items to review later (≤ 30)
+});
+```
+
+Keep results separate from `lab.save`: results describe this session, saved data is what the
+tool restores next time.
+
+## `lab.review`: bring back what was missed
+
+Quiz-like tools (intervals, chords, notes) should help the player with what they keep missing. Set
+`"review": true` in the manifest, report misses with `lab.result({ missed: [...] })` using labels
+you can parse again, and read `lab.review`: the items this drill missed in recent sessions, most
+missed first, in your own words. It's empty unless a routine asks for review. Ask those items more
+often, for example half the time:
+
+```js
+const REVIEW = INTERVALS.filter((i) => lab.review.includes(i.name));
+function next() {
+  current = REVIEW.length && lab.random.chance(0.5) ? lab.random.pick(REVIEW) : lab.random.pick(pool);
+}
+```
 
 ## UI components
 

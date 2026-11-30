@@ -1,5 +1,6 @@
 import "./zod-config";
 import { z } from "zod";
+import { SettingsSchema } from "./settings";
 
 /** Bumped whenever the SDK surface available to tools changes incompatibly. */
 export const SDK_VERSION = "0";
@@ -40,6 +41,10 @@ export const ToolManifestSchema = z.object({
   category: z.enum(CATEGORIES),
   instructions: z.string().trim().max(1_000).optional(),
   permissions: z.array(z.enum(PERMISSIONS)).max(PERMISSIONS.length).default([]),
+  /** Settings a routine can preset when it opens the tool (see settings.ts). */
+  settings: SettingsSchema.optional(),
+  /** True when the tool can bring back items it reported as missed (lab.review). */
+  review: z.boolean().optional(),
 });
 export type ToolManifest = z.infer<typeof ToolManifestSchema>;
 export type ToolManifestInput = z.input<typeof ToolManifestSchema>;

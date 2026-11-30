@@ -1,0 +1,74 @@
+import { DEFAULT_USER_SETTINGS, parseUserSettings, type UserSettings } from "@practice-lab/protocol";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { legacySettings } from "../services/user-settings";
+import { useServices } from "./services";
+
+interface SettingsContextValue {
+  settings: UserSettings;
+  /** True once the stored settings have been read. */
+  loaded: boolean;
+  update: (change: Partial<UserSettings>) => void;
+}
+
+const SettingsContext = createContext<SettingsContextValue | null>(null);
+const TEXT_FIELDS = new Set<string>(["instrument", "generationInstructions", "defaultTempo", "preferredModel"]);
+
+/**
+ * The musician's preferences for every page. Signed in, they live in the account; the first time
+ * an account has none, it starts from this device's settings.
+ */
+export function SettingsProvider({ children }: { children: ReactNode }) {
+  const { settings: repository, device, user } = useServices();
+  const [settings, setSettings] = useState<UserSettings>(() => parseUserSettings(legacySettings()));
+  const [loaded, setLoaded] = useState(false);
+  const pending = useRef<number | null>(null);
+  const latest = useRef(settings);
+
+  useEffect(() => {
+    let live = true;
+    setLoaded(false);
+    void (async () => {
+      let stored = await repository.load().catch(() => null);
+      if (!stored && !user.isGuest) stored = await device.settings.load();
+      const next = stored ?? parseUserSettings(legacySettings());
+      if (!live) return;
+      latest.current = next;
+      setSettings(next);
+      setLoaded(true);
+    })();
+    return () => { live = false; };
+  }, [repository, device, user.isGuest]);
+
+  const flush = useCallback(() => {
+    if (pending.current) window.clearTimeout(pending.current);
+    pending.current = null;
+    void repository.save(latest.current).catch(() => {});
+  }, [repository]);
+
+  const update = useCallback((change: Partial<UserSettings>) => {
+    const next = parseUserSettings({ ...latest.current, ...change });
+    latest.current = next;
+    setSettings(next);
+    // Typing in a text field shouldn't write on every key; every other choice saves right away.
+    const typing = Object.keys(change).every((key) => TEXT_FIELDS.has(key));
+    if (!typing) return flush();
+    if (pending.current) window.clearTimeout(pending.current);
+    pending.current = window.setTimeout(flush, 400);
+  }, [flush]);
+
+  // Don't lose a half-typed change when the page is closed or the app navigates away.
+  useEffect(() => {
+    const onHide = () => { if (pending.current) flush(); };
+    window.addEventListener("pagehide", onHide);
+    return () => {
+      window.removeEventListener("pagehide", onHide);
+      onHide();
+    };
+  }, [flush]);
+
+  return <SettingsContext.Provider value={{ settings, loaded, update }}>{children}</SettingsContext.Provider>;
+}
+
+export function useUserSettings(): SettingsContextValue {
+  return useContext(SettingsContext) ?? { settings: DEFAULT_USER_SETTINGS, loaded: true, update: () => {} };
+}

@@ -1,9 +1,10 @@
 import { DEFAULT_MODEL } from "@practice-lab/generator";
-import { EFFORTS, type Effort, type ModelInfo, type ServerStatus } from "@practice-lab/protocol";
+import { EFFORTS, ModelIdSchema, aboutTheMusician, type Effort, type ModelInfo, type ServerStatus } from "@practice-lab/protocol";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { browserGenerator, fetchModels, fetchServerStatus, serverGenerator, type ToolGenerator } from "../services/generation";
 import { KeySettings } from "./KeySettings";
 import { useServices } from "./services";
+import { useUserSettings } from "./settings";
 
 export type KeySource = "browser" | "server" | "none";
 
@@ -19,60 +20,70 @@ interface AiContextValue {
   openKeySettings: () => void;
   /** The generator to use right now, or null when there's no key anywhere. */
   generator: () => ToolGenerator | null;
+  /** What the musician told us about themselves in settings, for AI requests. */
+  about: string | undefined;
+  /** Key management for the settings page. */
+  key: { saved: string | null; server: ServerStatus | null; save: (key: string) => Promise<void>; remove: () => Promise<void> };
 }
 
-const SETTINGS = "practice-lab:ai-settings";
 const KEY_NAME = "openrouter";
 const AiContext = createContext<AiContextValue | null>(null);
 
-function savedSettings(): { model?: string; effort?: Effort } {
-  try {
-    return JSON.parse(localStorage.getItem(SETTINGS) ?? "{}") as { model?: string; effort?: Effort };
-  } catch {
-    return {};
-  }
-}
 
 /** AI settings shared by every page: the key (yours or the server's), model and effort. */
 export function AiProvider({ children }: { children: ReactNode }) {
   const { secrets } = useServices();
+  const { settings, loaded, update } = useUserSettings();
   const [apiKey, setApiKey] = useState<string | null>(null);
   const [server, setServer] = useState<ServerStatus | null>(null);
   const [ready, setReady] = useState(false);
   const [models, setModels] = useState<ModelInfo[]>([]);
-  const [model, setModel] = useState(() => savedSettings().model ?? DEFAULT_MODEL);
-  const [effort, setEffort] = useState<Effort>(() => savedSettings().effort ?? "high");
+  // The model box can hold a half-typed id; only valid ids are saved to settings.
+  const [modelDraft, setModelDraft] = useState<string | null>(null);
   const [keyOpen, setKeyOpen] = useState(false);
 
   useEffect(() => {
     void Promise.all([
       secrets.get(KEY_NAME).then(setApiKey),
-      fetchServerStatus().then((status) => {
-        setServer(status);
-        if (status && !savedSettings().model) setModel(status.defaultModel);
-        if (status && !savedSettings().effort) setEffort(status.defaultEffort);
-      }),
+      fetchServerStatus().then(setServer),
     ]).finally(() => setReady(true));
     fetchModels().then(setModels).catch(() => setModels([]));
   }, [secrets]);
 
-  useEffect(() => {
-    localStorage.setItem(SETTINGS, JSON.stringify({ model, effort }));
-  }, [model, effort]);
+  useEffect(() => setModelDraft(null), [settings.preferredModel]);
+
+  const model = modelDraft ?? settings.preferredModel ?? server?.defaultModel ?? DEFAULT_MODEL;
+  // New tools start at medium effort (ideation/custom-tool-ideas.md); a saved choice is kept.
+  const effort: Effort = settings.effort ?? server?.defaultEffort ?? "medium";
+  const setModel = (next: string) => {
+    setModelDraft(next);
+    if (ModelIdSchema.safeParse(next).success) update({ preferredModel: next });
+  };
+  const saveKey = async (key: string) => {
+    await secrets.set(KEY_NAME, key);
+    setApiKey(key);
+  };
+  const removeKey = async () => {
+    await secrets.remove(KEY_NAME);
+    setApiKey(null);
+  };
 
   const keySource: KeySource = apiKey ? "browser" : server?.configured ? "server" : "none";
 
   const value = useMemo<AiContextValue>(() => ({
-    ready,
+    ready: ready && loaded,
     keySource,
     model,
     effort,
     models,
     setModel,
-    setEffort: (next) => EFFORTS.includes(next) && setEffort(next),
+    setEffort: (next) => { if (EFFORTS.includes(next)) update({ effort: next }); },
     openKeySettings: () => setKeyOpen(true),
     generator: () => (apiKey ? browserGenerator(apiKey) : server?.configured ? serverGenerator() : null),
-  }), [ready, keySource, model, effort, models, apiKey, server]);
+    about: aboutTheMusician(settings),
+    key: { saved: apiKey, server, save: saveKey, remove: removeKey },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [ready, loaded, keySource, model, effort, models, apiKey, server, settings]);
 
   return (
     <AiContext.Provider value={value}>
@@ -82,14 +93,8 @@ export function AiProvider({ children }: { children: ReactNode }) {
           savedKey={apiKey}
           server={server}
           onClose={() => setKeyOpen(false)}
-          onSave={async (key) => {
-            await secrets.set(KEY_NAME, key);
-            setApiKey(key);
-          }}
-          onRemove={async () => {
-            await secrets.remove(KEY_NAME);
-            setApiKey(null);
-          }}
+          onSave={saveKey}
+          onRemove={removeKey}
         />
       )}
     </AiContext.Provider>

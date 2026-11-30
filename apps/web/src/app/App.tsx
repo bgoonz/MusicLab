@@ -1,27 +1,74 @@
-import { BrowserRouter, Link, NavLink, Route, Routes } from "react-router";
+import { useEffect, useState } from "react";
+import { BrowserRouter, Link, NavLink, Route, Routes, useLocation } from "react-router";
+import { LessonPage } from "../lessons/LessonPage";
+import { LessonsPage } from "../lessons/LessonsPage";
+import { NewLessonPage } from "../lessons/NewLessonPage";
 import { LibraryPage } from "../library/LibraryPage";
+import { PracticePage } from "../library/PracticePage";
+import { CommunityPage } from "../community/CommunityPage";
+import { CommunityToolPage } from "../community/CommunityToolPage";
+import { SettingsPage } from "./SettingsPage";
+import { PlayRoutinePage } from "../practice/PlayRoutinePage";
+import { RoutinePage } from "../practice/RoutinePage";
+import { TodayPage } from "../practice/TodayPage";
+import { FEEDBACK_FORM, FeedbackPage } from "./FeedbackPage";
 import { ToolPage } from "../tool/ToolPage";
 import { WorkshopPage } from "../workshop/WorkshopPage";
 import { AccountButton } from "./Account";
 import { AiProvider } from "./ai";
 import { ServicesProvider, type Platform } from "./services";
+import { SettingsProvider } from "./settings";
 import { ThemeProvider, useTheme } from "./theme";
 
 function Header() {
-  const { theme, toggle } = useTheme();
+  const { mode, cycle } = useTheme();
+  const location = useLocation();
+  // On narrow screens the nav and theme toggle live in a menu under the header.
+  const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => setMenuOpen(false), [location.pathname]);
+
   return (
-    <header className="app-header">
+    <header className={`app-header${menuOpen ? " menu-open" : ""}`}>
       <Link to="/" className="brand">
         <span className="brand-mark">♪</span>
         <span>Practice Lab</span>
       </Link>
-      <nav className="app-nav" aria-label="Main">
-        <NavLink to="/" end>Library</NavLink>
-        <NavLink to="/new">New tool</NavLink>
-      </nav>
-      <button type="button" onClick={toggle}>{theme === "dark" ? "Light" : "Dark"} theme</button>
+      <button
+        type="button"
+        className="menu-button"
+        aria-expanded={menuOpen}
+        aria-controls="main-menu"
+        data-testid="menu-button"
+        onClick={() => setMenuOpen(!menuOpen)}
+        onKeyDown={(event) => { if (event.key === "Escape") setMenuOpen(false); }}
+      >
+        {menuOpen ? "Close" : "Menu"}
+      </button>
+      <div className="header-menu" id="main-menu" onKeyDown={(event) => { if (event.key === "Escape") setMenuOpen(false); }}>
+        <nav className="app-nav" aria-label="Main">
+          <NavLink to="/" end>Library</NavLink>
+          <NavLink to="/today">Today</NavLink>
+          <NavLink to="/lessons">Lessons</NavLink>
+          <NavLink to="/community">Community</NavLink>
+          <NavLink to="/new">New tool</NavLink>
+        </nav>
+        <button type="button" className="theme-button" onClick={cycle} title="Switch between light, dark and your system's setting">
+          Theme: {mode === "system" ? "Auto" : mode === "dark" ? "Dark" : "Light"}
+        </button>
+        <NavLink to="/settings" className="settings-link">Settings</NavLink>
+      </div>
       <AccountButton />
     </header>
+  );
+}
+
+function Footer() {
+  const location = useLocation();
+  return (
+    <footer className="app-footer">
+      <span>Practice Lab</span>
+      {FEEDBACK_FORM && <Link to="/feedback" state={{ from: location.pathname }}>Send feedback</Link>}
+    </footer>
   );
 }
 
@@ -37,6 +84,7 @@ function NotFound() {
 export function App({ platform }: { platform: Platform }) {
   return (
     <ServicesProvider platform={platform}>
+      <SettingsProvider>
       <ThemeProvider>
         <AiProvider>
           <BrowserRouter>
@@ -45,16 +93,29 @@ export function App({ platform }: { platform: Platform }) {
               <Routes>
                 <Route path="/" element={<LibraryPage />} />
                 <Route path="/new" element={<WorkshopPage />} />
+                <Route path="/today" element={<TodayPage />} />
+                <Route path="/routines/:routineId" element={<RoutinePage />} />
+                <Route path="/routines/:routineId/play" element={<PlayRoutinePage />} />
+                <Route path="/lessons" element={<LessonsPage />} />
+                <Route path="/lessons/new" element={<NewLessonPage />} />
+                <Route path="/lessons/:lessonId" element={<LessonPage />} />
                 <Route path="/t/:id" element={<ToolPage />} />
                 <Route path="/t/:id/edit" element={<WorkshopPage />} />
+                <Route path="/practice/:slug" element={<PracticePage />} />
+                <Route path="/feedback" element={<FeedbackPage />} />
+                <Route path="/community" element={<CommunityPage />} />
+                <Route path="/community/:publishedId" element={<CommunityToolPage />} />
+                <Route path="/settings" element={<SettingsPage />} />
                 <Route path="/templates/:file" element={<ToolPage />} />
                 <Route path="/templates/:file/edit" element={<WorkshopPage />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
+              <Footer />
             </div>
           </BrowserRouter>
         </AiProvider>
       </ThemeProvider>
+      </SettingsProvider>
     </ServicesProvider>
   );
 }
