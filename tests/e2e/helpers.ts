@@ -12,7 +12,14 @@ export const toolFrame = (page: Page) => page.frameLocator("iframe.tool-iframe")
 /** Paste a tool file into a fresh workshop and run it (this also saves it as one of your tools). */
 export async function runTool(page: Page, source: string, expectedStatus = "running") {
   await page.goto("/new");
+  await openCode(page);
   await page.getByTestId("source").fill(source);
   await page.getByTestId("run").click();
   await expect(status(page)).toHaveText(expectedStatus);
+}
+
+/** The Workshop hides its code editor and console until asked; open them. */
+export async function openCode(page: Page) {
+  const toggle = page.getByTestId("show-code");
+  if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
 }

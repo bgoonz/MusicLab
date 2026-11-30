@@ -1,6 +1,7 @@
 import { ModelIdSchema, type GenerateUsage, type LessonDigest } from "@practice-lab/protocol";
 import { useEffect, useRef, useState } from "react";
 import { useAi } from "../app/ai";
+import { useServices } from "../app/services";
 
 export interface CleanupState {
   busy: boolean;
@@ -12,6 +13,7 @@ export interface CleanupState {
 /** Runs the AI lesson cleanup with the current key and model, with progress and cancel. */
 export function useLessonCleanup() {
   const ai = useAi();
+  const { analytics } = useServices();
   const [state, setState] = useState<CleanupState>({ busy: false });
   const abort = useRef<AbortController | null>(null);
 
@@ -37,6 +39,7 @@ export function useLessonCleanup() {
         if (event.type === "progress") setState((s) => ({ ...s, chars: event.chars }));
       }, controller.signal);
       setState({ busy: false });
+      analytics.count("lesson_cleaned");
       return result;
     } catch (error) {
       setState({ busy: false, error: controller.signal.aborted ? "Cancelled." : (error as Error).message });

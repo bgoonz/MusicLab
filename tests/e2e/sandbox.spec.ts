@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { consolePanel, runTool, status, toolFile, toolFrame } from "./helpers";
+import { consolePanel, openCode, runTool, status, toolFile, toolFrame } from "./helpers";
 
 // Every way out of the sandbox we can think of. Each attempt records "blocked" or "ALLOWED: …".
 const ESCAPE_ATTEMPTS = String.raw`
@@ -82,6 +82,7 @@ test("blocks network, storage, parent access, navigation and popups", async ({ p
   expect(page.url()).toBe("http://localhost:5173/t/escape-attempts/edit");
   expect(leaked).toEqual([]);
   expect(popups).toEqual([]);
+  await openCode(page);
   await expect(consolePanel(page)).toContainText("Blocked by the sandbox (connect-src)");
 });
 
@@ -98,6 +99,7 @@ test("loads sampled instruments and drums from the sandbox's sound library", asy
       })().catch((e) => { document.getElementById("result").textContent = "failed: " + e.message; });
     </script>`));
   await expect(toolFrame(page).locator("#result")).toHaveText("piano:true cello:true drums:true keys:true", { timeout: 15_000 });
+  await openCode(page);
   await expect(consolePanel(page).locator("li.error, li.warn")).toHaveCount(0);
 });
 
@@ -136,6 +138,7 @@ test("forwards errors, console output and dialog notices", async ({ page }) => {
       Promise.reject(new Error("async oops"));
       lab.clock.nope();
     </script>`));
+  await openCode(page);
   const panel = consolePanel(page);
   await expect(panel).toContainText('hello from the tool {"bars":4}');
   await expect(panel).toContainText("alert() is not available in tools");
@@ -164,6 +167,7 @@ test("persists saved progress between runs", async ({ page }) => {
 
 test("shows manifest errors instead of running", async ({ page }) => {
   await page.goto("/new");
+  await openCode(page);
   await page.getByTestId("source").fill('<script type="application/lab-manifest">{"id":"x"}</script><p>hi</p>');
   await page.getByTestId("run").click();
   await expect(page.getByRole("alert")).toContainText("Invalid manifest");

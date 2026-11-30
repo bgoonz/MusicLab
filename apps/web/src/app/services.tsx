@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { FirebaseAuthService, LocalAuthService, guestUser, type AppUser, type AuthService } from "../services/auth";
+import { FirestoreAnalytics, NoAnalytics, type Analytics } from "../services/analytics";
 import { DeviceCommunity, FirestoreCommunity, type CommunityRepository } from "../services/community";
+import { FirestoreProfiles, NoProfiles, type ProfileRepository } from "../services/profiles";
 import { connectFirebase, firebaseConfig } from "../services/firebase";
 import { FirestoreLessonRepository, FirestoreProgressRepository, FirestoreToolRepository } from "../services/firestore";
 import { IndexedDbLessonRepository, type LessonRepository } from "../services/lessons";
@@ -28,6 +30,12 @@ export interface Services {
   settings: SettingsRepository;
   /** Published tools and ratings, shared with everyone (or on this device without accounts). */
   community: CommunityRepository;
+  /** Signed-in accounts' small profile records (for the admin dashboard). */
+  profiles: ProfileRepository;
+  /** Daily usage counters on the live site; nothing elsewhere. */
+  analytics: Analytics;
+  /** The Firestore database, when accounts are set up (the admin dashboard reads it directly). */
+  db: Firestore | null;
   secrets: SecretStore;
   /** This device's guest storage, so what was made as a guest can be moved into an account after signing in. */
   device: {
@@ -46,11 +54,13 @@ export interface Platform {
   secrets: SecretStore;
   db: Firestore | null;
   community: CommunityRepository;
+  profiles: ProfileRepository;
+  analytics: Analytics;
 }
 
 export function createPlatform(): Platform {
   const config = firebaseConfig();
-  if (!config) return { auth: new LocalAuthService(), secrets: new BrowserSecretStore(), db: null, community: new DeviceCommunity() };
+  if (!config) return { auth: new LocalAuthService(), secrets: new BrowserSecretStore(), db: null, community: new DeviceCommunity(), profiles: new NoProfiles(), analytics: new NoAnalytics() };
   const firebase = connectFirebase(config);
   // Tests (and anyone trying the community without an account) can keep it on the device.
   const deviceCommunity = localStorage.getItem("practice-lab:community") === "device";
@@ -59,6 +69,9 @@ export function createPlatform(): Platform {
     secrets: new BrowserSecretStore(),
     db: firebase.db,
     community: deviceCommunity ? new DeviceCommunity() : new FirestoreCommunity(firebase.db),
+    profiles: new FirestoreProfiles(firebase.db),
+    // Only the built site counts usage; local development and tests don't.
+    analytics: import.meta.env.PROD && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? new FirestoreAnalytics(firebase.db) : new NoAnalytics(),
   };
 }
 
@@ -101,6 +114,9 @@ export function ServicesProvider({ platform, children }: { platform: Platform; c
       user,
       secrets: platform.secrets,
       community: platform.community,
+      profiles: platform.profiles,
+      analytics: platform.analytics,
+      db: platform.db,
       device,
       tools: cloud ? new FirestoreToolRepository(platform.db!, user.id) : device.tools,
       progress: cloud ? new FirestoreProgressRepository(platform.db!, user.id) : device.progress,
@@ -112,6 +128,11 @@ export function ServicesProvider({ platform, children }: { platform: Platform; c
     // Rebuild only when the signed-in account changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user.id, platform, device]);
+
+  useEffect(() => platform.analytics.visit(), [platform]);
+  useEffect(() => {
+    if (ready && !user.isGuest) void platform.profiles.touch(user).catch(() => {});
+  }, [ready, user, platform]);
 
   // Until Firebase knows whether someone is signed in, show nothing rather than the wrong library.
   if (!ready) return null;

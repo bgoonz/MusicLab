@@ -11,6 +11,7 @@ import { PublishPanel } from "../community/PublishPanel";
 import { Ratings } from "../community/Ratings";
 import { templateKey } from "../services/community";
 import { PermissionBadges } from "./PermissionBadges";
+import { useCountOpened } from "./useCountOpened";
 
 type Loaded =
   | { kind: "loading" }
@@ -21,7 +22,7 @@ type Loaded =
 /** Run a tool full size: one of yours (/t/:id) or a template (/templates/:file). */
 export function ToolPage() {
   const { id, file } = useParams();
-  const { tools, progress } = useServices();
+  const { tools, progress, analytics } = useServices();
   const { theme } = useTheme();
   const navigate = useNavigate();
   const [loaded, setLoaded] = useState<Loaded>({ kind: "loading" });
@@ -40,6 +41,9 @@ export function ToolPage() {
     });
     return () => { live = false; };
   }, [id, file, tools]);
+
+  // eslint-disable-next-line react-hooks/rules-of-hooks
+  useCountOpened(loaded.kind === "saved" || loaded.kind === "template", analytics);
 
   if (loaded.kind === "loading") return <main className="page" />;
   if (loaded.kind === "missing") {

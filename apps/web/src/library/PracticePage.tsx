@@ -6,6 +6,7 @@ import { templateKey } from "../services/community";
 import { useTheme } from "../app/theme";
 import { ToolFrame } from "../sandbox/ToolFrame";
 import { PermissionBadges } from "../tool/PermissionBadges";
+import { useCountOpened } from "../tool/useCountOpened";
 import { HOME_DESCRIPTION, HOME_TITLE, SKILL_NAMES, pageBySlug, relatedPages } from "./seo";
 import { TEMPLATES } from "./templates";
 
@@ -36,9 +37,10 @@ export function PracticePage() {
   const { slug = "" } = useParams();
   const page = pageBySlug(slug);
   const tool = page ? TEMPLATES.find((t) => t.file === page.file)?.tool : null;
-  const { progress } = useServices();
+  const { progress, analytics } = useServices();
   const { theme } = useTheme();
   usePageMeta(page ? `${page.title} | Practice Lab` : "Not found | Practice Lab", page?.description ?? "");
+  useCountOpened(Boolean(tool), analytics);
 
   if (!page || !tool) {
     return (

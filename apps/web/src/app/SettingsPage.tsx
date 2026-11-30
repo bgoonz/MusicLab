@@ -52,6 +52,7 @@ export function SettingsPage() {
     if (typed?.trim() !== "DELETE") return;
     await run("Deleting your account…", async () => {
       await deleteEverything(stores, { repository: services.community, uid: user.id });
+      await services.profiles.remove(user.id);
       await auth.deleteAccount();
       navigate("/");
       return "Your account was deleted.";

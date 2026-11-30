@@ -40,7 +40,7 @@ function chime() {
 /** Practice a routine: each drill in turn with its settings and a timer, then a recap. */
 export function PlayRoutinePage() {
   const { routineId } = useParams();
-  const { routines, sessions, tools, progress, user } = useServices();
+  const { routines, sessions, tools, progress, user, analytics, profiles } = useServices();
   const { theme } = useTheme();
   const { settings: preferences } = useUserSettings();
   const navigate = useNavigate();
@@ -64,6 +64,7 @@ export function PlayRoutinePage() {
     void routines.get(routineId).then(async (found) => {
       setRoutine(found);
       if (!found) return;
+      if (found.drills.length) analytics.count("routine_started");
       setSeconds(found.drills.map(() => 0));
       const [loadedTools, history] = await Promise.all([Promise.all(found.drills.map((d) => loadDrillTool(d.source, tools))), sessions.list()]);
       setReviews(found.drills.map((d, i) => (loadedTools[i]?.manifest.review && d.review !== false ? recentMissed(history, d.source) : [])));
@@ -137,6 +138,8 @@ export function PlayRoutinePage() {
     const session = { ...newSession(user.id, routine), startedAt: startedAt.current, endedAt: Date.now(), drills: outcomes(), pickUp: pickUp.trim().slice(0, 2000) };
     await sessions.save(session);
     await routines.save({ ...routine, lastPracticedAt: session.endedAt });
+    analytics.count("session_completed");
+    void profiles.practiced(user).catch(() => {});
     navigate("/today");
   }
 

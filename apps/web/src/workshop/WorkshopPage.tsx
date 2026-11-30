@@ -22,6 +22,8 @@ import { asNewTool, type ToolRecord, type ToolVersionRecord, type VersionKind } 
 import { PermissionBadges } from "../tool/PermissionBadges";
 import { AiBar, type GenerationState } from "./AiBar";
 
+const CODE_KEY = "practice-lab:workshop-code";
+
 /** Automatic repair attempts after a generated tool fails on load. */
 const MAX_REPAIRS = 2;
 /** How long a freshly generated tool is watched for errors before it counts as working. */
@@ -59,7 +61,7 @@ export function WorkshopPage() {
   const { id, file } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
-  const { tools, progress, lessons } = useServices();
+  const { tools, progress, lessons, analytics } = useServices();
   const ai = useAi();
   const { theme } = useTheme();
 
@@ -74,6 +76,12 @@ export function WorkshopPage() {
   const [status, setStatus] = useState<SandboxStatus>("booting");
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const [gen, setGen] = useState<GenerationState>({ busy: false });
+  // The code editor and console stay out of the way unless you open them; the choice is remembered.
+  const [showCode, setShowCodeState] = useState(() => localStorage.getItem(CODE_KEY) === "open");
+  const setShowCode = (open: boolean) => {
+    localStorage.setItem(CODE_KEY, open ? "open" : "closed");
+    setShowCodeState(open);
+  };
 
   const subjectRef = useRef<Subject>(subject);
   subjectRef.current = subject;
@@ -229,11 +237,16 @@ export function WorkshopPage() {
     const controller = new AbortController();
     abort.current = controller;
     setGen({ busy: true, message: "Starting…" });
+    const started = performance.now();
+    analytics.count("gen_started");
     try {
       const result = await generator.generate({ ...request, model: ai.model, effort: ai.effort, ...(ai.about ? { about: ai.about } : {}) }, (event) => {
         if (event.type === "status") setGen((s) => ({ ...s, message: event.message }));
         if (event.type === "progress") setGen((s) => ({ ...s, chars: event.chars }));
       }, controller.signal);
+      analytics.count("gen_completed");
+      analytics.count("gen_ms", performance.now() - started);
+      if (result.usage?.cost) analytics.count("gen_cost_micro_usd", result.usage.cost * 1e6);
       const kind: VersionKind = request.mode === "create" ? "created" : request.mode === "repair" ? "repaired" : "changed";
       const saved = await save(result.tool, label, kind, { usage: result.usage, basedOn });
       const linked = request.mode === "create" && (await linkToLesson(saved.manifest.id));
@@ -242,6 +255,7 @@ export function WorkshopPage() {
       startRun(saved);
       check.current = { runKey: runKeyRef.current, attempt, prompt: "prompt" in request ? request.prompt : undefined, tool: saved };
     } catch (error) {
+      if (!controller.signal.aborted) analytics.count("gen_failed");
       setGen({ busy: false, error: controller.signal.aborted ? "Cancelled." : (error as Error).message });
     } finally {
       if (abort.current === controller) abort.current = null;
@@ -401,10 +415,25 @@ export function WorkshopPage() {
           {tool && <button type="button" onClick={() => startRun(tool)}>Restart</button>}
           {tool && <button type="button" onClick={() => setRunning(false)} disabled={!running}>Stop</button>}
           {tool && <button type="button" onClick={() => downloadTool(tool)}>Export</button>}
+          <button type="button" data-testid="show-code" aria-expanded={showCode} onClick={() => setShowCode(!showCode)}>
+            {showCode ? "Hide code" : "Show code"}
+          </button>
         </div>
       </div>
 
-      <div className="pg-stage">
+      {!showCode && errorLines.length > 0 && tool && (
+        <div className="pg-error-bar" role="alert">
+          <span>{errorLines.length === 1 ? "The tool reported an error" : `The tool reported ${errorLines.length} errors`}: {errorLines.at(-1)!.text}</span>
+          <div className="row">
+            {ai.keySource !== "none" && (
+              <button type="button" data-testid="fix-with-ai" disabled={gen.busy} onClick={() => repair(errorLines.map((l) => l.text), undefined, 1)}>Fix with AI</button>
+            )}
+            <button type="button" onClick={() => setShowCode(true)}>Show console</button>
+          </div>
+        </div>
+      )}
+
+      <div className={`pg-stage${showCode ? "" : " tall"}`}>
         {tool && running ? (
           <ToolFrame key={runKey} tool={tool} theme={theme} progress={progress} onEvent={onEvent} />
         ) : (
@@ -415,13 +444,16 @@ export function WorkshopPage() {
                 <button type="button" className="primary" onClick={() => startRun(tool)}>Run</button>
               </>
             ) : (
-              <p className="muted">Describe a tool above to build it, or <Link to="/">start from a template</Link>.</p>
+              <p className="muted">
+                Describe a tool above to build it, <Link to="/">start from a template</Link>, or{" "}
+                <button type="button" className="link" onClick={() => setShowCode(true)}>paste a tool file</button>.
+              </p>
             )}
           </div>
         )}
       </div>
 
-      <div className="pg-panels">
+      {showCode && <div className="pg-panels">
         <section className="pg-panel">
           <div className="pg-panel-head">
             <h2>Tool file</h2>
@@ -458,7 +490,7 @@ export function WorkshopPage() {
             ))}
           </ol>
         </section>
-      </div>
+      </div>}
     </main>
   );
 }

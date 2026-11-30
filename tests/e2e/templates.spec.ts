@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { parseToolFile } from "../../packages/protocol/src/index";
 import type {} from "../../packages/sdk/src/index"; // window.lab typing
-import { consolePanel, status, toolFrame } from "./helpers";
+import { consolePanel, openCode, status, toolFrame } from "./helpers";
 
 const TEMPLATE_DIR = join(import.meta.dirname, "..", "..", "templates");
 const TEMPLATES = readdirSync(TEMPLATE_DIR)
@@ -23,6 +23,7 @@ for (const title of TITLES) {
   test(`template "${title}" loads without errors or warnings`, async ({ page }) => {
     await openTemplate(page, title);
     await page.waitForTimeout(500);
+    await openCode(page);
     await expect(consolePanel(page).locator("li.error, li.warn")).toHaveCount(0);
   });
 }
