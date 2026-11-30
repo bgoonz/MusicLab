@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useServices } from "../app/services";
 import { RatingBadge } from "../community/Ratings";
-import { communityKey, publishVersion, publishedId, type RatingSummary } from "../services/community";
+import { PublishCheckError, communityKey, publishVersion, publishedId, type RatingSummary } from "../services/community";
 import type { ToolRecord } from "../services/tools";
 import { timeAgo } from "./files";
 
@@ -16,6 +16,7 @@ export function ToolCard({ tool }: { tool: ToolRecord }) {
   const [published, setPublished] = useState<boolean | null>(null);
   const [rating, setRating] = useState<RatingSummary | null>(null);
   const [state, setState] = useState<"idle" | "busy" | "error">("idle");
+  const [refused, setRefused] = useState<string | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -41,8 +42,11 @@ export function ToolCard({ tool }: { tool: ToolRecord }) {
       setPublished(true);
       setRating({ average: null, count: 0 });
       setState("idle");
-    } catch {
-      setState("error");
+    } catch (error) {
+      if (error instanceof PublishCheckError) {
+        setRefused(error.message);
+        setState("idle");
+      } else setState("error");
     }
   }
 
@@ -59,6 +63,8 @@ export function ToolCard({ tool }: { tool: ToolRecord }) {
           <Link to={`/community/${id}`} className="published-badge" title="Open it in the community">
             Published · <RatingBadge summary={rating} />
           </Link>
+        ) : published === false && refused ? (
+          <p className="error small" role="alert" data-testid="card-publish-refused">Can't publish: {refused}</p>
         ) : published === false ? (
           <button type="button" className="small-button" data-testid="card-publish" disabled={state === "busy"} onClick={() => void publish()}>
             {state === "busy" ? "Publishing…" : state === "error" ? "Couldn't publish, try again" : "Publish"}

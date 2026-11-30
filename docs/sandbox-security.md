@@ -31,15 +31,27 @@ goal: a tool can do anything with its own page and its own saved data, and nothi
 is blocked: fetch (app, external, the sandbox outside `/sounds/`, and a `/sounds/../` path
 escape), XHR, WebSocket, remote images, cookies, localStorage, IndexedDB, reading the parent DOM
 or URL, top-level navigation, popups, WebRTC and oversized saves. It also checks that the sample
-library loads, self-navigation, infinite loops, error reporting and storage.
+library loads, self-navigation, links and refresh tags going nowhere (also with patched
+prototypes), same-page links still working, infinite loops, error reporting and storage.
 
 ## Known gaps
 
-- **Navigation can leak data before it is stopped.** A tool can navigate its own frame to an
-  external URL with data in the query string; the host removes the frame on the next `load`,
-  after the request was sent. What leaks is limited to what the tool knows: its own code and
-  its own saved progress. The tool never receives user identity, tokens or other tools' data,
-  and that must stay true.
+- **Navigation can leak data before it is stopped (narrowed).** A tool can still navigate its
+  own frame with script (`location.href = …`) to an external URL with data in the query string;
+  the host removes the frame on the next `load`, after the request was sent. No CSP directive
+  covers a frame navigating itself, and the Navigation API's cancelable `navigate` event is
+  switched off in opaque-origin documents, so this can't be cancelled from inside the sandbox
+  today. What is closed: links (`<a>`, `<area>`, clicked by the user or by script) are cancelled
+  by a capture listener the bootstrap installs before tool code runs, and `<meta http-equiv>` and
+  `<base>` are stripped from tool HTML, so neither sends a request. What is narrowed: the lint
+  rules reject code that sets the page's address, and published tools must pass
+  `checkPublishable` (`packages/protocol/src/publish-check.ts`): no address changes and no
+  password, email, phone, code or payment fields, so a public tool can't pose as a sign-in box
+  and send what someone types. `firestore.rules` repeats both checks for community writes
+  (`npm run test:rules` runs them against the emulator). Static checks can be dodged by a
+  determined author (for example `window["loc" + "ation"]`), so what leaks stays limited to
+  what the tool knows: its own code, its own saved progress and what the person types into it.
+  The tool never receives user identity, tokens or other tools' data, and that must stay true.
 - **WebRTC and DNS prefetch** can reach the network outside CSP. The bootstrap removes the
   `RTCPeerConnection` constructors, but a determined tool could recover them from a nested
   `about:blank` frame. The same data limit applies.

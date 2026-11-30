@@ -20,6 +20,28 @@ const allowedOrigins = new Set(__APP_ORIGINS__);
 let hostOrigin: string | null = null;
 let started = false;
 
+// ---------- links ----------
+// No CSP directive stops a frame from navigating itself, and the Navigation API is switched off
+// in opaque-origin documents, so `location.href = ...` can't be cancelled from in here: the host
+// removes the frame on its second load (docs/sandbox-security.md, "Known gaps"). Links can be
+// stopped, though: a capture listener on the window runs before any tool listener and cancels a
+// click on a link to another document, so a link in a tool never sends a request. Same-page
+// #fragment links keep working. Captured before tool code runs, so patching prototypes later
+// can't switch it off.
+const reflectApply = Reflect.apply;
+const preventDefault = Event.prototype.preventDefault;
+const closest = Element.prototype.closest;
+window.addEventListener("click", (event) => {
+  const target = event.target;
+  if (!(target instanceof Element)) return;
+  const link = reflectApply(closest, target, ["a[href], area[href]"]) as HTMLAnchorElement | HTMLAreaElement | null;
+  if (!link) return;
+  const href = link.getAttribute("href") ?? "";
+  if (href.startsWith("#")) return;
+  reflectApply(preventDefault, event, []);
+  console.warn("Links to other pages don't work in tools; the link was not followed.");
+}, { capture: true });
+
 // ---------- side channels the CSP does not cover ----------
 // WebRTC can reach the network regardless of connect-src. Removing the constructors is a
 // best-effort measure. docs/sandbox-security.md lists the remaining channels.
@@ -209,6 +231,11 @@ function runTool(tool: Tool, theme: Theme, settings?: SettingValues, review?: st
   });
 
   const parsed = new DOMParser().parseFromString(tool.html, "text/html");
+  // A refresh <meta> would navigate the frame and <base> would retarget every relative URL.
+  for (const element of parsed.querySelectorAll('meta[http-equiv], base')) {
+    console.warn(`<${element.tagName.toLowerCase()}${element.hasAttribute("http-equiv") ? ` http-equiv="${element.getAttribute("http-equiv")}"` : ""}> is not allowed in tools and was removed.`);
+    element.remove();
+  }
   for (const node of [...parsed.head.childNodes, ...parsed.body.childNodes]) {
     const imported = document.importNode(node, true);
     document.body.appendChild(imported);

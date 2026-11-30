@@ -1,4 +1,4 @@
-import type { Category, Tool } from "@practice-lab/protocol";
+import { checkPublishable, type Category, type Tool } from "@practice-lab/protocol";
 import {
   average,
   collection,
@@ -251,7 +251,17 @@ export class DeviceCommunity implements CommunityRepository {
 export const formatRating = (value: number | null) => (value === null ? "–" : (Math.round(value * 10) / 10).toFixed(1));
 
 /** Publish (or republish) one version of a tool the user built, under the name they chose. */
-export function publishVersion(community: CommunityRepository, user: AppUser, record: ToolRecord, version: ToolVersionRecord, name = publicName(user)) {
+/** Thrown when a version fails the checks published tools must pass; the message lists why. */
+export class PublishCheckError extends Error {
+  constructor(readonly problems: { rule: string; message: string }[]) {
+    super(problems.map((problem) => problem.message).join(" "));
+    this.name = "PublishCheckError";
+  }
+}
+
+export async function publishVersion(community: CommunityRepository, user: AppUser, record: ToolRecord, version: ToolVersionRecord, name = publicName(user)) {
+  const problems = checkPublishable(version.tool);
+  if (problems.length) throw new PublishCheckError(problems);
   return community.publish({
     id: publishedId(user.id, record.id),
     ownerId: user.id,

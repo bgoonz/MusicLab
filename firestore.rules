@@ -204,7 +204,16 @@ service cloud.firestore {
         && data.description is string && data.description.size() <= 300
         && data.ownerName is string && data.ownerName.size() <= 40
         && data.tool.html is string && data.tool.html.size() <= 256000
+        && safeToPublish(data.tool.html)
         && data.version is int;
+    }
+
+    // The two most important checks from packages/protocol/src/publish-check.ts, repeated here so
+    // a direct write can't skip them: published tools may not ask for credentials or contact
+    // details, and may not change their page's address (the sandbox's one known leak).
+    function safeToPublish(html) {
+      return !html.matches('(?is).*(type\\s*=\\s*["\']?(password|email|tel)\\b|autocomplete\\s*=\\s*["\']?(current-password|new-password|username|one-time-code|cc-)).*')
+        && !html.matches('(?is).*((^|[^\\w$])location\\s*(\\.\\s*(href|assign|replace|search|pathname|host|hostname|protocol|port)\\s*(=[^=]|\\()|=[^=])|http-equiv\\s*=\\s*["\']?refresh|<base\\b).*');
     }
 
     // Ratings out of 10 and short reviews, one per person per tool. Anyone can read them.

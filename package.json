@@ -17,6 +17,7 @@
     "deploy:sandbox": "node scripts/deploy.mjs sandbox",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-practice-lab \"vitest run --config vitest.rules.config.ts\"",
     "test:e2e": "playwright test",
     "check": "npm run typecheck && npm test && npm run test:e2e",
     "sounds": "tsx scripts/render-sounds.ts",

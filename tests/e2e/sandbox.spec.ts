@@ -109,6 +109,45 @@ test("kills a tool that navigates its own frame", async ({ page }) => {
   await expect(page.locator("iframe.tool-iframe")).toHaveCount(0);
 });
 
+// Links and refresh tags are stopped inside the frame, before any request is sent, and the tool
+// keeps running.
+const LINKS: Record<string, string> = {
+  "scripted-click": `<script>setTimeout(() => { const a = document.createElement("a"); a.href = "http://localhost:5173/?escaped=link"; document.body.append(a); a.click(); }, 300);</script>`,
+  "clicked-by-user": `<a id="go" href="https://example.com/?escaped=user"><span id="inner">go</span></a>`,
+  "patched-prototypes": `<script>setTimeout(() => { Event.prototype.preventDefault = () => {}; Element.prototype.closest = () => null; const a = document.createElement("a"); a.href = "http://localhost:5173/?escaped=patched"; document.body.append(a); a.click(); }, 300);</script>`,
+  "refresh-tag": `<meta http-equiv="refresh" content="0;url=http://localhost:5173/?escaped=meta">`,
+  "base-tag": `<base href="http://localhost:5173/?escaped=base">`,
+};
+
+for (const [name, html] of Object.entries(LINKS)) {
+  test(`links and refresh tags in a tool go nowhere: ${name}`, async ({ page }) => {
+    const leaked: string[] = [];
+    page.on("request", (request) => {
+      if (/escaped/.test(request.url())) leaked.push(request.url());
+    });
+    await runTool(page, toolFile(`links-${name}`, `<p id="alive">alive</p>${html}`));
+    if (name === "clicked-by-user") await toolFrame(page).locator("#inner").click();
+    await page.waitForTimeout(1000);
+    expect(leaked).toEqual([]);
+    await expect(status(page)).toHaveText("running");
+    await expect(toolFrame(page).locator("#alive")).toHaveText("alive");
+  });
+}
+
+test("same-page links and history changes still work inside a tool", async ({ page }) => {
+  await runTool(page, toolFile("same-document", `
+    <a id="jump" href="#later">jump</a><p id="later">later</p><output id="out"></output>
+    <script>
+      setTimeout(() => {
+        document.getElementById("jump").click();
+        history.pushState({}, "", "#pushed");
+        document.getElementById("out").textContent = location.hash;
+      }, 300);
+    </script>`));
+  await expect(toolFrame(page).locator("#out")).toHaveText("#pushed");
+  await expect(status(page)).toHaveText("running");
+});
+
 test("kills a frozen tool while the app stays responsive", async ({ page }) => {
   await runTool(page, toolFile("infinite-loop", `<p>About to freeze</p><script>setTimeout(() => { while (true) {} }, 300);</script>`));
   await expect(status(page)).toHaveText("unresponsive", { timeout: 10_000 });
