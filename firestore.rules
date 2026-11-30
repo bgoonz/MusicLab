@@ -42,6 +42,15 @@ service cloud.firestore {
     match /{path=**}/sessions/{sessionId} { allow read: if isAdmin(); }
     match /{path=**}/calendar/{weekId} { allow read: if isAdmin(); }
 
+    // Model comparison runs (admin dashboard): one document per run, one per generated tool.
+    match /bench/{runId} {
+      allow read, write: if isAdmin();
+      match /results/{resultId} {
+        allow read, write: if isAdmin()
+          && (request.resource == null || request.resource.data.get('tool', {}).get('html', '').size() <= 256000);
+      }
+    }
+
     // Admin-only documents (configuration, later announcements and feature flags).
     match /admin/{docId} {
       allow read, delete: if isAdmin();

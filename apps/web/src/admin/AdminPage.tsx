@@ -29,6 +29,7 @@ import type { PublishedTool } from "../services/community";
 import { firebaseConfig } from "../services/firebase";
 import type { Profile } from "../services/profiles";
 import { useIsAdmin } from "./access";
+import { ModelLab } from "./ModelLab";
 
 const DAY = 86_400_000;
 const since = (days: number) => Date.now() - days * DAY;
@@ -55,12 +56,13 @@ export function AdminPage() {
         <p className="muted small">Read straight from Firestore. Counts cost one read per 1,000 documents.</p>
       </div>
       <nav className="admin-nav" aria-label="Admin sections">
-        {["admins", "usage", "analytics", "users", "moderation", "health"].map((id) => <a key={id} href={`#${id}`}>{id[0]!.toUpperCase() + id.slice(1)}</a>)}
+        {["admins", "usage", "analytics", "users", "models", "moderation", "health"].map((id) => <a key={id} href={`#${id}`}>{id[0]!.toUpperCase() + id.slice(1)}</a>)}
       </nav>
       <Admins db={db} />
       <Usage db={db} />
       <Analytics db={db} />
       <Users db={db} />
+      <ModelLab db={db} />
       <Moderation db={db} />
       <Health />
     </main>

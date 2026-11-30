@@ -13,3 +13,4 @@ playwright-report/
 firebase-debug.log
 *-debug.log
 .firebase/
+bench/results/
