@@ -227,6 +227,7 @@ ends up in the public site.
 
 - `formspreeForm`: the id from a [Formspree](https://formspree.io) form's endpoint
   (`https://formspree.io/f/<id>`). Turns on the **Send feedback** link.
+- Google Search Console verification and sitemap: see [docs/search-and-indexing.md](docs/search-and-indexing.md).
 - `cloudflareAnalyticsToken`: a [Cloudflare Web Analytics](https://www.cloudflare.com/web-analytics/)
   site token. Adds its cookie-free page-view counting.
 
