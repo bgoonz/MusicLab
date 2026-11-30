@@ -599,3 +599,6 @@ a.button.disabled { opacity: 0.5; pointer-events: none; }
 .bench-play { display: grid; gap: 8px; padding: 12px; border-radius: 12px; border: 1px solid var(--accent); }
 .bench-stage { height: 560px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
 .bench-code { max-height: 560px; overflow: auto; margin: 0; padding: 12px; border-radius: 12px; background: var(--surface-2); font: 12px/1.5 var(--mono); white-space: pre-wrap; }
+.admin-section > * { min-width: 0; }
+.bench-table-wrap { max-width: 100%; }
+.admin-page { max-width: 1440px; }
