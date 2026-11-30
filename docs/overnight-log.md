@@ -147,3 +147,16 @@ Every commit on this branch passed `npm run typecheck`, `npm test` (Vitest) and
   sharps they meant to. New `packages/sdk/src/theory.test.ts`.
 - Test: "the chord play-along takes the progression through the keys" (fourths with the hint and
   strip, half step from A minor to Bb minor with a slash chord, whole step every 2 passes).
+
+### 9. The band drops out (phase 13)
+
+- Groove Pads has a new **The band drops out** card: the groove plays for 1–8 bars, goes
+  silent for 1–8 bars while the pads dim and a countdown says "Keep the beat… 1 bar to go",
+  then comes back in. Tap the big **Tap the beat** button (or Space or any letter key) through
+  the silence; when the band returns it says how many beats you kept and whether you were
+  rushing or dragging ("Back in: 4 of 4 beats, 25 ms behind (dragging)"), using
+  `lab.score.performance`. The recap counts dropouts and the share of silent beats kept.
+- New presettable settings `dropout`, `playBars`, `silentBars`, so a routine or a shared drill
+  link can open it ready to go.
+- Test: the silent bar plays no drums and dims, taps on the heard beats score 4 of 4, and the
+  settings survive a reload.

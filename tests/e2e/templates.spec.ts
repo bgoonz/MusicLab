@@ -139,6 +139,45 @@ test("the chord play-along loops the hard part and speeds up each pass", async (
   await expect(frame.locator("#loopOptions")).toBeHidden();
 });
 
+test("in Groove Pads the band drops out, and taps through the silence are judged", async ({ page }) => {
+  const frame = await openTemplate(page, "Groove Pads");
+  const tool = page.frames().find((f) => f.url().endsWith("/run.html"))!;
+  await frame.locator("#dropout").check();
+  await expect(frame.locator("#dropOptions")).toBeVisible();
+  await frame.locator("#playBars").fill("1");
+  await frame.locator("#playBars").dispatchEvent("change");
+  await frame.locator("#silentBars").fill("1");
+  await frame.locator("#silentBars").dispatchEvent("change");
+  await frame.locator("lab-tempo input[type=range]").fill("180");
+  // Count drum hits, and tap exactly on every beat the listener hears.
+  await tool.evaluate(() => {
+    const w = window as unknown as { hits: number };
+    w.hits = 0;
+    const original = window.lab.sound.drum.bind(window.lab.sound);
+    window.lab.sound.drum = (name, time, options) => { w.hits += 1; original(name, time, options); };
+    window.lab.clock.onBeat(({ ui }) => ui(() => document.getElementById("tap")!.dispatchEvent(new PointerEvent("pointerdown"))));
+  });
+  await tool.evaluate(() => window.lab.sound.unlock());
+  await frame.locator("lab-play-button button").click();
+
+  // Bar 2 is silent: no drums, the pads dim, and the status counts down.
+  await expect(frame.locator("#dropStatus")).toHaveText("Keep the beat… 1 bar to go", { timeout: 6_000 });
+  await expect(frame.locator("lab-pads")).toHaveClass(/silent/);
+  const before = await tool.evaluate(() => (window as unknown as { hits: number }).hits);
+  await page.waitForTimeout(500);
+  expect(await tool.evaluate(() => (window as unknown as { hits: number }).hits)).toBe(before);
+  await expect(frame.locator("#dropStatus")).toHaveText(/^Back in: 4 of 4 beats/, { timeout: 4_000 });
+  await expect(frame.locator("lab-pads")).not.toHaveClass(/silent/);
+  await frame.locator("lab-play-button button").click();
+  await expect(frame.locator("#dropStatus")).toHaveText(/^Back in/);
+
+  // Settings are kept.
+  await page.reload();
+  await expect(status(page)).toHaveText("running");
+  await expect(frame.locator("#dropout")).toBeChecked();
+  await expect(frame.locator("#playBars")).toHaveValue("1");
+});
+
 test("the chord play-along takes the progression through the keys", async ({ page }) => {
   const frame = await openTemplate(page, "Chord Play-Along");
   const tool = page.frames().find((f) => f.url().endsWith("/run.html"))!;

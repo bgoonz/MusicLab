@@ -6,12 +6,15 @@
   "title": "Groove Pads",
   "description": "A 16-step drum machine to practice along with. Start from a preset groove, edit the steps and add swing.",
   "category": "Play-along",
-  "instructions": "Click a step to cycle it: off, on, accent. Your pattern is saved automatically.",
+  "instructions": "Click a step to cycle it: off, on, accent. Your pattern is saved automatically. To check your own time, let the band drop out: it plays a few bars, goes silent while you keep the beat (tap the Tap button or any key), and comes back in so you hear whether you stayed with it.",
   "settings": [
     { "key": "groove", "label": "Groove", "type": "select", "default": "saved",
       "options": [{ "value": "saved", "label": "My saved pattern" }, { "value": "rock", "label": "Rock" }, { "value": "funk", "label": "Funk" }, { "value": "halftime", "label": "Half-time" }, { "value": "bossa", "label": "Bossa nova" }] },
     { "key": "bpm", "label": "Tempo", "type": "number", "default": 92, "min": 50, "max": 180, "unit": "BPM" },
-    { "key": "swing", "label": "Swing", "type": "number", "default": 0, "min": 0, "max": 80, "unit": "%" }
+    { "key": "swing", "label": "Swing", "type": "number", "default": 0, "min": 0, "max": 80, "unit": "%" },
+    { "key": "dropout", "label": "The band drops out", "type": "boolean", "default": false },
+    { "key": "playBars", "label": "Bars the band plays", "type": "number", "default": 2, "min": 1, "max": 8 },
+    { "key": "silentBars", "label": "Bars of silence", "type": "number", "default": 2, "min": 1, "max": 8 }
   ]
 }
 </script>
@@ -19,6 +22,16 @@
 <style>
   .groove { display: grid; gap: 20px; }
   .controls { display: grid; grid-template-columns: auto 1fr 1fr; gap: 24px; align-items: center; }
+  .drop { display: grid; gap: 12px; }
+  .drop-head { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; }
+  .drop-head label { display: flex; gap: 6px; align-items: center; font-weight: 600; }
+  .drop-options { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; }
+  .drop-options[hidden] { display: none; }
+  .drop-options label { display: grid; gap: 6px; }
+  .drop-options input { width: 90px; }
+  #tap { min-width: 140px; min-height: 56px; font-size: 1.1rem; }
+  #dropStatus { font-variant-numeric: tabular-nums; min-height: 1.3em; }
+  lab-pads.silent { opacity: 0.35; }
   @media (max-width: 640px) { .controls { grid-template-columns: 1fr; justify-items: center; } }
 </style>
 
@@ -37,6 +50,17 @@
       </select>
     </div>
   </div>
+  <div class="lab-card drop">
+    <div class="drop-head">
+      <label><input type="checkbox" id="dropout" /> The band drops out</label>
+      <span class="lab-muted" id="dropStatus"></span>
+    </div>
+    <div class="drop-options" id="dropOptions" hidden>
+      <label><span class="lab-label">Band plays (bars)</span><input type="number" id="playBars" min="1" max="8" value="2" /></label>
+      <label><span class="lab-label">Then silence (bars)</span><input type="number" id="silentBars" min="1" max="8" value="2" /></label>
+      <button type="button" id="tap" class="lab-primary">Tap the beat</button>
+    </div>
+  </div>
   <lab-pads id="pads" rows="Kick,Snare,Hat,Open hat,Rim" steps="16"></lab-pads>
 </div>
 
@@ -50,13 +74,17 @@
   };
   const toRows = (strings) => strings.map((row) => [...row].map((c) => (c === "X" ? 2 : c === "x" ? 1 : 0)));
 
-  const pads = document.getElementById("pads");
+  const $ = (id) => document.getElementById(id);
+  const pads = $("pads");
   lab.sound.load("drums");
   const swing = document.getElementById("swing");
   let saveTimer;
   const persist = () => {
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => lab.save({ pattern: pads.value, swing: swing.value, bpm: Math.round(lab.clock.bpm) }), 400);
+    saveTimer = setTimeout(() => lab.save({
+      pattern: pads.value, swing: swing.value, bpm: Math.round(lab.clock.bpm),
+      dropout: $("dropout").checked, playBars: barsOf("playBars"), silentBars: barsOf("silentBars"),
+    }), 400);
   };
 
   pads.value = toRows(PRESETS.rock);
@@ -69,6 +97,10 @@
     swing.value = Number(start.swing);
     lab.clock.setSwing(swing.value / 100, "16n");
     lab.clock.bpm = Number(start.bpm);
+    $("dropout").checked = Boolean(start.dropout);
+    $("playBars").value = clamp(start.playBars, 2);
+    $("silentBars").value = clamp(start.silentBars, 2);
+    useDropout();
   });
 
   // This session, for the practice recap.
@@ -77,22 +109,96 @@
   lab.clock.every("1m", () => { barsPlayed += 1; });
   lab.clock.on("stop", () => {
     if (!barsPlayed) return;
+    const measurements = { "top BPM": topBpm, "bars played": barsPlayed };
+    let dropText = "";
+    if (dropouts.length) {
+      const kept = dropouts.reduce((n, d) => n + d.kept, 0);
+      const beats = dropouts.reduce((n, d) => n + d.beats, 0);
+      measurements.dropouts = dropouts.length;
+      measurements["beats kept in silence %"] = Math.round((kept / beats) * 100);
+      dropText = `, kept ${kept} of ${beats} beats through ${dropouts.length} dropouts`;
+      dropouts = [];
+    }
     lab.result({
-      summary: `${barsPlayed} bars of groove up to ${topBpm} BPM${swing.value > 0 ? ` with ${swing.value}% swing` : ""}`,
+      summary: `${barsPlayed} bars of groove up to ${topBpm} BPM${swing.value > 0 ? ` with ${swing.value}% swing` : ""}${dropText}`,
       reps: barsPlayed,
-      measurements: { "top BPM": topBpm, "bars played": barsPlayed },
+      measurements,
     });
   });
 
-  lab.clock.every("16n", ({ time, step, ui }) => {
-    const rows = pads.value;
-    rows.forEach((row, r) => {
-      const value = row[step % row.length];
-      if (value) lab.sound.drum(DRUMS[r], time, { velocity: value === 2 ? 1 : 0.55 });
-    });
-    ui(() => pads.highlight(step % 16));
+  // The band drops out: it plays some bars, goes silent for some while you keep the beat, then
+  // comes back. Taps during the silence are judged against the beats the band didn't play.
+  const clamp = (value, fallback) => {
+    const number = Math.round(Number(value));
+    return Number.isFinite(number) ? Math.min(8, Math.max(1, number)) : fallback;
+  };
+  const barsOf = (id) => clamp($(id).value, 2);
+  let silentBeats = [], taps = [], dropouts = [];
+  const isSilent = (bar) => $("dropout").checked && bar % (barsOf("playBars") + barsOf("silentBars")) >= barsOf("playBars");
+  const ms = (seconds) => `${Math.round(Math.abs(seconds) * 1000)} ms`;
+
+  function judge() {
+    const expected = silentBeats;
+    silentBeats = [];
+    if (!expected.length) return;
+    const from = expected[0] - 0.2, to = expected.at(-1) + 0.2;
+    const played = taps.filter((t) => t >= from && t <= to);
+    taps = taps.filter((t) => t > to);
+    const { events, summary } = lab.score.performance(expected, played, { window: 0.15 });
+    const kept = events.filter((e) => e.verdict !== "missed").length;
+    dropouts.push({ kept, beats: expected.length, meanError: summary.meanError });
+    let text = `Back in: ${kept} of ${expected.length} beats`;
+    if (kept && summary.meanError !== null) {
+      text += Math.abs(summary.meanError) < 0.02 ? ", right with the band" : `, ${ms(summary.meanError)} ${summary.meanError < 0 ? "ahead (rushing)" : "behind (dragging)"}`;
+    } else if (!played.length) text += ". Tap along through the silence to see how you did";
+    $("dropStatus").textContent = text;
+  }
+
+  function tap() {
+    if (!lab.clock.running) return;
+    taps.push(lab.clock.inputTime());
+    $("tap").animate?.([{ transform: "scale(0.96)" }, { transform: "scale(1)" }], { duration: 90 });
+  }
+  $("tap").addEventListener("pointerdown", (event) => { event.preventDefault(); tap(); });
+  document.addEventListener("keydown", (event) => {
+    if (event.repeat || event.target.closest?.("input, select, textarea, lab-pads, lab-tempo, lab-slider")) return;
+    if (event.key === " " || event.key === "Enter" || event.key.length === 1) { event.preventDefault(); tap(); }
   });
-  lab.clock.on("stop", () => pads.clear());
+
+  function useDropout() {
+    $("dropOptions").hidden = !$("dropout").checked;
+    if (!$("dropout").checked) { $("dropStatus").textContent = ""; pads.classList.remove("silent"); }
+  }
+  $("dropout").addEventListener("change", () => { useDropout(); persist(); });
+  for (const id of ["playBars", "silentBars"]) $(id).addEventListener("change", () => { $(id).value = barsOf(id); persist(); });
+
+  lab.clock.every("16n", ({ time, step, bar, ui }) => {
+    const silent = isSilent(bar);
+    if (silent && step % 4 === 0) silentBeats.push(time);
+    if (!silent) {
+      pads.value.forEach((row, r) => {
+        const value = row[step % row.length];
+        if (value) lab.sound.drum(DRUMS[r], time, { velocity: value === 2 ? 1 : 0.55 });
+      });
+    }
+    // The band comes back: judge the taps once the last silent beat has been heard.
+    const back = !silent && step === 0 && silentBeats.length > 0;
+    ui(() => {
+      pads.highlight(step % 16);
+      pads.classList.toggle("silent", silent);
+      if (silent && step === 0) {
+        const left = barsOf("silentBars") - (bar % (barsOf("playBars") + barsOf("silentBars")) - barsOf("playBars"));
+        $("dropStatus").textContent = `Keep the beat… ${left} bar${left === 1 ? "" : "s"} to go`;
+      }
+      if (back) setTimeout(judge, 200);
+    });
+  });
+  lab.clock.on("stop", () => {
+    pads.clear();
+    pads.classList.remove("silent");
+    silentBeats = [];
+    taps = [];
+  });
 
   pads.addEventListener("change", persist);
   swing.addEventListener("input", () => { lab.clock.setSwing(swing.value / 100, "16n"); persist(); });
