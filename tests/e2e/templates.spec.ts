@@ -239,6 +239,42 @@ test("rhythm reading offers to measure the microphone's timing and explains a fa
   await expect(frame.locator("#calibrate")).toBeEnabled();
 });
 
+test("rhythm reading's one-take mode reads a seeded passage, plays it once and marks the notes", async ({ page }) => {
+  const frame = await openTemplate(page, "Rhythm Reading");
+  await frame.locator("#mode").selectOption("one-take");
+  await expect(frame.locator("#play")).toBeHidden();
+  await expect(frame.locator("#passage-score svg")).toBeVisible();
+  const sandbox = page.frames().find((f) => f.url().includes("/run"))!;
+  // The same passage number always gives the same passage; the next one differs.
+  const abc = await frame.locator("#passage-score").getAttribute("abc");
+  await frame.locator("#new").click();
+  await expect(frame.locator("#passage")).toHaveValue("2");
+  expect(await frame.locator("#passage-score").getAttribute("abc")).not.toBe(abc);
+  await frame.locator("#passage").fill("1");
+  await frame.locator("#passage").dispatchEvent("change");
+  await expect(frame.locator("#passage-score")).toHaveAttribute("abc", abc!);
+
+  await frame.locator("#scan").fill("1");
+  await frame.locator("lab-tempo input[type=range]").fill("140");
+  await frame.locator("#take").click();
+  await expect(frame.locator("#phase")).toHaveText("Read it: 1…");
+  await expect(frame.locator("#phase")).toHaveText(/Bar 1 of 4/, { timeout: 6_000 });
+  // Play the first note 15 ms late, then nothing: the beat carries on to the end.
+  await expect.poll(() => sandbox.evaluate("expected.length"), { timeout: 4_000 }).toBeGreaterThan(0);
+  await sandbox.evaluate("tap(expected[0].time + 0.015)");
+  await expect(frame.locator("#last")).toHaveText("15 ms late");
+  await expect(frame.locator("#phase")).toHaveText(/1 hits/, { timeout: 12_000 });
+  await expect(frame.locator("#passage-score .lab-score-good")).not.toHaveCount(0);
+  await expect(frame.locator("#passage-score .lab-score-bad")).not.toHaveCount(0);
+  // Hear your timing plays the written rhythm with your notes over it.
+  await sandbox.evaluate(`(() => { window.drums = []; const d = lab.sound.drum.bind(lab.sound); lab.sound.drum = (n, t, o) => { drums.push(n); d(n, t, o); }; })()`);
+  await frame.locator("#replay").click();
+  await expect(frame.locator("#replay-note")).toHaveText("Rim: what's written. Clap: what you played.");
+  const drums = await sandbox.evaluate("drums") as string[];
+  expect(drums.filter((d) => d === "clap")).toHaveLength(1);
+  expect(drums.filter((d) => d === "rim").length).toBe(await sandbox.evaluate("expected.length"));
+});
+
 test("the tuner hears the fake microphone's A4 in tune and times the long tone", async ({ page }) => {
   const frame = await openTemplate(page, "Tuner & Long Tones");
   await expect(page.getByTestId("permissions")).toHaveText("Uses the microphone");

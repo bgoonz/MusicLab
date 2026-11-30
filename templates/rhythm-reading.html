@@ -4,14 +4,18 @@
   "version": 1,
   "sdkVersion": "0",
   "title": "Rhythm Reading",
-  "description": "Read a one-bar rhythm, hear it once, then tap, clap or play it along with the click. Every note is scored early or late in milliseconds, bar by bar.",
+  "description": "Read rhythms and tap, clap or play them with the click: practice one bar until it's clean, or sight-read a fresh four-bar passage in one take. Every note is scored early or late in milliseconds, and you can hear your timing back.",
   "category": "Rhythm",
-  "instructions": "Press play: one bar of count-in, one bar where the rhythm is played for you, then four bars to perform it yourself, tapping the space bar or the pad, or clapping or playing into the microphone (wear headphones so it hears only you). Each dot shows where your note landed against the written one: left is early, right is late. Measure your microphone's timing once (speakers on, no headphones) so claps are scored fairly. Aim for under 30 ms average, then raise the tempo.",
+  "instructions": "Press play: one bar of count-in, one bar where the rhythm is played for you, then four bars to perform it yourself, tapping the space bar or the pad, or clapping or playing into the microphone (wear headphones so it hears only you). Each dot shows where your note landed against the written one: left is early, right is late. Measure your microphone's timing once (speakers on, no headphones) so claps are scored fairly. Aim for under 30 ms average, then raise the tempo. One take: read the passage while the countdown runs, then play it straight through; the beat doesn't stop for mistakes. Afterwards, Hear your timing plays your notes over the written rhythm.",
   "permissions": ["microphone"],
   "settings": [
     { "key": "bpm", "label": "Tempo", "type": "number", "default": 72, "min": 50, "max": 140, "unit": "BPM" },
     { "key": "level", "label": "Level", "type": "select", "default": "1",
-      "options": [{ "value": "1", "label": "Quarters and eighths" }, { "value": "2", "label": "Sixteenths" }, { "value": "3", "label": "Dotted and off-beats" }] }
+      "options": [{ "value": "1", "label": "Quarters and eighths" }, { "value": "2", "label": "Sixteenths" }, { "value": "3", "label": "Dotted and off-beats" }] },
+    { "key": "mode", "label": "Mode", "type": "select", "default": "practice",
+      "options": [{ "value": "practice", "label": "Practice one bar" }, { "value": "one-take", "label": "One-take sight-reading" }] },
+    { "key": "passage", "label": "Passage number", "type": "number", "default": 1, "min": 1, "max": 9999, "help": "The same number always gives the same passage" },
+    { "key": "scan", "label": "Reading time", "type": "number", "default": 8, "min": 0, "max": 30, "unit": "s" }
   ]
 }
 </script>
@@ -54,13 +58,19 @@
   .tl-ms { position: absolute; bottom: 1px; transform: translateX(-50%); font-size: 0.62rem; font-family: var(--lab-mono); color: var(--lab-muted); white-space: nowrap; }
   .legend { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; font-size: 0.8rem; color: var(--lab-muted); }
   .best-line { text-align: center; margin: 0; }
+  .take-row { display: flex; gap: 12px; align-items: end; flex-wrap: wrap; }
+  .take-row label { display: grid; gap: 6px; }
+  .take-row input { width: 5.5em; }
+  [data-mode="practice"] .one-take-only, [data-mode="one-take"] .practice-only { display: none !important; }
+  #passage-score { min-height: 120px; }
   .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
 </style>
 
-<div class="rhythm">
+<div class="rhythm" id="root" data-mode="practice">
   <div class="top">
     <div class="lab-row">
-      <lab-play-button id="play" clock count-in="1"></lab-play-button>
+      <lab-play-button id="play" class="practice-only" clock count-in="1"></lab-play-button>
+      <button id="take" class="lab-primary one-take-only">Start the take</button>
       <lab-tempo clock min="50" max="140" value="72"></lab-tempo>
     </div>
     <div class="lab-row">
@@ -69,6 +79,10 @@
         <option value="2">Level 2: sixteenths</option>
         <option value="3">Level 3: dotted and off-beats</option>
       </select>
+      <select id="mode" aria-label="Mode">
+        <option value="practice">Practice one bar</option>
+        <option value="one-take">One-take sight-reading</option>
+      </select>
       <button id="new">New rhythm</button>
       <select id="input" aria-label="How you play">
         <option value="tap">Tap (space or pad)</option>
@@ -76,7 +90,14 @@
       </select>
     </div>
   </div>
-  <div class="lab-card score-card"><lab-staff id="staff" scale="1.6"></lab-staff></div>
+  <div class="lab-card score-card practice-only"><lab-staff id="staff" scale="1.6"></lab-staff></div>
+  <div class="lab-card lab-stack one-take-only">
+    <div class="take-row">
+      <label><span class="lab-label">Passage</span><input type="number" id="passage" min="1" max="9999" value="1" /></label>
+      <label><span class="lab-label">Reading time (s)</span><input type="number" id="scan" min="0" max="30" value="8" /></label>
+    </div>
+    <lab-score id="passage-score" clock start-bar="0" scale="1.2"></lab-score>
+  </div>
   <div class="phase" id="phase">Press play, listen once, then tap.</div>
   <button class="pad" id="pad">Tap (space)</button>
   <div class="last" id="last"></div>
@@ -84,7 +105,8 @@
     <span id="latency"></span>
     <button id="calibrate">Measure mic timing</button>
   </div>
-  <div class="lab-card lab-stack">
+  <div class="lab-row" style="justify-content: center"><button id="replay" disabled>Hear your timing</button><span class="lab-muted" id="replay-note"></span></div>
+  <div class="lab-card lab-stack practice-only">
     <div class="timeline" id="timeline"></div>
     <div class="legend">
       <span><i style="background: var(--lab-good)"></i>within 30 ms</span>
@@ -122,8 +144,12 @@
       { abc: "BB2B", onsets: [0, 0.25, 0.75] },
     ],
   };
-  const LISTEN_BAR = 0;      // bar 0 plays the rhythm for you
+  // Practice: bar 0 plays the rhythm for you, then four bars to tap it. One take: four bars of a
+  // fresh passage, straight through.
+  const LISTEN_BAR = 0;
   const TAP_BARS = [1, 2, 3, 4];
+  const oneTake = () => $("mode").value === "one-take";
+  let passage = [];           // one take: four bars of four cells
   const $ = (id) => document.getElementById(id);
 
   lab.sound.load("drums");
@@ -173,6 +199,15 @@
     }
     secondsPerBeat = 60 / bpm;
     lab.sound.click(time, { accent: beat === 0, volume: 0.45 });
+    if (oneTake()) {
+      if (barIndex < passage.length) {
+        for (const onset of passage[barIndex][beat].onsets) expected.push({ time: time + onset * secondsPerBeat, bar: barIndex, id: expected.length });
+        if (beat === 0) ui(() => $("phase").textContent = `Bar ${barIndex + 1} of ${passage.length}: keep going`);
+      } else if (beat === 0) {
+        ui(() => lab.clock.stop());
+      }
+      return;
+    }
     const cell = bar[beat];
 
     if (barIndex === LISTEN_BAR) {
@@ -222,6 +257,7 @@
 
   /** One row per tapping bar: written notes as ticks, what was played as dots shifted early or late. */
   function drawTimeline(result) {
+    if (oneTake()) return;
     const timeline = $("timeline");
     timeline.replaceChildren();
     const beatsAcross = 4;
@@ -289,6 +325,9 @@
     const result = match(false);
     showStats(result);
     drawTimeline(result);
+    if (oneTake()) $("passage-score").mark(result);
+    lastRun = { expected: expected.map((e) => e.time), played: [...played], bpm: lab.clock.bpm * lab.clock.speed };
+    $("replay").disabled = false;
     const missed = result.missed + result.extra;
     const avg = result.meanAbsOffsetMs;
     const tendency = result.tendency === "late" ? "you tend to be late" : result.tendency === "early" ? "you tend to rush" : "nicely centered";
@@ -300,7 +339,7 @@
       best = avg;
       $("best").textContent = `${best} ms`;
     }
-    lab.save({ best, level: $("level").value, bpm: lab.clock.bpm });
+    persist();
 
     session.runs += 1;
     if (missed === 0) session.clean += 1;
@@ -366,14 +405,87 @@
       lab.mic.stop();
     }
   });
-  $("new").addEventListener("click", () => { lab.clock.stop(); newRhythm(); });
-  $("level").addEventListener("change", () => { lab.clock.stop(); newRhythm(); });
+  $("new").addEventListener("click", () => {
+    lab.clock.stop();
+    if (oneTake()) { $("passage").value = Number($("passage").value) + 1; newPassage(); }
+    else newRhythm();
+  });
+
+  // ---- One take: a seeded passage (the same number gives the same passage), a reading period, then go. ----
+  function newPassage() {
+    const level = Number($("level").value);
+    const rng = lab.random.seeded(`rhythm-${level}-${$("passage").value}`);
+    const pool = cellsFor(level);
+    passage = Array.from({ length: 4 }, () => {
+      let cells;
+      do cells = Array.from({ length: 4 }, () => rng.pick(pool)); while (cells.every((c) => !c.onsets.length));
+      return cells;
+    });
+    $("passage-score").setAttribute("abc", `X:1\nM:4/4\nL:1/16\nK:C clef=treble\n${passage.map((cells) => cells.map((c) => c.abc).join(" ")).join(" | ")} |]`);
+    resetStats();
+    $("phase").textContent = "Read it through, then start the take.";
+  }
+  let countdown = null;
+  $("take").addEventListener("click", () => {
+    if (countdown || lab.clock.running) {
+      clearInterval(countdown);
+      countdown = null;
+      lab.clock.stop();
+      $("take").textContent = "Start the take";
+      return;
+    }
+    $("passage-score").clear();
+    let left = Math.max(0, Math.round(Number($("scan").value) || 0));
+    $("take").textContent = "Stop";
+    const go = () => {
+      clearInterval(countdown);
+      countdown = null;
+      void lab.clock.start({ countIn: 1 });
+    };
+    if (!left) return go();
+    $("phase").textContent = `Read it: ${left}…`;
+    countdown = setInterval(() => {
+      left -= 1;
+      if (left <= 0) go();
+      else $("phase").textContent = `Read it: ${left}…`;
+    }, 1000);
+  });
+  lab.clock.on("stop", () => { $("take").textContent = "Start the take"; });
+  function setMode() {
+    lab.clock.stop();
+    $("root").dataset.mode = $("mode").value;
+    $("new").textContent = oneTake() ? "New passage" : "New rhythm";
+    if (oneTake()) newPassage(); else newRhythm();
+  }
+  $("mode").addEventListener("change", () => { setMode(); persist(); });
+  $("passage").addEventListener("change", () => { if (oneTake()) { lab.clock.stop(); newPassage(); persist(); } });
+  $("scan").addEventListener("change", persist);
+
+  // ---- Hear your timing: the written rhythm (rim) with what you played (clap) on top. ----
+  let lastRun = null;
+  $("replay").addEventListener("click", async () => {
+    if (!lastRun || lab.clock.running) return;
+    await lab.sound.unlock();
+    const first = Math.min(...lastRun.expected, ...lastRun.played);
+    const start = lab.clock.now() + 0.3 - first;
+    for (const time of lastRun.expected) lab.sound.drum("rim", start + time, { velocity: 0.6 });
+    for (const time of lastRun.played) lab.sound.drum("clap", start + time, { velocity: 0.9 });
+    $("replay-note").textContent = "Rim: what's written. Clap: what you played.";
+  });
+  function persist() {
+    lab.save({ best, level: $("level").value, bpm: lab.clock.bpm, mode: $("mode").value, passage: Number($("passage").value), scan: Number($("scan").value) });
+  }
+  $("level").addEventListener("change", () => { lab.clock.stop(); if (oneTake()) newPassage(); else newRhythm(); });
 
   // A routine opens the drill at its own tempo and level; otherwise use the last ones.
   lab.load().then((saved) => {
     const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
     lab.clock.bpm = Number(start.bpm);
-    if (String(start.level) !== $("level").value) { $("level").value = String(start.level); newRhythm(); }
+    $("level").value = String(start.level);
+    $("passage").value = Number(start.passage ?? 1);
+    $("scan").value = Number(start.scan ?? 8);
+    $("mode").value = String(start.mode ?? "practice");
+    setMode();
     if (saved?.best) { best = saved.best; $("best").textContent = `${best} ms`; }
   });
   newRhythm();

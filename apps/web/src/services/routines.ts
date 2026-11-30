@@ -87,7 +87,7 @@ export async function loadDrillTool(source: DrillSource, tools: ToolRepository):
 export function starterRoutine(ownerId: string): RoutineRecord {
   return newRoutine(ownerId, "10-minute warm-up", [
     newDrill({ kind: "template", file: "interval-ear" }, "Interval Ear Trainer", 2, { direction: "up", focus: "all", sound: "piano" }, "Name each interval before replaying"),
-    newDrill({ kind: "template", file: "rhythm-reading" }, "Rhythm Reading", 3, { bpm: 72, level: "1" }, "A clean run under 30 ms average"),
+    newDrill({ kind: "template", file: "rhythm-reading" }, "Rhythm Reading", 3, { bpm: 72, level: "1", mode: "practice", passage: 1, scan: 8 }, "A clean run under 30 ms average"),
     newDrill({ kind: "template", file: "chord-play-along" }, "Chord Play-Along", 5, { progression: "C G Am F", bpm: 80, barsPerChord: 1, drums: "pop", style: "sustain", sound: "piano", loop: false, loopFrom: 1, loopTo: 2, loopRepeat: "4", rampStep: 0, rampTo: 120, speed: "100", keys: "off" }, "Change on the downbeat without stopping"),
   ]);
 }
