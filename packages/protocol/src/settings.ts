@@ -95,3 +95,53 @@ export const SessionResultSchema = z.object({
   missed: z.array(z.string().trim().min(1).max(60)).max(30).optional(),
 });
 export type SessionResult = z.infer<typeof SessionResultSchema>;
+
+/**
+ * Shared drill links: a tool's settings in a page address, so a teacher can send a drill set up
+ * the way they want. `?_preset` marks the link (setting keys can't start with "_"); only values
+ * that differ from the defaults are written, booleans as 1 or 0.
+ */
+export const SHARED_PRESET_PARAM = "_preset";
+
+export function encodeSharedSettings(fields: readonly SettingField[], values: SettingValues): string {
+  const resolved = resolveSettings(fields, values);
+  const params = new URLSearchParams();
+  params.set(SHARED_PRESET_PARAM, "");
+  for (const field of fields) {
+    const value = resolved[field.key];
+    if (value === field.default) continue;
+    params.set(field.key, typeof value === "boolean" ? (value ? "1" : "0") : String(value));
+  }
+  return params.toString().replace(`${SHARED_PRESET_PARAM}=`, SHARED_PRESET_PARAM);
+}
+
+/** The settings a shared link carries, or null when the address isn't a shared drill. */
+export function decodeSharedSettings(fields: readonly SettingField[], search: string | URLSearchParams): SettingValues | null {
+  const params = typeof search === "string" ? new URLSearchParams(search) : search;
+  if (!params.has(SHARED_PRESET_PARAM) || fields.length === 0) return null;
+  const raw: Record<string, unknown> = {};
+  for (const field of fields) {
+    const text = params.get(field.key);
+    if (text === null) continue;
+    if (field.type === "number") raw[field.key] = text.trim() === "" ? undefined : Number(text);
+    else if (field.type === "boolean") raw[field.key] = text === "1" || text === "true" ? true : text === "0" || text === "false" ? false : undefined;
+    else raw[field.key] = text;
+  }
+  return resolveSettings(fields, raw);
+}
+
+/** "Tempo 80 BPM · Groove Rock": the settings that differ from the defaults, for a banner. */
+export function describeSettings(fields: readonly SettingField[], values: SettingValues): string {
+  return fields
+    .filter((field) => values[field.key] !== undefined && values[field.key] !== field.default)
+    .map((field) => {
+      const value = values[field.key]!;
+      if (field.type === "boolean") return `${field.label}: ${value ? "on" : "off"}`;
+      if (field.type === "select") {
+        const option = field.options.find((o) => optionValue(o) === value);
+        return `${field.label}: ${option ? optionLabel(option) : String(value)}`;
+      }
+      return `${field.label}: ${value}${field.type === "number" && field.unit ? ` ${field.unit}` : ""}`;
+    })
+    .join(" · ");
+}

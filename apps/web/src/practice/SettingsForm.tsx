@@ -6,20 +6,24 @@ interface SettingsFormProps {
   values: SettingValues | null;
   onChange: (values: SettingValues | null) => void;
   idPrefix: string;
+  /** Always show the fields, without the "Open with these settings" switch. */
+  alwaysOn?: boolean;
 }
 
 /** A form for a tool's declared settings, used to preset a drill. */
-export function SettingsForm({ fields, values, onChange, idPrefix }: SettingsFormProps) {
+export function SettingsForm({ fields, values, onChange, idPrefix, alwaysOn }: SettingsFormProps) {
   const current = resolveSettings(fields, values);
   const set = (key: string, value: SettingValues[string]) => onChange(resolveSettings(fields, { ...current, [key]: value }));
 
   return (
     <div className="settings-form">
-      <label className="settings-toggle">
-        <input type="checkbox" checked={values !== null} onChange={(event) => onChange(event.target.checked ? current : null)} />
-        <span>Open with these settings</span>
-      </label>
-      {values === null ? (
+      {!alwaysOn && (
+        <label className="settings-toggle">
+          <input type="checkbox" checked={values !== null} onChange={(event) => onChange(event.target.checked ? current : null)} />
+          <span>Open with these settings</span>
+        </label>
+      )}
+      {values === null && !alwaysOn ? (
         <p className="muted small">The tool opens with the settings you last used in it.</p>
       ) : (
         <div className="settings-fields">

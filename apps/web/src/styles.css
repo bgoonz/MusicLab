@@ -684,3 +684,8 @@ a.button.disabled { opacity: 0.5; pointer-events: none; }
 .build-status { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); color: var(--muted); }
 .build-status.built { color: var(--accent); }
 .build-status.failed { color: var(--bad); }
+
+/* Share a drill */
+.share-drill { display: grid; gap: 8px; justify-items: start; }
+.share-drill-panel { display: grid; gap: 10px; width: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.share-drill-panel .row input[type="text"] { flex: 1 1 260px; min-width: 0; }

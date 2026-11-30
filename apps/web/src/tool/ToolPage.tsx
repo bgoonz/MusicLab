@@ -11,6 +11,8 @@ import { PublishPanel } from "../community/PublishPanel";
 import { Ratings } from "../community/Ratings";
 import { templateKey } from "../services/community";
 import { PermissionBadges } from "./PermissionBadges";
+import { ShareDrill, SharedPresetBanner, useSharedPreset } from "./SharedDrill";
+import { pageByFile } from "../library/seo";
 import { useCountOpened } from "./useCountOpened";
 
 type Loaded =
@@ -42,6 +44,7 @@ export function ToolPage() {
     return () => { live = false; };
   }, [id, file, tools]);
 
+  const shared = useSharedPreset(loaded.kind === "saved" || loaded.kind === "template" ? loaded.tool : null);
   // eslint-disable-next-line react-hooks/rules-of-hooks
   useCountOpened(loaded.kind === "saved" || loaded.kind === "template", analytics);
 
@@ -88,9 +91,14 @@ export function ToolPage() {
         </div>
       </div>
       {loaded.kind === "saved" && <PublishPanel record={loaded.record} version={loaded.version} />}
+      {shared.preset && <SharedPresetBanner tool={tool} preset={shared.preset} onClear={shared.clear} />}
+      {/* Built-in tools can be shared set up; the link goes to the public page when there is one. */}
+      {loaded.kind === "template" && (
+        <ShareDrill tool={tool} initial={shared.preset} path={pageByFile(loaded.file) ? `/practice/${pageByFile(loaded.file)!.slug}` : `/templates/${loaded.file}`} />
+      )}
       {tool.manifest.instructions && <p className="instructions">{tool.manifest.instructions}</p>}
       <div className="tool-stage">
-        <ToolFrame tool={tool} theme={theme} progress={progress} />
+        <ToolFrame tool={tool} theme={theme} progress={progress} settings={shared.preset} />
       </div>
       {loaded.kind === "template" && <Ratings toolKey={templateKey(loaded.file)} />}
     </main>

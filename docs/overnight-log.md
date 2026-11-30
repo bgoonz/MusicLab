@@ -99,3 +99,20 @@ Every commit on this branch passed `npm run typecheck`, `npm test` (Vitest) and
   saved exactly once, history survives reload, reuse and open; come back to /new mid-build;
   failure notice, reload-interrupted build, restore without a request, remove) and
   `apps/web/src/services/builds.test.ts`. The existing generate and lesson tests pass unchanged.
+
+### 6. Share a configured drill (phase 14)
+
+- Every built-in tool with settings now has **Share a drill** on its public page
+  (`/practice/:slug`) and its template page: choose the settings with the same form routines
+  use, then copy a link such as
+  `/practice/chord-progression-play-along?_preset&progression=Dm7+G7+Cmaj7&bpm=120&loop=1`.
+  Only values that differ from the defaults go in the link.
+- Opening the link runs the tool with those settings instead of the ones last used, with a
+  banner ("Opened with shared settings: Chord progression: Dm7 G7 Cmaj7 · Tempo: 120 BPM …")
+  and "Use my own settings" to go back. No account needed; nothing is stored server-side.
+- Values from a link are checked exactly like routine presets (clamped numbers, known options
+  only, text length limits). `encodeSharedSettings` / `decodeSharedSettings` /
+  `describeSettings` live in `packages/protocol/src/settings.ts` with unit tests;
+  `tests/e2e/shared-drill.spec.ts` covers making, opening and leaving a shared drill and a
+  link with out-of-range values.
+- Your own (private) tools don't get a share button, since their pages only open for you.

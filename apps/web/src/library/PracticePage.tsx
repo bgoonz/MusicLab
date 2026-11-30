@@ -6,6 +6,7 @@ import { templateKey } from "../services/community";
 import { useTheme } from "../app/theme";
 import { ToolFrame } from "../sandbox/ToolFrame";
 import { PermissionBadges } from "../tool/PermissionBadges";
+import { ShareDrill, SharedPresetBanner, useSharedPreset } from "../tool/SharedDrill";
 import { useCountOpened } from "../tool/useCountOpened";
 import { HOME_DESCRIPTION, HOME_TITLE, SKILL_NAMES, pageBySlug, relatedPages } from "./seo";
 import { TEMPLATES } from "./templates";
@@ -59,6 +60,7 @@ export function PracticePage() {
   const { theme } = useTheme();
   usePageMeta(page ? `${page.title} | Practice Lab` : "Not found | Practice Lab", page?.description ?? "");
   useCountOpened(Boolean(tool), analytics);
+  const shared = useSharedPreset(tool ?? null);
 
   if (!page || !tool) {
     return (
@@ -82,9 +84,11 @@ export function PracticePage() {
           <Link to={`/templates/${page.file}/edit`} className="button primary">Customize with AI</Link>
         </div>
       </div>
+      {shared.preset && <SharedPresetBanner tool={tool} preset={shared.preset} onClear={shared.clear} />}
+      <ShareDrill tool={tool} initial={shared.preset} path={`/practice/${page.slug}`} />
       {tool.manifest.instructions && <p className="instructions">{tool.manifest.instructions}</p>}
       <div className="tool-stage">
-        <ToolFrame tool={tool} theme={theme} progress={progress} />
+        <ToolFrame tool={tool} theme={theme} progress={progress} settings={shared.preset} />
       </div>
       <div className="practice-copy">
         <section>

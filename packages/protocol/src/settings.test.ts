@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ToolManifestSchema } from "./manifest";
 import { SandboxToHostSchema } from "./messages";
-import { SessionResultSchema, SettingsSchema, resolveSettings, type SettingField } from "./settings";
+import { SessionResultSchema, SettingsSchema, decodeSharedSettings, describeSettings, encodeSharedSettings, resolveSettings, type SettingField } from "./settings";
 
 const FIELDS: SettingField[] = [
   { key: "bpm", label: "Tempo", type: "number", default: 80, min: 40, max: 200 },
@@ -30,5 +30,25 @@ describe("tool settings", () => {
     const many = Object.fromEntries(Array.from({ length: 11 }, (_, i) => [`m${i}`, i]));
     expect(SessionResultSchema.safeParse({ measurements: many }).success).toBe(false);
     expect(SessionResultSchema.safeParse({ correct: -1 }).success).toBe(false);
+  });
+
+  it("puts changed settings in a shared link and reads them back", () => {
+    const query = encodeSharedSettings(FIELDS, { bpm: 96, clef: "bass", goal: "a & b", swing: true });
+    expect(query).toBe("_preset&bpm=96&clef=bass&goal=a+%26+b&swing=1");
+    expect(decodeSharedSettings(FIELDS, `?${query}`)).toEqual({ bpm: 96, clef: "bass", goal: "a & b", swing: true });
+    // Defaults are left out of the link, and a link with only the marker opens the defaults.
+    expect(encodeSharedSettings(FIELDS, resolveSettings(FIELDS))).toBe("_preset");
+    expect(decodeSharedSettings(FIELDS, "?_preset")).toEqual(resolveSettings(FIELDS));
+  });
+
+  it("checks shared link values like any preset and ignores ordinary addresses", () => {
+    expect(decodeSharedSettings(FIELDS, "?_preset&bpm=900&clef=alto&swing=maybe&other=1")).toEqual({ bpm: 200, clef: "treble", goal: "", swing: false });
+    expect(decodeSharedSettings(FIELDS, "?_preset&bpm=abc")).toMatchObject({ bpm: 80 });
+    expect(decodeSharedSettings(FIELDS, "?bpm=96")).toBeNull();
+    expect(decodeSharedSettings([], "?_preset")).toBeNull();
+  });
+
+  it("describes the settings that differ from the defaults", () => {
+    expect(describeSettings(FIELDS, { bpm: 96, clef: "bass", goal: "", swing: true })).toBe("Tempo: 96 · Clef: Bass clef · Swing: on");
   });
 });
