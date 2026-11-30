@@ -280,3 +280,35 @@ Every commit on this branch passed `npm run typecheck`, `npm test` (Vitest) and
 - Tests: 5 unit tests (major and minor keys, qualities, secondaries, round trips, errors) and a
   browser test of decoding, the error line and both quiz directions. Full run: 197 unit tests
   pass; 111 browser tests pass with the 2 failures that were already on `rewrite`.
+
+## Deploy status: not deployed
+
+Nothing on this branch was deployed. This session has no Firebase or Cloudflare credentials
+(no `firebase login`, no `wrangler login`, the gcloud token here can't reach
+`practice-lab-dev-9d0aa3`, and the repo has no deploy CI), and getting them would mean signing
+in to Bryan's accounts, which wasn't done.
+
+A Firebase preview channel on its own wouldn't show this work. The tools run in the sandbox on
+`practice-lab-sandbox.pages.dev`, which serves the SDK (all the new `lab.*` features live there)
+and only lets the two live app origins in `deploy.json` embed it (`frame-ancestors`). A preview
+channel's URL isn't on that list, and the live sandbox still has `rewrite`'s SDK.
+
+### To try it
+
+- Locally, no accounts needed: `git checkout overnight-build && npm ci && npm run dev`.
+- Live, from a machine signed in to both (`npx firebase login`, `npx wrangler login`):
+  1. `git checkout overnight-build && npm ci`
+  2. `npm run deploy:sandbox` first (the new SDK is a superset, so the current app keeps working
+     with it), then `npm run deploy:app`.
+  3. Optional: `npx firebase deploy --only firestore:rules --project practice-lab-dev-9d0aa3` for
+     the publish checks in step 1 of this log. The app works without it; the rules just aren't
+     enforced server-side until then.
+
+### To roll back
+
+- `git checkout rewrite && npm ci && npm run deploy:app && npm run deploy:sandbox`
+  (app first, so the old app never runs against a missing feature).
+- Or in the consoles: Firebase Hosting's release history has a one-click rollback, and
+  Cloudflare Pages lets you roll back to the previous production deployment.
+- If the rules were deployed, `git checkout rewrite` and run the same `firestore:rules` deploy.
+- The branch itself can stay; `rewrite` and `main` were never changed.
