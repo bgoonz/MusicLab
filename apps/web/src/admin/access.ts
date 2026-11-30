@@ -11,7 +11,11 @@ const answers = new Map<string, Promise<boolean>>();
 export function checkAdmin(db: Firestore, uid: string): Promise<boolean> {
   let answer = answers.get(uid);
   if (!answer) {
-    answer = getDoc(doc(db, "admin", "config")).then(() => true, () => false);
+    answer = getDoc(doc(db, "admin", "config")).then(() => true, () => {
+      // Don't remember a "no": access may be granted later (e.g. added as an admin).
+      answers.delete(uid);
+      return false;
+    });
     answers.set(uid, answer);
   }
   return answer;

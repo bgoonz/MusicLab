@@ -9,6 +9,7 @@ import { CommunityPage } from "../community/CommunityPage";
 import { CommunityToolPage } from "../community/CommunityToolPage";
 import { SettingsPage } from "./SettingsPage";
 import { AdminPage } from "../admin/AdminPage";
+import { useIsAdmin } from "../admin/access";
 import { PlayRoutinePage } from "../practice/PlayRoutinePage";
 import { RoutinePage } from "../practice/RoutinePage";
 import { TodayPage } from "../practice/TodayPage";
@@ -23,6 +24,7 @@ import { ThemeProvider, useTheme } from "./theme";
 
 function Header() {
   const { mode, cycle } = useTheme();
+  const isAdmin = useIsAdmin();
   const location = useLocation();
   // On narrow screens the nav and theme toggle live in a menu under the header.
   const [menuOpen, setMenuOpen] = useState(false);
@@ -51,6 +53,7 @@ function Header() {
           <NavLink to="/today">Today</NavLink>
           <NavLink to="/lessons">Lessons</NavLink>
           <NavLink to="/community">Community</NavLink>
+          {isAdmin && <NavLink to="/admin" data-testid="nav-admin">Admin</NavLink>}
           <NavLink to="/new">New tool</NavLink>
         </nav>
         <button type="button" className="theme-button" onClick={cycle} title="Switch between light, dark and your system's setting">
