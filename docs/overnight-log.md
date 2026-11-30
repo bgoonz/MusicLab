@@ -160,3 +160,15 @@ Every commit on this branch passed `npm run typecheck`, `npm test` (Vitest) and
   link can open it ready to go.
 - Test: the silent bar plays no drums and dims, taps on the heard beats score 4 of 4, and the
   settings survive a reload.
+
+### 10. Hear your timing (phase 13)
+
+- After each Rhythm Reading run a **Your timing** card appears: the four tapping bars drawn one
+  per row, with the rhythm's notes as dots and every tap as a line (green within 30 ms, amber
+  early or late, red where there was no note). **Hear your timing** replays the run, the rhythm
+  on a rim click and your taps as a clap over a quiet click, at full or half speed, with a
+  playhead moving across the bars. A new rhythm or level clears it.
+- Test: a run tapped on every beat draws the notes and taps, and the replay plays exactly one
+  rim per note and one clap per tap.
+- One unrelated flake seen once under full load (the Scale & Mode ear trainer test timing out);
+  it passed on its own four times and on the next full run.

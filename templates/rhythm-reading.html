@@ -6,7 +6,7 @@
   "title": "Rhythm Reading",
   "description": "Read a one-bar rhythm, hear it once, then tap, clap or play it along with the click. Every note is scored in milliseconds, early or late.",
   "category": "Rhythm",
-  "instructions": "Press play: one bar of count-in, one bar where the rhythm is played for you, then four bars to perform it yourself, tapping the space bar or the pad, or clapping or playing into the microphone (wear headphones so it hears only you). Aim for under 30 ms average, then raise the tempo.",
+  "instructions": "Press play: one bar of count-in, one bar where the rhythm is played for you, then four bars to perform it yourself, tapping the space bar or the pad, or clapping or playing into the microphone (wear headphones so it hears only you). Aim for under 30 ms average, then raise the tempo. After a run, Hear your timing plays the rhythm and your taps together (slower if you like) and shows each one early or late.",
   "permissions": ["microphone"],
   "settings": [
     { "key": "bpm", "label": "Tempo", "type": "number", "default": 72, "min": 50, "max": 140, "unit": "BPM" },
@@ -31,6 +31,21 @@
   .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; text-align: center; }
   .stats strong { display: block; font-size: 1.5rem; font-variant-numeric: tabular-nums; }
   .last { text-align: center; font-family: var(--lab-mono); min-height: 1.4em; }
+  .replay { display: grid; gap: 10px; }
+  .replay[hidden] { display: none; }
+  .replay-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+  .replay-head .lab-row { gap: 8px; }
+  #timeline { width: 100%; height: auto; display: block; }
+  #timeline .grid { stroke: var(--lab-line, #8884); stroke-width: 1; }
+  #timeline .downbeat { stroke-width: 2; }
+  #timeline .target { fill: var(--lab-ink); }
+  #timeline .tap { stroke-width: 4; stroke-linecap: round; }
+  #timeline .tap.on-time { stroke: var(--lab-good); }
+  #timeline .tap.early, #timeline .tap.late { stroke: var(--lab-warn, #d08a00); }
+  #timeline .tap.extra { stroke: var(--lab-bad); }
+  #timeline .playhead { stroke: var(--lab-accent); stroke-width: 2; }
+  #timeline text { fill: var(--lab-muted, currentColor); font-size: 22px; }
+  .legend { font-size: 0.85rem; }
 </style>
 
 <div class="rhythm">
@@ -56,6 +71,20 @@
   <div class="phase" id="phase">Press play, listen once, then tap.</div>
   <button class="pad" id="pad">Tap (space)</button>
   <div class="last" id="last"></div>
+  <div class="lab-card replay" id="replay" hidden>
+    <div class="replay-head">
+      <span class="lab-label">Your timing</span>
+      <div class="lab-row">
+        <select id="replaySpeed" aria-label="Replay speed">
+          <option value="1">Full speed</option>
+          <option value="0.5">Half speed</option>
+        </select>
+        <button type="button" id="hear" class="lab-primary">Hear your timing</button>
+      </div>
+    </div>
+    <svg id="timeline" viewBox="0 0 1000 260" role="img" aria-label="The rhythm and your taps, bar by bar"></svg>
+    <div class="legend lab-muted" id="legend">Dots are the rhythm, lines are your taps: green on time, amber early or late, red where there was no note. The replay plays the rhythm on a rim click and your taps as a clap.</div>
+  </div>
   <div class="stats lab-card">
     <div><span class="lab-label">Hits</span><strong id="hits">–</strong></div>
     <div><span class="lab-label">Missed</span><strong id="missed">–</strong></div>
@@ -91,6 +120,10 @@
   let bar = [];               // four cells
   let expected = [];          // { time, hit: false, error } for tap bars
   let taps = [];              // signed errors in seconds
+  let played = [];            // every tap this run: { time, error } (error null when there was no note)
+  let firstBarTime = null;    // audio time of the first tapping bar's downbeat
+  let runBeat = 0.5;          // seconds per beat during the run
+  let lastRun = null;         // what "Hear your timing" replays
   let extra = 0;
   let best = null;
   // This session's runs, for the practice recap.
@@ -112,6 +145,8 @@
   function resetStats() {
     expected = [];
     taps = [];
+    played = [];
+    firstBarTime = null;
     extra = 0;
     for (const id of ["hits", "missed", "avg"]) $(id).textContent = "–";
     $("last").textContent = "";
@@ -130,6 +165,7 @@
       for (const onset of cell.onsets) lab.sound.drum("rim", time + onset * secondsPerBeat);
       if (beat === 0) ui(() => $("phase").textContent = "Listen…");
     } else if (TAP_BARS.includes(barIndex)) {
+      if (barIndex === TAP_BARS[0] && beat === 0) { firstBarTime = time; runBeat = secondsPerBeat; }
       for (const onset of cell.onsets) expected.push({ time: time + onset * secondsPerBeat, hit: false });
       if (beat === 0) ui(() => $("phase").textContent = `Your turn: bar ${barIndex} of ${TAP_BARS.length}`);
     } else if (beat === 0) {
@@ -155,11 +191,13 @@
       nearest.hit = true;
       const error = now - nearest.time;
       taps.push(error);
+      played.push({ time: now, error });
       const ms = Math.round(error * 1000);
       $("last").textContent = ms === 0 ? "dead on" : `${Math.abs(ms)} ms ${ms > 0 ? "late" : "early"}`;
       pad.classList.add("hit");
     } else {
       extra += 1;
+      played.push({ time: now, error: null });
       $("last").textContent = "no note there";
       pad.classList.add("miss");
     }
@@ -190,6 +228,7 @@
       $("best").textContent = `${best} ms`;
     }
     lab.save({ best, level: $("level").value, bpm: lab.clock.bpm });
+    keepRun();
 
     session.runs += 1;
     if (missed === 0) session.clean += 1;
@@ -207,6 +246,76 @@
       measurements: { ...(sessionAvg !== null ? { "average ms off": sessionAvg } : {}), "tempo BPM": lab.clock.bpm },
     });
   });
+
+  // Hear your timing: the run's rhythm and taps, kept relative to the first tapping bar, drawn
+  // bar by bar and replayed together so a flam between them is a timing error you can hear.
+  const ON_TIME = 0.03;
+  const verdict = (error) => (error === null ? "extra" : Math.abs(error) <= ON_TIME ? "on-time" : error < 0 ? "early" : "late");
+  function keepRun() {
+    if (firstBarTime === null) return;
+    lastRun = {
+      beat: runBeat,
+      targets: expected.map((note) => note.time - firstBarTime),
+      taps: played.map(({ time, error }) => ({ at: time - firstBarTime, kind: verdict(error) })),
+    };
+    drawRun();
+  }
+  function drawRun() {
+    const svg = $("timeline");
+    const NS = "http://www.w3.org/2000/svg";
+    const bars = TAP_BARS.length, rowHeight = 60, left = 50, width = 930;
+    const barLength = lastRun.beat * 4;
+    const x = (at) => left + Math.min(1.02, Math.max(-0.02, (at % barLength) / barLength)) * width;
+    const row = (at) => Math.min(bars - 1, Math.max(0, Math.floor((at + barLength * 0.04) / barLength)));
+    const y = (r) => 30 + r * rowHeight;
+    const add = (name, attrs, text) => {
+      const node = document.createElementNS(NS, name);
+      for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+      if (text) node.textContent = text;
+      svg.append(node);
+      return node;
+    };
+    svg.replaceChildren();
+    for (let r = 0; r < bars; r++) {
+      add("text", { x: 4, y: y(r) + 8 }, String(r + 1));
+      for (let b = 0; b <= 4; b++) add("line", { class: `grid${b === 0 ? " downbeat" : ""}`, x1: left + (b / 4) * width, x2: left + (b / 4) * width, y1: y(r) - 18, y2: y(r) + 18 });
+    }
+    for (const at of lastRun.targets) add("circle", { class: "target", cx: x(at), cy: y(row(at)), r: 7 });
+    for (const { at, kind } of lastRun.taps) {
+      const r = row(at), cx = x(at < 0 ? at + barLength : at);
+      add("line", { class: `tap ${kind}`, x1: cx, x2: cx, y1: y(r) - 20, y2: y(r) + 20 });
+    }
+    $("replay").hidden = false;
+  }
+  function hear() {
+    if (!lastRun || lab.clock.running) return;
+    const speed = Number($("replaySpeed").value) || 1;
+    const start = lab.clock.now() + 0.25;
+    const at = (seconds) => start + seconds / speed;
+    for (let b = 0; b < TAP_BARS.length * 4; b++) lab.sound.click(at(b * lastRun.beat), { accent: b % 4 === 0, volume: 0.25 });
+    for (const target of lastRun.targets) lab.sound.drum("rim", at(target), { velocity: 0.8 });
+    for (const { at: tapAt } of lastRun.taps) lab.sound.drum("clap", at(Math.max(0, tapAt)), { velocity: 0.9 });
+    // A playhead across the bars while it plays.
+    const length = (TAP_BARS.length * 4 * lastRun.beat) / speed;
+    const svg = $("timeline");
+    const head = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    head.setAttribute("class", "playhead");
+    svg.append(head);
+    $("hear").disabled = true;
+    const began = performance.now() + 250;
+    const frame = () => {
+      const elapsed = (performance.now() - began) / 1000;
+      if (elapsed >= length) { head.remove(); $("hear").disabled = false; return; }
+      const position = Math.max(0, elapsed) * speed;
+      const barLength = lastRun.beat * 4;
+      const r = Math.min(TAP_BARS.length - 1, Math.floor(position / barLength));
+      const cx = 50 + ((position % barLength) / barLength) * 930;
+      for (const [key, value] of Object.entries({ x1: cx, x2: cx, y1: 30 + r * 60 - 24, y2: 30 + r * 60 + 24 })) head.setAttribute(key, value);
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  }
+  $("hear").addEventListener("click", hear);
 
   $("pad").addEventListener("pointerdown", (event) => { event.preventDefault(); tap(); });
   document.addEventListener("keydown", (event) => {
@@ -230,8 +339,8 @@
       lab.mic.stop();
     }
   });
-  $("new").addEventListener("click", () => { lab.clock.stop(); newRhythm(); });
-  $("level").addEventListener("change", () => { lab.clock.stop(); newRhythm(); });
+  $("new").addEventListener("click", () => { lab.clock.stop(); newRhythm(); lastRun = null; $("replay").hidden = true; });
+  $("level").addEventListener("change", () => { lab.clock.stop(); newRhythm(); lastRun = null; $("replay").hidden = true; });
 
   // A routine opens the drill at its own tempo and level; otherwise use the last ones.
   lab.load().then((saved) => {

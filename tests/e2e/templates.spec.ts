@@ -284,6 +284,46 @@ test("rhythm reading renders the bar, plays it, and scores taps", async ({ page 
   await expect(frame.locator("lab-play-button button")).toHaveAttribute("aria-pressed", "false");
 });
 
+test("rhythm reading draws the run and replays the rhythm with your taps", async ({ page }) => {
+  const frame = await openTemplate(page, "Rhythm Reading");
+  const tool = page.frames().find((f) => f.url().endsWith("/run.html"))!;
+  await frame.locator("lab-tempo input[type=range]").fill("140");
+  await expect(frame.locator("#replay")).toBeHidden();
+  // Tap on every beat the listener hears: some taps land on notes, some don't.
+  await tool.evaluate(() => {
+    window.lab.clock.onBeat(({ ui }) => ui(() => document.getElementById("pad")!.dispatchEvent(new PointerEvent("pointerdown"))));
+  });
+  await tool.evaluate(() => window.lab.sound.unlock());
+  await frame.locator("lab-play-button button").click();
+  await expect(frame.locator("#phase")).toHaveText(/hits|Clean run/, { timeout: 15_000 });
+  await expect(frame.locator("#replay")).toBeVisible();
+  const notes = await frame.locator("#timeline circle.target").count();
+  const taps = await frame.locator("#timeline line.tap").count();
+  expect(notes).toBeGreaterThan(0);
+  expect(taps).toBeGreaterThanOrEqual(12);
+  expect(await frame.locator("#timeline line.tap.on-time").count()).toBeGreaterThan(0);
+
+  // The replay plays every note on the rim and every tap as a clap.
+  await tool.evaluate(() => {
+    const w = window as unknown as { played: Record<string, number> };
+    w.played = {};
+    const original = window.lab.sound.drum.bind(window.lab.sound);
+    window.lab.sound.drum = (name, time, options) => { w.played[name] = (w.played[name] ?? 0) + 1; original(name, time, options); };
+  });
+  await frame.locator("#replaySpeed").selectOption("0.5");
+  await frame.locator("#hear").click();
+  await expect(frame.locator("#hear")).toBeDisabled();
+  await expect(frame.locator("#timeline line.playhead")).toHaveCount(1);
+  const played = await tool.evaluate(() => (window as unknown as { played: Record<string, number> }).played);
+  expect(played).toEqual({ rim: notes, clap: taps });
+
+  // A new rhythm clears the old run.
+  await frame.locator("lab-play-button button").click();
+  await frame.locator("lab-play-button button").click();
+  await frame.locator("#new").click();
+  await expect(frame.locator("#replay")).toBeHidden();
+});
+
 test("the tuner hears the fake microphone's A4 in tune and times the long tone", async ({ page }) => {
   const frame = await openTemplate(page, "Tuner & Long Tones");
   await expect(page.getByTestId("permissions")).toHaveText("Uses the microphone");
