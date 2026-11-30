@@ -100,6 +100,45 @@ test("the chord play-along plays a drum groove with a crash at the top", async (
   expect(await tool.evaluate(() => window.lab.clock.swing)).toBe(0);
 });
 
+test("the chord play-along loops the hard part and speeds up each pass", async ({ page }) => {
+  const frame = await openTemplate(page, "Chord Play-Along");
+  const tool = page.frames().find((f) => f.url().endsWith("/run.html"))!;
+  await frame.locator("#progression").fill("C G Am F");
+  await frame.locator("#loop").check();
+  await frame.locator("#loopFrom").selectOption("2");
+  await frame.locator("#loopTo").selectOption("3");
+  await frame.locator("#ramp").check();
+  await frame.locator("#rampStart").fill("180");
+  await frame.locator("#rampStart").dispatchEvent("change");
+  await frame.locator("#rampTarget").fill("200");
+  await frame.locator("#rampTarget").dispatchEvent("change");
+  await frame.locator("#rampStep").fill("10");
+  await frame.locator("#rampStep").dispatchEvent("change");
+  await expect(frame.locator("#loopInfo")).toHaveText("Looping G to Am · 180 of 200 BPM");
+  expect(await tool.evaluate(() => window.lab.clock.looping)).toMatchObject({ from: 1, to: 2 });
+
+  // Remember every chord shown after the count-in: the loop never plays C or F.
+  await tool.evaluate(() => window.lab.sound.unlock());
+  await frame.locator("lab-play-button button").click();
+  await expect(frame.locator("#current")).toHaveText("G", { timeout: 6_000 });
+  await expect(frame.locator("#loopInfo")).toHaveText("Pass 2 · 190 of 200 BPM", { timeout: 10_000 });
+  await expect(frame.locator("#current")).toHaveText("G", { timeout: 6_000 });
+  await expect(frame.locator("#loopInfo")).toHaveText("Pass 3 · 200 of 200 BPM", { timeout: 10_000 });
+
+  // Practice speed plays the same tempos slower.
+  await frame.locator("#speed input[type=range]").fill("50");
+  expect(await tool.evaluate(() => window.lab.clock.speed)).toBe(0.5);
+  expect(await tool.evaluate(() => Math.round(window.lab.clock.effectiveBpm))).toBe(100);
+  await frame.locator("lab-play-button button").click();
+
+  // Turning the ramp off returns to the tempo it worked up to; turning the loop off ends it.
+  await frame.locator("#ramp").uncheck();
+  expect(await tool.evaluate(() => Math.round(window.lab.clock.bpm))).toBe(200);
+  await frame.locator("#loop").uncheck();
+  expect(await tool.evaluate(() => window.lab.clock.looping)).toBeNull();
+  await expect(frame.locator("#loopOptions")).toBeHidden();
+});
+
 for (const title of ["Chord Quality Ear Trainer", "Scale & Mode Ear Trainer"]) {
   test(`the ${title.toLowerCase()} quizzes and reveals the answer`, async ({ page }) => {
     const frame = await openTemplate(page, title);

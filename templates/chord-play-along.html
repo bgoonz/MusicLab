@@ -6,7 +6,7 @@
   "title": "Chord Play-Along",
   "description": "Type any chord progression and play along with a band: chords, bass and drums. Practice changes at a tempo you choose.",
   "category": "Play-along",
-  "instructions": "Enter chord symbols separated by spaces (for example: C G Am F) and pick a groove. Watch the next chord coming up, and change on the downbeat. Raise the tempo once the changes are clean.",
+  "instructions": "Enter chord symbols separated by spaces (for example: C G Am F) and pick a groove. Watch the next chord coming up, and change on the downbeat. To drill a hard change, loop just those chords and let each pass speed up until you reach your target tempo.",
   "settings": [
     { "key": "progression", "label": "Chord progression", "type": "text", "default": "C G Am F", "maxLength": 200, "help": "Chord symbols separated by spaces" },
     { "key": "bpm", "label": "Tempo", "type": "number", "default": 90, "min": 40, "max": 200, "unit": "BPM" },
@@ -16,7 +16,14 @@
     { "key": "style", "label": "Chord rhythm", "type": "select", "default": "sustain",
       "options": [{ "value": "sustain", "label": "Sustained" }, { "value": "pulse", "label": "On every beat" }, { "value": "charleston", "label": "Charleston" }] },
     { "key": "sound", "label": "Chord sound", "type": "select", "default": "piano",
-      "options": [{ "value": "piano", "label": "Piano" }, { "value": "electric-piano", "label": "Electric piano" }, { "value": "organ", "label": "Organ" }, { "value": "nylon-guitar", "label": "Nylon guitar" }, { "value": "strings", "label": "Strings" }] }
+      "options": [{ "value": "piano", "label": "Piano" }, { "value": "electric-piano", "label": "Electric piano" }, { "value": "organ", "label": "Organ" }, { "value": "nylon-guitar", "label": "Nylon guitar" }, { "value": "strings", "label": "Strings" }] },
+    { "key": "loop", "label": "Loop part of the progression", "type": "boolean", "default": false },
+    { "key": "loopFrom", "label": "Loop from chord", "type": "number", "default": 1, "min": 1, "max": 32, "help": "Counting the chords from 1" },
+    { "key": "loopTo", "label": "Loop to chord", "type": "number", "default": 2, "min": 1, "max": 32 },
+    { "key": "ramp", "label": "Speed up each pass", "type": "boolean", "default": false },
+    { "key": "rampStart", "label": "Start at", "type": "number", "default": 60, "min": 40, "max": 200, "unit": "BPM" },
+    { "key": "rampTarget", "label": "Work up to", "type": "number", "default": 100, "min": 40, "max": 200, "unit": "BPM" },
+    { "key": "rampStep", "label": "Faster by", "type": "number", "default": 4, "min": 1, "max": 20, "unit": "BPM", "help": "Added after each pass" }
   ]
 }
 </script>
@@ -39,6 +46,14 @@
   .options .toggles label { display: flex; gap: 6px; align-items: center; }
   #progression { width: 100%; font-size: 1.1rem; }
   .error { min-height: 1.3em; font-size: 0.9rem; }
+  .loop-head { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; }
+  .loop-head label { display: flex; gap: 6px; align-items: center; font-weight: 600; }
+  .loop-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 16px; align-items: end; }
+  .loop-options[hidden] { display: none; }
+  .loop-options > label { display: grid; gap: 6px; }
+  .loop-options input, .loop-options select { width: 100%; }
+  .loop-options .ramp { display: flex; gap: 6px; align-items: center; min-height: 38px; }
+  #loopInfo { font-variant-numeric: tabular-nums; }
   @media (max-width: 640px) { .controls { grid-template-columns: 1fr; justify-items: center; } }
 </style>
 
@@ -53,6 +68,23 @@
   <div class="lab-card controls">
     <lab-play-button clock count-in="1"></lab-play-button>
     <lab-tempo clock min="40" max="200" value="90"></lab-tempo>
+  </div>
+
+  <div class="lab-card lab-stack">
+    <div class="loop-head">
+      <label><input type="checkbox" id="loop" /> Loop the hard part</label>
+      <span class="lab-muted" id="loopInfo"></span>
+      <lab-slider id="speed" label="Practice speed" min="50" max="100" step="5" value="100" unit="%"></lab-slider>
+    </div>
+    <div class="loop-options" id="loopOptions" hidden>
+      <label><span class="lab-label">From chord</span><select id="loopFrom"></select></label>
+      <label><span class="lab-label">To chord</span><select id="loopTo"></select></label>
+      <label class="ramp"><input type="checkbox" id="ramp" /> Speed up each pass</label>
+      <label><span class="lab-label">Start at (BPM)</span><input type="number" id="rampStart" min="40" max="200" value="60" /></label>
+      <label><span class="lab-label">Work up to (BPM)</span><input type="number" id="rampTarget" min="40" max="200" value="100" /></label>
+      <label><span class="lab-label">Faster by (BPM)</span><input type="number" id="rampStep" min="1" max="20" value="4" /></label>
+    </div>
+    <div class="error lab-bad" id="loopError"></div>
   </div>
 
   <div class="lab-card lab-stack">
@@ -129,6 +161,67 @@
       chip.textContent = symbol;
       return chip;
     }));
+    fillLoopChoices();
+  }
+
+  const clampNumber = (value, min, max, fallback) => {
+    const number = Math.round(Number(value));
+    return Number.isFinite(number) ? Math.min(max, Math.max(min, number)) : fallback;
+  };
+
+  // The loop is chosen by chord number (from 1); the clock counts bars.
+  function fillLoopChoices(from = $("loopFrom").value, to = $("loopTo").value) {
+    const options = () => chords.map((symbol, i) => new Option(`${i + 1}: ${symbol}`, String(i + 1)));
+    $("loopFrom").replaceChildren(...options());
+    $("loopTo").replaceChildren(...options());
+    const last = Math.max(1, chords.length);
+    $("loopFrom").value = String(clampNumber(from, 1, last, 1));
+    $("loopTo").value = String(clampNumber(to, 1, last, Math.min(2, last)));
+  }
+
+  function loopRange() {
+    const barsPerChord = Number($("barsPerChord").value);
+    let from = Number($("loopFrom").value) - 1;
+    let to = Number($("loopTo").value) - 1;
+    if (to < from) [from, to] = [to, from];
+    return { from, to, fromBar: from * barsPerChord, toBar: (to + 1) * barsPerChord - 1 };
+  }
+
+  const rampTarget = () => clampNumber($("rampTarget").value, 40, 200, 100);
+  let ramping = false;
+
+  function applyLoop() {
+    const on = $("loop").checked;
+    const ramp = on && $("ramp").checked;
+    $("loopOptions").hidden = !on;
+    $("loopError").textContent = "";
+    for (const id of ["rampStart", "rampTarget", "rampStep"]) $(id).disabled = !ramp;
+    if (!on || !chords.length) {
+      if (lab.clock.looping) lab.clock.loop(null);
+    } else {
+      const { fromBar, toBar } = loopRange();
+      const options = { from: fromBar, to: toBar };
+      if (ramp) options.ramp = { start: clampNumber($("rampStart").value, 40, 200, 60), target: rampTarget(), step: clampNumber($("rampStep").value, 1, 20, 4) };
+      try {
+        lab.clock.loop(options);
+      } catch {
+        $("loopError").textContent = "Stop first to loop chords that come before where you started.";
+      }
+    }
+    // Leaving a ramp: go back to the tempo it was working up to.
+    if (ramping && !ramp) lab.clock.bpm = rampTarget();
+    ramping = ramp;
+    showLoopInfo();
+  }
+
+  function showLoopInfo() {
+    const looping = lab.clock.looping;
+    if (!looping || !chords.length) { $("loopInfo").textContent = ""; return; }
+    const { from, to } = loopRange();
+    const tempo = ramping ? ` · ${Math.round(lab.clock.bpm)} of ${rampTarget()} BPM` : "";
+    $("loopInfo").textContent = lab.clock.running
+      ? `Pass ${looping.pass + 1}${tempo}`
+      : `Looping ${from === to ? chords[from] : `${chords[from]} to ${chords[to]}`}${tempo}`;
   }
 
   function chipsForValid() {
@@ -181,8 +274,8 @@
     }
     if (!groove) return;
     const level = $("drumVolume").value / 100;
-    // A crash marks the top of each pass through the progression.
-    if (step === 0 && bar % (chords.length * $("barsPerChord").value) === 0) lab.sound.drum("crash", time, { velocity: 0.55 * level });
+    // A crash marks the top of each pass through the progression, or through the loop.
+    if (step === 0 && (bar % (chords.length * $("barsPerChord").value) === 0 || bar === lab.clock.looping?.from)) lab.sound.drum("crash", time, { velocity: 0.55 * level });
     for (const [name, velocity] of groove[step % groove.length]) lab.sound.drum(name, time, { velocity: velocity * level });
   });
 
@@ -196,7 +289,10 @@
     const beats = lab.clock.meter.beats;
     const index = Math.floor(bar / barsPerChord) % chords.length;
     const lastBarOfChord = bar % barsPerChord === barsPerChord - 1;
-    const nextIndex = lastBarOfChord && beat >= beats - 2 ? (index + 1) % chords.length : index;
+    let nextIndex = lastBarOfChord && beat >= beats - 2 ? (index + 1) % chords.length : index;
+    // At the end of a loop the next chord is the loop's first.
+    const looping = lab.clock.looping;
+    if (looping && nextIndex !== index && bar === looping.to) nextIndex = Math.floor(looping.from / barsPerChord) % chords.length;
     const symbol = chords[index];
     const style = $("style").value;
     const instrument = $("sound").value;
@@ -217,18 +313,27 @@
   });
 
   // This session, across every time play is pressed: for the practice recap.
-  let barsPlayed = 0, topBpm = 0;
-  lab.clock.on("start", () => { topBpm = Math.max(topBpm, Math.round(lab.clock.bpm)); });
+  // Tempos are what was heard, so a practice speed below 100% counts as slower.
+  let barsPlayed = 0, topBpm = 0, passes = 0;
+  const noteTempo = () => { topBpm = Math.max(topBpm, Math.round(lab.clock.effectiveBpm)); };
+  lab.clock.on("start", () => { noteTempo(); showLoopInfo(); });
+  lab.clock.on("loop", () => {
+    if (lab.clock.running && lab.clock.looping?.pass) { passes += 1; noteTempo(); }
+    showLoopInfo();
+  });
   lab.clock.onBeat(({ beat, countingIn }) => { if (!countingIn && beat === 0 && chords.length) barsPlayed += 1; });
 
   lab.clock.on("stop", () => {
     show(-1, -1, "Ready");
+    showLoopInfo();
     if (!barsPlayed) return;
-    topBpm = Math.max(topBpm, Math.round(lab.clock.bpm));
+    noteTempo();
+    const measurements = { "top BPM": topBpm, "bars played": barsPlayed };
+    if (passes) measurements["loop passes"] = passes;
     lab.result({
-      summary: `${barsPlayed} bars of ${chords.join(" ")} up to ${topBpm} BPM`.slice(0, 200),
+      summary: `${barsPlayed} bars of ${chords.join(" ")} up to ${topBpm} BPM${passes ? `, ${passes} loop passes` : ""}`.slice(0, 200),
       reps: barsPlayed,
-      measurements: { "top BPM": topBpm, "bars played": barsPlayed },
+      measurements,
     });
   });
 
@@ -236,8 +341,19 @@
     lab.save({
       progression: $("progression").value, barsPerChord: $("barsPerChord").value, style: $("style").value,
       sound: $("sound").value, bassSound: $("bassSound").value, drums: $("drums").value,
-      drumVolume: $("drumVolume").value, bass: $("bass").checked, click: $("click").checked, bpm: Math.round(lab.clock.bpm),
+      drumVolume: $("drumVolume").value, bass: $("bass").checked, click: $("click").checked,
+      // While ramping the clock shows the ramp's tempo; keep the tempo being worked up to.
+      bpm: ramping ? rampTarget() : Math.round(lab.clock.bpm),
+      loop: $("loop").checked, loopFrom: Number($("loopFrom").value) || 1, loopTo: Number($("loopTo").value) || 1,
+      ramp: $("ramp").checked, rampStart: clampNumber($("rampStart").value, 40, 200, 60), rampTarget: rampTarget(),
+      rampStep: clampNumber($("rampStep").value, 1, 20, 4), speed: $("speed").value,
     });
+  }
+  const useSpeed = () => { lab.clock.speed = $("speed").value / 100; };
+  $("speed").addEventListener("input", useSpeed);
+  $("speed").addEventListener("change", () => { useSpeed(); persist(); });
+  for (const id of ["loop", "loopFrom", "loopTo", "ramp", "rampStart", "rampTarget", "rampStep"]) {
+    $(id).addEventListener("change", () => { applyLoop(); persist(); });
   }
   $("drums").addEventListener("change", () => { useDrums(); persist(); });
   $("drumVolume").addEventListener("change", persist);
@@ -249,15 +365,16 @@
   $("sound").addEventListener("change", () => { preload(); persist(); });
   $("bassSound").addEventListener("change", () => { preload(); persist(); });
 
-  $("progression").addEventListener("input", () => { parse(); persist(); });
+  $("progression").addEventListener("input", () => { parse(); applyLoop(); persist(); });
   $("preset").addEventListener("change", (event) => {
     if (!event.target.value) return;
     $("progression").value = event.target.value;
     event.target.value = "";
     parse();
+    applyLoop();
     persist();
   });
-  $("barsPerChord").addEventListener("change", persist);
+  $("barsPerChord").addEventListener("change", () => { applyLoop(); persist(); });
   $("style").addEventListener("change", persist);
   document.querySelector("lab-tempo").addEventListener("change", persist);
 
@@ -274,7 +391,16 @@
     if (saved?.drumVolume !== undefined) $("drumVolume").value = saved.drumVolume;
     if (saved?.bass !== undefined) $("bass").checked = saved.bass;
     if (saved?.click !== undefined) $("click").checked = saved.click;
+    if (saved?.speed !== undefined) $("speed").value = saved.speed;
+    $("loop").checked = Boolean(start.loop);
+    $("ramp").checked = Boolean(start.ramp);
+    $("rampStart").value = clampNumber(start.rampStart, 40, 200, 60);
+    $("rampTarget").value = clampNumber(start.rampTarget, 40, 200, 100);
+    $("rampStep").value = clampNumber(start.rampStep, 1, 20, 4);
     parse();
+    fillLoopChoices(start.loopFrom, start.loopTo);
+    useSpeed();
+    applyLoop();
     preload();
     useDrums();
   });

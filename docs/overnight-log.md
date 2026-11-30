@@ -63,3 +63,19 @@ Every commit on this branch passed `npm run typecheck`, `npm test` (Vitest) and
   themselves (de-duplicated). The pure parts (`packages/sdk/src/loop.ts`, bar numbering from a
   loop's first bar in `position.ts`) have unit tests; `tests/e2e/sdk.spec.ts` runs the real
   audio clock in Chromium: count-in, three ramped passes and a stop; play-on and restart; speed.
+
+### 4. Chord Play-Along: loop the hard part and ramp to performance tempo
+
+- New "Loop the hard part" card: pick a range of chords (by number), and optionally "Speed up
+  each pass" from a start tempo to a target by a step. Built on `lab.clock.loop` with a ramp, so
+  the count-in leads straight into the loop and each pass is a little faster.
+- Shows "Looping G to Am · 180 of 200 BPM" before playing and "Pass 3 · 200 of 200 BPM" while
+  playing; the "next chord" hint wraps to the loop's first chord, and a crash marks each pass.
+- "Practice speed" slider (50–100%) uses `lab.clock.speed`. The session result now counts the
+  tempo heard (so 50% speed counts as half) and the number of loop passes.
+- Turning the ramp off returns to the tempo it was working up to. Seven new manifest settings
+  (loop, loopFrom, loopTo, ramp, rampStart, rampTarget, rampStep) so a routine can preset a
+  loop drill; the starter warm-up lists them with their defaults.
+- Browser test: loops chords 2–3 of C G Am F at 180→200 BPM by 10, checks the passes, the
+  tempos, practice speed and turning both off. Caught and fixed a CSS bug where the hidden loop
+  options still showed (`display: grid` beat `hidden`).
