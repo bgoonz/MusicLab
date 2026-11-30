@@ -6,6 +6,7 @@ import { newLesson, today } from "../services/lessons";
 import { tidyTranscript } from "./transcript";
 import { CleanupStatus, useLessonCleanup } from "./useCleanup";
 import { usePageMeta } from "../app/page-meta";
+import { modelName } from "../app/free-ai";
 
 /** Paste a lesson transcript or notes; AI turns it into clean notes and a practice plan. */
 export function NewLessonPage() {
@@ -117,7 +118,12 @@ export function NewLessonPage() {
       {saveError && <p className="error" role="alert">{saveError}</p>}
       {cleanup.ready && !cleanup.hasKey && (
         <p className="muted small">
-          Cleaning up needs an OpenRouter API key. <button type="button" className="link" onClick={cleanup.openKeySettings}>Add a key</button>
+          {cleanup.needs ?? "Cleaning up needs an OpenRouter API key."} <button type="button" className="link" onClick={cleanup.openKeySettings}>Add a key</button>
+        </p>
+      )}
+      {cleanup.free && (
+        <p className="muted small" data-testid="lesson-free">
+          Cleanup is a free AI request on {modelName(cleanup.free.model)}: {cleanup.free.remaining} of {cleanup.free.limit} left for lessons and the planner.
         </p>
       )}
       <p className="muted small">

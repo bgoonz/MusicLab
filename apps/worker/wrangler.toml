@@ -13,16 +13,18 @@ command = "npm run build"
 [vars]
 FIREBASE_PROJECT_ID = "practice-lab-dev-9d0aa3"
 APP_ORIGINS = "https://practice-lab-dev-9d0aa3.web.app,https://practice-lab-dev-9d0aa3.firebaseapp.com"
-FREE_BUILDS = "2"
+# Free builds per user, in order, as model:effort:count. 2 on Claude Opus 5.5, then 10 on GPT-6.2 Sol.
+FREE_TIERS = "anthropic/claude-opus-5.5:low:2,openai/gpt-6.2-sol:medium:10"
 FREE_REPAIRS_PER_BUILD = "2"
-FREE_MODEL = "anthropic/claude-opus-5.5"
-FREE_EFFORT = "low"
+# Free requests for everything else (lesson notes, the planner), as model:effort:count.
+FREE_ASSISTS = "deepseek/deepseek-v4.1-flash:medium:10"
 # $50 for the launch period (until the end of LAUNCH_ENDS, UTC), then $10 each calendar month.
 LAUNCH_CAP_USD = "50"
 LAUNCH_ENDS = "2026-12-31"
 MONTHLY_CAP_USD = "10"
 # Held from the budget while a build runs; the real cost is charged when it ends.
 RESERVE_USD = "0.5"
+ASSIST_RESERVE_USD = "0.05"
 
 [[d1_databases]]
 binding = "DB"

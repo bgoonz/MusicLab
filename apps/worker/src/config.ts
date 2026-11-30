@@ -1,11 +1,13 @@
-import { EFFORTS, type Effort } from "@practice-lab/protocol";
+import { EFFORTS, type Effort, type FreeTier } from "@practice-lab/protocol";
 import type { Limits } from "./store";
 
 /** Settings from wrangler.toml [vars] (and the OPENROUTER_API_KEY secret). */
 export interface FreeConfig {
   limits: Limits;
-  model: string;
-  effort: Effort;
+  /** Which model each free build uses, in order; `limits.builds` is their total. */
+  tiers: FreeTier[];
+  /** The model, effort and number of free requests for everything else (lesson notes, the planner). */
+  assists: FreeTier;
   /** Monthly cap in US dollars after the launch period. */
   monthlyCapUsd: number;
   /** A higher cap for the launch period, which runs until the end of `launchEnds` (UTC, YYYY-MM-DD). */
@@ -13,6 +15,8 @@ export interface FreeConfig {
   launchEnds: string;
   /** Held from the budget while a run is in progress; the real cost is charged when it ends. */
   reserveUsd: number;
+  /** The same for a lesson-notes or planner request, which costs far less. */
+  assistReserveUsd: number;
   firebaseProjectId: string;
   appOrigins: string[];
 }
@@ -23,21 +27,51 @@ export function readConfig(env: Record<string, unknown>): FreeConfig {
     if (!Number.isFinite(value) || value < 0) throw new Error(`${name} must be a number`);
     return value;
   };
-  const effort = String(env.FREE_EFFORT ?? "low") as Effort;
-  if (!EFFORTS.includes(effort)) throw new Error(`FREE_EFFORT must be one of ${EFFORTS.join(", ")}`);
+  const tiers = parseTiers(String(env.FREE_TIERS ?? "anthropic/claude-opus-5.5:low:2,openai/gpt-6.2-sol:medium:10"));
+  const assists = parseTiers(String(env.FREE_ASSISTS ?? "deepseek/deepseek-v4.1-flash:medium:10"));
+  if (assists.length !== 1) throw new Error("FREE_ASSISTS is one model:effort:count");
   const projectId = String(env.FIREBASE_PROJECT_ID ?? "");
   if (!projectId) throw new Error("FIREBASE_PROJECT_ID is required");
   return {
-    limits: { builds: number("FREE_BUILDS", 2), repairsPerBuild: number("FREE_REPAIRS_PER_BUILD", 2) },
-    model: String(env.FREE_MODEL ?? "anthropic/claude-opus-5.5"),
-    effort,
+    limits: { builds: tiers.reduce((sum, tier) => sum + tier.builds, 0), repairsPerBuild: number("FREE_REPAIRS_PER_BUILD", 2), assists: assists[0]!.builds },
+    tiers,
+    assists: assists[0]!,
     monthlyCapUsd: number("MONTHLY_CAP_USD", 10),
     launchCapUsd: number("LAUNCH_CAP_USD", 50),
     launchEnds: String(env.LAUNCH_ENDS ?? ""),
     reserveUsd: number("RESERVE_USD", 0.5),
+    assistReserveUsd: number("ASSIST_RESERVE_USD", 0.05),
     firebaseProjectId: projectId,
     appOrigins: String(env.APP_ORIGINS ?? "").split(",").map((o) => o.trim()).filter(Boolean),
   };
+}
+
+/** "model:effort:builds,model:effort:builds", e.g. "anthropic/claude-opus-5.5:low:2,openai/gpt-6.2-sol:medium:10". */
+export function parseTiers(text: string): FreeTier[] {
+  const tiers = text.split(",").map((part) => part.trim()).filter(Boolean).map((part) => {
+    // From the right, since a model id can itself contain a colon ("…:free").
+    const pieces = part.split(":");
+    const builds = pieces.pop();
+    const effort = pieces.pop();
+    const model = pieces.join(":");
+    if (!model || !/^[\w.-]+\/[\w.:-]+$/.test(model)) throw new Error(`FREE_TIERS: "${part}" needs a model id`);
+    if (!EFFORTS.includes(effort as Effort)) throw new Error(`FREE_TIERS: "${part}" needs an effort (${EFFORTS.join(", ")})`);
+    const count = Number(builds);
+    if (!Number.isInteger(count) || count < 1) throw new Error(`FREE_TIERS: "${part}" needs a whole number of builds`);
+    return { model, effort: effort as Effort, builds: count };
+  });
+  if (!tiers.length) throw new Error("FREE_TIERS is empty");
+  return tiers;
+}
+
+/** The tier for a user's build number `index` (0 = their first); past the end, the last tier. */
+export function tierFor(tiers: FreeTier[], index: number): FreeTier {
+  let start = 0;
+  for (const tier of tiers) {
+    if (index < start + tier.builds) return tier;
+    start += tier.builds;
+  }
+  return tiers.at(-1)!;
 }
 
 export const toMicro = (usd: number) => Math.round(usd * 1_000_000);

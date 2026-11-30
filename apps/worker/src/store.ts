@@ -17,18 +17,22 @@ export interface D1Database {
   batch(statements: D1PreparedStatement[]): Promise<D1Result[]>;
 }
 
-export type RunKind = "build" | "repair";
+/** A tool build, a fix for a build's errors, or another AI request (lesson notes, the planner). */
+export type RunKind = "build" | "repair" | "assist";
 
 export interface Limits {
   /** Free builds per user. */
   builds: number;
   /** Repairs ("fix the error") allowed per build used. */
   repairsPerBuild: number;
+  /** Free requests for everything else (lesson notes, the planner). */
+  assists: number;
 }
 
 export interface UserUsage {
   builds: number;
   repairs: number;
+  assists: number;
 }
 
 export interface BudgetUsage {
@@ -45,8 +49,8 @@ export class FreeStore {
   constructor(private readonly db: D1Database) {}
 
   async usage(uid: string): Promise<UserUsage> {
-    const row = await this.db.prepare("SELECT builds, repairs FROM free_users WHERE uid = ?").bind(uid).first<UserUsage>();
-    return row ?? { builds: 0, repairs: 0 };
+    const row = await this.db.prepare("SELECT builds, repairs, assists FROM free_users WHERE uid = ?").bind(uid).first<UserUsage>();
+    return row ?? { builds: 0, repairs: 0, assists: 0 };
   }
 
   async budget(period: string): Promise<BudgetUsage> {
@@ -61,15 +65,19 @@ export class FreeStore {
   async begin(run: { id: string; uid: string; kind: RunKind; period: string; capMicro: number; reserveMicro: number; limits: Limits; now: number }): Promise<BeginResult> {
     await this.reclaimStale(run.now);
     await this.db.prepare("INSERT OR IGNORE INTO free_users (uid, created_at) VALUES (?, ?)").bind(run.uid, run.now).run();
-    const allowed = run.kind === "build" ? "builds < ?" : "repairs < builds * ?";
-    const limit = run.kind === "build" ? run.limits.builds : run.limits.repairsPerBuild;
+    const allowed = { build: "builds < ?", repair: "repairs < builds * ?", assist: "assists < ?" }[run.kind];
+    const limit = { build: run.limits.builds, repair: run.limits.repairsPerBuild, assist: run.limits.assists }[run.kind];
     const took = await this.db
       .prepare(`UPDATE free_users SET busy_until = ? WHERE uid = ? AND busy_until < ? AND ${allowed}`)
       .bind(run.now + RUN_TIMEOUT_MS, run.uid, run.now, limit)
       .run();
     if (took.meta.changes !== 1) {
-      const row = await this.db.prepare("SELECT builds, repairs, busy_until AS busyUntil FROM free_users WHERE uid = ?").bind(run.uid).first<UserUsage & { busyUntil: number }>();
-      const usedUp = run.kind === "build" ? row!.builds >= run.limits.builds : row!.repairs >= row!.builds * run.limits.repairsPerBuild;
+      const row = (await this.db.prepare("SELECT builds, repairs, assists FROM free_users WHERE uid = ?").bind(run.uid).first<UserUsage>())!;
+      const usedUp = {
+        build: row.builds >= run.limits.builds,
+        repair: row.repairs >= row.builds * run.limits.repairsPerBuild,
+        assist: row.assists >= run.limits.assists,
+      }[run.kind];
       return { ok: false, reason: usedUp ? "used_up" : "busy" };
     }
 
@@ -92,7 +100,7 @@ export class FreeStore {
 
   /** Settle a run: charge what it cost, free the reservation and the user's slot, and count it if it worked. */
   async finish(run: { id: string; uid: string; kind: RunKind; period: string; reserveMicro: number; costMicro: number; ok: boolean; title?: string; error?: string; now: number; releaseUser?: boolean }) {
-    const counter = run.kind === "build" ? "builds" : "repairs";
+    const counter = ({ build: "builds", repair: "repairs", assist: "assists" } as const)[run.kind];
     await this.db.batch([
       this.db
         .prepare("UPDATE free_budget SET reserved_micro = MAX(0, reserved_micro - ?), spent_micro = spent_micro + ? WHERE period = ?")

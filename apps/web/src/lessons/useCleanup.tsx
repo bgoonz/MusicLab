@@ -20,7 +20,7 @@ export function useLessonCleanup() {
   useEffect(() => () => abort.current?.abort(), []);
 
   async function run(transcript: string): Promise<{ digest: LessonDigest; usage?: GenerateUsage } | null> {
-    const generator = ai.generator();
+    const generator = ai.assistGenerator();
     if (!generator) {
       ai.openKeySettings();
       return null;
@@ -46,6 +46,7 @@ export function useLessonCleanup() {
       return null;
     } finally {
       if (abort.current === controller) abort.current = null;
+      if (generator.kind === "free") ai.refreshFree();
     }
   }
 
@@ -53,7 +54,11 @@ export function useLessonCleanup() {
     state,
     run,
     cancel: () => abort.current?.abort(),
-    hasKey: ai.keySource !== "none",
+    hasKey: ai.assistSource !== "none",
+    /** Why cleanup can't run (no key, free requests used up…), or null. */
+    needs: ai.assistMessage,
+    /** Free requests left, when cleanup uses them. */
+    free: ai.assistSource === "free" && ai.free ? ai.free.assists : null,
     ready: ai.ready,
     openKeySettings: ai.openKeySettings,
   };

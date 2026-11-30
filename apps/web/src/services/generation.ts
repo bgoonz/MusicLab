@@ -18,6 +18,7 @@ import type {
   PlannerEvent,
   PlannerReply,
   PlannerRequest,
+  FreeOffer,
   FreeStatus,
   ModelInfo,
   ServerStatus,
@@ -149,18 +150,34 @@ export async function fetchFreeStatus(token: string): Promise<FreeStatus | null>
   }
 }
 
-/** Builds tools through the free-builds API. Lessons and the planner still need the user's own key. */
+/** What every account gets, shown before signing in; null when free AI isn't offered. */
+export async function fetchFreeOffer(): Promise<FreeOffer | null> {
+  if (!FREE_API) return null;
+  try {
+    const response = await fetch(`${FREE_API}/free/offer`);
+    return response.ok ? ((await response.json()) as FreeOffer) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Uses the free AI API: tool builds, lesson notes and the planner, each on the model the API picks. */
 export function freeGenerator(idToken: () => Promise<string | null>): ToolGenerator {
-  const ownKeyOnly = () => Promise.reject(new Error("Free builds only cover tools. Add your own OpenRouter key for lesson notes and the planner."));
+  const auth = async () => {
+    const token = await idToken();
+    if (!token) throw new Error("Sign in to use your free AI requests.");
+    return { Authorization: `Bearer ${token}` };
+  };
   return {
     kind: "free",
-    generate: async (request, onEvent, signal) => {
-      const token = await idToken();
-      if (!token) throw new Error("Sign in to use your free tool builds.");
-      return postStream<GenerateEvent, GenerateResult>(`${FREE_API}/free/generate`, request, signal, onEvent, (event) =>
-        event.type === "tool" ? { tool: event.tool, summary: event.summary, usage: event.usage } : undefined, { Authorization: `Bearer ${token}` });
-    },
-    digestLesson: ownKeyOnly,
-    plan: ownKeyOnly,
+    generate: async (request, onEvent, signal) =>
+      postStream<GenerateEvent, GenerateResult>(`${FREE_API}/free/generate`, request, signal, onEvent, (event) =>
+        event.type === "tool" ? { tool: event.tool, summary: event.summary, usage: event.usage } : undefined, await auth()),
+    digestLesson: async (request, onEvent, signal) =>
+      postStream<DigestLessonEvent, { digest: LessonDigest; usage?: GenerateUsage }>(`${FREE_API}/free/lesson`, request, signal, onEvent, (event) =>
+        event.type === "lesson" ? { digest: event.digest, usage: event.usage } : undefined, await auth()),
+    plan: async (request, onEvent, signal) =>
+      postStream<PlannerEvent, { plan: PlannerReply; usage?: GenerateUsage }>(`${FREE_API}/free/plan`, request, signal, onEvent, (event) =>
+        event.type === "plan" ? { plan: event.plan, usage: event.usage } : undefined, await auth()),
   };
 }

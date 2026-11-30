@@ -77,19 +77,38 @@ export interface ServerStatus {
   message?: string;
 }
 
+/** A run of free builds on one model: the first `builds` builds use it, then the next tier starts. */
+export interface FreeTier {
+  model: string;
+  effort: Effort;
+  builds: number;
+}
+
+/** What every account gets: shown before signing in. */
+export interface FreeOffer {
+  limit: number;
+  tiers: FreeTier[];
+  /** Free requests for everything else (lesson notes, the planner): `builds` is how many. */
+  assists: FreeTier;
+}
+
 /** A signed-in user's free AI tool builds, paid for with the app's key (apps/worker). */
 export interface FreeStatus {
-  /** Free builds each account gets. */
+  /** Free builds each account gets, all tiers together. */
   limit: number;
   used: number;
   remaining: number;
   /** False once this month's free-build budget is spent by everyone together. */
   budgetOpen: boolean;
-  /** The model and effort free builds always use. */
+  /** In order: e.g. 2 builds on the best model, then 10 on a faster, cheaper one. */
+  tiers: FreeTier[];
+  /** The model and effort the next free build uses (the last tier's once all are used). */
   model: string;
   effort: Effort;
   /** When the budget starts again (ISO date). */
   resetsAt: string;
+  /** Free requests for everything else (lesson notes, the planner). */
+  assists: { limit: number; used: number; remaining: number; model: string; effort: Effort };
 }
 
 /** Why a free build was refused. */

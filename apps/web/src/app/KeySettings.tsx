@@ -1,13 +1,17 @@
 import { checkApiKey } from "@practice-lab/generator";
-import type { ServerStatus } from "@practice-lab/protocol";
+import type { FreeOffer, FreeStatus, ServerStatus } from "@practice-lab/protocol";
 import { useState } from "react";
 import { maskKey } from "../services/secrets";
+import { FreeAiNote } from "./free-ai";
 
 interface KeySettingsProps {
   savedKey: string | null;
   server: ServerStatus | null;
   /** About the free builds on the app's key, when that's why a key is needed (or how to avoid one). */
   freeMessage?: string | null;
+  /** The free AI on offer, explained in the dialog. */
+  free?: FreeStatus | null;
+  freeOffer?: FreeOffer | null;
   onSave: (key: string) => Promise<void>;
   onRemove: () => Promise<void>;
   /** Shown as a dialog unless inline (the settings page). */
@@ -16,7 +20,7 @@ interface KeySettingsProps {
 }
 
 /** Bring-your-own-key: enter, test and remove an OpenRouter API key kept in this browser. */
-export function KeySettings({ savedKey, server, freeMessage, onSave, onRemove, onClose, inline }: KeySettingsProps) {
+export function KeySettings({ savedKey, server, freeMessage, free, freeOffer, onSave, onRemove, onClose, inline }: KeySettingsProps) {
   const [draft, setDraft] = useState("");
   const [message, setMessage] = useState<{ tone: "good" | "bad" | "info"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -67,6 +71,8 @@ export function KeySettings({ savedKey, server, freeMessage, onSave, onRemove, o
               : "Add a key to generate tools. You pay OpenRouter directly for what you use."}
           </p>
         )}
+
+        {!savedKey && <FreeAiNote status={free ?? null} offer={freeOffer ?? null} />}
 
         <details className="key-guide" open={!savedKey} data-testid="key-guide">
           <summary>How to get a key</summary>

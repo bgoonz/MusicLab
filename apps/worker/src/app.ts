@@ -1,11 +1,32 @@
-import { GenerationError, OpenRouterError, generateTool, type ChatModel, type GeneratorSources } from "@practice-lab/generator";
-import { GenerateRequestSchema, type FreeRefusal, type FreeStatus, type GenerateEvent } from "@practice-lab/protocol";
-import { Hono } from "hono";
+import {
+  GenerationError,
+  OpenRouterError,
+  digestLesson,
+  generateTool,
+  planPractice,
+  summarizeTemplates,
+  type ChatModel,
+  type GeneratorSources,
+} from "@practice-lab/generator";
+import {
+  DigestLessonRequestSchema,
+  GenerateRequestSchema,
+  PlannerRequestSchema,
+  type FreeOffer,
+  type FreeRefusal,
+  type FreeStatus,
+  type DigestLessonEvent,
+  type FreeTier,
+  type GenerateEvent,
+  type PlannerEvent,
+} from "@practice-lab/protocol";
+import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 import { stream } from "hono/streaming";
+import type { z } from "zod";
 import type { VerifyToken } from "./auth";
-import { budgetPeriod, toMicro, type FreeConfig } from "./config";
+import { budgetPeriod, tierFor, toMicro, type FreeConfig } from "./config";
 import type { FreeStore, RunKind } from "./store";
 
 export interface FreeAppDeps {
@@ -21,14 +42,22 @@ export interface FreeAppDeps {
   waitUntil?: (promise: Promise<unknown>) => void;
 }
 
-const REFUSALS: Record<FreeRefusal, { status: 401 | 403 | 409 | 503; message: (d: { limit: number; resetsAt: string }) => string }> = {
-  signed_out: { status: 401, message: () => "Sign in to use your free tool builds." },
-  used_up: { status: 403, message: ({ limit }) => `You've used your ${limit} free tool builds. Add your own OpenRouter key to keep building.` },
-  busy: { status: 409, message: () => "One of your free builds is already running. Wait for it to finish, then try again." },
+type Env = { Variables: { uid: string } };
+
+const REFUSALS: Record<FreeRefusal, { status: 401 | 403 | 409 | 503; message: (d: { kind: RunKind; limit: number; resetsAt: string }) => string }> = {
+  signed_out: { status: 401, message: () => "Sign in to use your free AI requests." },
+  used_up: {
+    status: 403,
+    message: ({ kind, limit }) =>
+      kind === "assist"
+        ? `You've used your ${limit} free AI requests for lesson notes and the planner. Add your own OpenRouter key to keep using them.`
+        : `You've used your ${limit} free tool builds. Add your own OpenRouter key to keep building.`,
+  },
+  busy: { status: 409, message: () => "One of your free AI requests is already running. Wait for it to finish, then try again." },
   budget: {
     status: 503,
     message: ({ resetsAt }) =>
-      `Other new users have used up this month's free AI budget. Free builds come back on ${new Date(resetsAt).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" })}; until then you can add your own OpenRouter key to keep building.`,
+      `Other new users have used up this month's free AI budget. It comes back on ${new Date(resetsAt).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" })}; until then you can add your own OpenRouter key.`,
   },
 };
 
@@ -52,85 +81,116 @@ function metered(chat: ChatModel) {
   return { model, totals };
 }
 
+const issues = (error: z.ZodError) => error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
+
 /**
- * The free-builds API: each signed-in user gets a few AI tool builds on the app's OpenRouter key,
- * always with one model and effort, inside a monthly budget shared by everyone.
+ * The free AI API. Each signed-in user gets, on the app's OpenRouter key and inside a monthly
+ * budget shared by everyone:
+ * - a set number of tool builds, the first few on the best model and the rest on a cheaper one
+ *   (FREE_TIERS), plus a couple of error fixes per build;
+ * - a set number of requests for everything else, lesson notes and the planner (FREE_ASSISTS).
  *
+ *   GET  /free/offer     → FreeOffer (no sign-in needed)
  *   GET  /free/status    → FreeStatus
  *   POST /free/generate  → newline-delimited GenerateEvent JSON, like the dev server's /api/generate
+ *   POST /free/lesson    → DigestLessonEvent JSON lines, like /api/lesson
+ *   POST /free/plan      → PlannerEvent JSON lines, like /api/plan
  */
 export function createFreeApp(deps: FreeAppDeps) {
   const { config, store } = deps;
   const now = deps.now ?? (() => new Date());
   const newId = deps.newId ?? (() => crypto.randomUUID());
-  const app = new Hono<{ Variables: { uid: string } }>();
+  const templates = summarizeTemplates(deps.sources.templates);
+  const app = new Hono<Env>();
 
   app.use("/free/*", cors({ origin: config.appOrigins, allowMethods: ["GET", "POST", "OPTIONS"], allowHeaders: ["Authorization", "Content-Type"], maxAge: 86_400 }));
 
+  // What every account gets, for people who haven't signed in yet. Public: it's the same for everyone.
+  app.get("/free/offer", (c) => {
+    const offer: FreeOffer = { limit: config.limits.builds, tiers: config.tiers, assists: config.assists };
+    c.header("Cache-Control", "public, max-age=300");
+    return c.json(offer);
+  });
+
   // Only the app may spend the key, and only for a signed-in user.
   app.use("/free/*", async (c, next) => {
-    if (c.req.method === "OPTIONS") return next();
+    if (c.req.method === "OPTIONS" || c.req.path === "/free/offer") return next();
     const origin = c.req.header("origin");
     if (!origin || !config.appOrigins.includes(origin)) return c.json({ error: "Requests from other sites aren't allowed." }, 403);
     const token = /^Bearer (.+)$/.exec(c.req.header("authorization") ?? "")?.[1];
     const user = token ? await deps.verify(token) : null;
-    if (!user) return c.json({ error: REFUSALS.signed_out.message({ limit: 0, resetsAt: "" }), code: "signed_out" }, 401);
+    if (!user) return c.json({ error: REFUSALS.signed_out.message({ kind: "build", limit: 0, resetsAt: "" }), code: "signed_out" }, 401);
     c.set("uid", user.uid);
     return next();
   });
 
   app.get("/free/status", async (c) => {
-    const at = now();
-    const { period, capMicro, resetsAt } = budgetPeriod(config, at);
+    const { period, capMicro, resetsAt } = budgetPeriod(config, now());
     const [usage, budget] = await Promise.all([store.usage(c.get("uid")), store.budget(period)]);
+    const next = tierFor(config.tiers, usage.builds);
     const status: FreeStatus = {
       limit: config.limits.builds,
       used: Math.min(usage.builds, config.limits.builds),
       remaining: Math.max(0, config.limits.builds - usage.builds),
       budgetOpen: budget.spentMicro + budget.reservedMicro + toMicro(config.reserveUsd) <= capMicro,
-      model: config.model,
-      effort: config.effort,
+      tiers: config.tiers,
+      model: next.model,
+      effort: next.effort,
       resetsAt,
+      assists: {
+        limit: config.limits.assists,
+        used: Math.min(usage.assists, config.limits.assists),
+        remaining: Math.max(0, config.limits.assists - usage.assists),
+        model: config.assists.model,
+        effort: config.assists.effort,
+      },
     };
     c.header("Cache-Control", "no-store");
     return c.json(status);
   });
 
-  app.post("/free/generate", bodyLimit({ maxSize: 512 * 1024 }), async (c) => {
-    if (!(c.req.header("content-type") ?? "").toLowerCase().startsWith("application/json")) return c.json({ error: "Send JSON." }, 415);
-    const parsed = GenerateRequestSchema.safeParse(await c.req.json().catch(() => null));
-    if (!parsed.success) return c.json({ error: parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ") }, 400);
-
+  /**
+   * One free run: take the user's slot and reserve budget (or say why not), stream the work's events,
+   * then charge what it really cost and count it if it worked.
+   */
+  async function run<E extends { type: string }>(
+    c: Context<Env>,
+    kind: RunKind,
+    work: (tier: FreeTier, chat: ChatModel, signal: AbortSignal, send: (event: E) => Promise<unknown>) => Promise<{ title: string }>,
+    failure: string,
+  ) {
     const uid = c.get("uid");
-    const kind: RunKind = parsed.data.mode === "repair" ? "repair" : "build";
     const at = now();
     const { period, capMicro, resetsAt } = budgetPeriod(config, at);
-    const reserveMicro = toMicro(config.reserveUsd);
+    const reserveMicro = toMicro(kind === "assist" ? config.assistReserveUsd : config.reserveUsd);
     const id = newId();
     const begun = await store.begin({ id, uid, kind, period, capMicro, reserveMicro, limits: config.limits, now: at.getTime() });
     if (!begun.ok) {
       const refusal = REFUSALS[begun.reason];
-      return c.json({ error: refusal.message({ limit: config.limits.builds, resetsAt }), code: begun.reason }, refusal.status);
+      const limit = kind === "assist" ? config.limits.assists : config.limits.builds;
+      return c.json({ error: refusal.message({ kind, limit, resetsAt }), code: begun.reason }, refusal.status);
     }
 
-    // Free builds always use the configured model and effort, whatever the request asked for.
-    const request = { ...parsed.data, model: config.model, effort: config.effort };
+    // The model comes from the user's usage, whatever the request asked for: a build uses the tier of
+    // the build it is (their 3rd build, the 3rd slot), a repair the tier of the build it fixes. The
+    // user's slot is held now, so their counts can't change underneath this.
+    const { builds } = await store.usage(uid);
+    const tier = kind === "assist" ? config.assists : tierFor(config.tiers, kind === "build" ? builds : Math.max(0, builds - 1));
     const { model: chat, totals } = metered(deps.chat);
     c.header("Content-Type", "application/x-ndjson; charset=utf-8");
     c.header("Cache-Control", "no-store");
     return stream(c, async (out) => {
       const controller = new AbortController();
       out.onAbort(() => controller.abort());
-      const send = (event: GenerateEvent) => out.write(`${JSON.stringify(event)}\n`);
+      const send = (event: E) => out.write(`${JSON.stringify(event)}\n`);
       let outcome: { ok: boolean; title?: string; error?: string } = { ok: false, error: "Cancelled" };
       try {
-        const result = await generateTool(request, { chat, sources: deps.sources, signal: controller.signal, onEvent: (event) => void send(event) });
-        outcome = { ok: true, title: result.tool.manifest.title };
-        await send({ type: "tool", tool: result.tool, summary: result.summary, usage: result.usage });
+        const { title } = await work(tier, chat, controller.signal, send);
+        outcome = { ok: true, title };
       } catch (error) {
-        const message = error instanceof GenerationError || error instanceof OpenRouterError ? error.message : `Generation failed: ${(error as Error).message}`;
+        const message = error instanceof GenerationError || error instanceof OpenRouterError ? error.message : `${failure}: ${(error as Error).message}`;
         outcome = { ok: false, error: message };
-        if (!controller.signal.aborted) await send({ type: "error", message });
+        if (!controller.signal.aborted) await send({ type: "error", message } as unknown as E);
       } finally {
         // Charge what OpenRouter reported; if a call's cost is unknown, charge the whole reservation.
         const costMicro = totals.unknown ? Math.max(reserveMicro, toMicro(totals.costUsd)) : toMicro(totals.costUsd);
@@ -139,6 +199,47 @@ export function createFreeApp(deps: FreeAppDeps) {
         await settled;
       }
     });
+  }
+
+  /** Read and check a JSON body, or answer with what's wrong. */
+  async function body<S extends z.ZodType>(c: Context<Env>, schema: S): Promise<{ data: z.infer<S> } | { response: Response }> {
+    if (!(c.req.header("content-type") ?? "").toLowerCase().startsWith("application/json")) return { response: c.json({ error: "Send JSON." }, 415) };
+    const parsed = schema.safeParse(await c.req.json().catch(() => null));
+    return parsed.success ? { data: parsed.data } : { response: c.json({ error: issues(parsed.error) }, 400) };
+  }
+
+  app.post("/free/generate", bodyLimit({ maxSize: 512 * 1024 }), async (c) => {
+    const read = await body(c, GenerateRequestSchema);
+    if ("response" in read) return read.response;
+    const kind: RunKind = read.data.mode === "repair" ? "repair" : "build";
+    return run<GenerateEvent>(c, kind, async (tier, chat, signal, send) => {
+      const request = { ...read.data, model: tier.model, effort: tier.effort };
+      const result = await generateTool(request, { chat, sources: deps.sources, signal, onEvent: (event) => void send(event) });
+      await send({ type: "tool", tool: result.tool, summary: result.summary, usage: result.usage });
+      return { title: result.tool.manifest.title };
+    }, "Generation failed");
+  });
+
+  app.post("/free/lesson", bodyLimit({ maxSize: 512 * 1024 }), async (c) => {
+    const read = await body(c, DigestLessonRequestSchema);
+    if ("response" in read) return read.response;
+    return run<DigestLessonEvent>(c, "assist", async (tier, chat, signal, send) => {
+      const request = { ...read.data, model: tier.model, effort: tier.effort };
+      const { digest, usage } = await digestLesson(request, { chat, templates, signal, onEvent: (event) => void send(event) });
+      await send({ type: "lesson", digest, usage });
+      return { title: `Lesson: ${digest.title}` };
+    }, "Cleanup failed");
+  });
+
+  app.post("/free/plan", bodyLimit({ maxSize: 512 * 1024 }), async (c) => {
+    const read = await body(c, PlannerRequestSchema);
+    if ("response" in read) return read.response;
+    return run<PlannerEvent>(c, "assist", async (tier, chat, signal, send) => {
+      const request = { ...read.data, model: tier.model, effort: tier.effort };
+      const { plan, usage } = await planPractice(request, { chat, signal, onEvent: (event) => void send(event) });
+      await send({ type: "plan", plan, usage });
+      return { title: "Planner" };
+    }, "Planning failed");
   });
 
   return app;

@@ -1,16 +1,18 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 import type { ChatModel, CompletionRequest } from "@practice-lab/generator";
 import type { FreeStatus, GenerateEvent } from "@practice-lab/protocol";
 import { createFreeApp } from "./app";
-import { budgetPeriod, readConfig, type FreeConfig } from "./config";
+import { budgetPeriod, parseTiers, readConfig, tierFor, type FreeConfig } from "./config";
 import { FreeStore, RUN_TIMEOUT_MS, type D1Database, type D1PreparedStatement } from "./store";
 
 /** Cloudflare D1's API on Node's built-in SQLite, so the tests run the real SQL. */
 function d1(): D1Database {
   const db = new DatabaseSync(":memory:");
-  db.exec(readFileSync(new URL("../migrations/0001_free_builds.sql", import.meta.url), "utf8"));
+  for (const file of readdirSync(new URL("../migrations/", import.meta.url)).sort()) {
+    db.exec(readFileSync(new URL(`../migrations/${file}`, import.meta.url), "utf8"));
+  }
   const statement = (sql: string, values: unknown[] = []): D1PreparedStatement => ({
     bind: (...next) => statement(sql, next),
     first: async <T,>() => (db.prepare(sql).get(...(values as never[])) as T | undefined) ?? null,
@@ -37,7 +39,10 @@ const TOOL_REPLY = `Done.\n\`\`\`html\n<script type="application/lab-manifest">{
 const APP = "https://practice-lab.example";
 const BASE_TOOL = { manifest: { id: "drone-lab", version: 1, sdkVersion: "0", title: "Drone Lab", category: "Technique", description: "A drone.", permissions: [] }, html: "<p>x</p>" };
 
-function setup(options: { config?: Partial<FreeConfig>; reply?: string; cost?: number; now?: Date } = {}) {
+const LESSON_REPLY = "```json\n" + JSON.stringify({ title: "Ear training", summary: "We worked on fifths.", topics: ["intervals"], notes: "## Fifths", plan: [] }) + "\n```";
+const PLAN_REPLY = '```json\n{"reply":"Rest tomorrow.","actions":[]}\n```';
+
+function setup(options: { config?: Partial<FreeConfig>; reply?: string | ((request: CompletionRequest) => string); cost?: number; now?: Date } = {}) {
   const config: FreeConfig = {
     ...readConfig({ FIREBASE_PROJECT_ID: "p", APP_ORIGINS: APP, LAUNCH_ENDS: "2026-12-31" }),
     ...options.config,
@@ -46,7 +51,8 @@ function setup(options: { config?: Partial<FreeConfig>; reply?: string; cost?: n
   const chat: ChatModel = {
     complete: async (request) => {
       calls.push(request);
-      return { text: options.reply ?? TOOL_REPLY, finishReason: "stop", usage: { model: request.model, promptTokens: 10, completionTokens: 20, cachedTokens: 0, cost: options.cost ?? 0.1 } };
+      const text = typeof options.reply === "function" ? options.reply(request) : options.reply ?? TOOL_REPLY;
+      return { text, finishReason: "stop", usage: { model: request.model, promptTokens: 10, completionTokens: 20, cachedTokens: 0, cost: options.cost ?? 0.1 } };
     },
   };
   const db = d1();
@@ -77,26 +83,74 @@ function setup(options: { config?: Partial<FreeConfig>; reply?: string; cost?: n
     const events = (await response.text()).trim().split("\n").map((line) => JSON.parse(line) as GenerateEvent);
     return { status: response.status, events };
   };
-  return { request, status, build, calls, store, setClock: (next: Date) => { clock = next; } };
+  const assist = async (user: string, path: "/free/lesson" | "/free/plan") => {
+    const body = path === "/free/lesson"
+      ? { transcript: "We worked on fifths.", model: "anthropic/claude-opus-5.5" }
+      : { messages: [{ role: "user", text: "Plan my week" }], context: "{}", model: "anthropic/claude-opus-5.5", effort: "high" };
+    const response = await request(path, { user, body });
+    if (!response.headers.get("content-type")?.includes("ndjson")) return { status: response.status, json: (await response.json()) as { error: string; code: string } };
+    return { status: response.status, events: (await response.text()).trim().split("\n").map((line) => JSON.parse(line) as { type: string }) };
+  };
+  return { request, status, build, assist, calls, store, setClock: (next: Date) => { clock = next; } };
 }
 
 describe("free builds", () => {
-  it("gives a signed-in user two builds with the free model, whatever they asked for", async () => {
+  it("gives a signed-in user 2 builds on Opus, then 10 on GPT, whatever model they asked for", async () => {
     const t = setup();
-    expect(await t.status("ann")).toMatchObject({ limit: 2, used: 0, remaining: 2, budgetOpen: true, model: "anthropic/claude-opus-5.5", effort: "low" });
+    expect(await t.status("ann")).toMatchObject({
+      limit: 12, used: 0, remaining: 12, budgetOpen: true,
+      tiers: [{ model: "anthropic/claude-opus-5.5", effort: "low", builds: 2 }, { model: "openai/gpt-6.2-sol", effort: "medium", builds: 10 }],
+      model: "anthropic/claude-opus-5.5", effort: "low",
+    });
 
     const first = await t.build("ann");
     expect(first.events?.at(-1)).toMatchObject({ type: "tool", tool: { manifest: { title: "Drone Lab" } } });
-    expect(t.calls[0]).toMatchObject({ model: "anthropic/claude-opus-5.5", effort: "low" });
-    expect(await t.status("ann")).toMatchObject({ used: 1, remaining: 1 });
-
     await t.build("ann");
-    const third = await t.build("ann");
-    expect(third.status).toBe(403);
-    expect(third.json).toMatchObject({ code: "used_up", error: expect.stringContaining("2 free tool builds") });
-    expect(await t.status("ann")).toMatchObject({ used: 2, remaining: 0 });
+    expect(t.calls.map((c) => [c.model, c.effort])).toEqual([["anthropic/claude-opus-5.5", "low"], ["anthropic/claude-opus-5.5", "low"]]);
+    expect(await t.status("ann")).toMatchObject({ used: 2, remaining: 10, model: "openai/gpt-6.2-sol", effort: "medium" });
+
+    for (let i = 0; i < 10; i++) expect((await t.build("ann")).events?.at(-1)).toMatchObject({ type: "tool" });
+    expect(t.calls.slice(2).every((c) => c.model === "openai/gpt-6.2-sol" && c.effort === "medium")).toBe(true);
+    const thirteenth = await t.build("ann");
+    expect(thirteenth.status).toBe(403);
+    expect(thirteenth.json).toMatchObject({ code: "used_up", error: expect.stringContaining("12 free tool builds") });
+    expect(await t.status("ann")).toMatchObject({ used: 12, remaining: 0 });
     // Each account has its own.
-    expect(await t.status("bob")).toMatchObject({ remaining: 2 });
+    expect(await t.status("bob")).toMatchObject({ remaining: 12 });
+  });
+
+  it("fixes a build's errors with the model that built it", async () => {
+    const t = setup();
+    const repair = { mode: "repair", base: BASE_TOOL, errors: ["Oops"] };
+    await t.build("ann");
+    await t.build("ann");
+    await t.build("ann", repair);
+    expect(t.calls.at(-1)).toMatchObject({ model: "anthropic/claude-opus-5.5" });
+    await t.build("ann");
+    await t.build("ann", repair);
+    expect(t.calls.at(-1)).toMatchObject({ model: "openai/gpt-6.2-sol" });
+  });
+
+  it("gives 10 requests on DeepSeek for lesson notes and the planner, apart from tool builds", async () => {
+    const t = setup({ reply: (request) => (JSON.stringify(request.messages[0]).includes("practice planner") ? PLAN_REPLY : LESSON_REPLY), cost: 0.01 });
+    expect((await t.status("ann")).assists).toEqual({ limit: 10, used: 0, remaining: 10, model: "deepseek/deepseek-v4.1-flash", effort: "medium" });
+    expect((await t.assist("ann", "/free/lesson")).events?.at(-1)).toMatchObject({ type: "lesson" });
+    expect((await t.assist("ann", "/free/plan")).events?.at(-1)).toMatchObject({ type: "plan" });
+    expect(t.calls.every((c) => c.model === "deepseek/deepseek-v4.1-flash" && c.effort === "medium")).toBe(true);
+    for (let i = 0; i < 8; i++) await t.assist("ann", i % 2 ? "/free/plan" : "/free/lesson");
+    const eleventh = await t.assist("ann", "/free/plan");
+    expect(eleventh.status).toBe(403);
+    expect(eleventh.json).toMatchObject({ code: "used_up", error: expect.stringContaining("10 free AI requests for lesson notes and the planner") });
+    // Tool builds are untouched.
+    expect(await t.status("ann")).toMatchObject({ used: 0, remaining: 12, assists: { used: 10, remaining: 0 } });
+    expect(await t.store.budget("launch")).toEqual({ spentMicro: 100_000, reservedMicro: 0 });
+  });
+
+  it("tells anyone what an account gets, without signing in", async () => {
+    const t = setup();
+    const offer = await t.request("/free/offer");
+    expect(offer.status).toBe(200);
+    expect(await offer.json()).toMatchObject({ limit: 12, tiers: [{ builds: 2 }, { builds: 10 }], assists: { model: "deepseek/deepseek-v4.1-flash", builds: 10 } });
   });
 
   it("refuses requests that aren't signed in or don't come from the app", async () => {
@@ -111,7 +165,7 @@ describe("free builds", () => {
     const t = setup({ reply: "No tool here, sorry.", cost: 0.2 });
     const failed = await t.build("ann");
     expect(failed.events?.at(-1)).toMatchObject({ type: "error" });
-    expect(await t.status("ann")).toMatchObject({ used: 0, remaining: 2 });
+    expect(await t.status("ann")).toMatchObject({ used: 0, remaining: 12 });
     // Two attempts at $0.20 each.
     expect(await t.store.budget("launch")).toEqual({ spentMicro: 400_000, reservedMicro: 0 });
   });
@@ -124,7 +178,7 @@ describe("free builds", () => {
     expect((await t.build("ann", repair)).events?.at(-1)).toMatchObject({ type: "tool" });
     expect((await t.build("ann", repair)).events?.at(-1)).toMatchObject({ type: "tool" });
     expect((await t.build("ann", repair)).json).toMatchObject({ code: "used_up" });
-    expect(await t.status("ann")).toMatchObject({ used: 1, remaining: 1 });
+    expect(await t.status("ann")).toMatchObject({ used: 1, remaining: 11 });
   });
 
   it("stops when everyone's builds have spent the budget, and says why", async () => {
@@ -138,20 +192,20 @@ describe("free builds", () => {
     expect(refused.json).toMatchObject({ code: "budget", error: expect.stringContaining("Other new users have used up this month's free AI budget") });
     expect(refused.json?.error).toContain("January 1");
     // A refused build doesn't use one of theirs.
-    expect(await t.status("c")).toMatchObject({ remaining: 2 });
+    expect(await t.status("c")).toMatchObject({ remaining: 12 });
   });
 
   it("runs one free build at a time per user", async () => {
     const t = setup();
     const store = t.store;
-    await store.begin({ id: "r1", uid: "ann", kind: "build", period: "launch", capMicro: 50_000_000, reserveMicro: 500_000, limits: { builds: 2, repairsPerBuild: 2 }, now: Date.parse("2026-12-05T12:00:00Z") });
+    await store.begin({ id: "r1", uid: "ann", kind: "build", period: "launch", capMicro: 50_000_000, reserveMicro: 500_000, limits: { builds: 12, repairsPerBuild: 2, assists: 10 }, now: Date.parse("2026-12-05T12:00:00Z") });
     expect((await t.build("ann")).json).toMatchObject({ code: "busy" });
   });
 
   it("releases a run that never finished after the timeout, charging its reservation", async () => {
     const t = setup();
     const start = Date.parse("2026-12-05T12:00:00Z");
-    await t.store.begin({ id: "r1", uid: "ann", kind: "build", period: "launch", capMicro: 50_000_000, reserveMicro: 500_000, limits: { builds: 2, repairsPerBuild: 2 }, now: start });
+    await t.store.begin({ id: "r1", uid: "ann", kind: "build", period: "launch", capMicro: 50_000_000, reserveMicro: 500_000, limits: { builds: 12, repairsPerBuild: 2, assists: 10 }, now: start });
     t.setClock(new Date(start + RUN_TIMEOUT_MS + 1000));
     expect((await t.build("ann")).events?.at(-1)).toMatchObject({ type: "tool" });
     const budget = await t.store.budget("launch");
@@ -167,5 +221,20 @@ describe("budget periods", () => {
     expect(budgetPeriod(config, new Date("2026-11-30T09:00:00Z"))).toEqual({ period: "launch", capMicro: 50_000_000, resetsAt: "2027-01-01T00:00:00.000Z" });
     expect(budgetPeriod(config, new Date("2026-12-31T23:59:00Z"))).toMatchObject({ period: "launch" });
     expect(budgetPeriod(config, new Date("2027-01-01T00:00:00Z"))).toEqual({ period: "2027-01", capMicro: 10_000_000, resetsAt: "2027-02-01T00:00:00.000Z" });
+  });
+});
+
+describe("tiers", () => {
+  it("reads model:effort:count lists, including model ids with a colon", () => {
+    expect(parseTiers("anthropic/claude-opus-5.5:low:2, some/model:free:high:3")).toEqual([
+      { model: "anthropic/claude-opus-5.5", effort: "low", builds: 2 },
+      { model: "some/model:free", effort: "high", builds: 3 },
+    ]);
+    expect(() => parseTiers("anthropic/claude-opus-5.5:max:2")).toThrow(/effort/);
+    expect(() => parseTiers("anthropic/claude-opus-5.5:low:0")).toThrow(/whole number/);
+  });
+  it("picks the tier for each build number", () => {
+    const tiers = parseTiers("a/opus:low:2,b/gpt:medium:10");
+    expect([0, 1, 2, 11, 12].map((i) => tierFor(tiers, i).model)).toEqual(["a/opus", "a/opus", "b/gpt", "b/gpt", "b/gpt"]);
   });
 });

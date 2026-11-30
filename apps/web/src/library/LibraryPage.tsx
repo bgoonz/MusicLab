@@ -2,6 +2,7 @@ import { ToolFileError } from "@practice-lab/protocol";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { useAi } from "../app/ai";
+import { FreeAiNote } from "../app/free-ai";
 import { useServices } from "../app/services";
 import { useUserSettings } from "../app/settings";
 import { moveDeviceLessons, moveDeviceTools } from "../services/move";
@@ -124,11 +125,7 @@ export function LibraryPage() {
             <button type="button" className="link" onClick={ai.openKeySettings}>Add a key</button>
           </p>
         )}
-        {ai.ready && ai.toolSource === "free" && ai.free && (
-          <p className="muted small" data-testid="free-left">
-            You have {ai.free.remaining} free AI tool {ai.free.remaining === 1 ? "build" : "builds"} left.
-          </p>
-        )}
+        {ai.ready && ai.keySource === "none" && <FreeAiNote status={ai.free} offer={ai.freeOffer} />}
       </section>
 
       {deviceCount > 0 && (

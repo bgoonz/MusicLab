@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import type { KeySource, ToolSource } from "../app/ai";
 import type { LessonRecord } from "../services/lessons";
+import { buildsLeft, modelName } from "../app/free-ai";
 import { ModelGuide, modelOptions } from "./ModelGuide";
 export type { KeySource };
 
@@ -166,7 +167,7 @@ export function AiBar(props: AiBarProps) {
         )}
         {!state.busy && keySource === "free" && props.free && (
           <span className="muted" data-testid="free-left">
-            Free build: {props.free.remaining} of {props.free.limit} left · always {props.free.model.replace(/^.*\//, "")} at {props.free.effort} effort
+            Free build on {modelName(props.free.model)} · {props.free.remaining} of {props.free.limit} left{props.free.tiers.length > 1 ? ` (${buildsLeft(props.free)})` : ""}. Free builds always use this model.
           </span>
         )}
         {!state.busy && state.usage && <span className="muted usage">{describeUsage(state.usage)}</span>}
