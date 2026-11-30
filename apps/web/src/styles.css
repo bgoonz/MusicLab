@@ -448,7 +448,9 @@ a.button.disabled { opacity: 0.5; pointer-events: none; }
 .review-form { display: grid; gap: 8px; }
 .review-form textarea { padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-size: 14px; }
 .star-input { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; }
-.star-input button { border: 0; background: none; padding: 2px 3px; font-size: 26px; line-height: 1; color: var(--line); min-height: 0; }
+.star-input button { border: 0; background: none; padding: 4px 3px; font-size: 34px; line-height: 1; color: var(--line); min-height: 0; border-radius: 6px; cursor: pointer; }
+.star-input button:hover { transform: scale(1.12); }
+.star-input button:not(.on) { color: color-mix(in srgb, var(--muted) 45%, transparent); }
 .star-input button.on { color: #e8a317; }
 .star-input button:focus-visible { outline-offset: 0; }
 .star-value { margin-left: 8px; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -465,5 +467,5 @@ a.button.disabled { opacity: 0.5; pointer-events: none; }
   .settings-layout { grid-template-columns: 1fr; }
   .settings-nav { position: static; display: flex; flex-wrap: wrap; }
   .settings-section, .ratings { padding: 14px; }
-  .star-input button { font-size: 24px; padding: 4px 2px; }
+  .star-input button { font-size: 28px; padding: 6px 1px; }
 }

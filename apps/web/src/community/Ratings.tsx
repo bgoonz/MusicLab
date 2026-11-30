@@ -84,9 +84,12 @@ export function Ratings({ toolKey, ownerId, onChange }: { toolKey: string; owner
     setSummary(null);
     void refresh().then((list) => {
       if (!live) return;
+      // A rating picked before signing in stays until there's a saved one to show instead.
       const own = list.find((r) => r.uid === user.id);
-      setRating(own?.rating ?? 0);
-      setText(own?.text ?? "");
+      if (own) {
+        setRating(own.rating);
+        setText(own.text);
+      }
     }).catch(() => live && setSummary({ average: null, count: 0 }));
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -94,6 +97,14 @@ export function Ratings({ toolKey, ownerId, onChange }: { toolKey: string; owner
 
   async function save() {
     if (!rating) return;
+    if (!canWrite) {
+      setState({ kind: "idle" });
+      await auth.signIn().catch((error: unknown) => {
+        const code = (error as { code?: string }).code ?? "";
+        if (!code.includes("popup-closed") && !code.includes("cancelled")) setState({ kind: "error", message: (error as Error).message });
+      });
+      return;
+    }
     setState({ kind: "saving" });
     try {
       await community.saveReview({ toolKey, uid: user.id, name: publicName(user), rating, text });
@@ -127,25 +138,22 @@ export function Ratings({ toolKey, ownerId, onChange }: { toolKey: string; owner
 
       {isOwner ? (
         <p className="muted small">You published this tool, so you can't rate it.</p>
-      ) : canWrite ? (
+      ) : (
         <form className="review-form" onSubmit={(event) => { event.preventDefault(); void save(); }}>
-          <span className="small">{mine ? "Your rating" : "Rate this tool"}</span>
+          <span className="small">{mine ? "Your rating" : `Rate this tool: tap a star from 1 to ${RATING_MAX}`}</span>
           <StarInput value={rating} onChange={(value) => { setRating(value); setState({ kind: "idle" }); }} />
           <textarea rows={3} maxLength={REVIEW_MAX_CHARS} value={text} placeholder="What did it help you practice? (optional)" data-testid="review-text"
             onChange={(event) => { setText(event.target.value); setState({ kind: "idle" }); }} />
           <div className="row">
             <button type="submit" className="primary" data-testid="save-review" disabled={!rating || state.kind === "saving"}>
-              {mine ? "Update review" : "Post review"}
+              {!canWrite ? "Sign in to post" : mine ? "Update review" : "Post review"}
             </button>
+            {!canWrite && <span className="muted small">Ratings are posted under your first name.</span>}
             {mine && <button type="button" onClick={() => void remove()}>Delete my review</button>}
             {state.kind === "saved" && <span className="muted small" role="status">Thanks! Your review is posted as {publicName(user)}.</span>}
             {state.kind === "error" && <span className="error small" role="alert">{state.message}</span>}
           </div>
         </form>
-      ) : (
-        <p className="muted small">
-          <button type="button" className="link" onClick={() => void auth.signIn().catch(() => {})}>Sign in</button> to rate and review.
-        </p>
       )}
 
       {reviews.filter((r) => r.text).length > 0 && (

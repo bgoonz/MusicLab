@@ -21,3 +21,15 @@ test("an unknown practice page says so", async ({ page }) => {
   await page.goto("/practice/nope");
   await expect(page.getByRole("heading", { name: "Not found" })).toBeVisible();
 });
+
+test("signed out, you can still pick a rating out of 10, and posting asks you to sign in", async ({ page }) => {
+  await page.goto("/practice/interval-ear-training");
+  const eight = page.getByRole("radio", { name: "8 out of 10" });
+  await expect(eight).toBeVisible();
+  // Big enough to tap comfortably.
+  const box = await eight.boundingBox();
+  expect(box!.height).toBeGreaterThanOrEqual(36);
+  await eight.click();
+  await expect(eight).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByTestId("save-review")).toHaveText("Sign in to post");
+});
