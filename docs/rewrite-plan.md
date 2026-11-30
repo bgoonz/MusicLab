@@ -31,13 +31,16 @@ then deepen the drills and open up sharing.
 | 7 | Accounts and sync on Firebase (project `practice-lab-dev-9d0aa3`, Firestore in nam5) | built; Google sign-in on, signed-in sync not yet checked end to end |
 | 8 | Go live and get found, all on free plans: app on Firebase Hosting (Spark), sandbox and sounds on Cloudflare Pages, bring-your-own-key only, public search-indexable pages for every built-in tool, feedback form | live at practice-lab-dev-9d0aa3.web.app (sandbox on practice-lab-sandbox.pages.dev); feedback form and analytics wait for their ids |
 | 9 | Today's Practice: routines, recaps, lesson → routine, a phone-friendly app, every template presettable, review what you missed | 9.1–9.4 built; benchmarks later |
-| 10 | Your settings (`/settings`): practice preferences, AI key/model/instructions, light/dark/system theme, export, import and delete your data, delete account | |
+| 10 | Settings and feedback: `/settings` for preferences, AI key/model/instructions, theme and data controls; a user feedback form delivered through Formspree to `bryan.guner@gmail.com` | next |
 | 11 | Admin dashboard (`/admin`, owner only): usage stats, privacy-friendly product analytics, user browser, moderation, deployment health | |
-| 12 | Deeper drills: SDK loops/ranges, backing parts, per-bar performance matching, seeded exercises, score playhead; template upgrades built on them | |
-| 13 | Community and teachers: modify tools from any open-tool surface, publish/remix, AI categorization and discovery, community library with a lower-cost AI tool finder, moderation, starter catalog, shareable configured drills and practice packs | |
-| 14 | Your own audio: practice against a local recording (loop, slow down), record takes and compare; score excerpts later | |
-| 15 | Billing for the server key only (bring-your-own-key stays free) | later |
-| 16 | About page: product overview and Claude-created video demo, developer architecture guide, user guides, and security and data-retention notes | planned |
+| 12 | Practice calendar (`/calendar`): week-at-a-glance with scheduled routines, completed sessions, streaks; AI chat planner to plan the week, suggest drills from recent misses and lessons, create routines | |
+| 13 | Deeper drills: SDK loops/ranges, backing parts, per-bar performance matching, seeded exercises, score playhead; template upgrades built on them | |
+| 14 | Community and teachers: modify tools from any open-tool surface, publish/remix, AI categorization and discovery, community library with a lower-cost AI tool finder, moderation, starter catalog, shareable configured drills and practice packs | |
+| 15 | Musician profiles and community hub: public profile pages, rich-text blog posts with YouTube embeds and practice plan blocks, social links, discover page with traffic + rating ranking, likes, ratings, comments, SEO for public pages (pre-rendering, meta and Open Graph, JSON-LD, sitemap) | |
+| 16 | Your own audio: practice against a local recording (loop, slow down), record takes and compare; score excerpts later | |
+| 17 | Billing for the server key only (bring-your-own-key stays free) | later |
+| 18 | About page: product overview and Claude-created video demo, developer architecture guide, user guides, and security and data-retention notes | planned |
+| 19 | Credit launch and payments: seed first users with sponsored credits, then let users buy generation credits through Stripe with transparent modest markup; fund OpenRouter usage from the platform account | planned; final phase |
 
 Done alongside phase 8: **Lessons** (`/lessons`). Paste a lesson transcript or notes; AI cleans it
 up into organized notes and a practice plan whose items open a fitting template or build a linked
@@ -110,6 +113,11 @@ A `/settings` page from the account menu (guests get everything except account a
 - Appearance: light, dark or follow the system; a compact library list.
 - Data: export everything as JSON, import tools, delete tools, lessons or routines in bulk, clear
   device data, and delete the account (all of `users/{uid}`).
+- Add a clearly reachable **Send feedback** form in this phase, using Formspree to deliver messages
+  directly to `bryan.guner@gmail.com`. Include a message field and optional reply email, submission
+  state and error feedback, and a link to the form from the app shell. Configure the Formspree form
+  endpoint after confirming the recipient address with Formspree; keep credentials out of source
+  control and avoid collecting unnecessary personal data.
 
 **11. Admin dashboard.** ([admin-and-settings.md](ideation/admin-and-settings.md), phase B)
 Owner-only `/admin` behind an `isAdmin()` rule: counts of users, tools, lessons, routines and
@@ -120,7 +128,16 @@ The moderation queue comes with community publishing. Analytics should use a min
 and aggregated snapshots, respect the privacy and retention policy, and never include user prompts,
 lesson content, or API keys. Announcements and feature flags can come later.
 
-**12. Deeper drills.** (sdk-expansion 1–7, custom-tool-ideas)
+**12. Practice calendar.** ([roadmap.md](roadmap.md), phase 12)
+A `/calendar` page with a week-at-a-glance view: scheduled routines, completed sessions, rest days,
+and a consistency streak. An AI chat panel lets users plan their week conversationally — "Plan my
+week", "I have a recital in three weeks", "I only have 15 minutes tomorrow." The planner reads
+existing routines, recent sessions (results and missed items), lessons, and user settings to propose
+a schedule. It can assign existing routines, create new ones, and adjust drill settings. Every
+action is a proposal the user confirms before it touches data. Uses a lower-cost model (not the
+creation model). Calendar weeks stored at `users/{uid}/calendar/{weekId}`.
+
+**13. Deeper drills.** (sdk-expansion 1–7, custom-tool-ideas)
 - SDK: musical ranges and loops (with count-in, repeats and tempo changes at the loop boundary),
   backing parts with mute/solo/volume, per-bar performance matching built on `lab.score.timing`,
   seeded random for reproducible exercises, an interactive score playhead, reusable rhythm/comping
@@ -129,7 +146,7 @@ lesson content, or API keys. Announcements and feature flags can come later.
   performance speed), the band drops out, take it through the keys, one-take sight-reading, hear
   your timing (replay your taps over the target), trade fours, chord voicing lab.
 
-**13. Community and teachers.** (custom-tool-ideas "community starters" and "teacher workflows")
+**14. Community and teachers.** (custom-tool-ideas "community starters" and "teacher workflows")
 - **Modify from anywhere a tool is open.** Show a Modify option on every tool view, including built-in
   templates, saved tools, community tools and configured/shared tools. Open the tool in the Workshop
   with the current version and a prompt describing the requested change. On completion, let the user
@@ -165,15 +182,22 @@ effort selectable in the model picker and settings; existing explicit user prefe
 respected. The community tool-finder assistant uses its separate lower-cost model regardless of the
 tool-creation effort setting.
 
-**14. Your own audio.** (sdk-expansion 9–10, custom-tool-ideas 10–11, Aria proposals)
+**15. Musician profiles and community hub.** ([roadmap.md](roadmap.md), phase 15)
+Public profile pages at `/u/:username` with bio, instruments, social links, published tools, and
+blog posts. A block-based rich-text editor for posts (Tiptap or Lexical) with auto YouTube embeds,
+practice plan blocks, and tool embeds. Likes, star ratings, and threaded comments. A `/discover`
+page ranks profiles, posts, and tools by a transparent combination of recent traffic and ratings.
+Admin-featured content gets a boost; new users' first post gets initial visibility.
+
+**16. Your own audio.** (sdk-expansion 9–10, custom-tool-ideas 10–11, Aria proposals)
 New host capabilities, like the mic broker: open a local recording and give the tool a scoped
 playback handle (seek, loop, pitch-preserving slowdown, waveform peaks); record takes against a
 count-in and compare them. MusicXML excerpts as drill input after that.
 
-**15. Billing.** Only for generations on the server's key; prepaid credits or a subscription once
+**17. Billing.** Only for generations on the server's key; prepaid credits or a subscription once
 usage is real.
 
-**16. About page.** Add a public `/about` page that helps musicians and developers understand
+**18. About page.** Add a public `/about` page that helps musicians and developers understand
 Practice Lab and how it handles their data.
 - Include a short product overview and an embedded video demo created with Claude.
 - Add a **For developers** section describing the architecture: the web app, isolated tool sandbox,
@@ -183,6 +207,31 @@ Practice Lab and how it handles their data.
 - Explain the security boundaries and data-retention behavior in plain language, with links to the
   detailed sandbox security notes and relevant privacy or provider policies. Document what is stored
   locally versus in an account, what is sent to AI providers, and how users can remove their data.
+
+**19. Generation credits and payments.** Final phase, after usage, pricing, and generation costs are
+understood. First users who visit during the launch period receive a limited, clearly explained
+credit grant funded by Practice Lab so they can try tool creation without paying. After that initial
+period, users can buy additional generation credits on the website.
+- Sell credit packages through Stripe Checkout. Award credits only after a verified Stripe payment
+  webhook; make webhook handling idempotent and keep an auditable ledger for grants, purchases,
+  usage, refunds, and adjustments.
+- Route paid generations through the server-side OpenRouter key. Maintain a platform-funded
+  OpenRouter balance and meter actual model usage against each user's internal credit balance. The
+  Stripe payment funds the platform's OpenRouter spend; it is not a direct purchase of separately
+  earmarked OpenRouter tokens for each customer.
+- Set package prices so the credit value covers expected OpenRouter usage plus a modest, clearly
+  disclosed service margin and payment costs. Show the price, included generation-credit value, and
+  how usage is charged before checkout. Revisit pricing from real usage and provider costs.
+- Enforce per-user balances and generation limits on the server. Reserve or debit credits safely
+  around generation, reconcile actual provider usage afterward, and prevent retries, concurrent
+  requests, or client edits from double-spending. Keep bring-your-own-key generation available
+  without a Practice Lab credit purchase.
+- Provide purchase history, remaining balance, refund and failed-generation handling, support links,
+  and clear terms for expiration or non-expiration of purchased and launch-granted credits. Set
+  spending alerts and a hard platform budget so paid demand cannot create unbounded OpenRouter spend.
+- **Ready the groundwork earlier:** design the credit ledger, usage metering interface, server-only
+  key boundary, and billing state model before launch. Keep Stripe checkout and live charging off
+  until the final phase is deliberately enabled.
 
 ## Planned Workshop feature — New tool history
 
