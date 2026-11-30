@@ -1,0 +1,489 @@
+import {
+  collection,
+  collectionGroup,
+  deleteDoc,
+  doc,
+  documentId,
+  getCountFromServer,
+  getDoc,
+  getDocs,
+  limit,
+  setDoc,
+  orderBy,
+  query,
+  startAfter,
+  updateDoc,
+  where,
+  type Firestore,
+  type Query,
+  type QueryDocumentSnapshot,
+} from "firebase/firestore";
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router";
+import { useServices } from "../app/services";
+import { SANDBOX_ORIGIN } from "../config";
+import { usePageMeta } from "../library/PracticePage";
+import { timeAgo } from "../library/files";
+import { COUNTERS, dayKey, type Counter } from "../services/analytics";
+import type { PublishedTool } from "../services/community";
+import { firebaseConfig } from "../services/firebase";
+import type { Profile } from "../services/profiles";
+import { useIsAdmin } from "./access";
+
+const DAY = 86_400_000;
+const since = (days: number) => Date.now() - days * DAY;
+
+/** Owner-only dashboard: usage, product analytics, accounts, moderation and deployment health. */
+export function AdminPage() {
+  const { db } = useServices();
+  const isAdmin = useIsAdmin();
+  usePageMeta("Admin | Practice Lab", "");
+
+  if (isAdmin === null) return <main className="page"><p className="muted">Checking access…</p></main>;
+  if (!isAdmin || !db) {
+    return (
+      <main className="page narrow">
+        <h1>Admins only</h1>
+        <p className="muted">This page is for the people who run Practice Lab. <Link to="/">Back to the library</Link>.</p>
+      </main>
+    );
+  }
+  return (
+    <main className="page admin-page">
+      <div>
+        <h1>Admin</h1>
+        <p className="muted small">Read straight from Firestore. Counts cost one read per 1,000 documents.</p>
+      </div>
+      <nav className="admin-nav" aria-label="Admin sections">
+        {["admins", "usage", "analytics", "users", "moderation", "health"].map((id) => <a key={id} href={`#${id}`}>{id[0]!.toUpperCase() + id.slice(1)}</a>)}
+      </nav>
+      <Admins db={db} />
+      <Usage db={db} />
+      <Analytics db={db} />
+      <Users db={db} />
+      <Moderation db={db} />
+      <Health />
+    </main>
+  );
+}
+
+// ---------- admins ----------
+
+/** Always an admin (firestore.rules says the same); others are listed in admin/config. */
+export const OWNER_EMAIL = "bryan.guner@gmail.com";
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function Admins({ db }: { db: Firestore }) {
+  const { user } = useServices();
+  const [emails, setEmails] = useState<string[] | null>(null);
+  const [draft, setDraft] = useState("");
+  const [message, setMessage] = useState("");
+  const config = doc(db, "admin", "config");
+
+  useEffect(() => {
+    getDoc(config)
+      .then((snapshot) => setEmails(((snapshot.data()?.adminEmails as string[] | undefined) ?? []).filter((e) => typeof e === "string")))
+      .catch((e: unknown) => setMessage((e as Error).message));
+  }, [db]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function save(next: string[], done: string) {
+    try {
+      await setDoc(config, { adminEmails: next }, { merge: true });
+      setEmails(next);
+      setMessage(done);
+    } catch (e) {
+      setMessage(`Couldn't save: ${(e as Error).message}`);
+    }
+  }
+
+  async function add() {
+    const email = draft.trim().toLowerCase();
+    if (!EMAIL.test(email)) return setMessage("That doesn't look like an email address.");
+    if (email === OWNER_EMAIL || emails?.includes(email)) return setMessage(`${email} is already an admin.`);
+    await save([...(emails ?? []), email], `${email} is now an admin. They see the Admin link after signing in with that Google account.`);
+    setDraft("");
+  }
+
+  return (
+    <section id="admins" className="admin-section" aria-labelledby="admins-title">
+      <h2 id="admins-title">Admins</h2>
+      <p className="muted small">People who can open this page, by the email of the Google account they sign in with.</p>
+      <ul className="admin-list" data-testid="admin-emails">
+        <li><span>{OWNER_EMAIL} <span className="muted small">(owner, always an admin)</span></span></li>
+        {(emails ?? []).map((email) => (
+          <li key={email}>
+            <span>{email}{email === user.email?.toLowerCase() && <span className="muted small"> (you)</span>}</span>
+            <button type="button" className="danger" onClick={() => {
+              if (window.confirm(`Remove ${email} as an admin?`)) void save((emails ?? []).filter((e) => e !== email), `${email} is no longer an admin.`);
+            }}>Remove</button>
+          </li>
+        ))}
+      </ul>
+      <form className="row" onSubmit={(event) => { event.preventDefault(); void add(); }}>
+        <input type="email" aria-label="Email to add as admin" placeholder="name@example.com" value={draft} data-testid="admin-email-input" onChange={(event) => setDraft(event.target.value)} />
+        <button type="submit" disabled={!draft.trim() || emails === null}>Add admin</button>
+      </form>
+      {message && <p className="small" role="status">{message}</p>}
+    </section>
+  );
+}
+
+// ---------- usage ----------
+
+function Stat({ label, load }: { label: string; load: () => Promise<number> }) {
+  const [value, setValue] = useState<number | null>(null);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let live = true;
+    load().then((n) => live && setValue(n)).catch((e: unknown) => live && setError((e as Error).message));
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return (
+    <div className="stat" title={error || undefined}>
+      <span className="stat-value">{error ? "!" : value === null ? "…" : value.toLocaleString()}</span>
+      <span className="stat-label">{label}</span>
+      {error && <span className="error small">{error.slice(0, 120)}</span>}
+    </div>
+  );
+}
+
+const countOf = (q: Query) => () => getCountFromServer(q).then((s) => s.data().count);
+
+function Usage({ db }: { db: Firestore }) {
+  const users = collection(db, "users");
+  return (
+    <section id="usage" className="admin-section" aria-labelledby="usage-title">
+      <h2 id="usage-title">Usage</h2>
+      <div className="stats">
+        <Stat label="Accounts" load={countOf(users)} />
+        <Stat label="New accounts, 7 days" load={countOf(query(users, where("createdAt", ">=", since(7))))} />
+        <Stat label="New accounts, 30 days" load={countOf(query(users, where("createdAt", ">=", since(30))))} />
+        <Stat label="Practiced, 7 days" load={countOf(query(users, where("lastPracticedAt", ">=", since(7))))} />
+        <Stat label="Active, 7 days" load={countOf(query(users, where("lastActiveAt", ">=", since(7))))} />
+        <Stat label="Tools in accounts" load={countOf(collectionGroup(db, "tools"))} />
+        <Stat label="New tools, 7 days" load={countOf(query(collectionGroup(db, "tools"), where("createdAt", ">=", since(7))))} />
+        <Stat label="Tool versions" load={countOf(collectionGroup(db, "versions"))} />
+        <Stat label="Lessons" load={countOf(collectionGroup(db, "lessons"))} />
+        <Stat label="Routines" load={countOf(collectionGroup(db, "routines"))} />
+        <Stat label="Practice sessions" load={countOf(collectionGroup(db, "sessions"))} />
+        <Stat label="Published tools" load={countOf(collection(db, "community"))} />
+        <Stat label="Reviews" load={countOf(collection(db, "reviews"))} />
+        <Stat label="Open reports" load={countOf(query(collection(db, "reports"), where("status", "==", "open")))} />
+      </div>
+      <p className="muted small">Guests (no account) aren't counted here; their data stays in their browser. Visits from everyone are under Analytics.</p>
+    </section>
+  );
+}
+
+// ---------- analytics ----------
+
+type DayCounts = Partial<Record<Counter, number>> & { day: string };
+
+function Analytics({ db }: { db: Firestore }) {
+  const [days, setDays] = useState<DayCounts[] | null>(null);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    getDocs(query(collection(db, "analytics"), where(documentId(), ">=", dayKey(new Date(since(30))))))
+      .then((snapshot) => setDays(snapshot.docs.map((d) => ({ day: d.id, ...(d.data() as Partial<Record<Counter, number>>) })).sort((a, b) => b.day.localeCompare(a.day))))
+      .catch((e: unknown) => setError((e as Error).message));
+  }, [db]);
+
+  const total = useMemo(() => {
+    const sum = {} as Record<Counter, number>;
+    for (const key of Object.keys(COUNTERS) as Counter[]) sum[key] = (days ?? []).reduce((n, d) => n + (d[key] ?? 0), 0);
+    return sum;
+  }, [days]);
+  const pct = (part: number, whole: number) => (whole ? `${Math.round((part / whole) * 100)}%` : "–");
+
+  return (
+    <section id="analytics" className="admin-section" aria-labelledby="analytics-title">
+      <h2 id="analytics-title">Analytics, last 30 days</h2>
+      {error && <p className="error">{error}</p>}
+      {days === null && !error ? <p className="muted">Loading…</p> : days && (
+        <>
+          <div className="analytics-grid">
+            <div>
+              <h3>Where visits come from</h3>
+              <table className="admin-table">
+                <tbody>
+                  <tr><th>Visits</th><td>{total.visits}</td></tr>
+                  <tr><th>Search</th><td>{total.visits_search} <span className="muted">{pct(total.visits_search, total.visits)}</span></td></tr>
+                  <tr><th>Social</th><td>{total.visits_social} <span className="muted">{pct(total.visits_social, total.visits)}</span></td></tr>
+                  <tr><th>Direct</th><td>{total.visits_direct} <span className="muted">{pct(total.visits_direct, total.visits)}</span></td></tr>
+                  <tr><th>Other sites</th><td>{total.visits_other} <span className="muted">{pct(total.visits_other, total.visits)}</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div>
+              <h3>Landing pages</h3>
+              <table className="admin-table">
+                <tbody>
+                  <tr><th>Home</th><td>{total.land_home}</td></tr>
+                  <tr><th>Practice pages</th><td>{total.land_practice}</td></tr>
+                  <tr><th>Community</th><td>{total.land_community}</td></tr>
+                  <tr><th>Other</th><td>{total.land_other}</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div>
+              <h3>Practice funnel</h3>
+              <table className="admin-table">
+                <tbody>
+                  <tr><th>Visits</th><td>{total.visits}</td></tr>
+                  <tr><th>Tools opened</th><td>{total.tool_opened}</td></tr>
+                  <tr><th>Routines started</th><td>{total.routine_started}</td></tr>
+                  <tr><th>Sessions finished</th><td>{total.session_completed} <span className="muted">{pct(total.session_completed, total.routine_started)} of started</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div>
+              <h3>AI generation</h3>
+              <table className="admin-table">
+                <tbody>
+                  <tr><th>Builds started</th><td>{total.gen_started}</td></tr>
+                  <tr><th>Finished</th><td>{total.gen_completed} <span className="muted">{pct(total.gen_completed, total.gen_started)}</span></td></tr>
+                  <tr><th>Failed</th><td>{total.gen_failed}</td></tr>
+                  <tr><th>Average time</th><td>{total.gen_completed ? `${Math.round(total.gen_ms / total.gen_completed / 1000)} s` : "–"}</td></tr>
+                  <tr><th>Reported cost</th><td>${(total.gen_cost_micro_usd / 1e6).toFixed(2)}</td></tr>
+                  <tr><th>Lessons cleaned up</th><td>{total.lesson_cleaned}</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          {days.length > 0 ? (
+            <table className="admin-table by-day">
+              <thead><tr><th>Day</th><th>Visits</th><th>Search</th><th>Tools opened</th><th>Sessions</th><th>Builds</th><th>Failed</th></tr></thead>
+              <tbody>
+                {days.slice(0, 14).map((d) => (
+                  <tr key={d.day}><td>{d.day}</td><td>{d.visits ?? 0}</td><td>{d.visits_search ?? 0}</td><td>{d.tool_opened ?? 0}</td><td>{d.session_completed ?? 0}</td><td>{d.gen_started ?? 0}</td><td>{d.gen_failed ?? 0}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <p className="muted small">No visits counted yet. Only the live site counts (not localhost), and only from this release on.</p>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+// ---------- users ----------
+
+const PAGE = 20;
+
+function Users({ db }: { db: Firestore }) {
+  const [rows, setRows] = useState<Profile[]>([]);
+  const [cursor, setCursor] = useState<QueryDocumentSnapshot | null>(null);
+  const [more, setMore] = useState(true);
+  const [open, setOpen] = useState<string | null>(null);
+  const [error, setError] = useState("");
+
+  async function load(after: QueryDocumentSnapshot | null) {
+    try {
+      const base = query(collection(db, "users"), orderBy("lastActiveAt", "desc"), limit(PAGE));
+      const snapshot = await getDocs(after ? query(base, startAfter(after)) : base);
+      setRows((current) => [...(after ? current : []), ...snapshot.docs.map((d) => d.data() as Profile)]);
+      setCursor(snapshot.docs.at(-1) ?? null);
+      setMore(snapshot.docs.length === PAGE);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+  useEffect(() => { void load(null); }, [db]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return (
+    <section id="users" className="admin-section" aria-labelledby="users-title">
+      <h2 id="users-title">Accounts</h2>
+      {error && <p className="error">{error}</p>}
+      <table className="admin-table users">
+        <thead><tr><th>Name</th><th>Id</th><th>First seen</th><th>Last active</th><th>Last practiced</th><th /></tr></thead>
+        <tbody>
+          {rows.map((profile) => (
+            <UserRow key={profile.uid} db={db} profile={profile} open={open === profile.uid} onToggle={() => setOpen(open === profile.uid ? null : profile.uid)} />
+          ))}
+        </tbody>
+      </table>
+      {rows.length === 0 && !error && <p className="muted small">No accounts have signed in since profiles were added.</p>}
+      {more && rows.length > 0 && <button type="button" onClick={() => void load(cursor)}>Load more</button>}
+    </section>
+  );
+}
+
+function UserRow({ db, profile, open, onToggle }: { db: Firestore; profile: Profile; open: boolean; onToggle: () => void }) {
+  const [detail, setDetail] = useState<{ counts: Record<string, number>; tools: string[] } | null>(null);
+  useEffect(() => {
+    if (!open || detail) return;
+    const sub = (name: string) => collection(db, "users", profile.uid, name);
+    void Promise.all([
+      ...["tools", "lessons", "routines", "sessions"].map((name) => getCountFromServer(sub(name)).then((s) => [name, s.data().count] as const)),
+      getDocs(query(sub("tools"), orderBy("updatedAt", "desc"), limit(10))),
+    ]).then((results) => {
+      const tools = results.pop() as Awaited<ReturnType<typeof getDocs>>;
+      setDetail({
+        counts: Object.fromEntries(results as (readonly [string, number])[]),
+        tools: tools.docs.map((d) => String((d.data() as { title?: string }).title ?? d.id)),
+      });
+    }).catch(() => setDetail({ counts: {}, tools: [] }));
+  }, [open, detail, db, profile.uid]);
+
+  return (
+    <>
+      <tr>
+        <td>{profile.name}</td>
+        <td><code>{profile.uid.slice(0, 8)}</code></td>
+        <td>{new Date(profile.createdAt).toLocaleDateString()}</td>
+        <td>{timeAgo(profile.lastActiveAt)}</td>
+        <td>{profile.lastPracticedAt ? timeAgo(profile.lastPracticedAt) : "–"}</td>
+        <td><button type="button" className="link" aria-expanded={open} onClick={onToggle}>{open ? "Hide" : "Details"}</button></td>
+      </tr>
+      {open && (
+        <tr className="user-detail">
+          <td colSpan={6}>
+            {!detail ? "Loading…" : (
+              <>
+                {Object.entries(detail.counts).map(([name, n]) => `${n} ${name}`).join(" · ") || "No data"}
+                {detail.tools.length > 0 && <div className="muted small">Recent tools: {detail.tools.join(", ")}</div>}
+              </>
+            )}
+          </td>
+        </tr>
+      )}
+    </>
+  );
+}
+
+// ---------- moderation ----------
+
+interface Report {
+  id: string;
+  publishedId: string;
+  reporterId: string;
+  reason: string;
+  createdAt: number;
+  status: string;
+}
+
+function Moderation({ db }: { db: Firestore }) {
+  const [reports, setReports] = useState<Report[] | null>(null);
+  const [published, setPublished] = useState<PublishedTool[]>([]);
+  const [titles, setTitles] = useState<Record<string, PublishedTool | null>>({});
+  const [message, setMessage] = useState("");
+
+  async function refresh() {
+    const [open, all] = await Promise.all([
+      getDocs(query(collection(db, "reports"), where("status", "==", "open"), orderBy("createdAt", "desc"), limit(50))),
+      getDocs(query(collection(db, "community"), orderBy("updatedAt", "desc"), limit(200))),
+    ]);
+    const list = open.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Report, "id">) }));
+    setReports(list);
+    setPublished(all.docs.map((d) => d.data() as PublishedTool));
+    const entries = await Promise.all(list.map(async (r) => [r.publishedId, ((await getDoc(doc(db, "community", r.publishedId))).data() as PublishedTool | undefined) ?? null] as const));
+    setTitles(Object.fromEntries(entries));
+  }
+  useEffect(() => { void refresh().catch((e: unknown) => setMessage((e as Error).message)); }, [db]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function unpublish(publishedId: string, title: string, reportId?: string) {
+    if (!window.confirm(`Unpublish "${title}"? It disappears from the community; the publisher keeps their own copy.`)) return;
+    try {
+      await deleteDoc(doc(db, "community", publishedId));
+      if (reportId) await updateDoc(doc(db, "reports", reportId), { status: "removed", resolvedAt: Date.now() });
+      setMessage(`Unpublished "${title}".`);
+      await refresh();
+    } catch (e) {
+      setMessage(`Couldn't unpublish: ${(e as Error).message}`);
+    }
+  }
+
+  async function dismiss(report: Report) {
+    await updateDoc(doc(db, "reports", report.id), { status: "dismissed", resolvedAt: Date.now() });
+    await refresh();
+  }
+
+  return (
+    <section id="moderation" className="admin-section" aria-labelledby="moderation-title">
+      <h2 id="moderation-title">Moderation</h2>
+      {message && <p className="small" role="status">{message}</p>}
+      <h3>Open reports</h3>
+      {reports === null ? <p className="muted">Loading…</p> : reports.length === 0 ? <p className="muted small">No open reports.</p> : (
+        <ul className="admin-list">
+          {reports.map((report) => {
+            const entry = titles[report.publishedId];
+            return (
+              <li key={report.id}>
+                <div>
+                  <strong>{entry ? <Link to={`/community/${entry.id}`}>{entry.title}</Link> : "(already unpublished)"}</strong>
+                  {entry && <span className="muted small"> by {entry.ownerName}</span>}
+                  <div>{report.reason}</div>
+                  <div className="muted small">Reported {timeAgo(report.createdAt)} by <code>{report.reporterId.slice(0, 8)}</code></div>
+                </div>
+                <div className="row">
+                  {entry && <button type="button" className="danger" onClick={() => void unpublish(entry.id, entry.title, report.id)}>Unpublish</button>}
+                  <button type="button" onClick={() => void dismiss(report)}>Dismiss</button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <h3>Published tools ({published.length})</h3>
+      {published.length === 0 ? <p className="muted small">Nothing published yet.</p> : (
+        <ul className="admin-list">
+          {published.map((entry) => (
+            <li key={entry.id}>
+              <div>
+                <Link to={`/community/${entry.id}`}>{entry.title}</Link> <span className="muted small">by {entry.ownerName} · v{entry.version} · {timeAgo(entry.updatedAt)}</span>
+              </div>
+              <button type="button" className="danger" onClick={() => void unpublish(entry.id, entry.title)}>Unpublish</button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="muted small">Warning and banning publishers come later.</p>
+    </section>
+  );
+}
+
+// ---------- deployment health ----------
+
+function Health() {
+  const [deploy, setDeploy] = useState<{ deployedAt?: string; commit?: string } | null | "none">(null);
+  const [sandbox, setSandbox] = useState<{ ok: boolean; ms: number } | null>(null);
+  const project = firebaseConfig()?.projectId ?? "";
+
+  useEffect(() => {
+    fetch("/deploy-meta.json", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((meta: { deployedAt?: string; commit?: string }) => setDeploy(meta))
+      .catch(() => setDeploy("none"));
+    const started = performance.now();
+    fetch(`${SANDBOX_ORIGIN}/sounds/ms-basic/manifest.json`, { cache: "no-store" })
+      .then((r) => setSandbox({ ok: r.ok, ms: Math.round(performance.now() - started) }))
+      .catch(() => setSandbox({ ok: false, ms: Math.round(performance.now() - started) }));
+  }, []);
+
+  return (
+    <section id="health" className="admin-section" aria-labelledby="health-title">
+      <h2 id="health-title">Deployment health</h2>
+      <table className="admin-table">
+        <tbody>
+          <tr>
+            <th>Last app deploy</th>
+            <td>{deploy === null ? "…" : deploy === "none" ? "Not recorded (local development)" : `${deploy.deployedAt ? new Date(deploy.deployedAt).toLocaleString() : "?"}${deploy.commit ? ` · ${deploy.commit}` : ""}`}</td>
+          </tr>
+          <tr>
+            <th>Sandbox ({SANDBOX_ORIGIN.replace(/^https?:\/\//, "")})</th>
+            <td>{sandbox === null ? "…" : sandbox.ok ? <span className="good">Responding ({sandbox.ms} ms)</span> : <span className="error">Not responding</span>}</td>
+          </tr>
+        </tbody>
+      </table>
+      <ul className="admin-links">
+        {project && <li><a href={`https://console.firebase.google.com/project/${project}/overview`} target="_blank" rel="noreferrer">Firebase console</a></li>}
+        {project && <li><a href={`https://console.firebase.google.com/project/${project}/firestore/databases/-default-/usage`} target="_blank" rel="noreferrer">Firestore usage (free plan limits)</a></li>}
+        <li><a href="https://dash.cloudflare.com/?to=/:account/pages" target="_blank" rel="noreferrer">Cloudflare Pages (sandbox)</a></li>
+        <li><a href="https://search.google.com/search-console" target="_blank" rel="noreferrer">Google Search Console</a></li>
+      </ul>
+    </section>
+  );
+}

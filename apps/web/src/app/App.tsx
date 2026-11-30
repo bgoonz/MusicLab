@@ -8,6 +8,7 @@ import { PracticePage } from "../library/PracticePage";
 import { CommunityPage } from "../community/CommunityPage";
 import { CommunityToolPage } from "../community/CommunityToolPage";
 import { SettingsPage } from "./SettingsPage";
+import { AdminPage } from "../admin/AdminPage";
 import { PlayRoutinePage } from "../practice/PlayRoutinePage";
 import { RoutinePage } from "../practice/RoutinePage";
 import { TodayPage } from "../practice/TodayPage";
@@ -106,6 +107,7 @@ export function App({ platform }: { platform: Platform }) {
                 <Route path="/community" element={<CommunityPage />} />
                 <Route path="/community/:publishedId" element={<CommunityToolPage />} />
                 <Route path="/settings" element={<SettingsPage />} />
+                <Route path="/admin" element={<AdminPage />} />
                 <Route path="/templates/:file" element={<ToolPage />} />
                 <Route path="/templates/:file/edit" element={<WorkshopPage />} />
                 <Route path="*" element={<NotFound />} />

@@ -44,3 +44,8 @@ test("moving between pages in the app updates the canonical link and share tags"
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/$/);
   await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", /^Practice Lab –/);
 });
+
+test("the admin page is only for admins", async ({ page }) => {
+  await page.goto("/admin");
+  await expect(page.getByRole("heading", { name: "Admins only" })).toBeVisible();
+});

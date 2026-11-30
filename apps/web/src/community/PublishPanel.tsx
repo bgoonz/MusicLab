@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useServices } from "../app/services";
-import { communityKey, publicName, publishedId, type PublishedTool, type RatingSummary } from "../services/community";
+import { communityKey, publicName, publishVersion, publishedId, type PublishedTool, type RatingSummary } from "../services/community";
 import type { ToolRecord, ToolVersionRecord } from "../services/tools";
 import { RatingBadge } from "./Ratings";
 
@@ -41,17 +41,7 @@ export function PublishPanel({ record, version }: { record: ToolRecord; version:
   async function publish() {
     setState({ kind: "busy" });
     try {
-      const entry = await community.publish({
-        id,
-        ownerId: user.id,
-        ownerName: name.trim().slice(0, 40) || publicName(user),
-        toolId: record.id,
-        version: version.number,
-        title: version.tool.manifest.title,
-        description: version.tool.manifest.description,
-        category: version.tool.manifest.category,
-        tool: version.tool,
-      });
+      const entry = await publishVersion(community, user, record, version, name);
       setPublished(entry);
       setOpen(false);
       setState({ kind: "idle" });

@@ -11,6 +11,7 @@ import type { ToolRecord } from "../services/tools";
 import { importToolFile, timeAgo } from "./files";
 import { pageByFile } from "./seo";
 import { TEMPLATES, groupByCategory } from "./templates";
+import { ToolCard } from "./ToolCard";
 
 const GROUPS = groupByCategory(TEMPLATES);
 const TEMPLATE_IDS = new Set(TEMPLATES.flatMap((t) => (t.tool ? [t.tool.manifest.id] : [])));
@@ -148,14 +149,7 @@ export function LibraryPage() {
           <p className="empty-shelf muted">Tools you build, customize or import are saved here, with every version.</p>
         ) : (
           <div className={cardsClass} data-testid="my-tools">
-            {mine.map((tool) => (
-              <Link key={tool.id} to={`/t/${tool.id}`} className="card">
-                <span className="card-category">{tool.category}</span>
-                <strong>{tool.title}</strong>
-                <span className="card-description">{tool.description}</span>
-                <span className="card-meta">v{tool.versionCount} · {timeAgo(tool.updatedAt)}</span>
-              </Link>
-            ))}
+            {mine.map((tool) => <ToolCard key={tool.id} tool={tool} />)}
           </div>
         )}
       </section>

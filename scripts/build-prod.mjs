@@ -36,5 +36,13 @@ if (which === "all" || which === "app") {
     VITE_FORMSPREE_FORM: config.formspreeForm ?? "",
     VITE_CF_ANALYTICS_TOKEN: config.cloudflareAnalyticsToken ?? "",
   });
+  // Read by the admin dashboard's deployment health panel.
+  let commit = "";
+  try {
+    commit = execSync("git rev-parse --short HEAD", { cwd: root }).toString().trim();
+  } catch {
+    // not a git checkout
+  }
+  writeFileSync(join(root, "apps/web/dist/deploy-meta.json"), JSON.stringify({ deployedAt: new Date().toISOString(), commit }));
   console.log(`App built for ${config.siteUrl}`);
 }

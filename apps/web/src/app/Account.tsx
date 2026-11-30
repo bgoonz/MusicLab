@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router";
+import { useIsAdmin } from "../admin/access";
 import { useServices } from "./services";
 
 function explainSignInError(error: unknown) {
@@ -16,6 +17,7 @@ export function AccountButton() {
   const { auth, user } = useServices();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
+  const isAdmin = useIsAdmin();
   if (!auth.canSignIn) return null;
 
   if (user.isGuest) {
@@ -48,6 +50,7 @@ export function AccountButton() {
           {user.email && <span className="muted small">{user.email}</span>}
           <span className="muted small">Your tools are saved to your account.</span>
           <Link to="/settings" role="menuitem" onClick={() => setOpen(false)}>Settings</Link>
+          {isAdmin && <Link to="/admin" role="menuitem" data-testid="admin-link" onClick={() => setOpen(false)}>Admin</Link>}
           <button type="button" role="menuitem" onClick={() => { setOpen(false); void auth.signOut(); }}>Sign out</button>
         </div>
       )}
