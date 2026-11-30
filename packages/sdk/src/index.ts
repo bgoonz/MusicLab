@@ -19,6 +19,7 @@ import { notation } from "./notation";
 import { createBand, createParts } from "./parts";
 import { COMPING, GROOVES, RHYTHMS, drums, melody, pattern, rhythm, transposeChord } from "./patterns";
 import { random } from "./random";
+import { STANDARD_TUNING, chordParts, guitar, keyboard, keyboardVoicings, movement, nearest, voiceLead } from "./voicings";
 import { createSound } from "./sound";
 import { createTheory } from "./theory";
 import { defineComponents } from "./ui/components";
@@ -32,6 +33,7 @@ export { positionAt } from "./position";
 export type { Mic, TimedPitch } from "./input/mic";
 export type { Band, BandOptions, Part, Parts } from "./parts";
 export type { Pattern, PatternEvent, TimedEvent } from "./patterns";
+export type { GuitarOptions, GuitarShape, KeyboardOptions } from "./voicings";
 export type { Midi, TimedMidiNote } from "./input/midi";
 export type { Onset, PitchReading, TimingResult } from "./input/analysis";
 export type { CalibrationResult } from "./input/calibration";
@@ -80,6 +82,8 @@ function createLab(host: LabHost) {
       pattern, rhythm, drums, melody, transposeChord,
       grooves: GROOVES, comping: COMPING, rhythms: RHYTHMS,
     }),
+    /** Instrument voicings: keyboard inversions, guitar shapes, smooth voice leading. See REFERENCE.md. */
+    voicings: Object.freeze({ keyboard, keyboardVoicings, guitar, voiceLead, nearest, movement, chordParts, STANDARD_TUNING }),
     /** Backing parts with mute, solo and volume; mute/solo changes land on the next downbeat. */
     parts,
     /** A backing band (chords, bass, drums, click) on the clock, built from parts. */

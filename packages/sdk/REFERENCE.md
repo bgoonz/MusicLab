@@ -222,6 +222,20 @@ All of [tonal](https://github.com/tonaljs/tonal) (`Note`, `Chord`, `Scale`, `Int
 - `intervalName(7)` gives `"perfect 5th"`
 - `noteName(61, { flats: true, octave: false })` gives `"Db"`
 
+## `lab.voicings`: chord shapes for real instruments
+
+| API | |
+|---|---|
+| `keyboard("Cmaj7", { inversion, octave, range })` | Close-position voicing, e.g. inversion 1 → `["E4","G4","B4","C5"]`. Slash chords put the bass lowest. `range` (default `["C3","C6"]`) moves it by octaves to fit. |
+| `keyboardVoicings(symbol, { range })` | Every inversion that fits the range, lowest first. |
+| `guitar("Bm", { tuning, maxFret, maxSpan, rootInBass, limit })` | Playable shapes, easiest first: `{ frets: [null,2,4,4,3,2], notes, position, span }` (lowest string first, `null` = not played, 0 = open). Any fretted instrument via `tuning`, e.g. ukulele `["G4","C4","E4","A4"]` with `rootInBass: false`. |
+| `voiceLead(["Dm7","G7","Cmaj7"], { range })` | Keyboard voicings for a progression with the least total movement. `{ instrument: "guitar", ...guitarOptions }` returns shapes. |
+| `nearest(previous, candidates)` / `movement(a, b)` | The candidate closest to the previous voicing; semitones moved. |
+| `chordParts(symbol)` | `{ root, bass, tones, fifth }` as pitch classes 0–11. |
+
+Show shapes with `<lab-fretboard>` (`mark({ string, fret })`, string 0 = lowest) and voicings
+with `<lab-keyboard>` (`highlight(notes)`); play them with `lab.sound.notes(voicing)`.
+
 ## `lab.random`
 
 `next()`, `int(min, max)`, `float(min, max)`, `chance(p)`, `pick(list)`, `pickNew(list, previous)`,
