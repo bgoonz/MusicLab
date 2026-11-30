@@ -10,10 +10,10 @@ Starter tools written against the [Practice SDK](../packages/sdk/REFERENCE.md). 
 | Template | Category | Shows |
 |---|---|---|
 | `gap-click-ramp` | Metronome | `onBeat`, count-in, `setBpm(bpm, time)` on a downbeat, silent bars, saving a best |
-| `chord-play-along` | Play-along | Parsing chord symbols, `chord`/`note` on the clock, comping patterns, next-chord preview |
+| `chord-play-along` | Play-along | Parsing chord symbols, `chord`/`note` on the clock, comping patterns, the shared drum grooves in `lab.patterns`, next-chord preview |
 | `groove-pads` | Play-along | `every("16n")`, `<lab-pads>`, drums, 16th swing, autosaved pattern |
 | `rhythm-reading` | Rhythm | ABC notation, `inputTime()` tap scoring in ms, mic attacks scored the same way (`onOnset`), multi-phase runs |
-| `trade-fours` | Rhythm | Alternating turns on one clock, a groove under both, `lab.score.performance` for an echo and `lab.score.timing` against a sixteenth grid for a free answer |
+| `trade-fours` | Rhythm | Alternating turns on one clock, a groove under both with `lab.patterns.play`, `lab.score.performance` for an echo and `lab.score.timing` against a sixteenth grid for a free answer |
 | `chord-quality-ear` | Ear training | Quiz loop, `chordNotes`, broken vs block playback, user-selectable answer set |
 | `interval-ear` | Ear training | Quiz loop, `sequence`, `intervalName`, `pickNew` to avoid repeats |
 | `scale-ear` | Ear training | `scaleNotes`, up/down playback, a drone under a melody |

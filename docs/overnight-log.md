@@ -234,3 +234,19 @@ Every commit on this branch passed `npm run typecheck`, `npm test` (Vitest) and
 - Tests: the one-take test checks the playhead appears, moves and hides at the end, and that
   untapped notes are all marked missed; the replay test checks every written note is colored.
   I also checked a screenshot of the playhead and marks lined up with the notes.
+
+### 15. Reusable patterns: grooves, comping and bass lines (phase 13)
+
+- `packages/sdk/src/patterns.ts`, exposed as `lab.patterns`: patterns are hits on a step grid
+  within one bar. A shared library (`drums.rock/pop/ballad/swing/bossa/funk/halftime/light`,
+  `comping.sustain/pulse/charleston/push`, `bass.root/root-fifth/octaves`), `grid()` to write
+  your own from rows like `{ kick: "X...x...", snare: "..X...X." }`, helpers to filter, scale
+  and read a pattern, and `play(pattern, { part, chord, when, … })`, which runs it on the clock
+  so swing, practice speed and the mixer apply. Bass lines take each bar's chord. Documented in
+  `REFERENCE.md` with a call-and-response example.
+- Chord Play-Along's grooves and Trade Fours' groove now come from the library (same sounds and
+  velocities as before), so the templates show the AI the shared code.
+- Tests: 5 unit tests (grid letters and errors, read-only patterns, every library drum exists
+  in the kit, bass notes from chords and slash chords) and a browser test that a pattern plays
+  only in the bars asked, with the right velocities and bass notes. The full run had the
+  microphone test's known load flake; it passed when run alone.

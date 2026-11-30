@@ -116,3 +116,33 @@ test("a part change at the next bar lands on the downbeat while the clock plays"
   await expect(toolFrame(page).locator("#out")).toHaveText("true 1 0 true", { timeout: 10_000 });
 });
 
+
+test("a pattern plays on the clock: drums on their steps, bass from each bar's chord, only in the bars asked", async ({ page }) => {
+  await runTool(page, toolFile("patterns-play", `
+    <button id="go">Go</button><output id="out"></output>
+    <script>
+      lab.clock.bpm = 240;
+      const heard = [];
+      const drum = lab.sound.drum.bind(lab.sound), note = lab.sound.note.bind(lab.sound);
+      lab.sound.drum = (name, time, options) => { heard.push(["drum", lab.clock.position().bar, name, options.velocity]); drum(name, time, options); };
+      lab.sound.note = (pitch, duration, time, options) => { heard.push(["note", pitch, Math.round(duration * 1000)]); note(pitch, duration, time, options); };
+      const call = lab.patterns.grid({ rim: "X.x.....", kick: "X......." }, { velocity: { kick: 0.5 } });
+      lab.patterns.play(call, { when: (bar) => bar % 2 === 0 });
+      lab.patterns.play(lab.patterns.bass["root-fifth"], { chord: (bar) => ["C", "Am"][bar % 2] });
+      lab.clock.onBeat(({ bar }) => {
+        if (bar < 4) return;
+        lab.clock.stop();
+        const drums = heard.filter((h) => h[0] === "drum");
+        document.getElementById("out").textContent = JSON.stringify({
+          drums: drums.length,
+          bars: [...new Set(drums.map((h) => h[1]))],
+          kick: drums.find((h) => h[2] === "kick")[3],
+          bass: heard.filter((h) => h[0] === "note").slice(0, 4).map((h) => h[1] + "/" + h[2]),
+        });
+      });
+      document.getElementById("go").onclick = () => lab.clock.start();
+    </script>`));
+  await toolFrame(page).locator("#go").click();
+  // Bars 0 and 2: rim on 1 and the and of 1, kick on 1. Bass quarter notes at 240 BPM are 250 ms; the fifth is above the root.
+  await expect(toolFrame(page).locator("#out")).toHaveText(JSON.stringify({ drums: 6, bars: [0, 2], kick: 0.5, bass: ["C2/250", "G2/250", "A2/250", "E3/250"] }), { timeout: 10_000 });
+});

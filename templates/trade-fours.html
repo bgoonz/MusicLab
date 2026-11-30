@@ -125,12 +125,9 @@
     $("staff").setAttribute("abc", `X:1\nM:4/4\nL:1/16\nK:C clef=treble\n${phrase.map((cells) => `${cells.map((cell) => cell.abc).join(" ")} |`).join(" ")}`);
   }
 
-  // A light groove under both turns: kick on 1 and 3, snare on 2 and 4, a hi-hat on each eighth.
-  lab.clock.every("8n", ({ time, step }) => {
-    if (step % 4 === 0) lab.sound.drum("kick", time, { velocity: 0.6 });
-    if (step % 4 === 2) lab.sound.drum("snare", time, { velocity: 0.45 });
-    lab.sound.drum("hat", time, { velocity: step % 2 === 0 ? 0.3 : 0.18 });
-  });
+  // A light groove under both turns (kick on 1 and 3, snare on 2 and 4, hi-hat eighths), from
+  // the SDK's shared patterns; lab.patterns.grid({ kick: "X...X...", … }) would make your own.
+  lab.patterns.play(lab.patterns.drums.light, { part: "drums" });
 
   // Turns alternate: bars 0..n-1 the bandmate, n..2n-1 you, then a new phrase.
   lab.clock.onBeat(({ time, bar, beat, bpm, countingIn, ui }) => {

@@ -324,6 +324,31 @@ lab.clock.onBeat(({ time, beat }) => {
 // <lab-mixer parts="chords bass click" at="bar"> gives the player the faders.
 ```
 
+## `lab.patterns`: grooves, comping and bass lines
+
+Patterns are hits on a step grid within one bar, shared by every tool so a backing track, a
+call-and-response phrase and a drill can use the same playback code. `play` runs one on the clock,
+so tempo, swing, practice speed and `lab.parts` all apply.
+
+| API | |
+|---|---|
+| `lab.patterns.drums.rock` / `.pop` / `.ballad` / `.swing` / `.bossa` / `.funk` / `.halftime` / `.light` | Drum grooves (`.swing` wants `lab.clock.setSwing(0.5, "8n")`). |
+| `lab.patterns.comping.sustain` / `.pulse` / `.charleston` / `.push` | Chord rhythms. |
+| `lab.patterns.bass.root` / `["root-fifth"]` / `.octaves` | Bass lines from each bar's chord. |
+| `lab.patterns.grid(rows, { kind, every, name, velocity })` | Your own: one row per sound, `X` accent, `x` normal, `o` ghost, `-` holds the note a step longer, `.` rest. `kind` is `"drums"` (rows are drum names), `"comping"` (one row, `chord`) or `"bass"` (rows `root`, `third`, `fifth`, `octave`). `every` is the step (`"8n"` default, `"16n"`, `"8t"`, `"4n"`); `velocity` scales whole rows. |
+| `lab.patterns.play(pattern, { part, instrument, chord, octave, velocity, when })` | Run it until the returned function is called. Comping and bass need `chord`: a symbol or `(bar, info) => symbol`. `when(bar, info)` can mute bars. |
+| `lab.patterns.hitsAt(pattern, step)` / `.beatsOf(pattern)` | Hits on one step (inside your own `lab.clock.every(pattern.every, …)`), or every hit with `beat` and `beats` in quarter notes, for drawing or scoring. |
+| `lab.patterns.only(pattern, ...sounds)` / `.scaled(pattern, factor)` | New patterns: some sounds only, or louder/softer. |
+
+```js
+lab.sound.load("drums");
+lab.patterns.play(lab.patterns.drums.rock, { part: "drums" });
+lab.patterns.play(lab.patterns.bass["root-fifth"], { part: "bass", chord: (bar) => chords[bar % chords.length] });
+const call = lab.patterns.grid({ rim: "X.x.xx.." }, { name: "call" });
+// Every other bar: the band plays the call, the player answers in the bars between.
+lab.patterns.play(call, { when: (bar) => bar % 2 === 0 });
+```
+
 ## UI components
 
 The base stylesheet styles plain `button`, `input`, `select` and headings, and adds helper

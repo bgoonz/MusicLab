@@ -307,18 +307,6 @@
     return `${chord.bass || chord.tonic}${octave}`;
   }
 
-  // One bar of 4/4 as eight eighth-note steps; each step lists [drum, velocity] hits.
-  const hat = (velocity) => ["hat", velocity];
-  const GROOVES = {
-    rock: [[["kick", 1], hat(0.7)], [hat(0.4)], [["snare", 0.9], hat(0.6)], [hat(0.4)], [["kick", 0.9], hat(0.7)], [hat(0.4)], [["snare", 0.9], hat(0.6)], [hat(0.4)]],
-    pop: [[["kick", 1], hat(0.6)], [hat(0.35)], [["snare", 0.85], hat(0.5)], [["kick", 0.7], hat(0.35)], [["kick", 0.85], hat(0.6)], [hat(0.35)], [["snare", 0.85], hat(0.5)], [["openhat", 0.4]]],
-    ballad: [[["kick", 0.8], hat(0.35)], [hat(0.25)], [["rim", 0.8], hat(0.3)], [hat(0.25)], [hat(0.35)], [["kick", 0.6], hat(0.25)], [["rim", 0.8], hat(0.3)], [hat(0.25)]],
-    // Jazz ride pattern with the hi-hat foot on 2 and 4 and a feathered kick; played swung.
-    swing: [[["ride", 0.6], ["kick", 0.25]], [], [["ride", 0.5], ["pedal-hat", 0.5], ["kick", 0.2]], [["ride", 0.4]], [["ride", 0.6], ["kick", 0.25]], [], [["ride", 0.5], ["pedal-hat", 0.5], ["kick", 0.2]], [["ride", 0.4]]],
-    // Cross-stick on 1, the and of 2, and 4 over a shaker and the bossa kick.
-    bossa: [[["kick", 0.8], ["rim", 0.6], ["shaker", 0.3]], [["shaker", 0.2]], [["shaker", 0.3]], [["kick", 0.6], ["rim", 0.6], ["shaker", 0.2]], [["kick", 0.8], ["shaker", 0.3]], [["shaker", 0.2]], [["rim", 0.6], ["shaker", 0.3]], [["kick", 0.6], ["shaker", 0.2]]],
-  };
-
   const chordAt = (bar) => chords[Math.floor(bar / $("barsPerChord").value) % chords.length];
 
   function useDrums() {
@@ -331,14 +319,15 @@
   // Eighth-note grid: the drum groove and the Charleston's off-beat chord.
   lab.clock.every("8n", ({ time, bar, step }) => {
     if (!chords.length) return;
-    const groove = GROOVES[$("drums").value];
+    // The grooves are the SDK's shared drum patterns: lab.patterns.drums.rock, .pop, …
+    const groove = $("drums").value === "off" ? null : lab.patterns.drums[$("drums").value];
     if ($("style").value === "charleston" && step === 3) {
       lab.sound.chord(transpose(chordAt(bar), shift), "8n", time, { instrument: $("sound").value, velocity: 0.55, part: "chords" });
     }
     if (!groove) return;
     // A crash marks the top of each pass through the progression, or through the loop.
     if (step === 0 && (bar % (chords.length * $("barsPerChord").value) === 0 || bar === lab.clock.looping?.from)) lab.sound.drum("crash", time, { velocity: 0.55, part: "drums" });
-    for (const [name, velocity] of groove[step % groove.length]) lab.sound.drum(name, time, { velocity, part: "drums" });
+    for (const hit of lab.patterns.hitsAt(groove, step)) lab.sound.drum(hit.sound, time, { velocity: hit.velocity, part: "drums" });
   });
 
   lab.clock.onBeat(({ time, bar, beat, countingIn, ui }) => {

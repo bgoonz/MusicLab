@@ -19,6 +19,7 @@ import { notation } from "./notation";
 import { random } from "./random";
 import * as Tone from "tone";
 import { createParts } from "./parts";
+import { createPatterns } from "./patterns";
 import { createSound } from "./sound";
 import { createTheory } from "./theory";
 import { defineComponents } from "./ui/components";
@@ -36,6 +37,7 @@ export type { BarSummary, ExpectedEvent, PerformanceEvent, PerformanceOptions, P
 export type { SeededRandom } from "./random";
 export type { Parts, PartState, PartChange } from "./parts";
 export type { VoicingOptions, VoicingStyle, VoiceLeadOptions } from "./voicings";
+export type { Pattern, PatternHit, PatternKind, PatternStep, Patterns, PlayOptions, GridOptions } from "./patterns";
 
 /** What the SDK needs from whoever embeds it (the sandbox bootstrap). */
 export interface LabHost {
@@ -73,6 +75,11 @@ function createLab(host: LabHost) {
      * solo, e.g. lab.parts.set("drums", { mute: true }, { at: "bar" }). <lab-mixer> shows them.
      */
     parts,
+    /**
+     * Drum grooves, comping rhythms and bass lines on a step grid: lab.patterns.drums.rock,
+     * lab.patterns.grid({ kick: "X...x...", snare: "..X...X." }), and play(pattern, { part }).
+     */
+    patterns: createPatterns(clock, sound),
     theory: createTheory(),
     random,
     notation,
