@@ -62,6 +62,8 @@ export function CalendarPage() {
   usePageMeta("Calendar | Practice Lab", "Plan and track your practice week.");
 
   const id = weekId(start);
+  // A notice about the last drag is about the week it happened in.
+  useEffect(() => setNotice(""), [id]);
   const reload = useCallback(() => setRefresh((n) => n + 1), []);
 
   useEffect(() => {
