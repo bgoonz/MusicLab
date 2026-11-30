@@ -26,6 +26,7 @@ import { ThemeProvider, useTheme } from "./theme";
 import { usePageMeta } from "./page-meta";
 import { classes } from "./classes";
 import styles from "./App.module.css";
+import { UpdateBanner } from "./UpdateBanner";
 
 const c = classes(styles);
 
@@ -108,6 +109,7 @@ export function App({ platform }: { platform: Platform }) {
           <BrowserRouter>
             <div className={c("app")}>
               <Header />
+              <UpdateBanner />
               <Routes>
                 <Route path="/" element={<LibraryPage />} />
                 <Route path="/new" element={<WorkshopPage />} />
