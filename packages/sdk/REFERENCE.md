@@ -139,6 +139,14 @@ All of [tonal](https://github.com/tonaljs/tonal) (`Note`, `Chord`, `Scale`, `Int
 - `scaleNotes("A minor pentatonic", 3, octaves = 1)` gives `["A3","C4","D4","E4","G4","A4"]`
 - `intervalName(7)` gives `"perfect 5th"`
 - `noteName(61, { flats: true, octave: false })` gives `"Db"`
+- `voicing("Cmaj7", { style, inversion, octave })` gives one keyboard voicing, low to high:
+  `style` is `"close"` (default, `["C4","E4","G4","B4"]`), `"drop2"` (`["G3","C4","E4","B4"]`),
+  `"shell"` (root, 3rd, 7th: `["C3","E3","B3"]`) or `"spread"` (root, then the rest an octave
+  up); `inversion: 1` puts the 3rd lowest. Slash chords put their bass below (`"C/E"`).
+- `voiceLead(["Dm7","G7","Cmaj7"], { style, start: "C4", low: "C3", high: "C6" })` voices a
+  progression so each chord moves as little as possible from the last (common tones held):
+  `[["A3","C4","D4","F4"],["G3","B3","D4","F4"],["G3","B3","C4","E4"]]`. Play a voicing with
+  `lab.sound.notes(voicing, "2n", time)`.
 
 ## `lab.random`
 

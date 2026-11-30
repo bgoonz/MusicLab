@@ -453,3 +453,29 @@ test("the practice timer counts down and counts reps", async ({ page }) => {
   await frame.locator("#start").click();
   await expect(frame.locator("#start")).toHaveText("Resume");
 });
+
+test("Chord Voicing Lab voices a progression smoothly and shows held and moved notes", async ({ page }) => {
+  const frame = await openTemplate(page, "Chord Voicing Lab");
+  const chords = frame.locator(".chord");
+  await expect(chords).toHaveCount(4);
+  await expect(chords.nth(0).locator("span")).toHaveText("A3 C4 D4 F4");
+  await expect(chords.nth(1).locator("span")).toHaveText("G3 B3 D4 F4");
+  // Dm7 to G7 keeps D and F and moves the other two down a step.
+  await chords.nth(1).click();
+  await expect(frame.locator("#moves")).toHaveText("G7: 2 held, 2 moved (3 semitones of movement)");
+  await expect(frame.locator("lab-keyboard .lab-key.good")).toHaveCount(2);
+
+  // Shells, then root-position close voicings without voice leading.
+  await frame.locator("#style").selectOption("shell");
+  await expect(chords.nth(0).locator("span")).toHaveText(/^D\d C\d F\d$/);
+  await frame.locator("#lead").uncheck();
+  await frame.locator("#style").selectOption("close");
+  await expect(chords.nth(2).locator("span")).toHaveText("C4 E4 G4 B4");
+  await frame.locator("#inversion").selectOption("1");
+  await expect(chords.nth(2).locator("span")).toHaveText("E4 G4 B4 C5");
+
+  // A typo is named, and the rest still play.
+  await frame.locator("#progression").fill("C Xq7 F");
+  await expect(frame.locator("#error")).toHaveText("Not recognized: Xq7");
+  await expect(chords).toHaveCount(2);
+});

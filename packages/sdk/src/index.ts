@@ -35,6 +35,7 @@ export type { Onset, PitchReading, TimingResult } from "./input/analysis";
 export type { BarSummary, ExpectedEvent, PerformanceEvent, PerformanceOptions, PerformanceResult, Verdict } from "./input/performance";
 export type { SeededRandom } from "./random";
 export type { Parts, PartState, PartChange } from "./parts";
+export type { VoicingOptions, VoicingStyle, VoiceLeadOptions } from "./voicings";
 
 /** What the SDK needs from whoever embeds it (the sandbox bootstrap). */
 export interface LabHost {

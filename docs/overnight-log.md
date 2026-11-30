@@ -204,3 +204,19 @@ Every commit on this branch passed `npm run typecheck`, `npm test` (Vitest) and
 - Test: one-bar turns at 150 BPM, an exact echo scores every note, then Answer mode is judged
   against the grid. One run of the full suite had an unrelated load flake in the microphone
   pitch test (a timing bound); it passed alone three times and on the next full run.
+
+### 13. Instrument voicings in the SDK, and a Chord Voicing Lab (phase 13)
+
+- `packages/sdk/src/voicings.ts`, exposed as `lab.theory.voicing(symbol, { style, inversion,
+  octave })` and `lab.theory.voiceLead(symbols, { style, start, low, high })`. Styles are close,
+  drop 2, shells (root, 3rd, 7th) and spread; slash chords put their bass underneath.
+  `voiceLead` gives each chord the in-range voicing that moves least from the one before, with a
+  light pull back to the starting register so long progressions don't drift. 8 unit tests
+  (ii–V–I gives A3 C4 D4 F4 → G3 B3 D4 F4 → G3 B3 C4 E4). Documented in `REFERENCE.md`.
+- `templates/chord-voicing-lab.html` (Theory): type a progression or pick a preset, choose a
+  style, and see each chord on a C2–C6 keyboard, green for notes held from the last chord and
+  blue for the ones that move, with how many semitones the voices travel. Click a chord to hear
+  it or loop the changes on the clock, one chord a bar. Its public page and README line added.
+- Fixed a unit test I had broken in step 9: the starter routine's Rhythm Reading drill now
+  gives the new one-take settings. The check script's summary showed passing counts, so I
+  missed it then; it's caught now and every unit test passes (181).

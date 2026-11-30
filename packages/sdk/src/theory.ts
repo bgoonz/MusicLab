@@ -1,5 +1,6 @@
 import * as Tonal from "tonal";
 import { voiceChord } from "./sound";
+import { voiceLead, voicing } from "./voicings";
 
 const INTERVAL_NAMES = [
   "unison", "minor 2nd", "major 2nd", "minor 3rd", "major 3rd", "perfect 4th", "tritone",
@@ -13,6 +14,12 @@ export function createTheory() {
 
     /** Chord notes voiced upward from the root: chordNotes("Dm7", 3) → ["D3","F3","A3","C4"]. */
     chordNotes: voiceChord,
+
+    /** One voicing: voicing("Cmaj7", { style: "drop2", inversion: 1 }). See voicings.ts. */
+    voicing,
+
+    /** Voicings for a progression that move as little as possible: voiceLead(["Dm7","G7","Cmaj7"]). */
+    voiceLead,
 
     /** Scale notes with octaves: scaleNotes("A minor pentatonic", 3) → ["A3","C4","D4","E4","G4","A4"]. */
     scaleNotes(name: string, octave = 4, octaves = 1): string[] {

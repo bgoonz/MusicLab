@@ -82,6 +82,15 @@ export const PRACTICE_PAGES: PracticePage[] = [
     skills: ["rhythm", "timing", "ear"],
   },
   {
+    slug: "chord-voicing-lab-piano-voice-leading",
+    file: "chord-voicing-lab",
+    title: "Chord Voicing Lab – Piano Voicings and Voice Leading",
+    description: "See and hear any chord progression as close, drop 2, shell or spread voicings on a keyboard, with voice leading that shows which notes stay and which move.",
+    trains: "Finding voicings that connect chord changes smoothly, and knowing which notes to hold and which to move, the way pianists and arrangers voice-lead a progression.",
+    example: "Load the ii–V–I preset as shells, loop it at 70 BPM and play along with your left hand, then switch to drop 2 and play the same changes with both hands.",
+    skills: ["harmony", "piano"],
+  },
+  {
     slug: "interval-ear-training",
     file: "interval-ear",
     title: "Interval Ear Training – Name the Distance Between Notes",

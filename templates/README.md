@@ -23,6 +23,7 @@ Starter tools written against the [Practice SDK](../packages/sdk/REFERENCE.md). 
 | `tuner-long-tones` | Technique | `lab.mic` via `<lab-tuner>`, its `pitch` events, a hold timer with a grace period |
 | `pitch-match` | Ear training | `lab.mic.onPitch`, waiting for a steady pitch, octave-independent cents scoring, not listening while the reference plays |
 | `fretboard-finder` | Theory | `<lab-fretboard>` marks, showing every position of a note |
+| `chord-voicing-lab` | Theory | `lab.theory.voiceLead` and `voicing` for close, drop 2, shell and spread shapes, held vs moved notes on `<lab-keyboard>`, a progression looped on the clock |
 | `keyboard-note-finder` | Theory | Rebuilding a component when an option changes, a timed sprint mode |
 
 ## Conventions

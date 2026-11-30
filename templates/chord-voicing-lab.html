@@ -1,0 +1,218 @@
+<script type="application/lab-manifest">
+{
+  "id": "chord-voicing-lab",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Chord Voicing Lab",
+  "description": "See and hear the same chord changes voiced different ways on the keyboard: close, drop 2, shells or spread, in any inversion or with smooth voice leading.",
+  "category": "Theory",
+  "instructions": "Type a progression (or pick a preset) and choose a voicing style. With voice leading on, each chord takes the shape that moves least from the one before: green keys are notes held over from the last chord, blue keys the ones that move. Click a chord to hear it, or press play to loop the changes and play along. Try the same changes as shells for the left hand, then as drop 2 for both hands.",
+  "settings": [
+    { "key": "progression", "label": "Chord progression", "type": "text", "default": "Dm7 G7 Cmaj7 Cmaj7", "maxLength": 200, "help": "Chord symbols separated by spaces" },
+    { "key": "style", "label": "Voicing", "type": "select", "default": "close",
+      "options": [{ "value": "close", "label": "Close" }, { "value": "drop2", "label": "Drop 2" }, { "value": "shell", "label": "Shells (root, 3rd, 7th)" }, { "value": "spread", "label": "Spread" }] },
+    { "key": "lead", "label": "Smooth voice leading", "type": "boolean", "default": true },
+    { "key": "inversion", "label": "Inversion (without voice leading)", "type": "select", "default": "0",
+      "options": [{ "value": "0", "label": "Root position" }, { "value": "1", "label": "1st inversion" }, { "value": "2", "label": "2nd inversion" }, { "value": "3", "label": "3rd inversion" }] },
+    { "key": "bpm", "label": "Tempo", "type": "number", "default": 80, "min": 40, "max": 160, "unit": "BPM" }
+  ]
+}
+</script>
+
+<style>
+  .lab-voicing { display: grid; gap: 18px; }
+  .controls { display: grid; grid-template-columns: auto 1fr; gap: 24px; align-items: center; }
+  .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; align-items: end; }
+  .options > label { display: grid; gap: 6px; }
+  .options select { width: 100%; }
+  .options .check { display: flex; gap: 6px; align-items: center; min-height: 38px; }
+  #progression { width: 100%; font-size: 1.1rem; }
+  .chords { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chord {
+    display: grid; gap: 2px; padding: 8px 12px; border-radius: 10px; text-align: left; min-width: 92px;
+    background: var(--lab-surface-2); border: 2px solid transparent; font-weight: 400;
+  }
+  .chord strong { font-size: 1.15rem; }
+  .chord span { font-family: var(--lab-mono); font-size: 0.8rem; color: var(--lab-muted); }
+  .chord.selected { border-color: var(--lab-accent); }
+  .chord.playing { background: var(--lab-accent); color: var(--lab-accent-ink); }
+  .chord.playing span { color: inherit; }
+  .error { min-height: 1.3em; font-size: 0.9rem; }
+  .moves { min-height: 1.3em; text-align: center; }
+  @media (max-width: 640px) { .controls { grid-template-columns: 1fr; justify-items: center; } }
+</style>
+
+<div class="lab-voicing">
+  <div class="lab-card controls">
+    <lab-play-button clock></lab-play-button>
+    <lab-tempo clock min="40" max="160" value="80"></lab-tempo>
+  </div>
+
+  <div class="lab-card lab-stack">
+    <label class="lab-stack" style="gap: 6px">
+      <span class="lab-label">Progression</span>
+      <input type="text" id="progression" value="Dm7 G7 Cmaj7 Cmaj7" spellcheck="false" />
+    </label>
+    <div class="error lab-bad" id="error"></div>
+    <div class="options">
+      <label><span class="lab-label">Preset</span>
+        <select id="preset">
+          <option value="">Choose…</option>
+          <option value="Dm7 G7 Cmaj7 Cmaj7">ii–V–I in C</option>
+          <option value="Cm7 F7 Bbmaj7 Ebmaj7 Am7b5 D7 Gm7 Gm7">Minor ii–V–i cycle in G minor</option>
+          <option value="C Am F G">I–vi–IV–V in C</option>
+          <option value="F7 Bb7 F7 F7 Bb7 Bb7 F7 D7 Gm7 C7 F7 C7">12-bar blues in F</option>
+          <option value="Cmaj7 C7 Fmaj7 Fm6">Line clichés in C</option>
+        </select>
+      </label>
+      <label><span class="lab-label">Voicing</span>
+        <select id="style">
+          <option value="close">Close</option>
+          <option value="drop2">Drop 2</option>
+          <option value="shell">Shells (root, 3rd, 7th)</option>
+          <option value="spread">Spread</option>
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" id="lead" checked /> Smooth voice leading</label>
+      <label><span class="lab-label">Inversion</span>
+        <select id="inversion" disabled>
+          <option value="0">Root position</option>
+          <option value="1">1st inversion</option>
+          <option value="2">2nd inversion</option>
+          <option value="3">3rd inversion</option>
+        </select>
+      </label>
+      <label><span class="lab-label">Sound</span>
+        <select id="sound">
+          <option value="piano">Piano</option>
+          <option value="electric-piano">Electric piano</option>
+          <option value="organ">Organ</option>
+          <option value="strings">Strings</option>
+        </select>
+      </label>
+    </div>
+  </div>
+
+  <div class="chords" id="chords"></div>
+  <div class="moves lab-muted" id="moves">&nbsp;</div>
+  <lab-keyboard id="keys" from="C2" to="C6" sound labels="c"></lab-keyboard>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  let symbols = [];
+  let voiced = [];      // one voicing per chord: note names, low to high
+  let selected = 0;
+
+  function revoice() {
+    const tokens = $("progression").value.split(/[\s|,]+/).filter(Boolean);
+    const bad = tokens.filter((symbol) => lab.theory.Chord.get(symbol.split("/")[0]).empty);
+    symbols = tokens.filter((symbol) => !bad.includes(symbol));
+    $("error").textContent = bad.length ? `Not recognized: ${bad.join(", ")}` : "";
+    const style = $("style").value;
+    $("inversion").disabled = $("lead").checked;
+    try {
+      voiced = $("lead").checked
+        ? lab.theory.voiceLead(symbols, { style, low: "C2", high: "C6" })
+        : symbols.map((symbol) => lab.theory.voicing(symbol, { style, inversion: Number($("inversion").value) }));
+    } catch (error) {
+      $("error").textContent = error.message;
+      voiced = symbols.map(() => []);
+    }
+    $("chords").replaceChildren(...symbols.map((symbol, i) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "chord";
+      button.dataset.index = String(i);
+      const name = document.createElement("strong");
+      name.textContent = symbol;
+      const notes = document.createElement("span");
+      notes.textContent = voiced[i].join(" ");
+      button.append(name, notes);
+      button.addEventListener("click", () => { select(i); lab.sound.notes(voiced[i], "2n", undefined, { instrument: $("sound").value, velocity: 0.6 }); });
+      return button;
+    }));
+    select(Math.min(selected, Math.max(0, symbols.length - 1)));
+  }
+
+  const midi = (note) => lab.theory.Note.midi(note);
+
+  /** Show one chord on the keyboard: held-over notes green, moved notes blue. */
+  function select(index, playing = false) {
+    selected = index;
+    const keys = $("keys");
+    keys.clear();
+    for (const [i, chip] of [...$("chords").children].entries()) {
+      chip.classList.toggle("selected", i === index);
+      chip.classList.toggle("playing", playing && i === index);
+    }
+    const now = voiced[index] ?? [];
+    if (!now.length) { $("moves").textContent = " "; return; }
+    const before = index > 0 ? voiced[index - 1] : symbols.length > 1 ? voiced[voiced.length - 1] : [];
+    const held = now.filter((note) => before.some((b) => midi(b) === midi(note)));
+    const moved = now.filter((note) => !held.includes(note));
+    keys.highlight(held, "good");
+    keys.highlight(moved, "active");
+    if (!before.length) { $("moves").textContent = `${symbols[index]}: ${now.join(" ")}`; return; }
+    const lows = [...before].map(midi).sort((a, b) => a - b), highs = [...now].map(midi).sort((a, b) => a - b);
+    const travel = lows.length === highs.length ? lows.reduce((sum, m, i) => sum + Math.abs(m - highs[i]), 0) : null;
+    $("moves").textContent = `${symbols[index]}: ${held.length} held, ${moved.length} moved${travel !== null ? ` (${travel} semitone${travel === 1 ? "" : "s"} of movement)` : ""}`;
+  }
+
+  // Play the changes in a loop, one chord a bar.
+  let passes = 0, barsPlayed = 0;
+  lab.clock.onBeat(({ time, bar, beat, ui }) => {
+    if (!symbols.length) return;
+    const index = bar % symbols.length;
+    if (beat === 0) {
+      lab.sound.notes(voiced[index], "1m", time, { instrument: $("sound").value, velocity: 0.55 });
+      barsPlayed += 1;
+      if (index === 0 && bar > 0) passes += 1;
+      ui(() => select(index, true));
+    }
+    lab.sound.click(time, { accent: beat === 0, volume: 0.2 });
+  });
+  lab.clock.on("stop", () => {
+    select(selected);
+    if (!barsPlayed) return;
+    const styleName = $("style").selectedOptions[0].textContent.toLowerCase();
+    lab.result({
+      summary: `${symbols.join(" ")} as ${styleName}${$("lead").checked ? " with voice leading" : ""}, ${barsPlayed} bars`.slice(0, 200),
+      reps: passes + 1,
+      measurements: { "bars played": barsPlayed, "tempo BPM": Math.round(lab.clock.bpm) },
+    });
+    barsPlayed = 0;
+    passes = 0;
+  });
+
+  const persist = () => lab.save({
+    progression: $("progression").value, style: $("style").value, lead: $("lead").checked,
+    inversion: $("inversion").value, sound: $("sound").value, bpm: Math.round(lab.clock.bpm),
+  });
+  $("progression").addEventListener("input", () => { revoice(); persist(); });
+  for (const id of ["style", "lead", "inversion"]) $(id).addEventListener("change", () => { revoice(); persist(); });
+  $("sound").addEventListener("change", () => { lab.sound.load($("sound").value); persist(); });
+  $("preset").addEventListener("change", (event) => {
+    if (!event.target.value) return;
+    $("progression").value = event.target.value;
+    event.target.value = "";
+    selected = 0;
+    revoice();
+    persist();
+  });
+  document.querySelector("lab-tempo").addEventListener("change", persist);
+
+  // A routine opens it with its own changes and voicing; otherwise the last ones.
+  lab.load().then((saved) => {
+    const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
+    $("progression").value = start.progression;
+    if ([...$("style").options].some((o) => o.value === start.style)) $("style").value = start.style;
+    $("lead").checked = start.lead !== false;
+    if ([...$("inversion").options].some((o) => o.value === String(start.inversion))) $("inversion").value = String(start.inversion);
+    if (saved?.sound) $("sound").value = saved.sound;
+    lab.clock.bpm = Number(start.bpm);
+    lab.sound.load($("sound").value);
+    revoice();
+  });
+  revoice();
+</script>
