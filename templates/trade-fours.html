@@ -1,0 +1,269 @@
+<script type="application/lab-manifest">
+{
+  "id": "trade-fours",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Trade Fours",
+  "description": "Trade phrases with a virtual bandmate over a groove: it plays a rhythm, you echo it back or answer with your own, and every turn is scored for timing.",
+  "category": "Rhythm",
+  "instructions": "Press play. The bandmate takes the first turn with a short rhythm on the woodblock while the drums keep time; then it's your turn for the same number of bars. In Echo, tap the bandmate's rhythm back (space bar, any letter key, or the pad). In Answer, play your own rhythm: it's scored for landing on the beat grid. The trading carries on until you stop, with a new phrase each time.",
+  "settings": [
+    { "key": "bpm", "label": "Tempo", "type": "number", "default": 90, "min": 50, "max": 160, "unit": "BPM" },
+    { "key": "bars", "label": "Bars per turn", "type": "select", "default": "2",
+      "options": [{ "value": "1", "label": "1 bar" }, { "value": "2", "label": "2 bars" }, { "value": "4", "label": "4 bars (real fours)" }] },
+    { "key": "level", "label": "Level", "type": "select", "default": "1",
+      "options": [{ "value": "1", "label": "Quarters and eighths" }, { "value": "2", "label": "Sixteenths" }, { "value": "3", "label": "Dotted and off-beats" }] },
+    { "key": "mode", "label": "Your turn", "type": "select", "default": "echo",
+      "options": [{ "value": "echo", "label": "Echo the bandmate" }, { "value": "answer", "label": "Answer with your own rhythm" }] },
+    { "key": "notation", "label": "Show the bandmate's rhythm as notation", "type": "boolean", "default": false }
+  ]
+}
+</script>
+
+<style>
+  .trade { display: grid; gap: 18px; }
+  .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .turn { display: grid; justify-items: center; gap: 6px; padding: 18px; }
+  .turn strong { font-size: 2.4rem; line-height: 1.1; }
+  .turn.you strong { color: var(--lab-accent); }
+  .options { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .options label { display: flex; gap: 6px; align-items: center; }
+  .score-card { display: grid; place-items: center; min-height: 110px; }
+  .score-card[hidden] { display: none; }
+  lab-staff { width: 100%; max-width: 640px; }
+  .pad {
+    width: 100%; height: 96px; border-radius: 18px; font-size: 1.3rem; font-weight: 700;
+    background: var(--lab-surface-2); touch-action: manipulation;
+  }
+  .pad.hit { background: var(--lab-good-soft); border-color: var(--lab-good); }
+  .pad.miss { background: var(--lab-bad-soft); border-color: var(--lab-bad); }
+  .verdict { text-align: center; min-height: 1.4em; font-weight: 600; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+  .stats strong { display: block; font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+</style>
+
+<div class="trade">
+  <div class="top">
+    <div class="lab-row">
+      <lab-play-button clock count-in="1"></lab-play-button>
+      <lab-tempo clock min="50" max="160" value="90"></lab-tempo>
+    </div>
+    <div class="options">
+      <select id="bars" aria-label="Bars per turn">
+        <option value="1">1 bar each</option>
+        <option value="2">2 bars each</option>
+        <option value="4">4 bars each</option>
+      </select>
+      <select id="level" aria-label="Level">
+        <option value="1">Quarters and eighths</option>
+        <option value="2">Sixteenths</option>
+        <option value="3">Dotted and off-beats</option>
+      </select>
+      <select id="mode" aria-label="Your turn">
+        <option value="echo">Echo the bandmate</option>
+        <option value="answer">Answer with your own</option>
+      </select>
+      <label><input type="checkbox" id="notation" /> Show notation</label>
+    </div>
+  </div>
+  <div class="lab-card turn" id="turnCard">
+    <span class="lab-label" id="barInfo">Ready</span>
+    <strong id="turn">Press play</strong>
+  </div>
+  <div class="lab-card score-card" id="scoreCard" hidden><lab-staff id="staff" scale="1.2"></lab-staff></div>
+  <button class="pad" id="pad">Tap (space)</button>
+  <div class="verdict" id="verdict"></div>
+  <div class="stats lab-card">
+    <div><span class="lab-label">Turns</span><strong id="turns">0</strong></div>
+    <div><span class="lab-label">Last turn</span><strong id="last">–</strong></div>
+    <div><span class="lab-label">Avg timing</span><strong id="avg">–</strong></div>
+  </div>
+</div>
+
+<script>
+  // One-beat rhythm cells: ABC for one beat at L:1/16, and onsets as fractions of the beat.
+  const CELLS = {
+    1: [
+      { abc: "B4", onsets: [0] },
+      { abc: "B2B2", onsets: [0, 0.5] },
+      { abc: "z4", onsets: [] },
+    ],
+    2: [
+      { abc: "BBBB", onsets: [0, 0.25, 0.5, 0.75] },
+      { abc: "B2BB", onsets: [0, 0.5, 0.75] },
+      { abc: "BBB2", onsets: [0, 0.25, 0.5] },
+    ],
+    3: [
+      { abc: "B3B", onsets: [0, 0.75] },
+      { abc: "z2B2", onsets: [0.5] },
+      { abc: "BB2B", onsets: [0, 0.25, 0.75] },
+    ],
+  };
+  const $ = (id) => document.getElementById(id);
+  const ON_TIME = 0.03;
+
+  lab.sound.load("drums");
+  let phrase = [];       // the bandmate's phrase: one list of four cells per bar
+  let expected = [];     // your turn's targets: { time } (echo) or the sixteenth grid (answer)
+  let played = [];       // your taps this turn (audio times)
+  let turnStart = null;  // audio time your turn starts
+  let turnEnd = null;    // taps count until just before the next turn's downbeat
+  let cutoff = null;
+  const session = { turns: 0, notes: 0, hits: 0, errors: [] };
+
+  const bars = () => Number($("bars").value) || 2;
+  const cellsFor = (level) => Array.from({ length: level }, (_, i) => CELLS[i + 1]).flat();
+
+  function newPhrase() {
+    const pool = cellsFor(Number($("level").value));
+    phrase = Array.from({ length: bars() }, () => {
+      let cells;
+      do cells = Array.from({ length: 4 }, () => lab.random.pick(pool));
+      while (cells.every((cell) => cell.onsets.length === 0));
+      return cells;
+    });
+    $("staff").setAttribute("abc", `X:1\nM:4/4\nL:1/16\nK:C clef=treble\n${phrase.map((cells) => `${cells.map((cell) => cell.abc).join(" ")} |`).join(" ")}`);
+  }
+
+  // A light groove under both turns: kick on 1 and 3, snare on 2 and 4, a hi-hat on each eighth.
+  lab.clock.every("8n", ({ time, step }) => {
+    if (step % 4 === 0) lab.sound.drum("kick", time, { velocity: 0.6 });
+    if (step % 4 === 2) lab.sound.drum("snare", time, { velocity: 0.45 });
+    lab.sound.drum("hat", time, { velocity: step % 2 === 0 ? 0.3 : 0.18 });
+  });
+
+  // Turns alternate: bars 0..n-1 the bandmate, n..2n-1 you, then a new phrase.
+  lab.clock.onBeat(({ time, bar, beat, bpm, countingIn, ui }) => {
+    if (countingIn) {
+      ui(() => { $("barInfo").textContent = `Count-in ${beat + 1}`; });
+      return;
+    }
+    const n = bars();
+    const round = bar % (n * 2);
+    const theirs = round < n;
+    const secondsPerBeat = 60 / bpm;
+    if (round === 0 && beat === 0) newPhrase();
+    if (theirs) {
+      for (const onset of phrase[round][beat].onsets) lab.sound.drum("woodblock-high", time + onset * secondsPerBeat, { velocity: 0.9 });
+    } else {
+      const yourBar = round - n;
+      if (yourBar === 0 && beat === 0) {
+        // Your turn opens: what counts is the bandmate's rhythm (echo) or every sixteenth (answer).
+        played = [];
+        turnStart = time;
+        turnEnd = time + n * 4 * secondsPerBeat;
+        cutoff = turnEnd - Math.min(0.12, secondsPerBeat / 8);
+        expected = [];
+        for (let b = 0; b < n; b++) {
+          for (let k = 0; k < 4; k++) {
+            const at = time + (b * 4 + k) * secondsPerBeat;
+            const onsets = $("mode").value === "echo" ? phrase[b][k].onsets : [0, 0.25, 0.5, 0.75];
+            for (const onset of onsets) expected.push(at + onset * secondsPerBeat);
+          }
+        }
+      }
+      // The turn is judged once its last beat has been heard.
+      if (yourBar === n - 1 && beat === lab.clock.meter.beats - 1) {
+        const end = turnEnd;
+        ui(() => setTimeout(() => judge(end), secondsPerBeat * 1000 + 150));
+      }
+    }
+    const barInTurn = (theirs ? round : round - n) + 1;
+    ui(() => {
+      $("turnCard").classList.toggle("you", !theirs);
+      $("turn").textContent = theirs ? "Bandmate" : $("mode").value === "echo" ? "You: echo it" : "You: answer";
+      $("barInfo").textContent = `Bar ${barInTurn} of ${n} · beat ${beat + 1}`;
+      $("scoreCard").hidden = !$("notation").checked;
+    });
+  });
+
+  function judge(end) {
+    if (turnStart === null || end !== turnEnd) return;
+    const window = Math.min(0.12, (60 / lab.clock.bpm) * 0.2);
+    const taps = played.filter((t) => t >= turnStart - window && t < cutoff);
+    let text, hits, errors;
+    if ($("mode").value === "echo") {
+      const { events, extra, summary } = lab.score.performance(expected, taps, { window, onTime: ON_TIME });
+      hits = events.filter((e) => e.verdict !== "missed");
+      errors = hits.map((e) => e.error);
+      session.notes += expected.length;
+      text = `${hits.length} of ${expected.length} notes`;
+      if (extra.length) text += `, ${extra.length} extra`;
+      if (summary.meanError !== null && hits.length) text += lean(summary.meanError);
+      $("last").textContent = `${hits.length}/${expected.length}`;
+    } else {
+      // An answer is free: every tap is judged against the nearest sixteenth.
+      const { hits: matched } = lab.score.timing(expected, taps, window);
+      hits = matched;
+      errors = matched.map((h) => h.error);
+      session.notes += taps.length;
+      const onGrid = errors.filter((e) => Math.abs(e) <= ON_TIME).length;
+      text = taps.length ? `${onGrid} of ${taps.length} notes right on the grid` : "No notes that turn: play something back!";
+      const mean = errors.length ? errors.reduce((a, b) => a + b, 0) / errors.length : null;
+      if (mean !== null) text += lean(mean);
+      $("last").textContent = taps.length ? `${onGrid}/${taps.length}` : "–";
+    }
+    session.turns += 1;
+    session.hits += hits.length;
+    session.errors.push(...errors);
+    $("turns").textContent = session.turns;
+    const avg = averageMs(session.errors);
+    $("avg").textContent = avg === null ? "–" : `${avg} ms`;
+    $("verdict").textContent = text;
+  }
+  const lean = (mean) => (Math.abs(mean) < 0.012 ? ", right in the pocket" : `, ${Math.round(Math.abs(mean) * 1000)} ms ${mean < 0 ? "ahead (rushing)" : "behind (dragging)"}`);
+  const averageMs = (errors) => (errors.length ? Math.round((errors.reduce((sum, e) => sum + Math.abs(e), 0) / errors.length) * 1000) : null);
+
+  function tap() {
+    if (!lab.clock.running) return;
+    const now = lab.clock.inputTime();
+    const pad = $("pad");
+    pad.classList.remove("hit", "miss");
+    void pad.offsetWidth; // restart the flash
+    const yours = turnStart !== null && now >= turnStart - 0.12 && now < cutoff;
+    pad.classList.add(yours ? "hit" : "miss");
+    if (yours) played.push(now);
+    else $("verdict").textContent = "Wait for your turn";
+  }
+  $("pad").addEventListener("pointerdown", (event) => { event.preventDefault(); tap(); });
+  document.addEventListener("keydown", (event) => {
+    if (event.repeat || event.target.closest?.("input, select, textarea, lab-tempo")) return;
+    if (event.key === " " || event.key.length === 1) { event.preventDefault(); tap(); }
+  });
+
+  lab.clock.on("start", () => { turnStart = null; turnEnd = null; played = []; $("verdict").textContent = ""; });
+  lab.clock.on("stop", () => {
+    turnStart = null;
+    $("turnCard").classList.remove("you");
+    $("turn").textContent = "Press play";
+    $("barInfo").textContent = "Ready";
+    if (!session.turns) return;
+    const avg = averageMs(session.errors);
+    const echo = $("mode").value === "echo";
+    lab.result({
+      summary: `${session.turns} turns traded at ${Math.round(lab.clock.bpm)} BPM${echo ? `, ${session.hits} of ${session.notes} notes echoed` : ""}${avg !== null ? `, ${avg} ms average` : ""}`.slice(0, 200),
+      attempts: session.notes,
+      correct: session.hits,
+      reps: session.turns,
+      measurements: { ...(avg !== null ? { "average ms off": avg } : {}), "tempo BPM": Math.round(lab.clock.bpm) },
+    });
+  });
+
+  const persist = () => lab.save({ bpm: Math.round(lab.clock.bpm), bars: $("bars").value, level: $("level").value, mode: $("mode").value, notation: $("notation").checked });
+  for (const id of ["bars", "level", "mode"]) $(id).addEventListener("change", () => { lab.clock.stop(); newPhrase(); persist(); });
+  $("notation").addEventListener("change", () => { $("scoreCard").hidden = !$("notation").checked; persist(); });
+  document.querySelector("lab-tempo").addEventListener("change", persist);
+
+  // A routine opens it with its own tempo, length and level; otherwise the last ones.
+  lab.load().then((saved) => {
+    const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
+    lab.clock.bpm = Number(start.bpm);
+    for (const id of ["bars", "level", "mode"]) {
+      if ([...$(id).options].some((o) => o.value === String(start[id]))) $(id).value = String(start[id]);
+    }
+    $("notation").checked = Boolean(start.notation);
+    $("scoreCard").hidden = !$("notation").checked;
+    newPhrase();
+  });
+  newPhrase();
+</script>

@@ -189,3 +189,18 @@ Every commit on this branch passed `npm run typecheck`, `npm test` (Vitest) and
   bars then the summary, and the settings survive a reload.
 - Steadied a builds test that could release a build before the page had left the Workshop
   under heavy load (it now waits for the new page to be current).
+
+### 12. New built-in tool: Trade Fours (phase 13)
+
+- `templates/trade-fours.html` (Rhythm): trade phrases with a virtual bandmate over a light
+  kick/snare/hi-hat groove. The bandmate plays a rhythm on the woodblock for 1, 2 or 4 bars,
+  then it's your turn for the same length, then a new phrase, until you stop. **Echo** scores
+  your taps against its phrase ("7 of 8 notes, 20 ms behind (dragging)"); **Answer** lets you
+  play your own rhythm and scores how much of it lands on the sixteenth grid. Optional notation
+  of the bandmate's phrase, three levels, tap by pad, space or any letter key. Presettable
+  tempo, bars, level, mode and notation; reports turns, notes and average timing.
+- Added its public page (`/practice/trade-fours-rhythm-call-and-response`) to `seo.ts`, which
+  the SEO test requires for every built-in tool, and a line in `templates/README.md`.
+- Test: one-bar turns at 150 BPM, an exact echo scores every note, then Answer mode is judged
+  against the grid. One run of the full suite had an unrelated load flake in the microphone
+  pitch test (a timing bound); it passed alone three times and on the next full run.

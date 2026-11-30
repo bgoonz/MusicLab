@@ -371,6 +371,42 @@ test("rhythm reading's one take sight-reads four bars, and a passage code repeat
   await expect(frame.locator("#scanSeconds")).toHaveValue("1");
 });
 
+test("trade fours alternates turns and scores an echo and an answer", async ({ page }) => {
+  const frame = await openTemplate(page, "Trade Fours");
+  const tool = page.frames().find((f) => f.url().endsWith("/run.html"))!;
+  await frame.locator("#bars").selectOption("1");
+  await frame.locator("lab-tempo input[type=range]").fill("150");
+  // Echo every bandmate note exactly one turn later, timed against what the listener hears.
+  await tool.evaluate(() => {
+    const original = window.lab.sound.drum.bind(window.lab.sound);
+    window.lab.sound.drum = (name, time, options) => {
+      original(name, time, options);
+      if (name !== "woodblock-high" || time === undefined) return;
+      const turn = (4 * 60) / window.lab.clock.bpm;
+      const delay = (time + turn - window.lab.clock.inputTime()) * 1000;
+      setTimeout(() => document.getElementById("pad")!.dispatchEvent(new PointerEvent("pointerdown")), delay);
+    };
+  });
+  await tool.evaluate(() => window.lab.sound.unlock());
+  await frame.locator("lab-play-button button").click();
+  await expect(frame.locator("#turn")).toHaveText("Bandmate", { timeout: 6_000 });
+  await expect(frame.locator("#turn")).toHaveText("You: echo it", { timeout: 4_000 });
+  await expect(frame.locator("#turns")).toHaveText("1", { timeout: 6_000 });
+  const echoed = (await frame.locator("#verdict").textContent()) ?? "";
+  const [, hit, of] = echoed.match(/^(\d+) of (\d+) notes/) ?? [];
+  expect(Number(of)).toBeGreaterThan(0);
+  expect(Number(hit)).toBe(Number(of));
+
+  // In Answer mode, any rhythm counts; it's judged against the sixteenth grid.
+  await frame.locator("#mode").selectOption("answer");
+  await expect(frame.locator("lab-play-button button")).toHaveAttribute("aria-pressed", "false");
+  await frame.locator("lab-play-button button").click();
+  await expect(frame.locator("#turn")).toHaveText("You: answer", { timeout: 8_000 });
+  await expect(frame.locator("#verdict")).toHaveText(/of \d+ notes right on the grid/, { timeout: 6_000 });
+  await frame.locator("lab-play-button button").click();
+  await expect(frame.locator("#turn")).toHaveText("Press play");
+});
+
 test("the tuner hears the fake microphone's A4 in tune and times the long tone", async ({ page }) => {
   const frame = await openTemplate(page, "Tuner & Long Tones");
   await expect(page.getByTestId("permissions")).toHaveText("Uses the microphone");

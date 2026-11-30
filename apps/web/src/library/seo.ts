@@ -73,6 +73,15 @@ export const PRACTICE_PAGES: PracticePage[] = [
     skills: ["rhythm", "reading", "timing"],
   },
   {
+    slug: "trade-fours-rhythm-call-and-response",
+    file: "trade-fours",
+    title: "Trade Fours – Rhythm Call and Response Practice",
+    description: "Trade rhythm phrases with a virtual bandmate over a groove: echo what it plays or answer with your own, and see your timing on every turn.",
+    trains: "Hearing a rhythm and playing it straight back in time, and keeping the pulse while you improvise your own answer, as you would trading solos in a band.",
+    example: "At 90 BPM with two bars each, echo the bandmate's phrases on the space bar until you get every note, then switch to Answer and make up your own replies.",
+    skills: ["rhythm", "timing", "ear"],
+  },
+  {
     slug: "interval-ear-training",
     file: "interval-ear",
     title: "Interval Ear Training – Name the Distance Between Notes",
