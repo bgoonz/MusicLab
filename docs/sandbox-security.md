@@ -75,6 +75,14 @@ permission prompt names the app, the app shows a "Listening" indicator with Stop
 the sandbox, and input stops when the tool is closed. The app re-checks the manifest on every
 request, so a tool that skips the SDK and posts `input.start` itself is refused (tested).
 
+## YouTube
+
+Tools with the `youtube` permission can offer one video at a time through the validated host
+protocol. The app constructs the embed URL from the video ID and bounded playback options and
+renders a separate cross-origin player document after a user click. That document has its own
+Content Security Policy for YouTube's IFrame API. The tool document's policy keeps external
+scripts and nested frames blocked.
+
 ## Production checklist
 
 - The sandbox domain must not be same-site with the app (different registrable domain, or a

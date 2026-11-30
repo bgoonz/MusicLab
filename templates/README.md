@@ -12,6 +12,7 @@ Starter tools written against the [Practice SDK](../packages/sdk/REFERENCE.md). 
 | `gap-click-ramp` | Metronome | `onBeat`, count-in, `setBpm(bpm, time)` on a downbeat, silent bars, saving a best |
 | `chord-play-along` | Play-along | Parsing chord symbols, `chord`/`note` on the clock, comping patterns, next-chord preview, looping the hard part with `setRange` (bars picked by clicking chords, repeat count, tempo ramp per pass), `lab.clock.speed`, through the keys with `lab.patterns.transposeChord` |
 | `groove-pads` | Play-along | `every("16n")`, `<lab-pads>`, drums, 16th swing, autosaved pattern, the band dropping out via a `lab.parts` part muted on downbeats, drift scored with `lab.score.match` |
+| `youtube-practice` | Play-along | Offers a YouTube video through `lab.youtube`, presets passage boundaries, and counts finished reps |
 | `rhythm-reading` | Rhythm | ABC notation, `lab.score.match` for per-note early/late and per-bar scores (taps via `inputTime()`, mic attacks via `onOnset`), an early/late timeline, `lab.mic.calibrate()` for mic timing, multi-phase runs, one-take sight-reading on `<lab-score>` with a `lab.random.seeded` passage or an imported excerpt (`"excerpt": true`, `lab.excerpt`), replaying taps over the written rhythm |
 | `chord-quality-ear` | Ear training | Quiz loop, `chordNotes`, broken vs block playback, user-selectable answer set |
 | `interval-ear` | Ear training | Quiz loop, `sequence`, `intervalName`, `pickNew` to avoid repeats |

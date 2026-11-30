@@ -2,6 +2,7 @@ import {
   InputRequestSchema,
   LIMITS,
   SandboxToHostSchema,
+  YouTubeRequestSchema,
   jsonByteLength,
   resolveSettings,
   type HostToSandbox,
@@ -13,6 +14,7 @@ import {
   type SandboxError,
   type Theme,
   type Tool,
+  type YouTubeVideo,
 } from "@practice-lab/protocol";
 import type { ProgressRepository } from "../services/progress";
 import { loadLatency } from "../services/latency";
@@ -39,6 +41,8 @@ export type SandboxEvent =
   | { kind: "input"; source: InputSource; active: boolean }
   /** The tool reported how the session is going (lab.result). */
   | { kind: "result"; result: SessionResult }
+  /** The tool offered a video for the musician to load in the app. */
+  | { kind: "youtube"; video: YouTubeVideo | null }
   /** How tall the tool's content is, in CSS pixels. */
   | { kind: "size"; height: number };
 
@@ -304,11 +308,23 @@ export class SandboxController {
       if (this.#ready && this.#status !== "stopped") this.#post({ type: "response", id, ok, result, error });
     };
     if (!this.#allowRequest()) {
-      respond(false, undefined, "Too many requests; save less often.");
+      respond(false, undefined, "Too many requests. Try again in a moment.");
       return;
     }
     const toolId = this.#options.tool.manifest.id;
     try {
+      if (method === "youtube.player") {
+        if (!this.#options.tool.manifest.permissions.includes("youtube")) {
+          return respond(false, undefined, 'This tool needs "youtube" in its manifest permissions.');
+        }
+        const parsed = YouTubeRequestSchema.safeParse(params);
+        if (!parsed.success) return respond(false, undefined, "Invalid YouTube player request.");
+        this.#options.onEvent({
+          kind: "youtube",
+          video: parsed.data.action === "show" ? parsed.data.video : null,
+        });
+        return respond(true);
+      }
       if (method === "input.start" || method === "input.stop") {
         const parsed = InputRequestSchema.safeParse(params);
         if (!parsed.success) return respond(false, undefined, "Unknown input source.");

@@ -74,7 +74,7 @@ export function practiceJsonLd(page: PracticePage, site: string) {
         name: page.title,
         description: page.description,
         url,
-        image: `${site}/social/${page.slug}.png`,
+        image: `${site}/social/${page.socialImage ?? `${page.slug}.png`}`,
         applicationCategory: "EducationalApplication",
         operatingSystem: "Any (web browser)",
         isAccessibleForFree: true,

@@ -1,4 +1,4 @@
-import { settingDefaultsFromPreferences, type Excerpt, type InputSource, type SettingValues, type Theme, type Tool } from "@practice-lab/protocol";
+import { settingDefaultsFromPreferences, type Excerpt, type InputSource, type SettingValues, type Theme, type Tool, type YouTubeVideo } from "@practice-lab/protocol";
 import { useUserSettings } from "../app/settings";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { SANDBOX_ORIGIN } from "../config";
@@ -6,6 +6,7 @@ import type { ProgressRepository } from "../services/progress";
 import { SandboxController, type SandboxEvent, type SandboxStatus } from "./controller";
 import { classes } from "../app/classes";
 import styles from "./ToolFrame.module.css";
+import { YouTubePanel } from "./YouTubePanel";
 
 const c = classes(styles);
 
@@ -48,12 +49,14 @@ export function ToolFrame({ tool, theme, progress, settings, review, excerpt, on
   const [listening, setListening] = useState<Record<InputSource, boolean>>({ microphone: false, midi: false });
   // The tool's content height. On phones the stage grows to it so the page, not the frame, scrolls.
   const [contentHeight, setContentHeight] = useState<number | null>(null);
+  const [video, setVideo] = useState<YouTubeVideo | null>(null);
 
   useEffect(() => {
     if (!container.current) return;
     setFailure(null);
     setListening({ microphone: false, midi: false });
     setContentHeight(null);
+    setVideo(null);
     const instance = new SandboxController({
       container: container.current,
       sandboxOrigin: SANDBOX_ORIGIN,
@@ -68,6 +71,10 @@ export function ToolFrame({ tool, theme, progress, settings, review, excerpt, on
         if (event.kind === "status" && FAILURE_TITLES[event.status]) setFailure({ status: event.status, reason: event.reason });
         if (event.kind === "input") setListening((current) => ({ ...current, [event.source]: event.active }));
         if (event.kind === "status" && FAILURE_TITLES[event.status]) setListening({ microphone: false, midi: false });
+        if (event.kind === "youtube") {
+          setVideo(event.video);
+          return;
+        }
         if (event.kind === "size") {
           // Capped so a tool can't make the page endlessly tall.
           setContentHeight(Math.min(MAX_CONTENT_HEIGHT, event.height));
@@ -93,6 +100,9 @@ export function ToolFrame({ tool, theme, progress, settings, review, excerpt, on
       data-testid="tool-frame"
       style={contentHeight ? ({ "--content-height": `${contentHeight}px` } as CSSProperties) : undefined}
     >
+      {video && !failure && (
+        <YouTubePanel key={JSON.stringify(video)} video={video} theme={theme} onClose={() => setVideo(null)} />
+      )}
       <div ref={container} className={c("tool-frame-host")} />
       {(listening.microphone || listening.midi) && !failure && (
         // Drawn by the app, outside the sandbox, so a tool can't hide that it's listening.

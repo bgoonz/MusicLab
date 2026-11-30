@@ -248,6 +248,9 @@ ends up in the public site.
 - Google Search Console verification and sitemap: see [docs/search-and-indexing.md](docs/search-and-indexing.md).
 - `cloudflareAnalyticsToken`: a [Cloudflare Web Analytics](https://www.cloudflare.com/web-analytics/)
   site token. Adds its cookie-free page-view counting.
+- `firebaseMeasurementId`: the Google Analytics measurement ID for the configured Firebase web
+  app. It sets `VITE_FIREBASE_MEASUREMENT_ID` during the production build. The SDK starts only on
+  production builds outside localhost. Firestore usage totals still power the admin dashboard.
 
 **Build:** `npm run build:prod` builds both parts into `apps/web/dist` and
 `apps/sandbox/dist-prod`.

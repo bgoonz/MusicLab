@@ -24,6 +24,7 @@ import { random } from "./random";
 import { STANDARD_TUNING, chordParts, guitar, keyboard, keyboardVoicings, movement, nearest, voiceLead } from "./voicings";
 import { createSound } from "./sound";
 import { createTheory } from "./theory";
+import { createYouTube } from "./youtube";
 import { defineComponents } from "./ui/components";
 import { installStyles } from "./ui/styles";
 
@@ -40,6 +41,7 @@ export type { Midi, TimedMidiNote } from "./input/midi";
 export type { Onset, PitchReading, TimingResult } from "./input/analysis";
 export type { CalibrationResult } from "./input/calibration";
 export type { LabExcerpt } from "./excerpt";
+export type { YouTubeOptions } from "./youtube";
 export type { BarSummary, ExpectedNote, ExtraNote, MatchOptions, MatchResult, NoteRating, NoteResult, PassSummary, PlayedInput } from "./input/match";
 export { matchPerformance } from "./input/match";
 
@@ -97,6 +99,8 @@ function createLab(host: LabHost) {
     mic: createMic(input),
     /** MIDI keyboard input. Needs "midi" in the manifest permissions. */
     midi: createMidi(input),
+    /** An optional YouTube player shown by the app, with the musician's consent. */
+    youtube: createYouTube(host.manifest.permissions.includes("youtube"), host.request),
     /** Scoring helpers for what the player did. */
     score: {
       /** Match played times to expected ones within `window` seconds (default 0.1). */

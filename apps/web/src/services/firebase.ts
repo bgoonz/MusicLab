@@ -17,6 +17,7 @@ export function firebaseConfig(): FirebaseOptions | null {
     appId: env.VITE_FIREBASE_APP_ID,
     storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET,
     messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+    measurementId: env.VITE_FIREBASE_MEASUREMENT_ID || undefined,
   };
 }
 
@@ -41,4 +42,22 @@ export function connectFirebase(config: FirebaseOptions): FirebaseHandles {
     }),
   };
   return handles;
+}
+
+/** Start measurement on the live web app when a measurement ID is configured. */
+export async function startGoogleAnalytics(app: FirebaseApp): Promise<void> {
+  if (!app.options.measurementId) return;
+  try {
+    const { initializeAnalytics, isSupported } = await import("firebase/analytics");
+    if (await isSupported()) {
+      initializeAnalytics(app, {
+        config: {
+          allow_google_signals: false,
+          allow_ad_personalization_signals: false,
+        },
+      });
+    }
+  } catch {
+    // Analytics must never block practice, including when browser settings block it.
+  }
 }

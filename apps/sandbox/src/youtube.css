@@ -1,0 +1,15 @@
+html { color-scheme: light; }
+html[data-theme="dark"] { color-scheme: dark; }
+body { margin: 0; font: 14px/1.4 system-ui, sans-serif; color: CanvasText; }
+#screen { height: max(200px, calc(100vh - 150px)); background: #111; border-radius: 8px; overflow: hidden; }
+#screen iframe { width: 100%; height: 100%; border: 0; display: block; }
+#status { margin: 8px 0; }
+#status:empty { display: none; }
+fieldset { margin: 6px 0; min-width: 0; padding: 8px; border: 1px solid GrayText; border-radius: 8px; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.row + .row { margin-top: 8px; }
+label { display: inline-flex; gap: 4px; align-items: center; }
+button, input, select { font: inherit; }
+button { padding: 4px 8px; cursor: pointer; }
+input[type="number"] { width: 7ch; }
+#time { font-variant-numeric: tabular-nums; }

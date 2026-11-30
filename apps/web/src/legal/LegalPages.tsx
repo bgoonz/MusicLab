@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { usePageMeta } from "../app/page-meta";
 
 /** Last changed date shown on both pages. Update it when the text changes. */
-export const LEGAL_UPDATED = "29 November 2026";
+export const LEGAL_UPDATED = "30 November 2026";
 
 function Legal({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -170,6 +170,10 @@ export function PrivacyPage() {
             search, how many tools were opened, and how many practice sessions were finished. These counts have no
             account ids, email addresses or text.
           </li>
+          <li>
+            <strong>Google Analytics:</strong> the live web app uses Google Analytics for site measurement.
+            It collects usage data such as pages viewed, referral information, and browser and device information.
+          </li>
         </ul>
       </section>
 
@@ -196,7 +200,7 @@ export function PrivacyPage() {
         <h2>4. Who else sees it</h2>
         <p>Some services process data for us, only to run Practice Lab:</p>
         <ul>
-          <li><strong>Google (Firebase):</strong> sign-in, the database and hosting.</li>
+          <li><strong>Google:</strong> sign-in, the database, hosting and site analytics.</li>
           <li><strong>OpenRouter</strong> and the AI model providers it routes to: AI requests, as described above.</li>
           <li><strong>Formspree:</strong> feedback messages.</li>
         </ul>
@@ -230,8 +234,8 @@ export function PrivacyPage() {
       <section>
         <h2>7. Cookies and browser storage</h2>
         <p>
-          We don't use advertising or tracking cookies. The app uses browser storage for things it needs to work: your
-          sign-in state, your theme and settings, and guest data. Google sign-in may set cookies of its own.
+          The app uses browser storage for your sign-in state, theme, settings and guest data.
+          Google Analytics may set cookies to measure site usage. Google sign-in may set cookies of its own.
         </p>
       </section>
 

@@ -28,6 +28,8 @@ export interface PracticePage {
   title: string;
   /** Meta description, under 160 characters. */
   description: string;
+  /** Existing share image filename, when a tool has no dedicated image. */
+  socialImage?: string;
   /** What it trains and why it helps. */
   trains: string;
   /** A short example session. */
@@ -36,6 +38,16 @@ export interface PracticePage {
 }
 
 export const PRACTICE_PAGES: PracticePage[] = [
+  {
+    slug: "youtube-passage-practice",
+    file: "youtube-practice",
+    title: "YouTube Passage Practice",
+    description: "Play along with a YouTube video, set start and end times for a passage, and count each finished repetition.",
+    socialImage: "home.png",
+    trains: "Focused repetition with a recording. Isolate a short passage to work on its rhythm, phrasing, or articulation.",
+    example: "Paste a backing track, set the start and end of the chorus, and turn on Repeat to play it through several times at a slower speed.",
+    skills: ["focus", "timing"],
+  },
   {
     slug: "metronome-with-silent-bars",
     file: "gap-click-ramp",

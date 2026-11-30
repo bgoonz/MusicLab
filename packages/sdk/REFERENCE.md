@@ -16,7 +16,7 @@ when the SDK changes.
   "description": "One or two sentences.",
   "category": "Metronome",          // Metronome | Play-along | Rhythm | Ear training | Technique | Sight-reading | Theory
   "instructions": "Optional: how to practice with it.",
-  "permissions": [],                // optional: "microphone", "midi"
+  "permissions": [],                // optional: "microphone", "midi", "youtube"
   "excerpt": true,                  // optional: the tool can use a passage of real music (lab.excerpt)
   "settings": [                     // optional: what a routine can preset (see lab.settings)
     { "key": "bpm", "label": "Tempo", "type": "number", "default": 80, "min": 40, "max": 200, "unit": "BPM" }
@@ -40,6 +40,28 @@ when the SDK changes.
   the page instead.
 - No `eval` or `new Function`.
 - Audio starts after the first click or key press. Start sounds from a button.
+
+## `lab.youtube`
+
+Declare `"permissions": ["youtube"]` to offer a video alongside the tool. The app displays a
+Load YouTube video button and connects to YouTube only after the musician clicks it.
+
+- `lab.youtube.videoId(source)` returns the video ID or `null`. Pass an ID or an HTTPS YouTube
+  watch, short-link, embed, Shorts, or live link. Link timestamps and playlist parameters are ignored.
+- `await lab.youtube.show(source, { start, end, loop, rate })` offers one video. Set `start` and
+  `end` in seconds from the beginning of the video (fractions accepted, 0–86400, end > start).
+  Set `loop: true` to repeat the passage or whole video. `rate` suggests the initial speed (1×
+  is normal). YouTube limits playback to the rates it offers for each video and rounds an
+  unsupported speed toward 1×. The promise resolves when the app accepts the offer.
+- `await lab.youtube.hide()` dismisses the offer or closes the player.
+
+```js
+await lab.youtube.show("https://youtu.be/M7lc1UVf-VE", { start: 12.5, end: 28, loop: true, rate: 0.75 });
+```
+
+Use the musician’s link when available, or ask them to paste one. YouTube must allow embedding
+the video. Treat clip boundaries as practice cues rather than sample-accurate timings.
+See [YouTube’s player parameters](https://developers.google.com/youtube/player_parameters).
 
 ## `lab.clock`: musical time
 

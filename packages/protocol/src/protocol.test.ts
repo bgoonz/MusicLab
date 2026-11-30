@@ -3,9 +3,11 @@ import {
   LIMITS,
   SandboxToHostSchema,
   ToolFileError,
+  YouTubeRequestSchema,
   jsonByteLength,
   parseToolFile,
   serializeToolFile,
+  youtubeVideoId,
 } from "./index";
 
 const manifest = {
@@ -58,6 +60,34 @@ describe("tool files", () => {
 
   it("rejects oversized tools", () => {
     expect(() => parseToolFile(file(manifest, "x".repeat(LIMITS.toolHtmlBytes + 1)))).toThrow(ToolFileError);
+  });
+});
+
+describe("YouTube player requests", () => {
+  const videoId = "M7lc1UVf-VE";
+  const offer = (video: unknown) => YouTubeRequestSchema.safeParse({ action: "show", video });
+
+  it("extracts only the video ID from supported links", () => {
+    for (const source of [
+      videoId,
+      `https://www.youtube.com/watch?v=${videoId}&t=12`,
+      `https://youtu.be/${videoId}`,
+      `https://m.youtube.com/shorts/${videoId}`,
+      `https://www.youtube.com/live/${videoId}`,
+      `https://www.youtube-nocookie.com/embed/${videoId}`,
+    ]) expect(youtubeVideoId(source)).toBe(videoId);
+    expect(youtubeVideoId(`https://youtube.com.example/watch?v=${videoId}`)).toBeNull();
+    expect(youtubeVideoId(`https://youtube.com@evil.example/watch?v=${videoId}`)).toBeNull();
+  });
+
+  it("validates IDs and playback options at the host boundary", () => {
+    expect(offer({ videoId, start: 12, end: 28 }).success).toBe(true);
+    expect(offer({ videoId, loop: true }).success).toBe(true);
+    expect(offer({ videoId: `https://youtu.be/${videoId}` }).success).toBe(false);
+    expect(offer({ videoId: "M7lc1UVf-V\n" }).success).toBe(false);
+    expect(offer({ videoId, start: 28, end: 12 }).success).toBe(false);
+    expect(offer({ videoId, start: 2.5, end: 12, loop: true, rate: 1.22 }).success).toBe(true);
+    expect(offer({ videoId, rate: 0 }).success).toBe(false);
   });
 });
 
