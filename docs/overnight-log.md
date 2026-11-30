@@ -37,3 +37,16 @@ Every commit on this branch passed `npm run typecheck`, `npm test` (Vitest) and
   Firestore write can't skip them. New `npm run test:rules` runs `tests/rules/` against the
   Firestore emulator (needs Java). **Not deployed**: rules go live only with
   `npx firebase deploy --only firestore:rules`.
+
+### 2. SDK: seeded random and performance matching (phase 13)
+
+- `lab.random.seeded(seed)`: same methods as `lab.random`, same sequence for the same seed
+  (mulberry32 on a hashed string or number). `lab.random.makeSeed()` makes a short readable seed.
+- `lab.score.performance(expected, played, { window, onTime, latency })`: every expected event
+  as on time, early, late or missed, extras, a per-bar summary, and rushing/dragging, spread and
+  accuracy. Built on `lab.score.timing`'s matching.
+- Both documented in `packages/sdk/REFERENCE.md`, which the AI reads when it builds tools.
+  Unit tests in `packages/sdk/src/random.test.ts` and `input/performance.test.ts`; a browser test
+  in `tests/e2e/sdk.spec.ts` runs both inside the real sandbox.
+- Test fix: `settings.spec.ts` read `lab.clock.bpm` before the tool had loaded and failed about
+  half the time; it now waits for `lab`.

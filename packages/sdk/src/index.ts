@@ -14,6 +14,7 @@ import { createClock } from "./clock";
 import { centsFrom, describePitch, scoreTiming } from "./input/analysis";
 import { createMic } from "./input/mic";
 import { createMidi } from "./input/midi";
+import { scorePerformance } from "./input/performance";
 import { notation } from "./notation";
 import { random } from "./random";
 import { createSound } from "./sound";
@@ -29,6 +30,8 @@ export { positionAt } from "./position";
 export type { Mic, TimedPitch } from "./input/mic";
 export type { Midi, TimedMidiNote } from "./input/midi";
 export type { Onset, PitchReading, TimingResult } from "./input/analysis";
+export type { BarSummary, ExpectedEvent, PerformanceEvent, PerformanceOptions, PerformanceResult, Verdict } from "./input/performance";
+export type { SeededRandom } from "./random";
 
 /** What the SDK needs from whoever embeds it (the sandbox bootstrap). */
 export interface LabHost {
@@ -69,6 +72,11 @@ function createLab(host: LabHost) {
     score: {
       /** Match played times to expected ones within `window` seconds (default 0.1). */
       timing: scoreTiming,
+      /**
+       * Early/late/on-time/missed for every expected event, extras, a per-bar summary and
+       * steadiness. Options: { window, onTime, latency } in seconds.
+       */
+      performance: scorePerformance,
       /** Cents between a frequency and a target MIDI note (positive = sharp). */
       cents: centsFrom,
       /** Note name, MIDI number and cents for a frequency. */

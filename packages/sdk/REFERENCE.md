@@ -134,6 +134,19 @@ All of [tonal](https://github.com/tonaljs/tonal) (`Note`, `Chord`, `Scale`, `Int
 `int(min, max)`, `float(min, max)`, `chance(p)`, `pick(list)`, `pickNew(list, previous)`,
 `shuffle(list)`, `sample(list, n)`.
 
+`lab.random.seeded(seed)` returns a generator with the same methods that always gives the same
+sequence for the same seed (a string or number), so an exercise can be repeated exactly: a
+benchmark, a teacher's assignment, a drill shared by link. `lab.random.makeSeed()` makes a short
+readable seed like `"k7q2mx"`. Show the seed and offer a "same exercise again" button:
+
+```js
+let seed = lab.settings.get("seed") || lab.random.makeSeed();
+function newExercise() {
+  const r = lab.random.seeded(seed);
+  return Array.from({ length: 8 }, () => r.pick(["C4", "D4", "E4", "F4", "G4"]));
+}
+```
+
 ## `lab.notation`: staff notation
 
 - `await lab.notation.staff(el, ["C4", ["E4","G4"], null, "|", "D4"], { clef, key, meter, length })`
@@ -176,6 +189,14 @@ Needs `"permissions": ["midi"]`. Call `await lab.midi.start()` from a click.
 - `lab.score.timing(expectedTimes, playedTimes, window = 0.1)` matches each played time to the
   nearest expected one: `{ hits: [{ expected, played, error }], missed, extra, meanAbsError,
   meanError }` (seconds; positive error = late).
+- `lab.score.performance(expected, played, { window = 0.15, onTime = 0.03, latency = 0 })`
+  judges a whole passage. `expected` is a list of times or `{ time, bar, label }`; `played` a list
+  of times or `{ time }` (MIDI notes and mic onsets work as they are). It returns
+  `{ events, extra, bars, summary }`: every expected event with `verdict` (`"on time"`,
+  `"early"`, `"late"` or `"missed"`), `error` and the matched `played` time; a per-bar summary
+  (`{ bar, events, onTime, early, late, missed, meanError }`) for "which bar needs work"; and
+  `summary.meanError` (rushing < 0 < dragging), `meanAbsError`, `spread` (how steady) and
+  `accuracy` (share on time). `latency` is subtracted from played times first.
 - `lab.score.cents(hz, targetMidi)`: how far a frequency is from a note (positive = sharp).
 - `lab.score.pitch(hz)`: `{ note, midi, cents }` for a frequency.
 

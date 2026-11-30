@@ -11,7 +11,7 @@ test("practice preferences become tools' starting values, but a tool's own setti
 
   await page.goto("/templates/gap-click-ramp");
   const sandbox = () => page.frames().find((f) => f.url().includes("/run"))!;
-  await expect.poll(async () => sandbox()?.evaluate(() => (window as unknown as { lab: { clock: { bpm: number } } }).lab.clock.bpm)).toBe(104);
+  await expect.poll(async () => sandbox()?.evaluate(() => (window as unknown as { lab?: { clock: { bpm: number } } }).lab?.clock.bpm)).toBe(104);
 
   await page.goto("/templates/note-reader");
   await expect(page.frameLocator("iframe.tool-iframe").locator("#clef")).toHaveValue("bass", { timeout: 15_000 });
