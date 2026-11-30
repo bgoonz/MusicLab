@@ -1,0 +1,59 @@
+import { Link } from "react-router";
+import { usePageMeta } from "../library/PracticePage";
+import { ContactForm } from "./ContactForm";
+
+const TITLE = "About Practice Lab";
+const DESCRIPTION =
+  "Practice Lab turns a lesson or an idea into a custom practice tool for musicians. What it does, how your data is handled, and how to get in touch.";
+
+/** A short public About page: what Practice Lab is, how data is handled, and a contact form. */
+export function AboutPage() {
+  usePageMeta(`${TITLE} | Practice Lab`, DESCRIPTION);
+
+  return (
+    <main className="page narrow about">
+      <h1>{TITLE}</h1>
+      <p className="about-lead">
+        Practice Lab turns a lesson or an idea into a practice tool made for you. Describe what you want to work on, and AI
+        builds a small app for it: a metronome that drops out, an ear trainer for the chords you keep missing, a drill
+        with a countdown.
+      </p>
+
+      <section>
+        <h2>What you can do</h2>
+        <ul>
+          <li><strong>Build a tool</strong> from a sentence, or start from one of the <Link to="/">ready-made templates</Link>.</li>
+          <li><strong>Turn a lesson into a plan.</strong> <Link to="/lessons/new">Paste your notes or a transcript</Link> to get clean notes and drills.</li>
+          <li><strong>Practice on a schedule</strong> with routines and the <Link to="/calendar">practice calendar</Link>.</li>
+          <li><strong>Share and find tools</strong> in the <Link to="/community">community library</Link>.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Your data</h2>
+        <ul>
+          <li>Without an account, everything stays in this browser. Signing in with Google keeps it in your account instead.</li>
+          <li>
+            Tools are built through OpenRouter with your own key. What you type to build a tool or a lesson is sent there
+            for that purpose. Your key is encrypted in your browser.
+          </li>
+          <li>
+            Every tool runs in a locked-down sandbox on a separate site. It can't read your key, your account or your
+            other tools. If a tool uses the microphone, it gets pitch and timing from the app, never the raw audio.
+          </li>
+          <li>You can export or delete everything from <Link to="/settings">Settings</Link>. The <Link to="/privacy">privacy policy</Link> has the details.</li>
+        </ul>
+      </section>
+
+      <section id="contact">
+        <h2>Get in touch</h2>
+        <ContactForm
+          subject="Practice Lab: message from the About page"
+          page="/about"
+          intro={<p className="muted">Questions, ideas, bugs, or a tool you wish existed: it goes straight to the person who builds Practice Lab.</p>}
+          sent={<p data-testid="feedback-sent">Thanks! Your message was sent.</p>}
+        />
+      </section>
+    </main>
+  );
+}

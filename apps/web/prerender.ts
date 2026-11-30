@@ -119,7 +119,7 @@ export function publicPages(options: { templatesDir: string; siteUrl?: string; a
         writeFileSync(join(dir, "practice", page.slug, "index.html"), html);
       }
       if (site) {
-        const urls = ["/", ...PRACTICE_PAGES.map((page) => `/practice/${page.slug}`)];
+        const urls = ["/", "/about", ...PRACTICE_PAGES.map((page) => `/practice/${page.slug}`)];
         writeFileSync(join(dir, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${site}${u}</loc></url>`).join("\n")}\n</urlset>\n`);
         writeFileSync(join(dir, "robots.txt"), `User-agent: *\nAllow: /\n\nSitemap: ${site}/sitemap.xml\n`);
       }
