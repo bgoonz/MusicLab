@@ -13,11 +13,17 @@ export function formatLessonDate(date: string) {
 export function LessonsPage() {
   const { lessons, user, auth } = useServices();
   const [list, setList] = useState<LessonRecord[] | null>(null);
+  const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    // Signing in or out swaps the repository; a slow answer for the old one is ignored.
+    let live = true;
     setList(null);
-    void lessons.list().then(setList);
-  }, [lessons]);
+    setError("");
+    lessons.list().then((found) => live && setList(found)).catch((e: unknown) => live && setError((e as Error).message));
+    return () => { live = false; };
+  }, [lessons, attempt]);
 
   return (
     <main className="page lessons">
@@ -30,6 +36,11 @@ export function LessonsPage() {
       </div>
       {auth.canSignIn && user.isGuest && <p className="muted small">Saved on this device. Sign in to keep lessons in your account.</p>}
 
+      {error && (
+        <p className="error" role="alert">
+          Couldn't load your lessons: {error} <button type="button" onClick={() => setAttempt((n) => n + 1)}>Try again</button>
+        </p>
+      )}
       {list === null ? null : list.length === 0 ? (
         <div className="empty-shelf muted">
           <p>Paste the transcript of a lesson, or your notes from it. AI tidies it up into notes and a practice plan, and builds tools for the plan.</p>

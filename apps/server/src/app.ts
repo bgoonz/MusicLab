@@ -19,6 +19,8 @@ export interface AppDeps {
   listModels: () => Promise<ModelInfo[]>;
   defaultModel: string;
   defaultEffort: Effort;
+  /** Pages allowed to call the paid endpoints (the app). Defaults to the local dev app. */
+  allowedOrigins?: string[];
 }
 
 /**
@@ -28,6 +30,22 @@ export interface AppDeps {
 export function createApp(deps: AppDeps) {
   const app = new Hono();
   let models: { at: number; list: ModelInfo[] } | null = null;
+  const allowed = new Set(deps.allowedOrigins ?? ["http://localhost:5173"]);
+
+  // The POST endpoints spend the server's OpenRouter key, so only the app may call them. Any other
+  // web page the user visits could otherwise send a "simple" cross-site POST to this loopback server.
+  // Requiring JSON makes browsers ask permission first (which this server never grants), and an
+  // Origin that isn't the app is refused outright.
+  app.use("/api/*", async (c, next) => {
+    if (c.req.method !== "POST") return next();
+    const origin = c.req.header("origin");
+    if (origin && !allowed.has(origin)) return c.json({ error: "Requests from other sites aren't allowed." }, 403);
+    if (c.req.header("sec-fetch-site") === "cross-site") return c.json({ error: "Requests from other sites aren't allowed." }, 403);
+    if (!(c.req.header("content-type") ?? "").toLowerCase().startsWith("application/json")) {
+      return c.json({ error: "Send JSON (Content-Type: application/json)." }, 415);
+    }
+    return next();
+  });
 
   app.get("/api/status", (c) => {
     const status: ServerStatus = {

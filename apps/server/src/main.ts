@@ -22,6 +22,8 @@ const app = createApp({
   listModels,
   defaultModel,
   defaultEffort,
+  // The local app (through the Vite proxy); PRACTICE_LAB_APP_ORIGINS adds others, comma-separated.
+  allowedOrigins: (process.env.PRACTICE_LAB_APP_ORIGINS ?? "http://localhost:5173").split(",").map((o) => o.trim()).filter(Boolean),
 });
 
 // Loopback only: this server spends the key in .env, so it must not be reachable from the network.

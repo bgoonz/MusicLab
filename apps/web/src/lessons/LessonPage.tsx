@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { LESSON_LIMITS } from "@practice-lab/protocol";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useServices } from "../app/services";
 import { TEMPLATES } from "../library/templates";
@@ -37,32 +38,70 @@ export function LessonPage() {
   const [draft, setDraft] = useState<LessonRecord | null>(null);
   const [toolTitles, setToolTitles] = useState<Map<string, string>>(new Map());
   const [error, setError] = useState("");
+  const [loadError, setLoadError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  /** The lesson as last saved, and saves waiting their turn (one at a time). */
+  const saved = useRef<LessonRecord | null>(null);
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const pending = useRef(0);
 
   useEffect(() => {
     if (!lessonId) return;
-    void lessons.get(lessonId).then(setLesson);
-  }, [lessonId, lessons]);
+    // A different lesson or account: forget the old one, and ignore a slow answer for it.
+    let live = true;
+    setLesson(undefined);
+    setLoadError("");
+    saved.current = null;
+    lessons.get(lessonId).then((found) => {
+      if (!live) return;
+      saved.current = found;
+      setLesson(found);
+    }).catch((e: unknown) => live && setLoadError((e as Error).message));
+    return () => { live = false; };
+  }, [lessonId, lessons, attempt]);
 
   // Titles of the tools the plan links to, and which of them still exist.
   useEffect(() => {
     void tools.list().then((list) => setToolTitles(new Map(list.map((t) => [t.id, t.title]))));
   }, [tools]);
 
-  async function persist(next: LessonRecord) {
+  /**
+   * Apply a change to the lesson and save it. Changes run one at a time, each on top of the latest
+   * saved lesson, so a check-off made while "Redo with AI" is running isn't lost.
+   */
+  function persist(change: (current: LessonRecord) => LessonRecord): Promise<LessonRecord | null> {
     setError("");
-    const before = lesson;
-    setLesson(next); // show the change right away
-    try {
-      const saved = await lessons.save(next);
-      setLesson(saved);
-      return saved;
-    } catch (e) {
-      setLesson(before);
-      setError(`Couldn't save: ${(e as Error).message}`);
-      return null;
-    }
+    setLesson((current) => (current ? change(current) : current)); // show it right away
+    pending.current += 1;
+    const run = queue.current.then(async () => {
+      const base = saved.current;
+      if (!base) return null;
+      try {
+        const next = await lessons.save(change(base));
+        saved.current = next;
+        return next;
+      } catch (e) {
+        setError(`Couldn't save: ${(e as Error).message}`);
+        return null;
+      } finally {
+        pending.current -= 1;
+        // Once nothing else is waiting, show exactly what was saved.
+        if (pending.current === 0) setLesson(saved.current);
+      }
+    });
+    queue.current = run;
+    return run;
   }
 
+  if (loadError) {
+    return (
+      <main className="page narrow">
+        <h1>Couldn't load this lesson</h1>
+        <p className="error">{loadError}</p>
+        <p><button type="button" onClick={() => setAttempt((n) => n + 1)}>Try again</button> or <Link to="/lessons">go back to your lessons</Link>.</p>
+      </main>
+    );
+  }
   if (lesson === undefined) return <main className="page" />;
   if (lesson === null) {
     return (
@@ -82,13 +121,17 @@ export function LessonPage() {
     if (!lesson || !lesson.transcript) return;
     if (lesson.cleaned && !window.confirm("Write the notes and plan again from the transcript? Your edits to the notes will be replaced. Plan items you've built tools for or checked off are kept.")) return;
     const result = await cleanup.run(lesson.transcript);
-    if (result) await persist(applyDigest(lesson, result.digest, result.usage));
+    if (result) await persist((current) => applyDigest(current, result.digest, result.usage));
   }
 
   async function remove() {
     if (!lesson || !window.confirm(`Delete "${lesson.title}"? Tools built from it stay in your library.`)) return;
-    await lessons.remove(lesson.id);
-    navigate("/lessons");
+    try {
+      await lessons.remove(lesson.id);
+      navigate("/lessons");
+    } catch (e) {
+      setError(`Couldn't delete the lesson: ${(e as Error).message}. Try again.`);
+    }
   }
 
   function build(item: PlanItem) {
@@ -106,8 +149,8 @@ export function LessonPage() {
 
   async function saveDraft() {
     if (!draft) return;
-    const cleaned = { ...draft, title: draft.title.trim() || lesson!.title, plan: draft.plan.filter((item) => item.title.trim()) };
-    if (await persist(cleaned)) setDraft(null);
+    const edited = { title: draft.title.trim() || lesson!.title, lessonDate: draft.lessonDate, notes: draft.notes, plan: draft.plan.filter((item) => item.title.trim()).slice(0, LESSON_LIMITS.planItems) };
+    if (await persist((current) => ({ ...current, ...edited }))) setDraft(null);
   }
 
   return (
@@ -162,7 +205,10 @@ export function LessonPage() {
       <section className="lesson-section" aria-labelledby="plan-title">
         <div className="shelf-head">
           <h2 id="plan-title">Practice plan</h2>
-          {editing && <button type="button" onClick={() => setDraft({ ...view, plan: [...view.plan, blankItem()] })}>Add item</button>}
+          {editing && (
+            <button type="button" disabled={view.plan.length >= LESSON_LIMITS.planItems} title={view.plan.length >= LESSON_LIMITS.planItems ? `A plan holds up to ${LESSON_LIMITS.planItems} items` : undefined}
+              onClick={() => setDraft({ ...view, plan: [...view.plan, blankItem()] })}>Add item</button>
+          )}
           {!editing && lesson.plan.some((item) => item.toolId || item.template) && (
             <button type="button" data-testid="make-routine" onClick={() => void makeRoutine()}>
               Make a practice routine ({lesson.plan.filter((item) => item.toolId || item.template).length} drills)
@@ -207,7 +253,7 @@ export function LessonPage() {
                     type="checkbox"
                     checked={item.done}
                     aria-label={`Practiced: ${item.title}`}
-                    onChange={() => void persist({ ...lesson, plan: lesson.plan.map((p) => (p.id === item.id ? { ...p, done: !p.done } : p)) })}
+                    onChange={() => void persist((current) => ({ ...current, plan: current.plan.map((p) => (p.id === item.id ? { ...p, done: !item.done } : p)) }))}
                   />
                 </label>
                 <div className="plan-body">
@@ -246,7 +292,7 @@ export function LessonPage() {
         )}
       </section>
 
-      {lesson.transcript && lesson.cleaned && (
+      {lesson.transcript && lesson.transcript !== lesson.notes && (
         <details className="lesson-section transcript">
           <summary>Original transcript</summary>
           <pre>{lesson.transcript}</pre>

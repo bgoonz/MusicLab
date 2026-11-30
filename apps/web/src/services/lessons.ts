@@ -1,4 +1,4 @@
-import type { GenerateUsage, LessonDigest } from "@practice-lab/protocol";
+import { LESSON_LIMITS, type GenerateUsage, type LessonDigest } from "@practice-lab/protocol";
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
 
 /**
@@ -68,6 +68,13 @@ export function planItemFrom(suggestion: LessonDigest["plan"][number]): PlanItem
   return { id: newPlanItemId(), ...suggestion, toolId: null, done: false };
 }
 
+/** Notes for a lesson saved without AI: what was pasted, cut to fit (the full text stays as the transcript). */
+function rawNotes(transcript: string) {
+  const text = transcript.trim();
+  const note = "\n\n(The rest is in the original transcript below.)";
+  return text.length <= LESSON_LIMITS.notes ? text : `${text.slice(0, LESSON_LIMITS.notes - note.length)}${note}`;
+}
+
 /** A new lesson from what the user pasted, cleaned up by AI when a digest is given. */
 export function newLesson(input: { ownerId: string; transcript: string; lessonDate: string; title?: string; digest?: LessonDigest; usage?: GenerateUsage }): LessonRecord {
   const now = Date.now();
@@ -79,7 +86,7 @@ export function newLesson(input: { ownerId: string; transcript: string; lessonDa
     lessonDate: input.lessonDate,
     summary: digest?.summary ?? "",
     topics: digest?.topics ?? [],
-    notes: digest?.notes ?? input.transcript.trim(),
+    notes: digest?.notes ?? rawNotes(input.transcript),
     transcript: input.transcript.trim(),
     plan: digest?.plan.map(planItemFrom) ?? [],
     cleaned: Boolean(digest),
@@ -99,7 +106,7 @@ export function applyDigest(lesson: LessonRecord, digest: LessonDigest, usage?: 
     summary: digest.summary,
     topics: digest.topics,
     notes: digest.notes,
-    plan: [...kept, ...digest.plan.filter((s) => !keptTitles.has(s.title.toLowerCase())).map(planItemFrom)],
+    plan: [...kept, ...digest.plan.filter((s) => !keptTitles.has(s.title.toLowerCase())).map(planItemFrom)].slice(0, LESSON_LIMITS.planItems),
     cleaned: true,
     usage: usage ?? null,
   };

@@ -15,11 +15,26 @@ export function NewLessonPage() {
   const [title, setTitle] = useState("");
   const [lessonDate, setLessonDate] = useState(today);
   const [saveError, setSaveError] = useState("");
+  const [saving, setSaving] = useState(false);
+  /** Only the most recently chosen file is used, even if an earlier one finishes reading later. */
+  const fileRequest = useRef(0);
   const fileInput = useRef<HTMLInputElement>(null);
   const tooLong = transcript.length > LESSON_LIMITS.transcript;
-  const canSave = transcript.trim().length > 0 && !tooLong && !cleanup.state.busy;
+  // The form is locked while cleaning up and saving, so what's shown is what gets saved, once.
+  const busy = saving || cleanup.state.busy;
+  const canSave = transcript.trim().length > 0 && !tooLong && !busy;
 
   async function save(withAi: boolean) {
+    if (saving) return;
+    setSaving(true);
+    try {
+      await saveOnce(withAi);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function saveOnce(withAi: boolean) {
     setSaveError("");
     const text = transcript.trim();
     const result = withAi ? await cleanup.run(text) : null;
@@ -34,7 +49,10 @@ export function NewLessonPage() {
 
   async function openFile(file: File | undefined) {
     if (!file) return;
-    setTranscript(tidyTranscript(await file.text()));
+    const request = ++fileRequest.current;
+    const text = await file.text();
+    if (request !== fileRequest.current) return;
+    setTranscript(tidyTranscript(text));
     if (!title) setTitle(file.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").slice(0, 120));
     if (fileInput.current) fileInput.current.value = "";
   }
@@ -53,11 +71,11 @@ export function NewLessonPage() {
       <div className="lesson-fields">
         <label>
           <span>Lesson date</span>
-          <input type="date" value={lessonDate} max={today()} onChange={(event) => setLessonDate(event.target.value || today())} />
+          <input type="date" disabled={busy} value={lessonDate} max={today()} onChange={(event) => setLessonDate(event.target.value || today())} />
         </label>
         <label className="grow">
           <span>Title <span className="muted">(optional, AI suggests one)</span></span>
-          <input type="text" maxLength={120} value={title} placeholder="Guitar with Sam: barre chords" data-testid="lesson-title" onChange={(event) => setTitle(event.target.value)} />
+          <input type="text" disabled={busy} maxLength={120} value={title} placeholder="Guitar with Sam: barre chords" data-testid="lesson-title" onChange={(event) => setTitle(event.target.value)} />
         </label>
       </div>
 
@@ -67,6 +85,7 @@ export function NewLessonPage() {
           <button type="button" className="link" onClick={() => fileInput.current?.click()}>Open a text or caption file</button>
         </span>
         <textarea
+          disabled={busy}
           data-testid="lesson-transcript"
           rows={14}
           value={transcript}

@@ -97,6 +97,7 @@ export function WorkshopPage() {
   /** Building for a lesson's plan item: the first tool built is linked to it. */
   const [lessonLink] = useState<LessonLink | null>(handoff?.lessonLink ?? null);
   const linkPending = useRef(lessonLink !== null);
+  const keyAsked = useRef(false);
   const [savedLessons, setSavedLessons] = useState<LessonRecord[]>([]);
 
   useEffect(() => {
@@ -286,16 +287,18 @@ export function WorkshopPage() {
   useEffect(() => {
     const prompt = pendingPrompt.current;
     if (!prompt || !ai.ready || subject.kind !== "new") return;
+    // No key yet: ask for one and keep the request (and its lesson) until a key is saved.
+    if (ai.keySource === "none") {
+      if (!keyAsked.current) ai.openKeySettings();
+      keyAsked.current = true;
+      return;
+    }
     pendingPrompt.current = null;
     const lesson = pendingLesson.current ?? undefined;
     navigate(".", { replace: true, state: null });
-    if (ai.keySource === "none") {
-      ai.openKeySettings();
-      return;
-    }
     void generate({ mode: "create", prompt, lesson }, `Built: ${prompt}`, 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ai.ready, subject.kind]);
+  }, [ai.ready, ai.keySource, subject.kind]);
 
   /** After a generated tool has run for a moment: done, or send its errors back for a fix. */
   const verifyRef = useRef<() => void>(() => {});

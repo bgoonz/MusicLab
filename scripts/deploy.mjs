@@ -8,6 +8,16 @@ import { join } from "node:path";
 const root = join(import.meta.dirname, "..");
 const config = JSON.parse(readFileSync(join(root, "deploy.json"), "utf8"));
 const which = process.argv[2];
+
+// The names end up in shell commands, so accept only what the providers allow: lowercase letters,
+// digits and dashes.
+const NAME = /^[a-z0-9][a-z0-9-]{0,62}$/;
+for (const key of ["firebaseProject", "pagesProject"]) {
+  if (!NAME.test(String(config[key] ?? ""))) {
+    console.error(`deploy.json: "${key}" must be lowercase letters, digits and dashes.`);
+    process.exit(1);
+  }
+}
 const run = (command, cwd = root) => {
   console.log(`\n> ${command}`);
   execSync(command, { cwd, stdio: "inherit" });
