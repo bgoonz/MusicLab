@@ -33,3 +33,14 @@ test("signed out, you can still pick a rating out of 10, and posting asks you to
   await expect(eight).toHaveAttribute("aria-checked", "true");
   await expect(page.getByTestId("save-review")).toHaveText("Sign in to post");
 });
+
+test("moving between pages in the app updates the canonical link and share tags", async ({ page }) => {
+  await page.goto("/practice/interval-ear-training");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/practice\/interval-ear-training$/);
+  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", /Interval Ear Training/);
+  await page.getByRole("link", { name: /Chord Ear Training/ }).click();
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/practice\/chord-ear-training$/);
+  await page.getByRole("link", { name: "Practice Lab", exact: true }).first().click();
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/$/);
+  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", /^Practice Lab –/);
+});

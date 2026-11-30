@@ -98,6 +98,8 @@ export function WorkshopPage() {
   const [lessonLink] = useState<LessonLink | null>(handoff?.lessonLink ?? null);
   const linkPending = useRef(lessonLink !== null);
   const keyAsked = useRef(false);
+  /** Linking the built tool to its lesson failed: the tool to retry with, and why. */
+  const [linkFailure, setLinkFailure] = useState<{ toolId: string; message: string } | null>(null);
   const [savedLessons, setSavedLessons] = useState<LessonRecord[]>([]);
 
   useEffect(() => {
@@ -263,16 +265,24 @@ export function WorkshopPage() {
     }
   }
 
-  /** Point the lesson's plan item at the tool just built (once). */
+  /**
+   * Point the lesson's plan item at the tool just built. Stays pending until it works; a failure is
+   * shown in the lesson banner with a way to try again.
+   */
   async function linkToLesson(toolId: string) {
     if (!lessonLink || !linkPending.current) return false;
-    linkPending.current = false;
     try {
       const lesson = await lessons.get(lessonLink.lessonId);
-      if (!lesson || !lesson.plan.some((item) => item.id === lessonLink.itemId)) return false;
+      if (!lesson || !lesson.plan.some((item) => item.id === lessonLink.itemId)) {
+        linkPending.current = false; // the lesson or item is gone: nothing to link
+        return false;
+      }
       await lessons.save({ ...lesson, plan: lesson.plan.map((item) => (item.id === lessonLink.itemId ? { ...item, toolId } : item)) });
+      linkPending.current = false;
+      setLinkFailure(null);
       return true;
-    } catch {
+    } catch (error) {
+      setLinkFailure({ toolId, message: (error as Error).message });
       return false;
     }
   }
@@ -388,6 +398,15 @@ export function WorkshopPage() {
       {lessonLink && (
         <p className="banner" data-testid="lesson-banner">
           Building a tool for your lesson <strong>{lessonLink.lessonTitle}</strong>. <Link to={`/lessons/${lessonLink.lessonId}`}>Back to the lesson</Link>
+        {linkFailure && (
+            <>
+              {" "}<span className="error">Couldn't link the tool to the lesson ({linkFailure.message}).</span>{" "}
+              <button type="button" className="link" data-testid="retry-link"
+                onClick={() => void linkToLesson(linkFailure.toolId).then((ok) => ok && setGen((g) => ({ ...g, summary: "It's linked to your lesson plan." })))}>
+                Try again
+              </button>
+            </>
+          )}
         </p>
       )}
 

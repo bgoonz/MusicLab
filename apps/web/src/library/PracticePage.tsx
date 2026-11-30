@@ -10,22 +10,40 @@ import { useCountOpened } from "../tool/useCountOpened";
 import { HOME_DESCRIPTION, HOME_TITLE, SKILL_NAMES, pageBySlug, relatedPages } from "./seo";
 import { TEMPLATES } from "./templates";
 
-/** Sets the document title and meta description while a page is shown. */
+/** Set a head tag's attribute, creating the tag if the page doesn't have it (the dev server's page). */
+function setHead(selector: string, create: () => HTMLElement, attribute: string, value: string) {
+  let element = document.head.querySelector<HTMLElement>(selector);
+  if (!element) {
+    element = create();
+    document.head.append(element);
+  }
+  element.setAttribute(attribute, value);
+}
+
+const meta = (key: "name" | "property", value: string) => () => {
+  const element = document.createElement("meta");
+  element.setAttribute(key, value);
+  return element;
+};
+
+/** Title, description, canonical link and share-preview tags for the page being shown. */
+function applyPageMeta(title: string, description: string, url: string) {
+  document.title = title;
+  setHead('meta[name="description"]', meta("name", "description"), "content", description);
+  setHead('meta[property="og:title"]', meta("property", "og:title"), "content", title);
+  setHead('meta[property="og:description"]', meta("property", "og:description"), "content", description);
+  setHead('meta[property="og:url"]', meta("property", "og:url"), "content", url);
+  setHead('link[rel="canonical"]', () => Object.assign(document.createElement("link"), { rel: "canonical" }), "href", url);
+}
+
+/**
+ * Sets the page's title, description, canonical link and share-preview tags while it's shown, and
+ * puts the home page's back when leaving, so moving around the app never leaves another page's tags.
+ */
 export function usePageMeta(title: string, description: string) {
   useEffect(() => {
-    // The built pages have this tag; the dev server's page doesn't.
-    let meta = document.querySelector<HTMLMetaElement>('meta[name="description"]');
-    if (!meta) {
-      meta = document.createElement("meta");
-      meta.name = "description";
-      document.head.append(meta);
-    }
-    document.title = title;
-    meta.content = description;
-    return () => {
-      document.title = HOME_TITLE;
-      meta.content = HOME_DESCRIPTION;
-    };
+    applyPageMeta(title, description, `${location.origin}${location.pathname}`);
+    return () => applyPageMeta(HOME_TITLE, HOME_DESCRIPTION, `${location.origin}/`);
   }, [title, description]);
 }
 

@@ -55,4 +55,35 @@ describe("moveDeviceTools", () => {
     expect(copy.id).toMatch(/^device-drill-[0-9a-f]{6}$/);
     expect(copy.basedOn).toBe("drill");
   });
+
+  it("resumes an interrupted move without copying a tool twice", async () => {
+    const device = store("guest-3");
+    const account = store("uid-3");
+    await account.tools.addVersion({ tool: tool("drill", "Account Drill"), label: "Mine", kind: "created" });
+    await device.tools.addVersion({ tool: tool("drill", "Device Drill"), label: "Guest", kind: "created" });
+    // The first attempt copies the tool, then fails before removing it from the device.
+    const renamed = new Map<string, string>();
+    const originalRemove = device.tools.remove.bind(device.tools);
+    device.tools.remove = async () => { throw new Error("network"); };
+    await expect(moveDeviceTools(device, account, undefined, renamed)).rejects.toThrow("network");
+    device.tools.remove = originalRemove;
+    // The retry finds the earlier copy through the remembered rename.
+    await moveDeviceTools(device, account, undefined, renamed);
+    const titles = (await account.tools.list()).map((t) => t.title).sort();
+    expect(titles).toEqual(["Account Drill", "Device Drill"]);
+    expect(await device.tools.list()).toEqual([]);
+  });
+
+  it("recognizes a copy under the same id from an earlier attempt", async () => {
+    const device = store("guest-4");
+    const account = store("uid-4");
+    await device.tools.addVersion({ tool: tool("solo", "Solo"), label: "Guest", kind: "created" });
+    const originalRemove = device.tools.remove.bind(device.tools);
+    device.tools.remove = async () => { throw new Error("network"); };
+    await expect(moveDeviceTools(device, account)).rejects.toThrow("network");
+    device.tools.remove = originalRemove;
+    await moveDeviceTools(device, account);
+    expect((await account.tools.list()).map((t) => t.id)).toEqual(["solo"]);
+    expect((await account.tools.versions("solo")).length).toBe(1);
+  });
 });

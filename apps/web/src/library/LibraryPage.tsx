@@ -48,12 +48,18 @@ export function LibraryPage() {
   async function moveToAccount() {
     setMoving("Moving…");
     try {
-      const renamed = new Map<string, string>();
-      await moveDeviceTools(device, { tools, progress: services.progress }, (done, total) => setMoving(`Moving tool ${done} of ${total}…`), renamed);
+      // Remember renamed tools across attempts, so a retry after a failure still links lessons and
+      // routines to the right copies.
+      const key = `practice-lab:move-renames:${user.id}`;
+      const renamed = new Map<string, string>(Object.entries(JSON.parse(localStorage.getItem(key) ?? "{}") as Record<string, string>));
+      const remember = () => localStorage.setItem(key, JSON.stringify(Object.fromEntries(renamed)));
+      await moveDeviceTools(device, { tools, progress: services.progress }, (done, total) => { remember(); setMoving(`Moving tool ${done} of ${total}…`); }, renamed);
+      remember();
       await moveDeviceLessons(device.lessons, services.lessons, renamed);
       const follow = (source: DrillSource): DrillSource => (source.kind === "tool" && renamed.has(source.id) ? { kind: "tool", id: renamed.get(source.id)! } : source);
       await moveRecords(device.routines, services.routines, (r) => ({ ...r, drills: r.drills.map((d) => ({ ...d, source: follow(d.source) })) }));
       await moveRecords(device.sessions, services.sessions, (s) => ({ ...s, drills: s.drills.map((d) => ({ ...d, source: follow(d.source) })) }));
+      localStorage.removeItem(key);
       setDeviceCount(0);
       setMine(await tools.list());
       setMoving(null);
