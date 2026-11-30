@@ -70,6 +70,24 @@ test("the chord play-along follows the progression and flags bad symbols", async
   await expect(frame.locator(".chip.current")).toHaveText("C");
 });
 
+test("groove pads drop out for a bar and report how far your taps drifted", async ({ page }) => {
+  const frame = await openTemplate(page, "Groove Pads");
+  await frame.locator("#dropout").selectOption("3-1");
+  await frame.locator("lab-tempo input[type=range]").fill("180");
+  await frame.locator("lab-play-button button").click();
+  const sandbox = page.frames().find((f) => f.url().includes("/run"))!;
+  // The fourth bar is silent; tap its beats (and the band's return) 30 ms late.
+  // As soon as the first silent beat is queued, queue taps for it, the next three and the return.
+  await expect.poll(() => sandbox.evaluate("silent.length"), { timeout: 10_000, intervals: [20] }).toBeGreaterThanOrEqual(1);
+  await sandbox.evaluate("for (let k = 0; k < 5; k++) tap(silent[0].time + k * 60 / lab.clock.bpm + 0.03)");
+  await expect(frame.locator("#state")).toHaveText("Band out: keep the beat", { timeout: 4_000 });
+  await expect(frame.locator("#drift")).toHaveText(/5 of 5 beats, average 30 ms late; when it came back you were 30 ms late/, { timeout: 6_000 });
+  await expect(frame.locator("#state")).toHaveText("Band playing");
+  // Silent from the first silent downbeat, back on the downbeat after.
+  expect(await sandbox.evaluate("[-0.05, 0.01, 3.9, 4.01].map((d) => lab.parts.get('groove').audible(silent[0].time + d * 60 / lab.clock.bpm))"))
+    .toEqual([true, false, false, true]);
+});
+
 test("the chord play-along loops the hard part, ramping the tempo each pass", async ({ page }) => {
   const frame = await openTemplate(page, "Chord Play-Along");
   await frame.locator("#progression").fill("C G Am F");
