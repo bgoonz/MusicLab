@@ -14,3 +14,8 @@ firebase-debug.log
 *-debug.log
 .firebase/
 bench/results/
+
+# Wrangler's local cache (scripts/deploy.mjs runs wrangler from here).
+.wrangler/
+# Private notes and keys kept beside the project; never committed.
+.local/
