@@ -35,20 +35,23 @@ export interface DataExport {
   lessons: LessonRecord[];
   routines: RoutineRecord[];
   sessions: SessionRecord[];
+  /** Planned weeks (older exports don't have them). */
+  calendar?: CalendarWeek[];
   settings: UserSettings | null;
 }
 
 export async function exportAll(stores: DataStores): Promise<DataExport> {
   const records = await stores.tools.list();
-  const [tools, progress, lessons, routines, sessions, settings] = await Promise.all([
+  const [tools, progress, lessons, routines, sessions, calendar, settings] = await Promise.all([
     Promise.all(records.map(async (record) => ({ record, versions: await stores.tools.versions(record.id) }))),
     stores.progress.list(),
     stores.lessons.list(),
     stores.routines.list(),
     stores.sessions.list(),
+    stores.calendar?.list() ?? Promise.resolve([]),
     stores.settings.load(),
   ]);
-  return { format: EXPORT_FORMAT, version: 1, exportedAt: new Date().toISOString(), tools, progress, lessons, routines, sessions, settings };
+  return { format: EXPORT_FORMAT, version: 1, exportedAt: new Date().toISOString(), tools, progress, lessons, routines, sessions, calendar, settings };
 }
 
 export function downloadExport(data: DataExport) {
@@ -66,6 +69,7 @@ export interface ImportCounts {
   lessons: number;
   routines: number;
   sessions: number;
+  weeks: number;
   skipped: number;
 }
 
@@ -86,12 +90,13 @@ export function parseExport(text: string): DataExport {
     lessons: data.lessons ?? [],
     routines: data.routines ?? [],
     sessions: data.sessions ?? [],
+    calendar: Array.isArray(data.calendar) ? data.calendar : [],
     settings: data.settings ? parseUserSettings(data.settings) : null,
   };
 }
 
 export async function importAll(stores: DataStores, data: DataExport, onProgress?: (message: string) => void): Promise<ImportCounts> {
-  const counts: ImportCounts = { tools: 0, lessons: 0, routines: 0, sessions: 0, skipped: 0 };
+  const counts: ImportCounts = { tools: 0, lessons: 0, routines: 0, sessions: 0, weeks: 0, skipped: 0 };
   const renamed = new Map<string, string>();
 
   for (const [index, { record, versions }] of data.tools.entries()) {
@@ -132,6 +137,13 @@ export async function importAll(stores: DataStores, data: DataExport, onProgress
     if (await stores.sessions.get(session.id)) { counts.skipped += 1; continue; }
     await stores.sessions.save(session);
     counts.sessions += 1;
+  }
+  // A week already planned here is kept as it is.
+  for (const week of data.calendar ?? []) {
+    if (!stores.calendar || !/^\d{4}-W\d{2}$/.test(week.id)) continue;
+    if (await stores.calendar.get(week.id)) { counts.skipped += 1; continue; }
+    await stores.calendar.save(week);
+    counts.weeks += 1;
   }
   return counts;
 }

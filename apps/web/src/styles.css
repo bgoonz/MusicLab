@@ -557,6 +557,14 @@ a.button.disabled { opacity: 0.5; pointer-events: none; }
 .day-card.past { opacity: 0.8; }
 .day-card.rest { background: color-mix(in srgb, var(--surface-2) 60%, var(--surface)); }
 .day-card.drop { outline: 2px dashed var(--accent); }
+.week-bar { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.routine-tray { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 10px; }
+.tray-routine {
+  padding: 4px 12px; border-radius: 999px; font-size: 13px; cursor: grab; user-select: none;
+  background: var(--surface); border: 1px solid var(--line);
+}
+.tray-routine:hover { border-color: var(--accent); }
+.tray-routine:active { cursor: grabbing; }
 .day-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .day-head strong { font-size: 14px; }
 .rest-toggle { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); }

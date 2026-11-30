@@ -78,7 +78,7 @@ export function SettingsPage() {
     await run("Reading the file…", async () => {
       const data = parseExport(await file.text());
       const counts = await importAll(stores, data, (message) => setStatus({ kind: "busy", message }));
-      return `Imported ${counts.tools} tools, ${counts.lessons} lessons, ${counts.routines} routines and ${counts.sessions} sessions${counts.skipped ? ` (${counts.skipped} already here, skipped)` : ""}.`;
+      return `Imported ${counts.tools} tools, ${counts.lessons} lessons, ${counts.routines} routines, ${counts.sessions} sessions and ${counts.weeks} planned weeks${counts.skipped ? ` (${counts.skipped} already here, skipped)` : ""}.`;
     });
   }
 

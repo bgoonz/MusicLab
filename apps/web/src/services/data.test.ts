@@ -1,6 +1,7 @@
 import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it } from "vitest";
 import { parseToolFile } from "@practice-lab/protocol";
+import { addSlot, emptyWeek, withDay, type CalendarWeek } from "./calendar";
 import { deleteEverything, exportAll, importAll, parseExport } from "./data";
 import { IndexedDbLessonRepository, newLesson } from "./lessons";
 import type { ProgressRepository } from "./progress";
@@ -35,6 +36,7 @@ const stores = (owner: string) => {
     routines: new IndexedDbRecords<RoutineRecord>(owner, "routines", `data-routines-${n}`),
     sessions: new IndexedDbRecords<SessionRecord>(owner, "sessions", `data-sessions-${n}`),
     settings: new MemorySettings(),
+    calendar: new IndexedDbRecords<CalendarWeek>(owner, "calendar", `data-calendar-${n}`),
   };
 };
 const tool = (id: string, body: string) => parseToolFile(`<script type="application/lab-manifest">{"id":"${id}","version":1,"sdkVersion":"0","title":"Drill","category":"Rhythm"}</script><p>${body}</p>`);
@@ -47,14 +49,16 @@ describe("export and import", () => {
     await source.tools.addVersion({ tool: tool("drill", "v2"), label: "Changed", kind: "changed" });
     await source.progress.save("drill", { best: 3 });
     await source.lessons.save(newLesson({ ownerId: "a", transcript: "x", lessonDate: "2026-11-20" }));
-    await source.routines.save(starterRoutine("a"));
+    const routine = await source.routines.save(starterRoutine("a"));
+    await source.calendar.save(withDay(emptyWeek("2026-W48", "a"), "2026-11-25", (day) => addSlot(day, routine.id)));
   });
 
   it("round-trips every version, progress, lessons and routines through a file", async () => {
     const file = JSON.stringify(await exportAll(source));
     const target = stores("b");
     const counts = await importAll(target, parseExport(file));
-    expect(counts).toMatchObject({ tools: 1, lessons: 1, routines: 1, skipped: 0 });
+    expect(counts).toMatchObject({ tools: 1, lessons: 1, routines: 1, weeks: 1, skipped: 0 });
+    expect((await target.calendar.get("2026-W48"))?.days.wed.slots).toHaveLength(1);
     expect((await target.tools.versions("drill")).map((v) => v.label)).toEqual(["Built", "Changed"]);
     expect(await target.progress.load("drill")).toEqual({ best: 3 });
   });
@@ -62,7 +66,7 @@ describe("export and import", () => {
   it("imports a tool whose id is taken as a copy, and skips what's already there", async () => {
     const data = parseExport(JSON.stringify(await exportAll(source)));
     const counts = await importAll(source, data);
-    expect(counts).toMatchObject({ tools: 1, lessons: 0, routines: 0, skipped: 2 });
+    expect(counts).toMatchObject({ tools: 1, lessons: 0, routines: 0, weeks: 0, skipped: 3 });
     expect((await source.tools.list()).length).toBe(2);
     expect(() => parseExport("{}")).toThrow(/isn't a Practice Lab export/);
   });

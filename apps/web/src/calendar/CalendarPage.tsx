@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { Link } from "react-router";
 import { useServices } from "../app/services";
 import { usePageMeta } from "../library/PracticePage";
@@ -30,6 +30,10 @@ type View = "week" | "month";
 
 const label = (key: string, options: Intl.DateTimeFormatOptions) => fromDateKey(key).toLocaleDateString(undefined, options);
 
+/** Drag data: a routine from the tray (added to a day), or a planned slot (moved between days). */
+const ROUTINE_TYPE = "application/x-practice-routine";
+const SLOT_TYPE = "application/x-practice-slot";
+
 /**
  * The practice calendar: a week of planned routines and finished sessions (or a month at a glance),
  * your routines, and the AI planner. It replaces the old Today page.
@@ -45,6 +49,12 @@ export function CalendarPage() {
   const [monthWeeks, setMonthWeeks] = useState<CalendarWeek[]>([]);
   const [refresh, setRefresh] = useState(0);
   const [error, setError] = useState("");
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
+  // The latest week, so quick changes (several drops in a row) build on each other, and a queue
+  // so their saves land in order.
+  const weekRef = useRef<CalendarWeek | null>(null);
+  const saveQueue = useRef<Promise<void>>(Promise.resolve());
+  useEffect(() => { weekRef.current = week; }, [week]);
   usePageMeta("Calendar | Practice Lab", "Plan and track your practice week.");
 
   const id = weekId(start);
@@ -78,24 +88,31 @@ export function CalendarPage() {
   const byDate = useMemo(() => sessionsByDate(sessionList), [sessionList]);
   const routineById = useMemo(() => new Map(routineList.map((r) => [r.id, r])), [routineList]);
 
-  async function saveDay(date: string, change: (day: CalendarDay) => CalendarDay) {
-    if (!week) return;
-    const next = withDay(week, date, change);
+  function updateWeek(change: (week: CalendarWeek) => CalendarWeek) {
+    const current = weekRef.current;
+    // Not while the week on screen is still loading after moving to another week.
+    if (!current || current.id !== id) return;
+    const next = change(current);
+    weekRef.current = next;
     setWeek(next);
-    try {
-      setWeek(await calendar.save(next));
-    } catch (e) {
-      setError(`Couldn't save: ${(e as Error).message}`);
-      setWeek(week);
-    }
+    setSaveState("saving");
+    setError("");
+    saveQueue.current = saveQueue.current.then(async () => {
+      try {
+        const saved = await calendar.save(next);
+        if (weekRef.current === next) { weekRef.current = saved; setWeek(saved); setSaveState("saved"); }
+      } catch (e) {
+        setError(`Couldn't save: ${(e as Error).message}`);
+        setSaveState("idle");
+        reload();
+      }
+    });
   }
 
-  async function move(routineId: string, from: string, to: string) {
-    if (from === to || !week) return;
-    const next = withDay(withDay(week, from, (day) => removeSlot(day, routineId)), to, (day) => addSlot(day, routineId));
-    setWeek(next);
-    setWeek(await calendar.save(next).catch(() => week));
-  }
+  const saveDay = (date: string, change: (day: CalendarDay) => CalendarDay) => updateWeek((w) => withDay(w, date, change));
+  const move = (routineId: string, from: string, to: string) => {
+    if (from !== to) updateWeek((w) => withDay(withDay(w, from, (day) => removeSlot(day, routineId)), to, (day) => addSlot(day, routineId)));
+  };
 
   const dates = weekDates(start);
   const last7 = practicedDays(sessionList, today, 7);
@@ -124,9 +141,13 @@ export function CalendarPage() {
         <div className="calendar-main">
           {view === "week" ? (
             <>
-              <p className="muted small week-label">
-                {label(dates[0]!, { month: "long", day: "numeric" })} – {label(dates[6]!, { month: "long", day: "numeric", year: "numeric" })}
-              </p>
+              <div className="week-bar">
+                <p className="muted small week-label">
+                  {label(dates[0]!, { month: "long", day: "numeric" })} – {label(dates[6]!, { month: "long", day: "numeric", year: "numeric" })}
+                </p>
+                <span className="muted small" role="status" data-testid="calendar-save">{saveState === "saving" ? "Saving…" : saveState === "saved" ? "Saved" : ""}</span>
+              </div>
+              <RoutineTray routines={routineList} />
               <div className="week-grid" data-testid="week">
                 {dates.map((date) => (
                   <DayCard
@@ -138,9 +159,10 @@ export function CalendarPage() {
                     routines={routineList}
                     routineById={routineById}
                     sessions={byDate.get(date) ?? []}
-                    onChange={(change) => void saveDay(date, change)}
-                    onMove={(routineId, to) => void move(routineId, date, to)}
-                    onMoveHere={(routineId, from) => void move(routineId, from, date)}
+                    onChange={(change) => saveDay(date, change)}
+                    onMove={(routineId, to) => move(routineId, date, to)}
+                    onMoveHere={(routineId, from) => move(routineId, from, date)}
+                    onAddHere={(routineId) => saveDay(date, (day) => addSlot(day, routineId))}
                   />
                 ))}
               </div>
@@ -150,7 +172,7 @@ export function CalendarPage() {
               onPick={(date) => { setStart(weekStart(date)); setView("week"); }} />
           )}
         </div>
-        <PlannerChat today={today} week={week} onWeekChange={setWeek} onDataChange={reload} routines={routineList} />
+        <PlannerChat today={today} week={week} onWeekChange={(next) => { weekRef.current = next; setWeek(next); }} onDataChange={reload} routines={routineList} />
       </div>
 
       <RoutinesSection refreshKey={refresh} />
@@ -170,9 +192,27 @@ interface DayCardProps {
   onMove: (routineId: string, to: string) => void;
   /** A routine dragged here from another day. */
   onMoveHere: (routineId: string, from: string) => void;
+  /** A routine dragged here from the tray. */
+  onAddHere: (routineId: string) => void;
 }
 
-function DayCard({ date, today, day, weekDates: dates, routines, routineById, sessions, onChange, onMove, onMoveHere }: DayCardProps) {
+/** Your routines as chips to drag onto a day. */
+function RoutineTray({ routines }: { routines: RoutineRecord[] }) {
+  if (!routines.length) return <p className="muted small routine-tray">Make a routine below, then drag it onto a day to plan it.</p>;
+  return (
+    <div className="routine-tray" data-testid="routine-tray">
+      <span className="muted small">Drag onto a day:</span>
+      {routines.map((r) => (
+        <span key={r.id} className="tray-routine" draggable data-testid="tray-routine" title={`Drag "${r.title}" onto a day to plan it`}
+          onDragStart={(event) => { event.dataTransfer.setData(ROUTINE_TYPE, r.id); event.dataTransfer.effectAllowed = "copy"; }}>
+          {r.title} <span className="muted">{routineMinutes(r)} min</span>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function DayCard({ date, today, day, weekDates: dates, routines, routineById, sessions, onChange, onMove, onMoveHere, onAddHere }: DayCardProps) {
   const [over, setOver] = useState(false);
   const [note, setNote] = useState(day.note);
   useEffect(() => setNote(day.note), [day.note]);
@@ -180,21 +220,32 @@ function DayCard({ date, today, day, weekDates: dates, routines, routineById, se
   const minutes = day.slots.reduce((sum, slot) => sum + routineMinutes(routineById.get(slot.routineId)), 0);
   const doneRoutines = new Set(sessions.map((s) => s.routineId));
   const unplanned = sessions.filter((s) => !day.slots.some((slot) => slot.routineId === s.routineId));
+  // Past days can't be planned.
+  const accepts = (event: DragEvent) => !past && (event.dataTransfer.types.includes(ROUTINE_TYPE) || event.dataTransfer.types.includes(SLOT_TYPE));
 
   return (
     <section
       className={`day-card${date === today ? " today" : ""}${past ? " past" : ""}${day.rest ? " rest" : ""}${over ? " drop" : ""}`}
       aria-label={label(date, { weekday: "long", month: "long", day: "numeric" })}
       data-testid={`day-${date}`}
-      onDragOver={(event) => { if (event.dataTransfer.types.includes("application/x-practice-slot")) { event.preventDefault(); setOver(true); } }}
-      onDragLeave={() => setOver(false)}
+      onDragEnter={(event) => { if (accepts(event)) { event.preventDefault(); setOver(true); } }}
+      onDragOver={(event) => {
+        if (!accepts(event)) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = event.dataTransfer.types.includes(ROUTINE_TYPE) ? "copy" : "move";
+        setOver(true);
+      }}
+      onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOver(false); }}
       onDrop={(event) => {
         setOver(false);
-        const data = event.dataTransfer.getData("application/x-practice-slot");
-        if (!data) return;
+        if (!accepts(event)) return;
         event.preventDefault();
-        const { routineId, from } = JSON.parse(data) as { routineId: string; from: string };
-        if (from !== date && date >= today) onMoveHere(routineId, from);
+        const routineId = event.dataTransfer.getData(ROUTINE_TYPE);
+        if (routineId) { onAddHere(routineId); return; }
+        const slot = event.dataTransfer.getData(SLOT_TYPE);
+        if (!slot) return;
+        const { routineId: moved, from } = JSON.parse(slot) as { routineId: string; from: string };
+        if (from !== date) onMoveHere(moved, from);
       }}
     >
       <div className="day-head">
@@ -212,7 +263,7 @@ function DayCard({ date, today, day, weekDates: dates, routines, routineById, se
           const session = sessions.find((s) => s.routineId === slot.routineId);
           return (
             <li key={`${slot.routineId}-${index}`} className={`slot${done ? " done" : ""}`} draggable={!done}
-              onDragStart={(event) => event.dataTransfer.setData("application/x-practice-slot", JSON.stringify({ routineId: slot.routineId, from: date }))}>
+              onDragStart={(event) => { event.dataTransfer.setData(SLOT_TYPE, JSON.stringify({ routineId: slot.routineId, from: date })); event.dataTransfer.effectAllowed = "move"; }}>
               <div className="slot-title">
                 {done && <span className="check" aria-label="Done">✓</span>}
                 <strong>{routine?.title ?? "Deleted routine"}</strong>

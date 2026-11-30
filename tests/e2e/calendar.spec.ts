@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 // The planner is mocked at /api/plan (the server path), like the other AI features. No model is called.
 
@@ -104,4 +104,41 @@ test("the planner proposes changes that apply only when accepted", async ({ page
   // The conversation is kept.
   await page.goto("/calendar");
   await expect(page.getByTestId("planner")).toContainText("Plan my week");
+});
+
+/** Drags with real mouse moves (Playwright's dragTo sometimes doesn't start an HTML drag). */
+async function drag(page: Page, from: Locator, to: Locator) {
+  await to.scrollIntoViewIfNeeded();
+  const a = (await from.boundingBox())!;
+  const b = (await to.boundingBox())!;
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(b.x + b.width / 2, b.y + Math.min(b.height / 2, 60), { steps: 8 });
+  await page.mouse.up();
+}
+
+test("routines dragged from the tray onto a day are planned and saved", async ({ page }) => {
+  await withStarterRoutine(page);
+  const day = today();
+  const card = page.getByTestId(`day-${day}`);
+  const chip = page.getByTestId("tray-routine").filter({ hasText: "10-minute warm-up" });
+  await drag(page, chip, card);
+  await expect(card.locator(".slot")).toContainText("10-minute warm-up");
+  await expect(page.getByTestId("calendar-save")).toHaveText("Saved");
+
+  // Two more quick drops, the last onto a routine already there: all three saved.
+  await drag(page, chip, card);
+  await drag(page, chip, card.locator(".slot").first());
+  await expect(card.locator(".slot")).toHaveCount(3);
+  await expect(page.getByTestId("calendar-save")).toHaveText("Saved");
+
+  await page.reload();
+  await expect(page.getByTestId(`day-${day}`).locator(".slot")).toHaveCount(3);
+
+  // A past day doesn't take drops.
+  const yesterday = page.getByTestId(`day-${addDays(day, -1)}`);
+  if (await yesterday.count()) {
+    await drag(page, chip, yesterday);
+    await expect(yesterday.locator(".slot")).toHaveCount(0);
+  }
 });
