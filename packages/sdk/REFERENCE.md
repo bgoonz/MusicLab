@@ -154,10 +154,28 @@ button while it's on.
 | `lab.mic.onOnset(cb)` | Each attack (clap, pluck, tongued or struck note): `{ time, level }`. |
 | `lab.mic.pitch` / `lab.mic.level` | The latest pitch (or `null` when silent) and loudness 0–1. |
 | `lab.mic.onChange(cb)` | Listening started (`true`) or stopped (`false`), including by the user. |
-| `lab.mic.latency` | Extra seconds subtracted from mic times, for a calibration step. Default 0. |
+| `lab.mic.latency` | Seconds subtracted from mic times to correct this device's delay. Starts at the musician's measured value (0 if never measured). Don't set it yourself unless you offer a manual nudge. |
+| `await lab.mic.calibrate()` | Measure this device's latency: the app plays 8 clicks through the speakers and listens (~7 s). Resolves `{ ok: true, latencyMs, spreadMs, heard, clicks }` or `{ ok: false, reason: "not-heard" \| "inconsistent", message, heard, clicks }`. A good result is saved for every tool on the device and applied at once. |
 
 `time` values are on the same clock as clock callbacks, so a clap can be compared directly with
-the `time` of the beat it was meant for. Pitch detection works on sustained notes (voice, winds,
+the `time` of the beat it was meant for. Mic times already have the device's measured latency
+taken off, so don't add your own correction.
+
+**Microphone timing.** Every device takes some milliseconds to hear a sound. Musicians measure it
+once in Settings, and every tool gets it. In tools that score mic timing, show whether it's been
+measured and offer a button that calls `calibrate()` (from a click, with the clock stopped). Tell
+the player to use speakers, not headphones, in a quiet room, and show `message` when `ok` is false:
+
+```js
+const ms = Math.round(lab.mic.latency * 1000);
+status.textContent = ms ? `Mic timing corrected by ${ms} ms.` : "Mic timing not measured on this device.";
+measureButton.addEventListener("click", async () => {
+  lab.clock.stop();
+  status.textContent = "Speakers on, no headphones, stay quiet: listening for 8 clicks…";
+  const result = await lab.mic.calibrate();
+  status.textContent = result.ok ? `Measured ${result.latencyMs} ms.` : result.message;
+});
+``` Pitch detection works on sustained notes (voice, winds,
 strings, guitar); chords and noisy sounds give no pitch. Ask players to wear headphones in tools
 that play sound while listening, or the microphone hears the speakers too.
 
@@ -176,6 +194,8 @@ Needs `"permissions": ["midi"]`. Call `await lab.midi.start()` from a click.
 - `lab.score.timing(expectedTimes, playedTimes, window = 0.1)` matches each played time to the
   nearest expected one: `{ hits: [{ expected, played, error }], missed, extra, meanAbsError,
   meanError }` (seconds; positive error = late).
+- `lab.score.match(expected, played, options)`: performance matching (below). Prefer it to
+  `timing` for anything with more than one note.
 - `lab.score.cents(hz, targetMidi)`: how far a frequency is from a note (positive = sharp).
 - `lab.score.pitch(hz)`: `{ note, midi, cents }` for a frequency.
 
@@ -185,6 +205,53 @@ lab.clock.onBeat(({ time }) => { beats.push(time); lab.sound.click(time); });
 lab.mic.onOnset(({ time }) => {
   const { meanError } = lab.score.timing(beats, [time]);
   if (meanError !== null) show(`${Math.round(meanError * 1000)} ms`);
+});
+```
+
+### `lab.score.match`: early, late, missed, extra
+
+Compare what the player was meant to play with what they played. Each played event pairs with at
+most one written note, in order, choosing the pairing with the most matches and the smallest
+errors (and right pitches over wrong ones). Call it again whenever input arrives; it's fast.
+
+- **`expected`**: `[{ time } | { beat }, …]`, each optionally with `pitch` (`"E4"` or MIDI
+  number), `bar`, and `id` (anything; it comes back on the result). `beat` counts from
+  `options.start` at `options.bpm`; bars are worked out from beats (`beatsPerBar`, default 4).
+- **`played`**: audio times (`lab.clock.inputTime()` for taps), mic onsets or pitches
+  (`{ time, midi }`), MIDI notes (note-offs are ignored), or `{ time, pitch }`.
+- **`options`**: `goodMs` (35), `okMs` (75), `missMs` (150): within `missMs` a note is matched,
+  beyond it the note is missed and the input is extra. Keep `missMs` under half the shortest gap
+  between notes, e.g. `Math.min(150, secondsPerBeat * 200)`. `latencyMs` subtracts extra latency
+  (mic times are already corrected, so leave it 0 for them). `pitch`: `"exact"` (default),
+  `"pitch-class"` or `"ignore"`. `now`: while the player is still going, pass
+  `lab.clock.inputTime()` so notes still to come are `"pending"` rather than missed.
+
+Returns `{ results, extras, bars, notes, matched, good, ok, off, missed, extra, wrongPitch,
+meanOffsetMs, meanAbsOffsetMs, score, tendency, pending }`:
+
+- `results[i]` (same order as `expected`): `{ index, time, bar, pitch, id, rating:
+  "good" | "ok" | "off" | "missed" | "pending", offsetMs, pitchOk, played }`. `offsetMs` is
+  negative when early, positive when late, `null` when missed.
+- `extras`: `{ index, time, pitch, bar }` for input that matched nothing.
+- `bars`: the same tallies per bar, each with its own `score`.
+- `score` is 0–100 (good 1, ok 0.75, off 0.4, wrong pitch halves, each extra costs 0.5).
+  `tendency` is `"early"`, `"late"` or `"centered"`. `lab.score.windows` has the defaults.
+
+```js
+const expected = [];   // filled from the clock: { time, bar, id }
+const played = [];
+lab.clock.onBeat(({ time, bar, beat }) => { if (bar >= 1) expected.push({ time, bar, id: beat }); });
+function onInput(time) {
+  played.push(time);
+  const result = lab.score.match(expected, played, { now: lab.clock.inputTime() });
+  const note = result.results.find((r) => r.played?.index === played.length - 1);
+  show(note ? `${Math.abs(Math.round(note.offsetMs))} ms ${note.offsetMs < 0 ? "early" : "late"}` : "extra note");
+}
+document.addEventListener("keydown", () => onInput(lab.clock.inputTime()));
+lab.mic.onOnset(({ time }) => onInput(time));
+lab.clock.on("stop", () => {
+  const { score, bars, tendency } = lab.score.match(expected, played);   // final: unplayed notes are missed
+  lab.result({ summary: `Score ${score}, ${tendency}`, measurements: { score } });
 });
 ```
 

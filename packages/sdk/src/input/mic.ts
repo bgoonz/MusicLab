@@ -1,5 +1,6 @@
 import type { InputEvent, RequestMethod } from "@practice-lab/protocol";
 import { describePitch, type Onset, type PitchReading } from "./analysis";
+import { clampLatencyMs, type CalibrationResult } from "./calibration";
 import { wallClockToAudioTime } from "./time";
 
 export interface TimedPitch extends PitchReading {
@@ -12,6 +13,14 @@ export interface InputHost {
   permissions: readonly string[];
   request(method: RequestMethod, params?: unknown): Promise<unknown>;
   onInput(listener: (event: InputEvent) => void): void;
+  /** This device's measured microphone latency in ms, from the app. */
+  inputLatencyMs?: number | null;
+}
+
+function isCalibrationResult(value: unknown): value is CalibrationResult {
+  const v = value as Partial<Record<string, unknown>> | null;
+  return !!v && typeof v === "object" && typeof v.ok === "boolean" && typeof v.heard === "number" && typeof v.clicks === "number"
+    && (v.ok ? typeof v.latencyMs === "number" : typeof v.message === "string");
 }
 
 /**
@@ -23,7 +32,7 @@ export function createMic(host: InputHost) {
   let active = false;
   let level = 0;
   let latest: TimedPitch | null = null;
-  let latency = 0;
+  let latency = clampLatencyMs(host.inputLatencyMs ?? 0) / 1000;
   const pitchListeners = new Set<(reading: TimedPitch) => void>();
   const onsetListeners = new Set<(onset: Onset) => void>();
   const stateListeners = new Set<(active: boolean) => void>();
@@ -97,14 +106,31 @@ export function createMic(host: InputHost) {
     },
 
     /**
-     * Extra seconds subtracted from mic times, for a calibration step (the app already
-     * compensates for known device latency). Default 0.
+     * Seconds subtracted from mic times to correct for this device's latency. Starts at the value
+     * the musician measured (Settings → Practice, or calibrate()); 0 if they haven't.
      */
     get latency() {
       return latency;
     },
     set latency(seconds: number) {
       latency = Number.isFinite(seconds) ? Math.max(-0.5, Math.min(0.5, seconds)) : 0;
+    },
+
+    /**
+     * Measure this device's microphone latency: the app plays 8 clicks through the speakers and
+     * listens for them (about 7 seconds). Call it from a click, with the clock stopped. A good
+     * result is saved for every tool on this device and applied to `latency` right away.
+     * Resolves { ok: true, latencyMs, spreadMs, heard, clicks } or { ok: false, reason, message, ... }
+     * (e.g. with headphones the microphone can't hear the clicks). Throws if the microphone is blocked.
+     */
+    async calibrate(): Promise<CalibrationResult> {
+      if (!host.permissions.includes("microphone")) {
+        throw new Error('This tool needs "microphone" in its manifest permissions to use lab.mic.calibrate.');
+      }
+      const result = await host.request("latency.calibrate");
+      if (!isCalibrationResult(result)) throw new Error("Measuring latency failed.");
+      if (result.ok) latency = clampLatencyMs(result.latencyMs) / 1000;
+      return result;
     },
 
     /** Called ~40 times a second with each clear pitch. Returns an unsubscribe function. */

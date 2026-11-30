@@ -12,6 +12,7 @@ import {
 } from "@practice-lab/protocol";
 import { createClock } from "./clock";
 import { centsFrom, describePitch, scoreTiming } from "./input/analysis";
+import { matchPerformance, DEFAULT_WINDOWS } from "./input/match";
 import { createMic } from "./input/mic";
 import { createMidi } from "./input/midi";
 import { notation } from "./notation";
@@ -29,6 +30,9 @@ export { positionAt } from "./position";
 export type { Mic, TimedPitch } from "./input/mic";
 export type { Midi, TimedMidiNote } from "./input/midi";
 export type { Onset, PitchReading, TimingResult } from "./input/analysis";
+export type { CalibrationResult } from "./input/calibration";
+export type { BarSummary, ExpectedNote, ExtraNote, MatchOptions, MatchResult, NoteRating, NoteResult, PlayedInput } from "./input/match";
+export { matchPerformance } from "./input/match";
 
 /** What the SDK needs from whoever embeds it (the sandbox bootstrap). */
 export interface LabHost {
@@ -44,11 +48,13 @@ export interface LabHost {
   report?(result: SessionResult): void;
   /** Items to bring back, when the host asks for review. */
   review?: readonly string[] | null;
+  /** This device's measured microphone latency in ms (applied to lab.mic times). */
+  inputLatencyMs?: number | null;
 }
 
 function createLab(host: LabHost) {
   const sound = createSound();
-  const input = { permissions: host.manifest.permissions, request: host.request, onInput: host.onInput };
+  const input = { permissions: host.manifest.permissions, request: host.request, onInput: host.onInput, inputLatencyMs: host.inputLatencyMs };
   const clock = createClock(sound);
   const fields = host.manifest.settings ?? [];
   const values = Object.freeze(resolveSettings(fields, host.settings ?? host.defaults));
@@ -69,6 +75,14 @@ function createLab(host: LabHost) {
     score: {
       /** Match played times to expected ones within `window` seconds (default 0.1). */
       timing: scoreTiming,
+      /**
+       * Match a performance: expected notes ({ time } or { beat }, optional pitch and bar) against
+       * what was played (times, mic onsets/pitches, MIDI notes). Per-note early/late in ms, misses,
+       * extras, per-bar summary and a 0–100 score. See REFERENCE.md.
+       */
+      match: matchPerformance,
+      /** The default timing windows for match, in ms. */
+      windows: DEFAULT_WINDOWS,
       /** Cents between a frequency and a target MIDI note (positive = sharp). */
       cents: centsFrom,
       /** Note name, MIDI number and cents for a frequency. */

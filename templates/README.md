@@ -12,7 +12,7 @@ Starter tools written against the [Practice SDK](../packages/sdk/REFERENCE.md). 
 | `gap-click-ramp` | Metronome | `onBeat`, count-in, `setBpm(bpm, time)` on a downbeat, silent bars, saving a best |
 | `chord-play-along` | Play-along | Parsing chord symbols, `chord`/`note` on the clock, comping patterns, next-chord preview |
 | `groove-pads` | Play-along | `every("16n")`, `<lab-pads>`, drums, 16th swing, autosaved pattern |
-| `rhythm-reading` | Rhythm | ABC notation, `inputTime()` tap scoring in ms, mic attacks scored the same way (`onOnset`), multi-phase runs |
+| `rhythm-reading` | Rhythm | ABC notation, `lab.score.match` for per-note early/late and per-bar scores (taps via `inputTime()`, mic attacks via `onOnset`), an early/late timeline, `lab.mic.calibrate()` for mic timing, multi-phase runs |
 | `chord-quality-ear` | Ear training | Quiz loop, `chordNotes`, broken vs block playback, user-selectable answer set |
 | `interval-ear` | Ear training | Quiz loop, `sequence`, `intervalName`, `pickNew` to avoid repeats |
 | `scale-ear` | Ear training | `scaleNotes`, up/down playback, a drone under a melody |
@@ -41,6 +41,10 @@ Starter tools written against the [Practice SDK](../packages/sdk/REFERENCE.md). 
 - Use SDK components and `lab-*` classes before custom UI, so tools look like one product in
   both light and dark themes. Use theme variables (`var(--lab-accent)`) instead of fixed
   colours.
+- Score timing with `lab.score.match`, not hand-rolled nearest-note code: show each note early
+  or late in ms, count misses and extras, and summarise per bar. Mic times are already corrected
+  for the device's measured latency; tools that score mic timing show whether it's measured and
+  offer `lab.mic.calibrate()` with plain guidance (speakers on, no headphones, quiet room).
 - No network, `localStorage`, dialogs or `eval`. `templates.test.ts` enforces this.
 
 ## Adding a template

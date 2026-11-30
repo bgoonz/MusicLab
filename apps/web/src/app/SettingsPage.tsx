@@ -6,6 +6,7 @@ import { countAll, deleteAllLessons, deleteAllRoutines, deleteAllTools, deleteEv
 import { useAi } from "./ai";
 import { AiUsage } from "./free-ai";
 import { KeySettings } from "./KeySettings";
+import { LatencySettings } from "./LatencySettings";
 import { useServices } from "./services";
 import { useUserSettings } from "./settings";
 import { ModelGuide, modelOptions } from "../workshop/ModelGuide";
@@ -172,6 +173,7 @@ export function SettingsPage() {
                 </select>
               </label>
             </div>
+            <LatencySettings />
           </section>
 
           <section id="ai" className={c("settings-section")} aria-labelledby="ai-title">

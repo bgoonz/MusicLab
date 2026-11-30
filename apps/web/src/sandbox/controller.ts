@@ -14,6 +14,8 @@ import {
   type Tool,
 } from "@practice-lab/protocol";
 import type { ProgressRepository } from "../services/progress";
+import { loadLatency } from "../services/latency";
+import { measureLatency } from "./calibration";
 import { InputBroker } from "./input";
 import styles from "./controller.module.css";
 
@@ -80,6 +82,8 @@ export class SandboxController {
   #sizeWindow = { start: 0, count: 0 };
   #timers: number[] = [];
   #input: InputBroker | null = null;
+  /** While measuring latency for the tool, its own microphone would hear the clicks; hold its attacks back. */
+  #calibrating: AbortController | null = null;
 
   constructor(options: SandboxOptions) {
     this.#options = { watchdog: { intervalMs: 1_000, timeoutMs: 4_000 }, bootTimeoutMs: 15_000, ...options };
@@ -122,6 +126,7 @@ export class SandboxController {
 
   /** Stop listening to the microphone or MIDI for this tool (the user's stop button). */
   stopInput(source: InputSource) {
+    if (source === "microphone") this.#calibrating?.abort();
     this.#input?.stop(source, "Stopped by you.");
   }
 
@@ -141,6 +146,7 @@ export class SandboxController {
 
   #teardown() {
     // Closing a tool always stops listening for it.
+    this.#calibrating?.abort();
     this.#input?.dispose();
     this.#input = null;
     window.removeEventListener("message", this.#onMessage);
@@ -221,6 +227,7 @@ export class SandboxController {
           ...this.#presetSettings(),
           ...this.#defaultSettings(),
           ...(this.#options.tool.manifest.review && this.#options.review?.length ? { review: this.#options.review.slice(0, 30) } : {}),
+          ...this.#inputLatency(),
         });
         this.#startWatchdog();
         break;
@@ -270,9 +277,17 @@ export class SandboxController {
     return { settings: resolveSettings(fields, this.#options.settings) };
   }
 
+  /** This device's measured microphone latency, for tools that listen. */
+  #inputLatency(): { inputLatencyMs?: number } {
+    if (!this.#options.tool.manifest.permissions.includes("microphone")) return {};
+    const latency = loadLatency();
+    return latency ? { inputLatencyMs: latency.latencyMs } : {};
+  }
+
   #broker() {
     this.#input ??= new InputBroker(
       (event) => {
+        if (this.#calibrating && event.kind === "onset") return;
         if (this.#ready && this.#status === "running") this.#post({ type: "input", event });
       },
       (source, active) => this.#options.onEvent({ kind: "input", source, active }),
@@ -301,6 +316,22 @@ export class SandboxController {
         if (method === "input.start") await this.#broker().start(source);
         else this.#input?.stop(source);
         return respond(true);
+      }
+      if (method === "latency.calibrate") {
+        // The app plays the clicks and listens (with the indicator showing), like Settings does.
+        if (!this.#options.tool.manifest.permissions.includes("microphone")) {
+          return respond(false, undefined, 'This tool needs "microphone" in its manifest permissions.');
+        }
+        if (this.#calibrating) return respond(false, undefined, "Already measuring.");
+        const calibrating = new AbortController();
+        this.#calibrating = calibrating;
+        this.#options.onEvent({ kind: "input", source: "microphone", active: true });
+        try {
+          return respond(true, await measureLatency({ signal: calibrating.signal }));
+        } finally {
+          this.#calibrating = null;
+          if (this.#status !== "stopped") this.#options.onEvent({ kind: "input", source: "microphone", active: this.#input?.listening.microphone ?? false });
+        }
       }
       if (method === "storage.load") {
         respond(true, await this.#options.progress.load(toolId));

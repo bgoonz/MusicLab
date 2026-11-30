@@ -151,13 +151,16 @@ document.addEventListener("securitypolicyviolation", (event) => {
 let nextRequestId = 1;
 const pending = new Map<number, { resolve: (value: unknown) => void; reject: (error: Error) => void }>();
 
+// Measuring latency plays clicks for several seconds, and may wait for a microphone prompt.
+const REQUEST_TIMEOUTS: Partial<Record<RequestMethod, number>> = { "latency.calibrate": 60_000 };
+
 function request(method: RequestMethod, params?: unknown): Promise<unknown> {
   const id = nextRequestId++;
   return new Promise((resolve, reject) => {
     const timer = window.setTimeout(() => {
       pending.delete(id);
       reject(new Error(`${method} timed out`));
-    }, 10_000);
+    }, REQUEST_TIMEOUTS[method] ?? 10_000);
     pending.set(id, {
       resolve: (value) => { window.clearTimeout(timer); resolve(value); },
       reject: (error) => { window.clearTimeout(timer); reject(error); },
@@ -200,7 +203,7 @@ function reportResult(message: SandboxToHost) {
   }, Math.max(0, wait));
 }
 
-function runTool(tool: Tool, theme: Theme, settings?: SettingValues, review?: string[], defaults?: SettingValues) {
+function runTool(tool: Tool, theme: Theme, settings?: SettingValues, review?: string[], defaults?: SettingValues, inputLatencyMs?: number) {
   applyTheme(theme);
   document.title = tool.manifest.title;
   installLab({
@@ -210,6 +213,7 @@ function runTool(tool: Tool, theme: Theme, settings?: SettingValues, review?: st
     settings,
     defaults,
     review,
+    inputLatencyMs,
     report: (result) => reportResult({ type: "result", result }),
   });
 
@@ -268,7 +272,7 @@ window.addEventListener("message", (event: MessageEvent<unknown>) => {
       if (started) return;
       started = true;
       hostOrigin = event.origin;
-      runTool(message.tool, message.theme, message.settings, message.review, message.defaults);
+      runTool(message.tool, message.theme, message.settings, message.review, message.defaults, message.inputLatencyMs);
       break;
     case "ping":
       send({ type: "pong", id: message.id });

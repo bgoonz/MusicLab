@@ -140,6 +140,41 @@ test("rhythm reading renders the bar, plays it, and scores taps", async ({ page 
   await expect(frame.locator("lab-play-button button")).toHaveAttribute("aria-pressed", "false");
 });
 
+test("rhythm reading marks each note early or late, bar by bar", async ({ page }) => {
+  const frame = await openTemplate(page, "Rhythm Reading");
+  await expect(frame.locator(".tl-row")).toHaveCount(4);
+  await frame.locator("lab-tempo input[type=range]").fill("140");
+  await frame.locator("lab-play-button button").click();
+  await expect(frame.locator("#phase")).toHaveText(/Your turn/, { timeout: 8_000 });
+  const sandbox = page.frames().find((f) => f.url().includes("/run"))!;
+  // Simulated input at known offsets from the first two written notes: 20 ms late, then 45 ms early.
+  // The tool's top-level `expected` and `tap` are script globals.
+  await expect.poll(() => sandbox.evaluate("expected.length"), { timeout: 4_000 }).toBeGreaterThan(1);
+  await sandbox.evaluate("tap(expected[0].time + 0.02)");
+  await expect(frame.locator("#last")).toHaveText("20 ms late");
+  await sandbox.evaluate("tap(expected[1].time - 0.045)");
+  await expect(frame.locator("#last")).toHaveText("45 ms early");
+  const bar1 = frame.locator('.tl-row[data-bar="1"]');
+  await expect(bar1.locator(".tl-dot.good")).toHaveCount(1);
+  await expect(bar1.locator(".tl-dot.ok")).toHaveCount(1);
+  await expect(bar1.locator(".tl-ms")).toHaveText(["+20", "−45"]);
+  // Nothing else is played, so the rest turn into misses and the run ends with a summary.
+  await expect(frame.locator("#phase")).toHaveText(/2 hits, \d+ missed or extra/, { timeout: 12_000 });
+  await expect(frame.locator('.tl-row[data-bar="4"] .tl-dot.missed').first()).toBeVisible();
+  await expect(frame.locator("#hits")).toHaveText("2");
+});
+
+test("rhythm reading offers to measure the microphone's timing and explains a failed measurement", async ({ page }) => {
+  const frame = await openTemplate(page, "Rhythm Reading");
+  await expect(frame.locator("#mic-timing")).toBeHidden();
+  await frame.locator("#input").selectOption("mic");
+  await expect(frame.locator("#latency")).toHaveText("Mic timing not measured on this device.");
+  await frame.locator("#calibrate").click();
+  await expect(frame.locator("#latency")).toContainText("listening for 8 clicks");
+  await expect(frame.locator("#phase")).toHaveText(/hard to pick out|didn't hear the clicks/, { timeout: 20_000 });
+  await expect(frame.locator("#calibrate")).toBeEnabled();
+});
+
 test("the tuner hears the fake microphone's A4 in tune and times the long tone", async ({ page }) => {
   const frame = await openTemplate(page, "Tuner & Long Tones");
   await expect(page.getByTestId("permissions")).toHaveText("Uses the microphone");
