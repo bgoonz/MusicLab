@@ -34,7 +34,7 @@ export function SettingsPage() {
   const importInput = useRef<HTMLInputElement>(null);
   usePageMeta("Settings | Practice Lab", "Your Practice Lab preferences.", { index: false });
 
-  const stores = { tools: services.tools, progress: services.progress, lessons: services.lessons, routines: services.routines, sessions: services.sessions, settings: services.settings, calendar: services.calendar };
+  const stores = { tools: services.tools, progress: services.progress, lessons: services.lessons, routines: services.routines, sessions: services.sessions, settings: services.settings, calendar: services.calendar, excerpts: services.excerpts };
   const set = <K extends keyof UserSettings>(key: K) => (value: UserSettings[K]) => update({ [key]: value } as Partial<UserSettings>);
 
   async function run(message: string, task: () => Promise<string>) {

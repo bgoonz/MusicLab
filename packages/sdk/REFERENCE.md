@@ -17,6 +17,7 @@ when the SDK changes.
   "category": "Metronome",          // Metronome | Play-along | Rhythm | Ear training | Technique | Sight-reading | Theory
   "instructions": "Optional: how to practice with it.",
   "permissions": [],                // optional: "microphone", "midi"
+  "excerpt": true,                  // optional: the tool can use a passage of real music (lab.excerpt)
   "settings": [                     // optional: what a routine can preset (see lab.settings)
     { "key": "bpm", "label": "Tempo", "type": "number", "default": 80, "min": 40, "max": 200, "unit": "BPM" }
   ]
@@ -372,6 +373,43 @@ lab.clock.on("stop", () => {
   lab.result({ summary: `Score ${score}, ${tendency}`, measurements: { score } });
 });
 ```
+
+## `lab.excerpt`: a passage of real music
+
+Musicians import MusicXML (.musicxml or .mxl, exported from MuseScore, Sibelius, Finale, Dorico)
+in the app, choose a part (or one hand of a piano part) and bars, and pick that passage for a tool.
+Declare `"excerpt": true` in the manifest to be offered one. `lab.excerpt` is then the chosen
+passage, or `null` when there is none: **always keep the tool's own material for that case.**
+
+Positions and lengths are in quarter notes ("quarters"), the unit `lab.clock.bpm` counts, from
+the start of the passage. Ties are already joined; notes that start together are one chord.
+
+| | |
+|---|---|
+| `title`, `part`, `clef` | e.g. `"Minuet, bars 1–8"`, `"Violin"`, `"treble"` / `"bass"` / `"alto"` / `"tenor"` / `"percussion"` |
+| `meter`, `key`, `tempo` | At the start: `{ beats: 3, unit: 4 }`, `"G"` / `"Em"` / `null`, quarter-note BPM or `null` |
+| `measures` | `[{ number, start, length, meter, key }]`: `number` as printed ("12"); a pickup is shorter than its meter |
+| `notes` | `[{ start, length, measure, pitches }]`: `measure` indexes `measures`; `pitches` are MIDI numbers |
+| `tempoMarks` | Tempo changes inside the passage: `[{ start, bpm }]` |
+| `bars`, `length` | Number of measures; total length in quarters |
+| `toAbc({ rhythmOnly, from, to, clef })` | ABC for `<lab-score abc>` or `lab.notation.render`: one ABC note per excerpt note, so `<lab-score>` note indexes match `notes` indexes. `rhythmOnly` puts every note on one line |
+| `expected({ start, bpm, from, to, pass })` | Expected notes for `lab.score.match` (`id` = index in `notes`, `bar` = measure index, `pitch` = top note) |
+| `tempoMap()` | The marked tempos for `lab.clock.setTempoMap(...)` |
+
+```js
+if (lab.excerpt) {
+  lab.clock.setMeter(lab.excerpt.meter.beats, lab.excerpt.meter.unit);
+  if (lab.excerpt.tempo) lab.clock.bpm = lab.excerpt.tempo;
+  score.setAttribute("abc", lab.excerpt.toAbc());
+}
+lab.clock.onBeat(({ time, bar, beat, bpm }) => {
+  if (lab.excerpt && bar === 0 && beat === 0) expected = lab.excerpt.expected({ start: time, bpm });
+});
+lab.clock.on("stop", () => score.mark(lab.score.match(expected, played)));
+```
+
+The clock keeps one meter, so in passages that change time signature the clicks keep the first
+meter while the notes keep their real timing.
 
 ## `lab.save(data)` / `lab.load()`
 

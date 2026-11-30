@@ -269,14 +269,16 @@ context windows stay small and calls stay cheap.
 **Why now:** The routines infrastructure exists. Musicians need richer exercises before the
 community catalog has enough to browse.
 
-**Status (2026-11-30):** SDK additions and template upgrades are built: performance matching
+**Status (2026-11-30): done.** SDK additions and template upgrades are built: performance matching
 (`lab.score.match`) with microphone latency calibration (Settings → Practice), ranges and loops
 (`lab.clock.setRange`), backing parts and a band (`lab.parts`, `lab.band`), `<lab-score>` with
 playhead, timing marks and measure anchors, seeded random, reusable patterns (`lab.patterns`),
 instrument voicings (`lab.voicings`), tempo maps and practice speed. Templates: loop the hard part,
 through the keys and practice speed (Chord Play-Along), the band drops out (Groove Pads),
 one-take sight-reading and hear your timing (Rhythm Reading), and new Trade Fours and Chord
-Voicing Lab. **Still to do:** score excerpts as drill input (host-side MusicXML import).
+Voicing Lab. Score excerpts: MusicXML (.musicxml/.mxl) import in the app, a part (or piano hand)
+and bars chosen per tool, stored with the user's data, given to tools as `lab.excerpt` and read in
+one take in Rhythm Reading. **Phase 13 is done.**
 
 #### SDK additions
 

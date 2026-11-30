@@ -1,6 +1,7 @@
 import "./zod-config";
 import { z } from "zod";
 import { LIMITS, ToolSchema } from "./manifest";
+import { ExcerptSchema } from "./excerpt";
 import { ReviewItemsSchema, SessionResultSchema, SettingValuesSchema } from "./settings";
 
 /**
@@ -66,6 +67,8 @@ export const InitMessage = z.object({
   review: ReviewItemsSchema.optional(),
   /** This device's measured microphone latency in ms (Settings → Practice), applied to mic times. */
   inputLatencyMs: z.number().int().min(-500).max(500).optional(),
+  /** A passage the musician chose, for tools with "excerpt": true. */
+  excerpt: ExcerptSchema.optional(),
 });
 
 export const PingMessage = z.object({

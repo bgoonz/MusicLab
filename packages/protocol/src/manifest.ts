@@ -45,6 +45,8 @@ export const ToolManifestSchema = z.object({
   settings: SettingsSchema.optional(),
   /** True when the tool can bring back items it reported as missed (lab.review). */
   review: z.boolean().optional(),
+  /** True when the tool can use a score excerpt the musician imported (lab.excerpt). */
+  excerpt: z.boolean().optional(),
 });
 export type ToolManifest = z.infer<typeof ToolManifestSchema>;
 export type ToolManifestInput = z.input<typeof ToolManifestSchema>;

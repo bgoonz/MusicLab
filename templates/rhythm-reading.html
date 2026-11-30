@@ -6,8 +6,9 @@
   "title": "Rhythm Reading",
   "description": "Read rhythms and tap, clap or play them with the click: practice one bar until it's clean, or sight-read a fresh four-bar passage in one take. Every note is scored early or late in milliseconds, and you can hear your timing back.",
   "category": "Rhythm",
-  "instructions": "Press play: one bar of count-in, one bar where the rhythm is played for you, then four bars to perform it yourself, tapping the space bar or the pad, or clapping or playing into the microphone (wear headphones so it hears only you). Each dot shows where your note landed against the written one: left is early, right is late. Measure your microphone's timing once (speakers on, no headphones) so claps are scored fairly. Aim for under 30 ms average, then raise the tempo. One take: read the passage while the countdown runs, then play it straight through; the beat doesn't stop for mistakes. Afterwards, Hear your timing plays your notes over the written rhythm.",
+  "instructions": "Press play: one bar of count-in, one bar where the rhythm is played for you, then four bars to perform it yourself, tapping the space bar or the pad, or clapping or playing into the microphone (wear headphones so it hears only you). Each dot shows where your note landed against the written one: left is early, right is late. Measure your microphone's timing once (speakers on, no headphones) so claps are scored fairly. Aim for under 30 ms average, then raise the tempo. One take: read the passage while the countdown runs, then play it straight through; the beat doesn't stop for mistakes. Afterwards, Hear your timing plays your notes over the written rhythm. To read real music, choose a passage you imported from MusicXML above the tool: one take then plays that passage.",
   "permissions": ["microphone"],
+  "excerpt": true,
   "settings": [
     { "key": "bpm", "label": "Tempo", "type": "number", "default": 72, "min": 50, "max": 140, "unit": "BPM" },
     { "key": "level", "label": "Level", "type": "select", "default": "1",
@@ -63,10 +64,11 @@
   .take-row input { width: 5.5em; }
   [data-mode="practice"] .one-take-only, [data-mode="one-take"] .practice-only { display: none !important; }
   #passage-score { min-height: 120px; }
+  [data-source="excerpt"] .generated-only, [data-source="generated"] .excerpt-only { display: none !important; }
   .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
 </style>
 
-<div class="rhythm" id="root" data-mode="practice">
+<div class="rhythm" id="root" data-mode="practice" data-source="generated">
   <div class="top">
     <div class="lab-row">
       <lab-play-button id="play" class="practice-only" clock count-in="1"></lab-play-button>
@@ -74,7 +76,7 @@
       <lab-tempo clock min="50" max="140" value="72"></lab-tempo>
     </div>
     <div class="lab-row">
-      <select id="level" aria-label="Level">
+      <select id="level" class="generated-only" aria-label="Level">
         <option value="1">Level 1: quarters and eighths</option>
         <option value="2">Level 2: sixteenths</option>
         <option value="3">Level 3: dotted and off-beats</option>
@@ -93,7 +95,8 @@
   <div class="lab-card score-card practice-only"><lab-staff id="staff" scale="1.6"></lab-staff></div>
   <div class="lab-card lab-stack one-take-only">
     <div class="take-row">
-      <label><span class="lab-label">Passage</span><input type="number" id="passage" min="1" max="9999" value="1" /></label>
+      <label class="generated-only"><span class="lab-label">Passage</span><input type="number" id="passage" min="1" max="9999" value="1" /></label>
+      <span class="lab-muted excerpt-only" id="excerpt-name"></span>
       <label><span class="lab-label">Reading time (s)</span><input type="number" id="scan" min="0" max="30" value="8" /></label>
     </div>
     <lab-score id="passage-score" clock start-bar="0" scale="1.2"></lab-score>
@@ -199,6 +202,16 @@
     }
     secondsPerBeat = 60 / bpm;
     lab.sound.click(time, { accent: beat === 0, volume: 0.45 });
+    if (oneTake() && lab.excerpt) {
+      // A passage of real music: what to play comes from the excerpt, timed from its first downbeat.
+      if (barIndex === 0 && beat === 0) {
+        expected = lab.excerpt.expected({ start: time, bpm });
+        excerptEnd = time + lab.excerpt.length * 60 / bpm;
+      }
+      if (beat === 0 && time < excerptEnd - 1e-3) ui(() => $("phase").textContent = `Bar ${barIndex + 1} of ${lab.excerpt.bars}: keep going`);
+      if (time >= excerptEnd - 1e-3) ui(() => lab.clock.stop());
+      return;
+    }
     if (oneTake()) {
       if (barIndex < passage.length) {
         for (const onset of passage[barIndex][beat].onsets) expected.push({ time: time + onset * secondsPerBeat, bar: barIndex, id: expected.length });
@@ -412,7 +425,17 @@
   });
 
   // ---- One take: a seeded passage (the same number gives the same passage), a reading period, then go. ----
+  let excerptEnd = Infinity;
   function newPassage() {
+    if (lab.excerpt) {
+      // The imported passage, in its own meter and key, with real notes; the rhythm is what's scored.
+      lab.clock.setMeter(lab.excerpt.meter.beats, lab.excerpt.meter.unit);
+      $("passage-score").setAttribute("abc", lab.excerpt.toAbc());
+      $("excerpt-name").textContent = `${lab.excerpt.title} (${lab.excerpt.part}, ${lab.excerpt.bars} bars)`;
+      resetStats();
+      $("phase").textContent = "Read it through, then start the take.";
+      return;
+    }
     const level = Number($("level").value);
     const rng = lab.random.seeded(`rhythm-${level}-${$("passage").value}`);
     const pool = cellsFor(level);
@@ -454,6 +477,10 @@
   function setMode() {
     lab.clock.stop();
     $("root").dataset.mode = $("mode").value;
+    $("root").dataset.source = lab.excerpt && oneTake() ? "excerpt" : "generated";
+    // Practice mode's one-bar cells are in 4/4.
+    if (!oneTake() || !lab.excerpt) lab.clock.setMeter(4);
+    $("new").hidden = Boolean(lab.excerpt && oneTake());
     $("new").textContent = oneTake() ? "New passage" : "New rhythm";
     if (oneTake()) newPassage(); else newRhythm();
   }
@@ -485,6 +512,11 @@
     $("passage").value = Number(start.passage ?? 1);
     $("scan").value = Number(start.scan ?? 8);
     $("mode").value = String(start.mode ?? "practice");
+    // With a passage of real music, read it in one take at its own tempo (when it has one).
+    if (lab.excerpt) {
+      $("mode").value = "one-take";
+      if (lab.excerpt.tempo && !lab.settings.preset) lab.clock.bpm = Math.max(50, Math.min(140, Math.round(lab.excerpt.tempo)));
+    }
     setMode();
     if (saved?.best) { best = saved.best; $("best").textContent = `${best} ms`; }
   });

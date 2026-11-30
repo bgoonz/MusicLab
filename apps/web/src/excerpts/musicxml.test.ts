@@ -1,0 +1,80 @@
+import { readFileSync } from "node:fs";
+import { ExcerptSchema } from "@practice-lab/protocol";
+import { describe, expect, it } from "vitest";
+import { excerptFrom, parseMusicXml, readScoreFile } from "./musicxml";
+import { parseXml } from "./xml";
+
+const fixture = (name: string) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url));
+const melody = parseMusicXml(fixture("melody.musicxml").toString("utf8"));
+const trio = parseMusicXml(fixture("trio.musicxml").toString("utf8"));
+
+describe("MusicXML", () => {
+  it("reads the title, measures, pickup and time-signature change", () => {
+    expect(melody.title).toBe("Little Tune & Friends");
+    const [flute] = melody.parts;
+    expect(flute!.name).toBe("Flute");
+    expect(flute!.measures.map((m) => [m.number, m.start, m.length, `${m.meter.beats}/${m.meter.unit}`, m.key, m.clef])).toEqual([
+      ["0", 0, 1, "4/4", "G", "treble"], // a one-beat pickup
+      ["1", 1, 4, "4/4", "G", "treble"],
+      ["2", 5, 4, "4/4", "G", "treble"],
+      ["3", 9, 3, "3/4", "G", "treble"],
+      ["4", 12, 3, "3/4", "G", "treble"], // a whole-measure rest
+    ]);
+  });
+
+  it("joins ties, keeps dotted lengths, skips rests and grace notes, and groups chords", () => {
+    expect(melody.parts[0]!.notes.map((n) => [n.start, n.length, n.measure, n.pitches])).toEqual([
+      [0, 1, 0, [74]],        // D5 pickup
+      [1, 1.5, 1, [67]],      // dotted quarter G4
+      [2.5, 0.5, 1, [69]],    // eighth A4
+      [3, 3, 1, [71]],        // B4 half tied over the bar to a quarter
+      [7, 2, 2, [72, 76]],    // C5+E5 chord after a rest
+      [9, 1, 3, [74]],
+      [10, 0.5, 3, [76]],     // (the grace note before it takes no time)
+      [10.5, 0.5, 3, [78]],   // F#5
+      [11, 1, 3, [79]],
+    ]);
+  });
+
+  it("reads tempo marks from sound and metronome directions", () => {
+    expect(melody.parts[0]!.tempoMarks).toEqual([{ start: 0, bpm: 96 }, { start: 9, bpm: 120 }]);
+  });
+
+  it("offers every part, and each staff of a piano part, to choose from", () => {
+    expect(trio.title).toBe("Trio");
+    expect(trio.parts.map((p) => [p.id, p.name, p.measures[0]!.clef])).toEqual([
+      ["P1", "Violin", "treble"],
+      ["P2", "Cello", "bass"],
+      ["P3-s1", "Piano (right hand)", "treble"],
+      ["P3-s2", "Piano (left hand)", "bass"],
+    ]);
+    expect(trio.parts[0]!.measures[0]).toMatchObject({ meter: { beats: 6, unit: 8 }, length: 3, key: "Gm" });
+    // Two voices on one staff (with <backup>) become chords where they start together.
+    expect(trio.parts[2]!.notes.map((n) => [n.start, n.length, n.pitches])).toEqual([[0, 3, [70, 74]], [1.5, 1.5, [69]]]);
+    expect(trio.parts[3]!.notes.map((n) => [n.start, n.pitches])).toEqual([[0, [43]]]);
+  });
+
+  it("cuts a passage of chosen measures, rebased to start at 0, with the tempo in effect", () => {
+    const excerpt = excerptFrom(melody.parts[0]!, "Bars 2–3", 2, 3);
+    expect(ExcerptSchema.parse(excerpt)).toEqual(excerpt);
+    expect(excerpt).toMatchObject({ title: "Bars 2–3", part: "Flute", clef: "treble", tempo: 96, tempoMarks: [{ start: 4, bpm: 120 }] });
+    expect(excerpt.measures.map((m) => [m.number, m.start, m.length])).toEqual([["2", 0, 4], ["3", 4, 3]]);
+    // The tied B4 starts before the passage, so it isn't in it.
+    expect(excerpt.notes.map((n) => [n.start, n.measure, n.pitches])).toEqual([[2, 0, [72, 76]], [4, 1, [74]], [5, 1, [76]], [5.5, 1, [78]], [6, 1, [79]]]);
+    expect(excerptFrom(melody.parts[0]!, "All")).toMatchObject({ tempo: 96, tempoMarks: [{ start: 9, bpm: 120 }] });
+  });
+
+  it("reads compressed .mxl files", async () => {
+    const bytes = fixture("melody.mxl");
+    const score = await readScoreFile({ name: "melody.mxl", arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer });
+    expect(score).toEqual(melody);
+  });
+
+  it("explains files it can't use", () => {
+    expect(() => parseMusicXml("<html><body/></html>")).toThrow(/doesn't look like a MusicXML score/);
+    expect(() => parseMusicXml("<score-timewise/>")).toThrow(/timewise/);
+    expect(() => parseMusicXml("<score-partwise><part-list/></score-partwise>")).toThrow(/no parts with notes/);
+    expect(() => parseXml("<a><b></a>")).toThrow(/doesn't match/);
+    expect(() => parseXml("<a>")).toThrow(/never closed/);
+  });
+});

@@ -5,6 +5,7 @@ import {
   jsonByteLength,
   resolveSettings,
   type HostToSandbox,
+  type Excerpt,
   type SessionResult,
   type SettingValues,
   type InputSource,
@@ -53,6 +54,8 @@ export interface SandboxOptions {
   review?: string[] | null;
   /** Starting values from the musician's preferences (e.g. { bpm: 90 }), used where nothing else is set. */
   defaults?: SettingValues | null;
+  /** A passage the musician chose, given to tools that declare "excerpt": true. */
+  excerpt?: Excerpt | null;
   onEvent: (event: SandboxEvent) => void;
   /** How often to ping the tool and how long it may stay silent before it is killed. */
   watchdog?: { intervalMs: number; timeoutMs: number };
@@ -228,6 +231,7 @@ export class SandboxController {
           ...this.#defaultSettings(),
           ...(this.#options.tool.manifest.review && this.#options.review?.length ? { review: this.#options.review.slice(0, 30) } : {}),
           ...this.#inputLatency(),
+          ...(this.#options.tool.manifest.excerpt && this.#options.excerpt ? { excerpt: this.#options.excerpt } : {}),
         });
         this.#startWatchdog();
         break;

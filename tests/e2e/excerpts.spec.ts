@@ -1,0 +1,96 @@
+import { fileURLToPath } from "node:url";
+import { expect, test, type Page } from "@playwright/test";
+import { runTool, status, toolFile, toolFrame } from "./helpers";
+
+// Score excerpts: import MusicXML in the app, choose a part and bars, and tools that declare
+// "excerpt": true get the passage as lab.excerpt.
+
+const fixture = (name: string) => fileURLToPath(new URL(`../../apps/web/src/excerpts/fixtures/${name}`, import.meta.url));
+const sandbox = (page: Page) => page.frames().find((f) => f.url().includes("/run"))!;
+/** Evaluate in the running tool, waiting out a restart (the tool restarts when the passage changes). */
+const inTool = (page: Page, expression: string) => expect.poll(() => sandbox(page)?.evaluate(expression).catch(() => "(restarting)"), { timeout: 10_000 });
+
+async function importPassage(page: Page, file: string, from: string, to: string) {
+  await page.getByTestId("excerpt-file").setInputFiles(fixture(file));
+  await expect(page.getByTestId("excerpt-form")).toBeVisible();
+  await page.getByTestId("excerpt-from").selectOption({ label: from });
+  await page.getByTestId("excerpt-to").selectOption({ label: to });
+  await page.getByTestId("excerpt-save").click();
+  await expect(page.getByTestId("excerpt-form")).toHaveCount(0);
+}
+
+test("import a MusicXML passage and sight-read it in one take in Rhythm Reading", async ({ page }) => {
+  await page.goto("/templates/rhythm-reading");
+  await expect(page.getByTestId("excerpt-picker")).toBeVisible();
+  await expect(page.getByTestId("excerpt-select")).toHaveValue("");
+  await importPassage(page, "melody.musicxml", "1", "3");
+  await expect(page.getByTestId("excerpt-summary")).toHaveText("Flute · bars 1–3");
+  await expect(page.getByTestId("excerpt-select").locator("option:checked")).toHaveText("Little Tune & Friends, bars 1–3");
+
+  // The tool restarts with the passage: real notes, its meter, its tempo, one-take mode.
+  const frame = toolFrame(page);
+  await expect(frame.locator("#excerpt-name")).toHaveText("Little Tune & Friends, bars 1–3 (Flute, 3 bars)", { timeout: 10_000 });
+  await expect(frame.locator("#mode")).toHaveValue("one-take");
+  await inTool(page, "[lab.excerpt.bars, lab.excerpt.notes.length, lab.excerpt.tempo, lab.clock.meter.beats, Math.round(lab.clock.bpm)]").toEqual([3, 8, 96, 4, 96]);
+  // One score note per excerpt note (the tie over the bar line isn't a new note), so marks line up.
+  await expect.poll(() => sandbox(page).evaluate("document.getElementById('passage-score').notes.length")).toBe(8);
+
+  await frame.locator("#scan").fill("0");
+  await frame.locator("lab-tempo input[type=range]").fill("140");
+  await frame.locator("#take").click();
+  await expect(frame.locator("#phase")).toHaveText(/Bar 1 of 3/, { timeout: 6_000 });
+  await expect.poll(() => sandbox(page).evaluate("expected.length")).toBe(8);
+  await sandbox(page).evaluate("tap(expected[0].time + 0.01)");
+  await expect(frame.locator("#last")).toHaveText("10 ms late");
+  await expect(frame.locator("#phase")).toHaveText(/^1 hits/, { timeout: 12_000 });
+  await expect(frame.locator("#passage-score .lab-score-good")).not.toHaveCount(0);
+  await expect(frame.locator("#passage-score .lab-score-bad")).not.toHaveCount(0);
+
+  // The choice is remembered for this tool.
+  await page.reload();
+  await expect(page.getByTestId("excerpt-summary")).toHaveText("Flute · bars 1–3");
+  await expect(toolFrame(page).locator("#excerpt-name")).toHaveText(/Little Tune/, { timeout: 10_000 });
+});
+
+test("choose a part from a multi-part score, read .mxl, change bars, and delete", async ({ page }) => {
+  await page.goto("/templates/rhythm-reading");
+  await page.getByTestId("excerpt-file").setInputFiles(fixture("trio.musicxml"));
+  await expect(page.getByTestId("excerpt-part").locator("option")).toHaveText(["Violin", "Cello", "Piano (right hand)", "Piano (left hand)"]);
+  await page.getByTestId("excerpt-part").selectOption({ label: "Cello" });
+  await page.getByTestId("excerpt-save").click();
+  await expect(page.getByTestId("excerpt-summary")).toHaveText("Cello · bars 1–2");
+  await expect(toolFrame(page).locator("#excerpt-name")).toHaveText("Trio, bars 1–2 (Cello, 2 bars)", { timeout: 10_000 });
+  await inTool(page, "[lab.excerpt.clef, lab.excerpt.meter.beats, lab.excerpt.meter.unit]").toEqual(["bass", 6, 8]);
+
+  // Compressed MusicXML works the same.
+  await importPassage(page, "melody.mxl", "0", "4");
+  await expect(page.getByTestId("excerpt-summary")).toHaveText("Flute · bars 0–4");
+
+  await page.getByRole("button", { name: "Change bars" }).click();
+  await page.getByTestId("excerpt-to").selectOption({ label: "2" });
+  await page.getByTestId("excerpt-save").click();
+  await expect(page.getByTestId("excerpt-summary")).toHaveText("Flute · bars 0–2");
+  await inTool(page, "lab.excerpt && lab.excerpt.bars").toBe(3);
+
+  page.once("dialog", (dialog) => void dialog.accept());
+  await page.getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByTestId("excerpt-select")).toHaveValue("");
+  await inTool(page, "lab.excerpt").toBeNull();
+  // Both saved passages from before are still there to choose.
+  await expect(page.getByTestId("excerpt-select").locator("option")).toHaveCount(2);
+});
+
+test("only tools that declare it get an excerpt, and a bad file is explained", async ({ page }) => {
+  await runTool(page, toolFile("no-excerpt", `<output id="out">…</output><script>document.getElementById("out").textContent = String(lab.excerpt);</script>`));
+  await expect(page.getByTestId("excerpt-picker")).toHaveCount(0);
+  await expect(toolFrame(page).locator("#out")).toHaveText("null");
+
+  await runTool(page, toolFile("with-excerpt", `<output id="out">…</output><script>document.getElementById("out").textContent = lab.excerpt ? lab.excerpt.toAbc().split("\\n").at(-1) : "none";</script>`, { excerpt: true }));
+  await expect(page.getByTestId("excerpt-picker")).toBeVisible();
+  await expect(toolFrame(page).locator("#out")).toHaveText("none");
+  await page.getByTestId("excerpt-file").setInputFiles({ name: "notes.musicxml", mimeType: "text/xml", buffer: Buffer.from("<html><body>not music</body></html>") });
+  await expect(page.getByTestId("excerpt-error")).toHaveText(/Couldn't read notes.musicxml: This doesn't look like a MusicXML score/);
+  await importPassage(page, "melody.musicxml", "2", "2");
+  await expect(status(page)).toHaveText("running");
+  await expect(toolFrame(page).locator("#out")).toHaveText("z8 [ce]8 |]", { timeout: 10_000 });
+});

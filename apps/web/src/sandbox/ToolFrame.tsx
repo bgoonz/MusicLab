@@ -1,4 +1,4 @@
-import { settingDefaultsFromPreferences, type InputSource, type SettingValues, type Theme, type Tool } from "@practice-lab/protocol";
+import { settingDefaultsFromPreferences, type Excerpt, type InputSource, type SettingValues, type Theme, type Tool } from "@practice-lab/protocol";
 import { useUserSettings } from "../app/settings";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { SANDBOX_ORIGIN } from "../config";
@@ -17,6 +17,8 @@ interface ToolFrameProps {
   settings?: SettingValues | null;
   /** Items to bring back (for tools with "review": true). Changing them restarts the tool. */
   review?: string[] | null;
+  /** A passage for tools with "excerpt": true. Changing it restarts the tool. */
+  excerpt?: Excerpt | null;
   onEvent?: (event: SandboxEvent) => void;
   className?: string;
 }
@@ -30,9 +32,10 @@ const FAILURE_TITLES: Partial<Record<SandboxStatus, string>> = {
 const MAX_CONTENT_HEIGHT = 3_000;
 
 /** Runs a tool in an isolated iframe and shows a recovery screen if it has to be stopped. */
-export function ToolFrame({ tool, theme, progress, settings, review, onEvent, className }: ToolFrameProps) {
+export function ToolFrame({ tool, theme, progress, settings, review, excerpt, onEvent, className }: ToolFrameProps) {
   const settingsKey = settings ? JSON.stringify(settings) : "";
   const reviewKey = review?.length ? JSON.stringify(review) : "";
+  const excerptKey = excerpt ? JSON.stringify(excerpt) : "";
   // The musician's usual tempo, clef and sound, where the tool has those settings.
   const { settings: preferences } = useUserSettings();
   const defaultsKey = JSON.stringify(settingDefaultsFromPreferences(preferences));
@@ -59,6 +62,7 @@ export function ToolFrame({ tool, theme, progress, settings, review, onEvent, cl
       progress,
       settings: settingsKey ? (JSON.parse(settingsKey) as SettingValues) : null,
       review: reviewKey ? (JSON.parse(reviewKey) as string[]) : null,
+      excerpt: excerptKey ? (JSON.parse(excerptKey) as Excerpt) : null,
       defaults: JSON.parse(defaultsKey) as SettingValues,
       onEvent: (event) => {
         if (event.kind === "status" && FAILURE_TITLES[event.status]) setFailure({ status: event.status, reason: event.reason });
@@ -77,7 +81,7 @@ export function ToolFrame({ tool, theme, progress, settings, review, onEvent, cl
       instance.dispose();
       controller.current = null;
     };
-  }, [tool, progress, generation, settingsKey, reviewKey, defaultsKey]);
+  }, [tool, progress, generation, settingsKey, reviewKey, defaultsKey, excerptKey]);
 
   useEffect(() => {
     controller.current?.setTheme(theme);

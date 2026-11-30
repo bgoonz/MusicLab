@@ -1,0 +1,11 @@
+.excerpt-picker { display: grid; gap: 8px; padding: 12px 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
+.excerpt-picker p { margin: 0; }
+.excerpt-row { gap: 10px; }
+.excerpt-choice { display: flex; gap: 8px; align-items: center; font-size: 13px; font-weight: 600; }
+.excerpt-choice select { max-width: 280px; }
+.excerpt-form { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; padding-top: 8px; border-top: 1px solid var(--line); }
+.excerpt-form label { display: grid; gap: 4px; font-size: 13px; font-weight: 500; }
+.excerpt-title { flex: 1; min-width: 200px; }
+.excerpt-title input { width: 100%; }
+.excerpt-form select, .excerpt-form input { padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-size: 14px; }
+.excerpt-error { color: var(--bad); }
