@@ -131,3 +131,28 @@ test("setRange explains a bad range", async ({ page }) => {
     <script>try { lab.clock.setRange({ from: 1, repeat: 3 }); } catch (e) { document.getElementById("out").textContent = e.message; }</script>`));
   await expect(toolFrame(page).locator("#out")).toHaveText("setRange: repeat needs a length (bars or beats)");
 });
+
+test("a tempo map changes tempo on its bars, scaled by the practice speed", async ({ page }) => {
+  await runTool(page, toolFile("tempo-map-check", `
+    <button id="go">Go</button><output id="out">…</output>
+    <script>
+      const beats = [];
+      lab.clock.bpm = 100;
+      lab.clock.speed = 0.5;
+      lab.clock.setTempoMap([{ bar: 1, bpm: 240 }, { bar: 0, bpm: 160 }]);
+      lab.clock.onBeat(({ bar, bpm, writtenBpm }) => {
+        if (bar >= 2) { lab.clock.stop(); return; }
+        beats.push([bar, Math.round(bpm), Math.round(writtenBpm)]);
+      });
+      lab.clock.on("stop", () => {
+        document.getElementById("out").textContent = JSON.stringify({ beats, after: Math.round(lab.clock.bpm), at1: lab.clock.tempoAt(1), speed: lab.clock.speed });
+      });
+      document.getElementById("go").addEventListener("click", () => lab.clock.start());
+    </script>`));
+  const frame = toolFrame(page);
+  await frame.locator("#go").click();
+  await expect(frame.locator("#out")).not.toHaveText("…", { timeout: 10_000 });
+  const out = JSON.parse((await frame.locator("#out").textContent())!);
+  expect(out.beats).toEqual([[0, 80, 160], [0, 80, 160], [0, 80, 160], [0, 80, 160], [1, 120, 240], [1, 120, 240], [1, 120, 240], [1, 120, 240]]);
+  expect(out).toMatchObject({ after: 100, at1: 240, speed: 0.5 });
+});

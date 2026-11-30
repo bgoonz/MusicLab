@@ -47,7 +47,9 @@ the `time` you are given, and do visual updates inside `ui()`.
 
 | API | |
 |---|---|
-| `lab.clock.bpm` | Get/set tempo (20–400). |
+| `lab.clock.bpm` | Get/set the written tempo (20–400). The clock plays it times `speed`. |
+| `lab.clock.speed` | Practice speed 0.25–2 (default 1): `0.7` plays every written tempo (bpm, tempo map, a range's tempo plan) at 70%. Show the player the effective BPM. |
+| `lab.clock.setTempoMap([{ bar, beat?, bpm }, …])` / `.tempoAt(bar, beat?)` | Written tempo changes through a piece, landing exactly on their beat (bars from 0). `null` removes it. Loops replay the marks in their range. |
 | `lab.clock.setBpm(bpm, time?)` | Set tempo; with `time` the change lands exactly on that beat. |
 | `lab.clock.rampTo(bpm, seconds)` | Glide the tempo. |
 | `lab.clock.setMeter(beats, unit = 4)` / `.meter` | Time signature, e.g. `setMeter(3)`, `setMeter(6, 8)`. |
@@ -61,7 +63,9 @@ the `time` you are given, and do visual updates inside `ui()`.
 | `lab.clock.inputTime()` | Audio time of what the listener hears right now. Compare taps or key presses against callback `time` values to score timing. |
 | `lab.clock.setRange({ from, bars, repeat, tempo })` / `.range` | Play or loop a range of bars instead of from bar 0 (below). `setRange(null)` goes back to the whole piece. |
 
-The callback receives `{ time, bar, beat, step, bpm, countingIn, isDownbeat, pass, passStart, ui }`.
+The callback receives `{ time, bar, beat, step, bpm, writtenBpm, countingIn, isDownbeat, pass, passStart, ui }`.
+`bpm` is what's being played (use it for timing maths: `60 / bpm` seconds per beat);
+`writtenBpm` is the written tempo before the practice speed.
 `bar` is negative during a count-in. `step` is the subdivision index within the bar (0–15 for
 `"16n"` in 4/4). `pass` and `passStart` belong to ranges (below); without one, `pass` is 0.
 
@@ -159,8 +163,17 @@ All of [tonal](https://github.com/tonaljs/tonal) (`Note`, `Chord`, `Scale`, `Int
 
 ## `lab.random`
 
-`int(min, max)`, `float(min, max)`, `chance(p)`, `pick(list)`, `pickNew(list, previous)`,
+`next()`, `int(min, max)`, `float(min, max)`, `chance(p)`, `pick(list)`, `pickNew(list, previous)`,
 `shuffle(list)`, `sample(list, n)`.
+
+`lab.random.seeded(seed)` returns the same helpers driven by a seed (text or number), so an
+exercise can be repeated exactly: a benchmark, an assignment, a drill a teacher shares. Offer a
+"seed" or "passage number" setting and generate from it:
+
+```js
+const rng = lab.random.seeded(`${level}-${lab.settings.get("passage")}`);
+const bar = Array.from({ length: 4 }, () => rng.pick(cells));   // same passage every time
+```
 
 ## `lab.notation`: staff notation
 

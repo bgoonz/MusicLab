@@ -128,3 +128,39 @@ export function positionAt(
   const step = Math.floor(inBar / (options.stepTicks ?? perBeat));
   return { bar, beat, step, tick, countingIn: elapsed < 0, isDownbeat: inBar === 0, pass, passStart, done };
 }
+
+/** A written tempo change: from `bar` (and optionally `beat`) on, the piece is at `bpm`. */
+export interface TempoMark {
+  bar: number;
+  beat?: number;
+  bpm: number;
+}
+
+/** Tempo marks checked and sorted. Pure. */
+export function normalizeTempoMap(marks: readonly TempoMark[]): TempoMark[] {
+  return marks.map((mark, index) => {
+    if (!Number.isInteger(mark.bar) || mark.bar < 0) throw new RangeError(`setTempoMap: mark ${index} needs a bar number from 0`);
+    if (mark.beat !== undefined && (!Number.isInteger(mark.beat) || mark.beat < 0)) throw new RangeError(`setTempoMap: mark ${index} has a bad beat`);
+    if (!Number.isFinite(mark.bpm) || mark.bpm < 20 || mark.bpm > 400) throw new RangeError(`setTempoMap: mark ${index} needs a bpm from 20 to 400`);
+    return { bar: mark.bar, beat: mark.beat ?? 0, bpm: mark.bpm };
+  }).sort((a, b) => a.bar - b.bar || a.beat! - b.beat!);
+}
+
+/** The written tempo at a musical bar and beat under a sorted tempo map, or `fallback` before the first mark. Pure. */
+export function tempoAt(map: readonly TempoMark[], bar: number, beat = 0, fallback: number): number {
+  let bpm = fallback;
+  for (const mark of map) {
+    if (mark.bar < bar || (mark.bar === bar && (mark.beat ?? 0) <= beat)) bpm = mark.bpm;
+    else break;
+  }
+  return bpm;
+}
+
+/**
+ * The written tempo for a musical position: a range's tempo plan for that pass wins, then the
+ * tempo map, then `base`. The clock plays it times the practice speed. Pure.
+ */
+export function writtenTempo(position: Pick<Position, "bar" | "beat" | "pass">, options: { plan?: TempoPlan; map?: readonly TempoMark[] | null; base: number }): number {
+  const fromMap = options.map?.length ? tempoAt(options.map, Math.max(0, position.bar), position.beat, options.base) : options.base;
+  return options.plan ? passTempo(position.pass, options.plan, fromMap) : fromMap;
+}

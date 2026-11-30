@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { passTempo, positionAt, resolveRange, ticksPerBar, ticksPerBeat } from "./position";
+import { normalizeTempoMap, passTempo, positionAt, resolveRange, tempoAt, ticksPerBar, ticksPerBeat, writtenTempo } from "./position";
 
 const PPQ = 192;
 const fourFour = { beats: 4, unit: 4 };
@@ -80,5 +80,40 @@ describe("ranges and loops", () => {
     expect([0, 1, 2, 7].map((pass) => passTempo(pass, { passes: [60, 70, 80] }, 90))).toEqual([60, 70, 80, 80]);
     expect(passTempo(3, undefined, 90)).toBe(90);
     expect(passTempo(3, { step: 5 }, 90)).toBe(105);
+  });
+});
+
+describe("tempo maps", () => {
+  const map = normalizeTempoMap([{ bar: 8, bpm: 120 }, { bar: 0, bpm: 90 }, { bar: 8, beat: 2, bpm: 60 }]);
+
+  it("sorts and checks marks", () => {
+    expect(map).toEqual([{ bar: 0, beat: 0, bpm: 90 }, { bar: 8, beat: 0, bpm: 120 }, { bar: 8, beat: 2, bpm: 60 }]);
+    expect(() => normalizeTempoMap([{ bar: -1, bpm: 90 }])).toThrow(/bar number/);
+    expect(() => normalizeTempoMap([{ bar: 0, bpm: 900 }])).toThrow(/bpm from 20 to 400/);
+  });
+
+  it("gives the written tempo at a position", () => {
+    expect([[0, 0], [7, 3], [8, 0], [8, 1], [8, 2], [20, 0]].map(([bar, beat]) => tempoAt(map, bar!, beat!, 100))).toEqual([90, 90, 120, 120, 60, 60]);
+    expect(tempoAt(normalizeTempoMap([{ bar: 4, bpm: 70 }]), 2, 0, 100)).toBe(100);
+  });
+
+  it("lets a range's tempo plan win, ramping from the written tempo", () => {
+    expect(writtenTempo({ bar: 8, beat: 0, pass: 2 }, { map, base: 100 })).toBe(120);
+    expect(writtenTempo({ bar: 8, beat: 0, pass: 2 }, { map, base: 100, plan: { step: 5 } })).toBe(130);
+    expect(writtenTempo({ bar: 3, beat: 0, pass: 1 }, { base: 100, plan: { passes: [80, 85] } })).toBe(85);
+  });
+});
+
+describe("seeded random", () => {
+  it("repeats exactly for the same seed and differs for another", async () => {
+    const { random } = await import("./random");
+    const a = random.seeded("week-3");
+    const b = random.seeded("week-3");
+    const run = (r: typeof a) => [r.int(1, 100), r.pick(["a", "b", "c", "d"]), r.shuffle([1, 2, 3, 4, 5]).join(""), r.chance(0.5)];
+    expect(run(a)).toEqual(run(b));
+    expect(run(random.seeded("week-4"))).not.toEqual(run(random.seeded("week-3")));
+    expect(random.seeded(42).next()).toBe(random.seeded(42).next());
+    const r = random.seeded(7);
+    for (let i = 0; i < 200; i++) { const n = r.int(3, 5); expect(n >= 3 && n <= 5).toBe(true); }
   });
 });
