@@ -79,3 +79,23 @@ Every commit on this branch passed `npm run typecheck`, `npm test` (Vitest) and
 - Browser test: loops chords 2–3 of C G Am F at 180→200 BPM by 10, checks the passes, the
   tempos, practice speed and turning both off. Caught and fixed a CSS bug where the hidden loop
   options still showed (`display: grid` beat `hidden`).
+
+### 5. Workshop: new tool builds keep going across pages, with a History (planned Workshop feature)
+
+- New `BuildsProvider` (`apps/web/src/app/builds.tsx`) sits above the routes and runs every new
+  tool build. Leaving `/new` no longer drops a build: it finishes, is saved once through the
+  active repository (device or account), and a notice on whatever page you're on links to it
+  ("Your new tool Tap Trainer is ready. Open it"). Failures elsewhere get a notice too.
+- If you're still on the page that started it (or come back to `/new` while it runs), the
+  Workshop follows it as before: progress in the prompt bar, then the tool opens in the editor
+  and the automatic error-fix pass still runs. Lesson plan linking moved into the provider.
+- **History** on `/new`: one entry per build, newest first, with title or prompt, time and
+  Building / Built / Failed / Canceled. Built: Open, Use prompt again. Failed or canceled:
+  Restore (puts the prompt and lesson notes back without building). Remove deletes the entry,
+  never the tool. Entries are kept per owner in IndexedDB on this device (newest 50); a build
+  that was running when the page was closed or reloaded shows as Canceled.
+- Not done from the plan's list: a separate "Draft" status for prompts typed but never built.
+- Tests: `tests/e2e/builds.spec.ts` (leave during a build across three pages, notice opens it,
+  saved exactly once, history survives reload, reuse and open; come back to /new mid-build;
+  failure notice, reload-interrupted build, restore without a request, remove) and
+  `apps/web/src/services/builds.test.ts`. The existing generate and lesson tests pass unchanged.

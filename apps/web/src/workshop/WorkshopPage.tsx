@@ -10,6 +10,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { useAi } from "../app/ai";
+import { excerpt, useBuilds, type BuildEntry, type BuildResult, type BuildWatcher } from "../app/builds";
 import { useServices } from "../app/services";
 import { useTheme } from "../app/theme";
 import type { LessonLink } from "../lessons/LessonPage";
@@ -76,6 +77,11 @@ export function WorkshopPage() {
   const [status, setStatus] = useState<SandboxStatus>("booting");
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const [gen, setGen] = useState<GenerationState>({ busy: false });
+  const builds = useBuilds();
+  /** The new tool build this page is following, and the address it was started from. */
+  const [building, setBuilding] = useState<{ id: string; path: string } | null>(null);
+  /** A history entry put back into the prompt box (remounts it with that prompt). */
+  const [restore, setRestore] = useState<{ n: number; prompt: string; lesson?: string } | null>(null);
   // The code editor and console stay out of the way unless you open them; the choice is remembered.
   const [showCode, setShowCodeState] = useState(() => localStorage.getItem(CODE_KEY) === "open");
   const setShowCode = (open: boolean) => {
@@ -226,6 +232,72 @@ export function WorkshopPage() {
 
   // ---------- generation ----------
 
+  /** Build a new tool. It keeps going if you leave; while this page is open it shows here. */
+  async function create(prompt: string, lesson?: string) {
+    const outcome = await builds.start({ prompt, lesson, lessonLink: linkPending.current && lessonLink ? lessonLink : undefined }, watcher.current);
+    if ("error" in outcome) {
+      if (outcome.needsKey) ai.openKeySettings();
+      else setGen({ busy: false, error: outcome.error });
+      return;
+    }
+    setBuilding({ id: outcome.entry.id, path: location.pathname });
+    setGen({ busy: true, message: "Starting…" });
+  }
+
+  /** The build this page followed is saved: show it here, as if it had been built in place. */
+  async function showBuilt({ entry, record, version, summary, usage, linked, linkError }: BuildResult) {
+    setBuilding(null);
+    if (linked) {
+      linkPending.current = false;
+      setLinkFailure(null);
+    }
+    if (linkError) setLinkFailure({ toolId: record.id, message: linkError });
+    setSubject({ kind: "saved", record });
+    setVersionId(version.id);
+    setVersions((await tools.versions(record.id)).map(toItem));
+    selfNavigated.current = record.id;
+    navigate(`/t/${record.id}/edit`, { replace: subjectRef.current.kind === "new" });
+    setGen({ busy: false, summary: `${summary}${linked ? " It's linked to your lesson plan." : ""}`, usage });
+    setSource(serializeToolFile(version.tool));
+    startRun(version.tool);
+    check.current = { runKey: runKeyRef.current, attempt: 0, prompt: entry.prompt, tool: version.tool };
+  }
+  const showBuiltRef = useRef(showBuilt);
+  showBuiltRef.current = showBuilt;
+
+  /** One watcher for this page, so it can be handed to start() and kept by the effect below. */
+  const watcher = useRef<BuildWatcher>({
+    progress: (update) => setGen((s) => ({ ...s, ...update })),
+    built: (result) => void showBuiltRef.current(result),
+    failed: (entry: BuildEntry) => {
+      setBuilding(null);
+      setGen({ busy: false, error: entry.error ?? "The build failed." });
+    },
+  });
+
+  // Follow the build while this page is on the address it was started from; elsewhere, the app
+  // shows a notice with a link instead.
+  useEffect(() => {
+    if (!building) return;
+    const stop = builds.watch(building.id, watcher.current);
+    if (location.pathname !== building.path) {
+      stop();
+      return;
+    }
+    return stop;
+  }, [building, location.pathname, builds]);
+
+  // Coming back to /new while a build is still running: follow it again.
+  const resumed = useRef(false);
+  useEffect(() => {
+    if (resumed.current || subject.kind !== "new" || building) return;
+    const running = builds.history.find((entry) => entry.status === "building" && builds.progress[entry.id]);
+    if (!running) return;
+    resumed.current = true;
+    setBuilding({ id: running.id, path: location.pathname });
+    setGen({ busy: true, ...builds.progress[running.id] });
+  }, [subject.kind, building, builds.history, builds.progress, location.pathname]);
+
   async function generate(request: GenerateRequest, label: string, attempt: number, basedOn?: string) {
     const generator = ai.generator();
     if (!generator) {
@@ -250,10 +322,9 @@ export function WorkshopPage() {
       analytics.count("gen_completed");
       analytics.count("gen_ms", performance.now() - started);
       if (result.usage?.cost) analytics.count("gen_cost_micro_usd", result.usage.cost * 1e6);
-      const kind: VersionKind = request.mode === "create" ? "created" : request.mode === "repair" ? "repaired" : "changed";
+      const kind: VersionKind = request.mode === "repair" ? "repaired" : "changed";
       const saved = await save(result.tool, label, kind, { usage: result.usage, basedOn });
-      const linked = request.mode === "create" && (await linkToLesson(saved.manifest.id));
-      setGen({ busy: false, summary: `${result.summary || "Your tool is ready."}${linked ? " It's linked to your lesson plan." : ""}`, usage: result.usage });
+      setGen({ busy: false, summary: result.summary || "Your tool is ready.", usage: result.usage });
       setSource(serializeToolFile(saved));
       startRun(saved);
       check.current = { runKey: runKeyRef.current, attempt, prompt: "prompt" in request ? request.prompt : undefined, tool: saved };
@@ -306,7 +377,7 @@ export function WorkshopPage() {
     pendingPrompt.current = null;
     const lesson = pendingLesson.current ?? undefined;
     navigate(".", { replace: true, state: null });
-    void generate({ mode: "create", prompt, lesson }, `Built: ${prompt}`, 0);
+    void create(prompt, lesson);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ai.ready, ai.keySource, subject.kind]);
 
@@ -375,8 +446,9 @@ export function WorkshopPage() {
   return (
     <main className="page workshop">
       <AiBar
-        initialPrompt={pendingPrompt.current ?? undefined}
-        initialLesson={pendingLesson.current ?? undefined}
+        key={restore?.n ?? 0}
+        initialPrompt={restore?.prompt ?? pendingPrompt.current ?? undefined}
+        initialLesson={restore ? restore.lesson : pendingLesson.current ?? undefined}
         savedLessons={savedLessons}
         hasTool={tool !== null}
         state={gen}
@@ -387,12 +459,12 @@ export function WorkshopPage() {
         onModelChange={ai.setModel}
         onEffortChange={ai.setEffort}
         onOpenKey={ai.openKeySettings}
-        onCreate={(prompt, lesson) => void generate({ mode: "create", prompt, lesson: lesson.trim() || undefined }, `Built: ${prompt}`, 0)}
+        onCreate={(prompt, lesson) => void create(prompt, lesson.trim() || undefined)}
         onRefine={(prompt) => {
           const editable = editableBase();
           if (editable) void generate({ mode: "refine", prompt, base: editable.base }, `Changed: ${prompt}`, 0, editable.basedOn);
         }}
-        onCancel={() => abort.current?.abort()}
+        onCancel={() => (building ? builds.cancel(building.id) : abort.current?.abort())}
       />
 
       {lessonLink && (
@@ -475,6 +547,16 @@ export function WorkshopPage() {
         )}
       </div>
 
+      {subject.kind === "new" && builds.history.length > 0 && (
+        <BuildHistory
+          entries={builds.history}
+          progress={builds.progress}
+          onCancel={builds.cancel}
+          onRemove={(id) => void builds.remove(id)}
+          onRestore={(entry) => setRestore((r) => ({ n: (r?.n ?? 0) + 1, prompt: entry.prompt, lesson: entry.lesson }))}
+        />
+      )}
+
       {showCode && <div className="pg-panels">
         <section className="pg-panel">
           <div className="pg-panel-head">
@@ -514,5 +596,54 @@ export function WorkshopPage() {
         </section>
       </div>}
     </main>
+  );
+}
+
+const STATUS_LABEL: Record<BuildEntry["status"], string> = { building: "Building", built: "Built", failed: "Failed", canceled: "Canceled" };
+const when = (time: number) => new Date(time).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+
+/** Recent new tool builds: open what was built, or put a prompt back in the box to try again. */
+function BuildHistory(props: {
+  entries: BuildEntry[];
+  progress: Record<string, { message?: string; chars?: number }>;
+  onCancel: (id: string) => void;
+  onRemove: (id: string) => void;
+  onRestore: (entry: BuildEntry) => void;
+}) {
+  return (
+    <section className="build-history" data-testid="build-history" aria-label="History">
+      <h2>History</h2>
+      <ol>
+        {props.entries.map((entry) => {
+          const running = entry.status === "building" && props.progress[entry.id];
+          return (
+            <li key={entry.id} className="build-entry" data-testid="build-entry">
+              <div className="what">
+                <strong title={entry.prompt}>{entry.title ?? excerpt(entry.prompt)}</strong>
+                <span className="muted small">
+                  {when(entry.createdAt)}
+                  {running && running.message ? ` · ${running.message}` : ""}
+                  {entry.status !== "built" && entry.status !== "building" && entry.error ? ` · ${entry.error}` : ""}
+                </span>
+              </div>
+              <span className={`build-status ${entry.status}`} data-testid="build-status">{STATUS_LABEL[entry.status]}</span>
+              <div className="row">
+                {running && <button type="button" onClick={() => props.onCancel(entry.id)}>Cancel</button>}
+                {entry.status === "built" && entry.toolId && (
+                  <>
+                    <Link to={`/t/${entry.toolId}/edit`} className="button" data-testid="build-open">Open</Link>
+                    <button type="button" data-testid="build-reuse" onClick={() => props.onRestore(entry)}>Use prompt again</button>
+                  </>
+                )}
+                {(entry.status === "failed" || entry.status === "canceled") && (
+                  <button type="button" data-testid="build-restore" onClick={() => props.onRestore(entry)}>Restore</button>
+                )}
+                {!running && <button type="button" className="danger" data-testid="build-remove" onClick={() => props.onRemove(entry.id)}>Remove</button>}
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
   );
 }

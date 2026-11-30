@@ -20,6 +20,7 @@ import { ToolPage } from "../tool/ToolPage";
 import { WorkshopPage } from "../workshop/WorkshopPage";
 import { AccountButton } from "./Account";
 import { AiProvider } from "./ai";
+import { BuildsProvider } from "./builds";
 import { ServicesProvider, type Platform } from "./services";
 import { SettingsProvider } from "./settings";
 import { ThemeProvider, useTheme } from "./theme";
@@ -100,6 +101,7 @@ export function App({ platform }: { platform: Platform }) {
       <ThemeProvider>
         <AiProvider>
           <BrowserRouter>
+            <BuildsProvider>
             <div className="app">
               <Header />
               <Routes>
@@ -131,6 +133,7 @@ export function App({ platform }: { platform: Platform }) {
               </Routes>
               <Footer />
             </div>
+            </BuildsProvider>
           </BrowserRouter>
         </AiProvider>
       </ThemeProvider>
