@@ -73,6 +73,12 @@ const REFUSALS: Record<FreeRefusal, { status: 401 | 403 | 409 | 503; message: (d
   },
 };
 
+/** Credit to take back when `refundedCents` of a `paidCents` payment has been refunded. */
+export function refundCredit(creditMicro: number, paidCents: number, refundedCents: number) {
+  if (paidCents <= 0) return 0;
+  return Math.round(creditMicro * Math.min(1, Math.max(0, refundedCents) / paidCents));
+}
+
 /** Counts what each model call costs, including calls in a run that fails. */
 function metered(chat: ChatModel) {
   const totals = { costUsd: 0, unknown: false };
@@ -380,13 +386,21 @@ export function createFreeApp(deps: FreeAppDeps) {
       if (metadata.uid && Number.isInteger(amountMicro) && amountMicro > 0) {
         await deps.ledger.credit({ uid: metadata.uid, kind: "purchase", amountMicro, ref, note: `${metadata.pack ?? "Credit"} pack, ${(Number(object.amount_total) / 100).toFixed(2)} ${String(object.currency ?? "usd").toUpperCase()}`, now: at });
       }
-    } else if (event.type === "charge.refunded" && object.refunded === true) {
-      // Full refunds take back the pack's credit (as much as is left); partial refunds are handled by hand.
-      const purchase = object.payment_intent ? await deps.ledger.purchase(String(object.payment_intent)) : null;
-      if (purchase) {
+    } else if (event.type === "charge.refunded") {
+      // Take back credit in proportion to what was refunded so far (full or partial), less what
+      // earlier refunds took, and never more than is left. The ref carries the cumulative refunded
+      // amount, so each refund state applies once however often Stripe sends it.
+      const pi = object.payment_intent ? String(object.payment_intent) : "";
+      const purchase = pi ? await deps.ledger.purchase(pi) : null;
+      const amount = Number(object.amount);
+      const refunded = Number(object.amount_refunded);
+      if (purchase && amount > 0 && refunded > 0) {
+        const owed = refundCredit(purchase.amountMicro, amount, refunded) - (await deps.ledger.refundedFor(pi));
         const { availableMicro } = await deps.ledger.balance(purchase.uid);
-        const take = Math.min(purchase.amountMicro, availableMicro);
-        if (take > 0) await deps.ledger.credit({ uid: purchase.uid, kind: "refund", amountMicro: -take, ref: event.id, note: `Refund of ${purchase.ref}${take < purchase.amountMicro ? " (partly used)" : ""}`, now: at });
+        const take = Math.min(owed, availableMicro);
+        if (take > 0) {
+          await deps.ledger.credit({ uid: purchase.uid, kind: "refund", amountMicro: -take, ref: `${pi}:${refunded}`, note: `Refund of ${(refunded / 100).toFixed(2)} of ${(amount / 100).toFixed(2)}${take < owed ? " (credit partly used)" : ""}`, now: at });
+        }
       }
     }
     return c.json({ received: true });

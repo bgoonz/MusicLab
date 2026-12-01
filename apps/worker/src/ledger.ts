@@ -151,6 +151,15 @@ export class CreditLedger {
       .first<CreditEntry>();
   }
 
+  /** Credit already taken back for a payment (refund entries whose ref starts with it). */
+  async refundedFor(paymentRef: string): Promise<number> {
+    const row = await this.db
+      .prepare("SELECT COALESCE(SUM(-amount_micro), 0) AS total FROM credit_entries WHERE kind = 'refund' AND ref LIKE ? ESCAPE '\\'")
+      .bind(`${paymentRef.replace(/[\\%_]/g, (m) => `\\${m}`)}:%`)
+      .first<{ total: number }>();
+    return row?.total ?? 0;
+  }
+
   async entry(id: string): Promise<CreditEntry | null> {
     return this.db
       .prepare("SELECT id, uid, kind, amount_micro AS amountMicro, balance_after_micro AS balanceAfterMicro, ref, note, created_at AS createdAt FROM credit_entries WHERE id = ?")

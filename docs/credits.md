@@ -3,7 +3,7 @@
 Phase 17 groundwork, on branch `phase-17-credit-ledger`. Nothing is sold yet: the ledger exists, the Worker reports balances at `GET /free/credits`, and credits can only be added by code (grants). Phase 19 (`phase-19-payments`, built on this branch) adds Stripe purchases and spending:
 
 - `POST /free/checkout {pack}` → Stripe Checkout URL (only when `BILLING_LIVE` is `true` and both Stripe secrets are set).
-- `POST /stripe/webhook` → verified with `STRIPE_WEBHOOK_SECRET` (5-minute tolerance). `checkout.session.completed` (paid) adds the pack's credit with the payment intent as `ref`; `charge.refunded` (full refunds) takes back what's left of it, with the event id as `ref`.
+- `POST /stripe/webhook` → verified with `STRIPE_WEBHOOK_SECRET` (5-minute tolerance). `checkout.session.completed` (paid) adds the pack's credit with the payment intent as `ref`; `charge.refunded` (full or partial) takes back credit in proportion to the amount refunded so far, less earlier refunds and never more than is left; the `ref` is `payment_intent:cumulative_refunded_cents`, so each refund state applies once.
 - When the free allowance is used up, `/free/generate`, `/free/lesson` and `/free/plan` hold `PAID_HOLD_USD` of credit and run on the model and effort the request names (`402 no_credits` without enough).
 
 ## Units

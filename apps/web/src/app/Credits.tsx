@@ -69,6 +69,12 @@ export function CreditsPanel() {
         <strong>{dollars(state.availableMicro)}</strong> of AI usage left
         <span className={c("muted small")}> · about {builds(state.availableMicro)} tool builds on Claude Opus 5.5</span>
       </p>
+      {state.availableMicro < 2 * OPUS_BUILD_MICRO && (state.history.length > 0 || state.availableMicro > 0) && (
+        <p className={c("small warn")} role="status" data-testid="credits-low">
+          {state.availableMicro === 0 ? "You're out of credits." : "Credits are running low (fewer than 2 builds on Opus)."}{" "}
+          {state.purchasesOpen ? "Buy a pack below, use a cheaper model, or add your own OpenRouter key." : "Use a cheaper model or add your own OpenRouter key."}
+        </p>
+      )}
       <p className={c("muted small")}>
         Credits pay for hosted AI after your free allowance, on the model you choose. You're charged what the model actually
         cost; requests that fail cost nothing. Your own OpenRouter key always stays free to use.

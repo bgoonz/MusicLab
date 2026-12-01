@@ -55,3 +55,15 @@ describe("CreditLedger", () => {
     await expect(l.credit({ uid: "u", kind: "purchase", amountMicro: -1, now: 4 })).rejects.toThrow(/adds credit/);
   });
 });
+
+describe("refundedFor", () => {
+  it("adds up refunds recorded against a payment", async () => {
+    const l = ledger();
+    await l.credit({ uid: "u", kind: "purchase", amountMicro: 1_000_000, ref: "pi_1", now: 1 });
+    await l.credit({ uid: "u", kind: "refund", amountMicro: -250_000, ref: "pi_1:250", now: 2 });
+    await l.credit({ uid: "u", kind: "refund", amountMicro: -250_000, ref: "pi_1:500", now: 3 });
+    await l.credit({ uid: "u", kind: "grant", amountMicro: 5, now: 4 });
+    expect(await l.refundedFor("pi_1")).toBe(500_000);
+    expect(await l.refundedFor("pi_2")).toBe(0);
+  });
+});
