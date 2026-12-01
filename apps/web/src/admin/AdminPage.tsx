@@ -33,6 +33,9 @@ import { FREE_API } from "../services/generation";
 import { announcementLive, liftModeration, listModeration, MODERATION_LIMITS, setAnnouncement, setModeration, watchAnnouncement, type Announcement, type ModerationRecord, type ModerationStatus } from "../services/moderation";
 import { useIsAdmin } from "./access";
 import { ModelLab } from "./ModelLab";
+import { SERVICE_GROUPS, servicesFor, type Service } from "./services";
+import { FREE_API } from "../services/generation";
+import { FEEDBACK_FORM } from "../app/ContactForm";
 import { classes } from "../app/classes";
 import styles from "./AdminPage.module.css";
 
@@ -44,7 +47,7 @@ const since = (days: number) => Date.now() - days * DAY;
 /** Owner-only dashboard: usage, product analytics, accounts, moderation and deployment health. */
 const SECTIONS = [
   ["admins", "Admins"], ["usage", "Usage"], ["analytics", "Analytics"], ["users", "Accounts"], ["models", "Model comparison"],
-  ["moderation", "Moderation"], ["announcements", "Announcement"], ["flags", "Flags"], ["health", "Deployments"],
+  ["moderation", "Moderation"], ["announcements", "Announcement"], ["flags", "Flags"], ["health", "Deployments"], ["services", "Services"],
 ] as const;
 
 export function AdminPage() {
@@ -79,6 +82,7 @@ export function AdminPage() {
       <Announcements db={db} />
       <FlagsSection db={db} />
       <Health />
+      <Services />
     </main>
   );
 }
@@ -677,6 +681,84 @@ function Health() {
         <li><a href="https://dash.cloudflare.com/?to=/:account/pages" target="_blank" rel="noreferrer">Cloudflare Pages (sandbox)</a></li>
         <li><a href="https://search.google.com/search-console" target="_blank" rel="noreferrer">Google Search Console</a></li>
       </ul>
+    </section>
+  );
+}
+
+// ---------- services ----------
+
+/** Every outside service and tool Practice Lab uses, with its dashboards and whether it's set up here. */
+function Services() {
+  const config = firebaseConfig();
+  const services = servicesFor({
+    firebaseProject: config?.projectId ?? "",
+    measurementId: config?.measurementId ?? "",
+    siteUrl: import.meta.env.VITE_SITE_URL || location.origin,
+    sandboxOrigin: SANDBOX_ORIGIN,
+    freeApi: FREE_API,
+    formspreeForm: FEEDBACK_FORM,
+    cloudflareAnalytics: Boolean(import.meta.env.VITE_CF_ANALYTICS_TOKEN),
+    repo: "bgoonz/MusicLab",
+  });
+  const [filter, setFilter] = useState("");
+  const [reach, setReach] = useState<Record<string, boolean | null>>({});
+
+  // Check that the services with a public address answer (sandbox, Worker).
+  useEffect(() => {
+    for (const service of services) {
+      if (!service.ping) continue;
+      setReach((r) => ({ ...r, [service.name]: null }));
+      fetch(service.ping, { cache: "no-store" })
+        .then((response) => setReach((r) => ({ ...r, [service.name]: response.ok })))
+        .catch(() => setReach((r) => ({ ...r, [service.name]: false })));
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
+  const shown = services.filter((s) => words.every((w) => `${s.name} ${s.usedFor} ${s.group}`.toLowerCase().includes(w)));
+  const status = (s: Service) => {
+    if (s.branch) return <span className={c("muted")}>On branch <code>{s.branch}</code></span>;
+    if (s.name in reach) {
+      const ok = reach[s.name];
+      return ok === null ? <span className={c("muted")}>Checking…</span> : ok ? <span className={c("good")}>Responding</span> : <span className={c("error")}>Not responding</span>;
+    }
+    if (s.configured === true) return <span className={c("good")}>Set up</span>;
+    if (s.configured === false) return <span className={c("muted")}>Not set up in this build</span>;
+    return null;
+  };
+
+  return (
+    <section id="services" className={c("admin-section")} aria-labelledby="services-title">
+      <h2 id="services-title">Services and tools</h2>
+      <p className={c("muted small")}>
+        Everything Practice Lab is built and run with, and where to manage it. Links open each service's own dashboard (sign in there with the
+        account that owns it). Keep <code>apps/web/src/admin/services.ts</code> in step when a service is added or dropped.
+      </p>
+      <input type="search" value={filter} placeholder="Filter: firebase, analytics, payments…" aria-label="Filter services" onChange={(event) => setFilter(event.target.value)} />
+      {SERVICE_GROUPS.map((group) => {
+        const items = shown.filter((s) => s.group === group);
+        if (!items.length) return null;
+        return (
+          <div key={group}>
+            <h3>{group}</h3>
+            <ul className={c("admin-list")} data-testid={`services-${group}`}>
+              {items.map((service) => (
+                <li key={service.name} style={{ alignItems: "flex-start" }}>
+                  <div style={{ display: "grid", gap: 2, flex: 1, minWidth: 0 }}>
+                    <strong>{service.name}</strong>
+                    <span className={c("small")}>{service.usedFor}</span>
+                    {service.details && <span className={c("muted small")}>{service.details.join(" · ")}</span>}
+                    <span className={c("row small")} style={{ gap: 10 }}>
+                      {service.links.map((link) => <a key={link.url} href={link.url} target="_blank" rel="noreferrer">{link.label}</a>)}
+                    </span>
+                  </div>
+                  <span className={c("small")}>{status(service)}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+      })}
     </section>
   );
 }
