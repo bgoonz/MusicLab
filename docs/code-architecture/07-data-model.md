@@ -1,0 +1,236 @@
+# 7. Data model
+
+## The repository pattern
+
+Every page depends on an *interface*, never a database. `apps/web/src/app/services.tsx` is the only
+file that chooses implementations:
+
+```
+                       guest (no account)              signed in
+tools        IndexedDbToolRepository          FirestoreToolRepository
+progress     LocalProgressRepository          FirestoreProgressRepository
+lessons      IndexedDbLessonRepository        FirestoreLessonRepository
+routines     IndexedDbRecords<Routine>        FirestoreRecords<Routine>
+sessions     IndexedDbRecords<Session>        FirestoreRecords<Session>
+calendar     IndexedDbRecords<CalendarWeek>   FirestoreRecords<CalendarWeek>
+excerpts     IndexedDbRecords<Excerpt>        FirestoreRecords<Excerpt>
+settings     LocalSettingsRepository          FirestoreSettingsRepository
+community    DeviceCommunity                  FirestoreCommunity   (platform-level, not per user)
+analytics    NoAnalytics                      FirestoreAnalytics   (live site only)
+```
+
+`services.device` always holds the **guest** implementations, even when signed in, so the Library
+can find and migrate leftover guest data.
+
+## Where every piece of state lives
+
+| Data | Guest | Account | Notes |
+|---|---|---|---|
+| Tools + versions | IndexedDB `practice-lab` | `users/{uid}/tools/{id}` + `/versions/{vid}` | Full history, never pruned |
+| Tool progress (`lab.save`) | `localStorage["practice-lab:progress:{toolId}"]` | `users/{uid}/progress/{toolId}` | Firestore stores it as a **JSON string** |
+| Lessons | IndexedDB `practice-lab-lessons` | `users/{uid}/lessons/{id}` | |
+| Routines | IndexedDB `practice-lab-routines` | `users/{uid}/routines/{id}` | |
+| Sessions | IndexedDB `practice-lab-sessions` | `users/{uid}/sessions/{id}` | |
+| Calendar weeks | IndexedDB `practice-lab-calendar` | `users/{uid}/calendar/{2026-W49}` | Includes that week's planner chat |
+| Score excerpts | IndexedDB `practice-lab-excerpts` | `users/{uid}/excerpts/{id}` | |
+| User settings | `localStorage["practice-lab:settings"]` | `users/{uid}/settings/prefs` | First account read falls back to the device's |
+| Account profile | — | `users/{uid}` | Name + timestamps only, for the admin dashboard |
+| Published tools | IndexedDB `practice-lab-community` | `community/{id}` | Anyone can read |
+| Ratings | same DB, `reviews` store | `reviews/{toolKey__uid}` | One per person per tool |
+| Reports | same DB, `reports` store | `reports/{auto}` | Admin-only read |
+| Daily counters | — | `analytics/{YYYY-MM-DD}` | Increment-only, admin-only read |
+| OpenRouter key | `localStorage["practice-lab:secret:openrouter"]`, AES-GCM encrypted | — | The key never leaves the device |
+| Microphone latency | `localStorage["practice-lab:mic-latency"]` | — | Belongs to the device, not the account |
+| Guest identity | `localStorage["practice-lab:guest-id"]` | — | `guest-{uuid}` |
+| Recently opened tools | `localStorage["practice-lab:recent:{userId}"]` | — | Last 30, for "Continue" |
+| Free-AI usage | — | Cloudflare **D1** (`free_users`, `free_budget`, `free_runs`) | Keyed by Firebase uid |
+| Feedback rate limits | — | Cloudflare D1 (`feedback_sends`) | A hash of the IP, never the IP |
+
+### All localStorage keys
+
+`practice-lab:` + `guest-id` · `settings` · `theme` (legacy) · `ai-settings` (legacy) ·
+`progress:{toolId}` · `secret:{name}` · `mic-latency` · `community` · `workshop-code` ·
+`excerpt-for:{toolKey}` · `move-renames:{uid}` · `profile-touched` · `recent:{userId}` ·
+`bench-setups`, plus `visit-counted` in sessionStorage.
+
+To find them all: `grep -rhno 'practice-lab:[a-z-]*' apps/web/src | sort -u`.
+
+## Core record shapes
+
+### Tools
+
+```ts
+interface ToolRecord {
+  id: string;              // the manifest id — the primary key everywhere
+  ownerId: string;
+  title, description, category;   // denormalised from the *current* version
+  createdAt, updatedAt: number;
+  currentVersionId: string;
+  versionCount: number;
+  basedOn?: string;        // the template or tool this was copied from
+}
+
+interface ToolVersionRecord {
+  id: string; toolId: string;
+  number: number;          // 1, 2, 3… in save order
+  label: string;           // "Built: a metronome that…", "Fixed errors", "Edited by hand"
+  kind: "created" | "changed" | "repaired" | "edited" | "imported" | "copied";
+  tool: Tool;              // the complete manifest + html
+  createdAt: number;
+  usage?: GenerateUsage;   // tokens and cost, when AI made it
+}
+```
+
+Rules both implementations enforce identically:
+
+- `addVersion` rewrites `tool.manifest.version` to the new version number — the manifest and the
+  record can never disagree.
+- `setCurrent` also copies that version's title/description/category onto the `ToolRecord`, so
+  showing an older version shows its title in the library too.
+- IndexedDB uses a real transaction; Firestore uses a **batch**, not a transaction, so writes still
+  work offline and sync later.
+- Firestore deletes versions in chunks of 450 (the batch limit is 500).
+
+### Routines and sessions
+
+```ts
+interface Drill {
+  id: string;
+  source: { kind: "template"; file: string } | { kind: "tool"; id: string };
+  title: string;                   // snapshot, shown if the tool is gone
+  minutes: number;
+  settings: SettingValues | null;  // presets for the tool's declared settings
+  goal: string;
+  review?: boolean;                // bring back recent misses (missing means yes)
+}
+
+interface SessionRecord extends OwnedRecord {
+  routineId, routineTitle;
+  startedAt, endedAt: number;
+  drills: DrillOutcome[];   // { plannedMinutes, seconds, skipped, result, reviewed }
+  pickUp: string;           // "where to pick up next time"
+}
+```
+
+`recentMissed()` reads the last 5 sessions *of that tool, from any routine*, counts how often each
+item was missed, and returns the most-missed first. That becomes `lab.review`.
+
+### Calendar
+
+```ts
+interface CalendarWeek extends OwnedRecord {
+  id: string;                               // ISO week: "2026-W49"
+  days: Record<"mon"|…|"sun", { slots: { routineId }[]; rest: boolean; note: string }>;
+  chat: PlannerChatMessage[];               // that week's planner conversation + action outcomes
+}
+```
+
+**Nothing records whether a planned routine was practiced.** That is derived from the sessions, so
+the plan and the history can never contradict each other.
+
+### Lessons
+
+```ts
+interface LessonRecord {
+  id, ownerId, title, lessonDate /* YYYY-MM-DD */, summary, topics[],
+  notes: string,        // light Markdown, AI-written or the raw paste
+  transcript: string,   // what was pasted, kept so the notes can be redone
+  plan: PlanItem[],     // { title, details, minutes, toolIdea, template, toolId, done }
+  cleaned: boolean, usage, createdAt, updatedAt
+}
+```
+
+### Settings
+
+`UserSettings` uses `.catch(default)` on **every field**, so a document written by an older
+version — or a corrupted one — still loads; only the bad fields fall back.
+`parseUserSettings(raw)` never throws.
+
+- **Practice**: `defaultTempo`, `clef`, `sound`, `instrument`, `timerMode`
+- **AI**: `preferredModel`, `plannerModel`, `effort`, `generationInstructions`
+- **Appearance**: `theme`, `compactLibrary`
+
+`settingDefaultsFromPreferences()` maps the first three onto the well-known setting keys `bpm`,
+`clef` and `sound` — that is how a musician's usual tempo reaches any tool that has a tempo
+setting, without either side knowing about the other.
+
+## Firestore security rules
+
+`firestore.rules` is the real access-control boundary. Summary:
+
+| Path | Read | Write |
+|---|---|---|
+| `users/{uid}/**` | owner, or admin (collection-group reads for the dashboard) | owner only |
+| `users/{uid}` (profile) | owner or admin | owner, **and** only the 5 allowed keys with type checks |
+| `community/{id}` | anyone | the publisher |
+| `reviews/{toolKey__uid}` | anyone | that reviewer |
+| `reports/{id}` | admin | anyone may create |
+| `analytics/{YYYY-MM-DD}` | admin | anyone may increment, but only known counters, each with a per-write maximum |
+| `admin/{docId}` | admin | admin; `admin/config.adminEmails` capped at 50 |
+| `bench/{runId}/**` | admin | admin; a result's tool HTML capped at 256 KB |
+
+`isAdmin()` requires a verified email that is either the owner's or listed in
+`admin/config.adminEmails`. `useIsAdmin()` in the app just tries to read `admin/config` — the rules
+are the only authority.
+
+The analytics rules mirror `COUNTERS` in `apps/web/src/services/analytics.ts` exactly. **If you add
+a counter, you must add it in both places** or the write is rejected.
+
+Indexes (`firestore.indexes.json`): `reviews` by `(toolKey, updatedAt desc)` and
+`(toolKey, rating)`; `reports` by `(status, createdAt desc)`; plus collection-group overrides on
+`tools.createdAt` for the admin dashboard.
+
+## Cloudflare D1 (free AI)
+
+```sql
+free_users (uid PK, builds, repairs, assists, failures, busy_until, created_at)
+free_budget (period PK, spent_micro, reserved_micro)      -- period = "launch" or "YYYY-MM"
+free_runs  (id PK, uid, period, kind, reserved_micro, started_at,
+            finished_at, ok, cost_micro, title, error, model, output_hash)
+feedback_sends (sender, sent_at)                          -- sender = truncated SHA-256 of the IP
+```
+
+Money is stored in **micro-dollars** (integers), never floats. Concurrency is handled with
+conditional `UPDATE`s rather than transactions:
+
+```sql
+UPDATE free_users SET busy_until = ?
+ WHERE uid = ? AND busy_until < ? AND failures < ? AND builds < ?
+-- changes === 1  → you took the slot;  0 → someone else did, or you're out
+```
+
+The same technique reserves budget (`WHERE spent + reserved + ? <= cap`). Runs that never settle
+(the Worker was stopped mid-stream) are reclaimed by `reclaimStale()` after 15 minutes and charged
+their full reservation.
+
+## The export format
+
+`services/data.ts` defines one portable JSON document:
+
+```ts
+{
+  format: "practice-lab-export",
+  version: 1,
+  exportedAt: ISO string,
+  tools: [{ record, versions[] }],
+  progress: [{ toolId, data }],
+  lessons[], routines[], sessions[],
+  calendar?[], excerpts?[],        // optional: older exports lack them
+  settings: UserSettings | null,
+}
+```
+
+Import rules: a tool whose id is taken comes in as a **copy** with a new id, and every reference to
+it (progress, lesson plan items, drill sources) is rewritten through the rename map. Lessons,
+routines, sessions and weeks that already exist are skipped rather than overwritten.
+
+## Identity
+
+- Guests get a stable `guest-{uuid}` in localStorage. All guest records carry it as `ownerId`, and
+  every guest repository filters by it.
+- Signed-in users are identified by their Firebase `uid`. **IDs are opaque; an email address is
+  never used as an identifier.**
+- Published tools get `{first10AlnumOfOwnerId}-{toolId}`, so one publisher plus one tool is always
+  the same document.
+- Reviews get `{toolKey}__{uid}`, which makes "one review per person per tool" a property of the
+  key rather than a rule to enforce.

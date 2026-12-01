@@ -1,0 +1,193 @@
+# 8. AI generation
+
+## One library, three hosts
+
+`packages/generator` runs **unchanged** in the browser, in Node and on Cloudflare Workers. That is
+only possible because it:
+
+- uses nothing but `fetch` and web-standard streams;
+- takes its documents (`GeneratorSources`) as an argument rather than reading them from disk;
+- accepts a `ChatModel` interface, so tests can inject a scripted fake.
+
+```ts
+interface ChatModel { complete(request: CompletionRequest): Promise<CompletionResult>; }
+interface GeneratorSources { reference: string; conventions: string;
+                             templates: { file: string; source: string }[]; }
+```
+
+Where the sources come from in each host:
+
+| Host | Sources |
+|---|---|
+| Browser | Vite `?raw` imports of `REFERENCE.md` and `templates/README.md`, plus `TEMPLATES` from `import.meta.glob` |
+| `apps/server` | `readFile` on every request, so edits show up without a restart |
+| `apps/worker` | Bundled at build time (`src/sources.ts`) — Workers have no filesystem |
+
+## The three generation paths
+
+`apps/web/src/services/generation.ts` defines one interface with three implementations:
+
+| Kind | When | Where the request goes | Who pays |
+|---|---|---|---|
+| `browser` | The user saved their own OpenRouter key | Browser → `openrouter.ai` directly | The user |
+| `server` | Local dev with `OPENROUTER_API_KEY` in `.env` | Browser → `/api/*` (Vite proxy) → loopback Hono | The developer |
+| `free` | Signed in, allowance left, no personal key | Browser → Cloudflare Worker → OpenRouter | The app's key, under a budget |
+
+`AiProvider` picks one per call via `toolGenerator()` (tool builds) and `assistGenerator()`
+(lesson notes and the planner — a separate, cheaper allowance). A personal key always wins.
+
+All three stream **newline-delimited JSON** with identical event shapes, so the UI code is the
+same regardless of path:
+
+```
+{"type":"status","message":"Designing your tool…"}
+{"type":"progress","chars":1840}
+{"type":"tool","tool":{…},"summary":"…","usage":{…}}
+{"type":"error","message":"…"}
+```
+
+`postStream()` reads them with a `TextDecoderStream`, buffering partial lines.
+
+## The prompt
+
+`buildSystemPrompt(sources)` produces **the same text for every request**, placed first, with an
+OpenRouter cache breakpoint (`cache_control: { type: "ephemeral", ttl: "1h" }`). An hour suits
+someone iterating on one tool, and the cached prefix is by far the largest part of the request.
+
+```
+You write music-practice tools for Practice Lab. …
+
+<sdk_reference>      ← packages/sdk/REFERENCE.md, verbatim
+<template_guide>     ← templates/README.md, verbatim
+How to build a good tool:  (musical goal first, one focused screen,
+                            schedule with `time`, keep progress, theme variables,
+                            readable code, keep the manifest id when changing)
+Output format: at most two sentences, then the whole file in one ```html block
+<examples>           ← all 17 templates, sorted by file name
+```
+
+**Nothing request-specific may go in the system prompt** — that would break caching for everyone.
+
+`buildUserMessage(request)` differs per mode:
+
+| Mode | Contains |
+|---|---|
+| `create` | `<request>`, optional `<lesson_notes>`, optional `<about_the_musician>` |
+| `refine` | `<current_tool>` (serialised tool file), `<request>`, optional about |
+| `repair` | `<current_tool>`, `<errors>`, optional `<original_request>`, "find and fix the cause" |
+
+`<about_the_musician>` comes from `aboutTheMusician(settings)` — the instrument and the free-text
+"about me" from Settings → AI.
+
+## The validation loop
+
+```ts
+for (attempt of 1..maxAttempts) {          // default 2
+  result = await chat.complete({ model, effort, messages, stream, onText })
+  if (result.finishReason === "length") throw "ran out of output space…"
+  extracted = extractToolFile(result.text)         // first ```html block
+  finalized = finalizeTool(extracted.file, base)   // parse + zod + lint
+  if (finalized.ok) return { tool, summary, usage }
+  messages.push(assistant reply,
+                "The file you returned can't be used yet: …  Return the complete corrected file.")
+}
+throw `still had problems after ${maxAttempts} attempts`
+```
+
+`finalizeTool` checks: the manifest tag exists, the JSON parses, `ToolManifestSchema` passes, the
+HTML fits in 256 KB, no lint rule fires, and — for `refine`/`repair` — the manifest id still
+matches the base. The message handed back is the **exact list of problems**, which is what makes
+the second attempt usually succeed.
+
+Usage (tokens and cost) is accumulated across attempts by `addUsage` and stored on the resulting
+version, so the Workshop can show what a build cost.
+
+## Runtime repair
+
+Validation only catches what is visible in the text. Errors that appear only when the tool runs
+are handled by `WorkshopPage`:
+
+1. After a generated tool has been running for 2 s, collect everything that went wrong: runtime
+   errors, unhandled rejections, `console.error`, and the sandbox's "Blocked by the sandbox"
+   CSP warnings.
+2. If there are any, issue a `repair` request with those exact strings.
+3. Up to `MAX_REPAIRS = 2` automatic attempts, then stop and offer "Fix with AI" manually.
+
+A tool therefore passes through three layers of correction: static lint → model self-correction →
+runtime repair.
+
+## Key storage (bring your own key)
+
+`services/secrets.ts`:
+
+- A 256-bit AES-GCM key is generated with `extractable: false` and stored as a `CryptoKey` in
+  IndexedDB. **Its bytes can never be read or exported**, even by the app's own code.
+- The API key is encrypted with a fresh 12-byte IV and stored base64 in
+  `localStorage["practice-lab:secret:openrouter"]`.
+- If the encryption key has gone (partly cleared site data), the stored value is quietly dropped
+  rather than reported as an error.
+
+What this protects against: the key sitting in plain text in storage dumps, disk images or profile
+backups, and any other origin — including the tool sandbox, which cannot reach the app's storage
+at all. What it cannot protect against: code running on the app's own origin. **Hence the rule
+that the app must never execute third-party or user-provided script outside the sandbox.**
+
+## Free AI accounting (`apps/worker`)
+
+Configured in `wrangler.toml`:
+
+```toml
+FREE_TIERS   = "anthropic/claude-opus-5.5:low:2,openai/gpt-6.2-sol:medium:10"
+FREE_ASSISTS = "deepseek/deepseek-v4.1-flash:medium:10"
+FREE_REPAIRS_PER_BUILD = "2"
+LAUNCH_CAP_USD = "50"   LAUNCH_ENDS = "2026-12-31"   MONTHLY_CAP_USD = "10"
+RESERVE_USD = "1"       ASSIST_RESERVE_USD = "0.05"
+```
+
+So every signed-in account gets 2 builds on the best model, then 10 on a cheaper one, 2 repairs
+per build, and 10 "assist" requests (lesson notes, planner) — all inside a shared budget that is
+$50 for the launch period and $10 per calendar month after it.
+
+The run lifecycle:
+
+1. **Begin** — reclaim stale runs, then one conditional `UPDATE` takes the user's slot (also
+   enforcing "one run at a time" and the failure cap), and a second reserves budget. Either can
+   refuse with a reason: `signed_out` · `used_up` · `busy` · `failing` · `budget`.
+2. **Fallback** — if builds are used up, the request silently retries as an `assist` before
+   refusing, so the cheaper allowance is consumed first.
+3. **Choose the model server-side** — never from the request. A build uses the tier for *that*
+   build number; a repair uses the model that originally made the tool; anything else uses the
+   assist model.
+4. **Run** — stream the work through a `metered()` wrapper that sums every call's reported cost.
+5. **Settle** — charge what it actually cost (or the whole reservation if any call's cost is
+   unknown), release the slot and reservation, count a success or a failure. `waitUntil` keeps the
+   Worker alive until settling finishes, even after the response has ended.
+
+A repair is only free for a tool the free AI made *for this user*: the request's base HTML is
+SHA-256 hashed and looked up in `free_runs.output_hash`. Fixing a template, your own hand edits,
+or a tool built with your own key counts as a build.
+
+Each refusal has a specific, actionable message, and `AiProvider` mirrors the same logic in the
+app so the reason can be shown *before* the user tries.
+
+## Feedback → GitHub issues
+
+`apps/worker/src/feedback.ts` turns a feedback message into a labelled GitHub issue in
+`FEEDBACK_REPO`. It breaks `@mentions` with a zero-width space so a message cannot notify GitHub
+users, includes nothing about the sender, and rate-limits by a truncated SHA-256 of the IP
+(5/hour and 20/day per sender, 100/day overall). The email copy still goes through Formspree from
+the browser; the Worker only files the issue.
+
+## Model selection
+
+- `DEFAULT_MODEL = "anthropic/claude-opus-5.5"`, `DEFAULT_EFFORT = "medium"`.
+- `RECOMMENDED_MODELS` orders the picker; the first four are the benchmarked ones. Keep it in step
+  with `apps/web/src/workshop/model-guide.ts`.
+- The planner has its own default, `anthropic/claude-haiku-5.5` — it schedules rather than writes
+  code.
+- Reasoning is requested with `{ effort, exclude: true }`: better code, without paying to stream
+  back reasoning text nobody reads.
+- `npm run bench` runs the same prompts through several model/effort combinations through the
+  **real** `generateTool` path and writes `bench/results/*.json`, readable at `/dev/models` in
+  development or in the admin dashboard's Model Lab. `--dry` uses a fake model to check the
+  plumbing without spending credit.

@@ -1,0 +1,219 @@
+# 2. Repository map
+
+## Top level
+
+```
+Music Tool/
+├── apps/                 four deployable/runnable applications
+│   ├── web/              the React app (Firebase Hosting)
+│   ├── sandbox/          the page that executes tool code (Cloudflare Pages)
+│   ├── server/           local-only generation API (Hono on Node)
+│   └── worker/           free-AI + feedback API (Cloudflare Workers + D1)
+├── packages/             shared libraries, never deployed alone
+│   ├── protocol/         zod schemas + types shared by everything
+│   ├── sdk/              the Practice SDK (window.lab)
+│   └── generator/        OpenRouter client, prompts, validation loop
+├── templates/            17 starter tools; also the AI's examples
+├── tests/e2e/            Playwright browser tests
+├── scripts/              build, deploy, sound rendering, benchmarks, social images
+├── docs/                 roadmap, security model, this folder, ideation
+├── bench/results/        model-comparison runs (gitignored)
+├── firebase.json         hosting rewrites + headers
+├── firestore.rules       access control for every Firestore collection
+├── firestore.indexes.json
+├── deploy.json           public addresses of the live deployment
+├── playwright.config.ts  e2e config, incl. a synthesised fake microphone
+├── vitest.config.ts
+├── tsconfig.json         one config for the whole monorepo
+└── package.json          workspace root + all scripts
+```
+
+Two directories at the root — `app/` and `dist/` — are **leftovers from an unrelated earlier
+project**. They are empty or stale, untracked by git (`git ls-files app dist` returns nothing), and
+`dist/` is gitignored. Nothing in the current build references them. They can be deleted.
+
+## `apps/web` — the React app
+
+```
+apps/web/
+├── index.html                 Vite entry (becomes the app shell)
+├── vite.config.ts             React plugin, CSS-module naming, /api proxy, bench middleware
+├── prerender.ts               build plugin: head tags, sitemap.xml, robots.txt, analytics beacon
+├── prerender-snapshots.ts     post-build: renders public pages in headless Chromium
+├── public/                    icons, manifest, social share images, Search Console file
+└── src/
+    ├── main.tsx               createRoot → <App platform={createPlatform()} />
+    ├── global.css             base styles + shared utility classes
+    ├── config.ts              SANDBOX_ORIGIN
+    ├── app/                   shell: App, Header, Footer, providers, settings, theme, AI
+    ├── library/               home page, tool cards, templates index, SEO copy, file import/export
+    ├── tool/                  /t/:id run page, permission badges, open counter
+    ├── workshop/              /new and /t/:id/edit: AI bar, model guide, editor, console
+    ├── sandbox/               ToolFrame, SandboxController, InputBroker, YouTube panel, calibration
+    ├── practice/              routines: edit, play with a timer, recap, settings form
+    ├── calendar/              week/month calendar, drag-and-drop, planner chat
+    ├── lessons/               lesson list/detail/new, transcript parsing, AI cleanup hook
+    ├── community/             community list, published tool page, publish panel, ratings
+    ├── excerpts/              MusicXML import (zip/xml parsing) and the excerpt picker
+    ├── admin/                 admin dashboard, model lab, admin access check, bench config/store
+    ├── legal/                 terms and privacy pages
+    └── services/              every repository interface + its implementations
+```
+
+### `apps/web/src/services` — the data layer
+
+| File | Responsibility |
+|---|---|
+| `auth.ts` | `AppUser`, `AuthService`; `LocalAuthService` (guest) and `FirebaseAuthService` (Google) |
+| `tools.ts` | `ToolRecord`, `ToolVersionRecord`, `ToolRepository`, `IndexedDbToolRepository`, `newToolId`, `asNewTool` |
+| `firestore.ts` | Firestore versions of the tool, progress and lesson repositories |
+| `records.ts` | `OwnedRecord`, generic `RecordRepository<T>` over IndexedDB and Firestore, `moveRecords` |
+| `progress.ts` | What tools save with `lab.save` (`LocalProgressRepository`) |
+| `lessons.ts` | `LessonRecord`, `PlanItem`, `newLesson`, `applyDigest`, IndexedDB repository |
+| `routines.ts` | `RoutineRecord`, `Drill`, `SessionRecord`, `recentMissed`, `starterRoutine`, `routineFromLesson` |
+| `calendar.ts` | ISO-week maths, `CalendarWeek`, day mutations, streak counting |
+| `planner.ts` | Builds the planner's JSON context, describes proposals, applies accepted actions |
+| `excerpts.ts` | `ExcerptRecord`, size-trimming for storage, conversion to the SDK's `Excerpt` |
+| `community.ts` | `PublishedTool`, `Review`, Firestore and device implementations, rating helpers |
+| `user-settings.ts` | `SettingsRepository`, localStorage and Firestore versions, legacy migration |
+| `secrets.ts` | AES-GCM encrypted API-key storage with a non-extractable IndexedDB `CryptoKey` |
+| `generation.ts` | `ToolGenerator` interface; browser, server and free implementations; NDJSON stream reader |
+| `profiles.ts` | Tiny per-account profile for the admin dashboard |
+| `analytics.ts` | Day-bucketed counters written to Firestore; `NoAnalytics` elsewhere |
+| `firebase.ts` | Reads `VITE_FIREBASE_*`, initialises app/auth/Firestore, optional GA |
+| `latency.ts` | Device microphone-latency value in localStorage |
+| `data.ts` | Export/import everything as one JSON file; bulk deletes |
+| `move.ts` | Resumable guest → account migration for tools and lessons |
+| `recent.ts` | Which tools this person opened last, per account, on this device only |
+
+## `apps/sandbox` — the tool runtime
+
+```
+apps/sandbox/
+├── run.html         the document that runs a tool (loads src/run.ts, empty body)
+├── src/run.ts       bootstrap: installs lab, receives one tool, executes it, forwards logs
+├── youtube.html     a separate trusted document for the YouTube IFrame player
+├── src/youtube.ts   that player's logic
+├── headers.mjs      the exact security headers (shared by dev server and Pages _headers)
+├── headers.test.ts  asserts the headers stay correct
+├── config.mjs       SANDBOX_ORIGIN / APP_ORIGINS from env, with local defaults
+├── server.mjs       minimal static server so local dev sends production headers
+├── vite.config.ts   two entries (run, youtube); dist/ locally, dist-prod/ for deploy
+└── public/sounds/ms-basic/   committed MP3 sample library + its MIT licence
+```
+
+`headers.mjs` is the single source of truth for the sandbox's CSP. `server.mjs` uses it directly,
+and `scripts/build-prod.mjs` turns it into a Cloudflare `_headers` file. Never copy those headers
+by hand.
+
+## `apps/server` — local generation API
+
+Four files. `main.ts` loads `.env`, builds an OpenRouter client if a key exists, and serves
+`app.ts` on loopback only. `app.ts` is the Hono app (`/api/status`, `/api/models`,
+`/api/generate`, `/api/plan`, `/api/lesson`). `sources.ts` reads the SDK reference and templates
+off disk on every request so edits show up without a restart.
+
+This server **never runs in production** — the live site builds with `VITE_API=off`.
+
+## `apps/worker` — free AI and feedback
+
+```
+apps/worker/
+├── src/index.ts     Workers entry: routes /feedback, else the free app
+├── src/app.ts       /free/offer, /free/status, /free/generate, /free/lesson, /free/plan
+├── src/store.ts     D1 accounting: conditional UPDATEs so two requests can't take the last slot
+├── src/config.ts    parses FREE_TIERS / budgets / caps from wrangler vars
+├── src/auth.ts      verifies Firebase ID tokens against Google's JWKS with `jose`
+├── src/feedback.ts  POST /feedback → a GitHub issue, rate-limited
+├── src/sources.ts   templates + reference bundled at build time (no filesystem on Workers)
+├── migrations/      four D1 migrations
+└── wrangler.toml    vars, D1 binding, build command
+```
+
+## `packages/protocol` — the shared contract
+
+Every schema both sides of a boundary agree on.
+
+| File | Contains |
+|---|---|
+| `manifest.ts` | `SDK_VERSION`, `CATEGORIES`, `PERMISSIONS`, `LIMITS`, `ToolManifestSchema`, `ToolSchema` |
+| `tool-file.ts` | `parseToolFile` / `serializeToolFile` — the single-HTML-file format |
+| `messages.ts` | Every host ↔ sandbox message, `InputEvent`, `jsonByteLength` |
+| `settings.ts` | `SettingField`, `resolveSettings`, `SessionResultSchema`, `ReviewItemsSchema` |
+| `generate.ts` | `GenerateRequest`/`Event`, `GenerateUsage`, `ModelInfo`, `FreeTier`/`Offer`/`Status` |
+| `lesson.ts` | `LessonDigest`, `DigestLessonRequest`, limits |
+| `planner.ts` | `PlannerAction` union, `PlannerReply`, `PlannerRequest`, default planner model |
+| `excerpt.ts` | `Excerpt`, `ExcerptMeasure`, `ExcerptNote`, size limits |
+| `youtube.ts` | Video ID parsing and the bounded playback options |
+| `user-settings.ts` | `UserSettings` with `.catch()` defaults on every field |
+| `lint.ts` | Six static rules checked on generated tool code before it ever runs |
+| `zod-config.ts` | `z.config({ jitless: true })` — imported first by every schema module |
+
+## `packages/sdk` — the `lab` object
+
+| File | Gives tools |
+|---|---|
+| `index.ts` | `installLab()` — assembles and freezes `window.lab` |
+| `clock.ts` | `lab.clock`: Tone.Transport, meter, swing, count-in, tempo maps, ranges/loops |
+| `sound.ts` | `lab.sound`: click, note, chord, sequence, drum, drone, master volume |
+| `sound-catalog.ts` | Which instruments/drums exist and which notes are sampled |
+| `samples.ts` | Lazy MP3 sample loading, MP3 leading-silence trimming |
+| `theory.ts` | `lab.theory`, built on `tonal` |
+| `patterns.ts` | `lab.patterns`: rhythm grids, grooves, comping, melodies, transforms |
+| `voicings.ts` | `lab.voicings`: keyboard inversions, guitar shapes, voice leading |
+| `parts.ts` | `lab.parts` / `lab.band`: named layers with mute/solo on the downbeat |
+| `position.ts` | Pure bar/beat/tick maths, tempo maps, range resolution |
+| `notation.ts` | `lab.notation`, lazy-loads `abcjs` |
+| `excerpt.ts` | `lab.excerpt`: an imported MusicXML passage as timed notes + ABC |
+| `random.ts` | `lab.random`, including `seeded()` for repeatable exercises |
+| `youtube.ts` | `lab.youtube`: offer a video through the host |
+| `input/mic.ts`, `input/midi.ts` | `lab.mic`, `lab.midi` — events forwarded by the host |
+| `input/analysis.ts` | Pitch detection, onset detection, MIDI parsing (also run in the app's worklet) |
+| `input/match.ts` | `lab.score.match`: early/late/missed/extra scoring |
+| `input/calibration.ts` | Pure microphone-latency maths |
+| `input/time.ts` | Wall clock ↔ audio clock conversion |
+| `ui/components.ts` | `defineComponents`: registers the ten `<lab-*>` custom elements |
+| `ui/elements/*.ts` | One file per element (`keyboard.ts`, `score.ts`, …); `shared.ts` holds the base class and helpers |
+| `ui/styles.ts` | The base stylesheet and theme variables injected into every tool |
+| `ui/announce.ts` | `lab.announce()` — a polite screen-reader status line |
+
+## `packages/generator` — AI
+
+| File | Does |
+|---|---|
+| `openrouter.ts` | Streaming chat client, model list, key check, `DEFAULT_MODEL`, `RECOMMENDED_MODELS` |
+| `prompt.ts` | `buildSystemPrompt` (cached prefix) and `buildUserMessage` per mode |
+| `extract.ts` | Pulls the ` ```html ` block out of a reply, parses and validates it |
+| `generate.ts` | The retry loop: generate → validate → feed problems back → retry |
+| `lesson.ts` | Lesson transcript → `LessonDigest` |
+| `planner.ts` | Calendar chat turn → `PlannerReply` with proposed actions |
+
+Runs **unchanged in three environments**: the browser (user's key), Node (`apps/server`) and
+Cloudflare Workers (`apps/worker`). That is why it only uses `fetch` and takes its documents as
+arguments rather than reading them from disk.
+
+## `templates/` — 17 starter tools
+
+Each is a complete tool file. They are simultaneously library starters, AI few-shot examples and
+integration tests for the SDK. `templates.test.ts` enforces the manifest, the sandbox lint rules,
+presettable settings, result reporting and review support.
+
+| Category | Templates |
+|---|---|
+| Metronome | `gap-click-ramp` |
+| Play-along | `chord-play-along`, `groove-pads`, `youtube-practice` |
+| Rhythm | `rhythm-reading`, `trade-fours` |
+| Ear training | `interval-ear`, `chord-quality-ear`, `scale-ear`, `pitch-match` |
+| Technique | `practice-timer`, `intonation-drone`, `tuner-long-tones` |
+| Sight-reading | `note-reader` |
+| Theory | `fretboard-finder`, `keyboard-note-finder`, `chord-voicing-lab` |
+
+## `scripts/`
+
+| Script | npm script | Purpose |
+|---|---|---|
+| `build-prod.mjs` | `build:prod` | Builds both apps with production env from `deploy.json`, writes `_headers` and `deploy-meta.json` |
+| `deploy.mjs` | `deploy:app`, `deploy:sandbox` (+ `worker`) | Build then publish to Firebase / Cloudflare Pages / Workers |
+| `render-sounds.ts` | `sounds` | Renders MP3s from MuseScore's MS Basic SoundFont |
+| `benchmark.ts` | `bench` | Runs the same prompts through several models, writes `bench/results/*.json` |
+| `social-images.ts` | `social-images` | Draws icons and 1200×630 share images with Playwright |

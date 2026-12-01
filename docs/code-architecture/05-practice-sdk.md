@@ -1,0 +1,181 @@
+# 5. The Practice SDK (`window.lab`)
+
+> [`packages/sdk/REFERENCE.md`](../../packages/sdk/REFERENCE.md) is the complete, authoritative API
+> documentation — 572 lines, written for both humans and the AI, and fed verbatim into the system
+> prompt. This document explains **how the package is organised** and the design decisions behind
+> it. When they disagree, REFERENCE.md wins.
+
+## How it is assembled
+
+`installLab(host)` in `packages/sdk/src/index.ts` is called once by the sandbox bootstrap, before
+any tool code runs. It:
+
+1. builds `sound` → `clock` (which needs sound for the click) → `parts` → `band` (needs both);
+2. resolves the tool's declared settings against the host's presets/defaults and freezes them;
+3. assembles the `lab` object, freezing each namespace;
+4. defines `window.lab` as non-writable, non-configurable;
+5. installs the base stylesheet (`ui/styles.ts`) and defines the ten `<lab-*>` custom elements;
+6. registers capture-phase `pointerdown` and `keydown` listeners that call `sound.unlock()`,
+   because browsers only start audio after a user gesture.
+
+What the SDK needs from its embedder is the small `LabHost` interface — manifest, `request()`,
+`onInput()`, optional settings/defaults/review/excerpt/latency, and a `report()` callback. That is
+the entire coupling between the SDK and the sandbox, which is why the SDK's pure modules can be
+unit-tested in plain Node.
+
+## The `lab` surface
+
+| Namespace | What it is for |
+|---|---|
+| `lab.version`, `lab.tool` | The SDK version and the running tool's frozen manifest |
+| `lab.clock` | Musical time on Tone.Transport |
+| `lab.sound` | Clicks, notes, chords, sequences, drums, drones, master volume |
+| `lab.patterns` | Beat-relative rhythms, grooves, comping, melodies — composable |
+| `lab.voicings` | Keyboard inversions, guitar shapes, voice leading |
+| `lab.parts`, `lab.band` | Named backing layers with mute/solo/volume; a ready-made band |
+| `lab.theory` | Scales, chords, intervals (built on `tonal`) |
+| `lab.notation` | Staff notation (lazy-loads `abcjs`) |
+| `lab.random` | Pickers, shuffles, `seeded()` for repeatable exercises |
+| `lab.mic`, `lab.midi` | Input the host listens for, forwarded as musical events |
+| `lab.score` | `match`, `timing`, `cents`, `pitch`, `windows` |
+| `lab.excerpt` | A passage of real music the musician imported |
+| `lab.youtube` | Offer one video for the app to play |
+| `lab.settings` | Values a routine preset, or the musician's preferences |
+| `lab.review` | Items to bring back that this drill missed recently |
+| `lab.result(...)` | Report the session tally for the recap and history |
+| `lab.announce(...)` | A polite screen-reader status line |
+| `lab.save` / `lab.load` | Per-tool JSON storage, ≤ 100 KB |
+
+## Design decisions worth knowing
+
+### One audio engine, never two
+
+`new AudioContext()` is a lint error. Every tool shares the SDK's Tone.js context, so the clock,
+samples, parts and drones all agree on one timeline. This is what makes the `time` value from a
+clock callback meaningful across every other API.
+
+### Written tempo vs played tempo
+
+`lab.clock.bpm` is the **written** tempo. `lab.clock.speed` (0.25–2) multiplies it. Tempo maps and
+range tempo plans also hold written tempos. Every callback receives both:
+
+```ts
+{ time, bar, beat, step, bpm, writtenBpm, countingIn, isDownbeat, pass, passStart, ui }
+```
+
+`bpm` is what is actually being played — use it for timing maths (`60 / bpm` seconds per beat).
+`writtenBpm` is what the score says. Callbacks schedule sound with `time` and do visual work inside
+`ui(() => …)`, which Tone's `Draw` runs when the sound is *heard* rather than when it was
+scheduled.
+
+### Three clocks, explicitly converted
+
+| Clock | Where it lives | Bridged by |
+|---|---|---|
+| Audio clock | Inside the sandbox (Tone) | — |
+| Wall clock (`performance.timeOrigin + performance.now()`) | `InputEvent.at`, crossing the iframe | `input/time.ts` |
+| Scheduler lookahead | `clock.now()` runs ahead of what is heard | `clock.inputTime()` = "now" as heard |
+
+Input events cross the boundary in wall-clock milliseconds because that is the only timeline both
+documents share. The SDK converts them to its own audio clock and subtracts the device's measured
+microphone latency, so a tool comparing `onset.time` with a callback's `time` is comparing like
+with like.
+
+### Ranges replace manual bar counting
+
+`lab.clock.setRange({ from, bars, repeat, tempo })` handles count-in, looping a few bars and
+ramping tempo per pass. Callbacks still report the musical `bar`/`beat` *inside* the range while
+`time` increases monotonically, so `chords[bar % chords.length]` keeps working and
+`lab.score.match` can score across every pass (`result.passes` gives each pass's tally).
+`position.ts` holds all of this as pure, unit-tested functions.
+
+### Samples degrade gracefully
+
+Sampled instruments are MP3s at every third semitone, committed under
+`apps/sandbox/public/sounds/ms-basic/` and rendered by `npm run sounds` from MuseScore's MS Basic
+SoundFont (MIT — the licence file must stay with them). Until samples arrive, a synth stand-in
+plays (`STAND_IN` / `DRUM_STAND_IN` in `sound.ts`), so a tool is never silent on first click.
+`samples.ts` trims the ~25 ms of leading silence MP3 encoders add, otherwise every sampled note
+would be late.
+
+### Pure modules are unit-tested, impure ones are e2e-tested
+
+Pure, with Vitest suites: `position`, `patterns`, `voicings`, `excerpt`, `input/analysis`,
+`input/match`. Anything touching Tone.js, the DOM or custom elements is covered by Playwright
+against real Chromium instead.
+
+`input/analysis.ts`'s `OnsetDetector` is pure enough that the **app** stringifies it
+(`OnsetDetector.toString()`) into an AudioWorklet source — the same tested code runs on the audio
+thread.
+
+## UI components
+
+Ten custom elements, one file each in `ui/elements/` (shared base class and helpers in
+`ui/elements/shared.ts`). Each file exports a factory that takes the SDK services the element uses
+(clock, sound, notation, mic, midi) and returns its class; `defineComponents` in `ui/components.ts`
+calls them and registers each tag:
+
+`<lab-play-button>` · `<lab-tempo>` · `<lab-slider>` · `<lab-beats>` · `<lab-pads>` ·
+`<lab-keyboard>` · `<lab-fretboard>` · `<lab-staff>` · `<lab-score>` · `<lab-tuner>`
+
+They exist so every tool — hand-written, templated or AI-generated — looks like one product and
+behaves accessibly **without the author thinking about it**. Accessibility is built into the
+components rather than requested in the prompt: instruments are a single Tab stop with arrow-key
+movement, Enter/Space plays a fret or key, fretboards have standard inlays at 3/5/7/9/12/15/17/
+19/21/24, strings are numbered the way players number them (high E is string 1), and sliders are
+named with their units.
+
+`<lab-score>` is the most capable. It renders ABC, follows the clock with a playhead, produces
+`expected()` notes for scoring, accepts `mark(result)` to colour each note by how early or late it
+was, supports measure selection for choosing a loop range, and re-lays-out on resize while keeping
+its marks and selection.
+
+Styling is CSS variables (`--lab-accent`, `--lab-ink`, `--lab-surface`, …) plus helper classes
+(`lab-card`, `lab-row`, `lab-stack`, `lab-big`, `lab-good`, `lab-bad`, …), so light and dark themes
+work without any tool handling them. The host sends `{ type: "theme" }` when the musician switches.
+
+## Settings, results and review — the routine contract
+
+These three are what make a tool usable as a *drill* rather than just a toy. All three are
+optional, and all three are checked for every template by `templates.test.ts`.
+
+```jsonc
+// in the manifest
+"settings": [
+  { "key": "bpm", "label": "Tempo", "type": "number", "default": 80, "min": 40, "max": 200, "unit": "BPM" }
+],
+"review": true
+```
+
+```js
+// at startup
+if (lab.settings.preset) applySettings(lab.settings.values);   // a routine chose these
+
+// whenever the tally changes (each call replaces the previous report)
+lab.result({
+  summary: "18 of 20 intervals, best streak 9",
+  attempts: 20, correct: 18,
+  measurements: { "average ms off": 23 },
+  missed: ["minor 6th ascending"],
+});
+
+// when choosing the next question
+const bringBack = lab.review;   // what this drill missed in recent sessions
+```
+
+Setting field types: `number` (with `min`/`max`/`step`/`unit`), `select` (with options),
+`text`, `boolean`. Keys match `/^[a-zA-Z][a-zA-Z0-9_]{0,31}$/`, maximum 16 per tool, keys unique.
+
+Precedence for a value (`resolveSettings` in `protocol/src/settings.ts`):
+
+```
+routine preset  →  musician preference defaults (bpm, clef, sound)  →  the field's own default
+```
+
+Unknown keys are dropped, out-of-range numbers are clamped, invalid values fall back to the
+default. **A tool can never receive a setting value it did not declare**, and the check runs on
+both the host side (`SandboxController`) and the SDK side.
+
+`lab.review` is only populated when the manifest says `"review": true`, is capped at 30 items of
+60 characters, and uses the tool's own wording from `lab.result({ missed })` — so the loop closes
+without any shared vocabulary between the app and the tool.
