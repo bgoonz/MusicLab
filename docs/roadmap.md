@@ -150,6 +150,8 @@ Limited sponsored builds and assists let signed-in users try the hosted models. 
 
 Paid requests use the platform’s OpenRouter account. Reserve funds or credits before a generation, reconcile actual usage on completion, and protect against retries and concurrent double spending. Show balances and purchase history, explain failed-generation and refund handling, and disclose prices, payment costs, and the service margin before checkout. Set spending alerts and a hard budget, and publish clear terms for sponsored and purchased credits. Keep live charging off until this work is explicitly enabled.
 
+The [competition and monetization plan](competition-and-monetization.md) compares similar products and proposes plans, prices, margins, and a rollout order built on this ledger.
+
 ### Phase 20 — Practice-first polish and accessibility
 
 An AI-driven hands-on audit (30 November 2026) checked all 17 templates, the custom tools, and the signed-in pages on desktop and at 390 px. Most of its findings hold up against the code. This phase collects the ones that change how practice feels; findings that belong to a feature area are listed under phases 12, 14, 10, and 11.
