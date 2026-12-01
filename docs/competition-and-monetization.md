@@ -156,6 +156,8 @@ Each new signed-in user gets 2 Opus builds at low effort, then 10 GPT-6.2 Sol bu
 
 **Decided 1 December: either side can pay for lessons.** Live lessons aren't a teacher feature. Any account can start or join a lesson, whether they're the teacher or the student, and whichever person holds a plan or credits pays for what costs money (today, the TURN relay). When subscriptions come, a plan that includes live lessons must be open to anyone, students included, and one paid person in a call is enough. Don't gate starting a lesson on being a teacher or on the Teacher plan.
 
+**Decided 1 December: subscribers get the relay cheaper.** Lessons are free whenever the call connects directly; only the TURN relay costs money. Without a plan, the relay is $1 of credit per hour. Any plan (Pro or Teacher, whoever holds it) includes a few relay hours a month, then charges $0.50 an hour. Both stay well above what the relay costs (about $0.15–0.30 an hour at most, and nothing within Cloudflare's free 1,000 GB a month). When plans are built, have `POST /free/turn` check the payer's plan for included hours and the lower price; the price is already a setting (`TURN_HOUR_USD`).
+
 ### Other sources of revenue, later
 
 - **Creator payouts on the catalog.** Pay teachers and creators a share when people buy premium tool packs or follow their routines. This needs real catalog traffic first, so wait until phase 15 (profiles and Discover) ships.
