@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanProfile, matchesProfile, usernameProblem, type PublicProfile } from "./public-profiles";
+import { cleanProfile, matchesProfile, threadComments, usernameProblem, youtubeId, type PublicProfile } from "./public-profiles";
 
 describe("usernameProblem", () => {
   it("accepts simple names and rejects bad shapes and reserved words", () => {
@@ -28,5 +28,18 @@ describe("matchesProfile", () => {
     expect(matchesProfile(profile, "jazz brooklyn", "")).toBe(true);
     expect(matchesProfile(profile, "jazz piano", "")).toBe(false);
     expect(matchesProfile(profile, "", "guitar")).toBe(false);
+  });
+});
+
+describe("posts", () => {
+  it("reads YouTube links in their usual shapes", () => {
+    expect(youtubeId("https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=10")).toBe("dQw4w9WgXcQ");
+    expect(youtubeId("https://youtu.be/dQw4w9WgXcQ")).toBe("dQw4w9WgXcQ");
+    expect(youtubeId("https://example.com/video")).toBeNull();
+  });
+  it("threads replies under their comment, one level", () => {
+    const c = (id: string, parentId: string | null, createdAt: number) => ({ id, uid: "u", name: "n", text: id, parentId, createdAt });
+    const threads = threadComments([c("r1", "a", 3), c("a", null, 1), c("b", null, 2), c("orphan", "gone", 4)]);
+    expect(threads.map((t) => [t.comment.id, t.replies.map((r) => r.id)])).toEqual([["a", ["r1"]], ["b", []], ["orphan", []]]);
   });
 });

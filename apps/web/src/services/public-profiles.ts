@@ -1,4 +1,4 @@
-import { collection, doc, getDoc, getDocs, limit, orderBy, query, runTransaction, where, type Firestore } from "firebase/firestore";
+import { collection, deleteDoc, doc, getCountFromServer, getDoc, getDocs, limit, orderBy, query, runTransaction, setDoc, where, type Firestore } from "firebase/firestore";
 import type { PublishedTool } from "./community";
 
 /**
@@ -104,4 +104,122 @@ export function matchesProfile(profile: PublicProfile, search: string, instrumen
   if (!words.length) return true;
   const haystack = [profile.displayName, profile.username, profile.bio, profile.city, ...profile.instruments].join(" ").toLowerCase();
   return words.every((word) => haystack.includes(word));
+}
+
+// ---------- posts (phase 15) ----------
+
+export interface Post {
+  id: string;
+  uid: string;
+  username: string;
+  displayName: string;
+  title: string;
+  /** Plain text; blank lines separate paragraphs. */
+  body: string;
+  /** Published community tools shown as cards under the post. */
+  toolIds: string[];
+  /** One optional YouTube link. */
+  youtube: string;
+  status: "draft" | "published";
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface PostComment {
+  id: string;
+  uid: string;
+  name: string;
+  text: string;
+  /** null for a top-level comment, or the comment it replies to (one level only). */
+  parentId: string | null;
+  createdAt: number;
+}
+
+export const POST_LIMITS = { title: 120, body: 10_000, tools: 6, comment: 1000 } as const;
+
+const postsCol = (db: Firestore) => collection(db, "posts");
+
+/** A YouTube watch, short or embed link, as its video id, or null. */
+export function youtubeId(link: string): string | null {
+  const match = /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/.exec(link.trim());
+  return match?.[1] ?? null;
+}
+
+/** Comments with their replies under them, oldest first (replies to a missing parent go top level). */
+export function threadComments(comments: PostComment[]): { comment: PostComment; replies: PostComment[] }[] {
+  const sorted = [...comments].sort((a, b) => a.createdAt - b.createdAt);
+  const ids = new Set(sorted.map((c) => c.id));
+  const top = sorted.filter((c) => !c.parentId || !ids.has(c.parentId));
+  return top.map((comment) => ({ comment, replies: sorted.filter((r) => r.parentId === comment.id) }));
+}
+
+export async function savePost(db: Firestore, post: Post): Promise<Post> {
+  const clean: Post = {
+    ...post,
+    title: post.title.trim().slice(0, POST_LIMITS.title) || "Untitled",
+    body: post.body.slice(0, POST_LIMITS.body),
+    toolIds: [...new Set(post.toolIds)].slice(0, POST_LIMITS.tools),
+    youtube: youtubeId(post.youtube) ? post.youtube.trim() : "",
+    updatedAt: Date.now(),
+  };
+  await setDoc(doc(postsCol(db), clean.id), clean);
+  return clean;
+}
+
+export const newPostId = () => `post-${crypto.randomUUID().slice(0, 12)}`;
+
+export async function getPost(db: Firestore, id: string): Promise<Post | null> {
+  const snapshot = await getDoc(doc(postsCol(db), id));
+  return snapshot.exists() ? (snapshot.data() as Post) : null;
+}
+
+export async function deletePost(db: Firestore, id: string) {
+  await deleteDoc(doc(postsCol(db), id));
+}
+
+/** A musician's posts: published ones for everyone, drafts too for their owner. */
+export async function postsBy(db: Firestore, uid: string, includeDrafts: boolean): Promise<Post[]> {
+  const q = includeDrafts ? query(postsCol(db), where("uid", "==", uid)) : query(postsCol(db), where("uid", "==", uid), where("status", "==", "published"));
+  return (await getDocs(q)).docs.map((d) => d.data() as Post).sort((a, b) => b.createdAt - a.createdAt);
+}
+
+export async function recentPosts(db: Firestore, count = 24): Promise<Post[]> {
+  const snapshot = await getDocs(query(postsCol(db), where("status", "==", "published"), orderBy("createdAt", "desc"), limit(count)));
+  return snapshot.docs.map((d) => d.data() as Post);
+}
+
+export async function likeCount(db: Firestore, postId: string): Promise<number> {
+  return (await getCountFromServer(collection(db, "posts", postId, "likes"))).data().count;
+}
+
+export async function hasLiked(db: Firestore, postId: string, uid: string) {
+  return (await getDoc(doc(db, "posts", postId, "likes", uid))).exists();
+}
+
+export async function setLiked(db: Firestore, postId: string, uid: string, liked: boolean) {
+  const ref = doc(db, "posts", postId, "likes", uid);
+  if (liked) await setDoc(ref, { uid, at: Date.now() });
+  else await deleteDoc(ref);
+}
+
+export async function listComments(db: Firestore, postId: string): Promise<PostComment[]> {
+  return (await getDocs(collection(db, "posts", postId, "comments"))).docs.map((d) => d.data() as PostComment);
+}
+
+export async function addComment(db: Firestore, postId: string, comment: Omit<PostComment, "id" | "createdAt">): Promise<PostComment> {
+  const full: PostComment = { ...comment, text: comment.text.trim().slice(0, POST_LIMITS.comment), id: crypto.randomUUID().slice(0, 12), createdAt: Date.now() };
+  await setDoc(doc(db, "posts", postId, "comments", full.id), full);
+  return full;
+}
+
+export async function deleteComment(db: Firestore, postId: string, commentId: string) {
+  await deleteDoc(doc(db, "posts", postId, "comments", commentId));
+}
+
+/** Remove the public profile, its username and posts (when the account is deleted). */
+export async function deletePublicProfile(db: Firestore, uid: string) {
+  const profile = await getProfileByUid(db, uid);
+  for (const post of await postsBy(db, uid, true)) await deletePost(db, post.id);
+  if (profile) await deleteDoc(doc(db, "usernames", profile.username));
+  await deleteDoc(doc(db, "publicProfiles", uid));
 }

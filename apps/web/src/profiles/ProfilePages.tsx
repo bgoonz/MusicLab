@@ -4,8 +4,8 @@ import { useServices } from "../app/services";
 import { usePageMeta } from "../app/page-meta";
 import type { PublishedTool } from "../services/community";
 import {
-  LEVELS, PROFILE_LIMITS, getProfileByUid, getProfileByUsername, matchesProfile, publishedBy, recentProfiles, saveProfile, usernameProblem,
-  type Level, type PublicProfile,
+  LEVELS, PROFILE_LIMITS, getProfileByUid, getProfileByUsername, matchesProfile, postsBy, publishedBy, recentPosts, recentProfiles, saveProfile, usernameProblem,
+  type Level, type Post, type PublicProfile,
 } from "../services/public-profiles";
 import { classes } from "../app/classes";
 
@@ -19,6 +19,7 @@ export function ProfilePage() {
   const { db, user } = useServices();
   const [profile, setProfile] = useState<PublicProfile | null | undefined>(undefined);
   const [shelf, setShelf] = useState<PublishedTool[]>([]);
+  const [posts, setPosts] = useState<Post[]>([]);
   usePageMeta(profile ? `${profile.displayName} (@${profile.username}) | Practice Lab` : "Musician | Practice Lab", profile?.bio.slice(0, 150) ?? "", { index: Boolean(profile) });
 
   useEffect(() => {
@@ -30,10 +31,13 @@ export function ProfilePage() {
     void getProfileByUsername(db, username).then(async (found) => {
       if (!live) return;
       setProfile(found);
-      if (found) setShelf(await publishedBy(db, found.uid));
+      if (found) {
+        setShelf(await publishedBy(db, found.uid));
+        setPosts(await postsBy(db, found.uid, found.uid === user.id).catch(() => []));
+      }
     }).catch(() => live && setProfile(null));
     return () => { live = false; };
-  }, [db, username]);
+  }, [db, username, user.id]);
 
   if (profile === undefined) return <main className={c("page")} />;
   if (!profile) {
@@ -63,7 +67,25 @@ export function ProfilePage() {
           {profile.links.map((link) => <li key={link} style={{ listStyle: "none" }}><a href={link} rel="nofollow noopener noreferrer ugc" target="_blank">{new URL(link).hostname.replace(/^www\./, "")}</a></li>)}
         </ul>
       )}
-      {profile.uid === user.id && <p><Link to="/profile" className={c("button")}>Edit your profile</Link></p>}
+      {profile.uid === user.id && (
+        <p className={c("row")}>
+          <Link to="/profile" className={c("button")}>Edit your profile</Link>
+          <Link to="/posts/new" className={c("button primary")} data-testid="new-post">Write a post</Link>
+        </p>
+      )}
+      {posts.length > 0 && (
+        <section aria-labelledby="posts-title">
+          <h2 id="posts-title">Posts</h2>
+          <ul data-testid="profile-posts">
+            {posts.map((post) => (
+              <li key={post.id}>
+                <Link to={`/posts/${post.id}`}>{post.title}</Link>
+                <span className={c("muted small")}> · {new Date(post.createdAt).toLocaleDateString()}{post.status === "draft" ? " · draft" : ""}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <section aria-labelledby="shelf-title">
         <h2 id="shelf-title">Published tools</h2>
         {shelf.length === 0 ? <p className={c("muted")}>Nothing published yet.</p> : (
@@ -191,6 +213,7 @@ export function DiscoverPage() {
   const [profiles, setProfiles] = useState<PublicProfile[] | null>(null);
   const [search, setSearch] = useState("");
   const [instrument, setInstrument] = useState("");
+  const [posts, setPosts] = useState<Post[]>([]);
 
   useEffect(() => {
     if (!db) {
@@ -198,6 +221,7 @@ export function DiscoverPage() {
       return;
     }
     void recentProfiles(db).then(setProfiles).catch(() => setProfiles([]));
+    void recentPosts(db).then(setPosts).catch(() => setPosts([]));
   }, [db]);
 
   const instruments = useMemo(() => [...new Set((profiles ?? []).flatMap((p) => p.instruments))].sort(), [profiles]);
@@ -219,6 +243,17 @@ export function DiscoverPage() {
           {instruments.map((i) => <option key={i} value={i}>{i}</option>)}
         </select>
       </div>
+      {posts.length > 0 && !search && !instrument && (
+        <section aria-labelledby="recent-posts">
+          <h2 id="recent-posts">Recent posts</h2>
+          <ul data-testid="discover-posts">
+            {posts.slice(0, 8).map((post) => (
+              <li key={post.id}><Link to={`/posts/${post.id}`}>{post.title}</Link> <span className={c("muted small")}>by <Link to={`/u/${post.username}`}>{post.displayName}</Link></span></li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <h2>Musicians</h2>
       {profiles === null ? null : shown.length === 0 ? <p className={c("muted")}>No musicians match yet.</p> : (
         <div className={c("cards")} data-testid="discover-list">
           {shown.map((profile) => (
