@@ -162,7 +162,7 @@ service cloud.firestore {
       allow list: if request.auth != null
         && (resource.data.hostId == request.auth.uid || resource.data.guestId == request.auth.uid);
       allow create: if request.auth != null
-        && request.resource.data.keys().hasOnly(['id', 'title', 'hostId', 'hostName', 'guestId', 'guestName', 'hostSession', 'guestSession', 'offer', 'answer', 'status', 'createdAt', 'endedAt', 'recordingBy'])
+        && request.resource.data.keys().hasOnly(['id', 'title', 'hostId', 'hostName', 'guestId', 'guestName', 'hostSession', 'guestSession', 'offer', 'answer', 'status', 'createdAt', 'endedAt', 'recordingBy', 'expiresAt'])
         && request.resource.data.id == roomId
         && request.resource.data.hostId == request.auth.uid
         && request.resource.data.guestId == null
@@ -199,7 +199,7 @@ service cloud.firestore {
       match /transcript/{segmentId} {
         allow read: if inLiveRoom(roomId);
         allow create: if inLiveRoom(roomId)
-          && request.resource.data.keys().hasOnly(['speakerId', 'speakerName', 'text', 'at'])
+          && request.resource.data.keys().hasOnly(['speakerId', 'speakerName', 'text', 'at', 'expiresAt'])
           && request.resource.data.speakerId == request.auth.uid
     // Public musician profiles (phase 15). A username belongs to one account: the usernames entry
     // and the profile are written together, and each must agree with the other after the write.

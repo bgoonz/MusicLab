@@ -28,12 +28,21 @@ Amounts are integers in millionths of a US dollar of **model cost** (what OpenRo
 6. **No negative balances.** A refund or negative adjustment that would take the balance below zero is refused (`insufficient`); handle it by hand (for example, a partial refund).
 7. **Corrections are new entries**, never edits: an `adjustment` with a note.
 
-## Open questions before selling
+## Decided (1 December 2026)
 
-- How long purchased credit stays valid (OpenRouter's own credits can expire after a year).
-- Minimum purchase and pack sizes, given Stripe's fixed $0.30 per payment.
-- Whether bring-your-own-key users can also buy credits, and how the app chooses between them.
-- App Check or other abuse controls before raising paid capacity.
+- **Price:** packs are the AI cost plus 40% (`CREDIT_PACKS` in `apps/worker/wrangler.toml`): $5 for $3.57 of AI, $10 for $7.14, $25 for $17.86. Stripe's fee (2.9% + $0.30) comes out of the markup, about 9% of a $5 pack and 3% of a $25 one.
+- **Credits never expire.**
+- **Your own key pays first.** With an OpenRouter key added, every request uses it; the free allowance and credits aren't touched. Settings explains the order (`app/Credits.tsx`).
+- **Refunds:** unused credit is refunded on request, and automatically when an account is deleted. `POST /free/credits/refund` takes the unused credit off the balance (an `adjustment`; held credit stays) and records a row in `refund_requests` (`migrations/0006_refund_requests.sql`). Refund it from the Stripe dashboard to the card that paid, within 10 days (the terms say so), then mark the row done:
+  `npx wrangler@4 d1 execute practice-lab-free --remote --command "SELECT * FROM refund_requests WHERE status = 'open'"`
+  `npx wrangler@4 d1 execute practice-lab-free --remote --command "UPDATE refund_requests SET status = 'done', done_at = unixepoch() * 1000 WHERE id = '…'"`
+  Refund only what was paid for: if some of the balance came from a `grant`, refund less.
+- **Sales tax: Stripe Tax** (`STRIPE_TAX = "true"`). Before going live, turn Stripe Tax on in the dashboard and add your registrations, or checkout fails. Prices are shown before tax; tax is added at checkout from the buyer's address.
+- **App Check before going live.** With `APP_CHECK = "true"`, checkout and paid requests need a Firebase App Check token. Setup:
+  1. In the Firebase console, App Check → register the web app with **reCAPTCHA Enterprise** (create the site key in Google Cloud, allowing practicelabmusic.com).
+  2. Build the app with `VITE_APP_CHECK_SITE_KEY` set to that site key.
+  3. Set `APP_CHECK_PROJECT_NUMBER` (Project settings → General) in `wrangler.toml`, deploy, check checkout works, then set `APP_CHECK = "true"`.
+- **Subscriptions** (Pro, Teacher) come after credit packs.
 
 ## Checks
 

@@ -9,7 +9,7 @@ import { classes } from "../app/classes";
 import type { AppUser } from "../services/auth";
 import { newLesson } from "../services/lessons";
 import {
-  addSegment, claimSession, clearSignals, endRoom, joinRoom, newSessionId, setRecordingBy, transcriptText, transcriptVtt, watchRoom, watchTranscript,
+  LIVE_KEEP_DAYS, addSegment, claimSession, clearSignals, endRoom, joinRoom, newSessionId, setRecordingBy, transcriptText, transcriptVtt, watchRoom, watchTranscript,
   type LiveRoom, type Role, type TranscriptSegment,
 } from "../services/live";
 import { deleteRecording, downloadBlob, extensionFor, recordingBlob, recordingsForRoom, safeFileName, type RecordingInfo } from "../services/recordings";
@@ -312,6 +312,11 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
                 Edit first
               </button>
             </div>
+            {!lessonId && text && (
+              <p className={c("small")} data-testid="live-keep-note">
+                The transcript here is deleted after {LIVE_KEEP_DAYS} days. <strong>Save it to Lessons</strong> to keep it, with notes and a practice plan you can turn into a routine.
+              </p>
+            )}
             <CleanupStatus state={cleanup.state} />
             {saveError && <p className={c("error")} role="alert">{saveError}</p>}
             {text.length >= LESSON_LIMITS.transcript && <p className={c("muted small")}>The transcript is longer than one lesson holds; the start is kept.</p>}

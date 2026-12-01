@@ -5,7 +5,7 @@ import { useServices } from "../app/services";
 import { usePageMeta } from "../app/page-meta";
 import { classes } from "../app/classes";
 import type { AppUser } from "../services/auth";
-import { createRoom, listMyRooms, LIVE_LIMITS, type LiveRoom } from "../services/live";
+import { createRoom, listMyRooms, liveExpiry, LIVE_KEEP_DAYS, LIVE_LIMITS, type LiveRoom } from "../services/live";
 import styles from "./Live.module.css";
 
 const c = classes(styles);
@@ -128,6 +128,7 @@ function LiveHome({ db, user }: { db: Firestore; user: AppUser }) {
 
       <section aria-labelledby="past-heading">
         <h2 id="past-heading">Your live lessons</h2>
+        <p className={c("muted small")}>Lessons and their transcripts are kept here for {LIVE_KEEP_DAYS} days. Open one and save it to Lessons to keep it.</p>
         {rooms === null ? null : rooms.length === 0 ? (
           <p className={c("muted")}>None yet.</p>
         ) : (
@@ -141,6 +142,7 @@ function LiveHome({ db, user }: { db: Firestore; user: AppUser }) {
                     {new Date(room.createdAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
                     {other ? ` · with ${other}` : ""}
                     {room.status === "open" ? " · open" : ""}
+                    {` · deleted ${new Date(liveExpiry(room.createdAt)).toLocaleDateString(undefined, { month: "short", day: "numeric" })}`}
                   </span>
                 </li>
               );

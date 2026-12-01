@@ -83,6 +83,24 @@ export class CreditLedger {
     return { ok: true, entry: (await this.entry(id))! };
   }
 
+  /**
+   * Take all of an account's unused credit off its balance and record a refund request (decision 13).
+   * Credit held by a request in progress stays. Null when there's nothing to refund.
+   */
+  async requestRefund(request: { uid: string; reason: string; now: number }): Promise<{ id: string; amountMicro: number } | null> {
+    const { balanceMicro, reservedMicro } = await this.balance(request.uid);
+    const amountMicro = balanceMicro - reservedMicro;
+    if (amountMicro <= 0) return null;
+    const id = this.newId();
+    const taken = await this.credit({ uid: request.uid, kind: "adjustment", amountMicro: -amountMicro, ref: `refund-request:${id}`, note: "Unused credit set aside to refund", now: request.now });
+    if (!taken.ok) return null;
+    await this.db
+      .prepare("INSERT INTO refund_requests (id, uid, amount_micro, reason, created_at) VALUES (?, ?, ?, ?, ?)")
+      .bind(id, request.uid, amountMicro, request.reason.slice(0, 300), request.now)
+      .run();
+    return { id, amountMicro };
+  }
+
   /** Hold credit for a paid request, or say there isn't enough available. */
   async hold(hold: { id: string; uid: string; amountMicro: number; now: number }): Promise<HoldResult> {
     await this.expireStale(hold.now);

@@ -52,6 +52,8 @@ export interface SharedRecap {
   seconds: number;
   drills: { title: string; seconds: number; skipped: boolean; summary: string }[];
   pickUp: string;
+  /** A completion code from the Worker proving the time spent (decision 8), when it's set up. */
+  proof?: string;
 }
 
 export const SHARE_LIMITS = { note: 1000, name: 40 } as const;

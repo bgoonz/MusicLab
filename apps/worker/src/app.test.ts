@@ -24,7 +24,7 @@ const fix = (base: unknown) => ({ mode: "repair", base, errors: ["Oops"] });
 const LESSON_REPLY = "```json\n" + JSON.stringify({ title: "Ear training", summary: "We worked on fifths.", topics: ["intervals"], notes: "## Fifths", plan: [] }) + "\n```";
 const PLAN_REPLY = '```json\n{"reply":"Rest tomorrow.","actions":[]}\n```';
 
-function setup(options: { config?: Partial<FreeConfig>; reply?: string | ((request: CompletionRequest) => string); cost?: number; now?: Date; ledger?: CreditLedger; stripe?: { secretKey: string; webhookSecret: string; fetch?: typeof fetch } } = {}) {
+function setup(options: { config?: Partial<FreeConfig>; reply?: string | ((request: CompletionRequest) => string); cost?: number; now?: Date; ledger?: CreditLedger; stripe?: { secretKey: string; webhookSecret: string; fetch?: typeof fetch }; codeSecret?: string } = {}) {
   const config: FreeConfig = {
     ...readConfig({ FIREBASE_PROJECT_ID: "p", APP_ORIGINS: APP, LAUNCH_ENDS: "2026-12-31" }),
     ...options.config,
@@ -48,6 +48,7 @@ function setup(options: { config?: Partial<FreeConfig>; reply?: string | ((reque
     sources: { reference: "ref", conventions: "conv", templates: [] },
     ...(options.ledger ? { ledger: options.ledger } : {}),
     ...(options.stripe ? { stripe: options.stripe } : {}),
+    ...(options.codeSecret ? { codeSecret: options.codeSecret } : {}),
     now: () => clock,
   });
   const request = (path: string, init: { user?: string; body?: unknown; origin?: string } = {}) =>
@@ -269,7 +270,7 @@ describe("buying and spending credits", () => {
   const live = (ledger: CreditLedger, fetcher?: typeof fetch) =>
     setup({
       ledger,
-      config: { billing: { live: true, holdUsd: 1, packs: [{ id: "small", priceCents: 500, creditMicro: 2_500_000 }] } },
+      config: { billing: { live: true, holdUsd: 1, automaticTax: false, appCheck: false, packs: [{ id: "small", priceCents: 500, creditMicro: 2_500_000 }] } },
       stripe: { secretKey: "sk_test", webhookSecret: "whsec_test", ...(fetcher ? { fetch: fetcher } : {}) },
     });
 
@@ -312,5 +313,40 @@ describe("buying and spending credits", () => {
     const paid = await s.build("a");
     expect(paid.status).toBe(200);
     expect((await ledger.balance("a")).balanceMicro).toBe(2_000_000 - 100_000);
+  });
+});
+
+describe("publish-time check (decision 7)", () => {
+  it("asks the low-cost model, charges the budget, and reads its verdict", async () => {
+    const t = setup({ reply: '{"verdict":"block","reason":"Spam link."}', cost: 0.0004 });
+    const response = await t.request("/free/moderate", { user: "ann", body: { title: "Scales", description: "", text: "buy now" } });
+    expect(await response.json()).toMatchObject({ verdict: "block", reason: "Spam link." });
+    expect(t.calls.at(-1)?.effort).toBe("low");
+    expect((await t.store.budget("launch")).spentMicro).toBe(400);
+    expect(await t.status("ann")).toMatchObject({ used: 0 });
+  });
+  it("says unchecked when the budget is spent", async () => {
+    const t = setup({ config: { launchCapUsd: 0 } });
+    const response = await t.request("/free/moderate", { user: "ann", body: { title: "Scales" } });
+    expect(await response.json()).toMatchObject({ verdict: "unchecked" });
+    expect(t.calls.length).toBe(0);
+  });
+});
+
+describe("completion codes (decision 8)", () => {
+  it("certifies no more time than passed, and only for the student who started", async () => {
+    const t = setup({ codeSecret: "s3cret" });
+    const { token } = (await (await t.request("/free/practice/start", { user: "stu", body: { shareId: "share1" } })).json()) as { token: string };
+    t.setClock(new Date(new Date("2026-12-05T12:00:00Z").getTime() + 10 * 60 * 1000));
+    expect((await t.request("/free/practice/finish", { user: "other", body: { token, seconds: 600, title: "Scales" } })).status).toBe(400);
+    const done = (await (await t.request("/free/practice/finish", { user: "stu", body: { token, seconds: 3600, title: "Scales" } })).json()) as { code: string; seconds: number };
+    expect(done.seconds).toBe(600);
+    const checked = await (await t.request("/free/practice/verify", { user: "teacher", body: { code: done.code } })).json();
+    expect(checked).toMatchObject({ valid: true, shareId: "share1", uid: "stu", seconds: 600, title: "Scales" });
+    expect(await (await t.request("/free/practice/verify", { user: "teacher", body: { code: done.code.slice(0, -2) + "xx" } })).json()).toEqual({ valid: false });
+  });
+  it("says not set up without a secret", async () => {
+    const t = setup();
+    expect((await t.request("/free/practice/start", { user: "stu", body: { shareId: "s" } })).status).toBe(503);
   });
 });

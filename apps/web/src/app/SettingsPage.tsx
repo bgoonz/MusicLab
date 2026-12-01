@@ -5,7 +5,7 @@ import { usePageMeta } from "./page-meta";
 import { countAll, deleteAllLessons, deleteAllRoutines, deleteAllTools, deleteEverything, downloadExport, exportAll, importAll, parseExport } from "../services/data";
 import { useAi } from "./ai";
 import { AiUsage } from "./free-ai";
-import { CreditsPanel } from "./Credits";
+import { CreditsPanel, requestCreditRefund } from "./Credits";
 import { KeySettings } from "./KeySettings";
 import { LatencySettings } from "./LatencySettings";
 import { useConfirm } from "./ConfirmDialog";
@@ -73,6 +73,7 @@ export function SettingsPage() {
             <li>Your settings, and anything you published or reviewed in the community</li>
           </ul>
           <p>It can't be undone. Your OpenRouter key stays in this browser until you remove it.</p>
+          <p>Any unused AI credit you bought is refunded to the card you paid with.</p>
         </>
       ),
       action: "Delete my account",
@@ -80,6 +81,8 @@ export function SettingsPage() {
     });
     if (!ok) return;
     await run("Deleting your account…", async () => {
+      // Decision 13: unused credit is refunded when an account is deleted (set aside here, refunded in Stripe).
+      await requestCreditRefund(await auth.idToken().catch(() => null), "account_deleted").catch(() => null);
       await deleteEverything(stores, { repository: services.community, uid: user.id });
       await services.profiles.remove(user.id);
       if (services.db) await deletePublicProfile(services.db, user.id).catch(() => {});

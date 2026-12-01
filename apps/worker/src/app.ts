@@ -225,6 +225,18 @@ export function createFreeApp(deps: FreeAppDeps) {
     return c.json({ enabled: true, purchasesOpen, packs, ...balance, history: history.map(({ uid: _uid, ...entry }) => entry) });
   });
 
+  // Refund unused credit (decision 13): on request, or because the account is being deleted. The
+  // credit comes off the balance now; the refund itself is made in Stripe (see refund_requests).
+  app.post("/free/credits/refund", async (c) => {
+    if (!deps.ledger) return c.json({ error: "Credits aren't set up." }, 503);
+    const input = (await c.req.json().catch(() => null)) as { reason?: unknown; note?: unknown } | null;
+    const reason = input?.reason === "account_deleted" ? "account_deleted" : "requested";
+    const note = typeof input?.note === "string" ? input.note.trim().slice(0, 200) : "";
+    const request = await deps.ledger.requestRefund({ uid: c.get("uid"), reason: note ? `${reason}: ${note}` : reason, now: now().getTime() });
+    if (!request) return c.json({ error: "There's no unused credit to refund.", code: "nothing" }, 400);
+    return c.json({ amountMicro: request.amountMicro });
+  });
+
   /** Selling credits needs the flag, the ledger and both Stripe secrets. */
   function purchasesAreOpen() {
     return Boolean(config.billing.live && deps.ledger && deps.stripe?.secretKey && deps.stripe.webhookSecret);

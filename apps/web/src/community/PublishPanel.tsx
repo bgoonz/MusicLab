@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useServices } from "../app/services";
+import { useAiOff } from "../app/settings";
+import { checkBeforePublish } from "../services/publish-check";
+import { FREE_API } from "../services/generation";
 import { myModeration, type ModerationRecord } from "../services/moderation";
 import { CATEGORIES, type Category } from "@practice-lab/protocol";
 import { INSTRUMENTS, LEVELS, communityKey, publicName, publishVersion, publishedId, type PublishedTool, type RatingSummary } from "../services/community";
@@ -17,6 +20,7 @@ const c = classes(styles);
  */
 export function PublishPanel({ record, version }: { record: ToolRecord; version: ToolVersionRecord }) {
   const { community, user, auth, db } = useServices();
+  const aiOff = useAiOff();
   const [moderation, setModeration] = useState<ModerationRecord | null>(null);
   const id = publishedId(user.id, record.id);
   const [published, setPublished] = useState<PublishedTool | null | undefined>(undefined);
@@ -70,7 +74,16 @@ export function PublishPanel({ record, version }: { record: ToolRecord; version:
   async function publish() {
     setState({ kind: "busy" });
     try {
+      // The automatic check (skipped with No AI on): "block" stops here, "flag" asks an admin to look.
+      const check = aiOff ? null : await checkBeforePublish(FREE_API, await auth.idToken().catch(() => null), version.tool, version.tool.manifest.title);
+      if (check?.verdict === "block") {
+        setState({ kind: "error", message: `This tool can't be published: ${check.reason || "the automatic check found a problem."} Change it and try again, or use the feedback page if you think this is wrong.` });
+        return;
+      }
       const entry = await publishVersion(community, user, record, version, name, { category, instrument, level });
+      if (check?.verdict === "flag") {
+        await community.report({ publishedId: entry.id, reporterId: user.id, reason: `Automatic check: ${check.reason || "worth a look"}`.slice(0, 500) }).catch(() => {});
+      }
       setPublished(entry);
       setOpen(false);
       setState({ kind: "idle" });

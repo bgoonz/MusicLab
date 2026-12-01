@@ -1,3 +1,5 @@
+import { describeCode, verifyCode } from "../services/completion-codes";
+import { FREE_API } from "../services/generation";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useServices } from "../app/services";
@@ -21,6 +23,10 @@ export function SharedRoutinePage() {
   const navigate = useNavigate();
   const [shared, setShared] = useState<SharedRoutine | null | undefined>(undefined);
   const [recaps, setRecaps] = useState<SharedRecap[] | null>(null);
+  // Completion codes (decision 8): each recap's code, checked by the Worker, and a box for codes sent another way.
+  const [checked, setChecked] = useState<Record<string, { ok: boolean; text: string }>>({});
+  const [pasted, setPasted] = useState("");
+  const [pastedResult, setPastedResult] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -34,10 +40,22 @@ export function SharedRoutinePage() {
     return () => { live = false; };
   }, [db, shareId]);
 
+
+  async function checkPasted() {
+    const result = await verifyCode(FREE_API, await auth.idToken().catch(() => null), pasted);
+    setPastedResult(describeCode(result, shareId));
+  }
+
   const mine = Boolean(shared && shared.ownerId === user.id);
   useEffect(() => {
     if (!db || !mine) return;
-    void listRecaps(db, shareId).then(setRecaps).catch((e: unknown) => setError((e as Error).message));
+    void listRecaps(db, shareId).then(async (list) => {
+      setRecaps(list);
+      const token = await auth.idToken().catch(() => null);
+      for (const recap of list.filter((r) => r.proof)) {
+        void verifyCode(FREE_API, token, recap.proof!).then((result) => setChecked((current) => ({ ...current, [recap.id]: describeCode(result, shareId, recap.uid) })));
+      }
+    }).catch((e: unknown) => setError((e as Error).message));
   }, [db, mine, shareId]);
 
   if (shared === undefined) return <main className={c("page")} />;
@@ -96,10 +114,21 @@ export function SharedRoutinePage() {
                     ))}
                   </ul>
                   {recap.pickUp && <p className={c("small")}>Next time: {recap.pickUp}</p>}
+                  {recap.proof && checked[recap.id] && (
+                    <p className={c(checked[recap.id]!.ok ? "small" : "small error")} data-testid="recap-proof">{checked[recap.id]!.ok ? "✓ " : ""}{checked[recap.id]!.text}</p>
+                  )}
                 </li>
               ))}
             </ul>
           )}
+          <form className={c("row wrap")} onSubmit={(event) => { event.preventDefault(); void checkPasted(); }}>
+            <label className={c("small")} style={{ flex: 1 }}>
+              <span>Check a completion code a student sent you</span>
+              <input value={pasted} onChange={(event) => { setPasted(event.target.value); setPastedResult(null); }} placeholder="Paste the code" data-testid="check-code-input" />
+            </label>
+            <button type="submit" disabled={!pasted.trim()}>Check</button>
+          </form>
+          {pastedResult && <p className={c(pastedResult.ok ? "small" : "small error")} data-testid="check-code-result">{pastedResult.ok ? "✓ " : ""}{pastedResult.text}</p>}
         </section>
       ) : (
         <div className={c("row")}>

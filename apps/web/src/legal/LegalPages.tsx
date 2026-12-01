@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { usePageMeta } from "../app/page-meta";
 
 /** Last changed date shown on both pages. Update it when the text changes. */
-export const LEGAL_UPDATED = "30 November 2026";
+export const LEGAL_UPDATED = "1 December 2026";
 
 function Legal({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -60,6 +60,17 @@ export function TermsPage() {
           If you use your own OpenRouter key, you are responsible for that account and for any charges it makes. If
           the server runs with a shared key, use it reasonably; we may limit or switch off generation to keep the
           service running.
+        </p>
+        <p>
+          <strong>AI credits.</strong> Where you can buy credits, they pay for AI requests after your free allowance. If you have
+          added your own OpenRouter key, it is used first and credits aren't. Each request is charged what the model cost, and a
+          failed request costs nothing. Packs are priced at the AI cost plus 40%, with sales tax added where it applies. Credits
+          don't expire. You can ask for a refund of unused credit at any time, and unused credit is refunded when you delete your
+          account; refunds go back to the card that paid, normally within 10 days.
+        </p>
+        <p>
+          When you publish a tool to the Community, a low-cost AI model checks its title, description and text first. It may stop
+          a tool from being published or ask an admin to look at it. (With No AI on, this check is skipped.)
         </p>
       </section>
 
@@ -219,6 +230,10 @@ export function PrivacyPage() {
           We keep your account data while your account exists. Deleting your account in Settings deletes your account
           and everything in it, including anything you published or reviewed. Copies may remain for a short time in
           provider backups, and anonymous usage counts are kept.
+        </p>
+        <p>
+          Live lessons and their transcripts are deleted after 30 days. Save a transcript to Lessons to keep it. Recordings
+          you make are saved only on your own device.
         </p>
       </section>
 

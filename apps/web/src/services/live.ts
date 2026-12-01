@@ -1,5 +1,5 @@
 import { LESSON_LIMITS } from "@practice-lab/protocol";
-import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, query, setDoc, updateDoc, where, type Firestore } from "firebase/firestore";
+import { Timestamp, addDoc, collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, query, setDoc, updateDoc, where, type Firestore } from "firebase/firestore";
 import type { AppUser } from "./auth";
 
 /**
@@ -59,10 +59,18 @@ export const newRoomId = () => crypto.randomUUID().replace(/-/g, "").slice(0, 20
 export const newSessionId = () => crypto.randomUUID().slice(0, 8);
 
 const roomDoc = (db: Firestore, roomId: string) => doc(db, ROOMS, roomId);
+
+/**
+ * Rooms and their transcripts are kept 30 days (decision 9), then Firestore's TTL policy on
+ * `expiresAt` deletes them. Saving the transcript to Lessons keeps it for good.
+ */
+export const LIVE_KEEP_DAYS = 30;
+export const liveExpiry = (from = Date.now()) => from + LIVE_KEEP_DAYS * 24 * 60 * 60 * 1000;
 const displayName = (user: AppUser) => (user.name || "Musician").slice(0, LIVE_LIMITS.name);
 
 function toRoom(id: string, data: Record<string, unknown>): LiveRoom {
-  return { ...(data as Omit<LiveRoom, "id">), id };
+  const { expiresAt: _expires, ...rest } = data;
+  return { ...(rest as Omit<LiveRoom, "id">), id };
 }
 
 export async function createRoom(db: Firestore, user: AppUser, title: string): Promise<LiveRoom> {
@@ -82,7 +90,7 @@ export async function createRoom(db: Firestore, user: AppUser, title: string): P
     endedAt: null,
     recordingBy: null,
   };
-  await setDoc(roomDoc(db, room.id), room);
+  await setDoc(roomDoc(db, room.id), { ...room, expiresAt: Timestamp.fromMillis(liveExpiry(room.createdAt)) });
   return room;
 }
 
@@ -156,7 +164,7 @@ export function watchSignals(db: Firestore, roomId: string, key: string, from: R
 export async function addSegment(db: Firestore, roomId: string, user: AppUser, text: string) {
   const trimmed = text.trim().slice(0, LIVE_LIMITS.segment);
   if (!trimmed) return;
-  await addDoc(collection(db, ROOMS, roomId, "transcript"), { speakerId: user.id, speakerName: displayName(user), text: trimmed, at: Date.now() });
+  await addDoc(collection(db, ROOMS, roomId, "transcript"), { speakerId: user.id, speakerName: displayName(user), text: trimmed, at: Date.now(), expiresAt: Timestamp.fromMillis(liveExpiry()) });
 }
 
 export function watchTranscript(db: Firestore, roomId: string, onSegments: (segments: TranscriptSegment[]) => void, onError: (error: Error) => void) {

@@ -67,3 +67,19 @@ describe("refundedFor", () => {
     expect(await l.refundedFor("pi_2")).toBe(0);
   });
 });
+
+describe("requestRefund (decision 13)", () => {
+  it("sets aside unused credit, keeps held credit, and records the request", async () => {
+    let n = 0;
+    const db = d1();
+    const l = new CreditLedger(db, () => `id-${++n}`);
+    expect(await l.requestRefund({ uid: "u", reason: "requested", now: 1 })).toBeNull();
+    await l.credit({ uid: "u", kind: "purchase", amountMicro: 5_000_000, ref: "evt_1", now: 1 });
+    expect((await l.hold({ id: "h1", uid: "u", amountMicro: 1_000_000, now: 2 })).ok).toBe(true);
+    expect((await l.requestRefund({ uid: "u", reason: "account_deleted", now: 3 }))?.amountMicro).toBe(4_000_000);
+    expect(await l.balance("u")).toMatchObject({ balanceMicro: 1_000_000, reservedMicro: 1_000_000 });
+    const row = await db.prepare("SELECT amount_micro AS amount, status FROM refund_requests").first<{ amount: number; status: string }>();
+    expect(row).toEqual({ amount: 4_000_000, status: "open" });
+    expect(await l.requestRefund({ uid: "u", reason: "requested", now: 4 })).toBeNull();
+  });
+});
