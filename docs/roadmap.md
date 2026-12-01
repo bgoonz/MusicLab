@@ -2,6 +2,8 @@
 
 Practice Lab turns a lesson or an idea into a custom music practice tool. The tool is a small web app built against the Practice SDK and run in an isolated sandbox. Musicians can practice as guests, then sign in to sync their work when they want it on another device.
 
+**Unmerged attempts at every open item live on separate branches; see [pending work branches](pending-work-branches.md) before starting anything here.**
+
 This roadmap covers the original rewrite and the work that followed. Phase numbers are stable references. A phase can have shipped features and open work at the same time. Status reflects the repository and deployment handoff as of 30 November 2026.
 
 ## Phases
