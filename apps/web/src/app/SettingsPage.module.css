@@ -15,6 +15,9 @@
 .settings-grid label:global(.inline) { display: flex; gap: 8px; align-items: center; font-weight: 400; font-size: 14px; }
 .settings-grid input[type="number"] { width: 90px; }
 .settings-grid input, .settings-grid select, .settings-wide textarea { padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-size: 14px; font-weight: 400; }
+.danger-zone { border-color: color-mix(in srgb, var(--bad) 45%, var(--line)); }
+.danger-zone h2 { color: var(--bad); }
+.applies { margin-top: -6px !important; }
 .profile { display: flex; gap: 12px; align-items: center; }
 .profile img { width: 44px; height: 44px; border-radius: 50%; }
 .data-actions { display: grid; gap: 16px; }
