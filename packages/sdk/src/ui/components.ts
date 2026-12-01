@@ -47,6 +47,46 @@ function emit(element: HTMLElement, type: string, detail: unknown) {
   element.dispatchEvent(new CustomEvent(type, { detail, bubbles: true }));
 }
 
+/**
+ * Keyboard access for an instrument drawn as many buttons (piano keys, frets): one Tab stop, arrow
+ * keys to move, Enter or Space to play. Pointer presses play on pointerdown (for low latency), so the
+ * click that follows them is ignored; a click from the keyboard (detail 0) plays the cell.
+ */
+function arrowKeys(host: HTMLElement, selector: string, options: {
+  play: (cell: HTMLElement) => void;
+  move: (cell: HTMLElement, key: string) => HTMLElement | null | undefined;
+  reveal?: (cell: HTMLElement) => void;
+}) {
+  const cells = [...host.querySelectorAll<HTMLElement>(selector)];
+  cells.forEach((cell, i) => { cell.tabIndex = i === 0 ? 0 : -1; });
+  const focusable = (cell: HTMLElement) => {
+    for (const other of host.querySelectorAll<HTMLElement>(selector)) other.tabIndex = other === cell ? 0 : -1;
+  };
+  host.addEventListener("focusin", (event) => {
+    const cell = (event.target as HTMLElement).closest<HTMLElement>(selector);
+    if (cell && host.contains(cell)) focusable(cell);
+  });
+  host.addEventListener("click", (event) => {
+    if (event.detail !== 0) return;
+    const cell = (event.target as HTMLElement).closest<HTMLElement>(selector);
+    if (!cell || !host.contains(cell)) return;
+    cell.classList.add("pressed");
+    setTimeout(() => cell.classList.remove("pressed"), 150);
+    options.play(cell);
+  });
+  host.addEventListener("keydown", (event) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    const cell = (event.target as HTMLElement).closest<HTMLElement>(selector);
+    if (!cell || !host.contains(cell)) return;
+    const next = options.move(cell, event.key);
+    if (!next) return;
+    event.preventDefault();
+    focusable(next);
+    options.reveal?.(next);
+    next.focus({ preventScroll: Boolean(options.reveal) });
+  });
+}
+
 /** Base class: builds once on first connect, cleans up subscriptions on disconnect. */
 abstract class LabElement extends HTMLElement {
   protected built = false;
@@ -96,7 +136,8 @@ export function defineComponents({ clock, sound, notation, mic, midi }: Deps) {
     }
     #render() {
       if (!this.#button) return;
-      const label = this.getAttribute("label") ?? (this.#playing ? "Stop" : "Play");
+      // play-label / stop-label name each state ("Start drone" / "Stop drone"); label names both.
+      const label = this.getAttribute(this.#playing ? "stop-label" : "play-label") ?? this.getAttribute("label") ?? (this.#playing ? "Stop" : "Play");
       this.#button.innerHTML = this.#playing ? STOP_ICON : PLAY_ICON;
       this.#button.setAttribute("aria-label", label);
       this.#button.setAttribute("aria-pressed", String(this.#playing));
@@ -152,6 +193,7 @@ export function defineComponents({ clock, sound, notation, mic, midi }: Deps) {
       if (this.#label) {
         this.#label.textContent = String(next);
         this.#range.value = String(next);
+        this.#range.setAttribute("aria-valuetext", `${next} BPM`);
       }
       if (fromUser) {
         if (this.hasAttribute("clock")) clock.bpm = next;
@@ -182,6 +224,10 @@ export function defineComponents({ clock, sound, notation, mic, midi }: Deps) {
       this.innerHTML = `<label><span class="lab-slider-head"><span class="lab-label">${label}</span><output></output></span><input type="range" /></label>`;
       this.#input = this.querySelector("input")!;
       this.#output = this.querySelector("output")!;
+      // Name the slider explicitly: the wrapping label also holds the value, which browsers don't
+      // reliably turn into a name. Screen readers hear "Clicks on, 4 bars".
+      this.#input.setAttribute("aria-label", this.getAttribute("label") ?? "");
+      this.#output.setAttribute("aria-hidden", "true");
       this.#input.min = String(numberAttr(this, "min", 0));
       this.#input.max = String(numberAttr(this, "max", 100));
       this.#input.step = String(numberAttr(this, "step", 1));
@@ -192,6 +238,7 @@ export function defineComponents({ clock, sound, notation, mic, midi }: Deps) {
     #show() {
       const unit = this.getAttribute("unit");
       this.#output.textContent = `${this.#input.value}${unit ? ` ${unit}` : ""}`;
+      this.#input.setAttribute("aria-valuetext", this.#output.textContent);
     }
   }
 
@@ -331,16 +378,44 @@ export function defineComponents({ clock, sound, notation, mic, midi }: Deps) {
         const shift = (event.target as HTMLElement).closest<HTMLElement>("[data-shift]");
         if (shift && this.contains(shift)) this.#show(this.#start + Number(shift.dataset.shift));
       });
+      const play = (key: HTMLElement) => {
+        const midi = Number(key.dataset.midi);
+        if (this.hasAttribute("sound")) sound.note(midi, "4n", undefined, { instrument: (this.getAttribute("instrument") ?? "piano") as Instrument });
+        emit(this, "note", { midi, note: Note.fromMidi(midi), pitchClass: Note.pitchClass(Note.fromMidi(midi)), source: "pointer" });
+      };
       this.addEventListener("pointerdown", (event) => {
         const key = (event.target as HTMLElement).closest<HTMLElement>(".lab-key");
         if (!key || !this.contains(key)) return;
-        const midi = Number(key.dataset.midi);
         key.classList.add("pressed");
         const release = () => key.classList.remove("pressed");
         window.addEventListener("pointerup", release, { once: true });
-        if (this.hasAttribute("sound")) sound.note(midi, "4n", undefined, { instrument: (this.getAttribute("instrument") ?? "piano") as Instrument });
-        emit(this, "note", { midi, note: Note.fromMidi(midi), pitchClass: Note.pitchClass(Note.fromMidi(midi)), source: "pointer" });
+        play(key);
       });
+      // Arrow keys step a semitone (Up/Down an octave), bringing the octave window along.
+      const keyAt = (midi: number) => this.querySelector<HTMLElement>(`.lab-key[data-midi="${midi}"]`);
+      const keysView = this.querySelector<HTMLElement>(".lab-keys-view")!;
+      keysView.setAttribute("role", "group");
+      keysView.setAttribute("aria-label", "Piano keys. Arrow keys move between notes, Enter or Space plays.");
+      arrowKeys(keysView, ".lab-key", {
+        play,
+        move: (key, pressed) => {
+          const midi = Number(key.dataset.midi);
+          const step = { ArrowRight: 1, ArrowLeft: -1, ArrowUp: 12, ArrowDown: -12 }[pressed];
+          if (pressed === "Home") return keyAt(from);
+          if (pressed === "End") return keyAt(to);
+          return step ? keyAt(Math.max(from, Math.min(to, midi + step))) : null;
+        },
+        reveal: (key) => {
+          if (this.#shown >= this.#whites.length) return;
+          const midi = Number(key.dataset.midi);
+          const white = this.#whites.findIndex((w) => w >= midi);
+          const index = white < 0 ? this.#whites.length - 1 : white;
+          if (index < this.#start || index >= this.#start + this.#shown) this.#show(index - (index % 7));
+        },
+      });
+      // Start keyboard focus on middle C (or the lowest key) rather than wherever the DOM begins.
+      const first = keyAt(60) ?? keyAt(from);
+      if (first) for (const key of this.querySelectorAll<HTMLElement>(".lab-key")) key.tabIndex = key === first ? 0 : -1;
       this.#fit();
     }
     /** Fit the keys to the width: all of them when they fit, else a window of whole octaves. */
@@ -405,29 +480,65 @@ export function defineComponents({ clock, sound, notation, mic, midi }: Deps) {
       // Wide enough for a finger per fret; narrower screens scroll the neck sideways.
       this.style.setProperty("--neck-width", `${48 + frets * 40}px`);
       const showLabels = this.hasAttribute("labels");
+      // Inlays on the neck itself, like a real guitar: one dot at 3, 5, 7, 9, 15…, two at 12 and 24.
+      // They sit between strings (rows are 30px tall, after 4px of padding) and under the buttons.
+      const strings = this.#tuning.length;
+      const between = (row: number) => `${4 + 30 * row}px`;
+      const INLAYS = [3, 5, 7, 9, 12, 15, 17, 19, 21, 24];
       let html = `<div class="lab-frets" style="grid-template-columns:${columns}">`;
+      for (const f of INLAYS.filter((f) => f <= frets)) {
+        const left = `calc(48px + (100% - 48px) * ${((f - 0.5) / frets).toFixed(4)})`;
+        const rows = f % 12 === 0 ? [Math.round(strings / 3), strings - Math.round(strings / 3)] : [strings / 2];
+        for (const row of rows) html += `<i class="lab-inlay" aria-hidden="true" style="left:${left};top:${Number.isInteger(row) ? between(row) : "50%"}"></i>`;
+      }
       // Highest string on top, the way players see the neck.
       for (let s = this.#tuning.length - 1; s >= 0; s--) {
         const open = this.#tuning[s]!;
         const thickness = 1 + (this.#tuning.length - 1 - s) * 0.4;
         for (let f = 0; f <= frets; f++) {
           const name = Note.fromMidi(open + f);
-          html += `<button type="button" class="lab-fret${f === 0 ? " open" : ""}" style="--string:${thickness}px" data-string="${s}" data-fret="${f}" aria-label="String ${s + 1} fret ${f} (${name})"><span>${showLabels ? Note.pitchClass(name) : ""}</span></button>`;
+          // Players number strings from the highest (1) to the lowest. The note is only named when the
+          // board shows note names, so a quiz's marked position doesn't give the answer away.
+          const label = `String ${this.#tuning.length - s}, ${f === 0 ? "open" : `fret ${f}`}${showLabels ? `, ${name}` : ""}`;
+          html += `<button type="button" class="lab-fret${f === 0 ? " open" : ""}" style="--string:${thickness}px" data-string="${s}" data-fret="${f}" aria-label="${label}"><span>${showLabels ? Note.pitchClass(name) : ""}</span></button>`;
         }
       }
-      html += `</div><div class="lab-inlays" style="grid-template-columns:${columns}">`;
-      for (let f = 0; f <= frets; f++) html += `<i>${[3, 5, 7, 9, 12, 15, 17, 19, 21, 24].includes(f) ? (f % 12 === 0 ? "••" : "•") : ""}</i>`;
+      html += `</div><div class="lab-inlays" aria-hidden="true" style="grid-template-columns:${columns}">`;
+      // Fret numbers under the inlayed frets, so positions are easy to name.
+      for (let f = 0; f <= frets; f++) html += `<i>${INLAYS.includes(f) ? f : ""}</i>`;
       this.innerHTML = `${html}</div>`;
-      this.addEventListener("pointerdown", (event) => {
-        const cell = (event.target as HTMLElement).closest<HTMLElement>(".lab-fret");
-        if (!cell || !this.contains(cell)) return;
+      const play = (cell: HTMLElement) => {
         const string = Number(cell.dataset.string);
         const fret = Number(cell.dataset.fret);
         const midi = this.#tuning[string]! + fret;
-        cell.classList.add("pressed");
-        window.addEventListener("pointerup", () => cell.classList.remove("pressed"), { once: true });
         if (this.hasAttribute("sound")) sound.note(midi, "4n", undefined, { instrument: (this.getAttribute("instrument") ?? "nylon-guitar") as Instrument });
         emit(this, "note", { string, fret, midi, note: Note.fromMidi(midi), pitchClass: Note.pitchClass(Note.fromMidi(midi)) });
+      };
+      this.addEventListener("pointerdown", (event) => {
+        const cell = (event.target as HTMLElement).closest<HTMLElement>(".lab-fret");
+        if (!cell || !this.contains(cell)) return;
+        cell.classList.add("pressed");
+        window.addEventListener("pointerup", () => cell.classList.remove("pressed"), { once: true });
+        play(cell);
+      });
+      // Left/Right along the string, Up/Down to the next higher or lower string (as drawn).
+      const grid = this.querySelector<HTMLElement>(".lab-frets")!;
+      grid.setAttribute("role", "group");
+      grid.setAttribute("aria-label", "Fretboard. Arrow keys move along a string and across strings, Enter or Space plays.");
+      const cellAt = (string: number, fret: number) => this.querySelector<HTMLElement>(`.lab-fret[data-string="${string}"][data-fret="${fret}"]`);
+      arrowKeys(grid, ".lab-fret", {
+        play,
+        move: (cell, pressed) => {
+          const s = Number(cell.dataset.string);
+          const f = Number(cell.dataset.fret);
+          if (pressed === "ArrowRight") return cellAt(s, Math.min(frets, f + 1));
+          if (pressed === "ArrowLeft") return cellAt(s, Math.max(0, f - 1));
+          if (pressed === "ArrowUp") return cellAt(Math.min(this.#tuning.length - 1, s + 1), f);
+          if (pressed === "ArrowDown") return cellAt(Math.max(0, s - 1), f);
+          if (pressed === "Home") return cellAt(s, 0);
+          if (pressed === "End") return cellAt(s, frets);
+          return null;
+        },
       });
     }
     /**

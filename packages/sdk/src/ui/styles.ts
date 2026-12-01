@@ -139,7 +139,8 @@ lab-keyboard .lab-key.hint { box-shadow: inset 0 -6px 0 var(--lab-accent); }
 
 /* lab-fretboard */
 lab-fretboard { display: block; overflow-x: auto; user-select: none; }
-lab-fretboard .lab-frets { display: grid; min-width: var(--neck-width, 560px); background: color-mix(in srgb, #b07a43 22%, var(--lab-surface)); border-radius: 8px; padding: 4px 0; }
+lab-fretboard .lab-frets { position: relative; display: grid; min-width: var(--neck-width, 560px); background: color-mix(in srgb, #b07a43 22%, var(--lab-surface)); border-radius: 8px; padding: 4px 0; }
+lab-fretboard .lab-inlay { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: color-mix(in srgb, var(--lab-ink) 22%, transparent); pointer-events: none; }
 lab-fretboard .lab-fret {
   position: relative; height: 30px; padding: 0; border: none; border-radius: 0; background: transparent;
   border-right: 2px solid color-mix(in srgb, var(--lab-muted) 55%, transparent); font-size: 0.7rem; color: var(--lab-muted);

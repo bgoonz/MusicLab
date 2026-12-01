@@ -442,3 +442,28 @@ test("the practice timer counts down and counts reps", async ({ page }) => {
   await frame.locator("#start").click();
   await expect(frame.locator("#start")).toHaveText("Resume");
 });
+
+test("the fretboard numbers strings like players do, draws inlays, and plays from the keyboard", async ({ page }) => {
+  const frame = await openTemplate(page, "Fretboard Finder");
+  const board = frame.locator("lab-fretboard").first();
+  // High E is string 1 and low E string 6. A quiz board doesn't name the note.
+  await expect(board.locator(".lab-fret").first()).toHaveAttribute("aria-label", "String 1, open");
+  await expect(board.locator('.lab-fret[data-string="0"][data-fret="5"]')).toHaveAttribute("aria-label", "String 6, fret 5");
+  // 3, 5, 7, 9 and a double at 12 on a 12-fret neck.
+  await expect(board.locator(".lab-inlay")).toHaveCount(6);
+  // One Tab stop; arrows move, Enter plays.
+  await expect(board.locator('.lab-fret[tabindex="0"]')).toHaveCount(1);
+  await board.locator('.lab-fret[tabindex="0"]').focus();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowDown");
+  await expect(board.locator(".lab-fret:focus")).toHaveAttribute("aria-label", "String 2, fret 1");
+  await board.evaluate((element) => element.addEventListener("note", (event) => { element.dataset.played = JSON.stringify((event as CustomEvent).detail); }));
+  await page.keyboard.press("Enter");
+  await expect(board).toHaveAttribute("data-played", /"string":4,"fret":1/);
+});
+
+test("sliders are named for screen readers, with their units", async ({ page }) => {
+  const frame = await openTemplate(page, "Gap Click Ramp");
+  await expect(frame.getByRole("slider", { name: "Tempo" })).toHaveAttribute("aria-valuetext", /^\d+ BPM$/);
+  await expect(frame.getByRole("slider", { name: /clicks/i })).toHaveAttribute("aria-valuetext", /bars?$/);
+});
