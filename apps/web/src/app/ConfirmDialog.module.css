@@ -1,0 +1,8 @@
+.confirm-dialog { max-width: 480px; width: calc(100% - 32px); padding: 20px 22px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); box-shadow: 0 24px 64px rgb(0 0 0 / 0.25); }
+.confirm-dialog::backdrop { background: rgb(0 0 0 / 0.45); }
+.confirm-dialog h2 { font-size: 18px; margin: 0 0 8px; }
+.confirm-body { display: grid; gap: 8px; font-size: 14px; line-height: 1.5; }
+.confirm-body p, .confirm-body ul { margin: 0; }
+.confirm-type { display: grid; gap: 4px; margin-top: 12px; font-size: 13px; }
+.confirm-type input { padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-size: 15px; }
+.confirm-actions { justify-content: flex-end; margin-top: 16px; }

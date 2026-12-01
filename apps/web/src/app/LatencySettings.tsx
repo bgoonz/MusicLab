@@ -71,6 +71,10 @@ export function LatencySettings() {
         <li>Measure again if you change speakers, microphone or audio interface.</li>
       </ul>
       <p data-testid="latency-current"><strong>This device:</strong> {describe(latency)}</p>
+      <p className={c("muted small")} data-testid="latency-device-note">
+        Saved in this browser on this device only. It doesn't sync to your account, because every device (and every
+        speaker, microphone or interface you plug in) has its own delay.
+      </p>
       <div className={c("row latency-actions")}>
         {measuring ? (
           <button type="button" onClick={() => stop.current?.abort()} data-testid="latency-stop">Stop</button>
@@ -88,7 +92,15 @@ export function LatencySettings() {
             onKeyDown={(event) => { if (event.key === "Enter") (event.target as HTMLInputElement).blur(); }} />
           <span className={c("muted small")}>ms</span>
         </label>
-        {latency && !measuring && <button type="button" className={c("link")} onClick={clearLatency} data-testid="latency-reset">Reset to 0</button>}
+        {latency && !measuring && (
+          <button
+            type="button"
+            data-testid="latency-reset"
+            onClick={() => { clearLatency(); setState({ kind: "done", message: "Reset. Tools that listen no longer correct this device's timing." }); }}
+          >
+            Reset (no correction)
+          </button>
+        )}
       </div>
       <p className={c("muted small")}>If clapping right on the click shows as late in a tool, raise this; if it shows as early, lower it.</p>
       {state.kind !== "idle" && (
