@@ -1,5 +1,6 @@
 import { EFFORTS, type Effort, type FreeTier } from "@practice-lab/protocol";
 import type { Limits } from "./store";
+import { parsePacks, type CreditPack } from "./stripe";
 
 /** Settings from wrangler.toml [vars] (and the OPENROUTER_API_KEY secret). */
 export interface FreeConfig {
@@ -19,6 +20,13 @@ export interface FreeConfig {
   assistReserveUsd: number;
   firebaseProjectId: string;
   appOrigins: string[];
+  /** Paid credits (phase 19). Off unless BILLING_LIVE is "true" and Stripe secrets are set. */
+  billing: {
+    live: boolean;
+    packs: CreditPack[];
+    /** Held from a paid request's credit while it runs; it's charged its real cost, at most this. */
+    holdUsd: number;
+  };
 }
 
 export function readConfig(env: Record<string, unknown>): FreeConfig {
@@ -43,6 +51,11 @@ export function readConfig(env: Record<string, unknown>): FreeConfig {
     assistReserveUsd: number("ASSIST_RESERVE_USD", 0.05),
     firebaseProjectId: projectId,
     appOrigins: String(env.APP_ORIGINS ?? "").split(",").map((o) => o.trim()).filter(Boolean),
+    billing: {
+      live: String(env.BILLING_LIVE ?? "") === "true",
+      packs: parsePacks(String(env.CREDIT_PACKS ?? "small:500:2500000,medium:1000:5500000,large:2500:15000000")),
+      holdUsd: number("PAID_HOLD_USD", 1),
+    },
   };
 }
 
