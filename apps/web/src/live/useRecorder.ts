@@ -1,0 +1,250 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { addChunk, downloadBlob, extensionFor, finishRecording, recordingBlob, safeFileName, startRecording } from "../services/recordings";
+
+/**
+ * Records the lesson as it happens: both people's video side by side in one frame (the other
+ * person large, you in the corner) and both microphones mixed in stereo. Every few seconds the
+ * newest piece is saved:
+ *
+ * - "folder": into a folder the musician picks on their computer (Chrome and Edge), one file per
+ *   piece, joined into a single video when recording stops. If the browser closes first, the
+ *   pieces are already on disk and play back joined in order (or concatenate them).
+ * - "browser": into this browser's storage (everywhere else), downloaded as one file when
+ *   recording stops, or recovered from the room page later.
+ */
+
+const PIECE_MS = 4000;
+const FRAME_MS = 1000 / 30;
+const WIDTH = 1280;
+const HEIGHT = 720;
+
+const MIME_TYPES = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4;codecs=avc1,mp4a.40.2", "video/mp4"];
+
+export type RecordingTarget = "folder" | "browser";
+
+interface DirectoryHandle {
+  name: string;
+  getDirectoryHandle(name: string, options?: { create?: boolean }): Promise<DirectoryHandle>;
+  getFileHandle(name: string, options?: { create?: boolean }): Promise<{ getFile(): Promise<File>; createWritable(): Promise<{ write(data: Blob): Promise<void>; close(): Promise<void> }> }>;
+  removeEntry(name: string): Promise<void>;
+}
+
+type DirectoryPicker = (options?: { mode?: "readwrite"; id?: string }) => Promise<DirectoryHandle>;
+
+const directoryPicker = () => (window as unknown as { showDirectoryPicker?: DirectoryPicker }).showDirectoryPicker;
+
+export const canRecord = () => typeof MediaRecorder !== "undefined" && MIME_TYPES.some((type) => MediaRecorder.isTypeSupported(type));
+export const canSaveToFolder = () => Boolean(directoryPicker());
+
+interface Session {
+  recorder: MediaRecorder;
+  audio: AudioContext;
+  destination: MediaStreamAudioDestinationNode;
+  sources: { local: MediaStreamAudioSourceNode | null; remote: MediaStreamAudioSourceNode | null };
+  videos: { local: HTMLVideoElement; remote: HTMLVideoElement };
+  timer: ReturnType<typeof setInterval>;
+  writes: Promise<void>;
+  pieces: number;
+  mimeType: string;
+  target: RecordingTarget;
+  folder: DirectoryHandle | null;
+  recordingId: string;
+  baseName: string;
+}
+
+function offscreenVideo() {
+  const video = document.createElement("video");
+  video.muted = true;
+  video.playsInline = true;
+  return video;
+}
+
+function setSource(video: HTMLVideoElement, stream: MediaStream | null) {
+  if (video.srcObject === stream) return;
+  video.srcObject = stream;
+  if (stream) void video.play().catch(() => {});
+}
+
+/** Draw `video` scaled to fit inside the box, centered. */
+function drawFitted(ctx: CanvasRenderingContext2D, video: HTMLVideoElement, x: number, y: number, w: number, h: number) {
+  if (!video.videoWidth || !video.videoHeight) return false;
+  const scale = Math.min(w / video.videoWidth, h / video.videoHeight);
+  const dw = video.videoWidth * scale;
+  const dh = video.videoHeight * scale;
+  ctx.drawImage(video, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+  return true;
+}
+
+export function useRecorder({ local, remote, title, roomId }: { local: MediaStream | null; remote: MediaStream | null; title: string; roomId: string }) {
+  const [recording, setRecording] = useState(false);
+  const [bytes, setBytes] = useState(0);
+  const [startedAt, setStartedAt] = useState<number | null>(null);
+  const [error, setError] = useState("");
+  const [saved, setSaved] = useState("");
+  const [busy, setBusy] = useState(false);
+  const session = useRef<Session | null>(null);
+
+  // Follow the call: a reconnect brings a new stream from the other person.
+  const connectAudio = useCallback((s: Session, which: "local" | "remote", stream: MediaStream | null) => {
+    s.sources[which]?.disconnect();
+    s.sources[which] = null;
+    if (stream && stream.getAudioTracks().length) {
+      const source = s.audio.createMediaStreamSource(stream);
+      source.connect(s.destination);
+      s.sources[which] = source;
+    }
+  }, []);
+
+  useEffect(() => {
+    const s = session.current;
+    if (!s) return;
+    setSource(s.videos.local, local);
+    connectAudio(s, "local", local);
+  }, [local, connectAudio]);
+
+  useEffect(() => {
+    const s = session.current;
+    if (!s) return;
+    setSource(s.videos.remote, remote);
+    connectAudio(s, "remote", remote);
+  }, [remote, connectAudio]);
+
+  const start = useCallback(async (target: RecordingTarget) => {
+    if (session.current) return;
+    setError("");
+    setSaved("");
+    const mimeType = MIME_TYPES.find((type) => MediaRecorder.isTypeSupported(type));
+    if (!mimeType) {
+      setError("This browser can't record video.");
+      return;
+    }
+    const day = new Date().toISOString().slice(0, 10);
+    const baseName = safeFileName(`${day} ${title}`);
+
+    let folder: DirectoryHandle | null = null;
+    if (target === "folder") {
+      try {
+        const parent = await directoryPicker()!({ mode: "readwrite", id: "practice-lab-recordings" });
+        folder = await parent.getDirectoryHandle(safeFileName(`${baseName} ${new Date().toTimeString().slice(0, 5).replace(":", "-")}`), { create: true });
+      } catch (e) {
+        if ((e as Error).name !== "AbortError") setError(`Couldn't open that folder: ${(e as Error).message}`);
+        return;
+      }
+    }
+
+    const canvas = document.createElement("canvas");
+    canvas.width = WIDTH;
+    canvas.height = HEIGHT;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) {
+      setError("This browser can't draw the recording.");
+      return;
+    }
+    const videos = { local: offscreenVideo(), remote: offscreenVideo() };
+    const draw = () => {
+      ctx.fillStyle = "#000";
+      ctx.fillRect(0, 0, WIDTH, HEIGHT);
+      const hasRemote = drawFitted(ctx, videos.remote, 0, 0, WIDTH, HEIGHT);
+      if (hasRemote) {
+        // You, in the corner.
+        const w = WIDTH / 4;
+        const h = HEIGHT / 4;
+        ctx.fillStyle = "#000";
+        ctx.fillRect(WIDTH - w - 16, HEIGHT - h - 16, w, h);
+        drawFitted(ctx, videos.local, WIDTH - w - 16, HEIGHT - h - 16, w, h);
+      } else drawFitted(ctx, videos.local, 0, 0, WIDTH, HEIGHT);
+    };
+    // A timer rather than animation frames, so recording carries on while the tab is in the background.
+    const timer = setInterval(draw, FRAME_MS);
+
+    const audio = new AudioContext({ sampleRate: 48_000 });
+    const destination = audio.createMediaStreamDestination();
+    destination.channelCount = 2;
+
+    const mixed = new MediaStream([...canvas.captureStream(30).getVideoTracks(), ...destination.stream.getAudioTracks()]);
+    const recorder = new MediaRecorder(mixed, { mimeType, videoBitsPerSecond: 2_500_000, audioBitsPerSecond: 192_000 });
+    const recordingId = `rec-${crypto.randomUUID().slice(0, 12)}`;
+    if (target === "browser") await startRecording({ id: recordingId, roomId, title, mimeType, startedAt: Date.now() });
+
+    const s: Session = {
+      recorder, audio, destination, sources: { local: null, remote: null }, videos, timer,
+      writes: Promise.resolve(), pieces: 0, mimeType, target, folder, recordingId, baseName,
+    };
+    session.current = s;
+    setSource(videos.local, local);
+    setSource(videos.remote, remote);
+    connectAudio(s, "local", local);
+    connectAudio(s, "remote", remote);
+
+    let total = 0;
+    recorder.ondataavailable = (event) => {
+      if (!event.data.size) return;
+      const index = s.pieces++;
+      const blob = event.data;
+      // One write at a time, in order.
+      s.writes = s.writes.then(async () => {
+        if (s.folder) {
+          const file = await s.folder.getFileHandle(`part-${String(index).padStart(5, "0")}.${extensionFor(mimeType)}`, { create: true });
+          const writable = await file.createWritable();
+          await writable.write(blob);
+          await writable.close();
+        } else await addChunk(recordingId, index, blob);
+        total += blob.size;
+        setBytes(total);
+      }).catch((e: unknown) => setError(`A piece of the recording couldn't be saved: ${(e as Error).message}`));
+    };
+    recorder.start(PIECE_MS);
+    setBytes(0);
+    setStartedAt(Date.now());
+    setRecording(true);
+  }, [connectAudio, local, remote, roomId, title]);
+
+  const stop = useCallback(async () => {
+    const s = session.current;
+    if (!s) return;
+    session.current = null;
+    setRecording(false);
+    setBusy(true);
+    try {
+      if (s.recorder.state !== "inactive") {
+        await new Promise<void>((resolve) => {
+          s.recorder.onstop = () => resolve();
+          s.recorder.stop();
+        });
+      }
+      clearInterval(s.timer);
+      s.sources.local?.disconnect();
+      s.sources.remote?.disconnect();
+      void s.audio.close();
+      s.videos.local.srcObject = null;
+      s.videos.remote.srcObject = null;
+      await s.writes;
+
+      const fileName = `${s.baseName}.${extensionFor(s.mimeType)}`;
+      if (s.folder) {
+        // Join the pieces into one video, then tidy them away.
+        const parts = Array.from({ length: s.pieces }, (_, i) => `part-${String(i).padStart(5, "0")}.${extensionFor(s.mimeType)}`);
+        const whole = await (await s.folder.getFileHandle(fileName, { create: true })).createWritable();
+        for (const part of parts) await whole.write(await (await s.folder.getFileHandle(part)).getFile());
+        await whole.close();
+        for (const part of parts) await s.folder.removeEntry(part).catch(() => {});
+        setSaved(`Saved to ${s.folder.name}/${fileName}`);
+      } else {
+        await finishRecording(s.recordingId);
+        const blob = await recordingBlob(s.recordingId);
+        if (blob) downloadBlob(blob, fileName);
+        setSaved(`Downloaded ${fileName}. A copy stays in this browser until you delete it.`);
+      }
+    } catch (e) {
+      setError(`Couldn't finish the recording: ${(e as Error).message}. The pieces saved so far are still there.`);
+    } finally {
+      setBusy(false);
+      setStartedAt(null);
+    }
+  }, []);
+
+  // Leaving the page stops cleanly where possible; whatever was saved so far stays saved.
+  useEffect(() => () => { void stop(); }, [stop]);
+
+  return { recording, bytes, startedAt, error, saved, busy, start, stop };
+}

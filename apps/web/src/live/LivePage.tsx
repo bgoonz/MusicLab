@@ -1,0 +1,153 @@
+import { useEffect, useState, type ReactNode } from "react";
+import { Link, useNavigate } from "react-router";
+import type { Firestore } from "firebase/firestore";
+import { useServices } from "../app/services";
+import { usePageMeta } from "../app/page-meta";
+import { classes } from "../app/classes";
+import type { AppUser } from "../services/auth";
+import { createRoom, listMyRooms, LIVE_LIMITS, type LiveRoom } from "../services/live";
+import styles from "./Live.module.css";
+
+const c = classes(styles);
+
+/** Live lessons need an account on both ends: the room, handshake and transcript live in Firestore. */
+export function LiveGate({ children }: { children: (db: Firestore, user: AppUser) => ReactNode }) {
+  const { db, user, auth } = useServices();
+  const [error, setError] = useState("");
+  if (!auth.canSignIn || !db) {
+    return (
+      <main className={c("page narrow")}>
+        <h1>Live lessons</h1>
+        <p className={c("muted")}>
+          Live lessons need accounts, which aren't set up on this copy of the app. Add the Firebase settings to
+          apps/web/.env.local (see docs/handoff.md) and reload.
+        </p>
+      </main>
+    );
+  }
+  if (user.isGuest) {
+    return (
+      <main className={c("page narrow")}>
+        <h1>Live lessons</h1>
+        <p className={c("muted")}>Sign in to start a video lesson or join one from a link. Both people need to be signed in.</p>
+        <p>
+          <button type="button" className={c("primary")} data-testid="live-sign-in" onClick={() => auth.signIn().catch((e: unknown) => setError((e as Error).message))}>
+            Sign in with Google
+          </button>
+        </p>
+        {error && <p className={c("error")} role="alert">{error}</p>}
+      </main>
+    );
+  }
+  return <>{children(db, user)}</>;
+}
+
+/** Pull a room id out of a pasted link (…/live/abc123) or a bare id. */
+export function roomIdFrom(text: string): string | null {
+  const trimmed = text.trim();
+  const fromLink = /\/live\/([A-Za-z0-9]{6,40})/.exec(trimmed)?.[1];
+  if (fromLink) return fromLink;
+  return /^[A-Za-z0-9]{6,40}$/.test(trimmed) ? trimmed : null;
+}
+
+export function LivePage() {
+  usePageMeta("Live lessons | Practice Lab", "Video lessons with music-quality sound and a transcript.", { index: false });
+  return <LiveGate>{(db, user) => <LiveHome db={db} user={user} />}</LiveGate>;
+}
+
+function LiveHome({ db, user }: { db: Firestore; user: AppUser }) {
+  const navigate = useNavigate();
+  const [title, setTitle] = useState("");
+  const [link, setLink] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [rooms, setRooms] = useState<LiveRoom[] | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    listMyRooms(db, user.id).then((found) => live && setRooms(found)).catch((e: unknown) => live && setError(`Couldn't load your live lessons: ${(e as Error).message}`));
+    return () => { live = false; };
+  }, [db, user.id]);
+
+  async function start() {
+    setBusy(true);
+    setError("");
+    try {
+      const room = await createRoom(db, user, title);
+      navigate(`/live/${room.id}`);
+    } catch (e) {
+      setError(`Couldn't start the lesson: ${(e as Error).message}`);
+      setBusy(false);
+    }
+  }
+
+  const joinId = roomIdFrom(link);
+
+  return (
+    <main className={c("page live-home")}>
+      <div>
+        <p className={c("crumbs")}><Link to="/lessons">Lessons</Link></p>
+        <h1>Live lessons</h1>
+        <p className={c("muted")}>
+          A video call made for music: full-range stereo sound without the speech filters that mute held notes, a live
+          transcript, and recording to your computer. When the lesson ends, the transcript becomes a lesson with notes and a
+          practice plan.
+        </p>
+      </div>
+
+      <section className={c("live-panel")} aria-labelledby="start-heading">
+        <h2 id="start-heading">Start a lesson</h2>
+        <div className={c("row")}>
+          <input
+            type="text"
+            className={c("grow")}
+            maxLength={LIVE_LIMITS.title}
+            value={title}
+            placeholder="Guitar with Sam: barre chords"
+            aria-label="Lesson title (optional)"
+            data-testid="live-title"
+            onChange={(event) => setTitle(event.target.value)}
+            onKeyDown={(event) => { if (event.key === "Enter" && !busy) void start(); }}
+          />
+          <button type="button" className={c("primary")} disabled={busy} data-testid="live-start" onClick={() => void start()}>
+            {busy ? "Starting…" : "Start a live lesson"}
+          </button>
+        </div>
+        <p className={c("muted small")}>You'll get a link to send to the other person.</p>
+      </section>
+
+      <section className={c("live-panel")} aria-labelledby="join-heading">
+        <h2 id="join-heading">Join with a link</h2>
+        <div className={c("row")}>
+          <input type="text" className={c("grow")} value={link} placeholder="Paste the lesson link" aria-label="Lesson link" onChange={(event) => setLink(event.target.value)} />
+          <button type="button" disabled={!joinId} onClick={() => joinId && navigate(`/live/${joinId}`)}>Join</button>
+        </div>
+      </section>
+
+      {error && <p className={c("error")} role="alert">{error}</p>}
+
+      <section aria-labelledby="past-heading">
+        <h2 id="past-heading">Your live lessons</h2>
+        {rooms === null ? null : rooms.length === 0 ? (
+          <p className={c("muted")}>None yet.</p>
+        ) : (
+          <ul className={c("live-list")} data-testid="live-list">
+            {rooms.map((room) => {
+              const other = room.hostId === user.id ? room.guestName : room.hostName;
+              return (
+                <li key={room.id}>
+                  <Link to={`/live/${room.id}`}>{room.title}</Link>
+                  <span className={c("muted small")}>
+                    {new Date(room.createdAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
+                    {other ? ` · with ${other}` : ""}
+                    {room.status === "open" ? " · open" : ""}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+    </main>
+  );
+}

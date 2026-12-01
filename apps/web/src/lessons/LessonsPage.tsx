@@ -38,7 +38,10 @@ export function LessonsPage() {
           <h1>Lessons</h1>
           <p className={c("muted")}>Your lesson notes and what to practice from each one.</p>
         </div>
-        <Link to="/lessons/new" className={c("button primary")} data-testid="new-lesson">Add a lesson</Link>
+        <div className={c("row")}>
+          <Link to="/live" className={c("button")} data-testid="live-lesson">Start a live lesson</Link>
+          <Link to="/lessons/new" className={c("button primary")} data-testid="new-lesson">Add a lesson</Link>
+        </div>
       </div>
       {auth.canSignIn && user.isGuest && <p className={c("muted small")}>Saved on this device. Sign in to keep lessons in your account.</p>}
 

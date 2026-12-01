@@ -36,6 +36,8 @@ export interface FreeAppDeps {
   /** OpenRouter with the app's key. */
   chat: ChatModel;
   sources: GeneratorSources;
+  /** Cloudflare Realtime TURN, for live lessons on networks that block peer-to-peer calls. */
+  turn?: { keyId: string; apiToken: string; fetch?: typeof fetch };
   now?: () => Date;
   newId?: () => string;
   /** Keeps the Worker alive until settling finishes after the response has ended. */
@@ -160,6 +162,20 @@ export function createFreeApp(deps: FreeAppDeps) {
     };
     c.header("Cache-Control", "no-store");
     return c.json(status);
+  });
+
+  // Short-lived TURN relay credentials for a live lesson (24 hours). Only for signed-in users.
+  app.get("/free/turn", async (c) => {
+    c.header("Cache-Control", "no-store");
+    if (!deps.turn) return c.json({ error: "No TURN relay is set up." }, 404);
+    const response = await (deps.turn.fetch ?? fetch)(`https://rtc.live.cloudflare.com/v1/turn/keys/${deps.turn.keyId}/credentials/generate`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${deps.turn.apiToken}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ ttl: 86_400 }),
+    });
+    if (!response.ok) return c.json({ error: `The TURN service answered ${response.status}.` }, 502);
+    const json = (await response.json()) as { iceServers?: unknown };
+    return c.json({ iceServers: json.iceServers ?? [] });
   });
 
   /**

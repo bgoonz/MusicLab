@@ -44,6 +44,14 @@
         "destination": "/app.html"
       },
       {
+        "source": "/live",
+        "destination": "/app.html"
+      },
+      {
+        "source": "/live/**",
+        "destination": "/app.html"
+      },
+      {
         "source": "/t/**",
         "destination": "/app.html"
       },

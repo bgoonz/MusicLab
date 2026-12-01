@@ -10,6 +10,8 @@ interface Env {
   DB: D1Database;
   OPENROUTER_API_KEY?: string;
   GITHUB_TOKEN?: string;
+  TURN_KEY_ID?: string;
+  TURN_KEY_API_TOKEN?: string;
   [name: string]: unknown;
 }
 
@@ -36,6 +38,7 @@ export default {
       verify: firebaseVerifier(config.firebaseProjectId),
       chat: createOpenRouterModel({ apiKey: env.OPENROUTER_API_KEY, referer: config.appOrigins[0] }),
       sources,
+      ...(env.TURN_KEY_ID && env.TURN_KEY_API_TOKEN ? { turn: { keyId: env.TURN_KEY_ID, apiToken: env.TURN_KEY_API_TOKEN } } : {}),
       waitUntil: (promise) => context.waitUntil(promise),
     });
     return app.fetch(request);
