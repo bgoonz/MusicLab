@@ -31,6 +31,11 @@ export function AboutPage() {
           <li><strong>Practice on a schedule</strong> with routines and the <Link to="/calendar">practice calendar</Link>.</li>
           <li><strong>Share and find tools</strong> in the <Link to="/community">community library</Link>.</li>
         </ul>
+        <p>
+          New here? The <Link to="/guides">guides</Link> walk through <Link to="/guides/build-a-tool">building a tool</Link>,{" "}
+          <Link to="/guides/practice-routines">practicing with routines</Link>, <Link to="/guides/lessons-to-routines">turning a lesson into a routine</Link>{" "}
+          and <Link to="/guides/save-and-share">saving and sharing</Link>. Developers: see the <Link to="/guides/developers">developer guide</Link>.
+        </p>
       </section>
 
       <section>
@@ -38,14 +43,14 @@ export function AboutPage() {
         <ul>
           <li>Without an account, everything stays in this browser. Signing in with Google keeps it in your account instead.</li>
           <li>
-            Tools are built through OpenRouter with your own key. What you type to build a tool or a lesson is sent there
-            for that purpose. Your key is encrypted in your browser.
+            Tools are built through OpenRouter, with free hosted AI when you're signed in or with your own key. What you type to
+            build a tool or clean up a lesson is sent there for that purpose. Your key is encrypted in your browser.
           </li>
           <li>
             Every tool runs in a locked-down sandbox on a separate site. It can't read your key, your account or your
             other tools. If a tool uses the microphone, it gets pitch and timing from the app, never the raw audio.
           </li>
-          <li>You can export or delete everything from <Link to="/settings">Settings</Link>. The <Link to="/privacy">privacy policy</Link> has the details.</li>
+          <li>You can export or delete everything from <Link to="/settings">Settings</Link>. <Link to="/guides/your-data">Where your data goes</Link> explains each place it's kept, and the <Link to="/privacy">privacy policy</Link> has the details.</li>
         </ul>
       </section>
 

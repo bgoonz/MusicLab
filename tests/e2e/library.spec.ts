@@ -138,3 +138,10 @@ test("the Workshop gives the tool the page; code and console open on demand", as
   await page.reload();
   await expect(page.getByTestId("show-code")).toHaveText("Hide code");
 });
+
+test("guides are listed and each opens", async ({ page }) => {
+  await page.goto("/guides");
+  await expect(page.getByTestId("guides-musicians").getByRole("link")).toHaveCount(5);
+  await page.getByRole("link", { name: "Where your data goes" }).click();
+  await expect(page.getByTestId("guide")).toContainText("Removing it");
+});

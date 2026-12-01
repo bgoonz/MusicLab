@@ -142,6 +142,8 @@ Before accepting purchases, define the credit ledger, reservation and reconcilia
 
 ### Phase 18 — About and guides
 
+**Branch `phase-18-guides`:** `/guides` with walkthroughs for building a tool, practicing with routines and the calendar, saving and sharing, and turning a lesson into a routine; a "Where your data goes" guide (device, account, AI provider, public, inside tools, removing it); and a developer guide (repository, running it, tools and the sandbox, storage, AI). About links to them, its data section now mentions free hosted AI, and the footer links Guides. Still to do: the embedded product demo, and pre-rendering the guides for search.
+
 The public `/about` page already explains the product, links to the main workflows and privacy policy, and includes a contact form. Add an embedded product demo, walkthroughs for building, practicing, saving tools, and turning lessons into routines, plus a developer guide covering the app, sandbox, SDK, local storage, Firebase sync, and OpenRouter. Explain what is stored locally, what is synced, what goes to a provider, and how users can remove their data.
 
 ### Phase 19 — Generation credits and payments

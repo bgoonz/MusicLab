@@ -56,6 +56,14 @@
         "destination": "/app.html"
       },
       {
+        "source": "/guides",
+        "destination": "/app.html"
+      },
+      {
+        "source": "/guides/**",
+        "destination": "/app.html"
+      },
+      {
         "source": "/settings",
         "destination": "/app.html"
       },
