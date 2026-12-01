@@ -9,7 +9,7 @@
 
 ## Start here: `put-together`
 
-`put-together` (commit `2ba9d50`) is `main` with all 12 branches merged, in the order of the table below, plus one commit fixing the conflict resolutions:
+`put-together` (commit `420c513`) is `main` with all 13 branches merged (the 12 below plus `feature/no-ai-mode`), in the order of the table below, plus one commit fixing the conflict resolutions:
 
 - Seven files conflicted, all with lines added next to each other: the Worker `app.ts` and `index.ts`, `App.tsx`, `PublishPanel.tsx`, `firestore.rules`, `firebase.json` and one e2e spec. The fixes are listed in the branch's last commit message.
 - `firestore.rules` and `firebase.json` were rebuilt from `main` by applying each branch's own diff in turn.
@@ -45,7 +45,8 @@ All branch from `main` at `cd0fe92`, except `phase-19-payments`, which builds on
 | `phase-18-guides` | Phase 18 | `ba84fd9` | none (content; slugs test written) |
 | `backlog-workshop-history` | Backlog: Workshop history and background builds | `19ea4f1` | 3 (`build-history`) |
 | `backlog-repertoire` | Backlog: repertoire and practice benchmarks | `a1b1e26` | 4 (`repertoire`) |
-| `put-together` | All of the above, merged | `2ba9d50` | all of the above, rerun on the merge |
+| `feature/no-ai-mode` | New: a setting that turns AI off | `de95ffb` | none (UI; e2e test written) |
+| `put-together` | All of the above, merged | `420c513` | all of the above, rerun on the merge |
 
 ### `feature/live-lessons`
 
@@ -142,6 +143,18 @@ All branch from `main` at `cd0fe92`, except `phase-19-payments`, which builds on
   - assessments recorded by tools under fixed conditions;
   - phase 13 score-tempo presets and ensemble parts;
   - echo-a-phrase and combined MIDI-plus-intonation drills.
+
+### `feature/no-ai-mode` (requested 1 December)
+
+- Settings → AI gets a **No AI** switch, saved with the other preferences. With it on, every AI feature is hidden:
+  - the Library build prompt (replaced by a pointer to ready-made tools) and New tool in the header;
+  - the Workshop AI bar and Fix with AI (hand-editing and export stay);
+  - lesson cleanup and "Build a tool for this";
+  - the calendar planner;
+  - free-AI notices, credits and the rest of the AI settings;
+  - in `put-together`, AI cleanup of live-lesson transcripts.
+- Labels become Edit and Customize. Nothing is sent to an AI provider while it's on.
+- An e2e test checks each place.
 
 ## Not attempted
 
