@@ -489,6 +489,21 @@ lab.result({
 Keep results separate from `lab.save`: results describe this session, saved data is what the
 tool restores next time.
 
+## `lab.announce(text)`: tell screen readers what happened
+
+Results people need to hear go through one polite status line: a scored answer ("Correct, major
+third"), a permission problem, a finished session ("Time's up: 10 minutes, 4 reps"). Never announce
+individual beats, count-ins, or anything that changes several times a second. A visible result
+line can instead carry `role="status"` itself; don't do both for the same text.
+
+```js
+lab.announce(right ? "Correct!" : `That was a ${answer}.`);
+```
+
+Keep answer text on screen until the player moves on (Next), and mark answers with more than
+color: buttons with class `lab-correct` or `lab-wrong` show ✓ or ✗ and are read as "Correct" or
+"Wrong".
+
 ## `lab.review`: bring back what was missed
 
 Quiz-like tools (intervals, chords, notes) should help the player with what they keep missing. Set

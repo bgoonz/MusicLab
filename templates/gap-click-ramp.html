@@ -20,7 +20,7 @@
 
 <style>
   .ramp { display: grid; gap: 24px; }
-  .state { font-weight: 600; min-height: 1.5em; }
+  .state { font-variant-numeric: tabular-nums; font-weight: 600; min-height: 1.5em; }
   .state.silent { color: var(--lab-muted); }
   .settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 20px; }
 </style>
@@ -45,7 +45,7 @@
       </select>
     </label>
   </div>
-  <p class="lab-muted" id="summary"></p>
+  <p class="lab-muted" id="summary" role="status"></p>
 </div>
 
 <script>

@@ -1,3 +1,4 @@
+import { announce } from "./announce";
 import { Note } from "tonal";
 import type { Clock } from "../clock";
 import { centsFrom } from "../input/analysis";
@@ -585,7 +586,7 @@ export function defineComponents({ clock, sound, notation, mic, midi }: Deps) {
         <div class="lab-tuner-status"></div>
         <button type="button" class="lab-primary lab-tuner-start">Start listening</button>`;
       this.querySelector(".lab-tuner-start")!.addEventListener("click", () => {
-        mic.start().catch((error: Error) => { this.querySelector(".lab-tuner-status")!.textContent = error.message; });
+        mic.start().catch((error: Error) => { this.querySelector(".lab-tuner-status")!.textContent = error.message; announce(error.message); });
       });
       this.#showActive(mic.active);
       this.#idle();

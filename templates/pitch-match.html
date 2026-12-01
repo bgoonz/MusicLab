@@ -47,7 +47,7 @@
   <div class="result">
     <span class="lab-label" id="prompt">Press Next note to begin</span>
     <strong id="sung">–</strong>
-    <span id="verdict" class="lab-muted"></span>
+    <span id="verdict" class="lab-muted" role="status"></span>
   </div>
   <div class="meter" aria-label="Holding steady"><span id="steady"></span></div>
 </div>
@@ -56,6 +56,7 @@
   const $ = (id) => document.getElementById(id);
   const NEEDED_MS = 600; // hold a steady pitch this long to lock in an answer
   let target = null, listening = false, steadySince = null, readings = [];
+  let micError = "";
   let tries = 0, matches = 0, streak = 0, best = 0, errors = [];
 
   const missed = new Map();
@@ -90,11 +91,13 @@
   }
 
   async function next() {
+    // Without a microphone you can still hear the note and sing along; only the matching needs it.
     try {
       await lab.mic.start();
+      micError = "";
     } catch (error) {
-      $("prompt").textContent = error.message;
-      return;
+      if (micError !== error.message) lab.announce(`${error.message} You can still listen and sing along.`);
+      micError = error.message;
     }
     const [low, high] = $("range").value.split("-").map(Number);
     target = REVIEW.length && lab.random.chance(0.5) ? lab.random.pick(REVIEW) : lab.random.int(low, high);
@@ -113,6 +116,13 @@
   function play() {
     listening = false;
     lab.sound.note(target, 0.8, undefined, { instrument: "piano" });
+    if (micError) {
+      $("prompt").textContent = "Microphone off: sing it back, then press Next note";
+      $("sung").textContent = lab.theory.noteName(target).replace("#", "♯");
+      $("verdict").textContent = `Matching needs the microphone. ${micError}`;
+      $("next").disabled = false;
+      return;
+    }
     // Start listening only after the reference note (and its release) has died away, so the
     // microphone doesn't mistake the piano for you.
     setTimeout(() => {

@@ -467,3 +467,61 @@ test("sliders are named for screen readers, with their units", async ({ page }) 
   await expect(frame.getByRole("slider", { name: "Tempo" })).toHaveAttribute("aria-valuetext", /^\d+ BPM$/);
   await expect(frame.getByRole("slider", { name: /clicks/i })).toHaveAttribute("aria-valuetext", /bars?$/);
 });
+
+test("results are announced politely and answers are marked with more than color", async ({ page }) => {
+  const frame = await openTemplate(page, "Interval Ear Trainer");
+  await expect(frame.locator("#feedback")).toHaveAttribute("role", "status");
+  // Choose your own set: only the picked intervals can be asked or answered.
+  await frame.locator("#focus").selectOption("custom");
+  await expect(frame.locator("#pick")).toBeVisible();
+  await expect(frame.locator("#choices button:not([hidden])")).toHaveCount(3);
+  await frame.locator("#pick label").filter({ hasText: /^Perfect 5th$|^perfect 5th$/i }).locator("input").uncheck();
+  await expect(frame.locator("#choices button:not([hidden])")).toHaveCount(2);
+  await frame.locator("#start").click();
+  await frame.locator("#choices button:not([hidden])").first().click();
+  await expect(frame.locator("#feedback")).toHaveText(/^(Correct|That was)/);
+  const mark = await frame.locator("#choices .lab-correct").evaluate((button) => getComputedStyle(button, "::before").content);
+  expect(mark).toContain("✓");
+  const tool = page.frames().find((f) => f.url().endsWith("/run.html"))!;
+  await tool.evaluate(() => window.lab.announce("Session done"));
+  await expect(frame.locator(".lab-announcer[role=status]")).toHaveText("Session done");
+});
+
+test("the drone names its octave and frequency", async ({ page }) => {
+  const frame = await openTemplate(page, "Intonation Drone");
+  await expect(frame.locator("#pitch")).toHaveText("A3 · 220.0 Hz");
+  await frame.locator("#octave").selectOption("4");
+  await expect(frame.locator("#pitch")).toHaveText("A4 · 440.0 Hz");
+  await expect(frame.locator("lab-play-button button")).toHaveAttribute("aria-label", "Start drone");
+});
+
+test("the chord voicing lab spells the chord tones and the shape in words", async ({ page }) => {
+  const frame = await openTemplate(page, "Chord Voicing Lab");
+  await frame.locator("#progression").fill("C G");
+  await frame.locator("#smooth").uncheck();
+  await frame.locator(".card").nth(0).click();
+  await expect(frame.locator("#spelled")).toHaveText(
+    "C: C (root), E (major 3rd), G (5th). Strings, low to high: 6 muted, 5 fret 3 C, 4 fret 2 E, 3 open G, 2 fret 1 C, 1 open E.",
+  );
+});
+
+test("pitch match still plays the reference note without a microphone", async ({ page }) => {
+  await page.addInitScript(() => {
+    if (navigator.mediaDevices) navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException("Permission denied", "NotAllowedError"));
+  });
+  const frame = await openTemplate(page, "Pitch Match");
+  await frame.locator("#next").click();
+  await expect(frame.locator("#prompt")).toHaveText(/Microphone off/);
+  await expect(frame.locator("#verdict")).toContainText("Matching needs the microphone");
+  await expect(frame.locator("#sung")).toHaveText(/^[A-G]/);
+  await expect(frame.locator("#next")).toBeEnabled();
+});
+
+test("trade fours shows whose turn it is by more than color", async ({ page }) => {
+  const frame = await openTemplate(page, "Trade Fours");
+  await expect(frame.locator("#turn")).toHaveAttribute("data-phase", "ready");
+  await frame.locator("lab-play-button button").click();
+  await expect(frame.locator("#turn")).toHaveAttribute("data-phase", "band", { timeout: 10_000 });
+  await expect(frame.locator("#turn")).toHaveAttribute("data-phase", "you", { timeout: 15_000 });
+  await frame.locator("lab-play-button button").click();
+});

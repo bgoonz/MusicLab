@@ -157,10 +157,10 @@ An AI-driven hands-on audit (30 November 2026) checked all 17 templates, the cus
 **Instruments and templates (start here).**
 
 - Done: guitar strings are numbered the standard way (high E is string 1). The fretboard no longer names the note in a quiz's marked position for screen readers. Fretboards and piano keyboards are one Tab stop with arrow-key movement, and Enter or Space now plays a fret or key (before, only a pointer could).
-- Fretboards get inlays on the neck itself at frets 3, 5, 7, 9, 12 (double), 15, 17, 19, 21, and 24, in the shared component so every template and generated tool has them.
-- Give every slider a programmatic label with units (Gap Click, Groove Pads, Practice Timer, Drone and others expose unnamed sliders), using tabular digits for BPM, bars, and timers.
-- Announce scored attempts, permission errors, and finished sessions through a polite status line. Never announce individual beats. Keep result text visible until Next, and mark the chosen and correct answers with text or an icon as well as color.
-- Per-template follow-ups from the audit: Intonation Drone says Start drone / Stop drone and shows note, octave, and frequency; Pitch Match lets you hear the reference without a microphone; Chord Voicing Lab shows chord tones and shape as text; Trade Fours shows count-in, band, and your-turn phases distinctly; ear trainers can restrict the question set.
+- Done: fretboards have inlays on the neck at frets 3, 5, 7, 9, 12 (double), 15, 17, 19, 21, and 24, in the shared component, so every template and generated tool has them. Every slider is named with its unit for screen readers.
+- Done: results reach screen readers through a polite status line, either the template's own result text (`role="status"`) or the new `lab.announce()`. That covers scored answers, microphone and permission errors, finished timers, rhythm takes, scored trades, and new best holds, and never individual beats. Ear-trainer answers stay on screen until Next. Right and wrong answer buttons show ✓ and ✗ and are read as "Correct" or "Wrong".
+- Done: Intonation Drone says Start drone / Stop drone and shows the note, octave, and frequency. Pitch Match plays the reference note and shows its name without a microphone; only the matching needs one. Chord Voicing Lab spells out each chord's tones and the shape, string by string or key by key. Trade Fours marks count-in, the bandmate's turn, and yours with different borders, fills, and symbols, not just color. Interval Ear gets a "Choose your own…" set; the chord and scale trainers already let you pick.
+- Done: BPM, bar, streak, and timer readouts use tabular digits, so numbers don't jitter as they change.
 
 **Find and resume.**
 

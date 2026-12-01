@@ -27,6 +27,9 @@
   .choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
   .choices button { border-radius: 12px; padding: 12px 8px; }
   .feedback { min-height: 1.5em; font-weight: 600; text-align: center; }
+  .pick { border: 1px solid var(--lab-line); border-radius: 12px; padding: 10px 14px; }
+  .pick > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 12px; }
+  .pick label { display: flex; gap: 6px; align-items: center; }
 </style>
 
 <div class="ear">
@@ -43,6 +46,7 @@
       <option value="small">Seconds and thirds</option>
       <option value="perfect">4ths, 5ths, octave</option>
       <option value="large">6ths and 7ths</option>
+      <option value="custom">Choose your own…</option>
     </select>
     <select id="direction" aria-label="Direction">
       <option value="up">Ascending</option>
@@ -57,7 +61,11 @@
       <option value="alto-sax">Alto sax</option>
     </select>
   </div>
-  <div class="feedback" id="feedback"></div>
+  <fieldset class="pick" id="pick" hidden>
+    <legend class="lab-label">Practice these intervals (at least two)</legend>
+    <div id="pick-list"></div>
+  </fieldset>
+  <div class="feedback" id="feedback" role="status"></div>
   <div class="choices" id="choices"></div>
 </div>
 
@@ -82,7 +90,10 @@
   let correct = 0, total = 0, streak = 0, best = 0, sessionBest = 0;
   const missed = new Map();
 
-  const preferences = () => ({ best, sound: $("sound").value, direction: $("direction").value, focus: $("focus").value });
+  // The intervals picked under "Choose your own…", in semitones.
+  let custom = [3, 4, 7];
+  const allowed = () => ($("focus").value === "custom" ? custom : FOCUS[$("focus").value] ?? FOCUS.all);
+  const preferences = () => ({ best, sound: $("sound").value, direction: $("direction").value, focus: $("focus").value, custom });
 
   // A routine opens the trainer with its own settings; otherwise use the player's last choices.
   lab.load().then((saved) => {
@@ -90,7 +101,11 @@
     const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
     $("sound").value = start.sound;
     $("direction").value = start.direction;
+    if (Array.isArray(saved?.custom)) custom = saved.custom.filter((n) => FOCUS.all.includes(n));
+    if (custom.length < 2) custom = [3, 4, 7];
     $("focus").value = start.focus;
+    if (!$("focus").value) $("focus").value = "all";
+    buildPicker();
     applyFocus();
     // Hearing intervals on different instruments trains the ear beyond one timbre.
     lab.sound.load($("sound").value);
@@ -112,8 +127,28 @@
   });
 
   function applyFocus() {
-    const allowed = FOCUS[$("focus").value] ?? FOCUS.all;
-    for (const button of $("choices").children) button.hidden = !allowed.includes(Number(button.dataset.semitones));
+    const pool = allowed();
+    for (const button of $("choices").children) button.hidden = !pool.includes(Number(button.dataset.semitones));
+    $("pick").hidden = $("focus").value !== "custom";
+  }
+
+  function buildPicker() {
+    $("pick-list").replaceChildren(...INTERVALS.map((interval) => {
+      const label = document.createElement("label");
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.checked = custom.includes(interval.semitones);
+      box.addEventListener("change", () => {
+        const next = FOCUS.all.filter((n) => (n === interval.semitones ? box.checked : custom.includes(n)));
+        // Keep at least two, so there's always a choice to make.
+        if (next.length < 2) { box.checked = true; return; }
+        custom = next;
+        applyFocus();
+        lab.save(preferences());
+      });
+      label.append(box, interval.name);
+      return label;
+    }));
   }
 
   function report() {
@@ -151,8 +186,7 @@
   }
 
   function next() {
-    const allowed = FOCUS[$("focus").value] ?? FOCUS.all;
-    const pool = INTERVALS.filter((i) => allowed.includes(i.semitones));
+    const pool = INTERVALS.filter((i) => allowed().includes(i.semitones));
     const review = REVIEW.length && lab.random.chance(0.5) ? lab.random.pick(REVIEW) : null;
     current = review
       ? { root: lab.random.int(52, 67), interval: review.interval, direction: review.direction }

@@ -348,6 +348,7 @@
     $("phase").textContent = missed === 0 && avg !== null
       ? `Clean run: ${avg} ms average, ${tendency}. Score ${result.score}.`
       : `${result.matched} hits, ${missed} missed or extra. ${avg !== null ? `${avg} ms average, ${tendency}. ` : ""}${worst && worst.score < 100 ? `Bar ${worst.bar} was hardest.` : ""}`;
+    lab.announce($("phase").textContent);
     if (missed === 0 && avg !== null && (best === null || avg < best)) {
       best = avg;
       $("best").textContent = `${best} ms`;
@@ -385,9 +386,11 @@
       const result = await lab.mic.calibrate();
       showLatency();
       $("phase").textContent = result.ok ? `Measured ${result.latencyMs} ms. Claps are now scored with it.` : result.message;
+      lab.announce($("phase").textContent);
     } catch (error) {
       showLatency();
       $("phase").textContent = error.message;
+      lab.announce(error.message);
     } finally {
       $("calibrate").disabled = false;
     }
@@ -413,6 +416,7 @@
         $("pad").textContent = "Tap (space)";
         $("mic-timing").classList.remove("on");
         $("phase").textContent = error.message;
+        lab.announce(error.message);
       }
     } else {
       lab.mic.stop();
