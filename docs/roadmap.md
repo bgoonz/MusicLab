@@ -91,7 +91,7 @@ The calendar combines weekly schedules, month views, rest days, notes, and recen
 
 The planner works from routines, recent practice and misses, lessons, preferences, the calendar, and available tools. It can propose schedule edits, new routines, drill changes, rest days, and a Workshop handoff for a missing tool. The musician reviews and accepts each change. The planner has its own model choice and can use hosted free assists or a user-supplied OpenRouter key.
 
-**Remaining (from the 30 November audit).** A calendar entry whose routine was deleted shows "Deleted routine": show it as unavailable with Replace and Remove actions. Add a chronological agenda for narrow screens with a Today button. New routine saves an empty routine immediately: ask for a name first, and don't create a routine until it has one.
+**Done on branch `phase-12-calendar` (from the 30 November audit).** An entry whose routine was deleted shows "Routine no longer available" with Replace (keeps its place) and Remove. An Agenda view lists the week chronologically with a Today button and is the default on narrow screens. New routine asks for a name first and saves nothing until it has one.
 
 ### Phase 13 — Deeper drills and practice media
 

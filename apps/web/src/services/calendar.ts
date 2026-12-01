@@ -111,6 +111,11 @@ export function withDay(week: CalendarWeek, key: string, change: (day: CalendarD
 }
 
 export const addSlot = (day: CalendarDay, routineId: string): CalendarDay => ({ ...day, slots: [...day.slots, { routineId }], rest: false });
+/** Swap one planned routine for another in the same place (for an entry whose routine was deleted). */
+export const replaceSlot = (day: CalendarDay, routineId: string, withId: string): CalendarDay => {
+  const index = day.slots.findIndex((s) => s.routineId === routineId);
+  return index < 0 ? day : { ...day, slots: day.slots.map((slot, i) => (i === index ? { routineId: withId } : slot)) };
+};
 export const removeSlot = (day: CalendarDay, routineId: string): CalendarDay => {
   const index = day.slots.findIndex((s) => s.routineId === routineId);
   return index < 0 ? day : { ...day, slots: day.slots.filter((_, i) => i !== index) };

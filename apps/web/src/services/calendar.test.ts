@@ -84,3 +84,12 @@ describe("planner proposals", () => {
     expect(json.templates.map((t) => t.file)).toContain("interval-ear");
   });
 });
+
+describe("replaceSlot", () => {
+  it("swaps a routine in place and leaves other days' plans alone", async () => {
+    const { replaceSlot } = await import("./calendar");
+    const day = { slots: [{ routineId: "a" }, { routineId: "gone" }, { routineId: "c" }], rest: false, note: "" };
+    expect(replaceSlot(day, "gone", "b").slots.map((s) => s.routineId)).toEqual(["a", "b", "c"]);
+    expect(replaceSlot(day, "missing", "b")).toBe(day);
+  });
+});

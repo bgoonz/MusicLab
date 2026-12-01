@@ -41,7 +41,10 @@ test("a routine opens each drill with its settings, collects results and ends wi
 test("routine settings reach the tool, and edits are saved", async ({ page }) => {
   await page.goto("/calendar");
   await page.getByTestId("new-routine").click();
-  await page.getByTestId("routine-title").fill("Fifths only");
+  await expect(page.getByTestId("create-routine")).toBeDisabled();
+  await page.getByTestId("new-routine-name").fill("Fifths only");
+  await page.getByTestId("create-routine").click();
+  await expect(page.getByTestId("routine-title")).toHaveValue("Fifths only");
   await page.getByTestId("add-drill").selectOption({ label: "Interval Ear Trainer" });
   await page.getByLabel("Open with these settings").check();
   await page.getByLabel("Intervals").selectOption("perfect");
