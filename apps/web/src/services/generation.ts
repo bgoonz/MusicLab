@@ -1,3 +1,4 @@
+import { appCheckHeaders } from "./app-check";
 import {
   createOpenRouterModel,
   digestLesson,
@@ -166,7 +167,7 @@ export function freeGenerator(idToken: () => Promise<string | null>): ToolGenera
   const auth = async () => {
     const token = await idToken();
     if (!token) throw new Error("Sign in to use your free AI requests.");
-    return { Authorization: `Bearer ${token}` };
+    return { Authorization: `Bearer ${token}`, ...(await appCheckHeaders()) };
   };
   return {
     kind: "free",

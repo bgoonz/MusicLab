@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useAiOff } from "../app/settings";
 import { Link, useNavigate } from "react-router";
 import { useServices } from "../app/services";
 import { Menu, MenuItem } from "../calendar/Menu";
@@ -24,6 +25,7 @@ const day = (timestamp: number) => new Date(timestamp).toLocaleDateString(undefi
  * `sameTitle` is true when another of your tools has this title, so the card shows what differs.
  */
 export function ToolCard({ tool, source = "yours", lastPracticed, sameTitle = false }: { tool: ToolRecord; source?: ToolSource; lastPracticed?: number; sameTitle?: boolean }) {
+  const aiOff = useAiOff();
   const { community, user, auth, tools } = useServices();
   const navigate = useNavigate();
   const id = publishedId(user.id, tool.id);
@@ -95,7 +97,7 @@ export function ToolCard({ tool, source = "yours", lastPracticed, sameTitle = fa
           <span className={c("published-badge error")} role="alert">Couldn't publish. Try again from ⋯</span>
         ) : <span />}
         <Menu label="⋯" ariaLabel={`More actions for ${tool.title}`} testId="card-menu">
-          <MenuItem onSelect={() => navigate(`/t/${tool.id}/edit`)}>Change with AI or see versions</MenuItem>
+          <MenuItem onSelect={() => navigate(`/t/${tool.id}/edit`)}>{aiOff ? "Edit or see versions" : "Change with AI or see versions"}</MenuItem>
           {published === false && <MenuItem testId="card-publish" disabled={state === "busy"} onSelect={() => void publish()}>Publish to the community…</MenuItem>}
           {published === true && <MenuItem onSelect={() => navigate(`/community/${id}`)}>Open in the community</MenuItem>}
           <MenuItem onSelect={() => void exportFile()}>Export tool file</MenuItem>

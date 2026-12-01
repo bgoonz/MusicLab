@@ -28,8 +28,13 @@ import { COUNTERS, dayKey, type Counter } from "../services/analytics";
 import type { PublishedTool } from "../services/community";
 import { firebaseConfig } from "../services/firebase";
 import type { Profile } from "../services/profiles";
+import { budgetLevel, FLAG_NAME, setFlags, watchFlags, type Flags } from "../services/moderation";
+import { FREE_API } from "../services/generation";
+import { announcementLive, liftModeration, listModeration, MODERATION_LIMITS, setAnnouncement, setModeration, watchAnnouncement, type Announcement, type ModerationRecord, type ModerationStatus } from "../services/moderation";
 import { useIsAdmin } from "./access";
 import { ModelLab } from "./ModelLab";
+import { SERVICE_GROUPS, servicesFor, type Service } from "./services";
+import { FEEDBACK_FORM } from "../app/ContactForm";
 import { classes } from "../app/classes";
 import styles from "./AdminPage.module.css";
 
@@ -39,6 +44,11 @@ const DAY = 86_400_000;
 const since = (days: number) => Date.now() - days * DAY;
 
 /** Owner-only dashboard: usage, product analytics, accounts, moderation and deployment health. */
+const SECTIONS = [
+  ["admins", "Admins"], ["usage", "Usage"], ["analytics", "Analytics"], ["users", "Accounts"], ["models", "Model comparison"],
+  ["moderation", "Moderation"], ["announcements", "Announcement"], ["flags", "Flags"], ["health", "Deployments"], ["services", "Services"],
+] as const;
+
 export function AdminPage() {
   const { db } = useServices();
   const isAdmin = useIsAdmin();
@@ -60,7 +70,7 @@ export function AdminPage() {
         <p className={c("muted small")}>Read straight from Firestore. Counts cost one read per 1,000 documents.</p>
       </div>
       <nav className={c("admin-nav")} aria-label="Admin sections">
-        {["admins", "usage", "analytics", "users", "models", "moderation", "health"].map((id) => <a key={id} href={`#${id}`}>{id[0]!.toUpperCase() + id.slice(1)}</a>)}
+        {SECTIONS.map(([id, label]) => <a key={id} href={`#${id}`}>{label}</a>)}
       </nav>
       <Admins db={db} />
       <Usage db={db} />
@@ -68,7 +78,10 @@ export function AdminPage() {
       <Users db={db} />
       <ModelLab db={db} />
       <Moderation db={db} />
+      <Announcements db={db} />
+      <FlagsSection db={db} />
       <Health />
+      <Services />
     </main>
   );
 }
@@ -376,8 +389,11 @@ function Moderation({ db }: { db: Firestore }) {
   const [published, setPublished] = useState<PublishedTool[]>([]);
   const [titles, setTitles] = useState<Record<string, PublishedTool | null>>({});
   const [message, setMessage] = useState("");
+  const [records, setRecords] = useState<ModerationRecord[]>([]);
+  const { user } = useServices();
 
   async function refresh() {
+    setRecords(await listModeration(db).catch(() => []));
     const [open, all] = await Promise.all([
       getDocs(query(collection(db, "reports"), where("status", "==", "open"), orderBy("createdAt", "desc"), limit(50))),
       getDocs(query(collection(db, "community"), orderBy("updatedAt", "desc"), limit(200))),
@@ -400,6 +416,31 @@ function Moderation({ db }: { db: Firestore }) {
     } catch (e) {
       setMessage(`Couldn't unpublish: ${(e as Error).message}`);
     }
+  }
+
+  /** Warn or ban a publisher. A ban also stops new publishing and reviews (firestore.rules). */
+  async function moderate(entry: PublishedTool, status: ModerationStatus) {
+    const note = window.prompt(
+      status === "banned"
+        ? `Ban ${entry.ownerName} from publishing and reviewing? Their published tools stay until you unpublish them.\n\nNote shown to them:`
+        : `Warn ${entry.ownerName}? They see this note when they next publish.\n\nNote shown to them:`,
+      status === "banned" ? "Your account can no longer publish to the community." : "",
+    );
+    if (note === null) return;
+    try {
+      await setModeration(db, { uid: entry.ownerId, status, note: note.trim().slice(0, MODERATION_LIMITS.note), name: entry.ownerName, at: Date.now(), by: user.email ?? user.id });
+      setMessage(status === "banned" ? `Banned ${entry.ownerName}.` : `Warned ${entry.ownerName}.`);
+      await refresh();
+    } catch (e) {
+      setMessage(`Couldn't save: ${(e as Error).message}`);
+    }
+  }
+
+  async function lift(record: ModerationRecord) {
+    if (!window.confirm(`Lift the ${record.status === "banned" ? "ban on" : "warning for"} ${record.name}?`)) return;
+    await liftModeration(db, record.uid);
+    setMessage(`Lifted for ${record.name}.`);
+    await refresh();
   }
 
   async function dismiss(report: Report) {
@@ -425,8 +466,8 @@ function Moderation({ db }: { db: Firestore }) {
                   <div className={c("muted small")}>Reported {timeAgo(report.createdAt)} by <code>{report.reporterId.slice(0, 8)}</code></div>
                 </div>
                 <div className={c("row")}>
-                  {entry && <button type="button" className={c("danger")} onClick={() => void unpublish(entry.id, entry.title, report.id)}>Unpublish</button>}
                   <button type="button" onClick={() => void dismiss(report)}>Dismiss</button>
+                  {entry && <button type="button" className={c("quiet-danger")} onClick={() => void unpublish(entry.id, entry.title, report.id)}>Unpublish</button>}
                 </div>
               </li>
             );
@@ -441,13 +482,158 @@ function Moderation({ db }: { db: Firestore }) {
               <div>
                 <Link to={`/community/${entry.id}`}>{entry.title}</Link> <span className={c("muted small")}>by {entry.ownerName} · v{entry.version} · {timeAgo(entry.updatedAt)}</span>
               </div>
-              <button type="button" className={c("danger")} onClick={() => void unpublish(entry.id, entry.title)}>Unpublish</button>
+              <div className={c("row")}>
+                <button type="button" className={c("quiet-danger small-button")} onClick={() => void moderate(entry, "warned")}>Warn publisher…</button>
+                <button type="button" className={c("quiet-danger small-button")} onClick={() => void moderate(entry, "banned")}>Ban publisher…</button>
+                <button type="button" className={c("quiet-danger small-button")} onClick={() => void unpublish(entry.id, entry.title)}>Unpublish</button>
+              </div>
             </li>
           ))}
         </ul>
       )}
-      <p className={c("muted small")}>Warning and banning publishers come later.</p>
+      <h3>Warned and banned publishers ({records.length})</h3>
+      {records.length === 0 ? <p className={c("muted small")}>None.</p> : (
+        <ul className={c("admin-list")} data-testid="moderation-records">
+          {records.map((record) => (
+            <li key={record.uid}>
+              <div>
+                <strong>{record.name}</strong> <span className={c("muted small")}>{record.status} {timeAgo(record.at)} by {record.by}</span>
+                {record.note && <div className={c("small")}>{record.note}</div>}
+              </div>
+              <button type="button" className={c("small-button")} onClick={() => void lift(record)}>Lift</button>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
+  );
+}
+
+// ---------- announcement ----------
+
+function toLocalInput(ms: number | null) {
+  if (!ms) return "";
+  return new Date(ms - new Date(ms).getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+}
+
+function Announcements({ db }: { db: Firestore }) {
+  const [current, setCurrent] = useState<Announcement | null>(null);
+  const [text, setText] = useState("");
+  const [tone, setTone] = useState<Announcement["tone"]>("info");
+  const [until, setUntil] = useState("");
+  const [message, setMessage] = useState("");
+
+  useEffect(() => watchAnnouncement(db, (next) => {
+    setCurrent(next);
+    setText(next?.text ?? "");
+    setTone(next?.tone ?? "info");
+    setUntil(toLocalInput(next?.until ?? null));
+  }), [db]);
+
+  async function save(clear: boolean) {
+    try {
+      await setAnnouncement(db, clear ? null : { text, tone, until: until ? new Date(until).getTime() : null, updatedAt: Date.now() });
+      setMessage(clear ? "Removed the announcement." : "Saved. Everyone sees it on their next page load.");
+    } catch (e) {
+      setMessage(`Couldn't save: ${(e as Error).message}`);
+    }
+  }
+
+  return (
+    <section id="announcements" className={c("admin-section")} aria-labelledby="announcements-title">
+      <h2 id="announcements-title">Announcement</h2>
+      <p className={c("muted small")}>
+        One banner at the top of every page, for maintenance or news. {announcementLive(current) ? "Showing now." : "Nothing showing."}
+      </p>
+      <label className={c("admin-field")}>
+        <span>Text</span>
+        <textarea rows={2} maxLength={MODERATION_LIMITS.announcement} value={text} data-testid="announcement-text" onChange={(event) => setText(event.target.value)} />
+      </label>
+      <div className={c("row")}>
+        <label className={c("admin-field")}>
+          <span>Style</span>
+          <select value={tone} onChange={(event) => setTone(event.target.value as Announcement["tone"])}>
+            <option value="info">Information</option>
+            <option value="warning">Warning</option>
+          </select>
+        </label>
+        <label className={c("admin-field")}>
+          <span>Hide after (optional)</span>
+          <input type="datetime-local" value={until} onChange={(event) => setUntil(event.target.value)} />
+        </label>
+      </div>
+      <div className={c("row")}>
+        <button type="button" className={c("primary")} disabled={!text.trim()} onClick={() => void save(false)}>Publish announcement</button>
+        {current && <button type="button" className={c("quiet-danger")} onClick={() => void save(true)}>Remove</button>}
+      </div>
+      {message && <p className={c("small")} role="status">{message}</p>}
+    </section>
+  );
+}
+
+// ---------- feature flags ----------
+
+function FlagsSection({ db }: { db: Firestore }) {
+  const [flags, setLocal] = useState<Flags>({});
+  const [name, setName] = useState("");
+  const [message, setMessage] = useState("");
+  useEffect(() => watchFlags(db, setLocal), [db]);
+
+  async function save(next: Flags, done: string) {
+    try {
+      await setFlags(db, next);
+      setMessage(done);
+    } catch (e) {
+      setMessage(`Couldn't save: ${(e as Error).message}`);
+    }
+  }
+
+  return (
+    <section id="flags" className={c("admin-section")} aria-labelledby="flags-title">
+      <h2 id="flags-title">Feature flags</h2>
+      <p className={c("muted small")}>Switches the app reads with <code>useFlag("name")</code>, so a feature can be turned on or off without a deploy. Everyone sees changes within seconds.</p>
+      {Object.keys(flags).length === 0 ? <p className={c("muted small")}>No flags yet.</p> : (
+        <ul className={c("admin-list")} data-testid="flags">
+          {Object.entries(flags).sort(([a], [b]) => a.localeCompare(b)).map(([flag, on]) => (
+            <li key={flag}>
+              <label className={c("row")}>
+                <input type="checkbox" checked={on} onChange={(event) => void save({ ...flags, [flag]: event.target.checked }, `${flag} is ${event.target.checked ? "on" : "off"}.`)} />
+                <code>{flag}</code>
+              </label>
+              <button type="button" className={c("quiet-danger small-button")} onClick={() => { const { [flag]: _gone, ...rest } = flags; void save(rest, `Removed ${flag}.`); }}>Remove</button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <form className={c("row")} onSubmit={(event) => { event.preventDefault(); if (FLAG_NAME.test(name)) { void save({ ...flags, [name]: false }, `Added ${name} (off).`); setName(""); } }}>
+        <input type="text" value={name} placeholder="new-flag-name" aria-label="New flag name" onChange={(event) => setName(event.target.value.toLowerCase())} />
+        <button type="submit" disabled={!FLAG_NAME.test(name) || name in flags}>Add flag</button>
+      </form>
+      {message && <p className={c("small")} role="status">{message}</p>}
+    </section>
+  );
+}
+
+/** The shared free-AI budget for this period, from the Worker, with an alert as it runs low. */
+function FreeBudget() {
+  const { auth } = useServices();
+  const [budget, setBudget] = useState<{ period: string; spentMicro: number; reservedMicro: number; capMicro: number; resetsAt: string } | null | "none">(null);
+  useEffect(() => {
+    if (!FREE_API) { setBudget("none"); return; }
+    void auth.idToken().then(async (token) => {
+      const response = await fetch(`${FREE_API}/free/budget`, { headers: { Authorization: `Bearer ${token}` } });
+      setBudget(response.ok ? await response.json() : "none");
+    }).catch(() => setBudget("none"));
+  }, [auth]);
+  if (budget === null) return <td>…</td>;
+  if (budget === "none") return <td className={c("muted")}>Not available (no free-AI Worker configured)</td>;
+  const level = budgetLevel(budget.spentMicro, budget.reservedMicro, budget.capMicro);
+  const dollars = (micro: number) => `$${(micro / 1e6).toFixed(2)}`;
+  return (
+    <td data-testid="free-budget" className={c(level === "ok" ? "" : level === "warning" ? "warn" : "error")}>
+      {dollars(budget.spentMicro + budget.reservedMicro)} of {dollars(budget.capMicro)} used ({budget.period})
+      {level !== "ok" && ` · ${level === "urgent" ? "Nearly used up" : "Running low"}: new users will be refused when it's gone. It resets ${new Date(budget.resetsAt).toLocaleDateString()}; raise MONTHLY_CAP_USD to add more.`}
+    </td>
   );
 }
 
@@ -479,6 +665,10 @@ function Health() {
             <td>{deploy === null ? "…" : deploy === "none" ? "Not recorded (local development)" : `${deploy.deployedAt ? new Date(deploy.deployedAt).toLocaleString() : "?"}${deploy.commit ? ` · ${deploy.commit}` : ""}`}</td>
           </tr>
           <tr>
+            <th>Free AI budget</th>
+            <FreeBudget />
+          </tr>
+          <tr>
             <th>Sandbox ({SANDBOX_ORIGIN.replace(/^https?:\/\//, "")})</th>
             <td>{sandbox === null ? "…" : sandbox.ok ? <span className={c("good")}>Responding ({sandbox.ms} ms)</span> : <span className={c("error")}>Not responding</span>}</td>
           </tr>
@@ -490,6 +680,84 @@ function Health() {
         <li><a href="https://dash.cloudflare.com/?to=/:account/pages" target="_blank" rel="noreferrer">Cloudflare Pages (sandbox)</a></li>
         <li><a href="https://search.google.com/search-console" target="_blank" rel="noreferrer">Google Search Console</a></li>
       </ul>
+    </section>
+  );
+}
+
+// ---------- services ----------
+
+/** Every outside service and tool Practice Lab uses, with its dashboards and whether it's set up here. */
+function Services() {
+  const config = firebaseConfig();
+  const services = servicesFor({
+    firebaseProject: config?.projectId ?? "",
+    measurementId: config?.measurementId ?? "",
+    siteUrl: import.meta.env.VITE_SITE_URL || location.origin,
+    sandboxOrigin: SANDBOX_ORIGIN,
+    freeApi: FREE_API,
+    formspreeForm: FEEDBACK_FORM,
+    cloudflareAnalytics: Boolean(import.meta.env.VITE_CF_ANALYTICS_TOKEN),
+    repo: "bgoonz/MusicLab",
+  });
+  const [filter, setFilter] = useState("");
+  const [reach, setReach] = useState<Record<string, boolean | null>>({});
+
+  // Check that the services with a public address answer (sandbox, Worker).
+  useEffect(() => {
+    for (const service of services) {
+      if (!service.ping) continue;
+      setReach((r) => ({ ...r, [service.name]: null }));
+      fetch(service.ping, { cache: "no-store" })
+        .then((response) => setReach((r) => ({ ...r, [service.name]: response.ok })))
+        .catch(() => setReach((r) => ({ ...r, [service.name]: false })));
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
+  const shown = services.filter((s) => words.every((w) => `${s.name} ${s.usedFor} ${s.group}`.toLowerCase().includes(w)));
+  const status = (s: Service) => {
+    if (s.branch) return <span className={c("muted")}>On branch <code>{s.branch}</code></span>;
+    if (s.name in reach) {
+      const ok = reach[s.name];
+      return ok === null ? <span className={c("muted")}>Checking…</span> : ok ? <span className={c("good")}>Responding</span> : <span className={c("error")}>Not responding</span>;
+    }
+    if (s.configured === true) return <span className={c("good")}>Set up</span>;
+    if (s.configured === false) return <span className={c("muted")}>Not set up in this build</span>;
+    return null;
+  };
+
+  return (
+    <section id="services" className={c("admin-section")} aria-labelledby="services-title">
+      <h2 id="services-title">Services and tools</h2>
+      <p className={c("muted small")}>
+        Everything Practice Lab is built and run with, and where to manage it. Links open each service's own dashboard (sign in there with the
+        account that owns it). Keep <code>apps/web/src/admin/services.ts</code> in step when a service is added or dropped.
+      </p>
+      <input type="search" value={filter} placeholder="Filter: firebase, analytics, payments…" aria-label="Filter services" onChange={(event) => setFilter(event.target.value)} />
+      {SERVICE_GROUPS.map((group) => {
+        const items = shown.filter((s) => s.group === group);
+        if (!items.length) return null;
+        return (
+          <div key={group}>
+            <h3>{group}</h3>
+            <ul className={c("admin-list")} data-testid={`services-${group}`}>
+              {items.map((service) => (
+                <li key={service.name} style={{ alignItems: "flex-start" }}>
+                  <div style={{ display: "grid", gap: 2, flex: 1, minWidth: 0 }}>
+                    <strong>{service.name}</strong>
+                    <span className={c("small")}>{service.usedFor}</span>
+                    {service.details && <span className={c("muted small")}>{service.details.join(" · ")}</span>}
+                    <span className={c("row small")} style={{ gap: 10 }}>
+                      {service.links.map((link) => <a key={link.url} href={link.url} target="_blank" rel="noreferrer">{link.label}</a>)}
+                    </span>
+                  </div>
+                  <span className={c("small")}>{status(service)}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+      })}
     </section>
   );
 }

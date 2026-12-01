@@ -1,5 +1,6 @@
 import { EFFORTS, type Effort, type FreeTier } from "@practice-lab/protocol";
 import type { Limits } from "./store";
+import { parsePacks, type CreditPack } from "./stripe";
 
 /** Settings from wrangler.toml [vars] (and the OPENROUTER_API_KEY secret). */
 export interface FreeConfig {
@@ -17,8 +18,21 @@ export interface FreeConfig {
   reserveUsd: number;
   /** The same for a lesson-notes or planner request, which costs far less. */
   assistReserveUsd: number;
+  /** The low-cost model for the publish-time check, as model:effort (MODERATION_MODEL). */
+  moderation: { model: string; effort: FreeTier["effort"] };
   firebaseProjectId: string;
   appOrigins: string[];
+  /** Paid credits (phase 19). Off unless BILLING_LIVE is "true" and Stripe secrets are set. */
+  billing: {
+    live: boolean;
+    packs: CreditPack[];
+    /** Held from a paid request's credit while it runs; it's charged its real cost, at most this. */
+    holdUsd: number;
+    /** Stripe Tax on checkout (STRIPE_TAX="true"); needs Stripe Tax turned on in the dashboard. */
+    automaticTax: boolean;
+    /** Paid checkout needs a Firebase App Check token too (APP_CHECK="true"; decision 15). */
+    appCheck: boolean;
+  };
 }
 
 export function readConfig(env: Record<string, unknown>): FreeConfig {
@@ -36,14 +50,32 @@ export function readConfig(env: Record<string, unknown>): FreeConfig {
     limits: { builds: tiers.reduce((sum, tier) => sum + tier.builds, 0), repairsPerBuild: number("FREE_REPAIRS_PER_BUILD", 2), assists: assists[0]!.builds, failures: number("FREE_FAILURES", 6) },
     tiers,
     assists: assists[0]!,
-    monthlyCapUsd: number("MONTHLY_CAP_USD", 10),
+    monthlyCapUsd: number("MONTHLY_CAP_USD", 100),
     launchCapUsd: number("LAUNCH_CAP_USD", 50),
     launchEnds: String(env.LAUNCH_ENDS ?? ""),
     reserveUsd: number("RESERVE_USD", 1),
     assistReserveUsd: number("ASSIST_RESERVE_USD", 0.05),
+    moderation: moderationModel(String(env.MODERATION_MODEL ?? ""), assists[0]!.model),
     firebaseProjectId: projectId,
     appOrigins: String(env.APP_ORIGINS ?? "").split(",").map((o) => o.trim()).filter(Boolean),
+    billing: {
+      live: String(env.BILLING_LIVE ?? "") === "true",
+      packs: parsePacks(String(env.CREDIT_PACKS ?? "small:500:3571429,medium:1000:7142857,large:2500:17857143")),
+      holdUsd: number("PAID_HOLD_USD", 1),
+      automaticTax: String(env.STRIPE_TAX ?? "") === "true",
+      appCheck: String(env.APP_CHECK ?? "") === "true",
+    },
   };
+}
+
+/** "model:effort" (effort last, since a model id can contain a colon); the backup model, on low effort, when unset. */
+export function moderationModel(text: string, fallback: string): { model: string; effort: FreeTier["effort"] } {
+  const value = text.trim();
+  if (!value) return { model: fallback, effort: "low" };
+  const at = value.lastIndexOf(":");
+  const effort = value.slice(at + 1);
+  if (at > 0 && (effort === "low" || effort === "medium" || effort === "high")) return { model: value.slice(0, at), effort };
+  return { model: value, effort: "low" };
 }
 
 /** "model:effort:builds,model:effort:builds", e.g. "anthropic/claude-opus-5.5:low:2,openai/gpt-6.2-sol:medium:10". */

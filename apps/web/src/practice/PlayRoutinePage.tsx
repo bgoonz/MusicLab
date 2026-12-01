@@ -17,6 +17,9 @@ import {
 import { usePageMeta } from "../app/page-meta";
 import { classes } from "../app/classes";
 import styles from "./PlayRoutinePage.module.css";
+import { recapFrom, sendRecap } from "../services/shared-routines";
+import { finishPractice, startPractice } from "../services/completion-codes";
+import { FREE_API } from "../services/generation";
 
 const c = classes(styles);
 
@@ -46,7 +49,9 @@ function chime() {
 export function PlayRoutinePage() {
   usePageMeta("Practicing | Practice Lab", "Play through a practice routine.", { index: false });
   const { routineId } = useParams();
-  const { routines, sessions, tools, progress, user, analytics, profiles } = useServices();
+  const { routines, sessions, tools, progress, user, analytics, profiles, db, auth } = useServices();
+  // For a routine a teacher shared: whether to send them this recap (the student chooses; off by default).
+  const [sendToTeacher, setSendToTeacher] = useState(false);
   const { theme } = useTheme();
   const { settings: preferences } = useUserSettings();
   const navigate = useNavigate();
@@ -63,6 +68,10 @@ export function PlayRoutinePage() {
   const [pickUp, setPickUp] = useState("");
   const [saving, setSaving] = useState(false);
   const startedAt = useRef(Date.now());
+  // A shared routine: the Worker's start token, and the signed code once it's finished (decision 8).
+  const proofStart = useRef<Promise<string | null> | null>(null);
+  const [proof, setProof] = useState<{ code: string; seconds: number } | null>(null);
+  const [copied, setCopied] = useState(false);
   const chimed = useRef(new Set<number>());
 
   useEffect(() => {
@@ -71,6 +80,9 @@ export function PlayRoutinePage() {
       setRoutine(found);
       if (!found) return;
       if (found.drills.length) analytics.count("routine_started");
+      if (found.sharedFrom && !user.isGuest && !proofStart.current) {
+        proofStart.current = auth.idToken().then((token) => startPractice(FREE_API, token, found.sharedFrom!.id)).catch(() => null);
+      }
       setSeconds(found.drills.map(() => 0));
       const [loadedTools, history] = await Promise.all([Promise.all(found.drills.map((d) => loadDrillTool(d.source, tools))), sessions.list()]);
       setReviews(found.drills.map((d, i) => (loadedTools[i]?.manifest.review && d.review !== false ? recentMissed(history, d.source) : [])));
@@ -136,6 +148,14 @@ export function PlayRoutinePage() {
   function finish() {
     setPickUp(suggestPickUp(outcomes()));
     setPhase("recap");
+    if (routine?.sharedFrom && proofStart.current && !proof) {
+      const total = outcomes().reduce((sum, o) => sum + o.seconds, 0);
+      void proofStart.current.then(async (token) => {
+        if (!token) return;
+        const done = await finishPractice(FREE_API, await auth.idToken().catch(() => null), token, total, routine.title);
+        if (done) setProof(done);
+      });
+    }
   }
 
   async function save() {
@@ -144,6 +164,9 @@ export function PlayRoutinePage() {
     const session = { ...newSession(user.id, routine), startedAt: startedAt.current, endedAt: Date.now(), drills: outcomes(), pickUp: pickUp.trim().slice(0, 2000) };
     await sessions.save(session);
     await routines.save({ ...routine, lastPracticedAt: session.endedAt });
+    if (sendToTeacher && routine.sharedFrom && db && !user.isGuest) {
+      await sendRecap(db, routine.sharedFrom.id, { ...recapFrom(session, user, user.name), ...(proof ? { proof: proof.code } : {}) }).catch(() => {});
+    }
     analytics.count("session_completed");
     void profiles.practiced(user).catch(() => {});
     navigate("/calendar");
@@ -189,6 +212,28 @@ export function PlayRoutinePage() {
           <textarea rows={3} maxLength={2000} value={pickUp} data-testid="pick-up-note" placeholder="e.g. Rhythm level 2 at 76 BPM; minor 6ths still shaky"
             onChange={(event) => setPickUp(event.target.value)} />
         </label>
+        {routine.sharedFrom && (
+          <label className={c("row small")}>
+            <input type="checkbox" checked={sendToTeacher} disabled={user.isGuest} data-testid="send-recap" onChange={(event) => setSendToTeacher(event.target.checked)} />
+            {user.isGuest
+              ? `Sign in to send this recap to ${routine.sharedFrom.ownerName}`
+              : `Send this recap to ${routine.sharedFrom.ownerName} (drill titles, time, results and your note; not your saved progress)`}
+          </label>
+        )}
+        {routine.sharedFrom && proof && (
+          <div className={c("small")} data-testid="completion-code">
+            <p>
+              Completion code for {routine.sharedFrom.ownerName}: {Math.floor(proof.seconds / 60)} min practiced. It goes with your recap if
+              you send it, or copy it to send another way.
+            </p>
+            <div className={c("row")}>
+              <code style={{ overflowWrap: "anywhere", maxWidth: "100%" }}>{proof.code.slice(0, 24)}…</code>
+              <button type="button" onClick={() => void navigator.clipboard.writeText(proof.code).then(() => setCopied(true)).catch(() => {})}>
+                {copied ? "Copied" : "Copy code"}
+              </button>
+            </div>
+          </div>
+        )}
         <div className={c("row")}>
           <button type="button" className={c("primary")} data-testid="save-session" disabled={saving} onClick={() => void save()}>Save and finish</button>
           <button type="button" onClick={() => setPhase("practice")}>Back to the drills</button>

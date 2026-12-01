@@ -30,6 +30,8 @@ export interface RoutineRecord extends OwnedRecord {
   drills: Drill[];
   /** The lesson this routine was made from, if any. */
   lessonId: string | null;
+  /** The shared routine (phase 14) this copy came from, so the recap can go back to its teacher. */
+  sharedFrom?: { id: string; ownerName: string };
   createdAt: number;
   lastPracticedAt: number | null;
 }

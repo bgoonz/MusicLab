@@ -1,4 +1,5 @@
 import type { FreeOffer, FreeStatus, FreeTier } from "@practice-lab/protocol";
+import { useAiOff } from "./settings";
 import type { ReactNode } from "react";
 import { guideFor } from "../workshop/model-guide";
 import { useAi } from "./ai";
@@ -72,7 +73,8 @@ export function FreeAiNote({ status, offer }: { status: FreeStatus | null; offer
 export function AiUsage({ kind, explain = true, compact = false, children }: { kind: "build" | "assist"; explain?: boolean; compact?: boolean; children?: ReactNode }) {
   const ai = useAi();
   const { user, auth } = useServices();
-  if (!ai.ready) return null;
+  const aiOff = useAiOff();
+  if (!ai.ready || aiOff) return null;
   const source = kind === "build" ? ai.toolSource : ai.assistSource;
   const why = kind === "build" ? ai.freeMessage : ai.assistMessage;
   const what = kind === "build" ? "Building tools" : "Lesson notes and the planner";

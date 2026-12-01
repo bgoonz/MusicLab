@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
+import { GUIDE_SLUGS } from "./src/guides/slugs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
@@ -120,6 +121,7 @@ export function publicPages(options: { templatesDir: string; siteUrl?: string; a
         const entries = [
           ...["/", "/about", "/community"].map((path) => sitemapEntry(site, path, appChanged)),
           ...PRACTICE_PAGES.map((page) => sitemapEntry(site, `/practice/${page.slug}`, lastChanged([`templates/${page.file}.html`, "apps/web/src/library/seo.ts"]))),
+          ...["/guides", ...GUIDE_SLUGS.map((slug) => `/guides/${slug}`)].map((path) => sitemapEntry(site, path, lastChanged(["apps/web/src/guides"]))),
           ...["/terms", "/privacy"].map((path) => sitemapEntry(site, path, appChanged)),
         ];
         writeFileSync(join(dir, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries.join("\n")}\n</urlset>\n`);

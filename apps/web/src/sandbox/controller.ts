@@ -3,6 +3,11 @@ import {
   LIMITS,
   SandboxToHostSchema,
   YouTubeRequestSchema,
+  AudioControlSchema,
+  AudioRequestSchema,
+  type AudioControl,
+  type AudioOffer,
+  type AudioState,
   jsonByteLength,
   resolveSettings,
   type HostToSandbox,
@@ -43,6 +48,10 @@ export type SandboxEvent =
   | { kind: "result"; result: SessionResult }
   /** The tool offered a video for the musician to load in the app. */
   | { kind: "youtube"; video: YouTubeVideo | null }
+  /** The tool offered the app's audio player (lab.audio), or removed it. */
+  | { kind: "audio-offer"; offer: AudioOffer | null }
+  /** The tool asked the app's audio player to do something. */
+  | { kind: "audio-control"; command: AudioControl }
   /** How tall the tool's content is, in CSS pixels. */
   | { kind: "size"; height: number };
 
@@ -124,6 +133,12 @@ export class SandboxController {
 
   get status() {
     return this.#status;
+  }
+
+  /** Tell a tool with "audio" permission what the app's audio player is doing. */
+  sendAudioState(state: AudioState) {
+    if (!this.#options.tool.manifest.permissions.includes("audio")) return;
+    if (this.#ready && this.#status === "running") this.#post({ type: "input", event: { kind: "audio", state } });
   }
 
   setTheme(theme: Theme) {
@@ -323,6 +338,21 @@ export class SandboxController {
           kind: "youtube",
           video: parsed.data.action === "show" ? parsed.data.video : null,
         });
+        return respond(true);
+      }
+      if (method === "audio.player" || method === "audio.control") {
+        if (!this.#options.tool.manifest.permissions.includes("audio")) {
+          return respond(false, undefined, 'This tool needs "audio" in its manifest permissions.');
+        }
+        if (method === "audio.player") {
+          const parsed = AudioRequestSchema.safeParse(params);
+          if (!parsed.success) return respond(false, undefined, "Invalid audio player request.");
+          this.#options.onEvent({ kind: "audio-offer", offer: parsed.data.action === "show" ? parsed.data.offer : null });
+          return respond(true);
+        }
+        const parsed = AudioControlSchema.safeParse(params);
+        if (!parsed.success) return respond(false, undefined, "Invalid audio control.");
+        this.#options.onEvent({ kind: "audio-control", command: parsed.data });
         return respond(true);
       }
       if (method === "input.start" || method === "input.stop") {

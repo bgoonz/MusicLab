@@ -93,3 +93,11 @@
   padding: 10px 16px; border-radius: 12px; font-size: 14px; color: var(--ink); background: var(--surface);
   border: 1px solid var(--warn); box-shadow: 0 10px 28px rgb(0 0 0 / 0.3);
 }
+.slot.missing { border-style: dashed; }
+.agenda { display: grid; gap: 10px; }
+.agenda-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.agenda-day { padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); scroll-margin-top: 80px; }
+.agenda-day.today { border-color: var(--accent); }
+.agenda-day.past { opacity: 0.75; }
+.agenda-day h3 { font-size: 15px; display: flex; gap: 8px; align-items: center; margin: 0 0 6px; }
+.agenda-day ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }

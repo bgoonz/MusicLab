@@ -1,0 +1,102 @@
+/**
+ * The little of Stripe that buying credits needs (phase 19), with fetch and WebCrypto only:
+ * creating a Checkout Session and verifying webhook signatures.
+ */
+
+export interface CreditPack {
+  id: string;
+  /** What the musician pays, in US cents. */
+  priceCents: number;
+  /** Credit added, in millionths of a dollar of model cost (see docs/credits.md). */
+  creditMicro: number;
+}
+
+/** "id:priceCents:creditMicro,…" → packs. */
+export function parsePacks(text: string): CreditPack[] {
+  return text.split(",").map((part) => part.trim()).filter(Boolean).map((part) => {
+    const [id, price, credit] = part.split(":");
+    const priceCents = Number(price);
+    const creditMicro = Number(credit);
+    if (!id || !/^[a-z0-9-]{1,20}$/.test(id) || !Number.isInteger(priceCents) || priceCents < 100 || !Number.isInteger(creditMicro) || creditMicro <= 0) {
+      throw new Error(`CREDIT_PACKS: "${part}" should be id:priceCents:creditMicro, at least 100 cents`);
+    }
+    return { id, priceCents, creditMicro };
+  });
+}
+
+/** Stripe's form encoding, with nested keys like line_items[0][price_data][currency]. */
+export function formEncode(values: Record<string, string | number>): string {
+  return Object.entries(values).map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`).join("&");
+}
+
+export async function createCheckoutSession(options: {
+  fetch: typeof fetch;
+  secretKey: string;
+  uid: string;
+  pack: CreditPack;
+  successUrl: string;
+  cancelUrl: string;
+  /** Stripe Tax (decision 15): work out sales tax and VAT from the buyer's address, added on top. */
+  automaticTax?: boolean;
+}): Promise<{ id: string; url: string }> {
+  const { pack, uid } = options;
+  const metadata = { uid, pack: pack.id, credit_micro: String(pack.creditMicro) };
+  const body = formEncode({
+    mode: "payment",
+    "line_items[0][quantity]": 1,
+    "line_items[0][price_data][currency]": "usd",
+    "line_items[0][price_data][unit_amount]": pack.priceCents,
+    "line_items[0][price_data][product_data][name]": `Practice Lab AI credits (${pack.id})`,
+    ...(options.automaticTax
+      ? {
+          "automatic_tax[enabled]": "true",
+          "line_items[0][price_data][tax_behavior]": "exclusive",
+          // Stripe's tax code for software and services delivered electronically.
+          "line_items[0][price_data][product_data][tax_code]": "txcd_10000000",
+          "billing_address_collection": "required",
+        }
+      : {}),
+    client_reference_id: uid,
+    success_url: options.successUrl,
+    cancel_url: options.cancelUrl,
+    ...Object.fromEntries(Object.entries(metadata).map(([k, v]) => [`metadata[${k}]`, v])),
+    ...Object.fromEntries(Object.entries(metadata).map(([k, v]) => [`payment_intent_data[metadata][${k}]`, v])),
+  });
+  const response = await options.fetch("https://api.stripe.com/v1/checkout/sessions", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${options.secretKey}`, "Content-Type": "application/x-www-form-urlencoded" },
+    body,
+  });
+  const json = (await response.json()) as { id?: string; url?: string; error?: { message?: string } };
+  if (!response.ok || !json.id || !json.url) throw new Error(json.error?.message ?? `Stripe answered ${response.status}`);
+  return { id: json.id, url: json.url };
+}
+
+const hex = (buffer: ArrayBuffer) => [...new Uint8Array(buffer)].map((b) => b.toString(16).padStart(2, "0")).join("");
+
+function equalTime(a: string, b: string) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+export async function stripeSignature(payload: string, secret: string, timestamp: number) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return hex(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${timestamp}.${payload}`)));
+}
+
+/**
+ * Check a Stripe-Signature header ("t=…,v1=…,v1=…") against the raw body: an HMAC-SHA256 of
+ * "t.body" with the endpoint's signing secret, made within `toleranceSeconds` of now.
+ */
+export async function verifyStripeSignature(payload: string, header: string | null | undefined, secret: string, nowSeconds: number, toleranceSeconds = 300): Promise<boolean> {
+  if (!header || !secret) return false;
+  const parts = header.split(",").map((p) => p.trim().split("="));
+  const timestamp = Number(parts.find(([k]) => k === "t")?.[1]);
+  const signatures = parts.filter(([k]) => k === "v1").map(([, v]) => v ?? "");
+  if (!Number.isFinite(timestamp) || !signatures.length) return false;
+  if (Math.abs(nowSeconds - timestamp) > toleranceSeconds) return false;
+  const expected = await stripeSignature(payload, secret, timestamp);
+  return signatures.some((signature) => equalTime(signature, expected));
+}

@@ -41,6 +41,7 @@ service cloud.firestore {
     match /{path=**}/routines/{routineId} { allow read: if isAdmin(); }
     match /{path=**}/sessions/{sessionId} { allow read: if isAdmin(); }
     match /{path=**}/calendar/{weekId} { allow read: if isAdmin(); }
+    match /{path=**}/pieces/{pieceId} { allow read: if isAdmin(); }
 
     // Model comparison runs (admin dashboard): one document per run, one per generated tool.
     match /bench/{runId} {
@@ -138,6 +139,189 @@ service cloud.firestore {
         && request.resource.data.plan.size() <= 20;
     }
 
+    // Live lessons (prototype): a one-to-one call between a host and one guest. Anyone signed in
+    // with the link can open the room and take the empty guest seat; after that only the two of
+    // them can read or change it. The call itself is peer to peer; this holds the handshake
+    // (offer, answer, network candidates) and the transcript.
+    function liveRoom(roomId) {
+      return get(/databases/$(database)/documents/liveLessons/$(roomId)).data;
+    }
+    function inLiveRoom(roomId) {
+      return request.auth != null
+        && (liveRoom(roomId).hostId == request.auth.uid || liveRoom(roomId).guestId == request.auth.uid);
+    }
+    function liveSdpOk(field) {
+      return !(field in request.resource.data) || request.resource.data[field] == null
+        || (request.resource.data[field].keys().hasOnly(['key', 'sdp'])
+          && request.resource.data[field].key is string && request.resource.data[field].key.size() <= 40
+          && request.resource.data[field].sdp is string && request.resource.data[field].sdp.size() <= 20000);
+    }
+
+    match /liveLessons/{roomId} {
+      allow get: if request.auth != null;
+      allow list: if request.auth != null
+        && (resource.data.hostId == request.auth.uid || resource.data.guestId == request.auth.uid);
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['id', 'title', 'hostId', 'hostName', 'guestId', 'guestName', 'hostSession', 'guestSession', 'offer', 'answer', 'status', 'createdAt', 'endedAt', 'recordingBy', 'expiresAt'])
+        && request.resource.data.id == roomId
+        && request.resource.data.hostId == request.auth.uid
+        && request.resource.data.guestId == null
+        && request.resource.data.status == 'open'
+        && request.resource.data.title is string && request.resource.data.title.size() <= 120
+        && request.resource.data.hostName is string && request.resource.data.hostName.size() <= 80
+        && request.resource.data.createdAt is int;
+      allow update: if request.auth != null && liveSdpOk('offer') && liveSdpOk('answer') && (
+        // The host: the call's state, the offer and ending it.
+        (resource.data.hostId == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'hostName', 'hostSession', 'offer', 'status', 'endedAt', 'recordingBy']))
+        // The guest: their side of the call.
+        || (resource.data.guestId == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['guestName', 'guestSession', 'answer', 'recordingBy']))
+        // Taking the empty guest seat.
+        || (resource.data.guestId == null && resource.data.hostId != request.auth.uid
+          && request.resource.data.guestId == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['guestId', 'guestName', 'guestSession']))
+      ) && (!('recordingBy' in request.resource.data) || request.resource.data.recordingBy == null
+          || (request.resource.data.recordingBy is string && request.resource.data.recordingBy.size() <= 80));
+      allow delete: if request.auth != null && resource.data.hostId == request.auth.uid;
+
+      match /signals/{signalId} {
+        allow read: if inLiveRoom(roomId);
+        allow create: if inLiveRoom(roomId)
+          && request.resource.data.keys().hasOnly(['key', 'from', 'uid', 'candidate', 'at'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.from in ['host', 'guest']
+          && request.resource.data.candidate is string && request.resource.data.candidate.size() <= 2000;
+        allow delete: if request.auth != null && liveRoom(roomId).hostId == request.auth.uid;
+      }
+
+      // One document per finished phrase, written by the person who said it.
+      match /transcript/{segmentId} {
+        allow read: if inLiveRoom(roomId);
+        allow create: if inLiveRoom(roomId)
+          && request.resource.data.keys().hasOnly(['speakerId', 'speakerName', 'text', 'at', 'expiresAt'])
+          && request.resource.data.speakerId == request.auth.uid
+    // Public musician profiles (phase 15). A username belongs to one account: the usernames entry
+    // and the profile are written together, and each must agree with the other after the write.
+    function validUsername(name) {
+      return name is string && name.size() <= 24 && name.matches('^[a-z0-9]([a-z0-9]|[-_][a-z0-9]){2,23}$');
+    }
+
+    match /publicProfiles/{uid} {
+      // Usernames change at most once every 30 days (the first name is free to change once).
+      // A rename stamps usernameChangedAt with about now; otherwise it must stay as it was.
+      function usernameChangeAllowed() {
+        let before = resource == null ? {} : resource.data;
+        let after = request.resource.data;
+        let now = request.time.toMillis();
+        return resource == null
+          ? !('usernameChangedAt' in after)
+          : (after.username == before.username
+              ? after.get('usernameChangedAt', 0) == before.get('usernameChangedAt', 0)
+              : before.get('usernameChangedAt', 0) <= now - 30 * 24 * 60 * 60 * 1000
+                && after.usernameChangedAt is int
+                && after.usernameChangedAt > now - 5 * 60 * 1000
+                && after.usernameChangedAt < now + 5 * 60 * 1000);
+      }
+
+      allow read: if true;
+      allow delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['uid', 'username', 'displayName', 'bio', 'instruments', 'level', 'city', 'links', 'usernameChangedAt', 'createdAt', 'updatedAt'])
+        && request.resource.data.uid == uid
+        && usernameChangeAllowed()
+        && validUsername(request.resource.data.username)
+        && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username)).data.uid == uid
+        && request.resource.data.displayName is string && request.resource.data.displayName.size() <= 60
+        && request.resource.data.bio is string && request.resource.data.bio.size() <= 600
+        && request.resource.data.instruments is list && request.resource.data.instruments.size() <= 6
+        && request.resource.data.city is string && request.resource.data.city.size() <= 60
+        && request.resource.data.links is list && request.resource.data.links.size() <= 4;
+    }
+
+    // Posts on profiles: drafts only for their author; likes one per person; comments one level
+    // deep, removable by their author, the post's author, or an admin.
+    match /posts/{postId} {
+      allow read: if resource.data.status == 'published' || (request.auth != null && resource.data.uid == request.auth.uid) || isAdmin();
+      allow delete: if request.auth != null && (resource.data.uid == request.auth.uid || isAdmin());
+      allow create, update: if request.auth != null
+        && request.resource.data.uid == request.auth.uid
+        && (resource == null || resource.data.uid == request.auth.uid)
+        && request.resource.data.id == postId
+        && request.resource.data.status in ['draft', 'published']
+        && request.resource.data.title is string && request.resource.data.title.size() <= 120
+        && request.resource.data.body is string && request.resource.data.body.size() <= 10000
+        && request.resource.data.toolIds is list && request.resource.data.toolIds.size() <= 6
+        && exists(/databases/$(database)/documents/publicProfiles/$(request.auth.uid));
+
+      function postAuthor() {
+        return get(/databases/$(database)/documents/posts/$(postId)).data.uid;
+      }
+
+      match /likes/{uid} {
+        allow read: if true;
+        allow create, delete: if isOwner(uid);
+      }
+
+      match /comments/{commentId} {
+        allow read: if true;
+        allow create: if request.auth != null
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.id == commentId
+          && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 1000
+          && request.resource.data.name is string && request.resource.data.name.size() <= 40;
+        allow delete: if request.auth != null && (resource.data.uid == request.auth.uid || postAuthor() == request.auth.uid || isAdmin());
+      }
+    }
+
+    match /usernames/{name} {
+      allow read: if true;
+      allow create: if request.auth != null
+        && validUsername(name)
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/publicProfiles/$(request.auth.uid)).data.username == name;
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow update: if false;
+    }
+
+          && request.resource.data.speakerName is string && request.resource.data.speakerName.size() <= 80
+          && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 2000
+          && request.resource.data.at is int;
+        allow delete: if request.auth != null && liveRoom(roomId).hostId == request.auth.uid;
+      }
+    }
+
+    // Teacher sharing (phase 14): a routine shared by link. Anyone with the (random) id can read it;
+    // only its teacher can change it. Students may send a recap, which only that teacher and the
+    // student can read.
+    match /sharedRoutines/{shareId} {
+      allow get: if true;
+      allow list: if request.auth != null && resource.data.ownerId == request.auth.uid;
+      allow delete: if request.auth != null && resource.data.ownerId == request.auth.uid;
+      allow create, update: if request.auth != null
+        && request.resource.data.ownerId == request.auth.uid
+        && (resource == null || resource.data.ownerId == request.auth.uid)
+        && request.resource.data.id == shareId
+        && request.resource.data.title is string && request.resource.data.title.size() <= 120
+        && request.resource.data.note is string && request.resource.data.note.size() <= 1000
+        && request.resource.data.ownerName is string && request.resource.data.ownerName.size() <= 40
+        && request.resource.data.drills is list && request.resource.data.drills.size() <= 30;
+
+      match /recaps/{recapId} {
+        allow read: if request.auth != null
+          && (resource.data.uid == request.auth.uid
+            || get(/databases/$(database)/documents/sharedRoutines/$(shareId)).data.ownerId == request.auth.uid);
+        allow create, update: if request.auth != null
+          && request.resource.data.uid == request.auth.uid
+          && recapId.matches('^' + request.auth.uid + '_.+')
+          && request.resource.data.name is string && request.resource.data.name.size() <= 40
+          && request.resource.data.drills is list && request.resource.data.drills.size() <= 30
+          && request.resource.data.pickUp is string && request.resource.data.pickUp.size() <= 2000;
+        allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+      }
+    }
+
     // Today's Practice: routines of drills, and the sessions practiced from them.
     match /users/{uid}/routines/{routineId} {
       allow read, delete: if isOwner(uid);
@@ -148,6 +332,17 @@ service cloud.firestore {
         && request.resource.data.title.size() <= 120
         && request.resource.data.drills is list
         && request.resource.data.drills.size() <= 30;
+    }
+
+    // Repertoire (backlog): pieces with sections, target tempos and benchmark logs.
+    match /users/{uid}/pieces/{pieceId} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.id == pieceId
+        && request.resource.data.ownerId == uid
+        && request.resource.data.title is string && request.resource.data.title.size() <= 120
+        && request.resource.data.notes is string && request.resource.data.notes.size() <= 4000
+        && request.resource.data.sections is list && request.resource.data.sections.size() <= 40;
     }
 
     // The practice calendar: one document per ISO week, with that week's planner chat.
@@ -199,14 +394,50 @@ service cloud.firestore {
         && request.resource.data.get('generationInstructions', '').size() <= 500;
     }
 
+    // Publisher moderation (phase 11): admins warn or ban an account; the account can read its own
+    // record so the app can explain. A ban stops publishing and reviewing.
+    function notBanned() {
+      return !exists(/databases/$(database)/documents/moderation/$(request.auth.uid))
+        || get(/databases/$(database)/documents/moderation/$(request.auth.uid)).data.status != 'banned';
+    }
+
+    match /moderation/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow delete: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['uid', 'status', 'note', 'name', 'at', 'by'])
+        && request.resource.data.uid == uid
+        && request.resource.data.status in ['warned', 'banned']
+        && request.resource.data.note is string && request.resource.data.note.size() <= 500;
+    }
+
+    // Feature flags, flipped on the admin page and read by everyone.
+    match /flags/{docId} {
+      allow read: if true;
+      allow delete: if isAdmin();
+      allow create, update: if isAdmin() && docId == 'public'
+        && request.resource.data.keys().hasOnly(['flags', 'updatedAt'])
+        && request.resource.data.flags is map && request.resource.data.flags.size() <= 50;
+    }
+
+    // One site-wide announcement, written by admins and shown to everyone.
+    match /announcements/{docId} {
+      allow read: if true;
+      allow delete: if isAdmin();
+      allow create, update: if isAdmin() && docId == 'current'
+        && request.resource.data.keys().hasOnly(['text', 'tone', 'until', 'updatedAt'])
+        && request.resource.data.text is string && request.resource.data.text.size() <= 300
+        && request.resource.data.tone in ['info', 'warning'];
+    }
+
     // Community: tools people chose to publish. Anyone can read; only the publisher can change one.
     match /community/{publishedId} {
       allow read: if true;
-      allow create: if request.auth != null
+      allow create: if request.auth != null && notBanned()
         && request.resource.data.id == publishedId
         && request.resource.data.ownerId == request.auth.uid
         && validPublished(request.resource.data);
-      allow update: if request.auth != null
+      allow update: if request.auth != null && notBanned()
         && resource.data.ownerId == request.auth.uid
         && request.resource.data.ownerId == request.auth.uid
         && request.resource.data.id == publishedId
@@ -225,7 +456,7 @@ service cloud.firestore {
     // Ratings out of 10 and short reviews, one per person per tool. Anyone can read them.
     match /reviews/{reviewId} {
       allow read: if true;
-      allow create, update: if request.auth != null
+      allow create, update: if request.auth != null && notBanned()
         && request.resource.data.uid == request.auth.uid
         && reviewId == request.resource.data.toolKey + '__' + request.auth.uid
         && request.resource.data.toolKey is string && request.resource.data.toolKey.size() <= 200

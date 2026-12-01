@@ -28,6 +28,8 @@ export const UserSettingsSchema = z.object({
   timerMode: z.enum(["count-down", "count-up"]).catch("count-down"),
 
   // AI
+  /** "No AI": hide every AI feature (building or changing tools with AI, lesson cleanup, the planner). */
+  aiOff: z.boolean().catch(false),
   preferredModel: ModelIdSchema.nullable().catch(null),
   /** The calendar planner's model; a lower-cost one by default (DEFAULT_PLANNER_MODEL). */
   plannerModel: ModelIdSchema.nullable().catch(null),
@@ -38,6 +40,12 @@ export const UserSettingsSchema = z.object({
   // Appearance
   theme: z.enum(THEME_MODES).catch("system"),
   compactLibrary: z.boolean().catch(false),
+
+  // Guidance
+  /** Show the tip at the top of each page (what it's for and what it works with). */
+  pageTips: z.boolean().catch(true),
+  /** Tips the musician hid one by one (tip ids from the app's tour). */
+  hiddenTips: z.array(z.string().max(40)).max(60).catch([]),
 });
 export type UserSettings = z.infer<typeof UserSettingsSchema>;
 

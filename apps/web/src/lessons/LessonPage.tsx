@@ -10,6 +10,7 @@ import { Notes } from "./Notes";
 import { CleanupStatus, useLessonCleanup } from "./useCleanup";
 import { usePageMeta } from "../app/page-meta";
 import { AiUsage } from "../app/free-ai";
+import { useAiOff } from "../app/settings";
 import { classes } from "../app/classes";
 import styles from "./LessonPage.module.css";
 
@@ -36,6 +37,7 @@ function blankItem(): PlanItem {
 
 /** One lesson: notes, the practice plan (with tools for its items) and the original transcript. */
 export function LessonPage() {
+  const aiOff = useAiOff();
   usePageMeta("Lesson | Practice Lab", "Your lesson notes and practice plan.", { index: false });
   const { lessonId } = useParams();
   const { lessons, tools, routines, user } = useServices();
@@ -192,7 +194,7 @@ export function LessonPage() {
           ) : (
             <>
               <button type="button" data-testid="edit-lesson" onClick={() => setDraft(structuredClone(lesson))}>Edit</button>
-              {lesson.transcript && !cleanup.state.busy && (
+              {lesson.transcript && !cleanup.state.busy && !aiOff && (
                 <button type="button" data-testid="redo-lesson" onClick={() => void redo()}>{lesson.cleaned ? "Redo with AI" : "Clean up with AI"}</button>
               )}
               {cleanup.state.busy && <button type="button" onClick={cleanup.cancel}>Cancel</button>}
@@ -202,7 +204,7 @@ export function LessonPage() {
         </div>
       </div>
       <CleanupStatus state={cleanup.state} />
-      {lesson.transcript && !draft && <AiUsage kind="assist" />}
+      {lesson.transcript && !draft && !aiOff && <AiUsage kind="assist" />}
       {error && <p className={c("error")} role="alert">{error}</p>}
 
       {lesson.summary && !editing && <p className={c("instructions")} data-testid="lesson-summary">{lesson.summary}</p>}
@@ -225,7 +227,7 @@ export function LessonPage() {
         </div>
         {view.plan.length === 0 && !editing && (
           <p className={c("muted")}>
-            {lesson.cleaned ? "No practice items. Use Edit to add some." : "Clean up the lesson with AI to get a practice plan, or use Edit to write one."}
+            {lesson.cleaned || aiOff ? "No practice items. Use Edit to add some." : "Clean up the lesson with AI to get a practice plan, or use Edit to write one."}
           </p>
         )}
         <ol className={c("plan")} data-testid="plan">
@@ -274,7 +276,7 @@ export function LessonPage() {
                     {item.toolId && toolTitles.has(item.toolId) ? (
                       <Link to={`/t/${item.toolId}`} className={c("button primary")} data-testid="open-plan-tool">Practice with {toolTitles.get(item.toolId)}</Link>
                     ) : (
-                      (item.toolIdea || !item.template) && (
+                      (item.toolIdea || !item.template) && !aiOff && (
                         <button type="button" data-testid="build-plan-tool" className={c(item.template ? "" : "primary")} onClick={() => build(item)}>
                           Build a tool for this
                         </button>

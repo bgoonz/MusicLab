@@ -37,6 +37,9 @@ export interface PublishedTool {
   title: string;
   description: string;
   category: Category;
+  /** Optional, chosen when publishing (phase 14): who it's for. */
+  instrument?: string;
+  level?: string;
   tool: Tool;
   publishedAt: number;
   updatedAt: number;
@@ -64,6 +67,8 @@ export const RATING_MAX = 10;
 export const REVIEW_MAX_CHARS = 1000;
 export const communityKey = (publishedId: string) => `community:${publishedId}`;
 export const templateKey = (file: string) => `template:${file}`;
+/** Posts are rated out of 10 like tools, in the same reviews collection. */
+export const postKey = (postId: string) => `post:${postId}`;
 export const reviewId = (toolKey: string, uid: string) => `${toolKey}__${uid}`;
 /** One entry per publisher and tool, so publishing again updates it. */
 export const publishedId = (ownerId: string, toolId: string) => `${ownerId.replace(/[^a-zA-Z0-9]/g, "").slice(0, 10).toLowerCase()}-${toolId}`;
@@ -251,7 +256,29 @@ export class DeviceCommunity implements CommunityRepository {
 export const formatRating = (value: number | null) => (value === null ? "–" : (Math.round(value * 10) / 10).toFixed(1));
 
 /** Publish (or republish) one version of a tool the user built, under the name they chose. */
-export function publishVersion(community: CommunityRepository, user: AppUser, record: ToolRecord, version: ToolVersionRecord, name = publicName(user)) {
+/** Instruments and levels a publisher can tag a tool with; empty means any. */
+export const INSTRUMENTS = ["piano and keys", "guitar", "bass", "voice", "strings", "winds and brass", "drums and percussion"] as const;
+export const LEVELS = ["beginner", "intermediate", "advanced"] as const;
+
+/**
+ * Published tools that look like what someone is about to build: each word of the request found in
+ * a tool's title, description or category scores, title words twice. Best first, at most `limit`.
+ */
+export function suggestPublished(tools: PublishedTool[], request: string, limit = 3): PublishedTool[] {
+  const STOP = new Set(["a", "an", "the", "for", "with", "and", "or", "to", "of", "in", "on", "my", "me", "i", "that", "it", "is", "tool", "practice", "app", "make", "build", "want"]);
+  const words = [...new Set(request.toLowerCase().split(/[^a-z0-9#♭♯]+/).filter((w) => w.length > 1 && !STOP.has(w)))];
+  if (!words.length) return [];
+  const scored = tools.map((tool) => {
+    const title = tool.title.toLowerCase();
+    const rest = `${tool.description} ${tool.category} ${tool.instrument ?? ""}`.toLowerCase();
+    const score = words.reduce((sum, word) => sum + (title.includes(word) ? 2 : rest.includes(word) ? 1 : 0), 0);
+    return { tool, score };
+  });
+  const needed = Math.max(2, Math.ceil(words.length / 2));
+  return scored.filter((s) => s.score >= needed).sort((a, b) => b.score - a.score).slice(0, limit).map((s) => s.tool);
+}
+
+export function publishVersion(community: CommunityRepository, user: AppUser, record: ToolRecord, version: ToolVersionRecord, name = publicName(user), tags: { category?: Category; instrument?: string; level?: string } = {}) {
   return community.publish({
     id: publishedId(user.id, record.id),
     ownerId: user.id,
@@ -260,7 +287,9 @@ export function publishVersion(community: CommunityRepository, user: AppUser, re
     version: version.number,
     title: version.tool.manifest.title,
     description: version.tool.manifest.description,
-    category: version.tool.manifest.category,
+    category: tags.category ?? version.tool.manifest.category,
+    ...(tags.instrument ? { instrument: tags.instrument } : {}),
+    ...(tags.level ? { level: tags.level } : {}),
     tool: version.tool,
   });
 }

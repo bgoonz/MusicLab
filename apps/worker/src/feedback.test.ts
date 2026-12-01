@@ -1,19 +1,6 @@
-import { readFileSync, readdirSync } from "node:fs";
-import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 import { createFeedbackApp, FEEDBACK_LIMITS, issueBody, issueTitle } from "./feedback";
-import type { D1Database, D1PreparedStatement } from "./store";
-
-function d1(): D1Database {
-  const db = new DatabaseSync(":memory:");
-  for (const file of readdirSync(new URL("../migrations/", import.meta.url)).sort()) db.exec(readFileSync(new URL(`../migrations/${file}`, import.meta.url), "utf8"));
-  const statement = (sql: string, values: unknown[] = []): D1PreparedStatement => ({
-    bind: (...next) => statement(sql, next),
-    first: async <T,>() => (db.prepare(sql).get(...(values as never[])) as T | undefined) ?? null,
-    run: async () => ({ meta: { changes: Number(db.prepare(sql).run(...(values as never[])).changes) } }),
-  });
-  return { prepare: (sql) => statement(sql), batch: async () => [] } as D1Database;
-}
+import { d1 } from "./test-d1";
 
 function setup(token = "t0ken") {
   const calls: { url: string; init: RequestInit }[] = [];

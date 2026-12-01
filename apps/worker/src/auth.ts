@@ -25,3 +25,27 @@ export function firebaseVerifier(projectId: string): VerifyToken {
     }
   };
 }
+
+/** Firebase App Check's public keys. */
+const APP_CHECK_KEYS = createRemoteJWKSet(new URL("https://firebaseappcheck.googleapis.com/v1/jwks"));
+
+export type VerifyAppCheck = (token: string) => Promise<boolean>;
+
+/**
+ * Checks a Firebase App Check token (the X-Firebase-AppCheck header): signed by App Check, for this
+ * project (by number), not expired. Used for paid requests once APP_CHECK is "true".
+ */
+export function appCheckVerifier(projectNumber: string): VerifyAppCheck {
+  return async (token) => {
+    try {
+      await jwtVerify(token, APP_CHECK_KEYS, {
+        issuer: `https://firebaseappcheck.googleapis.com/${projectNumber}`,
+        audience: `projects/${projectNumber}`,
+        algorithms: ["RS256"],
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  };
+}

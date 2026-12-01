@@ -9,6 +9,7 @@ import { SettingsForm } from "./SettingsForm";
 import { usePageMeta } from "../app/page-meta";
 import { classes } from "../app/classes";
 import styles from "./RoutinePage.module.css";
+import { SharePanel } from "./SharePanel";
 
 const c = classes(styles);
 
@@ -120,6 +121,9 @@ export function RoutinePage() {
           <button type="button" className={c("danger")} onClick={() => void remove()}>Delete</button>
         </div>
       </div>
+
+      <SharePanel routine={routine} flush={flush} />
+      {routine.sharedFrom && <p className={c("muted small")}>From {routine.sharedFrom.ownerName}'s shared routine.</p>}
 
       <ol className={c("drills")} data-testid="drills">
         {routine.drills.map((drill, index) => {

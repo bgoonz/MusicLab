@@ -63,6 +63,30 @@ Use the musician’s link when available, or ask them to paste one. YouTube must
 the video. Treat clip boundaries as practice cues rather than sample-accurate timings.
 See [YouTube’s player parameters](https://developers.google.com/youtube/player_parameters).
 
+## `lab.audio`: the musician's own recordings
+
+Needs `"audio"` in the manifest `permissions`. The app plays a recording the musician opens from
+their device, in its own panel above the tool, with pitch kept when slowed down. The tool never gets
+the file: it controls the player and hears its state.
+
+| API | |
+|---|---|
+| `await offer({ start?, end?, rate?, loop?, prompt? })` | Show the player, asking the musician to open a file (`prompt` says what for). `start`/`end` set a loop in seconds once a file is open. |
+| `await hide()` | Remove the player. |
+| `play()`, `pause()`, `seek(seconds)` | Control playback. `play()` may need the musician to press Play once first. |
+| `setRange(start, end)`, `setLoop(on)`, `setRate(0.25–2)` | The passage, whether it repeats, and the speed. |
+| `state` | `{ loaded, name, duration, time, playing, rate, start, end, loop }`. |
+| `peaks` | Loudest level (0–1) in each of up to 400 slices of the file, for drawing a waveform. |
+| `onChange(listener)` | Called when a file loads, playback starts or stops, the range or speed changes, and about ten times a second while playing. Returns an unsubscribe function. |
+
+```js
+await lab.audio.offer({ prompt: "Open the recording your teacher sent", loop: true });
+lab.audio.onChange((s) => {
+  if (s.loaded) status.textContent = `${s.name}: ${s.time.toFixed(1)} s of ${s.duration.toFixed(0)}`;
+});
+slowButton.onclick = () => lab.audio.setRate(0.75);
+```
+
 ## `lab.clock`: musical time
 
 Sample-accurate scheduling on the audio clock (Tone.js Transport). Always schedule sound with

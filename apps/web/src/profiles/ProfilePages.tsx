@@ -1,0 +1,273 @@
+import { useEffect, useMemo, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router";
+import { useServices } from "../app/services";
+import { usePageMeta } from "../app/page-meta";
+import type { PublishedTool } from "../services/community";
+import {
+  LEVELS, PROFILE_LIMITS, getProfileByUid, getProfileByUsername, matchesProfile, postsBy, publishedBy, recentPosts, recentProfiles, saveProfile, usernameProblem, renameProblem,
+  type Level, type Post, type PublicProfile,
+} from "../services/public-profiles";
+import { classes } from "../app/classes";
+
+const c = classes();
+
+const LEVEL_NAMES: Record<Level, string> = { beginner: "Beginner", intermediate: "Intermediate", advanced: "Advanced", professional: "Professional" };
+
+/** /u/:username: a musician's public profile and the tools they published. */
+export function ProfilePage() {
+  const { username = "" } = useParams();
+  const { db, user } = useServices();
+  const [profile, setProfile] = useState<PublicProfile | null | undefined>(undefined);
+  const [shelf, setShelf] = useState<PublishedTool[]>([]);
+  const [posts, setPosts] = useState<Post[]>([]);
+  usePageMeta(profile ? `${profile.displayName} (@${profile.username}) | Practice Lab` : "Musician | Practice Lab", profile?.bio.slice(0, 150) ?? "", { index: Boolean(profile) });
+
+  useEffect(() => {
+    if (!db) {
+      setProfile(null);
+      return;
+    }
+    let live = true;
+    void getProfileByUsername(db, username).then(async (found) => {
+      if (!live) return;
+      setProfile(found);
+      if (found) {
+        setShelf(await publishedBy(db, found.uid));
+        setPosts(await postsBy(db, found.uid, found.uid === user.id).catch(() => []));
+      }
+    }).catch(() => live && setProfile(null));
+    return () => { live = false; };
+  }, [db, username, user.id]);
+
+  if (profile === undefined) return <main className={c("page")} />;
+  if (!profile) {
+    return (
+      <main className={c("page narrow")}>
+        <h1>Musician not found</h1>
+        <p className={c("muted")}>No one has the name @{username}. <Link to="/discover">Discover musicians</Link>.</p>
+      </main>
+    );
+  }
+
+  return (
+    <main className={c("page narrow")} data-testid="profile">
+      <div>
+        <p className={c("crumbs")}><Link to="/discover">Discover</Link></p>
+        <h1>{profile.displayName}</h1>
+        <p className={c("muted small")}>
+          @{profile.username}
+          {profile.level && ` · ${LEVEL_NAMES[profile.level]}`}
+          {profile.instruments.length > 0 && ` · ${profile.instruments.join(", ")}`}
+          {profile.city && ` · ${profile.city}`}
+        </p>
+      </div>
+      {profile.bio && <p style={{ whiteSpace: "pre-line" }}>{profile.bio}</p>}
+      {profile.links.length > 0 && (
+        <ul className={c("row")} aria-label="Links">
+          {profile.links.map((link) => <li key={link} style={{ listStyle: "none" }}><a href={link} rel="nofollow noopener noreferrer ugc" target="_blank">{new URL(link).hostname.replace(/^www\./, "")}</a></li>)}
+        </ul>
+      )}
+      {profile.uid === user.id && (
+        <p className={c("row")}>
+          <Link to="/profile" className={c("button")}>Edit your profile</Link>
+          <Link to="/posts/new" className={c("button primary")} data-testid="new-post">Write a post</Link>
+        </p>
+      )}
+      {posts.length > 0 && (
+        <section aria-labelledby="posts-title">
+          <h2 id="posts-title">Posts</h2>
+          <ul data-testid="profile-posts">
+            {posts.map((post) => (
+              <li key={post.id}>
+                <Link to={`/posts/${post.id}`}>{post.title}</Link>
+                <span className={c("muted small")}> · {new Date(post.createdAt).toLocaleDateString()}{post.status === "draft" ? " · draft" : ""}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <section aria-labelledby="shelf-title">
+        <h2 id="shelf-title">Published tools</h2>
+        {shelf.length === 0 ? <p className={c("muted")}>Nothing published yet.</p> : (
+          <div className={c("cards")} data-testid="profile-shelf">
+            {shelf.map((tool) => (
+              <Link key={tool.id} to={`/community/${tool.id}`} className={c("card")}>
+                <span className={c("card-category")}>{tool.category}</span>
+                <strong>{tool.title}</strong>
+                <span className={c("card-description")}>{tool.description}</span>
+              </Link>
+            ))}
+          </div>
+        )}
+      </section>
+    </main>
+  );
+}
+
+/** /profile: create or edit your own public profile. */
+export function EditProfilePage() {
+  usePageMeta("Your profile | Practice Lab", "", { index: false });
+  const { db, user, auth } = useServices();
+  const navigate = useNavigate();
+  const [form, setForm] = useState<Omit<PublicProfile, "createdAt" | "updatedAt"> | null>(null);
+  const [instruments, setInstruments] = useState("");
+  const [links, setLinks] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [original, setOriginal] = useState<{ username: string; usernameChangedAt?: number } | null>(null);
+
+  useEffect(() => {
+    if (!db || user.isGuest) return;
+    let live = true;
+    void getProfileByUid(db, user.id).then((found) => {
+      if (!live) return;
+      setOriginal(found ? { username: found.username, usernameChangedAt: found.usernameChangedAt } : null);
+      const base = found ?? { uid: user.id, username: "", displayName: user.name, bio: "", instruments: [], level: null, city: "", links: [] };
+      setForm(base);
+      setInstruments(base.instruments.join(", "));
+      setLinks(base.links.join("\n"));
+    });
+    return () => { live = false; };
+  }, [db, user]);
+
+  if (!db || !auth.canSignIn) return <main className={c("page narrow")}><h1>Your profile</h1><p className={c("muted")}>Profiles need accounts, which aren't set up on this copy of the app.</p></main>;
+  if (user.isGuest) {
+    return (
+      <main className={c("page narrow")}>
+        <h1>Your profile</h1>
+        <p className={c("muted")}>Sign in to make a public profile that shows the tools you publish.</p>
+        <button type="button" className={c("primary")} onClick={() => void auth.signIn().catch(() => {})}>Sign in with Google</button>
+      </main>
+    );
+  }
+  if (!form) return <main className={c("page")} />;
+
+  const nameProblem = form.username ? usernameProblem(form.username.toLowerCase()) ?? renameProblem(original, form.username.toLowerCase()) : null;
+  const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => setForm({ ...form, [key]: value });
+
+  async function save() {
+    if (!db || !form) return;
+    setBusy(true);
+    setError("");
+    try {
+      const saved = await saveProfile(db, { ...form, instruments: instruments.split(","), links: links.split(/\s+/) });
+      navigate(`/u/${saved.username}`);
+    } catch (e) {
+      setError((e as Error).message);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main className={c("page narrow")}>
+      <h1>Your public profile</h1>
+      <p className={c("muted small")}>Anyone can see this, and it's listed on Discover. Your practice history and private tools never appear on it.</p>
+      <form className={c("settings-form")} style={{ display: "grid", gap: 12 }} onSubmit={(event) => { event.preventDefault(); void save(); }}>
+        <label>
+          <span>Username</span>
+          <input type="text" required maxLength={24} value={form.username} placeholder="sam-plays-bass" data-testid="profile-username"
+            onChange={(event) => set("username", event.target.value.toLowerCase())} />
+          {nameProblem ? <span className={c("error small")}>{nameProblem}</span> : <span className={c("muted small")}>You can change it once every 30 days, so links to your page keep working.</span>}
+        </label>
+        <label>
+          <span>Name to show</span>
+          <input type="text" required maxLength={PROFILE_LIMITS.displayName} value={form.displayName} onChange={(event) => set("displayName", event.target.value)} />
+        </label>
+        <label>
+          <span>About you</span>
+          <textarea rows={4} maxLength={PROFILE_LIMITS.bio} value={form.bio} onChange={(event) => set("bio", event.target.value)} />
+        </label>
+        <label>
+          <span>Instruments (comma-separated)</span>
+          <input type="text" value={instruments} placeholder="bass, guitar" onChange={(event) => setInstruments(event.target.value)} />
+        </label>
+        <label>
+          <span>Level</span>
+          <select value={form.level ?? ""} onChange={(event) => set("level", (event.target.value || null) as Level | null)}>
+            <option value="">Don't say</option>
+            {LEVELS.map((level) => <option key={level} value={level}>{LEVEL_NAMES[level]}</option>)}
+          </select>
+        </label>
+        <label>
+          <span>City (optional)</span>
+          <input type="text" maxLength={PROFILE_LIMITS.city} value={form.city} onChange={(event) => set("city", event.target.value)} />
+        </label>
+        <label>
+          <span>Links (https, up to {PROFILE_LIMITS.links}, one per line)</span>
+          <textarea rows={3} value={links} placeholder="https://youtube.com/@you" onChange={(event) => setLinks(event.target.value)} />
+        </label>
+        <div className={c("row")}>
+          <button type="submit" className={c("primary")} disabled={busy || !form.username || Boolean(nameProblem) || !form.displayName.trim()} data-testid="profile-save">
+            {busy ? "Saving…" : "Save profile"}
+          </button>
+          {form.username && !nameProblem && <span className={c("muted small")}>Your page: /u/{form.username}</span>}
+        </div>
+        {error && <p className={c("error")} role="alert">{error}</p>}
+      </form>
+    </main>
+  );
+}
+
+/** /discover: find musicians by name, instrument or what they wrote about themselves. */
+export function DiscoverPage() {
+  usePageMeta("Discover musicians | Practice Lab", "Find musicians and the practice tools they share.");
+  const { db, user } = useServices();
+  const [profiles, setProfiles] = useState<PublicProfile[] | null>(null);
+  const [search, setSearch] = useState("");
+  const [instrument, setInstrument] = useState("");
+  const [posts, setPosts] = useState<Post[]>([]);
+
+  useEffect(() => {
+    if (!db) {
+      setProfiles([]);
+      return;
+    }
+    void recentProfiles(db).then(setProfiles).catch(() => setProfiles([]));
+    void recentPosts(db).then(setPosts).catch(() => setPosts([]));
+  }, [db]);
+
+  const instruments = useMemo(() => [...new Set((profiles ?? []).flatMap((p) => p.instruments))].sort(), [profiles]);
+  const shown = (profiles ?? []).filter((p) => matchesProfile(p, search, instrument));
+
+  return (
+    <main className={c("page")}>
+      <div className={c("tool-head")}>
+        <div>
+          <h1>Discover musicians</h1>
+          <p className={c("muted")}>Musicians who made a public profile, most recently updated first. Open one to see the tools they published.</p>
+        </div>
+        {!user.isGuest && <Link to="/profile" className={c("button")}>Your profile</Link>}
+      </div>
+      <div className={c("row")}>
+        <input type="search" className={c("grow")} value={search} placeholder="Search names, instruments, cities…" aria-label="Search musicians" onChange={(event) => setSearch(event.target.value)} />
+        <select value={instrument} aria-label="Instrument" onChange={(event) => setInstrument(event.target.value)}>
+          <option value="">Any instrument</option>
+          {instruments.map((i) => <option key={i} value={i}>{i}</option>)}
+        </select>
+      </div>
+      {posts.length > 0 && !search && !instrument && (
+        <section aria-labelledby="recent-posts">
+          <h2 id="recent-posts">Recent posts</h2>
+          <ul data-testid="discover-posts">
+            {posts.slice(0, 8).map((post) => (
+              <li key={post.id}><Link to={`/posts/${post.id}`}>{post.title}</Link> <span className={c("muted small")}>by <Link to={`/u/${post.username}`}>{post.displayName}</Link></span></li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <h2>Musicians</h2>
+      {profiles === null ? null : shown.length === 0 ? <p className={c("muted")}>No musicians match yet.</p> : (
+        <div className={c("cards")} data-testid="discover-list">
+          {shown.map((profile) => (
+            <Link key={profile.uid} to={`/u/${profile.username}`} className={c("card")}>
+              <span className={c("card-category")}>{profile.instruments.join(", ") || "Musician"}</span>
+              <strong>{profile.displayName}</strong>
+              <span className={c("card-description")}>{profile.bio}</span>
+              <span className={c("card-meta")}>@{profile.username}{profile.city ? ` · ${profile.city}` : ""}</span>
+            </Link>
+          ))}
+        </div>
+      )}
+    </main>
+  );
+}

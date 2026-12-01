@@ -1,12 +1,13 @@
 import { LESSON_LIMITS } from "@practice-lab/protocol";
 import { useRef, useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import { useServices } from "../app/services";
 import { newLesson, today } from "../services/lessons";
 import { tidyTranscript } from "./transcript";
 import { CleanupStatus, useLessonCleanup } from "./useCleanup";
 import { usePageMeta } from "../app/page-meta";
 import { AiUsage } from "../app/free-ai";
+import { useAiOff } from "../app/settings";
 import { classes } from "../app/classes";
 import styles from "./NewLessonPage.module.css";
 
@@ -18,9 +19,12 @@ export function NewLessonPage() {
   const { lessons, user, auth } = useServices();
   const navigate = useNavigate();
   const cleanup = useLessonCleanup();
-  const [transcript, setTranscript] = useState("");
-  const [title, setTitle] = useState("");
-  const [lessonDate, setLessonDate] = useState(today);
+  const aiOff = useAiOff();
+  // A transcript handed over by another page (a live lesson's "Edit first").
+  const handed = (useLocation().state ?? {}) as { transcript?: string; title?: string; lessonDate?: string };
+  const [transcript, setTranscript] = useState(() => (typeof handed.transcript === "string" ? handed.transcript : ""));
+  const [title, setTitle] = useState(() => (typeof handed.title === "string" ? handed.title.slice(0, 120) : ""));
+  const [lessonDate, setLessonDate] = useState(() => (typeof handed.lessonDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(handed.lessonDate) ? handed.lessonDate : today()));
   const [saveError, setSaveError] = useState("");
   const [saving, setSaving] = useState(false);
   /** Only the most recently chosen file is used, even if an earlier one finishes reading later. */
@@ -70,8 +74,10 @@ export function NewLessonPage() {
         <p className={c("crumbs")}><Link to="/lessons">Lessons</Link></p>
         <h1>Add a lesson</h1>
         <p className={c("muted")}>
-          Paste a transcript of your lesson (from Zoom, a voice recorder or a transcription app) or your own notes. AI cleans it
-          up into organized notes and a practice plan, and you can build a practice tool for anything in the plan.
+          Paste a transcript of your lesson (from Zoom, a voice recorder or a transcription app) or your own notes.{" "}
+          {aiOff
+            ? "Save it as it is, then add what to practice yourself with Edit."
+            : "AI cleans it up into organized notes and a practice plan, and you can build a practice tool for anything in the plan."}
         </p>
       </div>
 
@@ -111,10 +117,12 @@ export function NewLessonPage() {
           <button type="button" onClick={cleanup.cancel}>Cancel</button>
         ) : (
           <>
-            <button type="button" className={c("primary")} data-testid="lesson-cleanup" disabled={!canSave} onClick={() => void save(true)}>
-              Clean up with AI
-            </button>
-            <button type="button" data-testid="lesson-save-raw" disabled={!canSave} onClick={() => void save(false)}>Save without AI</button>
+            {!aiOff && (
+              <button type="button" className={c("primary")} data-testid="lesson-cleanup" disabled={!canSave} onClick={() => void save(true)}>
+                Clean up with AI
+              </button>
+            )}
+            <button type="button" className={c(aiOff ? "primary" : "")} data-testid="lesson-save-raw" disabled={!canSave} onClick={() => void save(false)}>{aiOff ? "Save lesson" : "Save without AI"}</button>
           </>
         )}
         <CleanupStatus state={cleanup.state} />
@@ -122,8 +130,7 @@ export function NewLessonPage() {
       {saveError && <p className={c("error")} role="alert">{saveError}</p>}
       <AiUsage kind="assist" />
       <p className={c("muted small")}>
-        The lesson is saved {!user.isGuest ? "to your account" : auth.canSignIn ? "on this device (sign in to keep it in your account)" : "on this device"}. With AI cleanup, the
-        text is sent to OpenRouter and the model you chose.
+        The lesson is saved {!user.isGuest ? "to your account" : auth.canSignIn ? "on this device (sign in to keep it in your account)" : "on this device"}.{aiOff ? "" : " With AI cleanup, the text is sent to OpenRouter and the model you chose."}
       </p>
     </main>
   );

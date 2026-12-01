@@ -41,7 +41,10 @@ test("a routine opens each drill with its settings, collects results and ends wi
 test("routine settings reach the tool, and edits are saved", async ({ page }) => {
   await page.goto("/calendar");
   await page.getByTestId("new-routine").click();
-  await page.getByTestId("routine-title").fill("Fifths only");
+  await expect(page.getByTestId("create-routine")).toBeDisabled();
+  await page.getByTestId("new-routine-name").fill("Fifths only");
+  await page.getByTestId("create-routine").click();
+  await expect(page.getByTestId("routine-title")).toHaveValue("Fifths only");
   await page.getByTestId("add-drill").selectOption({ label: "Interval Ear Trainer" });
   await page.getByLabel("Open with these settings").check();
   await page.getByLabel("Intervals").selectOption("perfect");
@@ -120,4 +123,14 @@ test("what a drill missed comes back the next time the routine runs", async ({ p
   await page.getByTestId("next-drill").click();
   await page.getByTestId("next-drill").click();
   await expect(page.getByTestId("reviewed")).toContainText(`Brought back: ${missed} ascending`);
+});
+
+test("a piece's section logs clean tempos and estimates the time to its target", async ({ page }) => {
+  await page.goto("/repertoire");
+  await page.getByTestId("piece-title").fill("Donna Lee");
+  await page.getByTestId("add-piece").click();
+  await page.getByLabel("Target tempo for Whole piece").fill("200");
+  await page.getByTestId("log-bpm").fill("120");
+  await page.getByTestId("log-tempo").click();
+  await expect(page.getByTestId("section-estimate")).toContainText("two different days");
 });

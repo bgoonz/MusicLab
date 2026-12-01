@@ -172,3 +172,29 @@ test("new users start on Opus 5.5 at medium, and the model guide picks a tested 
   await expect(guide).toBeHidden();
   await expect(page.getByTestId("ai-model")).toHaveValue("moonshotai/kimi-k3");
 });
+
+test("the build history page lists nothing at first and links back to the Workshop", async ({ page }) => {
+  await page.goto("/history");
+  await expect(page.getByRole("heading", { name: "Build history" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Build a tool" })).toBeVisible();
+});
+
+test("a build keeps going after leaving the Workshop, says so elsewhere, and saves one version", async ({ page }) => {
+  await mockServer(page, true);
+  // Hold the reply so there's time to leave the Workshop first.
+  await page.route("**/api/generate", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await route.fallback();
+  });
+  await page.goto("/new");
+  await page.getByTestId("ai-prompt").fill("a tapping game");
+  await page.getByTestId("ai-create").click();
+  await page.goto("/calendar");
+  await expect(page.getByTestId("build-notice")).toContainText("Tap Trainer", { timeout: 15_000 });
+  await page.getByTestId("build-notice").getByRole("link", { name: "Open" }).click();
+  await expect(toolFrame(page).locator("#ok")).toHaveText("Tap Trainer works");
+  // One build, one version: no version picker.
+  await expect(page.getByTestId("versions")).toHaveCount(0);
+  await page.goto("/history");
+  await expect(page.getByTestId("build-history")).toContainText("Saved");
+});

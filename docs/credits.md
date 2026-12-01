@@ -1,0 +1,49 @@
+# Paid generation credits: ledger rules
+
+Phase 17 groundwork, on branch `phase-17-credit-ledger`. Nothing is sold yet: the ledger exists, the Worker reports balances at `GET /free/credits`, and credits can only be added by code (grants). Phase 19 (`phase-19-payments`, built on this branch) adds Stripe purchases and spending:
+
+- `POST /free/checkout {pack}` → Stripe Checkout URL (only when `BILLING_LIVE` is `true` and both Stripe secrets are set).
+- `POST /stripe/webhook` → verified with `STRIPE_WEBHOOK_SECRET` (5-minute tolerance). `checkout.session.completed` (paid) adds the pack's credit with the payment intent as `ref`; `charge.refunded` (full or partial) takes back credit in proportion to the amount refunded so far, less earlier refunds and never more than is left; the `ref` is `payment_intent:cumulative_refunded_cents`, so each refund state applies once.
+- When the free allowance is used up, `/free/generate`, `/free/lesson` and `/free/plan` hold `PAID_HOLD_USD` of credit and run on the model and effort the request names (`402 no_credits` without enough).
+
+## Units
+
+Amounts are integers in millionths of a US dollar of **model cost** (what OpenRouter charges for the request), the same unit as the free-tier budget (`cost_micro`). A purchase adds less credit than it costs, and the difference covers card fees, OpenRouter's credit fee and the service margin (see [competition and monetization](competition-and-monetization.md)).
+
+## Tables (`apps/worker/migrations/0005_credit_ledger.sql`)
+
+| Table | What |
+|---|---|
+| `credit_accounts` | One row per account: `balance_micro` and `reserved_micro`. Available = balance − reserved. Both have `CHECK (… >= 0)`. |
+| `credit_entries` | Every change to a balance, never edited: `grant`, `purchase`, `usage`, `adjustment` or `refund`, the signed amount, the balance after, an optional external `ref` and a note. `(kind, ref)` is unique. |
+| `credit_holds` | Credit held for a paid request in progress: amount, when, and once settled, what was charged and the outcome (`ok`, `failed`, `expired`). |
+
+## Rules (`apps/worker/src/ledger.ts`)
+
+1. **One transaction per change.** A balance update and its ledger entry are written in one D1 batch, and the entry records the balance after it.
+2. **Exactly once.** An entry with a `ref` (a Stripe event id, a hold id) is applied once; repeating it returns `duplicate` and changes nothing.
+3. **Reserve, then reconcile.** A paid request places a hold for the most it may cost; the hold fails if the available balance is too low (counting other holds). When the request ends, the hold is settled with the real cost, **capped at the hold**, and released. Settling is exactly-once: the hold is claimed with a conditional update before the balance changes.
+4. **Failures are free.** A request that fails, is cancelled, or needs automatic repairs that don't succeed is settled with no charge; the platform absorbs the model cost. Successful automatic repairs are part of the same request and the same hold.
+5. **Crashes don't charge.** A hold still open after 15 minutes (`HOLD_TIMEOUT_MS`, the Worker was stopped) is released without a charge the next time any hold is placed.
+6. **No negative balances.** A refund or negative adjustment that would take the balance below zero is refused (`insufficient`); handle it by hand (for example, a partial refund).
+7. **Corrections are new entries**, never edits: an `adjustment` with a note.
+
+## Decided (1 December 2026)
+
+- **Price:** packs are the AI cost plus 40% (`CREDIT_PACKS` in `apps/worker/wrangler.toml`): $5 for $3.57 of AI, $10 for $7.14, $25 for $17.86. Stripe's fee (2.9% + $0.30) comes out of the markup, about 9% of a $5 pack and 3% of a $25 one.
+- **Credits never expire.**
+- **Your own key pays first.** With an OpenRouter key added, every request uses it; the free allowance and credits aren't touched. Settings explains the order (`app/Credits.tsx`).
+- **Refunds:** unused credit is refunded on request, and automatically when an account is deleted. `POST /free/credits/refund` takes the unused credit off the balance (an `adjustment`; held credit stays) and records a row in `refund_requests` (`migrations/0006_refund_requests.sql`). Refund it from the Stripe dashboard to the card that paid, within 10 days (the terms say so), then mark the row done:
+  `npx wrangler@4 d1 execute practice-lab-free --remote --command "SELECT * FROM refund_requests WHERE status = 'open'"`
+  `npx wrangler@4 d1 execute practice-lab-free --remote --command "UPDATE refund_requests SET status = 'done', done_at = unixepoch() * 1000 WHERE id = '…'"`
+  Refund only what was paid for: if some of the balance came from a `grant`, refund less.
+- **Sales tax: Stripe Tax** (`STRIPE_TAX = "true"`). Before going live, turn Stripe Tax on in the dashboard and add your registrations, or checkout fails. Prices are shown before tax; tax is added at checkout from the buyer's address.
+- **App Check before going live.** With `APP_CHECK = "true"`, checkout and paid requests need a Firebase App Check token. Setup:
+  1. In the Firebase console, App Check → register the web app with **reCAPTCHA Enterprise** (create the site key in Google Cloud, allowing practicelabmusic.com).
+  2. Build the app with `VITE_APP_CHECK_SITE_KEY` set to that site key.
+  3. Set `APP_CHECK_PROJECT_NUMBER` (Project settings → General) in `wrangler.toml`, deploy, check checkout works, then set `APP_CHECK = "true"`.
+- **Subscriptions** (Pro, Teacher) come after credit packs.
+
+## Checks
+
+`apps/worker/src/ledger.test.ts` runs the real SQL on Node's SQLite: idempotent purchases, holds capped and settled once, insufficient holds, free failures and expiry, and refusing negative balances.

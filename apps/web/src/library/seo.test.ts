@@ -23,3 +23,10 @@ describe("public practice pages", () => {
     for (const page of PRACTICE_PAGES) expect(relatedPages(page).length, page.slug).toBeGreaterThan(0);
   });
 });
+
+describe("guides", () => {
+  it("every guide is in the pre-render list", async () => {
+    const { missingFromSlugs } = await import("../guides/guides");
+    expect(missingFromSlugs()).toEqual([]);
+  });
+});

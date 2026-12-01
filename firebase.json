@@ -20,11 +20,39 @@
         "destination": "/shell.html"
       },
       {
+        "source": "/discover",
+        "destination": "/app.html"
+      },
+      {
+        "source": "/profile",
+        "destination": "/app.html"
+      },
+      {
+        "source": "/u/**",
+        "destination": "/app.html"
+      },
+      {
+        "source": "/posts/**",
+        "destination": "/app.html"
+      },
+      {
         "source": "/new",
         "destination": "/app.html"
       },
       {
+        "source": "/history",
+        "destination": "/app.html"
+      },
+      {
         "source": "/calendar",
+        "destination": "/app.html"
+      },
+      {
+        "source": "/repertoire",
+        "destination": "/app.html"
+      },
+      {
+        "source": "/repertoire/**",
         "destination": "/app.html"
       },
       {
@@ -36,11 +64,27 @@
         "destination": "/app.html"
       },
       {
+        "source": "/shared/**",
+        "destination": "/app.html"
+      },
+      {
         "source": "/lessons",
         "destination": "/app.html"
       },
       {
         "source": "/lessons/**",
+        "destination": "/app.html"
+      },
+      {
+        "source": "/live",
+        "destination": "/app.html"
+      },
+      {
+        "source": "/live/**",
+        "destination": "/app.html"
+      },
+      {
+        "source": "/audio",
         "destination": "/app.html"
       },
       {
@@ -56,7 +100,19 @@
         "destination": "/app.html"
       },
       {
+        "source": "/guides",
+        "destination": "/shell.html"
+      },
+      {
+        "source": "/guides/**",
+        "destination": "/shell.html"
+      },
+      {
         "source": "/settings",
+        "destination": "/app.html"
+      },
+      {
+        "source": "/start",
         "destination": "/app.html"
       },
       {

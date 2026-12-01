@@ -11,6 +11,7 @@ export interface D1PreparedStatement {
   bind(...values: unknown[]): D1PreparedStatement;
   first<T = Record<string, unknown>>(): Promise<T | null>;
   run(): Promise<D1Result>;
+  all<T = Record<string, unknown>>(): Promise<{ results: T[] }>;
 }
 export interface D1Database {
   prepare(sql: string): D1PreparedStatement;
@@ -71,6 +72,18 @@ export class FreeStore {
       .bind(period)
       .first<BudgetUsage>();
     return row ?? { spentMicro: 0, reservedMicro: 0 };
+  }
+
+  /** Add the cost of a small request that isn't one of the user's runs (the publish-time check) to the budget. */
+  async charge(period: string, costMicro: number): Promise<void> {
+    await this.db.prepare("INSERT OR IGNORE INTO free_budget (period) VALUES (?)").bind(period).run();
+    await this.db.prepare("UPDATE free_budget SET spent_micro = spent_micro + ? WHERE period = ?").bind(Math.max(0, Math.round(costMicro)), period).run();
+  }
+
+  /** Whether any budget is left this period (before a small request that's charged afterwards). */
+  async hasBudget(period: string, capMicro: number): Promise<boolean> {
+    const { spentMicro, reservedMicro } = await this.budget(period);
+    return spentMicro + reservedMicro < capMicro;
   }
 
   /** Take the user's slot and reserve budget for one run, or say why not. */

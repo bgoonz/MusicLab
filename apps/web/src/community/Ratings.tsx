@@ -61,10 +61,10 @@ function StarInput({ value, onChange }: { value: number; onChange: (value: numbe
 }
 
 /**
- * Ratings and reviews for one public tool: the average out of 10, your own rating and review,
- * and what others wrote. `ownerId` hides the form from the tool's publisher.
+ * Ratings and reviews for one public tool (or post: `subject`): the average out of 10, your own
+ * rating and review, and what others wrote. `ownerId` hides the form from its publisher.
  */
-export function Ratings({ toolKey, ownerId, onChange }: { toolKey: string; ownerId?: string; onChange?: (summary: RatingSummary) => void }) {
+export function Ratings({ toolKey, ownerId, onChange, subject = "tool" }: { toolKey: string; ownerId?: string; onChange?: (summary: RatingSummary) => void; subject?: "tool" | "post" }) {
   const { community, user, auth } = useServices();
   const [summary, setSummary] = useState<RatingSummary | null>(null);
   const [reviews, setReviews] = useState<Review[]>([]);
@@ -141,10 +141,10 @@ export function Ratings({ toolKey, ownerId, onChange }: { toolKey: string; owner
       </div>
 
       {isOwner ? (
-        <p className={c("muted small")}>You published this tool, so you can't rate it.</p>
+        <p className={c("muted small")}>{subject === "post" ? "You wrote this post" : "You published this tool"}, so you can't rate it.</p>
       ) : (
         <form className={c("review-form")} onSubmit={(event) => { event.preventDefault(); void save(); }}>
-          <span className={c("small")}>{mine ? "Your rating" : `Rate this tool: tap a star from 1 to ${RATING_MAX}`}</span>
+          <span className={c("small")}>{mine ? "Your rating" : `Rate this ${subject}: tap a star from 1 to ${RATING_MAX}`}</span>
           <StarInput value={rating} onChange={(value) => { setRating(value); setState({ kind: "idle" }); }} />
           <textarea rows={3} maxLength={REVIEW_MAX_CHARS} value={text} placeholder="What did it help you practice? (optional)" data-testid="review-text"
             onChange={(event) => { setText(event.target.value); setState({ kind: "idle" }); }} />

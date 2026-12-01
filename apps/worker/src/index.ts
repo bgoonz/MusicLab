@@ -1,15 +1,21 @@
 import { createOpenRouterModel } from "@practice-lab/generator";
 import { createFreeApp } from "./app";
 import { createFeedbackApp } from "./feedback";
-import { firebaseVerifier } from "./auth";
+import { appCheckVerifier, firebaseVerifier } from "./auth";
 import { readConfig } from "./config";
 import { sources } from "./sources";
 import { FreeStore, type D1Database } from "./store";
+import { CreditLedger } from "./ledger";
 
 interface Env {
   DB: D1Database;
   OPENROUTER_API_KEY?: string;
   GITHUB_TOKEN?: string;
+  TURN_KEY_ID?: string;
+  TURN_KEY_API_TOKEN?: string;
+  STRIPE_SECRET_KEY?: string;
+  STRIPE_WEBHOOK_SECRET?: string;
+  PRACTICE_CODE_SECRET?: string;
   [name: string]: unknown;
 }
 
@@ -33,9 +39,14 @@ export default {
     const app = createFreeApp({
       config,
       store: new FreeStore(env.DB),
+      ledger: new CreditLedger(env.DB),
+      ...(env.STRIPE_SECRET_KEY && env.STRIPE_WEBHOOK_SECRET ? { stripe: { secretKey: env.STRIPE_SECRET_KEY, webhookSecret: env.STRIPE_WEBHOOK_SECRET } } : {}),
+      ...(env.PRACTICE_CODE_SECRET ? { codeSecret: env.PRACTICE_CODE_SECRET } : {}),
       verify: firebaseVerifier(config.firebaseProjectId),
+      ...(env.APP_CHECK_PROJECT_NUMBER ? { verifyAppCheck: appCheckVerifier(String(env.APP_CHECK_PROJECT_NUMBER)) } : {}),
       chat: createOpenRouterModel({ apiKey: env.OPENROUTER_API_KEY, referer: config.appOrigins[0] }),
       sources,
+      ...(env.TURN_KEY_ID && env.TURN_KEY_API_TOKEN ? { turn: { keyId: env.TURN_KEY_ID, apiToken: env.TURN_KEY_API_TOKEN } } : {}),
       waitUntil: (promise) => context.waitUntil(promise),
     });
     return app.fetch(request);

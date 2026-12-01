@@ -2,6 +2,7 @@ import { ToolFileError, parseToolFile, serializeToolFile, type Excerpt, type Too
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { useAi } from "../app/ai";
+import { useAiOff } from "../app/settings";
 import { useServices } from "../app/services";
 import { useTheme } from "../app/theme";
 import type { LessonLink } from "../lessons/LessonPage";
@@ -18,6 +19,7 @@ import { useToolVersions } from "./useToolVersions";
 import { usePageMeta } from "../app/page-meta";
 import { classes } from "../app/classes";
 import styles from "./WorkshopPage.module.css";
+import { useWorkshopPresence } from "../services/build-history";
 
 const c = classes(styles);
 
@@ -35,9 +37,12 @@ export function WorkshopPage() {
   usePageMeta("Build a tool | Practice Lab", "Describe what you want to practice and AI builds a tool for it.", { index: false });
   const { id, file } = useParams();
   const location = useLocation();
+  // Builds that finish while the Workshop is open show here; elsewhere the app announces them.
+  useWorkshopPresence();
   const navigate = useNavigate();
   const { progress, lessons } = useServices();
   const ai = useAi();
+  const aiOff = useAiOff();
   const { theme } = useTheme();
 
   /** A passage of music for tools with "excerpt": true (see ExcerptPicker). */
@@ -140,26 +145,34 @@ export function WorkshopPage() {
 
   return (
     <main className={c("page workshop")}>
-      <AiBar
-        initialPrompt={pendingPrompt.current ?? undefined}
-        initialLesson={pendingLesson.current ?? undefined}
-        savedLessons={savedLessons}
-        hasTool={tool !== null}
-        state={gen}
-        model={ai.model}
-        effort={ai.effort}
-        models={ai.models}
-        keySource={ai.toolSource}
-        onModelChange={ai.setModel}
-        onEffortChange={ai.setEffort}
-        onOpenKey={ai.openKeySettings}
-        onCreate={(prompt, lesson) => generation.create(prompt, lesson.trim() || undefined)}
-        onRefine={(prompt) => {
-          const target = editable(tool);
-          if (target) generation.refine(prompt, target);
-        }}
-        onCancel={generation.cancel}
-      />
+      <p className={c("muted small")} style={{ margin: 0, textAlign: "right" }}><Link to="/history" data-testid="history-link">Build history</Link></p>
+      {aiOff ? (
+        <p className={c("banner")} data-testid="ai-off-note">
+          AI is off{tool ? ": change this tool by editing its code (Show code), or export it." : ". Start from a ready-made tool in the Library or import a tool file there."}{" "}
+          <Link to="/settings#ai">Turn AI back on</Link>
+        </p>
+      ) : (
+        <AiBar
+          initialPrompt={pendingPrompt.current ?? undefined}
+          initialLesson={pendingLesson.current ?? undefined}
+          savedLessons={savedLessons}
+          hasTool={tool !== null}
+          state={gen}
+          model={ai.model}
+          effort={ai.effort}
+          models={ai.models}
+          keySource={ai.toolSource}
+          onModelChange={ai.setModel}
+          onEffortChange={ai.setEffort}
+          onOpenKey={ai.openKeySettings}
+          onCreate={(prompt, lesson) => generation.create(prompt, lesson.trim() || undefined)}
+          onRefine={(prompt) => {
+            const target = editable(tool);
+            if (target) generation.refine(prompt, target);
+          }}
+          onCancel={generation.cancel}
+        />
+      )}
 
       {lessonLink && (
         <p className={c("banner")} data-testid="lesson-banner">
@@ -213,7 +226,7 @@ export function WorkshopPage() {
         <div className={c("pg-error-bar")} role="alert">
           <span>{errorLines.length === 1 ? "The tool reported an error" : `The tool reported ${errorLines.length} errors`}: {errorLines.at(-1)!.text}</span>
           <div className={c("row")}>
-            {ai.toolSource !== "none" && (
+            {ai.toolSource !== "none" && !aiOff && (
               <button type="button" data-testid="fix-with-ai" disabled={gen.busy} onClick={fixErrors}>Fix with AI</button>
             )}
             <button type="button" onClick={() => setShowCode(true)}>Show console</button>
@@ -264,7 +277,7 @@ export function WorkshopPage() {
           <div className={c("pg-panel-head")}>
             <h2>Console</h2>
             <div className={c("row")}>
-              {errorLines.length > 0 && tool && ai.toolSource !== "none" && (
+              {errorLines.length > 0 && tool && ai.toolSource !== "none" && !aiOff && (
                 <button type="button" data-testid="fix-with-ai" disabled={gen.busy} onClick={fixErrors}>
                   Fix with AI
                 </button>

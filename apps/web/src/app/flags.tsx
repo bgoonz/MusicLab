@@ -1,0 +1,13 @@
+import { useEffect, useState } from "react";
+import { watchFlags, type Flags } from "../services/moderation";
+import { useServices } from "./services";
+
+let cache: Flags = {};
+
+/** Read a feature flag set on the admin page; `fallback` until it loads or when it isn't set. */
+export function useFlag(name: string, fallback = false): boolean {
+  const { db } = useServices();
+  const [flags, setFlags] = useState<Flags>(cache);
+  useEffect(() => (db ? watchFlags(db, (next) => { cache = next; setFlags(next); }) : undefined), [db]);
+  return name in flags ? flags[name]! : fallback;
+}

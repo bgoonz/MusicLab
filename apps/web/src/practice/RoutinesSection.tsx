@@ -18,6 +18,9 @@ export function RoutinesSection({ refreshKey = 0, draggable = false }: { refresh
   const navigate = useNavigate();
   const [list, setList] = useState<RoutineRecord[] | null>(null);
   const [recent, setRecent] = useState<SessionRecord[]>([]);
+  // A new routine is named first and only saved once it has a name.
+  const [naming, setNaming] = useState(false);
+  const [name, setName] = useState("");
 
   useEffect(() => {
     setList(null);
@@ -39,8 +42,36 @@ export function RoutinesSection({ refreshKey = 0, draggable = false }: { refresh
           <h2>Your routines</h2>
           <p className={c("muted small")}>Routines open each drill with its settings and a timer, and end with a recap of what you did.</p>
         </div>
-        <button type="button" className={c("primary")} data-testid="new-routine" onClick={() => void create(newRoutine(user.id), "edit")}>New routine</button>
+        {!naming && <button type="button" className={c("primary")} data-testid="new-routine" onClick={() => setNaming(true)}>New routine</button>}
       </div>
+      {naming && (
+        <form
+          className={c("row")}
+          data-testid="new-routine-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const title = name.trim();
+            if (!title) return;
+            void create(newRoutine(user.id, title.slice(0, 120)), "edit");
+          }}
+        >
+          <label className={c("grow")}>
+            <span className={c("small")}>Name the routine</span>
+            <input
+              type="text"
+              autoFocus
+              maxLength={120}
+              value={name}
+              placeholder="Morning technique"
+              data-testid="new-routine-name"
+              onChange={(event) => setName(event.target.value)}
+              onKeyDown={(event) => { if (event.key === "Escape") { setNaming(false); setName(""); } }}
+            />
+          </label>
+          <button type="submit" className={c("primary")} disabled={!name.trim()} data-testid="create-routine">Create</button>
+          <button type="button" onClick={() => { setNaming(false); setName(""); }}>Cancel</button>
+        </form>
+      )}
       {auth.canSignIn && user.isGuest && <p className={c("muted small")}>Saved on this device. Sign in to keep routines and your practice history in your account.</p>}
 
       {last && (

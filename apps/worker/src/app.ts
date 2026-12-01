@@ -16,6 +16,7 @@ import {
   type FreeRefusal,
   type FreeStatus,
   type DigestLessonEvent,
+  type Effort,
   type FreeTier,
   type GenerateEvent,
   type PlannerEvent,
@@ -25,9 +26,13 @@ import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 import { stream } from "hono/streaming";
 import type { z } from "zod";
-import type { VerifyToken } from "./auth";
+import type { VerifyAppCheck, VerifyToken } from "./auth";
 import { budgetPeriod, tierFor, toMicro, type FreeConfig } from "./config";
 import type { FreeStore, RunKind } from "./store";
+import type { CreditLedger } from "./ledger";
+import { createCheckoutSession, verifyStripeSignature } from "./stripe";
+import { MAX_SESSION_MS, creditedSeconds, open, sign, type CompletionCode, type StartToken } from "./codes";
+import { MODERATION_LIMITS, moderationPrompt, parseVerdict } from "./moderation";
 
 export interface FreeAppDeps {
   config: FreeConfig;
@@ -36,6 +41,16 @@ export interface FreeAppDeps {
   /** OpenRouter with the app's key. */
   chat: ChatModel;
   sources: GeneratorSources;
+  /** Cloudflare Realtime TURN, for live lessons on networks that block peer-to-peer calls. */
+  turn?: { keyId: string; apiToken: string; fetch?: typeof fetch };
+  /** Paid generation credits (phase 17); absent until billing is set up. */
+  ledger?: CreditLedger;
+  /** Checks App Check tokens; required on paid requests and checkout when config.billing.appCheck is on. */
+  verifyAppCheck?: VerifyAppCheck;
+  /** Signs completion codes for shared routines (PRACTICE_CODE_SECRET); the routes say "not set up" without it. */
+  codeSecret?: string;
+  /** Stripe, for selling credits (phase 19). */
+  stripe?: { secretKey: string; webhookSecret: string; fetch?: typeof fetch };
   now?: () => Date;
   newId?: () => string;
   /** Keeps the Worker alive until settling finishes after the response has ended. */
@@ -65,6 +80,14 @@ const REFUSALS: Record<FreeRefusal, { status: 401 | 403 | 409 | 503; message: (d
       `Other new users have used up this month's free AI budget. It comes back on ${new Date(resetsAt).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" })}; until then you can add your own OpenRouter key.`,
   },
 };
+
+const APP_CHECK_FAILED = "This request couldn't be confirmed as coming from the Practice Lab app. Reload the page and try again.";
+
+/** Credit to take back when `refundedCents` of a `paidCents` payment has been refunded. */
+export function refundCredit(creditMicro: number, paidCents: number, refundedCents: number) {
+  if (paidCents <= 0) return 0;
+  return Math.round(creditMicro * Math.min(1, Math.max(0, refundedCents) / paidCents));
+}
 
 /** Counts what each model call costs, including calls in a run that fails. */
 function metered(chat: ChatModel) {
@@ -111,9 +134,16 @@ export function createFreeApp(deps: FreeAppDeps) {
   const now = deps.now ?? (() => new Date());
   const newId = deps.newId ?? (() => crypto.randomUUID());
   const templates = summarizeTemplates(deps.sources.templates);
+
+  /** With App Check on (decision 15), money only moves for requests from the real app. */
+  async function appChecked(c: Context<Env>) {
+    if (!config.billing.appCheck) return true;
+    const token = c.req.header("x-firebase-appcheck");
+    return Boolean(token && deps.verifyAppCheck && (await deps.verifyAppCheck(token)));
+  }
   const app = new Hono<Env>();
 
-  app.use("/free/*", cors({ origin: config.appOrigins, allowMethods: ["GET", "POST", "OPTIONS"], allowHeaders: ["Authorization", "Content-Type"], maxAge: 86_400 }));
+  app.use("/free/*", cors({ origin: config.appOrigins, allowMethods: ["GET", "POST", "OPTIONS"], allowHeaders: ["Authorization", "Content-Type", "X-Firebase-AppCheck"], maxAge: 86_400 }));
 
   // What every account gets, for people who haven't signed in yet. Public: it's the same for everyone.
   app.get("/free/offer", (c) => {
@@ -162,6 +192,80 @@ export function createFreeApp(deps: FreeAppDeps) {
     return c.json(status);
   });
 
+  // Short-lived TURN relay credentials for a live lesson (24 hours). Only for signed-in users.
+  app.get("/free/turn", async (c) => {
+    c.header("Cache-Control", "no-store");
+    if (!deps.turn) return c.json({ error: "No TURN relay is set up." }, 404);
+    const response = await (deps.turn.fetch ?? fetch)(`https://rtc.live.cloudflare.com/v1/turn/keys/${deps.turn.keyId}/credentials/generate`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${deps.turn.apiToken}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ ttl: 86_400 }),
+    });
+    if (!response.ok) return c.json({ error: `The TURN service answered ${response.status}.` }, 502);
+    const json = (await response.json()) as { iceServers?: unknown };
+    return c.json({ iceServers: json.iceServers ?? [] });
+  });
+
+  // The shared budget for this period (for the admin dashboard's alert; it holds no personal data).
+  app.get("/free/budget", async (c) => {
+    const { period, capMicro, resetsAt } = budgetPeriod(config, now());
+    const budget = await store.budget(period);
+    c.header("Cache-Control", "no-store");
+    return c.json({ period, capMicro, resetsAt, ...budget });
+  });
+
+  // The signed-in user's paid credits and their ledger (read-only; nothing is sold yet).
+  app.get("/free/credits", async (c) => {
+    c.header("Cache-Control", "no-store");
+    const purchasesOpen = purchasesAreOpen();
+    const packs = purchasesOpen ? config.billing.packs : [];
+    if (!deps.ledger) return c.json({ enabled: false, purchasesOpen, packs, balanceMicro: 0, reservedMicro: 0, availableMicro: 0, history: [] });
+    const uid = c.get("uid");
+    const [balance, history] = await Promise.all([deps.ledger.balance(uid), deps.ledger.history(uid, 50)]);
+    return c.json({ enabled: true, purchasesOpen, packs, ...balance, history: history.map(({ uid: _uid, ...entry }) => entry) });
+  });
+
+  // Refund unused credit (decision 13): on request, or because the account is being deleted. The
+  // credit comes off the balance now; the refund itself is made in Stripe (see refund_requests).
+  app.post("/free/credits/refund", async (c) => {
+    if (!deps.ledger) return c.json({ error: "Credits aren't set up." }, 503);
+    const input = (await c.req.json().catch(() => null)) as { reason?: unknown; note?: unknown } | null;
+    const reason = input?.reason === "account_deleted" ? "account_deleted" : "requested";
+    const note = typeof input?.note === "string" ? input.note.trim().slice(0, 200) : "";
+    const request = await deps.ledger.requestRefund({ uid: c.get("uid"), reason: note ? `${reason}: ${note}` : reason, now: now().getTime() });
+    if (!request) return c.json({ error: "There's no unused credit to refund.", code: "nothing" }, 400);
+    return c.json({ amountMicro: request.amountMicro });
+  });
+
+  /** Selling credits needs the flag, the ledger and both Stripe secrets. */
+  function purchasesAreOpen() {
+    return Boolean(config.billing.live && deps.ledger && deps.stripe?.secretKey && deps.stripe.webhookSecret);
+  }
+
+  // Start buying a credit pack: a Stripe Checkout page. Credit is added only by the verified webhook.
+  app.post("/free/checkout", async (c) => {
+    if (!purchasesAreOpen()) return c.json({ error: "Buying credits isn't open yet.", code: "billing_off" }, 503);
+    const input = (await c.req.json().catch(() => null)) as { pack?: unknown } | null;
+    const pack = config.billing.packs.find((p) => p.id === input?.pack);
+    if (!(await appChecked(c))) return c.json({ error: APP_CHECK_FAILED, code: "app_check" }, 403);
+    if (!pack) return c.json({ error: "Choose one of the credit packs." }, 400);
+    const origin = c.req.header("origin")!;
+    try {
+      const session = await createCheckoutSession({
+        fetch: deps.stripe!.fetch ?? fetch,
+        secretKey: deps.stripe!.secretKey,
+        uid: c.get("uid"),
+        pack,
+        automaticTax: config.billing.automaticTax,
+        successUrl: `${origin}/settings?credits=bought#ai`,
+        cancelUrl: `${origin}/settings?credits=cancelled#ai`,
+      });
+      return c.json({ url: session.url });
+    } catch (error) {
+      return c.json({ error: `Couldn't start the payment: ${(error as Error).message}` }, 502);
+    }
+  });
+
   /**
    * One free run: take the user's slot and reserve budget (or say why not), stream the work's events,
    * then charge what it really cost and count it if it worked.
@@ -173,6 +277,8 @@ export function createFreeApp(deps: FreeAppDeps) {
     failure: string,
     /** For a fix: the tier of the model that made the tool being fixed. */
     repairTier?: FreeTier,
+    /** The model and effort the musician chose, used only for paid runs. */
+    chosen?: { model?: string; effort?: Effort },
   ) {
     const uid = c.get("uid");
     let kind = requested;
@@ -190,6 +296,7 @@ export function createFreeApp(deps: FreeAppDeps) {
       reserveMicro = toMicro(config.assistReserveUsd);
       begun = await begin();
     }
+    if (!begun.ok && begun.reason === "used_up" && config.billing.live && deps.ledger) return paidRun(c, work, failure, chosen);
     if (!begun.ok) {
       const refusal = REFUSALS[begun.reason];
       return c.json({ error: refusal.message({ kind: asked, limit: config.limits.assists, model: config.assists.model.replace(/^.*\//, ""), resetsAt }), code: begun.reason }, refusal.status);
@@ -200,6 +307,45 @@ export function createFreeApp(deps: FreeAppDeps) {
     // fallback the backup model. The user's slot is held now, so their counts can't change.
     const { builds } = await store.usage(uid);
     const tier = kind === "assist" ? config.assists : kind === "repair" ? repairTier! : tierFor(config.tiers, builds);
+    return respond(c, tier, work, failure, reserveMicro, (outcome, costMicro) =>
+      store.finish({ id, uid, kind, period, reserveMicro, costMicro, ...outcome, model: tier.model, now: now().getTime() }));
+  }
+
+  /**
+   * A paid run (phase 19), once the free allowance is used up: hold credit for the most it may
+   * cost, run on the model the musician chose, then charge the real cost (nothing if it fails).
+   */
+  async function paidRun<E extends { type: string }>(
+    c: Context<Env>,
+    work: (tier: FreeTier, chat: ChatModel, signal: AbortSignal, send: (event: E) => Promise<unknown>) => Promise<{ title: string; outputHash?: string }>,
+    failure: string,
+    requested: { model?: string; effort?: Effort } | undefined,
+  ) {
+    const ledger = deps.ledger!;
+    const uid = c.get("uid");
+    if (!(await appChecked(c))) return c.json({ error: APP_CHECK_FAILED, code: "app_check" }, 403);
+    const holdId = newId();
+    const holdMicro = toMicro(config.billing.holdUsd);
+    const held = await ledger.hold({ id: holdId, uid, amountMicro: holdMicro, now: now().getTime() });
+    if (!held.ok) {
+      return c.json({ error: "You've used your free AI and don't have enough credits for this request. Buy credits in Settings, or add your own OpenRouter key.", code: "no_credits" }, 402);
+    }
+    const tier: FreeTier = { model: requested?.model ?? config.tiers[0]!.model, effort: requested?.effort ?? "medium", builds: 0 };
+    c.header("X-Paid", "1");
+    return respond(c, tier, work, failure, holdMicro, async (outcome, costMicro) => {
+      await ledger.settle({ id: holdId, costMicro, ok: outcome.ok, now: now().getTime() });
+    });
+  }
+
+  /** Stream the work's events, then settle what it cost however it ended. */
+  function respond<E extends { type: string }>(
+    c: Context<Env>,
+    tier: FreeTier,
+    work: (tier: FreeTier, chat: ChatModel, signal: AbortSignal, send: (event: E) => Promise<unknown>) => Promise<{ title: string; outputHash?: string }>,
+    failure: string,
+    reserveMicro: number,
+    settle: (outcome: { ok: boolean; title?: string; error?: string; outputHash?: string }, costMicro: number) => Promise<unknown>,
+  ) {
     c.header("X-Free-Model", tier.model);
     const { model: chat, totals } = metered(deps.chat);
     c.header("Content-Type", "application/x-ndjson; charset=utf-8");
@@ -219,7 +365,7 @@ export function createFreeApp(deps: FreeAppDeps) {
       } finally {
         // Charge what OpenRouter reported; if a call's cost is unknown, charge the whole reservation.
         const costMicro = totals.unknown ? Math.max(reserveMicro, toMicro(totals.costUsd)) : toMicro(totals.costUsd);
-        const settled = store.finish({ id, uid, kind, period, reserveMicro, costMicro, ...outcome, model: tier.model, now: now().getTime() });
+        const settled = settle(outcome, costMicro);
         deps.waitUntil?.(settled);
         await settled;
       }
@@ -252,7 +398,7 @@ export function createFreeApp(deps: FreeAppDeps) {
       const result = await generateTool(request, { chat, sources: deps.sources, signal, onEvent: (event) => void send(event) });
       await send({ type: "tool", tool: result.tool, summary: result.summary, usage: result.usage });
       return { title: result.tool.manifest.title, outputHash: await fingerprint(result.tool.html) };
-    }, "Generation failed", repairTier);
+    }, "Generation failed", repairTier, { model: read.data.model, effort: read.data.effort });
   });
 
   app.post("/free/lesson", bodyLimit({ maxSize: 512 * 1024 }), async (c) => {
@@ -263,7 +409,7 @@ export function createFreeApp(deps: FreeAppDeps) {
       const { digest, usage } = await digestLesson(request, { chat, templates, signal, onEvent: (event) => void send(event) });
       await send({ type: "lesson", digest, usage });
       return { title: `Lesson: ${digest.title}` };
-    }, "Cleanup failed");
+    }, "Cleanup failed", undefined, { model: read.data.model, effort: read.data.effort });
   });
 
   app.post("/free/plan", bodyLimit({ maxSize: 512 * 1024 }), async (c) => {
@@ -274,7 +420,108 @@ export function createFreeApp(deps: FreeAppDeps) {
       const { plan, usage } = await planPractice(request, { chat, signal, onEvent: (event) => void send(event) });
       await send({ type: "plan", plan, usage });
       return { title: "Planner" };
-    }, "Planning failed");
+    }, "Planning failed", undefined, { model: read.data.model, effort: read.data.effort });
+  });
+
+  // The publish-time check (decision 7): a low-cost model reads a tool before it's published. Paid
+  // from the free budget, not the user's allowance; when the budget is spent it says "unchecked"
+  // and the app publishes anyway.
+  app.post("/free/moderate", bodyLimit({ maxSize: 64 * 1024 }), async (c) => {
+    const input = await c.req.json().catch(() => null) as { title?: unknown; description?: unknown; text?: unknown } | null;
+    if (!input || typeof input.title !== "string") return c.json({ error: "Send the tool's title, description and text." }, 400);
+    const { period, capMicro } = budgetPeriod(config, now());
+    if (!(await store.hasBudget(period, capMicro))) return c.json({ verdict: "unchecked", reason: "" });
+    try {
+      const result = await deps.chat.complete({
+        model: config.moderation.model,
+        effort: config.moderation.effort,
+        maxTokens: 200,
+        messages: moderationPrompt({
+          title: input.title.slice(0, MODERATION_LIMITS.title),
+          description: String(input.description ?? "").slice(0, MODERATION_LIMITS.description),
+          text: String(input.text ?? "").slice(0, MODERATION_LIMITS.text),
+        }),
+      });
+      await store.charge(period, toMicro(result.usage?.cost ?? 0.001));
+      return c.json({ ...parseVerdict(result.text), model: config.moderation.model });
+    } catch {
+      return c.json({ verdict: "unchecked", reason: "" });
+    }
+  });
+
+  // Completion codes for shared routines (decision 8): see codes.ts.
+  const codesReady = (c: Context<Env>) => deps.codeSecret ? null : c.json({ error: "Completion codes aren't set up.", code: "not_configured" }, 503);
+
+  app.post("/free/practice/start", async (c) => {
+    const off = codesReady(c);
+    if (off) return off;
+    const input = await c.req.json().catch(() => null) as { shareId?: unknown } | null;
+    const shareId = typeof input?.shareId === "string" ? input.shareId.slice(0, 100) : "";
+    if (!shareId) return c.json({ error: "Which shared routine?" }, 400);
+    const token: StartToken = { v: 1, kind: "start", uid: c.get("uid"), shareId, at: now().getTime() };
+    return c.json({ token: await sign(deps.codeSecret!, token) });
+  });
+
+  app.post("/free/practice/finish", async (c) => {
+    const off = codesReady(c);
+    if (off) return off;
+    const input = await c.req.json().catch(() => null) as { token?: unknown; seconds?: unknown; title?: unknown } | null;
+    const start = typeof input?.token === "string" ? await open<StartToken>(deps.codeSecret!, input.token, "start") : null;
+    const at = now().getTime();
+    if (!start || start.uid !== c.get("uid") || at - start.at > MAX_SESSION_MS) return c.json({ error: "This practice session can't be certified. Start the routine again." }, 400);
+    const code: CompletionCode = {
+      v: 1, kind: "done", uid: start.uid, shareId: start.shareId,
+      title: String(input?.title ?? "").slice(0, 80),
+      seconds: creditedSeconds(Number(input?.seconds) || 0, start.at, at),
+      at,
+    };
+    return c.json({ code: await sign(deps.codeSecret!, code), seconds: code.seconds });
+  });
+
+  app.post("/free/practice/verify", async (c) => {
+    const off = codesReady(c);
+    if (off) return off;
+    const input = await c.req.json().catch(() => null) as { code?: unknown } | null;
+    const code = typeof input?.code === "string" ? await open<CompletionCode>(deps.codeSecret!, input.code, "done") : null;
+    if (!code) return c.json({ valid: false });
+    return c.json({ valid: true, shareId: code.shareId, uid: code.uid, title: code.title, seconds: code.seconds, at: code.at });
+  });
+
+  // Stripe tells us about payments here (outside /free/*: no sign-in, it's verified by signature).
+  // Each event is applied once: purchases by payment intent, refunds by refund event.
+  app.post("/stripe/webhook", async (c) => {
+    if (!deps.ledger || !deps.stripe?.webhookSecret) return c.json({ error: "Billing isn't set up." }, 503);
+    const payload = await c.req.text();
+    const ok = await verifyStripeSignature(payload, c.req.header("stripe-signature"), deps.stripe.webhookSecret, Math.floor(now().getTime() / 1000));
+    if (!ok) return c.json({ error: "Bad signature." }, 400);
+    const event = JSON.parse(payload) as { id: string; type: string; data: { object: Record<string, unknown> } };
+    const object = event.data.object;
+    const at = now().getTime();
+    if ((event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") && object.payment_status === "paid") {
+      const metadata = (object.metadata ?? {}) as Record<string, string>;
+      const amountMicro = Number(metadata.credit_micro);
+      const ref = String(object.payment_intent ?? object.id);
+      if (metadata.uid && Number.isInteger(amountMicro) && amountMicro > 0) {
+        await deps.ledger.credit({ uid: metadata.uid, kind: "purchase", amountMicro, ref, note: `${metadata.pack ?? "Credit"} pack, ${(Number(object.amount_total) / 100).toFixed(2)} ${String(object.currency ?? "usd").toUpperCase()}`, now: at });
+      }
+    } else if (event.type === "charge.refunded") {
+      // Take back credit in proportion to what was refunded so far (full or partial), less what
+      // earlier refunds took, and never more than is left. The ref carries the cumulative refunded
+      // amount, so each refund state applies once however often Stripe sends it.
+      const pi = object.payment_intent ? String(object.payment_intent) : "";
+      const purchase = pi ? await deps.ledger.purchase(pi) : null;
+      const amount = Number(object.amount);
+      const refunded = Number(object.amount_refunded);
+      if (purchase && amount > 0 && refunded > 0) {
+        const owed = refundCredit(purchase.amountMicro, amount, refunded) - (await deps.ledger.refundedFor(pi));
+        const { availableMicro } = await deps.ledger.balance(purchase.uid);
+        const take = Math.min(owed, availableMicro);
+        if (take > 0) {
+          await deps.ledger.credit({ uid: purchase.uid, kind: "refund", amountMicro: -take, ref: `${pi}:${refunded}`, note: `Refund of ${(refunded / 100).toFixed(2)} of ${(amount / 100).toFixed(2)}${take < owed ? " (credit partly used)" : ""}`, now: at });
+        }
+      }
+    }
+    return c.json({ received: true });
   });
 
   return app;

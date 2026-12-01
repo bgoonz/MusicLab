@@ -1,0 +1,10 @@
+.audio-page { max-width: 1000px; }
+.open-file { justify-self: start; cursor: pointer; }
+.wave { width: 100%; height: 120px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); cursor: pointer; --wave: #8a8f98; --loop-fill: rgba(80, 120, 255, 0.18); --playhead: #e0312f; }
+.time { font-variant-numeric: tabular-nums; min-width: 64px; }
+.plain-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.takes { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.takes h2 { font-size: 16px; }
+.takes input[type="number"] { width: 64px; }
+.listen { display: grid; gap: 6px; border: 0; padding: 0; margin: 0; }
+.take input[type="text"] { min-width: 180px; }
