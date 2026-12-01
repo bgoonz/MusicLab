@@ -9,7 +9,7 @@
 
 ## Start here: `put-together`
 
-`put-together` (commit `3ee02eb`) is `main` with all 14 branches merged (the 12 below plus `feature/no-ai-mode` and `feature/admin-services`), in the order of the table below, plus one commit fixing the conflict resolutions:
+`put-together` (commit `a11a36e`) is `main` with all 15 branches merged (the 12 below plus `feature/no-ai-mode`, `feature/admin-services` and `feature/guided-experience`), in the order of the table below, plus one commit fixing the conflict resolutions:
 
 - Seven files conflicted, all with lines added next to each other: the Worker `app.ts` and `index.ts`, `App.tsx`, `PublishPanel.tsx`, `firestore.rules`, `firebase.json` and one e2e spec. The fixes are listed in the branch's last commit message.
 - `firestore.rules` and `firebase.json` were rebuilt from `main` by applying each branch's own diff in turn.
@@ -47,7 +47,8 @@ All branch from `main` at `cd0fe92`, except `phase-19-payments`, which builds on
 | `backlog-repertoire` | Backlog: repertoire and practice benchmarks | `a1b1e26` | 4 (`repertoire`) |
 | `feature/no-ai-mode` | New: a setting that turns AI off | `de95ffb` | none (UI; e2e test written) |
 | `feature/admin-services` | New: every outside service in the admin panel | `1d3ebb5` | 2 (`services`) |
-| `put-together` | All of the above, merged | `3ee02eb` | all of the above, rerun on the merge |
+| `feature/guided-experience` | New: page tips and a "How it fits together" page (built on `put-together`) | `a11a36e` | 6 (`tour`) |
+| `put-together` | All of the above, merged | `a11a36e` | all of the above, rerun on the merge |
 
 ### `feature/live-lessons`
 
@@ -164,6 +165,16 @@ All branch from `main` at `cd0fe92`, except `phase-19-payments`, which builds on
 - The sandbox and the Worker are checked live.
 - The list lives in `apps/web/src/admin/services.ts`: update it when a service is added or dropped.
 - **Decision needed:** the Search Console link assumes the property is `https://practicelabmusic.com/`. If yours is a domain property or the `web.app` address, say which.
+
+### `feature/guided-experience` (requested 1 December; cut from `put-together`)
+
+- Every page has a tip at the top: what the page is for, a few steps, and links to the features it works with. It opens on the first visit to each page and is a one-line bar after that.
+- New `/start` page, "How Practice Lab fits together": the core loop (library → routines → calendar → play) and five workflows (daily habit, lessons, learning a piece, making a tool, teaching).
+- In No AI mode, AI is left out of the tips and workflows. Guests don't see links to features that need an account.
+- In Settings → Appearance, tips can be turned off, and tips hidden one page at a time can be brought back.
+- All the wording is in `apps/web/src/app/tour.ts`.
+- Because it was built on `put-together`, it references features from several branches (live lessons, repertoire, your audio, profiles). Landing it on main needs those branches first, or the tips for missing pages trimmed.
+- **Decision needed:** whether tips should open on first visit (current behaviour) or always start as the one-line bar.
 
 ## Not attempted
 
