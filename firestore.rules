@@ -138,6 +138,36 @@ service cloud.firestore {
         && request.resource.data.plan.size() <= 20;
     }
 
+    // Teacher sharing (phase 14): a routine shared by link. Anyone with the (random) id can read it;
+    // only its teacher can change it. Students may send a recap, which only that teacher and the
+    // student can read.
+    match /sharedRoutines/{shareId} {
+      allow get: if true;
+      allow list: if request.auth != null && resource.data.ownerId == request.auth.uid;
+      allow delete: if request.auth != null && resource.data.ownerId == request.auth.uid;
+      allow create, update: if request.auth != null
+        && request.resource.data.ownerId == request.auth.uid
+        && (resource == null || resource.data.ownerId == request.auth.uid)
+        && request.resource.data.id == shareId
+        && request.resource.data.title is string && request.resource.data.title.size() <= 120
+        && request.resource.data.note is string && request.resource.data.note.size() <= 1000
+        && request.resource.data.ownerName is string && request.resource.data.ownerName.size() <= 40
+        && request.resource.data.drills is list && request.resource.data.drills.size() <= 30;
+
+      match /recaps/{recapId} {
+        allow read: if request.auth != null
+          && (resource.data.uid == request.auth.uid
+            || get(/databases/$(database)/documents/sharedRoutines/$(shareId)).data.ownerId == request.auth.uid);
+        allow create, update: if request.auth != null
+          && request.resource.data.uid == request.auth.uid
+          && recapId.matches('^' + request.auth.uid + '_.+')
+          && request.resource.data.name is string && request.resource.data.name.size() <= 40
+          && request.resource.data.drills is list && request.resource.data.drills.size() <= 30
+          && request.resource.data.pickUp is string && request.resource.data.pickUp.size() <= 2000;
+        allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+      }
+    }
+
     // Today's Practice: routines of drills, and the sessions practiced from them.
     match /users/{uid}/routines/{routineId} {
       allow read, delete: if isOwner(uid);

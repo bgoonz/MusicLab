@@ -17,6 +17,7 @@ import {
 import { usePageMeta } from "../app/page-meta";
 import { classes } from "../app/classes";
 import styles from "./PlayRoutinePage.module.css";
+import { recapFrom, sendRecap } from "../services/shared-routines";
 
 const c = classes(styles);
 
@@ -46,7 +47,9 @@ function chime() {
 export function PlayRoutinePage() {
   usePageMeta("Practicing | Practice Lab", "Play through a practice routine.", { index: false });
   const { routineId } = useParams();
-  const { routines, sessions, tools, progress, user, analytics, profiles } = useServices();
+  const { routines, sessions, tools, progress, user, analytics, profiles, db } = useServices();
+  // For a routine a teacher shared: whether to send them this recap (the student chooses; off by default).
+  const [sendToTeacher, setSendToTeacher] = useState(false);
   const { theme } = useTheme();
   const { settings: preferences } = useUserSettings();
   const navigate = useNavigate();
@@ -144,6 +147,9 @@ export function PlayRoutinePage() {
     const session = { ...newSession(user.id, routine), startedAt: startedAt.current, endedAt: Date.now(), drills: outcomes(), pickUp: pickUp.trim().slice(0, 2000) };
     await sessions.save(session);
     await routines.save({ ...routine, lastPracticedAt: session.endedAt });
+    if (sendToTeacher && routine.sharedFrom && db && !user.isGuest) {
+      await sendRecap(db, routine.sharedFrom.id, recapFrom(session, user, user.name)).catch(() => {});
+    }
     analytics.count("session_completed");
     void profiles.practiced(user).catch(() => {});
     navigate("/calendar");
@@ -189,6 +195,14 @@ export function PlayRoutinePage() {
           <textarea rows={3} maxLength={2000} value={pickUp} data-testid="pick-up-note" placeholder="e.g. Rhythm level 2 at 76 BPM; minor 6ths still shaky"
             onChange={(event) => setPickUp(event.target.value)} />
         </label>
+        {routine.sharedFrom && (
+          <label className={c("row small")}>
+            <input type="checkbox" checked={sendToTeacher} disabled={user.isGuest} data-testid="send-recap" onChange={(event) => setSendToTeacher(event.target.checked)} />
+            {user.isGuest
+              ? `Sign in to send this recap to ${routine.sharedFrom.ownerName}`
+              : `Send this recap to ${routine.sharedFrom.ownerName} (drill titles, time, results and your note; not your saved progress)`}
+          </label>
+        )}
         <div className={c("row")}>
           <button type="button" className={c("primary")} data-testid="save-session" disabled={saving} onClick={() => void save()}>Save and finish</button>
           <button type="button" onClick={() => setPhase("practice")}>Back to the drills</button>
