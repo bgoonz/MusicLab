@@ -1,4 +1,4 @@
-import { settingDefaultsFromPreferences, type Excerpt, type InputSource, type SettingValues, type Theme, type Tool, type YouTubeVideo } from "@practice-lab/protocol";
+import { settingDefaultsFromPreferences, type AudioControl, type AudioOffer, type Excerpt, type InputSource, type SettingValues, type Theme, type Tool, type YouTubeVideo } from "@practice-lab/protocol";
 import { useUserSettings } from "../app/settings";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { SANDBOX_ORIGIN } from "../config";
@@ -7,6 +7,7 @@ import { SandboxController, type SandboxEvent, type SandboxStatus } from "./cont
 import { classes } from "../app/classes";
 import styles from "./ToolFrame.module.css";
 import { YouTubePanel } from "./YouTubePanel";
+import { AudioPanel } from "./AudioPanel";
 
 const c = classes(styles);
 
@@ -50,6 +51,10 @@ export function ToolFrame({ tool, theme, progress, settings, review, excerpt, on
   // The tool's content height. On phones the stage grows to it so the page, not the frame, scrolls.
   const [contentHeight, setContentHeight] = useState<number | null>(null);
   const [video, setVideo] = useState<YouTubeVideo | null>(null);
+  // lab.audio: the player the tool offered, and its commands in order (phase 16).
+  const [audioOffer, setAudioOffer] = useState<AudioOffer | null>(null);
+  const [audioCommands, setAudioCommands] = useState<{ id: number; command: AudioControl }[]>([]);
+  const audioCommandId = useRef(0);
 
   useEffect(() => {
     if (!container.current) return;
@@ -57,6 +62,8 @@ export function ToolFrame({ tool, theme, progress, settings, review, excerpt, on
     setListening({ microphone: false, midi: false });
     setContentHeight(null);
     setVideo(null);
+    setAudioOffer(null);
+    setAudioCommands([]);
     const instance = new SandboxController({
       container: container.current,
       sandboxOrigin: SANDBOX_ORIGIN,
@@ -73,6 +80,15 @@ export function ToolFrame({ tool, theme, progress, settings, review, excerpt, on
         if (event.kind === "status" && FAILURE_TITLES[event.status]) setListening({ microphone: false, midi: false });
         if (event.kind === "youtube") {
           setVideo(event.video);
+          return;
+        }
+        if (event.kind === "audio-offer") {
+          setAudioOffer(event.offer);
+          return;
+        }
+        if (event.kind === "audio-control") {
+          const id = ++audioCommandId.current;
+          setAudioCommands((list) => [...list.slice(-20), { id, command: event.command }]);
           return;
         }
         if (event.kind === "size") {
@@ -100,6 +116,9 @@ export function ToolFrame({ tool, theme, progress, settings, review, excerpt, on
       data-testid="tool-frame"
       style={contentHeight ? ({ "--content-height": `${contentHeight}px` } as CSSProperties) : undefined}
     >
+      {audioOffer && !failure && (
+        <AudioPanel offer={audioOffer} commands={audioCommands} onState={(state) => controller.current?.sendAudioState(state)} onClose={() => setAudioOffer(null)} />
+      )}
       {video && !failure && (
         <YouTubePanel key={JSON.stringify(video)} video={video} theme={theme} onClose={() => setVideo(null)} />
       )}

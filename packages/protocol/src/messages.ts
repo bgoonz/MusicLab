@@ -2,6 +2,7 @@ import "./zod-config";
 import { z } from "zod";
 import { LIMITS, ToolSchema } from "./manifest";
 import { ExcerptSchema } from "./excerpt";
+import { AudioStateSchema } from "./audio";
 import { ReviewItemsSchema, SessionResultSchema, SettingValuesSchema } from "./settings";
 
 /**
@@ -22,7 +23,7 @@ export type StorageMethod = (typeof STORAGE_METHODS)[number];
  * Requests a tool can make of the host: its storage, musical input the host listens to for it, and
  * measuring this device's microphone latency (the host plays clicks and listens; needs "microphone").
  */
-export const REQUEST_METHODS = [...STORAGE_METHODS, "input.start", "input.stop", "latency.calibrate", "youtube.player"] as const;
+export const REQUEST_METHODS = [...STORAGE_METHODS, "input.start", "input.stop", "latency.calibrate", "youtube.player", "audio.player", "audio.control"] as const;
 export type RequestMethod = (typeof REQUEST_METHODS)[number];
 
 export const INPUT_SOURCES = ["microphone", "midi"] as const;
@@ -50,6 +51,8 @@ export const InputEventSchema = z.discriminatedUnion("kind", [
   }),
   z.object({ kind: z.literal("midi-inputs"), inputs: z.array(z.string().max(200)).max(64) }),
   z.object({ kind: z.literal("stopped"), source: z.enum(INPUT_SOURCES), reason: z.string().max(400).optional() }),
+  /** The app's audio player changed (lab.audio, tools with "audio" permission only). */
+  z.object({ kind: z.literal("audio"), state: AudioStateSchema }),
 ]);
 export type InputEvent = z.infer<typeof InputEventSchema>;
 

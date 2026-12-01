@@ -8,6 +8,7 @@ const LABELS: Record<Permission, string> = {
   microphone: "Uses the microphone",
   midi: "Uses MIDI keyboards",
   youtube: "Offers YouTube videos",
+  audio: "Plays your recordings",
 };
 
 /** Shows the capabilities a tool can request from the app. */

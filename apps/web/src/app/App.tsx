@@ -5,6 +5,7 @@ import { LessonsPage } from "../lessons/LessonsPage";
 import { NewLessonPage } from "../lessons/NewLessonPage";
 import { LivePage } from "../live/LivePage";
 import { LiveRoomPage } from "../live/LiveRoomPage";
+import { AudioPracticePage } from "../audio/AudioPracticePage";
 import { LibraryPage } from "../library/LibraryPage";
 import { PracticePage } from "../library/PracticePage";
 import { CommunityPage } from "../community/CommunityPage";
@@ -67,6 +68,7 @@ function Header() {
           <NavLink to="/calendar">Calendar</NavLink>
           <NavLink to="/lessons">Lessons</NavLink>
           <NavLink to="/live">Live</NavLink>
+          <NavLink to="/audio">Your audio</NavLink>
           <NavLink to="/community">Community</NavLink>
           <NavLink to="/discover">Discover</NavLink>
           {isAdmin && <NavLink to="/admin" data-testid="nav-admin">Admin</NavLink>}
@@ -133,6 +135,7 @@ export function App({ platform }: { platform: Platform }) {
                 <Route path="/lessons/:lessonId" element={<LessonPage />} />
                 <Route path="/live" element={<LivePage />} />
                 <Route path="/live/:roomId" element={<LiveRoomPage />} />
+                <Route path="/audio" element={<AudioPracticePage />} />
                 <Route path="/t/:id" element={<ToolPage />} />
                 <Route path="/t/:id/edit" element={<WorkshopPage />} />
                 <Route path="/practice/:slug" element={<PracticePage />} />

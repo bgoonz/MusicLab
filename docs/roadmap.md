@@ -134,6 +134,8 @@ Ship public discovery alongside public profiles and posts. Extend the existing p
 
 ### Phase 16 — Personal recordings and takes
 
+**Branch `phase-16-recordings-takes` (first slice, host-side):** `/audio` ("Your audio") opens a local file that never leaves the device, draws its waveform, loops an A–B section, slows it with pitch preserved, and saves named sections with notes. *Record, listen, retry* counts in, plays the reference from the loop start while recording the microphone, saves each take with where it started and at what speed (and the device's measured mic latency), and switches between the reference and takes at the same musical point, optionally with the reference underneath. Follow-up: `lab.audio` gives sandboxed tools a scoped handle to a recording the musician opens in the app's own player panel (offer, play, pause, seek, range, loop, pitch-preserving speed, state, waveform peaks), behind a new `"audio"` permission; the file never reaches the tool. Documented in the SDK reference.
+
 Let the host open a musician-selected local audio file and give the tool a scoped playback handle with seeking, repeat, waveform peaks, and pitch-preserving slowdown. Save loop points and notes without embedding audio in the tool’s JSON state.
 
 Add host-managed take capture with a count-in and an alignment to the reference track. A musician should be able to switch between takes at the same musical point and annotate what improved. First tools are **Practice with your own audio** and **Record, listen, retry**. Score excerpts already shipped in phase 13 and can become another reference for this work.
