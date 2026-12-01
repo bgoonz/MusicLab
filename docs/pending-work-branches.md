@@ -9,7 +9,7 @@
 
 ## Start here: `put-together`
 
-`put-together` (commit `420c513`) is `main` with all 13 branches merged (the 12 below plus `feature/no-ai-mode`), in the order of the table below, plus one commit fixing the conflict resolutions:
+`put-together` (commit `3ee02eb`) is `main` with all 14 branches merged (the 12 below plus `feature/no-ai-mode` and `feature/admin-services`), in the order of the table below, plus one commit fixing the conflict resolutions:
 
 - Seven files conflicted, all with lines added next to each other: the Worker `app.ts` and `index.ts`, `App.tsx`, `PublishPanel.tsx`, `firestore.rules`, `firebase.json` and one e2e spec. The fixes are listed in the branch's last commit message.
 - `firestore.rules` and `firebase.json` were rebuilt from `main` by applying each branch's own diff in turn.
@@ -46,7 +46,8 @@ All branch from `main` at `cd0fe92`, except `phase-19-payments`, which builds on
 | `backlog-workshop-history` | Backlog: Workshop history and background builds | `19ea4f1` | 3 (`build-history`) |
 | `backlog-repertoire` | Backlog: repertoire and practice benchmarks | `a1b1e26` | 4 (`repertoire`) |
 | `feature/no-ai-mode` | New: a setting that turns AI off | `de95ffb` | none (UI; e2e test written) |
-| `put-together` | All of the above, merged | `420c513` | all of the above, rerun on the merge |
+| `feature/admin-services` | New: every outside service in the admin panel | `1d3ebb5` | 2 (`services`) |
+| `put-together` | All of the above, merged | `3ee02eb` | all of the above, rerun on the merge |
 
 ### `feature/live-lessons`
 
@@ -155,6 +156,14 @@ All branch from `main` at `cd0fe92`, except `phase-19-payments`, which builds on
   - in `put-together`, AI cleanup of live-lesson transcripts.
 - Labels become Edit and Customize. Nothing is sent to an AI provider while it's on.
 - An e2e test checks each place.
+
+### `feature/admin-services` (requested 1 December)
+
+- A **Services and tools** section on the admin page lists every outside service, library and build tool Practice Lab uses. Each entry says what it's for, links to its dashboards for this project, and shows the useful ids and whether this build has it set up.
+- Covered: Firebase, Google Cloud billing, Cloudflare Pages, Workers, D1 and Realtime, OpenRouter, Google Analytics, Search Console, Rich Results and PageSpeed, Cloudflare Web Analytics, Formspree, GitHub, Stripe, YouTube, the MuseScore SoundFont, the libraries, and Vite, TypeScript, Vitest, Playwright, the Firebase CLI and Wrangler.
+- The sandbox and the Worker are checked live.
+- The list lives in `apps/web/src/admin/services.ts`: update it when a service is added or dropped.
+- **Decision needed:** the Search Console link assumes the property is `https://practicelabmusic.com/`. If yours is a domain property or the `web.app` address, say which.
 
 ## Not attempted
 
