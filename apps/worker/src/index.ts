@@ -5,6 +5,7 @@ import { firebaseVerifier } from "./auth";
 import { readConfig } from "./config";
 import { sources } from "./sources";
 import { FreeStore, type D1Database } from "./store";
+import { CreditLedger } from "./ledger";
 
 interface Env {
   DB: D1Database;
@@ -33,6 +34,7 @@ export default {
     const app = createFreeApp({
       config,
       store: new FreeStore(env.DB),
+      ledger: new CreditLedger(env.DB),
       verify: firebaseVerifier(config.firebaseProjectId),
       chat: createOpenRouterModel({ apiKey: env.OPENROUTER_API_KEY, referer: config.appOrigins[0] }),
       sources,
