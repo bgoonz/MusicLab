@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Firestore } from "firebase/firestore";
-import { addSignal, setAnswer, setOffer, tuneOpus, watchSignals, type LiveRoom, type Role } from "../services/live";
+import { addSignal, clearSignals, setAnswer, setOffer, tuneOpus, watchSignals, type LiveRoom, type Role } from "../services/live";
 
 /**
  * The video call for one side of a live lesson. Peer to peer: audio and video go straight between
@@ -8,7 +8,8 @@ import { addSignal, setAnswer, setOffer, tuneOpus, watchSignals, type LiveRoom, 
  * route; networks that block peer-to-peer traffic need a TURN relay, which isn't set up yet.
  */
 
-const ICE: RTCConfiguration = { iceServers: [{ urls: ["stun:stun.cloudflare.com:3478", "stun:stun.l.google.com:19302"] }] };
+/** Public STUN servers: enough for most networks. TURN relays (when configured) are added to these. */
+export const STUN: RTCIceServer[] = [{ urls: ["stun:stun.cloudflare.com:3478", "stun:stun.l.google.com:19302"] }];
 
 /** Stereo Opus at this rate is transparent for most instruments; speech calls use about 32. */
 export const MUSIC_KBPS = 256;
@@ -48,9 +49,11 @@ interface Options {
   music: boolean;
   /** False once the lesson has ended or the page has handed over to another tab. */
   active: boolean;
+  /** STUN plus any TURN relay servers (see useIceServers). */
+  iceServers?: RTCIceServer[];
 }
 
-export function useCall({ db, room, role, uid, session, music, active }: Options) {
+export function useCall({ db, room, role, uid, session, music, active, iceServers = STUN }: Options) {
   const [local, setLocal] = useState<MediaStream | null>(null);
   const [remote, setRemote] = useState<MediaStream | null>(null);
   const [status, setStatus] = useState<CallStatus>("starting");
@@ -58,6 +61,10 @@ export function useCall({ db, room, role, uid, session, music, active }: Options
   const [stats, setStats] = useState<CallStats | null>(null);
   const [micOn, setMicOn] = useState(true);
   const [cameraOn, setCameraOn] = useState(true);
+  /** A data channel beside the media, for the shared metronome and clock sync. */
+  const [channel, setChannel] = useState<RTCDataChannel | null>(null);
+  const iceRef = useRef(iceServers);
+  iceRef.current = iceServers;
 
   const peerRef = useRef<RTCPeerConnection | null>(null);
   const keyRef = useRef("");
@@ -77,6 +84,7 @@ export function useCall({ db, room, role, uid, session, music, active }: Options
     pendingRef.current = [];
     setRemote(null);
     setStats(null);
+    setChannel(null);
   }, []);
 
   const stopMedia = useCallback(() => {
@@ -145,9 +153,16 @@ export function useCall({ db, room, role, uid, session, music, active }: Options
   const newPeer = useCallback((key: string, stream: MediaStream, myRole: Role) => {
     closePeer();
     keyRef.current = key;
-    const peer = new RTCPeerConnection(ICE);
+    const peer = new RTCPeerConnection({ iceServers: iceRef.current });
     peerRef.current = peer;
     for (const track of stream.getTracks()) peer.addTrack(track, stream);
+    // The host opens the data channel (before the offer, so it's negotiated); the guest receives it.
+    const ready = (dc: RTCDataChannel) => {
+      dc.onopen = () => peerRef.current === peer && setChannel(dc);
+      dc.onclose = () => peerRef.current === peer && setChannel(null);
+    };
+    if (myRole === "host") ready(peer.createDataChannel("lab", { ordered: true }));
+    else peer.ondatachannel = (event) => ready(event.channel);
     peer.onicecandidate = (event) => {
       if (event.candidate && keyRef.current === key) void addSignal(db, room!.id, { key, from: myRole, uid, candidate: event.candidate.toJSON() }).catch(() => {});
     };
@@ -191,6 +206,8 @@ export function useCall({ db, room, role, uid, session, music, active }: Options
     const key = `${session}:${guestSession}`;
     if (keyRef.current === key) return;
     const peer = newPeer(key, local, "host");
+    // Candidates for earlier connections aren't needed any more.
+    void clearSignals(db, room.id, key).catch(() => {});
     void (async () => {
       const offer = await peer.createOffer();
       const sdp = tuneOpus(offer.sdp ?? "", MUSIC_KBPS);
@@ -287,7 +304,7 @@ export function useCall({ db, room, role, uid, session, music, active }: Options
     setStatus("ended");
   }, [closePeer, stopMedia]);
 
-  return { local, remote, status, stats, mediaError, micOn, cameraOn, toggleMic, toggleCamera, hangUp };
+  return { local, remote, status, stats, mediaError, micOn, cameraOn, toggleMic, toggleCamera, hangUp, channel };
 }
 
 /** Browsers send far less than the negotiated maximum unless asked; ask for full music quality. */

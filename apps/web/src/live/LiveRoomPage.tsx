@@ -8,7 +8,7 @@ import { classes } from "../app/classes";
 import type { AppUser } from "../services/auth";
 import { newLesson } from "../services/lessons";
 import {
-  addSegment, claimSession, endRoom, joinRoom, newSessionId, setRecordingBy, transcriptText, transcriptVtt, watchRoom, watchTranscript,
+  addSegment, claimSession, clearSignals, endRoom, joinRoom, newSessionId, setRecordingBy, transcriptText, transcriptVtt, watchRoom, watchTranscript,
   type LiveRoom, type Role, type TranscriptSegment,
 } from "../services/live";
 import { deleteRecording, downloadBlob, extensionFor, recordingBlob, recordingsForRoom, safeFileName, type RecordingInfo } from "../services/recordings";
@@ -16,6 +16,8 @@ import { CleanupStatus, useLessonCleanup } from "../lessons/useCleanup";
 import { LiveGate } from "./LivePage";
 import { useCall, type CallStats, type CallStatus } from "./useCall";
 import { useTranscriber } from "./useTranscriber";
+import { useIceServers } from "./useIceServers";
+import { useSharedMetronome } from "./useSharedMetronome";
 import { canRecord, canSaveToFolder, useRecorder } from "./useRecorder";
 import styles from "./Live.module.css";
 
@@ -81,7 +83,10 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
   const ended = room?.status === "ended" || left;
   const active = Boolean(role && claimed && room && !ended && !superseded);
 
-  const call = useCall({ db, room, role, uid: user.id, session, music, active });
+  const iceServers = useIceServers();
+  const call = useCall({ db, room, role, uid: user.id, session, music, active, iceServers });
+  const metronome = useSharedMetronome(call.channel, role);
+  const [metroBpm, setMetroBpm] = useState(80);
   const onPhrase = useCallback((text: string) => void addSegment(db, roomId, user, text).catch(() => {}), [db, roomId, user]);
   const transcriber = useTranscriber(active && transcribe && call.micOn, onPhrase);
   const recorder = useRecorder({ local: call.local, remote: call.remote, title: room?.title ?? "Lesson", roomId });
@@ -142,7 +147,11 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
 
   async function end() {
     if (recorder.recording) await recorder.stop();
-    if (role === "host") await endRoom(db, roomId).catch((e: unknown) => setProblem(`Couldn't end the lesson: ${(e as Error).message}`));
+    metronome.stop();
+    if (role === "host") {
+      await endRoom(db, roomId).catch((e: unknown) => setProblem(`Couldn't end the lesson: ${(e as Error).message}`));
+      void clearSignals(db, roomId).catch(() => {});
+    }
     else {
       call.hangUp();
       setLeft(true);
@@ -230,6 +239,20 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
                 <button type="button" className={c("danger")} data-testid="live-end" onClick={() => void end()}>
                   {role === "host" ? "End lesson" : "Leave"}
                 </button>
+              </div>
+              <div className={c("controls")} data-testid="shared-metronome">
+                <span className={c("small")}>Shared metronome</span>
+                <input type="number" min={30} max={260} value={metroBpm} aria-label="Metronome tempo in BPM" style={{ width: 70 }}
+                  onChange={(event) => setMetroBpm(Math.max(30, Math.min(260, Number(event.target.value) || 80)))} />
+                <span className={c("small")}>BPM</span>
+                {metronome.running ? (
+                  <button type="button" onClick={metronome.stop}>Stop click</button>
+                ) : (
+                  <button type="button" disabled={!metronome.available || !metronome.synced} onClick={() => metronome.start(metroBpm)}>Start click for both</button>
+                )}
+                <span className={c("muted small")}>
+                  {!metronome.available ? "Available once connected" : !metronome.synced ? "Lining up clocks…" : "Each side plays its own click at the same moment"}
+                </span>
               </div>
               {music && <p className={c("muted small")}>Music mode is on: wear headphones so your speakers don't echo back into the call.</p>}
               <p className={c("muted small")}>

@@ -1,5 +1,5 @@
 import { LESSON_LIMITS } from "@practice-lab/protocol";
-import { addDoc, collection, doc, getDoc, getDocs, onSnapshot, query, setDoc, updateDoc, where, type Firestore } from "firebase/firestore";
+import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, query, setDoc, updateDoc, where, type Firestore } from "firebase/firestore";
 import type { AppUser } from "./auth";
 
 /**
@@ -129,6 +129,12 @@ export async function setRecordingBy(db: Firestore, roomId: string, name: string
 
 export async function addSignal(db: Firestore, roomId: string, signal: { key: string; from: Role; uid: string; candidate: RTCIceCandidateInit }) {
   await addDoc(collection(db, ROOMS, roomId, "signals"), { key: signal.key, from: signal.from, uid: signal.uid, candidate: JSON.stringify(signal.candidate), at: Date.now() });
+}
+
+/** Delete handshake candidates (the host's job), keeping the current connection's if given. */
+export async function clearSignals(db: Firestore, roomId: string, keepKey?: string) {
+  const snapshot = await getDocs(collection(db, ROOMS, roomId, "signals"));
+  await Promise.all(snapshot.docs.filter((d) => d.data().key !== keepKey).map((d) => deleteDoc(d.ref)));
 }
 
 /** Network candidates the other side sent for one connection, as they arrive. */

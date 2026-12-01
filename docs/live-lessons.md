@@ -47,10 +47,15 @@ This was written in a workspace without the project's dependencies installed, so
 - [ ] Record to a folder (Chrome), record in the browser (Safari), stop, and recover after closing the tab mid-recording
 - [ ] Add Playwright coverage for `/live` (two browser contexts with fake media: `--use-fake-device-for-media-stream`)
 
+## Added in the follow-up
+
+- **TURN relay.** `GET /free/turn` on the Worker returns 24-hour Cloudflare Realtime TURN credentials when the `TURN_KEY_ID` and `TURN_KEY_API_TOKEN` secrets are set (create a TURN key in the Cloudflare dashboard). The room fetches them (`useIceServers`) and adds them to STUN; without them calls use STUN only.
+- **Signal cleanup.** The host deletes candidates from earlier connections when it offers a new one, and all of them when the lesson ends.
+- **Shared metronome.** A data channel beside the call lines up the two clocks (NTP-style pings, best half of the samples) and agrees a start time in the host's clock; each side plays its own click at the same moment. Both people hear the beat together, though each still hears the other's playing late by the network delay.
+
 ## Known gaps
 
-- **No TURN relay.** Some corporate, school and mobile networks block direct peer-to-peer traffic, and the call then fails to connect. Cloudflare Realtime TURN (1,000 GB a month free) needs a Worker endpoint that issues short-lived credentials; add it to `ICE` in `useCall.ts`.
-- **Latency is a browser call's.** Talking and playing in turns works well; playing simultaneously won't line up. A shared metronome or backing track started locally on both sides from a synced clock is the next feature to try.
+- **Latency is a browser call's.** Talking and playing in turns works well, and the shared metronome gives both a common pulse; tight ensemble playing still won't line up.
 - **One-to-one only.** Group lessons need a media server (SFU) such as Cloudflare Realtime SFU.
 - **The transcript is speech-only and not perfect.** Recognition also picks up some sung or played sounds, which AI cleanup mostly drops. Firefox has no built-in recognizer. Chrome sends the audio to Google's speech service.
 - **Recording in a background tab.** Browsers slow timers in hidden tabs, so the video frame rate can drop while the tab isn't visible (audio is unaffected).
