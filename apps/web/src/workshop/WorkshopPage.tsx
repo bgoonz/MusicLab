@@ -18,6 +18,7 @@ import { useToolVersions } from "./useToolVersions";
 import { usePageMeta } from "../app/page-meta";
 import { classes } from "../app/classes";
 import styles from "./WorkshopPage.module.css";
+import { useWorkshopPresence } from "../services/build-history";
 
 const c = classes(styles);
 
@@ -35,6 +36,8 @@ export function WorkshopPage() {
   usePageMeta("Build a tool | Practice Lab", "Describe what you want to practice and AI builds a tool for it.", { index: false });
   const { id, file } = useParams();
   const location = useLocation();
+  // Builds that finish while the Workshop is open show here; elsewhere the app announces them.
+  useWorkshopPresence();
   const navigate = useNavigate();
   const { progress, lessons } = useServices();
   const ai = useAi();
@@ -140,6 +143,7 @@ export function WorkshopPage() {
 
   return (
     <main className={c("page workshop")}>
+      <p className={c("muted small")} style={{ margin: 0, textAlign: "right" }}><Link to="/history" data-testid="history-link">Build history</Link></p>
       <AiBar
         initialPrompt={pendingPrompt.current ?? undefined}
         initialLesson={pendingLesson.current ?? undefined}

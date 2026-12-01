@@ -172,3 +172,9 @@ test("new users start on Opus 5.5 at medium, and the model guide picks a tested 
   await expect(guide).toBeHidden();
   await expect(page.getByTestId("ai-model")).toHaveValue("moonshotai/kimi-k3");
 });
+
+test("the build history page lists nothing at first and links back to the Workshop", async ({ page }) => {
+  await page.goto("/history");
+  await expect(page.getByRole("heading", { name: "Build history" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Build a tool" })).toBeVisible();
+});

@@ -18,6 +18,7 @@ import { AboutPage } from "./AboutPage";
 import { PrivacyPage, TermsPage } from "../legal/LegalPages";
 import { ToolPage } from "../tool/ToolPage";
 import { WorkshopPage } from "../workshop/WorkshopPage";
+import { BuildHistoryPage, BuildNotice } from "../history/BuildHistory";
 import { AccountButton } from "./Account";
 import { AiProvider } from "./ai";
 import { ServicesProvider, type Platform } from "./services";
@@ -110,9 +111,11 @@ export function App({ platform }: { platform: Platform }) {
             <div className={c("app")}>
               <Header />
               <UpdateBanner />
+              <BuildNotice />
               <Routes>
                 <Route path="/" element={<LibraryPage />} />
                 <Route path="/new" element={<WorkshopPage />} />
+                <Route path="/history" element={<BuildHistoryPage />} />
                 <Route path="/calendar" element={<CalendarPage />} />
                 {/* The Today page became part of the calendar. */}
                 <Route path="/today" element={<Navigate to="/calendar" replace />} />

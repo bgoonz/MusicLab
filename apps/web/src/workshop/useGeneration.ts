@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { useAi } from "../app/ai";
 import { useServices } from "../app/services";
 import type { VersionKind } from "../services/tools";
+import { finishBuild, startBuild } from "../services/build-history";
 import type { GenerationState } from "./AiBar";
 
 /** Automatic repair attempts after a generated tool fails on load. */
@@ -27,7 +28,7 @@ interface GenerationDeps {
  */
 export function useGeneration(deps: GenerationDeps) {
   const ai = useAi();
-  const { analytics } = useServices();
+  const { analytics, user } = useServices();
   const [state, setState] = useState<GenerationState>({ busy: false });
   const abort = useRef<AbortController | null>(null);
 
@@ -46,6 +47,9 @@ export function useGeneration(deps: GenerationDeps) {
     abort.current = controller;
     setState({ busy: true, message: "Starting…" });
     const started = performance.now();
+    // Recorded on this device, so a build that finishes after you've left the Workshop can be found.
+    const owner = user.id;
+    const history = startBuild(owner, { mode: request.mode, prompt: "prompt" in request ? request.prompt : undefined, model: ai.model });
     analytics.count("gen_started");
     try {
       const result = await generator.generate({ ...request, model: ai.model, effort: ai.effort, ...(ai.about ? { about: ai.about } : {}) }, (event) => {
@@ -59,11 +63,13 @@ export function useGeneration(deps: GenerationDeps) {
       const saved = await deps.save(result.tool, label, kind, { usage: result.usage, basedOn });
       const linked = request.mode === "create" && (await deps.linkCreated(saved.manifest.id));
       setState({ busy: false, summary: `${result.summary || "Your tool is ready."}${linked ? " It's linked to your lesson plan." : ""}`, usage: result.usage });
+      finishBuild(owner, history.id, { status: "done", toolId: saved.manifest.id, title: saved.manifest.title });
       deps.show(saved);
       const prompt = "prompt" in request ? request.prompt : undefined;
       deps.watch((errors) => latest.current.autoFix(errors, prompt, attempt, saved));
     } catch (error) {
       if (!controller.signal.aborted) analytics.count("gen_failed");
+      finishBuild(owner, history.id, controller.signal.aborted ? { status: "cancelled" } : { status: "failed", error: (error as Error).message });
       setState({ busy: false, error: controller.signal.aborted ? "Cancelled." : (error as Error).message });
     } finally {
       if (abort.current === controller) abort.current = null;
