@@ -2,6 +2,8 @@
 #   npm run deploy -w @practice-lab/worker
 # The OpenRouter key is a secret, never in this file:
 #   npx wrangler@4 secret put OPENROUTER_API_KEY
+# Feedback issues (POST /feedback) need a GitHub token that can create issues in FEEDBACK_REPO:
+#   npx wrangler@4 secret put GITHUB_TOKEN
 name = "practice-lab-free"
 main = "dist/index.js"
 compatibility_date = "2026-11-01"
@@ -13,6 +15,8 @@ command = "npm run build"
 [vars]
 FIREBASE_PROJECT_ID = "practice-lab-dev-9d0aa3"
 APP_ORIGINS = "https://practicelabmusic.com,https://practice-lab-dev-9d0aa3.web.app,https://practice-lab-dev-9d0aa3.firebaseapp.com"
+# Messages from the feedback form become issues here, labelled "feedback".
+FEEDBACK_REPO = "bgoonz/MusicLab"
 # Free builds per user, in order, as model:effort:count. 2 on Claude Opus 5.5, then 10 on GPT-6.2 Sol.
 FREE_TIERS = "anthropic/claude-opus-5.5:low:2,openai/gpt-6.2-sol:medium:10"
 FREE_REPAIRS_PER_BUILD = "2"

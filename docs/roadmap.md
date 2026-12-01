@@ -27,6 +27,7 @@ This roadmap covers the original rewrite and the work that followed. Phase numbe
 | 17 | [Billing groundwork](#phase-17--billing-groundwork) | Partially shipped | Extend the quota-backed generation service with a paid usage ledger. |
 | 18 | [About and guides](#phase-18--about-and-guides) | Partially shipped | Expand the public About page into a demo and a guide for users and developers. |
 | 19 | [Generation credits and payments](#phase-19--generation-credits-and-payments) | Partially shipped | Build on sponsored usage with purchasable OpenRouter generation credits. |
+| 20 | [Practice-first polish and accessibility](#phase-20--practice-first-polish-and-accessibility) | In progress | Fix what the 30 November hands-on audit found: resume practice fast, and make every tool work by keyboard, screen reader, and phone. |
 
 ## Phase details
 
@@ -74,19 +75,21 @@ Tools use `lab.settings` and `lab.result(...)` to participate. Quizzes can opt i
 
 `/settings` brings together practice defaults, timer display, microphone calibration, theme, compact Library layout, data controls, and AI preferences. Users can choose their model and effort, manage their OpenRouter key, and give the generator instrument and experience context. Routine presets take precedence over practice defaults. Preferences sync to the account for signed-in users and stay in browser storage for guests.
 
-Data controls include export, import, bulk deletion, clearing guest data, and deleting an account. The Formspree feedback form is linked from the app and lets users add an optional reply address. See the [settings and admin design notes](ideation/admin-and-settings.md) for background.
+Data controls include export, import, bulk deletion, clearing guest data, and deleting an account. **Remaining:** add section links at the top of Settings, move bulk deletion and account deletion into a separated danger area with a proper confirmation dialog instead of the native prompt, say which settings apply immediately, and give microphone calibration a device note and a reset. The Formspree feedback form is linked from the footer and the account menu, lets users add an optional reply address, and stays open for another message after sending. Messages from the feedback page (never the email) also become GitHub issues labelled `feedback` through the Worker's rate-limited `POST /feedback`, so requests form a work queue. That needs the `GITHUB_TOKEN` Worker secret. See the [settings and admin design notes](ideation/admin-and-settings.md) for background.
 
 ### Phase 11 — Admin dashboard
 
 The owner-only `/admin` route shows Firestore inventory counts, aggregate product analytics, a read-only user browser, moderation reports, model comparisons, and deployment health. The daily usage counters cover acquisition, tool opens, routines, finished practice, and generation starts, failures, timing, and cost. Keep prompts, lesson content, and keys out of analytics. Google Analytics provides separate web reporting.
 
-The current moderation queue can dismiss reports and unpublish reported tools. Publisher warnings and bans, announcement controls, configurable flags, quota alerts, and richer retention or community reporting remain follow-ups. Revisit precomputed rollups if aggregate reads become expensive.
+The current moderation queue can dismiss reports and unpublish reported tools. Publisher warnings and bans, announcement controls, configurable flags, quota alerts, and richer retention or community reporting remain follow-ups. Revisit precomputed rollups if aggregate reads become expensive. Add section links to the admin page (analytics, accounts, model comparison, moderation, deployments) and keep destructive moderation buttons visually secondary.
 
 ### Phase 12 — Practice calendar and planner
 
 The calendar combines weekly schedules, month views, rest days, notes, and recent practice. Musicians can add or move routines by dragging or choosing a date. Past dates reject new assignments. Completed practice comes from session records, which keeps recaps and calendar history in agreement. Calendar weeks and their planner conversations are stored under `users/{uid}/calendar/{weekId}` when signed in.
 
 The planner works from routines, recent practice and misses, lessons, preferences, the calendar, and available tools. It can propose schedule edits, new routines, drill changes, rest days, and a Workshop handoff for a missing tool. The musician reviews and accepts each change. The planner has its own model choice and can use hosted free assists or a user-supplied OpenRouter key.
+
+**Remaining (from the 30 November audit).** A calendar entry whose routine was deleted shows "Deleted routine": show it as unavailable with Replace and Remove actions. Add a chronological agenda for narrow screens with a Today button. New routine saves an empty routine immediately: ask for a name first, and don't create a routine until it has one.
 
 ### Phase 13 — Deeper drills and practice media
 
@@ -106,6 +109,7 @@ These capabilities ship in Chord Play-Along, Groove Pads, Rhythm Reading, Trade 
 - Make Modify available everywhere a tool opens, including configured and shared views. Start from the active version, keep the publisher’s copy intact, and let the musician replace their own copy or keep both.
 - Surface the AI-suggested category for review and add filters for skill, instrument, and difficulty. Offer relevant published tools before a new generation. Build the conversational finder with an independently configurable, lower-cost model.
 - Add a publish-time content check and extend moderation as usage grows. Seed the catalog with original staff, keyboard, fretboard, and ear-training exercises. Start with note recognition, keyboard identification in both directions, and intervals. Follow with staff construction and a Roman numeral decoder, then notation and theory utilities.
+- From the 30 November audit: replace the browser's native Report prompt with a proper form (reason categories, what happens next, Cancel). Show creator, version, and rating count beside the score, and don't rank a single rating above many. Make "Add a copy" and editing your own original clearly different actions. Keep category, search, and sort when returning to the list.
 - Let teachers share a drill with exact settings or a pack with multiple drills and goals. Let students choose whether to share a recap. Define what a completion code can verify before using it for scored assignments.
 
 ### Phase 15 — Musician profiles and Discover
@@ -146,6 +150,34 @@ Limited sponsored builds and assists let signed-in users try the hosted models. 
 
 Paid requests use the platform’s OpenRouter account. Reserve funds or credits before a generation, reconcile actual usage on completion, and protect against retries and concurrent double spending. Show balances and purchase history, explain failed-generation and refund handling, and disclose prices, payment costs, and the service margin before checkout. Set spending alerts and a hard budget, and publish clear terms for sponsored and purchased credits. Keep live charging off until this work is explicitly enabled.
 
+### Phase 20 — Practice-first polish and accessibility
+
+An AI-driven hands-on audit (30 November 2026) checked all 17 templates, the custom tools, and the signed-in pages on desktop and at 390 px. Most of its findings hold up against the code. This phase collects the ones that change how practice feels; findings that belong to a feature area are listed under phases 12, 14, 10, and 11.
+
+**Instruments and templates (start here).**
+
+- Done: guitar strings are numbered the standard way (high E is string 1). The fretboard no longer names the note in a quiz's marked position for screen readers. Fretboards and piano keyboards are one Tab stop with arrow-key movement, and Enter or Space now plays a fret or key (before, only a pointer could).
+- Done: fretboards have inlays on the neck at frets 3, 5, 7, 9, 12 (double), 15, 17, 19, 21, and 24, in the shared component, so every template and generated tool has them. Every slider is named with its unit for screen readers.
+- Done: results reach screen readers through a polite status line, either the template's own result text (`role="status"`) or the new `lab.announce()`. That covers scored answers, microphone and permission errors, finished timers, rhythm takes, scored trades, and new best holds, and never individual beats. Ear-trainer answers stay on screen until Next. Right and wrong answer buttons show ✓ and ✗ and are read as "Correct" or "Wrong".
+- Done: Intonation Drone says Start drone / Stop drone and shows the note, octave, and frequency. Pitch Match plays the reference note and shows its name without a microphone; only the matching needs one. Chord Voicing Lab spells out each chord's tones and the shape, string by string or key by key. Trade Fours marks count-in, the bandmate's turn, and yours with different borders, fills, and symbols, not just color. Interval Ear gets a "Choose your own…" set; the chord and scale trainers already let you pick.
+- Done: BPM, bar, streak, and timer readouts use tabular digits, so numbers don't jitter as they change.
+
+**Find and resume.**
+
+- For returning musicians, put Continue (the last tool) and today's routine above the build prompt in the Library. Guests get a clear Browse templates action. Collapse the long free-AI explanation to one line with "How free AI works" underneath.
+- Library search, last practiced, and source labels (template, your copy, from Community). Tools with the same title show what differs (version, date, published). Publish and version actions move into a ⋯ menu.
+- Give the Library prompt a real label instead of the example text.
+
+**Workspace on a phone.**
+
+- Put the exercise and its Play button above the instructions on practice pages; move long instructions into a "How to practice" disclosure, and keep Customize with AI below the tool.
+- Wide instruments scroll only inside themselves, with a visible scroll cue. Practice transport and neighboring answer buttons get roughly 44 px targets.
+- Give the header's account button an accessible name and expanded state.
+
+**Before you start a tool.** Show whether a tool uses the microphone, MIDI, or an external video before it runs, with one line on what is shared. In the Workshop, make the primary action depend on context (Build on an empty workspace, Change on an existing tool), move Model and Effort under Advanced, and say exactly which allowance or key the next request uses.
+
+**Not taken, or already covered.** The generated-tool contract and preview-before-save already exist in the Workshop's validation and repair loop; the workshop history backlog covers interrupted builds. Funnel analytics already exist in the admin dashboard; widen them only when there is traffic to measure. Teacher workflows are in phase 14. Manual device passes (iOS and Android audio, Bluetooth and MIDI disconnects, screen readers) stay a release checklist rather than code work.
+
 ## Backlog and future ideas
 
 ### Workshop history and background builds
@@ -158,7 +190,7 @@ Give each piece a place for section names, target tempos, notes, and links to th
 
 ### Design and accessibility
 
-Keep both themes and the app and SDK layouts working at phone, tablet, and desktop widths. Check headers, the Library prompt, dialogs, and tool frames with long content, keyboard focus, touch targets, and mobile overflow. Use the screenshots and checklist in [UI improvements](ideation/ui-improvements.md) when revisiting these surfaces. Keep the mobile browser tests passing.
+Phase 20 holds the current accessibility work. Keep both themes and the app and SDK layouts working at phone, tablet, and desktop widths. Check headers, the Library prompt, dialogs, and tool frames with long content, keyboard focus, touch targets, and mobile overflow. Use the screenshots and checklist in [UI improvements](ideation/ui-improvements.md) when revisiting these surfaces. Keep the mobile browser tests passing.
 
 ### Live video lessons
 

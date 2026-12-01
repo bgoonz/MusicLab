@@ -25,6 +25,7 @@ import { STANDARD_TUNING, chordParts, guitar, keyboard, keyboardVoicings, moveme
 import { createSound } from "./sound";
 import { createTheory } from "./theory";
 import { createYouTube } from "./youtube";
+import { announce } from "./ui/announce";
 import { defineComponents } from "./ui/components";
 import { installStyles } from "./ui/styles";
 
@@ -157,6 +158,12 @@ function createLab(host: LabHost) {
       }
       host.report?.(parsed.data);
     },
+
+    /**
+     * Tell screen readers about a scored attempt, an error, or a finished session through a polite
+     * status line. Don't use it for individual beats or anything that changes several times a second.
+     */
+    announce,
 
     /** Save JSON-serializable progress or settings for this tool (≤ 100 KB). Replaces what was saved. */
     async save(data: unknown): Promise<void> {

@@ -489,6 +489,21 @@ lab.result({
 Keep results separate from `lab.save`: results describe this session, saved data is what the
 tool restores next time.
 
+## `lab.announce(text)`: tell screen readers what happened
+
+Results people need to hear go through one polite status line: a scored answer ("Correct, major
+third"), a permission problem, a finished session ("Time's up: 10 minutes, 4 reps"). Never announce
+individual beats, count-ins, or anything that changes several times a second. A visible result
+line can instead carry `role="status"` itself; don't do both for the same text.
+
+```js
+lab.announce(right ? "Correct!" : `That was a ${answer}.`);
+```
+
+Keep answer text on screen until the player moves on (Next), and mark answers with more than
+color: buttons with class `lab-correct` or `lab-wrong` show ✓ or ✗ and are read as "Correct" or
+"Wrong".
+
 ## `lab.review`: bring back what was missed
 
 Quiz-like tools (intervals, chords, notes) should help the player with what they keep missing. Set
@@ -514,13 +529,13 @@ light/dark mode.
 
 | Element | Attributes | API / events |
 |---|---|---|
-| `<lab-play-button clock count-in="1">` | `clock` controls `lab.clock`; otherwise emits `toggle` | `.playing` |
+| `<lab-play-button clock count-in="1" play-label="Start drone" stop-label="Stop drone">` | `clock` controls `lab.clock`; otherwise emits `toggle`. Labels name the button in each state (default Play / Stop) | `.playing` |
 | `<lab-tempo clock min max value>` | `clock` binds to `lab.clock.bpm` | `.value`; `change` → `{ bpm }`. Includes tap tempo. |
 | `<lab-slider label min max step value unit>` | | `.value` (number); native `input`/`change` |
 | `<lab-beats clock beats>` | `clock` lights beats automatically | `.highlight(i, { dim })`, `.clear()` |
 | `<lab-pads rows="Kick,Snare" steps="16" pattern="x...\|..X.">` | `x` on, `X` accent | `.value` (rows × steps of 0/1/2), `.highlight(step)`, `.clear()`; `change` |
 | `<lab-keyboard from="C4" to="B5" sound instrument="piano" labels="c\|all\|none" midi>` | `sound` plays pressed keys; `midi` also takes keys from a MIDI keyboard (after `lab.midi.start()`) | `.highlight(notes, "active"\|"good"\|"bad"\|"hint")`, `.clear(mark?)`; `note` → `{ note, midi, pitchClass, source: "pointer" \| "midi" }` |
-| `<lab-fretboard tuning="E2 A2 D3 G3 B3 E4" frets="12" sound labels>` | string 0 = lowest | `.mark({ string, fret } \| "A" \| "A3", mark)`, `.clear(mark?)`; `note` → `{ string, fret, note, midi, pitchClass }` |
+| `<lab-fretboard tuning="E2 A2 D3 G3 B3 E4" frets="12" sound labels>` | string 0 = lowest (players call the highest string 1; the board's labels do). Inlays, fret numbers and arrow-key play are built in | `.mark({ string, fret } \| "A" \| "A3", mark)`, `.clear(mark?)`; `note` → `{ string, fret, note, midi, pitchClass }` |
 | `<lab-staff notes="C4 E4+G4 \| z" clef key meter scale>` | `+` joins a chord, `z` is a rest | `.show(notes)`; or set `abc` for raw ABC |
 | `<lab-score abc="…" clock start-bar="0" selectable>` (or `notes`, `clef`, `key`, `meter`, `length` like `<lab-staff>`) | Interactive score (below) | `.notes`, `.expected()`, `.mark(result)`, `.highlight()`, `.clear()`, `.select()`, `.selection`, `.measureBox(m)`; `select` → `{ from, to }`, `render` |
 | `<lab-tuner target="A4" tolerance="10">` | Needs the microphone permission. Shows note, cents needle and in-tune zone; has its own Start listening button | `pitch` → `{ note, hz, cents, inTune }` |

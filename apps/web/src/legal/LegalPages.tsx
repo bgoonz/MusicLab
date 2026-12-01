@@ -163,7 +163,8 @@ export function PrivacyPage() {
           </li>
           <li>
             <strong>Feedback:</strong> if you use the feedback form, your message and any email address you type are sent
-            to our form service (Formspree) so we can reply.
+            to our form service (Formspree) so we can reply. Messages from the Send feedback page (not your email) are also
+            posted as public issues on Practice Lab's GitHub repository so requests can be tracked.
           </li>
           <li>
             <strong>Usage counts:</strong> the live site records anonymous daily totals, such as how many visits came from
@@ -203,6 +204,7 @@ export function PrivacyPage() {
           <li><strong>Google:</strong> sign-in, the database, hosting and site analytics.</li>
           <li><strong>OpenRouter</strong> and the AI model providers it routes to: AI requests, as described above.</li>
           <li><strong>Formspree:</strong> feedback messages.</li>
+          <li><strong>GitHub:</strong> feedback messages, without your email, as public issues.</li>
         </ul>
         <p>
           The person who runs Practice Lab can open account data in the database. This is used for operating the service

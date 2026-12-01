@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
+import { FEEDBACK_FORM } from "./ContactForm";
 import { useIsAdmin } from "../admin/access";
 import { useServices } from "./services";
 import { classes } from "./classes";
@@ -22,6 +23,7 @@ export function AccountButton() {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
   const isAdmin = useIsAdmin();
+  const location = useLocation();
   if (!auth.canSignIn) return null;
 
   if (user.isGuest) {
@@ -44,7 +46,7 @@ export function AccountButton() {
 
   return (
     <div className={c("account")}>
-      <button type="button" className={c("account-button")} aria-expanded={open} onClick={() => setOpen(!open)} data-testid="account">
+      <button type="button" className={c("account-button")} aria-label={`Account: ${user.name}`} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} data-testid="account">
         {user.photoUrl ? <img src={user.photoUrl} alt="" referrerPolicy="no-referrer" /> : <span className={c("account-initial")}>{user.name[0]}</span>}
         <span className={c("account-name")}>{user.name}</span>
       </button>
@@ -54,6 +56,7 @@ export function AccountButton() {
           {user.email && <span className={c("muted small")}>{user.email}</span>}
           <span className={c("muted small")}>Your tools are saved to your account.</span>
           <Link to="/settings" role="menuitem" onClick={() => setOpen(false)}>Settings</Link>
+          {FEEDBACK_FORM && <Link to="/feedback" state={{ from: location.pathname }} role="menuitem" data-testid="account-feedback" onClick={() => setOpen(false)}>Send feedback</Link>}
           {isAdmin && <Link to="/admin" role="menuitem" data-testid="admin-link" onClick={() => setOpen(false)}>Admin</Link>}
           <button type="button" role="menuitem" onClick={() => { setOpen(false); void auth.signOut(); }}>Sign out</button>
         </div>

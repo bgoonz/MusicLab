@@ -30,6 +30,7 @@
   .orb::before { content: ""; position: absolute; inset: 12px; border-radius: 50%; background: var(--lab-surface); }
   .orb > div { position: relative; }
   .orb strong { display: block; font-size: 3.4rem; line-height: 1; }
+  .orb .lab-label { display: block; font-variant-numeric: tabular-nums; }
   .orb.playing { transform: scale(1.03); }
   .phase { min-height: 1.5em; font-weight: 600; }
   .settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; width: 100%; }
@@ -38,10 +39,10 @@
 
 <div class="drone">
   <div class="orb" id="orb">
-    <div><strong id="name">A</strong><span class="lab-label" id="extra">drone</span></div>
+    <div><strong id="name">A</strong><span class="lab-label" id="pitch">A3 · 220.0 Hz</span><span class="lab-label" id="extra">drone</span></div>
   </div>
   <div class="phase" id="phase">Press play to start the drone.</div>
-  <lab-play-button id="play" label="Start or stop the drone"></lab-play-button>
+  <lab-play-button id="play" play-label="Start drone" stop-label="Stop drone"></lab-play-button>
 
   <div class="lab-card settings">
     <label><span class="lab-label">Note</span><select id="root"></select></label>
@@ -99,6 +100,9 @@
 
   function label() {
     $("name").textContent = $("root").selectedOptions[0].textContent;
+    // Note, octave and frequency (A4 = 440 Hz), so the drone's exact pitch is never a guess.
+    const root = pitches()[0];
+    $("pitch").textContent = `${$("name").textContent}${$("octave").value} · ${(440 * 2 ** ((root - 69) / 12)).toFixed(1)} Hz`;
     $("extra").textContent = $("add").value === "none" ? "drone" : `+ ${$("add").selectedOptions[0].textContent.toLowerCase()}`;
   }
 

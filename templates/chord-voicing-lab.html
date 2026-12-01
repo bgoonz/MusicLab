@@ -32,6 +32,7 @@
   .detail { display: grid; gap: 12px; }
   .detail-head { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
   .error { min-height: 1.3em; font-size: 0.9rem; }
+  .spelled { margin: 0; line-height: 1.5; }
   @media (max-width: 640px) { .top { grid-template-columns: 1fr; } }
 </style>
 
@@ -55,6 +56,7 @@
       </div>
     </div>
     <div id="view"></div>
+    <p class="spelled" id="spelled"></p>
     <div class="lab-muted" id="movement"></div>
   </div>
   <div class="lab-card lab-row" style="gap: 24px">
@@ -135,8 +137,34 @@
     $("movement").textContent = moves.length ? `The voices move ${moves.reduce((x, y) => x + y, 0)} semitones in total (${moves.join(" + ")}).` : "";
   }
 
+  const DEGREES = {
+    "1P": "root", "2m": "♭9", "2M": "9", "2A": "♯9", "3m": "minor 3rd", "3M": "major 3rd", "4P": "4th", "4A": "♯11",
+    "5d": "♭5", "5P": "5th", "5A": "♯5", "6m": "♭6", "6M": "6th", "7d": "diminished 7th", "7m": "minor 7th", "7M": "major 7th",
+    "9m": "♭9", "9M": "9th", "9A": "♯9", "11P": "11th", "11A": "♯11", "13m": "♭13", "13M": "13th",
+  };
+  const pretty = (note) => note.replace(/#/g, "♯").replace(/(?<=[A-G])b/g, "♭");
+
+  // The chord tones and the shape in words, so they can be read as well as seen.
+  function spell(symbol, voicing) {
+    const chord = lab.theory.Chord.get(symbol.split("/")[0]);
+    const tones = chord.notes.map((note, i) => `${pretty(note)} (${DEGREES[chord.intervals[i]] ?? chord.intervals[i]})`).join(", ");
+    let shape = "";
+    if (Array.isArray(voicing)) shape = `Keys, low to high: ${voicing.map(pretty).join(", ")}.`;
+    else if (voicing) {
+      const tuning = TUNINGS[instrument()];
+      shape = `Strings, low to high: ${voicing.frets.map((fret, s) => {
+        const string = `${tuning.length - s}`;
+        if (fret === null) return `${string} muted`;
+        const note = lab.theory.Note.pitchClass(lab.theory.Note.fromMidi(lab.theory.Note.midi(tuning[s]) + fret));
+        return `${string} ${fret === 0 ? "open" : `fret ${fret}`} ${pretty(note)}`;
+      }).join(", ")}.`;
+    }
+    return `${symbol}: ${tones}. ${shape}`;
+  }
+
   function showDetail() {
     const voicing = options[selected]?.[chosen[selected]];
+    $("spelled").textContent = chords[selected] ? spell(chords[selected], voicing) : "";
     $("detail-name").textContent = chords[selected] ?? "–";
     $("which").textContent = options[selected]?.length ? `${chosen[selected] + 1} of ${options[selected].length}` : "";
     $("detail-info").textContent = voicing && !Array.isArray(voicing) ? (voicing.position ? `around fret ${voicing.position}` : "open position") : "";

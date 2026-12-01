@@ -122,6 +122,7 @@
     persist();
     renderLog();
     report();
+    lab.announce(`Time's up: ${$("minutes").value} minutes, ${reps} ${reps === 1 ? "rep" : "reps"}.`);
   }
 
   function reset() {

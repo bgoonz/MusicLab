@@ -33,6 +33,16 @@
   .turn { display: grid; justify-items: center; gap: 6px; min-height: 120px; align-content: center; }
   .turn strong { font-size: 2.6rem; line-height: 1.1; }
   .turn.you strong { color: var(--lab-accent); }
+  /* Each phase looks different, not just by color: count-in is dashed, the bandmate's turn is
+     filled, and yours has a solid accent border. */
+  .turn { border: 3px solid transparent; transition: background 0.15s, border-color 0.15s; }
+  .turn[data-phase="count"] { border-style: dashed; border-color: var(--lab-line); }
+  .turn[data-phase="band"] { background: var(--lab-surface-2); }
+  .turn[data-phase="you"] { border-color: var(--lab-accent); background: var(--lab-accent-soft); }
+  .turn #who::before { margin-right: 6px; }
+  .turn[data-phase="count"] #who::before { content: "⏱" / ""; }
+  .turn[data-phase="band"] #who::before { content: "♪" / ""; }
+  .turn[data-phase="you"] #who::before { content: "●" / ""; }
   .pad { width: 100%; height: 84px; border-radius: 18px; font-size: 1.2rem; font-weight: 700; background: var(--lab-surface-2); touch-action: manipulation; }
   .pad.hit { background: var(--lab-good-soft); }
   .trades { display: grid; gap: 6px; }
@@ -47,7 +57,7 @@
     <lab-play-button id="play" clock count-in="1"></lab-play-button>
     <lab-tempo clock min="50" max="200" value="96"></lab-tempo>
   </div>
-  <div class="lab-card turn" id="turn"><span class="lab-label" id="who">Ready</span><strong id="what">Press play</strong><span class="lab-muted" id="detail">&nbsp;</span></div>
+  <div class="lab-card turn" id="turn" data-phase="ready"><span class="lab-label" id="who">Ready</span><strong id="what">Press play</strong><span class="lab-muted" id="detail">&nbsp;</span></div>
   <button class="pad" id="pad">Tap (space)</button>
   <div class="lab-card options">
     <label><span class="lab-label">Mode</span>
@@ -140,6 +150,7 @@
     $("what").textContent = what;
     $("detail").textContent = detail || " ";
     $("turn").classList.toggle("you", who === "You");
+    $("turn").dataset.phase = { "Count-in": "count", Bandmate: "band", You: "you" }[who] ?? "ready";
   }
 
   /** Score one trade from what was played during its answer. */
@@ -164,6 +175,7 @@
     const item = document.createElement("li");
     item.innerHTML = `<span class="lab-muted">Trade ${trade + 1}</span><span class="bar-score">${entry.score}</span><span>${entry.ms !== null ? `${entry.ms} ms off · ` : ""}${entry.text}</span>`;
     $("trades").prepend(item);
+    lab.announce(`Trade ${trade + 1}: score ${entry.score}, ${entry.text}.`);
     report();
   }
 
@@ -185,7 +197,7 @@
   lab.mic.onOnset((onset) => { if ($("input").value === "mic") tap(onset.time); });
   $("input").addEventListener("change", async () => {
     if ($("input").value === "mic") {
-      try { await lab.mic.start(); } catch (error) { $("input").value = "tap"; $("detail").textContent = error.message; }
+      try { await lab.mic.start(); } catch (error) { $("input").value = "tap"; $("detail").textContent = error.message; lab.announce(error.message); }
     } else lab.mic.stop();
   });
 

@@ -104,6 +104,7 @@
     if (held > best) {
       best = held;
       $("best").textContent = `Best: ${best.toFixed(1)} s`;
+      if (held >= 2) lab.announce(`New best hold: ${best.toFixed(1)} seconds.`);
       lab.save({ best, target: $("target").value, tolerance: $("tolerance").value });
     }
   }
