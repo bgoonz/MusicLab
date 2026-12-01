@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
+import { GUIDE_SLUGS } from "./slugs";
 
 /**
  * The guides (phase 18): short walkthroughs for musicians, an explanation of where data goes, and
@@ -188,3 +189,6 @@ export const GUIDES: Guide[] = [
 ];
 
 export const guideBySlug = (slug: string) => GUIDES.find((g) => g.slug === slug);
+
+// Every guide has a pre-rendered page; keep the list in slugs.ts in step with GUIDES.
+export const missingFromSlugs = () => GUIDES.map((g) => g.slug).filter((slug) => !(GUIDE_SLUGS as readonly string[]).includes(slug));

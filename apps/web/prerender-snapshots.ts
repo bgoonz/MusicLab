@@ -5,7 +5,7 @@
  * Opens the built app in headless Chromium, renders each public page the way a visitor's browser
  * would, and saves the result as that page's HTML, so search engines and link previews get the real
  * text and links before any JavaScript runs (static pre-rendering: the search benefit of server
- * rendering without a server). It covers the home page, About, Terms, Privacy, the Community list and
+ * rendering without a server). It covers the home page, About, the guides, Terms, Privacy, the Community list and
  * every built-in tool's practice page, and every published community tool.
  *
  * It also writes the shells the hosting rewrites serve (firebase.json):
@@ -17,6 +17,7 @@
 import { createReadStream, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join, normalize, resolve } from "node:path";
+import { GUIDE_SLUGS } from "./src/guides/slugs";
 import { chromium } from "@playwright/test";
 import { headTags, practiceJsonLd, sitemapEntry, sitemapUrl } from "./prerender.ts";
 import { HOME_DESCRIPTION, HOME_TITLE, PRACTICE_PAGES } from "./src/library/seo.ts";
@@ -54,6 +55,11 @@ const PAGES: { path: string; image?: string; jsonLd?: (meta: { title: string; de
     }),
   },
   { path: "/about", jsonLd: ({ title, description, url }) => ({ "@context": "https://schema.org", "@type": "AboutPage", name: title, description, url }) },
+  { path: "/guides", jsonLd: ({ title, description, url }) => ({ "@context": "https://schema.org", "@type": "CollectionPage", name: title, description, url }) },
+  ...GUIDE_SLUGS.map((slug) => ({
+    path: `/guides/${slug}`,
+    jsonLd: ({ title, description, url }: { title: string; description: string; url: string }) => ({ "@context": "https://schema.org", "@type": "TechArticle", headline: title.replace(/ \| Practice Lab$/, ""), description, url }),
+  })),
   { path: "/terms" },
   { path: "/privacy" },
   { path: "/community", jsonLd: ({ title, description, url }) => ({ "@context": "https://schema.org", "@type": "CollectionPage", name: title, description, url }) },

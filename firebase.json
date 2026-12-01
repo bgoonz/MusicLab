@@ -57,11 +57,11 @@
       },
       {
         "source": "/guides",
-        "destination": "/app.html"
+        "destination": "/shell.html"
       },
       {
         "source": "/guides/**",
-        "destination": "/app.html"
+        "destination": "/shell.html"
       },
       {
         "source": "/settings",
