@@ -1,4 +1,4 @@
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { stream } from "hono/streaming";
 import {
@@ -11,8 +11,10 @@ import {
   type GenerateEvent,
   type ModelInfo,
   type ServerStatus,
+  describeIssues,
 } from "@practice-lab/protocol";
-import { GenerationError, OpenRouterError, digestLesson, generateTool, planPractice, summarizeTemplates, type ChatModel, type GeneratorSources } from "@practice-lab/generator";
+import type { z } from "zod";
+import { digestLesson, failureMessage, generateTool, planPractice, summarizeTemplates, type ChatModel, type GeneratorSources } from "@practice-lab/generator";
 
 export interface AppDeps {
   /** Null when the server has no OpenRouter key; users can still bring their own in the browser. */
@@ -68,91 +70,82 @@ export function createApp(deps: AppDeps) {
     }
   });
 
-  app.post("/api/generate", bodyLimit({ maxSize: 512 * 1024 }), async (c) => {
-    if (!deps.chat) return c.json({ error: "The server has no OpenRouter key. Add your own key in the app." }, 503);
-    const parsed = GenerateRequestSchema.safeParse(await c.req.json().catch(() => null));
-    if (!parsed.success) return c.json({ error: parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ") }, 400);
+  /**
+   * Answer a POST with newline-delimited JSON events: check the server has a key and the body is
+   * valid, then run `work`, which sends progress events and its result. A failure becomes one
+   * `{ type: "error" }` event, unless the client went away.
+   */
+  function streamRun<S extends z.ZodType, E extends { type: string }>(
+    schema: S,
+    failure: string,
+    work: (request: z.infer<S>, chat: ChatModel, signal: AbortSignal, send: (event: E) => Promise<unknown>) => Promise<void>,
+  ) {
+    return async (c: Context) => {
+      const chat = deps.chat;
+      if (!chat) return c.json({ error: "The server has no OpenRouter key. Add your own key in the app." }, 503);
+      const parsed = schema.safeParse(await c.req.json().catch(() => null));
+      if (!parsed.success) return c.json({ error: describeIssues(parsed.error) }, 400);
 
-    const chat = deps.chat;
-    c.header("Content-Type", "application/x-ndjson; charset=utf-8");
-    c.header("Cache-Control", "no-store");
-    return stream(c, async (out) => {
-      const controller = new AbortController();
-      out.onAbort(() => controller.abort());
-      const send = (event: GenerateEvent) => out.write(`${JSON.stringify(event)}\n`);
+      c.header("Content-Type", "application/x-ndjson; charset=utf-8");
+      c.header("Cache-Control", "no-store");
+      return stream(c, async (out) => {
+        const controller = new AbortController();
+        out.onAbort(() => controller.abort());
+        const send = (event: E) => out.write(`${JSON.stringify(event)}\n`);
+        try {
+          await work(parsed.data, chat, controller.signal, send);
+        } catch (error) {
+          if (controller.signal.aborted) return;
+          await send({ type: "error", message: failureMessage(error, failure) } as unknown as E);
+        }
+      });
+    };
+  }
+
+  app.post("/api/generate", bodyLimit({ maxSize: 512 * 1024 }), streamRun<typeof GenerateRequestSchema, GenerateEvent>(
+    GenerateRequestSchema,
+    "Generation failed",
+    async (request, chat, signal, send) => {
       const started = Date.now();
-      try {
-        const result = await generateTool(parsed.data, {
-          chat,
-          sources: await deps.loadSources(),
-          defaultModel: deps.defaultModel,
-          defaultEffort: deps.defaultEffort,
-          signal: controller.signal,
-          onEvent: (event) => void send(event),
-        });
-        const u = result.usage;
-        console.log(`[generate] ${parsed.data.mode} "${result.tool.manifest.title}" in ${((Date.now() - started) / 1000).toFixed(1)}s · ${
-          u ? `${u.model} · ${u.promptTokens} in (${u.cachedTokens} cached) · ${u.completionTokens} out · ${u.cost !== undefined ? `$${u.cost.toFixed(4)}` : "cost n/a"}` : "no usage reported"}`);
-        await send({ type: "tool", tool: result.tool, summary: result.summary, usage: result.usage });
-      } catch (error) {
-        if (controller.signal.aborted) return;
-        const message = error instanceof GenerationError || error instanceof OpenRouterError ? error.message : `Generation failed: ${(error as Error).message}`;
-        await send({ type: "error", message });
-      }
-    });
-  });
+      const result = await generateTool(request, {
+        chat,
+        sources: await deps.loadSources(),
+        defaultModel: deps.defaultModel,
+        defaultEffort: deps.defaultEffort,
+        signal,
+        onEvent: (event) => void send(event),
+      });
+      const u = result.usage;
+      console.log(`[generate] ${request.mode} "${result.tool.manifest.title}" in ${((Date.now() - started) / 1000).toFixed(1)}s · ${
+        u ? `${u.model} · ${u.promptTokens} in (${u.cachedTokens} cached) · ${u.completionTokens} out · ${u.cost !== undefined ? `$${u.cost.toFixed(4)}` : "cost n/a"}` : "no usage reported"}`);
+      await send({ type: "tool", tool: result.tool, summary: result.summary, usage: result.usage });
+    },
+  ));
 
-  app.post("/api/plan", bodyLimit({ maxSize: 512 * 1024 }), async (c) => {
-    if (!deps.chat) return c.json({ error: "The server has no OpenRouter key. Add your own key in the app." }, 503);
-    const parsed = PlannerRequestSchema.safeParse(await c.req.json().catch(() => null));
-    if (!parsed.success) return c.json({ error: parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ") }, 400);
-    const chat = deps.chat;
-    c.header("Content-Type", "application/x-ndjson; charset=utf-8");
-    c.header("Cache-Control", "no-store");
-    return stream(c, async (out) => {
-      const controller = new AbortController();
-      out.onAbort(() => controller.abort());
-      const send = (event: PlannerEvent) => out.write(`${JSON.stringify(event)}\n`);
-      try {
-        const { plan, usage } = await planPractice(parsed.data, { chat, signal: controller.signal, onEvent: (event) => void send(event) });
-        await send({ type: "plan", plan, usage });
-      } catch (error) {
-        if (controller.signal.aborted) return;
-        const message = error instanceof GenerationError || error instanceof OpenRouterError ? error.message : `Planning failed: ${(error as Error).message}`;
-        await send({ type: "error", message });
-      }
-    });
-  });
+  app.post("/api/plan", bodyLimit({ maxSize: 512 * 1024 }), streamRun<typeof PlannerRequestSchema, PlannerEvent>(
+    PlannerRequestSchema,
+    "Planning failed",
+    async (request, chat, signal, send) => {
+      const { plan, usage } = await planPractice(request, { chat, signal, onEvent: (event) => void send(event) });
+      await send({ type: "plan", plan, usage });
+    },
+  ));
 
-  app.post("/api/lesson", bodyLimit({ maxSize: 512 * 1024 }), async (c) => {
-    if (!deps.chat) return c.json({ error: "The server has no OpenRouter key. Add your own key in the app." }, 503);
-    const parsed = DigestLessonRequestSchema.safeParse(await c.req.json().catch(() => null));
-    if (!parsed.success) return c.json({ error: parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ") }, 400);
-
-    const chat = deps.chat;
-    c.header("Content-Type", "application/x-ndjson; charset=utf-8");
-    c.header("Cache-Control", "no-store");
-    return stream(c, async (out) => {
-      const controller = new AbortController();
-      out.onAbort(() => controller.abort());
-      const send = (event: DigestLessonEvent) => out.write(`${JSON.stringify(event)}\n`);
-      try {
-        const { digest, usage } = await digestLesson(parsed.data, {
-          chat,
-          templates: summarizeTemplates((await deps.loadSources()).templates),
-          defaultModel: deps.defaultModel,
-          signal: controller.signal,
-          onEvent: (event) => void send(event),
-        });
-        console.log(`[lesson] "${digest.title}" · ${usage ? `${usage.model} · ${usage.promptTokens} in · ${usage.completionTokens} out` : "no usage reported"}`);
-        await send({ type: "lesson", digest, usage });
-      } catch (error) {
-        if (controller.signal.aborted) return;
-        const message = error instanceof GenerationError || error instanceof OpenRouterError ? error.message : `Cleanup failed: ${(error as Error).message}`;
-        await send({ type: "error", message });
-      }
-    });
-  });
+  app.post("/api/lesson", bodyLimit({ maxSize: 512 * 1024 }), streamRun<typeof DigestLessonRequestSchema, DigestLessonEvent>(
+    DigestLessonRequestSchema,
+    "Cleanup failed",
+    async (request, chat, signal, send) => {
+      const { digest, usage } = await digestLesson(request, {
+        chat,
+        templates: summarizeTemplates((await deps.loadSources()).templates),
+        defaultModel: deps.defaultModel,
+        signal,
+        onEvent: (event) => void send(event),
+      });
+      console.log(`[lesson] "${digest.title}" · ${usage ? `${usage.model} · ${usage.promptTokens} in · ${usage.completionTokens} out` : "no usage reported"}`);
+      await send({ type: "lesson", digest, usage });
+    },
+  ));
 
   return app;
 }

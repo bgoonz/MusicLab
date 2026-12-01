@@ -4,3 +4,4 @@ export * from "./extract";
 export * from "./generate";
 export * from "./lesson";
 export * from "./planner";
+export * from "./errors";

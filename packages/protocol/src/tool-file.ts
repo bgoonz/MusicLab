@@ -1,3 +1,4 @@
+import { describeIssues } from "./issues";
 import { ToolManifestSchema, ToolSchema, type Tool } from "./manifest";
 
 /**
@@ -30,8 +31,7 @@ export function parseToolFile(source: string): Tool {
 
   const manifest = ToolManifestSchema.safeParse(raw);
   if (!manifest.success) {
-    const issues = manifest.error.issues.map((issue) => `${issue.path.join(".") || "manifest"}: ${issue.message}`);
-    throw new ToolFileError(`Invalid manifest — ${issues.join("; ")}`);
+    throw new ToolFileError(`Invalid manifest — ${describeIssues(manifest.error, "manifest")}`);
   }
 
   const html = (source.slice(0, match.index) + source.slice(match.index + match[0].length)).trim();

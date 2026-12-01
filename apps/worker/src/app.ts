@@ -1,7 +1,6 @@
 import {
-  GenerationError,
-  OpenRouterError,
   digestLesson,
+  failureMessage,
   generateTool,
   planPractice,
   summarizeTemplates,
@@ -12,6 +11,7 @@ import {
   DigestLessonRequestSchema,
   GenerateRequestSchema,
   PlannerRequestSchema,
+  describeIssues,
   type FreeOffer,
   type FreeRefusal,
   type FreeStatus,
@@ -91,8 +91,6 @@ async function fingerprint(html: string) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(html));
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
-
-const issues = (error: z.ZodError) => error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
 
 /**
  * The free AI API. Each signed-in user gets, on the app's OpenRouter key and inside a monthly
@@ -215,7 +213,7 @@ export function createFreeApp(deps: FreeAppDeps) {
         const { title, outputHash } = await work(tier, chat, controller.signal, send);
         outcome = { ok: true, title, outputHash };
       } catch (error) {
-        const message = error instanceof GenerationError || error instanceof OpenRouterError ? error.message : `${failure}: ${(error as Error).message}`;
+        const message = failureMessage(error, failure);
         outcome = { ok: false, error: message };
         if (!controller.signal.aborted) await send({ type: "error", message } as unknown as E);
       } finally {
@@ -232,7 +230,7 @@ export function createFreeApp(deps: FreeAppDeps) {
   async function body<S extends z.ZodType>(c: Context<Env>, schema: S): Promise<{ data: z.infer<S> } | { response: Response }> {
     if (!(c.req.header("content-type") ?? "").toLowerCase().startsWith("application/json")) return { response: c.json({ error: "Send JSON." }, 415) };
     const parsed = schema.safeParse(await c.req.json().catch(() => null));
-    return parsed.success ? { data: parsed.data } : { response: c.json({ error: issues(parsed.error) }, 400) };
+    return parsed.success ? { data: parsed.data } : { response: c.json({ error: describeIssues(parsed.error) }, 400) };
   }
 
   app.post("/free/generate", bodyLimit({ maxSize: 512 * 1024 }), async (c) => {

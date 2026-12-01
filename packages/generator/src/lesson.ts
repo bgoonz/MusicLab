@@ -1,5 +1,6 @@
 import {
   LessonDigestSchema,
+  issueList,
   parseToolFile,
   type DigestLessonEvent,
   type DigestLessonRequest,
@@ -121,7 +122,7 @@ export async function digestLesson(request: DigestLessonRequest, options: Digest
       digest.plan = digest.plan.map((item) => ({ ...item, template: item.template && known.has(item.template.replace(/\.html$/, "")) ? item.template.replace(/\.html$/, "") : null }));
       return { digest, usage };
     }
-    problems = parsed.error.issues.map((i) => `${i.path.join(".") || "reply"}: ${i.message}`);
+    problems = issueList(parsed.error, "reply");
     messages.push(
       { role: "assistant", content: result.text || "(empty reply)" },
       { role: "user", content: `That reply can't be used:\n${problems.map((p) => `- ${p}`).join("\n")}\n\nReply with the complete corrected JSON object in one \`\`\`json block.` },

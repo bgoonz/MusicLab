@@ -2,6 +2,7 @@ import {
   LIMITS,
   SDK_VERSION,
   SessionResultSchema,
+  describeIssues,
   jsonByteLength,
   resolveSettings,
   type Excerpt,
@@ -154,7 +155,7 @@ function createLab(host: LabHost) {
     result(result: SessionResult): void {
       const parsed = SessionResultSchema.safeParse(result);
       if (!parsed.success) {
-        throw new TypeError(`lab.result: ${parsed.error.issues.map((i) => `${i.path.join(".") || "result"}: ${i.message}`).join("; ")}`);
+        throw new TypeError(`lab.result: ${describeIssues(parsed.error, "result")}`);
       }
       host.report?.(parsed.data);
     },
