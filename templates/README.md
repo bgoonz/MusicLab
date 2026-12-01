@@ -26,6 +26,7 @@ Starter tools written against the [Practice SDK](../packages/sdk/REFERENCE.md). 
 | `pitch-match` | Ear training | `lab.mic.onPitch`, waiting for a steady pitch, octave-independent cents scoring, not listening while the reference plays |
 | `fretboard-finder` | Theory | `<lab-fretboard>` marks, showing every position of a note |
 | `keyboard-note-finder` | Theory | Rebuilding a component when an option changes, a timed sprint mode |
+| `roman-numeral-decoder` | Theory | `lab.theory.Key` for diatonic chords in major and (harmonic) minor, both quiz directions, presettable options, `lab.review` of missed numerals |
 
 ## Conventions
 

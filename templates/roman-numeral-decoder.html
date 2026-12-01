@@ -1,0 +1,198 @@
+<script type="application/lab-manifest">
+{
+  "id": "roman-numeral-decoder",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Roman Numeral Decoder",
+  "description": "Turn Roman numerals into chords in any key, or name the numeral for a chord, with triads or sevenths.",
+  "category": "Theory",
+  "instructions": "Read the key and the numeral, then pick the chord (or the other way round). Say the chord tones to yourself before you answer. Start with major keys and triads, then add minor keys and sevenths.",
+  "review": true,
+  "settings": [
+    { "key": "direction", "label": "Question", "type": "select", "default": "numeral", "options": [{ "value": "numeral", "label": "Numeral → chord" }, { "value": "chord", "label": "Chord → numeral" }] },
+    { "key": "keys", "label": "Keys", "type": "select", "default": "major", "options": [{ "value": "major", "label": "Major" }, { "value": "minor", "label": "Minor" }, { "value": "both", "label": "Major and minor" }] },
+    { "key": "sevenths", "label": "Seventh chords", "type": "boolean", "default": false },
+    { "key": "accidentalKeys", "label": "Keys with many sharps or flats", "type": "boolean", "default": false }
+  ]
+}
+</script>
+
+<style>
+  .decoder { display: grid; gap: 18px; }
+  .question { display: grid; justify-items: center; gap: 4px; text-align: center; }
+  .question .numeral { font-size: 4rem; line-height: 1; font-weight: 700; }
+  .answers { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+  .answers button { font-size: 1.15rem; padding: 12px 8px; }
+  .feedback { min-height: 1.5em; font-weight: 600; text-align: center; }
+  .tally { font-variant-numeric: tabular-nums; }
+</style>
+
+<div class="decoder">
+  <div class="lab-row" style="justify-content: space-between; flex-wrap: wrap">
+    <div class="lab-row">
+      <label class="lab-row" style="gap: 6px">Question
+        <select id="direction"><option value="numeral">Numeral → chord</option><option value="chord">Chord → numeral</option></select>
+      </label>
+      <label class="lab-row" style="gap: 6px">Keys
+        <select id="keys"><option value="major">Major</option><option value="minor">Minor</option><option value="both">Both</option></select>
+      </label>
+      <label class="lab-row" style="gap: 6px"><input type="checkbox" id="sevenths" /> Sevenths</label>
+      <label class="lab-row" style="gap: 6px"><input type="checkbox" id="accidentalKeys" /> All keys</label>
+    </div>
+    <span class="tally"><span class="lab-label">Streak</span> <strong id="streak">0</strong> · <span class="lab-label">Best</span> <strong id="best">0</strong></span>
+  </div>
+  <div class="question">
+    <span class="lab-label" id="key">In C major</span>
+    <span class="numeral" id="prompt">V</span>
+    <span class="lab-muted" id="hint">Which chord is it?</span>
+  </div>
+  <div class="answers" id="answers"></div>
+  <div class="feedback" id="feedback" role="status"></div>
+  <div class="lab-center"><button id="hear">Hear the progression I – this chord – I</button></div>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const { Key } = lab.theory;
+  lab.sound.load("piano");
+
+  // Numerals for each degree. Minor uses the natural minor, with the harmonic-minor V and vii°,
+  // which are what music in minor keys mostly uses.
+  const MAJOR = { triads: ["I", "ii", "iii", "IV", "V", "vi", "vii°"], sevenths: ["Imaj7", "ii7", "iii7", "IVmaj7", "V7", "vi7", "viiø7"] };
+  const MINOR = { triads: ["i", "ii°", "III", "iv", "V", "VI", "vii°"], sevenths: ["im7", "iiø7", "IIImaj7", "iv7", "V7", "VImaj7", "vii°7"] };
+  const COMMON_KEYS = { major: ["C", "G", "D", "A", "F", "Bb", "Eb"], minor: ["A", "E", "B", "D", "G", "C"] };
+  const ALL_KEYS = { major: ["C", "G", "D", "A", "E", "B", "F#", "F", "Bb", "Eb", "Ab", "Db", "Gb"], minor: ["A", "E", "B", "F#", "C#", "G#", "D", "G", "C", "F", "Bb", "Eb"] };
+
+  /** The chord symbols on each degree of a key (tonal names, e.g. "F#m", "C#dim", "A7"). */
+  function chordsOf(tonic, mode, sevenths) {
+    if (mode === "major") {
+      const key = Key.majorKey(tonic);
+      return sevenths ? [...key.chords] : [...key.triads];
+    }
+    const key = Key.minorKey(tonic);
+    const natural = sevenths ? [...key.natural.chords] : [...key.natural.triads];
+    const harmonic = sevenths ? key.harmonic.chords : key.harmonic.triads;
+    natural[4] = harmonic[4];
+    natural[6] = harmonic[6];
+    return natural;
+  }
+
+  const pretty = (symbol) => symbol.replace(/^([A-G])b/, "$1♭").replace(/^([A-G])#/, "$1♯").replace(/b5$/, "♭5");
+  const keyLabel = (q) => `${q.tonic} ${q.mode}`;
+  const itemLabel = (q) => `${q.numeral} in ${keyLabel(q)}`;
+
+  let options = { direction: "numeral", keys: "major", sevenths: false, accidentalKeys: false };
+  let current = null, streak = 0, best = 0, answered = false;
+  let attempts = 0, correct = 0;
+  const missed = new Map();
+  let lastItem = null;
+  const REVIEW = lab.review;
+
+  function pool() {
+    const modes = options.keys === "both" ? ["major", "minor"] : [options.keys];
+    const keys = options.accidentalKeys ? ALL_KEYS : COMMON_KEYS;
+    const items = [];
+    for (const mode of modes) {
+      for (const tonic of keys[mode]) {
+        const chords = chordsOf(tonic, mode, options.sevenths);
+        const numerals = (mode === "major" ? MAJOR : MINOR)[options.sevenths ? "sevenths" : "triads"];
+        chords.forEach((chord, degree) => items.push({ tonic, mode, degree, chord, numeral: numerals[degree], numerals, chords }));
+      }
+    }
+    return items;
+  }
+
+  function next() {
+    const items = pool();
+    const review = items.filter((q) => REVIEW.includes(itemLabel(q)));
+    let pick = review.length && lab.random.chance(0.5) ? lab.random.pick(review) : lab.random.pick(items);
+    for (let tries = 0; tries < 5 && lastItem && itemLabel(pick) === lastItem; tries++) pick = lab.random.pick(items);
+    current = pick;
+    lastItem = itemLabel(pick);
+    answered = false;
+    $("key").textContent = `In ${keyLabel(current)}`;
+    $("feedback").textContent = "";
+    const asking = options.direction === "numeral";
+    $("prompt").textContent = asking ? current.numeral : pretty(current.chord);
+    $("hint").textContent = asking ? "Which chord is it?" : "Which numeral is it?";
+    const answers = asking ? current.chords.map(pretty) : current.numerals;
+    const right = asking ? pretty(current.chord) : current.numeral;
+    const host = $("answers");
+    host.replaceChildren(...answers.map((label) => {
+      const button = document.createElement("button");
+      button.textContent = label;
+      button.onclick = () => answer(button, label === right, right);
+      return button;
+    }));
+  }
+
+  function play(symbol, time) {
+    lab.sound.chord(symbol, "2n", time, { octave: 3 });
+  }
+
+  function answer(button, ok, right) {
+    if (answered) return;
+    answered = true;
+    attempts++;
+    if (ok) {
+      correct++;
+      streak++;
+      best = Math.max(best, streak);
+      button.classList.add("lab-correct");
+      button.setAttribute("aria-label", `${button.textContent}: Correct`);
+      $("feedback").textContent = `✓ ${current.numeral} in ${keyLabel(current)} is ${pretty(current.chord)}.`;
+      play(current.chord);
+    } else {
+      streak = 0;
+      button.classList.add("lab-wrong");
+      button.setAttribute("aria-label", `${button.textContent}: Wrong`);
+      for (const b of $("answers").children) if (b.textContent === right) b.classList.add("lab-correct");
+      $("feedback").textContent = `✗ It's ${right}: ${current.numeral} in ${keyLabel(current)} is ${pretty(current.chord)}.`;
+      missed.set(itemLabel(current), (missed.get(itemLabel(current)) ?? 0) + 1);
+    }
+    lab.announce($("feedback").textContent);
+    $("streak").textContent = streak;
+    $("best").textContent = best;
+    report();
+    persist();
+    setTimeout(next, ok ? 1100 : 2400);
+  }
+
+  function report() {
+    lab.result({
+      summary: `${correct} of ${attempts} numerals, best streak ${best}`,
+      attempts,
+      correct,
+      measurements: { "best streak": best },
+      missed: [...missed.entries()].sort((a, b) => b[1] - a[1]).map(([label]) => label).slice(0, 30),
+    });
+  }
+
+  const persist = () => lab.save({ best, ...options });
+
+  $("hear").onclick = () => {
+    if (!current) return;
+    const tonicChord = current.chords[0];
+    lab.sound.sequence([lab.theory.chordNotes(tonicChord, 3), lab.theory.chordNotes(current.chord, 3), lab.theory.chordNotes(tonicChord, 3)], { gap: 0.8, duration: 0.75 });
+  };
+
+  for (const id of ["direction", "keys", "sevenths", "accidentalKeys"]) {
+    $(id).addEventListener("change", () => {
+      options = { direction: $("direction").value, keys: $("keys").value, sevenths: $("sevenths").checked, accidentalKeys: $("accidentalKeys").checked };
+      persist();
+      next();
+    });
+  }
+
+  lab.load().then((saved) => {
+    const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...(saved ?? {}) };
+    options = { direction: start.direction ?? "numeral", keys: start.keys ?? "major", sevenths: Boolean(start.sevenths), accidentalKeys: Boolean(start.accidentalKeys) };
+    best = Number(saved?.best ?? 0);
+    $("direction").value = options.direction;
+    $("keys").value = options.keys;
+    $("sevenths").checked = options.sevenths;
+    $("accidentalKeys").checked = options.accidentalKeys;
+    $("best").textContent = best;
+    next();
+  });
+</script>

@@ -13,6 +13,8 @@ export function SharePanel({ routine, flush }: { routine: RoutineRecord; flush: 
   const [open, setOpen] = useState(false);
   const [shared, setShared] = useState<SharedRoutine | null>(null);
   const [note, setNote] = useState("");
+  /** "" for the whole routine, or one drill's id to share just that drill. */
+  const [only, setOnly] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -44,7 +46,12 @@ export function SharePanel({ routine, flush }: { routine: RoutineRecord; flush: 
     setError("");
     try {
       await flush();
-      setShared(await shareRoutine(db, community, user, routine, note, shared?.id));
+      const drill = routine.drills.find((d) => d.id === only);
+      if (drill) {
+        // One drill on its own: a separate link, so the routine's own link stays as it is.
+        const single = { ...routine, id: `${routine.id}--${drill.id}`, title: drill.title, drills: [drill] };
+        setShared(await shareRoutine(db, community, user, single, note));
+      } else setShared(await shareRoutine(db, community, user, routine, note, shared?.id));
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -66,6 +73,15 @@ export function SharePanel({ routine, flush }: { routine: RoutineRecord; flush: 
         Anyone with the link can add a copy of this routine, with each drill's settings, minutes and goal. Drills on your own tools
         need the tool published to the community. Students choose whether to send you their recap.
       </p>
+      {routine.drills.length > 1 && (
+        <label>
+          <span className={c("small")}>Share</span>{" "}
+          <select value={only} data-testid="share-only" onChange={(event) => setOnly(event.target.value)}>
+            <option value="">The whole routine</option>
+            {routine.drills.map((d) => <option key={d.id} value={d.id}>Just “{d.title}”</option>)}
+          </select>
+        </label>
+      )}
       <label className={c("grow")}>
         <span className={c("small")}>Note for your student (optional)</span>
         <textarea rows={2} maxLength={SHARE_LIMITS.note} value={note} placeholder="Twice before Thursday. Start slow." onChange={(event) => setNote(event.target.value)} />
