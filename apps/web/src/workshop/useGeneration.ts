@@ -1,0 +1,101 @@
+import { ModelIdSchema, type GenerateRequest, type GenerateUsage, type Tool } from "@practice-lab/protocol";
+import { useRef, useState } from "react";
+import { useAi } from "../app/ai";
+import { useServices } from "../app/services";
+import type { VersionKind } from "../services/tools";
+import type { GenerationState } from "./AiBar";
+
+/** Automatic repair attempts after a generated tool fails on load. */
+const MAX_REPAIRS = 2;
+
+type Editable = { base: Tool; basedOn?: string };
+
+interface GenerationDeps {
+  /** Save the result as a version; returns the tool as saved. */
+  save: (tool: Tool, label: string, kind: VersionKind, extra: { usage?: GenerateUsage; basedOn?: string }) => Promise<Tool>;
+  /** Show and run a tool. */
+  show: (tool: Tool) => void;
+  /** Hear the errors of the run just started, once it has had a moment. */
+  watch: (onSettled: (errors: string[]) => void) => void;
+  /** Link a newly built tool to the lesson it's for; true when it was. */
+  linkCreated: (toolId: string) => Promise<boolean>;
+}
+
+/**
+ * AI building and changing tools. Each result is saved and run; if a built tool reports errors as it
+ * starts, they go back to the model for a fix, up to MAX_REPAIRS times.
+ */
+export function useGeneration(deps: GenerationDeps) {
+  const ai = useAi();
+  const { analytics } = useServices();
+  const [state, setState] = useState<GenerationState>({ busy: false });
+  const abort = useRef<AbortController | null>(null);
+
+  async function generate(request: GenerateRequest, label: string, attempt: number, basedOn?: string) {
+    const generator = ai.toolGenerator();
+    if (!generator) {
+      ai.openKeySettings();
+      return;
+    }
+    if (!ModelIdSchema.safeParse(ai.model).success) {
+      setState({ busy: false, error: `"${ai.model}" isn't a valid OpenRouter model id (like anthropic/claude-opus-5.5).` });
+      return;
+    }
+    abort.current?.abort();
+    const controller = new AbortController();
+    abort.current = controller;
+    setState({ busy: true, message: "Starting…" });
+    const started = performance.now();
+    analytics.count("gen_started");
+    try {
+      const result = await generator.generate({ ...request, model: ai.model, effort: ai.effort, ...(ai.about ? { about: ai.about } : {}) }, (event) => {
+        if (event.type === "status") setState((s) => ({ ...s, message: event.message }));
+        if (event.type === "progress") setState((s) => ({ ...s, chars: event.chars }));
+      }, controller.signal);
+      analytics.count("gen_completed");
+      analytics.count("gen_ms", performance.now() - started);
+      if (result.usage?.cost) analytics.count("gen_cost_micro_usd", result.usage.cost * 1e6);
+      const kind: VersionKind = request.mode === "create" ? "created" : request.mode === "repair" ? "repaired" : "changed";
+      const saved = await deps.save(result.tool, label, kind, { usage: result.usage, basedOn });
+      const linked = request.mode === "create" && (await deps.linkCreated(saved.manifest.id));
+      setState({ busy: false, summary: `${result.summary || "Your tool is ready."}${linked ? " It's linked to your lesson plan." : ""}`, usage: result.usage });
+      deps.show(saved);
+      const prompt = "prompt" in request ? request.prompt : undefined;
+      deps.watch((errors) => latest.current.autoFix(errors, prompt, attempt, saved));
+    } catch (error) {
+      if (!controller.signal.aborted) analytics.count("gen_failed");
+      setState({ busy: false, error: controller.signal.aborted ? "Cancelled." : (error as Error).message });
+    } finally {
+      if (abort.current === controller) abort.current = null;
+      if (generator.kind === "free") ai.refreshFree();
+    }
+  }
+
+  function repair(errors: string[], prompt: string | undefined, attempt: number, { base, basedOn }: Editable) {
+    void generate({ mode: "repair", base, errors: errors.slice(0, 20), prompt }, attempt > 1 ? `Automatic fix ${attempt}` : "Fixed errors", attempt, basedOn);
+  }
+
+  /** A generated tool reported errors as it started: send them back, or give up after MAX_REPAIRS. */
+  function autoFix(errors: string[], prompt: string | undefined, attempt: number, tool: Tool) {
+    if (attempt >= MAX_REPAIRS) {
+      setState((s) => ({ ...s, error: `The tool still has errors after ${MAX_REPAIRS} automatic fixes. Use "Fix with AI" to try again, or change your request.` }));
+      return;
+    }
+    setState((s) => ({ ...s, summary: undefined }));
+    repair(errors, prompt, attempt + 1, { base: tool });
+  }
+
+  // The run is checked a few seconds after generation finished: use that render's AI settings.
+  const latest = useRef({ autoFix });
+  latest.current = { autoFix };
+
+  return {
+    state,
+    setState,
+    create: (prompt: string, lesson?: string) => void generate({ mode: "create", prompt, lesson }, `Built: ${prompt}`, 0),
+    refine: (prompt: string, { base, basedOn }: Editable) => void generate({ mode: "refine", prompt, base }, `Changed: ${prompt}`, 0, basedOn),
+    /** "Fix with AI": send these errors back for a fix. */
+    fix: (errors: string[], editable: Editable) => repair(errors, undefined, 1, editable),
+    cancel: () => abort.current?.abort(),
+  };
+}

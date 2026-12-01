@@ -1,0 +1,34 @@
+import { useRef, useState } from "react";
+import { useServices } from "../app/services";
+import type { LessonLink } from "../lessons/LessonPage";
+
+/**
+ * Building for a lesson's plan item: the first tool built is linked to that item. The link stays
+ * pending until it works; `failure` says why it didn't, with the tool to try again with.
+ */
+export function useLessonLink(lessonLink: LessonLink | null) {
+  const { lessons } = useServices();
+  const pending = useRef(lessonLink !== null);
+  const [failure, setFailure] = useState<{ toolId: string; message: string } | null>(null);
+
+  /** Point the plan item at a tool. True when it was linked just now. */
+  async function link(toolId: string) {
+    if (!lessonLink || !pending.current) return false;
+    try {
+      const lesson = await lessons.get(lessonLink.lessonId);
+      if (!lesson || !lesson.plan.some((item) => item.id === lessonLink.itemId)) {
+        pending.current = false; // the lesson or item is gone: nothing to link
+        return false;
+      }
+      await lessons.save({ ...lesson, plan: lesson.plan.map((item) => (item.id === lessonLink.itemId ? { ...item, toolId } : item)) });
+      pending.current = false;
+      setFailure(null);
+      return true;
+    } catch (error) {
+      setFailure({ toolId, message: (error as Error).message });
+      return false;
+    }
+  }
+
+  return { failure, link };
+}
