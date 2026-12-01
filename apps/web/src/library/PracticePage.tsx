@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { useAiOff } from "../app/settings";
 import { Link, useParams } from "react-router";
 import { rememberOpened } from "../services/recent";
 import { useServices } from "../app/services";
@@ -22,6 +23,7 @@ const c = classes(styles);
  * playable without an account. The build pre-renders the same text for search engines.
  */
 export function PracticePage() {
+  const aiOff = useAiOff();
   const { slug = "" } = useParams();
   const page = pageBySlug(slug);
   const tool = page ? TEMPLATES.find((t) => t.file === page.file)?.tool : null;
@@ -52,7 +54,7 @@ export function PracticePage() {
           <p className={c("muted small")}>Free, no account needed. <PermissionBadges permissions={tool.manifest.permissions} /></p>
         </div>
         <div className={c("row")}>
-          <Link to={`/templates/${page.file}/edit`} className={c("button primary")}>Customize with AI</Link>
+          <Link to={`/templates/${page.file}/edit`} className={c("button primary")}>{aiOff ? "Customize" : "Customize with AI"}</Link>
         </div>
       </div>
       <ToolIntro permissions={tool.manifest.permissions} instructions={tool.manifest.instructions} />
@@ -76,13 +78,13 @@ export function PracticePage() {
             ))}
           </ul>
         </section>
-        <section>
+        {!aiOff && <section>
           <h2>Need something different?</h2>
           <p>
             Describe what you want to practice, or paste notes from a lesson, and Practice Lab builds a tool for it.{" "}
             <Link to="/">Build your own</Link>.
           </p>
-        </section>
+        </section>}
       </div>
       <Ratings toolKey={templateKey(page.file)} />
     </main>

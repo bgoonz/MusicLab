@@ -79,3 +79,30 @@ test("export everything, delete it, and import it back", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByTestId("my-tools")).toContainText("Export Me");
 });
+
+test("No AI hides every AI feature and keeps practice working", async ({ page }) => {
+  await page.goto("/settings");
+  await page.getByTestId("pref-ai-off").check();
+  await expect(page.getByTestId("pref-model")).toHaveCount(0);
+
+  await page.goto("/");
+  await expect(page.getByTestId("hero-no-ai")).toBeVisible();
+  await expect(page.getByTestId("hero-prompt")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "New tool" })).toHaveCount(0);
+
+  await page.goto("/calendar");
+  await expect(page.getByTestId("planner")).toHaveCount(0);
+
+  await page.goto("/lessons/new");
+  await expect(page.getByTestId("lesson-cleanup")).toHaveCount(0);
+  await expect(page.getByTestId("lesson-save-raw")).toHaveText("Save lesson");
+
+  await page.goto("/new");
+  await expect(page.getByTestId("ai-off-note")).toBeVisible();
+
+  // And back.
+  await page.goto("/settings");
+  await page.getByTestId("pref-ai-off").uncheck();
+  await page.goto("/");
+  await expect(page.getByTestId("hero-prompt")).toBeVisible();
+});

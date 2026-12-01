@@ -1,4 +1,5 @@
 import type { Excerpt, Tool } from "@practice-lab/protocol";
+import { useAiOff } from "../app/settings";
 import { ExcerptPicker } from "../excerpts/ExcerptPicker";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
@@ -25,6 +26,7 @@ type Loaded =
 
 /** Run a tool full size: one of yours (/t/:id) or a template (/templates/:file). */
 export function ToolPage() {
+  const aiOff = useAiOff();
   usePageMeta("Tool | Practice Lab", "A practice tool in your library.", { index: false });
   const { id, file } = useParams();
   const { tools, progress, analytics, user } = useServices();
@@ -95,7 +97,7 @@ export function ToolPage() {
         </div>
         <div className="row">
           <Link to={editPath} className="button primary" data-testid="edit-tool">
-            {loaded.kind === "template" ? "Customize" : "Change with AI"}
+            {loaded.kind === "template" ? "Customize" : aiOff ? "Edit" : "Change with AI"}
           </Link>
           <button type="button" onClick={() => downloadTool(tool)}>Export</button>
           {loaded.kind === "saved" && <button type="button" className="danger" onClick={() => void remove()}>Delete</button>}

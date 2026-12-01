@@ -72,3 +72,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 export function useUserSettings(): SettingsContextValue {
   return useContext(SettingsContext) ?? { settings: DEFAULT_USER_SETTINGS, loaded: true, update: () => {} };
 }
+
+/** True when the musician turned AI off in Settings: AI features are hidden everywhere. */
+export function useAiOff(): boolean {
+  return useUserSettings().settings.aiOff;
+}

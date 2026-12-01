@@ -4,7 +4,7 @@ import { Link, useNavigate } from "react-router";
 import { useAi } from "../app/ai";
 import { AiUsage } from "../app/free-ai";
 import { useServices } from "../app/services";
-import { useUserSettings } from "../app/settings";
+import { useAiOff, useUserSettings } from "../app/settings";
 import { moveDeviceLessons, moveDeviceTools } from "../services/move";
 import { moveRecords } from "../services/records";
 import type { DrillSource, RoutineRecord } from "../services/routines";
@@ -36,6 +36,7 @@ const matches = (query: string, ...texts: (string | undefined)[]) => {
 
 /** Home: pick up where you left off, start a new tool, open one of yours, or start from a template. */
 export function LibraryPage() {
+  const aiOff = useAiOff();
   const services = useServices();
   const { tools, user, auth, device } = services;
   const [deviceCount, setDeviceCount] = useState(0);
@@ -155,40 +156,51 @@ export function LibraryPage() {
         </section>
       )}
 
-      <section className={c("hero")} aria-labelledby="hero-title">
-        <h1 id="hero-title">What do you want to practice?</h1>
-        <p className={c("muted")} id="hero-help">
-          Describe it and Practice Lab builds a tool for it. Had a lesson? <Link to="/lessons/new">Paste the transcript or your notes</Link> to
-          get clean notes and a practice plan.
-        </p>
-        <form className={c("hero-form")} onSubmit={(event) => { event.preventDefault(); build(); }}>
-          <textarea
-            data-testid="hero-prompt"
-            aria-labelledby="hero-title"
-            aria-describedby="hero-help"
-            rows={2}
-            value={prompt}
-            placeholder={`For example: ${IDEAS[0]}`}
-            onChange={(event) => setPrompt(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && !event.shiftKey) {
-                event.preventDefault();
-                build();
-              }
-            }}
-          />
-          <button type="submit" className={c("primary")} data-testid="hero-build" disabled={!prompt.trim()}>Build it</button>
-        </form>
-        <div className={c("ideas")}>
-          {IDEAS.slice(1).map((idea) => (
-            <button key={idea} type="button" className={c("chip")} onClick={() => setPrompt(idea)}>{idea}</button>
-          ))}
-        </div>
-        {mine !== null && mine.length === 0 && !continuing && (
-          <a href="#templates-title" className={c("button browse")} data-testid="browse-templates">Or browse ready-made templates ↓</a>
-        )}
-        {ai.keySource === "none" && <AiUsage kind="build" compact />}
-      </section>
+      {aiOff ? (
+        <section className={c("hero")} aria-labelledby="hero-title" data-testid="hero-no-ai">
+          <h1 id="hero-title">What do you want to practice?</h1>
+          <p className={c("muted")}>
+            Pick a ready-made tool below, open your own, or find one in the <Link to="/community">community</Link>. Had a lesson?{" "}
+            <Link to="/lessons/new">Keep your notes</Link> next to your practice.
+          </p>
+          <a href="#templates-title" className={c("button browse")} data-testid="browse-templates">Browse ready-made tools ↓</a>
+        </section>
+      ) : (
+        <section className={c("hero")} aria-labelledby="hero-title">
+          <h1 id="hero-title">What do you want to practice?</h1>
+          <p className={c("muted")} id="hero-help">
+            Describe it and Practice Lab builds a tool for it. Had a lesson? <Link to="/lessons/new">Paste the transcript or your notes</Link> to
+            get clean notes and a practice plan.
+          </p>
+          <form className={c("hero-form")} onSubmit={(event) => { event.preventDefault(); build(); }}>
+            <textarea
+              data-testid="hero-prompt"
+              aria-labelledby="hero-title"
+              aria-describedby="hero-help"
+              rows={2}
+              value={prompt}
+              placeholder={`For example: ${IDEAS[0]}`}
+              onChange={(event) => setPrompt(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && !event.shiftKey) {
+                  event.preventDefault();
+                  build();
+                }
+              }}
+            />
+            <button type="submit" className={c("primary")} data-testid="hero-build" disabled={!prompt.trim()}>Build it</button>
+          </form>
+          <div className={c("ideas")}>
+            {IDEAS.slice(1).map((idea) => (
+              <button key={idea} type="button" className={c("chip")} onClick={() => setPrompt(idea)}>{idea}</button>
+            ))}
+          </div>
+          {mine !== null && mine.length === 0 && !continuing && (
+            <a href="#templates-title" className={c("button browse")} data-testid="browse-templates">Or browse ready-made templates ↓</a>
+          )}
+          {ai.keySource === "none" && <AiUsage kind="build" compact />}
+        </section>
+      )}
 
       {deviceCount > 0 && (
         <div className={c("banner row")} data-testid="move-banner">

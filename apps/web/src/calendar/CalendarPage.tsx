@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { Link } from "react-router";
 import { useServices } from "../app/services";
+import { useAiOff } from "../app/settings";
 import { usePageMeta } from "../app/page-meta";
 import { RoutinesSection } from "../practice/RoutinesSection";
 import {
@@ -48,6 +49,7 @@ const PAST_NOTICE = "Past days can't be planned. Drop on today or a later day, o
  */
 export function CalendarPage() {
   const { calendar, routines, sessions, user } = useServices();
+  const aiOff = useAiOff();
   const today = toDateKey(new Date());
   const [view, setView] = useState<View>("week");
   const [start, setStart] = useState(() => weekStart(today));
@@ -202,7 +204,7 @@ export function CalendarPage() {
         </div>
         {/* Your routines right under the week, to drag onto it; the planner last. */}
         <RoutinesSection refreshKey={refresh} draggable={view === "week"} />
-        <PlannerChat today={today} week={week} onWeekChange={(next) => { weekRef.current = next; setWeek(next); }} onDataChange={reload} routines={routineList} />
+        {!aiOff && <PlannerChat today={today} week={week} onWeekChange={(next) => { weekRef.current = next; setWeek(next); }} onDataChange={reload} routines={routineList} />}
       </div>
       {/* A refused drop is explained where you'll see it, wherever the page is scrolled. */}
       {notice && <div className={c("toast")} role="alert" data-testid="calendar-toast">{notice}</div>}
