@@ -1,7 +1,7 @@
 {
   "$comment": "Where the live site runs. Read by scripts/build-prod.mjs. Nothing here is secret: it all ends up in the public site.",
   "firebaseProject": "practice-lab-dev-9d0aa3",
-  "siteUrl": "https://practice-lab-dev-9d0aa3.web.app",
+  "siteUrl": "https://practicelabmusic.com",
   "appOrigins": [
     "https://practicelabmusic.com",
     "https://practice-lab-dev-9d0aa3.web.app",
