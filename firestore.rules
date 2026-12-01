@@ -217,6 +217,15 @@ service cloud.firestore {
         && request.resource.data.note is string && request.resource.data.note.size() <= 500;
     }
 
+    // Feature flags, flipped on the admin page and read by everyone.
+    match /flags/{docId} {
+      allow read: if true;
+      allow delete: if isAdmin();
+      allow create, update: if isAdmin() && docId == 'public'
+        && request.resource.data.keys().hasOnly(['flags', 'updatedAt'])
+        && request.resource.data.flags is map && request.resource.data.flags.size() <= 50;
+    }
+
     // One site-wide announcement, written by admins and shown to everyone.
     match /announcements/{docId} {
       allow read: if true;

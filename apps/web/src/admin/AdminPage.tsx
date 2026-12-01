@@ -28,6 +28,8 @@ import { COUNTERS, dayKey, type Counter } from "../services/analytics";
 import type { PublishedTool } from "../services/community";
 import { firebaseConfig } from "../services/firebase";
 import type { Profile } from "../services/profiles";
+import { budgetLevel, FLAG_NAME, setFlags, watchFlags, type Flags } from "../services/moderation";
+import { FREE_API } from "../services/generation";
 import { announcementLive, liftModeration, listModeration, MODERATION_LIMITS, setAnnouncement, setModeration, watchAnnouncement, type Announcement, type ModerationRecord, type ModerationStatus } from "../services/moderation";
 import { useIsAdmin } from "./access";
 import { ModelLab } from "./ModelLab";
@@ -42,7 +44,7 @@ const since = (days: number) => Date.now() - days * DAY;
 /** Owner-only dashboard: usage, product analytics, accounts, moderation and deployment health. */
 const SECTIONS = [
   ["admins", "Admins"], ["usage", "Usage"], ["analytics", "Analytics"], ["users", "Accounts"], ["models", "Model comparison"],
-  ["moderation", "Moderation"], ["announcements", "Announcement"], ["health", "Deployments"],
+  ["moderation", "Moderation"], ["announcements", "Announcement"], ["flags", "Flags"], ["health", "Deployments"],
 ] as const;
 
 export function AdminPage() {
@@ -75,6 +77,7 @@ export function AdminPage() {
       <ModelLab db={db} />
       <Moderation db={db} />
       <Announcements db={db} />
+      <FlagsSection db={db} />
       <Health />
     </main>
   );
@@ -565,6 +568,72 @@ function Announcements({ db }: { db: Firestore }) {
   );
 }
 
+// ---------- feature flags ----------
+
+function FlagsSection({ db }: { db: Firestore }) {
+  const [flags, setLocal] = useState<Flags>({});
+  const [name, setName] = useState("");
+  const [message, setMessage] = useState("");
+  useEffect(() => watchFlags(db, setLocal), [db]);
+
+  async function save(next: Flags, done: string) {
+    try {
+      await setFlags(db, next);
+      setMessage(done);
+    } catch (e) {
+      setMessage(`Couldn't save: ${(e as Error).message}`);
+    }
+  }
+
+  return (
+    <section id="flags" className={c("admin-section")} aria-labelledby="flags-title">
+      <h2 id="flags-title">Feature flags</h2>
+      <p className={c("muted small")}>Switches the app reads with <code>useFlag("name")</code>, so a feature can be turned on or off without a deploy. Everyone sees changes within seconds.</p>
+      {Object.keys(flags).length === 0 ? <p className={c("muted small")}>No flags yet.</p> : (
+        <ul className={c("admin-list")} data-testid="flags">
+          {Object.entries(flags).sort(([a], [b]) => a.localeCompare(b)).map(([flag, on]) => (
+            <li key={flag}>
+              <label className={c("row")}>
+                <input type="checkbox" checked={on} onChange={(event) => void save({ ...flags, [flag]: event.target.checked }, `${flag} is ${event.target.checked ? "on" : "off"}.`)} />
+                <code>{flag}</code>
+              </label>
+              <button type="button" className={c("quiet-danger small-button")} onClick={() => { const { [flag]: _gone, ...rest } = flags; void save(rest, `Removed ${flag}.`); }}>Remove</button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <form className={c("row")} onSubmit={(event) => { event.preventDefault(); if (FLAG_NAME.test(name)) { void save({ ...flags, [name]: false }, `Added ${name} (off).`); setName(""); } }}>
+        <input type="text" value={name} placeholder="new-flag-name" aria-label="New flag name" onChange={(event) => setName(event.target.value.toLowerCase())} />
+        <button type="submit" disabled={!FLAG_NAME.test(name) || name in flags}>Add flag</button>
+      </form>
+      {message && <p className={c("small")} role="status">{message}</p>}
+    </section>
+  );
+}
+
+/** The shared free-AI budget for this period, from the Worker, with an alert as it runs low. */
+function FreeBudget() {
+  const { auth } = useServices();
+  const [budget, setBudget] = useState<{ period: string; spentMicro: number; reservedMicro: number; capMicro: number; resetsAt: string } | null | "none">(null);
+  useEffect(() => {
+    if (!FREE_API) { setBudget("none"); return; }
+    void auth.idToken().then(async (token) => {
+      const response = await fetch(`${FREE_API}/free/budget`, { headers: { Authorization: `Bearer ${token}` } });
+      setBudget(response.ok ? await response.json() : "none");
+    }).catch(() => setBudget("none"));
+  }, [auth]);
+  if (budget === null) return <td>…</td>;
+  if (budget === "none") return <td className={c("muted")}>Not available (no free-AI Worker configured)</td>;
+  const level = budgetLevel(budget.spentMicro, budget.reservedMicro, budget.capMicro);
+  const dollars = (micro: number) => `$${(micro / 1e6).toFixed(2)}`;
+  return (
+    <td data-testid="free-budget" className={c(level === "ok" ? "" : level === "warning" ? "warn" : "error")}>
+      {dollars(budget.spentMicro + budget.reservedMicro)} of {dollars(budget.capMicro)} used ({budget.period})
+      {level !== "ok" && ` · ${level === "urgent" ? "Nearly used up" : "Running low"}: new users will be refused when it's gone. It resets ${new Date(budget.resetsAt).toLocaleDateString()}; raise MONTHLY_CAP_USD to add more.`}
+    </td>
+  );
+}
+
 // ---------- deployment health ----------
 
 function Health() {
@@ -591,6 +660,10 @@ function Health() {
           <tr>
             <th>Last app deploy</th>
             <td>{deploy === null ? "…" : deploy === "none" ? "Not recorded (local development)" : `${deploy.deployedAt ? new Date(deploy.deployedAt).toLocaleString() : "?"}${deploy.commit ? ` · ${deploy.commit}` : ""}`}</td>
+          </tr>
+          <tr>
+            <th>Free AI budget</th>
+            <FreeBudget />
           </tr>
           <tr>
             <th>Sandbox ({SANDBOX_ORIGIN.replace(/^https?:\/\//, "")})</th>

@@ -65,3 +65,25 @@ export function watchAnnouncement(db: Firestore, onChange: (announcement: Announ
 export function announcementLive(announcement: Announcement | null, now = Date.now()): announcement is Announcement {
   return Boolean(announcement && announcement.text.trim() && (announcement.until === null || announcement.until > now));
 }
+
+// ---------- feature flags ----------
+
+/** On/off switches admins flip without a deploy (flags/public). Unknown flags read as their default. */
+export type Flags = Record<string, boolean>;
+export const FLAG_NAME = /^[a-z][a-z0-9-]{1,39}$/;
+
+export async function setFlags(db: Firestore, flags: Flags) {
+  const clean = Object.fromEntries(Object.entries(flags).filter(([name, value]) => FLAG_NAME.test(name) && typeof value === "boolean").slice(0, 50));
+  await setDoc(doc(db, "flags", "public"), { flags: clean, updatedAt: Date.now() });
+}
+
+export function watchFlags(db: Firestore, onChange: (flags: Flags) => void) {
+  return onSnapshot(doc(db, "flags", "public"), (snapshot) => onChange(((snapshot.data()?.flags as Flags | undefined) ?? {})), () => onChange({}));
+}
+
+/** Free-AI budget alert level: past 80% of the period's cap is a warning, past 95% urgent. */
+export function budgetLevel(spentMicro: number, reservedMicro: number, capMicro: number): "ok" | "warning" | "urgent" {
+  if (capMicro <= 0) return "urgent";
+  const used = (spentMicro + reservedMicro) / capMicro;
+  return used >= 0.95 ? "urgent" : used >= 0.8 ? "warning" : "ok";
+}

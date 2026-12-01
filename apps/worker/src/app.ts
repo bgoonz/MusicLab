@@ -162,6 +162,14 @@ export function createFreeApp(deps: FreeAppDeps) {
     return c.json(status);
   });
 
+  // The shared budget for this period (for the admin dashboard's alert; it holds no personal data).
+  app.get("/free/budget", async (c) => {
+    const { period, capMicro, resetsAt } = budgetPeriod(config, now());
+    const budget = await store.budget(period);
+    c.header("Cache-Control", "no-store");
+    return c.json({ period, capMicro, resetsAt, ...budget });
+  });
+
   /**
    * One free run: take the user's slot and reserve budget (or say why not), stream the work's events,
    * then charge what it really cost and count it if it worked.
