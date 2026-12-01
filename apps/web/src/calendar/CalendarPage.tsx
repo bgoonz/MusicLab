@@ -12,6 +12,7 @@ import {
   fromDateKey,
   practicedDays,
   removeSlot,
+  replaceSlot,
   routineMinutes,
   sessionsByDate,
   toDateKey,
@@ -32,7 +33,10 @@ import styles from "./CalendarPage.module.css";
 
 const c = classes(styles);
 
-type View = "week" | "month";
+type View = "week" | "month" | "agenda";
+
+/** Narrow screens open on the agenda: one column in date order reads better than seven cards. */
+const NARROW = typeof matchMedia === "function" && matchMedia("(max-width: 640px)").matches;
 
 const label = (key: string, options: Intl.DateTimeFormatOptions) => fromDateKey(key).toLocaleDateString(undefined, options);
 
@@ -49,7 +53,7 @@ const PAST_NOTICE = "Past days can't be planned. Drop on today or a later day, o
 export function CalendarPage() {
   const { calendar, routines, sessions, user } = useServices();
   const today = toDateKey(new Date());
-  const [view, setView] = useState<View>("week");
+  const [view, setView] = useState<View>(NARROW ? "agenda" : "week");
   const [start, setStart] = useState(() => weekStart(today));
   const [week, setWeek] = useState<CalendarWeek | null>(null);
   const [routineList, setRoutineList] = useState<RoutineRecord[]>([]);
@@ -145,12 +149,13 @@ export function CalendarPage() {
           <p className={c("muted small")} data-testid="streak">Practiced {last7} of the last 7 days · {last30} of the last 30</p>
         </div>
         <div className={c("row")}>
-          <button type="button" aria-label={view === "week" ? "Previous week" : "Previous month"} onClick={() => setStart(view === "week" ? addDays(start, -7) : weekStart(toDateKey(new Date(fromDateKey(start).getFullYear(), fromDateKey(start).getMonth() - 1, 1))))}>←</button>
-          <button type="button" onClick={() => setStart(weekStart(today))}>{view === "week" ? "This week" : "This month"}</button>
-          <button type="button" aria-label={view === "week" ? "Next week" : "Next month"} onClick={() => setStart(view === "week" ? addDays(start, 7) : weekStart(toDateKey(new Date(fromDateKey(start).getFullYear(), fromDateKey(start).getMonth() + 1, 1))))}>→</button>
+          <button type="button" aria-label={view !== "month" ? "Previous week" : "Previous month"} onClick={() => setStart(view !== "month" ? addDays(start, -7) : weekStart(toDateKey(new Date(fromDateKey(start).getFullYear(), fromDateKey(start).getMonth() - 1, 1))))}>←</button>
+          <button type="button" onClick={() => setStart(weekStart(today))}>{view !== "month" ? "This week" : "This month"}</button>
+          <button type="button" aria-label={view !== "month" ? "Next week" : "Next month"} onClick={() => setStart(view !== "month" ? addDays(start, 7) : weekStart(toDateKey(new Date(fromDateKey(start).getFullYear(), fromDateKey(start).getMonth() + 1, 1))))}>→</button>
           <div className={c("segmented")} role="group" aria-label="View">
             <button type="button" aria-pressed={view === "week"} onClick={() => setView("week")}>Week</button>
             <button type="button" aria-pressed={view === "month"} data-testid="month-view" onClick={() => setView("month")}>Month</button>
+            <button type="button" aria-pressed={view === "agenda"} data-testid="agenda-view" onClick={() => setView("agenda")}>Agenda</button>
           </div>
         </div>
       </div>
@@ -195,6 +200,19 @@ export function CalendarPage() {
                 ))}
               </div>
             </>
+          ) : view === "agenda" ? (
+            <AgendaView
+              dates={dates}
+              today={today}
+              week={week}
+              routineById={routineById}
+              byDate={byDate}
+              onToday={() => {
+                if (start !== weekStart(today)) setStart(weekStart(today));
+                // After the week renders, bring today into view.
+                setTimeout(() => document.getElementById(`agenda-${today}`)?.scrollIntoView({ block: "start", behavior: "smooth" }), 50);
+              }}
+            />
           ) : (
             <MonthView start={start} today={today} weeks={[...monthWeeks, ...(week ? [week] : [])]} byDate={byDate}
               onPick={(date) => { setStart(weekStart(date)); setView("week"); }} />
@@ -314,6 +332,27 @@ function DayCard({ date, today, day, weekDates: dates, routines, routineById, se
         <ul className={c("slots")}>
           {day.slots.map((slot, index) => {
             const routine = routineById.get(slot.routineId);
+            if (!routine && !doneRoutines.has(slot.routineId)) {
+              // The routine was deleted after it was planned: say so, and offer a replacement.
+              const replacements = routines.filter((r) => !day.slots.some((s) => s.routineId === r.id));
+              return (
+                <li key={`${slot.routineId}-${index}`} className={c("slot missing")} data-testid="slot-missing">
+                  <div className={c("slot-title")}><strong>Routine no longer available</strong></div>
+                  <div className={c("slot-foot")}>
+                    <span className={c("muted small")}>It was deleted after it was planned.</span>
+                    {!past && (
+                      <span className={c("slot-actions")}>
+                        <Menu label="Replace" ariaLabel="Replace with another routine" className={c("small-button")}>
+                          {replacements.length > 0 ? <MenuHeading>Replace with</MenuHeading> : <MenuHeading>No other routines</MenuHeading>}
+                          {replacements.map((r) => <MenuItem key={r.id} onSelect={() => onChange((d) => replaceSlot(d, slot.routineId, r.id))}>{r.title}</MenuItem>)}
+                        </Menu>
+                        <button type="button" className={c("small-button")} data-testid="slot-remove" onClick={() => onChange((d) => removeSlot(d, slot.routineId))}>Remove</button>
+                      </span>
+                    )}
+                  </div>
+                </li>
+              );
+            }
             const title = routine?.title ?? "Deleted routine";
             const done = doneRoutines.has(slot.routineId);
             const session = sessions.find((s) => s.routineId === slot.routineId);
@@ -427,6 +466,65 @@ function MonthView({ start, today, weeks, byDate, onPick }: { start: string; tod
         })}
       </div>
       <p className={c("muted small")}><span className={c("dot done")} /> practiced · <span className={c("dot planned")} /> planned · pick a day to open its week</p>
+    </div>
+  );
+}
+
+/**
+ * The week as one chronological list, for narrow screens: each day's plan with a Start link and
+ * what was practiced. Planning changes happen in the week view (or the planner).
+ */
+function AgendaView({ dates, today, week, routineById, byDate, onToday }: {
+  dates: string[];
+  today: string;
+  week: CalendarWeek | null;
+  routineById: Map<string, RoutineRecord>;
+  byDate: Map<string, SessionRecord[]>;
+  onToday: () => void;
+}) {
+  return (
+    <div className={c("agenda")} data-testid="agenda">
+      <div className={c("row spread")}>
+        <span className={c("muted small")}>Plan changes in the week view or with the planner.</span>
+        <button type="button" className={c("small-button")} data-testid="agenda-today" onClick={onToday}>Today</button>
+      </div>
+      <ol className={c("agenda-list")}>
+        {dates.map((date) => {
+          const day = week?.days[weekdayOf(date)] ?? { slots: [], rest: false, note: "" };
+          const practiced = byDate.get(date) ?? [];
+          const done = new Set(practiced.map((s) => s.routineId));
+          const past = date < today;
+          return (
+            <li key={date} id={`agenda-${date}`} className={c(`agenda-day${date === today ? " today" : ""}${past ? " past" : ""}`)}>
+              <h3>
+                {label(date, { weekday: "long", month: "short", day: "numeric" })}
+                {date === today && <span className={c("tag")}>Today</span>}
+              </h3>
+              {day.rest && <p className={c("muted small")}>Rest day</p>}
+              {day.slots.length === 0 && practiced.length === 0 && !day.rest && <p className={c("muted small")}>{past ? "No practice" : "Nothing planned"}</p>}
+              <ul>
+                {day.slots.map((slot, index) => {
+                  const routine = routineById.get(slot.routineId);
+                  return (
+                    <li key={`${slot.routineId}-${index}`}>
+                      {done.has(slot.routineId) && <span aria-label="Done">✓ </span>}
+                      <strong>{routine?.title ?? "Routine no longer available"}</strong>
+                      {routine && <span className={c("muted small")}> · {routineMinutes(routine)} min</span>}
+                      {routine && !done.has(slot.routineId) && date >= today && (
+                        <> <Link to={`/routines/${routine.id}/play`} className={c("button small-button primary")}>Start</Link></>
+                      )}
+                    </li>
+                  );
+                })}
+                {practiced.filter((s) => !day.slots.some((slot) => slot.routineId === s.routineId)).map((session) => (
+                  <li key={session.id}><span aria-label="Done">✓ </span>{session.routineTitle} <span className={c("muted small")}>· practiced</span></li>
+                ))}
+              </ul>
+              {day.note && <p className={c("small")}>{day.note}</p>}
+            </li>
+          );
+        })}
+      </ol>
     </div>
   );
 }

@@ -191,3 +191,11 @@ test("a past week says it can't be planned, and a refused drop says why where yo
   await expect(page.getByTestId(`day-${today()}`)).toBeVisible();
   await expect(page.getByTestId("past-week")).toHaveCount(0);
 });
+
+test("narrow screens can read the week as an agenda, with a Today button", async ({ page }) => {
+  await page.goto("/calendar");
+  await page.getByTestId("agenda-view").click();
+  await expect(page.getByTestId("agenda")).toBeVisible();
+  await page.getByTestId("agenda-today").click();
+  await expect(page.getByTestId("agenda").getByText("Today")).toBeVisible();
+});
