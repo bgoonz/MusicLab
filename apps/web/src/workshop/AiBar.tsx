@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import type { KeySource, ToolSource } from "../app/ai";
 import type { LessonRecord } from "../services/lessons";
-import { AiUsage } from "../app/free-ai";
+import { AiUsage, modelName } from "../app/free-ai";
 import { ModelGuide, modelOptions } from "./ModelGuide";
 import { classes } from "../app/classes";
 import styles from "./AiBar.module.css";
@@ -75,7 +75,10 @@ export function AiBar(props: AiBarProps) {
           placeholder={props.hasTool ? "Describe a new tool, or how to change this one…" : "Describe a practice tool to build…"}
           onChange={(event) => setPrompt(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key === "Enter" && (event.metaKey || event.ctrlKey) && canGenerate) props.onCreate(prompt.trim(), lesson);
+            if (event.key === "Enter" && (event.metaKey || event.ctrlKey) && canGenerate) {
+              if (props.hasTool) props.onRefine(prompt.trim());
+              else props.onCreate(prompt.trim(), lesson);
+            }
           }}
         />
         {showLesson && (
@@ -114,14 +117,21 @@ export function AiBar(props: AiBarProps) {
           {state.busy ? (
             <button type="button" onClick={props.onCancel}>Cancel</button>
           ) : (
-            <>
+            // The main action fits the workspace: Build on an empty one, Change on an existing tool.
+            props.hasTool ? (
+              <>
+                <button type="button" className={c("primary")} data-testid="ai-refine" disabled={!canGenerate} onClick={() => props.onRefine(prompt.trim())}>
+                  Change this tool
+                </button>
+                <button type="button" data-testid="ai-create" disabled={!canGenerate} onClick={() => props.onCreate(prompt.trim(), lesson)}>
+                  Build a new tool instead
+                </button>
+              </>
+            ) : (
               <button type="button" className={c("primary")} data-testid="ai-create" disabled={!canGenerate} onClick={() => props.onCreate(prompt.trim(), lesson)}>
-                Build new tool
+                Build tool
               </button>
-              <button type="button" data-testid="ai-refine" disabled={!canGenerate || !props.hasTool} onClick={() => props.onRefine(prompt.trim())}>
-                Change this tool
-              </button>
-            </>
+            )
           )}
           <button type="button" className={c("link")} onClick={() => setShowLesson(!showLesson)}>
             {showLesson ? "Hide lesson notes" : "+ Lesson notes"}
@@ -129,6 +139,14 @@ export function AiBar(props: AiBarProps) {
         </div>
 
         <div className={c("row ai-settings")}>
+          <button type="button" className={c(`key-button ${keySource}`)} data-testid="ai-key" onClick={props.onOpenKey}>
+            {KEY_LABEL[keySource]}
+          </button>
+          <details className={c("ai-advanced")} data-testid="ai-advanced">
+            <summary>
+              Advanced{keySource === "free" ? "" : `: ${modelName(props.model)}, ${props.effort} effort`}
+            </summary>
+            <div className={c("row ai-advanced-body")}>
           <label className={c("ai-model")}>
             <span className={c("sr-only")}>Model</span>
             <input
@@ -147,9 +165,9 @@ export function AiBar(props: AiBarProps) {
           <select aria-label="Effort" data-testid="ai-effort" value={props.effort} onChange={(event) => props.onEffortChange(event.target.value as Effort)}>
             {EFFORTS.map((effort) => <option key={effort} value={effort}>{effort[0]!.toUpperCase() + effort.slice(1)} effort</option>)}
           </select>
-          <button type="button" className={c(`key-button ${keySource}`)} data-testid="ai-key" onClick={props.onOpenKey}>
-            {KEY_LABEL[keySource]}
-          </button>
+          {keySource === "free" && <p className={c("muted small")}>Free builds always use their own model; these apply when you use your own key.</p>}
+            </div>
+          </details>
         </div>
       </div>
 

@@ -95,7 +95,7 @@ button.danger:hover { border-color: var(--bad); }
 button.link { border: 0; background: none; color: var(--muted); padding: 6px 4px; text-decoration: underline; text-underline-offset: 3px; }
 button.link:hover { color: var(--ink); }
 input, select, textarea { font: inherit; color: var(--ink); }
-.app input[type="text"], .app input:not([type]), .app input[type="password"], .app select { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; }
+.app input[type="text"], .app input[type="search"], .app input:not([type]), .app input[type="password"], .app select { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; }
 .spinner { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--accent); animation: spin 0.8s linear infinite; }
 .grow { flex: 1; min-width: 0; }
 .row.spread { justify-content: space-between; }
@@ -122,8 +122,16 @@ a.button.disabled { opacity: 0.5; pointer-events: none; }
   .tool-stage { height: auto; border-radius: 12px; }
   .lesson-fields > label { flex: 1 1 100%; }
 }
+/* Phones: the exercise comes first; the tool's actions (Customize, Change, Export) follow it. */
+@media (max-width: 720px) {
+  .tool-page .tool-head { display: contents; }
+  .tool-page > * { order: 3; }
+  .tool-page .tool-head > :first-child { order: 0; }
+  .tool-page > .tool-before, .tool-page > .tool-stage { order: 1; }
+  .tool-page .tool-head > .row { order: 2; }
+}
 @media (pointer: coarse) {
-  button, a.button, select, .app input[type="text"], .app input[type="number"], .app input[type="date"], .app input[type="email"], .app input:not([type]) { min-height: 44px; }
+  button, a.button, select, .app input[type="text"], .app input[type="number"], .app input[type="date"], .app input[type="email"], .app input[type="search"], .app input:not([type]) { min-height: 44px; }
 }
 .choice-group label.inline { display: flex; gap: 8px; align-items: center; font-weight: 400; font-size: 14px; }
 .choice-group { border: 0; margin: 0; padding: 0; display: grid; gap: 6px; }

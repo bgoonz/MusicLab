@@ -11,9 +11,11 @@ import type { ToolRecord, ToolVersionRecord } from "../services/tools";
 import { PublishPanel } from "../community/PublishPanel";
 import { Ratings } from "../community/Ratings";
 import { templateKey } from "../services/community";
+import { ToolIntro } from "./ToolIntro";
 import { PermissionBadges } from "./PermissionBadges";
 import { useCountOpened } from "./useCountOpened";
 import { usePageMeta } from "../app/page-meta";
+import { forgetOpened, rememberOpened } from "../services/recent";
 
 type Loaded =
   | { kind: "loading" }
@@ -25,7 +27,7 @@ type Loaded =
 export function ToolPage() {
   usePageMeta("Tool | Practice Lab", "A practice tool in your library.", { index: false });
   const { id, file } = useParams();
-  const { tools, progress, analytics } = useServices();
+  const { tools, progress, analytics, user } = useServices();
   const { theme } = useTheme();
   const navigate = useNavigate();
   const [loaded, setLoaded] = useState<Loaded>({ kind: "loading" });
@@ -47,6 +49,12 @@ export function ToolPage() {
     return () => { live = false; };
   }, [id, file, tools]);
 
+  // Remember it for the Library's Continue and "last practiced".
+  useEffect(() => {
+    if (loaded.kind === "saved") rememberOpened(user.id, `/t/${loaded.record.id}`, loaded.record.title);
+    else if (loaded.kind === "template") rememberOpened(user.id, `/templates/${loaded.file}`, loaded.tool.manifest.title);
+  }, [loaded, user.id]);
+
   // eslint-disable-next-line react-hooks/rules-of-hooks
   useCountOpened(loaded.kind === "saved" || loaded.kind === "template", analytics);
 
@@ -67,6 +75,7 @@ export function ToolPage() {
     if (loaded.kind !== "saved") return;
     if (!window.confirm(`Delete "${loaded.record.title}" and all ${loaded.record.versionCount} of its versions? This can't be undone.`)) return;
     await tools.remove(loaded.record.id);
+    forgetOpened(user.id, `/t/${loaded.record.id}`);
     navigate("/");
   }
 
@@ -93,8 +102,8 @@ export function ToolPage() {
         </div>
       </div>
       {loaded.kind === "saved" && <PublishPanel record={loaded.record} version={loaded.version} />}
-      {tool.manifest.instructions && <p className="instructions">{tool.manifest.instructions}</p>}
-      {tool.manifest.excerpt && <ExcerptPicker toolKey={loaded.kind === "saved" ? `tool:${loaded.record.id}` : `template:${loaded.file}`} onChange={setExcerpt} />}
+      <ToolIntro permissions={tool.manifest.permissions} instructions={tool.manifest.instructions} />
+      {tool.manifest.excerpt && <div className="tool-before"><ExcerptPicker toolKey={loaded.kind === "saved" ? `tool:${loaded.record.id}` : `template:${loaded.file}`} onChange={setExcerpt} /></div>}
       <div className="tool-stage">
         {(!tool.manifest.excerpt || excerpt !== undefined) && <ToolFrame tool={tool} theme={theme} progress={progress} excerpt={excerpt ?? null} />}
       </div>

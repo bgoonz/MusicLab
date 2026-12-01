@@ -69,7 +69,7 @@ export function FreeAiNote({ status, offer }: { status: FreeStatus | null; offer
  * left), or why it can't run, with sign-in and key buttons and the "How free AI works" explanation.
  * `kind` is "build" for making and changing tools, "assist" for everything else (lesson notes, the planner).
  */
-export function AiUsage({ kind, explain = true, children }: { kind: "build" | "assist"; explain?: boolean; children?: ReactNode }) {
+export function AiUsage({ kind, explain = true, compact = false, children }: { kind: "build" | "assist"; explain?: boolean; compact?: boolean; children?: ReactNode }) {
   const ai = useAi();
   const { user, auth } = useServices();
   if (!ai.ready) return null;
@@ -94,6 +94,22 @@ export function AiUsage({ kind, explain = true, children }: { kind: "build" | "a
         {user.isGuest && auth.canSignIn && ai.freeOffer && <><button type="button" className={c("link")} onClick={() => void auth.signIn()}>Sign in</button>{" · "}</>}
         <button type="button" className={c("link")} onClick={ai.openKeySettings}>Add a key</button>
       </>
+    );
+  }
+  // Compact (the Library): one short line, with the whole story under "How free AI works".
+  if (compact && source === "free" && ai.free) {
+    const short = kind === "build" && ai.free.remaining > 0
+      ? `Free AI: ${ai.free.remaining} of ${ai.free.limit} tool builds left.`
+      : `Free AI: ${ai.free.assists.remaining} of ${ai.free.assists.limit} requests left.`;
+    return (
+      <div className={c("ai-usage muted small")} data-testid={`ai-usage-${kind}`} data-source={source}>
+        <p>{short}</p>
+        <details className={c("free-ai")} data-testid="free-ai">
+          <summary>How free AI works</summary>
+          <p>{line}</p>
+          <ul>{explainFree({ limit: ai.free.limit, tiers: ai.free.tiers, repairsPerBuild: ai.free.repairsPerBuild, assists: { ...ai.free.assists, builds: ai.free.assists.limit } }).map((point) => <li key={point}>{point}</li>)}</ul>
+        </details>
+      </div>
     );
   }
   return (

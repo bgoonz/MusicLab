@@ -95,6 +95,7 @@ test("tools in the library can be published straight from their card", async ({ 
   await page.goto("/");
   const card = page.getByTestId("my-tools").getByTestId("tool-card").filter({ hasText: "Card Drill" });
   page.once("dialog", (dialog) => void dialog.accept());
+  await card.getByTestId("card-menu").click();
   await card.getByTestId("card-publish").click();
   await expect(card.getByRole("link", { name: /Published/ })).toBeVisible();
   await card.getByRole("link", { name: /Published/ }).click();

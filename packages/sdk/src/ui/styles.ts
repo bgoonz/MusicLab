@@ -115,6 +115,12 @@ lab-beats .lab-beat.accent { width: 24px; height: 24px; }
 lab-beats .lab-beat.on { background: var(--lab-accent); border-color: var(--lab-accent); transform: scale(1.15); }
 lab-beats .lab-beat.on.dim { background: transparent; border-color: var(--lab-accent); }
 
+/* Wide instruments scroll only inside themselves; the edge with more to see fades out. */
+lab-pads, lab-fretboard { max-width: 100%; overscroll-behavior-x: contain; }
+lab-pads[data-scroll="start"], lab-fretboard[data-scroll="start"] { mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }
+lab-pads[data-scroll="middle"], lab-fretboard[data-scroll="middle"] { mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent); }
+lab-pads[data-scroll="end"], lab-fretboard[data-scroll="end"] { mask-image: linear-gradient(to right, transparent, #000 40px); }
+
 /* lab-pads */
 lab-pads { display: block; overflow-x: auto; }
 lab-pads .lab-pads-row { display: flex; align-items: center; gap: 4px; margin-bottom: 6px; }
@@ -217,13 +223,16 @@ lab-pads { container-type: inline-size; }
 @media (pointer: coarse) {
   .lab-label { font-size: 0.8125rem; }
   input[type="checkbox"], input[type="radio"] { width: 22px; height: 22px; vertical-align: middle; }
-  label:has(> input[type="checkbox"]), label:has(> input[type="radio"]) { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; }
+  label:has(> input[type="checkbox"]), label:has(> input[type="radio"]) { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
   input[type="range"] { height: 32px; }
-  input[type="text"], input[type="number"], select { min-height: 40px; }
-  button { min-height: 40px; }
+  input[type="text"], input[type="number"], select { min-height: 44px; }
+  /* About 44 px per target, with room between neighbours (transport, answer buttons). */
+  button { min-height: 44px; min-width: 44px; }
+  .lab-row { gap: 10px 12px; }
   lab-tempo .lab-tempo-step { width: 44px; height: 44px; }
-  lab-tempo .lab-tempo-tap { min-height: 40px; padding: 0.4em 1.1em; font-size: 0.95rem; }
-  lab-keyboard .lab-key, lab-fretboard .lab-fret, lab-pads .lab-pad { min-height: 0; }
+  lab-tempo .lab-tempo-tap { min-height: 44px; padding: 0.4em 1.1em; font-size: 0.95rem; }
+  lab-keyboard .lab-key, lab-fretboard .lab-fret, lab-pads .lab-pad { min-height: 0; min-width: 0; }
+  lab-pads .lab-pad { height: 44px; }
   lab-fretboard .lab-fret { height: 36px; }
   lab-fretboard .lab-fret span { min-width: 26px; height: 26px; }
 }

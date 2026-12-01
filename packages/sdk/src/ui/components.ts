@@ -88,6 +88,25 @@ function arrowKeys(host: HTMLElement, selector: string, options: {
   });
 }
 
+/**
+ * For an element that scrolls sideways inside itself (a long neck, a wide pad grid): keeps
+ * data-scroll at "none", "start", "middle" or "end", so the styles can fade the edge with more to see.
+ */
+function scrollCue(host: HTMLElement): () => void {
+  const update = () => {
+    const max = host.scrollWidth - host.clientWidth;
+    host.dataset.scroll = max <= 1 ? "none" : host.scrollLeft <= 1 ? "start" : host.scrollLeft >= max - 1 ? "end" : "middle";
+  };
+  host.addEventListener("scroll", update, { passive: true });
+  const resize = new ResizeObserver(update);
+  resize.observe(host);
+  update();
+  return () => {
+    host.removeEventListener("scroll", update);
+    resize.disconnect();
+  };
+}
+
 /** Base class: builds once on first connect, cleans up subscriptions on disconnect. */
 abstract class LabElement extends HTMLElement {
   protected built = false;
@@ -278,6 +297,7 @@ export function defineComponents({ clock, sound, notation, mic, midi }: Deps) {
   // ---------- <lab-pads rows="Kick,Snare" steps="16" pattern="x...|..x."> ----------
   class Pads extends LabElement {
     #value: number[][] = [];
+    protected subscribe() { this.cleanups.push(scrollCue(this)); }
     get value() { return this.#value.map((row) => [...row]); }
     set value(rows: number[][]) {
       this.#value = rows.map((row) => row.map((v) => (v === 2 ? 2 : v ? 1 : 0)));
@@ -474,6 +494,7 @@ export function defineComponents({ clock, sound, notation, mic, midi }: Deps) {
   // ---------- <lab-fretboard tuning="E2 A2 D3 G3 B3 E4" frets="12" sound instrument="nylon-guitar" labels> ----------
   class Fretboard extends LabElement {
     #tuning: number[] = [];
+    protected subscribe() { this.cleanups.push(scrollCue(this)); }
     protected build() {
       this.#tuning = (this.getAttribute("tuning") ?? "E2 A2 D3 G3 B3 E4").split(/\s+/).map((n) => toMidi(n)).filter((m): m is number => m !== null);
       const frets = Math.max(1, Math.min(24, Math.floor(numberAttr(this, "frets", 12))));

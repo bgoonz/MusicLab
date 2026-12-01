@@ -1,9 +1,12 @@
+import { useEffect } from "react";
 import { Link, useParams } from "react-router";
+import { rememberOpened } from "../services/recent";
 import { useServices } from "../app/services";
 import { Ratings } from "../community/Ratings";
 import { templateKey } from "../services/community";
 import { useTheme } from "../app/theme";
 import { ToolFrame } from "../sandbox/ToolFrame";
+import { ToolIntro } from "../tool/ToolIntro";
 import { PermissionBadges } from "../tool/PermissionBadges";
 import { useCountOpened } from "../tool/useCountOpened";
 import { usePageMeta } from "../app/page-meta";
@@ -22,10 +25,13 @@ export function PracticePage() {
   const { slug = "" } = useParams();
   const page = pageBySlug(slug);
   const tool = page ? TEMPLATES.find((t) => t.file === page.file)?.tool : null;
-  const { progress, analytics } = useServices();
+  const { progress, analytics, user } = useServices();
   const { theme } = useTheme();
   usePageMeta(page ? `${page.title} | Practice Lab` : "Not found | Practice Lab", page?.description ?? "", { index: Boolean(page) });
   useCountOpened(Boolean(tool), analytics);
+  useEffect(() => {
+    if (page && tool) rememberOpened(user.id, `/practice/${page.slug}`, tool.manifest.title);
+  }, [page, tool, user.id]);
 
   if (!page || !tool) {
     return (
@@ -49,7 +55,7 @@ export function PracticePage() {
           <Link to={`/templates/${page.file}/edit`} className={c("button primary")}>Customize with AI</Link>
         </div>
       </div>
-      {tool.manifest.instructions && <p className={c("instructions")}>{tool.manifest.instructions}</p>}
+      <ToolIntro permissions={tool.manifest.permissions} instructions={tool.manifest.instructions} />
       <div className={c("tool-stage")}>
         <ToolFrame tool={tool} theme={theme} progress={progress} />
       </div>

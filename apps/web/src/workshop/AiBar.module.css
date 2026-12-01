@@ -23,3 +23,9 @@
 @media (max-width: 720px) {
   .ai-actions, .ai-settings, .ai-model, .ai-model input { width: 100%; }
 }
+.ai-advanced { position: relative; font-size: 13px; }
+.ai-advanced summary { cursor: pointer; color: var(--muted); padding: 6px 4px; }
+.ai-advanced summary:hover { color: var(--ink); }
+.ai-advanced[open] { flex-basis: 100%; }
+.ai-advanced-body { margin-top: 6px; gap: 8px; }
+.ai-advanced-body p { margin: 0; flex-basis: 100%; }

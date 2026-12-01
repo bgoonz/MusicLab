@@ -1,0 +1,35 @@
+import type { Permission } from "@practice-lab/protocol";
+import { classes } from "../app/classes";
+import styles from "./PermissionBadges.module.css";
+
+const c = classes(styles);
+
+/** What each capability does and what is shared, in one line each. */
+export const PERMISSION_NOTES: Record<Permission, string> = {
+  microphone: "Microphone: the app listens on this device and passes the tool only pitch, note timing and level, never audio. Nothing is recorded or uploaded, and your browser asks first.",
+  midi: "MIDI: notes from a connected keyboard or controller go to the tool. They stay on this device, and your browser asks first.",
+  youtube: "YouTube: nothing loads until you choose a video. Then the player connects to YouTube, which sees that request like any embedded video.",
+};
+
+/**
+ * Above a tool, before it runs: what it uses and what is shared, then "How to practice" folded to
+ * one line so the exercise comes first.
+ */
+export function ToolIntro({ permissions, instructions }: { permissions: readonly Permission[]; instructions?: string }) {
+  if (permissions.length === 0 && !instructions) return null;
+  return (
+    <div className={c("tool-intro")}>
+      {permissions.length > 0 && (
+        <ul className={c("permission-notes small")} data-testid="permission-notes" aria-label="What this tool uses">
+          {permissions.map((permission) => <li key={permission}>{PERMISSION_NOTES[permission]}</li>)}
+        </ul>
+      )}
+      {instructions && (
+        <details className={c("how-to")} data-testid="how-to">
+          <summary>How to practice</summary>
+          <p>{instructions}</p>
+        </details>
+      )}
+    </div>
+  );
+}

@@ -27,7 +27,7 @@ This roadmap covers the original rewrite and the work that followed. Phase numbe
 | 17 | [Billing groundwork](#phase-17--billing-groundwork) | Partially shipped | Extend the quota-backed generation service with a paid usage ledger. |
 | 18 | [About and guides](#phase-18--about-and-guides) | Partially shipped | Expand the public About page into a demo and a guide for users and developers. |
 | 19 | [Generation credits and payments](#phase-19--generation-credits-and-payments) | Partially shipped | Build on sponsored usage with purchasable OpenRouter generation credits. |
-| 20 | [Practice-first polish and accessibility](#phase-20--practice-first-polish-and-accessibility) | In progress | Fix what the 30 November hands-on audit found: resume practice fast, and make every tool work by keyboard, screen reader, and phone. |
+| 20 | [Practice-first polish and accessibility](#phase-20--practice-first-polish-and-accessibility) | Done | Fix what the 30 November hands-on audit found: resume practice fast, and make every tool work by keyboard, screen reader, and phone. |
 
 ## Phase details
 
@@ -164,17 +164,17 @@ An AI-driven hands-on audit (30 November 2026) checked all 17 templates, the cus
 
 **Find and resume.**
 
-- For returning musicians, put Continue (the last tool) and today's routine above the build prompt in the Library. Guests get a clear Browse templates action. Collapse the long free-AI explanation to one line with "How free AI works" underneath.
-- Library search, last practiced, and source labels (template, your copy, from Community). Tools with the same title show what differs (version, date, published). Publish and version actions move into a ⋯ menu.
-- Give the Library prompt a real label instead of the example text.
+- Done: the Library opens with "Pick up where you left off": Continue (the last tool opened on this device) and today's planned routines with a Start link, above the build prompt. A first visit with no tools gets "Or browse ready-made templates". The free-AI note is one line ("Free AI: 9 of 12 tool builds left") with "How free AI works" underneath.
+- Done: Library search across your tools and templates; each card says when you last practiced it on this device and where it came from (Template copy, From Community). Tools with the same title also show the day each was made. Publish, change and export moved into a ⋯ menu on the card.
+- Done: the Library prompt is labelled by its question ("What do you want to practice?"); the example text starts with "For example:".
 
 **Workspace on a phone.**
 
-- Put the exercise and its Play button above the instructions on practice pages; move long instructions into a "How to practice" disclosure, and keep Customize with AI below the tool.
-- Wide instruments scroll only inside themselves, with a visible scroll cue. Practice transport and neighboring answer buttons get roughly 44 px targets.
-- Give the header's account button an accessible name and expanded state.
+- Done: on phones the exercise comes first, then the tool's actions (Customize with AI), then the rest. Instructions fold into a "How to practice" disclosure on every tool page.
+- Done: fretboards and pad grids scroll only inside themselves and fade the edge that has more to see. On touch screens, tool buttons, transport, checkboxes and pads are at least 44 px, with more space between neighbouring buttons.
+- Already in place: the header's account button has an accessible name ("Account: …") and an expanded state.
 
-**Before you start a tool.** Show whether a tool uses the microphone, MIDI, or an external video before it runs, with one line on what is shared. In the Workshop, make the primary action depend on context (Build on an empty workspace, Change on an existing tool), move Model and Effort under Advanced, and say exactly which allowance or key the next request uses.
+**Before you start a tool.** Done: every tool page lists what the tool uses and what is shared, in one line each (microphone: only pitch, timing and level reach the tool, never audio; MIDI: notes stay on this device; YouTube: nothing loads until you choose a video). In the Workshop, the main action is Build tool on an empty workspace and Change this tool on an existing one (with "Build a new tool instead" beside it). Model and Effort sit under Advanced, whose summary names the model and effort in use, and the line under the bar says which key or free allowance the next request uses.
 
 **Not taken, or already covered.** The generated-tool contract and preview-before-save already exist in the Workshop's validation and repair loop; the workshop history backlog covers interrupted builds. Funnel analytics already exist in the admin dashboard; widen them only when there is traffic to measure. Teacher workflows are in phase 14. Manual device passes (iOS and Android audio, Bluetooth and MIDI disconnects, screen readers) stay a release checklist rather than code work.
 

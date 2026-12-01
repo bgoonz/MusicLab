@@ -48,6 +48,7 @@ test("generates through the server, then repairs a tool that fails on load", asy
   const bodies = await mockServer(page, true, (body) => (body.mode === "create" ? broken : healthy()));
   await page.goto("/new");
   await expect(page.getByTestId("ai-key")).toHaveText("Server key");
+  await page.getByTestId("ai-advanced").locator("summary").click();
   await page.getByTestId("ai-model").fill("anthropic/claude-haiku-5.5");
   await page.getByTestId("ai-effort").selectOption("low");
   await page.getByTestId("ai-prompt").fill("a tapping game");
@@ -78,6 +79,7 @@ test("changing a template saves your own copy, and the model is remembered", asy
   await page.goto("/templates/gap-click-ramp/edit");
   await expect(status(page)).toHaveText("running");
   await expect(page.getByTestId("template-banner")).toBeVisible();
+  await page.getByTestId("ai-advanced").locator("summary").click();
   await page.getByTestId("ai-model").fill("anthropic/claude-haiku-5.5");
   await page.getByTestId("ai-prompt").fill("add a swing control");
   await page.getByTestId("ai-refine").click();
@@ -144,6 +146,7 @@ test("without a server, new tools start at medium effort, and a chosen effort is
   await page.route("https://openrouter.ai/api/v1/models", (route) => route.fulfill({ json: { data: [] } }));
   await page.goto("/new");
   await expect(page.getByTestId("ai-effort")).toHaveValue("medium");
+  await page.getByTestId("ai-advanced").locator("summary").click();
   await page.getByTestId("ai-effort").selectOption("high");
   await page.reload();
   await expect(page.getByTestId("ai-effort")).toHaveValue("high");
@@ -159,6 +162,7 @@ test("new users start on Opus 5.5 at medium, and the model guide picks a tested 
   await expect(page.locator("#ai-models option[value='moonshotai/kimi-k3']")).toHaveCount(1);
   await expect(page.locator("#ai-models option[value='deepseek/deepseek-v4.1-flash']")).toHaveCount(1);
 
+  await page.getByTestId("ai-advanced").locator("summary").click();
   await page.getByTestId("model-guide-open").hover();
   const guide = page.getByTestId("model-guide");
   await expect(guide).toBeVisible();

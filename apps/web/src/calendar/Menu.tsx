@@ -59,8 +59,8 @@ export function Menu({ label, ariaLabel, className = "", variant = "ghost", alig
   );
 }
 
-export function MenuItem({ onSelect, danger, children }: { onSelect: () => void; danger?: boolean; children: ReactNode }) {
-  return <button type="button" role="menuitem" className={c(danger ? "danger-text" : undefined)} onClick={onSelect}>{children}</button>;
+export function MenuItem({ onSelect, danger, disabled, testId, children }: { onSelect: () => void; danger?: boolean; disabled?: boolean; testId?: string; children: ReactNode }) {
+  return <button type="button" role="menuitem" className={c(danger ? "danger-text" : undefined)} disabled={disabled} data-testid={testId} onClick={onSelect}>{children}</button>;
 }
 
 export function MenuHeading({ children }: { children: ReactNode }) {

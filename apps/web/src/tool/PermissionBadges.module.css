@@ -3,3 +3,11 @@
   font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px;
   color: var(--ink); background: var(--surface-2); border: 1px solid var(--line);
 }
+.tool-intro { display: grid; gap: 8px; }
+.permission-notes { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; color: var(--muted); }
+.permission-notes li { padding-left: 1.4em; text-indent: -1.4em; }
+.permission-notes li::before { content: "ⓘ"; display: inline-block; width: 1.4em; text-indent: 0; color: var(--accent); }
+.how-to { border-radius: 12px; background: var(--surface-2); font-size: 14px; }
+.how-to summary { cursor: pointer; padding: 10px 16px; font-weight: 600; min-height: 44px; display: flex; align-items: center; gap: 8px; }
+.how-to summary::marker { color: var(--accent); }
+.how-to p { margin: 0; padding: 0 16px 12px; white-space: pre-line; }

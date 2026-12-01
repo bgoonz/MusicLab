@@ -6,6 +6,7 @@ import { usePageMeta } from "../app/page-meta";
 import { ToolFrame } from "../sandbox/ToolFrame";
 import { communityKey, type PublishedTool } from "../services/community";
 import { asNewTool } from "../services/tools";
+import { ToolIntro } from "../tool/ToolIntro";
 import { PermissionBadges } from "../tool/PermissionBadges";
 import { useCountOpened } from "../tool/useCountOpened";
 import { Ratings } from "./Ratings";
@@ -78,7 +79,7 @@ export function CommunityToolPage() {
         </div>
       </div>
       {message && <p className="banner" role="status">{message}</p>}
-      {entry.tool.manifest.instructions && <p className="instructions">{entry.tool.manifest.instructions}</p>}
+      <ToolIntro permissions={entry.tool.manifest.permissions} instructions={entry.tool.manifest.instructions} />
       <div className="tool-stage">
         <ToolFrame tool={entry.tool} theme={theme} progress={progress} />
       </div>
