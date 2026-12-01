@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanProfile, matchesProfile, threadComments, usernameProblem, youtubeId, type PublicProfile } from "./public-profiles";
+import { cleanProfile, matchesProfile, renameProblem, threadComments, usernameProblem, youtubeId, type PublicProfile } from "./public-profiles";
 
 describe("usernameProblem", () => {
   it("accepts simple names and rejects bad shapes and reserved words", () => {
@@ -41,5 +41,19 @@ describe("posts", () => {
     const c = (id: string, parentId: string | null, createdAt: number) => ({ id, uid: "u", name: "n", text: id, parentId, createdAt });
     const threads = threadComments([c("r1", "a", 3), c("a", null, 1), c("b", null, 2), c("orphan", "gone", 4)]);
     expect(threads.map((t) => [t.comment.id, t.replies.map((r) => r.id)])).toEqual([["a", ["r1"]], ["b", []], ["orphan", []]]);
+  });
+});
+
+describe("renameProblem", () => {
+  const day = 24 * 60 * 60 * 1000;
+  const now = Date.UTC(2026, 11, 1);
+  it("lets the first name change, and keeping a name, through", () => {
+    expect(renameProblem(null, "sam", now)).toBeNull();
+    expect(renameProblem({ username: "sam" }, "sam-bass", now)).toBeNull();
+    expect(renameProblem({ username: "sam", usernameChangedAt: now - day }, "sam", now)).toBeNull();
+  });
+  it("waits 30 days between changes", () => {
+    expect(renameProblem({ username: "sam", usernameChangedAt: now - 29 * day }, "sam-bass", now)).toMatch(/change it again on/);
+    expect(renameProblem({ username: "sam", usernameChangedAt: now - 30 * day }, "sam-bass", now)).toBeNull();
   });
 });

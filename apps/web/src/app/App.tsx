@@ -72,15 +72,12 @@ function Header() {
         <nav className={c("app-nav")} aria-label="Main">
           <NavLink to="/" end>Library</NavLink>
           <NavLink to="/calendar">Calendar</NavLink>
-          <NavLink to="/repertoire">Repertoire</NavLink>
           <NavLink to="/lessons">Lessons</NavLink>
-          <NavLink to="/live">Live</NavLink>
-          <NavLink to="/audio">Your audio</NavLink>
           <NavLink to="/community">Community</NavLink>
-          <NavLink to="/discover">Discover</NavLink>
           {isAdmin && <NavLink to="/admin" data-testid="nav-admin">Admin</NavLink>}
           {!aiOff && <NavLink to="/new">New tool</NavLink>}
         </nav>
+        <AllPages isAdmin={isAdmin} aiOff={aiOff} />
         <button type="button" className={c("theme-button")} onClick={cycle} title="Switch between light, dark and your system's setting">
           Theme: {mode === "system" ? "Auto" : mode === "dark" ? "Dark" : "Light"}
         </button>
@@ -88,6 +85,43 @@ function Header() {
       </div>
       <AccountButton />
     </header>
+  );
+}
+
+/** Every page, grouped. The header shows the main ones; this lists them all ("All" on wide screens, the whole menu on phones). */
+function AllPages({ isAdmin, aiOff }: { isAdmin: boolean; aiOff: boolean }) {
+  const [open, setOpen] = useState(false);
+  const location = useLocation();
+  useEffect(() => setOpen(false), [location.pathname]);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setOpen(false); };
+    const onClick = (event: MouseEvent) => { if (!(event.target as Element).closest?.("[data-all-pages]")) setOpen(false); };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("click", onClick);
+    return () => { document.removeEventListener("keydown", onKey); document.removeEventListener("click", onClick); };
+  }, [open]);
+  const groups: [string, [string, string, boolean?][]][] = [
+    ["Practice", [["/", "Library", true], ["/calendar", "Calendar"], ["/repertoire", "Repertoire"], ["/audio", "Your audio"]]],
+    ["Lessons", [["/lessons", "Lessons"], ["/live", "Live lessons"]]],
+    ["Community", [["/community", "Community"], ["/discover", "Discover"]]],
+    ["Make", aiOff ? [] : [["/new", "New tool"], ["/history", "Build history"]]],
+    ["Help", [["/start", "How it works"], ["/guides", "Guides"], ...(isAdmin ? [["/admin", "Admin"] as [string, string]] : [])]],
+  ];
+  return (
+    <div className={c(`all-pages${open ? " open" : ""}`)} data-all-pages>
+      <button type="button" className={c("all-button")} aria-expanded={open} aria-controls="all-pages-panel" data-testid="all-pages-button" onClick={() => setOpen(!open)}>
+        <span aria-hidden="true">☰</span> All
+      </button>
+      <nav id="all-pages-panel" className={c("all-panel")} aria-label="All pages" data-testid="all-pages">
+        {groups.filter(([, links]) => links.length).map(([title, links]) => (
+          <div key={title} className={c("all-group")}>
+            <span className={c("all-title")}>{title}</span>
+            {links.map(([to, label, end]) => <NavLink key={to} to={to} end={end}>{label}</NavLink>)}
+          </div>
+        ))}
+      </nav>
+    </div>
   );
 }
 

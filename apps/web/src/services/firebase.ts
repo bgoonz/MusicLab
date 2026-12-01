@@ -1,4 +1,5 @@
 import { initializeApp, type FirebaseApp, type FirebaseOptions } from "firebase/app";
+import { startAppCheck } from "./app-check";
 import { getAuth, type Auth } from "firebase/auth";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, type Firestore } from "firebase/firestore";
 
@@ -32,6 +33,7 @@ let handles: FirebaseHandles | null = null;
 export function connectFirebase(config: FirebaseOptions): FirebaseHandles {
   if (handles) return handles;
   const app = initializeApp(config);
+  startAppCheck(app);
   handles = {
     app,
     auth: getAuth(app),

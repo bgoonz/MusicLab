@@ -67,6 +67,8 @@ export const RATING_MAX = 10;
 export const REVIEW_MAX_CHARS = 1000;
 export const communityKey = (publishedId: string) => `community:${publishedId}`;
 export const templateKey = (file: string) => `template:${file}`;
+/** Posts are rated out of 10 like tools, in the same reviews collection. */
+export const postKey = (postId: string) => `post:${postId}`;
 export const reviewId = (toolKey: string, uid: string) => `${toolKey}__${uid}`;
 /** One entry per publisher and tool, so publishing again updates it. */
 export const publishedId = (ownerId: string, toolId: string) => `${ownerId.replace(/[^a-zA-Z0-9]/g, "").slice(0, 10).toLowerCase()}-${toolId}`;

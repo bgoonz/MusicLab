@@ -4,7 +4,7 @@ import { useServices } from "../app/services";
 import { usePageMeta } from "../app/page-meta";
 import type { PublishedTool } from "../services/community";
 import {
-  LEVELS, PROFILE_LIMITS, getProfileByUid, getProfileByUsername, matchesProfile, postsBy, publishedBy, recentPosts, recentProfiles, saveProfile, usernameProblem,
+  LEVELS, PROFILE_LIMITS, getProfileByUid, getProfileByUsername, matchesProfile, postsBy, publishedBy, recentPosts, recentProfiles, saveProfile, usernameProblem, renameProblem,
   type Level, type Post, type PublicProfile,
 } from "../services/public-profiles";
 import { classes } from "../app/classes";
@@ -114,12 +114,14 @@ export function EditProfilePage() {
   const [links, setLinks] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [original, setOriginal] = useState<{ username: string; usernameChangedAt?: number } | null>(null);
 
   useEffect(() => {
     if (!db || user.isGuest) return;
     let live = true;
     void getProfileByUid(db, user.id).then((found) => {
       if (!live) return;
+      setOriginal(found ? { username: found.username, usernameChangedAt: found.usernameChangedAt } : null);
       const base = found ?? { uid: user.id, username: "", displayName: user.name, bio: "", instruments: [], level: null, city: "", links: [] };
       setForm(base);
       setInstruments(base.instruments.join(", "));
@@ -140,7 +142,7 @@ export function EditProfilePage() {
   }
   if (!form) return <main className={c("page")} />;
 
-  const nameProblem = form.username ? usernameProblem(form.username.toLowerCase()) : null;
+  const nameProblem = form.username ? usernameProblem(form.username.toLowerCase()) ?? renameProblem(original, form.username.toLowerCase()) : null;
   const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => setForm({ ...form, [key]: value });
 
   async function save() {
@@ -165,7 +167,7 @@ export function EditProfilePage() {
           <span>Username</span>
           <input type="text" required maxLength={24} value={form.username} placeholder="sam-plays-bass" data-testid="profile-username"
             onChange={(event) => set("username", event.target.value.toLowerCase())} />
-          {nameProblem && <span className={c("error small")}>{nameProblem}</span>}
+          {nameProblem ? <span className={c("error small")}>{nameProblem}</span> : <span className={c("muted small")}>You can change it once every 30 days, so links to your page keep working.</span>}
         </label>
         <label>
           <span>Name to show</span>

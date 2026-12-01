@@ -26,11 +26,13 @@ import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 import { stream } from "hono/streaming";
 import type { z } from "zod";
-import type { VerifyToken } from "./auth";
+import type { VerifyAppCheck, VerifyToken } from "./auth";
 import { budgetPeriod, tierFor, toMicro, type FreeConfig } from "./config";
 import type { FreeStore, RunKind } from "./store";
 import type { CreditLedger } from "./ledger";
 import { createCheckoutSession, verifyStripeSignature } from "./stripe";
+import { MAX_SESSION_MS, creditedSeconds, open, sign, type CompletionCode, type StartToken } from "./codes";
+import { MODERATION_LIMITS, moderationPrompt, parseVerdict } from "./moderation";
 
 export interface FreeAppDeps {
   config: FreeConfig;
@@ -43,6 +45,10 @@ export interface FreeAppDeps {
   turn?: { keyId: string; apiToken: string; fetch?: typeof fetch };
   /** Paid generation credits (phase 17); absent until billing is set up. */
   ledger?: CreditLedger;
+  /** Checks App Check tokens; required on paid requests and checkout when config.billing.appCheck is on. */
+  verifyAppCheck?: VerifyAppCheck;
+  /** Signs completion codes for shared routines (PRACTICE_CODE_SECRET); the routes say "not set up" without it. */
+  codeSecret?: string;
   /** Stripe, for selling credits (phase 19). */
   stripe?: { secretKey: string; webhookSecret: string; fetch?: typeof fetch };
   now?: () => Date;
@@ -74,6 +80,8 @@ const REFUSALS: Record<FreeRefusal, { status: 401 | 403 | 409 | 503; message: (d
       `Other new users have used up this month's free AI budget. It comes back on ${new Date(resetsAt).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" })}; until then you can add your own OpenRouter key.`,
   },
 };
+
+const APP_CHECK_FAILED = "This request couldn't be confirmed as coming from the Practice Lab app. Reload the page and try again.";
 
 /** Credit to take back when `refundedCents` of a `paidCents` payment has been refunded. */
 export function refundCredit(creditMicro: number, paidCents: number, refundedCents: number) {
@@ -126,9 +134,16 @@ export function createFreeApp(deps: FreeAppDeps) {
   const now = deps.now ?? (() => new Date());
   const newId = deps.newId ?? (() => crypto.randomUUID());
   const templates = summarizeTemplates(deps.sources.templates);
+
+  /** With App Check on (decision 15), money only moves for requests from the real app. */
+  async function appChecked(c: Context<Env>) {
+    if (!config.billing.appCheck) return true;
+    const token = c.req.header("x-firebase-appcheck");
+    return Boolean(token && deps.verifyAppCheck && (await deps.verifyAppCheck(token)));
+  }
   const app = new Hono<Env>();
 
-  app.use("/free/*", cors({ origin: config.appOrigins, allowMethods: ["GET", "POST", "OPTIONS"], allowHeaders: ["Authorization", "Content-Type"], maxAge: 86_400 }));
+  app.use("/free/*", cors({ origin: config.appOrigins, allowMethods: ["GET", "POST", "OPTIONS"], allowHeaders: ["Authorization", "Content-Type", "X-Firebase-AppCheck"], maxAge: 86_400 }));
 
   // What every account gets, for people who haven't signed in yet. Public: it's the same for everyone.
   app.get("/free/offer", (c) => {
@@ -220,6 +235,7 @@ export function createFreeApp(deps: FreeAppDeps) {
     if (!purchasesAreOpen()) return c.json({ error: "Buying credits isn't open yet.", code: "billing_off" }, 503);
     const input = (await c.req.json().catch(() => null)) as { pack?: unknown } | null;
     const pack = config.billing.packs.find((p) => p.id === input?.pack);
+    if (!(await appChecked(c))) return c.json({ error: APP_CHECK_FAILED, code: "app_check" }, 403);
     if (!pack) return c.json({ error: "Choose one of the credit packs." }, 400);
     const origin = c.req.header("origin")!;
     try {
@@ -228,6 +244,7 @@ export function createFreeApp(deps: FreeAppDeps) {
         secretKey: deps.stripe!.secretKey,
         uid: c.get("uid"),
         pack,
+        automaticTax: config.billing.automaticTax,
         successUrl: `${origin}/settings?credits=bought#ai`,
         cancelUrl: `${origin}/settings?credits=cancelled#ai`,
       });
@@ -294,6 +311,7 @@ export function createFreeApp(deps: FreeAppDeps) {
   ) {
     const ledger = deps.ledger!;
     const uid = c.get("uid");
+    if (!(await appChecked(c))) return c.json({ error: APP_CHECK_FAILED, code: "app_check" }, 403);
     const holdId = newId();
     const holdMicro = toMicro(config.billing.holdUsd);
     const held = await ledger.hold({ id: holdId, uid, amountMicro: holdMicro, now: now().getTime() });
@@ -391,6 +409,70 @@ export function createFreeApp(deps: FreeAppDeps) {
       await send({ type: "plan", plan, usage });
       return { title: "Planner" };
     }, "Planning failed", undefined, { model: read.data.model, effort: read.data.effort });
+  });
+
+  // The publish-time check (decision 7): a low-cost model reads a tool before it's published. Paid
+  // from the free budget, not the user's allowance; when the budget is spent it says "unchecked"
+  // and the app publishes anyway.
+  app.post("/free/moderate", bodyLimit({ maxSize: 64 * 1024 }), async (c) => {
+    const input = await c.req.json().catch(() => null) as { title?: unknown; description?: unknown; text?: unknown } | null;
+    if (!input || typeof input.title !== "string") return c.json({ error: "Send the tool's title, description and text." }, 400);
+    const { period, capMicro } = budgetPeriod(config, now());
+    if (!(await store.hasBudget(period, capMicro))) return c.json({ verdict: "unchecked", reason: "" });
+    try {
+      const result = await deps.chat.complete({
+        model: config.moderation.model,
+        effort: config.moderation.effort,
+        maxTokens: 200,
+        messages: moderationPrompt({
+          title: input.title.slice(0, MODERATION_LIMITS.title),
+          description: String(input.description ?? "").slice(0, MODERATION_LIMITS.description),
+          text: String(input.text ?? "").slice(0, MODERATION_LIMITS.text),
+        }),
+      });
+      await store.charge(period, toMicro(result.usage?.cost ?? 0.001));
+      return c.json({ ...parseVerdict(result.text), model: config.moderation.model });
+    } catch {
+      return c.json({ verdict: "unchecked", reason: "" });
+    }
+  });
+
+  // Completion codes for shared routines (decision 8): see codes.ts.
+  const codesReady = (c: Context<Env>) => deps.codeSecret ? null : c.json({ error: "Completion codes aren't set up.", code: "not_configured" }, 503);
+
+  app.post("/free/practice/start", async (c) => {
+    const off = codesReady(c);
+    if (off) return off;
+    const input = await c.req.json().catch(() => null) as { shareId?: unknown } | null;
+    const shareId = typeof input?.shareId === "string" ? input.shareId.slice(0, 100) : "";
+    if (!shareId) return c.json({ error: "Which shared routine?" }, 400);
+    const token: StartToken = { v: 1, kind: "start", uid: c.get("uid"), shareId, at: now().getTime() };
+    return c.json({ token: await sign(deps.codeSecret!, token) });
+  });
+
+  app.post("/free/practice/finish", async (c) => {
+    const off = codesReady(c);
+    if (off) return off;
+    const input = await c.req.json().catch(() => null) as { token?: unknown; seconds?: unknown; title?: unknown } | null;
+    const start = typeof input?.token === "string" ? await open<StartToken>(deps.codeSecret!, input.token, "start") : null;
+    const at = now().getTime();
+    if (!start || start.uid !== c.get("uid") || at - start.at > MAX_SESSION_MS) return c.json({ error: "This practice session can't be certified. Start the routine again." }, 400);
+    const code: CompletionCode = {
+      v: 1, kind: "done", uid: start.uid, shareId: start.shareId,
+      title: String(input?.title ?? "").slice(0, 80),
+      seconds: creditedSeconds(Number(input?.seconds) || 0, start.at, at),
+      at,
+    };
+    return c.json({ code: await sign(deps.codeSecret!, code), seconds: code.seconds });
+  });
+
+  app.post("/free/practice/verify", async (c) => {
+    const off = codesReady(c);
+    if (off) return off;
+    const input = await c.req.json().catch(() => null) as { code?: unknown } | null;
+    const code = typeof input?.code === "string" ? await open<CompletionCode>(deps.codeSecret!, input.code, "done") : null;
+    if (!code) return c.json({ valid: false });
+    return c.json({ valid: true, shareId: code.shareId, uid: code.uid, title: code.title, seconds: code.seconds, at: code.at });
   });
 
   // Stripe tells us about payments here (outside /free/*: no sign-in, it's verified by signature).

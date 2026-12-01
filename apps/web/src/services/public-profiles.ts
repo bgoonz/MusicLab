@@ -23,8 +23,23 @@ export interface PublicProfile {
   level: Level | null;
   city: string;
   links: string[];
+  /** When the username last changed (not set by the first one): renames wait USERNAME_COOLDOWN_DAYS. */
+  usernameChangedAt?: number;
   createdAt: number;
   updatedAt: number;
+}
+
+/** Days between username changes, so a name people link to doesn't keep moving. */
+export const USERNAME_COOLDOWN_DAYS = 30;
+const DAY = 24 * 60 * 60 * 1000;
+
+/** Why the username can't change from `previous` yet, or null when it can (or isn't changing). */
+export function renameProblem(previous: Pick<PublicProfile, "username" | "usernameChangedAt"> | null, username: string, now = Date.now()): string | null {
+  if (!previous || previous.username === username || !previous.usernameChangedAt) return null;
+  const allowed = previous.usernameChangedAt + USERNAME_COOLDOWN_DAYS * DAY;
+  if (now >= allowed) return null;
+  const date = new Date(allowed).toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" });
+  return `You changed your username recently. You can change it again on ${date}.`;
 }
 
 export const PROFILE_LIMITS = { displayName: 60, bio: 600, instrument: 30, instruments: 6, city: 60, link: 200, links: 4 } as const;
@@ -77,7 +92,11 @@ export async function saveProfile(db: Firestore, input: Omit<PublicProfile, "cre
     if (claimed.exists() && (claimed.data() as { uid: string }).uid !== clean.uid) throw new Error(`@${clean.username} is taken. Try another.`);
     const previous = current.exists() ? (current.data() as PublicProfile) : null;
     const now = Date.now();
-    const profile: PublicProfile = { ...clean, createdAt: previous?.createdAt ?? now, updatedAt: now };
+    const renamed = Boolean(previous && previous.username !== clean.username);
+    const wait = renameProblem(previous, clean.username, now);
+    if (wait) throw new Error(wait);
+    const changedAt = renamed ? now : previous?.usernameChangedAt;
+    const profile: PublicProfile = { ...clean, ...(changedAt ? { usernameChangedAt: changedAt } : {}), createdAt: previous?.createdAt ?? now, updatedAt: now };
     if (previous && previous.username !== clean.username) tx.delete(doc(db, "usernames", previous.username));
     if (!claimed.exists()) tx.set(nameRef, { uid: clean.uid });
     tx.set(profileRef, profile);

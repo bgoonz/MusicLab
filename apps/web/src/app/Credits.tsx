@@ -1,3 +1,4 @@
+import { appCheckHeaders } from "../services/app-check";
 import { useEffect, useState } from "react";
 import { FREE_API } from "../services/generation";
 import { useServices } from "./services";
@@ -49,7 +50,7 @@ export function CreditsPanel() {
       const token = await auth.idToken();
       const response = await fetch(`${FREE_API}/free/checkout`, {
         method: "POST",
-        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", ...(await appCheckHeaders()) },
         body: JSON.stringify({ pack }),
       });
       const json = (await response.json()) as { url?: string; error?: string };

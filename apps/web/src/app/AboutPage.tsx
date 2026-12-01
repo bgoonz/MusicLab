@@ -1,6 +1,10 @@
 import { Link } from "react-router";
 import { usePageMeta } from "./page-meta";
 import { ContactForm } from "./ContactForm";
+import { useServices } from "./services";
+import { useTheme } from "./theme";
+import { ToolFrame } from "../sandbox/ToolFrame";
+import { TEMPLATES } from "../library/templates";
 import { classes } from "./classes";
 import styles from "./AboutPage.module.css";
 
@@ -13,6 +17,10 @@ const DESCRIPTION =
 /** A short public About page: what Practice Lab is, how data is handled, and a contact form. */
 export function AboutPage() {
   usePageMeta(`${TITLE} | Practice Lab`, DESCRIPTION);
+  const { progress } = useServices();
+  const { theme } = useTheme();
+  // The demo is a real tool, live: it shows what Practice Lab makes better than a video, and never goes stale.
+  const demo = TEMPLATES.find((t) => t.file === "interval-ear")?.tool;
 
   return (
     <main className={c("page narrow about")}>
@@ -22,6 +30,23 @@ export function AboutPage() {
         builds a small app for it: a metronome that drops out, an ear trainer for the chords you keep missing, a drill
         with a countdown.
       </p>
+
+      {demo && (
+        <section id="demo" aria-labelledby="demo-title">
+          <h2 id="demo-title">Try one right here</h2>
+          <p>
+            This is a real Practice Lab tool, running on this page: the Interval Ear Trainer. Press Start, listen, and pick the
+            interval. No account needed.
+          </p>
+          <div className={c("about-demo")} data-testid="about-demo">
+            <ToolFrame tool={demo} theme={theme} progress={progress} />
+          </div>
+          <p className={c("muted small")}>
+            Every tool works like this. Keep the ones you like, put them in a routine with a few minutes each, and plan the routine
+            on your calendar. <Link to="/start">How it all fits together</Link> · <Link to="/practice/interval-ear-training">Open it full size</Link>
+          </p>
+        </section>
+      )}
 
       <section>
         <h2>What you can do</h2>

@@ -22,10 +22,16 @@ FREE_TIERS = "anthropic/claude-opus-5.5:low:2,openai/gpt-6.2-sol:medium:10"
 FREE_REPAIRS_PER_BUILD = "2"
 # Free requests for everything else (lesson notes, the planner), as model:effort:count.
 FREE_ASSISTS = "deepseek/deepseek-v4.1-flash:medium:10"
-# $50 for the launch period (until the end of LAUNCH_ENDS, UTC), then $10 each calendar month.
+# $50 for the launch period (until the end of LAUNCH_ENDS, UTC), then $100 each calendar month,
+# shared by every free account (decision 16, 1 December).
 LAUNCH_CAP_USD = "50"
 LAUNCH_ENDS = "2026-12-31"
-MONTHLY_CAP_USD = "10"
+MONTHLY_CAP_USD = "100"
+# The publish-time check's low-cost model, as model:effort (decision 7: the cheapest that does
+# the job). Unset, it uses the FREE_ASSISTS model on low effort. Charged to the budget above.
+# MODERATION_MODEL = "deepseek/deepseek-v4.1-flash:low"
+# Completion codes for shared routines need a secret: npx wrangler@4 secret put PRACTICE_CODE_SECRET
+# (any long random string, e.g. from `openssl rand -base64 32`).
 # Held from the budget while a build runs; the real cost is charged when it ends. A first Opus
 # build measured $0.66 on 2026-11-30, so this holds a little more than that.
 RESERVE_USD = "1"
@@ -33,9 +39,19 @@ ASSIST_RESERVE_USD = "0.05"
 # Paid credits (phase 19). Leave BILLING_LIVE off until docs/credits.md's open questions are settled.
 # Secrets: STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET (npx wrangler@4 secret put …); webhook URL: /stripe/webhook.
 BILLING_LIVE = "false"
-# id:priceCents:creditMicro (credit in millionths of a dollar of model cost).
-CREDIT_PACKS = "small:500:2500000,medium:1000:5500000,large:2500:15000000"
+# id:priceCents:creditMicro (credit in millionths of a dollar of model cost). A 40% markup on
+# model cost (decision 11): price = credit x 1.4. Credits never expire. Stripe's fee comes out of
+# the markup (about 9% of a $5 pack, 3% of a $25 one).
+CREDIT_PACKS = "small:500:3571429,medium:1000:7142857,large:2500:17857143"
 PAID_HOLD_USD = "1"
+# Sales tax and VAT by Stripe Tax (decision 15). Turn Stripe Tax on and add your registrations in
+# the Stripe dashboard first, or checkout fails.
+STRIPE_TAX = "true"
+# Require a Firebase App Check token on paid requests and checkout (decision 15: before billing goes
+# live). Needs the app built with VITE_APP_CHECK_SITE_KEY (reCAPTCHA Enterprise); see docs/credits.md.
+APP_CHECK = "false"
+# The Firebase project's number (Project settings > General), for checking App Check tokens.
+# APP_CHECK_PROJECT_NUMBER = ""
 
 [[d1_databases]]
 binding = "DB"

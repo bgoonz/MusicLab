@@ -1,25 +1,25 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useServices } from "../app/services";
+import { Ratings } from "../community/Ratings";
+import { postKey } from "../services/community";
 import { usePageMeta } from "../app/page-meta";
 import type { PublishedTool } from "../services/community";
 import {
-  POST_LIMITS, addComment, deleteComment, deletePost, getPost, getProfileByUid, hasLiked, likeCount, listComments, newPostId, publishedBy, savePost, setLiked,
+  POST_LIMITS, addComment, deleteComment, deletePost, getPost, getProfileByUid, listComments, newPostId, publishedBy, savePost,
   threadComments, youtubeId, type Post, type PostComment, type PublicProfile,
 } from "../services/public-profiles";
 import { classes } from "../app/classes";
 
 const c = classes();
 
-/** /posts/:postId: one post with its tools, likes and comments. */
+/** /posts/:postId: one post with its tools, ratings out of 10 (like tools) and comments. */
 export function PostPage() {
   const { postId = "" } = useParams();
   const { db, user, auth, community } = useServices();
   const navigate = useNavigate();
   const [post, setPost] = useState<Post | null | undefined>(undefined);
   const [tools, setTools] = useState<PublishedTool[]>([]);
-  const [likes, setLikes] = useState(0);
-  const [liked, setLikedState] = useState(false);
   const [comments, setComments] = useState<PostComment[]>([]);
   const [draft, setDraft] = useState("");
   const [replyTo, setReplyTo] = useState<string | null>(null);
@@ -32,15 +32,11 @@ export function PostPage() {
       if (!live) return;
       setPost(found);
       if (!found) return;
-      const [count, mine, list, entries] = await Promise.all([
-        likeCount(db, postId).catch(() => 0),
-        user.isGuest ? Promise.resolve(false) : hasLiked(db, postId, user.id).catch(() => false),
+      const [list, entries] = await Promise.all([
         listComments(db, postId).catch(() => []),
         Promise.all(found.toolIds.map((id) => community.get(id).catch(() => null))),
       ]);
       if (!live) return;
-      setLikes(count);
-      setLikedState(mine);
       setComments(list);
       setTools(entries.filter((e): e is PublishedTool => Boolean(e)));
     }).catch(() => live && setPost(null));
@@ -53,12 +49,6 @@ export function PostPage() {
   const mine = post.uid === user.id;
   const video = youtubeId(post.youtube);
 
-  async function toggleLike() {
-    if (!db || user.isGuest) return;
-    await setLiked(db, postId, user.id, !liked);
-    setLikedState(!liked);
-    setLikes((n) => n + (liked ? -1 : 1));
-  }
 
   async function comment() {
     if (!db || !draft.trim()) return;
@@ -99,10 +89,7 @@ export function PostPage() {
           ))}
         </div>
       )}
-      <p className={c("row")}>
-        <button type="button" aria-pressed={liked} disabled={user.isGuest} data-testid="like" onClick={() => void toggleLike()}>{liked ? "♥ Liked" : "♡ Like"}</button>
-        <span className={c("muted small")}>{likes} {likes === 1 ? "like" : "likes"}{user.isGuest ? " · sign in to like and comment" : ""}</span>
-      </p>
+      {post.status === "published" && <Ratings toolKey={postKey(post.id)} ownerId={post.uid} subject="post" />}
 
       <section aria-labelledby="comments-title">
         <h2 id="comments-title">Comments ({comments.length})</h2>

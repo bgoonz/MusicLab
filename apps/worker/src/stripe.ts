@@ -36,6 +36,8 @@ export async function createCheckoutSession(options: {
   pack: CreditPack;
   successUrl: string;
   cancelUrl: string;
+  /** Stripe Tax (decision 15): work out sales tax and VAT from the buyer's address, added on top. */
+  automaticTax?: boolean;
 }): Promise<{ id: string; url: string }> {
   const { pack, uid } = options;
   const metadata = { uid, pack: pack.id, credit_micro: String(pack.creditMicro) };
@@ -45,6 +47,15 @@ export async function createCheckoutSession(options: {
     "line_items[0][price_data][currency]": "usd",
     "line_items[0][price_data][unit_amount]": pack.priceCents,
     "line_items[0][price_data][product_data][name]": `Practice Lab AI credits (${pack.id})`,
+    ...(options.automaticTax
+      ? {
+          "automatic_tax[enabled]": "true",
+          "line_items[0][price_data][tax_behavior]": "exclusive",
+          // Stripe's tax code for software and services delivered electronically.
+          "line_items[0][price_data][product_data][tax_code]": "txcd_10000000",
+          "billing_address_collection": "required",
+        }
+      : {}),
     client_reference_id: uid,
     success_url: options.successUrl,
     cancel_url: options.cancelUrl,
