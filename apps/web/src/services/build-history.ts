@@ -25,6 +25,8 @@ export interface BuildEntry {
   toolId: string | null;
   title: string | null;
   error: string | null;
+  /** For a change or fix: the tool it was made to, so a failed change can be tried again there. */
+  baseToolId?: string | null;
 }
 
 export const MAX_ENTRIES = 50;
@@ -70,7 +72,7 @@ export function listBuilds(owner: string, now = Date.now()): BuildEntry[] {
   return normalize(read(owner), now);
 }
 
-export function startBuild(owner: string, input: { mode: BuildEntry["mode"]; prompt?: string; model: string }, now = Date.now()): BuildEntry {
+export function startBuild(owner: string, input: { mode: BuildEntry["mode"]; prompt?: string; model: string; baseToolId?: string }, now = Date.now()): BuildEntry {
   const entry: BuildEntry = {
     id: `build-${crypto.randomUUID().slice(0, 10)}`,
     mode: input.mode,
@@ -82,6 +84,7 @@ export function startBuild(owner: string, input: { mode: BuildEntry["mode"]; pro
     toolId: null,
     title: null,
     error: null,
+    baseToolId: input.baseToolId ?? null,
   };
   write(owner, normalize([entry, ...read(owner)], now));
   return entry;

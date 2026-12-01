@@ -49,7 +49,12 @@ export function useGeneration(deps: GenerationDeps) {
     const started = performance.now();
     // Recorded on this device, so a build that finishes after you've left the Workshop can be found.
     const owner = user.id;
-    const history = startBuild(owner, { mode: request.mode, prompt: "prompt" in request ? request.prompt : undefined, model: ai.model });
+    const history = startBuild(owner, {
+      mode: request.mode,
+      prompt: "prompt" in request ? request.prompt : undefined,
+      model: ai.model,
+      baseToolId: "base" in request ? request.base.manifest.id : undefined,
+    });
     analytics.count("gen_started");
     try {
       const result = await generator.generate({ ...request, model: ai.model, effort: ai.effort, ...(ai.about ? { about: ai.about } : {}) }, (event) => {

@@ -50,7 +50,12 @@ export function BuildHistoryPage() {
                 <div className={c("row")}>
                   {entry.toolId && <Link to={`/t/${entry.toolId}`} className={c("button small-button")}>Open the tool</Link>}
                   {entry.prompt && entry.mode === "create" && (
-                    <button type="button" className={c("small-button")} onClick={() => navigate("/new", { state: { prompt: entry.prompt } })}>Use this prompt again</button>
+                    <button type="button" className={c("small-button")} onClick={() => navigate("/new", { state: { prompt: entry.prompt } })}>
+                      {entry.status === "done" ? "Use this prompt again" : "Try again"}
+                    </button>
+                  )}
+                  {entry.prompt && entry.mode === "refine" && entry.status !== "done" && entry.baseToolId && (
+                    <button type="button" className={c("small-button")} onClick={() => navigate(`/t/${entry.baseToolId}/edit`, { state: { prompt: entry.prompt } })}>Try the change again</button>
                   )}
                   {entry.status !== "running" && <button type="button" className={c("small-button link")} onClick={() => removeBuild(owner, entry.id)}>Remove</button>}
                 </div>
