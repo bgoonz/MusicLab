@@ -154,6 +154,8 @@ Each new signed-in user gets 2 Opus builds at low effort, then 10 GPT-6.2 Sol bu
 
 **Student pays instead (an option to test later):** EarMaster and SmartMusic also let students buy their own access. A "student Pro at a teacher discount" option could suit studios that pass costs on to families.
 
+**Decided 1 December: either side can pay for lessons.** Live lessons aren't a teacher feature. Any account can start or join a lesson, whether they're the teacher or the student, and whichever person holds a plan or credits pays for what costs money (today, the TURN relay). When subscriptions come, a plan that includes live lessons must be open to anyone, students included, and one paid person in a call is enough. Don't gate starting a lesson on being a teacher or on the Teacher plan.
+
 ### Other sources of revenue, later
 
 - **Creator payouts on the catalog.** Pay teachers and creators a share when people buy premium tool packs or follow their routines. This needs real catalog traffic first, so wait until phase 15 (profiles and Discover) ships.
