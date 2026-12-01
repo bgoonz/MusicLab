@@ -3,6 +3,7 @@ import { BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation } fr
 import { LessonPage } from "../lessons/LessonPage";
 import { LessonsPage } from "../lessons/LessonsPage";
 import { NewLessonPage } from "../lessons/NewLessonPage";
+import { AudioPracticePage } from "../audio/AudioPracticePage";
 import { LibraryPage } from "../library/LibraryPage";
 import { PracticePage } from "../library/PracticePage";
 import { CommunityPage } from "../community/CommunityPage";
@@ -60,6 +61,7 @@ function Header() {
           <NavLink to="/" end>Library</NavLink>
           <NavLink to="/calendar">Calendar</NavLink>
           <NavLink to="/lessons">Lessons</NavLink>
+          <NavLink to="/audio">Your audio</NavLink>
           <NavLink to="/community">Community</NavLink>
           {isAdmin && <NavLink to="/admin" data-testid="nav-admin">Admin</NavLink>}
           <NavLink to="/new">New tool</NavLink>
@@ -121,6 +123,7 @@ export function App({ platform }: { platform: Platform }) {
                 <Route path="/lessons" element={<LessonsPage />} />
                 <Route path="/lessons/new" element={<NewLessonPage />} />
                 <Route path="/lessons/:lessonId" element={<LessonPage />} />
+                <Route path="/audio" element={<AudioPracticePage />} />
                 <Route path="/t/:id" element={<ToolPage />} />
                 <Route path="/t/:id/edit" element={<WorkshopPage />} />
                 <Route path="/practice/:slug" element={<PracticePage />} />
