@@ -9,3 +9,7 @@
 .admin-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .admin-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .admin-links { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; }
+.quiet-danger { background: transparent; border-color: var(--line); color: var(--bad); }
+.quiet-danger:hover { border-color: var(--bad); }
+.admin-field { display: grid; gap: 4px; font-size: 13px; font-weight: 500; }
+.admin-field textarea, .admin-field select, .admin-field input { padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-size: 14px; font-weight: 400; }

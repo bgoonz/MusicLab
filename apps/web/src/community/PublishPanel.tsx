@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useServices } from "../app/services";
+import { myModeration, type ModerationRecord } from "../services/moderation";
 import { communityKey, publicName, publishVersion, publishedId, type PublishedTool, type RatingSummary } from "../services/community";
 import type { ToolRecord, ToolVersionRecord } from "../services/tools";
 import { RatingBadge } from "./Ratings";
@@ -14,7 +15,8 @@ const c = classes(styles);
  * it down. Shows its rating once published.
  */
 export function PublishPanel({ record, version }: { record: ToolRecord; version: ToolVersionRecord }) {
-  const { community, user, auth } = useServices();
+  const { community, user, auth, db } = useServices();
+  const [moderation, setModeration] = useState<ModerationRecord | null>(null);
   const id = publishedId(user.id, record.id);
   const [published, setPublished] = useState<PublishedTool | null | undefined>(undefined);
   const [summary, setSummary] = useState<RatingSummary | null>(null);
@@ -32,7 +34,23 @@ export function PublishPanel({ record, version }: { record: ToolRecord; version:
     return () => { live = false; };
   }, [community, id]);
 
+  // A warning or ban from the admins, so the publisher knows why (the rules enforce a ban).
+  useEffect(() => {
+    if (!db || user.isGuest) return;
+    let live = true;
+    void myModeration(db, user.id).then((record) => live && setModeration(record)).catch(() => {});
+    return () => { live = false; };
+  }, [db, user]);
+
   if (published === undefined) return null;
+
+  if (moderation?.status === "banned") {
+    return (
+      <p className={c("publish-panel small")} role="status" data-testid="publish-banned">
+        Your account can't publish to the community. {moderation.note}
+      </p>
+    );
+  }
 
   if (!community.canWrite(user)) {
     return (
@@ -41,6 +59,8 @@ export function PublishPanel({ record, version }: { record: ToolRecord; version:
       </p>
     );
   }
+
+  const warning = moderation?.status === "warned" ? moderation.note || "The admins have warned your account about something you published." : "";
 
   async function publish() {
     setState({ kind: "busy" });
@@ -81,6 +101,7 @@ export function PublishPanel({ record, version }: { record: ToolRecord; version:
             Anyone will be able to open, use and copy version {version.number} of <strong>{version.tool.manifest.title}</strong>: its title,
             description and code. Your saved progress and other versions stay private.
           </p>
+          {warning && <p className={c("small error")} role="status" data-testid="publish-warning">Note from the admins: {warning}</p>}
           <label>
             <span className={c("small")}>Show my name as</span>
             <input type="text" maxLength={40} value={name} data-testid="publish-name" onChange={(event) => setName(event.target.value)} />

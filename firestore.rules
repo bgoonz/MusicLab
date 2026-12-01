@@ -269,13 +269,49 @@ service cloud.firestore {
     }
 
     // Community: tools people chose to publish. Anyone can read; only the publisher can change one.
+    // Publisher moderation (phase 11): admins warn or ban an account; the account can read its own
+    // record so the app can explain. A ban stops publishing and reviewing.
+    function notBanned() {
+      return !exists(/databases/$(database)/documents/moderation/$(request.auth.uid))
+        || get(/databases/$(database)/documents/moderation/$(request.auth.uid)).data.status != 'banned';
+    }
+
+    match /moderation/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow delete: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['uid', 'status', 'note', 'name', 'at', 'by'])
+        && request.resource.data.uid == uid
+        && request.resource.data.status in ['warned', 'banned']
+        && request.resource.data.note is string && request.resource.data.note.size() <= 500;
+    }
+
+    // Feature flags, flipped on the admin page and read by everyone.
+    match /flags/{docId} {
+      allow read: if true;
+      allow delete: if isAdmin();
+      allow create, update: if isAdmin() && docId == 'public'
+        && request.resource.data.keys().hasOnly(['flags', 'updatedAt'])
+        && request.resource.data.flags is map && request.resource.data.flags.size() <= 50;
+    }
+
+    // One site-wide announcement, written by admins and shown to everyone.
+    match /announcements/{docId} {
+      allow read: if true;
+      allow delete: if isAdmin();
+      allow create, update: if isAdmin() && docId == 'current'
+        && request.resource.data.keys().hasOnly(['text', 'tone', 'until', 'updatedAt'])
+        && request.resource.data.text is string && request.resource.data.text.size() <= 300
+        && request.resource.data.tone in ['info', 'warning'];
+    }
+
     match /community/{publishedId} {
       allow read: if true;
-      allow create: if request.auth != null
+      allow create: if request.auth != null && notBanned()
         && request.resource.data.id == publishedId
         && request.resource.data.ownerId == request.auth.uid
         && validPublished(request.resource.data);
-      allow update: if request.auth != null
+      allow update: if request.auth != null && notBanned()
         && resource.data.ownerId == request.auth.uid
         && request.resource.data.ownerId == request.auth.uid
         && request.resource.data.id == publishedId
@@ -294,7 +330,7 @@ service cloud.firestore {
     // Ratings out of 10 and short reviews, one per person per tool. Anyone can read them.
     match /reviews/{reviewId} {
       allow read: if true;
-      allow create, update: if request.auth != null
+      allow create, update: if request.auth != null && notBanned()
         && request.resource.data.uid == request.auth.uid
         && reviewId == request.resource.data.toolKey + '__' + request.auth.uid
         && request.resource.data.toolKey is string && request.resource.data.toolKey.size() <= 200

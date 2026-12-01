@@ -176,6 +176,11 @@ export function createFreeApp(deps: FreeAppDeps) {
     if (!response.ok) return c.json({ error: `The TURN service answered ${response.status}.` }, 502);
     const json = (await response.json()) as { iceServers?: unknown };
     return c.json({ iceServers: json.iceServers ?? [] });
+  // The shared budget for this period (for the admin dashboard's alert; it holds no personal data).
+  app.get("/free/budget", async (c) => {
+    const { period, capMicro, resetsAt } = budgetPeriod(config, now());
+    const budget = await store.budget(period);
+    return c.json({ period, capMicro, resetsAt, ...budget });
   });
 
   /**
