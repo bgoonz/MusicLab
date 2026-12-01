@@ -32,6 +32,13 @@ export interface FreeConfig {
     automaticTax: boolean;
     /** Paid checkout needs a Firebase App Check token too (APP_CHECK="true"; decision 15). */
     appCheck: boolean;
+    /**
+     * Credit charged for one hour of TURN relay in a live lesson. Cloudflare bills about $0.05 per GB
+     * past 1,000 GB a month, and an hour of a relayed lesson is a few GB, so $1 is several times the cost.
+     */
+    turnHourUsd: number;
+    /** Relay hours one account can buy per day, which bounds what one person can run up. */
+    turnDailyHours: number;
   };
 }
 
@@ -64,6 +71,8 @@ export function readConfig(env: Record<string, unknown>): FreeConfig {
       holdUsd: number("PAID_HOLD_USD", 1),
       automaticTax: String(env.STRIPE_TAX ?? "") === "true",
       appCheck: String(env.APP_CHECK ?? "") === "true",
+      turnHourUsd: number("TURN_HOUR_USD", 1),
+      turnDailyHours: number("TURN_DAILY_HOURS", 4),
     },
   };
 }

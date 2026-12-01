@@ -192,18 +192,42 @@ export function createFreeApp(deps: FreeAppDeps) {
     return c.json(status);
   });
 
-  // Short-lived TURN relay credentials for a live lesson (24 hours). Only for signed-in users.
-  app.get("/free/turn", async (c) => {
+  // What the TURN relay costs, so the live lesson page can say so before anyone pays.
+  app.get("/free/turn", (c) => {
     c.header("Cache-Control", "no-store");
-    if (!deps.turn) return c.json({ error: "No TURN relay is set up." }, 404);
+    return c.json({ available: Boolean(deps.turn && deps.ledger), hourMicro: toMicro(config.billing.turnHourUsd), dailyHours: config.billing.turnDailyHours });
+  });
+
+  // One hour of TURN relay for a live lesson, paid from credits up front. The relay is the only part
+  // of a live lesson that costs Practice Lab money, so it's priced well above what it can cost, and
+  // each account can buy only a few hours a day. Direct (peer-to-peer) calls stay free.
+  app.post("/free/turn", async (c) => {
+    c.header("Cache-Control", "no-store");
+    if (!deps.turn || !deps.ledger) return c.json({ error: "The relay isn't set up.", code: "unavailable" }, 404);
+    if (!(await appChecked(c))) return c.json({ error: APP_CHECK_FAILED, code: "app_check" }, 403);
+    const ledger = deps.ledger;
+    const uid = c.get("uid");
+    const at = now().getTime();
+    const prefix = "turn:";
+    if ((await ledger.countHolds(uid, prefix, at - 86_400_000)) >= config.billing.turnDailyHours) {
+      return c.json({ error: `You've used the relay for ${config.billing.turnDailyHours} hours in the last day. It opens again tomorrow.`, code: "turn_daily_limit" }, 429);
+    }
+    const holdId = `${prefix}${newId()}`;
+    const price = toMicro(config.billing.turnHourUsd);
+    const held = await ledger.hold({ id: holdId, uid, amountMicro: price, now: at });
+    if (!held.ok) return c.json({ error: "The relay costs credit, and you don't have enough. Buy credits in Settings.", code: "no_credits" }, 402);
     const response = await (deps.turn.fetch ?? fetch)(`https://rtc.live.cloudflare.com/v1/turn/keys/${deps.turn.keyId}/credentials/generate`, {
       method: "POST",
       headers: { Authorization: `Bearer ${deps.turn.apiToken}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ ttl: 86_400 }),
-    });
-    if (!response.ok) return c.json({ error: `The TURN service answered ${response.status}.` }, 502);
+      body: JSON.stringify({ ttl: 3_600 }),
+    }).catch(() => null);
+    if (!response?.ok) {
+      await ledger.settle({ id: holdId, costMicro: 0, ok: false, now: at });
+      return c.json({ error: `The relay service didn't answer${response ? ` (${response.status})` : ""}. You weren't charged.` }, 502);
+    }
+    await ledger.settle({ id: holdId, costMicro: price, ok: true, now: at });
     const json = (await response.json()) as { iceServers?: unknown };
-    return c.json({ iceServers: json.iceServers ?? [] });
+    return c.json({ iceServers: json.iceServers ?? [], expiresAt: at + 3_600_000, chargedMicro: price });
   });
 
   // The shared budget for this period (for the admin dashboard's alert; it holds no personal data).

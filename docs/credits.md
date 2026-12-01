@@ -43,6 +43,7 @@ Amounts are integers in millionths of a US dollar of **model cost** (what OpenRo
   2. Build the app with `VITE_APP_CHECK_SITE_KEY` set to that site key.
   3. Set `APP_CHECK_PROJECT_NUMBER` (Project settings → General) in `wrangler.toml`, deploy, check checkout works, then set `APP_CHECK = "true"`.
 - **Subscriptions** (Pro, Teacher) come after credit packs.
+- **The live-lesson relay is paid (decided 1 December).** Direct calls are free. The TURN relay, the one part of a live lesson that costs money (Cloudflare: 1,000 GB a month free, then $0.05 per GB), costs **$1 of credit per hour**, taken up front when someone chooses "Use the relay" after a direct call fails. Each purchase is a one-hour credential, and an account can buy at most **4 hours a day**. An hour of a relayed lesson is a few GB, so even past the free tier the price is several times the cost, and with packs at cost plus 40% the person pays $1.40. A failed credential request is charged nothing. Change the price and the daily limit with `TURN_HOUR_USD` and `TURN_DAILY_HOURS` in `wrangler.toml`. Code: `POST /free/turn` in `apps/worker/src/app.ts`, `live/useIceServers.ts`.
 
 ## Checks
 

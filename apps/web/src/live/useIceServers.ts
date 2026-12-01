@@ -1,28 +1,84 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useServices } from "../app/services";
+import { appCheckHeaders } from "../services/app-check";
 import { FREE_API } from "../services/generation";
 import { STUN } from "./useCall";
 
 /**
- * STUN, plus short-lived TURN relay credentials from the Worker when it has them (Cloudflare
- * Realtime TURN). A relay lets calls connect on networks that block direct peer-to-peer traffic.
- * Without the Worker or its TURN secrets, calls use STUN only.
+ * Calls connect directly (STUN only), which is free. On networks that block direct calls, the
+ * person can buy an hour of TURN relay (Cloudflare Realtime) with credits: the relay is the only
+ * part of a live lesson that costs Practice Lab money, so it's paid for up front. A bought hour is
+ * kept for this room in the tab, so reloading the page to reconnect through it doesn't charge again.
  */
-export function useIceServers(): RTCIceServer[] {
+
+export interface RelayOffer {
+  /** Whether the relay can be bought at all (the Worker has TURN and credits set up). */
+  available: boolean;
+  hourMicro: number;
+  dailyHours: number;
+}
+
+interface Bought {
+  iceServers: RTCIceServer[];
+  expiresAt: number;
+}
+
+const key = (roomId: string) => `practice-lab:relay:${roomId}`;
+
+function bought(roomId: string): Bought | null {
+  try {
+    const value = JSON.parse(sessionStorage.getItem(key(roomId)) ?? "null") as Bought | null;
+    return value && value.expiresAt > Date.now() + 60_000 && Array.isArray(value.iceServers) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+export function useIceServers(roomId: string) {
   const { auth } = useServices();
-  const [servers, setServers] = useState<RTCIceServer[]>(STUN);
+  const [relay] = useState(() => bought(roomId));
+  const [offer, setOffer] = useState<RelayOffer | null>(null);
+  const [state, setState] = useState<{ kind: "idle" | "buying" } | { kind: "error"; message: string }>({ kind: "idle" });
+
   useEffect(() => {
     if (!FREE_API) return;
     let live = true;
     void auth.idToken().then(async (token) => {
       if (!token) return;
       const response = await fetch(`${FREE_API}/free/turn`, { headers: { Authorization: `Bearer ${token}` } });
-      if (!response.ok) return;
-      const json = (await response.json()) as { iceServers?: RTCIceServer | RTCIceServer[] };
-      const turn = json.iceServers ? (Array.isArray(json.iceServers) ? json.iceServers : [json.iceServers]) : [];
-      if (live && turn.length) setServers([...STUN, ...turn]);
+      if (live && response.ok) setOffer((await response.json()) as RelayOffer);
     }).catch(() => {});
     return () => { live = false; };
   }, [auth]);
-  return servers;
+
+  /** Pay for an hour of relay, then reload so the call reconnects through it. */
+  const buyRelay = useCallback(async () => {
+    setState({ kind: "buying" });
+    try {
+      const token = await auth.idToken();
+      if (!token) throw new Error("Sign in to use the relay.");
+      const response = await fetch(`${FREE_API}/free/turn`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", ...(await appCheckHeaders()) },
+        body: "{}",
+      });
+      const json = (await response.json()) as { iceServers?: RTCIceServer | RTCIceServer[]; expiresAt?: number; error?: string };
+      if (!response.ok || !json.iceServers || !json.expiresAt) throw new Error(json.error ?? "Couldn't get the relay.");
+      const iceServers = Array.isArray(json.iceServers) ? json.iceServers : [json.iceServers];
+      sessionStorage.setItem(key(roomId), JSON.stringify({ iceServers, expiresAt: json.expiresAt } satisfies Bought));
+      location.reload();
+    } catch (error) {
+      setState({ kind: "error", message: (error as Error).message });
+    }
+  }, [auth, roomId]);
+
+  return {
+    iceServers: relay ? [...STUN, ...relay.iceServers] : STUN,
+    /** When the bought relay hour ends, if this tab is using one. */
+    relayUntil: relay?.expiresAt ?? null,
+    offer,
+    buyRelay,
+    buying: state.kind === "buying",
+    relayError: state.kind === "error" ? state.message : null,
+  };
 }

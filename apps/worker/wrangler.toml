@@ -44,6 +44,9 @@ BILLING_LIVE = "false"
 # the markup (about 9% of a $5 pack, 3% of a $25 one).
 CREDIT_PACKS = "small:500:3571429,medium:1000:7142857,large:2500:17857143"
 PAID_HOLD_USD = "1"
+# Live-lesson TURN relay: credit per one-hour credential, and hours one account can buy per day.
+TURN_HOUR_USD = "1"
+TURN_DAILY_HOURS = "4"
 # Sales tax and VAT by Stripe Tax (decision 15). Turn Stripe Tax on and add your registrations in
 # the Stripe dashboard first, or checkout fails.
 STRIPE_TAX = "true"

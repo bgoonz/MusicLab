@@ -85,8 +85,8 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
   const ended = room?.status === "ended" || left;
   const active = Boolean(role && claimed && room && !ended && !superseded);
 
-  const iceServers = useIceServers();
-  const call = useCall({ db, room, role, uid: user.id, session, music, active, iceServers });
+  const relay = useIceServers(roomId);
+  const call = useCall({ db, room, role, uid: user.id, session, music, active, iceServers: relay.iceServers });
   const metronome = useSharedMetronome(call.channel, role);
   const [metroBpm, setMetroBpm] = useState(80);
   const onPhrase = useCallback((text: string) => void addSegment(db, roomId, user, text).catch(() => {}), [db, roomId, user]);
@@ -190,6 +190,7 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
         </div>
         {!ended && <StatusLine status={call.status} stats={call.stats} />}
       </div>
+      {!ended && <RelayNote relay={relay} failed={call.status === "failed"} />}
 
       {problem && <p className={c("error")} role="alert">{problem}</p>}
       {call.mediaError && <p className={c("error")} role="alert">{call.mediaError}</p>}
@@ -327,6 +328,37 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
   );
 }
 
+const dollars = (micro: number) => `$${(micro / 1_000_000).toFixed(2)}`;
+
+/**
+ * Direct calls are free. When one can't connect, offer the paid relay with its price; while a bought
+ * relay hour lasts, say until when.
+ */
+function RelayNote({ relay, failed }: { relay: ReturnType<typeof useIceServers>; failed: boolean }) {
+  if (relay.relayUntil) {
+    const until = new Date(relay.relayUntil).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+    return <p className={c("muted small")} data-testid="relay-active">Using the relay until {until}. After that, reload to connect directly again, or buy another hour.</p>;
+  }
+  if (!failed) return null;
+  const offer = relay.offer;
+  if (!offer?.available) return <p className={c("muted small")}>Try another network, or ask the other person to.</p>;
+  return (
+    <div className={c("banner")} data-testid="relay-offer">
+      <p>
+        <strong>Connect through the relay?</strong> It routes the call through Cloudflare when a network blocks direct calls.
+        One hour costs {dollars(offer.hourMicro)} of credit, taken now (up to {offer.dailyHours} hours a day). Only one of you needs it.
+      </p>
+      <div className={c("row")}>
+        <button type="button" className={c("primary")} data-testid="relay-buy" disabled={relay.buying} onClick={() => void relay.buyRelay()}>
+          {relay.buying ? "Connecting…" : `Use the relay for 1 hour (${dollars(offer.hourMicro)})`}
+        </button>
+        <Link to="/settings">Buy credits</Link>
+      </div>
+      {relay.relayError && <p className={c("error")} role="alert">{relay.relayError}</p>}
+    </div>
+  );
+}
+
 function StatusLine({ status, stats }: { status: CallStatus; stats: CallStats | null }) {
   const label: Record<CallStatus, string> = {
     starting: "Starting camera and microphone…",
@@ -334,7 +366,7 @@ function StatusLine({ status, stats }: { status: CallStatus; stats: CallStats | 
     connecting: "Connecting…",
     connected: "Connected",
     reconnecting: "Reconnecting…",
-    failed: "Couldn't connect. One of your networks may block direct calls; try another network.",
+    failed: "Couldn't connect. One of your networks may block direct calls.",
     ended: "Ended",
   };
   const tone = status === "connected" ? "good" : status === "failed" ? "bad" : status === "reconnecting" || status === "connecting" ? "warn" : "";

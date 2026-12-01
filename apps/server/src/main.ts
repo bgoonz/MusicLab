@@ -14,7 +14,8 @@ const apiKey = process.env.OPENROUTER_API_KEY?.trim();
 const defaultModel = process.env.OPENROUTER_MODEL?.trim() || DEFAULT_MODEL;
 const effortSetting = process.env.PRACTICE_LAB_EFFORT?.trim() as Effort | undefined;
 const defaultEffort: Effort = effortSetting && EFFORTS.includes(effortSetting) ? effortSetting : "medium";
-const port = Number(process.env.PORT ?? 8787);
+// API_PORT, not PORT: dev tools set PORT for the web app, and the API must stay where Vite proxies (8787).
+const port = Number(process.env.API_PORT ?? 8787);
 
 const app = createApp({
   chat: apiKey ? createOpenRouterModel({ apiKey, referer: process.env.PRACTICE_LAB_URL }) : null,

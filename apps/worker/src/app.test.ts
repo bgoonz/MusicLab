@@ -24,7 +24,7 @@ const fix = (base: unknown) => ({ mode: "repair", base, errors: ["Oops"] });
 const LESSON_REPLY = "```json\n" + JSON.stringify({ title: "Ear training", summary: "We worked on fifths.", topics: ["intervals"], notes: "## Fifths", plan: [] }) + "\n```";
 const PLAN_REPLY = '```json\n{"reply":"Rest tomorrow.","actions":[]}\n```';
 
-function setup(options: { config?: Partial<FreeConfig>; reply?: string | ((request: CompletionRequest) => string); cost?: number; now?: Date; ledger?: CreditLedger; stripe?: { secretKey: string; webhookSecret: string; fetch?: typeof fetch }; codeSecret?: string } = {}) {
+function setup(options: { config?: Partial<FreeConfig>; reply?: string | ((request: CompletionRequest) => string); cost?: number; now?: Date; ledger?: CreditLedger; stripe?: { secretKey: string; webhookSecret: string; fetch?: typeof fetch }; codeSecret?: string; turn?: { keyId: string; apiToken: string; fetch?: typeof fetch } } = {}) {
   const config: FreeConfig = {
     ...readConfig({ FIREBASE_PROJECT_ID: "p", APP_ORIGINS: APP, LAUNCH_ENDS: "2026-12-31" }),
     ...options.config,
@@ -49,6 +49,7 @@ function setup(options: { config?: Partial<FreeConfig>; reply?: string | ((reque
     ...(options.ledger ? { ledger: options.ledger } : {}),
     ...(options.stripe ? { stripe: options.stripe } : {}),
     ...(options.codeSecret ? { codeSecret: options.codeSecret } : {}),
+    ...(options.turn ? { turn: options.turn } : {}),
     now: () => clock,
   });
   const request = (path: string, init: { user?: string; body?: unknown; origin?: string } = {}) =>
@@ -266,11 +267,67 @@ describe("credits endpoint", () => {
   });
 });
 
+describe("the paid TURN relay", () => {
+  const turn = (ok = true) => {
+    const calls: string[] = [];
+    const fetcher = (async (_url: string, init: RequestInit) => {
+      calls.push(String(init.body));
+      return ok ? Response.json({ iceServers: { urls: ["turn:turn.example"], username: "u", credential: "c" } }) : new Response("no", { status: 500 });
+    }) as unknown as typeof fetch;
+    return { calls, config: { keyId: "k", apiToken: "t", fetch: fetcher } };
+  };
+
+  it("says what an hour costs before anyone pays", async () => {
+    const response = await setup({ ledger: new CreditLedger(d1()), turn: turn().config }).request("/free/turn", { user: "a" });
+    expect(await response.json()).toEqual({ available: true, hourMicro: 1_000_000, dailyHours: 4 });
+  });
+
+  it("charges an hour of credit up front for a one-hour credential", async () => {
+    const ledger = new CreditLedger(d1());
+    await ledger.credit({ uid: "a", kind: "purchase", amountMicro: 1_500_000, ref: "p1", now: 1 });
+    const relay = turn();
+    const app = setup({ ledger, turn: relay.config });
+    const response = await app.request("/free/turn", { user: "a", body: {} });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ iceServers: { urls: ["turn:turn.example"] }, chargedMicro: 1_000_000 });
+    expect(JSON.parse(relay.calls[0]!)).toEqual({ ttl: 3_600 });
+    expect((await ledger.balance("a")).availableMicro).toBe(500_000);
+    // Not enough left for another hour: refused, and no credential is made.
+    const again = await app.request("/free/turn", { user: "a", body: {} });
+    expect(again.status).toBe(402);
+    expect(relay.calls).toHaveLength(1);
+  });
+
+  it("charges nothing when the relay service fails", async () => {
+    const ledger = new CreditLedger(d1());
+    await ledger.credit({ uid: "a", kind: "purchase", amountMicro: 2_000_000, ref: "p1", now: 1 });
+    const response = await setup({ ledger, turn: turn(false).config }).request("/free/turn", { user: "a", body: {} });
+    expect(response.status).toBe(502);
+    expect((await ledger.balance("a")).availableMicro).toBe(2_000_000);
+  });
+
+  it("limits each account to a few relay hours a day", async () => {
+    const ledger = new CreditLedger(d1());
+    await ledger.credit({ uid: "a", kind: "purchase", amountMicro: 10_000_000, ref: "p1", now: 1 });
+    const app = setup({ ledger, turn: turn().config, config: { billing: { ...readConfig({ FIREBASE_PROJECT_ID: "p" }).billing, turnDailyHours: 2 } } });
+    expect((await app.request("/free/turn", { user: "a", body: {} })).status).toBe(200);
+    expect((await app.request("/free/turn", { user: "a", body: {} })).status).toBe(200);
+    const third = await app.request("/free/turn", { user: "a", body: {} });
+    expect(third.status).toBe(429);
+    expect((await ledger.balance("a")).availableMicro).toBe(8_000_000);
+  });
+
+  it("needs a signed-in user", async () => {
+    const response = await setup({ ledger: new CreditLedger(d1()), turn: turn().config }).request("/free/turn", { body: {} });
+    expect(response.status).toBe(401);
+  });
+});
+
 describe("buying and spending credits", () => {
   const live = (ledger: CreditLedger, fetcher?: typeof fetch) =>
     setup({
       ledger,
-      config: { billing: { live: true, holdUsd: 1, automaticTax: false, appCheck: false, packs: [{ id: "small", priceCents: 500, creditMicro: 2_500_000 }] } },
+      config: { billing: { live: true, holdUsd: 1, automaticTax: false, appCheck: false, turnHourUsd: 1, turnDailyHours: 4, packs: [{ id: "small", priceCents: 500, creditMicro: 2_500_000 }] } },
       stripe: { secretKey: "sk_test", webhookSecret: "whsec_test", ...(fetcher ? { fetch: fetcher } : {}) },
     });
 

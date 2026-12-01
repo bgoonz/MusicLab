@@ -149,6 +149,15 @@ export class CreditLedger {
     return { chargedMicro: charged };
   }
 
+  /** How many of this person's holds with ids starting `prefix` were made since `since`. */
+  async countHolds(uid: string, prefix: string, since: number): Promise<number> {
+    const row = await this.db
+      .prepare("SELECT COUNT(*) AS n FROM credit_holds WHERE uid = ? AND substr(id, 1, ?) = ? AND created_at >= ?")
+      .bind(uid, prefix.length, prefix, since)
+      .first<{ n: number }>();
+    return row?.n ?? 0;
+  }
+
   /** Release holds whose requests never settled, without charging. */
   async expireStale(now: number) {
     for (;;) {

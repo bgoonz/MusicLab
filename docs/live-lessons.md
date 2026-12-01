@@ -49,7 +49,7 @@ This was written in a workspace without the project's dependencies installed, so
 
 ## Added in the follow-up
 
-- **TURN relay.** `GET /free/turn` on the Worker returns 24-hour Cloudflare Realtime TURN credentials when the `TURN_KEY_ID` and `TURN_KEY_API_TOKEN` secrets are set (create a TURN key in the Cloudflare dashboard). The room fetches them (`useIceServers`) and adds them to STUN; without them calls use STUN only.
+- **TURN relay (paid).** Calls try a direct connection first, with STUN only, which costs nothing. If it fails, the room offers the relay: `POST /free/turn` charges $1 of credit and returns a one-hour Cloudflare Realtime TURN credential (at most 4 a day per account; see [credits](credits.md)). The page keeps the credential for that room in the tab and reloads to reconnect through it. `GET /free/turn` only reports the price. It needs the `TURN_KEY_ID` and `TURN_KEY_API_TOKEN` secrets and the credit ledger; without them the room suggests trying another network.
 - **Signal cleanup.** The host deletes candidates from earlier connections when it offers a new one, and all of them when the lesson ends.
 - **Shared metronome.** A data channel beside the call lines up the two clocks (NTP-style pings, best half of the samples) and agrees a start time in the host's clock; each side plays its own click at the same moment. Both people hear the beat together, though each still hears the other's playing late by the network delay.
 
