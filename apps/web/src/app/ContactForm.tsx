@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { FREE_API } from "../services/generation";
 import { classes } from "./classes";
 import styles from "./ContactForm.module.css";
 
@@ -17,18 +18,19 @@ interface ContactFormProps {
   intro?: ReactNode;
   messageLabel?: string;
   sendLabel?: string;
-  /** Shown in place of the form once the message is sent. */
+  /** Shown above the form once a message is sent; the form stays, empty, for another one. */
   sent: ReactNode;
+  /** Also file the message (never the email) as a public GitHub issue, so requests become a work queue. */
+  fileIssue?: boolean;
 }
 
 /** A message (and optional reply email) sent straight to the maintainer through Formspree. */
-export function ContactForm({ subject, page = "", intro, messageLabel = "Message", sendLabel = "Send", sent }: ContactFormProps) {
+export function ContactForm({ subject, page = "", intro, messageLabel = "Message", sendLabel = "Send", sent, fileIssue = false }: ContactFormProps) {
   const [message, setMessage] = useState("");
   const [email, setEmail] = useState("");
   const [state, setState] = useState<SendState>({ kind: "idle" });
 
   if (!FEEDBACK_FORM) return <p className={c("muted")}>The contact form isn't set up on this copy of Practice Lab.</p>;
-  if (state.kind === "sent") return <>{sent}</>;
 
   async function send() {
     setState({ kind: "sending" });
@@ -41,6 +43,14 @@ export function ContactForm({ subject, page = "", intro, messageLabel = "Message
       if (!response.ok) {
         const body = (await response.json().catch(() => null)) as { errors?: { message: string }[] } | null;
         throw new Error(body?.errors?.map((e) => e.message).join(" ") || `The form service answered ${response.status}.`);
+      }
+      // The issue is a copy for the work queue: the email is what counts, so a failure here is ignored.
+      if (fileIssue && FREE_API) {
+        void fetch(`${FREE_API}/feedback`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: message.trim(), page }),
+        }).catch(() => undefined);
       }
       setState({ kind: "sent" });
       setMessage("");
@@ -58,9 +68,10 @@ export function ContactForm({ subject, page = "", intro, messageLabel = "Message
       }}
     >
       {intro}
+      {state.kind === "sent" && <div className={c("feedback-sent")} role="status">{sent}</div>}
       <label>
         <span>{messageLabel}</span>
-        <textarea required rows={7} maxLength={5000} value={message} data-testid="feedback-message" onChange={(event) => setMessage(event.target.value)} />
+        <textarea required rows={7} maxLength={5000} value={message} data-testid="feedback-message" onChange={(event) => { setMessage(event.target.value); if (state.kind === "sent") setState({ kind: "idle" }); }} />
       </label>
       <label>
         <span>Your email <span className={c("muted")}>(optional, if you'd like a reply)</span></span>
@@ -72,7 +83,10 @@ export function ContactForm({ subject, page = "", intro, messageLabel = "Message
         </button>
         {state.kind === "error" && <span className={c("error")} role="alert">Couldn't send: {state.message}</span>}
       </div>
-      <p className={c("muted small")}>Sent with Formspree. Your message and email (if you give one) are only used to read and answer it.</p>
+      <p className={c("muted small")}>
+        Sent with Formspree. Your message and email (if you give one) are only used to read and answer it.
+        {fileIssue && FREE_API && " Your message (never your email) is also posted as an issue on Practice Lab's public GitHub page, so requests can be tracked: leave out anything private."}
+      </p>
     </form>
   );
 }

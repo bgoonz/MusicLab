@@ -1,3 +1,6 @@
 .feedback-form { display: grid; gap: 14px; }
 .feedback-form label { display: grid; gap: 4px; font-size: 13px; font-weight: 500; }
 .feedback-form textarea, .feedback-form input { padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-size: 15px; font-weight: 400; }
+.feedback-sent { padding: 10px 14px; border-radius: 10px; background: color-mix(in srgb, var(--good, #2f8f5b) 14%, var(--surface)); }
+.feedback-sent p { margin: 0; }
+.feedback-sent p + p { margin-top: 4px; }

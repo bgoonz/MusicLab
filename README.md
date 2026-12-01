@@ -243,7 +243,9 @@ There is no API server on the live site, so the app never calls `/api`.
 ends up in the public site.
 
 - `formspreeForm`: the id from a [Formspree](https://formspree.io) form's endpoint
-  (`https://formspree.io/f/<id>`). Turns on the **Send feedback** link.
+  (`https://formspree.io/f/<id>`). Turns on the **Send feedback** link. Feedback is also filed as
+  GitHub issues in the Worker's `FEEDBACK_REPO` once its `GITHUB_TOKEN` secret is set
+  (a fine-grained token with Issues: read and write on that repository only).
 - Google Search Console verification and sitemap: see [docs/search-and-indexing.md](docs/search-and-indexing.md).
 - `cloudflareAnalyticsToken`: a [Cloudflare Web Analytics](https://www.cloudflare.com/web-analytics/)
   site token. Adds its cookie-free page-view counting.

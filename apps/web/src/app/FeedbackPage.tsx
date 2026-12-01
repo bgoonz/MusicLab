@@ -16,10 +16,11 @@ export function FeedbackPage() {
       <ContactForm
         subject="Practice Lab feedback"
         page={from}
+        fileIssue
         intro={<p className="muted">Ideas, bugs, a tool you wish existed: it all goes straight to the person who builds Practice Lab.</p>}
         sent={
           <>
-            <p data-testid="feedback-sent">Thanks! Your message was sent.</p>
+            <p data-testid="feedback-sent">Thanks! Your message was sent. Got another? Write it below.</p>
             <p><Link to={from || "/"}>Back to practicing</Link></p>
           </>
         }
