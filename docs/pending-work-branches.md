@@ -4,18 +4,18 @@
 
 - what each branch contains and how far it was checked;
 - what's still missing;
-- the decisions that block the rest ([Decisions needed](#decisions-needed));
+- the decisions, answered on 1 December, and what was built from them ([Decisions](#decisions-answered-1-december));
 - how to land it.
 
 ## Start here: `put-together`
 
-`put-together` (commit `a11a36e`) is `main` with all 15 branches merged (the 12 below plus `feature/no-ai-mode`, `feature/admin-services` and `feature/guided-experience`), in the order of the table below, plus one commit fixing the conflict resolutions:
+`put-together` (commit `b657ca1`) is `main` with all 16 branches merged (the 12 below plus `feature/no-ai-mode`, `feature/admin-services`, `feature/guided-experience` and `decisions-1-dec`), in the order of the table below, plus one commit fixing the conflict resolutions:
 
 - Seven files conflicted, all with lines added next to each other: the Worker `app.ts` and `index.ts`, `App.tsx`, `PublishPanel.tsx`, `firestore.rules`, `firebase.json` and one e2e spec. The fixes are listed in the branch's last commit message.
 - `firestore.rules` and `firebase.json` were rebuilt from `main` by applying each branch's own diff in turn.
 - Checked there: all 91 changed TypeScript files parse, JSON parses, every branch's additions to `App.tsx` and the Worker are present, and the standalone unit tests pass (see below).
 
-**Recommended path:** check out `put-together`, run `npm install && npm run check`, fix what fails, try the new pages with `npm run dev`, then merge it into `main` in one go, or split it back into the phase branches if you'd rather land them one at a time.
+**Recommended path (decision 19):** land `put-together` in one go. The branches now build on each other (No AI mode, the page tips and the decisions all touch features from several phases), and the conflicts are already resolved there, so splitting it back up costs more than it saves. Check out `put-together`, run `npm install && npm run check`, fix what fails, try every page with `npm run dev` (the page tips and `/start` are a good tour), deploy to a preview channel, then open one pull request into `main`. Review it phase by phase using each branch's own diff. Keep `BILLING_LIVE` off until the money setup below is done.
 
 ## How far it was checked
 
@@ -48,7 +48,8 @@ All branch from `main` at `cd0fe92`, except `phase-19-payments`, which builds on
 | `feature/no-ai-mode` | New: a setting that turns AI off | `de95ffb` | none (UI; e2e test written) |
 | `feature/admin-services` | New: every outside service in the admin panel | `1d3ebb5` | 2 (`services`) |
 | `feature/guided-experience` | New: page tips and a "How it fits together" page (built on `put-together`) | `a11a36e` | 6 (`tour`) |
-| `put-together` | All of the above, merged | `a11a36e` | all of the above, rerun on the merge |
+| `decisions-1-dec` | The answers to the decisions (built on `put-together`) | `b657ca1` | 17 (`codes`, `moderation`, `publish-check`, `completion-codes`, `public-profiles` rename, ledger refund) |
+| `put-together` | All of the above, merged | `b657ca1` | all of the above, rerun on the merge |
 
 ### `feature/live-lessons`
 
@@ -180,42 +181,48 @@ All branch from `main` at `cd0fe92`, except `phase-19-payments`, which builds on
 
 - **Phase 13:** the pending redeploy of the free-build Worker. It's an ops task for someone with Cloudflare access: rerun the Worker deploy.
 - **Phase 20:** manual device passes (iOS and Android audio, Bluetooth and MIDI disconnects, screen readers). These are a release checklist.
-- **Live practice room:** blocked on the moderation and retention decisions below.
+- **Live practice room:** not now (decision 10). The live lesson room is separate and is built.
+- **Trending on Discover** and **group lessons**: waiting (decisions 5 and 17).
+- **Pro and Teacher subscriptions**: after credit packs (decision 12).
 
-## Decisions needed
+## Decisions answered (1 December)
 
-Each of these blocks remaining work. A short answer is enough; the branch and file to change are given.
+Answered by Bryan on 1 December and built on `decisions-1-dec` (now in `put-together`) unless it says otherwise.
 
-**Product and design**
+| # | Decision | Answer | What was done |
+|---|---|---|---|
+| 1 | Header navigation | Keep all ten; show the main ones, with a hamburger "All" menu | Header: Library, Calendar, Lessons, Community, New tool (and Admin). "☰ All" lists every page by group; on phones the menu is the grouped list. `App.tsx` |
+| 2 | Demo on About | Claude's call | A live, working tool (the Interval Ear Trainer) on the About page: it shows the product better than a video and never goes stale. `AboutPage.tsx` |
+| 3 | Instrument and level lists | Keep | No change |
+| 4 | Post ratings | 10-point, like tools | Posts use the tools' ratings and reviews (key `post:<id>`); likes are gone from the page |
+| 5 | Trending on Discover | Wait for traffic | Not built |
+| 6 | Username changes | 30-day cooldown | Enforced in the app and in `firestore.rules` (`usernameChangedAt`); the first name can change once straight away |
+| 7 | Publish-time check | AI moderation, cheapest model | `POST /free/moderate` on the Worker. Set `MODERATION_MODEL` to the cheapest model on OpenRouter that does the job (default: the assists model on low effort); it's charged to the free budget. Block stops publishing; flag publishes and files a report; skipped with No AI on |
+| 8 | Completion codes | Yes: time spent | Worker-signed codes capped at real elapsed time; recaps carry them; the teacher's page verifies them. Needs the `PRACTICE_CODE_SECRET` secret |
+| 9 | Live transcripts | 30 days; encourage saving as a lesson | `expiresAt` on rooms and transcript lines; the pages say so and nudge saving to Lessons. Needs the TTL policies below. Recording consent: a banner (unchanged) |
+| 10 | Live practice room | Not now (unless it's the lesson room, which it isn't) | Not built |
+| 11 | Credit packs | Never expire; 40% instead of 100% | `CREDIT_PACKS`: $5 → $3.57, $10 → $7.14, $25 → $17.86 of AI |
+| 12 | Subscriptions | After credit packs | Not built |
+| 13 | Credit terms | Refund on request; refund what's left on deletion | `POST /free/credits/refund` sets unused credit aside and records `refund_requests`; you refund in Stripe within 10 days. Terms updated |
+| 14 | Own key and credits | Own key first; explain it clearly | Already the order; Settings now explains it step by step, with the 40% markup |
+| 15 | Going live | App Check first; Stripe Tax | Both built, switched by `APP_CHECK` and `STRIPE_TAX`; setup in [credits.md](credits.md) |
+| 16 | Free budget | $100 if it's for everyone | It's one budget for all free accounts: `MONTHLY_CAP_USD = "100"` |
+| 17 | Group lessons | Not now | Not built |
+| 18 | TURN relay | Yes, Bryan creates the key | Steps below |
+| 19 | Merging | Claude's call | All at once through `put-together` (see [Start here](#start-here-put-together)) |
+| 20 | Search Console property | URL prefix `https://practicelabmusic.com/` | Already what the admin link uses |
+| 21 | Page tips | Open on a first visit | Already the behaviour |
 
-1. **Header navigation.** `put-together` adds Repertoire, Live, Your audio and Discover, ten links in all. Keep them all, group some under a "More" menu, or move some elsewhere (Live under Lessons, say)? (`apps/web/src/app/App.tsx`)
-2. **Product demo on About** (phase 18): a short screen recording, an interactive walkthrough, or a live embedded tool? And which flow should it show?
-3. **Instrument and level lists** (phase 14) are placeholders: piano and keys, guitar, bass, voice, strings, winds and brass, drums and percussion; beginner to advanced. Keep them or change them? (`services/community.ts`)
-4. **Post ratings** (phase 15): should posts get the tools' 10-point rating, likes only (current), or no public scores?
-5. **Trending on Discover** (phase 15): build it now with a simple formula (recent unique views and likes with time decay), or wait for traffic?
-6. **Username changes** (phase 15): a cooldown between renames, and how long (30 days?)? Should an old name be held for a while so links don't go to someone else?
+### Setup these need (by hand)
 
-**Trust, safety and policy**
-
-7. **Publish-time content check** (phase 14): what to block or flag (offensive titles and descriptions, external links, tools that look broken), and whether to use an AI moderation pass (cost) or a word list.
-8. **Completion codes** (phase 14): should a teacher get a code that proves a student finished a shared routine? What should it prove (finished, time spent, a score threshold) and how hard should it be to fake?
-9. **Live lesson recordings and transcripts:** how long to keep transcripts in Firestore (forever, 30 days, until the lesson is saved?), and whether recording needs the other person to accept rather than just seeing a banner.
-10. **Live practice room** (backlog): build it at all? If so: message retention, who can mute and ban, and whether it needs accounts in good standing.
-
-**Money**
-
-11. **Credit prices and packs** (phase 19): current placeholders are $5 for $2.50 of AI, $10 for $5.50 and $25 for $15 (`CREDIT_PACKS`). Also: do credits expire, and what's the minimum purchase?
-12. **Pro and Teacher subscriptions** (from the monetization plan): build subscriptions after credit packs, and at what prices?
-13. **Terms for credits:** refunds for unused credit, and what happens to credit when an account is deleted.
-14. **Bring-your-own-key and credits together:** when someone has both, which pays first?
-15. **Going live with billing:** when to switch `BILLING_LIVE` on; whether to add App Check or other abuse controls first; Stripe Tax or merchant-of-record for sales tax.
-16. **Free-tier budget:** `MONTHLY_CAP_USD` drops to $10 after 31 December, roughly a dozen fully used free accounts a month. What should it be?
-
-**Infrastructure**
-
-17. **Group lessons:** worth a media server (Cloudflare Realtime SFU, $0.05/GB after 1,000 GB a month)?
-18. **TURN relay:** create a Cloudflare TURN key (free tier 1,000 GB a month) so calls work on strict networks? It needs the two Worker secrets.
-19. **Merging:** land everything through `put-together` at once, or phase by phase? And which first? (Suggested: 10, 12, 18, then 11, then the rest.)
+- **TURN key (18):** Cloudflare dashboard → Realtime → TURN → Create key. Then `npx wrangler@4 secret put TURN_KEY_ID` and `npx wrangler@4 secret put TURN_KEY_API_TOKEN` in `apps/worker`.
+- **Completion codes (8):** `npx wrangler@4 secret put PRACTICE_CODE_SECRET` with a long random string (`openssl rand -base64 32`).
+- **Transcript expiry (9):** turn on Firestore TTL for both collection groups:
+  `gcloud firestore fields ttls update expiresAt --collection-group=liveLessons --enable-ttl --project=practice-lab-dev-9d0aa3`
+  `gcloud firestore fields ttls update expiresAt --collection-group=transcript --enable-ttl --project=practice-lab-dev-9d0aa3`
+- **D1 migration 0006 (13):** `npx wrangler@4 d1 migrations apply practice-lab-free --remote`.
+- **Before `BILLING_LIVE` (15):** turn on Stripe Tax and add registrations; set up App Check ([credits.md](credits.md)) and switch `APP_CHECK` on.
+- **Moderation model (7):** pick the cheapest suitable model on OpenRouter's price-sorted list and set `MODERATION_MODEL`.
 
 ## Landing the work
 
