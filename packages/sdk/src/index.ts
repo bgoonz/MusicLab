@@ -26,6 +26,7 @@ import { STANDARD_TUNING, chordParts, guitar, keyboard, keyboardVoicings, moveme
 import { createSound } from "./sound";
 import { createTheory } from "./theory";
 import { createYouTube } from "./youtube";
+import { createAudio } from "./audio";
 import { announce } from "./ui/announce";
 import { defineComponents } from "./ui/components";
 import { installStyles } from "./ui/styles";
@@ -103,6 +104,8 @@ function createLab(host: LabHost) {
     midi: createMidi(input),
     /** An optional YouTube player shown by the app, with the musician's consent. */
     youtube: createYouTube(host.manifest.permissions.includes("youtube"), host.request),
+    /** A recording the musician opens in the app (phase 16). Needs "audio" in the manifest permissions. */
+    audio: createAudio(host.manifest.permissions.includes("audio"), host.request, host.onInput),
     /** Scoring helpers for what the player did. */
     score: {
       /** Match played times to expected ones within `window` seconds (default 0.1). */
