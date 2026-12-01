@@ -197,5 +197,5 @@ test("narrow screens can read the week as an agenda, with a Today button", async
   await page.getByTestId("agenda-view").click();
   await expect(page.getByTestId("agenda")).toBeVisible();
   await page.getByTestId("agenda-today").click();
-  await expect(page.getByTestId("agenda").getByText("Today")).toBeVisible();
+  await expect(page.getByTestId("agenda").locator(".tag", { hasText: "Today" })).toBeVisible();
 });

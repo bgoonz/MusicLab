@@ -189,7 +189,8 @@ test("a build keeps going after leaving the Workshop, says so elsewhere, and sav
   await page.goto("/new");
   await page.getByTestId("ai-prompt").fill("a tapping game");
   await page.getByTestId("ai-create").click();
-  await page.goto("/calendar");
+  // Leave inside the app (a reload would end the build).
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Calendar" }).click();
   await expect(page.getByTestId("build-notice")).toContainText("Tap Trainer", { timeout: 15_000 });
   await page.getByTestId("build-notice").getByRole("link", { name: "Open" }).click();
   await expect(toolFrame(page).locator("#ok")).toHaveText("Tap Trainer works");
