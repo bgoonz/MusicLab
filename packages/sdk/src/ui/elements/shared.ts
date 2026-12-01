@@ -1,0 +1,121 @@
+/** What the lab-* elements share: the services they use, small helpers and the base class. */
+import { Note } from "tonal";
+import type { Clock } from "../../clock";
+import type { Mic } from "../../input/mic";
+import type { Midi } from "../../input/midi";
+import type { Notation } from "../../notation";
+import type { Pitch, Sound } from "../../sound";
+
+export interface Deps {
+  clock: Clock;
+  sound: Sound;
+  notation: Notation;
+  mic: Mic;
+  midi: Midi;
+}
+
+export type Mark = "active" | "good" | "bad" | "hint";
+export const MARKS: Mark[] = ["active", "good", "bad", "hint"];
+
+export function escapeHtml(value: string) {
+  return value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
+}
+
+export function numberAttr(element: Element, name: string, fallback: number) {
+  const value = Number(element.getAttribute(name));
+  return element.hasAttribute(name) && Number.isFinite(value) ? value : fallback;
+}
+
+export function toMidi(pitch: Pitch): number | null {
+  if (typeof pitch === "number") return pitch;
+  const midi = Note.midi(pitch);
+  return midi ?? null;
+}
+
+/** Pitch class (0–11) of a note name without octave, e.g. "C#" → 1; null when it has an octave. */
+export function pitchClassOnly(pitch: Pitch): number | null {
+  if (typeof pitch !== "string") return null;
+  const parsed = Note.get(pitch);
+  return parsed.empty || parsed.oct !== undefined ? null : parsed.chroma;
+}
+
+export function emit(element: HTMLElement, type: string, detail: unknown) {
+  element.dispatchEvent(new CustomEvent(type, { detail, bubbles: true }));
+}
+
+/**
+ * Keyboard access for an instrument drawn as many buttons (piano keys, frets): one Tab stop, arrow
+ * keys to move, Enter or Space to play. Pointer presses play on pointerdown (for low latency), so the
+ * click that follows them is ignored; a click from the keyboard (detail 0) plays the cell.
+ */
+export function arrowKeys(host: HTMLElement, selector: string, options: {
+  play: (cell: HTMLElement) => void;
+  move: (cell: HTMLElement, key: string) => HTMLElement | null | undefined;
+  reveal?: (cell: HTMLElement) => void;
+}) {
+  const cells = [...host.querySelectorAll<HTMLElement>(selector)];
+  cells.forEach((cell, i) => { cell.tabIndex = i === 0 ? 0 : -1; });
+  const focusable = (cell: HTMLElement) => {
+    for (const other of host.querySelectorAll<HTMLElement>(selector)) other.tabIndex = other === cell ? 0 : -1;
+  };
+  host.addEventListener("focusin", (event) => {
+    const cell = (event.target as HTMLElement).closest<HTMLElement>(selector);
+    if (cell && host.contains(cell)) focusable(cell);
+  });
+  host.addEventListener("click", (event) => {
+    if (event.detail !== 0) return;
+    const cell = (event.target as HTMLElement).closest<HTMLElement>(selector);
+    if (!cell || !host.contains(cell)) return;
+    cell.classList.add("pressed");
+    setTimeout(() => cell.classList.remove("pressed"), 150);
+    options.play(cell);
+  });
+  host.addEventListener("keydown", (event) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    const cell = (event.target as HTMLElement).closest<HTMLElement>(selector);
+    if (!cell || !host.contains(cell)) return;
+    const next = options.move(cell, event.key);
+    if (!next) return;
+    event.preventDefault();
+    focusable(next);
+    options.reveal?.(next);
+    next.focus({ preventScroll: Boolean(options.reveal) });
+  });
+}
+
+/**
+ * For an element that scrolls sideways inside itself (a long neck, a wide pad grid): keeps
+ * data-scroll at "none", "start", "middle" or "end", so the styles can fade the edge with more to see.
+ */
+export function scrollCue(host: HTMLElement): () => void {
+  const update = () => {
+    const max = host.scrollWidth - host.clientWidth;
+    host.dataset.scroll = max <= 1 ? "none" : host.scrollLeft <= 1 ? "start" : host.scrollLeft >= max - 1 ? "end" : "middle";
+  };
+  host.addEventListener("scroll", update, { passive: true });
+  const resize = new ResizeObserver(update);
+  resize.observe(host);
+  update();
+  return () => {
+    host.removeEventListener("scroll", update);
+    resize.disconnect();
+  };
+}
+
+/** Base class: builds once on first connect, cleans up subscriptions on disconnect. */
+export abstract class LabElement extends HTMLElement {
+  protected built = false;
+  protected cleanups: (() => void)[] = [];
+  connectedCallback() {
+    if (!this.built) {
+      this.built = true;
+      this.build();
+    }
+    this.subscribe();
+  }
+  disconnectedCallback() {
+    for (const cleanup of this.cleanups.splice(0)) cleanup();
+  }
+  protected abstract build(): void;
+  protected subscribe(): void {}
+}
