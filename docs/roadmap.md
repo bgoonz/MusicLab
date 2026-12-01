@@ -114,6 +114,8 @@ These capabilities ship in Chord Play-Along, Groove Pads, Rhythm Reading, Trade 
 
 ### Phase 15 — Musician profiles and Discover
 
+**Branch `phase-15-profiles` (first slice):** editable public profiles at `/u/:username` with atomic username reservation (`usernames/{name}` + `publicProfiles/{uid}` in one transaction, enforced by the rules), bio, instruments, level, city, links and a shelf of published tools; `/profile` to edit; `/discover` lists recently updated profiles with search and an instrument filter. Not yet: posts, likes and comments, trending ranking, username change cooldown, pre-rendered profile pages and structured data, and deleting the public profile with the account.
+
 Start with editable public profiles at `/u/:username`. Give musicians a unique username, bio, instruments, skill level, optional city, social links, and a shelf of published tools. Keep practice stats private unless the musician chooses to share them. Reserve usernames atomically and plan a cooldown for changes.
 
 Add draft and published posts on each profile using a block editor. Support rich text, media links including YouTube, published tool cards, and practice-plan blocks that readers can open as a drill or copy into a routine. Add likes, post ratings, and short threaded comments with owner and admin moderation. Decide how post ratings should relate to the tool catalog’s existing 10-point scale.

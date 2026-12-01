@@ -200,6 +200,38 @@ service cloud.firestore {
     }
 
     // Community: tools people chose to publish. Anyone can read; only the publisher can change one.
+    // Public musician profiles (phase 15). A username belongs to one account: the usernames entry
+    // and the profile are written together, and each must agree with the other after the write.
+    function validUsername(name) {
+      return name is string && name.size() <= 24 && name.matches('^[a-z0-9]([a-z0-9]|[-_][a-z0-9]){2,23}$');
+    }
+
+    match /publicProfiles/{uid} {
+      allow read: if true;
+      allow delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['uid', 'username', 'displayName', 'bio', 'instruments', 'level', 'city', 'links', 'createdAt', 'updatedAt'])
+        && request.resource.data.uid == uid
+        && validUsername(request.resource.data.username)
+        && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username)).data.uid == uid
+        && request.resource.data.displayName is string && request.resource.data.displayName.size() <= 60
+        && request.resource.data.bio is string && request.resource.data.bio.size() <= 600
+        && request.resource.data.instruments is list && request.resource.data.instruments.size() <= 6
+        && request.resource.data.city is string && request.resource.data.city.size() <= 60
+        && request.resource.data.links is list && request.resource.data.links.size() <= 4;
+    }
+
+    match /usernames/{name} {
+      allow read: if true;
+      allow create: if request.auth != null
+        && validUsername(name)
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/publicProfiles/$(request.auth.uid)).data.username == name;
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow update: if false;
+    }
+
     match /community/{publishedId} {
       allow read: if true;
       allow create: if request.auth != null
