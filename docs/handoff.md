@@ -1,12 +1,12 @@
 # Handoff: picking up on another computer
 
-Where the `rewrite` branch stands, and what a new machine (or a new Claude session) needs to carry on.
+Where `main` stands, and what a new machine (or a new Claude session) needs to carry on.
 Written 2026-11-30.
 
 ## Where things stand
 
-- Branch `rewrite`, pushed to GitHub. The live site runs it:
-  app https://practice-lab-dev-9d0aa3.web.app (Firebase Hosting), sandbox https://practice-lab-sandbox.pages.dev (Cloudflare Pages).
+- Branch `main`, pushed to GitHub; work happens there since 30 November 2026 (`rewrite` is merged and retired). The live site runs it:
+  app https://practicelabmusic.com (Firebase Hosting; practice-lab-dev-9d0aa3.web.app still works), sandbox https://practice-lab-sandbox.pages.dev (Cloudflare Pages).
 - Phases 1–13 have shipped. The [roadmap](roadmap.md) tracks remaining work, including community discovery and teacher sharing.
 - Recent work:
   - Model picker: the four benchmarked models first, a **?** guide on hover, Opus 5.5 at medium effort by default (`apps/web/src/workshop/model-guide.ts`, `ModelGuide.tsx`).
@@ -17,7 +17,7 @@ Written 2026-11-30.
 
 ## Setting up a new machine
 
-1. `git clone https://github.com/bgoonz/MusicLab.git` (or `git fetch && git checkout rewrite && git pull` in an existing copy), on branch `rewrite`.
+1. `git clone https://github.com/bgoonz/MusicLab.git` (or `git fetch && git checkout main && git pull` in an existing copy), on branch `main`.
 2. Node 26 (`.nvmrc`; at least 22.12). Then `npm install`.
 3. Copy the files git leaves out, from the old machine, by hand (never commit them):
    - `.env`: the server's OpenRouter key and settings, for `npm run dev`'s `/api` server and `npm run bench`.
