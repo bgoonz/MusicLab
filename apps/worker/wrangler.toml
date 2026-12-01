@@ -30,6 +30,12 @@ MONTHLY_CAP_USD = "10"
 # build measured $0.66 on 2026-11-30, so this holds a little more than that.
 RESERVE_USD = "1"
 ASSIST_RESERVE_USD = "0.05"
+# Paid credits (phase 19). Leave BILLING_LIVE off until docs/credits.md's open questions are settled.
+# Secrets: STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET (npx wrangler@4 secret put …); webhook URL: /stripe/webhook.
+BILLING_LIVE = "false"
+# id:priceCents:creditMicro (credit in millionths of a dollar of model cost).
+CREDIT_PACKS = "small:500:2500000,medium:1000:5500000,large:2500:15000000"
+PAID_HOLD_USD = "1"
 
 [[d1_databases]]
 binding = "DB"

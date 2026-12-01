@@ -11,6 +11,8 @@ interface Env {
   DB: D1Database;
   OPENROUTER_API_KEY?: string;
   GITHUB_TOKEN?: string;
+  STRIPE_SECRET_KEY?: string;
+  STRIPE_WEBHOOK_SECRET?: string;
   [name: string]: unknown;
 }
 
@@ -35,6 +37,7 @@ export default {
       config,
       store: new FreeStore(env.DB),
       ledger: new CreditLedger(env.DB),
+      ...(env.STRIPE_SECRET_KEY && env.STRIPE_WEBHOOK_SECRET ? { stripe: { secretKey: env.STRIPE_SECRET_KEY, webhookSecret: env.STRIPE_WEBHOOK_SECRET } } : {}),
       verify: firebaseVerifier(config.firebaseProjectId),
       chat: createOpenRouterModel({ apiKey: env.OPENROUTER_API_KEY, referer: config.appOrigins[0] }),
       sources,

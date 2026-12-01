@@ -16,6 +16,7 @@ import {
   type FreeRefusal,
   type FreeStatus,
   type DigestLessonEvent,
+  type Effort,
   type FreeTier,
   type GenerateEvent,
   type PlannerEvent,
@@ -29,6 +30,7 @@ import type { VerifyToken } from "./auth";
 import { budgetPeriod, tierFor, toMicro, type FreeConfig } from "./config";
 import type { FreeStore, RunKind } from "./store";
 import type { CreditLedger } from "./ledger";
+import { createCheckoutSession, verifyStripeSignature } from "./stripe";
 
 export interface FreeAppDeps {
   config: FreeConfig;
@@ -39,6 +41,8 @@ export interface FreeAppDeps {
   sources: GeneratorSources;
   /** Paid generation credits (phase 17); absent until billing is set up. */
   ledger?: CreditLedger;
+  /** Stripe, for selling credits (phase 19). */
+  stripe?: { secretKey: string; webhookSecret: string; fetch?: typeof fetch };
   now?: () => Date;
   newId?: () => string;
   /** Keeps the Worker alive until settling finishes after the response has ended. */
@@ -168,10 +172,39 @@ export function createFreeApp(deps: FreeAppDeps) {
   // The signed-in user's paid credits and their ledger (read-only; nothing is sold yet).
   app.get("/free/credits", async (c) => {
     c.header("Cache-Control", "no-store");
-    if (!deps.ledger) return c.json({ enabled: false, balanceMicro: 0, reservedMicro: 0, availableMicro: 0, history: [] });
+    const purchasesOpen = purchasesAreOpen();
+    const packs = purchasesOpen ? config.billing.packs : [];
+    if (!deps.ledger) return c.json({ enabled: false, purchasesOpen, packs, balanceMicro: 0, reservedMicro: 0, availableMicro: 0, history: [] });
     const uid = c.get("uid");
     const [balance, history] = await Promise.all([deps.ledger.balance(uid), deps.ledger.history(uid, 50)]);
-    return c.json({ enabled: true, ...balance, history: history.map(({ uid: _uid, ...entry }) => entry) });
+    return c.json({ enabled: true, purchasesOpen, packs, ...balance, history: history.map(({ uid: _uid, ...entry }) => entry) });
+  });
+
+  /** Selling credits needs the flag, the ledger and both Stripe secrets. */
+  function purchasesAreOpen() {
+    return Boolean(config.billing.live && deps.ledger && deps.stripe?.secretKey && deps.stripe.webhookSecret);
+  }
+
+  // Start buying a credit pack: a Stripe Checkout page. Credit is added only by the verified webhook.
+  app.post("/free/checkout", async (c) => {
+    if (!purchasesAreOpen()) return c.json({ error: "Buying credits isn't open yet.", code: "billing_off" }, 503);
+    const input = (await c.req.json().catch(() => null)) as { pack?: unknown } | null;
+    const pack = config.billing.packs.find((p) => p.id === input?.pack);
+    if (!pack) return c.json({ error: "Choose one of the credit packs." }, 400);
+    const origin = c.req.header("origin")!;
+    try {
+      const session = await createCheckoutSession({
+        fetch: deps.stripe!.fetch ?? fetch,
+        secretKey: deps.stripe!.secretKey,
+        uid: c.get("uid"),
+        pack,
+        successUrl: `${origin}/settings?credits=bought#ai`,
+        cancelUrl: `${origin}/settings?credits=cancelled#ai`,
+      });
+      return c.json({ url: session.url });
+    } catch (error) {
+      return c.json({ error: `Couldn't start the payment: ${(error as Error).message}` }, 502);
+    }
   });
 
   /**
@@ -185,6 +218,8 @@ export function createFreeApp(deps: FreeAppDeps) {
     failure: string,
     /** For a fix: the tier of the model that made the tool being fixed. */
     repairTier?: FreeTier,
+    /** The model and effort the musician chose, used only for paid runs. */
+    chosen?: { model?: string; effort?: Effort },
   ) {
     const uid = c.get("uid");
     let kind = requested;
@@ -202,6 +237,7 @@ export function createFreeApp(deps: FreeAppDeps) {
       reserveMicro = toMicro(config.assistReserveUsd);
       begun = await begin();
     }
+    if (!begun.ok && begun.reason === "used_up" && config.billing.live && deps.ledger) return paidRun(c, work, failure, chosen);
     if (!begun.ok) {
       const refusal = REFUSALS[begun.reason];
       return c.json({ error: refusal.message({ kind: asked, limit: config.limits.assists, model: config.assists.model.replace(/^.*\//, ""), resetsAt }), code: begun.reason }, refusal.status);
@@ -212,6 +248,44 @@ export function createFreeApp(deps: FreeAppDeps) {
     // fallback the backup model. The user's slot is held now, so their counts can't change.
     const { builds } = await store.usage(uid);
     const tier = kind === "assist" ? config.assists : kind === "repair" ? repairTier! : tierFor(config.tiers, builds);
+    return respond(c, tier, work, failure, reserveMicro, (outcome, costMicro) =>
+      store.finish({ id, uid, kind, period, reserveMicro, costMicro, ...outcome, model: tier.model, now: now().getTime() }));
+  }
+
+  /**
+   * A paid run (phase 19), once the free allowance is used up: hold credit for the most it may
+   * cost, run on the model the musician chose, then charge the real cost (nothing if it fails).
+   */
+  async function paidRun<E extends { type: string }>(
+    c: Context<Env>,
+    work: (tier: FreeTier, chat: ChatModel, signal: AbortSignal, send: (event: E) => Promise<unknown>) => Promise<{ title: string; outputHash?: string }>,
+    failure: string,
+    requested: { model?: string; effort?: Effort } | undefined,
+  ) {
+    const ledger = deps.ledger!;
+    const uid = c.get("uid");
+    const holdId = newId();
+    const holdMicro = toMicro(config.billing.holdUsd);
+    const held = await ledger.hold({ id: holdId, uid, amountMicro: holdMicro, now: now().getTime() });
+    if (!held.ok) {
+      return c.json({ error: "You've used your free AI and don't have enough credits for this request. Buy credits in Settings, or add your own OpenRouter key.", code: "no_credits" }, 402);
+    }
+    const tier: FreeTier = { model: requested?.model ?? config.tiers[0]!.model, effort: requested?.effort ?? "medium", builds: 0 };
+    c.header("X-Paid", "1");
+    return respond(c, tier, work, failure, holdMicro, async (outcome, costMicro) => {
+      await ledger.settle({ id: holdId, costMicro, ok: outcome.ok, now: now().getTime() });
+    });
+  }
+
+  /** Stream the work's events, then settle what it cost however it ended. */
+  function respond<E extends { type: string }>(
+    c: Context<Env>,
+    tier: FreeTier,
+    work: (tier: FreeTier, chat: ChatModel, signal: AbortSignal, send: (event: E) => Promise<unknown>) => Promise<{ title: string; outputHash?: string }>,
+    failure: string,
+    reserveMicro: number,
+    settle: (outcome: { ok: boolean; title?: string; error?: string; outputHash?: string }, costMicro: number) => Promise<unknown>,
+  ) {
     c.header("X-Free-Model", tier.model);
     const { model: chat, totals } = metered(deps.chat);
     c.header("Content-Type", "application/x-ndjson; charset=utf-8");
@@ -231,7 +305,7 @@ export function createFreeApp(deps: FreeAppDeps) {
       } finally {
         // Charge what OpenRouter reported; if a call's cost is unknown, charge the whole reservation.
         const costMicro = totals.unknown ? Math.max(reserveMicro, toMicro(totals.costUsd)) : toMicro(totals.costUsd);
-        const settled = store.finish({ id, uid, kind, period, reserveMicro, costMicro, ...outcome, model: tier.model, now: now().getTime() });
+        const settled = settle(outcome, costMicro);
         deps.waitUntil?.(settled);
         await settled;
       }
@@ -264,7 +338,7 @@ export function createFreeApp(deps: FreeAppDeps) {
       const result = await generateTool(request, { chat, sources: deps.sources, signal, onEvent: (event) => void send(event) });
       await send({ type: "tool", tool: result.tool, summary: result.summary, usage: result.usage });
       return { title: result.tool.manifest.title, outputHash: await fingerprint(result.tool.html) };
-    }, "Generation failed", repairTier);
+    }, "Generation failed", repairTier, { model: read.data.model, effort: read.data.effort });
   });
 
   app.post("/free/lesson", bodyLimit({ maxSize: 512 * 1024 }), async (c) => {
@@ -275,7 +349,7 @@ export function createFreeApp(deps: FreeAppDeps) {
       const { digest, usage } = await digestLesson(request, { chat, templates, signal, onEvent: (event) => void send(event) });
       await send({ type: "lesson", digest, usage });
       return { title: `Lesson: ${digest.title}` };
-    }, "Cleanup failed");
+    }, "Cleanup failed", undefined, { model: read.data.model, effort: read.data.effort });
   });
 
   app.post("/free/plan", bodyLimit({ maxSize: 512 * 1024 }), async (c) => {
@@ -286,7 +360,36 @@ export function createFreeApp(deps: FreeAppDeps) {
       const { plan, usage } = await planPractice(request, { chat, signal, onEvent: (event) => void send(event) });
       await send({ type: "plan", plan, usage });
       return { title: "Planner" };
-    }, "Planning failed");
+    }, "Planning failed", undefined, { model: read.data.model, effort: read.data.effort });
+  });
+
+  // Stripe tells us about payments here (outside /free/*: no sign-in, it's verified by signature).
+  // Each event is applied once: purchases by payment intent, refunds by refund event.
+  app.post("/stripe/webhook", async (c) => {
+    if (!deps.ledger || !deps.stripe?.webhookSecret) return c.json({ error: "Billing isn't set up." }, 503);
+    const payload = await c.req.text();
+    const ok = await verifyStripeSignature(payload, c.req.header("stripe-signature"), deps.stripe.webhookSecret, Math.floor(now().getTime() / 1000));
+    if (!ok) return c.json({ error: "Bad signature." }, 400);
+    const event = JSON.parse(payload) as { id: string; type: string; data: { object: Record<string, unknown> } };
+    const object = event.data.object;
+    const at = now().getTime();
+    if ((event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") && object.payment_status === "paid") {
+      const metadata = (object.metadata ?? {}) as Record<string, string>;
+      const amountMicro = Number(metadata.credit_micro);
+      const ref = String(object.payment_intent ?? object.id);
+      if (metadata.uid && Number.isInteger(amountMicro) && amountMicro > 0) {
+        await deps.ledger.credit({ uid: metadata.uid, kind: "purchase", amountMicro, ref, note: `${metadata.pack ?? "Credit"} pack, ${(Number(object.amount_total) / 100).toFixed(2)} ${String(object.currency ?? "usd").toUpperCase()}`, now: at });
+      }
+    } else if (event.type === "charge.refunded" && object.refunded === true) {
+      // Full refunds take back the pack's credit (as much as is left); partial refunds are handled by hand.
+      const purchase = object.payment_intent ? await deps.ledger.purchase(String(object.payment_intent)) : null;
+      if (purchase) {
+        const { availableMicro } = await deps.ledger.balance(purchase.uid);
+        const take = Math.min(purchase.amountMicro, availableMicro);
+        if (take > 0) await deps.ledger.credit({ uid: purchase.uid, kind: "refund", amountMicro: -take, ref: event.id, note: `Refund of ${purchase.ref}${take < purchase.amountMicro ? " (partly used)" : ""}`, now: at });
+      }
+    }
+    return c.json({ received: true });
   });
 
   return app;

@@ -143,6 +143,14 @@ export class CreditLedger {
     }
   }
 
+  /** The purchase recorded for an external payment (its Stripe payment intent), for refunds. */
+  async purchase(ref: string): Promise<CreditEntry | null> {
+    return this.db
+      .prepare("SELECT id, uid, kind, amount_micro AS amountMicro, balance_after_micro AS balanceAfterMicro, ref, note, created_at AS createdAt FROM credit_entries WHERE kind = 'purchase' AND ref = ?")
+      .bind(ref)
+      .first<CreditEntry>();
+  }
+
   async entry(id: string): Promise<CreditEntry | null> {
     return this.db
       .prepare("SELECT id, uid, kind, amount_micro AS amountMicro, balance_after_micro AS balanceAfterMicro, ref, note, created_at AS createdAt FROM credit_entries WHERE id = ?")

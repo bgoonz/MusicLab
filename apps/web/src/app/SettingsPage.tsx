@@ -5,6 +5,7 @@ import { usePageMeta } from "./page-meta";
 import { countAll, deleteAllLessons, deleteAllRoutines, deleteAllTools, deleteEverything, downloadExport, exportAll, importAll, parseExport } from "../services/data";
 import { useAi } from "./ai";
 import { AiUsage } from "./free-ai";
+import { CreditsPanel } from "./Credits";
 import { KeySettings } from "./KeySettings";
 import { LatencySettings } from "./LatencySettings";
 import { useServices } from "./services";
@@ -185,6 +186,7 @@ export function SettingsPage() {
             )}
             <AiUsage kind="build" explain={false} />
             <AiUsage kind="assist" />
+            <CreditsPanel />
             <div className={c("settings-grid")}>
               <label>
                 <span>Your instrument</span>
