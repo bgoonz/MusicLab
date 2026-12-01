@@ -34,7 +34,6 @@ import { announcementLive, liftModeration, listModeration, MODERATION_LIMITS, se
 import { useIsAdmin } from "./access";
 import { ModelLab } from "./ModelLab";
 import { SERVICE_GROUPS, servicesFor, type Service } from "./services";
-import { FREE_API } from "../services/generation";
 import { FEEDBACK_FORM } from "../app/ContactForm";
 import { classes } from "../app/classes";
 import styles from "./AdminPage.module.css";

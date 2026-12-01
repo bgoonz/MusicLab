@@ -103,6 +103,15 @@ export const PRACTICE_PAGES: PracticePage[] = [
     skills: ["ear", "harmony"],
   },
   {
+    slug: "roman-numeral-practice",
+    file: "roman-numeral-decoder",
+    title: "Roman Numeral Practice – Chords in Any Key",
+    description: "Turn Roman numerals into chords in any key, or name the numeral for a chord, with triads or sevenths. Free, in your browser.",
+    trains: "Reading chord progressions as numbers, so you can transpose songs, follow charts and spot the same progression in any key.",
+    example: "Start in C and G with triads only. Once I, IV, V and vi come instantly, add sevenths and keys with more sharps and flats.",
+    skills: ["harmony", "reading"],
+  },
+  {
     slug: "scale-and-mode-ear-training",
     file: "scale-ear",
     title: "Scale and Mode Ear Training – Hear Major, Minor, Modes",

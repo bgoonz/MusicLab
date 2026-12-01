@@ -77,7 +77,7 @@ function Header() {
           {isAdmin && <NavLink to="/admin" data-testid="nav-admin">Admin</NavLink>}
           {!aiOff && <NavLink to="/new">New tool</NavLink>}
         </nav>
-        <AllPages isAdmin={isAdmin} aiOff={aiOff} />
+        <AllPages isAdmin={isAdmin === true} aiOff={aiOff} />
         <button type="button" className={c("theme-button")} onClick={cycle} title="Switch between light, dark and your system's setting">
           Theme: {mode === "system" ? "Auto" : mode === "dark" ? "Dark" : "Light"}
         </button>
