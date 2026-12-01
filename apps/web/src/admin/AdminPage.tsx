@@ -28,6 +28,7 @@ import { COUNTERS, dayKey, type Counter } from "../services/analytics";
 import type { PublishedTool } from "../services/community";
 import { firebaseConfig } from "../services/firebase";
 import type { Profile } from "../services/profiles";
+import { announcementLive, liftModeration, listModeration, MODERATION_LIMITS, setAnnouncement, setModeration, watchAnnouncement, type Announcement, type ModerationRecord, type ModerationStatus } from "../services/moderation";
 import { useIsAdmin } from "./access";
 import { ModelLab } from "./ModelLab";
 import { classes } from "../app/classes";
@@ -39,6 +40,11 @@ const DAY = 86_400_000;
 const since = (days: number) => Date.now() - days * DAY;
 
 /** Owner-only dashboard: usage, product analytics, accounts, moderation and deployment health. */
+const SECTIONS = [
+  ["admins", "Admins"], ["usage", "Usage"], ["analytics", "Analytics"], ["users", "Accounts"], ["models", "Model comparison"],
+  ["moderation", "Moderation"], ["announcements", "Announcement"], ["health", "Deployments"],
+] as const;
+
 export function AdminPage() {
   const { db } = useServices();
   const isAdmin = useIsAdmin();
@@ -60,7 +66,7 @@ export function AdminPage() {
         <p className={c("muted small")}>Read straight from Firestore. Counts cost one read per 1,000 documents.</p>
       </div>
       <nav className={c("admin-nav")} aria-label="Admin sections">
-        {["admins", "usage", "analytics", "users", "models", "moderation", "health"].map((id) => <a key={id} href={`#${id}`}>{id[0]!.toUpperCase() + id.slice(1)}</a>)}
+        {SECTIONS.map(([id, label]) => <a key={id} href={`#${id}`}>{label}</a>)}
       </nav>
       <Admins db={db} />
       <Usage db={db} />
@@ -68,6 +74,7 @@ export function AdminPage() {
       <Users db={db} />
       <ModelLab db={db} />
       <Moderation db={db} />
+      <Announcements db={db} />
       <Health />
     </main>
   );
@@ -376,8 +383,11 @@ function Moderation({ db }: { db: Firestore }) {
   const [published, setPublished] = useState<PublishedTool[]>([]);
   const [titles, setTitles] = useState<Record<string, PublishedTool | null>>({});
   const [message, setMessage] = useState("");
+  const [records, setRecords] = useState<ModerationRecord[]>([]);
+  const { user } = useServices();
 
   async function refresh() {
+    setRecords(await listModeration(db).catch(() => []));
     const [open, all] = await Promise.all([
       getDocs(query(collection(db, "reports"), where("status", "==", "open"), orderBy("createdAt", "desc"), limit(50))),
       getDocs(query(collection(db, "community"), orderBy("updatedAt", "desc"), limit(200))),
@@ -400,6 +410,31 @@ function Moderation({ db }: { db: Firestore }) {
     } catch (e) {
       setMessage(`Couldn't unpublish: ${(e as Error).message}`);
     }
+  }
+
+  /** Warn or ban a publisher. A ban also stops new publishing and reviews (firestore.rules). */
+  async function moderate(entry: PublishedTool, status: ModerationStatus) {
+    const note = window.prompt(
+      status === "banned"
+        ? `Ban ${entry.ownerName} from publishing and reviewing? Their published tools stay until you unpublish them.\n\nNote shown to them:`
+        : `Warn ${entry.ownerName}? They see this note when they next publish.\n\nNote shown to them:`,
+      status === "banned" ? "Your account can no longer publish to the community." : "",
+    );
+    if (note === null) return;
+    try {
+      await setModeration(db, { uid: entry.ownerId, status, note: note.trim().slice(0, MODERATION_LIMITS.note), name: entry.ownerName, at: Date.now(), by: user.email ?? user.id });
+      setMessage(status === "banned" ? `Banned ${entry.ownerName}.` : `Warned ${entry.ownerName}.`);
+      await refresh();
+    } catch (e) {
+      setMessage(`Couldn't save: ${(e as Error).message}`);
+    }
+  }
+
+  async function lift(record: ModerationRecord) {
+    if (!window.confirm(`Lift the ${record.status === "banned" ? "ban on" : "warning for"} ${record.name}?`)) return;
+    await liftModeration(db, record.uid);
+    setMessage(`Lifted for ${record.name}.`);
+    await refresh();
   }
 
   async function dismiss(report: Report) {
@@ -425,8 +460,8 @@ function Moderation({ db }: { db: Firestore }) {
                   <div className={c("muted small")}>Reported {timeAgo(report.createdAt)} by <code>{report.reporterId.slice(0, 8)}</code></div>
                 </div>
                 <div className={c("row")}>
-                  {entry && <button type="button" className={c("danger")} onClick={() => void unpublish(entry.id, entry.title, report.id)}>Unpublish</button>}
                   <button type="button" onClick={() => void dismiss(report)}>Dismiss</button>
+                  {entry && <button type="button" className={c("quiet-danger")} onClick={() => void unpublish(entry.id, entry.title, report.id)}>Unpublish</button>}
                 </div>
               </li>
             );
@@ -441,12 +476,91 @@ function Moderation({ db }: { db: Firestore }) {
               <div>
                 <Link to={`/community/${entry.id}`}>{entry.title}</Link> <span className={c("muted small")}>by {entry.ownerName} · v{entry.version} · {timeAgo(entry.updatedAt)}</span>
               </div>
-              <button type="button" className={c("danger")} onClick={() => void unpublish(entry.id, entry.title)}>Unpublish</button>
+              <div className={c("row")}>
+                <button type="button" className={c("quiet-danger small-button")} onClick={() => void moderate(entry, "warned")}>Warn publisher…</button>
+                <button type="button" className={c("quiet-danger small-button")} onClick={() => void moderate(entry, "banned")}>Ban publisher…</button>
+                <button type="button" className={c("quiet-danger small-button")} onClick={() => void unpublish(entry.id, entry.title)}>Unpublish</button>
+              </div>
             </li>
           ))}
         </ul>
       )}
-      <p className={c("muted small")}>Warning and banning publishers come later.</p>
+      <h3>Warned and banned publishers ({records.length})</h3>
+      {records.length === 0 ? <p className={c("muted small")}>None.</p> : (
+        <ul className={c("admin-list")} data-testid="moderation-records">
+          {records.map((record) => (
+            <li key={record.uid}>
+              <div>
+                <strong>{record.name}</strong> <span className={c("muted small")}>{record.status} {timeAgo(record.at)} by {record.by}</span>
+                {record.note && <div className={c("small")}>{record.note}</div>}
+              </div>
+              <button type="button" className={c("small-button")} onClick={() => void lift(record)}>Lift</button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+// ---------- announcement ----------
+
+function toLocalInput(ms: number | null) {
+  if (!ms) return "";
+  return new Date(ms - new Date(ms).getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+}
+
+function Announcements({ db }: { db: Firestore }) {
+  const [current, setCurrent] = useState<Announcement | null>(null);
+  const [text, setText] = useState("");
+  const [tone, setTone] = useState<Announcement["tone"]>("info");
+  const [until, setUntil] = useState("");
+  const [message, setMessage] = useState("");
+
+  useEffect(() => watchAnnouncement(db, (next) => {
+    setCurrent(next);
+    setText(next?.text ?? "");
+    setTone(next?.tone ?? "info");
+    setUntil(toLocalInput(next?.until ?? null));
+  }), [db]);
+
+  async function save(clear: boolean) {
+    try {
+      await setAnnouncement(db, clear ? null : { text, tone, until: until ? new Date(until).getTime() : null, updatedAt: Date.now() });
+      setMessage(clear ? "Removed the announcement." : "Saved. Everyone sees it on their next page load.");
+    } catch (e) {
+      setMessage(`Couldn't save: ${(e as Error).message}`);
+    }
+  }
+
+  return (
+    <section id="announcements" className={c("admin-section")} aria-labelledby="announcements-title">
+      <h2 id="announcements-title">Announcement</h2>
+      <p className={c("muted small")}>
+        One banner at the top of every page, for maintenance or news. {announcementLive(current) ? "Showing now." : "Nothing showing."}
+      </p>
+      <label className={c("admin-field")}>
+        <span>Text</span>
+        <textarea rows={2} maxLength={MODERATION_LIMITS.announcement} value={text} data-testid="announcement-text" onChange={(event) => setText(event.target.value)} />
+      </label>
+      <div className={c("row")}>
+        <label className={c("admin-field")}>
+          <span>Style</span>
+          <select value={tone} onChange={(event) => setTone(event.target.value as Announcement["tone"])}>
+            <option value="info">Information</option>
+            <option value="warning">Warning</option>
+          </select>
+        </label>
+        <label className={c("admin-field")}>
+          <span>Hide after (optional)</span>
+          <input type="datetime-local" value={until} onChange={(event) => setUntil(event.target.value)} />
+        </label>
+      </div>
+      <div className={c("row")}>
+        <button type="button" className={c("primary")} disabled={!text.trim()} onClick={() => void save(false)}>Publish announcement</button>
+        {current && <button type="button" className={c("quiet-danger")} onClick={() => void save(true)}>Remove</button>}
+      </div>
+      {message && <p className={c("small")} role="status">{message}</p>}
     </section>
   );
 }

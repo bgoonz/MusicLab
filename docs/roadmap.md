@@ -81,7 +81,7 @@ Data controls include export, import, bulk deletion, clearing guest data, and de
 
 The owner-only `/admin` route shows Firestore inventory counts, aggregate product analytics, a read-only user browser, moderation reports, model comparisons, and deployment health. The daily usage counters cover acquisition, tool opens, routines, finished practice, and generation starts, failures, timing, and cost. Keep prompts, lesson content, and keys out of analytics. Google Analytics provides separate web reporting.
 
-The current moderation queue can dismiss reports and unpublish reported tools. Publisher warnings and bans, announcement controls, configurable flags, quota alerts, and richer retention or community reporting remain follow-ups. Revisit precomputed rollups if aggregate reads become expensive. Add section links to the admin page (analytics, accounts, model comparison, moderation, deployments) and keep destructive moderation buttons visually secondary.
+The current moderation queue can dismiss reports and unpublish reported tools. **Branch `phase-11-admin`:** publisher warnings and bans (`moderation/{uid}`; a ban blocks publishing and reviews in the rules, and the publish panel tells the publisher), a site-wide announcement banner edited from the admin page (`announcements/current`), section links with readable names including the new Announcement section, and destructive moderation buttons restyled as secondary. Configurable flags, quota alerts, and richer retention or community reporting remain follow-ups. Revisit precomputed rollups if aggregate reads become expensive.
 
 ### Phase 12 — Practice calendar and planner
 
