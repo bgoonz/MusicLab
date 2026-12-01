@@ -11,6 +11,7 @@ import type { DrillSource, RoutineRecord } from "../services/routines";
 import { routineMinutes, toDateKey, weekId, weekdayOf } from "../services/calendar";
 import { lastOpened, recentTools, type RecentTool } from "../services/recent";
 import type { ToolRecord } from "../services/tools";
+import { suggestPublished, type PublishedTool } from "../services/community";
 import { importToolFile, timeAgo } from "./files";
 import { pageByFile } from "./seo";
 import { TEMPLATES, groupByCategory } from "./templates";
@@ -179,6 +180,7 @@ export function LibraryPage() {
           />
           <button type="submit" className={c("primary")} data-testid="hero-build" disabled={!prompt.trim()}>Build it</button>
         </form>
+        <CommunitySuggestions request={prompt} />
         <div className={c("ideas")}>
           {IDEAS.slice(1).map((idea) => (
             <button key={idea} type="button" className={c("chip")} onClick={() => setPrompt(idea)}>{idea}</button>
@@ -255,5 +257,31 @@ export function LibraryPage() {
         ))}
       </section>
     </main>
+  );
+}
+
+/** Before building: published tools that already look like the request, to try first. */
+function CommunitySuggestions({ request }: { request: string }) {
+  const { community } = useServices();
+  const [published, setPublished] = useState<PublishedTool[] | null>(null);
+  const [debounced, setDebounced] = useState(request);
+  useEffect(() => {
+    const timer = setTimeout(() => setDebounced(request), 400);
+    return () => clearTimeout(timer);
+  }, [request]);
+  useEffect(() => {
+    if (published !== null || debounced.trim().length < 6) return;
+    void community.list().then(setPublished).catch(() => setPublished([]));
+  }, [community, debounced, published]);
+  const found = published ? suggestPublished(published, debounced) : [];
+  if (!found.length) return null;
+  return (
+    <p className={c("small")} data-testid="community-suggestions">
+      Already in the community:{" "}
+      {found.map((tool, i) => (
+        <span key={tool.id}>{i > 0 && ", "}<Link to={`/community/${tool.id}`}>{tool.title}</Link></span>
+      ))}
+      . Try one, or build your own.
+    </p>
   );
 }

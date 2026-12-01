@@ -14,6 +14,7 @@ import { AdminPage } from "../admin/AdminPage";
 import { useIsAdmin } from "../admin/access";
 import { PlayRoutinePage } from "../practice/PlayRoutinePage";
 import { RoutinePage } from "../practice/RoutinePage";
+import { SharedRoutinePage } from "../practice/SharedRoutinePage";
 import { CalendarPage } from "../calendar/CalendarPage";
 import { FEEDBACK_FORM, FeedbackPage } from "./FeedbackPage";
 import { AboutPage } from "./AboutPage";
@@ -123,6 +124,7 @@ export function App({ platform }: { platform: Platform }) {
                 <Route path="/today" element={<Navigate to="/calendar" replace />} />
                 <Route path="/routines/:routineId" element={<RoutinePage />} />
                 <Route path="/routines/:routineId/play" element={<PlayRoutinePage />} />
+                <Route path="/shared/:shareId" element={<SharedRoutinePage />} />
                 <Route path="/lessons" element={<LessonsPage />} />
                 <Route path="/lessons/new" element={<NewLessonPage />} />
                 <Route path="/lessons/:lessonId" element={<LessonPage />} />

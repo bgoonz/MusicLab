@@ -4,7 +4,7 @@ import { Link, useSearchParams } from "react-router";
 import { useServices } from "../app/services";
 import { usePageMeta } from "../app/page-meta";
 import { timeAgo } from "../library/files";
-import { communityKey, rankScore, type PublishedTool, type RatingSummary } from "../services/community";
+import { INSTRUMENTS, LEVELS, communityKey, rankScore, type PublishedTool, type RatingSummary } from "../services/community";
 import { RatingBadge } from "./Ratings";
 import { classes } from "../app/classes";
 import styles from "./CommunityPage.module.css";
@@ -24,6 +24,8 @@ export function CommunityPage() {
   const [params, setParams] = useSearchParams();
   const search = params.get("q") ?? "";
   const category = params.get("category") ?? "";
+  const instrument = params.get("instrument") ?? "";
+  const level = params.get("level") ?? "";
   const sort: Sort = params.get("sort") === "top" ? "top" : "new";
   const setParam = (name: string, value: string) => setParams((current) => {
     const next = new URLSearchParams(current);
@@ -53,7 +55,10 @@ export function CommunityPage() {
     const words = search.toLowerCase().split(/\s+/).filter(Boolean);
     const matches = (tools ?? []).filter((tool) => {
       if (category && tool.category !== category) return false;
-      const haystack = `${tool.title} ${tool.description} ${tool.ownerName} ${tool.category}`.toLowerCase();
+      // A tool tagged for no instrument or level suits any; one tagged differently doesn't.
+      if (instrument && tool.instrument && tool.instrument !== instrument) return false;
+      if (level && tool.level && tool.level !== level) return false;
+      const haystack = `${tool.title} ${tool.description} ${tool.ownerName} ${tool.category} ${tool.instrument ?? ""} ${tool.level ?? ""}`.toLowerCase();
       return words.every((word) => haystack.includes(word));
     });
     if (sort === "top") {
@@ -61,7 +66,7 @@ export function CommunityPage() {
       return [...matches].sort((a, b) => score(b.id) - score(a.id) || (ratings[b.id]?.count ?? 0) - (ratings[a.id]?.count ?? 0));
     }
     return matches;
-  }, [tools, search, category, sort, ratings]);
+  }, [tools, search, category, instrument, level, sort, ratings]);
 
   return (
     <main className={c("page community")}>
@@ -80,6 +85,14 @@ export function CommunityPage() {
         <select aria-label="Category" value={category} onChange={(event) => setCategory(event.target.value)}>
           <option value="">All categories</option>
           {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+        </select>
+        <select aria-label="Instrument" value={instrument} data-testid="community-instrument" onChange={(event) => setParam("instrument", event.target.value)}>
+          <option value="">Any instrument</option>
+          {INSTRUMENTS.map((i) => <option key={i} value={i}>{i}</option>)}
+        </select>
+        <select aria-label="Level" value={level} data-testid="community-level" onChange={(event) => setParam("level", event.target.value)}>
+          <option value="">Any level</option>
+          {LEVELS.map((l) => <option key={l} value={l}>{l}</option>)}
         </select>
         <select aria-label="Sort" value={sort} data-testid="community-sort" onChange={(event) => setSort(event.target.value as Sort)}>
           <option value="new">Newest</option>

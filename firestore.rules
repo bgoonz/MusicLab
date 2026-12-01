@@ -204,6 +204,31 @@ service cloud.firestore {
           && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 2000
           && request.resource.data.at is int;
         allow delete: if request.auth != null && liveRoom(roomId).hostId == request.auth.uid;
+    // Teacher sharing (phase 14): a routine shared by link. Anyone with the (random) id can read it;
+    // only its teacher can change it. Students may send a recap, which only that teacher and the
+    // student can read.
+    match /sharedRoutines/{shareId} {
+      allow get: if true;
+      allow list: if request.auth != null && resource.data.ownerId == request.auth.uid;
+      allow delete: if request.auth != null && resource.data.ownerId == request.auth.uid;
+      allow create, update: if request.auth != null
+        && request.resource.data.ownerId == request.auth.uid
+        && (resource == null || resource.data.ownerId == request.auth.uid)
+        && request.resource.data.id == shareId
+        && request.resource.data.note is string && request.resource.data.note.size() <= 1000
+        && request.resource.data.ownerName is string && request.resource.data.ownerName.size() <= 40
+        && request.resource.data.drills is list && request.resource.data.drills.size() <= 30;
+
+      match /recaps/{recapId} {
+        allow read: if request.auth != null
+          && (resource.data.uid == request.auth.uid
+            || get(/databases/$(database)/documents/sharedRoutines/$(shareId)).data.ownerId == request.auth.uid);
+        allow create, update: if request.auth != null
+          && recapId.matches('^' + request.auth.uid + '_.+')
+          && request.resource.data.name is string && request.resource.data.name.size() <= 40
+          && request.resource.data.drills is list && request.resource.data.drills.size() <= 30
+          && request.resource.data.pickUp is string && request.resource.data.pickUp.size() <= 2000;
+        allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
       }
     }
 
