@@ -143,4 +143,9 @@ test("Your audio opens without a file and offers to open one", async ({ page }) 
   await page.goto("/audio");
   await expect(page.getByRole("heading", { name: "Practice with your own audio" })).toBeVisible();
   await expect(page.getByTestId("audio-file")).toBeAttached();
+test("guides are listed and each opens", async ({ page }) => {
+  await page.goto("/guides");
+  await expect(page.getByTestId("guides-musicians").getByRole("link")).toHaveCount(5);
+  await page.getByRole("link", { name: "Where your data goes" }).click();
+  await expect(page.getByTestId("guide")).toContainText("Removing it");
 });

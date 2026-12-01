@@ -85,6 +85,14 @@
         "destination": "/app.html"
       },
       {
+        "source": "/guides",
+        "destination": "/shell.html"
+      },
+      {
+        "source": "/guides/**",
+        "destination": "/shell.html"
+      },
+      {
         "source": "/settings",
         "destination": "/app.html"
       },
