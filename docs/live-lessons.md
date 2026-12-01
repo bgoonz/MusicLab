@@ -1,0 +1,57 @@
+# Live lessons (prototype)
+
+A one-to-one video lesson inside Practice Lab, on the `feature/live-lessons` branch. Sign-up and billing are out of scope: anyone signed in can start a lesson, and anyone signed in with its link can join.
+
+## What it does
+
+- **Video call with music-quality sound.** Peer to peer over WebRTC, so audio and video go straight between the two browsers and there's no media server to pay for. **Music mode** (on by default) turns off the browser's echo cancellation, noise suppression and automatic gain, and asks for stereo Opus at 256 kbps instead of the usual ~32 kbps for speech. Both people need headphones in music mode. The status line shows round-trip time, jitter buffer, audio bitrate and whether the route is direct.
+- **Live transcript.** Each person's browser transcribes their own microphone with the built-in speech recognizer (Chrome, Edge, Safari), so every phrase is already labelled with who said it. Phrases are stored in Firestore and appear on both screens. Copy it, or download it as `.txt` or as captions (`.vtt`).
+- **Transcript into Lessons, automatically.** When the lesson ends, the transcript is saved as a lesson. It's cleaned up with AI into notes and a practice plan when an OpenRouter key or free assists are available, and saved as is otherwise (it can be cleaned up from the lesson page later). **Edit first** opens it in *Add a lesson* instead. The transcript uses the same `Speaker: text` format as pasted transcripts, so anything that reads a lesson transcript (lesson cleanup, the planner via lessons) works with it.
+- **Recording.** Records both people into one 1280×720 video (the other person large, you in the corner) with both microphones mixed in stereo. A new piece is saved every 4 seconds while recording, so a crash or closed tab loses at most a few seconds.
+  - **Record to a folder** (Chrome and Edge on a computer): you pick a folder, and a subfolder for the lesson receives `part-00000.webm`, `part-00001.webm`, …. When recording stops, the parts are joined into one video and removed. If the browser closes first, the parts stay on disk; they're consecutive pieces of one stream, so joining them in order (for example `cat part-*.webm > lesson.webm`) gives the whole video.
+  - **Record in the browser** (everywhere else, including phones): pieces go into IndexedDB and download as one file when you stop. An unfinished recording can be downloaded from the room page later.
+  - The other person sees a "… is recording this lesson" banner. Recording laws differ by place, and some require everyone's consent.
+
+## Where things live
+
+| Path | What |
+|---|---|
+| `apps/web/src/live/LivePage.tsx` | `/live`: start a lesson, join from a link, past lessons; the sign-in gate |
+| `apps/web/src/live/LiveRoomPage.tsx` | `/live/:roomId`: the call, transcript, saving, recording |
+| `apps/web/src/live/useCall.ts` | Camera and mic, music mode, the peer connection, stats |
+| `apps/web/src/live/useTranscriber.ts` | Browser speech recognition, restarted when the browser ends a session |
+| `apps/web/src/live/useRecorder.ts` | Compositing, mixing, `MediaRecorder`, writing pieces |
+| `apps/web/src/services/live.ts` | Firestore rooms, signaling, transcript; transcript formatting; Opus SDP tuning |
+| `apps/web/src/services/recordings.ts` | Recordings kept in IndexedDB |
+| `firestore.rules` | `liveLessons/{roomId}` and its `signals` and `transcript` subcollections |
+| `firebase.json` | Hosting rewrites for `/live` and `/live/**` |
+
+### Connecting and reconnecting
+
+Each open page writes a random session id for its side of the room. A connection is identified by `hostSession:guestSession`. The host offers whenever a guest session is present, and the guest answers the offer made for its own session. Reloading either page, or **Use it here instead** from another tab, writes a new session id, and the other side reconnects on its own.
+
+## Trying it
+
+1. Deploy the rules: `npx firebase deploy --only firestore:rules --project practice-lab-dev-9d0aa3`. Without them, starting a lesson fails with a permissions error.
+2. `npm run dev`, sign in, open **Live** in the header (or **Start a live lesson** on the Lessons page) and start a lesson.
+3. Open the link in a second browser profile signed into another Google account (or on another device). Camera and microphone need `localhost` or HTTPS, so test across devices on the deployed site or through an HTTPS tunnel.
+
+## Not checked yet
+
+This was written in a workspace without the project's dependencies installed, so it hasn't been type-checked, built or run. The pure functions in `services/live.ts` were tested separately (`services/live.test.ts`: 6 passing). Before merging:
+
+- [ ] `npm run typecheck`, `npm test`, `npm run build`
+- [ ] Call between two accounts on one machine, then across two networks
+- [ ] Reload each side mid-call; open the room in a second tab
+- [ ] Transcript in Chrome and Safari; save to Lessons with and without an AI key
+- [ ] Record to a folder (Chrome), record in the browser (Safari), stop, and recover after closing the tab mid-recording
+- [ ] Add Playwright coverage for `/live` (two browser contexts with fake media: `--use-fake-device-for-media-stream`)
+
+## Known gaps
+
+- **No TURN relay.** Some corporate, school and mobile networks block direct peer-to-peer traffic, and the call then fails to connect. Cloudflare Realtime TURN (1,000 GB a month free) needs a Worker endpoint that issues short-lived credentials; add it to `ICE` in `useCall.ts`.
+- **Latency is a browser call's.** Talking and playing in turns works well; playing simultaneously won't line up. A shared metronome or backing track started locally on both sides from a synced clock is the next feature to try.
+- **One-to-one only.** Group lessons need a media server (SFU) such as Cloudflare Realtime SFU.
+- **The transcript is speech-only and not perfect.** Recognition also picks up some sung or played sounds, which AI cleanup mostly drops. Firefox has no built-in recognizer. Chrome sends the audio to Google's speech service.
+- **Recording in a background tab.** Browsers slow timers in hidden tabs, so the video frame rate can drop while the tab isn't visible (audio is unaffected).
+- **Housekeeping.** Old `signals` documents aren't deleted, and rooms stay listed forever.

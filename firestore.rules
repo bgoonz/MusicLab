@@ -138,6 +138,75 @@ service cloud.firestore {
         && request.resource.data.plan.size() <= 20;
     }
 
+    // Live lessons (prototype): a one-to-one call between a host and one guest. Anyone signed in
+    // with the link can open the room and take the empty guest seat; after that only the two of
+    // them can read or change it. The call itself is peer to peer; this holds the handshake
+    // (offer, answer, network candidates) and the transcript.
+    function liveRoom(roomId) {
+      return get(/databases/$(database)/documents/liveLessons/$(roomId)).data;
+    }
+    function inLiveRoom(roomId) {
+      return request.auth != null
+        && (liveRoom(roomId).hostId == request.auth.uid || liveRoom(roomId).guestId == request.auth.uid);
+    }
+    function liveSdpOk(field) {
+      return !(field in request.resource.data) || request.resource.data[field] == null
+        || (request.resource.data[field].keys().hasOnly(['key', 'sdp'])
+          && request.resource.data[field].key is string && request.resource.data[field].key.size() <= 40
+          && request.resource.data[field].sdp is string && request.resource.data[field].sdp.size() <= 20000);
+    }
+
+    match /liveLessons/{roomId} {
+      allow get: if request.auth != null;
+      allow list: if request.auth != null
+        && (resource.data.hostId == request.auth.uid || resource.data.guestId == request.auth.uid);
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['id', 'title', 'hostId', 'hostName', 'guestId', 'guestName', 'hostSession', 'guestSession', 'offer', 'answer', 'status', 'createdAt', 'endedAt', 'recordingBy'])
+        && request.resource.data.id == roomId
+        && request.resource.data.hostId == request.auth.uid
+        && request.resource.data.guestId == null
+        && request.resource.data.status == 'open'
+        && request.resource.data.title is string && request.resource.data.title.size() <= 120
+        && request.resource.data.hostName is string && request.resource.data.hostName.size() <= 80
+        && request.resource.data.createdAt is int;
+      allow update: if request.auth != null && liveSdpOk('offer') && liveSdpOk('answer') && (
+        // The host: the call's state, the offer and ending it.
+        (resource.data.hostId == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'hostName', 'hostSession', 'offer', 'status', 'endedAt', 'recordingBy']))
+        // The guest: their side of the call.
+        || (resource.data.guestId == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['guestName', 'guestSession', 'answer', 'recordingBy']))
+        // Taking the empty guest seat.
+        || (resource.data.guestId == null && resource.data.hostId != request.auth.uid
+          && request.resource.data.guestId == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['guestId', 'guestName', 'guestSession']))
+      ) && (!('recordingBy' in request.resource.data) || request.resource.data.recordingBy == null
+          || (request.resource.data.recordingBy is string && request.resource.data.recordingBy.size() <= 80));
+      allow delete: if request.auth != null && resource.data.hostId == request.auth.uid;
+
+      match /signals/{signalId} {
+        allow read: if inLiveRoom(roomId);
+        allow create: if inLiveRoom(roomId)
+          && request.resource.data.keys().hasOnly(['key', 'from', 'uid', 'candidate', 'at'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.from in ['host', 'guest']
+          && request.resource.data.candidate is string && request.resource.data.candidate.size() <= 2000;
+        allow delete: if request.auth != null && liveRoom(roomId).hostId == request.auth.uid;
+      }
+
+      // One document per finished phrase, written by the person who said it.
+      match /transcript/{segmentId} {
+        allow read: if inLiveRoom(roomId);
+        allow create: if inLiveRoom(roomId)
+          && request.resource.data.keys().hasOnly(['speakerId', 'speakerName', 'text', 'at'])
+          && request.resource.data.speakerId == request.auth.uid
+          && request.resource.data.speakerName is string && request.resource.data.speakerName.size() <= 80
+          && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 2000
+          && request.resource.data.at is int;
+        allow delete: if request.auth != null && liveRoom(roomId).hostId == request.auth.uid;
+      }
+    }
+
     // Today's Practice: routines of drills, and the sessions practiced from them.
     match /users/{uid}/routines/{routineId} {
       allow read, delete: if isOwner(uid);

@@ -1,6 +1,6 @@
 import { LESSON_LIMITS } from "@practice-lab/protocol";
 import { useRef, useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import { useServices } from "../app/services";
 import { newLesson, today } from "../services/lessons";
 import { tidyTranscript } from "./transcript";
@@ -18,9 +18,11 @@ export function NewLessonPage() {
   const { lessons, user, auth } = useServices();
   const navigate = useNavigate();
   const cleanup = useLessonCleanup();
-  const [transcript, setTranscript] = useState("");
-  const [title, setTitle] = useState("");
-  const [lessonDate, setLessonDate] = useState(today);
+  // A transcript handed over by another page (a live lesson's "Edit first").
+  const handed = (useLocation().state ?? {}) as { transcript?: string; title?: string; lessonDate?: string };
+  const [transcript, setTranscript] = useState(() => (typeof handed.transcript === "string" ? handed.transcript : ""));
+  const [title, setTitle] = useState(() => (typeof handed.title === "string" ? handed.title.slice(0, 120) : ""));
+  const [lessonDate, setLessonDate] = useState(() => (typeof handed.lessonDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(handed.lessonDate) ? handed.lessonDate : today()));
   const [saveError, setSaveError] = useState("");
   const [saving, setSaving] = useState(false);
   /** Only the most recently chosen file is used, even if an earlier one finishes reading later. */

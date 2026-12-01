@@ -1,0 +1,463 @@
+import { LESSON_LIMITS } from "@practice-lab/protocol";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router";
+import type { Firestore } from "firebase/firestore";
+import { useServices } from "../app/services";
+import { usePageMeta } from "../app/page-meta";
+import { classes } from "../app/classes";
+import type { AppUser } from "../services/auth";
+import { newLesson } from "../services/lessons";
+import {
+  addSegment, claimSession, endRoom, joinRoom, newSessionId, setRecordingBy, transcriptText, transcriptVtt, watchRoom, watchTranscript,
+  type LiveRoom, type Role, type TranscriptSegment,
+} from "../services/live";
+import { deleteRecording, downloadBlob, extensionFor, recordingBlob, recordingsForRoom, safeFileName, type RecordingInfo } from "../services/recordings";
+import { CleanupStatus, useLessonCleanup } from "../lessons/useCleanup";
+import { LiveGate } from "./LivePage";
+import { useCall, type CallStats, type CallStatus } from "./useCall";
+import { useTranscriber } from "./useTranscriber";
+import { canRecord, canSaveToFolder, useRecorder } from "./useRecorder";
+import styles from "./Live.module.css";
+
+const c = classes(styles);
+
+export function LiveRoomPage() {
+  usePageMeta("Live lesson | Practice Lab", "", { index: false });
+  const { roomId = "" } = useParams();
+  return <LiveGate>{(db, user) => <Room key={`${roomId}:${user.id}`} db={db} roomId={roomId} user={user} />}</LiveGate>;
+}
+
+/** The day a lesson happened, in the user's time zone, as YYYY-MM-DD. */
+function localDate(ms: number) {
+  return new Date(ms - new Date(ms).getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+}
+
+function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUser }) {
+  const navigate = useNavigate();
+  const { lessons } = useServices();
+  const cleanup = useLessonCleanup();
+  const [role, setRole] = useState<Role | null>(null);
+  const [room, setRoom] = useState<LiveRoom | null>(null);
+  const [problem, setProblem] = useState("");
+  const [session, setSession] = useState(newSessionId);
+  const [claimed, setClaimed] = useState(false);
+  const [left, setLeft] = useState(false);
+  const [music, setMusic] = useState(true);
+  const [transcribe, setTranscribe] = useState(true);
+  const [segments, setSegments] = useState<TranscriptSegment[]>([]);
+
+  // Join (or come back to) the room and claim this side of the call for this tab.
+  useEffect(() => {
+    let live = true;
+    setClaimed(false);
+    joinRoom(db, roomId, user)
+      .then(async (result) => {
+        if (!live) return;
+        if ("error" in result) {
+          setProblem(result.error === "full" ? "This lesson already has two people in it." : "This live lesson doesn't exist. Check the link.");
+          return;
+        }
+        setRole(result.role);
+        setRoom(result.room);
+        if (result.room.status === "open") await claimSession(db, roomId, result.role, session);
+        if (live) setClaimed(true);
+      })
+      .catch((e: unknown) => live && setProblem(`Couldn't open the lesson: ${(e as Error).message}`));
+    return () => { live = false; };
+  }, [db, roomId, user, session]);
+
+  useEffect(() => {
+    if (!role) return;
+    const stopRoom = watchRoom(db, roomId, (next) => next && setRoom(next), (e) => setProblem(`Lost the connection to the lesson: ${e.message}`));
+    const stopTranscript = watchTranscript(db, roomId, setSegments, () => {});
+    return () => {
+      stopRoom();
+      stopTranscript();
+    };
+  }, [db, roomId, role]);
+
+  const mySession = role === "host" ? room?.hostSession : room?.guestSession;
+  const superseded = claimed && room?.status === "open" && mySession !== session;
+  const ended = room?.status === "ended" || left;
+  const active = Boolean(role && claimed && room && !ended && !superseded);
+
+  const call = useCall({ db, room, role, uid: user.id, session, music, active });
+  const onPhrase = useCallback((text: string) => void addSegment(db, roomId, user, text).catch(() => {}), [db, roomId, user]);
+  const transcriber = useTranscriber(active && transcribe && call.micOn, onPhrase);
+  const recorder = useRecorder({ local: call.local, remote: call.remote, title: room?.title ?? "Lesson", roomId });
+
+  // Let the other person know whenever this side is recording.
+  const announced = useRef(false);
+  useEffect(() => {
+    if (recorder.recording === announced.current) return;
+    announced.current = recorder.recording;
+    void setRecordingBy(db, roomId, recorder.recording ? user.name : null).catch(() => {});
+  }, [recorder.recording, db, roomId, user.name]);
+
+  // The recording stops with the call.
+  useEffect(() => {
+    if (!active && recorder.recording) void recorder.stop();
+  }, [active, recorder]);
+
+  // --- Saving the transcript as a lesson ---
+  const savedKey = `practice-lab:live-lesson:${roomId}:${user.id}`;
+  const [lessonId, setLessonId] = useState<string | null>(() => localStorage.getItem(savedKey));
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const text = transcriptText(segments);
+  const lessonDate = room ? localDate(room.createdAt) : localDate(Date.now());
+  const lessonTitle = room?.title ?? "Live lesson";
+
+  const save = useCallback(async (withAi: boolean) => {
+    if (saving || !text.trim()) return;
+    setSaving(true);
+    setSaveError("");
+    try {
+      const result = withAi ? await cleanup.run(text) : null;
+      if (withAi && !result) return;
+      const lesson = await lessons.save(newLesson({ ownerId: user.id, transcript: text, lessonDate, title: lessonTitle, digest: result?.digest, usage: result?.usage }));
+      localStorage.setItem(savedKey, lesson.id);
+      setLessonId(lesson.id);
+    } catch (e) {
+      setSaveError(`Couldn't save the lesson: ${(e as Error).message}`);
+    } finally {
+      setSaving(false);
+    }
+  }, [saving, text, cleanup, lessons, user.id, lessonDate, lessonTitle, savedKey]);
+
+  // When the lesson ends, its transcript goes into Lessons on its own: cleaned up by AI when a
+  // key or free assists are available, otherwise as it is (it can be cleaned up there later).
+  const autoSaved = useRef(false);
+  useEffect(() => {
+    if (!ended || autoSaved.current || lessonId || !cleanup.ready || !text.trim()) return;
+    autoSaved.current = true;
+    void save(cleanup.hasKey);
+  }, [ended, lessonId, cleanup.ready, cleanup.hasKey, text, save]);
+
+  /** Take the call back in this tab: a new session id makes the other side reconnect to it. */
+  function rejoin() {
+    setLeft(false);
+    setSession(newSessionId());
+  }
+
+  async function end() {
+    if (recorder.recording) await recorder.stop();
+    if (role === "host") await endRoom(db, roomId).catch((e: unknown) => setProblem(`Couldn't end the lesson: ${(e as Error).message}`));
+    else {
+      call.hangUp();
+      setLeft(true);
+    }
+  }
+
+  if (problem && !room) {
+    return (
+      <main className={c("page narrow")}>
+        <p className={c("crumbs")}><Link to="/live">Live lessons</Link></p>
+        <h1>Live lesson</h1>
+        <p className={c("error")} role="alert">{problem}</p>
+      </main>
+    );
+  }
+  if (!room || !role) {
+    return (
+      <main className={c("page narrow")}>
+        <p className={c("busy")}><span className={c("spinner")} aria-hidden="true" /> Opening the lesson…</p>
+      </main>
+    );
+  }
+
+  const other = role === "host" ? room.guestName : room.hostName;
+  const inviteLink = `${location.origin}/live/${room.id}`;
+
+  return (
+    <main className={c("page live-room")}>
+      <div className={c("row spread")}>
+        <div>
+          <p className={c("crumbs")}><Link to="/live">Live lessons</Link></p>
+          <h1>{room.title}</h1>
+          <p className={c("muted small")}>{other ? `With ${other}` : role === "host" ? "Waiting for the other person to join" : ""}</p>
+        </div>
+        {!ended && <StatusLine status={call.status} stats={call.stats} />}
+      </div>
+
+      {problem && <p className={c("error")} role="alert">{problem}</p>}
+      {call.mediaError && <p className={c("error")} role="alert">{call.mediaError}</p>}
+
+      {superseded && (
+        <div className={c("banner")}>
+          This lesson is open in another tab or device.
+          <button type="button" onClick={rejoin}>Use it here instead</button>
+        </div>
+      )}
+
+      {room.recordingBy && !recorder.recording && !ended && (
+        <div className={c("banner recording")} role="status" data-testid="other-recording">
+          <span className={c("rec-dot")} aria-hidden="true" /> {room.recordingBy} is recording this lesson.
+        </div>
+      )}
+
+      {role === "host" && !room.guestId && !ended && (
+        <div className={c("banner")}>
+          <span>Send this link to your student or teacher:</span>
+          <span className={c("live-invite grow")}>
+            <input readOnly value={inviteLink} aria-label="Lesson link" onFocus={(event) => event.currentTarget.select()} />
+            <button type="button" onClick={() => void navigator.clipboard.writeText(inviteLink)}>Copy</button>
+          </span>
+        </div>
+      )}
+
+      <div className={c("live-layout")}>
+        <div className={c("side")}>
+          {!ended ? (
+            <>
+              <Stage remote={call.remote} local={call.local} cameraOn={call.cameraOn} status={call.status} other={other} />
+              <div className={c("controls")}>
+                <button type="button" aria-pressed={call.micOn} onClick={call.toggleMic}>{call.micOn ? "Mute" : "Unmute"}</button>
+                <button type="button" aria-pressed={call.cameraOn} onClick={call.toggleCamera}>{call.cameraOn ? "Camera off" : "Camera on"}</button>
+                <button
+                  type="button"
+                  className={c(music && "on")}
+                  aria-pressed={music}
+                  title="Music mode sends full-range stereo without the speech filters that mute sustained notes. Both people need headphones."
+                  onClick={() => setMusic(!music)}
+                >
+                  {music ? "Music mode: on" : "Music mode: off"}
+                </button>
+                <button type="button" aria-pressed={transcribe} onClick={() => setTranscribe(!transcribe)} disabled={!transcriber.supported}>
+                  {transcribe ? "Transcript: on" : "Transcript: off"}
+                </button>
+                <span className={c("grow")} />
+                <button type="button" className={c("danger")} data-testid="live-end" onClick={() => void end()}>
+                  {role === "host" ? "End lesson" : "Leave"}
+                </button>
+              </div>
+              {music && <p className={c("muted small")}>Music mode is on: wear headphones so your speakers don't echo back into the call.</p>}
+              <p className={c("muted small")}>
+                Talking and playing in turns works like being in the room. Playing at the same time as each other won't line
+                up over the internet; use a shared backing track or metronome on each side instead.
+              </p>
+            </>
+          ) : (
+            <div className={c("banner")}>
+              {room.status === "ended" ? "This lesson has ended." : "You left the lesson."}
+              {room.status === "open" && <button type="button" onClick={rejoin}>Rejoin</button>}
+            </div>
+          )}
+          <RecordingPanel recorder={recorder} roomId={roomId} active={active} />
+        </div>
+
+        <div className={c("side")}>
+          <section className={c("transcript")} aria-labelledby="transcript-heading">
+            <div className={c("row spread")}>
+              <h2 id="transcript-heading">Transcript</h2>
+              {transcriber.listening && <span className={c("muted small")}>Listening</span>}
+            </div>
+            {!transcriber.supported && (
+              <p className={c("muted small")}>This browser can't transcribe. The other person's words still appear if their browser can (Chrome, Edge or Safari).</p>
+            )}
+            {transcriber.error && <p className={c("error small")}>{transcriber.error}</p>}
+            <TranscriptLines segments={segments} interim={transcriber.interim} me={user.name} />
+            <p className={c("muted small")}>
+              Each person's browser transcribes their own microphone; in Chrome that audio goes to Google's speech service.
+            </p>
+            <div className={c("row")}>
+              <button type="button" className={c("small-button")} disabled={!text} onClick={() => void navigator.clipboard.writeText(text)}>Copy</button>
+              <button type="button" className={c("small-button")} disabled={!text} onClick={() => downloadBlob(new Blob([text], { type: "text/plain" }), `${safeFileName(`${lessonDate} ${lessonTitle}`)}.txt`)}>.txt</button>
+              <button type="button" className={c("small-button")} disabled={!text} onClick={() => downloadBlob(new Blob([transcriptVtt(segments)], { type: "text/vtt" }), `${safeFileName(`${lessonDate} ${lessonTitle}`)}.vtt`)}>Captions (.vtt)</button>
+            </div>
+            <div className={c("row")}>
+              {lessonId ? (
+                <Link to={`/lessons/${lessonId}`} className={c("button primary")} data-testid="live-open-lesson">Open the lesson notes</Link>
+              ) : (
+                <>
+                  <button type="button" className={c("primary")} disabled={!text || saving} data-testid="live-save-lesson" onClick={() => void save(true)}>
+                    {ended ? "Save to Lessons with AI" : "Save to Lessons now"}
+                  </button>
+                  <button type="button" disabled={!text || saving} onClick={() => void save(false)}>Save as is</button>
+                </>
+              )}
+              <button
+                type="button"
+                className={c("link")}
+                disabled={!text}
+                onClick={() => navigate("/lessons/new", { state: { transcript: text, title: lessonTitle, lessonDate } })}
+              >
+                Edit first
+              </button>
+            </div>
+            <CleanupStatus state={cleanup.state} />
+            {saveError && <p className={c("error")} role="alert">{saveError}</p>}
+            {text.length >= LESSON_LIMITS.transcript && <p className={c("muted small")}>The transcript is longer than one lesson holds; the start is kept.</p>}
+          </section>
+        </div>
+      </div>
+    </main>
+  );
+}
+
+function StatusLine({ status, stats }: { status: CallStatus; stats: CallStats | null }) {
+  const label: Record<CallStatus, string> = {
+    starting: "Starting camera and microphone…",
+    waiting: "Waiting for the other person",
+    connecting: "Connecting…",
+    connected: "Connected",
+    reconnecting: "Reconnecting…",
+    failed: "Couldn't connect. One of your networks may block direct calls; try another network.",
+    ended: "Ended",
+  };
+  const tone = status === "connected" ? "good" : status === "failed" ? "bad" : status === "reconnecting" || status === "connecting" ? "warn" : "";
+  const route = stats?.route === "host" ? "same network" : stats?.route === "relay" ? "relayed" : stats?.route ? "direct" : null;
+  return (
+    <div className={c("status")} role="status" data-testid="live-status">
+      <span className={c(`dot ${tone}`)} aria-hidden="true" />
+      <span>
+        {label[status]}
+        {status === "connected" && stats && (
+          <span className={c("muted")}>
+            {stats.rttMs !== null && ` · ${stats.rttMs} ms round trip`}
+            {stats.bufferMs !== null && ` · ${stats.bufferMs} ms buffer`}
+            {stats.audioKbps !== null && ` · audio ${stats.audioKbps} kbps`}
+            {route && ` · ${route}`}
+          </span>
+        )}
+      </span>
+    </div>
+  );
+}
+
+function Stage({ remote, local, cameraOn, status, other }: { remote: MediaStream | null; local: MediaStream | null; cameraOn: boolean; status: CallStatus; other: string | null }) {
+  const remoteRef = useRef<HTMLVideoElement>(null);
+  const localRef = useRef<HTMLVideoElement>(null);
+  const [blocked, setBlocked] = useState(false);
+
+  useEffect(() => {
+    const video = remoteRef.current;
+    if (!video || video.srcObject === remote) return;
+    video.srcObject = remote;
+    if (remote) video.play().then(() => setBlocked(false)).catch(() => setBlocked(true));
+  }, [remote]);
+
+  useEffect(() => {
+    const video = localRef.current;
+    if (video && video.srcObject !== local) video.srcObject = local;
+  }, [local]);
+
+  return (
+    <div className={c("stage")}>
+      <video ref={remoteRef} autoPlay playsInline data-testid="remote-video" />
+      {!remote && (
+        <div className={c("stage-empty")}>
+          {status === "waiting" ? `Waiting for ${other ?? "the other person"} to join…` : status === "starting" ? "Starting your camera…" : "Connecting…"}
+        </div>
+      )}
+      {blocked && (
+        <div className={c("play-blocked")}>
+          <button type="button" className={c("primary")} onClick={() => remoteRef.current?.play().then(() => setBlocked(false)).catch(() => {})}>
+            Click to hear {other ?? "the other person"}
+          </button>
+        </div>
+      )}
+      <div className={c("self")} hidden={!local || !cameraOn}>
+        <video ref={localRef} autoPlay playsInline muted />
+      </div>
+    </div>
+  );
+}
+
+function TranscriptLines({ segments, interim, me }: { segments: TranscriptSegment[]; interim: string; me: string }) {
+  const end = useRef<HTMLDivElement>(null);
+  useEffect(() => { end.current?.scrollIntoView({ block: "nearest" }); }, [segments.length, interim]);
+  if (!segments.length && !interim) return <p className={c("muted small")}>What you both say appears here.</p>;
+  return (
+    <div className={c("lines")} data-testid="transcript-lines" aria-live="polite">
+      {segments.map((segment) => (
+        <p key={segment.id}><strong>{segment.speakerName}:</strong> {segment.text}</p>
+      ))}
+      {interim && <p className={c("interim")}><strong>{me}:</strong> {interim}</p>}
+      <div ref={end} />
+    </div>
+  );
+}
+
+function useNow(running: boolean) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    if (!running) return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [running]);
+  return now;
+}
+
+const formatBytes = (bytes: number) => (bytes > 1e9 ? `${(bytes / 1e9).toFixed(2)} GB` : `${Math.round(bytes / 1e6)} MB`);
+const formatElapsed = (ms: number) => {
+  const s = Math.floor(ms / 1000);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+};
+
+function RecordingPanel({ recorder, roomId, active }: { recorder: ReturnType<typeof useRecorder>; roomId: string; active: boolean }) {
+  const now = useNow(recorder.recording);
+  const [stored, setStored] = useState<RecordingInfo[]>([]);
+  const refresh = useCallback(() => void recordingsForRoom(roomId).then(setStored).catch(() => {}), [roomId]);
+  useEffect(refresh, [refresh, recorder.recording, recorder.saved]);
+
+  if (!canRecord()) return null;
+
+  async function download(info: RecordingInfo) {
+    const blob = await recordingBlob(info.id);
+    if (blob) downloadBlob(blob, `${safeFileName(`${new Date(info.startedAt).toISOString().slice(0, 10)} ${info.title}`)}.${extensionFor(info.mimeType)}`);
+  }
+
+  return (
+    <section className={c("recording")} aria-labelledby="recording-heading">
+      <h2 id="recording-heading">Recording</h2>
+      {recorder.recording ? (
+        <div className={c("row")}>
+          <span className={c("rec-dot")} aria-hidden="true" />
+          <span data-testid="recording-status">
+            Recording {recorder.startedAt ? formatElapsed(now - recorder.startedAt) : ""} · {formatBytes(recorder.bytes)} saved
+          </span>
+          <button type="button" onClick={() => void recorder.stop()}>Stop recording</button>
+        </div>
+      ) : active ? (
+        <>
+          <div className={c("row")}>
+            {canSaveToFolder() && (
+              <button type="button" disabled={recorder.busy} data-testid="record-folder" onClick={() => void recorder.start("folder")}>Record to a folder…</button>
+            )}
+            <button type="button" disabled={recorder.busy} data-testid="record-browser" onClick={() => void recorder.start("browser")}>
+              {canSaveToFolder() ? "Record in the browser" : "Record"}
+            </button>
+          </div>
+          <p className={c("muted small")}>
+            {canSaveToFolder()
+              ? "Records both of you into one video. With a folder, every few seconds of video is written to your computer as you go, so nothing is lost if the browser closes."
+              : "Records both of you into one video, saved in this browser every few seconds and downloaded when you stop."}{" "}
+            The other person sees that you're recording; check that they're OK with it.
+          </p>
+        </>
+      ) : (
+        <p className={c("muted small")}>Recording is available during the call.</p>
+      )}
+      {recorder.busy && <p className={c("busy small")}><span className={c("spinner")} aria-hidden="true" /> Finishing the video file…</p>}
+      {recorder.saved && <p className={c("small")} role="status">{recorder.saved}</p>}
+      {recorder.error && <p className={c("error small")} role="alert">{recorder.error}</p>}
+      {!recorder.recording && stored.length > 0 && (
+        <ul className={c("live-list")}>
+          {stored.map((info) => (
+            <li key={info.id}>
+              <span className={c("small")}>
+                {new Date(info.startedAt).toLocaleTimeString(undefined, { timeStyle: "short" })} · {formatBytes(info.bytes)}
+                {info.finishedAt ? "" : " · didn't finish (recovered)"}
+              </span>
+              <span className={c("row")}>
+                <button type="button" className={c("small-button")} onClick={() => void download(info)}>Download</button>
+                <button type="button" className={c("small-button")} onClick={() => void deleteRecording(info.id).then(refresh)}>Delete from browser</button>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
