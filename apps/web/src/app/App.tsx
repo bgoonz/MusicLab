@@ -13,6 +13,7 @@ import { useIsAdmin } from "../admin/access";
 import { PlayRoutinePage } from "../practice/PlayRoutinePage";
 import { RoutinePage } from "../practice/RoutinePage";
 import { CalendarPage } from "../calendar/CalendarPage";
+import { PiecePage, RepertoirePage } from "../repertoire/RepertoirePages";
 import { FEEDBACK_FORM, FeedbackPage } from "./FeedbackPage";
 import { AboutPage } from "./AboutPage";
 import { PrivacyPage, TermsPage } from "../legal/LegalPages";
@@ -59,6 +60,7 @@ function Header() {
         <nav className={c("app-nav")} aria-label="Main">
           <NavLink to="/" end>Library</NavLink>
           <NavLink to="/calendar">Calendar</NavLink>
+          <NavLink to="/repertoire">Repertoire</NavLink>
           <NavLink to="/lessons">Lessons</NavLink>
           <NavLink to="/community">Community</NavLink>
           {isAdmin && <NavLink to="/admin" data-testid="nav-admin">Admin</NavLink>}
@@ -114,6 +116,8 @@ export function App({ platform }: { platform: Platform }) {
                 <Route path="/" element={<LibraryPage />} />
                 <Route path="/new" element={<WorkshopPage />} />
                 <Route path="/calendar" element={<CalendarPage />} />
+                <Route path="/repertoire" element={<RepertoirePage />} />
+                <Route path="/repertoire/:pieceId" element={<PiecePage />} />
                 {/* The Today page became part of the calendar. */}
                 <Route path="/today" element={<Navigate to="/calendar" replace />} />
                 <Route path="/routines/:routineId" element={<RoutinePage />} />

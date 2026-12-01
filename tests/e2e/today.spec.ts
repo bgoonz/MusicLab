@@ -121,3 +121,13 @@ test("what a drill missed comes back the next time the routine runs", async ({ p
   await page.getByTestId("next-drill").click();
   await expect(page.getByTestId("reviewed")).toContainText(`Brought back: ${missed} ascending`);
 });
+
+test("a piece's section logs clean tempos and estimates the time to its target", async ({ page }) => {
+  await page.goto("/repertoire");
+  await page.getByTestId("piece-title").fill("Donna Lee");
+  await page.getByTestId("add-piece").click();
+  await page.getByLabel("Target tempo for Whole piece").fill("200");
+  await page.getByTestId("log-bpm").fill("120");
+  await page.getByTestId("log-tempo").click();
+  await expect(page.getByTestId("section-estimate")).toContainText("two different days");
+});
