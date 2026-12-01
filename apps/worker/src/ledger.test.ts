@@ -1,0 +1,57 @@
+import { describe, expect, it } from "vitest";
+import { CreditLedger, HOLD_TIMEOUT_MS } from "./ledger";
+import { d1 } from "./test-d1";
+
+function ledger() {
+  let n = 0;
+  return new CreditLedger(d1(), () => `id-${++n}`);
+}
+
+describe("CreditLedger", () => {
+  it("adds purchases once per external event and records the balance after each entry", async () => {
+    const l = ledger();
+    const first = await l.credit({ uid: "u", kind: "purchase", amountMicro: 5_000_000, ref: "evt_1", now: 1 });
+    expect(first.ok && first.entry.balanceAfterMicro).toBe(5_000_000);
+    expect(await l.credit({ uid: "u", kind: "purchase", amountMicro: 5_000_000, ref: "evt_1", now: 2 })).toEqual({ ok: false, reason: "duplicate" });
+    expect((await l.balance("u")).balanceMicro).toBe(5_000_000);
+  });
+
+  it("holds credit, charges the real cost capped at the hold, and settles once", async () => {
+    const l = ledger();
+    await l.credit({ uid: "u", kind: "grant", amountMicro: 1_000_000, now: 1 });
+    expect(await l.hold({ id: "h1", uid: "u", amountMicro: 400_000, now: 2 })).toEqual({ ok: true });
+    expect(await l.balance("u")).toEqual({ balanceMicro: 1_000_000, reservedMicro: 400_000, availableMicro: 600_000 });
+    expect(await l.settle({ id: "h1", costMicro: 900_000, ok: true, now: 3 })).toEqual({ chargedMicro: 400_000 });
+    expect(await l.settle({ id: "h1", costMicro: 900_000, ok: true, now: 4 })).toBeNull();
+    expect(await l.balance("u")).toEqual({ balanceMicro: 600_000, reservedMicro: 0, availableMicro: 600_000 });
+    const history = await l.history("u");
+    expect(history.map((e) => [e.kind, e.amountMicro, e.balanceAfterMicro])).toEqual([["usage", -400_000, 600_000], ["grant", 1_000_000, 1_000_000]]);
+  });
+
+  it("refuses a hold larger than what's available, counting other holds", async () => {
+    const l = ledger();
+    await l.credit({ uid: "u", kind: "grant", amountMicro: 500_000, now: 1 });
+    expect(await l.hold({ id: "h1", uid: "u", amountMicro: 300_000, now: 2 })).toEqual({ ok: true });
+    expect(await l.hold({ id: "h2", uid: "u", amountMicro: 300_000, now: 3 })).toEqual({ ok: false, reason: "insufficient" });
+    expect(await l.hold({ id: "h3", uid: "nobody", amountMicro: 1, now: 3 })).toEqual({ ok: false, reason: "insufficient" });
+  });
+
+  it("charges nothing for a failed request or an expired hold", async () => {
+    const l = ledger();
+    await l.credit({ uid: "u", kind: "grant", amountMicro: 500_000, now: 1 });
+    await l.hold({ id: "failed", uid: "u", amountMicro: 200_000, now: 2 });
+    expect(await l.settle({ id: "failed", costMicro: 150_000, ok: false, now: 3 })).toEqual({ chargedMicro: 0 });
+    await l.hold({ id: "lost", uid: "u", amountMicro: 200_000, now: 4 });
+    await l.expireStale(4 + HOLD_TIMEOUT_MS + 1);
+    expect(await l.balance("u")).toEqual({ balanceMicro: 500_000, reservedMicro: 0, availableMicro: 500_000 });
+  });
+
+  it("refuses refunds and adjustments that would take the balance below zero", async () => {
+    const l = ledger();
+    await l.credit({ uid: "u", kind: "purchase", amountMicro: 100, ref: "evt_1", now: 1 });
+    expect(await l.credit({ uid: "u", kind: "refund", amountMicro: -200, ref: "evt_2", now: 2 })).toEqual({ ok: false, reason: "insufficient" });
+    expect((await l.credit({ uid: "u", kind: "refund", amountMicro: -100, ref: "evt_2", now: 3 })).ok).toBe(true);
+    expect((await l.balance("u")).balanceMicro).toBe(0);
+    await expect(l.credit({ uid: "u", kind: "purchase", amountMicro: -1, now: 4 })).rejects.toThrow(/adds credit/);
+  });
+});

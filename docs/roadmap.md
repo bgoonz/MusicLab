@@ -144,7 +144,7 @@ Add host-managed take capture with a count-in and an alignment to the reference 
 
 The Cloudflare Worker already serves authenticated free builds and assists. D1 tracks quotas, model tiers, repairs, request outcomes, and project spending. The server-side OpenRouter key and budget controls are the foundation for paid usage.
 
-Before accepting purchases, define the credit ledger, reservation and reconciliation rules, cost metering, and the lifecycle for failed or retried requests. Evaluate App Check and abuse controls before expanding paid capacity. Bring-your-own-key generation stays available without a Practice Lab purchase.
+**Branch `phase-17-credit-ledger`:** the credit ledger (`credit_accounts`, `credit_entries`, `credit_holds`), reservation and reconciliation rules, exactly-once settlement, free failed requests, hold expiry, and a read-only `GET /free/credits`; see [credits](credits.md). Evaluate App Check and abuse controls before expanding paid capacity. Bring-your-own-key generation stays available without a Practice Lab purchase.
 
 ### Phase 18 — About and guides
 

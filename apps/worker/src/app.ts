@@ -28,6 +28,7 @@ import type { z } from "zod";
 import type { VerifyToken } from "./auth";
 import { budgetPeriod, tierFor, toMicro, type FreeConfig } from "./config";
 import type { FreeStore, RunKind } from "./store";
+import type { CreditLedger } from "./ledger";
 
 export interface FreeAppDeps {
   config: FreeConfig;
@@ -38,6 +39,8 @@ export interface FreeAppDeps {
   sources: GeneratorSources;
   /** Cloudflare Realtime TURN, for live lessons on networks that block peer-to-peer calls. */
   turn?: { keyId: string; apiToken: string; fetch?: typeof fetch };
+  /** Paid generation credits (phase 17); absent until billing is set up. */
+  ledger?: CreditLedger;
   now?: () => Date;
   newId?: () => string;
   /** Keeps the Worker alive until settling finishes after the response has ended. */
@@ -181,6 +184,12 @@ export function createFreeApp(deps: FreeAppDeps) {
     const { period, capMicro, resetsAt } = budgetPeriod(config, now());
     const budget = await store.budget(period);
     return c.json({ period, capMicro, resetsAt, ...budget });
+  // The signed-in user's paid credits and their ledger (read-only; nothing is sold yet).
+  app.get("/free/credits", async (c) => {
+    if (!deps.ledger) return c.json({ enabled: false, balanceMicro: 0, reservedMicro: 0, availableMicro: 0, history: [] });
+    const uid = c.get("uid");
+    const [balance, history] = await Promise.all([deps.ledger.balance(uid), deps.ledger.history(uid, 50)]);
+    return c.json({ enabled: true, ...balance, history: history.map(({ uid: _uid, ...entry }) => entry) });
   });
 
   /**

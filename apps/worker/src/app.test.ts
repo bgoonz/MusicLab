@@ -1,39 +1,11 @@
-import { readFileSync, readdirSync } from "node:fs";
-import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 import type { ChatModel, CompletionRequest } from "@practice-lab/generator";
 import type { FreeStatus, GenerateEvent } from "@practice-lab/protocol";
 import { createFreeApp } from "./app";
 import { budgetPeriod, parseTiers, readConfig, tierFor, type FreeConfig } from "./config";
-import { FreeStore, RUN_TIMEOUT_MS, type D1Database, type D1PreparedStatement } from "./store";
-
-/** Cloudflare D1's API on Node's built-in SQLite, so the tests run the real SQL. */
-function d1(): D1Database {
-  const db = new DatabaseSync(":memory:");
-  for (const file of readdirSync(new URL("../migrations/", import.meta.url)).sort()) {
-    db.exec(readFileSync(new URL(`../migrations/${file}`, import.meta.url), "utf8"));
-  }
-  const statement = (sql: string, values: unknown[] = []): D1PreparedStatement => ({
-    bind: (...next) => statement(sql, next),
-    first: async <T,>() => (db.prepare(sql).get(...(values as never[])) as T | undefined) ?? null,
-    run: async () => ({ meta: { changes: Number(db.prepare(sql).run(...(values as never[])).changes) } }),
-  });
-  return {
-    prepare: (sql) => statement(sql),
-    batch: async (statements) => {
-      db.exec("BEGIN");
-      try {
-        const results = [];
-        for (const s of statements) results.push(await s.run());
-        db.exec("COMMIT");
-        return results;
-      } catch (error) {
-        db.exec("ROLLBACK");
-        throw error;
-      }
-    },
-  };
-}
+import { FreeStore, RUN_TIMEOUT_MS } from "./store";
+import { CreditLedger } from "./ledger";
+import { d1 } from "./test-d1";
 
 const TOOL_REPLY = `Done.\n\`\`\`html\n<script type="application/lab-manifest">{"id":"x","version":1,"sdkVersion":"0","title":"Drone Lab","category":"Technique","description":"A drone.","instructions":"Play long tones against it."}</script>\n<script>lab.sound.drone("A3")</script>\n\`\`\``;
 const APP = "https://practice-lab.example";
@@ -51,7 +23,7 @@ const fix = (base: unknown) => ({ mode: "repair", base, errors: ["Oops"] });
 const LESSON_REPLY = "```json\n" + JSON.stringify({ title: "Ear training", summary: "We worked on fifths.", topics: ["intervals"], notes: "## Fifths", plan: [] }) + "\n```";
 const PLAN_REPLY = '```json\n{"reply":"Rest tomorrow.","actions":[]}\n```';
 
-function setup(options: { config?: Partial<FreeConfig>; reply?: string | ((request: CompletionRequest) => string); cost?: number; now?: Date } = {}) {
+function setup(options: { config?: Partial<FreeConfig>; reply?: string | ((request: CompletionRequest) => string); cost?: number; now?: Date; ledger?: CreditLedger } = {}) {
   const config: FreeConfig = {
     ...readConfig({ FIREBASE_PROJECT_ID: "p", APP_ORIGINS: APP, LAUNCH_ENDS: "2026-12-31" }),
     ...options.config,
@@ -73,6 +45,7 @@ function setup(options: { config?: Partial<FreeConfig>; reply?: string | ((reque
     verify: async (token) => (token.startsWith("good-") ? { uid: token.slice(5) } : null),
     chat,
     sources: { reference: "ref", conventions: "conv", templates: [] },
+    ...(options.ledger ? { ledger: options.ledger } : {}),
     now: () => clock,
   });
   const request = (path: string, init: { user?: string; body?: unknown; origin?: string } = {}) =>
@@ -275,5 +248,17 @@ describe("tiers", () => {
   it("picks the tier for each build number", () => {
     const tiers = parseTiers("a/opus:low:2,b/gpt:medium:10");
     expect([0, 1, 2, 11, 12].map((i) => tierFor(tiers, i).model)).toEqual(["a/opus", "a/opus", "b/gpt", "b/gpt", "b/gpt"]);
+  });
+});
+
+describe("credits endpoint", () => {
+  it("answers with the signed-in user's balance and ledger", async () => {
+    const ledger = new CreditLedger(d1());
+    await ledger.credit({ uid: "user-1", kind: "grant", amountMicro: 2_000_000, note: "Welcome", now: 1 });
+    const response = await setup({ ledger }).request("/free/credits", { user: "user-1" });
+    const body = (await response.json()) as { enabled: boolean; availableMicro: number; history: { kind: string; note: string }[] };
+    expect(body.enabled).toBe(true);
+    expect(body.availableMicro).toBe(2_000_000);
+    expect(body.history[0]).toMatchObject({ kind: "grant", note: "Welcome" });
   });
 });
