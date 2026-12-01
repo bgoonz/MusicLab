@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import type { Firestore } from "firebase/firestore";
 import { useServices } from "../app/services";
+import { useAiOff } from "../app/settings";
 import { usePageMeta } from "../app/page-meta";
 import { classes } from "../app/classes";
 import type { AppUser } from "../services/auth";
@@ -38,6 +39,7 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
   const navigate = useNavigate();
   const { lessons } = useServices();
   const cleanup = useLessonCleanup();
+  const aiOff = useAiOff();
   const [role, setRole] = useState<Role | null>(null);
   const [room, setRoom] = useState<LiveRoom | null>(null);
   const [problem, setProblem] = useState("");
@@ -136,8 +138,8 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
   useEffect(() => {
     if (!ended || autoSaved.current || lessonId || !cleanup.ready || !text.trim()) return;
     autoSaved.current = true;
-    void save(cleanup.hasKey);
-  }, [ended, lessonId, cleanup.ready, cleanup.hasKey, text, save]);
+    void save(cleanup.hasKey && !aiOff);
+  }, [ended, lessonId, cleanup.ready, cleanup.hasKey, aiOff, text, save]);
 
   /** Take the call back in this tab: a new session id makes the other side reconnect to it. */
   function rejoin() {
@@ -293,10 +295,12 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
                 <Link to={`/lessons/${lessonId}`} className={c("button primary")} data-testid="live-open-lesson">Open the lesson notes</Link>
               ) : (
                 <>
-                  <button type="button" className={c("primary")} disabled={!text || saving} data-testid="live-save-lesson" onClick={() => void save(true)}>
-                    {ended ? "Save to Lessons with AI" : "Save to Lessons now"}
-                  </button>
-                  <button type="button" disabled={!text || saving} onClick={() => void save(false)}>Save as is</button>
+                  {!aiOff && (
+                    <button type="button" className={c("primary")} disabled={!text || saving} data-testid="live-save-lesson" onClick={() => void save(true)}>
+                      {ended ? "Save to Lessons with AI" : "Save to Lessons now"}
+                    </button>
+                  )}
+                  <button type="button" className={c(aiOff ? "primary" : "")} disabled={!text || saving} onClick={() => void save(false)}>{aiOff ? "Save to Lessons" : "Save as is"}</button>
                 </>
               )}
               <button

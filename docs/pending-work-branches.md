@@ -1,146 +1,197 @@
 # Pending work: where each attempt lives
 
-**Read this first when picking the roadmap back up.** On 1 December 2026 every unfinished item in the [roadmap](roadmap.md) was attempted, one branch per phase (plus the live-lessons prototype and two backlog items). None of it is merged. This page says what each branch contains, how far it was checked, what's still missing, and how to land it.
+**Read this first when picking the roadmap back up.** On 1 December 2026 every unfinished item in the [roadmap](roadmap.md) was attempted, one branch per phase (plus the live-lessons prototype and two backlog items). A second pass the same day built every follow-up that didn't need a product decision. **`put-together` merges all of it into one branch.** Nothing is merged into `main`. This page covers:
+
+- what each branch contains and how far it was checked;
+- what's still missing;
+- the decisions that block the rest ([Decisions needed](#decisions-needed));
+- how to land it.
+
+## Start here: `put-together`
+
+`put-together` (commit `2ba9d50`) is `main` with all 12 branches merged, in the order of the table below, plus one commit fixing the conflict resolutions:
+
+- Seven files conflicted, all with lines added next to each other: the Worker `app.ts` and `index.ts`, `App.tsx`, `PublishPanel.tsx`, `firestore.rules`, `firebase.json` and one e2e spec. The fixes are listed in the branch's last commit message.
+- `firestore.rules` and `firebase.json` were rebuilt from `main` by applying each branch's own diff in turn.
+- Checked there: all 91 changed TypeScript files parse, JSON parses, every branch's additions to `App.tsx` and the Worker are present, and the standalone unit tests pass (see below).
+
+**Recommended path:** check out `put-together`, run `npm install && npm run check`, fix what fails, try the new pages with `npm run dev`, then merge it into `main` in one go, or split it back into the phase branches if you'd rather land them one at a time.
 
 ## How far it was checked
 
 The branches were written in a workspace without the project's dependencies (package installs were blocked), so:
 
-- **Not done on any branch:** `npm run typecheck`, `npm test`, `npm run build`, `npm run test:e2e`, and trying the pages in a browser. Expect some type errors and small runtime bugs.
-- **Done on every branch:** every changed TypeScript file parses (TypeScript 6 transpile with diagnostics), JSON files parse, and `firestore.rules` changes were reviewed by hand (not run in the emulator).
-- **Unit tests run for real** where the code has no app dependencies. The Worker ledger and Stripe tests ran on Node's built-in SQLite and WebCrypto; the web helpers ran with imports stubbed. Counts are per branch below. Other new tests (app-level Vitest, Playwright) are written but have never run.
+- **Not done anywhere:** `npm run typecheck`, `npm test`, `npm run build`, `npm run test:e2e`, the Firestore rules emulator, and trying the pages in a browser. Expect some type errors and small runtime bugs.
+- **Done everywhere:** every changed TypeScript file parses, JSON parses, and rules changes were reviewed by hand.
+- **Unit tests run for real** where code has no app dependencies, 40 tests in all: the Worker ledger and Stripe tests on Node's built-in SQLite and WebCrypto, and the web helpers with their imports stubbed. Counts are per branch below. Other new tests (app-level Vitest, Playwright) are written but have never run.
 
-Each branch also edits `docs/roadmap.md` to say what it did, so the roadmap is accurate once the branch is merged.
+Each branch edits `docs/roadmap.md` to say what it did, so the roadmap is accurate once it's merged.
 
 ## Branches
 
-All are on `origin` and branch from `main` at `cd0fe92`, except `phase-19-payments`, which builds on `phase-17-credit-ledger`.
+All branch from `main` at `cd0fe92`, except `phase-19-payments`, which builds on `phase-17-credit-ledger`.
 
-| Branch | Roadmap item | Commit | Tests run here |
+| Branch | Roadmap item | Head | Tests run here |
 |---|---|---|---|
-| `feature/live-lessons` | Backlog: live video lessons | `f61648d` | 6 passing (`services/live.test.ts`) |
-| `phase-10-settings` | Phase 10 remaining | `cfc8e7c` | none (UI only) |
-| `phase-11-admin` | Phase 11 follow-ups | `522383a` | none (`moderation.test.ts` written) |
-| `phase-12-calendar` | Phase 12 remaining | `81e54de` | none (`replaceSlot` test written) |
-| `phase-14-teacher-sharing` | Phase 14 teacher sharing | `9a00f6a` | none (`shared-routines.test.ts` written) |
-| `phase-15-profiles` | Phase 15 | `c31cc3e` | 3 passing (`public-profiles.test.ts`) |
-| `phase-16-recordings-takes` | Phase 16 | `7219362` | 5 passing (`takes.test.ts`) |
-| `phase-17-credit-ledger` | Phase 17 | `d8e0545` | 5 passing (`ledger.test.ts`, real SQLite) |
-| `phase-19-payments` | Phase 19 (on top of 17) | `f260f2a` | 8 passing (ledger 5, `stripe.test.ts` 3) |
-| `phase-18-guides` | Phase 18 | `588c0d6` | none (content) |
-| `backlog-workshop-history` | Backlog: Workshop history and background builds | `3912081` | 3 passing (`build-history.test.ts`) |
-| `backlog-repertoire` | Backlog: repertoire and practice benchmarks | `7932971` | 4 passing (`repertoire.test.ts`) |
+| `feature/live-lessons` | Backlog: live video lessons | `dae850f` | 8 (`live`, `useSharedMetronome`) |
+| `phase-10-settings` | Phase 10 | `cfc8e7c` | none (UI only) |
+| `phase-11-admin` | Phase 11 | `35594f3` | 4 (`moderation`) |
+| `phase-12-calendar` | Phase 12 | `81e54de` | none (`replaceSlot` test written) |
+| `phase-14-teacher-sharing` | Phase 14 | `c5222ce` | 2 (`community-suggest`) |
+| `phase-15-profiles` | Phase 15 | `f6088d4` | 5 (`public-profiles`) |
+| `phase-16-recordings-takes` | Phase 16 | `b3cf2f0` | 5 (`takes`); `lab.audio` SDK tests written |
+| `phase-17-credit-ledger` | Phase 17 | `d8e0545` | 5 (`ledger`, real SQLite) |
+| `phase-19-payments` | Phase 19 (on 17) | `c5fe0b9` | 9 (`ledger` 6, `stripe` 3) |
+| `phase-18-guides` | Phase 18 | `ba84fd9` | none (content; slugs test written) |
+| `backlog-workshop-history` | Backlog: Workshop history and background builds | `19ea4f1` | 3 (`build-history`) |
+| `backlog-repertoire` | Backlog: repertoire and practice benchmarks | `a1b1e26` | 4 (`repertoire`) |
+| `put-together` | All of the above, merged | `2ba9d50` | all of the above, rerun on the merge |
 
-### `feature/live-lessons`: video lessons with transcript and recording
+### `feature/live-lessons`
 
-- `/live` and `/live/:roomId`: a one-to-one WebRTC call between signed-in users, with Firestore signaling that reconnects when either side reloads. Music mode turns off echo cancellation, noise suppression and auto gain, and asks for 256 kbps stereo Opus.
-- A live transcript from each browser's speech recognizer. It's saved to Lessons automatically when the lesson ends (with AI cleanup when available), or opened in Add a lesson first. It also downloads as `.txt` or `.vtt`.
-- Recording both people into one video, saved every 4 seconds into a chosen folder (Chrome, Edge) or browser storage (elsewhere). Unfinished recordings can be recovered, and the other person sees a recording banner.
-- **Deploy:** Firestore rules (`liveLessons`), hosting rewrites. **Details and checklist:** `docs/live-lessons.md` on the branch.
-- **Still to do:** a TURN relay (Cloudflare Realtime) for networks that block peer to peer, a synced metronome for playing together, group lessons (needs an SFU), and cleanup of old signaling documents.
+- `/live` and `/live/:roomId`: a one-to-one WebRTC video call between signed-in users, with Firestore signaling that reconnects when either side reloads.
+- **Music mode** turns off the browser's speech processing and sends 256 kbps stereo Opus.
+- **Live transcript** from each browser's speech recognizer. It's saved to Lessons when the lesson ends, or opened in Add a lesson to edit first, and downloads as `.txt` or `.vtt`.
+- **Recording** of both people into one video, saved every 4 seconds into a chosen folder (Chrome, Edge) or browser storage, with recovery. The other person sees a recording banner.
+- **Follow-up:**
+  - TURN relay credentials from the Worker (`GET /free/turn`, Cloudflare Realtime, used when `TURN_KEY_ID`/`TURN_KEY_API_TOKEN` are set);
+  - cleanup of old signaling documents;
+  - a **shared metronome**: clocks synced over a data channel, and each side plays its own click at the same moment.
+- **Deploy:** Firestore rules, hosting rewrites, and the TURN secrets on the Worker. **Details:** `docs/live-lessons.md`.
+- **Blocked on decisions:** group lessons (needs a paid media server), and how long recordings and transcripts are kept.
 
 ### `phase-10-settings`
 
-- A separate **Delete** area for bulk deletion and account deletion, behind a modal confirmation dialog (`app/ConfirmDialog.tsx`, `useConfirm`) instead of `window.confirm` and `window.prompt`. Deleting the account requires typing DELETE.
-- "When this applies" notes for Practice, AI and Appearance. Microphone timing explains it's saved per device and gets a proper Reset.
-- Updated `tests/e2e/settings.spec.ts` for the dialog.
-- **Still to do:** nothing from the phase list. `useConfirm` could replace the remaining `window.confirm` calls elsewhere (admin, publish panel, routines).
+- A separate **Delete** area behind a modal confirmation dialog (`useConfirm`); deleting the account requires typing DELETE.
+- "When this applies" notes on each section, and a per-device note and Reset for microphone timing.
+- **Done.** Optional polish: `useConfirm` could replace the remaining `window.confirm` calls.
 
 ### `phase-11-admin`
 
-- Publisher **warnings and bans** (`moderation/{uid}`). A ban blocks publishing and reviews in `firestore.rules`, and the publish panel tells the publisher.
-- A site-wide **announcement** banner (`announcements/{current}`) edited from a new admin section.
-- Clearer section links, and destructive moderation buttons are now secondary.
-- **Deploy:** Firestore rules.
-- **Still to do:** configurable feature flags, quota alerts, and richer retention and community reporting.
+- Publisher **warnings and bans** (enforced by the rules), and a site-wide **announcement** banner.
+- **Feature flags** (`flags/public`, `useFlag`), and a **free-AI budget alert** in Deployment health (`GET /free/budget`, warns past 80% and 95%).
+- Clearer section links, and secondary styling for destructive buttons.
+- **Still open:** richer retention and community reporting. Decide which numbers matter first.
 
 ### `phase-12-calendar`
 
-- A planned entry whose routine was deleted shows "Routine no longer available" with **Replace** (in place, `replaceSlot`) and **Remove**.
-- An **Agenda** view in date order with a **Today** button, the default at 640 px wide or less.
-- **New routine** asks for a name first and saves nothing until one is entered.
-- **Still to do:** nothing from the phase list. Check the mobile e2e tests, since narrow screens now open on Agenda.
+- Replace or Remove for planned routines that were deleted, an **Agenda** view with Today (the default on narrow screens), and a name-first New routine.
+- **Done.** Check the mobile e2e tests, since narrow screens now open on Agenda.
 
 ### `phase-14-teacher-sharing`
 
-- **Share with a student** on a routine: a link at `/shared/:id` with each drill's settings, minutes, goal and a note. Drills on personal tools must be published first (the error names which).
-- Students **Add to my routines**: community tools are copied into their library, and the routine remembers its teacher (`sharedFrom`). On the recap, they choose (off by default) to send it back. The teacher sees received recaps on the shared page.
-- **Deploy:** Firestore rules (`sharedRoutines` and `recaps`), hosting rewrite `/shared/**`.
-- **Still to do from phase 14:** Modify everywhere a tool opens, an AI category plus skill, instrument and difficulty filters, offering published tools before a new build, the conversational finder, a publish-time content check, seeding the catalog with staff, keyboard, fretboard and interval exercises, defining completion codes, and a one-drill share shortcut.
+- Teachers share a routine (or **one drill**) by link at `/shared/:id`. Students add a copy and choose whether to send their recap back.
+- At publish time, the publisher confirms the AI's **category** and can tag an **instrument and level**, with matching Community filters.
+- The Library shows **published tools that match** what you're about to build.
+- A new **Roman Numeral Decoder** template.
+- **Still open:**
+  - Modify everywhere a tool opens;
+  - an AI-powered conversational finder;
+  - more seed exercises (staff construction, notation utilities);
+  - completion codes and the publish-time content check, both decisions.
 
 ### `phase-15-profiles`
 
-- Public profiles at `/u/:username`. Usernames are reserved atomically (`usernames/{name}` and `publicProfiles/{uid}` in one transaction, and the rules make each agree with the other). Profiles have a bio, instruments, level, city, links and a shelf of published tools.
-- `/profile` to edit your own, and `/discover` with search and an instrument filter.
-- **Deploy:** Firestore rules, hosting rewrites.
-- **Still to do:** posts, likes and comments, trending ranking, a rename cooldown, pre-rendering with `Person` structured data, and deleting the profile and username with the account.
+- Public profiles at `/u/:username` with atomic username reservation, `/profile`, and `/discover`.
+- **Posts** (drafts or published, with a YouTube link and attached tools), **likes**, and one-level **comments**.
+- Deleting the account removes the profile, username and posts.
+- **Still open:**
+  - pre-rendered profile pages with structured data;
+  - post ratings, trending ranking and a rename cooldown, which are decisions.
 
 ### `phase-16-recordings-takes`
 
-- `/audio` ("Your audio") opens a local file that never leaves the device. It shows the waveform, loops an A–B section, slows it down with pitch preserved, and saves named sections with notes.
-- **Record, listen, retry:** a count-in, then the reference plays from the loop start while the mic records. Takes keep their reference start, speed and the mic latency, so switching between the reference and takes stays at the same musical point.
-- **Still to do:** the SDK side. Give sandboxed tools a scoped playback handle for the musician's file (`lab.audio`?), per the roadmap.
+- `/audio` ("Your audio"): open a local file, see its waveform, loop A–B, slow it down with pitch preserved, and save sections. **Record, listen, retry** keeps takes aligned with the reference.
+- **Follow-up: `lab.audio`.** Behind a new `"audio"` permission, tools offer the app's own audio panel, control playback, and get its state and waveform. The file never enters the sandbox. It's documented in the SDK reference.
+- **Done.** A template that uses `lab.audio` would be a good next step.
 
 ### `phase-17-credit-ledger`
 
-- Migration `0005_credit_ledger.sql` and `CreditLedger`:
-  - an append-only ledger that records the balance after each entry;
-  - exactly-once external events via a unique `(kind, ref)`;
-  - holds capped at the most a request may cost, settled exactly once with the real cost;
-  - free failures, and expiry of abandoned holds.
-- `GET /free/credits`.
-- The D1 test shim moves to `test-d1.ts`.
-- **Rules and open questions:** `docs/credits.md` on the branch. **Deploy:** `npx wrangler@4 d1 migrations apply practice-lab-free --remote`.
+- Migration `0005` and `CreditLedger`: append-only entries, exactly-once refs, holds charged the real cost capped at the hold, free failures, and hold expiry.
+- `GET /free/credits`. The rules are documented in `docs/credits.md`.
+- **Deploy:** `npx wrangler@4 d1 migrations apply practice-lab-free --remote`.
 
-### `phase-19-payments` (merge after phase 17)
+### `phase-19-payments` (built on 17)
 
-- `POST /free/checkout` creates a Stripe Checkout for a pack (`CREDIT_PACKS`).
-- `POST /stripe/webhook` checks the signature (HMAC-SHA256, 5-minute tolerance), adds a purchase once per payment intent, and takes back fully refunded credit.
-- Once the free allowance is used up, requests hold `PAID_HOLD_USD`, run on the chosen model and are charged their real cost (nothing on failure). Without enough credit they get `402 no_credits`.
-- Settings shows an **AI credits** panel: balance, packs, and the ledger history.
-- **Deploy:** `wrangler secret put STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`, point a Stripe webhook at `/stripe/webhook`, and keep `BILLING_LIVE = "false"` until ready.
-- **Still to do:** spending alerts per account, published terms, partial refunds, the open questions in `docs/credits.md`, and turning it on.
+- Stripe Checkout packs, and a verified, idempotent webhook.
+- **Partial and full refunds**, applied in proportion to the amount refunded.
+- Paid runs with holds once the free allowance is used up.
+- An **AI credits** panel in Settings, with a low-credit notice.
+- Charging is off (`BILLING_LIVE = "false"`).
+- **Deploy:** Stripe secrets and the webhook endpoint.
+- **Blocked on decisions:** prices, packs, terms, and going live (see below).
 
 ### `phase-18-guides`
 
-- `/guides` and `/guides/:slug`. Walkthroughs cover building a tool, routines and the calendar, saving and sharing, and lessons to routines. There's also "Where your data goes" and a developer guide.
-- About links to the guides (and its data section now mentions free hosted AI), and the footer gets a Guides link.
-- **Still to do:** the embedded product demo, and pre-rendering the guides for search.
+- `/guides`: walkthroughs, "Where your data goes" and a developer guide, linked from About and the footer.
+- **Follow-up:** the guides are pre-rendered with structured data, listed in the sitemap, and served with the public shell.
+- **Blocked on decision:** the embedded product demo.
 
 ### `backlog-workshop-history`
 
-- Every build, change and fix is recorded on the device per account (`services/build-history.ts`).
-- `/history` lists them with Open the tool, Use this prompt again and Remove. Runs cut off by closing the tab show as failed.
-- Builds already continued after leaving the Workshop; now a notice on any page says when one finished there.
-- **Still to do:** restoring a failed draft's partial output, and a test that navigation and retries never create duplicate versions.
+- A per-device build history at `/history`, with Open, Try again and Try the change again.
+- A notice on any page when a build finishes after you've left the Workshop.
+- An e2e test that leaving mid-build saves exactly one version.
+- **Still open:** restoring a failed build's partial output, which needs the generator to stream partial text.
 
 ### `backlog-repertoire`
 
-- `/repertoire` lists pieces. Each has sections with a target tempo, a note, a linked drill and a log of clean tempos.
-- An estimate of the days to the target, from the trend of each day's best take over six weeks.
-- A new `pieces` record type: IndexedDB for guests, `users/{uid}/pieces` with rules when signed in.
-- **Still to do:**
-  - moving guest pieces into the account on sign-in (`services/move.ts`), and including them in export and import (`services/data.ts`);
+- `/repertoire`: pieces and sections with target tempos, linked drills, a tempo log, and an estimate of the days to the target.
+- **Follow-up:** guest pieces move into the account on sign-in, and pieces are included in export, import and delete-everything.
+- **Still open:**
   - assessments recorded by tools under fixed conditions;
   - phase 13 score-tempo presets and ensemble parts;
   - echo-a-phrase and combined MIDI-plus-intonation drills.
 
 ## Not attempted
 
-- **Phase 13:** the pending redeploy of the updated free-build generator to Cloudflare. This is ops work, not code: rerun the Worker deploy.
-- **Phase 20:** the manual device passes (iOS and Android audio, Bluetooth and MIDI disconnects, screen readers). These are a release checklist.
-- **Backlog, live practice room:** a shared room with presence and chat. It needs moderation decisions first (retention, mute and ban). The phase 11 moderation records could be reused.
-- **Backlog, design and accessibility:** ongoing. Re-check the new pages (live, audio, repertoire, profiles, guides) at phone width and by keyboard.
+- **Phase 13:** the pending redeploy of the free-build Worker. It's an ops task for someone with Cloudflare access: rerun the Worker deploy.
+- **Phase 20:** manual device passes (iOS and Android audio, Bluetooth and MIDI disconnects, screen readers). These are a release checklist.
+- **Live practice room:** blocked on the moderation and retention decisions below.
+
+## Decisions needed
+
+Each of these blocks remaining work. A short answer is enough; the branch and file to change are given.
+
+**Product and design**
+
+1. **Header navigation.** `put-together` adds Repertoire, Live, Your audio and Discover, ten links in all. Keep them all, group some under a "More" menu, or move some elsewhere (Live under Lessons, say)? (`apps/web/src/app/App.tsx`)
+2. **Product demo on About** (phase 18): a short screen recording, an interactive walkthrough, or a live embedded tool? And which flow should it show?
+3. **Instrument and level lists** (phase 14) are placeholders: piano and keys, guitar, bass, voice, strings, winds and brass, drums and percussion; beginner to advanced. Keep them or change them? (`services/community.ts`)
+4. **Post ratings** (phase 15): should posts get the tools' 10-point rating, likes only (current), or no public scores?
+5. **Trending on Discover** (phase 15): build it now with a simple formula (recent unique views and likes with time decay), or wait for traffic?
+6. **Username changes** (phase 15): a cooldown between renames, and how long (30 days?)? Should an old name be held for a while so links don't go to someone else?
+
+**Trust, safety and policy**
+
+7. **Publish-time content check** (phase 14): what to block or flag (offensive titles and descriptions, external links, tools that look broken), and whether to use an AI moderation pass (cost) or a word list.
+8. **Completion codes** (phase 14): should a teacher get a code that proves a student finished a shared routine? What should it prove (finished, time spent, a score threshold) and how hard should it be to fake?
+9. **Live lesson recordings and transcripts:** how long to keep transcripts in Firestore (forever, 30 days, until the lesson is saved?), and whether recording needs the other person to accept rather than just seeing a banner.
+10. **Live practice room** (backlog): build it at all? If so: message retention, who can mute and ban, and whether it needs accounts in good standing.
+
+**Money**
+
+11. **Credit prices and packs** (phase 19): current placeholders are $5 for $2.50 of AI, $10 for $5.50 and $25 for $15 (`CREDIT_PACKS`). Also: do credits expire, and what's the minimum purchase?
+12. **Pro and Teacher subscriptions** (from the monetization plan): build subscriptions after credit packs, and at what prices?
+13. **Terms for credits:** refunds for unused credit, and what happens to credit when an account is deleted.
+14. **Bring-your-own-key and credits together:** when someone has both, which pays first?
+15. **Going live with billing:** when to switch `BILLING_LIVE` on; whether to add App Check or other abuse controls first; Stripe Tax or merchant-of-record for sales tax.
+16. **Free-tier budget:** `MONTHLY_CAP_USD` drops to $10 after 31 December, roughly a dozen fully used free accounts a month. What should it be?
+
+**Infrastructure**
+
+17. **Group lessons:** worth a media server (Cloudflare Realtime SFU, $0.05/GB after 1,000 GB a month)?
+18. **TURN relay:** create a Cloudflare TURN key (free tier 1,000 GB a month) so calls work on strict networks? It needs the two Worker secrets.
+19. **Merging:** land everything through `put-together` at once, or phase by phase? And which first? (Suggested: 10, 12, 18, then 11, then the rest.)
 
 ## Landing the work
 
-1. Pick a branch, check it out, and run `npm install` then `npm run check`. Fix type errors and failing tests. Try its pages with `npm run dev`.
-2. Merge into `main`. Each branch merges cleanly on its own. Merged together in the table's order, four conflicts appear, all from lines added side by side. Keep both sides in each:
-   - `phase-14-teacher-sharing` and `phase-15-profiles`: `firestore.rules`
-   - `phase-16-recordings-takes`: `apps/web/src/app/App.tsx` and `firebase.json`
-   - `backlog-workshop-history`: `apps/web/src/app/App.tsx`
-3. Several branches add a header link (Live, Repertoire, Discover, "Your audio"). Together that's too many for the header; consider a "More" menu.
-4. Deploy what the branch needs: Firestore rules (`npx firebase deploy --only firestore:rules --project practice-lab-dev-9d0aa3`), hosting rewrites with the app, and the D1 migration and Worker secrets for 17 and 19.
-5. Delete the branch, and remove its row from this page.
+1. Check out `put-together` (or a single branch), and run `npm install` then `npm run check`. Fix type errors and failing tests, and try the new pages with `npm run dev`.
+2. Deploy what it needs:
+   - Firestore rules: `npx firebase deploy --only firestore:rules --project practice-lab-dev-9d0aa3`;
+   - hosting with the app;
+   - the D1 migration (17), and Worker secrets for TURN (live lessons) and Stripe (19).
+3. Merge into `main`. If you land phase branches one at a time instead, the same seven files conflict in the same easy way: keep both sides, and keep shared closing lines once.
+4. Delete the merged branches, and update this page.
 
 Related: [competition and monetization plan](competition-and-monetization.md), which phases 17 and 19 implement.

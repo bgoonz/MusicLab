@@ -28,6 +28,8 @@ export const UserSettingsSchema = z.object({
   timerMode: z.enum(["count-down", "count-up"]).catch("count-down"),
 
   // AI
+  /** "No AI": hide every AI feature (building or changing tools with AI, lesson cleanup, the planner). */
+  aiOff: z.boolean().catch(false),
   preferredModel: ModelIdSchema.nullable().catch(null),
   /** The calendar planner's model; a lower-cost one by default (DEFAULT_PLANNER_MODEL). */
   plannerModel: ModelIdSchema.nullable().catch(null),

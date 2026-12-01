@@ -190,6 +190,10 @@ An AI-driven hands-on audit (30 November 2026) checked all 17 templates, the cus
 
 **Not taken, or already covered.** The generated-tool contract and preview-before-save already exist in the Workshop's validation and repair loop; the workshop history backlog covers interrupted builds. Funnel analytics already exist in the admin dashboard; widen them only when there is traffic to measure. Teacher workflows are in phase 14. Manual device passes (iOS and Android audio, Bluetooth and MIDI disconnects, screen readers) stay a release checklist rather than code work.
 
+### No AI mode
+
+**Branch `feature/no-ai-mode`:** a Settings → AI switch, **No AI**, saved with the other preferences. It hides every AI feature: the Library's build prompt (replaced by a pointer to ready-made tools), New tool in the header, the Workshop's AI bar and Fix with AI (hand-editing stays), lesson cleanup (Save lesson instead), Build a tool for this on lesson plans, the calendar planner, free-AI notices and the rest of the AI settings. Labels become Edit and Customize. Nothing is sent to an AI provider while it's on.
+
 ## Backlog and future ideas
 
 ### Workshop history and background builds

@@ -210,7 +210,17 @@ export function SettingsPage() {
 
           <section id="ai" className={c("settings-section")} aria-labelledby="ai-title">
             <h2 id="ai-title">AI</h2>
-            <p className={c("muted small applies")}>Applies to your next build, change or AI request. Nothing already built changes.</p>
+            <label className={c("inline")} data-testid="pref-ai-off-row">
+              <input type="checkbox" checked={settings.aiOff} data-testid="pref-ai-off" onChange={(event) => set("aiOff")(event.target.checked)} />
+              <span>
+                <strong>No AI.</strong> Hide every AI feature: building and changing tools with AI, lesson cleanup and the practice planner.
+                Templates, your tools, routines, the calendar, lessons and the community all keep working, and you can still edit a
+                tool's code by hand. Nothing is sent to an AI provider while this is on.
+              </span>
+            </label>
+            {!settings.aiOff && (
+              <>
+                <p className={c("muted small applies")}>Applies to your next build, change or AI request. Nothing already built changes.</p>
             {ai.keySource === "none" && (ai.free || ai.freeOffer) && (
               <p className={c("muted small")} data-testid="settings-free-ai">
                 Free AI always uses its own models, so the model, planner model and effort below apply only once you add your own key.
@@ -256,6 +266,8 @@ export function SettingsPage() {
             </label>
             <h3>OpenRouter key</h3>
             <KeySettings inline savedKey={ai.key.saved} server={ai.key.server} onSave={ai.key.save} onRemove={ai.key.remove} />
+              </>
+            )}
           </section>
 
           <section id="appearance" className={c("settings-section")} aria-labelledby="appearance-title">

@@ -30,7 +30,7 @@ import { BuildHistoryPage, BuildNotice } from "../history/BuildHistory";
 import { AccountButton } from "./Account";
 import { AiProvider } from "./ai";
 import { ServicesProvider, type Platform } from "./services";
-import { SettingsProvider } from "./settings";
+import { SettingsProvider, useAiOff } from "./settings";
 import { ThemeProvider, useTheme } from "./theme";
 import { usePageMeta } from "./page-meta";
 import { classes } from "./classes";
@@ -43,6 +43,7 @@ const c = classes(styles);
 function Header() {
   const { mode, cycle } = useTheme();
   const isAdmin = useIsAdmin();
+  const aiOff = useAiOff();
   const location = useLocation();
   // On narrow screens the nav and theme toggle live in a menu under the header.
   const [menuOpen, setMenuOpen] = useState(false);
@@ -76,7 +77,7 @@ function Header() {
           <NavLink to="/community">Community</NavLink>
           <NavLink to="/discover">Discover</NavLink>
           {isAdmin && <NavLink to="/admin" data-testid="nav-admin">Admin</NavLink>}
-          <NavLink to="/new">New tool</NavLink>
+          {!aiOff && <NavLink to="/new">New tool</NavLink>}
         </nav>
         <button type="button" className={c("theme-button")} onClick={cycle} title="Switch between light, dark and your system's setting">
           Theme: {mode === "system" ? "Auto" : mode === "dark" ? "Dark" : "Light"}
