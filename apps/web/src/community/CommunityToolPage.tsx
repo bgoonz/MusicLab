@@ -10,6 +10,8 @@ import { ToolIntro } from "../tool/ToolIntro";
 import { PermissionBadges } from "../tool/PermissionBadges";
 import { useCountOpened } from "../tool/useCountOpened";
 import { Ratings } from "./Ratings";
+import { ReportForm } from "./ReportForm";
+import type { ToolRecord } from "../services/tools";
 
 /** One published tool: practice with it, rate it, add it to your library, or report it. */
 export function CommunityToolPage() {
@@ -19,12 +21,21 @@ export function CommunityToolPage() {
   const navigate = useNavigate();
   const [entry, setEntry] = useState<PublishedTool | null | undefined>(undefined);
   const [message, setMessage] = useState("");
+  const [reporting, setReporting] = useState(false);
+  // Your own copy of this tool, if you added one before.
+  const [copy, setCopy] = useState<ToolRecord | null>(null);
   usePageMeta(entry ? `${entry.title} | Practice Lab community` : "Practice Lab community", entry?.description ?? "", { index: entry !== null });
   useCountOpened(Boolean(entry), analytics);
 
   useEffect(() => {
     void community.get(publishedId).then(setEntry).catch(() => setEntry(null));
   }, [community, publishedId]);
+
+  useEffect(() => {
+    let live = true;
+    void tools.list().then((list) => live && setCopy(list.find((t) => t.basedOn === publishedId) ?? null)).catch(() => {});
+    return () => { live = false; };
+  }, [tools, publishedId]);
 
   if (entry === undefined) return <main className="page" />;
   if (entry === null) {
@@ -45,16 +56,11 @@ export function CommunityToolPage() {
     navigate(`/t/${record.id}`);
   }
 
-  async function report() {
+  async function report(reason: string) {
     if (!entry) return;
-    const reason = window.prompt("What's wrong with this tool? (It goes to the people who run Practice Lab.)");
-    if (!reason?.trim()) return;
-    try {
-      await community.report({ publishedId: entry.id, reporterId: user.id, reason: reason.trim() });
-      setMessage("Thanks, it's been reported.");
-    } catch (error) {
-      setMessage(`Couldn't send the report: ${(error as Error).message}`);
-    }
+    await community.report({ publishedId: entry.id, reporterId: user.id, reason });
+    setReporting(false);
+    setMessage("Thanks. The report went to the people who run Practice Lab; they'll review the tool.");
   }
 
   return (
@@ -71,13 +77,28 @@ export function CommunityToolPage() {
         </div>
         <div className="row">
           {mine ? (
-            <Link to={`/t/${entry.toolId}`} className="button">Open your copy</Link>
+            // Your own published tool: you edit the original, which you can republish.
+            <>
+              <Link to={`/t/${entry.toolId}/edit`} className="button primary" data-testid="edit-original">Edit your original</Link>
+              <Link to={`/t/${entry.toolId}`} className="button">Open in your library</Link>
+            </>
+          ) : copy ? (
+            <>
+              <Link to={`/t/${copy.id}`} className="button primary" data-testid="open-copy">Open your copy</Link>
+              <button type="button" data-testid="add-to-library" onClick={() => void addToLibrary()}>Add another copy</button>
+            </>
           ) : (
-            <button type="button" className="primary" data-testid="add-to-library" onClick={() => void addToLibrary()}>Add to my library</button>
+            <button type="button" className="primary" data-testid="add-to-library" onClick={() => void addToLibrary()}>Add a copy to my library</button>
           )}
-          {!mine && community.canWrite(user) && <button type="button" className="link" onClick={() => void report()}>Report</button>}
+          {!mine && community.canWrite(user) && !reporting && <button type="button" className="link" data-testid="report" onClick={() => { setMessage(""); setReporting(true); }}>Report</button>}
         </div>
+        <p className="muted small" style={{ flexBasis: "100%", margin: 0 }}>
+          {mine
+            ? "You published this. Edit your original, then choose which version is public from its page."
+            : "A copy is yours to change. The published original stays as its creator made it."}
+        </p>
       </div>
+      {reporting && <ReportForm onSend={report} onCancel={() => setReporting(false)} />}
       {message && <p className="banner" role="status">{message}</p>}
       <ToolIntro permissions={entry.tool.manifest.permissions} instructions={entry.tool.manifest.instructions} />
       <div className="tool-stage">

@@ -1,3 +1,8 @@
 .community { max-width: 1180px; }
 .community-filters { display: flex; gap: 10px; flex-wrap: wrap; }
 .community-filters input[type="search"] { flex: 1; min-width: 200px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); }
+.report-form { display: grid; gap: 12px; padding: 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); max-width: 560px; }
+.report-form h2 { font-size: 17px; }
+.report-details { display: grid; gap: 4px; font-size: 13px; font-weight: 500; }
+.report-details textarea { padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); font-size: 14px; }
+.copy-note { margin: 0; }

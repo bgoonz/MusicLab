@@ -22,7 +22,7 @@ export function RatingBadge({ summary }: { summary: RatingSummary | null | undef
   if (!summary.count) return <span className={c("rating-badge muted")}>No ratings yet</span>;
   return (
     <span className={c("rating-badge")} aria-label={`Rated ${formatRating(summary.average)} out of ${RATING_MAX} by ${summary.count} ${summary.count === 1 ? "person" : "people"}`}>
-      <span className={c("star")}>★</span> {formatRating(summary.average)}<span className={c("muted")}>/{RATING_MAX} · {summary.count}</span>
+      <span className={c("star")}>★</span> {formatRating(summary.average)}<span className={c("muted")}>/{RATING_MAX} · {summary.count} {summary.count === 1 ? "rating" : "ratings"}</span>
     </span>
   );
 }

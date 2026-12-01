@@ -101,3 +101,49 @@ test("tools in the library can be published straight from their card", async ({ 
   await card.getByRole("link", { name: /Published/ }).click();
   await expect(page.getByTestId("community-title")).toHaveText("Card Drill");
 });
+
+test("reporting uses a form, copies and originals are different actions, and list filters survive going back", async ({ page }) => {
+  await runTool(page, toolFile("walk-drill-abc123", `<p id="ok">walk</p>`, { title: "Walking Bass Drill", category: "Rhythm" }));
+  await page.goto("/t/walk-drill-abc123");
+  await page.getByTestId("publish").click();
+  await page.getByTestId("confirm-publish").click();
+  await expect(page.getByTestId("publish-panel")).toContainText("Published");
+
+  // The publisher edits their original.
+  await page.goto("/community?q=walking");
+  await page.getByTestId("community-list").getByRole("link").first().click();
+  await expect(page.getByTestId("edit-original")).toHaveAttribute("href", "/t/walk-drill-abc123/edit");
+  await expect(page.getByTestId("add-to-library")).toHaveCount(0);
+
+  // Someone else adds a copy; next time the page opens their copy instead.
+  await switchPerson(page);
+  await expect(page.getByText("A copy is yours to change.")).toBeVisible();
+  await page.getByTestId("add-to-library").click();
+  await expect(page).toHaveURL(/\/t\/walking-bass-drill-[0-9a-f]{6}$/);
+  await page.goBack();
+  await expect(page.getByTestId("open-copy")).toBeVisible();
+  await expect(page.getByTestId("add-to-library")).toHaveText("Add another copy");
+
+  // Reporting: a reason is required, Cancel closes the form, and sending says what happens next.
+  await page.getByTestId("report").click();
+  const form = page.getByTestId("report-form");
+  await expect(page.getByTestId("report-send")).toBeDisabled();
+  await form.getByRole("button", { name: "Cancel" }).click();
+  await expect(form).toHaveCount(0);
+  await page.getByTestId("report").click();
+  await form.getByRole("radio", { name: "Spam or misleading" }).check();
+  await page.getByTestId("report-details").fill("Same as another tool.");
+  await page.getByTestId("report-send").click();
+  await expect(page.getByRole("status").filter({ hasText: "they'll review the tool" })).toBeVisible();
+
+  // Back to the list: search, category and sort are kept.
+  await page.goto("/community");
+  await page.getByTestId("community-search").fill("walking");
+  await page.getByLabel("Category").selectOption("Rhythm");
+  await page.getByTestId("community-sort").selectOption("top");
+  await page.getByTestId("community-list").getByRole("link").first().click();
+  await page.goBack();
+  await expect(page.getByTestId("community-search")).toHaveValue("walking");
+  await expect(page.getByLabel("Category")).toHaveValue("Rhythm");
+  await expect(page.getByTestId("community-sort")).toHaveValue("top");
+});

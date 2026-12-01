@@ -1,10 +1,10 @@
 import { CATEGORIES } from "@practice-lab/protocol";
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { useServices } from "../app/services";
 import { usePageMeta } from "../app/page-meta";
 import { timeAgo } from "../library/files";
-import { communityKey, type PublishedTool, type RatingSummary } from "../services/community";
+import { communityKey, rankScore, type PublishedTool, type RatingSummary } from "../services/community";
 import { RatingBadge } from "./Ratings";
 import { classes } from "../app/classes";
 import styles from "./CommunityPage.module.css";
@@ -13,15 +13,27 @@ const c = classes(styles);
 
 type Sort = "new" | "top";
 
+
 /** Tools other musicians published: search, filter by category, sort by newest or rating. */
 export function CommunityPage() {
   const { community } = useServices();
   const [tools, setTools] = useState<PublishedTool[] | null>(null);
   const [error, setError] = useState("");
   const [ratings, setRatings] = useState<Record<string, RatingSummary>>({});
-  const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("");
-  const [sort, setSort] = useState<Sort>("new");
+  // Search, category and sort live in the address, so coming back to the list keeps them.
+  const [params, setParams] = useSearchParams();
+  const search = params.get("q") ?? "";
+  const category = params.get("category") ?? "";
+  const sort: Sort = params.get("sort") === "top" ? "top" : "new";
+  const setParam = (name: string, value: string) => setParams((current) => {
+    const next = new URLSearchParams(current);
+    if (value) next.set(name, value);
+    else next.delete(name);
+    return next;
+  }, { replace: true });
+  const setSearch = (value: string) => setParam("q", value);
+  const setCategory = (value: string) => setParam("category", value);
+  const setSort = (value: Sort) => setParam("sort", value === "new" ? "" : value);
   usePageMeta("Community tools | Practice Lab", "Practice tools other musicians built and shared, rated out of 10.");
 
   useEffect(() => {
@@ -45,7 +57,7 @@ export function CommunityPage() {
       return words.every((word) => haystack.includes(word));
     });
     if (sort === "top") {
-      const score = (id: string) => ratings[id]?.average ?? -1;
+      const score = (id: string) => rankScore(ratings[id]);
       return [...matches].sort((a, b) => score(b.id) - score(a.id) || (ratings[b.id]?.count ?? 0) - (ratings[a.id]?.count ?? 0));
     }
     return matches;
@@ -93,7 +105,7 @@ export function CommunityPage() {
               <span className={c("card-description")}>{tool.description}</span>
               <span className={c("card-meta row spread")}>
                 <RatingBadge summary={ratings[tool.id]} />
-                <span>by {tool.ownerName} · {timeAgo(tool.updatedAt)}</span>
+                <span>by {tool.ownerName} · v{tool.version} · {timeAgo(tool.updatedAt)}</span>
               </span>
             </Link>
           ))}

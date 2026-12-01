@@ -264,3 +264,14 @@ export function publishVersion(community: CommunityRepository, user: AppUser, re
     tool: version.tool,
   });
 }
+
+/**
+ * The score "Top rated" sorts by: the average pulled towards a middling 6/10 by three imaginary
+ * ratings, so one 10/10 doesn't outrank many 9s. Unrated tools come last.
+ */
+export function rankScore(summary: RatingSummary | undefined) {
+  if (!summary?.count || summary.average === null) return -1;
+  const PRIOR = 6;
+  const WEIGHT = 3;
+  return (summary.average * summary.count + PRIOR * WEIGHT) / (summary.count + WEIGHT);
+}
