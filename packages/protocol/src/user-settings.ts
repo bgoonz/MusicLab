@@ -40,6 +40,12 @@ export const UserSettingsSchema = z.object({
   // Appearance
   theme: z.enum(THEME_MODES).catch("system"),
   compactLibrary: z.boolean().catch(false),
+
+  // Guidance
+  /** Show the tip at the top of each page (what it's for and what it works with). */
+  pageTips: z.boolean().catch(true),
+  /** Tips the musician hid one by one (tip ids from the app's tour). */
+  hiddenTips: z.array(z.string().max(40)).max(60).catch([]),
 });
 export type UserSettings = z.infer<typeof UserSettingsSchema>;
 

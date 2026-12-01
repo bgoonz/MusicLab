@@ -112,6 +112,10 @@
         "destination": "/app.html"
       },
       {
+        "source": "/start",
+        "destination": "/app.html"
+      },
+      {
         "source": "/admin",
         "destination": "/app.html"
       }

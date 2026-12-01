@@ -287,6 +287,21 @@ export function SettingsPage() {
                 <input type="checkbox" checked={settings.compactLibrary} data-testid="pref-compact" onChange={(event) => set("compactLibrary")(event.target.checked)} />
                 Compact library (a list instead of cards)
               </label>
+              <label className={c("inline")}>
+                <input type="checkbox" checked={settings.pageTips} data-testid="pref-page-tips" onChange={(event) => set("pageTips")(event.target.checked)} />
+                <span>
+                  Page tips (a short note at the top of each page: what it's for and what it works with)
+                  {settings.pageTips && settings.hiddenTips.length > 0 && (
+                    <>
+                      {" · "}
+                      <button type="button" className="link" data-testid="pref-tips-reset" onClick={() => update({ hiddenTips: [] })}>
+                        Show the {settings.hiddenTips.length} you hid again
+                      </button>
+                    </>
+                  )}
+                </span>
+              </label>
+              <p className={c("muted small")}><Link to="/start">How Practice Lab fits together</Link></p>
             </div>
           </section>
 
