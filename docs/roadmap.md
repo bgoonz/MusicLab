@@ -85,6 +85,8 @@ The owner-only `/admin` route shows Firestore inventory counts, aggregate produc
 
 The current moderation queue can dismiss reports and unpublish reported tools. Publisher warnings and bans, announcement controls, configurable flags, quota alerts, and richer retention or community reporting remain follow-ups. Revisit precomputed rollups if aggregate reads become expensive. Add section links to the admin page (analytics, accounts, model comparison, moderation, deployments) and keep destructive moderation buttons visually secondary.
 
+**Branch `feature/admin-services`:** a Services section on the admin page listing every outside service and tool Practice Lab uses (Firebase Hosting, Authentication and Firestore, Google Cloud billing, Cloudflare Pages, Workers, D1 and Realtime, OpenRouter, Google Analytics, Search Console, Rich Results and PageSpeed, Cloudflare Web Analytics, Formspree, GitHub, Stripe, YouTube embeds, the MuseScore SoundFont, the main libraries, and the build and test tools), each with what it's for, links to its dashboards for this project, and whether this build has it set up; the sandbox and Worker are checked live. The list lives in `apps/web/src/admin/services.ts`.
+
 ### Phase 12 — Practice calendar and planner
 
 The calendar combines weekly schedules, month views, rest days, notes, and recent practice. Musicians can add or move routines by dragging or choosing a date. Past dates reject new assignments. Completed practice comes from session records, which keeps recaps and calendar history in agreement. Calendar weeks and their planner conversations are stored under `users/{uid}/calendar/{weekId}` when signed in.

@@ -1,0 +1,24 @@
+import { describe, expect, it } from "vitest";
+import { SERVICE_GROUPS, servicesFor } from "./services";
+
+const config = { firebaseProject: "practice-lab-dev-9d0aa3", measurementId: "G-TEST", siteUrl: "https://practicelabmusic.com", sandboxOrigin: "https://practice-lab-sandbox.pages.dev", freeApi: "https://free.example.workers.dev", formspreeForm: "abc123", cloudflareAnalytics: false, repo: "bgoonz/MusicLab" };
+
+describe("servicesFor", () => {
+  const services = servicesFor(config);
+  it("lists each service once, in a known group, with at least one https link", () => {
+    expect(new Set(services.map((s) => s.name)).size).toBe(services.length);
+    for (const s of services) {
+      expect(SERVICE_GROUPS).toContain(s.group);
+      expect(s.links.length).toBeGreaterThan(0);
+      for (const link of s.links) expect(link.url).toMatch(/^https:\/\//);
+    }
+  });
+  it("points the dashboards at this project, form and site", () => {
+    const find = (name: string) => services.find((s) => s.name === name)!;
+    expect(find("Cloud Firestore").links[0]!.url).toContain("/project/practice-lab-dev-9d0aa3/firestore");
+    expect(find("Formspree").links[0]!.url).toBe("https://formspree.io/forms/abc123/submissions");
+    expect(find("Google Search Console").links[0]!.url).toContain(encodeURIComponent("https://practicelabmusic.com/"));
+    expect(find("Google Analytics").configured).toBe(true);
+    expect(find("Cloudflare Web Analytics").configured).toBe(false);
+  });
+});
