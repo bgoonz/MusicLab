@@ -48,6 +48,14 @@
         "destination": "/app.html"
       },
       {
+        "source": "/repertoire",
+        "destination": "/app.html"
+      },
+      {
+        "source": "/repertoire/**",
+        "destination": "/app.html"
+      },
+      {
         "source": "/today",
         "destination": "/app.html"
       },

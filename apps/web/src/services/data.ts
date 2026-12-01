@@ -2,6 +2,7 @@ import { parseUserSettings, type UserSettings } from "@practice-lab/protocol";
 import type { CalendarWeek } from "./calendar";
 import type { CommunityRepository } from "./community";
 import type { ExcerptRecord } from "./excerpts";
+import type { PieceRecord } from "./repertoire";
 import type { LessonRecord, LessonRepository } from "./lessons";
 import type { ProgressRepository } from "./progress";
 import type { RecordRepository } from "./records";
@@ -24,6 +25,7 @@ export interface DataStores {
   settings: SettingsRepository;
   calendar?: RecordRepository<CalendarWeek>;
   excerpts?: RecordRepository<ExcerptRecord>;
+  pieces?: RecordRepository<PieceRecord>;
 }
 
 export const EXPORT_FORMAT = "practice-lab-export";
@@ -41,12 +43,13 @@ export interface DataExport {
   calendar?: CalendarWeek[];
   /** Imported passages of music (older exports don't have them). */
   excerpts?: ExcerptRecord[];
+  pieces?: PieceRecord[];
   settings: UserSettings | null;
 }
 
 export async function exportAll(stores: DataStores): Promise<DataExport> {
   const records = await stores.tools.list();
-  const [tools, progress, lessons, routines, sessions, calendar, excerpts, settings] = await Promise.all([
+  const [tools, progress, lessons, routines, sessions, calendar, excerpts, pieces, settings] = await Promise.all([
     Promise.all(records.map(async (record) => ({ record, versions: await stores.tools.versions(record.id) }))),
     stores.progress.list(),
     stores.lessons.list(),
@@ -54,9 +57,10 @@ export async function exportAll(stores: DataStores): Promise<DataExport> {
     stores.sessions.list(),
     stores.calendar?.list() ?? Promise.resolve([]),
     stores.excerpts?.list() ?? Promise.resolve([]),
+    stores.pieces?.list() ?? Promise.resolve([]),
     stores.settings.load(),
   ]);
-  return { format: EXPORT_FORMAT, version: 1, exportedAt: new Date().toISOString(), tools, progress, lessons, routines, sessions, calendar, excerpts, settings };
+  return { format: EXPORT_FORMAT, version: 1, exportedAt: new Date().toISOString(), tools, progress, lessons, routines, sessions, calendar, excerpts, pieces, settings };
 }
 
 export function downloadExport(data: DataExport) {
@@ -97,6 +101,7 @@ export function parseExport(text: string): DataExport {
     sessions: data.sessions ?? [],
     calendar: Array.isArray(data.calendar) ? data.calendar : [],
     excerpts: Array.isArray(data.excerpts) ? data.excerpts : [],
+    pieces: Array.isArray(data.pieces) ? data.pieces : [],
     settings: data.settings ? parseUserSettings(data.settings) : null,
   };
 }
@@ -156,6 +161,11 @@ export async function importAll(stores: DataStores, data: DataExport, onProgress
     if (await stores.excerpts.get(excerpt.id)) { counts.skipped += 1; continue; }
     await stores.excerpts.save(excerpt);
   }
+  for (const piece of data.pieces ?? []) {
+    if (!stores.pieces || typeof piece?.id !== "string" || !Array.isArray(piece.sections)) continue;
+    if (await stores.pieces.get(piece.id)) { counts.skipped += 1; continue; }
+    await stores.pieces.save({ ...piece, sections: piece.sections.map((s) => (s.drill?.kind === "tool" ? { ...s, drill: { kind: "tool", id: follow(s.drill.id)! } } : s)) });
+  }
   return counts;
 }
 
@@ -181,6 +191,7 @@ export async function deleteEverything(stores: DataStores, community?: { reposit
   await deleteAllLessons(stores);
   await deleteAllRoutines(stores);
   for (const excerpt of (await stores.excerpts?.list()) ?? []) await stores.excerpts!.remove(excerpt.id);
+  for (const piece of (await stores.pieces?.list()) ?? []) await stores.pieces!.remove(piece.id);
   await stores.settings.clear();
 }
 

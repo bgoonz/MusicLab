@@ -92,6 +92,7 @@ export function LibraryPage() {
       await moveRecords(device.sessions, services.sessions, (s) => ({ ...s, drills: s.drills.map((d) => ({ ...d, source: follow(d.source) })) }));
       await moveRecords(device.calendar, services.calendar);
       await moveRecords(device.excerpts, services.excerpts);
+      await moveRecords(device.pieces, services.pieces, (p) => ({ ...p, sections: p.sections.map((s) => ({ ...s, drill: s.drill ? follow(s.drill) : null })) }));
       localStorage.removeItem(key);
       setDeviceCount(0);
       setMine(await tools.list());

@@ -200,6 +200,8 @@ Keep new builds running when the musician changes routes. Store per-owner drafts
 
 ### Repertoire and practice benchmarks
 
+**Branch `backlog-repertoire` (first slice):** `/repertoire` keeps pieces with sections, target tempos, notes and a linked drill (a template or your tool); each section logs the tempo you played it cleanly at, and estimates the days to the target from the trend of each day's best take over the last six weeks (or says it's flat, reached, or needs more takes). Stored in IndexedDB for guests and `users/{uid}/pieces` when signed in. Follow-up: guest pieces move into the account on sign-in (drill links follow renamed tools), and pieces are included in export, import and delete-everything. Still to do: fixed-condition assessments (timing spread, note-reading speed) recorded from tools; score-tempo presets and ensemble parts from phase 13; echo-a-phrase and combined MIDI-plus-intonation drills.
+
 Give each piece a place for section names, target tempos, notes, and links to the right drill. Add repeatable assessments under the same conditions, such as timing spread at a fixed tempo or note-reading speed in a fixed range. Build on phase 13 for score-tempo presets per piece, ramping with an estimated time to target, and taking over an imported ensemble part. Other drill ideas include echoing a phrase by ear with optional hints and combining MIDI timing and microphone intonation feedback in one exercise.
 
 ### Design and accessibility
