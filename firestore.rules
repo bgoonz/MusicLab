@@ -201,10 +201,80 @@ service cloud.firestore {
         allow create: if inLiveRoom(roomId)
           && request.resource.data.keys().hasOnly(['speakerId', 'speakerName', 'text', 'at'])
           && request.resource.data.speakerId == request.auth.uid
+    // Public musician profiles (phase 15). A username belongs to one account: the usernames entry
+    // and the profile are written together, and each must agree with the other after the write.
+    function validUsername(name) {
+      return name is string && name.size() <= 24 && name.matches('^[a-z0-9]([a-z0-9]|[-_][a-z0-9]){2,23}$');
+    }
+
+    match /publicProfiles/{uid} {
+      allow read: if true;
+      allow delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['uid', 'username', 'displayName', 'bio', 'instruments', 'level', 'city', 'links', 'createdAt', 'updatedAt'])
+        && request.resource.data.uid == uid
+        && validUsername(request.resource.data.username)
+        && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username)).data.uid == uid
+        && request.resource.data.displayName is string && request.resource.data.displayName.size() <= 60
+        && request.resource.data.bio is string && request.resource.data.bio.size() <= 600
+        && request.resource.data.instruments is list && request.resource.data.instruments.size() <= 6
+        && request.resource.data.city is string && request.resource.data.city.size() <= 60
+        && request.resource.data.links is list && request.resource.data.links.size() <= 4;
+    }
+
+    // Posts on profiles: drafts only for their author; likes one per person; comments one level
+    // deep, removable by their author, the post's author, or an admin.
+    match /posts/{postId} {
+      allow read: if resource.data.status == 'published' || (request.auth != null && resource.data.uid == request.auth.uid) || isAdmin();
+      allow delete: if request.auth != null && (resource.data.uid == request.auth.uid || isAdmin());
+      allow create, update: if request.auth != null
+        && request.resource.data.uid == request.auth.uid
+        && (resource == null || resource.data.uid == request.auth.uid)
+        && request.resource.data.id == postId
+        && request.resource.data.status in ['draft', 'published']
+        && request.resource.data.title is string && request.resource.data.title.size() <= 120
+        && request.resource.data.body is string && request.resource.data.body.size() <= 10000
+        && request.resource.data.toolIds is list && request.resource.data.toolIds.size() <= 6
+        && exists(/databases/$(database)/documents/publicProfiles/$(request.auth.uid));
+
+      function postAuthor() {
+        return get(/databases/$(database)/documents/posts/$(postId)).data.uid;
+      }
+
+      match /likes/{uid} {
+        allow read: if true;
+        allow create, delete: if isOwner(uid);
+      }
+
+      match /comments/{commentId} {
+        allow read: if true;
+        allow create: if request.auth != null
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.id == commentId
+          && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 1000
+          && request.resource.data.name is string && request.resource.data.name.size() <= 40;
+        allow delete: if request.auth != null && (resource.data.uid == request.auth.uid || postAuthor() == request.auth.uid || isAdmin());
+      }
+    }
+
+    match /usernames/{name} {
+      allow read: if true;
+      allow create: if request.auth != null
+        && validUsername(name)
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/publicProfiles/$(request.auth.uid)).data.username == name;
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow update: if false;
+    }
+
           && request.resource.data.speakerName is string && request.resource.data.speakerName.size() <= 80
           && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 2000
           && request.resource.data.at is int;
         allow delete: if request.auth != null && liveRoom(roomId).hostId == request.auth.uid;
+      }
+    }
+
     // Teacher sharing (phase 14): a routine shared by link. Anyone with the (random) id can read it;
     // only its teacher can change it. Students may send a recap, which only that teacher and the
     // student can read.
@@ -216,6 +286,7 @@ service cloud.firestore {
         && request.resource.data.ownerId == request.auth.uid
         && (resource == null || resource.data.ownerId == request.auth.uid)
         && request.resource.data.id == shareId
+        && request.resource.data.title is string && request.resource.data.title.size() <= 120
         && request.resource.data.note is string && request.resource.data.note.size() <= 1000
         && request.resource.data.ownerName is string && request.resource.data.ownerName.size() <= 40
         && request.resource.data.drills is list && request.resource.data.drills.size() <= 30;
@@ -225,6 +296,7 @@ service cloud.firestore {
           && (resource.data.uid == request.auth.uid
             || get(/databases/$(database)/documents/sharedRoutines/$(shareId)).data.ownerId == request.auth.uid);
         allow create, update: if request.auth != null
+          && request.resource.data.uid == request.auth.uid
           && recapId.matches('^' + request.auth.uid + '_.+')
           && request.resource.data.name is string && request.resource.data.name.size() <= 40
           && request.resource.data.drills is list && request.resource.data.drills.size() <= 30
@@ -245,7 +317,6 @@ service cloud.firestore {
         && request.resource.data.drills.size() <= 30;
     }
 
-    // The practice calendar: one document per ISO week, with that week's planner chat.
     // Repertoire (backlog): pieces with sections, target tempos and benchmark logs.
     match /users/{uid}/pieces/{pieceId} {
       allow read, delete: if isOwner(uid);
@@ -257,6 +328,7 @@ service cloud.firestore {
         && request.resource.data.sections is list && request.resource.data.sections.size() <= 40;
     }
 
+    // The practice calendar: one document per ISO week, with that week's planner chat.
     match /users/{uid}/calendar/{weekId} {
       allow read, delete: if isOwner(uid);
       allow create, update: if isOwner(uid)
@@ -305,7 +377,6 @@ service cloud.firestore {
         && request.resource.data.get('generationInstructions', '').size() <= 500;
     }
 
-    // Community: tools people chose to publish. Anyone can read; only the publisher can change one.
     // Publisher moderation (phase 11): admins warn or ban an account; the account can read its own
     // record so the app can explain. A ban stops publishing and reviewing.
     function notBanned() {
@@ -340,67 +411,9 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['text', 'tone', 'until', 'updatedAt'])
         && request.resource.data.text is string && request.resource.data.text.size() <= 300
         && request.resource.data.tone in ['info', 'warning'];
-    // Public musician profiles (phase 15). A username belongs to one account: the usernames entry
-    // and the profile are written together, and each must agree with the other after the write.
-    function validUsername(name) {
-      return name is string && name.size() <= 24 && name.matches('^[a-z0-9]([a-z0-9]|[-_][a-z0-9]){2,23}$');
-
-    match /publicProfiles/{uid} {
-      allow delete: if isOwner(uid);
-      allow create, update: if isOwner(uid)
-        && request.resource.data.keys().hasOnly(['uid', 'username', 'displayName', 'bio', 'instruments', 'level', 'city', 'links', 'createdAt', 'updatedAt'])
-        && validUsername(request.resource.data.username)
-        && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username)).data.uid == uid
-        && request.resource.data.displayName is string && request.resource.data.displayName.size() <= 60
-        && request.resource.data.bio is string && request.resource.data.bio.size() <= 600
-        && request.resource.data.instruments is list && request.resource.data.instruments.size() <= 6
-        && request.resource.data.city is string && request.resource.data.city.size() <= 60
-        && request.resource.data.links is list && request.resource.data.links.size() <= 4;
-
-    // Posts on profiles: drafts only for their author; likes one per person; comments one level
-    // deep, removable by their author, the post's author, or an admin.
-    match /posts/{postId} {
-      allow read: if resource.data.status == 'published' || (request.auth != null && resource.data.uid == request.auth.uid) || isAdmin();
-      allow delete: if request.auth != null && (resource.data.uid == request.auth.uid || isAdmin());
-      allow create, update: if request.auth != null
-        && request.resource.data.uid == request.auth.uid
-        && (resource == null || resource.data.uid == request.auth.uid)
-        && request.resource.data.id == postId
-        && request.resource.data.status in ['draft', 'published']
-        && request.resource.data.title is string && request.resource.data.title.size() <= 120
-        && request.resource.data.body is string && request.resource.data.body.size() <= 10000
-        && request.resource.data.toolIds is list && request.resource.data.toolIds.size() <= 6
-        && exists(/databases/$(database)/documents/publicProfiles/$(request.auth.uid));
-
-      function postAuthor() {
-        return get(/databases/$(database)/documents/posts/$(postId)).data.uid;
-      }
-
-      match /likes/{uid} {
-        allow read: if true;
-        allow create, delete: if isOwner(uid);
-      }
-
-      match /comments/{commentId} {
-        allow read: if true;
-        allow create: if request.auth != null
-          && request.resource.data.uid == request.auth.uid
-          && request.resource.data.id == commentId
-          && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 1000
-          && request.resource.data.name is string && request.resource.data.name.size() <= 40;
-        allow delete: if request.auth != null && (resource.data.uid == request.auth.uid || postAuthor() == request.auth.uid || isAdmin());
-      }
-
-    match /usernames/{name} {
-      allow create: if request.auth != null
-        && validUsername(name)
-        && request.resource.data.keys().hasOnly(['uid'])
-        && request.resource.data.uid == request.auth.uid
-        && getAfter(/databases/$(database)/documents/publicProfiles/$(request.auth.uid)).data.username == name;
-      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
-      allow update: if false;
     }
 
+    // Community: tools people chose to publish. Anyone can read; only the publisher can change one.
     match /community/{publishedId} {
       allow read: if true;
       allow create: if request.auth != null && notBanned()

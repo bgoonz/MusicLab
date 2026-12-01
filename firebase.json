@@ -81,6 +81,9 @@
       },
       {
         "source": "/live/**",
+        "destination": "/app.html"
+      },
+      {
         "source": "/audio",
         "destination": "/app.html"
       },

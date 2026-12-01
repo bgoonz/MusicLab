@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useServices } from "../app/services";
 import { myModeration, type ModerationRecord } from "../services/moderation";
-import { communityKey, publicName, publishVersion, publishedId, type PublishedTool, type RatingSummary } from "../services/community";
 import { CATEGORIES, type Category } from "@practice-lab/protocol";
 import { INSTRUMENTS, LEVELS, communityKey, publicName, publishVersion, publishedId, type PublishedTool, type RatingSummary } from "../services/community";
 import type { ToolRecord, ToolVersionRecord } from "../services/tools";

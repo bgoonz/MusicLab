@@ -189,14 +189,18 @@ export function createFreeApp(deps: FreeAppDeps) {
     if (!response.ok) return c.json({ error: `The TURN service answered ${response.status}.` }, 502);
     const json = (await response.json()) as { iceServers?: unknown };
     return c.json({ iceServers: json.iceServers ?? [] });
+  });
+
   // The shared budget for this period (for the admin dashboard's alert; it holds no personal data).
   app.get("/free/budget", async (c) => {
     const { period, capMicro, resetsAt } = budgetPeriod(config, now());
     const budget = await store.budget(period);
+    c.header("Cache-Control", "no-store");
     return c.json({ period, capMicro, resetsAt, ...budget });
+  });
+
   // The signed-in user's paid credits and their ledger (read-only; nothing is sold yet).
   app.get("/free/credits", async (c) => {
-    if (!deps.ledger) return c.json({ enabled: false, balanceMicro: 0, reservedMicro: 0, availableMicro: 0, history: [] });
     c.header("Cache-Control", "no-store");
     const purchasesOpen = purchasesAreOpen();
     const packs = purchasesOpen ? config.billing.packs : [];
