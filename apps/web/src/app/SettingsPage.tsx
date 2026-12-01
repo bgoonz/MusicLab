@@ -9,6 +9,7 @@ import { KeySettings } from "./KeySettings";
 import { LatencySettings } from "./LatencySettings";
 import { useConfirm } from "./ConfirmDialog";
 import { useServices } from "./services";
+import { deletePublicProfile } from "../services/public-profiles";
 import { useUserSettings } from "./settings";
 import { ModelGuide, modelOptions } from "../workshop/ModelGuide";
 import { classes } from "./classes";
@@ -80,6 +81,7 @@ export function SettingsPage() {
     await run("Deleting your account…", async () => {
       await deleteEverything(stores, { repository: services.community, uid: user.id });
       await services.profiles.remove(user.id);
+      if (services.db) await deletePublicProfile(services.db, user.id).catch(() => {});
       await auth.deleteAccount();
       navigate("/");
       return "Your account was deleted.";

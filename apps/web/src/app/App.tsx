@@ -9,6 +9,8 @@ import { LibraryPage } from "../library/LibraryPage";
 import { PracticePage } from "../library/PracticePage";
 import { CommunityPage } from "../community/CommunityPage";
 import { CommunityToolPage } from "../community/CommunityToolPage";
+import { DiscoverPage, EditProfilePage, ProfilePage } from "../profiles/ProfilePages";
+import { PostEditorPage, PostPage } from "../profiles/PostPages";
 import { SettingsPage } from "./SettingsPage";
 import { AdminPage } from "../admin/AdminPage";
 import { useIsAdmin } from "../admin/access";
@@ -66,6 +68,7 @@ function Header() {
           <NavLink to="/lessons">Lessons</NavLink>
           <NavLink to="/live">Live</NavLink>
           <NavLink to="/community">Community</NavLink>
+          <NavLink to="/discover">Discover</NavLink>
           {isAdmin && <NavLink to="/admin" data-testid="nav-admin">Admin</NavLink>}
           <NavLink to="/new">New tool</NavLink>
         </nav>
@@ -139,6 +142,12 @@ export function App({ platform }: { platform: Platform }) {
                 <Route path="/privacy" element={<PrivacyPage />} />
                 <Route path="/community" element={<CommunityPage />} />
                 <Route path="/community/:publishedId" element={<CommunityToolPage />} />
+                <Route path="/discover" element={<DiscoverPage />} />
+                <Route path="/u/:username" element={<ProfilePage />} />
+                <Route path="/profile" element={<EditProfilePage />} />
+                <Route path="/posts/new" element={<PostEditorPage />} />
+                <Route path="/posts/:postId" element={<PostPage />} />
+                <Route path="/posts/:postId/edit" element={<PostEditorPage />} />
                 <Route path="/settings" element={<SettingsPage />} />
                 <Route path="/admin" element={<AdminPage />} />
                 {DevModelsPage && <Route path="/dev/models" element={<Suspense fallback={null}><DevModelsPage /></Suspense>} />}

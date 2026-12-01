@@ -20,6 +20,22 @@
         "destination": "/shell.html"
       },
       {
+        "source": "/discover",
+        "destination": "/app.html"
+      },
+      {
+        "source": "/profile",
+        "destination": "/app.html"
+      },
+      {
+        "source": "/u/**",
+        "destination": "/app.html"
+      },
+      {
+        "source": "/posts/**",
+        "destination": "/app.html"
+      },
+      {
         "source": "/new",
         "destination": "/app.html"
       },
