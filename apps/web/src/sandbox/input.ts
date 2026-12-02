@@ -57,6 +57,10 @@ export class InputBroker {
   #onChange: (source: InputSource, active: boolean) => void;
   #mic: { stream: MediaStream; context: AudioContext } | null = null;
   #midi: MIDIAccess | null = null;
+  /** A start in progress per source, shared by repeated requests so only one device is opened. */
+  #starting: Partial<Record<InputSource, Promise<void>>> = {};
+  /** Bumped by stop and dispose: a start that finishes after that releases what it opened. */
+  #generation: Record<InputSource, number> = { microphone: 0, midi: 0 };
 
   constructor(send: (event: InputEvent) => void, onChange: (source: InputSource, active: boolean) => void) {
     this.#send = send;
@@ -68,11 +72,17 @@ export class InputBroker {
   }
 
   async start(source: InputSource) {
-    if (source === "microphone") await this.#startMicrophone();
-    else await this.#startMidi();
+    const pending = this.#starting[source];
+    if (pending) return pending;
+    const run = (source === "microphone" ? this.#startMicrophone() : this.#startMidi()).finally(() => {
+      if (this.#starting[source] === run) delete this.#starting[source];
+    });
+    this.#starting[source] = run;
+    return run;
   }
 
   stop(source: InputSource, reason?: string) {
+    this.#generation[source] += 1;
     if (source === "microphone" && this.#mic) {
       for (const track of this.#mic.stream.getTracks()) track.stop();
       void this.#mic.context.close();
@@ -95,6 +105,8 @@ export class InputBroker {
 
   async #startMicrophone() {
     if (this.#mic) return;
+    const generation = this.#generation.microphone;
+    const cancelled = () => this.#generation.microphone !== generation;
     if (!navigator.mediaDevices?.getUserMedia) throw new Error("This browser can't use the microphone here.");
     let stream: MediaStream;
     try {
@@ -102,6 +114,11 @@ export class InputBroker {
       stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
     } catch (error) {
       throw explain(error);
+    }
+    // Stopped (or the tool closed) while the browser was asking: let go of the microphone at once.
+    if (cancelled()) {
+      for (const track of stream.getTracks()) track.stop();
+      throw new Error("Listening was stopped.");
     }
     const context = new AudioContext({ latencyHint: "interactive" });
     try {
@@ -116,6 +133,11 @@ export class InputBroker {
       for (const track of stream.getTracks()) track.stop();
       void context.close();
       throw error;
+    }
+    if (cancelled()) {
+      for (const track of stream.getTracks()) track.stop();
+      void context.close();
+      throw new Error("Listening was stopped.");
     }
 
     const source = context.createMediaStreamSource(stream);
@@ -157,6 +179,7 @@ export class InputBroker {
 
   async #startMidi() {
     if (this.#midi) return;
+    const generation = this.#generation.midi;
     if (!navigator.requestMIDIAccess) throw new Error("This browser doesn't support MIDI keyboards. Try Chrome or Edge.");
     let access: MIDIAccess;
     try {
@@ -164,6 +187,7 @@ export class InputBroker {
     } catch {
       throw new Error("MIDI access was blocked. Allow MIDI devices for this site in the browser.");
     }
+    if (this.#generation.midi !== generation) throw new Error("Listening was stopped.");
     const attach = (input: MIDIInput) => {
       input.onmidimessage = (event: MIDIMessageEvent) => {
         const note = event.data ? parseMidiMessage(event.data) : null;
