@@ -203,7 +203,8 @@ The [1 December security audit](security/audit-2026-12-01.md) reviewed the repos
 
 **1. Release blocker (before any deploy)**
 - [x] **Firestore rules don't compile.** Fixed and compiled with `firebase deploy --only firestore:rules --dry-run`.
-- [ ] **Rules authorization tests** in the release checks (needs the Firestore emulator, which needs Java), since `scripts/deploy.mjs app` deploys Hosting only.
+- [x] **Rules compile check on deploy:** `scripts/deploy.mjs app` and `rules` compile the rules first and stop if they fail.
+- [ ] **Rules authorization tests** (who can read and write what) need the Firestore emulator, which needs Java.
 
 **2. High priority**
 - [x] **Community tools share progress storage with your own tools.** Key a tool's saved progress by where it came from (the library record, or the publication for community previews), not by the manifest id a publisher chooses.
