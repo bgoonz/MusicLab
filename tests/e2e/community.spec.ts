@@ -147,3 +147,29 @@ test("reporting uses a form, copies and originals are different actions, and lis
   await expect(page.getByLabel("Category")).toHaveValue("Rhythm");
   await expect(page.getByTestId("community-sort")).toHaveValue("top");
 });
+
+test("a community preview keeps its own progress, apart from a tool of yours with the same id", async ({ page }) => {
+  const counter = toolFile("counter-abc123", `
+    <output id="n"></output>
+    <script>
+      lab.load().then(async (saved) => {
+        const n = (saved?.n ?? 0) + 1;
+        await lab.save({ n });
+        document.getElementById("n").textContent = String(n);
+      });
+    </script>`, { title: "Counter", category: "Rhythm" });
+  await runTool(page, counter);
+  await page.goto("/t/counter-abc123");
+  await expect(toolFrame(page).locator("#n")).toHaveText("2");
+  await page.getByTestId("publish").click();
+  await page.getByTestId("publish-name").fill("Sam");
+  await page.getByTestId("confirm-publish").click();
+  await expect(page.getByTestId("publish-panel")).toContainText("Published (version 1)");
+
+  // The published copy starts fresh: it can't read (or overwrite) the library tool's count.
+  await page.goto("/community");
+  await page.getByTestId("community-list").getByRole("link", { name: /Counter/ }).first().click();
+  await expect(toolFrame(page).locator("#n")).toHaveText("1", { timeout: 15_000 });
+  await page.goto("/t/counter-abc123");
+  await expect(toolFrame(page).locator("#n")).toHaveText("3");
+});

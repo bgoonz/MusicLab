@@ -15,6 +15,8 @@ interface ToolFrameProps {
   tool: Tool;
   theme: Theme;
   progress: ProgressRepository;
+  /** Where its progress is saved, if not under its manifest id (see SandboxOptions.storageKey). */
+  storageKey?: string;
   /** Preset values for the tool's declared settings. Changing them restarts the tool. */
   settings?: SettingValues | null;
   /** Items to bring back (for tools with "review": true). Changing them restarts the tool. */
@@ -34,7 +36,7 @@ const FAILURE_TITLES: Partial<Record<SandboxStatus, string>> = {
 const MAX_CONTENT_HEIGHT = 3_000;
 
 /** Runs a tool in an isolated iframe and shows a recovery screen if it has to be stopped. */
-export function ToolFrame({ tool, theme, progress, settings, review, excerpt, onEvent, className }: ToolFrameProps) {
+export function ToolFrame({ tool, theme, progress, storageKey, settings, review, excerpt, onEvent, className }: ToolFrameProps) {
   const settingsKey = settings ? JSON.stringify(settings) : "";
   const reviewKey = review?.length ? JSON.stringify(review) : "";
   const excerptKey = excerpt ? JSON.stringify(excerpt) : "";
@@ -70,6 +72,7 @@ export function ToolFrame({ tool, theme, progress, settings, review, excerpt, on
       tool,
       theme: latest.current.theme,
       progress,
+      ...(storageKey ? { storageKey } : {}),
       settings: settingsKey ? (JSON.parse(settingsKey) as SettingValues) : null,
       review: reviewKey ? (JSON.parse(reviewKey) as string[]) : null,
       excerpt: excerptKey ? (JSON.parse(excerptKey) as Excerpt) : null,
@@ -104,7 +107,7 @@ export function ToolFrame({ tool, theme, progress, settings, review, excerpt, on
       instance.dispose();
       controller.current = null;
     };
-  }, [tool, progress, generation, settingsKey, reviewKey, defaultsKey, excerptKey]);
+  }, [tool, progress, storageKey, generation, settingsKey, reviewKey, defaultsKey, excerptKey]);
 
   useEffect(() => {
     controller.current?.setTheme(theme);

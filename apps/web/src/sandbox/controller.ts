@@ -61,6 +61,13 @@ export interface SandboxOptions {
   tool: Tool;
   theme: Theme;
   progress: ProgressRepository;
+  /**
+   * Where the tool's saved progress lives. Set by the host from where the tool came from, never
+   * from the tool's own manifest id, which a publisher chooses: a community preview passes
+   * "community:<published id>" so it can't reach progress saved by a tool of yours.
+   * Defaults to the manifest id (your own tools and templates, whose ids the app assigns).
+   */
+  storageKey?: string;
   /** Preset values for the tool's declared settings (e.g. from a routine). */
   settings?: SettingValues | null;
   /** Items to bring back, for tools that declare "review": true. */
@@ -327,6 +334,7 @@ export class SandboxController {
       return;
     }
     const toolId = this.#options.tool.manifest.id;
+    const storageKey = this.#options.storageKey ?? toolId;
     try {
       if (method === "youtube.player") {
         if (!this.#options.tool.manifest.permissions.includes("youtube")) {
@@ -384,13 +392,13 @@ export class SandboxController {
         }
       }
       if (method === "storage.load") {
-        respond(true, await this.#options.progress.load(toolId));
+        respond(true, await this.#options.progress.load(storageKey));
       } else {
         if (jsonByteLength(params) > LIMITS.stateBytes) {
           respond(false, undefined, `Saved data must be at most ${LIMITS.stateBytes} bytes.`);
           return;
         }
-        await this.#options.progress.save(toolId, params ?? null);
+        await this.#options.progress.save(storageKey, params ?? null);
         respond(true);
       }
     } catch (error) {

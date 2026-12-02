@@ -102,7 +102,7 @@ export function CommunityToolPage() {
       {message && <p className="banner" role="status">{message}</p>}
       <ToolIntro permissions={entry.tool.manifest.permissions} instructions={entry.tool.manifest.instructions} />
       <div className="tool-stage">
-        <ToolFrame tool={entry.tool} theme={theme} progress={progress} />
+        <ToolFrame tool={entry.tool} theme={theme} progress={progress} storageKey={`community:${entry.id}`} />
       </div>
       <Ratings toolKey={communityKey(entry.id)} ownerId={entry.ownerId} />
     </main>
