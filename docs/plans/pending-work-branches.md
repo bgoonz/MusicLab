@@ -212,6 +212,7 @@ Answered by Bryan on 1 December and built on `decisions-1-dec` (now in `put-toge
 | 19 | Merging | Claude's call | All at once through `put-together` (see [Start here](#start-here-put-together)) |
 | 20 | Search Console property | URL prefix `https://practicelabmusic.com/` | Already what the admin link uses |
 | 21 | Page tips | Start closed (changed 2 December; was: open on a first visit) | Every tip is a one-line bar until opened with "How to use this page" |
+| 24 | Navigation and New tool | A sidebar; no New tool page in it (2 December) | Supersedes 1. A plum sidebar with Library, Calendar, Lessons, Community, and More (Live lessons, Guides, Admin). New tools start from the Library's "What do you want to practice?" box; the build page (/new) is where that box lands and stays for changing a tool, but isn't in the menu |
 | 23 | Repertoire | Removed | `/repertoire`, its data store, rules, tips and the "Learn a piece" workflow are gone. It never reached the live site, so no one's data was lost. Older export files that contain pieces still import; the pieces are ignored |
 | 22 | Who pays for live lessons | Anyone: teacher or student can start a lesson and pay | Already true: any account starts or joins, and either can buy the relay ($1 of credit an hour, 4 a day; the relay is the only cost). Future plans must follow this |
 

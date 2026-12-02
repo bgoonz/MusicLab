@@ -200,7 +200,7 @@ export function WorkshopPage() {
             <Link to="/">Library</Link>
             {subject.kind === "saved" && <> / <Link to={`/t/${subject.record.id}`}>Open tool</Link></>}
           </p>
-          <h1>{tool?.manifest.title ?? "New tool"}</h1>
+          <h1>{tool?.manifest.title ?? (gen.busy ? "Building your tool…" : "New tool")}</h1>
           <p>{tool?.manifest.description} {tool && <PermissionBadges permissions={tool.manifest.permissions} />}</p>
         </div>
         <div className={c("pg-actions")}>

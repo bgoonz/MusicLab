@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router";
 import { useIsAdmin } from "../admin/access";
 import { AccountButton } from "./Account";
-import { useAiOff } from "./settings";
 import { classes } from "./classes";
 import { isHiddenPath, useHiddenPaths } from "./features";
 import { Icon, type IconName } from "./icons";
@@ -23,7 +22,6 @@ const MORE_KEY = "practice-lab:sidebar-more";
 export function Sidebar() {
   const { mode, cycle } = useTheme();
   const isAdmin = useIsAdmin() === true;
-  const aiOff = useAiOff();
   const location = useLocation();
   const hidden = useHiddenPaths();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -40,7 +38,6 @@ export function Sidebar() {
     { to: "/calendar", label: "Calendar", icon: "calendar" },
     { to: "/lessons", label: "Lessons", icon: "lessons" },
     { to: "/community", label: "Community", icon: "community" },
-    ...(aiOff ? [] : [{ to: "/new", label: "New tool", icon: "newTool" } as Item]),
   ];
   const more: Item[] = ([
     { to: "/live", label: "Live lessons", icon: "live" },

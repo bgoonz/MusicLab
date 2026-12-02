@@ -283,7 +283,7 @@ const TIPS: [pattern: string, tip: PageTip][] = [
     pairs: [
       { to: "/", label: "Library", why: "the tools you added" },
       { to: "/discover", label: "Discover", why: "the musicians and teachers behind them" },
-      { to: "/new", label: "New tool", why: "build what you can't find", ai: true },
+      { to: "/", label: "Build a tool", why: "describe what you can't find in the Library's box", ai: true },
     ],
   }],
   ["/discover", {
@@ -393,7 +393,7 @@ const WORKFLOWS: Workflow[] = [
     ai: true,
     steps: [
       { to: "/community", label: "Community", text: "Check whether someone already published one; you can change a copy." },
-      { to: "/new", label: "New tool", text: "Describe it, and change it in the chat until it's right." },
+      { to: "/", label: "Build it", text: "Describe it in the Library's box, then change it in the chat until it's right." },
       { to: "/community", label: "Publish", text: "Share it so others can use it.", account: true },
     ],
   },
