@@ -28,9 +28,8 @@ Keep it short: replace stale lines instead of adding to them, and trim log entri
 
 _Last updated: 2 December 2026._
 
-- **Git:** work happens on `main`. Local `main` was 2 ahead and 2 behind `origin/main` (GitHub has an Imgbot
-  image-compression merge, PR #11, not yet pulled here). Pull or rebase before the next push; push only when
-  the person asks.
+- **Git:** work happens on `main`, pushed to GitHub at `7e438d5` (2 December, including the Imgbot
+  image-compression merge). Push only when the person asks.
 - **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from `7a502c0`.
 - **Worker** (`practice-lab-free`, Cloudflare): deployed from `61ceeae`. D1 migrations applied through
   `0010_free_run_settle_token.sql`.
@@ -75,6 +74,9 @@ In rough order. Mark one as yours in **In flight** before starting it.
 6. **Going live with payments:** the checklist in [credits.md](features/credits.md#going-live-with-payments)
    (live Stripe keys and webhook, live Stripe Tax registrations, App Check, then `BILLING_LIVE = "true"`).
    Stripe also showed "Payouts paused: a required task is past due"; the person should clear that.
+7. **Search discoverability** (planned, not started; the person wants it later): the site is indexed but
+   ranks below other "Practice Lab" products and has no `www` address. Plan and checklist:
+   [roadmap phase 22](roadmap.md#phase-22--search-discoverability).
 
 ## Decisions and gotchas
 

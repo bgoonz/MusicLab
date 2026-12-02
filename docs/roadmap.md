@@ -33,6 +33,7 @@ This roadmap covers the original rewrite and the work that followed. Phase numbe
 | 19 | [Generation credits and payments](#phase-19--generation-credits-and-payments) | Partially shipped | Build on sponsored usage with purchasable OpenRouter generation credits. |
 | 20 | [Practice-first polish and accessibility](#phase-20--practice-first-polish-and-accessibility) | Done | Fix what the 30 November hands-on audit found: resume practice fast, and make every tool work by keyboard, screen reader, and phone. |
 | 21 | [Security audit fixes](#phase-21--security-audit-fixes) | Blocker and high-priority done; medium open | Fix what the 1 December security audit found, starting with the Firestore rules that block a release. |
+| 22 | [Search discoverability](#phase-22--search-discoverability) | Planned | Make the site findable by its name and by what its tools do, now that Google has indexed it. |
 
 ## Phase details
 
@@ -232,6 +233,32 @@ The [1 December security audit](security/audit-2026-12-01.md) reviewed the repos
 - [ ] Dependency advisories: 8 (2 high, neither shown reachable). Upgrade `@grpc/grpc-js` and `tar` through their parent packages and recheck.
 
 Follow the audit's [verification order](security/audit-2026-12-01.md#verification-order) when signing these off.
+
+### Phase 22 — Search discoverability
+
+**Where it stands (checked 2 December).** Google has indexed the site: `site:practicelabmusic.com` lists the home page, About, Privacy, Community and the practice pages. The technical setup is sound: `robots.txt` allows everything and names the sitemap, every page has a canonical URL (the `web.app` address points back to practicelabmusic.com), practice pages are pre-rendered with their title and heading, and the home page has `WebSite`, `Organization` and `WebApplication` structured data. Search Console has the sitemap (read 30 November, 32 pages; it now lists 41), and its Page indexing report was still processing.
+
+**Why it's hard to find.** The site went live around 29–30 November and new sites take weeks to rank. At least six other music products are called "Practice Lab" (an iPhone app, a YouTube looper, practicelab.pro and others), so searches for "practicelabmusic" or even "practicelabmusic.com" show them first, and the site only calls itself "Practice Lab". Nothing links to it yet. For a topic search such as "metronome with silent bars online" it isn't on the first page, behind long-established metronome sites.
+
+**1. A distinct name (code)**
+- [ ] Use **Practice Lab Music** as the site name: the home page title, `og:site_name`, and the `name` in the `WebSite` and `Organization` structured data, with `alternateName` listing "Practice Lab" and "practicelabmusic.com". Keep "Practice Lab" in the app's own header if wanted.
+- [ ] End each practice page's title with "· Practice Lab Music" so the name shows up in results for every tool.
+- [ ] Check the change in Google's Rich Results Test and on a `site:` search a week or two later.
+
+**2. Search Console (in the browser; ask before submitting)**
+- [ ] Resubmit `/sitemap.xml` so Google reads the 41 current URLs.
+- [ ] URL Inspection → Request indexing for the home page and the most useful practice pages (metronome with silent bars, rhythm reading, ear training, tuning drone).
+- [ ] Once processing finishes, read Page indexing and fix whatever it reports as "Crawled – currently not indexed" or "Discovered – not indexed". Check Performance for the queries people already find the site with.
+
+**3. The `www` address (the person: Firebase console and domain registrar)**
+- [ ] `www.practicelabmusic.com` doesn't resolve. Add it in Firebase Hosting as a domain that redirects to `practicelabmusic.com`, then add the DNS record Firebase shows at the registrar.
+
+**4. Links and mentions (the person)**
+- [ ] Link the site from the GitHub repository's description and README, and from any YouTube or social profiles.
+- [ ] Share specific tools where musicians ask for them (Reddit communities for an instrument or music theory, practice forums), and consider a Product Hunt launch. One useful tool per post, not the whole site.
+- [ ] Optional later: short pages or guides for searches the tools answer well (e.g. "how to practice with a metronome that drops out"), built from the existing practice pages.
+
+**Done when** searching "practicelabmusic" or "Practice Lab Music" shows the site first, Search Console reports the sitemap's pages as indexed, and at least a few practice pages show up for their own topic searches.
 
 ### No AI mode
 
