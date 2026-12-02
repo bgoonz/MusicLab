@@ -55,7 +55,7 @@ _Last updated: 2 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- (none)
+- Bryan / Mac, desktop app (UI redesign session): reviewing `ui-redesign`, merging it into `main` and deploying the site.
 
 ## Open tasks
 
