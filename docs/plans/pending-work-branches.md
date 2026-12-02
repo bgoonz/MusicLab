@@ -211,7 +211,7 @@ Answered by Bryan on 1 December and built on `decisions-1-dec` (now in `put-toge
 | 18 | TURN relay | Yes, Bryan creates the key | Steps below |
 | 19 | Merging | Claude's call | All at once through `put-together` (see [Start here](#start-here-put-together)) |
 | 20 | Search Console property | URL prefix `https://practicelabmusic.com/` | Already what the admin link uses |
-| 21 | Page tips | Open on a first visit | Already the behaviour |
+| 21 | Page tips | Start closed (changed 2 December; was: open on a first visit) | Every tip is a one-line bar until opened with "How to use this page" |
 | 23 | Repertoire | Removed | `/repertoire`, its data store, rules, tips and the "Learn a piece" workflow are gone. It never reached the live site, so no one's data was lost. Older export files that contain pieces still import; the pieces are ignored |
 | 22 | Who pays for live lessons | Anyone: teacher or student can start a lesson and pay | Already true: any account starts or joins, and either can buy the relay ($1 of credit an hour, 4 a day; the relay is the only cost). Future plans must follow this |
 

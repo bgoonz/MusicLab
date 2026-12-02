@@ -5,30 +5,9 @@ import { useUserSettings } from "./settings";
 import { useHiddenPaths } from "./features";
 import { tipFor } from "./tour";
 
-const SEEN = "practice-lab:tips-seen";
-
-function seenTips(): Set<string> {
-  try {
-    return new Set(JSON.parse(localStorage.getItem(SEEN) ?? "[]") as string[]);
-  } catch {
-    return new Set();
-  }
-}
-
-function markSeen(id: string) {
-  try {
-    const seen = seenTips();
-    if (seen.has(id)) return;
-    seen.add(id);
-    localStorage.setItem(SEEN, JSON.stringify([...seen]));
-  } catch {
-    // Storage can be unavailable (private mode); the tip just opens again next time.
-  }
-}
-
 /**
  * The tip at the top of each page: what the page is for, how to use it, and the features it works
- * with. It opens the first time a page is visited on this device and is a one-line bar after that.
+ * with. It starts as a one-line bar (open it with "How to use this page").
  * "Hide on this page" and the Settings switch turn tips off for the account.
  */
 export function PageTip() {
@@ -39,15 +18,8 @@ export function PageTip() {
   const tip = tipFor(pathname, { aiOff: settings.aiOff, signedIn: !user.isGuest, hidden });
   const [open, setOpen] = useState(false);
 
-  // Open on the first visit to this kind of page (not on the ones that fill the screen).
-  useEffect(() => {
-    if (!tip) return;
-    // Automated browsers (the end-to-end tests) start closed, so the tips' links don't double up
-    // with the page's own; tests/e2e/guidance.spec.ts opens them on purpose.
-    const automated = typeof navigator !== "undefined" && navigator.webdriver;
-    setOpen(!tip.collapsed && !automated && !seenTips().has(tip.id));
-    markSeen(tip.id);
-  }, [tip?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Closed whenever you arrive on a page; open it from the bar.
+  useEffect(() => setOpen(false), [tip?.id]);
 
   if (!loaded || !tip || !settings.pageTips || settings.hiddenTips.includes(tip.id)) return null;
 
