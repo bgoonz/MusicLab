@@ -71,6 +71,16 @@ describe("export and import", () => {
     expect(() => parseExport("{}")).toThrow(/isn't a Practice Lab export/);
   });
 
+  it("refuses a damaged or oversized export whole, before writing anything", async () => {
+    const good = JSON.parse(JSON.stringify(await exportAll(source))) as Record<string, unknown[]>;
+    const damaged = { ...good, routines: [{ id: "r1", drills: [{ minutes: 5 }] }] };
+    expect(() => parseExport(JSON.stringify(damaged))).toThrow(/damaged or too large: a routine is incomplete/);
+    const huge = { ...good, lessons: Array.from({ length: 3_001 }, (_, i) => ({ id: `l${i}`, plan: [] })) };
+    expect(() => parseExport(JSON.stringify(huge))).toThrow(/more lessons than a restore accepts/);
+    const badTool = { ...good, tools: [{ record: { id: "t" }, versions: [{ tool: { html: "x".repeat(300_000), manifest: {} } }] }] };
+    expect(() => parseExport(JSON.stringify(badTool))).toThrow(/larger than a tool may be/);
+  });
+
   it("deletes everything", async () => {
     await deleteEverything(source);
     expect(await source.tools.list()).toEqual([]);

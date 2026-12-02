@@ -1,4 +1,4 @@
-import { parseUserSettings, type UserSettings } from "@practice-lab/protocol";
+import { LIMITS, parseUserSettings, type UserSettings } from "@practice-lab/protocol";
 import type { CalendarWeek } from "./calendar";
 import type { CommunityRepository } from "./community";
 import type { ExcerptRecord } from "./excerpts";
@@ -78,7 +78,58 @@ export interface ImportCounts {
   skipped: number;
 }
 
+/** The most an account restore accepts, so a damaged or hostile file can't stall the browser. */
+export const RESTORE_LIMITS = {
+  textChars: 60 * 1024 * 1024,
+  tools: 1_000, versionsPerTool: 300, lessons: 3_000, routines: 2_000, sessions: 50_000, weeks: 1_000, excerpts: 1_000, progress: 2_000,
+};
+
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+const isId = (v: unknown) => typeof v === "string" && v.length > 0 && v.length <= 200;
+
+/**
+ * Check every record before anything is written, so a bad file is refused whole instead of being
+ * half imported. Says what's wrong, in plain words.
+ */
+function validateExport(data: DataExport) {
+  const fail = (what: string): never => { throw new Error(`That export file is damaged or too large: ${what}.`); };
+  const list = (value: unknown, name: string, max: number) => {
+    if (!Array.isArray(value)) fail(`${name} isn't a list`);
+    if ((value as unknown[]).length > max) fail(`it has more ${name} than a restore accepts (${max})`);
+    return value as unknown[];
+  };
+  for (const [i, entry] of list(data.tools, "tools", RESTORE_LIMITS.tools).entries()) {
+    if (!isObject(entry) || !isObject(entry.record) || !isId(entry.record.id)) fail(`tool ${i + 1} has no id`);
+    const versions = list((entry as { versions?: unknown }).versions ?? [], "versions of a tool", RESTORE_LIMITS.versionsPerTool);
+    for (const version of versions) {
+      const tool = isObject(version) ? version.tool : null;
+      if (!isObject(tool) || typeof tool.html !== "string" || !isObject(tool.manifest)) fail(`a version of tool ${i + 1} isn't a tool`);
+      if ((tool as { html: string }).html.length > LIMITS.toolHtmlBytes) fail(`a version of tool ${i + 1} is larger than a tool may be`);
+    }
+  }
+  for (const entry of list(data.progress, "saved progress entries", RESTORE_LIMITS.progress)) {
+    if (!isObject(entry) || !isId(entry.toolId)) fail("a saved progress entry has no tool");
+    if (JSON.stringify((entry as { data?: unknown }).data ?? null).length > LIMITS.stateBytes) fail("a tool's saved progress is too large");
+  }
+  for (const lesson of list(data.lessons, "lessons", RESTORE_LIMITS.lessons)) {
+    if (!isObject(lesson) || !isId(lesson.id) || !Array.isArray(lesson.plan)) fail("a lesson is incomplete");
+  }
+  for (const routine of list(data.routines, "routines", RESTORE_LIMITS.routines)) {
+    if (!isObject(routine) || !isId(routine.id) || !Array.isArray(routine.drills) || !routine.drills.every((d) => isObject(d) && isObject(d.source))) fail("a routine is incomplete");
+  }
+  for (const session of list(data.sessions, "practice sessions", RESTORE_LIMITS.sessions)) {
+    if (!isObject(session) || !isId(session.id) || !Array.isArray(session.drills)) fail("a practice session is incomplete");
+  }
+  for (const week of list(data.calendar ?? [], "calendar weeks", RESTORE_LIMITS.weeks)) {
+    if (!isObject(week) || !isId(week.id)) fail("a calendar week has no id");
+  }
+  for (const excerpt of list(data.excerpts ?? [], "score excerpts", RESTORE_LIMITS.excerpts)) {
+    if (!isObject(excerpt) || !isId(excerpt.id)) fail("a score excerpt has no id");
+  }
+}
+
 export function parseExport(text: string): DataExport {
+  if (text.length > RESTORE_LIMITS.textChars) throw new Error("That export file is too large to restore.");
   let data: Partial<DataExport>;
   try {
     data = JSON.parse(text) as Partial<DataExport>;
@@ -86,7 +137,7 @@ export function parseExport(text: string): DataExport {
     throw new Error("That file isn't a Practice Lab export (it isn't JSON).");
   }
   if (data.format !== EXPORT_FORMAT || data.version !== 1) throw new Error("That file isn't a Practice Lab export.");
-  return {
+  const parsed: DataExport = {
     format: EXPORT_FORMAT,
     version: 1,
     exportedAt: data.exportedAt ?? "",
@@ -99,6 +150,8 @@ export function parseExport(text: string): DataExport {
     excerpts: Array.isArray(data.excerpts) ? data.excerpts : [],
     settings: data.settings ? parseUserSettings(data.settings) : null,
   };
+  validateExport(parsed);
+  return parsed;
 }
 
 export async function importAll(stores: DataStores, data: DataExport, onProgress?: (message: string) => void): Promise<ImportCounts> {

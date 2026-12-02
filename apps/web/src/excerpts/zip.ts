@@ -8,9 +8,28 @@ export interface ZipEntry {
   read(): Promise<Uint8Array>;
 }
 
-async function inflate(data: Uint8Array): Promise<Uint8Array> {
-  const stream = new Blob([data as BlobPart]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
-  return new Uint8Array(await new Response(stream).arrayBuffer());
+/** Limits for a file someone opens, so a malformed or hostile archive can't exhaust the browser. */
+export const ZIP_LIMITS = { entries: 200, entryBytes: 50 * 1024 * 1024 };
+
+/** Decompress, stopping as soon as the output passes the limit (a small file can expand hugely). */
+async function inflate(data: Uint8Array, limit = ZIP_LIMITS.entryBytes): Promise<Uint8Array> {
+  const reader = new Blob([data as BlobPart]).stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > limit) {
+      await reader.cancel();
+      throw new Error("This .mxl file is too large once unpacked.");
+    }
+    chunks.push(value);
+  }
+  const out = new Uint8Array(total);
+  let at = 0;
+  for (const chunk of chunks) { out.set(chunk, at); at += chunk.byteLength; }
+  return out;
 }
 
 export function readZip(bytes: Uint8Array): ZipEntry[] {
@@ -22,6 +41,7 @@ export function readZip(bytes: Uint8Array): ZipEntry[] {
   }
   if (end < 0) throw new Error("This isn't a valid .mxl file (it isn't a ZIP archive).");
   const count = view.getUint16(end + 10, true);
+  if (count > ZIP_LIMITS.entries) throw new Error(`This .mxl file has ${count} files inside; at most ${ZIP_LIMITS.entries} are allowed.`);
   let offset = view.getUint32(end + 16, true);
   const entries: ZipEntry[] = [];
   const decoder = new TextDecoder();
@@ -40,6 +60,7 @@ export function readZip(bytes: Uint8Array): ZipEntry[] {
       async read() {
         if (view.getUint32(localOffset, true) !== 0x04034b50) throw new Error("This .mxl file is damaged.");
         const start = localOffset + 30 + view.getUint16(localOffset + 26, true) + view.getUint16(localOffset + 28, true);
+        if (start + compressedSize > bytes.length) throw new Error("This .mxl file is damaged.");
         const data = bytes.subarray(start, start + compressedSize);
         if (method === 0) return data;
         if (method === 8) return inflate(data);
