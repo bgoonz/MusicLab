@@ -16,7 +16,9 @@ type Sort = "new" | "top";
 
 /** Tools other musicians published: search, filter by category, sort by newest or rating. */
 export function CommunityPage() {
-  const { community } = useServices();
+  const { community, user } = useServices();
+  const [removing, setRemoving] = useState<string | null>(null);
+  const [unpublishError, setUnpublishError] = useState("");
   const [tools, setTools] = useState<PublishedTool[] | null>(null);
   const [error, setError] = useState("");
   const [ratings, setRatings] = useState<Record<string, RatingSummary>>({});
@@ -68,6 +70,21 @@ export function CommunityPage() {
     return matches;
   }, [tools, search, category, instrument, level, sort, ratings]);
 
+  /** Take one of your own tools out of the community, from its card. */
+  async function unpublish(tool: PublishedTool) {
+    if (!window.confirm(`Take "${tool.title}" out of the community? Ratings stay attached in case you publish it again.`)) return;
+    setRemoving(tool.id);
+    setUnpublishError("");
+    try {
+      await community.unpublish(tool.id);
+      setTools((list) => list?.filter((t) => t.id !== tool.id) ?? null);
+    } catch (e) {
+      setUnpublishError(`Couldn't unpublish "${tool.title}": ${(e as Error).message}`);
+    } finally {
+      setRemoving(null);
+    }
+  }
+
   return (
     <main className={c("page community")}>
       <div>
@@ -101,6 +118,7 @@ export function CommunityPage() {
       </div>
 
       {error && <p className={c("error")} role="alert">Couldn't load the community: {error}</p>}
+      {unpublishError && <p className={c("error")} role="alert">{unpublishError}</p>}
       {tools === null && !error ? (
         <p className={c("muted")}>Loading…</p>
       ) : tools?.length === 0 ? (
@@ -111,17 +129,30 @@ export function CommunityPage() {
         <p className={c("muted")}>No tools match.</p>
       ) : (
         <div className={c("cards")} data-testid="community-list">
-          {shown.map((tool) => (
-            <Link key={tool.id} to={`/community/${tool.id}`} className={c("card")}>
-              <span className={c("card-category")}>{tool.category}</span>
-              <strong>{tool.title}</strong>
-              <span className={c("card-description")}>{tool.description}</span>
-              <span className={c("card-meta row spread")}>
-                <RatingBadge summary={ratings[tool.id]} />
-                <span>by {tool.ownerName} · v{tool.version} · {timeAgo(tool.updatedAt)}</span>
-              </span>
-            </Link>
-          ))}
+          {shown.map((tool) => {
+            const mine = tool.ownerId === user.id;
+            return (
+              <div key={tool.id} className={c("card community-card")} data-testid="community-card">
+                <Link to={`/community/${tool.id}`} className={c("community-card-link")}>
+                  <span className={c("card-category")}>{tool.category}</span>
+                  <strong>{tool.title}</strong>
+                  <span className={c("card-description")}>{tool.description}</span>
+                  <span className={c("card-meta row spread")}>
+                    <RatingBadge summary={ratings[tool.id]} />
+                    <span>by {mine ? "you" : tool.ownerName} · v{tool.version} · {timeAgo(tool.updatedAt)}</span>
+                  </span>
+                </Link>
+                {mine && (
+                  <div className={c("community-card-actions")}>
+                    <span className={c("muted small")}>Yours</span>
+                    <button type="button" className={c("small-button danger")} data-testid="card-unpublish" disabled={removing === tool.id} onClick={() => void unpublish(tool)}>
+                      {removing === tool.id ? "Unpublishing…" : "Unpublish"}
+                    </button>
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
       )}
     </main>

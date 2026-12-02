@@ -173,3 +173,30 @@ test("a community preview keeps its own progress, apart from a tool of yours wit
   await page.goto("/t/counter-abc123");
   await expect(toolFrame(page).locator("#n")).toHaveText("3");
 });
+
+test("your own tools have an Unpublish button on their community card", async ({ page }) => {
+  await runTool(page, toolFile("mine-abc123", `<p>mine</p>`, { title: "My Shuffle Drill", category: "Rhythm" }));
+  await page.goto("/t/mine-abc123");
+  await page.getByTestId("publish").click();
+  await page.getByTestId("publish-name").fill("Sam");
+  await page.getByTestId("confirm-publish").click();
+  await expect(page.getByTestId("publish-panel")).toContainText("Published (version 1)");
+
+  await page.goto("/community");
+  const card = page.getByTestId("community-card").filter({ hasText: "My Shuffle Drill" });
+  await expect(card).toContainText("by you");
+  await expect(card.getByTestId("card-unpublish")).toBeVisible();
+
+  // Someone else sees the card without the button.
+  const owner = await page.evaluate(() => localStorage.getItem("practice-lab:guest-id"));
+  await switchPerson(page);
+  await expect(card).toBeVisible();
+  await expect(card.getByTestId("card-unpublish")).toHaveCount(0);
+
+  // Back as the publisher: unpublish from the card (after confirming), and it leaves the list.
+  await page.evaluate((id) => localStorage.setItem("practice-lab:guest-id", id!), owner);
+  await page.reload();
+  page.once("dialog", (dialog) => void dialog.accept());
+  await card.getByTestId("card-unpublish").click();
+  await expect(card).toHaveCount(0);
+});

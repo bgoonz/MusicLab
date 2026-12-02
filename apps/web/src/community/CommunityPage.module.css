@@ -6,3 +6,8 @@
 .report-details { display: grid; gap: 4px; font-size: 13px; font-weight: 500; }
 .report-details textarea { padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); font-size: 14px; }
 .copy-note { margin: 0; }
+
+/* A card is a link to the tool; your own cards add an actions row under it. */
+.community-card { padding: 0; gap: 0; }
+.community-card-link { display: flex; flex-direction: column; gap: 6px; padding: 16px; flex: 1; color: var(--ink); text-decoration: none; }
+.community-card-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--line); }
