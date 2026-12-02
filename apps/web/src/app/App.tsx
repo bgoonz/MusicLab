@@ -19,7 +19,6 @@ import { PlayRoutinePage } from "../practice/PlayRoutinePage";
 import { RoutinePage } from "../practice/RoutinePage";
 import { SharedRoutinePage } from "../practice/SharedRoutinePage";
 import { CalendarPage } from "../calendar/CalendarPage";
-import { PiecePage, RepertoirePage } from "../repertoire/RepertoirePages";
 import { FEEDBACK_FORM, FeedbackPage } from "./FeedbackPage";
 import { AboutPage } from "./AboutPage";
 import { GuidePage, GuidesPage } from "../guides/GuidesPage";
@@ -92,8 +91,6 @@ export function App({ platform }: { platform: Platform }) {
                 <Route path="/new" element={<WorkshopPage />} />
                 <Route path="/history" element={<BuildHistoryPage />} />
                 <Route path="/calendar" element={<CalendarPage />} />
-                <Route path="/repertoire" element={<RepertoirePage />} />
-                <Route path="/repertoire/:pieceId" element={<PiecePage />} />
                 {/* The Today page became part of the calendar. */}
                 <Route path="/today" element={<Navigate to="/calendar" replace />} />
                 <Route path="/routines/:routineId" element={<RoutinePage />} />

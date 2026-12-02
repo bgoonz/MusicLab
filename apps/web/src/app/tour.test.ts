@@ -35,7 +35,7 @@ describe("tipFor", () => {
     expect(tipFor("/lessons", on)!.pairs.map((p) => p.to)).toContain("/live");
   });
   it("links only to pages that exist", () => {
-    const known = /^\/(|new|history|calendar|repertoire|lessons(\/new)?|live|audio|community|discover|profile|posts\/new|settings(#\w+)?|guides|start)$/;
+    const known = /^\/(|new|history|calendar|lessons(\/new)?|live|audio|community|discover|profile|posts\/new|settings(#\w+)?|guides|start)$/;
     for (const pattern of TIP_PATTERNS) {
       for (const pair of tipFor(pattern.replace(/:\w+/g, "x"), on)?.pairs ?? []) expect(pair.to, pattern).toMatch(known);
     }

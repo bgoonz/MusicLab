@@ -55,7 +55,6 @@ const TIPS: [pattern: string, tip: PageTip][] = [
     ],
     pairs: [
       { to: "/calendar", label: "Calendar", why: "put tools into a routine and plan your week" },
-      { to: "/repertoire", label: "Repertoire", why: "attach tools to the pieces you're learning" },
       { to: "/lessons", label: "Lessons", why: "turn a lesson into a plan with tools for each item" },
       { to: "/community", label: "Community", why: "tools other musicians made" },
     ],
@@ -116,12 +115,10 @@ const TIPS: [pattern: string, tip: PageTip][] = [
     body: "Tools play sound, so check your volume. Set your preferred tempo, sound and clef once in Settings and tools that offer them start there.",
     steps: [
       { text: "Use it as a drill: add it to a routine on the Calendar page with a number of minutes." },
-      { text: "Learning a piece? Attach the tool to a section of it in Repertoire." },
       { text: "Press Change with AI (or Customize, on a template) to make it your own.", ai: true },
     ],
     pairs: [
       { to: "/calendar", label: "Calendar", why: "practice it in a routine on a schedule" },
-      { to: "/repertoire", label: "Repertoire", why: "link it to a piece" },
       { to: "/community", label: "Community", why: "publish it so others can use it", account: true },
       { to: "/settings", label: "Settings", why: "default tempo, sound and clef for every tool" },
     ],
@@ -133,12 +130,10 @@ const TIPS: [pattern: string, tip: PageTip][] = [
     body: "Tools play sound, so check your volume. Set your preferred tempo, sound and clef once in Settings and tools that offer them start there.",
     steps: [
       { text: "Use it as a drill: add it to a routine on the Calendar page with a number of minutes." },
-      { text: "Learning a piece? Attach the tool to a section of it in Repertoire." },
       { text: "Press Change with AI (or Customize, on a template) to make it your own.", ai: true },
     ],
     pairs: [
       { to: "/calendar", label: "Calendar", why: "practice it in a routine on a schedule" },
-      { to: "/repertoire", label: "Repertoire", why: "link it to a piece" },
       { to: "/settings", label: "Settings", why: "default tempo, sound and clef for every tool" },
     ],
   }],
@@ -165,7 +160,6 @@ const TIPS: [pattern: string, tip: PageTip][] = [
     pairs: [
       { to: "/", label: "Library", why: "the tools your drills come from" },
       { to: "/lessons", label: "Lessons", why: "make a routine from a lesson's practice plan" },
-      { to: "/repertoire", label: "Repertoire", why: "keep your pieces' drills in the same plan" },
     ],
   }],
   ["/routines/:routineId/play", {
@@ -230,7 +224,6 @@ const TIPS: [pattern: string, tip: PageTip][] = [
     ],
     pairs: [
       { to: "/calendar", label: "Calendar", why: "plan the routine on your week" },
-      { to: "/repertoire", label: "Repertoire", why: "track the pieces your teacher gave you" },
     ],
   }],
   ["/lessons", {
@@ -244,7 +237,6 @@ const TIPS: [pattern: string, tip: PageTip][] = [
     pairs: [
       { to: "/live", label: "Live lessons", why: "video lessons with a transcript and recording", account: true },
       { to: "/calendar", label: "Calendar", why: "practice each lesson's plan" },
-      { to: "/repertoire", label: "Repertoire", why: "the pieces you're working on" },
     ],
   }],
   ["/live/:roomId", {
@@ -274,30 +266,6 @@ const TIPS: [pattern: string, tip: PageTip][] = [
       { to: "/calendar", label: "Calendar", why: "share a routine with a student afterwards" },
     ],
   }],
-  ["/repertoire/:pieceId", {
-    id: "piece",
-    title: "One piece: sections, tempos and drills",
-    body: "Split the piece into sections, give each a target tempo and a tool to drill it with, and log the tempo you can play it at. The log shows your progress and estimates when you'll reach the target.",
-    steps: [
-      { text: "Log a tempo after each practice; a few entries make the estimate useful." },
-      { text: "Practice hard passages with a recording in Your audio: loop and slow them down." },
-    ],
-    pairs: [
-      { to: "/audio", label: "Your audio", why: "loop and slow a recording of the piece" },
-      { to: "/calendar", label: "Calendar", why: "put the section drills in a routine" },
-    ],
-  }],
-  ["/repertoire", {
-    id: "repertoire",
-    title: "Repertoire: the pieces you're learning",
-    body: "Add a piece, break it into sections and track the tempo of each until you reach your target.",
-    steps: [{ text: "Add a piece, then its sections, each with a target tempo and a tool." }],
-    pairs: [
-      { to: "/audio", label: "Your audio", why: "practice along with a recording" },
-      { to: "/calendar", label: "Calendar", why: "schedule time on each piece" },
-      { to: "/lessons", label: "Lessons", why: "what your teacher said about it" },
-    ],
-  }],
   ["/audio", {
     id: "audio",
     title: "Your audio: practice with a recording",
@@ -307,7 +275,6 @@ const TIPS: [pattern: string, tip: PageTip][] = [
       { text: "Record a take over the loop and play it back against the original." },
     ],
     pairs: [
-      { to: "/repertoire", label: "Repertoire", why: "log the tempo you reached" },
       { to: "/settings", label: "Settings", why: "latency so takes line up" },
     ],
   }],
@@ -430,18 +397,6 @@ const WORKFLOWS: Workflow[] = [
       { to: "/lessons/new", label: "Add a lesson", text: "Or paste a transcript or your notes from a lesson somewhere else." },
       { to: "/lessons", label: "Lessons", text: "AI turns it into tidy notes and a practice plan, with a tool for each item.", ai: true },
       { to: "/calendar", label: "Calendar", text: "Make a routine from the plan and schedule it until the next lesson." },
-    ],
-  },
-  {
-    id: "piece",
-    title: "Learn a piece",
-    forWhom: "Working up a song or piece to a target tempo.",
-    steps: [
-      { to: "/repertoire", label: "Repertoire", text: "Add the piece and split it into sections, each with a target tempo." },
-      { to: "/", label: "Library", text: "Attach a tool to each section to drill it: a metronome, a rhythm or chord trainer." },
-      { to: "/audio", label: "Your audio", text: "Loop hard passages from a recording, slow them down, and record takes to compare." },
-      { to: "/repertoire", label: "Log tempos", text: "Log the tempo you can play each section at; the estimate shows when you'll get there." },
-      { to: "/calendar", label: "Calendar", text: "Put the section drills in a routine so the piece gets regular time." },
     ],
   },
   {

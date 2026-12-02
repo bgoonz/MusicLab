@@ -41,7 +41,6 @@ service cloud.firestore {
     match /{path=**}/routines/{routineId} { allow read: if isAdmin(); }
     match /{path=**}/sessions/{sessionId} { allow read: if isAdmin(); }
     match /{path=**}/calendar/{weekId} { allow read: if isAdmin(); }
-    match /{path=**}/pieces/{pieceId} { allow read: if isAdmin(); }
 
     // Model comparison runs (admin dashboard): one document per run, one per generated tool.
     match /bench/{runId} {
@@ -332,17 +331,6 @@ service cloud.firestore {
         && request.resource.data.title.size() <= 120
         && request.resource.data.drills is list
         && request.resource.data.drills.size() <= 30;
-    }
-
-    // Repertoire (backlog): pieces with sections, target tempos and benchmark logs.
-    match /users/{uid}/pieces/{pieceId} {
-      allow read, delete: if isOwner(uid);
-      allow create, update: if isOwner(uid)
-        && request.resource.data.id == pieceId
-        && request.resource.data.ownerId == uid
-        && request.resource.data.title is string && request.resource.data.title.size() <= 120
-        && request.resource.data.notes is string && request.resource.data.notes.size() <= 4000
-        && request.resource.data.sections is list && request.resource.data.sections.size() <= 40;
     }
 
     // The practice calendar: one document per ISO week, with that week's planner chat.

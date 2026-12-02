@@ -44,7 +44,6 @@ export function Sidebar() {
   ];
   const more: Item[] = ([
     { to: "/live", label: "Live lessons", icon: "live" },
-    { to: "/repertoire", label: "Repertoire", icon: "repertoire" },
     { to: "/audio", label: "Your audio", icon: "audio" },
     { to: "/discover", label: "Discover", icon: "discover" },
     ...(aiOff ? [] : [{ to: "/history", label: "Build history", icon: "history" } as Item]),

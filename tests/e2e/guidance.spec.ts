@@ -26,7 +26,7 @@ test("tips can be hidden one page at a time, brought back, or turned off", async
   await expect(page.getByTestId("page-tip")).toHaveCount(0);
   await page.reload();
   await expect(page.getByTestId("page-tip")).toHaveCount(0);
-  await page.goto("/repertoire");
+  await page.goto("/lessons");
   await expect(page.getByTestId("page-tip")).toBeVisible();
 
   await page.goto("/settings");

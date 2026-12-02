@@ -22,8 +22,8 @@ export function HowItFits() {
           Everything here builds on one idea: <strong>tools</strong> are small practice exercises, a <strong>routine</strong> strings
           tools together with minutes for each, and the <strong>calendar</strong> plans routines across your week.
           {aiOff
-            ? " Lessons, your pieces and the community feed into that plan."
-            : " Lessons, your pieces, the community and AI all feed into that plan."}{" "}
+            ? " Lessons and the community feed into that plan."
+            : " Lessons, the community and AI all feed into that plan."}{" "}
           Pick the path that sounds like you.
         </p>
       </header>
