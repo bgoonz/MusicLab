@@ -39,6 +39,10 @@ export interface FreeConfig {
     turnHourUsd: number;
     /** Relay hours one account can buy per day, which bounds what one person can run up. */
     turnDailyHours: number;
+    /** Models a paid request may use (PAID_MODELS); anything else falls back to the first. Defaults to the free tiers' models. */
+    paidModels: string[];
+    /** Output tokens one model call in a paid request may produce, which bounds a single call's cost. */
+    paidMaxTokens: number;
   };
 }
 
@@ -73,6 +77,8 @@ export function readConfig(env: Record<string, unknown>): FreeConfig {
       appCheck: String(env.APP_CHECK ?? "") === "true",
       turnHourUsd: number("TURN_HOUR_USD", 1),
       turnDailyHours: number("TURN_DAILY_HOURS", 4),
+      paidModels: String(env.PAID_MODELS ?? "").split(",").map((m) => m.trim()).filter(Boolean).concat(tiers.map((t) => t.model)).filter((m, i, all) => all.indexOf(m) === i),
+      paidMaxTokens: number("PAID_MAX_TOKENS", 32_000),
     },
   };
 }

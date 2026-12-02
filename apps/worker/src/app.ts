@@ -93,10 +93,17 @@ export function refundCredit(creditMicro: number, paidCents: number, refundedCen
 }
 
 /** Counts what each model call costs, including calls in a run that fails. */
-function metered(chat: ChatModel) {
+/**
+ * Count what a request's model calls cost. With limits (paid requests), each call's output is
+ * capped, and no new call starts once the request has spent `stopAtUsd`, so repairs can't run
+ * the upstream bill far past what the request holds.
+ */
+function metered(chat: ChatModel, limits?: { stopAtUsd: number; maxTokens: number }) {
   const totals = { costUsd: 0, unknown: false };
   const model: ChatModel = {
     async complete(request) {
+      if (limits && (totals.unknown || totals.costUsd >= limits.stopAtUsd)) throw new Error("This request reached its cost limit. Try a smaller change, or a lower effort.");
+      if (limits) request = { ...request, maxTokens: Math.min(request.maxTokens ?? limits.maxTokens, limits.maxTokens) };
       try {
         const result = await chat.complete(request);
         if (result.usage?.cost !== undefined) totals.costUsd += result.usage.cost;
@@ -342,7 +349,9 @@ export function createFreeApp(deps: FreeAppDeps) {
 
   /**
    * A paid run (phase 19), once the free allowance is used up: hold credit for the most it may
-   * cost, run on the model the musician chose, then charge the real cost (nothing if it fails).
+   * cost, run on the model the musician chose (from the server's list), then charge the real cost
+   * (nothing if it fails). One at a time per account; calls are capped so the upstream cost stays
+   * near the hold, and what it really cost upstream is kept on the hold either way.
    */
   async function paidRun<E extends { type: string }>(
     c: Context<Env>,
@@ -355,15 +364,18 @@ export function createFreeApp(deps: FreeAppDeps) {
     if (!(await appChecked(c))) return c.json({ error: APP_CHECK_FAILED, code: "app_check" }, 403);
     const holdId = newId();
     const holdMicro = toMicro(config.billing.holdUsd);
-    const held = await ledger.hold({ id: holdId, uid, amountMicro: holdMicro, now: now().getTime() });
+    const held = await ledger.hold({ id: holdId, uid, amountMicro: holdMicro, now: now().getTime(), exclusive: true });
+    if (!held.ok && held.reason === "busy") return c.json({ error: "Another paid request of yours is still running. Wait for it to finish.", code: "busy" }, 429);
     if (!held.ok) {
       return c.json({ error: "You've used your free AI and don't have enough credits for this request. Buy credits in Settings, or add your own OpenRouter key.", code: "no_credits" }, 402);
     }
-    const tier: FreeTier = { model: requested?.model ?? config.tiers[0]!.model, effort: requested?.effort ?? "medium", builds: 0 };
+    const allowed = config.billing.paidModels;
+    const model = requested?.model && allowed.includes(requested.model) ? requested.model : allowed[0] ?? config.tiers[0]!.model;
+    const tier: FreeTier = { model, effort: requested?.effort ?? "medium", builds: 0 };
     c.header("X-Paid", "1");
     return respond(c, tier, work, failure, holdMicro, async (outcome, costMicro) => {
-      await ledger.settle({ id: holdId, costMicro, ok: outcome.ok, now: now().getTime() });
-    });
+      await ledger.settle({ id: holdId, costMicro, upstreamMicro: costMicro, ok: outcome.ok, now: now().getTime() });
+    }, { stopAtUsd: config.billing.holdUsd / 2, maxTokens: config.billing.paidMaxTokens });
   }
 
   /** Stream the work's events, then settle what it cost however it ended. */
@@ -374,9 +386,10 @@ export function createFreeApp(deps: FreeAppDeps) {
     failure: string,
     reserveMicro: number,
     settle: (outcome: { ok: boolean; title?: string; error?: string; outputHash?: string }, costMicro: number) => Promise<unknown>,
+    limits?: { stopAtUsd: number; maxTokens: number },
   ) {
     c.header("X-Free-Model", tier.model);
-    const { model: chat, totals } = metered(deps.chat);
+    const { model: chat, totals } = metered(deps.chat, limits);
     c.header("Content-Type", "application/x-ndjson; charset=utf-8");
     c.header("Cache-Control", "no-store");
     return stream(c, async (out) => {

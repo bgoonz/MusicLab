@@ -47,6 +47,10 @@ PAID_HOLD_USD = "1"
 # Live-lesson TURN relay: credit per one-hour credential, and hours one account can buy per day.
 TURN_HOUR_USD = "1"
 TURN_DAILY_HOURS = "4"
+# Paid AI bounds (security audit): models a paid request may use (empty = the free tiers' models), and
+# output tokens per model call. A paid request also stops making calls once it has spent half its hold.
+PAID_MODELS = ""
+PAID_MAX_TOKENS = "32000"
 # Sales tax and VAT by Stripe Tax (decision 15). Turn Stripe Tax on and add your registrations in
 # the Stripe dashboard first, or checkout fails.
 STRIPE_TAX = "true"

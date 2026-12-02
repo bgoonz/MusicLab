@@ -39,7 +39,7 @@ export interface CreditEntry {
 }
 
 export type CreditResult = { ok: true; entry: CreditEntry } | { ok: false; reason: "duplicate" | "insufficient" };
-export type HoldResult = { ok: true } | { ok: false; reason: "insufficient" };
+export type HoldResult = { ok: true } | { ok: false; reason: "insufficient" | "busy" };
 
 const isUniqueViolation = (error: unknown) => /UNIQUE|constraint/i.test(String((error as Error)?.message ?? error));
 const isCheckViolation = (error: unknown) => /CHECK/i.test(String((error as Error)?.message ?? error));
@@ -113,7 +113,8 @@ export class CreditLedger {
   }
 
   /** Hold credit for a paid request, or say there isn't enough available. */
-  async hold(hold: { id: string; uid: string; amountMicro: number; now: number }): Promise<HoldResult> {
+  /** With `exclusive`, refused ("busy") while another non-relay hold of this account is open. */
+  async hold(hold: { id: string; uid: string; amountMicro: number; now: number; exclusive?: boolean }): Promise<HoldResult> {
     await this.expireStale(hold.now);
     // One transaction: the hold row is written only if the credit is available, and the
     // reservation only if that row was written, so neither can exist without the other.
@@ -121,9 +122,10 @@ export class CreditLedger {
       this.db
         .prepare(
           `INSERT INTO credit_holds (id, uid, amount_micro, created_at) SELECT ?1, ?2, ?3, ?4
-           WHERE EXISTS (SELECT 1 FROM credit_accounts WHERE uid = ?2 AND balance_micro - reserved_micro >= ?3)`,
+           WHERE EXISTS (SELECT 1 FROM credit_accounts WHERE uid = ?2 AND balance_micro - reserved_micro >= ?3)
+             AND (?5 = 0 OR NOT EXISTS (SELECT 1 FROM credit_holds WHERE uid = ?2 AND settled_at IS NULL AND substr(id, 1, 5) <> 'turn:'))`,
         )
-        .bind(hold.id, hold.uid, hold.amountMicro, hold.now),
+        .bind(hold.id, hold.uid, hold.amountMicro, hold.now, hold.exclusive ? 1 : 0),
       this.db
         .prepare(
           `UPDATE credit_accounts SET reserved_micro = reserved_micro + ?3, updated_at = ?4
@@ -131,14 +133,18 @@ export class CreditLedger {
         )
         .bind(hold.id, hold.uid, hold.amountMicro, hold.now),
     ]);
-    return made?.meta.changes === 1 ? { ok: true } : { ok: false, reason: "insufficient" };
+    if (made?.meta.changes === 1) return { ok: true };
+    if (hold.exclusive && (await this.db.prepare("SELECT 1 AS yes FROM credit_holds WHERE uid = ? AND settled_at IS NULL AND substr(id, 1, 5) <> 'turn:'").bind(hold.uid).first())) {
+      return { ok: false, reason: "busy" };
+    }
+    return { ok: false, reason: "insufficient" };
   }
 
   /**
    * End a hold. A successful request is charged its real cost, never more than was held; a failed
    * or expired one is charged nothing. Settling twice changes nothing.
    */
-  async settle(settle: { id: string; costMicro: number; ok: boolean; now: number; outcome?: "ok" | "failed" | "expired" }): Promise<{ chargedMicro: number } | null> {
+  async settle(settle: { id: string; costMicro: number; upstreamMicro?: number; ok: boolean; now: number; outcome?: "ok" | "failed" | "expired" }): Promise<{ chargedMicro: number } | null> {
     const hold = await this.db
       .prepare("SELECT uid, amount_micro AS amountMicro FROM credit_holds WHERE id = ? AND settled_at IS NULL")
       .bind(settle.id)
@@ -152,8 +158,8 @@ export class CreditLedger {
     const claimedHere = "EXISTS (SELECT 1 FROM credit_holds WHERE id = ?1 AND outcome = ?2)";
     const statements = [
       this.db
-        .prepare("UPDATE credit_holds SET settled_at = ?3, charged_micro = ?4, outcome = ?2 WHERE id = ?1 AND settled_at IS NULL")
-        .bind(settle.id, `${outcome}:${token}`, settle.now, charged),
+        .prepare("UPDATE credit_holds SET settled_at = ?3, charged_micro = ?4, outcome = ?2, upstream_micro = ?5 WHERE id = ?1 AND settled_at IS NULL")
+        .bind(settle.id, `${outcome}:${token}`, settle.now, charged, settle.upstreamMicro ?? null),
       this.db
         .prepare(`UPDATE credit_accounts SET reserved_micro = MAX(0, reserved_micro - ?3), balance_micro = balance_micro - ?4, updated_at = ?5 WHERE uid = ?6 AND ${claimedHere}`)
         .bind(settle.id, `${outcome}:${token}`, hold.amountMicro, charged, settle.now, hold.uid),

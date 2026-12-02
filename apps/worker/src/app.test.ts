@@ -330,7 +330,7 @@ describe("buying and spending credits", () => {
     setup({
       ledger,
       payments: payments ?? new PaymentRecords(d1()),
-      config: { billing: { live: true, holdUsd: 1, automaticTax: false, appCheck: false, turnHourUsd: 1, turnDailyHours: 4, packs: [{ id: "small", priceCents: 500, creditMicro: 2_500_000 }] } },
+      config: { billing: { live: true, holdUsd: 1, automaticTax: false, appCheck: false, turnHourUsd: 1, turnDailyHours: 4, paidModels: ["openai/gpt-6.2-sol"], paidMaxTokens: 32_000, packs: [{ id: "small", priceCents: 500, creditMicro: 2_500_000 }] } },
       stripe: { secretKey: "sk_test", webhookSecret: "whsec_test", ...(fetcher ? { fetch: fetcher } : {}) },
     });
   const checkoutFetch = (async () => Response.json({ id: "cs_1", url: "https://checkout.stripe.com/pay" })) as unknown as typeof fetch;
@@ -421,6 +421,48 @@ describe("buying and spending credits", () => {
     const paid = await s.build("a");
     expect(paid.status).toBe(200);
     expect((await ledger.balance("a")).balanceMicro).toBe(2_000_000 - 100_000);
+  });
+});
+
+describe("paid requests stay within bounds", () => {
+  const paidSetup = (cost: number, reply?: string) => {
+    const ledger = new CreditLedger(d1());
+    const t = setup({
+      ledger,
+      cost,
+      ...(reply ? { reply } : {}),
+      config: { billing: { ...readConfig({ FIREBASE_PROJECT_ID: "p" }).billing, live: true, holdUsd: 1, paidModels: ["openai/gpt-6.2-sol"], paidMaxTokens: 32_000 } },
+    });
+    Object.assign(t.store, { begin: async () => ({ ok: false as const, reason: "used_up" as const }) });
+    return { ...t, ledger };
+  };
+
+  it("uses only the server's paid models and caps each call's output", async () => {
+    const t = paidSetup(0.1);
+    await t.ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
+    await t.build("a", { mode: "create", prompt: "a drone", model: "some/expensive-model", effort: "high" });
+    expect(t.calls.at(-1)?.model).toBe("openai/gpt-6.2-sol");
+    expect(t.calls.at(-1)?.maxTokens).toBeLessThanOrEqual(32_000);
+  });
+
+  it("starts no new model call once the request has spent half its hold", async () => {
+    // A reply that isn't a working tool makes the generator try repairs; the first call already
+    // spent past half the hold, so no repair call is made and the request ends with an error.
+    const t = paidSetup(0.6, "this is not a tool");
+    await t.ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
+    const result = await t.build("a", { mode: "create", prompt: "a drone", model: "openai/gpt-6.2-sol", effort: "high" });
+    expect(t.calls.length).toBe(1);
+    expect(JSON.stringify(result)).toContain("cost limit");
+    // A failed request is charged nothing.
+    expect((await t.ledger.balance("a")).balanceMicro).toBe(5_000_000);
+  });
+
+  it("runs one paid request at a time per account", async () => {
+    const t = paidSetup(0.1);
+    await t.ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
+    await t.ledger.hold({ id: "running", uid: "a", amountMicro: 1_000_000, now: Date.parse("2026-12-05T12:00:00Z") });
+    const refused = await t.build("a");
+    expect(refused.status).toBe(429);
   });
 });
 
