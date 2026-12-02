@@ -107,6 +107,17 @@ In rough order. Mark one as yours in **In flight** before starting it.
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
 
+### 2 December 2026 · Bryan / Mac, desktop app (UI redesign session)
+
+- New UI from the Claude Design concept ("Practice Lab Homepage") on branch `ui-redesign`, commit
+  `f0b0073`, not merged, pushed or deployed. Theme tokens and fonts (Space Grotesk, Inter, JetBrains Mono),
+  sidebar, Library and Calendar layouts; the sandbox palette (`packages/sdk/src/ui/styles.ts`) follows it.
+  All features kept. Also fixes the month view's "Next month" sticking when a month starts midweek.
+- Gotcha: a `transition` on every `<button>` in `global.css` made clicks inside tool iframes fail in the
+  template e2e tests; don't add one back.
+- Checks: typecheck, unit and Worker tests pass; Playwright passes except a different 1–3 audio-timing
+  tests per full run, which pass when rerun alone (load flakiness). Not checked on a real phone.
+
 ### 2 December 2026 · Bryan / Mac, desktop app (billing session)
 
 - Took over payments and live-lesson testing from the "Practice Lab Mac setup" session.
