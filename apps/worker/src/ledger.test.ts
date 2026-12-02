@@ -82,4 +82,38 @@ describe("requestRefund (decision 13)", () => {
     expect(row).toEqual({ amount: 4_000_000, status: "open" });
     expect(await l.requestRefund({ uid: "u", reason: "requested", now: 4 })).toBeNull();
   });
+
+  it("a refund request takes only unused credit, in one step, and leaves held credit in place", async () => {
+    const l = ledger();
+    await l.credit({ uid: "u", kind: "purchase", amountMicro: 5_000_000, ref: "evt_r", now: 1 });
+    expect(await l.hold({ id: "h", uid: "u", amountMicro: 2_000_000, now: 2 })).toEqual({ ok: true });
+    const request = await l.requestRefund({ uid: "u", reason: "requested", now: 3 });
+    expect(request?.amountMicro).toBe(3_000_000);
+    expect(await l.balance("u")).toEqual({ balanceMicro: 2_000_000, reservedMicro: 2_000_000, availableMicro: 0 });
+    // Nothing left to refund, and the hold still settles normally.
+    expect(await l.requestRefund({ uid: "u", reason: "requested", now: 4 })).toBeNull();
+    expect(await l.settle({ id: "h", costMicro: 500_000, ok: true, now: 5 })).toEqual({ chargedMicro: 500_000 });
+    expect(await l.balance("u")).toEqual({ balanceMicro: 1_500_000, reservedMicro: 0, availableMicro: 1_500_000 });
+  });
+
+  it("never lets reserved credit exceed the balance", async () => {
+    const l = ledger();
+    await l.credit({ uid: "u", kind: "purchase", amountMicro: 1_000_000, ref: "evt_i", now: 1 });
+    await l.hold({ id: "h", uid: "u", amountMicro: 800_000, now: 2 });
+    // Taking credit away below what's held is refused by the database itself.
+    expect(await l.credit({ uid: "u", kind: "adjustment", amountMicro: -500_000, now: 3 })).toEqual({ ok: false, reason: "insufficient" });
+    expect(await l.hold({ id: "h2", uid: "u", amountMicro: 300_000, now: 4 })).toEqual({ ok: false, reason: "insufficient" });
+    expect(await l.balance("u")).toEqual({ balanceMicro: 1_000_000, reservedMicro: 800_000, availableMicro: 200_000 });
+  });
+
+  it("settles a hold exactly once even when two settles arrive", async () => {
+    const l = ledger();
+    await l.credit({ uid: "u", kind: "purchase", amountMicro: 1_000_000, ref: "evt_s", now: 1 });
+    await l.hold({ id: "h", uid: "u", amountMicro: 600_000, now: 2 });
+    // D1 runs batches one after another, so the second settle sees the first one's claim.
+    const a = await l.settle({ id: "h", costMicro: 400_000, ok: true, now: 3 });
+    const b = await l.settle({ id: "h", costMicro: 400_000, ok: true, now: 3 });
+    expect([a, b].filter(Boolean)).toHaveLength(1);
+    expect(await l.balance("u")).toEqual({ balanceMicro: 600_000, reservedMicro: 0, availableMicro: 600_000 });
+  });
 });

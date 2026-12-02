@@ -88,29 +88,50 @@ export class CreditLedger {
    * Credit held by a request in progress stays. Null when there's nothing to refund.
    */
   async requestRefund(request: { uid: string; reason: string; now: number }): Promise<{ id: string; amountMicro: number } | null> {
-    const { balanceMicro, reservedMicro } = await this.balance(request.uid);
-    const amountMicro = balanceMicro - reservedMicro;
-    if (amountMicro <= 0) return null;
     const id = this.newId();
-    const taken = await this.credit({ uid: request.uid, kind: "adjustment", amountMicro: -amountMicro, ref: `refund-request:${id}`, note: "Unused credit set aside to refund", now: request.now });
-    if (!taken.ok) return null;
-    await this.db
-      .prepare("INSERT INTO refund_requests (id, uid, amount_micro, reason, created_at) VALUES (?, ?, ?, ?, ?)")
-      .bind(id, request.uid, amountMicro, request.reason.slice(0, 300), request.now)
-      .run();
-    return { id, amountMicro };
+    // One transaction: the request, its ledger entry and the debit are all computed from the same
+    // row, so a hold starting at the same moment can't leave the balance below what's reserved.
+    const unused = "SELECT uid, balance_micro - reserved_micro AS amount, reserved_micro FROM credit_accounts WHERE uid = ?1 AND balance_micro > reserved_micro";
+    const [made] = await this.db.batch([
+      this.db
+        .prepare(`INSERT INTO refund_requests (id, uid, amount_micro, reason, created_at) SELECT ?2, uid, amount, ?3, ?4 FROM (${unused})`)
+        .bind(request.uid, id, request.reason.slice(0, 300), request.now),
+      this.db
+        .prepare(
+          `INSERT INTO credit_entries (id, uid, kind, amount_micro, balance_after_micro, ref, note, created_at)
+           SELECT ?2, uid, 'adjustment', -amount, reserved_micro, 'refund-request:' || ?3, 'Unused credit set aside to refund', ?4 FROM (${unused})
+           WHERE EXISTS (SELECT 1 FROM refund_requests WHERE id = ?3)`,
+        )
+        .bind(request.uid, this.newId(), id, request.now),
+      this.db
+        .prepare("UPDATE credit_accounts SET balance_micro = reserved_micro, updated_at = ?2 WHERE uid = ?1 AND EXISTS (SELECT 1 FROM refund_requests WHERE id = ?3)")
+        .bind(request.uid, request.now, id),
+    ]);
+    if (made?.meta.changes !== 1) return null;
+    const row = await this.db.prepare("SELECT amount_micro AS amountMicro FROM refund_requests WHERE id = ?").bind(id).first<{ amountMicro: number }>();
+    return row ? { id, amountMicro: row.amountMicro } : null;
   }
 
   /** Hold credit for a paid request, or say there isn't enough available. */
   async hold(hold: { id: string; uid: string; amountMicro: number; now: number }): Promise<HoldResult> {
     await this.expireStale(hold.now);
-    const took = await this.db
-      .prepare("UPDATE credit_accounts SET reserved_micro = reserved_micro + ?1, updated_at = ?2 WHERE uid = ?3 AND balance_micro - reserved_micro >= ?1")
-      .bind(hold.amountMicro, hold.now, hold.uid)
-      .run();
-    if (took.meta.changes !== 1) return { ok: false, reason: "insufficient" };
-    await this.db.prepare("INSERT INTO credit_holds (id, uid, amount_micro, created_at) VALUES (?, ?, ?, ?)").bind(hold.id, hold.uid, hold.amountMicro, hold.now).run();
-    return { ok: true };
+    // One transaction: the hold row is written only if the credit is available, and the
+    // reservation only if that row was written, so neither can exist without the other.
+    const [made] = await this.db.batch([
+      this.db
+        .prepare(
+          `INSERT INTO credit_holds (id, uid, amount_micro, created_at) SELECT ?1, ?2, ?3, ?4
+           WHERE EXISTS (SELECT 1 FROM credit_accounts WHERE uid = ?2 AND balance_micro - reserved_micro >= ?3)`,
+        )
+        .bind(hold.id, hold.uid, hold.amountMicro, hold.now),
+      this.db
+        .prepare(
+          `UPDATE credit_accounts SET reserved_micro = reserved_micro + ?3, updated_at = ?4
+           WHERE uid = ?2 AND balance_micro - reserved_micro >= ?3 AND EXISTS (SELECT 1 FROM credit_holds WHERE id = ?1 AND settled_at IS NULL)`,
+        )
+        .bind(hold.id, hold.uid, hold.amountMicro, hold.now),
+    ]);
+    return made?.meta.changes === 1 ? { ok: true } : { ok: false, reason: "insufficient" };
   }
 
   /**
@@ -125,27 +146,32 @@ export class CreditLedger {
     if (!hold) return null;
     const charged = settle.ok ? Math.max(0, Math.min(hold.amountMicro, Math.round(settle.costMicro))) : 0;
     const outcome = settle.outcome ?? (settle.ok ? "ok" : "failed");
-    // Claiming the hold first makes settling exactly-once even if two settles race.
-    const claimed = await this.db
-      .prepare("UPDATE credit_holds SET settled_at = ?, charged_micro = ?, outcome = ? WHERE id = ? AND settled_at IS NULL")
-      .bind(settle.now, charged, outcome, settle.id)
-      .run();
-    if (claimed.meta.changes !== 1) return null;
+    // One transaction: claim the hold (exactly once, even if two settles race), then release the
+    // reservation and charge, only if this batch made the claim. A token marks this claim.
+    const token = this.newId();
+    const claimedHere = "EXISTS (SELECT 1 FROM credit_holds WHERE id = ?1 AND outcome = ?2)";
     const statements = [
       this.db
-        .prepare("UPDATE credit_accounts SET reserved_micro = MAX(0, reserved_micro - ?), balance_micro = balance_micro - ?, updated_at = ? WHERE uid = ?")
-        .bind(hold.amountMicro, charged, settle.now, hold.uid),
+        .prepare("UPDATE credit_holds SET settled_at = ?3, charged_micro = ?4, outcome = ?2 WHERE id = ?1 AND settled_at IS NULL")
+        .bind(settle.id, `${outcome}:${token}`, settle.now, charged),
+      this.db
+        .prepare(`UPDATE credit_accounts SET reserved_micro = MAX(0, reserved_micro - ?3), balance_micro = balance_micro - ?4, updated_at = ?5 WHERE uid = ?6 AND ${claimedHere}`)
+        .bind(settle.id, `${outcome}:${token}`, hold.amountMicro, charged, settle.now, hold.uid),
     ];
     if (charged > 0) {
       statements.push(
         this.db
           .prepare(
-            "INSERT INTO credit_entries (id, uid, kind, amount_micro, balance_after_micro, ref, note, created_at) VALUES (?, ?, 'usage', ?, (SELECT balance_micro FROM credit_accounts WHERE uid = ?), ?, NULL, ?)",
+            `INSERT INTO credit_entries (id, uid, kind, amount_micro, balance_after_micro, ref, note, created_at)
+             SELECT ?3, ?4, 'usage', ?5, (SELECT balance_micro FROM credit_accounts WHERE uid = ?4), ?1, NULL, ?6 WHERE ${claimedHere}`,
           )
-          .bind(this.newId(), hold.uid, -charged, hold.uid, settle.id, settle.now),
+          .bind(settle.id, `${outcome}:${token}`, this.newId(), hold.uid, -charged, settle.now),
       );
     }
-    await this.db.batch(statements);
+    // The outcome loses its token once the charge is in.
+    statements.push(this.db.prepare("UPDATE credit_holds SET outcome = ?3 WHERE id = ?1 AND outcome = ?2").bind(settle.id, `${outcome}:${token}`, outcome));
+    const [claimed] = await this.db.batch(statements);
+    if (claimed?.meta.changes !== 1) return null;
     return { chargedMicro: charged };
   }
 
