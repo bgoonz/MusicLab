@@ -29,3 +29,10 @@
 .ai-advanced[open] { flex-basis: 100%; }
 .ai-advanced-body { margin-top: 6px; gap: 8px; }
 .ai-advanced-body p { margin: 0; flex-basis: 100%; }
+/* Beside the tool on wide screens: a taller prompt and the main button full width, as in a side panel. */
+@media (min-width: 1200px) {
+  .ai-bar { padding: 18px; }
+  .ai-input textarea { min-height: 150px; }
+  .ai-actions { flex-direction: column; align-items: stretch; }
+  .ai-actions > * { width: 100%; }
+}

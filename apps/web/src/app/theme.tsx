@@ -34,6 +34,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     document.documentElement.style.colorScheme = theme;
+    // index.html paints this before the app loads next time.
+    try { localStorage.setItem("practice-lab:theme", theme); } catch { /* fine */ }
   }, [theme]);
 
   const setMode = (next: ThemeMode) => update({ theme: next });

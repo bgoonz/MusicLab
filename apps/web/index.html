@@ -8,7 +8,16 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
-    <meta name="theme-color" content="#e4572e" />
+    <meta name="theme-color" content="#3a0f2d" />
+    <script>
+      // Paint the last theme before the app loads, so dark mode doesn't flash light first.
+      try {
+        var t = localStorage.getItem("practice-lab:theme");
+        if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        document.documentElement.dataset.theme = t;
+        document.documentElement.style.colorScheme = t;
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

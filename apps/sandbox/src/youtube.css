@@ -1,15 +1,42 @@
-html { color-scheme: light; }
-html[data-theme="dark"] { color-scheme: dark; }
-body { margin: 0; font: 14px/1.4 system-ui, sans-serif; color: CanvasText; }
-#screen { height: max(200px, calc(100vh - 150px)); background: #111; border-radius: 8px; overflow: hidden; }
+/* The YouTube practice player beside a tool: same colours and controls as tools (packages/sdk styles). */
+html {
+  color-scheme: light;
+  --bg: #fffdfb; --surface: #ffffff; --surface-2: #f5ede8; --ink: #2b1024; --muted: #705a68;
+  --line: #e7dad6; --accent: #7b2457; --accent-ink: #ffffff;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #251520; --surface: #301d2a; --surface-2: #3a2533; --ink: #f6e9f0; --muted: #b9a1b0;
+  --line: #43303d; --accent: #e78bbd; --accent-ink: #2b1024;
+}
+/* The video takes whatever height the controls leave, so the player never needs a scrollbar. */
+body {
+  margin: 0; padding: 0 2px; height: 100vh; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden;
+  font: 14px/1.4 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: transparent;
+}
+#screen { flex: 1 1 auto; min-height: 120px; background: #111; border-radius: 10px; overflow: hidden; }
+#status, fieldset { flex: none; }
 #screen iframe { width: 100%; height: 100%; border: 0; display: block; }
-#status { margin: 8px 0; }
+#status { margin: 8px 0; color: var(--muted); }
 #status:empty { display: none; }
-fieldset { margin: 6px 0; min-width: 0; padding: 8px; border: 1px solid GrayText; border-radius: 8px; }
-.row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
-.row + .row { margin-top: 8px; }
-label { display: inline-flex; gap: 4px; align-items: center; }
-button, input, select { font: inherit; }
-button { padding: 4px 8px; cursor: pointer; }
-input[type="number"] { width: 7ch; }
-#time { font-variant-numeric: tabular-nums; }
+fieldset { margin: 8px 0; min-width: 0; padding: 10px 12px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+legend { padding: 0 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+fieldset:disabled { opacity: 0.6; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.row + .row { margin-top: 10px; }
+label { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); font-size: 13px; }
+button, input, select { font: inherit; color: var(--ink); }
+input[type="number"], select {
+  width: 8ch; padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg);
+}
+select { width: auto; }
+input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px; }
+button {
+  padding: 6px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2);
+  cursor: pointer; font-weight: 500;
+}
+button:hover:not(:disabled) { border-color: var(--muted); }
+button:disabled { cursor: default; }
+#play { background: var(--accent); color: var(--accent-ink); border-color: transparent; font-weight: 600; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#time { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--muted); }

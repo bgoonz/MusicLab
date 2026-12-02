@@ -211,3 +211,6 @@ a.button.disabled { opacity: 0.5; pointer-events: none; }
   .start-map { grid-template-columns: 1fr 1fr; }
   .start-map li:nth-child(2)::after { content: none; }
 }
+
+/* Native sliders, checkboxes and radios in the theme colour. */
+input[type="range"], input[type="checkbox"], input[type="radio"], progress { accent-color: var(--accent); }

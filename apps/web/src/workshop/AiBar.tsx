@@ -66,7 +66,7 @@ export function AiBar(props: AiBarProps) {
   const canGenerate = keySource !== "none" && !state.busy && prompt.trim().length > 0;
 
   return (
-    <section className={c("ai-bar")} aria-label="Build with AI">
+    <section className={c("ai-bar")} aria-label="Build with AI" data-ai-bar>
       <div className={c("ai-input")}>
         <textarea
           data-testid="ai-prompt"

@@ -152,7 +152,10 @@ export function PublishPanel({ record, version }: { record: ToolRecord; version:
           </div>
         </form>
       ) : (
-        <button type="button" data-testid="publish" onClick={() => setOpen(true)}>Publish to community</button>
+        <div className={c("row publish-closed")}>
+          <span className={c("muted small")}>Not published. Share it in the Community so other musicians can use it.</span>
+          <button type="button" data-testid="publish" onClick={() => setOpen(true)}>Publish to community</button>
+        </div>
       )}
       {state.kind === "error" && <p className={c("error small")} role="alert">Couldn't publish: {state.message}</p>}
     </div>

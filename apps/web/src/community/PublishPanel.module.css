@@ -2,3 +2,5 @@
 .publish-form { display: grid; gap: 8px; }
 .publish-form label { display: grid; gap: 4px; max-width: 280px; }
 .publish-form input { padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); }
+
+.publish-closed { justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; }

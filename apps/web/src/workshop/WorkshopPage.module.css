@@ -38,3 +38,16 @@
 .pg-stage.tall { height: max(560px, calc(100dvh - 300px)); }
 .pg-error-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 8px 12px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--bad) 40%, var(--line)); background: color-mix(in srgb, var(--bad) 8%, var(--surface)); font-size: 13px; }
 .pg-error-bar > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--bad); }
+
+/* Wide screens: the tool on the left, the AI panel on the right and in view while you scroll. */
+.pg-toolbar h1 { font-size: 34px; letter-spacing: 0; }
+@media (min-width: 1200px) {
+  :global(.page.workshop) {
+    display: grid; grid-template-columns: minmax(0, 1fr) 340px; column-gap: 24px; row-gap: 16px; align-items: start;
+    grid-auto-flow: row dense;
+  }
+  :global(.page.workshop) > * { grid-column: 1; }
+  :global(.page.workshop) > :global([data-ai-bar]) {
+    grid-column: 2; grid-row: 1 / span 12; position: sticky; top: 16px;
+  }
+}

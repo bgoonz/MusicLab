@@ -4,8 +4,8 @@
   "description": "Free music practice tools: metronome drills, ear training, rhythm reading, tuners and play-alongs.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#121110",
-  "theme_color": "#e4572e",
+  "background_color": "#1b0f18",
+  "theme_color": "#3a0f2d",
   "icons": [
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },

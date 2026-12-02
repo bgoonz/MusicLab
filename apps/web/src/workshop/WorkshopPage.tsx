@@ -246,7 +246,7 @@ export function WorkshopPage() {
               </>
             ) : (
               <p className={c("muted")}>
-                Describe a tool above to build it, <Link to="/">start from a template</Link>, or{" "}
+                Describe a tool to build it with AI, <Link to="/">start from a template</Link>, or{" "}
                 <button type="button" className={c("link")} onClick={() => setShowCode(true)}>paste a tool file</button>.
               </p>
             )}

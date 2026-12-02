@@ -79,7 +79,7 @@ export function App({ platform }: { platform: Platform }) {
       <ThemeProvider>
         <AiProvider>
           <BrowserRouter>
-            <div className={c("app")}>
+            <div className={`${c("app")} app`}>
               <Sidebar />
               <div className={c("app-main")}>
               <UpdateBanner />

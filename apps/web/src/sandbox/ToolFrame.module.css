@@ -3,7 +3,7 @@
 .youtube-panel { padding: 8px; display: grid; justify-items: center; gap: 8px; border-bottom: 1px solid var(--line); }
 .youtube-actions { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; }
 .youtube-size { display: inline-flex; align-items: center; gap: 6px; font-size: 0.875rem; }
-.youtube-size input { width: 100px; }
+.youtube-size input { width: 100px; accent-color: var(--accent); }
 .youtube-player { display: block; width: min(100%, 680px); height: var(--youtube-height); border: 0; }
 @media (width < 1000px) {
   .tool-frame:has(.youtube-player) { overflow-y: auto; }
@@ -16,6 +16,8 @@
     align-content: start; border-bottom: 0; border-right: 1px solid var(--line);
   }
   .youtube-player { width: 100%; }
+  /* Beside the video, the tool takes the remaining width (not a full row of its own). */
+  :global(.tool-stage) .tool-frame:has(.youtube-player) .tool-frame-host { flex: 1 1 0; width: auto; min-width: 0; }
 }
 .tool-frame-failure {
   position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 10px;
