@@ -1,10 +1,13 @@
 import { CATEGORIES } from "@practice-lab/protocol";
 import { useEffect, useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { useServices } from "../app/services";
 import { usePageMeta } from "../app/page-meta";
+import { Icon } from "../app/icons";
 import { timeAgo } from "../library/files";
-import { INSTRUMENTS, LEVELS, communityKey, rankScore, type PublishedTool, type RatingSummary } from "../services/community";
+import { INSTRUMENTS, LEVELS, RATING_MAX, communityKey, formatRating, rankScore, type PublishedTool, type RatingSummary } from "../services/community";
+import { asNewTool, type ToolRecord, type ToolVersionRecord } from "../services/tools";
+import { PublishPanel } from "./PublishPanel";
 import { RatingBadge } from "./Ratings";
 import { classes } from "../app/classes";
 import styles from "./CommunityPage.module.css";
@@ -13,15 +16,19 @@ const c = classes(styles);
 
 type Sort = "new" | "top";
 
+/** "Guitar · beginner": who a tool is for, when its publisher said. */
+const fitOf = (tool: PublishedTool) => [tool.instrument, tool.level].filter(Boolean).map((s, i) => (i === 0 ? s!.charAt(0).toUpperCase() + s!.slice(1) : s)).join(" · ");
 
-/** Tools other musicians published: search, filter by category, sort by newest or rating. */
+/** Tools other musicians published: search, filter, sort; add one to your library; publish your own. */
 export function CommunityPage() {
-  const { community, user } = useServices();
+  const { community, user, tools: myTools } = useServices();
+  const navigate = useNavigate();
   const [removing, setRemoving] = useState<string | null>(null);
   const [unpublishError, setUnpublishError] = useState("");
   const [tools, setTools] = useState<PublishedTool[] | null>(null);
   const [error, setError] = useState("");
   const [ratings, setRatings] = useState<Record<string, RatingSummary>>({});
+  const [reload, setReload] = useState(0);
   // Search, category and sort live in the address, so coming back to the list keeps them.
   const [params, setParams] = useSearchParams();
   const search = params.get("q") ?? "";
@@ -42,7 +49,7 @@ export function CommunityPage() {
 
   useEffect(() => {
     let live = true;
-    setTools(null);
+    if (reload === 0) setTools(null);
     community.list().then((list) => {
       if (!live) return;
       setTools(list);
@@ -51,7 +58,7 @@ export function CommunityPage() {
       }
     }).catch((e: unknown) => live && setError((e as Error).message));
     return () => { live = false; };
-  }, [community]);
+  }, [community, reload]);
 
   const shown = useMemo(() => {
     const words = search.toLowerCase().split(/\s+/).filter(Boolean);
@@ -70,7 +77,7 @@ export function CommunityPage() {
     return matches;
   }, [tools, search, category, instrument, level, sort, ratings]);
 
-  /** Take one of your own tools out of the community, from its card. */
+  /** Take one of your own tools out of the community. */
   async function unpublish(tool: PublishedTool) {
     if (!window.confirm(`Take "${tool.title}" out of the community? Ratings stay attached in case you publish it again.`)) return;
     setRemoving(tool.id);
@@ -85,76 +92,244 @@ export function CommunityPage() {
     }
   }
 
+  /** A copy of someone else's tool, to change as you like. */
+  async function addToLibrary(entry: PublishedTool) {
+    const { record } = await myTools.addVersion({ tool: asNewTool(entry.tool), label: `Added from the community (${entry.title} by ${entry.ownerName})`, kind: "copied", basedOn: entry.id });
+    navigate(`/t/${record.id}`);
+  }
+
+  const mine = (tools ?? []).filter((tool) => tool.ownerId === user.id);
+  const filtered = Boolean(search || category || instrument || level);
+
   return (
     <main className={c("page community")}>
-      <div>
-        <h1>Community</h1>
-        <p className={c("muted")}>
-          Practice tools other musicians built and shared. Open one to practice with it, rate it out of 10, or add it to
-          your library to make it your own.
-          {community.scope === "device" && " Accounts aren't set up here, so this catalog lives on this device."}
-        </p>
-      </div>
+      <section className={c("intro")} aria-labelledby="community-title">
+        <div className={c("intro-text")}>
+          <p className={c("eyebrow")}>Community</p>
+          <h1 id="community-title">Practice tools other musicians built and shared.</h1>
+          <p className={c("lede")}>
+            Open one and practice right away, rate it out of 10, or add your own copy to your library and make it yours.
+            {community.scope === "device" && " Accounts aren't set up here, so this catalog lives on this device."}
+          </p>
+        </div>
+        <a href="#publish" className={c("button publish-link")}><Icon name="upload" size={18} /> Publish one of your tools</a>
+      </section>
 
-      <div className={c("community-filters")}>
-        <input type="search" aria-label="Search community tools" placeholder="Search: intervals, swing, bass clef…" value={search} data-testid="community-search"
-          onChange={(event) => setSearch(event.target.value)} />
-        <select aria-label="Category" value={category} onChange={(event) => setCategory(event.target.value)}>
-          <option value="">All categories</option>
-          {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
-        </select>
-        <select aria-label="Instrument" value={instrument} data-testid="community-instrument" onChange={(event) => setParam("instrument", event.target.value)}>
-          <option value="">Any instrument</option>
-          {INSTRUMENTS.map((i) => <option key={i} value={i}>{i}</option>)}
-        </select>
-        <select aria-label="Level" value={level} data-testid="community-level" onChange={(event) => setParam("level", event.target.value)}>
-          <option value="">Any level</option>
-          {LEVELS.map((l) => <option key={l} value={l}>{l}</option>)}
-        </select>
-        <select aria-label="Sort" value={sort} data-testid="community-sort" onChange={(event) => setSort(event.target.value as Sort)}>
-          <option value="new">Newest</option>
-          <option value="top">Top rated</option>
-        </select>
-      </div>
+      <form className={c("finder")} role="search" onSubmit={(event) => event.preventDefault()}>
+        <div className={c("finder-search")}>
+          <label htmlFor="community-search" className={c("sr-only")}>Search community tools</label>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" />
+          </svg>
+          <input id="community-search" type="search" placeholder="Search: intervals, swing, bass clef…" value={search} data-testid="community-search"
+            onChange={(event) => setSearch(event.target.value)} />
+        </div>
+        <div className={c("finder-filters")}>
+          <label>Category
+            <select value={category} onChange={(event) => setCategory(event.target.value)}>
+              <option value="">All categories</option>
+              {CATEGORIES.map((cat) => <option key={cat} value={cat}>{cat}</option>)}
+            </select>
+          </label>
+          <label>Instrument
+            <select value={instrument} data-testid="community-instrument" onChange={(event) => setParam("instrument", event.target.value)}>
+              <option value="">Any instrument</option>
+              {INSTRUMENTS.map((i) => <option key={i} value={i}>{i}</option>)}
+            </select>
+          </label>
+          <label>Level
+            <select value={level} data-testid="community-level" onChange={(event) => setParam("level", event.target.value)}>
+              <option value="">Any level</option>
+              {LEVELS.map((l) => <option key={l} value={l}>{l}</option>)}
+            </select>
+          </label>
+          <label>Sort
+            <select value={sort} data-testid="community-sort" onChange={(event) => setSort(event.target.value as Sort)}>
+              <option value="new">Newest</option>
+              <option value="top">Top rated</option>
+            </select>
+          </label>
+        </div>
+      </form>
 
       {error && <p className={c("error")} role="alert">Couldn't load the community: {error}</p>}
       {unpublishError && <p className={c("error")} role="alert">{unpublishError}</p>}
       {tools === null && !error ? (
         <p className={c("muted")}>Loading…</p>
       ) : tools?.length === 0 ? (
-        <div className={c("empty-shelf muted")}>
+        <div className={c("empty")}>
           <p>Nobody has published a tool yet. Open one of <Link to="/">your tools</Link> and choose <strong>Publish to community</strong> to be the first.</p>
         </div>
       ) : shown.length === 0 && tools ? (
-        <p className={c("muted")}>No tools match.</p>
+        <p className={c("empty")}>No tools match.</p>
       ) : (
-        <div className={c("cards")} data-testid="community-list">
-          {shown.map((tool) => {
-            const mine = tool.ownerId === user.id;
-            return (
-              <div key={tool.id} className={c("card community-card")} data-testid="community-card">
-                <Link to={`/community/${tool.id}`} className={c("community-card-link")}>
-                  <span className={c("card-category")}>{tool.category}</span>
-                  <strong>{tool.title}</strong>
-                  <span className={c("card-description")}>{tool.description}</span>
-                  <span className={c("card-meta row spread")}>
-                    <RatingBadge summary={ratings[tool.id]} />
-                    <span>by {mine ? "you" : tool.ownerName} · v{tool.version} · {timeAgo(tool.updatedAt)}</span>
-                  </span>
-                </Link>
-                {mine && (
-                  <div className={c("community-card-actions")}>
-                    <span className={c("muted small")}>Yours</span>
-                    <button type="button" className={c("small-button danger")} data-testid="card-unpublish" disabled={removing === tool.id} onClick={() => void unpublish(tool)}>
-                      {removing === tool.id ? "Unpublishing…" : "Unpublish"}
-                    </button>
-                  </div>
-                )}
-              </div>
-            );
-          })}
+        <div className={c("results")}>
+          <p className={c("count")}>
+            {shown.length} {shown.length === 1 ? "tool" : "tools"}{filtered ? " match" : ""} · {sort === "top" ? "top rated first" : "newest first"}
+          </p>
+          <ul className={c("grid")} data-testid="community-list">
+            {shown.map((tool) => (
+              <CommunityCard key={tool.id} tool={tool} summary={ratings[tool.id]} mine={tool.ownerId === user.id} removing={removing === tool.id}
+                onAdd={() => void addToLibrary(tool)} onUnpublish={() => void unpublish(tool)} />
+            ))}
+          </ul>
         </div>
       )}
+
+      <YourPublished mine={mine} ratings={ratings} removing={removing} onUnpublish={(tool) => void unpublish(tool)} onPublished={() => setReload((n) => n + 1)} />
     </main>
+  );
+}
+
+function CommunityCard({ tool, summary, mine, removing, onAdd, onUnpublish }: {
+  tool: PublishedTool; summary: RatingSummary | undefined; mine: boolean; removing: boolean; onAdd: () => void; onUnpublish: () => void;
+}) {
+  const fit = fitOf(tool);
+  return (
+    <li className={c(`tool${mine ? " mine" : ""}`)} data-testid="community-card">
+      <div className={c("tool-top")}>
+        <div className={c("pills")}>
+          <span className={c("pill dark")}>{tool.category}</span>
+          {mine && <span className={c("pill yours")}>Yours</span>}
+        </div>
+        <Score summary={summary} />
+      </div>
+      <div className={c("tool-text")}>
+        <h3><Link to={`/community/${tool.id}`}>{tool.title}</Link></h3>
+        <p>{tool.description}</p>
+      </div>
+      {fit && <p className={c("fit")}>{fit}</p>}
+      <p className={c("byline")}>by {mine ? "you" : tool.ownerName} · v{tool.version} · {timeAgo(tool.updatedAt)}</p>
+      <div className={c("tool-actions")}>
+        <Link to={`/community/${tool.id}`} className={c("button open")} aria-label={`Open ${tool.title}`}><Icon name="play" size={14} /> Open</Link>
+        {mine ? (
+          <>
+            <Link to={`/t/${tool.toolId}/edit`} className={c("button")}>Edit your original</Link>
+            <button type="button" className={c("link danger")} data-testid="card-unpublish" disabled={removing} onClick={onUnpublish}>
+              {removing ? "Unpublishing…" : "Unpublish"}
+            </button>
+          </>
+        ) : (
+          <button type="button" data-testid="card-add" onClick={onAdd}><Icon name="plus" size={16} /> Add to my library</button>
+        )}
+      </div>
+    </li>
+  );
+}
+
+/** The big score in a card's corner: "9.0/10" over "12 ratings". */
+function Score({ summary }: { summary: RatingSummary | undefined }) {
+  if (!summary) return <span className={c("score none")}>…</span>;
+  if (!summary.count) return <span className={c("score none")}>No ratings yet</span>;
+  return (
+    <span className={c("score")} aria-label={`Rated ${formatRating(summary.average)} out of ${RATING_MAX} by ${summary.count} ${summary.count === 1 ? "person" : "people"}`}>
+      <span className={c("score-value")}>{formatRating(summary.average)}<span>/{RATING_MAX}</span></span>
+      <span className={c("score-count")}>{summary.count} {summary.count === 1 ? "rating" : "ratings"}</span>
+    </span>
+  );
+}
+
+/** Your published tools, with their newer versions to publish, and a way to publish another one. */
+function YourPublished({ mine, ratings, removing, onUnpublish, onPublished }: {
+  mine: PublishedTool[]; ratings: Record<string, RatingSummary>; removing: string | null; onUnpublish: (tool: PublishedTool) => void; onPublished: () => void;
+}) {
+  const { community, user, auth, tools } = useServices();
+  const [records, setRecords] = useState<ToolRecord[] | null>(null);
+  const [picked, setPicked] = useState("");
+  const [version, setVersion] = useState<ToolVersionRecord | null>(null);
+  const [copied, setCopied] = useState("");
+  const canWrite = community.canWrite(user);
+
+  useEffect(() => {
+    let live = true;
+    void tools.list().then((list) => live && setRecords(list)).catch(() => live && setRecords([]));
+    return () => { live = false; };
+  }, [tools]);
+
+  const publishedIds = new Set(mine.map((tool) => tool.toolId));
+  const unpublished = (records ?? []).filter((record) => !publishedIds.has(record.id));
+  const pickedRecord = unpublished.find((record) => record.id === picked) ?? null;
+
+  useEffect(() => {
+    setVersion(null);
+    if (!picked) return;
+    let live = true;
+    void tools.current(picked).then((v) => live && setVersion(v ?? null));
+    return () => { live = false; };
+  }, [tools, picked]);
+
+  async function copyLink(tool: PublishedTool) {
+    try {
+      await navigator.clipboard.writeText(`${location.origin}/community/${tool.id}`);
+      setCopied(tool.id);
+    } catch {
+      setCopied("");
+    }
+  }
+
+  return (
+    <section className={c("published")} id="publish" aria-labelledby="publish-title" data-testid="your-published">
+      <div className={c("published-head")}>
+        <h2 id="publish-title">Your published tools</h2>
+        <p>Share a version of a tool you built. You can update it or take it down any time.</p>
+      </div>
+
+      {!canWrite ? (
+        <div className={c("signed-out")}>
+          <p>Sign in to publish a version of a tool you built.</p>
+          {auth.canSignIn && <button type="button" onClick={() => void auth.signIn().catch(() => {})}>Sign in</button>}
+        </div>
+      ) : (
+        <div className={c("published-body")}>
+          {mine.length > 0 && (
+            <ul className={c("published-list")}>
+              {mine.map((tool) => {
+                const record = records?.find((r) => r.id === tool.toolId);
+                const newer = record && record.versionCount > tool.version ? record.versionCount : null;
+                return (
+                  <li key={tool.id}>
+                    <div className={c("published-top")}>
+                      <div>
+                        <strong>{tool.title}</strong>
+                        <span className={c("byline")}>Version {tool.version} · <RatingBadge summary={ratings[tool.id]} /></span>
+                      </div>
+                      <span className={c("pill live")}>Published</span>
+                    </div>
+                    {newer && <p className={c("note")}>Your library has a newer version, v{newer}.</p>}
+                    <div className={c("published-actions")}>
+                      {newer && <Link to={`/t/${tool.toolId}`} className={c("button primary-dark")}>Publish v{newer} from its page</Link>}
+                      <button type="button" onClick={() => void copyLink(tool)}>{copied === tool.id ? "Link copied" : "Copy link"}</button>
+                      <Link to={`/community/${tool.id}`} className={c("button")}>View in community</Link>
+                      <button type="button" className={c("link danger")} disabled={removing === tool.id} onClick={() => onUnpublish(tool)}>
+                        {removing === tool.id ? "Unpublishing…" : "Unpublish"}
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+
+          <div className={c("publish-new")}>
+            <h3>Publish a tool</h3>
+            {records === null ? <p className={c("muted small")}>Loading your tools…</p> : unpublished.length === 0 ? (
+              <p className={c("muted small")}>
+                {records.length === 0 ? <>Build or customize a tool in your <Link to="/">library</Link> first, then publish it here.</> : "Every tool of yours is published."}
+              </p>
+            ) : (
+              <>
+                <label className={c("pick")}>Tool
+                  <select value={picked} data-testid="publish-pick" onChange={(event) => setPicked(event.target.value)}>
+                    <option value="">Choose one of your tools…</option>
+                    {unpublished.map((record) => <option key={record.id} value={record.id}>{record.title}</option>)}
+                  </select>
+                </label>
+                {pickedRecord && version && <PublishPanel key={pickedRecord.id} record={pickedRecord} version={version} onChange={() => { setPicked(""); onPublished(); }} />}
+              </>
+            )}
+          </div>
+        </div>
+      )}
+    </section>
   );
 }

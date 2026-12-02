@@ -1,6 +1,7 @@
-.publish-panel { display: grid; gap: 8px; padding: 10px 14px; border-radius: 12px; border: 1px dashed var(--line); }
-.publish-form { display: grid; gap: 8px; }
-.publish-form label { display: grid; gap: 4px; max-width: 280px; }
-.publish-form input { padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); }
+.publish-panel { display: grid; gap: 10px; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); }
+.publish-form { display: grid; gap: 12px; }
+.publish-form label { display: grid; gap: 6px; flex: 1 1 140px; min-width: 0; font-weight: 600; color: var(--muted); }
+:global(.app) .publish-form input, :global(.app) .publish-form select { width: 100%; min-height: 44px; font-weight: 400; }
+.publish-form > label { max-width: 320px; }
 
 .publish-closed { justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; }

@@ -18,7 +18,7 @@ const c = classes(styles);
  * On a tool you built: publish the version you're looking at to the community, update it, or take
  * it down. Shows its rating once published.
  */
-export function PublishPanel({ record, version }: { record: ToolRecord; version: ToolVersionRecord }) {
+export function PublishPanel({ record, version, onChange }: { record: ToolRecord; version: ToolVersionRecord; onChange?: () => void }) {
   const { community, user, auth, db } = useServices();
   const aiOff = useAiOff();
   const [moderation, setModeration] = useState<ModerationRecord | null>(null);
@@ -87,6 +87,7 @@ export function PublishPanel({ record, version }: { record: ToolRecord; version:
       setPublished(entry);
       setOpen(false);
       setState({ kind: "idle" });
+      onChange?.();
     } catch (error) {
       setState({ kind: "error", message: (error as Error).message });
     }
@@ -98,6 +99,7 @@ export function PublishPanel({ record, version }: { record: ToolRecord; version:
     await community.unpublish(id);
     setPublished(null);
     setState({ kind: "idle" });
+    onChange?.();
   }
 
   return (

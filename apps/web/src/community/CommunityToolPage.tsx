@@ -12,6 +12,11 @@ import { useCountOpened } from "../tool/useCountOpened";
 import { Ratings } from "./Ratings";
 import { ReportForm } from "./ReportForm";
 import type { ToolRecord } from "../services/tools";
+import { Icon } from "../app/icons";
+import { classes } from "../app/classes";
+import styles from "./CommunityToolPage.module.css";
+
+const c = classes(styles);
 
 /** One published tool: practice with it, rate it, add it to your library, or report it. */
 export function CommunityToolPage() {
@@ -22,6 +27,7 @@ export function CommunityToolPage() {
   const [entry, setEntry] = useState<PublishedTool | null | undefined>(undefined);
   const [message, setMessage] = useState("");
   const [reporting, setReporting] = useState(false);
+  const [copied, setCopied] = useState(false);
   // Your own copy of this tool, if you added one before.
   const [copy, setCopy] = useState<ToolRecord | null>(null);
   usePageMeta(entry ? `${entry.title} | Practice Lab community` : "Practice Lab community", entry?.description ?? "", { index: entry !== null });
@@ -63,41 +69,58 @@ export function CommunityToolPage() {
     setMessage("Thanks. The report went to the people who run Practice Lab; they'll review the tool.");
   }
 
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(location.href);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  }
+
+  const tags = [entry.instrument, entry.level].filter(Boolean) as string[];
+
   return (
     <main className="page tool-page">
-      <div className="tool-head">
-        <div>
-          <p className="crumbs"><Link to="/community">Community</Link> / {entry.category}</p>
-          <h1 data-testid="community-title">{entry.title}</h1>
-          <p className="muted">{entry.description}</p>
-          <p className="muted small">
-            Shared by <strong>{entry.ownerName}</strong> · version {entry.version} · {new Date(entry.updatedAt).toLocaleDateString()}{" "}
-            <PermissionBadges permissions={entry.tool.manifest.permissions} />
-          </p>
+      <p className={c("crumbs back")}><Link to="/community"><Icon name="arrow" size={16} /> Back to the community</Link></p>
+      <article className={c("head")}>
+        <div className={c("pills")}>
+          <span className={c("pill dark")}>{entry.category}</span>
+          {tags.map((tag) => <span key={tag} className={c("pill")}>{tag}</span>)}
+          {mine && <span className={c("pill yours")}>Yours</span>}
         </div>
-        <div className="row">
+        <h1 data-testid="community-title">{entry.title}</h1>
+        <p className={c("description")}>{entry.description}</p>
+        <p className={c("byline")}>
+          by {mine ? "you" : entry.ownerName} · version {entry.version} · updated {new Date(entry.updatedAt).toLocaleDateString()}
+        </p>
+        <PermissionBadges permissions={entry.tool.manifest.permissions} />
+        <div className={c("actions")}>
           {mine ? (
             // Your own published tool: you edit the original, which you can republish.
             <>
-              <Link to={`/t/${entry.toolId}/edit`} className="button primary" data-testid="edit-original">Edit your original</Link>
-              <Link to={`/t/${entry.toolId}`} className="button">Open in your library</Link>
+              <Link to={`/t/${entry.toolId}/edit`} className={c("button primary")} data-testid="edit-original">Edit your original</Link>
+              <Link to={`/t/${entry.toolId}`} className={c("button")}>Open in your library</Link>
             </>
           ) : copy ? (
             <>
-              <Link to={`/t/${copy.id}`} className="button primary" data-testid="open-copy">Open your copy</Link>
-              <button type="button" data-testid="add-to-library" onClick={() => void addToLibrary()}>Add another copy</button>
+              <Link to={`/t/${copy.id}`} className={c("button primary")} data-testid="open-copy">Open your copy</Link>
+              <button type="button" data-testid="add-to-library" onClick={() => void addToLibrary()}><Icon name="plus" size={18} /> Add another copy</button>
             </>
           ) : (
-            <button type="button" className="primary" data-testid="add-to-library" onClick={() => void addToLibrary()}>Add a copy to my library</button>
+            <button type="button" className={c("primary")} data-testid="add-to-library" onClick={() => void addToLibrary()}><Icon name="plus" size={18} /> Add a copy to my library</button>
           )}
-          {!mine && community.canWrite(user) && !reporting && <button type="button" className="link" data-testid="report" onClick={() => { setMessage(""); setReporting(true); }}>Report</button>}
+          <button type="button" className={c("ghost")} onClick={() => void copyLink()}><Icon name="link" size={18} /> {copied ? "Link copied" : "Copy link"}</button>
+          {!mine && community.canWrite(user) && !reporting && (
+            <button type="button" className={c("ghost")} data-testid="report" onClick={() => { setMessage(""); setReporting(true); }}><Icon name="flag" size={18} /> Report</button>
+          )}
         </div>
-        <p className="muted small" style={{ flexBasis: "100%", margin: 0 }}>
+        <p className={c("note")}>
           {mine
             ? "You published this. Edit your original, then choose which version is public from its page."
             : "A copy is yours to change. The published original stays as its creator made it."}
         </p>
-      </div>
+      </article>
       {reporting && <ReportForm onSend={report} onCancel={() => setReporting(false)} />}
       {message && <p className="banner" role="status">{message}</p>}
       <ToolIntro permissions={entry.tool.manifest.permissions} instructions={entry.tool.manifest.instructions} />

@@ -200,3 +200,26 @@ test("your own tools have an Unpublish button on their community card", async ({
   await card.getByTestId("card-unpublish").click();
   await expect(card).toHaveCount(0);
 });
+
+test("the Community page publishes one of your tools, lists it under yours, and others add it from its card", async ({ page }) => {
+  await runTool(page, toolFile("pick-drill-abc123", `<p id="ok">pick</p>`, { title: "Alternate Picking Drill", category: "Technique" }));
+  await page.goto("/community");
+  const yours = page.getByTestId("your-published");
+  await page.getByTestId("publish-pick").selectOption({ label: "Alternate Picking Drill" });
+  await yours.getByTestId("publish").click();
+  await yours.getByTestId("publish-instrument").selectOption("guitar");
+  await yours.getByTestId("confirm-publish").click();
+
+  // It's in the list with your badge, and in your published tools.
+  const card = page.getByTestId("community-card").filter({ hasText: "Alternate Picking Drill" });
+  await expect(card).toContainText("Yours");
+  await expect(card).toContainText("Guitar");
+  await expect(card.getByTestId("card-unpublish")).toBeVisible();
+  await expect(yours.getByRole("link", { name: "View in community" })).toBeVisible();
+  await expect(yours).toContainText("Every tool of yours is published.");
+
+  // Someone else adds a copy straight from the card.
+  await switchPerson(page);
+  await page.getByTestId("community-card").filter({ hasText: "Alternate Picking Drill" }).getByTestId("card-add").click();
+  await expect(page).toHaveURL(/\/t\/alternate-picking-drill-[0-9a-f]{6}$/);
+});

@@ -6,16 +6,6 @@ import styles from "./Ratings.module.css";
 
 const c = classes(styles);
 
-/** Ten stars, filled up to `value`. */
-export function Stars({ value, size = "small" }: { value: number | null; size?: "small" | "large" }) {
-  const filled = value === null ? 0 : Math.round(value);
-  return (
-    <span className={c(`stars ${size}`)} aria-hidden="true">
-      {Array.from({ length: RATING_MAX }, (_, i) => <span key={i} className={c(i < filled ? "on" : "")}>★</span>)}
-    </span>
-  );
-}
-
 /** "★ 8.4 / 10 · 12 ratings", compact for cards. */
 export function RatingBadge({ summary }: { summary: RatingSummary | null | undefined }) {
   if (!summary) return <span className={c("rating-badge muted")}>…</span>;
@@ -27,12 +17,10 @@ export function RatingBadge({ summary }: { summary: RatingSummary | null | undef
   );
 }
 
-/** Choose a rating from 1 to 10 with stars (keyboard: arrow keys). */
-function StarInput({ value, onChange }: { value: number; onChange: (value: number) => void }) {
-  const [hover, setHover] = useState<number | null>(null);
-  const shown = hover ?? value;
+/** Choose a rating from 1 to 10: a row of numbered buttons (keyboard: arrow keys). */
+function ScoreInput({ value, onChange }: { value: number; onChange: (value: number) => void }) {
   return (
-    <div className={c("star-input")} role="radiogroup" aria-label={`Your rating out of ${RATING_MAX}`} onMouseLeave={() => setHover(null)}>
+    <div className={c("score-input")} role="radiogroup" aria-label={`Your rating out of ${RATING_MAX}`}>
       {Array.from({ length: RATING_MAX }, (_, i) => {
         const rating = i + 1;
         return (
@@ -43,19 +31,17 @@ function StarInput({ value, onChange }: { value: number; onChange: (value: numbe
             aria-checked={value === rating}
             aria-label={`${rating} out of ${RATING_MAX}`}
             tabIndex={value === rating || (value === 0 && rating === 1) ? 0 : -1}
-            className={c(rating <= shown ? "on" : "")}
-            onMouseEnter={() => setHover(rating)}
+            className={c(value === rating ? "on" : rating < value ? "below" : "")}
             onClick={() => onChange(rating)}
             onKeyDown={(event) => {
               if (event.key === "ArrowRight" || event.key === "ArrowUp") { event.preventDefault(); onChange(Math.min(RATING_MAX, (value || 0) + 1)); }
               if (event.key === "ArrowLeft" || event.key === "ArrowDown") { event.preventDefault(); onChange(Math.max(1, (value || 2) - 1)); }
             }}
           >
-            ★
+            {rating}
           </button>
         );
       })}
-      <span className={c("star-value")}>{shown ? `${shown}/${RATING_MAX}` : ""}</span>
     </div>
   );
 }
@@ -133,9 +119,8 @@ export function Ratings({ toolKey, ownerId, onChange, subject = "tool" }: { tool
         <h2 id={`ratings-${toolKey}`}>Ratings and reviews</h2>
         {summary && (
           <div className={c("ratings-summary")} data-testid="rating-summary">
-            <strong>{formatRating(summary.average)}</strong><span className={c("muted")}>/{RATING_MAX}</span>
-            <Stars value={summary.average} />
-            <span className={c("muted small")}>{summary.count === 0 ? "No ratings yet" : `${summary.count} ${summary.count === 1 ? "rating" : "ratings"}`}</span>
+            <strong>{formatRating(summary.average)}</strong>
+            <span className={c("summary-count")}>/{RATING_MAX} · {summary.count === 0 ? "No ratings yet" : `${summary.count} ${summary.count === 1 ? "rating" : "ratings"}`}</span>
           </div>
         )}
       </div>
@@ -144,11 +129,12 @@ export function Ratings({ toolKey, ownerId, onChange, subject = "tool" }: { tool
         <p className={c("muted small")}>{subject === "post" ? "You wrote this post" : "You published this tool"}, so you can't rate it.</p>
       ) : (
         <form className={c("review-form")} onSubmit={(event) => { event.preventDefault(); void save(); }}>
-          <span className={c("small")}>{mine ? "Your rating" : `Rate this ${subject}: tap a star from 1 to ${RATING_MAX}`}</span>
-          <StarInput value={rating} onChange={(value) => { setRating(value); setState({ kind: "idle" }); }} />
-          <textarea rows={3} maxLength={REVIEW_MAX_CHARS} value={text} placeholder="What did it help you practice? (optional)" data-testid="review-text"
+          <span className={c("form-label")}>{mine ? "Your rating" : `Rate this ${subject} from 1 to ${RATING_MAX}`}</span>
+          <ScoreInput value={rating} onChange={(value) => { setRating(value); setState({ kind: "idle" }); }} />
+          <label htmlFor={`review-${toolKey}`} className={c("form-label")}>Short review</label>
+          <textarea id={`review-${toolKey}`} rows={3} maxLength={REVIEW_MAX_CHARS} value={text} placeholder="What did it help you practice? (optional)" data-testid="review-text"
             onChange={(event) => { setText(event.target.value); setState({ kind: "idle" }); }} />
-          <div className={c("row")}>
+          <div className={c("row form-actions")}>
             <button type="submit" className={c("primary")} data-testid="save-review" disabled={!rating || state.kind === "saving"}>
               {!canWrite ? "Sign in to post" : mine ? "Update review" : "Post review"}
             </button>
@@ -164,12 +150,11 @@ export function Ratings({ toolKey, ownerId, onChange, subject = "tool" }: { tool
         <ul className={c("review-list")} data-testid="reviews">
           {reviews.filter((r) => r.text).map((review) => (
             <li key={review.id}>
-              <div className={c("review-head")}>
-                <strong>{review.name}</strong>
-                <span className={c("small")}><span className={c("star")}>★</span> {review.rating}/{RATING_MAX}</span>
-                <span className={c("muted small")}>{new Date(review.updatedAt).toLocaleDateString()}</span>
+              <span className={c("review-score")} aria-label={`${review.rating} out of ${RATING_MAX}`}>{review.rating}</span>
+              <div className={c("review-body")}>
+                <span className={c("review-head")}><strong>{review.name}</strong> <span>· {new Date(review.updatedAt).toLocaleDateString()}</span></span>
+                <p>{review.text}</p>
               </div>
-              <p>{review.text}</p>
             </li>
           ))}
         </ul>
