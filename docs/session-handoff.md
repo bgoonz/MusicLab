@@ -28,10 +28,9 @@ Keep it short: replace stale lines instead of adding to them, and trim log entri
 
 _Last updated: 2 December 2026._
 
-- **Git:** work happens on `main`, pushed to GitHub at `7e438d5` (2 December, including the Imgbot
-  image-compression merge). Push only when the person asks.
+- **Git:** work happens on `main`, pushed to GitHub on 2 December with the UI redesign. Push only when the person asks.
 - **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from `6e097ab` on 2 December, the new UI
-  (branch `ui-redesign`, fast-forwarded into `main`; not pushed).
+  (branch `ui-redesign`, fast-forwarded into `main` and pushed).
 - **Worker** (`practice-lab-free`, Cloudflare): deployed from `61ceeae`. D1 migrations applied through
   `0010_free_run_settle_token.sql`.
 - **Sandbox** (https://practice-lab-sandbox.pages.dev, Cloudflare Pages): deployed from `6e097ab` on 2 December
@@ -119,7 +118,7 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
 - Reviewed `main...ui-redesign` for lost features: every route, test id and service call is still there
   except the resume section. Commits `e5e291c`, `fe0e70e`, `6e097ab`; `main` fast-forwarded to the branch.
 - Checks: typecheck, 326 unit, 68 Worker, 138 Playwright (1 skipped) all pass. Deployed the site and the
-  sandbox from `6e097ab`; checked the live Library, a template tool and Community. **Not pushed.**
+  sandbox from `6e097ab`; checked the live Library, a template tool and Community. Pushed `main` to GitHub.
 - Left behind: 32 untracked "… 2.tsx" / "… 3.css" copies (older snapshots, safe to delete) and
   `scripts/.ui-capture.mjs`, `.overflow.mjs`, `.community-capture.mjs`, `.dbg.mjs` (temporary). Not checked on a real phone.
 
