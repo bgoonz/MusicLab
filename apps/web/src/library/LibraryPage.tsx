@@ -4,25 +4,23 @@ import { Link, useNavigate } from "react-router";
 import { useAi } from "../app/ai";
 import { AiUsage } from "../app/free-ai";
 import { useServices } from "../app/services";
-import { useAiOff, useUserSettings } from "../app/settings";
+import { useAiOff } from "../app/settings";
 import { moveDeviceLessons, moveDeviceTools } from "../services/move";
 import { moveRecords } from "../services/records";
-import type { DrillSource, RoutineRecord } from "../services/routines";
-import { routineMinutes, toDateKey, weekId, weekdayOf } from "../services/calendar";
-import { lastOpened, recentTools, type RecentTool } from "../services/recent";
+import type { DrillSource } from "../services/routines";
+import { lastOpened } from "../services/recent";
 import type { ToolRecord } from "../services/tools";
 import { suggestPublished, type PublishedTool } from "../services/community";
-import { importToolFile, timeAgo } from "./files";
-import { pageByFile } from "./seo";
-import { TEMPLATES, groupByCategory } from "./templates";
-import { ToolCard, type ToolSource } from "./ToolCard";
+import { importToolFile } from "./files";
+import { TEMPLATES } from "./templates";
+import { matchesQuery as matches, searchTemplates, templatePath } from "./TemplatesPage";
+import { ToolCard, tagFor, type ToolSource } from "./ToolCard";
 import { Icon } from "../app/icons";
 import { classes } from "../app/classes";
 import styles from "./LibraryPage.module.css";
 
 const c = classes(styles);
 
-const GROUPS = groupByCategory(TEMPLATES);
 const TEMPLATE_IDS = new Set(TEMPLATES.flatMap((t) => (t.tool ? [t.tool.manifest.id] : [])));
 const IDEAS = [
   "A metronome that drops out every four bars so I can check my timing",
@@ -30,13 +28,12 @@ const IDEAS = [
   "Practice switching between G, C and D chords with a countdown",
 ];
 
-const matches = (query: string, ...texts: (string | undefined)[]) => {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  const haystack = texts.join(" ").toLowerCase();
-  return words.every((word) => haystack.includes(word));
-};
+/** How many of your tools show before "Show more". */
+const SHELF_LIMIT = 4;
+/** How many matching templates a search shows beside your tools; the Templates page has the rest. */
+const TEMPLATE_MATCHES = 5;
 
-/** Home: pick up where you left off, start a new tool, open one of yours, or start from a template. */
+/** Home: start a new tool, open one of yours, or start from a featured template. */
 export function LibraryPage() {
   const aiOff = useAiOff();
   const services = useServices();
@@ -44,29 +41,14 @@ export function LibraryPage() {
   const [deviceCount, setDeviceCount] = useState(0);
   const [moving, setMoving] = useState<string | null>(null);
   const ai = useAi();
-  const { settings } = useUserSettings();
-  const cardsClass = settings.compactLibrary ? "cards compact" : "cards";
   const navigate = useNavigate();
   const [mine, setMine] = useState<ToolRecord[] | null>(null);
   const [prompt, setPrompt] = useState("");
   const [importError, setImportError] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
-  const [today, setToday] = useState<RoutineRecord[]>([]);
-  const [recent] = useState(() => recentTools(user.id));
+  const [showAll, setShowAll] = useState(false);
   const opened = useMemo(() => lastOpened(user.id), [user.id]);
-
-  // Today's planned routines from the calendar.
-  useEffect(() => {
-    let live = true;
-    const date = toDateKey(new Date());
-    void Promise.all([services.calendar.get(weekId(date)), services.routines.list()]).then(([week, routines]) => {
-      if (!live) return;
-      const ids = week?.days[weekdayOf(date)]?.slots.map((slot) => slot.routineId) ?? [];
-      setToday(ids.flatMap((id) => routines.filter((r) => r.id === id)));
-    }).catch(() => {});
-    return () => { live = false; };
-  }, [services.calendar, services.routines]);
 
   useEffect(() => {
     setMine(null);
@@ -121,16 +103,12 @@ export function LibraryPage() {
     }
   }
 
-  // Continue: the last tool opened, if it still exists.
-  const last: RecentTool | undefined = recent.find((r) => !r.path.startsWith("/t/") || mine?.some((t) => `/t/${t.id}` === r.path));
-  const continuing = mine !== null && last;
   const sourceOf = (tool: ToolRecord): ToolSource => (!tool.basedOn ? "yours" : TEMPLATE_IDS.has(tool.basedOn) ? "template" : "community");
   const shownMine = (mine ?? []).filter((tool) => matches(query, tool.title, tool.description, tool.category));
-  const templatePath = (file: string) => (pageByFile(file) ? `/practice/${pageByFile(file)!.slug}` : `/templates/${file}`);
-  const shownGroups = GROUPS.map((group) => ({
-    ...group,
-    templates: group.templates.filter((t) => matches(query, t.tool?.manifest.title ?? t.file, t.tool?.manifest.description, group.category)),
-  })).filter((group) => group.templates.length > 0);
+  // Searching shows every match; otherwise the first few, with a button for the rest.
+  const listedMine = query || showAll ? shownMine : shownMine.slice(0, SHELF_LIMIT);
+  const hiddenCount = shownMine.length - listedMine.length;
+  const templateMatches = query ? searchTemplates(query) : [];
 
   const searchBox = (
     <div className={c("search")} role="search">
@@ -142,38 +120,10 @@ export function LibraryPage() {
         placeholder="Metronome, ear training, theory…" />
     </div>
   );
-  const browse = (text: string) => <a href="#templates-title" className={c("button browse")} data-testid="browse-templates">{text}</a>;
+  const browse = (text: string) => <Link to="/templates" className={c("button browse")} data-testid="browse-templates">{text}</Link>;
 
   return (
     <main className={c("page library")}>
-      {(continuing || today.length > 0) && (
-        <section className={c("resume")} aria-labelledby="resume-title" data-testid="resume">
-          <h2 id="resume-title">Pick up where you left off</h2>
-          <div className={c("resume-cards")}>
-            {continuing && (
-              <Link to={last.path} className={c("card resume-card")} data-testid="continue">
-                <span className={c("resume-mark")} aria-hidden="true"><Icon name="play" size={16} /></span>
-                <span className={c("resume-text")}>
-                  <span className={c("card-category")}>Continue</span>
-                  <strong>{last.title}</strong>
-                  <span className={c("card-meta")}>Opened {timeAgo(last.at)}</span>
-                </span>
-              </Link>
-            )}
-            {today.map((routine) => (
-              <Link key={routine.id} to={`/routines/${routine.id}/play`} className={c("card resume-card")} data-testid="today-routine">
-                <span className={c("resume-mark")} aria-hidden="true"><Icon name="calendar" size={16} /></span>
-                <span className={c("resume-text")}>
-                  <span className={c("card-category")}>Today's routine</span>
-                  <strong>{routine.title}</strong>
-                  <span className={c("card-meta")}>{routine.drills.length} {routine.drills.length === 1 ? "drill" : "drills"} · {routineMinutes(routine)} min · Start</span>
-                </span>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
-
       <section className={c("build")} aria-label="Build a practice tool">
         {aiOff ? (
           <div className={c("hero")} data-testid="hero-no-ai">
@@ -186,7 +136,7 @@ export function LibraryPage() {
                 <Link to="/guides" data-testid="hero-start">See how it all fits together</Link>.
               </p>
             </div>
-            {browse("Browse ready-made tools ↓")}
+            {browse("Browse ready-made tools")}
           </div>
         ) : (
           <div className={c("hero")}>
@@ -235,7 +185,7 @@ export function LibraryPage() {
                 ))}
               </div>
             </div>
-            {mine !== null && mine.length === 0 && !continuing && browse("Or browse ready-made templates ↓")}
+            {mine !== null && mine.length === 0 && browse("Or browse ready-made templates")}
             {ai.keySource === "none" && <AiUsage kind="build" compact />}
           </div>
         )}
@@ -258,10 +208,40 @@ export function LibraryPage() {
           ) : shownMine.length === 0 ? (
             <p className={c("empty")}>None of your tools match “{query}”.</p>
           ) : (
-            <div className={c("tool-list")} data-testid="my-tools">
-              {shownMine.map((tool) => (
+            <div className={c("tool-list")} data-testid="my-tools" id="my-tools">
+              {listedMine.map((tool) => (
                 <ToolCard key={tool.id} tool={tool} source={sourceOf(tool)} lastPracticed={opened.get(`/t/${tool.id}`)} />
               ))}
+            </div>
+          )}
+          {!query && (hiddenCount > 0 || showAll) && shownMine.length > SHELF_LIMIT && (
+            <button type="button" className={c("show-more")} aria-expanded={showAll} aria-controls="my-tools" data-testid="show-more-tools" onClick={() => setShowAll(!showAll)}>
+              {showAll ? "Show fewer" : `Show ${hiddenCount} more`} <Icon name="more" size={16} />
+            </button>
+          )}
+          {query && (
+            <div className={c("template-matches")} data-testid="template-matches">
+              <h3>Templates</h3>
+              {templateMatches.length === 0 ? <p className={c("empty")}>No templates match “{query}”.</p> : (
+                <ul>
+                  {templateMatches.slice(0, TEMPLATE_MATCHES).map(({ template, category }) => (
+                    <li key={template.file}>
+                      <Link to={templatePath(template.file)} className={c("template-row")}>
+                        <span className={c("row-tag")} aria-hidden="true">{tagFor(category)}</span>
+                        <span className={c("row-text")}>
+                          <strong>{template.tool?.manifest.title ?? template.file}</strong>
+                          <span>{category}</span>
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {templateMatches.length > TEMPLATE_MATCHES && (
+                <Link to={`/templates?q=${encodeURIComponent(query)}`} className={c("all-link")}>
+                  See all {templateMatches.length} matching templates <Icon name="arrow" size={16} />
+                </Link>
+              )}
             </div>
           )}
           <div className={c("device-note")}>
@@ -293,31 +273,10 @@ export function LibraryPage() {
             <h2 id="templates-title">Start from a template</h2>
             <p>Ready-made tools. Use one as it is, or customize it for what you’re working on.</p>
           </div>
-          <a href="#all-templates" className={c("all-link")}>Browse all templates <Icon name="arrow" size={16} /></a>
+          <Link to="/templates" className={c("all-link")} data-testid="all-templates-link">Browse all {TEMPLATES.length} templates <Icon name="arrow" size={16} /></Link>
         </div>
 
-        {!query && <FeaturedTemplates path={templatePath} aiOff={aiOff} />}
-
-        <div className={c("all-templates")} id="all-templates">
-          {shownGroups.length === 0 && <p className={c("empty")}>No templates match “{query}”.</p>}
-          {shownGroups.map((group) => (
-            <div key={group.category} className={c("template-group")}>
-              <h4>{group.category}</h4>
-              <div className={c(cardsClass)}>
-                {group.templates.map((template) => (
-                  <Link key={template.file} to={templatePath(template.file)} className={c("card template")}>
-                    <strong>{template.tool?.manifest.title ?? template.file}</strong>
-                    <span className={c("card-description")}>{template.tool?.manifest.description}</span>
-                    {(() => {
-                      const at = Math.max(opened.get(templatePath(template.file)) ?? 0, opened.get(`/templates/${template.file}`) ?? 0);
-                      return at ? <span className={c("card-meta")}>Practiced {timeAgo(at)}</span> : null;
-                    })()}
-                  </Link>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
+        <FeaturedTemplates path={templatePath} aiOff={aiOff} />
       </section>
     </main>
   );

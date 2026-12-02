@@ -42,7 +42,7 @@ test("what you tell the AI about yourself goes with every generation", async ({ 
   expect(bodies[0]!.about).toBe("Instrument: cello.\nIntermediate; I read bass and tenor clef.");
 });
 
-test("theme follows your choice, and the library can be compact", async ({ page }) => {
+test("theme follows your choice, and the templates list can be compact", async ({ page }) => {
   await page.goto("/settings");
   await page.getByLabel("Dark").check();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
@@ -50,7 +50,7 @@ test("theme follows your choice, and the library can be compact", async ({ page 
   await page.waitForTimeout(500);
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await page.goto("/");
+  await page.goto("/templates");
   await expect(page.locator(".cards.compact").first()).toBeVisible();
   // The header shortcut cycles light → dark → system.
   await page.getByRole("button", { name: /theme/i }).click();

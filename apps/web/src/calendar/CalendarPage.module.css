@@ -46,6 +46,8 @@
 .tray-routine {
   padding: 4px 12px; border-radius: 999px; font-size: 13px; cursor: grab; user-select: none;
   background: var(--surface); border: 1px solid var(--line-strong);
+  /* A long routine name ends in "…" rather than wrapping inside the pill. */
+  max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .tray-routine:hover { border-color: var(--accent); }
 .tray-routine:active { cursor: grabbing; }

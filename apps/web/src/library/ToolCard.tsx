@@ -24,7 +24,12 @@ const TAGS: Record<string, string> = {
 export const tagFor = (category: string | undefined) =>
   TAGS[(category ?? "").toLowerCase()] ?? ((category ?? "TOOL").split(/[\s-]/)[0] ?? "TOOL").slice(0, 4).toUpperCase();
 
-const day = (timestamp: number) => new Date(timestamp).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+/** "Dec 2" this year, "Dec 2, 2025" before it. */
+const day = (timestamp: number) => {
+  const date = new Date(timestamp);
+  const year = date.getFullYear() === new Date().getFullYear() ? undefined : "numeric";
+  return date.toLocaleDateString(undefined, { day: "numeric", month: "short", year });
+};
 
 /**
  * One of your tools in the library, as a row: opens the tool, says where it came from and when you last
@@ -81,20 +86,27 @@ export function ToolCard({ tool, source = "yours", lastPracticed }: { tool: Tool
     tool.versionCount > 1 ? `changed ${timeAgo(tool.updatedAt)}` : null,
   ].filter(Boolean).join(" · ");
 
+  const practiced = lastPracticed ? `Practiced ${timeAgo(lastPracticed)}` : "Not practiced on this device yet";
+
   return (
     <div className={c("tool-card")} data-testid="tool-card">
-      <Link to={`/t/${tool.id}`} className={c("card-link")}>
+      <Link to={`/t/${tool.id}`} className={c("card-link")} title={`${tool.title}\n${practiced} · ${meta}`}>
         <span className={c("tool-tag")} aria-hidden="true">{tagFor(tool.category)}</span>
         <span className={c("tool-text")}>
           <strong>{tool.title}</strong>
           <span className={c("tool-line")}>
-            {tool.category}
+            <span className={c("clip")}>{tool.category}</span>
             {label && <span className={c("source-label")} data-testid="card-source">{label}</span>}
           </span>
-          <span className={c("tool-line")}>{meta} · <span data-testid="card-practiced">{lastPracticed ? `Practiced ${timeAgo(lastPracticed)}` : "Not practiced on this device yet"}</span></span>
+          {/* When it was practiced matters most, so it comes first and the history is what gets cut short. */}
+          <span className={c("tool-line")}>
+            <span className={c("clip")}><span data-testid="card-practiced">{practiced}</span> · {meta}</span>
+          </span>
         </span>
       </Link>
-      <div className={c("card-actions")}>
+      {/* Under the text rather than beside it, so a narrow list keeps its room for the title. */}
+      {published === true || state !== "idle" ? (
+        <div className={c("card-status")}>
         {published === true ? (
           <Link to={`/community/${id}`} className={c("published-badge")} title="Open it in the community">
             Published · <RatingBadge summary={rating} />
@@ -104,6 +116,9 @@ export function ToolCard({ tool, source = "yours", lastPracticed }: { tool: Tool
         ) : state === "error" ? (
           <span className={c("published-badge error")} role="alert">Couldn't publish. Try again from ⋯</span>
         ) : null}
+        </div>
+      ) : null}
+      <div className={c("card-actions")}>
         <Menu label="⋯" ariaLabel={`More actions for ${tool.title}`} testId="card-menu">
           <MenuItem onSelect={() => navigate(`/t/${tool.id}/edit`)}>{aiOff ? "Edit or see versions" : "Change with AI or see versions"}</MenuItem>
           {published === false && <MenuItem testId="card-publish" disabled={state === "busy"} onSelect={() => void publish()}>Publish to the community…</MenuItem>}

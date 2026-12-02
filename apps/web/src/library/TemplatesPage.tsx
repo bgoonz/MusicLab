@@ -1,0 +1,107 @@
+import { useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router";
+import { useServices } from "../app/services";
+import { useUserSettings } from "../app/settings";
+import { lastOpened } from "../services/recent";
+import { timeAgo } from "./files";
+import { pageByFile } from "./seo";
+import { TEMPLATES, groupByCategory } from "./templates";
+import { tagFor } from "./ToolCard";
+import { classes } from "../app/classes";
+import styles from "./TemplatesPage.module.css";
+
+const c = classes(styles);
+
+const GROUPS = groupByCategory(TEMPLATES);
+
+/** Lower-case words that must all appear in one of the texts. */
+export const matchesQuery = (query: string, ...texts: (string | undefined)[]) => {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const haystack = texts.join(" ").toLowerCase();
+  return words.every((word) => haystack.includes(word));
+};
+
+/** Where a template opens: its practice page when it has one, otherwise the template page. */
+export const templatePath = (file: string) => (pageByFile(file) ? `/practice/${pageByFile(file)!.slug}` : `/templates/${file}`);
+
+/** Templates matching a search, with their category, in category order. */
+export function searchTemplates(query: string) {
+  return GROUPS.flatMap((group) => group.templates.map((template) => ({ template, category: group.category })))
+    .filter(({ template, category }) => matchesQuery(query, template.tool?.manifest.title ?? template.file, template.tool?.manifest.description, category));
+}
+
+/** Every template, grouped by category, with a search. The Library shows only a few. */
+export function TemplatesPage() {
+  const { user } = useServices();
+  const { settings } = useUserSettings();
+  const [params, setParams] = useSearchParams();
+  const [query, setQuery] = useState(() => params.get("q") ?? "");
+  const opened = useMemo(() => lastOpened(user.id), [user.id]);
+  const cardsClass = settings.compactLibrary ? "cards compact" : "cards";
+
+  const shownGroups = GROUPS.map((group) => ({
+    ...group,
+    templates: group.templates.filter((t) => matchesQuery(query, t.tool?.manifest.title ?? t.file, t.tool?.manifest.description, group.category)),
+  })).filter((group) => group.templates.length > 0);
+
+  function search(text: string) {
+    setQuery(text);
+    setParams(text ? { q: text } : {}, { replace: true });
+  }
+
+  return (
+    <main className={c("page templates-page")}>
+      <div className={c("head")}>
+        <div className={c("intro")}>
+          <p className={c("crumbs")}><Link to="/">Library</Link> / Templates</p>
+          <h1>Templates</h1>
+          <p className={c("lede")}>Ready-made practice tools. Use one as it is, or customize it for what you’re working on.</p>
+        </div>
+        <div className={c("search")} role="search">
+          <label htmlFor="template-search">Search templates</label>
+          <svg className={c("search-icon")} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" />
+          </svg>
+          <input id="template-search" type="search" data-testid="template-search" value={query} onChange={(event) => search(event.target.value)}
+            placeholder="Metronome, ear training, theory…" />
+        </div>
+      </div>
+
+      {!query && (
+        <nav className={c("jump")} aria-label="Categories">
+          {GROUPS.map((group) => (
+            <a key={group.category} href={`#${slug(group.category)}`} className={c("jump-link")}>
+              {group.category} <span>{group.templates.length}</span>
+            </a>
+          ))}
+        </nav>
+      )}
+
+      <div className={c("groups")} data-testid="all-templates">
+        {shownGroups.length === 0 && <p className={c("empty")}>No templates match “{query}”.</p>}
+        {shownGroups.map((group) => (
+          <section key={group.category} className={c("group")} id={slug(group.category)} aria-labelledby={`${slug(group.category)}-title`}>
+            <h2 id={`${slug(group.category)}-title`}>
+              <span className={c("group-tag")} aria-hidden="true">{tagFor(group.category)}</span>
+              {group.category}
+            </h2>
+            <div className={c(cardsClass)}>
+              {group.templates.map((template) => {
+                const at = Math.max(opened.get(templatePath(template.file)) ?? 0, opened.get(`/templates/${template.file}`) ?? 0);
+                return (
+                  <Link key={template.file} to={templatePath(template.file)} className={c("card template")}>
+                    <strong>{template.tool?.manifest.title ?? template.file}</strong>
+                    <span className={c("card-description")}>{template.tool?.manifest.description}</span>
+                    {at ? <span className={c("card-meta")}>Practiced {timeAgo(at)}</span> : null}
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+        ))}
+      </div>
+    </main>
+  );
+}
+
+const slug = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, "-");

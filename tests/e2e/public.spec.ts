@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { toolFrame } from "./helpers";
 
 test("each built-in tool has a public practice page that plays without an account", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/templates");
   await page.getByRole("link", { name: /Interval Ear Trainer/ }).click();
   await expect(page).toHaveURL(/\/practice\/interval-ear-training$/);
   await expect(page).toHaveTitle("Interval Ear Training – Name the Distance Between Notes | Practice Lab");

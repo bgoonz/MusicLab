@@ -192,5 +192,5 @@ test("a build keeps going after leaving the Workshop, says so elsewhere, and sav
   await expect(page.getByTestId("versions")).toHaveCount(0);
   // The Library card is the tool's history: when it was made and its versions.
   await page.goto("/");
-  await expect(page.getByTestId("tool-card").filter({ hasText: "Tap Trainer" })).toContainText(/Made \w+ \d+, \d{4} · v1/);
+  await expect(page.getByTestId("tool-card").filter({ hasText: "Tap Trainer" })).toContainText(/Made \w+ \d+(, \d{4})? · v1/);
 });

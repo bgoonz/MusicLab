@@ -8,6 +8,7 @@ import { LivePage } from "../live/LivePage";
 import { LiveRoomPage } from "../live/LiveRoomPage";
 import { AudioPracticePage } from "../audio/AudioPracticePage";
 import { LibraryPage } from "../library/LibraryPage";
+import { TemplatesPage } from "../library/TemplatesPage";
 import { PracticePage } from "../library/PracticePage";
 import { CommunityPage } from "../community/CommunityPage";
 import { CommunityToolPage } from "../community/CommunityToolPage";
@@ -123,6 +124,7 @@ export function App({ platform }: { platform: Platform }) {
                 <Route path="/settings" element={<SettingsPage />} />
                 <Route path="/admin" element={<AdminPage />} />
                 {DevModelsPage && <Route path="/dev/models" element={<Suspense fallback={null}><DevModelsPage /></Suspense>} />}
+                <Route path="/templates" element={<TemplatesPage />} />
                 <Route path="/templates/:file" element={<ToolPage />} />
                 <Route path="/templates/:file/edit" element={<WorkshopPage />} />
                 <Route path="*" element={<NotFound />} />

@@ -51,7 +51,7 @@ const TIPS: [pattern: string, tip: PageTip][] = [
     steps: [
       { text: "Open a template to try it, or press Customize on it to make your own copy." },
       { text: "Type what you want to practice in the box at the top to build your own tool.", ai: true },
-      { text: "Pick up where you left off from the cards at the top, once you've practiced." },
+      { text: "Your tools are listed beside the box. Browse all templates opens the full list." },
     ],
     pairs: [
       { to: "/calendar", label: "Calendar", why: "put tools into a routine and plan your week" },
@@ -122,6 +122,20 @@ const TIPS: [pattern: string, tip: PageTip][] = [
     pairs: [
       { to: "/calendar", label: "Calendar", why: "practice it in a routine on a schedule" },
       { to: "/settings", label: "Settings", why: "default tempo, sound and clef for every tool" },
+    ],
+  }],
+  ["/templates", {
+    id: "templates",
+    collapsed: true,
+    title: "Templates: ready-made practice tools",
+    body: "Every template, grouped by what it trains. Open one to practice with it as it is, or customize it into a tool of your own.",
+    steps: [
+      { text: "Search by name, skill or category." },
+      { text: "Open a template, then press Customize to save your own copy to your library." },
+    ],
+    pairs: [
+      { to: "/", label: "Library", why: "your own tools, and building a new one" },
+      { to: "/community", label: "Community", why: "tools other musicians made" },
     ],
   }],
   ["/practice/:slug", {

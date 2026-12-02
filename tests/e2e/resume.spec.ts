@@ -1,17 +1,11 @@
 import { expect, test } from "@playwright/test";
 import { runTool, toolFile } from "./helpers";
 
-// Phase 20 "Find and resume" and "Before you start a tool": the Library brings back what you were
-// doing, finds tools, and says where each came from; tool pages say what a tool uses before it runs.
+// Phase 20 "Find and resume" and "Before you start a tool": the Library finds tools and says where each
+// came from; tool pages say what a tool uses before it runs.
 
-const today = () => {
-  const now = new Date();
-  return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
-};
-
-test("a first visit offers templates; later the Library continues the last tool", async ({ page }) => {
+test("a first visit offers templates, and the Templates page says when each was last practiced", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByTestId("resume")).toHaveCount(0);
   await expect(page.getByTestId("browse-templates")).toBeVisible();
   // The prompt is labelled by the question, not by its example text.
   await expect(page.getByTestId("hero-prompt")).toHaveAccessibleName("What do you want to practice?");
@@ -19,27 +13,34 @@ test("a first visit offers templates; later the Library continues the last tool"
   await page.goto("/practice/interval-ear-training");
   await page.locator("main h1").first().waitFor();
   await page.goto("/");
-  const resume = page.getByTestId("continue");
-  await expect(resume).toContainText("Interval Ear");
-  await expect(resume).toHaveAttribute("href", "/practice/interval-ear-training");
-  // The template card says when it was last practiced.
+  await page.getByTestId("all-templates-link").click();
+  await expect(page).toHaveURL(/\/templates$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Templates");
   await expect(page.getByRole("link", { name: /Interval Ear/ }).filter({ hasText: "Practiced" })).toHaveCount(1);
+  await page.getByTestId("template-search").fill("chord");
+  await expect(page).toHaveURL(/\/templates\?q=chord$/);
+  await expect(page.getByTestId("all-templates")).not.toContainText("Interval Ear");
+  await expect(page.getByTestId("all-templates")).toContainText("Chord Quality Ear Trainer");
 });
 
-test("today's planned routine is offered above the prompt", async ({ page }) => {
-  await page.goto("/calendar");
-  await page.getByTestId("starter-routine").click();
-  await expect(page).toHaveURL(/\/routines\/[^/]+\/play$/);
-  await page.goto("/calendar");
-  await page.getByTestId(`add-${today()}`).click();
-  await page.getByRole("menuitem", { name: "10-minute warm-up · 10 min" }).click();
-  await expect(page.getByTestId(`day-${today()}`)).toContainText("10-minute warm-up");
-
+test("the Library lists four of your tools and shows the rest on request", async ({ page }) => {
+  for (const n of [1, 2, 3, 4, 5, 6]) {
+    await runTool(page, toolFile(`shelf-drill-${n}abc123`, `<p>${n}</p>`, { title: `Shelf Drill ${n}`, category: "Rhythm" }));
+  }
   await page.goto("/");
-  const routine = page.getByTestId("today-routine");
-  await expect(routine).toContainText("10-minute warm-up");
-  await routine.click();
-  await expect(page).toHaveURL(/\/routines\/[^/]+\/play$/);
+  const shelf = page.getByTestId("my-tools");
+  await expect(shelf.getByTestId("tool-card")).toHaveCount(4);
+  const more = page.getByTestId("show-more-tools");
+  await expect(more).toHaveText(/Show 2 more/);
+  await more.click();
+  await expect(shelf.getByTestId("tool-card")).toHaveCount(6);
+  await expect(more).toHaveAttribute("aria-expanded", "true");
+  await more.click();
+  await expect(shelf.getByTestId("tool-card")).toHaveCount(4);
+  // A search shows every match.
+  await page.getByTestId("library-search").fill("shelf");
+  await expect(shelf.getByTestId("tool-card")).toHaveCount(6);
+  await expect(more).toHaveCount(0);
 });
 
 test("search filters your tools and templates; cards show source, practice and a ⋯ menu", async ({ page }) => {

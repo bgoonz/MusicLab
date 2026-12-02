@@ -295,7 +295,7 @@ export function SettingsPage() {
               </fieldset>
               <label className={c("inline")}>
                 <input type="checkbox" checked={settings.compactLibrary} data-testid="pref-compact" onChange={(event) => set("compactLibrary")(event.target.checked)} />
-                Compact library (a list instead of cards)
+                Compact templates (a list instead of cards)
               </label>
               <label className={c("inline")}>
                 <input type="checkbox" checked={settings.pageTips} data-testid="pref-page-tips" onChange={(event) => set("pageTips")(event.target.checked)} />
