@@ -75,6 +75,39 @@ export async function createCheckoutSession(options: {
   return { id: json.id, url: json.url };
 }
 
+/** What a payment charged and how much of it is already refunded, in cents (tax included). */
+export async function paymentCharge(options: { fetch: typeof fetch; secretKey: string; paymentIntent: string }): Promise<{ amount: number; amountRefunded: number; currency: string }> {
+  const send = options.fetch;
+  const response = await send(`https://api.stripe.com/v1/payment_intents/${encodeURIComponent(options.paymentIntent)}?expand[]=latest_charge`, {
+    headers: { Authorization: `Bearer ${options.secretKey}` },
+  });
+  const json = (await response.json()) as { latest_charge?: { amount?: number; amount_refunded?: number; currency?: string } | null; error?: { message?: string } };
+  const charge = json.latest_charge;
+  if (!response.ok || !charge || typeof charge.amount !== "number") throw new Error(json.error?.message ?? `Stripe answered ${response.status}`);
+  return { amount: charge.amount, amountRefunded: charge.amount_refunded ?? 0, currency: charge.currency ?? "usd" };
+}
+
+/**
+ * Refund part of a payment to the card that paid. The idempotency key makes a repeated call (a retry
+ * after a timeout) the same refund, not a second one.
+ */
+export async function createRefund(options: { fetch: typeof fetch; secretKey: string; paymentIntent: string; amountCents: number; idempotencyKey: string; metadata: Record<string, string> }): Promise<{ id: string }> {
+  const send = options.fetch;
+  const response = await send("https://api.stripe.com/v1/refunds", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${options.secretKey}`, "Content-Type": "application/x-www-form-urlencoded", "Idempotency-Key": options.idempotencyKey },
+    body: formEncode({
+      payment_intent: options.paymentIntent,
+      amount: options.amountCents,
+      reason: "requested_by_customer",
+      ...Object.fromEntries(Object.entries(options.metadata).map(([k, v]) => [`metadata[${k}]`, v])),
+    }),
+  });
+  const json = (await response.json()) as { id?: string; status?: string; error?: { message?: string } };
+  if (!response.ok || !json.id || json.status === "failed" || json.status === "canceled") throw new Error(json.error?.message ?? `Stripe answered ${response.status}`);
+  return { id: json.id };
+}
+
 const hex = (buffer: ArrayBuffer) => [...new Uint8Array(buffer)].map((b) => b.toString(16).padStart(2, "0")).join("");
 
 function equalTime(a: string, b: string) {

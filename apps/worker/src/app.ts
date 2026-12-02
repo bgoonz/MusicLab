@@ -32,7 +32,7 @@ import type { FreeStore, RunKind } from "./store";
 import type { CreditLedger } from "./ledger";
 import type { PaymentRecords } from "./payments";
 import type { UpstreamCredit } from "./upstream";
-import { createCheckoutSession, verifyStripeSignature } from "./stripe";
+import { createCheckoutSession, createRefund, paymentCharge, verifyStripeSignature } from "./stripe";
 import { MAX_SESSION_MS, creditedSeconds, open, sign, type CompletionCode, type StartToken } from "./codes";
 import { MODERATION_LIMITS, moderationPrompt, parseVerdict } from "./moderation";
 
@@ -291,10 +291,80 @@ export function createFreeApp(deps: FreeAppDeps) {
     const input = (await c.req.json().catch(() => null)) as { reason?: unknown; note?: unknown } | null;
     const reason = input?.reason === "account_deleted" ? "account_deleted" : "requested";
     const note = typeof input?.note === "string" ? input.note.trim().slice(0, 200) : "";
-    const request = await deps.ledger.requestRefund({ uid: c.get("uid"), reason: note ? `${reason}: ${note}` : reason, now: now().getTime() });
-    if (!request) return c.json({ error: "There's no unused credit to refund.", code: "nothing" }, 400);
-    return c.json({ amountMicro: request.amountMicro });
+    const uid = c.get("uid");
+    const why = note ? `${reason}: ${note}` : reason;
+    const { availableMicro } = await deps.ledger.balance(uid);
+    if (availableMicro <= 0) return c.json({ error: "There's no unused credit to refund.", code: "nothing" }, 400);
+    // Automatic: unused purchased credit goes straight back to the cards that paid, no approval needed.
+    const auto = deps.stripe?.secretKey && deps.payments ? await refundToCards(uid, why) : { refunds: [], refundedMicro: 0, failed: true };
+    // Anything a card refund couldn't cover (Stripe refused, or the payment was busy) is set aside
+    // and refunded by hand (refund_requests). Credit Practice Lab gave away isn't money to refund.
+    const manual = auto.failed ? await deps.ledger.requestRefund({ uid, reason: `${why} (automatic refund incomplete)`, now: now().getTime() }) : null;
+    const refundedCents = auto.refunds.reduce((sum, r) => sum + r.cents, 0);
+    if (!refundedCents && !manual) return c.json({ error: "There's no paid credit to refund. Credits Practice Lab added for you can't be refunded.", code: "nothing" }, 400);
+    return c.json({
+      amountMicro: auto.refundedMicro + (manual?.amountMicro ?? 0),
+      refundedMicro: auto.refundedMicro,
+      refundedCents,
+      currency: auto.refunds[0]?.currency ?? "usd",
+      pendingMicro: manual?.amountMicro ?? 0,
+    });
   });
+
+  /**
+   * Refund an account's unused credit to the cards that paid for it, newest purchase first, each
+   * payment's share of what it charged (sales tax included). The credit comes off first, so it
+   * can't be spent while the refund runs; if Stripe refuses, it's put back. The entry is a `refund`
+   * under the payment's `pi:` ref prefix, so when Stripe's charge.refunded webhook follows,
+   * refundedFor() already counts it and the webhook finds nothing left to take.
+   */
+  async function refundToCards(uid: string, reason: string) {
+    const ledger = deps.ledger!;
+    const payments = deps.payments!;
+    const send = deps.stripe!.fetch ?? fetch;
+    const secretKey = deps.stripe!.secretKey;
+    let left = (await ledger.balance(uid)).availableMicro;
+    const refunds: { paymentIntent: string; cents: number; currency: string; micro: number }[] = [];
+    let failed = false;
+    for (const purchase of await ledger.purchases(uid)) {
+      if (left <= 0) break;
+      const pi = purchase.ref;
+      if (!pi?.startsWith("pi_")) continue;
+      const at = now().getTime();
+      if (!(await payments.lock(pi, at))) { failed = true; continue; }
+      try {
+        const already = await ledger.refundedFor(pi);
+        const portion = Math.min(left, purchase.amountMicro - already);
+        if (portion <= 0) continue;
+        const charge = await paymentCharge({ fetch: send, secretKey, paymentIntent: pi });
+        // The cumulative refunded cents that give back this much credit (never more).
+        let cumulative = Math.min(charge.amount, Math.floor((charge.amount * (already + portion)) / purchase.amountMicro));
+        let take = refundCredit(purchase.amountMicro, charge.amount, cumulative) - already;
+        while (take > portion && cumulative > charge.amountRefunded) take = refundCredit(purchase.amountMicro, charge.amount, --cumulative) - already;
+        const cents = cumulative - charge.amountRefunded;
+        if (cents <= 0 || take <= 0) continue;
+        // Unique per attempt, under the payment's "pi:" prefix that refundedFor() sums.
+        const ref = `${pi}:${cumulative}:auto-${newId()}`;
+        const taken = await ledger.credit({ uid, kind: "refund", amountMicro: -take, ref, note: `Refund of ${(cents / 100).toFixed(2)} to your card`, now: at });
+        if (!taken.ok) { failed = true; continue; }
+        try {
+          await createRefund({ fetch: send, secretKey, paymentIntent: pi, amountCents: cents, idempotencyKey: `credit-refund:${ref}`, metadata: { uid, reason: reason.slice(0, 200) } });
+        } catch {
+          // The refund didn't happen: cancel the entry above (refundedFor nets the two to zero).
+          await ledger.credit({ uid, kind: "refund", amountMicro: take, ref: `${ref}:undo`, note: "Refund didn't go through; credit restored", now: now().getTime() });
+          failed = true;
+          continue;
+        }
+        refunds.push({ paymentIntent: pi, cents, currency: charge.currency, micro: take });
+        left -= take;
+      } catch {
+        failed = true;
+      } finally {
+        await payments.unlock(pi);
+      }
+    }
+    return { refunds, refundedMicro: refunds.reduce((sum, r) => sum + r.micro, 0), failed };
+  }
 
   /** Selling credits needs the flag, the ledger and both Stripe secrets. */
   /** Billing is on for everyone, or (while testing) for staff accounts. */

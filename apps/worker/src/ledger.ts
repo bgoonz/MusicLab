@@ -219,6 +219,15 @@ export class CreditLedger {
   }
 
   /** Credit already taken back for a payment (refund entries whose ref starts with it). */
+  /** An account's purchases, newest first (each one's `ref` is its Stripe payment). */
+  async purchases(uid: string): Promise<CreditEntry[]> {
+    const { results } = await this.db
+      .prepare("SELECT id, uid, kind, amount_micro AS amountMicro, balance_after_micro AS balanceAfterMicro, ref, note, created_at AS createdAt FROM credit_entries WHERE kind = 'purchase' AND uid = ? ORDER BY created_at DESC, rowid DESC")
+      .bind(uid)
+      .all<CreditEntry>();
+    return results ?? [];
+  }
+
   async refundedFor(paymentRef: string): Promise<number> {
     const row = await this.db
       .prepare("SELECT COALESCE(SUM(-amount_micro), 0) AS total FROM credit_entries WHERE kind = 'refund' AND ref LIKE ? ESCAPE '\\'")

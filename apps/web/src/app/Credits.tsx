@@ -44,8 +44,21 @@ export function toCredits(micro: number, creditsPerUsd = 100) {
   return Math.round((micro / 1_000_000) * creditsPerUsd);
 }
 
-/** Set aside all unused credit to be refunded (decision 13). The amount, or null when there was none. */
-export async function requestCreditRefund(idToken: string | null, reason: "requested" | "account_deleted", note = ""): Promise<number | null> {
+export interface RefundResult {
+  /** Credit taken off the balance (refunded now, plus any set aside to refund by hand). */
+  amountMicro: number;
+  /** Money sent back to the card(s) just now, sales tax included. */
+  refundedCents: number;
+  currency: string;
+  /** Credit Stripe couldn't refund automatically, set aside for a person to refund. */
+  pendingMicro: number;
+}
+
+/**
+ * Refund all unused credit you paid for, straight back to the card(s) that paid (decision 13; no
+ * approval needed). Null when there was nothing to refund or the request failed.
+ */
+export async function requestCreditRefund(idToken: string | null, reason: "requested" | "account_deleted", note = ""): Promise<RefundResult | null> {
   if (!FREE_API || !idToken) return null;
   const response = await fetch(`${FREE_API}/free/credits/refund`, {
     method: "POST",
@@ -53,14 +66,15 @@ export async function requestCreditRefund(idToken: string | null, reason: "reque
     body: JSON.stringify({ reason, note }),
   });
   if (!response.ok) return null;
-  return ((await response.json()) as { amountMicro?: number }).amountMicro ?? null;
+  const json = (await response.json()) as Partial<RefundResult>;
+  return { amountMicro: json.amountMicro ?? 0, refundedCents: json.refundedCents ?? 0, currency: json.currency ?? "usd", pendingMicro: json.pendingMicro ?? 0 };
 }
 
 function describe(entry: HistoryEntry) {
   switch (entry.kind) {
     case "purchase": return "Credit pack";
     case "usage": return entry.ref?.startsWith("turn:") ? "Live-lesson relay, 1 hour" : "AI request";
-    case "refund": return "Refunded to your card";
+    case "refund": return entry.amountMicro > 0 ? "Refund didn't go through; credits restored" : "Refunded to your card";
     case "grant": return "Added by Practice Lab";
     default: return entry.note ? entry.note[0]!.toUpperCase() + entry.note.slice(1) : "Adjustment";
   }
@@ -78,7 +92,7 @@ export function BillingPanel() {
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
-  const [refund, setRefund] = useState<"idle" | "busy" | number>("idle");
+  const [refund, setRefund] = useState<"idle" | "busy" | RefundResult>("idle");
   const { confirm, dialog } = useConfirm();
   const returned = new URLSearchParams(location.search).get("credits");
 
@@ -102,25 +116,25 @@ export function BillingPanel() {
       title: `Refund ${count(unused)} unused credits?`,
       body: (
         <>
-          <p>Your {count(unused)} unused credits are removed from your balance now, and {money(unused)} is refunded to the card you paid with, usually within 10 days.</p>
-          <p>Credits you've already used can't be refunded. You can buy credits again any time.</p>
+          <p>Your {count(unused)} unused credits are removed from your balance, and about {money(unused)}, plus any sales tax you paid on them, goes straight back to the card you paid with. There's nothing to approve.</p>
+          <p>Credits you've already used, and credits Practice Lab added for you, can't be refunded. You can buy credits again any time.</p>
         </>
       ),
-      action: "Request refund",
+      action: "Refund now",
     });
     if (ok) await askRefund();
   }
 
   async function askRefund() {
     setRefund("busy");
-    const amount = await requestCreditRefund(await auth.idToken().catch(() => null), "requested").catch(() => null);
-    if (amount === null) {
+    const result = await requestCreditRefund(await auth.idToken().catch(() => null), "requested").catch(() => null);
+    if (result === null) {
       setRefund("idle");
-      setError("Couldn't request the refund. Try again, or use the contact form on the About page.");
+      setError("Couldn't refund your credits. Try again, or use the contact form on the About page.");
       return;
     }
-    setRefund(amount);
-    setState((current) => (current ? { ...current, availableMicro: 0 } : current));
+    setRefund(result);
+    setState((current) => (current ? { ...current, availableMicro: Math.max(0, current.availableMicro - result.amountMicro) } : current));
   }
 
   async function buy(pack: string) {
@@ -226,7 +240,7 @@ export function BillingPanel() {
           <li className={c("billing-option muted")} data-testid="membership-soon">
             <div>
               <strong>Membership</strong>
-              <span className={c("small")}>A monthly plan with more included. Coming later.</span>
+              <span className={c("small")}>A monthly plan with more included. Coming later; cancel any time.</span>
             </div>
             <span className={c("billing-badge")}>Coming soon</span>
           </li>
@@ -264,28 +278,31 @@ export function BillingPanel() {
         )}
       </section>
 
-      {(balance > 0 || typeof refund === "number") && (
-        <section className={c("billing-section")} aria-labelledby="refund-title" data-testid="refunds">
-          <h3 id="refund-title">Refunds</h3>
-          <p className={c("muted small")}>Credits you haven't used can be refunded at any time. The money goes back to the card you paid with, usually within 10 days.</p>
-          {typeof refund === "number" ? (
-            <p className={c("billing-notice")} role="status" data-testid="refund-done">
-              Refund requested for {count(credits(refund))} credits ({money(credits(refund))}). It goes back to the card you paid with, usually within 10 days.
-            </p>
-          ) : (
-            <div className={c("billing-option")}>
-              <div>
-                <strong>{count(credits(balance))} unused credits</strong>
-                <span className={c("muted small")}>Refund value {money(credits(balance))}</span>
-              </div>
-              <span />
-              <button type="button" data-testid="refund-request" disabled={refund === "busy"} onClick={() => void confirmRefund()}>
-                {refund === "busy" ? "Requesting…" : "Request a refund"}
-              </button>
+      <section className={c("billing-section")} aria-labelledby="refund-title" data-testid="refunds">
+        <h3 id="refund-title">Refunds and cancellations</h3>
+        <ul className={c("billing-policy small")}>
+          <li><strong>Credits:</strong> refund the credits you haven't used whenever you like. It happens straight away, with nothing to approve: the money (including the sales tax you paid on it) goes back to the card you paid with, and banks usually show it within 5–10 business days. Credits you've used, and credits Practice Lab added for you, aren't refundable.</li>
+          <li><strong>Memberships</strong> (coming later): cancel any time and you won't be charged again. The month you've already paid for isn't refunded; your membership keeps working until that month ends.</li>
+          <li><strong>Deleting your account</strong> refunds your unused credits automatically.</li>
+        </ul>
+        {typeof refund === "object" ? (
+          <p className={c("billing-notice")} role="status" data-testid="refund-done">
+            {refund.refundedCents > 0 && <>Refunded {money(refund.refundedCents)} to your card. Banks usually show it within 5–10 business days. </>}
+            {refund.pendingMicro > 0 && <>We couldn't refund {count(credits(refund.pendingMicro))} credits automatically, so we'll refund them to your card by hand within 10 days.</>}
+          </p>
+        ) : balance > 0 && (
+          <div className={c("billing-option")}>
+            <div>
+              <strong>{count(credits(balance))} unused credits</strong>
+              <span className={c("muted small")}>About {money(credits(balance))}, plus the sales tax you paid on them</span>
             </div>
-          )}
-        </section>
-      )}
+            <span />
+            <button type="button" data-testid="refund-request" disabled={refund === "busy"} onClick={() => void confirmRefund()}>
+              {refund === "busy" ? "Refunding…" : "Refund unused credits"}
+            </button>
+          </div>
+        )}
+      </section>
       {dialog}
     </div>
   );

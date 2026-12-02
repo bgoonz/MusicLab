@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { usePageMeta } from "../app/page-meta";
 
 /** Last changed date shown on both pages. Update it when the text changes. */
-export const LEGAL_UPDATED = "1 December 2026";
+export const LEGAL_UPDATED = "2 December 2026";
 
 function Legal({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -62,11 +62,18 @@ export function TermsPage() {
           service running.
         </p>
         <p>
-          <strong>AI credits.</strong> Where you can buy credits, they pay for AI requests after your free allowance. If you have
-          added your own OpenRouter key, it is used first and credits aren't. Each request is charged what the model cost, and a
-          failed request costs nothing. Packs are priced at the AI cost plus 40%, with sales tax added where it applies. Credits
-          don't expire. You can ask for a refund of unused credit at any time, and unused credit is refunded when you delete your
-          account; refunds go back to the card that paid, normally within 10 days.
+          <strong>Credits.</strong> Where you can buy credits, they pay for AI requests after your free allowance, and for the
+          live-lesson relay. If you have added your own OpenRouter key, it is used first and credits aren't. Each request uses
+          credits according to the model and how much work it does, and a failed request uses none. Sales tax is added at
+          checkout where it applies. Credits don't expire.
+        </p>
+        <p>
+          <strong>Refunds and cancellations.</strong> You can refund your unused credits at any time from Settings › Plan &amp;
+          billing. The refund is made straight away, without needing anyone's approval, to the card that paid, including the
+          sales tax paid on those credits; banks usually show it within 5–10 business days. Credits you have used, and credits
+          we added for you at no charge, aren't refundable. Unused credits are refunded automatically when you delete your
+          account. Where memberships are offered, you can cancel one at any time and won't be charged again; the period you
+          have already paid for isn't refunded, and the membership keeps working until that period ends.
         </p>
         <p>
           When you publish a tool to the Community, a low-cost AI model checks its title, description and text first. It may stop

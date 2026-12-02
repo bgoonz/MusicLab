@@ -396,6 +396,56 @@ describe("buying and spending credits", () => {
     expect((await ledger.balance("a")).balanceMicro).toBe(0);
   });
 
+  /** Stripe for refunds: a $5.00 pack charged $5.30 with tax; refunds succeed unless `refuse`. */
+  const stripeWithRefunds = (refuse = false) => {
+    const refunded: { amount: number; key: string | null }[] = [];
+    const fetcher = (async (url: string, init?: RequestInit) => {
+      if (url.includes("/checkout/sessions")) return Response.json({ id: "cs_1", url: "https://checkout.stripe.com/pay" });
+      if (url.includes("/payment_intents/pi_1")) return Response.json({ latest_charge: { amount: 530, amount_refunded: refunded.reduce((s, r) => s + r.amount, 0), currency: "usd" } });
+      if (url.endsWith("/v1/refunds")) {
+        if (refuse) return Response.json({ error: { message: "Charge is too old to refund" } }, { status: 400 });
+        const amount = Number(new URLSearchParams(String(init?.body)).get("amount"));
+        refunded.push({ amount, key: new Headers(init?.headers).get("Idempotency-Key") });
+        return Response.json({ id: `re_${refunded.length}`, status: "succeeded" });
+      }
+      return new Response("not found", { status: 404 });
+    }) as unknown as typeof fetch;
+    return { fetcher, refunded };
+  };
+
+  it("refunds unused credit to the card at once, tax included, and the webhook after takes nothing more", async () => {
+    const { ledger, payments } = books();
+    const stripe = stripeWithRefunds();
+    const t = live(ledger, stripe.fetcher, payments);
+    await t.request("/free/checkout", { user: "a", body: { pack: "small" } });
+    await webhook(t.app, paid());
+    // 1,000,000 of the 2,500,000 spent: 60% unused, so 60% of the $5.30 charged comes back.
+    await ledger.hold({ id: "h", uid: "a", amountMicro: 1_000_000, now: 1 });
+    await ledger.settle({ id: "h", costMicro: 1_000_000, ok: true, now: 2 });
+    const response = await t.request("/free/credits/refund", { user: "a", body: { reason: "requested" } });
+    expect(await response.json()).toMatchObject({ refundedCents: 318, refundedMicro: 1_500_000, pendingMicro: 0 });
+    expect(stripe.refunded).toEqual([{ amount: 318, key: expect.stringMatching(/^credit-refund:pi_1:318:auto-/) }]);
+    expect((await ledger.balance("a")).availableMicro).toBe(0);
+    // Stripe's charge.refunded notification for that refund changes nothing.
+    const notice = { id: "evt_r", type: "charge.refunded", data: { object: { payment_intent: "pi_1", amount: 530, amount_refunded: 318 } } };
+    expect((await webhook(t.app, notice)).status).toBe(200);
+    expect((await ledger.balance("a")).balanceMicro).toBe(0);
+    expect(await payments.openShortfalls()).toEqual([]);
+    // Nothing left to refund.
+    expect((await t.request("/free/credits/refund", { user: "a", body: { reason: "requested" } })).status).toBe(400);
+  });
+
+  it("puts the credit back and sets it aside to refund by hand when Stripe refuses", async () => {
+    const { ledger, payments } = books();
+    const t = live(ledger, stripeWithRefunds(true).fetcher, payments);
+    await t.request("/free/checkout", { user: "a", body: { pack: "small" } });
+    await webhook(t.app, paid());
+    const response = await t.request("/free/credits/refund", { user: "a", body: { reason: "requested" } });
+    expect(await response.json()).toMatchObject({ refundedCents: 0, pendingMicro: 2_500_000 });
+    expect(await ledger.refundedFor("pi_1")).toBe(0);
+    expect((await ledger.balance("a")).balanceMicro).toBe(0);
+  });
+
   it("takes credit back for a dispute, records what was already spent, and restores it if won", async () => {
     const { ledger, payments } = books();
     const t = live(ledger, checkoutFetch, payments);
