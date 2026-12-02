@@ -25,7 +25,7 @@ const fix = (base: unknown) => ({ mode: "repair", base, errors: ["Oops"] });
 const LESSON_REPLY = "```json\n" + JSON.stringify({ title: "Ear training", summary: "We worked on fifths.", topics: ["intervals"], notes: "## Fifths", plan: [] }) + "\n```";
 const PLAN_REPLY = '```json\n{"reply":"Rest tomorrow.","actions":[]}\n```';
 
-function setup(options: { config?: Partial<FreeConfig>; reply?: string | ((request: CompletionRequest) => string); cost?: number; now?: Date; ledger?: CreditLedger; payments?: PaymentRecords; stripe?: { secretKey: string; webhookSecret: string; fetch?: typeof fetch }; codeSecret?: string; turn?: { keyId: string; apiToken: string; fetch?: typeof fetch } } = {}) {
+function setup(options: { config?: Partial<FreeConfig>; reply?: string | ((request: CompletionRequest) => string); cost?: number; now?: Date; ledger?: CreditLedger; payments?: PaymentRecords; stripe?: { secretKey: string; webhookSecret: string; fetch?: typeof fetch }; codeSecret?: string; staff?: string[]; turn?: { keyId: string; apiToken: string; fetch?: typeof fetch } } = {}) {
   const config: FreeConfig = {
     ...readConfig({ FIREBASE_PROJECT_ID: "p", APP_ORIGINS: APP, LAUNCH_ENDS: "2026-12-31" }),
     ...options.config,
@@ -52,6 +52,7 @@ function setup(options: { config?: Partial<FreeConfig>; reply?: string | ((reque
     ...(options.stripe ? { stripe: options.stripe } : {}),
     ...(options.codeSecret ? { codeSecret: options.codeSecret } : {}),
     ...(options.turn ? { turn: options.turn } : {}),
+    ...(options.staff ? { staff: options.staff } : {}),
     now: () => clock,
   });
   const request = (path: string, init: { user?: string; body?: unknown; origin?: string } = {}) =>
@@ -421,6 +422,22 @@ describe("buying and spending credits", () => {
     const paid = await s.build("a");
     expect(paid.status).toBe(200);
     expect((await ledger.balance("a")).balanceMicro).toBe(2_000_000 - 100_000);
+  });
+});
+
+describe("testing payments on the live site", () => {
+  it("lets only staff buy credit while billing is off", async () => {
+    const db = d1();
+    const fetcher = (async () => Response.json({ id: "cs_1", url: "https://checkout.stripe.com/pay" })) as unknown as typeof fetch;
+    const t = setup({
+      ledger: new CreditLedger(db),
+      payments: new PaymentRecords(db),
+      staff: ["bryan"],
+      stripe: { secretKey: "sk_test", webhookSecret: "whsec_test", fetch: fetcher },
+    });
+    expect((await t.request("/free/checkout", { user: "someone", body: { pack: "small" } })).status).toBe(503);
+    expect((await t.request("/free/checkout", { user: "bryan", body: { pack: "small" } })).status).toBe(200);
+    expect(((await (await t.request("/free/credits", { user: "someone" })).json()) as { purchasesOpen: boolean }).purchasesOpen).toBe(false);
   });
 });
 

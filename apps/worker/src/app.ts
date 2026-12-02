@@ -47,6 +47,11 @@ export interface FreeAppDeps {
   turn?: { keyId: string; apiToken: string; fetch?: typeof fetch };
   /** Paid generation credits (phase 17); absent until billing is set up. */
   ledger?: CreditLedger;
+  /**
+   * Accounts that can buy credit and run paid requests while billing is off (to test payments on
+   * the live site with Stripe test keys), and see the exact OpenRouter balance. From STAFF_UIDS.
+   */
+  staff?: readonly string[];
   /** Reads how much OpenRouter credit is left (paid AI stops before it runs out). */
   upstream?: () => Promise<UpstreamCredit>;
   /** Checkout and webhook records for reconciling payments (needed to sell credit). */
@@ -248,7 +253,9 @@ export function createFreeApp(deps: FreeAppDeps) {
   app.get("/free/upstream", async (c) => {
     c.header("Cache-Control", "no-store");
     const credit = deps.upstream ? await deps.upstream() : null;
-    return c.json({ level: credit?.level ?? "unknown", remainingUsd: credit?.remainingUsd ?? null, lowUsd: config.billing.upstreamLowUsd, stopUsd: config.billing.upstreamStopUsd });
+    // The amount is business information: staff see it, everyone else only whether it's fine.
+    const staff = Boolean(deps.staff?.includes(c.get("uid")));
+    return c.json({ level: credit?.level ?? "unknown", remainingUsd: staff ? (credit?.remainingUsd ?? null) : null, lowUsd: config.billing.upstreamLowUsd, stopUsd: config.billing.upstreamStopUsd });
   });
 
   app.get("/free/budget", async (c) => {
@@ -261,7 +268,7 @@ export function createFreeApp(deps: FreeAppDeps) {
   // The signed-in user's paid credits and their ledger (read-only; nothing is sold yet).
   app.get("/free/credits", async (c) => {
     c.header("Cache-Control", "no-store");
-    const purchasesOpen = purchasesAreOpen();
+    const purchasesOpen = purchasesAreOpen(c.get("uid"));
     const packs = purchasesOpen ? config.billing.packs : [];
     if (!deps.ledger) return c.json({ enabled: false, purchasesOpen, packs, balanceMicro: 0, reservedMicro: 0, availableMicro: 0, history: [] });
     const uid = c.get("uid");
@@ -282,13 +289,18 @@ export function createFreeApp(deps: FreeAppDeps) {
   });
 
   /** Selling credits needs the flag, the ledger and both Stripe secrets. */
-  function purchasesAreOpen() {
-    return Boolean(config.billing.live && deps.ledger && deps.payments && deps.stripe?.secretKey && deps.stripe.webhookSecret);
+  /** Billing is on for everyone, or (while testing) for staff accounts. */
+  function billingFor(uid: string) {
+    return config.billing.live || Boolean(deps.staff?.includes(uid));
+  }
+
+  function purchasesAreOpen(uid: string) {
+    return Boolean(billingFor(uid) && deps.ledger && deps.payments && deps.stripe?.secretKey && deps.stripe.webhookSecret);
   }
 
   // Start buying a credit pack: a Stripe Checkout page. Credit is added only by the verified webhook.
   app.post("/free/checkout", async (c) => {
-    if (!purchasesAreOpen()) return c.json({ error: "Buying credits isn't open yet.", code: "billing_off" }, 503);
+    if (!purchasesAreOpen(c.get("uid"))) return c.json({ error: "Buying credits isn't open yet.", code: "billing_off" }, 503);
     const input = (await c.req.json().catch(() => null)) as { pack?: unknown } | null;
     const pack = config.billing.packs.find((p) => p.id === input?.pack);
     if (!(await appChecked(c))) return c.json({ error: APP_CHECK_FAILED, code: "app_check" }, 403);
@@ -342,7 +354,7 @@ export function createFreeApp(deps: FreeAppDeps) {
       reserveMicro = toMicro(config.assistReserveUsd);
       begun = await begin();
     }
-    if (!begun.ok && begun.reason === "used_up" && config.billing.live && deps.ledger) return paidRun(c, work, failure, chosen);
+    if (!begun.ok && begun.reason === "used_up" && billingFor(uid) && deps.ledger) return paidRun(c, work, failure, chosen);
     if (!begun.ok) {
       const refusal = REFUSALS[begun.reason];
       return c.json({ error: refusal.message({ kind: asked, limit: config.limits.assists, model: config.assists.model.replace(/^.*\//, ""), resetsAt }), code: begun.reason }, refusal.status);

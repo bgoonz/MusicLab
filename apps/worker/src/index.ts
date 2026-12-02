@@ -14,6 +14,8 @@ interface Env {
   OPENROUTER_API_KEY?: string;
   /** Optional OpenRouter management key, to read the account's remaining credit. */
   OPENROUTER_MANAGEMENT_KEY?: string;
+  /** Comma-separated Firebase uids of staff (see FreeAppDeps.staff). A secret, so ids stay out of the repo. */
+  STAFF_UIDS?: string;
   GITHUB_TOKEN?: string;
   TURN_KEY_ID?: string;
   TURN_KEY_API_TOKEN?: string;
@@ -49,6 +51,7 @@ export default {
       ...(env.PRACTICE_CODE_SECRET ? { codeSecret: env.PRACTICE_CODE_SECRET } : {}),
       verify: firebaseVerifier(config.firebaseProjectId),
       ...(env.APP_CHECK_PROJECT_NUMBER ? { verifyAppCheck: appCheckVerifier(String(env.APP_CHECK_PROJECT_NUMBER)) } : {}),
+      staff: String(env.STAFF_UIDS ?? "").split(",").map((u) => u.trim()).filter(Boolean),
       upstream: () => upstreamCredit({ apiKey: env.OPENROUTER_API_KEY!, ...(env.OPENROUTER_MANAGEMENT_KEY ? { managementKey: env.OPENROUTER_MANAGEMENT_KEY } : {}), lowUsd: config.billing.upstreamLowUsd, stopUsd: config.billing.upstreamStopUsd, now: Date.now() }),
       chat: createOpenRouterModel({ apiKey: env.OPENROUTER_API_KEY, referer: config.appOrigins[0] }),
       sources,
