@@ -22,9 +22,8 @@ const day = (timestamp: number) => new Date(timestamp).toLocaleDateString(undefi
 /**
  * One of your tools in the library: opens the tool, says where it came from and when you last
  * practiced it, and keeps the rarer actions (publish, change, export) in a ⋯ menu.
- * `sameTitle` is true when another of your tools has this title, so the card shows what differs.
  */
-export function ToolCard({ tool, source = "yours", lastPracticed, sameTitle = false }: { tool: ToolRecord; source?: ToolSource; lastPracticed?: number; sameTitle?: boolean }) {
+export function ToolCard({ tool, source = "yours", lastPracticed }: { tool: ToolRecord; source?: ToolSource; lastPracticed?: number }) {
   const aiOff = useAiOff();
   const { community, user, auth, tools } = useServices();
   const navigate = useNavigate();
@@ -68,10 +67,11 @@ export function ToolCard({ tool, source = "yours", lastPracticed, sameTitle = fa
   }
 
   const label = SOURCE_LABELS[source];
+  // The card is the tool's history: when it was made, how many versions, and the latest change.
   const meta = [
+    `Made ${day(tool.createdAt)}`,
     `v${tool.versionCount}`,
-    sameTitle ? `made ${day(tool.createdAt)}` : null,
-    `updated ${timeAgo(tool.updatedAt)}`,
+    tool.versionCount > 1 ? `changed ${timeAgo(tool.updatedAt)}` : null,
   ].filter(Boolean).join(" · ");
 
   return (

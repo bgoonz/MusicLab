@@ -81,7 +81,7 @@ test("a template copy is labelled, and tools with the same title show when each 
   const cards = page.getByTestId("tool-card").filter({ hasText: "Gap Click Ramp" });
   await expect(cards).toHaveCount(2);
   await expect(cards.getByTestId("card-source")).toHaveText(["Template copy"]);
-  await expect(cards.first()).toContainText("made ");
+  await expect(cards.first()).toContainText("Made ");
 });
 
 test("tool pages say what a tool uses before it runs, and fold the instructions", async ({ page }) => {

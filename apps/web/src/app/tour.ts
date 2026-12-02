@@ -70,7 +70,6 @@ const TIPS: [pattern: string, tip: PageTip][] = [
       { text: "Set your instrument and extra instructions once in Settings, and every build uses them." },
     ],
     pairs: [
-      { to: "/history", label: "Build history", why: "every build, to go back to an earlier version" },
       { to: "/settings#ai", label: "AI settings", why: "your instrument, model and your own key" },
       { to: "/calendar", label: "Calendar", why: "use the new tool as a drill in a routine" },
       { to: "/community", label: "Community", why: "publish it for others, or find one that already exists" },
@@ -80,10 +79,9 @@ const TIPS: [pattern: string, tip: PageTip][] = [
     id: "workshop-edit",
     collapsed: true,
     title: "Changing a tool",
-    body: "Ask for changes in the chat. Each change is saved as a new version you can go back from in Build history.",
+    body: "Ask for changes in the chat. Each change is saved as a new version you can go back to from the version list.",
     steps: [{ text: "Describe one change at a time; it's quicker and easier to undo." }],
     pairs: [
-      { to: "/history", label: "Build history", why: "earlier versions of this tool" },
       { to: "/calendar", label: "Calendar", why: "add it to a routine" },
     ],
   }],
@@ -91,21 +89,10 @@ const TIPS: [pattern: string, tip: PageTip][] = [
     id: "workshop-edit",
     collapsed: true,
     title: "Changing a tool",
-    body: "Ask for changes in the chat. Each change is saved as a new version you can go back from in Build history.",
+    body: "Ask for changes in the chat. Each change is saved as a new version you can go back to from the version list.",
     steps: [{ text: "Describe one change at a time; it's quicker and easier to undo." }],
     pairs: [
-      { to: "/history", label: "Build history", why: "earlier versions of this tool" },
       { to: "/calendar", label: "Calendar", why: "add it to a routine" },
-    ],
-  }],
-  ["/history", {
-    id: "history",
-    title: "Build history: every tool AI built for you",
-    body: "Each build and change is kept here, with what you asked for. Open one to use it, or start a new change from it.",
-    steps: [{ text: "Pick an earlier build to go back to a version you liked better." }],
-    pairs: [
-      { to: "/new", label: "New tool", why: "build another" },
-      { to: "/", label: "Library", why: "the tools you saved" },
     ],
   }],
   ["/t/:id", {
@@ -345,7 +332,7 @@ export function tipFor(pathname: string, context: TourContext): PageTip | null {
 
 function adapt(tip: PageTip, { aiOff, signedIn, hidden }: TourContext): PageTip | null {
   // The workshop is AI only; with AI off those pages show their own "AI is off" message.
-  if (aiOff && ["workshop", "workshop-edit", "history"].includes(tip.id)) return null;
+  if (aiOff && ["workshop", "workshop-edit"].includes(tip.id)) return null;
   return {
     ...tip,
     body: aiOff && tip.bodyNoAi ? tip.bodyNoAi : tip.body,
@@ -407,7 +394,6 @@ const WORKFLOWS: Workflow[] = [
     steps: [
       { to: "/community", label: "Community", text: "Check whether someone already published one; you can change a copy." },
       { to: "/new", label: "New tool", text: "Describe it, and change it in the chat until it's right." },
-      { to: "/history", label: "Build history", text: "Go back to any earlier version." },
       { to: "/community", label: "Publish", text: "Share it so others can use it.", account: true },
     ],
   },

@@ -123,8 +123,6 @@ export function LibraryPage() {
   // Continue: the last tool opened, if it still exists.
   const last: RecentTool | undefined = recent.find((r) => !r.path.startsWith("/t/") || mine?.some((t) => `/t/${t.id}` === r.path));
   const continuing = mine !== null && last;
-  const titleCounts = new Map<string, number>();
-  for (const tool of mine ?? []) titleCounts.set(tool.title.toLowerCase(), (titleCounts.get(tool.title.toLowerCase()) ?? 0) + 1);
   const sourceOf = (tool: ToolRecord): ToolSource => (!tool.basedOn ? "yours" : TEMPLATE_IDS.has(tool.basedOn) ? "template" : "community");
   const shownMine = (mine ?? []).filter((tool) => matches(query, tool.title, tool.description, tool.category));
   const templatePath = (file: string) => (pageByFile(file) ? `/practice/${pageByFile(file)!.slug}` : `/templates/${file}`);
@@ -239,7 +237,7 @@ export function LibraryPage() {
         ) : (
           <div className={c(cardsClass)} data-testid="my-tools">
             {shownMine.map((tool) => (
-              <ToolCard key={tool.id} tool={tool} source={sourceOf(tool)} lastPracticed={opened.get(`/t/${tool.id}`)} sameTitle={(titleCounts.get(tool.title.toLowerCase()) ?? 0) > 1} />
+              <ToolCard key={tool.id} tool={tool} source={sourceOf(tool)} lastPracticed={opened.get(`/t/${tool.id}`)} />
             ))}
           </div>
         )}

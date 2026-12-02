@@ -18,7 +18,6 @@ describe("tipFor", () => {
   });
   it("leaves out AI with No AI on", () => {
     expect(tipFor("/new", off)).toBeNull();
-    expect(tipFor("/history", off)).toBeNull();
     const library = tipFor("/", off)!;
     expect(library.body).not.toMatch(/\bAI\b/);
     expect(library.steps.some((s) => s.ai)).toBe(false);
@@ -35,7 +34,7 @@ describe("tipFor", () => {
     expect(tipFor("/lessons", on)!.pairs.map((p) => p.to)).toContain("/live");
   });
   it("links only to pages that exist", () => {
-    const known = /^\/(|new|history|calendar|lessons(\/new)?|live|audio|community|discover|profile|posts\/new|settings(#\w+)?|guides|start)$/;
+    const known = /^\/(|new|calendar|lessons(\/new)?|live|audio|community|discover|profile|posts\/new|settings(#\w+)?|guides|start)$/;
     for (const pattern of TIP_PATTERNS) {
       for (const pair of tipFor(pattern.replace(/:\w+/g, "x"), on)?.pairs ?? []) expect(pair.to, pattern).toMatch(known);
     }

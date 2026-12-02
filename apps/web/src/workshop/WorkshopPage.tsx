@@ -145,7 +145,6 @@ export function WorkshopPage() {
 
   return (
     <main className={c("page workshop")}>
-      <p className={c("muted small")} style={{ margin: 0, textAlign: "right" }}><Link to="/history" data-testid="history-link">Build history</Link></p>
       {aiOff ? (
         <p className={c("banner")} data-testid="ai-off-note">
           AI is off{tool ? ": change this tool by editing its code (Show code), or export it." : ". Start from a ready-made tool in the Library or import a tool file there."}{" "}
