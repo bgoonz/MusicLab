@@ -58,7 +58,7 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
       .then(async (result) => {
         if (!live) return;
         if ("error" in result) {
-          setProblem(result.error === "full" ? "This lesson already has two people in it." : "This live lesson doesn't exist. Check the link.");
+          setProblem(result.error === "full" ? "You can't join this lesson: it already has two people, it has ended, or the link has expired. Ask for a new link." : "This live lesson doesn't exist. Check the link.");
           return;
         }
         setRole(result.role);

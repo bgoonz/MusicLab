@@ -96,9 +96,17 @@ export async function createRoom(db: Firestore, user: AppUser, title: string): P
 
 export type JoinResult = { room: LiveRoom; role: Role } | { error: "not-found" | "full" };
 
+const permissionDenied = (error: unknown) => (error as { code?: string })?.code === "permission-denied";
+
 /** Open a room from its link: the host gets their room back; the first other person becomes the guest. */
 export async function joinRoom(db: Firestore, roomId: string, user: AppUser): Promise<JoinResult> {
-  const snapshot = await getDoc(roomDoc(db, roomId));
+  // The rules show a room to someone outside it only while it's open with a free seat, so a
+  // refusal means it's full, has ended or has expired (or never existed).
+  const snapshot = await getDoc(roomDoc(db, roomId)).catch((error: unknown) => {
+    if (permissionDenied(error)) return null;
+    throw error;
+  });
+  if (!snapshot) return { error: "full" };
   if (!snapshot.exists()) return { error: "not-found" };
   const room = toRoom(snapshot.id, snapshot.data());
   if (room.hostId === user.id) return { room, role: "host" };
@@ -136,7 +144,8 @@ export async function setRecordingBy(db: Firestore, roomId: string, name: string
 }
 
 export async function addSignal(db: Firestore, roomId: string, signal: { key: string; from: Role; uid: string; candidate: RTCIceCandidateInit }) {
-  await addDoc(collection(db, ROOMS, roomId, "signals"), { key: signal.key, from: signal.from, uid: signal.uid, candidate: JSON.stringify(signal.candidate), at: Date.now() });
+  // Handshake candidates are only needed while connecting; they expire after a day.
+  await addDoc(collection(db, ROOMS, roomId, "signals"), { key: signal.key, from: signal.from, uid: signal.uid, candidate: JSON.stringify(signal.candidate), at: Date.now(), expiresAt: Timestamp.fromMillis(Date.now() + 24 * 60 * 60 * 1000) });
 }
 
 /** Delete handshake candidates (the host's job), keeping the current connection's if given. */
