@@ -47,7 +47,8 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
   const [claimed, setClaimed] = useState(false);
   const [left, setLeft] = useState(false);
   const [music, setMusic] = useState(true);
-  const [transcribe, setTranscribe] = useState(true);
+  // Off until someone turns it on: in Chrome it sends microphone audio to Google's speech service.
+  const [transcribe, setTranscribe] = useState(false);
   const [segments, setSegments] = useState<TranscriptSegment[]>([]);
 
   // Join (or come back to) the room and claim this side of the call for this tab.
@@ -93,13 +94,25 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
   const transcriber = useTranscriber(active && transcribe && call.micOn, onPhrase);
   const recorder = useRecorder({ local: call.local, remote: call.remote, title: room?.title ?? "Lesson", roomId });
 
-  // Let the other person know whenever this side is recording.
-  const announced = useRef(false);
+  // Recording starts only once the other person has been told: the notice is written first, and if
+  // it can't be, nothing is recorded. When recording stops, the notice is cleared.
+  const [recordError, setRecordError] = useState("");
+  const startRecording = useCallback(async (mode: "folder" | "browser") => {
+    setRecordError("");
+    if (!window.confirm("The other person will see that you're recording, but they can't stop it. Ask them before you start. Start recording?")) return;
+    try {
+      await setRecordingBy(db, roomId, user.name);
+    } catch {
+      setRecordError("Couldn't tell the other person you're recording, so recording didn't start. Check your connection and try again.");
+      return;
+    }
+    await recorder.start(mode);
+  }, [db, roomId, user.name, recorder]);
+  const wasRecording = useRef(false);
   useEffect(() => {
-    if (recorder.recording === announced.current) return;
-    announced.current = recorder.recording;
-    void setRecordingBy(db, roomId, recorder.recording ? user.name : null).catch(() => {});
-  }, [recorder.recording, db, roomId, user.name]);
+    if (wasRecording.current && !recorder.recording) void setRecordingBy(db, roomId, null).catch(() => {});
+    wasRecording.current = recorder.recording;
+  }, [recorder.recording, db, roomId]);
 
   // The recording stops with the call.
   useEffect(() => {
@@ -132,14 +145,14 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
     }
   }, [saving, text, cleanup, lessons, user.id, lessonDate, lessonTitle, savedKey]);
 
-  // When the lesson ends, its transcript goes into Lessons on its own: cleaned up by AI when a
-  // key or free assists are available, otherwise as it is (it can be cleaned up there later).
+  // When the lesson ends, its transcript goes into your Lessons as it is, so it isn't lost when the
+  // room expires. Nothing is sent to an AI provider unless you choose "Save to Lessons with AI".
   const autoSaved = useRef(false);
   useEffect(() => {
-    if (!ended || autoSaved.current || lessonId || !cleanup.ready || !text.trim()) return;
+    if (!ended || autoSaved.current || lessonId || !text.trim()) return;
     autoSaved.current = true;
-    void save(cleanup.hasKey && !aiOff);
-  }, [ended, lessonId, cleanup.ready, cleanup.hasKey, aiOff, text, save]);
+    void save(false);
+  }, [ended, lessonId, text, save]);
 
   /** Take the call back in this tab: a new session id makes the other side reconnect to it. */
   function rejoin() {
@@ -269,7 +282,7 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
               {room.status === "open" && <button type="button" onClick={rejoin}>Rejoin</button>}
             </div>
           )}
-          <RecordingPanel recorder={recorder} roomId={roomId} active={active} />
+          <RecordingPanel recorder={recorder} roomId={roomId} active={active} start={startRecording} error={recordError} />
         </div>
 
         <div className={c("side")}>
@@ -282,6 +295,16 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
               <p className={c("muted small")}>This browser can't transcribe. The other person's words still appear if their browser can (Chrome, Edge or Safari).</p>
             )}
             {transcriber.error && <p className={c("error small")}>{transcriber.error}</p>}
+            {!transcribe && transcriber.supported && !ended && (
+              <div className={c("banner")} data-testid="transcript-offer">
+                <p className={c("small")}>
+                  <strong>Transcript is off.</strong> Turned on, your browser writes down what you say (in Chrome, your microphone
+                  audio goes to Google's speech service to do it). The lines are stored with this lesson for {LIVE_KEEP_DAYS} days,
+                  both of you see them, and they're saved to your Lessons when it ends. Nothing goes to an AI unless you choose it.
+                </p>
+                <button type="button" data-testid="transcript-on" onClick={() => setTranscribe(true)}>Turn on my transcript</button>
+              </div>
+            )}
             <TranscriptLines segments={segments} interim={transcriber.interim} me={user.name} />
             <p className={c("muted small")}>
               Each person's browser transcribes their own microphone; in Chrome that audio goes to Google's speech service.
@@ -459,7 +482,7 @@ const formatElapsed = (ms: number) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 };
 
-function RecordingPanel({ recorder, roomId, active }: { recorder: ReturnType<typeof useRecorder>; roomId: string; active: boolean }) {
+function RecordingPanel({ recorder, roomId, active, start: startRecording, error: recordError }: { recorder: ReturnType<typeof useRecorder>; roomId: string; active: boolean; start: (mode: "folder" | "browser") => Promise<void>; error: string }) {
   const now = useNow(recorder.recording);
   const [stored, setStored] = useState<RecordingInfo[]>([]);
   const refresh = useCallback(() => void recordingsForRoom(roomId).then(setStored).catch(() => {}), [roomId]);
@@ -487,9 +510,9 @@ function RecordingPanel({ recorder, roomId, active }: { recorder: ReturnType<typ
         <>
           <div className={c("row")}>
             {canSaveToFolder() && (
-              <button type="button" disabled={recorder.busy} data-testid="record-folder" onClick={() => void recorder.start("folder")}>Record to a folder…</button>
+              <button type="button" disabled={recorder.busy} data-testid="record-folder" onClick={() => void startRecording("folder")}>Record to a folder…</button>
             )}
-            <button type="button" disabled={recorder.busy} data-testid="record-browser" onClick={() => void recorder.start("browser")}>
+            <button type="button" disabled={recorder.busy} data-testid="record-browser" onClick={() => void startRecording("browser")}>
               {canSaveToFolder() ? "Record in the browser" : "Record"}
             </button>
           </div>
@@ -505,6 +528,7 @@ function RecordingPanel({ recorder, roomId, active }: { recorder: ReturnType<typ
       )}
       {recorder.busy && <p className={c("busy small")}><span className={c("spinner")} aria-hidden="true" /> Finishing the video file…</p>}
       {recorder.saved && <p className={c("small")} role="status">{recorder.saved}</p>}
+      {recordError && <p className={c("error small")} role="alert">{recordError}</p>}
       {recorder.error && <p className={c("error small")} role="alert">{recorder.error}</p>}
       {!recorder.recording && stored.length > 0 && (
         <ul className={c("live-list")}>
