@@ -191,7 +191,7 @@ First-time e2e setup: `npx playwright install chromium --only-shell`.
 
 ## Security
 
-See [docs/sandbox-security.md](docs/sandbox-security.md) for the threat model, what the tests
+See [docs/security/sandbox-security.md](docs/security/sandbox-security.md) for the threat model, what the tests
 verify, and the known gaps.
 
 ## Sounds
@@ -246,7 +246,7 @@ ends up in the public site.
   (`https://formspree.io/f/<id>`). Turns on the **Send feedback** link. Feedback is also filed as
   GitHub issues in the Worker's `FEEDBACK_REPO` once its `GITHUB_TOKEN` secret is set
   (a fine-grained token with Issues: read and write on that repository only).
-- Google Search Console verification and sitemap: see [docs/search-and-indexing.md](docs/search-and-indexing.md).
+- Google Search Console verification and sitemap: see [docs/features/search-and-indexing.md](docs/features/search-and-indexing.md).
 - `cloudflareAnalyticsToken`: a [Cloudflare Web Analytics](https://www.cloudflare.com/web-analytics/)
   site token. Adds its cookie-free page-view counting.
 - `firebaseMeasurementId`: the Google Analytics measurement ID for the configured Firebase web

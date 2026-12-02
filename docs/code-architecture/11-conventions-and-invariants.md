@@ -129,5 +129,5 @@ Accurate as of commit `d497c3c`:
   already excludes `** [0-9]*` patterns from deploys, so it is not published.)
 - **Signed-in Firestore paths are not covered by the e2e suite** — it runs as a guest. The handoff
   specifically flags "saving the calendar while signed in" as not yet verified by hand.
-- **`docs/rewrite-plan.md`** is now just a one-line pointer to the roadmap.
+- **`docs/roadmap.md`** is now just a one-line pointer to the roadmap.
 - Phase 20 in the roadmap tracks the accessibility and "find and resume" work still in progress.

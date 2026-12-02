@@ -149,7 +149,7 @@ export function servicesFor(config: ServiceConfig): Service[] {
       links: [
         { label: "Search Console", url: `https://search.google.com/search-console?resource_id=${enc(`${site}/`)}` },
         { label: "Sitemap", url: `${site}/sitemap.xml` },
-        { label: "Indexing runbook", url: `${gh}/blob/main/docs/search-and-indexing.md` },
+        { label: "Indexing runbook", url: `${gh}/blob/main/docs/features/search-and-indexing.md` },
       ],
       details: [`Property: ${site}/`],
       configured: true,

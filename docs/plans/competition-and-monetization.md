@@ -1,8 +1,8 @@
 # Competition and monetization plan
 
-Research and a proposed plan for earning money from Practice Lab, as of 1 December 2026. Prices for other products come from their app store listings, pricing pages, or reviews, which are linked under [Sources](#sources). Check them again before relying on them, since they change often and sometimes differ by store and region. Our own generation costs come from the 30 November benchmark in [`model-guide.ts`](../apps/web/src/workshop/model-guide.ts) and the free-tier settings in [`apps/worker/wrangler.toml`](../apps/worker/wrangler.toml).
+Research and a proposed plan for earning money from Practice Lab, as of 1 December 2026. Prices for other products come from their app store listings, pricing pages, or reviews, which are linked under [Sources](#sources). Check them again before relying on them, since they change often and sometimes differ by store and region. Our own generation costs come from the 30 November benchmark in [`model-guide.ts`](../../apps/web/src/workshop/model-guide.ts) and the free-tier settings in [`apps/worker/wrangler.toml`](../../apps/worker/wrangler.toml).
 
-This document extends [phase 17 (billing groundwork)](roadmap.md#phase-17--billing-groundwork) and [phase 19 (generation credits and payments)](roadmap.md#phase-19--generation-credits-and-payments). The ledger, reservation, and Stripe webhook rules described there still apply.
+This document extends [phase 17 (billing groundwork)](../roadmap.md#phase-17--billing-groundwork) and [phase 19 (generation credits and payments)](../roadmap.md#phase-19--generation-credits-and-payments). The ledger, reservation, and Stripe webhook rules described there still apply.
 
 ## Summary
 
@@ -222,4 +222,4 @@ Costs:
 
 - [OpenRouter FAQ (credit fees)](https://openrouter.ai/docs/faq) and [OpenRouter pricing](https://openrouter.ai/pricing)
 - [Stripe pricing](https://stripe.com/pricing)
-- Generation costs: [`apps/web/src/workshop/model-guide.ts`](../apps/web/src/workshop/model-guide.ts); free-tier settings: [`apps/worker/wrangler.toml`](../apps/worker/wrangler.toml) and [`apps/worker/src/config.ts`](../apps/worker/src/config.ts)
+- Generation costs: [`apps/web/src/workshop/model-guide.ts`](../../apps/web/src/workshop/model-guide.ts); free-tier settings: [`apps/worker/wrangler.toml`](../../apps/worker/wrangler.toml) and [`apps/worker/src/config.ts`](../../apps/worker/src/config.ts)

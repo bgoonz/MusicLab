@@ -8,7 +8,7 @@ Phase 17 groundwork, on branch `phase-17-credit-ledger`. Nothing is sold yet: th
 
 ## Units
 
-Amounts are integers in millionths of a US dollar of **model cost** (what OpenRouter charges for the request), the same unit as the free-tier budget (`cost_micro`). A purchase adds less credit than it costs, and the difference covers card fees, OpenRouter's credit fee and the service margin (see [competition and monetization](competition-and-monetization.md)).
+Amounts are integers in millionths of a US dollar of **model cost** (what OpenRouter charges for the request), the same unit as the free-tier budget (`cost_micro`). A purchase adds less credit than it costs, and the difference covers card fees, OpenRouter's credit fee and the service margin (see [competition and monetization](../plans/competition-and-monetization.md)).
 
 ## Tables (`apps/worker/migrations/0005_credit_ledger.sql`)
 

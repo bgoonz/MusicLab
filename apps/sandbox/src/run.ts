@@ -23,7 +23,7 @@ let started = false;
 
 // ---------- side channels the CSP does not cover ----------
 // WebRTC can reach the network regardless of connect-src. Removing the constructors is a
-// best-effort measure. docs/sandbox-security.md lists the remaining channels.
+// best-effort measure. docs/security/sandbox-security.md lists the remaining channels.
 for (const name of ["RTCPeerConnection", "webkitRTCPeerConnection", "RTCDataChannel", "RTCIceTransport"]) {
   try {
     delete (window as unknown as Record<string, unknown>)[name];

@@ -125,7 +125,7 @@ search benefit of server rendering, without a server.
 Practice-page copy lives in one place, `apps/web/src/library/seo.ts`, and is used by the live app,
 the pre-renderer, the sitemap and `npm run social-images`.
 
-See [`docs/search-and-indexing.md`](../search-and-indexing.md) for the Search Console runbook.
+See [`docs/features/search-and-indexing.md`](../features/search-and-indexing.md) for the Search Console runbook.
 
 ## Deployment
 

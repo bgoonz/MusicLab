@@ -12,7 +12,7 @@ A one-to-one video lesson inside Practice Lab, on the `feature/live-lessons` bra
   - **Record in the browser** (everywhere else, including phones): pieces go into IndexedDB and download as one file when you stop. An unfinished recording can be downloaded from the room page later.
   - The other person sees a "… is recording this lesson" banner. Recording laws differ by place, and some require everyone's consent.
 
-- **Anyone can run a lesson.** Any signed-in account can start one (and is its host in the code) or join one from a link. Teacher and student are equals: either can start, either can pay for the relay, and only one of them needs to. Keep it that way when plans arrive ([monetization plan](competition-and-monetization.md)).
+- **Anyone can run a lesson.** Any signed-in account can start one (and is its host in the code) or join one from a link. Teacher and student are equals: either can start, either can pay for the relay, and only one of them needs to. Keep it that way when plans arrive ([monetization plan](../plans/competition-and-monetization.md)).
 
 ## Where things live
 

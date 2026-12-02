@@ -2,7 +2,9 @@
 
 Practice Lab turns a lesson or an idea into a custom music practice tool. The tool is a small web app built against the Practice SDK and run in an isolated sandbox. Musicians can practice as guests, then sign in to sync their work when they want it on another device.
 
-**Unmerged attempts at every open item live on separate branches; see [pending work branches](pending-work-branches.md) before starting anything here.**
+**Before the next deploy: the checked-in Firestore rules don't compile (see [phase 21](#phase-21--security-audit-fixes)). Fix them first.**
+
+**The branches from 1 December are merged into `main`; [pending work branches](plans/pending-work-branches.md) records what each one did and the decisions made.**
 
 This roadmap covers the original rewrite and the work that followed. Phase numbers are stable references. A phase can have shipped features and open work at the same time. Status reflects the repository and deployment handoff as of 30 November 2026.
 
@@ -30,12 +32,13 @@ This roadmap covers the original rewrite and the work that followed. Phase numbe
 | 18 | [About and guides](#phase-18--about-and-guides) | Partially shipped | Expand the public About page into a demo and a guide for users and developers. |
 | 19 | [Generation credits and payments](#phase-19--generation-credits-and-payments) | Partially shipped | Build on sponsored usage with purchasable OpenRouter generation credits. |
 | 20 | [Practice-first polish and accessibility](#phase-20--practice-first-polish-and-accessibility) | Done | Fix what the 30 November hands-on audit found: resume practice fast, and make every tool work by keyboard, screen reader, and phone. |
+| 21 | [Security audit fixes](#phase-21--security-audit-fixes) | Open, first priority | Fix what the 1 December security audit found, starting with the Firestore rules that block a release. |
 
 ## Phase details
 
 ### Phase 1 — Sandbox and protocol
 
-Generated and imported tools run in an opaque-origin iframe on a separate site. A validated message protocol limits what tools can request from the host, and the content policy blocks tool networking beyond the bundled sound library. A watchdog stops unresponsive tools or tools that navigate their own frame. Browser tests exercise the boundary. See the [sandbox security model](sandbox-security.md) for the guarantees, known gaps, and deploy checks.
+Generated and imported tools run in an opaque-origin iframe on a separate site. A validated message protocol limits what tools can request from the host, and the content policy blocks tool networking beyond the bundled sound library. A watchdog stops unresponsive tools or tools that navigate their own frame. Browser tests exercise the boundary. See the [sandbox security model](security/sandbox-security.md) for the guarantees, known gaps, and deploy checks.
 
 ### Phase 2 — Practice SDK
 
@@ -63,7 +66,7 @@ Google sign-in switches guest repositories to offline-capable Firestore implemen
 
 ### Phase 8 — Launch, search, and lessons
 
-The web app is on Firebase Hosting, with the tool sandbox and sound assets served from Cloudflare Pages. The live app and public practice catalog are available at [practicelabmusic.com](https://practicelabmusic.com/). Firebase serves pre-rendered practice pages with descriptive URLs, related exercises, share metadata, and a sitemap. Personal routes use `noindex` and missing pages return a real 404. The [search and indexing runbook](search-and-indexing.md) covers verification, community pages, and checks after release.
+The web app is on Firebase Hosting, with the tool sandbox and sound assets served from Cloudflare Pages. The live app and public practice catalog are available at [practicelabmusic.com](https://practicelabmusic.com/). Firebase serves pre-rendered practice pages with descriptive URLs, related exercises, share metadata, and a sitemap. Personal routes use `noindex` and missing pages return a real 404. The [search and indexing runbook](features/search-and-indexing.md) covers verification, community pages, and checks after release.
 
 Lessons accepts pasted notes or transcript files, keeps the original, and uses AI to produce editable notes and a practice plan. A plan item can open an existing exercise or send its context to the Workshop to build one. A lesson’s plan can also become a routine in phase 9. Feedback, aggregate usage counts, and Google Analytics are configured for the live web app.
 
@@ -148,7 +151,7 @@ Add host-managed take capture with a count-in and an alignment to the reference 
 
 The Cloudflare Worker already serves authenticated free builds and assists. D1 tracks quotas, model tiers, repairs, request outcomes, and project spending. The server-side OpenRouter key and budget controls are the foundation for paid usage.
 
-**Branch `phase-17-credit-ledger`:** the credit ledger (`credit_accounts`, `credit_entries`, `credit_holds`), reservation and reconciliation rules, exactly-once settlement, free failed requests, hold expiry, and a read-only `GET /free/credits`; see [credits](credits.md). Evaluate App Check and abuse controls before expanding paid capacity. Bring-your-own-key generation stays available without a Practice Lab purchase.
+**Branch `phase-17-credit-ledger`:** the credit ledger (`credit_accounts`, `credit_entries`, `credit_holds`), reservation and reconciliation rules, exactly-once settlement, free failed requests, hold expiry, and a read-only `GET /free/credits`; see [credits](features/credits.md). Evaluate App Check and abuse controls before expanding paid capacity. Bring-your-own-key generation stays available without a Practice Lab purchase.
 
 ### Phase 18 — About and guides
 
@@ -164,7 +167,7 @@ Limited sponsored builds and assists let signed-in users try the hosted models. 
 
 Paid requests use the platform’s OpenRouter account. Reserve funds or credits before a generation, reconcile actual usage on completion, and protect against retries and concurrent double spending. Show balances and purchase history, explain failed-generation and refund handling, and disclose prices, payment costs, and the service margin before checkout. Set spending alerts and a hard budget, and publish clear terms for sponsored and purchased credits. Keep live charging off until this work is explicitly enabled.
 
-The [competition and monetization plan](competition-and-monetization.md) compares similar products and proposes plans, prices, margins, and a rollout order built on this ledger.
+The [competition and monetization plan](plans/competition-and-monetization.md) compares similar products and proposes plans, prices, margins, and a rollout order built on this ledger.
 
 ### Phase 20 — Practice-first polish and accessibility
 
@@ -194,6 +197,40 @@ An AI-driven hands-on audit (30 November 2026) checked all 17 templates, the cus
 
 **Not taken, or already covered.** The generated-tool contract and preview-before-save already exist in the Workshop's validation and repair loop; the workshop history backlog covers interrupted builds. Funnel analytics already exist in the admin dashboard; widen them only when there is traffic to measure. Teacher workflows are in phase 14. Manual device passes (iOS and Android audio, Bluetooth and MIDI disconnects, screen readers) stay a release checklist rather than code work.
 
+### Phase 21 — Security audit fixes
+
+The [1 December security audit](security/audit-2026-12-01.md) reviewed the repository at `30bb90e` (source and configuration, not the deployed services). Work through it in this order; each item links to the audit's finding, which names the files and how to verify the fix.
+
+**1. Release blocker (before any deploy)**
+- [ ] **Firestore rules don't compile.** The profile, post and username rules were merged into the middle of the live-transcript rule. Move them out, close the transcript and room matches, and compile the whole file. Add a rules compile and authorization test (emulator) to the release checks, since `scripts/deploy.mjs app` deploys Hosting only and never validates the rules.
+
+**2. High priority**
+- [ ] **Community tools share progress storage with your own tools.** Key a tool's saved progress by where it came from (the library record, or the publication for community previews), not by the manifest id a publisher chooses.
+- [ ] **Live lesson links.** Anyone signed in can read a room by id, and an extra guest can take an empty seat in an ended room. Use expiring invitations, participant-only reads of signaling and history, and an atomic claim of an open room.
+- [ ] **Live transcription and AI cleanup need their own opt-in**, explained before they start; recording needs a notice each participant acknowledges.
+- [ ] **Credit holds and refunds** must be single atomic steps that keep reserved credit ≤ balance (D1 batch with conditional writes).
+- [ ] **Stripe refunds and disputes**: record events durably, reconcile by payment, track unrecovered amounts, handle disputes. Keep `BILLING_LIVE` off until done.
+- [ ] **Paid AI upstream cost**: server-side model and effort limits, a per-request cost cap across repair calls, per-account and service-wide concurrency, and an OpenRouter key spending limit.
+
+**3. Medium priority**
+- [ ] Publishing check is advisory only; make publication go through a trusted path if moderation is mandatory, with atomic rate and cost reservations.
+- [ ] Free AI reservations can double count; make the run record the single source of truth.
+- [ ] TURN relay: reserve the daily slot and the credit in one step, validate the credential before charging, and tie it to an active lesson.
+- [ ] 30-day live-lesson retention: set expiry from trusted time and enforce it in the rules; signals need expiry too; TTL doesn't cascade (see the TTL setup in [pending work](plans/pending-work-branches.md)).
+- [ ] Account deletion: reauthenticate first, then a durable job covering live rooms, shared routines, recaps, comments and likes.
+- [ ] Posts, comments and likes: check the parent post is public; take author names from the profile (profiles are hidden until this is fixed).
+- [ ] Feedback endpoint: separate private feedback from public GitHub issues; atomic rate limits.
+- [ ] Tool microphone and MIDI start: require a user action for first use, dedupe starts, release devices that arrive after the tool closes.
+- [ ] Sandbox: a host-side message budget for every message type; share private data with public tools only by choice.
+- [ ] Admin access: separate roles, audit logs, fresh sign-in for sensitive actions; enforce App Check where abuse spends money.
+- [ ] Imports: size, entry and depth limits for MusicXML and ZIP; validate a whole account restore before writing anything.
+
+**4. Hardening**
+- [ ] Analytics counters, completion codes described as a signed time report, a report-only CSP for the app (and camera allowed on `/live`), keeping the local API server off tunnels, and pinning `wrangler` with deploys from a known commit.
+- [ ] Dependency advisories: 8 (2 high, neither shown reachable). Upgrade `@grpc/grpc-js` and `tar` through their parent packages and recheck.
+
+Follow the audit's [verification order](security/audit-2026-12-01.md#verification-order) when signing these off.
+
 ### No AI mode
 
 **Branch `feature/no-ai-mode`:** a Settings → AI switch, **No AI**, saved with the other preferences. It hides every AI feature: the Library's build prompt (replaced by a pointer to ready-made tools), New tool in the header, the Workshop's AI bar and Fix with AI (hand-editing stays), lesson cleanup (Save lesson instead), Build a tool for this on lesson plans, the calendar planner, free-AI notices and the rest of the AI settings. Labels become Edit and Customize. Nothing is sent to an AI provider while it's on.
@@ -208,9 +245,7 @@ Keep new builds running when the musician changes routes. Store per-owner drafts
 
 ### Repertoire and practice benchmarks
 
-**Branch `backlog-repertoire` (first slice):** `/repertoire` keeps pieces with sections, target tempos, notes and a linked drill (a template or your tool); each section logs the tempo you played it cleanly at, and estimates the days to the target from the trend of each day's best take over the last six weeks (or says it's flat, reached, or needs more takes). Stored in IndexedDB for guests and `users/{uid}/pieces` when signed in. Follow-up: guest pieces move into the account on sign-in (drill links follow renamed tools), and pieces are included in export, import and delete-everything. Still to do: fixed-condition assessments (timing spread, note-reading speed) recorded from tools; score-tempo presets and ensemble parts from phase 13; echo-a-phrase and combined MIDI-plus-intonation drills.
-
-Give each piece a place for section names, target tempos, notes, and links to the right drill. Add repeatable assessments under the same conditions, such as timing spread at a fixed tempo or note-reading speed in a fixed range. Build on phase 13 for score-tempo presets per piece, ramping with an estimated time to target, and taking over an imported ensemble part. Other drill ideas include echoing a phrase by ear with optional hints and combining MIDI timing and microphone intonation feedback in one exercise.
+Removed on 1 December: the `backlog-repertoire` slice was built, then dropped from the product. Benchmarks for pieces could come back later as part of tools themselves.
 
 ### Design and accessibility
 
@@ -226,7 +261,10 @@ Explore one opt-in room with presence, short text chat, and what members are pra
 
 ## Architecture and supporting docs
 
-- [README](../README.md) and [handoff](handoff.md) cover local setup, repository layout, deployment, and checks.
-- [Sandbox security](sandbox-security.md) is the source for isolation, input permissions, and production headers. The web host selects local and Firebase repositories in `apps/web/src/app/services.tsx`. User IDs are opaque.
-- [Search and indexing](search-and-indexing.md) is the runbook for public pages, Search Console, assets, and deploy verification.
+- The [docs index](README.md) lists every document by purpose.
+- [README](../README.md) and [handoff](handoff.md) cover local setup, repository layout, deployment, and checks; [code architecture](code-architecture/README.md) explains how the code fits together.
+- [Security audit, 1 December 2026](security/audit-2026-12-01.md): findings and verification order (phase 21).
+- How individual features work: [credits](features/credits.md), [live lessons](features/live-lessons.md).
+- [Sandbox security](security/sandbox-security.md) is the source for isolation, input permissions, and production headers. The web host selects local and Firebase repositories in `apps/web/src/app/services.tsx`. User IDs are opaque.
+- [Search and indexing](features/search-and-indexing.md) is the runbook for public pages, Search Console, assets, and deploy verification.
 - [Platform ideas](ideation/ideas.md), [SDK expansion](ideation/sdk-expansion.md), [custom tool ideas](ideation/custom-tool-ideas.md), [admin and settings](ideation/admin-and-settings.md), and [UI improvements](ideation/ui-improvements.md) retain the original proposals and design context. Use the phase table above for current status.

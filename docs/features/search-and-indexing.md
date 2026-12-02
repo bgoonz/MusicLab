@@ -1,6 +1,6 @@
 # Search and indexing
 
-How Practice Lab is set up to be found through Google search. See [phase 8 of the roadmap](roadmap.md#phase-8--launch-search-and-lessons).
+How Practice Lab is set up to be found through Google search. See [phase 8 of the roadmap](../roadmap.md#phase-8--launch-search-and-lessons).
 
 ## Live addresses
 

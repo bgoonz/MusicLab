@@ -30,8 +30,8 @@ These are the authoritative, hand-written references that already existed. This 
 
 - [`README.md`](../../README.md) — user-facing setup and feature tour
 - [`docs/roadmap.md`](../roadmap.md) — phase history and planned work
-- [`docs/sandbox-security.md`](../sandbox-security.md) — the threat model (the source of truth for isolation)
-- [`docs/search-and-indexing.md`](../search-and-indexing.md) — Search Console runbook
+- [`docs/security/sandbox-security.md`](../security/sandbox-security.md) — the threat model (the source of truth for isolation)
+- [`docs/features/search-and-indexing.md`](../features/search-and-indexing.md) — Search Console runbook
 - [`docs/handoff.md`](../handoff.md) — setting up a new machine
 - [`packages/sdk/REFERENCE.md`](../../packages/sdk/REFERENCE.md) — the complete `lab` API, for humans *and* for the AI
 - [`templates/README.md`](../../templates/README.md) — template catalogue and authoring conventions

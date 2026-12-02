@@ -37,5 +37,5 @@ Written 2026-11-30.
 - Don't open `.env` or `apps/web/.env.local`; test that they work instead.
 - The person signs in to Firebase, Wrangler and the app themselves; never handle their credentials.
 - Commit at each verified milestone; push and publish only when asked. Stage files by name, never `git add -A`.
-- The person's own notes in `docs/` (roadmap, ideation, rewrite-plan edits) are theirs to commit.
+- The person's own notes in `docs/` (roadmap, ideation, maintainance notes) are theirs to commit.
 - Other sessions may be working in the same folder: commit only your own changes, and publish from committed code.

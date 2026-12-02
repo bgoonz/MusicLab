@@ -168,7 +168,7 @@ export const GUIDES: Guide[] = [
           A tool is one HTML file with a JSON manifest (title, category, permissions, settings). It runs in an opaque-origin
           iframe with a content security policy that blocks networking, and talks to the app only through a validated message
           protocol. The SDK gives it a shared clock, instrument sounds, theory, notation, scoring, microphone and MIDI events,
-          settings, results and per-tool storage. See <code>packages/sdk/REFERENCE.md</code> and <code>docs/sandbox-security.md</code>.
+          settings, results and per-tool storage. See <code>packages/sdk/REFERENCE.md</code> and <code>docs/security/sandbox-security.md</code>.
         </p>
         <h2>Storage</h2>
         <p>
@@ -182,7 +182,7 @@ export const GUIDES: Guide[] = [
           Free hosted AI goes through the Worker, which verifies the Firebase sign-in, picks the model, reserves budget, streams
           events and charges what OpenRouter reports. <code>npm run bench</code> compares models on fixed prompts.
         </p>
-        <p>Deployment and setup on a new machine are in <code>docs/handoff.md</code>; public pages and indexing in <code>docs/search-and-indexing.md</code>.</p>
+        <p>Deployment and setup on a new machine are in <code>docs/handoff.md</code>; public pages and indexing in <code>docs/features/search-and-indexing.md</code>.</p>
       </>
     ),
   },

@@ -1,7 +1,7 @@
 # 4. Sandbox and protocol
 
 > The threat model, what the tests verify and the known gaps live in
-> [`docs/sandbox-security.md`](../sandbox-security.md). This document explains **how the code is
+> [`docs/security/sandbox-security.md`](../security/sandbox-security.md). This document explains **how the code is
 > structured** to deliver it.
 
 ## The tool file format

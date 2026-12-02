@@ -1,6 +1,6 @@
 # Pending work: where each attempt lives
 
-**Read this first when picking the roadmap back up.** On 1 December 2026 every unfinished item in the [roadmap](roadmap.md) was attempted, one branch per phase (plus the live-lessons prototype and two backlog items). A second pass the same day built every follow-up that didn't need a product decision. **`put-together` merges all of it into one branch.** Nothing is merged into `main`. This page covers:
+**Read this first when picking the roadmap back up.** On 1 December 2026 every unfinished item in the [roadmap](../roadmap.md) was attempted, one branch per phase (plus the live-lessons prototype and two backlog items). A second pass the same day built every follow-up that didn't need a product decision. **`put-together` merges all of it into one branch.** Nothing is merged into `main`. This page covers:
 
 - what each branch contains and how far it was checked;
 - what's still missing;
@@ -61,7 +61,7 @@ All branch from `main` at `cd0fe92`, except `phase-19-payments`, which builds on
   - TURN relay credentials from the Worker (`GET /free/turn`, Cloudflare Realtime, used when `TURN_KEY_ID`/`TURN_KEY_API_TOKEN` are set);
   - cleanup of old signaling documents;
   - a **shared metronome**: clocks synced over a data channel, and each side plays its own click at the same moment.
-- **Deploy:** Firestore rules, hosting rewrites, and the TURN secrets on the Worker. **Details:** `docs/live-lessons.md`.
+- **Deploy:** Firestore rules, hosting rewrites, and the TURN secrets on the Worker. **Details:** `docs/features/live-lessons.md`.
 - **Blocked on decisions:** group lessons (needs a paid media server), and how long recordings and transcripts are kept.
 
 ### `phase-10-settings`
@@ -112,7 +112,7 @@ All branch from `main` at `cd0fe92`, except `phase-19-payments`, which builds on
 ### `phase-17-credit-ledger`
 
 - Migration `0005` and `CreditLedger`: append-only entries, exactly-once refs, holds charged the real cost capped at the hold, free failures, and hold expiry.
-- `GET /free/credits`. The rules are documented in `docs/credits.md`.
+- `GET /free/credits`. The rules are documented in `docs/features/credits.md`.
 - **Deploy:** `npx wrangler@4 d1 migrations apply practice-lab-free --remote`.
 
 ### `phase-19-payments` (built on 17)
@@ -205,7 +205,7 @@ Answered by Bryan on 1 December and built on `decisions-1-dec` (now in `put-toge
 | 12 | Subscriptions | After credit packs | Not built |
 | 13 | Credit terms | Refund on request; refund what's left on deletion | `POST /free/credits/refund` sets unused credit aside and records `refund_requests`; you refund in Stripe within 10 days. Terms updated |
 | 14 | Own key and credits | Own key first; explain it clearly | Already the order; Settings now explains it step by step, with the 40% markup |
-| 15 | Going live | App Check first; Stripe Tax | Both built, switched by `APP_CHECK` and `STRIPE_TAX`; setup in [credits.md](credits.md) |
+| 15 | Going live | App Check first; Stripe Tax | Both built, switched by `APP_CHECK` and `STRIPE_TAX`; setup in [credits.md](../features/credits.md) |
 | 16 | Free budget | $100 if it's for everyone | It's one budget for all free accounts: `MONTHLY_CAP_USD = "100"` |
 | 17 | Group lessons | Not now | Not built |
 | 18 | TURN relay | Yes, Bryan creates the key | Steps below |
@@ -223,7 +223,7 @@ Answered by Bryan on 1 December and built on `decisions-1-dec` (now in `put-toge
   `gcloud firestore fields ttls update expiresAt --collection-group=liveLessons --enable-ttl --project=practice-lab-dev-9d0aa3`
   `gcloud firestore fields ttls update expiresAt --collection-group=transcript --enable-ttl --project=practice-lab-dev-9d0aa3`
 - **D1 migration 0006 (13):** `npx wrangler@4 d1 migrations apply practice-lab-free --remote`.
-- **Before `BILLING_LIVE` (15):** turn on Stripe Tax and add registrations; set up App Check ([credits.md](credits.md)) and switch `APP_CHECK` on.
+- **Before `BILLING_LIVE` (15):** turn on Stripe Tax and add registrations; set up App Check ([credits.md](../features/credits.md)) and switch `APP_CHECK` on.
 - **Moderation model (7):** pick the cheapest suitable model on OpenRouter's price-sorted list and set `MODERATION_MODEL`.
 
 ## Landing the work
