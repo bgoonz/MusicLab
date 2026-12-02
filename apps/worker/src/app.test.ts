@@ -401,7 +401,7 @@ describe("buying and spending credits", () => {
     const refunded: { amount: number; key: string | null }[] = [];
     const fetcher = (async (url: string, init?: RequestInit) => {
       if (url.includes("/checkout/sessions")) return Response.json({ id: "cs_1", url: "https://checkout.stripe.com/pay" });
-      if (url.includes("/payment_intents/pi_1")) return Response.json({ latest_charge: { amount: 530, amount_refunded: refunded.reduce((s, r) => s + r.amount, 0), currency: "usd" } });
+      if (url.includes("/v1/charges?payment_intent=pi_1")) return Response.json({ data: [{ amount: 530, amount_refunded: refunded.reduce((s, r) => s + r.amount, 0), currency: "usd", paid: true, status: "succeeded" }] });
       if (url.endsWith("/v1/refunds")) {
         if (refuse) return Response.json({ error: { message: "Charge is too old to refund" } }, { status: 400 });
         const amount = Number(new URLSearchParams(String(init?.body)).get("amount"));

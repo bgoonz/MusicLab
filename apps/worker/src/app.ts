@@ -349,7 +349,8 @@ export function createFreeApp(deps: FreeAppDeps) {
         if (!taken.ok) { failed = true; continue; }
         try {
           await createRefund({ fetch: send, secretKey, paymentIntent: pi, amountCents: cents, idempotencyKey: `credit-refund:${ref}`, metadata: { uid, reason: reason.slice(0, 200) } });
-        } catch {
+        } catch (error) {
+          console.error(`Automatic refund of ${pi} failed: ${(error as Error).message}`);
           // The refund didn't happen: cancel the entry above (refundedFor nets the two to zero).
           await ledger.credit({ uid, kind: "refund", amountMicro: take, ref: `${ref}:undo`, note: "Refund didn't go through; credit restored", now: now().getTime() });
           failed = true;
@@ -357,7 +358,9 @@ export function createFreeApp(deps: FreeAppDeps) {
         }
         refunds.push({ paymentIntent: pi, cents, currency: charge.currency, micro: take });
         left -= take;
-      } catch {
+      } catch (error) {
+        // Logged for `wrangler tail`; the credit falls back to a refund request for a person.
+        console.error(`Automatic refund of ${pi} stopped: ${(error as Error).message}`);
         failed = true;
       } finally {
         await payments.unlock(pi);

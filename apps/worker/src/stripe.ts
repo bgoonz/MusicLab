@@ -78,12 +78,15 @@ export async function createCheckoutSession(options: {
 /** What a payment charged and how much of it is already refunded, in cents (tax included). */
 export async function paymentCharge(options: { fetch: typeof fetch; secretKey: string; paymentIntent: string }): Promise<{ amount: number; amountRefunded: number; currency: string }> {
   const send = options.fetch;
-  const response = await send(`https://api.stripe.com/v1/payment_intents/${encodeURIComponent(options.paymentIntent)}?expand[]=latest_charge`, {
+  // The charges list, filtered by payment: it reads the same on every Stripe API version (a payment
+  // intent's `latest_charge` only exists from 2022-11-15 on, and accounts can be on older ones).
+  const response = await send(`https://api.stripe.com/v1/charges?payment_intent=${encodeURIComponent(options.paymentIntent)}&limit=10`, {
     headers: { Authorization: `Bearer ${options.secretKey}` },
   });
-  const json = (await response.json()) as { latest_charge?: { amount?: number; amount_refunded?: number; currency?: string } | null; error?: { message?: string } };
-  const charge = json.latest_charge;
-  if (!response.ok || !charge || typeof charge.amount !== "number") throw new Error(json.error?.message ?? `Stripe answered ${response.status}`);
+  type Charge = { amount?: number; amount_refunded?: number; currency?: string; paid?: boolean; status?: string };
+  const json = (await response.json()) as { data?: Charge[]; error?: { message?: string } };
+  const charge = json.data?.find((c) => c.paid !== false && c.status !== "failed");
+  if (!response.ok || !charge || typeof charge.amount !== "number") throw new Error(json.error?.message ?? `Stripe answered ${response.status} with no paid charge`);
   return { amount: charge.amount, amountRefunded: charge.amount_refunded ?? 0, currency: charge.currency ?? "usd" };
 }
 
