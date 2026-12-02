@@ -213,7 +213,7 @@ export function createFreeApp(deps: FreeAppDeps) {
   // What the TURN relay costs, so the live lesson page can say so before anyone pays.
   app.get("/free/turn", (c) => {
     c.header("Cache-Control", "no-store");
-    return c.json({ available: Boolean(deps.turn && deps.ledger), hourMicro: toMicro(config.billing.turnHourUsd), dailyHours: config.billing.turnDailyHours });
+    return c.json({ available: Boolean(deps.turn && deps.ledger), hourMicro: toMicro(config.billing.turnHourUsd), creditsPerUsd: config.billing.creditsPerUsd, dailyHours: config.billing.turnDailyHours });
   });
 
   // One hour of TURN relay for a live lesson, paid from credits up front. The relay is the only part
@@ -270,10 +270,11 @@ export function createFreeApp(deps: FreeAppDeps) {
     c.header("Cache-Control", "no-store");
     const purchasesOpen = purchasesAreOpen(c.get("uid"));
     const packs = purchasesOpen ? config.billing.packs : [];
-    if (!deps.ledger) return c.json({ enabled: false, purchasesOpen, packs, balanceMicro: 0, reservedMicro: 0, availableMicro: 0, history: [] });
+    const { creditsPerUsd } = config.billing;
+    if (!deps.ledger) return c.json({ enabled: false, purchasesOpen, packs, creditsPerUsd, balanceMicro: 0, reservedMicro: 0, availableMicro: 0, history: [] });
     const uid = c.get("uid");
     const [balance, history] = await Promise.all([deps.ledger.balance(uid), deps.ledger.history(uid, 50)]);
-    return c.json({ enabled: true, purchasesOpen, packs, ...balance, history: history.map(({ uid: _uid, ...entry }) => entry) });
+    return c.json({ enabled: true, purchasesOpen, packs, creditsPerUsd, ...balance, history: history.map(({ uid: _uid, ...entry }) => entry) });
   });
 
   // Refund unused credit (decision 13): on request, or because the account is being deleted. The
@@ -313,8 +314,8 @@ export function createFreeApp(deps: FreeAppDeps) {
         uid: c.get("uid"),
         pack,
         automaticTax: config.billing.automaticTax,
-        successUrl: `${origin}/settings?credits=bought#ai`,
-        cancelUrl: `${origin}/settings?credits=cancelled#ai`,
+        successUrl: `${origin}/settings?credits=bought#billing`,
+        cancelUrl: `${origin}/settings?credits=cancelled#billing`,
       });
       // What was sold, so the payment can be checked against it when Stripe reports it paid.
       await deps.payments!.recordCheckout({ id: session.id, uid: c.get("uid"), pack: pack.id, creditMicro: pack.creditMicro, priceCents: pack.priceCents, currency: "usd" }, now().getTime());

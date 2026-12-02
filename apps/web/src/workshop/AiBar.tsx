@@ -5,7 +5,7 @@ import { Link } from "react-router";
 import type { KeySource, ToolSource } from "../app/ai";
 import type { LessonRecord } from "../services/lessons";
 import { AiUsage, modelName } from "../app/free-ai";
-import { ModelGuide, modelOptions } from "./ModelGuide";
+import { ModelGuide, ModelSelect } from "./ModelGuide";
 import { classes } from "../app/classes";
 import styles from "./AiBar.module.css";
 
@@ -147,20 +147,9 @@ export function AiBar(props: AiBarProps) {
               Advanced{keySource === "free" ? "" : `: ${modelName(props.model)}, ${props.effort} effort`}
             </summary>
             <div className={c("row ai-advanced-body")}>
-          <label className={c("ai-model")}>
-            <span className={c("sr-only")}>Model</span>
-            <input
-              list="ai-models"
-              data-testid="ai-model"
-              value={props.model}
-              spellCheck={false}
-              onChange={(event) => props.onModelChange(event.target.value.trim())}
-              title={price(selected) ?? "Any OpenRouter model id"}
-            />
-            <datalist id="ai-models">
-              {modelOptions(props.models).map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
-            </datalist>
-          </label>
+          <div className={c("ai-model")} title={price(selected) ?? undefined}>
+            <ModelSelect models={props.models} value={props.model} onChange={props.onModelChange} label="Model" testId="ai-model" />
+          </div>
           <ModelGuide models={props.models} current={props.model} onPick={props.onModelChange} />
           <select aria-label="Effort" data-testid="ai-effort" value={props.effort} onChange={(event) => props.onEffortChange(event.target.value as Effort)}>
             {EFFORTS.map((effort) => <option key={effort} value={effort}>{effort[0]!.toUpperCase() + effort.slice(1)} effort</option>)}

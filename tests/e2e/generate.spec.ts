@@ -49,7 +49,7 @@ test("generates through the server, then repairs a tool that fails on load", asy
   await page.goto("/new");
   await expect(page.getByTestId("ai-key")).toHaveText("Server key");
   await page.getByTestId("ai-advanced").locator("summary").click();
-  await page.getByTestId("ai-model").fill("anthropic/claude-haiku-5.5");
+  await page.getByTestId("ai-model").selectOption("anthropic/claude-haiku-5.5");
   await page.getByTestId("ai-effort").selectOption("low");
   await page.getByTestId("ai-prompt").fill("a tapping game");
   await page.getByTestId("ai-create").click();
@@ -80,7 +80,7 @@ test("changing a template saves your own copy, and the model is remembered", asy
   await expect(status(page)).toHaveText("running");
   await expect(page.getByTestId("template-banner")).toBeVisible();
   await page.getByTestId("ai-advanced").locator("summary").click();
-  await page.getByTestId("ai-model").fill("anthropic/claude-haiku-5.5");
+  await page.getByTestId("ai-model").selectOption("anthropic/claude-haiku-5.5");
   await page.getByTestId("ai-prompt").fill("add a swing control");
   await page.getByTestId("ai-refine").click();
   await expect(toolFrame(page).locator("#ok")).toHaveText("Gap Click Ramp+ works");
@@ -159,8 +159,8 @@ test("new users start on Opus 5.5 at medium, and the model guide picks a tested 
   await expect(page.getByTestId("ai-model")).toHaveValue("anthropic/claude-opus-5.5");
   await expect(page.getByTestId("ai-effort")).toHaveValue("medium");
   // Tested models are offered even when OpenRouter's list (mocked to two models) leaves them out.
-  await expect(page.locator("#ai-models option[value='moonshotai/kimi-k3']")).toHaveCount(1);
-  await expect(page.locator("#ai-models option[value='deepseek/deepseek-v4.1-flash']")).toHaveCount(1);
+  await expect(page.getByTestId("ai-model").locator("option[value='moonshotai/kimi-k3']")).toHaveCount(1);
+  await expect(page.getByTestId("ai-model").locator("option[value='deepseek/deepseek-v4.1-flash']")).toHaveCount(1);
 
   await page.getByTestId("ai-advanced").locator("summary").click();
   await page.getByTestId("model-guide-open").hover();
@@ -168,7 +168,7 @@ test("new users start on Opus 5.5 at medium, and the model guide picks a tested 
   await expect(guide).toBeVisible();
   await expect(guide).toContainText("Claude Opus 5.5");
   await expect(guide).toContainText("$4 in · $20 out per M tokens");
-  await guide.getByTestId("model-guide-item").filter({ hasText: "Kimi K3" }).getByTestId("model-guide-use").click();
+  await guide.getByTestId("model-guide-item").filter({ has: page.getByText("Kimi K3", { exact: true }) }).getByTestId("model-guide-use").click();
   await expect(guide).toBeHidden();
   await expect(page.getByTestId("ai-model")).toHaveValue("moonshotai/kimi-k3");
 });

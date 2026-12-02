@@ -17,7 +17,8 @@ import { CleanupStatus, useLessonCleanup } from "../lessons/useCleanup";
 import { LiveGate } from "./LivePage";
 import { useCall, type CallStats, type CallStatus } from "./useCall";
 import { useTranscriber } from "./useTranscriber";
-import { useIceServers } from "./useIceServers";
+import { useIceServers, type RelayOffer } from "./useIceServers";
+import { toCredits } from "../app/Credits";
 import { useSharedMetronome } from "./useSharedMetronome";
 import { canRecord, canSaveToFolder, useRecorder } from "./useRecorder";
 import styles from "./Live.module.css";
@@ -351,7 +352,7 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
   );
 }
 
-const dollars = (micro: number) => `$${(micro / 1_000_000).toFixed(2)}`;
+const relayCredits = (offer: RelayOffer) => toCredits(offer.hourMicro, offer.creditsPerUsd).toLocaleString();
 
 /**
  * Direct calls are free. When one can't connect, offer the paid relay with its price; while a bought
@@ -369,13 +370,13 @@ function RelayNote({ relay, failed }: { relay: ReturnType<typeof useIceServers>;
     <div className={c("banner")} data-testid="relay-offer">
       <p>
         <strong>Connect through the relay?</strong> It routes the call through Cloudflare when a network blocks direct calls.
-        One hour costs {dollars(offer.hourMicro)} of credit, taken now (up to {offer.dailyHours} hours a day). Only one of you needs it.
+        One hour uses {relayCredits(offer)} credits, taken now (up to {offer.dailyHours} hours a day). Only one of you needs it.
       </p>
       <div className={c("row")}>
         <button type="button" className={c("primary")} data-testid="relay-buy" disabled={relay.buying} onClick={() => void relay.buyRelay()}>
-          {relay.buying ? "Connecting…" : `Use the relay for 1 hour (${dollars(offer.hourMicro)})`}
+          {relay.buying ? "Connecting…" : `Use the relay for 1 hour (${relayCredits(offer)} credits)`}
         </button>
-        <Link to="/settings">Buy credits</Link>
+        <Link to="/settings#billing">Buy credits</Link>
       </div>
       {relay.relayError && <p className={c("error")} role="alert">{relay.relayError}</p>}
     </div>

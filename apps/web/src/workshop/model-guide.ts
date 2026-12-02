@@ -72,8 +72,44 @@ export const MODEL_GUIDE: ModelGuideEntry[] = [
     id: "google/gemini-4-carbon",
     name: "Gemini 4 Carbon",
     tag: "Alternative",
-    bestFor: "A second opinion from Google's newest model.",
+    bestFor: "A second opinion from Google.",
     watchOut: "Not in our comparison yet; early reviews of its frontend work are mixed.",
+  },
+  // Added 2 December 2026 from published reports; none of these is in our comparison yet.
+  {
+    id: "amazon/ergo-1.0",
+    name: "Amazon Ergo",
+    tag: "New · open weights",
+    bestFor: "Amazon's new coding model (released 1 December 2026). Amazon reports it leads U.S. open-weight models on its coding benchmarks, at a quarter of Opus's input price.",
+    watchOut: "Brand new and not in our comparison yet. The benchmark results are Amazon's own, and Amazon says it still trails the best closed models on first attempts.",
+  },
+  {
+    id: "moonshotai/kimi-k3.1-pro",
+    name: "Kimi K3.1 Pro",
+    tag: "Strong, cheap input",
+    bestFor: "The newer Kimi. Reported to beat Amazon Ergo on some coding benchmarks, with very cheap input tokens.",
+    watchOut: "Not in our comparison yet. Output tokens cost about as much as Kimi K3's.",
+  },
+  {
+    id: "z-ai/glm-5.3-prime",
+    name: "GLM 5.3 Prime",
+    tag: "Lower cost",
+    bestFor: "Recommended in recent guides as a lower-cost model for coding work.",
+    watchOut: "Not in our comparison yet.",
+  },
+  {
+    id: "x-ai/grok-4.7",
+    name: "Grok 4.7",
+    tag: "Alternative",
+    bestFor: "Named in recent guides among the strongest models for multi-file coding work.",
+    watchOut: "Not in our comparison yet.",
+  },
+  {
+    id: "google/gemini-4-argon",
+    name: "Gemini 4 Argon",
+    tag: "Alternative",
+    bestFor: "Named in recent guides among the strongest models for harder coding work.",
+    watchOut: "Not in our comparison yet; priced like Opus.",
   },
 ];
 

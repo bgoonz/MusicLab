@@ -161,6 +161,11 @@ export const RECOMMENDED_MODELS = [
   "anthropic/claude-haiku-5.5",
   "anthropic/claude-fable-5.2",
   "google/gemini-4-carbon",
+  "amazon/ergo-1.0",
+  "moonshotai/kimi-k3.1-pro",
+  "z-ai/glm-5.3-prime",
+  "x-ai/grok-4.7",
+  "google/gemini-4-argon",
 ];
 
 interface RawModel {

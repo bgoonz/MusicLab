@@ -10,7 +10,7 @@
 }
 .ai-input textarea:focus { outline: 2px solid var(--accent); outline-offset: 0; }
 .ai-actions { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
-.ai-model input { width: 240px; font: 13px var(--mono); }
+.ai-model { width: 320px; }
 .ai-settings { position: relative; }
 .key-button.none { border-color: var(--accent); color: var(--accent); }
 .key-button.browser::before, .key-button.server::before { content: "● "; color: var(--good); }
@@ -21,7 +21,7 @@
 .ai-lesson-pick select { padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-size: 15px; font-weight: 400; }
 .ai-lesson-pick { gap: 12px; }
 @media (max-width: 720px) {
-  .ai-actions, .ai-settings, .ai-model, .ai-model input { width: 100%; }
+  .ai-actions, .ai-settings, .ai-model { width: 100%; }
 }
 .ai-advanced { position: relative; font-size: 13px; }
 .ai-advanced summary { cursor: pointer; color: var(--muted); padding: 6px 4px; }

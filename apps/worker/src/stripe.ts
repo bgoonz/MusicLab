@@ -62,7 +62,10 @@ export async function createCheckoutSession(options: {
     ...Object.fromEntries(Object.entries(metadata).map(([k, v]) => [`metadata[${k}]`, v])),
     ...Object.fromEntries(Object.entries(metadata).map(([k, v]) => [`payment_intent_data[metadata][${k}]`, v])),
   });
-  const response = await options.fetch("https://api.stripe.com/v1/checkout/sessions", {
+  // Call fetch on its own, not as options.fetch(…): the Workers runtime refuses a fetch whose
+  // `this` is another object ("Illegal invocation").
+  const send = options.fetch;
+  const response = await send("https://api.stripe.com/v1/checkout/sessions", {
     method: "POST",
     headers: { Authorization: `Bearer ${options.secretKey}`, "Content-Type": "application/x-www-form-urlencoded" },
     body,

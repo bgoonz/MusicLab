@@ -282,7 +282,8 @@ describe("the paid TURN relay", () => {
 
   it("says what an hour costs before anyone pays", async () => {
     const response = await setup({ ledger: new CreditLedger(d1()), turn: turn().config }).request("/free/turn", { user: "a" });
-    expect(await response.json()).toEqual({ available: true, hourMicro: 1_000_000, dailyHours: 4 });
+    // creditsPerUsd: 1 credit per cent of the first pack's price ($5 for $3.57 of AI → 140 a dollar).
+    expect(await response.json()).toEqual({ available: true, hourMicro: 1_000_000, creditsPerUsd: expect.closeTo(140, 3), dailyHours: 4 });
   });
 
   it("charges an hour of credit up front for a one-hour credential", async () => {
@@ -331,7 +332,7 @@ describe("buying and spending credits", () => {
     setup({
       ledger,
       payments: payments ?? new PaymentRecords(d1()),
-      config: { billing: { live: true, holdUsd: 1, automaticTax: false, appCheck: false, turnHourUsd: 1, turnDailyHours: 4, paidModels: ["openai/gpt-6.2-sol"], paidMaxTokens: 32_000, upstreamLowUsd: 20, upstreamStopUsd: 5, packs: [{ id: "small", priceCents: 500, creditMicro: 2_500_000 }] } },
+      config: { billing: { live: true, holdUsd: 1, automaticTax: false, appCheck: false, turnHourUsd: 1, turnDailyHours: 4, paidModels: ["openai/gpt-6.2-sol"], paidMaxTokens: 32_000, upstreamLowUsd: 20, upstreamStopUsd: 5, packs: [{ id: "small", priceCents: 500, creditMicro: 2_500_000 }], creditsPerUsd: 200 } },
       stripe: { secretKey: "sk_test", webhookSecret: "whsec_test", ...(fetcher ? { fetch: fetcher } : {}) },
     });
   const checkoutFetch = (async () => Response.json({ id: "cs_1", url: "https://checkout.stripe.com/pay" })) as unknown as typeof fetch;

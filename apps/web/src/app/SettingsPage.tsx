@@ -1,18 +1,19 @@
 import { DEFAULT_PLANNER_MODEL, EFFORTS, PREFERRED_SOUNDS, THEME_MODES, type UserSettings } from "@practice-lab/protocol";
-import { useRef, useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { useEffect, useRef, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router";
 import { usePageMeta } from "./page-meta";
 import { countAll, deleteAllLessons, deleteAllRoutines, deleteAllTools, deleteEverything, downloadExport, exportAll, importAll, parseExport } from "../services/data";
 import { useAi } from "./ai";
 import { AiUsage } from "./free-ai";
-import { CreditsPanel, requestCreditRefund } from "./Credits";
+import { BillingPanel, requestCreditRefund } from "./Credits";
 import { KeySettings } from "./KeySettings";
 import { LatencySettings } from "./LatencySettings";
 import { useConfirm } from "./ConfirmDialog";
 import { useServices } from "./services";
 import { deletePublicProfile } from "../services/public-profiles";
 import { useUserSettings } from "./settings";
-import { ModelGuide, modelOptions } from "../workshop/ModelGuide";
+import { ModelGuide, ModelSelect } from "../workshop/ModelGuide";
+import { guideFor } from "../workshop/model-guide";
 import { classes } from "./classes";
 import styles from "./SettingsPage.module.css";
 
@@ -33,6 +34,9 @@ export function SettingsPage() {
   const { settings, update } = useUserSettings();
   const ai = useAi();
   const navigate = useNavigate();
+  // Plan & billing is its own view (/settings#billing): the rest of Settings is hidden while it's open.
+  const billing = useLocation().hash === "#billing";
+  useEffect(() => { if (billing) window.scrollTo(0, 0); }, [billing]);
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const importInput = useRef<HTMLInputElement>(null);
   const { confirm, dialog } = useConfirm();
@@ -73,7 +77,7 @@ export function SettingsPage() {
             <li>Your settings, and anything you published or reviewed in the community</li>
           </ul>
           <p>It can't be undone. Your OpenRouter key stays in this browser until you remove it.</p>
-          <p>Any unused AI credit you bought is refunded to the card you paid with.</p>
+          <p>Any unused credits you bought are refunded to the card you paid with.</p>
         </>
       ),
       action: "Delete my account",
@@ -121,6 +125,15 @@ export function SettingsPage() {
 
   return (
     <main className={c("page settings-page")}>
+      {billing ? (
+        <>
+          <div>
+            <Link to="/settings" className={c("muted small")} data-testid="billing-back">← All settings</Link>
+          </div>
+          <BillingPanel />
+        </>
+      ) : (
+      <>
       <div>
         <h1>Settings</h1>
         <p className={c("muted")}>
@@ -131,6 +144,7 @@ export function SettingsPage() {
       <div className={c("settings-layout")}>
         <nav className={c("settings-nav")} aria-label="Settings sections">
           {SECTIONS.map(([id, label]) => <a key={id} href={`#${id}`}>{label}</a>)}
+          {!user.isGuest && <Link to={{ hash: "billing" }} className={c("settings-nav-billing")} data-testid="nav-billing">Plan &amp; billing</Link>}
         </nav>
 
         <div className={c("settings-sections")}>
@@ -231,7 +245,6 @@ export function SettingsPage() {
             )}
             <AiUsage kind="build" explain={false} />
             <AiUsage kind="assist" />
-            <CreditsPanel />
             <div className={c("settings-grid")}>
               <label>
                 <span>Your instrument</span>
@@ -239,20 +252,17 @@ export function SettingsPage() {
                   onChange={(event) => set("instrument")(event.target.value)} />
               </label>
               <div className={c("settings-model")}>
-                <label>
+                <div className={c("settings-field")}>
                   <span>Model</span>
-                  <input type="text" list="settings-models" spellCheck={false} value={ai.model} data-testid="pref-model" onChange={(event) => ai.setModel(event.target.value.trim())} />
-                </label>
+                  <ModelSelect models={ai.models} value={ai.model} onChange={ai.setModel} label="Model" testId="pref-model" />
+                </div>
                 <ModelGuide models={ai.models} current={ai.model} onPick={ai.setModel} />
-                <datalist id="settings-models">
-                  {modelOptions(ai.models).map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
-                </datalist>
               </div>
-              <label>
+              <div className={c("settings-field")}>
                 <span>Planner model</span>
-                <input type="text" spellCheck={false} value={settings.plannerModel ?? ""} placeholder={DEFAULT_PLANNER_MODEL} data-testid="pref-planner-model"
-                  onChange={(event) => set("plannerModel")(event.target.value.trim() || null)} />
-              </label>
+                <ModelSelect models={ai.models} value={settings.plannerModel ?? ""} onChange={(id) => set("plannerModel")(id || null)} label="Planner model"
+                  testId="pref-planner-model" defaultLabel={`Default (${guideFor(DEFAULT_PLANNER_MODEL)?.name ?? DEFAULT_PLANNER_MODEL})`} />
+              </div>
               <label>
                 <span>Effort</span>
                 <select value={ai.effort} onChange={(event) => ai.setEffort(event.target.value as (typeof EFFORTS)[number])}>
@@ -355,6 +365,16 @@ export function SettingsPage() {
             </div>
           </section>
 
+          {!user.isGuest && (
+            <Link to={{ hash: "billing" }} className={c("settings-section billing-link")} data-testid="open-billing">
+              <span>
+                <strong>Plan &amp; billing</strong>
+                <span className={c("muted small")}>Your plan, credits, purchases and refunds</span>
+              </span>
+              <span aria-hidden="true">→</span>
+            </Link>
+          )}
+
           {dialog}
           {status.kind !== "idle" && (
             <p className={c(`settings-status ${status.kind}`)} role={status.kind === "error" ? "alert" : "status"} data-testid="settings-status">
@@ -364,6 +384,8 @@ export function SettingsPage() {
           <p className={c("muted small")}>Want something else here? <Link to="/feedback">Send feedback</Link>.</p>
         </div>
       </div>
+      </>
+      )}
     </main>
   );
 }

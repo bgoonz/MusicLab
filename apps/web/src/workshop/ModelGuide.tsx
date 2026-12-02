@@ -131,12 +131,88 @@ export function ModelGuide({ models, current, onPick }: {
   );
 }
 
-/** Options for a model box's datalist: OpenRouter's list, plus guide models it's missing (e.g. when the list didn't load). */
-export function modelOptions(models: ModelInfo[]) {
-  const listed = new Set(models.map((m) => m.id));
-  const extra = MODEL_GUIDE.filter((m) => !listed.has(m.id)).map((m) => ({ id: m.id, label: `★ ${m.name}` }));
-  return [
-    ...models.map((m) => ({ id: m.id, label: `${m.recommended ? "★ " : ""}${m.name}${m.inputPrice !== null ? ` · $${m.inputPrice}/$${m.outputPrice}` : ""}` })),
-    ...extra,
-  ];
+const priceLabel = (m: ModelInfo | undefined) => (m && m.inputPrice !== null && m.outputPrice !== null ? ` · $${m.inputPrice}/$${m.outputPrice}` : "");
+/** "Anthropic: Claude Opus 5.5" → "Claude Opus 5.5" (the group already says who makes it). */
+const shortName = (m: ModelInfo) => m.name.replace(/^[^:]+:\s*/, "");
+/** OpenRouter's maker name ("Anthropic" from "Anthropic: …"), else the id's prefix. */
+const maker = (m: ModelInfo) => (m.name.includes(":") ? m.name.split(":")[0]!.trim() : m.id.split("/")[0]!.replace(/^~/, ""));
+
+/**
+ * What a model picker lists: the guide's recommended models first, then every other model OpenRouter
+ * offers, grouped by maker. Batch variants are left out (they answer hours later, so they're no use
+ * for building a tool).
+ */
+export function modelChoices(models: ModelInfo[]) {
+  const byId = new Map(models.map((m) => [m.id, m]));
+  const recommended = MODEL_GUIDE.map((g) => ({ id: g.id, label: `${g.name} — ${g.tag}${priceLabel(byId.get(g.id))}` }));
+  const guided = new Set(MODEL_GUIDE.map((g) => g.id));
+  const groups = new Map<string, { id: string; label: string }[]>();
+  for (const m of models) {
+    if (guided.has(m.id) || m.id.endsWith(":batch")) continue;
+    const group = maker(m);
+    groups.set(group, [...(groups.get(group) ?? []), { id: m.id, label: `${shortName(m)}${priceLabel(m)}` }]);
+  }
+  const others = [...groups.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([group, options]) => ({ group, options: options.sort((a, b) => a.label.localeCompare(b.label)) }));
+  return { recommended, others, total: recommended.length + others.reduce((sum, g) => sum + g.options.length, 0) };
+}
+
+const CUSTOM = "__custom";
+
+/**
+ * A model picker: a real dropdown with every model (recommended ones first), and "Another model…"
+ * for typing any OpenRouter id. `defaultLabel` adds an empty first choice that means "the default".
+ */
+export function ModelSelect({ models, value, onChange, label, testId, defaultLabel }: {
+  models: ModelInfo[];
+  value: string;
+  onChange: (id: string) => void;
+  label: string;
+  testId?: string;
+  defaultLabel?: string;
+}) {
+  const choices = modelChoices(models);
+  const known = (id: string) => choices.recommended.some((o) => o.id === id) || choices.others.some((g) => g.options.some((o) => o.id === id));
+  const [typing, setTyping] = useState(false);
+  // Typing an id, or a saved id that isn't in the list (a model OpenRouter dropped, or the list didn't load).
+  const custom = typing || (value !== "" && !known(value));
+  return (
+    <div className={c("model-select")}>
+      <select
+        aria-label={label}
+        data-testid={testId}
+        value={custom ? CUSTOM : value}
+        onChange={(event) => {
+          if (event.target.value === CUSTOM) { setTyping(true); return; }
+          setTyping(false);
+          onChange(event.target.value);
+        }}
+      >
+        {defaultLabel !== undefined && <option value="">{defaultLabel}</option>}
+        <optgroup label="Recommended for building tools">
+          {choices.recommended.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+        </optgroup>
+        {choices.others.map((g) => (
+          <optgroup key={g.group} label={g.group}>
+            {g.options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+          </optgroup>
+        ))}
+        <option value={CUSTOM}>Another model (type its id)…</option>
+      </select>
+      {custom && (
+        <input
+          type="text"
+          spellCheck={false}
+          aria-label={`${label} id`}
+          placeholder="e.g. anthropic/claude-opus-5.5"
+          data-testid={testId ? `${testId}-custom` : undefined}
+          defaultValue={value}
+          autoFocus={typing}
+          onBlur={(event) => { const id = event.target.value.trim(); if (id) onChange(id); }}
+          onKeyDown={(event) => { if (event.key === "Enter") { const id = event.currentTarget.value.trim(); if (id) onChange(id); } }}
+        />
+      )}
+    </div>
+  );
 }

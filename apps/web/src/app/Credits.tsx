@@ -1,23 +1,46 @@
 import { appCheckHeaders } from "../services/app-check";
 import { useEffect, useState } from "react";
+import { Link } from "react-router";
 import { FREE_API } from "../services/generation";
+import { useAi } from "./ai";
 import { useServices } from "./services";
 import { classes } from "./classes";
+import styles from "./Billing.module.css";
 
-const c = classes();
+const c = classes(styles);
+
+interface HistoryEntry {
+  id: string;
+  kind: string;
+  amountMicro: number;
+  ref?: string | null;
+  note: string | null;
+  createdAt: number;
+}
 
 interface CreditsState {
   enabled: boolean;
   purchasesOpen: boolean;
   packs: { id: string; priceCents: number; creditMicro: number }[];
+  /** Credits shown for each dollar of model cost: 1 credit per cent a pack costs. */
+  creditsPerUsd?: number;
   availableMicro: number;
-  history: { id: string; kind: string; amountMicro: number; note: string | null; createdAt: number }[];
+  history: HistoryEntry[];
 }
 
 /** Benchmarked cost of one tool on Claude Opus 5.5 at medium effort (model-guide.ts). */
 const OPUS_BUILD_MICRO = 170_000;
-const dollars = (micro: number) => `$${(micro / 1_000_000).toFixed(2)}`;
 const builds = (micro: number) => Math.floor(micro / OPUS_BUILD_MICRO);
+const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
+const count = (n: number) => n.toLocaleString();
+
+/**
+ * Credits as people see them. The ledger keeps model cost in millionths of a dollar; on screen that
+ * becomes credits, 1 for each cent a pack costs, so a $5 pack is 500 credits.
+ */
+export function toCredits(micro: number, creditsPerUsd = 100) {
+  return Math.round((micro / 1_000_000) * creditsPerUsd);
+}
 
 /** Set aside all unused credit to be refunded (decision 13). The amount, or null when there was none. */
 export async function requestCreditRefund(idToken: string | null, reason: "requested" | "account_deleted", note = ""): Promise<number | null> {
@@ -31,30 +54,44 @@ export async function requestCreditRefund(idToken: string | null, reason: "reque
   return ((await response.json()) as { amountMicro?: number }).amountMicro ?? null;
 }
 
+function describe(entry: HistoryEntry) {
+  switch (entry.kind) {
+    case "purchase": return "Credit pack";
+    case "usage": return entry.ref?.startsWith("turn:") ? "Live-lesson relay, 1 hour" : "AI request";
+    case "refund": return "Refunded to your card";
+    case "grant": return "Added by Practice Lab";
+    default: return entry.note ? entry.note[0]!.toUpperCase() + entry.note.slice(1) : "Adjustment";
+  }
+}
+
 /**
- * AI credits (phase 19): the balance, what packs cost, and the ledger. Credits pay for hosted AI
- * after the free allowance; bring-your-own-key stays free. Hidden when billing isn't set up.
+ * Plan & billing: what you have (your plan's free allowance and your credits), what you can buy,
+ * and every change to your credits. Credits pay for hosted AI after the free allowance and for the
+ * live-lesson relay; your own OpenRouter key always comes first.
  */
-export function CreditsPanel() {
+export function BillingPanel() {
   const { auth, user } = useServices();
+  const ai = useAi();
   const [state, setState] = useState<CreditsState | null>(null);
+  const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [refund, setRefund] = useState<"idle" | "confirm" | "busy" | number>("idle");
   const returned = new URLSearchParams(location.search).get("credits");
 
   useEffect(() => {
-    if (!FREE_API || user.isGuest) return;
+    if (!FREE_API || user.isGuest) { setLoaded(true); return; }
     let live = true;
     void auth.idToken().then(async (token) => {
       if (!token) return;
       const response = await fetch(`${FREE_API}/free/credits`, { headers: { Authorization: `Bearer ${token}` } });
       if (live && response.ok) setState((await response.json()) as CreditsState);
-    }).catch(() => {});
+    }).catch(() => {}).finally(() => { if (live) setLoaded(true); });
     return () => { live = false; };
   }, [auth, user]);
 
-  if (!state?.enabled || (!state.purchasesOpen && state.availableMicro === 0 && state.history.length === 0)) return null;
+  const rate = state?.creditsPerUsd ?? 100;
+  const credits = (micro: number) => toCredits(micro, rate);
 
   async function askRefund() {
     setRefund("busy");
@@ -87,70 +124,155 @@ export function CreditsPanel() {
     }
   }
 
-  return (
-    <div data-testid="credits">
-      <h3>AI credits</h3>
-      {returned === "bought" && <p className={c("small")} role="status">Thanks! Your credits appear here as soon as the payment is confirmed (usually a few seconds; reload if not).</p>}
-      <p>
-        <strong>{dollars(state.availableMicro)}</strong> of AI usage left
-        <span className={c("muted small")}> · about {builds(state.availableMicro)} tool builds on Claude Opus 5.5</span>
-      </p>
-      {state.availableMicro < 2 * OPUS_BUILD_MICRO && (state.history.length > 0 || state.availableMicro > 0) && (
-        <p className={c("small warn")} role="status" data-testid="credits-low">
-          {state.availableMicro === 0 ? "You're out of credits." : "Credits are running low (fewer than 2 builds on Opus)."}{" "}
-          {state.purchasesOpen ? "Buy a pack below, use a cheaper model, or add your own OpenRouter key." : "Use a cheaper model or add your own OpenRouter key."}
-        </p>
-      )}
-      <div className={c("small")} data-testid="credits-explainer">
-        <strong>How paying for AI works</strong>
-        <ol>
-          <li><strong>Your own OpenRouter key comes first.</strong> If you've added one, every AI request uses it and OpenRouter bills you directly. Your free allowance and credits aren't touched.</li>
-          <li><strong>Then your free allowance</strong>, on the models Practice Lab offers.</li>
-          <li><strong>Then credits</strong>, on the model you choose. You're charged exactly what the model cost, shown in the history below; a request that fails costs nothing.</li>
-        </ol>
-        <p className={c("muted")}>
-          Packs cost what the AI costs plus 40%, which pays for card fees and running the site. Credits never expire. Ask for a refund of unused
-          credit any time, and it's refunded automatically if you delete your account. Sales tax is added at checkout where it applies.
-        </p>
-      </div>
-      {state.purchasesOpen && (
-        <div className={c("row")}>
-          {state.packs.map((pack) => (
-            <button key={pack.id} type="button" disabled={Boolean(busy)} data-testid={`buy-${pack.id}`} onClick={() => void buy(pack.id)}>
-              {busy === pack.id ? "Opening checkout…" : `${dollars(pack.priceCents * 10_000)} for ${dollars(pack.creditMicro)} of AI (~${builds(pack.creditMicro)} builds)`}
-            </button>
-          ))}
+  if (user.isGuest) {
+    return (
+      <div className={c("billing")} data-testid="billing">
+        <BillingHeader />
+        <div className={c("billing-card")}>
+          <p>Your plan and credits belong to your account.</p>
+          {auth.canSignIn && <button type="button" className={c("primary")} onClick={() => void auth.signIn().catch(() => {})}>Sign in with Google</button>}
         </div>
-      )}
-      {state.purchasesOpen && <p className={c("muted small")}>The difference between the price and the AI usage covers card fees, the AI provider's fee and running Practice Lab. Payments go through Stripe.</p>}
-      {error && <p className={c("error small")} role="alert">{error}</p>}
-      {state.availableMicro > 0 && (
-        <p className={c("small")}>
-          {refund === "idle" && <button type="button" className={c("link")} data-testid="refund-request" onClick={() => setRefund("confirm")}>Request a refund of unused credit</button>}
-          {refund === "confirm" && (
-            <>
-              Refund {dollars(state.availableMicro)} of unused credit? It's removed from your balance now and refunded to the card you paid with within 10 days.{" "}
-              <button type="button" data-testid="refund-confirm" onClick={() => void askRefund()}>Yes, refund it</button>{" "}
-              <button type="button" className={c("link")} onClick={() => setRefund("idle")}>Cancel</button>
-            </>
+      </div>
+    );
+  }
+
+  const free = ai.free;
+  const ownKey = ai.keySource !== "none";
+  const balance = state?.availableMicro ?? 0;
+
+  return (
+    <div className={c("billing")} data-testid="billing">
+      <BillingHeader />
+      {returned === "bought" && <p className={c("billing-notice")} role="status">Thanks for your purchase. Your credits appear below as soon as Stripe confirms the payment, usually within a few seconds. Reload if they don't.</p>}
+      {returned === "cancelled" && <p className={c("billing-notice")} role="status">Checkout was cancelled. You weren't charged.</p>}
+
+      <div className={c("billing-summary")}>
+        <section className={c("billing-card")} aria-labelledby="plan-title">
+          <span className={c("billing-label")} id="plan-title">Your plan</span>
+          <strong className={c("billing-value")}>Free</strong>
+          {ownKey ? (
+            <p className={c("muted small")}>You've added your own OpenRouter key, so AI requests use it and OpenRouter bills you directly. Your free allowance and credits aren't used.</p>
+          ) : free ? (
+            <ul className={c("billing-meters")}>
+              <Meter label="Tool builds" left={free.remaining} total={free.limit} />
+              <Meter label="Lesson notes and planner requests" left={free.assists.remaining} total={free.assists.limit} />
+            </ul>
+          ) : (
+            <p className={c("muted small")}>Includes free tool builds and AI requests to get you started.</p>
           )}
-          {refund === "busy" && "Sending…"}
-        </p>
-      )}
-      {typeof refund === "number" && <p className={c("small")} role="status">Refund requested for {dollars(refund)}. It goes back to your card within 10 days.</p>}
-      {state.history.length > 0 && (
-        <details>
-          <summary className={c("small")}>History</summary>
-          <ul className={c("small")}>
-            {state.history.map((entry) => (
-              <li key={entry.id}>
-                {new Date(entry.createdAt).toLocaleDateString()} · {entry.kind} · {entry.amountMicro > 0 ? "+" : "−"}{dollars(Math.abs(entry.amountMicro))}
-                {entry.note ? ` · ${entry.note}` : ""}
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
+        </section>
+
+        <section className={c("billing-card")} aria-labelledby="credits-title" data-testid="credits">
+          <span className={c("billing-label")} id="credits-title">Credits</span>
+          <strong className={c("billing-value")} data-testid="credits-balance">{loaded ? count(credits(balance)) : "…"}</strong>
+          <p className={c("muted small")}>
+            {balance > 0 ? `About ${builds(balance)} tool builds on Claude Opus 5.5. Credits never expire.` : "Credits pay for AI once your free allowance is used. They never expire."}
+          </p>
+          {state && balance === 0 && state.history.length > 0 && <p className={c("small warn")} role="status" data-testid="credits-low">You're out of credits.</p>}
+        </section>
+      </div>
+
+      <section className={c("billing-section")} aria-labelledby="buy-title">
+        <h3 id="buy-title">Buy</h3>
+        <ul className={c("billing-options")}>
+          {state?.purchasesOpen && state.packs.map((pack) => (
+            <li key={pack.id} className={c("billing-option")}>
+              <div>
+                <strong>{count(pack.priceCents)} credits</strong>
+                <span className={c("muted small")}>About {builds(pack.creditMicro)} tool builds</span>
+              </div>
+              <span className={c("billing-price")}>{money(pack.priceCents)}</span>
+              <button type="button" className={c("primary")} disabled={Boolean(busy)} data-testid={`buy-${pack.id}`} onClick={() => void buy(pack.id)}>
+                {busy === pack.id ? "Opening checkout…" : "Buy"}
+              </button>
+            </li>
+          ))}
+          {loaded && !state?.purchasesOpen && (
+            <li className={c("billing-option muted")}>
+              <div>
+                <strong>Credit packs</strong>
+                <span className={c("small")}>Buying credits isn't open yet.</span>
+              </div>
+            </li>
+          )}
+          <li className={c("billing-option muted")} data-testid="membership-soon">
+            <div>
+              <strong>Membership</strong>
+              <span className={c("small")}>A monthly plan with more included. Coming later.</span>
+            </div>
+            <span className={c("billing-badge")}>Coming soon</span>
+          </li>
+        </ul>
+        {state?.purchasesOpen && <p className={c("muted small")}>Sales tax is added at checkout where it applies. Payments are handled by Stripe; Practice Lab never sees your card.</p>}
+        {error && <p className={c("error small")} role="alert">{error}</p>}
+      </section>
+
+      <section className={c("billing-section")} aria-labelledby="uses-title">
+        <h3 id="uses-title">How credits are used</h3>
+        <ol className={c("small")} data-testid="credits-explainer">
+          <li><strong>Your own OpenRouter key comes first.</strong> With one added, AI uses it and OpenRouter bills you; credits aren't touched.</li>
+          <li><strong>Then your plan's free allowance.</strong></li>
+          <li><strong>Then credits</strong>, for building and changing tools, lesson notes and the planner, and the live-lesson relay when a direct call can't connect. Each request uses credits according to the model and how much work it does, and a request that fails uses none.</li>
+        </ol>
+      </section>
+
+      <section className={c("billing-section")} aria-labelledby="activity-title">
+        <h3 id="activity-title">Activity</h3>
+        {state && state.history.length > 0 ? (
+          <table className={c("billing-table")} data-testid="credits-history">
+            <thead><tr><th>Date</th><th>What</th><th className={c("num")}>Credits</th></tr></thead>
+            <tbody>
+              {state.history.map((entry) => (
+                <tr key={entry.id}>
+                  <td>{new Date(entry.createdAt).toLocaleDateString()}</td>
+                  <td>{describe(entry)}</td>
+                  <td className={c("num", entry.amountMicro > 0 && "plus")}>{entry.amountMicro > 0 ? "+" : "−"}{count(Math.abs(credits(entry.amountMicro)))}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <p className={c("muted small")}>{loaded ? "Nothing yet. Purchases and the credits each request uses appear here." : "Loading…"}</p>
+        )}
+        {balance > 0 && (
+          <p className={c("small")}>
+            {refund === "idle" && <button type="button" className={c("link")} data-testid="refund-request" onClick={() => setRefund("confirm")}>Request a refund of unused credits</button>}
+            {refund === "confirm" && (
+              <>
+                Refund your {count(credits(balance))} unused credits ({money(credits(balance))})? They're removed from your balance now, and the money goes back to the card you paid with within 10 days.{" "}
+                <button type="button" data-testid="refund-confirm" onClick={() => void askRefund()}>Yes, refund them</button>{" "}
+                <button type="button" className={c("link")} onClick={() => setRefund("idle")}>Cancel</button>
+              </>
+            )}
+            {refund === "busy" && "Sending…"}
+          </p>
+        )}
+        {typeof refund === "number" && <p className={c("small")} role="status">Refund requested for {count(credits(refund))} credits ({money(credits(refund))}). It goes back to your card within 10 days.</p>}
+      </section>
     </div>
+  );
+}
+
+function BillingHeader() {
+  return (
+    <div className={c("billing-header")}>
+      <h1>Plan &amp; billing</h1>
+      <p className={c("muted")}>What you have, what's left, and what you can buy. Questions about a payment? <Link to="/feedback">Contact us</Link>.</p>
+    </div>
+  );
+}
+
+function Meter({ label, left, total }: { label: string; left: number; total: number }) {
+  const share = total > 0 ? Math.max(0, Math.min(1, left / total)) : 0;
+  return (
+    <li>
+      <div className={c("billing-meter-label")}>
+        <span>{label}</span>
+        <span className={c("muted")}>{left} of {total} left</span>
+      </div>
+      <div className={c("billing-meter")} role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={total} aria-valuenow={left}>
+        <span style={{ width: `${share * 100}%` }} />
+      </div>
+    </li>
   );
 }

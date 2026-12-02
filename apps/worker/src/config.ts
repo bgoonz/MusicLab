@@ -26,6 +26,11 @@ export interface FreeConfig {
   billing: {
     live: boolean;
     packs: CreditPack[];
+    /**
+     * How credits are shown: 1 credit for each cent a pack costs, so a $5 pack is 500 credits and the
+     * ledger's model cost (millionths of a dollar) is never shown as money. From the first pack.
+     */
+    creditsPerUsd: number;
     /** Held from a paid request's credit while it runs; it's charged its real cost, at most this. */
     holdUsd: number;
     /** Stripe Tax on checkout (STRIPE_TAX="true"); needs Stripe Tax turned on in the dashboard. */
@@ -60,6 +65,7 @@ export function readConfig(env: Record<string, unknown>): FreeConfig {
   if (assists.length !== 1) throw new Error("FREE_ASSISTS is one model:effort:count");
   const projectId = String(env.FIREBASE_PROJECT_ID ?? "");
   if (!projectId) throw new Error("FIREBASE_PROJECT_ID is required");
+  const packs = parsePacks(String(env.CREDIT_PACKS ?? "small:500:3571429,medium:1000:7142857,large:2500:17857143"));
   return {
     limits: { builds: tiers.reduce((sum, tier) => sum + tier.builds, 0), repairsPerBuild: number("FREE_REPAIRS_PER_BUILD", 2), assists: assists[0]!.builds, failures: number("FREE_FAILURES", 6) },
     tiers,
@@ -74,7 +80,8 @@ export function readConfig(env: Record<string, unknown>): FreeConfig {
     appOrigins: String(env.APP_ORIGINS ?? "").split(",").map((o) => o.trim()).filter(Boolean),
     billing: {
       live: String(env.BILLING_LIVE ?? "") === "true",
-      packs: parsePacks(String(env.CREDIT_PACKS ?? "small:500:3571429,medium:1000:7142857,large:2500:17857143")),
+      packs,
+      creditsPerUsd: packs[0] ? packs[0].priceCents / (packs[0].creditMicro / 1_000_000) : 100,
       holdUsd: number("PAID_HOLD_USD", 1),
       automaticTax: String(env.STRIPE_TAX ?? "") === "true",
       appCheck: String(env.APP_CHECK ?? "") === "true",

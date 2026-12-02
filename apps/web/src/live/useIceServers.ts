@@ -15,6 +15,8 @@ export interface RelayOffer {
   /** Whether the relay can be bought at all (the Worker has TURN and credits set up). */
   available: boolean;
   hourMicro: number;
+  /** Credits shown per dollar of cost (1 per cent a credit pack costs), so prices show as credits. */
+  creditsPerUsd?: number;
   dailyHours: number;
 }
 

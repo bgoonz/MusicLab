@@ -1,0 +1,43 @@
+.billing { display: grid; gap: 20px; min-width: 0; }
+.billing-header { display: grid; gap: 4px; }
+.billing-header h1 { margin: 0; }
+.billing-header p { margin: 0; }
+.billing-notice { margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); }
+
+.billing-summary { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.billing-card { display: grid; gap: 8px; align-content: start; padding: 18px 20px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }
+.billing-card p { margin: 0; }
+.billing-card > button { justify-self: start; }
+.billing-label { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.billing-value { font-size: 30px; line-height: 1.1; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.billing-meters { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 12px; }
+.billing-meter-label { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; margin-bottom: 6px; }
+.billing-meter { height: 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.billing-meter > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+
+.billing-section { display: grid; gap: 12px; padding: 18px 20px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }
+.billing-section h3 { margin: 0; font-size: 16px; }
+.billing-section p, .billing-section ol { margin: 0; }
+.billing-section ol { display: grid; gap: 6px; padding-left: 20px; }
+
+.billing-options { list-style: none; margin: 0; padding: 0; display: grid; }
+.billing-option { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 16px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.billing-option:first-child { padding-top: 0; }
+.billing-option:last-child { border-bottom: 0; padding-bottom: 0; }
+.billing-option > div { display: grid; gap: 2px; }
+.billing-option button { min-width: 84px; }
+.billing-price { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.billing-badge { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: var(--surface-2); color: var(--muted); white-space: nowrap; }
+
+.billing-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.billing-table th { text-align: left; font-size: 12px; font-weight: 600; color: var(--muted); padding: 0 8px 8px 0; border-bottom: 1px solid var(--line); }
+.billing-table td { padding: 10px 8px 10px 0; border-bottom: 1px solid var(--line); }
+.billing-table tr:last-child td { border-bottom: 0; }
+.billing-table .num { text-align: right; padding-right: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.billing-table .plus { color: var(--good, inherit); font-weight: 600; }
+
+@media (max-width: 560px) {
+  .billing-option { grid-template-columns: minmax(0, 1fr) auto; }
+  .billing-option button { grid-column: 1 / -1; }
+}

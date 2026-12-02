@@ -40,4 +40,13 @@ describe("createCheckoutSession", () => {
     expect(sent).toContain(formEncode({ "metadata[uid]": "u1" }));
     expect(sent).toContain(formEncode({ "payment_intent_data[metadata][credit_micro]": "2500000" }));
   });
+
+  it("calls fetch on its own, as the Workers runtime requires", async () => {
+    // Workers throw "Illegal invocation" when fetch runs with `this` set to another object.
+    const strictFetch = async function (this: unknown) {
+      if (this !== undefined && this !== globalThis) throw new TypeError("Illegal invocation");
+      return Response.json({ id: "cs_1", url: "https://checkout.stripe.com/x" });
+    } as unknown as typeof fetch;
+    await expect(createCheckoutSession({ fetch: strictFetch, secretKey: "sk", uid: "u1", pack: { id: "small", priceCents: 500, creditMicro: 2_500_000 }, successUrl: "https://a/s", cancelUrl: "https://a/c" })).resolves.toEqual({ id: "cs_1", url: "https://checkout.stripe.com/x" });
+  });
 });
