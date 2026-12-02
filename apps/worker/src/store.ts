@@ -107,36 +107,44 @@ export class FreeStore {
       return { ok: false, reason: usedUp ? "used_up" : "busy" };
     }
 
-    await this.db.prepare("INSERT OR IGNORE INTO free_budget (period) VALUES (?)").bind(run.period).run();
-    const reserved = await this.db
-      .prepare("UPDATE free_budget SET reserved_micro = reserved_micro + ?1 WHERE period = ?2 AND spent_micro + reserved_micro + ?1 <= ?3")
-      .bind(run.reserveMicro, run.period, run.capMicro)
-      .run();
-    if (reserved.meta.changes !== 1) {
+    // One transaction: the run record is written only if the budget allows it, and the budget is
+    // reserved only if that record was written, so neither can exist without the other.
+    const [, made] = await this.db.batch([
+      this.db.prepare("INSERT OR IGNORE INTO free_budget (period) VALUES (?)").bind(run.period),
+      this.db
+        .prepare(
+          `INSERT INTO free_runs (id, uid, period, kind, reserved_micro, started_at) SELECT ?1, ?2, ?3, ?4, ?5, ?6
+           WHERE EXISTS (SELECT 1 FROM free_budget WHERE period = ?3 AND spent_micro + reserved_micro + ?5 <= ?7)`,
+        )
+        .bind(run.id, run.uid, run.period, run.kind, run.reserveMicro, run.now, run.capMicro),
+      this.db
+        .prepare("UPDATE free_budget SET reserved_micro = reserved_micro + ?1 WHERE period = ?2 AND EXISTS (SELECT 1 FROM free_runs WHERE id = ?3 AND finished_at IS NULL)")
+        .bind(run.reserveMicro, run.period, run.id),
+    ]);
+    if (made?.meta.changes !== 1) {
       await this.db.prepare("UPDATE free_users SET busy_until = 0 WHERE uid = ?").bind(run.uid).run();
       return { ok: false, reason: "budget" };
     }
-
-    await this.db
-      .prepare("INSERT INTO free_runs (id, uid, period, kind, reserved_micro, started_at) VALUES (?, ?, ?, ?, ?, ?)")
-      .bind(run.id, run.uid, run.period, run.kind, run.reserveMicro, run.now)
-      .run();
     return { ok: true };
   }
 
   /** Settle a run: charge what it cost, free the reservation and the user's slot, and count it if it worked. */
   async finish(run: { id: string; uid: string; kind: RunKind; period: string; reserveMicro: number; costMicro: number; ok: boolean; title?: string; error?: string; model?: string; outputHash?: string; now: number; releaseUser?: boolean }) {
     const counter = ({ build: "builds", repair: "repairs", assist: "assists" } as const)[run.kind];
+    // One transaction: claim the run (only while it's open) with a token, then charge the budget and
+    // count the run only if this call made the claim. A late finish and the reclaimer can't both count it.
+    const token = crypto.randomUUID();
+    const claimedHere = "EXISTS (SELECT 1 FROM free_runs WHERE id = ? AND settle_token = ?)";
     await this.db.batch([
       this.db
-        .prepare("UPDATE free_budget SET reserved_micro = MAX(0, reserved_micro - ?), spent_micro = spent_micro + ? WHERE period = ?")
-        .bind(run.reserveMicro, run.costMicro, run.period),
+        .prepare("UPDATE free_runs SET finished_at = ?, ok = ?, cost_micro = ?, title = ?, error = ?, model = COALESCE(?, model), output_hash = ?, settle_token = ? WHERE id = ? AND finished_at IS NULL")
+        .bind(run.now, run.ok ? 1 : 0, run.costMicro, run.title ?? null, run.error?.slice(0, 500) ?? null, run.model ?? null, run.outputHash ?? null, token, run.id),
       this.db
-        .prepare(`UPDATE free_users SET busy_until = CASE WHEN ? THEN 0 ELSE busy_until END, ${counter} = ${counter} + ?, failures = failures + ? WHERE uid = ?`)
-        .bind(run.releaseUser === false ? 0 : 1, run.ok ? 1 : 0, run.ok ? 0 : 1, run.uid),
+        .prepare(`UPDATE free_budget SET reserved_micro = MAX(0, reserved_micro - ?), spent_micro = spent_micro + ? WHERE period = ? AND ${claimedHere}`)
+        .bind(run.reserveMicro, run.costMicro, run.period, run.id, token),
       this.db
-        .prepare("UPDATE free_runs SET finished_at = ?, ok = ?, cost_micro = ?, title = ?, error = ?, model = COALESCE(?, model), output_hash = ? WHERE id = ? AND finished_at IS NULL")
-        .bind(run.now, run.ok ? 1 : 0, run.costMicro, run.title ?? null, run.error?.slice(0, 500) ?? null, run.model ?? null, run.outputHash ?? null, run.id),
+        .prepare(`UPDATE free_users SET busy_until = CASE WHEN ? THEN 0 ELSE busy_until END, ${counter} = ${counter} + ?, failures = failures + ? WHERE uid = ? AND ${claimedHere}`)
+        .bind(run.releaseUser === false ? 0 : 1, run.ok ? 1 : 0, run.ok ? 0 : 1, run.uid, run.id, token),
     ]);
   }
 

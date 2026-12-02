@@ -1,0 +1,35 @@
+import { describe, expect, it } from "vitest";
+import { FreeStore, RUN_TIMEOUT_MS } from "./store";
+import { d1 } from "./test-d1";
+
+const limits = { builds: 5, repairsPerBuild: 2, assists: 5, failures: 6 };
+const begin = (store: FreeStore, id: string, now: number) =>
+  store.begin({ id, uid: "u", kind: "build", period: "p", capMicro: 10_000_000, reserveMicro: 1_000_000, limits, now });
+
+describe("free runs are counted once", () => {
+  it("a second finish of the same run changes nothing", async () => {
+    const store = new FreeStore(d1());
+    expect(await begin(store, "r1", 1)).toEqual({ ok: true });
+    const done = { id: "r1", uid: "u", kind: "build" as const, period: "p", reserveMicro: 1_000_000, costMicro: 300_000, ok: true, now: 2 };
+    await store.finish(done);
+    await store.finish({ ...done, costMicro: 900_000 });
+    expect(await store.budget("p")).toEqual({ spentMicro: 300_000, reservedMicro: 0 });
+    expect((await store.usage("u")).builds).toBe(1);
+  });
+
+  it("a late finish after the reclaimer closed the run isn't counted again", async () => {
+    const store = new FreeStore(d1());
+    await begin(store, "r1", 1);
+    await store.reclaimStale(2 + RUN_TIMEOUT_MS);
+    await store.finish({ id: "r1", uid: "u", kind: "build", period: "p", reserveMicro: 1_000_000, costMicro: 200_000, ok: true, now: 3 + RUN_TIMEOUT_MS });
+    expect(await store.budget("p")).toEqual({ spentMicro: 1_000_000, reservedMicro: 0 });
+    expect((await store.usage("u")).builds).toBe(0);
+  });
+
+  it("refuses a run past the budget without leaving a reservation", async () => {
+    const store = new FreeStore(d1());
+    const result = await store.begin({ id: "big", uid: "u", kind: "build", period: "p", capMicro: 500_000, reserveMicro: 1_000_000, limits, now: 1 });
+    expect(result).toEqual({ ok: false, reason: "budget" });
+    expect(await store.budget("p")).toEqual({ spentMicro: 0, reservedMicro: 0 });
+  });
+});
