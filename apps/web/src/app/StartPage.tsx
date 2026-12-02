@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { useServices } from "./services";
 import { useAiOff } from "./settings";
 import { usePageMeta } from "./page-meta";
+import { useHiddenPaths } from "./features";
 import { workflowsFor } from "./tour";
 
 /** /start: how the parts of Practice Lab fit together, as a few workflows that link each page. */
@@ -12,7 +13,8 @@ export function StartPage() {
   );
   const aiOff = useAiOff();
   const { user } = useServices();
-  const workflows = workflowsFor({ aiOff, signedIn: !user.isGuest });
+  const hidden = useHiddenPaths();
+  const workflows = workflowsFor({ aiOff, signedIn: !user.isGuest, hidden });
 
   return (
     <main className="page start-page" data-testid="start-page">

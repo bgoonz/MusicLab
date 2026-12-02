@@ -35,7 +35,11 @@ export interface PageTip {
 export interface TourContext {
   aiOff: boolean;
   signedIn: boolean;
+  /** Addresses of unfinished features that are hidden (app/features.ts): never linked to. */
+  hidden?: readonly string[];
 }
+
+const linksHidden = (to: string, hidden: readonly string[] = []) => hidden.some((prefix) => to === prefix || to.startsWith(`${prefix}/`));
 
 /** Route patterns (":param" matches one path segment) to tips, most specific first. */
 const TIPS: [pattern: string, tip: PageTip][] = [
@@ -372,14 +376,14 @@ export function tipFor(pathname: string, context: TourContext): PageTip | null {
   return null;
 }
 
-function adapt(tip: PageTip, { aiOff, signedIn }: TourContext): PageTip | null {
+function adapt(tip: PageTip, { aiOff, signedIn, hidden }: TourContext): PageTip | null {
   // The workshop is AI only; with AI off those pages show their own "AI is off" message.
   if (aiOff && ["workshop", "workshop-edit", "history"].includes(tip.id)) return null;
   return {
     ...tip,
     body: aiOff && tip.bodyNoAi ? tip.bodyNoAi : tip.body,
     steps: tip.steps.filter((s) => !(aiOff && s.ai)),
-    pairs: tip.pairs.filter((p) => !(aiOff && p.ai) && !(p.account && !signedIn)),
+    pairs: tip.pairs.filter((p) => !(aiOff && p.ai) && !(p.account && !signedIn) && !linksHidden(p.to, hidden)),
   };
 }
 
@@ -467,10 +471,10 @@ const WORKFLOWS: Workflow[] = [
 ];
 
 /** The workflows for the /start page, with AI and account steps left out where they don't apply. */
-export function workflowsFor({ aiOff, signedIn }: TourContext): Workflow[] {
+export function workflowsFor({ aiOff, signedIn, hidden }: TourContext): Workflow[] {
   return WORKFLOWS
     .filter((w) => !(aiOff && w.ai))
-    .map((w) => ({ ...w, steps: w.steps.filter((s) => !(aiOff && s.ai)) }))
+    .map((w) => ({ ...w, steps: w.steps.filter((s) => !(aiOff && s.ai) && !linksHidden(s.to, hidden)) }))
     .map((w) => ({ ...w, needsAccount: w.account && !signedIn }));
 }
 

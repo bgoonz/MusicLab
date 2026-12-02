@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { useServices } from "./services";
 import { useUserSettings } from "./settings";
+import { useHiddenPaths } from "./features";
 import { tipFor } from "./tour";
 
 const SEEN = "practice-lab:tips-seen";
@@ -34,7 +35,8 @@ export function PageTip() {
   const { pathname } = useLocation();
   const { user } = useServices();
   const { settings, loaded, update } = useUserSettings();
-  const tip = tipFor(pathname, { aiOff: settings.aiOff, signedIn: !user.isGuest });
+  const hidden = useHiddenPaths();
+  const tip = tipFor(pathname, { aiOff: settings.aiOff, signedIn: !user.isGuest, hidden });
   const [open, setOpen] = useState(false);
 
   // Open on the first visit to this kind of page (not on the ones that fill the screen).

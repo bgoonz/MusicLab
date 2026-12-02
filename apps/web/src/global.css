@@ -10,42 +10,59 @@
  * class as :global(.name). Add a class here only when several components really share it.
  */
 :root {
-  --bg: #f6f3ee;
-  --surface: #ffffff;
-  --surface-2: #efebe4;
-  --ink: #1f1c18;
-  --muted: #6e675d;
-  --line: #e1dbd0;
-  --accent: #e4572e;
+  /* Cream paper and plum ink; the sidebar is deep plum in both themes. */
+  --bg: #faf5f1;
+  --surface: #fffdfb;
+  --surface-2: #f3eae5;
+  --ink: #2b1024;
+  --muted: #705a68;
+  --line: #e7dad6;
+  --accent: #7b2457;
   --accent-ink: #ffffff;
-  --good: #1f8a52;
-  --warn: #b7791f;
-  --bad: #cc3b3b;
+  --good: #2f7d52;
+  --warn: #a86b12;
+  --bad: #b8323f;
+  --side-bg: #3a0f2d;
+  --side-ink: #f7eaf1;
+  --side-muted: #cfb0c3;
+  --side-hover: rgb(255 255 255 / 0.07);
+  --side-active: #6f2450;
+  --side-line: rgb(255 255 255 / 0.14);
+  --serif: "DM Serif Display", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --radius: 10px;
   --mono: ui-monospace, "SF Mono", Consolas, monospace;
-  font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color: var(--ink);
   background: var(--bg);
 }
 :root[data-theme="dark"] {
-  --bg: #121110;
-  --surface: #1c1a18;
-  --surface-2: #26231f;
-  --ink: #f4efe7;
-  --muted: #a39b8f;
-  --line: #34302a;
-  --accent: #ff7a52;
-  --accent-ink: #1a0f0a;
-  --good: #4cc985;
-  --warn: #e0b050;
-  --bad: #ff6b6b;
+  --bg: #1b0f18;
+  --surface: #251520;
+  --surface-2: #301d2a;
+  --ink: #f6e9f0;
+  --muted: #b9a1b0;
+  --line: #43303d;
+  --accent: #e78bbd;
+  --accent-ink: #2b1024;
+  --good: #5fcf8f;
+  --warn: #e3b25a;
+  --bad: #ff7b86;
+  --side-bg: #13090f;
+  --side-ink: #f6e9f0;
+  --side-muted: #b398a8;
+  --side-hover: rgb(255 255 255 / 0.06);
+  --side-active: #4a1a37;
+  --side-line: rgb(255 255 255 / 0.1);
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
 body, h1, h2, p { margin: 0; }
 button {
   font: inherit; color: var(--ink); background: var(--surface);
-  border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; cursor: pointer;
+  border: 1px solid var(--line); border-radius: var(--radius); padding: 7px 14px; cursor: pointer;
 }
+h1, h2, h3 { font-family: var(--serif); font-weight: 400; letter-spacing: 0; color: var(--ink); }
+h1 { line-height: 1.1; }
 button:hover:not(:disabled) { border-color: var(--muted); }
 button:disabled { opacity: 0.5; cursor: default; }
 button.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; font-weight: 600; }
@@ -54,7 +71,7 @@ button.primary { background: var(--accent); color: var(--accent-ink); border-col
 a { color: var(--accent); }
 a.button {
   display: inline-flex; align-items: center; text-decoration: none; color: var(--ink);
-  border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; background: var(--surface);
+  border: 1px solid var(--line); border-radius: var(--radius); padding: 7px 14px; background: var(--surface);
 }
 a.button.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; font-weight: 600; }
 button.danger { color: var(--bad); }
@@ -63,7 +80,7 @@ button.danger:hover { border-color: var(--bad); }
 .error { color: var(--bad); }
 .page { max-width: 1180px; margin: 0 auto; padding: 24px; display: flex; flex-direction: column; gap: 16px; }
 .page.narrow { max-width: 640px; padding-top: 64px; }
-.page h1 { font-size: 22px; letter-spacing: -0.01em; }
+.page h1 { font-size: 34px; }
 .crumbs { font-size: 13px; color: var(--muted); margin-bottom: 2px; }
 .crumbs a { color: var(--muted); }
 .banner { padding: 10px 14px; border-radius: 12px; background: color-mix(in srgb, var(--accent) 12%, var(--surface)); border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line)); font-size: 14px; }
@@ -85,9 +102,10 @@ button.danger:hover { border-color: var(--bad); }
 .card-description { color: var(--muted); font-size: 14px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .card-meta { margin-top: auto; font-size: 12px; color: var(--muted); }
 .tool-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; flex-wrap: wrap; }
-.tool-head h1 { font-size: 28px; }
+.tool-head h1 { font-size: 34px; }
 .instructions { padding: 12px 16px; border-radius: 12px; background: var(--surface-2); font-size: 14px; }
-.tool-stage { height: max(560px, calc(100vh - 290px)); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--surface); }
+/* The stage is as tall as the tool (ToolFrame sizes it), so the whole tool shows with no scrollbar inside it. */
+.tool-stage { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--surface); }
 .pg-stopped { height: 100%; display: grid; place-content: center; justify-items: center; gap: 12px; color: var(--muted); padding: 16px; text-align: center; }
 .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .muted { color: var(--muted); }
@@ -109,7 +127,6 @@ a.button.disabled { opacity: 0.5; pointer-events: none; }
 .settings-toggle { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; }
 .page > *, .cards > *, .tool-head > * { min-width: 0; }
 .shelf-head { flex-wrap: wrap; }
-.tool-stage { height: max(560px, calc(100dvh - 290px)); }
 @media (max-width: 720px) {
   .page { padding: 16px; gap: 14px; }
   .page.narrow { padding-top: 32px; }
@@ -119,7 +136,7 @@ a.button.disabled { opacity: 0.5; pointer-events: none; }
   .cards { grid-template-columns: 1fr; }
   .tool-head h1 { font-size: 22px; }
   .tool-head .row { width: 100%; }
-  .tool-stage { height: auto; border-radius: 12px; }
+  .tool-stage { border-radius: 12px; }
   .lesson-fields > label { flex: 1 1 100%; }
 }
 /* Phones: the exercise comes first; the tool's actions (Customize, Change, Export) follow it. */

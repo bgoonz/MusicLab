@@ -31,11 +31,8 @@
 }
 .listening button { padding: 2px 10px; font-size: 12px; color: #b42318; background: #fff; border: 0; }
 .listening-dot { width: 8px; height: 8px; border-radius: 50%; background: #fff; animation: pulse 1.2s ease-in-out infinite; }
-@media (max-width: 720px) {
-  :global(.tool-stage) .tool-frame { height: auto; }
-  :global(.tool-stage) .tool-frame-host {
-    flex: none;
-    height: max(420px, calc(100dvh - 160px), var(--content-height, 0px));
-  }
-}
+/* On a page, the frame grows to the tool's own height (reported by the sandbox), so the page scrolls
+   and the tool never shows a scrollbar of its own. Until the tool reports, it gets most of the screen. */
+:global(.tool-stage) .tool-frame { height: auto; }
+:global(.tool-stage) .tool-frame-host { flex: none; height: var(--content-height, max(420px, calc(100dvh - 290px))); min-height: 240px; }
 @keyframes pulse { 50% { opacity: 0.3; } }

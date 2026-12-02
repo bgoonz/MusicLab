@@ -1,50 +1,10 @@
-.app-header {
-  position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 24px;
-  padding: 10px 24px; border-bottom: 1px solid var(--line);
-  background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(8px);
+/* A sidebar on the left and the page beside it; on phones the sidebar becomes a bar on top. */
+.app { display: grid; grid-template-columns: 236px minmax(0, 1fr); align-items: start; }
+.app-main { min-width: 0; min-height: 100vh; display: flex; flex-direction: column; }
+.app-main > footer { margin-top: auto; }
+@media (max-width: 960px), (max-height: 500px) {
+  .app { grid-template-columns: minmax(0, 1fr); }
 }
-.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; color: var(--ink); text-decoration: none; }
-.brand-mark { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); }
-.app-nav { display: flex; gap: 4px; flex: 1; }
-.app-nav a { color: var(--muted); text-decoration: none; padding: 6px 12px; border-radius: 999px; font-weight: 500; }
-.app-nav a:hover { color: var(--ink); }
-.app-nav a.active { color: var(--ink); background: var(--surface-2); }
-.app-footer { display: flex; gap: 20px; justify-content: center; padding: 28px 24px 36px; color: var(--muted); font-size: 13px; }
+.app-footer { display: flex; gap: 24px; justify-content: flex-start; border-top: 1px solid var(--line); margin: 0 24px; padding: 28px 24px 36px; color: var(--muted); font-size: 13px; }
 .app-footer { flex-wrap: wrap; row-gap: 10px; }
 .app-footer a, .app-footer span { color: var(--muted); white-space: nowrap; }
-.header-menu { display: flex; align-items: center; gap: 24px; flex: 1; min-width: 0; }
-.app-nav { flex: 0 1 auto; }
-.all-pages { position: relative; margin-right: auto; }
-.all-button { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; font-weight: 500; }
-.all-panel { display: none; position: absolute; top: calc(100% + 8px); left: 0; z-index: 6; min-width: 420px; padding: 14px 16px; gap: 14px 24px;
-  grid-template-columns: repeat(3, minmax(0, 1fr)); background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 12px 24px rgb(0 0 0 / 0.2); }
-.all-pages.open .all-panel { display: grid; }
-.all-group { display: grid; gap: 2px; align-content: start; }
-.all-title { font-size: 12px; color: var(--muted); padding: 0 8px 4px; }
-.all-group a { color: var(--ink); text-decoration: none; padding: 6px 8px; border-radius: 8px; white-space: nowrap; }
-.all-group a:hover, .all-group a.active { background: var(--surface-2); }
-.menu-button { display: none; }
-@media (max-width: 960px) {
-  .app-header { gap: 8px 12px; padding: 8px 16px; }
-  .brand { flex: 1; min-width: 0; white-space: nowrap; }
-  .menu-button { display: inline-flex; align-items: center; justify-content: center; order: 3; }
-  .header-menu {
-    display: none; position: absolute; top: 100%; left: 0; right: 0; flex-direction: column; align-items: stretch;
-    gap: 8px; padding: 8px 16px 14px; background: var(--surface); border-bottom: 1px solid var(--line);
-    box-shadow: 0 12px 24px rgb(0 0 0 / 0.25); max-height: calc(100dvh - 60px); overflow-y: auto;
-  }
-  .app-header.menu-open .header-menu { display: flex; }
-  .app-nav { display: none; }
-  .all-pages { margin: 0; }
-  .all-button { display: none; }
-  .all-panel { display: grid; position: static; min-width: 0; padding: 0; border: 0; box-shadow: none; grid-template-columns: minmax(0, 1fr); gap: 10px; }
-  .all-group a { padding: 10px 14px; border-radius: 12px; font-size: 16px; }
-  .app-nav a, .header-menu .settings-link { padding: 12px 14px; border-radius: 12px; font-size: 16px; font-weight: 500; }
-  .header-menu .settings-link.active { background: var(--surface-2); }
-  .theme-button { align-self: flex-start; }
-}
-@media (max-height: 500px) {
-  .app-header { position: relative; }
-}
-.settings-link { color: var(--muted); text-decoration: none; padding: 6px 4px; font-size: 14px; }
-.settings-link:hover, .settings-link.active { color: var(--ink); }
