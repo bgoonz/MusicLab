@@ -129,8 +129,8 @@ test("the planner proposes changes that apply only when accepted", async ({ page
 
 /** Drags with real mouse moves (Playwright's dragTo sometimes doesn't start an HTML drag). */
 async function drag(page: Page, from: Locator, to: Locator) {
-  // The tray sits right above the week, so with it in view the top of every day is too.
-  await from.scrollIntoViewIfNeeded();
+  // The tray sits right above the week, so with it at the top of the window the top of every day is in view too.
+  await from.evaluate((element) => element.scrollIntoView({ block: "start" }));
   const a = (await from.boundingBox())!;
   const b = (await to.boundingBox())!;
   await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
@@ -170,9 +170,10 @@ test("a routine card under the week can be dragged onto a day too", async ({ pag
   await withStarterRoutine(page);
   const day = page.getByTestId(`day-${today()}`);
   const card = page.getByTestId("routine-card").filter({ hasText: "10-minute warm-up" });
-  // The routines sit right under the week, above the planner.
-  const [cardBox, plannerBox] = [await card.boundingBox(), await page.getByTestId("planner").boundingBox()];
-  expect(cardBox!.y).toBeLessThan(plannerBox!.y);
+  // The planner is at the top of the page; the routines sit right under the week.
+  const [cardBox, plannerBox, dayBox] = [await card.boundingBox(), await page.getByTestId("planner").boundingBox(), await day.boundingBox()];
+  expect(plannerBox!.y).toBeLessThan(dayBox!.y);
+  expect(dayBox!.y).toBeLessThan(cardBox!.y);
   await drag(page, card, day);
   await expect(day.getByTestId("slot")).toContainText("10-minute warm-up");
   await expect(page.getByTestId("calendar-save")).toHaveText("Saved");

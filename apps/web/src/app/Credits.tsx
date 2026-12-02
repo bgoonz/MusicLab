@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { FREE_API } from "../services/generation";
 import { useAi } from "./ai";
+import { useConfirm } from "./ConfirmDialog";
+import { explainFree } from "./free-ai";
 import { useServices } from "./services";
 import { classes } from "./classes";
 import styles from "./Billing.module.css";
@@ -76,7 +78,8 @@ export function BillingPanel() {
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
-  const [refund, setRefund] = useState<"idle" | "confirm" | "busy" | number>("idle");
+  const [refund, setRefund] = useState<"idle" | "busy" | number>("idle");
+  const { confirm, dialog } = useConfirm();
   const returned = new URLSearchParams(location.search).get("credits");
 
   useEffect(() => {
@@ -92,6 +95,21 @@ export function BillingPanel() {
 
   const rate = state?.creditsPerUsd ?? 100;
   const credits = (micro: number) => toCredits(micro, rate);
+
+  async function confirmRefund() {
+    const unused = credits(balance);
+    const ok = await confirm({
+      title: `Refund ${count(unused)} unused credits?`,
+      body: (
+        <>
+          <p>Your {count(unused)} unused credits are removed from your balance now, and {money(unused)} is refunded to the card you paid with, usually within 10 days.</p>
+          <p>Credits you've already used can't be refunded. You can buy credits again any time.</p>
+        </>
+      ),
+      action: "Request refund",
+    });
+    if (ok) await askRefund();
+  }
 
   async function askRefund() {
     setRefund("busy");
@@ -159,6 +177,16 @@ export function BillingPanel() {
             </ul>
           ) : (
             <p className={c("muted small")}>Includes free tool builds and AI requests to get you started.</p>
+          )}
+          {(free || ai.freeOffer) && (
+            <details className={c("billing-details small")} data-testid="free-ai">
+              <summary>What the free plan includes</summary>
+              <ul>
+                {explainFree(free
+                  ? { limit: free.limit, tiers: free.tiers, repairsPerBuild: free.repairsPerBuild, assists: { ...free.assists, builds: free.assists.limit } }
+                  : ai.freeOffer!).map((point) => <li key={point}>{point}</li>)}
+              </ul>
+            </details>
           )}
         </section>
 
@@ -234,21 +262,31 @@ export function BillingPanel() {
         ) : (
           <p className={c("muted small")}>{loaded ? "Nothing yet. Purchases and the credits each request uses appear here." : "Loading…"}</p>
         )}
-        {balance > 0 && (
-          <p className={c("small")}>
-            {refund === "idle" && <button type="button" className={c("link")} data-testid="refund-request" onClick={() => setRefund("confirm")}>Request a refund of unused credits</button>}
-            {refund === "confirm" && (
-              <>
-                Refund your {count(credits(balance))} unused credits ({money(credits(balance))})? They're removed from your balance now, and the money goes back to the card you paid with within 10 days.{" "}
-                <button type="button" data-testid="refund-confirm" onClick={() => void askRefund()}>Yes, refund them</button>{" "}
-                <button type="button" className={c("link")} onClick={() => setRefund("idle")}>Cancel</button>
-              </>
-            )}
-            {refund === "busy" && "Sending…"}
-          </p>
-        )}
-        {typeof refund === "number" && <p className={c("small")} role="status">Refund requested for {count(credits(refund))} credits ({money(credits(refund))}). It goes back to your card within 10 days.</p>}
       </section>
+
+      {(balance > 0 || typeof refund === "number") && (
+        <section className={c("billing-section")} aria-labelledby="refund-title" data-testid="refunds">
+          <h3 id="refund-title">Refunds</h3>
+          <p className={c("muted small")}>Credits you haven't used can be refunded at any time. The money goes back to the card you paid with, usually within 10 days.</p>
+          {typeof refund === "number" ? (
+            <p className={c("billing-notice")} role="status" data-testid="refund-done">
+              Refund requested for {count(credits(refund))} credits ({money(credits(refund))}). It goes back to the card you paid with, usually within 10 days.
+            </p>
+          ) : (
+            <div className={c("billing-option")}>
+              <div>
+                <strong>{count(credits(balance))} unused credits</strong>
+                <span className={c("muted small")}>Refund value {money(credits(balance))}</span>
+              </div>
+              <span />
+              <button type="button" data-testid="refund-request" disabled={refund === "busy"} onClick={() => void confirmRefund()}>
+                {refund === "busy" ? "Requesting…" : "Request a refund"}
+              </button>
+            </div>
+          )}
+        </section>
+      )}
+      {dialog}
     </div>
   );
 }

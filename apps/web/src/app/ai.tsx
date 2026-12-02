@@ -115,7 +115,10 @@ export function AiProvider({ children }: { children: ReactNode }) {
 
   const keySource: KeySource = apiKey ? "browser" : server?.configured ? "server" : "none";
   // Tool builds carry on with the DeepSeek requests once the builds are used up (the service decides).
-  const freeUsable = Boolean(free && free.budgetOpen && !free.paused && (free.remaining > 0 || free.assists.remaining > 0));
+  // Once the free allowance is used up, the same service runs requests on the account's credits.
+  const paidReady = Boolean(free?.credits?.ready && !free.paused);
+  const freeUsable = Boolean(free && free.budgetOpen && !free.paused && (free.remaining > 0 || free.assists.remaining > 0)) || paidReady;
+  const buyOrKey = free?.credits ? "Buy credits in Settings › Plan & billing, or add your own OpenRouter key" : "Add your own OpenRouter key";
   const toolSource: ToolSource = keySource !== "none" ? keySource : freeUsable ? "free" : "none";
   const budgetBack = free ? new Date(free.resetsAt).toLocaleDateString(undefined, { month: "long", day: "numeric", timeZone: "UTC" }) : "";
   const builds = freeOffer ? freeOffer.tiers.reduce((total, tier) => total + tier.builds, 0) : 0;
@@ -128,12 +131,12 @@ export function AiProvider({ children }: { children: ReactNode }) {
       : !free.budgetOpen ? `Other new users have used up this month's free AI budget. It comes back on ${budgetBack}; until then you can add your own OpenRouter key.`
       : usedUp;
   const freeMessage = whyNot(freeUsable,
-    `You've used all your free AI: your ${free?.limit ?? builds} tool builds and their fixes, and your ${free?.assists.limit ?? 0} requests on ${free ? modelName(free.assists.model) : "the backup model"}. Add your own OpenRouter key to keep building.`,
+    `You've used all your free AI: your ${free?.limit ?? builds} tool builds and their fixes, and your ${free?.assists.limit ?? 0} requests on ${free ? modelName(free.assists.model) : "the backup model"}. ${buyOrKey} to keep building.`,
     `Sign in to get ${builds} free AI tool builds, or add your own OpenRouter key.`);
-  const assistUsable = Boolean(free && free.assists.remaining > 0 && free.budgetOpen && !free.paused);
+  const assistUsable = Boolean(free && free.assists.remaining > 0 && free.budgetOpen && !free.paused) || paidReady;
   const assistSource: ToolSource = keySource !== "none" ? keySource : assistUsable ? "free" : "none";
   const assistMessage = whyNot(assistUsable,
-    `You've used your ${free?.assists.limit ?? 0} free AI requests for lesson notes and the planner. Add your own OpenRouter key to keep using them.`,
+    `You've used your ${free?.assists.limit ?? 0} free AI requests for lesson notes and the planner. ${buyOrKey} to keep using them.`,
     `Sign in to get ${freeOffer?.assists.builds ?? 0} free AI requests for lesson notes and the planner, or add your own OpenRouter key.`);
 
   const value = useMemo<AiContextValue>(() => ({

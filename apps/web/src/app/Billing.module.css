@@ -11,6 +11,9 @@
 .billing-label { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
 .billing-value { font-size: 30px; line-height: 1.1; font-weight: 700; font-variant-numeric: tabular-nums; }
 
+.billing-details { margin-top: 4px; color: var(--muted); }
+.billing-details summary { cursor: pointer; color: var(--ink); font-weight: 500; }
+.billing-details ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 6px; }
 .billing-meters { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 12px; }
 .billing-meter-label { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; margin-bottom: 6px; }
 .billing-meter { height: 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }

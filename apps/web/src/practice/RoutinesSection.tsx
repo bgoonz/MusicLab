@@ -10,14 +10,15 @@ import { ROUTINE_TYPE } from "../calendar/drag";
 const c = classes(styles);
 
 /**
- * Your routines, where you left off, and recent sessions: the practice part of the calendar page
+ * Your routines and where you left off: the practice part of the calendar page
  * (it used to be the Today page). `refreshKey` reloads it after the calendar or planner changes data.
  */
 export function RoutinesSection({ refreshKey = 0, draggable = false }: { refreshKey?: number; /** Cards can be dragged onto the calendar. */ draggable?: boolean }) {
   const { routines, sessions, user, auth } = useServices();
   const navigate = useNavigate();
   const [list, setList] = useState<RoutineRecord[] | null>(null);
-  const [recent, setRecent] = useState<SessionRecord[]>([]);
+  // The latest session, for "Last time" (practiced days show on the calendar itself).
+  const [last, setLast] = useState<SessionRecord | null>(null);
   // A new routine is named first and only saved once it has a name.
   const [naming, setNaming] = useState(false);
   const [name, setName] = useState("");
@@ -25,15 +26,13 @@ export function RoutinesSection({ refreshKey = 0, draggable = false }: { refresh
   useEffect(() => {
     setList(null);
     void routines.list().then((all) => setList(all.sort((a, b) => (b.lastPracticedAt ?? b.updatedAt) - (a.lastPracticedAt ?? a.updatedAt))));
-    void sessions.list().then((all) => setRecent(all.sort((a, b) => b.endedAt - a.endedAt).slice(0, 6)));
+    void sessions.list().then((all) => setLast(all.sort((a, b) => b.endedAt - a.endedAt)[0] ?? null));
   }, [routines, sessions, refreshKey]);
 
   async function create(routine: RoutineRecord, then: "edit" | "play") {
     const saved = await routines.save(routine);
     navigate(then === "edit" ? `/routines/${saved.id}` : `/routines/${saved.id}/play`);
   }
-
-  const last = recent[0];
 
   return (
     <div className={c("routines-section")}>
@@ -113,23 +112,6 @@ export function RoutinesSection({ refreshKey = 0, draggable = false }: { refresh
         </div>
       )}
 
-      {recent.length > 0 && (
-        <section className={c("shelf")} aria-labelledby="history-title">
-          <div className={c("shelf-head")}><h2 id="history-title">Recent practice</h2></div>
-          <ul className={c("history")} data-testid="history">
-            {recent.map((session) => {
-              const minutes = Math.round(session.drills.reduce((sum, d) => sum + d.seconds, 0) / 60);
-              return (
-                <li key={session.id}>
-                  <strong>{session.routineTitle}</strong>
-                  <span className={c("muted small")}>{new Date(session.endedAt).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })} · {minutes} min</span>
-                  <span className={c("small")}>{session.drills.filter((d) => d.result?.summary).map((d) => `${d.title}: ${d.result!.summary}`).join(" · ")}</span>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      )}
     </div>
   );
 }

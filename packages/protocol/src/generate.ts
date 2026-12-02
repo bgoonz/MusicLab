@@ -113,6 +113,12 @@ export interface FreeStatus {
   resetsAt: string;
   /** Free requests for everything else (lesson notes, the planner). */
   assists: { limit: number; used: number; remaining: number; model: string; effort: Effort };
+  /**
+   * Paid credits (phase 19): `ready` when this account can pay for a request with credits once its
+   * free allowance is used up (billing is open to it and it has at least one request's hold).
+   * Absent from Workers without credits.
+   */
+  credits?: { ready: boolean };
 }
 
 /** Why a free build was refused. */

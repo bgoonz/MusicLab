@@ -184,7 +184,12 @@ export function createFreeApp(deps: FreeAppDeps) {
 
   app.get("/free/status", async (c) => {
     const { period, capMicro, resetsAt } = budgetPeriod(config, now());
-    const [usage, budget] = await Promise.all([store.usage(c.get("uid")), store.budget(period)]);
+    const uid = c.get("uid");
+    const [usage, budget, balance] = await Promise.all([
+      store.usage(uid),
+      store.budget(period),
+      billingFor(uid) && deps.ledger ? deps.ledger.balance(uid) : null,
+    ]);
     // The next tool build's model: its tier while builds are left, then the backup model.
     const next = usage.builds < config.limits.builds ? tierFor(config.tiers, usage.builds) : config.assists;
     const status: FreeStatus = {
@@ -205,6 +210,8 @@ export function createFreeApp(deps: FreeAppDeps) {
         model: config.assists.model,
         effort: config.assists.effort,
       },
+      // Whether credits can pay once the free allowance is used up: a paid request holds PAID_HOLD_USD.
+      ...(balance ? { credits: { ready: balance.availableMicro >= toMicro(config.billing.holdUsd) } } : {}),
     };
     c.header("Cache-Control", "no-store");
     return c.json(status);

@@ -162,6 +162,8 @@ export function CalendarPage() {
         </div>
       </div>
       {error && <p className={c("error")} role="alert">{error}</p>}
+      {/* The planner first: ask for a plan, then see it land in the week below. */}
+      {!aiOff && <PlannerChat today={today} week={week} onWeekChange={(next) => { weekRef.current = next; setWeek(next); }} onDataChange={reload} routines={routineList} />}
 
       <div className={c("calendar-layout")} onDragStartCapture={() => { setDragging(true); setNotice(""); }} onDragEndCapture={() => setDragging(false)}>
         <div className={c("calendar-main")}>
@@ -220,9 +222,8 @@ export function CalendarPage() {
               onPick={(date) => { setStart(weekStart(date)); setView("week"); }} />
           )}
         </div>
-        {/* Your routines right under the week, to drag onto it; the planner last. */}
+        {/* Your routines right under the week, to drag onto it. */}
         <RoutinesSection refreshKey={refresh} draggable={view === "week"} />
-        {!aiOff && <PlannerChat today={today} week={week} onWeekChange={(next) => { weekRef.current = next; setWeek(next); }} onDataChange={reload} routines={routineList} />}
       </div>
       {/* A refused drop is explained where you'll see it, wherever the page is scrolled. */}
       {notice && <div className={c("toast")} role="alert" data-testid="calendar-toast">{notice}</div>}

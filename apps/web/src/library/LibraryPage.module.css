@@ -25,11 +25,12 @@
 .resume-card { border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
 .resume + .hero { padding-top: 16px; }
 .browse { margin-top: 4px; }
-.search { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.search label { font-size: 14px; font-weight: 500; }
-.search input { flex: 1; min-width: 200px; max-width: 420px; }
+.search { position: relative; max-width: 560px; }
+.search-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+/* Beats the app-wide `.app input[type="search"]` padding, so the text starts after the icon. */
+:global(.app) .search input[type="search"] { width: 100%; box-sizing: border-box; padding: 11px 14px 11px 42px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); font-size: 15px; }
+.search input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
 @media (max-width: 720px) {
   .resume-cards { grid-template-columns: 1fr; }
-  .search { display: grid; gap: 6px; }
-  .search input { max-width: none; }
+  .search { max-width: none; }
 }

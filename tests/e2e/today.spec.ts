@@ -34,7 +34,7 @@ test("a routine opens each drill with its settings, collects results and ends wi
 
   await expect(page).toHaveURL(/\/calendar$/);
   await expect(page.getByTestId("pick-up")).toContainText("Try descending next time");
-  await expect(page.getByTestId("history")).toContainText("10-minute warm-up");
+  await expect(page.getByTestId("pick-up")).toContainText("10-minute warm-up");
   await expect(page.getByTestId("routines")).toContainText("Practiced");
 });
 
