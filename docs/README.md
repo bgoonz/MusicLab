@@ -29,6 +29,7 @@ Start with the **[roadmap](roadmap.md)**: what's shipped, what's open, and what 
 
 | Doc | What it's for |
 |---|---|
+| [Session handoff](session-handoff.md) | Read first, update last: current state, who is changing what, open tasks and a log, shared by every Claude session and account. |
 | [Handoff](handoff.md) | Setting up a new machine, deploying, checks, and working rules for Claude sessions. |
 | [Code architecture](code-architecture/README.md) | Eleven chapters on how the code fits together, from the sandbox to testing. |
 | [SDK reference](../packages/sdk/REFERENCE.md) | The `lab` API tools are written against (also used to teach the generator). |

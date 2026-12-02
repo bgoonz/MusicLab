@@ -1,7 +1,8 @@
 # Handoff: picking up on another computer
 
 Where `main` stands, and what a new machine (or a new Claude session) needs to carry on.
-Written 2026-11-30.
+Written 2026-11-30. For what's happening now (current state, who is changing what, open tasks), see
+[session-handoff.md](session-handoff.md), which every session updates.
 
 ## Where things stand
 

@@ -1,0 +1,130 @@
+# Session handoff
+
+The shared notebook for Claude sessions working on Practice Lab, across accounts and machines. Several
+sessions may work at once, in the same folder or on different computers, and none of them can see the
+others' conversations. This file is how they know where things stand.
+
+**Read it first. Update it last.** Setting up a computer is in [handoff.md](handoff.md); how the code fits
+together is in [code-architecture](code-architecture/README.md).
+
+## How to use this file
+
+1. **When you start:** read this file, then `git fetch`, `git status -sb` and `git log --oneline -15`.
+   Compare them with **Current state** below; commits newer than the last log entry are someone else's
+   work you haven't been told about. Check **In flight** before touching any file listed there.
+2. **Before you edit:** add a line to **In flight** with your session's label (account or machine, e.g.
+   "Bryan / Mac, desktop app") and the files or areas you're changing. Commit that line on its own if
+   another session is active, so it sees it.
+3. **While you work:** follow **Working rules**. If you find something another session should know (a
+   broken test, a gotcha, a decision), add it to **Decisions and gotchas** right away rather than at the end.
+4. **When you stop:** remove your **In flight** line, update **Current state** and **Open tasks**, and add a
+   dated entry at the top of the **Log**: what changed, the commits, what's deployed, what you didn't
+   verify. Commit this file with your last commit (staged by name).
+
+Keep it short: replace stale lines instead of adding to them, and trim log entries older than two weeks
+(git history keeps them). Never put secrets, keys, account emails or personal data here.
+
+## Current state
+
+_Last updated: 2 December 2026._
+
+- **Git:** work happens on `main`. Local `main` was 2 ahead and 2 behind `origin/main` (GitHub has an Imgbot
+  image-compression merge, PR #11, not yet pulled here). Pull or rebase before the next push; push only when
+  the person asks.
+- **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from `7a502c0`.
+- **Worker** (`practice-lab-free`, Cloudflare): deployed from `61ceeae`. D1 migrations applied through
+  `0010_free_run_settle_token.sql`.
+- **Sandbox** (https://practice-lab-sandbox.pages.dev, Cloudflare Pages): deployed by the other session on
+  1 December (includes the sandbox message budget, `bbd3224`).
+- **Payments are in test mode and switched off for everyone except staff:**
+  - `BILLING_LIVE = "false"`. The `STAFF_UIDS` Worker secret lists the owner's two accounts; only they can buy.
+  - Stripe uses the **sandbox** account (test keys in the `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`
+    secrets). Its webhook destination is "Practice Lab Worker (test)", pointing at `<worker>/stripe/webhook`
+    with the 5 events listed in [credits.md](features/credits.md). Stripe Tax is on in the sandbox with a
+    **test** New Jersey registration.
+  - Tested end to end on 1–2 December: buying a pack (with tax), spending credits on a paid request, and an
+    automatic refund of unused credits (Stripe refunds created, webhooks took nothing extra, no shortfalls).
+- **Credits are shown as credits, never as dollars of AI:** 1 credit for each cent a pack costs ($5 = 500).
+  The Worker returns `creditsPerUsd`; the ledger still stores model cost in millionths of a dollar.
+- **Refunds are automatic** (decided 2 December): unused purchased credit goes back to the card straight
+  away, tax included; Stripe failures fall back to `refund_requests` for a person. Memberships, when built:
+  cancel any time, no refund for the period already paid. See [credits.md](features/credits.md).
+- **Paid AI** may use the 13 recommended models (`PAID_MODELS` in `apps/worker/wrangler.toml`), each request
+  capped by a $1 hold (`PAID_HOLD_USD`).
+
+## In flight
+
+_Who is changing what right now. One line per session; remove yours when you've committed._
+
+- (none)
+
+## Open tasks
+
+In rough order. Mark one as yours in **In flight** before starting it.
+
+1. **Test live lessons** on the live site: two browsers signed in with two Google accounts at `/live`;
+   check camera, microphone, the transcript opt-in and the recording notice. See [live-lessons.md](features/live-lessons.md).
+2. **Turn on 30-day deletion** (Firestore TTL); the person runs this in Google Cloud Shell:
+   `for g in liveLessons transcript signals; do gcloud firestore fields ttls update expiresAt --collection-group=$g --enable-ttl --async --project=practice-lab-dev-9d0aa3; done`
+3. **OpenRouter safeguards:** auto top-up on, a spending limit on the API key, and an
+   `OPENROUTER_MANAGEMENT_KEY` secret so the admin page shows the balance (the person creates and pastes keys).
+4. **Live-lesson relay:** the `TURN_KEY_ID` and `TURN_KEY_API_TOKEN` secrets aren't set, so calls that can't
+   connect directly can't use the paid relay yet.
+5. **Benchmark the new models** (Amazon Ergo, Kimi K3.1 Pro, GLM 5.3 Prime, Grok 4.7, Gemini 4 Argon) with
+   `npm run bench`; it spends real OpenRouter money, so ask first.
+6. **Going live with payments:** the checklist in [credits.md](features/credits.md#going-live-with-payments)
+   (live Stripe keys and webhook, live Stripe Tax registrations, App Check, then `BILLING_LIVE = "true"`).
+   Stripe also showed "Payouts paused: a required task is past due"; the person should clear that.
+
+## Decisions and gotchas
+
+- **Stripe API version:** the account is on **2020-08-27**. Don't use fields that only exist in newer API
+  versions (e.g. a payment intent's `latest_charge`); read charges with `GET /v1/charges?payment_intent=…`.
+- **Workers and `fetch`:** call an injected `fetch` on its own (`const send = options.fetch; send(…)`), never
+  as `options.fetch(…)`; Workers throw "Illegal invocation". Tests use a strict fake that catches this.
+- **Deploy with the script:** `node scripts/deploy.mjs worker` applies D1 migrations first;
+  `node scripts/deploy.mjs app` compiles the Firestore rules first. It builds whatever is in the folder, so
+  deploy committed code only; if another session's uncommitted files are present, ask before deploying.
+- **Wrangler outside `apps/worker`** needs `--name practice-lab-free`, or it can't find the Worker.
+- **The dev server** on http://localhost:5173 may already be running from another session; reuse it.
+- **No money values in the UI** for credits (the person asked for this): no "$X of AI", no markup percentages.
+- **Settings › Plan & billing** (`/settings#billing`) is its own view and holds everything about paying; the
+  free-plan explanation lives there, not on the Library.
+
+## Working rules
+
+- Never open `.env`, `apps/web/.env.local` or `apps/worker/.dev.vars`, and never handle the person's keys,
+  passwords or sign-ins: they paste secrets into `wrangler secret put` and sign in themselves.
+- Commit only your own changes, staging files by name (never `git add -A`). Push and deploy only when the
+  person asks.
+- Run `npm run typecheck`, `npx vitest run`, the Worker tests (`cd apps/worker && npx vitest run`) and the
+  relevant `npx playwright test` files before committing.
+- Changes to the live database (D1 or Firestore) need the person's OK each time; write them so they apply
+  once (guard with a `WHERE` on the current state).
+- Payments, refunds and purchases on the live site happen only when the person clearly says so.
+
+## Log
+
+Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 2 December 2026 · Bryan / Mac, desktop app (billing session)
+
+- Took over payments and live-lesson testing from the "Practice Lab Mac setup" session.
+- Set `STAFF_UIDS`; created the Stripe sandbox webhook and Stripe Tax test setup (the person pasted both
+  Stripe secrets).
+- Fixed checkout ("Illegal invocation"); built **Settings › Plan & billing** (credits as credits, packs,
+  membership "coming soon", activity, refunds); a real model picker listing every OpenRouter model plus 5
+  newly researched ones; credits keep the planner and builder working after the free allowance; planner moved
+  to the top of Calendar; Recent practice removed; Library search and free-AI line tidied; **automatic
+  refunds** with the policy in the terms.
+- Commits: `c999bdc`, `f80fe1e`, `7a502c0`, `61ceeae`. Site deployed from `7a502c0`, Worker from `61ceeae`.
+  Not pushed.
+- Verified live: purchase, paid planner request, automatic refund ($26.64 across 3 test payments). Reset the
+  owner's free-AI counts after testing (2 builds, 1 request used).
+- Not verified: live lessons, the TTL setting, anything on phones.
+
+### 1 December 2026 · "Practice Lab Mac setup" session
+
+- Security and pre-deploy review: Firestore rules fixed and hardened for live lessons, credit ledger
+  migrations 0005–0010, Stripe webhook safeguards, paid-AI bounds, OpenRouter credit watch, sandbox message
+  budget, mic timing moved into the tools that listen, UI review across desktop and mobile.

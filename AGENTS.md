@@ -1,3 +1,7 @@
+# Session handoff
+
+Several sessions, on different accounts and computers, work on this project. Read `docs/session-handoff.md` first, add yourself to its **In flight** list before editing, and update it before you finish.
+
 # Sunburst UI test
 
 When the user asks for a Sunburst UI test, a Sunburst pass, or a before-and-after AI mockup of an app page, read `.claude/skills/sunburst-ui-test/SKILL.md` and follow it. Use the script there from the project root.
