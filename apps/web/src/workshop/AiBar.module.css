@@ -17,7 +17,7 @@
 .ai-status { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; min-height: 1.4em; font-size: 13px; }
 .ai-status :global(.error) { color: var(--bad); }
 .ai-status :global(.busy) { display: inline-flex; align-items: center; gap: 8px; }
-.ai-status .usage { font: 12px var(--mono); }
+.ai-status .usage { font-size: 12px; font-variant-numeric: tabular-nums; }
 .ai-lesson-pick select { padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-size: 15px; font-weight: 400; }
 .ai-lesson-pick { gap: 12px; }
 @media (max-width: 720px) {

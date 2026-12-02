@@ -214,3 +214,11 @@ a.button.disabled { opacity: 0.5; pointer-events: none; }
 
 /* Native sliders, checkboxes and radios in the theme colour. */
 input[type="range"], input[type="checkbox"], input[type="radio"], progress { accent-color: var(--accent); }
+
+/* Quieter navigation links: breadcrumbs and the page-tip actions read as UI, not as underlined web links. */
+.crumbs a { text-decoration: none; }
+.crumbs a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.page-tip button.link { text-decoration: none; padding: 4px 2px; }
+.page-tip button.link:hover { text-decoration: underline; }
+.page-tip .page-tip-title { color: var(--ink); font-weight: 500; }
+.page-tip-actions button.link { font-size: 13px; }

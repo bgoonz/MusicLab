@@ -9,4 +9,5 @@
 }
 .app-footer { display: flex; gap: 24px; justify-content: flex-start; border-top: 1px solid var(--line); margin: 0 24px; padding: 28px 24px 36px; color: var(--muted); font-size: 13px; }
 .app-footer { flex-wrap: wrap; row-gap: 10px; }
-.app-footer a, .app-footer span { color: var(--muted); white-space: nowrap; }
+.app-footer a, .app-footer span { color: var(--muted); white-space: nowrap; text-decoration: none; }
+.app-footer a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
