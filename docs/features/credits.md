@@ -45,6 +45,23 @@ Amounts are integers in millionths of a US dollar of **model cost** (what OpenRo
 - **Subscriptions** (Pro, Teacher) come after credit packs.
 - **The live-lesson relay is paid (decided 1 December).** Direct calls are free. The TURN relay, the one part of a live lesson that costs money (Cloudflare: 1,000 GB a month free, then $0.05 per GB), costs **$1 of credit per hour**, taken up front when someone chooses "Use the relay" after a direct call fails. Each purchase is a one-hour credential, and an account can buy at most **4 hours a day**. An hour of a relayed lesson is a few GB, so even past the free tier the price is several times the cost, and with packs at cost plus 40% the person pays $1.40. A failed credential request is charged nothing. Change the price and the daily limit with `TURN_HOUR_USD` and `TURN_DAILY_HOURS` in `wrangler.toml`. Code: `POST /free/turn` in `apps/worker/src/app.ts`, `live/useIceServers.ts`.
 
+## Safeguards (security audit, 1 December)
+
+- **Atomic ledger.** A hold, a settlement and a refund request are each one D1 transaction, and the database refuses reserved credit above the balance (migration 0007).
+- **Payments reconciled.** Checkout records what it sold (`stripe_checkouts`); a paid session adds credit only when it matches. Each webhook event is handled once (`stripe_events`), one payment at a time (`payment_locks`). A refund or dispute that arrives before its purchase is answered 503 so Stripe retries. Disputes take credit back and a won dispute restores it. Credit that was already spent is recorded in `credit_shortfalls` (migration 0008); check it with
+  `npx wrangler@4 d1 execute practice-lab-free --remote --command "SELECT * FROM credit_shortfalls WHERE resolved_at IS NULL"`
+- **Paid AI bounded.** Only `PAID_MODELS`, at most `PAID_MAX_TOKENS` per call, no new call after half the hold is spent, one paid request per account at a time, and each hold records the real upstream cost (migration 0009).
+- **OpenRouter credit.** OpenRouter can't be topped up with a card by API, so turn on **auto top-up** in OpenRouter's credit settings. The Worker reads the remaining credit (`GET /free/upstream`, shown on the admin page): below `UPSTREAM_LOW_USD` it warns, at `UPSTREAM_STOP_USD` paid AI pauses. To read the account balance it needs a management key (`npx wrangler@4 secret put OPENROUTER_MANAGEMENT_KEY`, created under OpenRouter → Settings → Management keys); without one it uses the API key's own credit limit, if the key has one.
+
+## Going live with payments
+
+1. Apply the migrations: `npx wrangler@4 d1 migrations apply practice-lab-free --remote` (0005 to 0009).
+2. Stripe, in test mode first: Developers → API keys, then `npx wrangler@4 secret put STRIPE_SECRET_KEY`. Developers → Webhooks → add an endpoint at `<worker URL>/stripe/webhook` with the events `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `charge.refunded`, `charge.dispute.created` and `charge.dispute.closed`; put its signing secret in `npx wrangler@4 secret put STRIPE_WEBHOOK_SECRET`.
+3. Stripe Tax: turn it on and add your registrations, then set `STRIPE_TAX = "true"`.
+4. App Check (above), then `APP_CHECK = "true"`.
+5. OpenRouter: auto top-up on, a spending limit on the API key, and the management key secret.
+6. Deploy the Worker, buy a pack with a Stripe test card, refund it, and check the balances and `credit_shortfalls`. Then switch Stripe to live keys and set `BILLING_LIVE = "true"`.
+
 ## Checks
 
 `apps/worker/src/ledger.test.ts` runs the real SQL on Node's SQLite: idempotent purchases, holds capped and settled once, insufficient holds, free failures and expiry, and refusing negative balances.

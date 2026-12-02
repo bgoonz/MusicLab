@@ -330,7 +330,7 @@ describe("buying and spending credits", () => {
     setup({
       ledger,
       payments: payments ?? new PaymentRecords(d1()),
-      config: { billing: { live: true, holdUsd: 1, automaticTax: false, appCheck: false, turnHourUsd: 1, turnDailyHours: 4, paidModels: ["openai/gpt-6.2-sol"], paidMaxTokens: 32_000, packs: [{ id: "small", priceCents: 500, creditMicro: 2_500_000 }] } },
+      config: { billing: { live: true, holdUsd: 1, automaticTax: false, appCheck: false, turnHourUsd: 1, turnDailyHours: 4, paidModels: ["openai/gpt-6.2-sol"], paidMaxTokens: 32_000, upstreamLowUsd: 20, upstreamStopUsd: 5, packs: [{ id: "small", priceCents: 500, creditMicro: 2_500_000 }] } },
       stripe: { secretKey: "sk_test", webhookSecret: "whsec_test", ...(fetcher ? { fetch: fetcher } : {}) },
     });
   const checkoutFetch = (async () => Response.json({ id: "cs_1", url: "https://checkout.stripe.com/pay" })) as unknown as typeof fetch;

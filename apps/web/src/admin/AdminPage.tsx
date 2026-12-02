@@ -637,6 +637,35 @@ function FreeBudget() {
   );
 }
 
+/**
+ * The platform's OpenRouter credit, from the Worker. Paid AI pauses at the stop level; OpenRouter's
+ * auto top-up (in its credit settings) should refill it before that.
+ */
+function UpstreamCredit() {
+  const { auth } = useServices();
+  const [credit, setCredit] = useState<{ level: "ok" | "low" | "out" | "unknown"; remainingUsd: number | null; lowUsd: number; stopUsd: number } | null | "none">(null);
+  useEffect(() => {
+    if (!FREE_API) { setCredit("none"); return; }
+    void auth.idToken().then(async (token) => {
+      const response = await fetch(`${FREE_API}/free/upstream`, { headers: { Authorization: `Bearer ${token}` } });
+      setCredit(response.ok ? await response.json() : "none");
+    }).catch(() => setCredit("none"));
+  }, [auth]);
+  if (credit === null) return <td>…</td>;
+  if (credit === "none") return <td className={c("muted")}>Not available (no Worker configured)</td>;
+  if (credit.level === "unknown" || credit.remainingUsd === null) {
+    return <td className={c("muted")} data-testid="upstream-credit">Unknown: add an OPENROUTER_MANAGEMENT_KEY secret, or a credit limit on the API key, so the Worker can see it.</td>;
+  }
+  const usd = (n: number) => `$${n.toFixed(2)}`;
+  return (
+    <td data-testid="upstream-credit" className={c(credit.level === "ok" ? "" : credit.level === "low" ? "warn" : "error")}>
+      {usd(credit.remainingUsd)} left
+      {credit.level === "low" && ` · Running low (under ${usd(credit.lowUsd)}). Check OpenRouter's auto top-up is on.`}
+      {credit.level === "out" && ` · Paid AI is paused (under ${usd(credit.stopUsd)}). Add credit on OpenRouter.`}
+    </td>
+  );
+}
+
 // ---------- deployment health ----------
 
 function Health() {
@@ -667,6 +696,10 @@ function Health() {
           <tr>
             <th>Free AI budget</th>
             <FreeBudget />
+          </tr>
+          <tr>
+            <th>OpenRouter credit</th>
+            <UpstreamCredit />
           </tr>
           <tr>
             <th>Sandbox ({SANDBOX_ORIGIN.replace(/^https?:\/\//, "")})</th>

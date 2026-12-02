@@ -1,0 +1,30 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { levelFor, resetUpstreamCache, upstreamCredit } from "./upstream";
+
+describe("OpenRouter credit watch", () => {
+  beforeEach(resetUpstreamCache);
+
+  it("grades the remaining credit", () => {
+    expect(levelFor(null, 20, 5)).toBe("unknown");
+    expect(levelFor(50, 20, 5)).toBe("ok");
+    expect(levelFor(12, 20, 5)).toBe("low");
+    expect(levelFor(4, 20, 5)).toBe("out");
+  });
+
+  it("reads the account's credits with a management key, else the key's own limit", async () => {
+    const seen: string[] = [];
+    const fetcher = (async (url: string) => {
+      seen.push(url);
+      return url.endsWith("/credits") ? Response.json({ data: { total_credits: 100, total_usage: 97 } }) : Response.json({ data: { limit_remaining: 40 } });
+    }) as unknown as typeof fetch;
+    expect(await upstreamCredit({ apiKey: "k", managementKey: "m", lowUsd: 20, stopUsd: 5, now: 1, fetch: fetcher })).toMatchObject({ level: "out", remainingUsd: 3 });
+    resetUpstreamCache();
+    expect(await upstreamCredit({ apiKey: "k", lowUsd: 20, stopUsd: 5, now: 2, fetch: fetcher })).toMatchObject({ level: "ok", remainingUsd: 40 });
+    expect(seen.at(-1)).toContain("/key");
+  });
+
+  it("doesn't block when it can't tell", async () => {
+    const fetcher = (async () => { throw new Error("offline"); }) as unknown as typeof fetch;
+    expect(await upstreamCredit({ apiKey: "k", lowUsd: 20, stopUsd: 5, now: 1, fetch: fetcher })).toMatchObject({ level: "unknown" });
+  });
+});

@@ -31,6 +31,7 @@ import { budgetPeriod, tierFor, toMicro, type FreeConfig } from "./config";
 import type { FreeStore, RunKind } from "./store";
 import type { CreditLedger } from "./ledger";
 import type { PaymentRecords } from "./payments";
+import type { UpstreamCredit } from "./upstream";
 import { createCheckoutSession, verifyStripeSignature } from "./stripe";
 import { MAX_SESSION_MS, creditedSeconds, open, sign, type CompletionCode, type StartToken } from "./codes";
 import { MODERATION_LIMITS, moderationPrompt, parseVerdict } from "./moderation";
@@ -46,6 +47,8 @@ export interface FreeAppDeps {
   turn?: { keyId: string; apiToken: string; fetch?: typeof fetch };
   /** Paid generation credits (phase 17); absent until billing is set up. */
   ledger?: CreditLedger;
+  /** Reads how much OpenRouter credit is left (paid AI stops before it runs out). */
+  upstream?: () => Promise<UpstreamCredit>;
   /** Checkout and webhook records for reconciling payments (needed to sell credit). */
   payments?: PaymentRecords;
   /** Checks App Check tokens; required on paid requests and checkout when config.billing.appCheck is on. */
@@ -241,6 +244,13 @@ export function createFreeApp(deps: FreeAppDeps) {
   });
 
   // The shared budget for this period (for the admin dashboard's alert; it holds no personal data).
+  // Whether the platform's OpenRouter credit is fine, low or out (the admin page warns on low).
+  app.get("/free/upstream", async (c) => {
+    c.header("Cache-Control", "no-store");
+    const credit = deps.upstream ? await deps.upstream() : null;
+    return c.json({ level: credit?.level ?? "unknown", remainingUsd: credit?.remainingUsd ?? null, lowUsd: config.billing.upstreamLowUsd, stopUsd: config.billing.upstreamStopUsd });
+  });
+
   app.get("/free/budget", async (c) => {
     const { period, capMicro, resetsAt } = budgetPeriod(config, now());
     const budget = await store.budget(period);
@@ -362,6 +372,9 @@ export function createFreeApp(deps: FreeAppDeps) {
     const ledger = deps.ledger!;
     const uid = c.get("uid");
     if (!(await appChecked(c))) return c.json({ error: APP_CHECK_FAILED, code: "app_check" }, 403);
+    if ((await deps.upstream?.())?.level === "out") {
+      return c.json({ error: "Paid AI is paused for a moment while Practice Lab's AI credit is topped up. Your credits are safe; try again later, or use your own OpenRouter key.", code: "upstream_out" }, 503);
+    }
     const holdId = newId();
     const holdMicro = toMicro(config.billing.holdUsd);
     const held = await ledger.hold({ id: holdId, uid, amountMicro: holdMicro, now: now().getTime(), exclusive: true });

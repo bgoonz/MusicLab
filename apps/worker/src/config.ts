@@ -43,6 +43,9 @@ export interface FreeConfig {
     paidModels: string[];
     /** Output tokens one model call in a paid request may produce, which bounds a single call's cost. */
     paidMaxTokens: number;
+    /** OpenRouter credit (USD) below which the admin page warns, and at which paid AI stops. */
+    upstreamLowUsd: number;
+    upstreamStopUsd: number;
   };
 }
 
@@ -79,6 +82,8 @@ export function readConfig(env: Record<string, unknown>): FreeConfig {
       turnDailyHours: number("TURN_DAILY_HOURS", 4),
       paidModels: String(env.PAID_MODELS ?? "").split(",").map((m) => m.trim()).filter(Boolean).concat(tiers.map((t) => t.model)).filter((m, i, all) => all.indexOf(m) === i),
       paidMaxTokens: number("PAID_MAX_TOKENS", 32_000),
+      upstreamLowUsd: number("UPSTREAM_LOW_USD", 20),
+      upstreamStopUsd: number("UPSTREAM_STOP_USD", 5),
     },
   };
 }

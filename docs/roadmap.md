@@ -2,7 +2,7 @@
 
 Practice Lab turns a lesson or an idea into a custom music practice tool. The tool is a small web app built against the Practice SDK and run in an isolated sandbox. Musicians can practice as guests, then sign in to sync their work when they want it on another device.
 
-**Before the next deploy: the checked-in Firestore rules don't compile (see [phase 21](#phase-21--security-audit-fixes)). Fix them first.**
+**Phase 21 (security audit): the release blocker and every high-priority finding are fixed as of 1 December; the medium-priority items are next.**
 
 **The branches from 1 December are merged into `main`; [pending work branches](plans/pending-work-branches.md) records what each one did and the decisions made.**
 
@@ -32,7 +32,7 @@ This roadmap covers the original rewrite and the work that followed. Phase numbe
 | 18 | [About and guides](#phase-18--about-and-guides) | Partially shipped | Expand the public About page into a demo and a guide for users and developers. |
 | 19 | [Generation credits and payments](#phase-19--generation-credits-and-payments) | Partially shipped | Build on sponsored usage with purchasable OpenRouter generation credits. |
 | 20 | [Practice-first polish and accessibility](#phase-20--practice-first-polish-and-accessibility) | Done | Fix what the 30 November hands-on audit found: resume practice fast, and make every tool work by keyboard, screen reader, and phone. |
-| 21 | [Security audit fixes](#phase-21--security-audit-fixes) | Open, first priority | Fix what the 1 December security audit found, starting with the Firestore rules that block a release. |
+| 21 | [Security audit fixes](#phase-21--security-audit-fixes) | Blocker and high-priority done; medium open | Fix what the 1 December security audit found, starting with the Firestore rules that block a release. |
 
 ## Phase details
 
@@ -202,15 +202,16 @@ An AI-driven hands-on audit (30 November 2026) checked all 17 templates, the cus
 The [1 December security audit](security/audit-2026-12-01.md) reviewed the repository at `30bb90e` (source and configuration, not the deployed services). Work through it in this order; each item links to the audit's finding, which names the files and how to verify the fix.
 
 **1. Release blocker (before any deploy)**
-- [ ] **Firestore rules don't compile.** The profile, post and username rules were merged into the middle of the live-transcript rule. Move them out, close the transcript and room matches, and compile the whole file. Add a rules compile and authorization test (emulator) to the release checks, since `scripts/deploy.mjs app` deploys Hosting only and never validates the rules.
+- [x] **Firestore rules don't compile.** Fixed and compiled with `firebase deploy --only firestore:rules --dry-run`.
+- [ ] **Rules authorization tests** in the release checks (needs the Firestore emulator, which needs Java), since `scripts/deploy.mjs app` deploys Hosting only.
 
 **2. High priority**
-- [ ] **Community tools share progress storage with your own tools.** Key a tool's saved progress by where it came from (the library record, or the publication for community previews), not by the manifest id a publisher chooses.
-- [ ] **Live lesson links.** Anyone signed in can read a room by id, and an extra guest can take an empty seat in an ended room. Use expiring invitations, participant-only reads of signaling and history, and an atomic claim of an open room.
-- [ ] **Live transcription and AI cleanup need their own opt-in**, explained before they start; recording needs a notice each participant acknowledges.
-- [ ] **Credit holds and refunds** must be single atomic steps that keep reserved credit ≤ balance (D1 batch with conditional writes).
-- [ ] **Stripe refunds and disputes**: record events durably, reconcile by payment, track unrecovered amounts, handle disputes. Keep `BILLING_LIVE` off until done.
-- [ ] **Paid AI upstream cost**: server-side model and effort limits, a per-request cost cap across repair calls, per-account and service-wide concurrency, and an OpenRouter key spending limit.
+- [x] **Community tools share progress storage with your own tools.** Key a tool's saved progress by where it came from (the library record, or the publication for community previews), not by the manifest id a publisher chooses.
+- [x] **Live lesson links.** Anyone signed in can read a room by id, and an extra guest can take an empty seat in an ended room. Use expiring invitations, participant-only reads of signaling and history, and an atomic claim of an open room.
+- [x] **Live transcription and AI cleanup need their own opt-in**, explained before they start; recording needs a notice each participant acknowledges.
+- [x] **Credit holds and refunds** must be single atomic steps that keep reserved credit ≤ balance (D1 batch with conditional writes).
+- [x] **Stripe refunds and disputes**: record events durably, reconcile by payment, track unrecovered amounts, handle disputes. Keep `BILLING_LIVE` off until done.
+- [x] **Paid AI upstream cost**: server-side model and effort limits, a per-request cost cap across repair calls, per-account and service-wide concurrency, and an OpenRouter key spending limit.
 
 **3. Medium priority**
 - [ ] Publishing check is advisory only; make publication go through a trusted path if moderation is mandatory, with atomic rate and cost reservations.

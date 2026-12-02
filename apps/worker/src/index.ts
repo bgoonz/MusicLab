@@ -7,10 +7,13 @@ import { sources } from "./sources";
 import { FreeStore, type D1Database } from "./store";
 import { CreditLedger } from "./ledger";
 import { PaymentRecords } from "./payments";
+import { upstreamCredit } from "./upstream";
 
 interface Env {
   DB: D1Database;
   OPENROUTER_API_KEY?: string;
+  /** Optional OpenRouter management key, to read the account's remaining credit. */
+  OPENROUTER_MANAGEMENT_KEY?: string;
   GITHUB_TOKEN?: string;
   TURN_KEY_ID?: string;
   TURN_KEY_API_TOKEN?: string;
@@ -46,6 +49,7 @@ export default {
       ...(env.PRACTICE_CODE_SECRET ? { codeSecret: env.PRACTICE_CODE_SECRET } : {}),
       verify: firebaseVerifier(config.firebaseProjectId),
       ...(env.APP_CHECK_PROJECT_NUMBER ? { verifyAppCheck: appCheckVerifier(String(env.APP_CHECK_PROJECT_NUMBER)) } : {}),
+      upstream: () => upstreamCredit({ apiKey: env.OPENROUTER_API_KEY!, ...(env.OPENROUTER_MANAGEMENT_KEY ? { managementKey: env.OPENROUTER_MANAGEMENT_KEY } : {}), lowUsd: config.billing.upstreamLowUsd, stopUsd: config.billing.upstreamStopUsd, now: Date.now() }),
       chat: createOpenRouterModel({ apiKey: env.OPENROUTER_API_KEY, referer: config.appOrigins[0] }),
       sources,
       ...(env.TURN_KEY_ID && env.TURN_KEY_API_TOKEN ? { turn: { keyId: env.TURN_KEY_ID, apiToken: env.TURN_KEY_API_TOKEN } } : {}),
