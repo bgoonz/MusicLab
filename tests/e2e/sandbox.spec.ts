@@ -147,6 +147,17 @@ test("forwards errors, console output and dialog notices", async ({ page }) => {
   await expect(panel).toContainText("Ignored a malformed message from the tool");
 });
 
+test("ignores a flood of messages past the overall budget", async ({ page }) => {
+  await runTool(page, toolFile("flood", `
+    <p id="ok">still here</p>
+    <script>
+      for (let i = 0; i < 2000; i++) window.parent.postMessage({ type: "junk", i }, "*");
+    </script>`));
+  await openCode(page);
+  await expect(consolePanel(page)).toContainText("extra ones are ignored");
+  await expect(toolFrame(page).locator("#ok")).toHaveText("still here");
+});
+
 test("persists saved progress between runs", async ({ page }) => {
   const counter = toolFile("counter", `
     <output id="n"></output>

@@ -86,6 +86,8 @@ export interface SandboxOptions {
 const MAX_EVENTS = 1_000;
 const MAX_REQUESTS_PER_SECOND = 10;
 const MAX_SIZES_PER_SECOND = 30;
+/** Every message of any kind, counted before it's even parsed, so a flood can't keep the app busy. */
+const MAX_MESSAGES_PER_SECOND = 300;
 
 /**
  * Owns one sandboxed iframe running one tool. Everything that arrives from the iframe is
@@ -230,8 +232,27 @@ export class SandboxController {
     return this.#requestWindow.count <= MAX_REQUESTS_PER_SECOND;
   }
 
+  #messageWindow = { start: 0, count: 0, warned: false };
+
+  /** Whether this message fits the overall budget; past it, messages are dropped unread. */
+  #withinBudget() {
+    const now = performance.now();
+    if (now - this.#messageWindow.start > 1_000) this.#messageWindow = { start: now, count: 0, warned: this.#messageWindow.warned };
+    this.#messageWindow.count += 1;
+    if (this.#messageWindow.count <= MAX_MESSAGES_PER_SECOND) return true;
+    if (!this.#messageWindow.warned) {
+      this.#messageWindow.warned = true;
+      this.#emit({ kind: "host", level: "warn", message: `The tool sent more than ${MAX_MESSAGES_PER_SECOND} messages in a second; extra ones are ignored.` });
+    }
+    return false;
+  }
+
   #onMessage = (event: MessageEvent<unknown>) => {
     if (event.source !== this.#iframe.contentWindow || this.#status === "stopped") return;
+    // The tool's lifecycle signals always get through (each is cheap to handle), so a flood of other
+    // messages can't make a working tool look hung.
+    const type = (event.data as { type?: unknown } | null)?.type;
+    if (type !== "ready" && type !== "loaded" && type !== "pong" && !this.#withinBudget()) return;
     if (event.origin !== "null") {
       this.#halt("unavailable", `The sandbox is not isolated (origin ${event.origin}). Check the iframe sandbox attribute.`);
       return;
