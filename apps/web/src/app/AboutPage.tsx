@@ -43,7 +43,7 @@ export function AboutPage() {
           </div>
           <p className={c("muted small")}>
             Every tool works like this. Keep the ones you like, put them in a routine with a few minutes each, and plan the routine
-            on your calendar. <Link to="/start">How it all fits together</Link> · <Link to="/practice/interval-ear-training">Open it full size</Link>
+            on your calendar. <Link to="/guides">How it all fits together</Link> · <Link to="/practice/interval-ear-training">Open it full size</Link>
           </p>
         </section>
       )}

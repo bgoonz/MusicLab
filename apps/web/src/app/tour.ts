@@ -1,6 +1,6 @@
 /**
  * The in-app guidance: a short tip for each page (what it's for, how to use it, and which other
- * features it works with) and the workflows on the "How it fits together" page (/start).
+ * features it works with) and the workflows on the "How it fits together" part of the Guides page (/guides).
  * Everything that depends on AI is marked, so "No AI" mode shows a version without it.
  * Keep the wording here in step with the pages when a feature changes.
  */
@@ -359,7 +359,7 @@ const TIPS: [pattern: string, tip: PageTip][] = [
     bodyNoAi: "Your default tempo, sound and clef apply to every tool, and the routine timer to every routine. You can turn page tips like this one off under Appearance.",
     steps: [{ text: "Set your default tempo, sound and clef under Practice; tools that offer them start there." }],
     pairs: [
-      { to: "/start", label: "How it fits together", why: "the whole site in one page" },
+      { to: "/guides", label: "Guides", why: "how the whole site fits together" },
     ],
   }],
 ];
@@ -470,7 +470,7 @@ const WORKFLOWS: Workflow[] = [
   },
 ];
 
-/** The workflows for the /start page, with AI and account steps left out where they don't apply. */
+/** The workflows for the Guides page, with AI and account steps left out where they don't apply. */
 export function workflowsFor({ aiOff, signedIn, hidden }: TourContext): Workflow[] {
   return WORKFLOWS
     .filter((w) => !(aiOff && w.ai))

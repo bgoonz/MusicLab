@@ -1,20 +1,25 @@
 import { Link, useParams } from "react-router";
 import { usePageMeta } from "../app/page-meta";
 import { classes } from "../app/classes";
+import { HowItFits } from "../app/StartPage";
 import { GUIDES, guideBySlug } from "./guides";
 
 const c = classes();
 
-/** /guides: every guide, musicians first. */
+/** /guides: how the site fits together, then every guide, musicians first. */
 export function GuidesPage() {
-  usePageMeta("Guides | Practice Lab", "How to build practice tools, practice with routines, turn lessons into plans, and where your data goes.");
+  usePageMeta(
+    "Guides: how Practice Lab works | Practice Lab",
+    "How tools, routines, the calendar, lessons and the community fit together, plus guides to building tools, practicing with routines, turning lessons into plans and where your data goes.",
+  );
   return (
-    <main className={c("page narrow")}>
+    <main className={c("page guides-page")}>
       <p className={c("crumbs")}><Link to="/about">About</Link></p>
       <h1>Guides</h1>
+      <HowItFits />
       {(["musicians", "developers"] as const).map((audience) => (
         <section key={audience} aria-labelledby={`guides-${audience}`}>
-          <h2 id={`guides-${audience}`}>{audience === "musicians" ? "Using Practice Lab" : "For developers"}</h2>
+          <h2 id={`guides-${audience}`}>{audience === "musicians" ? "Guides for musicians" : "For developers"}</h2>
           <ul data-testid={`guides-${audience}`}>
             {GUIDES.filter((g) => g.audience === audience).map((guide) => (
               <li key={guide.slug}>

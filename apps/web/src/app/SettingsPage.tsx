@@ -304,7 +304,7 @@ export function SettingsPage() {
                   )}
                 </span>
               </label>
-              <p className={c("muted small")}><Link to="/start">How Practice Lab fits together</Link></p>
+              <p className={c("muted small")}><Link to="/guides">How Practice Lab fits together</Link></p>
             </div>
           </section>
 

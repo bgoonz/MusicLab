@@ -164,7 +164,7 @@ export function LibraryPage() {
           <p className={c("muted")}>
             Pick a ready-made tool below, open your own, or find one in the <Link to="/community">community</Link>. Had a lesson?{" "}
             <Link to="/lessons/new">Keep your notes</Link> next to your practice. New here?{" "}
-            <Link to="/start" data-testid="hero-start">See how it all fits together</Link>.
+            <Link to="/guides" data-testid="hero-start">See how it all fits together</Link>.
           </p>
           <a href="#templates-title" className={c("button browse")} data-testid="browse-templates">Browse ready-made tools ↓</a>
         </section>
@@ -173,7 +173,7 @@ export function LibraryPage() {
           <h1 id="hero-title">What do you want to practice?</h1>
           <p className={c("muted")} id="hero-help">
             Describe it and Practice Lab builds a tool for it. Had a lesson? <Link to="/lessons/new">Paste the transcript or your notes</Link> to
-            get clean notes and a practice plan. New here? <Link to="/start" data-testid="hero-start">See how it all fits together</Link>.
+            get clean notes and a practice plan. New here? <Link to="/guides" data-testid="hero-start">See how it all fits together</Link>.
           </p>
           <form className={c("hero-form")} onSubmit={(event) => { event.preventDefault(); build(); }}>
             <textarea

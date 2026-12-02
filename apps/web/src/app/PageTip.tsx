@@ -86,7 +86,7 @@ export function PageTip() {
             </div>
           )}
           <p className="small">
-            <Link to="/start" data-testid="page-tip-start">How everything fits together →</Link>
+            <Link to="/guides" data-testid="page-tip-start">How everything fits together →</Link>
             <span className="muted"> · Turn tips off in <Link to="/settings#appearance">Settings</Link>.</span>
           </p>
         </div>

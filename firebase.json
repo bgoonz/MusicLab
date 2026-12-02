@@ -14,6 +14,13 @@
       "**/* [0-9]/**"
     ],
     "trailingSlash": false,
+    "redirects": [
+      {
+        "source": "/start",
+        "destination": "/guides",
+        "type": 301
+      }
+    ],
     "rewrites": [
       {
         "source": "/community/**",
@@ -109,10 +116,6 @@
       },
       {
         "source": "/settings",
-        "destination": "/app.html"
-      },
-      {
-        "source": "/start",
         "destination": "/app.html"
       },
       {

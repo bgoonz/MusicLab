@@ -48,7 +48,6 @@ export function Sidebar() {
     { to: "/audio", label: "Your audio", icon: "audio" },
     { to: "/discover", label: "Discover", icon: "discover" },
     ...(aiOff ? [] : [{ to: "/history", label: "Build history", icon: "history" } as Item]),
-    { to: "/start", label: "How it works", icon: "start" },
     { to: "/guides", label: "Guides", icon: "guides" },
     ...(isAdmin ? [{ to: "/admin", label: "Admin", icon: "admin", testId: "nav-admin" } as Item] : []),
   ] as Item[]).filter((item) => !isHiddenPath(item.to, hidden));

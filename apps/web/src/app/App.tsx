@@ -38,7 +38,6 @@ import styles from "./App.module.css";
 import { UpdateBanner } from "./UpdateBanner";
 import { AnnouncementBanner } from "./AnnouncementBanner";
 import { PageTip } from "./PageTip";
-import { StartPage } from "./StartPage";
 
 const c = classes(styles);
 
@@ -50,7 +49,6 @@ function Footer() {
   return (
     <footer className={c("app-footer")} data-testid="app-footer">
       <span>Practice Lab</span>
-      <Link to="/start">How it works</Link>
       <Link to="/about">About</Link>
       <Link to="/guides">Guides</Link>
       <Link to="/terms">Terms of use</Link>
@@ -112,7 +110,7 @@ export function App({ platform }: { platform: Platform }) {
                 <Route path="/practice/:slug" element={<PracticePage />} />
                 <Route path="/feedback" element={<FeedbackPage />} />
                 <Route path="/about" element={<AboutPage />} />
-                <Route path="/start" element={<StartPage />} />
+                <Route path="/start" element={<Navigate to="/guides" replace />} />
                 <Route path="/guides" element={<GuidesPage />} />
                 <Route path="/guides/:slug" element={<GuidePage />} />
                 <Route path="/terms" element={<TermsPage />} />
