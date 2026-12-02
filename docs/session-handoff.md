@@ -30,11 +30,12 @@ _Last updated: 2 December 2026._
 
 - **Git:** work happens on `main`, pushed to GitHub at `7e438d5` (2 December, including the Imgbot
   image-compression merge). Push only when the person asks.
-- **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from `7a502c0`.
+- **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from `6e097ab` on 2 December, the new UI
+  (branch `ui-redesign`, fast-forwarded into `main`; not pushed).
 - **Worker** (`practice-lab-free`, Cloudflare): deployed from `61ceeae`. D1 migrations applied through
   `0010_free_run_settle_token.sql`.
-- **Sandbox** (https://practice-lab-sandbox.pages.dev, Cloudflare Pages): deployed by the other session on
-  1 December (includes the sandbox message budget, `bbd3224`).
+- **Sandbox** (https://practice-lab-sandbox.pages.dev, Cloudflare Pages): deployed from `6e097ab` on 2 December
+  (the tool palette follows the new UI).
 - **Payments are in test mode and switched off for everyone except staff:**
   - `BILLING_LIVE = "false"`. The `STAFF_UIDS` Worker secret lists the owner's two accounts; only they can buy.
   - Stripe uses the **sandbox** account (test keys in the `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`
@@ -55,7 +56,7 @@ _Last updated: 2 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Bryan / Mac, desktop app (UI redesign session): reviewing `ui-redesign`, merging it into `main` and deploying the site.
+- (none)
 
 ## Open tasks
 
@@ -108,6 +109,19 @@ In rough order. Mark one as yours in **In flight** before starting it.
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 2 December 2026 · Bryan / Mac, desktop app (UI redesign session, merge and deploy)
+
+- Library: "Pick up where you left off" removed (asked for); Your tools shows 4 with Show more; rows clip
+  with … instead of overflowing; new **Templates** page at `/templates` (all templates, search, categories)
+  with a sidebar link; the Library keeps three featured templates. Community and community tool pages in the
+  new design: publish from the Community page, ratings as ten numbered buttons (same 1–10 scale).
+- Reviewed `main...ui-redesign` for lost features: every route, test id and service call is still there
+  except the resume section. Commits `e5e291c`, `fe0e70e`, `6e097ab`; `main` fast-forwarded to the branch.
+- Checks: typecheck, 326 unit, 68 Worker, 138 Playwright (1 skipped) all pass. Deployed the site and the
+  sandbox from `6e097ab`; checked the live Library, a template tool and Community. **Not pushed.**
+- Left behind: 32 untracked "… 2.tsx" / "… 3.css" copies (older snapshots, safe to delete) and
+  `scripts/.ui-capture.mjs`, `.overflow.mjs`, `.community-capture.mjs`, `.dbg.mjs` (temporary). Not checked on a real phone.
 
 ### 2 December 2026 · Bryan / Mac, desktop app (UI redesign session)
 
