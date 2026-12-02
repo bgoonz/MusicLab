@@ -204,6 +204,14 @@ export class CreditLedger {
       .first<CreditEntry>();
   }
 
+  /** A refund entry by its ref (e.g. what a dispute took back). */
+  async refundEntry(ref: string): Promise<CreditEntry | null> {
+    return this.db
+      .prepare("SELECT id, uid, kind, amount_micro AS amountMicro, balance_after_micro AS balanceAfterMicro, ref, note, created_at AS createdAt FROM credit_entries WHERE kind = 'refund' AND ref = ?")
+      .bind(ref)
+      .first<CreditEntry>();
+  }
+
   /** Credit already taken back for a payment (refund entries whose ref starts with it). */
   async refundedFor(paymentRef: string): Promise<number> {
     const row = await this.db

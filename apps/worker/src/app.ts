@@ -30,6 +30,7 @@ import type { VerifyAppCheck, VerifyToken } from "./auth";
 import { budgetPeriod, tierFor, toMicro, type FreeConfig } from "./config";
 import type { FreeStore, RunKind } from "./store";
 import type { CreditLedger } from "./ledger";
+import type { PaymentRecords } from "./payments";
 import { createCheckoutSession, verifyStripeSignature } from "./stripe";
 import { MAX_SESSION_MS, creditedSeconds, open, sign, type CompletionCode, type StartToken } from "./codes";
 import { MODERATION_LIMITS, moderationPrompt, parseVerdict } from "./moderation";
@@ -45,6 +46,8 @@ export interface FreeAppDeps {
   turn?: { keyId: string; apiToken: string; fetch?: typeof fetch };
   /** Paid generation credits (phase 17); absent until billing is set up. */
   ledger?: CreditLedger;
+  /** Checkout and webhook records for reconciling payments (needed to sell credit). */
+  payments?: PaymentRecords;
   /** Checks App Check tokens; required on paid requests and checkout when config.billing.appCheck is on. */
   verifyAppCheck?: VerifyAppCheck;
   /** Signs completion codes for shared routines (PRACTICE_CODE_SECRET); the routes say "not set up" without it. */
@@ -263,7 +266,7 @@ export function createFreeApp(deps: FreeAppDeps) {
 
   /** Selling credits needs the flag, the ledger and both Stripe secrets. */
   function purchasesAreOpen() {
-    return Boolean(config.billing.live && deps.ledger && deps.stripe?.secretKey && deps.stripe.webhookSecret);
+    return Boolean(config.billing.live && deps.ledger && deps.payments && deps.stripe?.secretKey && deps.stripe.webhookSecret);
   }
 
   // Start buying a credit pack: a Stripe Checkout page. Credit is added only by the verified webhook.
@@ -284,6 +287,8 @@ export function createFreeApp(deps: FreeAppDeps) {
         successUrl: `${origin}/settings?credits=bought#ai`,
         cancelUrl: `${origin}/settings?credits=cancelled#ai`,
       });
+      // What was sold, so the payment can be checked against it when Stripe reports it paid.
+      await deps.payments!.recordCheckout({ id: session.id, uid: c.get("uid"), pack: pack.id, creditMicro: pack.creditMicro, priceCents: pack.priceCents, currency: "usd" }, now().getTime());
       return c.json({ url: session.url });
     } catch (error) {
       return c.json({ error: `Couldn't start the payment: ${(error as Error).message}` }, 502);
@@ -513,39 +518,73 @@ export function createFreeApp(deps: FreeAppDeps) {
 
   // Stripe tells us about payments here (outside /free/*: no sign-in, it's verified by signature).
   // Each event is applied once: purchases by payment intent, refunds by refund event.
+  /**
+   * Stripe's webhook (security audit, 1 December). Each verified event is handled once and recorded.
+   * Changes to one payment happen one at a time; a refund or dispute that arrives before its
+   * purchase is answered "retry later" so Stripe sends it again. Credit that can't be taken back
+   * because it was spent is recorded as a shortfall to reconcile.
+   */
   app.post("/stripe/webhook", async (c) => {
-    if (!deps.ledger || !deps.stripe?.webhookSecret) return c.json({ error: "Billing isn't set up." }, 503);
+    if (!deps.ledger || !deps.payments || !deps.stripe?.webhookSecret) return c.json({ error: "Billing isn't set up." }, 503);
+    const ledger = deps.ledger;
+    const payments = deps.payments;
     const payload = await c.req.text();
     const ok = await verifyStripeSignature(payload, c.req.header("stripe-signature"), deps.stripe.webhookSecret, Math.floor(now().getTime() / 1000));
     if (!ok) return c.json({ error: "Bad signature." }, 400);
     const event = JSON.parse(payload) as { id: string; type: string; data: { object: Record<string, unknown> } };
+    if (await payments.processed(event.id)) return c.json({ received: true, duplicate: true });
     const object = event.data.object;
     const at = now().getTime();
-    if ((event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") && object.payment_status === "paid") {
-      const metadata = (object.metadata ?? {}) as Record<string, string>;
-      const amountMicro = Number(metadata.credit_micro);
-      const ref = String(object.payment_intent ?? object.id);
-      if (metadata.uid && Number.isInteger(amountMicro) && amountMicro > 0) {
-        await deps.ledger.credit({ uid: metadata.uid, kind: "purchase", amountMicro, ref, note: `${metadata.pack ?? "Credit"} pack, ${(Number(object.amount_total) / 100).toFixed(2)} ${String(object.currency ?? "usd").toUpperCase()}`, now: at });
-      }
-    } else if (event.type === "charge.refunded") {
-      // Take back credit in proportion to what was refunded so far (full or partial), less what
-      // earlier refunds took, and never more than is left. The ref carries the cumulative refunded
-      // amount, so each refund state applies once however often Stripe sends it.
-      const pi = object.payment_intent ? String(object.payment_intent) : "";
-      const purchase = pi ? await deps.ledger.purchase(pi) : null;
-      const amount = Number(object.amount);
-      const refunded = Number(object.amount_refunded);
-      if (purchase && amount > 0 && refunded > 0) {
-        const owed = refundCredit(purchase.amountMicro, amount, refunded) - (await deps.ledger.refundedFor(pi));
-        const { availableMicro } = await deps.ledger.balance(purchase.uid);
-        const take = Math.min(owed, availableMicro);
-        if (take > 0) {
-          await deps.ledger.credit({ uid: purchase.uid, kind: "refund", amountMicro: -take, ref: `${pi}:${refunded}`, note: `Refund of ${(refunded / 100).toFixed(2)} of ${(amount / 100).toFixed(2)}${take < owed ? " (credit partly used)" : ""}`, now: at });
+    const pi = object.payment_intent ? String(object.payment_intent) : null;
+    const done = async (note?: string) => {
+      await payments.markProcessed({ id: event.id, type: event.type, paymentIntent: pi, note }, at);
+      return c.json({ received: true });
+    };
+    const retry = (why: string) => c.json({ error: why, retry: true }, 503);
+    if (pi && !(await payments.lock(pi, at))) return retry("Another change to this payment is in progress.");
+    try {
+      if ((event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") && object.payment_status === "paid") {
+        const checkout = await payments.checkout(String(object.id));
+        if (!checkout) return await done("No matching checkout; no credit added.");
+        const subtotal = Number(object.amount_subtotal ?? object.amount_total);
+        if (subtotal !== checkout.priceCents || String(object.currency ?? "").toLowerCase() !== checkout.currency) {
+          return await done(`Paid ${subtotal} ${String(object.currency)}, expected ${checkout.priceCents} ${checkout.currency}; no credit added.`);
         }
+        const ref = pi ?? checkout.id;
+        await ledger.credit({ uid: checkout.uid, kind: "purchase", amountMicro: checkout.creditMicro, ref, note: `${checkout.pack} pack, ${(subtotal / 100).toFixed(2)} ${checkout.currency.toUpperCase()}`, now: at });
+        await payments.markPaid(checkout.id, ref, at);
+        return await done();
       }
+      if (event.type === "charge.refunded" || event.type === "charge.dispute.created") {
+        if (!pi) return await done("No payment on this event.");
+        const purchase = await ledger.purchase(pi);
+        if (!purchase) return retry("The purchase for this payment isn't recorded yet.");
+        const checkout = await payments.checkoutForPayment(pi);
+        const dispute = event.type === "charge.dispute.created";
+        // A refund carries the cumulative refunded amount; a dispute, the amount disputed.
+        const paidCents = dispute ? (checkout?.priceCents ?? Number(object.amount)) : Number(object.amount);
+        const backCents = dispute ? Number(object.amount) : Number(object.amount_refunded);
+        if (!(paidCents > 0 && backCents > 0)) return await done("Nothing refunded.");
+        const owed = refundCredit(purchase.amountMicro, paidCents, Math.min(backCents, paidCents)) - (await ledger.refundedFor(pi));
+        if (owed <= 0) return await done();
+        const { availableMicro } = await ledger.balance(purchase.uid);
+        const take = Math.min(owed, availableMicro);
+        const ref = dispute ? `${pi}:dispute` : `${pi}:${backCents}`;
+        const what = dispute ? "Dispute" : `Refund of ${(backCents / 100).toFixed(2)}`;
+        if (take > 0) await ledger.credit({ uid: purchase.uid, kind: "refund", amountMicro: -take, ref, note: `${what}${take < owed ? " (credit partly used)" : ""}`, now: at });
+        if (take < owed) await payments.recordShortfall({ uid: purchase.uid, paymentIntent: pi, amountMicro: owed - take, reason: `${what}: credit already spent` }, at);
+        return await done();
+      }
+      if (event.type === "charge.dispute.closed" && object.status === "won" && pi) {
+        // The dispute was decided for us: give back the credit it took.
+        const taken = await ledger.refundEntry(`${pi}:dispute`);
+        if (taken) await ledger.credit({ uid: taken.uid, kind: "adjustment", amountMicro: -taken.amountMicro, ref: `${pi}:dispute-won`, note: "Dispute won; credit restored", now: at });
+        return await done();
+      }
+      return await done("Not handled.");
+    } finally {
+      if (pi) await payments.unlock(pi);
     }
-    return c.json({ received: true });
   });
 
   return app;

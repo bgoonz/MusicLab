@@ -5,6 +5,7 @@ import { createFreeApp } from "./app";
 import { budgetPeriod, parseTiers, readConfig, tierFor, type FreeConfig } from "./config";
 import { FreeStore, RUN_TIMEOUT_MS } from "./store";
 import { CreditLedger } from "./ledger";
+import { PaymentRecords } from "./payments";
 import { stripeSignature } from "./stripe";
 import { d1 } from "./test-d1";
 
@@ -24,7 +25,7 @@ const fix = (base: unknown) => ({ mode: "repair", base, errors: ["Oops"] });
 const LESSON_REPLY = "```json\n" + JSON.stringify({ title: "Ear training", summary: "We worked on fifths.", topics: ["intervals"], notes: "## Fifths", plan: [] }) + "\n```";
 const PLAN_REPLY = '```json\n{"reply":"Rest tomorrow.","actions":[]}\n```';
 
-function setup(options: { config?: Partial<FreeConfig>; reply?: string | ((request: CompletionRequest) => string); cost?: number; now?: Date; ledger?: CreditLedger; stripe?: { secretKey: string; webhookSecret: string; fetch?: typeof fetch }; codeSecret?: string; turn?: { keyId: string; apiToken: string; fetch?: typeof fetch } } = {}) {
+function setup(options: { config?: Partial<FreeConfig>; reply?: string | ((request: CompletionRequest) => string); cost?: number; now?: Date; ledger?: CreditLedger; payments?: PaymentRecords; stripe?: { secretKey: string; webhookSecret: string; fetch?: typeof fetch }; codeSecret?: string; turn?: { keyId: string; apiToken: string; fetch?: typeof fetch } } = {}) {
   const config: FreeConfig = {
     ...readConfig({ FIREBASE_PROJECT_ID: "p", APP_ORIGINS: APP, LAUNCH_ENDS: "2026-12-31" }),
     ...options.config,
@@ -47,6 +48,7 @@ function setup(options: { config?: Partial<FreeConfig>; reply?: string | ((reque
     chat,
     sources: { reference: "ref", conventions: "conv", templates: [] },
     ...(options.ledger ? { ledger: options.ledger } : {}),
+    ...(options.payments ? { payments: options.payments } : {}),
     ...(options.stripe ? { stripe: options.stripe } : {}),
     ...(options.codeSecret ? { codeSecret: options.codeSecret } : {}),
     ...(options.turn ? { turn: options.turn } : {}),
@@ -324,12 +326,32 @@ describe("the paid TURN relay", () => {
 });
 
 describe("buying and spending credits", () => {
-  const live = (ledger: CreditLedger, fetcher?: typeof fetch) =>
+  const live = (ledger: CreditLedger, fetcher?: typeof fetch, payments?: PaymentRecords) =>
     setup({
       ledger,
+      payments: payments ?? new PaymentRecords(d1()),
       config: { billing: { live: true, holdUsd: 1, automaticTax: false, appCheck: false, turnHourUsd: 1, turnDailyHours: 4, packs: [{ id: "small", priceCents: 500, creditMicro: 2_500_000 }] } },
       stripe: { secretKey: "sk_test", webhookSecret: "whsec_test", ...(fetcher ? { fetch: fetcher } : {}) },
     });
+  const checkoutFetch = (async () => Response.json({ id: "cs_1", url: "https://checkout.stripe.com/pay" })) as unknown as typeof fetch;
+  /** A ledger and payment records on one database, like the Worker's D1. */
+  const books = () => {
+    const db = d1();
+    return { ledger: new CreditLedger(db), payments: new PaymentRecords(db) };
+  };
+  const signed = async (event: unknown) => {
+    const payload = JSON.stringify(event);
+    const t = Math.floor(new Date("2026-12-05T12:00:00Z").getTime() / 1000);
+    return { payload, signature: `t=${t},v1=${await stripeSignature(payload, "whsec_test", t)}` };
+  };
+  const webhook = async (app: { request: (path: string, init: RequestInit) => Response | Promise<Response> }, event: unknown, sig?: string) => {
+    const { payload, signature } = await signed(event);
+    return app.request("/stripe/webhook", { method: "POST", headers: { "stripe-signature": sig ?? signature, "content-type": "application/json" }, body: payload });
+  };
+  const paid = (id = "evt_1", subtotal = 500) => ({
+    id, type: "checkout.session.completed",
+    data: { object: { id: "cs_1", payment_status: "paid", payment_intent: "pi_1", amount_subtotal: subtotal, amount_total: subtotal, currency: "usd", metadata: { uid: "a", pack: "small", credit_micro: "2500000" } } },
+  });
 
   it("won't sell credits while billing is off", async () => {
     const response = await setup({ ledger: new CreditLedger(d1()) }).request("/free/checkout", { user: "a", body: { pack: "small" } });
@@ -337,26 +359,55 @@ describe("buying and spending credits", () => {
   });
 
   it("starts a Stripe Checkout for a known pack", async () => {
-    const fetcher = (async () => Response.json({ id: "cs_1", url: "https://checkout.stripe.com/pay" })) as unknown as typeof fetch;
-    const response = await live(new CreditLedger(d1()), fetcher).request("/free/checkout", { user: "a", body: { pack: "small" } });
+    const response = await live(new CreditLedger(d1()), checkoutFetch).request("/free/checkout", { user: "a", body: { pack: "small" } });
     expect(await response.json()).toEqual({ url: "https://checkout.stripe.com/pay" });
   });
 
-  it("adds credit from a verified webhook exactly once, and ignores bad signatures", async () => {
-    const ledger = new CreditLedger(d1());
-    const { app } = live(ledger);
-    const payload = JSON.stringify({
-      id: "evt_1",
-      type: "checkout.session.completed",
-      data: { object: { id: "cs_1", payment_status: "paid", payment_intent: "pi_1", amount_total: 500, currency: "usd", metadata: { uid: "a", pack: "small", credit_micro: "2500000" } } },
-    });
-    const t = Math.floor(new Date("2026-12-05T12:00:00Z").getTime() / 1000);
-    const signature = `t=${t},v1=${await stripeSignature(payload, "whsec_test", t)}`;
-    const send = (sig: string) => app.request("/stripe/webhook", { method: "POST", headers: { "stripe-signature": sig, "content-type": "application/json" }, body: payload });
-    expect((await send("t=1,v1=nope")).status).toBe(400);
-    expect((await send(signature)).status).toBe(200);
-    expect((await send(signature)).status).toBe(200);
+  it("adds credit for a recorded checkout exactly once, and ignores bad signatures", async () => {
+    const { ledger, payments } = books();
+    const t = live(ledger, checkoutFetch, payments);
+    await t.request("/free/checkout", { user: "a", body: { pack: "small" } });
+    expect((await webhook(t.app, paid(), "t=1,v1=nope")).status).toBe(400);
+    expect((await webhook(t.app, paid())).status).toBe(200);
+    expect((await webhook(t.app, paid())).status).toBe(200);
     expect((await ledger.balance("a")).balanceMicro).toBe(2_500_000);
+  });
+
+  it("adds no credit for a checkout it didn't start, or for the wrong amount", async () => {
+    const { ledger, payments } = books();
+    const t = live(ledger, checkoutFetch, payments);
+    expect((await webhook(t.app, paid())).status).toBe(200);
+    expect((await ledger.balance("a")).balanceMicro).toBe(0);
+    await t.request("/free/checkout", { user: "a", body: { pack: "small" } });
+    expect((await webhook(t.app, paid("evt_2", 1))).status).toBe(200);
+    expect((await ledger.balance("a")).balanceMicro).toBe(0);
+  });
+
+  it("asks Stripe to retry a refund that arrives before its purchase", async () => {
+    const { ledger, payments } = books();
+    const t = live(ledger, checkoutFetch, payments);
+    const refund = { id: "evt_r", type: "charge.refunded", data: { object: { payment_intent: "pi_1", amount: 500, amount_refunded: 500 } } };
+    expect((await webhook(t.app, refund)).status).toBe(503);
+    await t.request("/free/checkout", { user: "a", body: { pack: "small" } });
+    await webhook(t.app, paid());
+    expect((await webhook(t.app, refund)).status).toBe(200);
+    expect((await ledger.balance("a")).balanceMicro).toBe(0);
+  });
+
+  it("takes credit back for a dispute, records what was already spent, and restores it if won", async () => {
+    const { ledger, payments } = books();
+    const t = live(ledger, checkoutFetch, payments);
+    await t.request("/free/checkout", { user: "a", body: { pack: "small" } });
+    await webhook(t.app, paid());
+    await ledger.hold({ id: "h", uid: "a", amountMicro: 1_000_000, now: 1 });
+    await ledger.settle({ id: "h", costMicro: 1_000_000, ok: true, now: 2 });
+    const dispute = { id: "evt_d", type: "charge.dispute.created", data: { object: { payment_intent: "pi_1", amount: 500 } } };
+    expect((await webhook(t.app, dispute)).status).toBe(200);
+    expect((await ledger.balance("a")).balanceMicro).toBe(0);
+    expect(await payments.openShortfalls()).toEqual([expect.objectContaining({ uid: "a", paymentIntent: "pi_1", amountMicro: 1_000_000 })]);
+    const won = { id: "evt_w", type: "charge.dispute.closed", data: { object: { payment_intent: "pi_1", status: "won" } } };
+    expect((await webhook(t.app, won)).status).toBe(200);
+    expect((await ledger.balance("a")).balanceMicro).toBe(1_500_000);
   });
 
   it("runs on credit once the free allowance is used up, and refuses without enough", async () => {
