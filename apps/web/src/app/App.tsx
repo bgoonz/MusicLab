@@ -106,7 +106,7 @@ export function App({ platform }: { platform: Platform }) {
                 <Route path="/lessons/:lessonId" element={<LessonPage />} />
                 <Route path="/live" element={<LivePage />} />
                 <Route path="/live/:roomId" element={<LiveRoomPage />} />
-                <Route path="/audio" element={<AudioPracticePage />} />
+                <Route path="/audio" element={<Unfinished feature="audio"><AudioPracticePage /></Unfinished>} />
                 <Route path="/t/:id" element={<ToolPage />} />
                 <Route path="/t/:id/edit" element={<WorkshopPage />} />
                 <Route path="/practice/:slug" element={<PracticePage />} />

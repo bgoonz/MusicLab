@@ -140,6 +140,8 @@ Ship public discovery alongside public profiles and posts. Extend the existing p
 
 Let the host open a musician-selected local audio file and give the tool a scoped playback handle with seeking, repeat, waveform peaks, and pitch-preserving slowdown. Save loop points and notes without embedding audio in the tool’s JSON state.
 
+**Hidden until finished (decided 1 December):** `/audio` is behind the `audio` feature flag (`app/features.ts`) and isn't in the menu or tips. Before switching it on, build a **saved audio library**: a musician adds a recording once and it stays in their library (on the device, and synced to their account when signed in). Every tool that uses audio picks from that library through `lab.audio` (the host shows the library in its picker, with "open a new file" as one option) instead of asking for the file again. The file still never enters the sandbox; tools get only the playback handle. Saved sections, loop points and takes belong to the recording, so they follow it into any tool.
+
 Add host-managed take capture with a count-in and an alignment to the reference track. A musician should be able to switch between takes at the same musical point and annotate what improved. First tools are **Practice with your own audio** and **Record, listen, retry**. Score excerpts already shipped in phase 13 and can become another reference for this work.
 
 ### Phase 17 — Billing groundwork

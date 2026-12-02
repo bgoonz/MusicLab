@@ -4,23 +4,39 @@ import { useFlag } from "./flags";
  * Features that are built but not finished stay hidden until they're switched on with a feature flag
  * on the admin page (Feature flags). Each lists the app addresses it owns: they're left out of the
  * menu and the page tips, and the pages answer "Not found" while the flag is off.
+ *
+ * To try one on this device only, without switching it on for everyone, run in the browser console:
+ *   localStorage.setItem("practice-lab:features", "audio,profiles")
  */
 export const UNFINISHED = {
   /** Public profiles, Discover and posts (phase 15): not tried end to end yet. */
   profiles: ["/discover", "/u", "/profile", "/posts"],
+  /** Your audio (phase 16): needs a saved audio library that tools can use too. */
+  audio: ["/audio"],
 } as const;
 
 export type UnfinishedFeature = keyof typeof UNFINISHED;
 
-/** Whether an unfinished feature is switched on (its flag on the admin page). */
+const PREVIEW_KEY = "practice-lab:features";
+
+function previewed(name: string): boolean {
+  try {
+    return (localStorage.getItem(PREVIEW_KEY) ?? "").split(",").map((s) => s.trim()).includes(name);
+  } catch {
+    return false;
+  }
+}
+
+/** Whether an unfinished feature is switched on (its flag on the admin page, or previewed here). */
 export function useFeature(name: UnfinishedFeature): boolean {
-  return useFlag(name, false);
+  return useFlag(name, false) || previewed(name);
 }
 
 /** The app addresses hidden right now. */
 export function useHiddenPaths(): string[] {
   const profiles = useFeature("profiles");
-  return profiles ? [] : [...UNFINISHED.profiles];
+  const audio = useFeature("audio");
+  return [...(profiles ? [] : UNFINISHED.profiles), ...(audio ? [] : UNFINISHED.audio)];
 }
 
 export const isHiddenPath = (path: string, hidden: readonly string[]) =>
