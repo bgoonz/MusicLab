@@ -50,7 +50,7 @@ export function LessonsPage() {
           Couldn't load your lessons: {error} <button type="button" onClick={() => setAttempt((n) => n + 1)}>Try again</button>
         </p>
       )}
-      {list === null ? null : list.length === 0 ? (
+      {list === null ? <p className={c("muted")} role="status">Loading your lessons…</p> : list.length === 0 ? (
         <div className={c("empty-shelf muted")}>
           <p>Paste the transcript of a lesson, or your notes from it. AI tidies it up into notes and a practice plan, and builds tools for the plan.</p>
           <p><Link to="/lessons/new">Add your first lesson</Link></p>

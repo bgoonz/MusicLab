@@ -81,7 +81,7 @@ export function RoutinesSection({ refreshKey = 0, draggable = false }: { refresh
         </section>
       )}
 
-      {list === null ? null : list.length === 0 ? (
+      {list === null ? <p className={c("muted")} role="status">Loading your routines…</p> : list.length === 0 ? (
         <div className={c("empty-shelf")}>
           <p className={c("muted")}>No routines yet. Start with a ready-made warm-up, build your own, or make one from a lesson's practice plan.</p>
           <div className={c("row center")}>

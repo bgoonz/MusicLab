@@ -230,7 +230,7 @@ export function LibraryPage() {
           </div>
         </div>
         {importError && <p className={c("error")} role="alert">{importError}</p>}
-        {mine === null ? null : mine.length === 0 ? (
+        {mine === null ? <p className={c("muted")} role="status">Loading your tools…</p> : mine.length === 0 ? (
           <p className={c("empty-shelf muted")}>Tools you build, customize or import are saved here, with every version.</p>
         ) : shownMine.length === 0 ? (
           <p className={c("empty-shelf muted")}>None of your tools match “{query}”.</p>
