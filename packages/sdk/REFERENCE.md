@@ -324,10 +324,13 @@ button while it's on.
 the `time` of the beat it was meant for. Mic times already have the device's measured latency
 taken off, so don't add your own correction.
 
-**Microphone timing.** Every device takes some milliseconds to hear a sound. Musicians measure it
-once in Settings, and every tool gets it. In tools that score mic timing, show whether it's been
-measured and offer a button that calls `calibrate()` (from a click, with the clock stopped). Tell
-the player to use speakers, not headphones, in a quiet room, and show `message` when `ok` is false:
+**Microphone timing.** Every device takes some milliseconds to hear a sound. The app measures it for
+you: above every tool with the `"microphone"` permission it offers to measure once per device (8
+clicks, about 7 seconds), and after that shows the result with a Recalibrate link. Every tool gets
+the value, and a new measurement reaches a running tool at once (`lab.mic.latency` updates), so you
+don't need your own calibration screen. If a tool wants one anyway (for example right before a timed
+test), call `calibrate()` from a click with the clock stopped, tell the player to use speakers, not
+headphones, in a quiet room, and show `message` when `ok` is false:
 
 ```js
 const ms = Math.round(lab.mic.latency * 1000);

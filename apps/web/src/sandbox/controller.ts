@@ -22,7 +22,7 @@ import {
   type YouTubeVideo,
 } from "@practice-lab/protocol";
 import type { ProgressRepository } from "../services/progress";
-import { loadLatency } from "../services/latency";
+import { loadLatency, onLatencyChange } from "../services/latency";
 import { measureLatency } from "./calibration";
 import { InputBroker } from "./input";
 import styles from "./controller.module.css";
@@ -109,6 +109,11 @@ export class SandboxController {
   #input: InputBroker | null = null;
   /** While measuring latency for the tool, its own microphone would hear the clicks; hold its attacks back. */
   #calibrating: AbortController | null = null;
+  /** A new latency measured anywhere on this device reaches a running tool that listens. */
+  #stopLatencyWatch = onLatencyChange((latency) => {
+    if (!this.#options.tool.manifest.permissions.includes("microphone")) return;
+    if (this.#ready && this.#status === "running") this.#post({ type: "input", event: { kind: "latency", ms: latency?.latencyMs ?? 0 } });
+  });
 
   constructor(options: SandboxOptions) {
     this.#options = { watchdog: { intervalMs: 1_000, timeoutMs: 4_000 }, bootTimeoutMs: 15_000, ...options };
@@ -178,6 +183,7 @@ export class SandboxController {
   #teardown() {
     // Closing a tool always stops listening for it.
     this.#calibrating?.abort();
+    this.#stopLatencyWatch();
     this.#input?.dispose();
     this.#input = null;
     window.removeEventListener("message", this.#onMessage);
@@ -189,6 +195,30 @@ export class SandboxController {
     this.#timers = [];
     // Removing the iframe destroys its browsing context, including a frozen or navigated page.
     this.#iframe.remove();
+  }
+
+  /**
+   * Measure this device's microphone latency for this tool (the app's calibration bar and the
+   * tool's lab.mic.calibrate() both come here): the app plays clicks and listens, with the listening
+   * indicator showing and the tool's own attacks held back so it doesn't react to the clicks. A good
+   * result is saved for the device and sent to the tool at once.
+   */
+  async calibrate(onProgress?: (played: number) => void) {
+    if (this.#calibrating) throw new Error("Already measuring.");
+    const calibrating = new AbortController();
+    this.#calibrating = calibrating;
+    this.#options.onEvent({ kind: "input", source: "microphone", active: true });
+    try {
+      return await measureLatency({ signal: calibrating.signal, ...(onProgress ? { onProgress } : {}) });
+    } finally {
+      this.#calibrating = null;
+      if (this.#status !== "stopped") this.#options.onEvent({ kind: "input", source: "microphone", active: this.#input?.listening.microphone ?? false });
+    }
+  }
+
+  /** Stop a measurement in progress. */
+  stopCalibrating() {
+    this.#calibrating?.abort();
   }
 
   #halt(status: SandboxStatus, reason?: string) {
@@ -397,20 +427,11 @@ export class SandboxController {
         return respond(true);
       }
       if (method === "latency.calibrate") {
-        // The app plays the clicks and listens (with the indicator showing), like Settings does.
         if (!this.#options.tool.manifest.permissions.includes("microphone")) {
           return respond(false, undefined, 'This tool needs "microphone" in its manifest permissions.');
         }
         if (this.#calibrating) return respond(false, undefined, "Already measuring.");
-        const calibrating = new AbortController();
-        this.#calibrating = calibrating;
-        this.#options.onEvent({ kind: "input", source: "microphone", active: true });
-        try {
-          return respond(true, await measureLatency({ signal: calibrating.signal }));
-        } finally {
-          this.#calibrating = null;
-          if (this.#status !== "stopped") this.#options.onEvent({ kind: "input", source: "microphone", active: this.#input?.listening.microphone ?? false });
-        }
+        return respond(true, await this.calibrate());
       }
       if (method === "storage.load") {
         respond(true, await this.#options.progress.load(storageKey));

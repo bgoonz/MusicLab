@@ -7,7 +7,6 @@ import { useAi } from "./ai";
 import { AiUsage } from "./free-ai";
 import { BillingPanel, requestCreditRefund } from "./Credits";
 import { KeySettings } from "./KeySettings";
-import { LatencySettings } from "./LatencySettings";
 import { useConfirm } from "./ConfirmDialog";
 import { useServices } from "./services";
 import { deletePublicProfile } from "../services/public-profiles";
@@ -181,7 +180,6 @@ export function SettingsPage() {
             <h2 id="practice-title">Practice</h2>
             <p className={c("muted small applies")}>
               Applies the next time a tool opens (reload a tool that's already open). A routine's own presets take precedence.
-              Microphone timing applies right away to tools that listen.
             </p>
             <p className={c("muted small")}>Starting points for tools that have these settings. A tool you've already set up keeps its own, and a routine's settings come first.</p>
             <div className={c("settings-grid")}>
@@ -222,7 +220,6 @@ export function SettingsPage() {
                 </select>
               </label>
             </div>
-            <LatencySettings />
           </section>
 
           <section id="ai" className={c("settings-section")} aria-labelledby="ai-title">

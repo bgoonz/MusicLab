@@ -115,7 +115,7 @@ export const GUIDES: Guide[] = [
         <p>
           Without an account, your tools, versions, saved progress, lessons, routines and settings are stored in this browser
           (IndexedDB and local storage). Your OpenRouter key is always stored here only, encrypted, and is never sent to Practice Lab.
-          Microphone timing calibration is per device.
+          Microphone timing (measured from the bar above tools that listen) is kept per device.
         </p>
         <h2>In your account</h2>
         <p>

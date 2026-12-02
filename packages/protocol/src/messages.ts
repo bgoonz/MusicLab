@@ -51,6 +51,8 @@ export const InputEventSchema = z.discriminatedUnion("kind", [
   }),
   z.object({ kind: z.literal("midi-inputs"), inputs: z.array(z.string().max(200)).max(64) }),
   z.object({ kind: z.literal("stopped"), source: z.enum(INPUT_SOURCES), reason: z.string().max(400).optional() }),
+  /** This device's microphone latency changed (the musician measured it again): apply it from now on. */
+  z.object({ kind: z.literal("latency"), ms: z.number().min(-1000).max(1000) }),
   /** The app's audio player changed (lab.audio, tools with "audio" permission only). */
   z.object({ kind: z.literal("audio"), state: AudioStateSchema }),
 ]);
@@ -68,7 +70,7 @@ export const InitMessage = z.object({
   defaults: SettingValuesSchema.optional(),
   /** Items to bring back, from what this drill missed recently (only for tools with "review": true). */
   review: ReviewItemsSchema.optional(),
-  /** This device's measured microphone latency in ms (Settings → Practice), applied to mic times. */
+  /** This device's measured microphone latency in ms (the calibration bar above tools that listen), applied to mic times. */
   inputLatencyMs: z.number().int().min(-500).max(500).optional(),
   /** A passage the musician chose, for tools with "excerpt": true. */
   excerpt: ExcerptSchema.optional(),

@@ -3,42 +3,41 @@ import { runTool, toolFile, toolFrame } from "./helpers";
 
 // Performance matching and microphone latency calibration. Chromium's fake microphone plays A4
 // bursts every 0.5 s and can't hear the speakers, so a real measurement can't succeed here: these
-// tests check that the flow fails clearly, that manual values reach tools, and matching via
+// tests check that the flow fails clearly, that a measured value reaches tools, and matching via
 // simulated input.
 
 const sandbox = (page: Page) => page.frames().find((f) => f.url().includes("/run"))!;
 
-test("Settings explains microphone timing and fails clearly when it can't hear the clicks", async ({ page }) => {
-  await page.goto("/settings");
-  const panel = page.getByTestId("latency-settings");
-  await expect(panel).toContainText("Headphones won't work");
-  await expect(page.getByTestId("latency-current")).toContainText("Not measured");
-  await page.getByTestId("latency-measure").click();
-  await expect(page.getByTestId("latency-status")).toContainText("Listening… click");
+const probe = `<output id="latency">…</output><script>document.getElementById("latency").textContent = String(Math.round(lab.mic.latency * 1000));</script>`;
+
+test("a tool that listens offers to measure mic timing once, and fails clearly when it can't hear the clicks", async ({ page }) => {
+  await runTool(page, toolFile("latency-probe", probe, { permissions: ["microphone"] }));
+  const bar = page.getByTestId("mic-timing");
+  await expect(bar).toContainText("This tool listens to your microphone");
+  await page.getByTestId("mic-measure").click();
+  await expect(bar).toContainText("Measuring microphone timing");
   // The fake microphone's steady bursts don't line up with the irregular clicks.
-  await expect(page.getByTestId("latency-status")).toContainText(/hard to pick out|didn't hear the clicks/, { timeout: 15_000 });
-  await expect(page.getByTestId("latency-current")).toContainText("Not measured");
-  await expect(page.getByTestId("latency-measure")).toBeVisible();
+  await expect(bar).toContainText(/hard to pick out|didn't hear the clicks/, { timeout: 15_000 });
+  await bar.getByRole("button", { name: "Close" }).click();
+  // Not now: a one-line reminder with Measure, for the rest of the visit.
+  await page.getByTestId("mic-later").click();
+  await expect(bar).toContainText("Mic timing not measured on this device");
+  await expect(page.getByTestId("mic-measure")).toBeVisible();
+  // A tool that doesn't listen has no bar.
+  await runTool(page, toolFile("latency-probe-quiet", probe));
+  await expect(page.getByTestId("mic-timing")).toHaveCount(0);
 });
 
-test("a latency set by hand is kept for the device and given to tools that listen", async ({ page }) => {
-  await page.goto("/settings");
-  await page.getByTestId("latency-input").fill("42");
-  await page.getByTestId("latency-input").press("Enter");
-  await expect(page.getByTestId("latency-current")).toContainText("42 ms, set by hand");
-  await page.reload();
-  await expect(page.getByTestId("latency-current")).toContainText("42 ms, set by hand");
-
-  const probe = `<output id="latency">…</output><script>document.getElementById("latency").textContent = String(Math.round(lab.mic.latency * 1000));</script>`;
+test("once measured, tools that listen get the device's latency and offer Recalibrate", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => localStorage.setItem("practice-lab:mic-latency", JSON.stringify({ latencyMs: 42, source: "measured", at: new Date().toISOString() })));
   await runTool(page, toolFile("latency-probe", probe, { permissions: ["microphone"] }));
   await expect(toolFrame(page).locator("#latency")).toHaveText("42");
+  await expect(page.getByTestId("mic-timing")).toContainText("Mic timing: 42 ms on this device");
+  await expect(page.getByTestId("mic-recalibrate")).toBeVisible();
   // A tool that doesn't listen isn't told.
   await runTool(page, toolFile("latency-probe-quiet", probe));
   await expect(toolFrame(page).locator("#latency")).toHaveText("0");
-
-  await page.goto("/settings");
-  await page.getByTestId("latency-reset").click();
-  await expect(page.getByTestId("latency-current")).toContainText("Not measured");
 });
 
 test("lab.mic.calibrate runs the app's measurement, shows the listening indicator and reports failure", async ({ page }) => {

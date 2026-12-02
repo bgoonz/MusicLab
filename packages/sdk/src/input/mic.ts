@@ -68,6 +68,10 @@ export function createMic(host: InputHost) {
       case "stopped":
         if (event.source === "microphone") setActive(false);
         break;
+      case "latency":
+        // Measured again from the app's calibration bar: correct from now on.
+        latency = clampLatencyMs(event.ms) / 1000;
+        break;
     }
   });
 
@@ -107,7 +111,7 @@ export function createMic(host: InputHost) {
 
     /**
      * Seconds subtracted from mic times to correct for this device's latency. Starts at the value
-     * the musician measured (Settings → Practice, or calibrate()); 0 if they haven't.
+     * the musician measured (the bar above tools that listen, or calibrate()); 0 if they haven't.
      */
     get latency() {
       return latency;

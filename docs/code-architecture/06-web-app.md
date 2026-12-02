@@ -139,7 +139,8 @@ publishers cannot rate their own tools.
 ### `SettingsPage`
 
 Four sections — Practice, AI, Appearance, Your data — plus `KeySettings` (the OpenRouter key
-dialog, reused from the AI bar) and `LatencySettings` (microphone calibration). "Your data" wires
+dialog, reused from the AI bar). Microphone calibration isn't here: it's the `MicTiming` bar above every
+tool that listens (`sandbox/MicTiming.tsx`). "Your data" wires
 up `services/data.ts`: export everything as one JSON file, import an export, bulk-delete an area,
 and delete the account including anything published or reviewed.
 

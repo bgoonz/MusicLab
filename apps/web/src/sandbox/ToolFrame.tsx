@@ -1,6 +1,6 @@
 import { settingDefaultsFromPreferences, type AudioControl, type AudioOffer, type Excerpt, type InputSource, type SettingValues, type Theme, type Tool, type YouTubeVideo } from "@practice-lab/protocol";
 import { useUserSettings } from "../app/settings";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { SANDBOX_ORIGIN } from "../config";
 import type { ProgressRepository } from "../services/progress";
 import { SandboxController, type SandboxEvent, type SandboxStatus } from "./controller";
@@ -8,6 +8,7 @@ import { classes } from "../app/classes";
 import styles from "./ToolFrame.module.css";
 import { YouTubePanel } from "./YouTubePanel";
 import { AudioPanel } from "./AudioPanel";
+import { MicTiming } from "./MicTiming";
 
 const c = classes(styles);
 
@@ -45,6 +46,7 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
   const defaultsKey = JSON.stringify(settingDefaultsFromPreferences(preferences));
   const container = useRef<HTMLDivElement>(null);
   const controller = useRef<SandboxController | null>(null);
+  const getController = useCallback(() => controller.current, []);
   const latest = useRef({ theme, onEvent });
   latest.current = { theme, onEvent };
   const [generation, setGeneration] = useState(0);
@@ -119,6 +121,7 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
       data-testid="tool-frame"
       style={contentHeight ? ({ "--content-height": `${contentHeight}px` } as CSSProperties) : undefined}
     >
+      {tool.manifest.permissions.includes("microphone") && !failure && <MicTiming controller={getController} />}
       {audioOffer && !failure && (
         <AudioPanel offer={audioOffer} commands={audioCommands} onState={(state) => controller.current?.sendAudioState(state)} onClose={() => setAudioOffer(null)} />
       )}
