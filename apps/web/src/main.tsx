@@ -1,5 +1,8 @@
 // First, so component modules (imported by App) come after it and can override it.
-import "@fontsource/dm-serif-display/latin-400.css";
+import "@fontsource-variable/inter/wght.css";
+import "@fontsource/space-grotesk/latin-500.css";
+import "@fontsource/space-grotesk/latin-700.css";
+import "@fontsource/jetbrains-mono/latin-500.css";
 import "./global.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";

@@ -66,7 +66,15 @@ export function Sidebar() {
   return (
     <aside className={c(`sidebar${menuOpen ? " menu-open" : ""}`)} data-testid="app-header">
       <div className={c("top")}>
-        <Link to="/" className={c("brand")}>Practice Lab</Link>
+        <Link to="/" className={c("brand")}>
+          <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true" className={c("logo")}>
+            <rect width="34" height="34" rx="9" fill="#16181D" />
+            <path d="M11 26 L15.5 8 H18.5 L23 26 Z" fill="none" stroke="#C6F05A" strokeWidth="2" strokeLinejoin="round" />
+            <path d="M17 22 L22 12" stroke="#F4F4F0" strokeWidth="2" strokeLinecap="round" />
+            <circle cx="22" cy="12" r="1.8" fill="#F4F4F0" />
+          </svg>
+          Practice Lab
+        </Link>
         <button
           type="button"
           className={c("menu-button")}

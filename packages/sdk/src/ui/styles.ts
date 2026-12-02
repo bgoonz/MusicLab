@@ -5,37 +5,37 @@
  */
 export const BASE_CSS = String.raw`
 :root {
-  --lab-bg: #fffdfb;
+  --lab-bg: #ffffff;
   --lab-surface: #ffffff;
-  --lab-surface-2: #f5ede8;
-  --lab-ink: #2b1024;
-  --lab-muted: #705a68;
-  --lab-line: #e7dad6;
-  --lab-accent: #7b2457;
+  --lab-surface-2: #f0f0eb;
+  --lab-ink: #16181d;
+  --lab-muted: #4a4f5c;
+  --lab-line: #e2e2dc;
+  --lab-accent: #3b4bdb;
   --lab-accent-ink: #ffffff;
-  --lab-accent-soft: #f4e1ea;
-  --lab-good: #2f7d52;
-  --lab-good-soft: #dcf3e6;
-  --lab-bad: #b8323f;
-  --lab-bad-soft: #fbe1e1;
+  --lab-accent-soft: #e4e7fb;
+  --lab-good: #3f6212;
+  --lab-good-soft: #eef6d8;
+  --lab-bad: #b42318;
+  --lab-bad-soft: #fde4e1;
   --lab-radius: 14px;
   --lab-font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --lab-mono: ui-monospace, "SF Mono", Consolas, monospace;
   color-scheme: light;
 }
 :root[data-theme="dark"] {
-  --lab-bg: #251520;
-  --lab-surface: #301d2a;
-  --lab-surface-2: #3a2533;
-  --lab-ink: #f6e9f0;
-  --lab-muted: #b9a1b0;
-  --lab-line: #43303d;
-  --lab-accent: #e78bbd;
-  --lab-accent-ink: #2b1024;
-  --lab-accent-soft: #4a2238;
-  --lab-good: #4cc985;
-  --lab-good-soft: #1b3326;
-  --lab-bad: #ff6b6b;
+  --lab-bg: #1a1d23;
+  --lab-surface: #22252c;
+  --lab-surface-2: #2a2e36;
+  --lab-ink: #f1f1ec;
+  --lab-muted: #b3b7c0;
+  --lab-line: #2c3038;
+  --lab-accent: #8f9bff;
+  --lab-accent-ink: #11131a;
+  --lab-accent-soft: #262c52;
+  --lab-good: #a7d65a;
+  --lab-good-soft: #1f2a14;
+  --lab-bad: #ff8a80;
   --lab-bad-soft: #3d1f1f;
   color-scheme: dark;
 }

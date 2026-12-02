@@ -129,15 +129,23 @@ test("the planner proposes changes that apply only when accepted", async ({ page
 
 /** Drags with real mouse moves (Playwright's dragTo sometimes doesn't start an HTML drag). */
 async function drag(page: Page, from: Locator, to: Locator) {
-  // The tray sits right above the week, so with it at the top of the window the top of every day is in view too.
-  await from.evaluate((element) => element.scrollIntoView({ block: "start" }));
+  // The week is a list of days, so bring both ends of the drag into the window together.
+  const [top, bottom] = await Promise.all([from, to].map((l) => l.evaluate((e) => e.getBoundingClientRect().top + scrollY))).then(([f, t]) => [Math.min(f!, t!), Math.max(f!, t!)]);
+  await page.evaluate(([t, b]) => scrollTo(0, (t! + b!) / 2 - innerHeight / 2), [top, bottom]);
   const a = (await from.boundingBox())!;
   const b = (await to.boundingBox())!;
   await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
   await page.mouse.down();
-  await page.mouse.move(b.x + b.width / 2, b.y + Math.min(b.height / 2, 60), { steps: 8 });
+  const x = b.x + b.width / 2;
+  const y = b.y + Math.min(b.height / 2, 60);
+  await page.mouse.move(x, y, { steps: 8 });
+  // Hover over the target for a moment, as a hand does, so it gets a dragover before the drop.
+  await page.mouse.move(x + 4, y + 2, { steps: 2 });
   await page.mouse.up();
 }
+
+/** The last day of this week (Sunday): always today or later, and the day nearest the routines below the week. */
+const endOfWeek = () => addDays(today(), (7 - new Date().getDay()) % 7);
 
 test("routines dragged from the tray onto a day are planned and saved", async ({ page }) => {
   await withStarterRoutine(page);
@@ -168,9 +176,9 @@ test("routines dragged from the tray onto a day are planned and saved", async ({
 
 test("a routine card under the week can be dragged onto a day too", async ({ page }) => {
   await withStarterRoutine(page);
-  const day = page.getByTestId(`day-${today()}`);
+  const day = page.getByTestId(`day-${endOfWeek()}`);
   const card = page.getByTestId("routine-card").filter({ hasText: "10-minute warm-up" });
-  // The planner is at the top of the page; the routines sit right under the week.
+  // The planner sits beside the week, starting above its days; the routines sit right under the week.
   const [cardBox, plannerBox, dayBox] = [await card.boundingBox(), await page.getByTestId("planner").boundingBox(), await day.boundingBox()];
   expect(plannerBox!.y).toBeLessThan(dayBox!.y);
   expect(dayBox!.y).toBeLessThan(cardBox!.y);
@@ -183,7 +191,7 @@ test("a past week says it can't be planned, and a refused drop says why where yo
   await withStarterRoutine(page);
   await page.getByRole("button", { name: "Previous week" }).click();
   await expect(page.getByTestId("past-week")).toContainText("These days are in the past");
-  const lastWeek = page.getByTestId(`day-${addDays(today(), -7)}`);
+  const lastWeek = page.getByTestId(`day-${addDays(endOfWeek(), -7)}`);
   await drag(page, page.getByTestId("routine-card").first(), lastWeek);
   await expect(lastWeek.getByTestId("slot")).toHaveCount(0);
   await expect(page.getByTestId("calendar-toast")).toContainText("Past days can't be planned");

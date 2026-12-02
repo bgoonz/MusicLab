@@ -18,6 +18,18 @@ const PATHS = {
   more: "M6 9l6 6 6-6",
   menu: "M4 7h16M4 12h16M4 17h16",
   close: "M6 6l12 12M18 6 6 18",
+  play: "M7 4.5v15l13-7.5z",
+  arrow: "M5 12h14M13 6l6 6-6 6",
+  download: "M12 3v12M7 10l5 5 5-5M4 17v3h16v-3",
+  device: "M3 4h18v12H3zM8 20h8M12 16v4",
+  metronome: "M7 21 10.5 3h3L17 21zM12 16l4-9",
+  ear: "M6 14a6 6 0 1 1 10 4.5c-1 .9-1.5 1.6-1.5 3M9 14a3 3 0 1 1 5 2.2",
+  timer: "M12 5a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 9v4l2.5 2.5M10 2h4",
+  plus: "M12 5v14M5 12h14",
+  build: "M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4zM12 8v8M8 12h8",
+  planner: "M6 15.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM18 3.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5",
+  rest: "M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z",
+  note: "M4 20h4L19 9l-4-4L4 16z",
 } as const;
 
 export type IconName = keyof typeof PATHS;

@@ -1,3 +1,4 @@
+import { Icon } from "../app/icons";
 import { DEFAULT_PLANNER_MODEL, ModelIdSchema } from "@practice-lab/protocol";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
@@ -139,7 +140,7 @@ export function PlannerChat({ today, week, onWeekChange, onDataChange, routines 
   return (
     <aside className={c("planner")} aria-labelledby="planner-title" data-testid="planner">
       <div className={c("planner-head")}>
-        <h2 id="planner-title">Practice planner</h2>
+        <h2 id="planner-title"><Icon name="planner" size={22} /> Practice planner</h2>
         <span className={c("muted small")}>AI · {settings.plannerModel ?? DEFAULT_PLANNER_MODEL}</span>
       </div>
       <ol className={c("planner-messages")} ref={list}>

@@ -30,6 +30,7 @@ import { ROUTINE_TYPE, SLOT_TYPE } from "./drag";
 import { Menu, MenuHeading, MenuItem } from "./Menu";
 import { PlannerChat } from "./PlannerChat";
 import { classes } from "../app/classes";
+import { Icon } from "../app/icons";
 import styles from "./CalendarPage.module.css";
 
 const c = classes(styles);
@@ -98,18 +99,28 @@ export function CalendarPage() {
     return () => { live = false; };
   }, [calendar, routines, sessions, id, user.id, refresh]);
 
-  // The month view needs every week that overlaps the month.
+  // The month view (and the small month beside the week) needs every week that overlaps the month.
   useEffect(() => {
-    if (view !== "month") return;
     let live = true;
-    const first = new Date(fromDateKey(start).getFullYear(), fromDateKey(start).getMonth(), 1);
+    const focus = monthFocus(start);
+    const first = new Date(focus.getFullYear(), focus.getMonth(), 1);
     const ids = new Set<string>();
     for (let d = weekStart(toDateKey(first)); d <= toDateKey(new Date(first.getFullYear(), first.getMonth() + 1, 0)); d = addDays(d, 7)) ids.add(weekId(d));
     void Promise.all([...ids].map((wid) => calendar.get(wid))).then((weeks) => live && setMonthWeeks(weeks.filter((w): w is CalendarWeek => w !== null)));
     return () => { live = false; };
-  }, [view, start, calendar, refresh]);
+  }, [start, calendar, refresh]);
 
   const byDate = useMemo(() => sessionsByDate(sessionList), [sessionList]);
+
+  // This week's plan, for the "left this week" count while another week is shown.
+  const [currentWeek, setCurrentWeek] = useState<CalendarWeek | null>(null);
+  useEffect(() => {
+    if (id === weekId(today)) return;
+    let live = true;
+    void calendar.get(weekId(today)).then((found) => live && setCurrentWeek(found)).catch(() => {});
+    return () => { live = false; };
+  }, [id, today, calendar, refresh]);
+  const thisWeek = id === weekId(today) ? week : currentWeek;
   const routineById = useMemo(() => new Map(routineList.map((r) => [r.id, r])), [routineList]);
 
   function updateWeek(change: (week: CalendarWeek) => CalendarWeek) {
@@ -142,18 +153,34 @@ export function CalendarPage() {
   const dates = weekDates(start);
   const last7 = practicedDays(sessionList, today, 7);
   const last30 = practicedDays(sessionList, today, 30);
+  // Each of the last 7 days, oldest first: practiced or not.
+  const lastWeek = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6)).map((date) => ({ date, practiced: (byDate.get(date)?.length ?? 0) > 0 }));
+  // Planned routines still to do this week (today or later, not yet practiced).
+  const thisWeekDates = weekDates(weekStart(today));
+  const plannedLeft = thisWeek === null ? 0 : thisWeekDates.filter((d) => d >= today).reduce((sum, d) => {
+    const done = new Set((byDate.get(d) ?? []).map((s) => s.routineId));
+    return sum + (thisWeek.days[weekdayOf(d)]?.slots.filter((slot) => !done.has(slot.routineId)).length ?? 0);
+  }, 0);
+  const anchor = monthFocus(start);
+  const monthName = new Date(anchor.getFullYear(), anchor.getMonth(), 1).toLocaleDateString(undefined, { month: "long", year: "numeric" });
+  const range = `${label(dates[0]!, { month: "short", day: "numeric" })} – ${label(dates[6]!, { month: "short", day: "numeric", year: "numeric" })}`;
 
   return (
     <main className={c("page calendar-page")}>
       <div className={c("calendar-head")}>
-        <div>
+        <div className={c("calendar-title")}>
+          <p className={c("eyebrow")}>Plan and track</p>
           <h1>Calendar</h1>
-          <p className={c("muted small")} data-testid="streak">Practiced {last7} of the last 7 days · {last30} of the last 30</p>
+          <p className={c("calendar-sub")}>{view === "month" ? monthName : `Week of ${range}`}</p>
         </div>
-        <div className={c("row")}>
-          <button type="button" aria-label={view !== "month" ? "Previous week" : "Previous month"} onClick={() => setStart(view !== "month" ? addDays(start, -7) : weekStart(toDateKey(new Date(fromDateKey(start).getFullYear(), fromDateKey(start).getMonth() - 1, 1))))}>←</button>
+        <div className={c("calendar-controls")}>
+          <button type="button" className={c("icon-button")} aria-label={view !== "month" ? "Previous week" : "Previous month"} onClick={() => setStart(view !== "month" ? addDays(start, -7) : weekStart(toDateKey(new Date(anchor.getFullYear(), anchor.getMonth() - 1, 4))))}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
+          </button>
           <button type="button" onClick={() => setStart(weekStart(today))}>{view !== "month" ? "This week" : "This month"}</button>
-          <button type="button" aria-label={view !== "month" ? "Next week" : "Next month"} onClick={() => setStart(view !== "month" ? addDays(start, 7) : weekStart(toDateKey(new Date(fromDateKey(start).getFullYear(), fromDateKey(start).getMonth() + 1, 1))))}>→</button>
+          <button type="button" className={c("icon-button")} aria-label={view !== "month" ? "Next week" : "Next month"} onClick={() => setStart(view !== "month" ? addDays(start, 7) : weekStart(toDateKey(new Date(anchor.getFullYear(), anchor.getMonth() + 1, 4))))}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+          </button>
           <div className={c("segmented")} role="group" aria-label="View">
             <button type="button" aria-pressed={view === "week"} onClick={() => setView("week")}>Week</button>
             <button type="button" aria-pressed={view === "month"} data-testid="month-view" onClick={() => setView("month")}>Month</button>
@@ -161,21 +188,50 @@ export function CalendarPage() {
           </div>
         </div>
       </div>
+
+      <div className={c("stats")} data-testid="streak">
+        <p className={c("sr-only")}>Practiced {last7} of the last 7 days · {last30} of the last 30</p>
+        <div className={c("stat")} aria-hidden="true">
+          <div>
+            <span className={c("stat-value")}>{last7} <span>of 7</span></span>
+            <span className={c("stat-label")}>days practiced, last 7 days</span>
+          </div>
+          <div className={c("stat-bars")}>
+            {lastWeek.map((d) => <span key={d.date} className={c(d.practiced ? "on" : "")} title={label(d.date, { weekday: "long" })} />)}
+          </div>
+        </div>
+        <div className={c("stat")} aria-hidden="true">
+          <div>
+            <span className={c("stat-value")}>{last30} <span>of 30</span></span>
+            <span className={c("stat-label")}>days practiced, last 30 days</span>
+          </div>
+        </div>
+        <div className={c("stat")}>
+          <div>
+            <span className={c("stat-value")}>{plannedLeft} <span>planned</span></span>
+            <span className={c("stat-label")}>{plannedLeft === 1 ? "routine" : "routines"} left this week</span>
+          </div>
+        </div>
+      </div>
+
       {error && <p className={c("error")} role="alert">{error}</p>}
-      {/* The planner first: ask for a plan, then see it land in the week below. */}
-      {!aiOff && <PlannerChat today={today} week={week} onWeekChange={(next) => { weekRef.current = next; setWeek(next); }} onDataChange={reload} routines={routineList} />}
 
       <div className={c("calendar-layout")} onDragStartCapture={() => { setDragging(true); setNotice(""); }} onDragEndCapture={() => setDragging(false)}>
         <div className={c("calendar-main")}>
           {view === "week" ? (
-            <>
-              <div className={c("week-bar")}>
-                <p className={c("muted small week-label")}>
-                  {label(dates[0]!, { month: "long", day: "numeric" })} – {label(dates[6]!, { month: "long", day: "numeric", year: "numeric" })}
-                </p>
-                <span className={c(notice ? "small warn" : "muted small")} role="status" data-testid="calendar-save">
-                  {notice || (saveState === "saving" ? "Saving…" : saveState === "saved" ? "Saved" : "")}
-                </span>
+            <section className={c("panel week-panel")} aria-labelledby="week-title">
+              <div className={c("panel-head")}>
+                <div>
+                  <h2 id="week-title">{start === weekStart(today) ? "This week" : range}</h2>
+                  <span className={c(notice ? "small warn save-status" : "muted small save-status")} role="status" data-testid="calendar-save">
+                    {notice || (saveState === "saving" ? "Saving…" : saveState === "saved" ? "Saved" : "")}
+                  </span>
+                </div>
+                <div className={c("legend")} aria-hidden="true">
+                  <span><i className={c("key done")} />Completed</span>
+                  <span><i className={c("key planned")} />Planned</span>
+                  <span><i className={c("key rest")} />Rest</span>
+                </div>
               </div>
               {dates[6]! < today && (
                 <div className={c("banner past-week")} data-testid="past-week">
@@ -203,7 +259,7 @@ export function CalendarPage() {
                   />
                 ))}
               </div>
-            </>
+            </section>
           ) : view === "agenda" ? (
             <AgendaView
               dates={dates}
@@ -218,13 +274,21 @@ export function CalendarPage() {
               }}
             />
           ) : (
-            <MonthView start={start} today={today} weeks={[...monthWeeks, ...(week ? [week] : [])]} byDate={byDate}
+            <MonthView start={start} today={today} weeks={[...monthWeeks, ...(week ? [week] : [])]} byDate={byDate} routineById={routineById}
               onPick={(date) => { setStart(weekStart(date)); setView("week"); }} />
           )}
         </div>
-        {/* Your routines right under the week, to drag onto it. */}
-        <RoutinesSection refreshKey={refresh} draggable={view === "week"} />
+        <div className={c("calendar-side")}>
+          {/* Ask for a plan beside the week, and see it land there. */}
+          {!aiOff && <PlannerChat today={today} week={week} onWeekChange={(next) => { weekRef.current = next; setWeek(next); }} onDataChange={reload} routines={routineList} />}
+          {view !== "month" && (
+            <MonthView compact start={start} today={today} weeks={[...monthWeeks, ...(week ? [week] : [])]} byDate={byDate} routineById={routineById}
+              onPick={(date) => { setStart(weekStart(date)); setView("week"); }} onOpenMonth={() => setView("month")} />
+          )}
+        </div>
       </div>
+      {/* Your routines under the week, to drag onto it. */}
+      <RoutinesSection refreshKey={refresh} draggable={view === "week"} />
       {/* A refused drop is explained where you'll see it, wherever the page is scrolled. */}
       {notice && <div className={c("toast")} role="alert" data-testid="calendar-toast">{notice}</div>}
     </main>
@@ -317,19 +381,11 @@ function DayCard({ date, today, day, weekDates: dates, routines, routineById, se
       }}
     >
       <header className={c("day-head")}>
-        <div className={c("day-meta")}>
-          <span className={c("day-date")}>
-            <span className={c("day-weekday")}>{label(date, { weekday: "short" })}</span>
-            <span className={c("day-number")}>{label(date, { day: "numeric" })}</span>
-          </span>
-          {date === today && <span className={c("tag")}>Today</span>}
-          {minutes > 0 && <span className={c(`day-minutes${minutes > LONG_DAY_MINUTES ? " warn" : ""}`)} title={minutes > LONG_DAY_MINUTES ? "That's a long session" : undefined}>{minutes} min</span>}
-        </div>
-        <Menu label="⋯" ariaLabel={`Options for ${weekday}`} className={c("day-menu")}>
-          {!past && <MenuItem onSelect={() => onChange((d) => ({ ...d, rest: !d.rest }))}>{day.rest ? "Not a rest day" : "Mark as rest day"}</MenuItem>}
-          <MenuItem onSelect={() => setEditingNote(true)}>{day.note ? "Edit note" : "Add a note"}</MenuItem>
-        </Menu>
+        <span className={c("day-weekday")}>{label(date, { weekday: "short" })}</span>
+        <span className={c("day-number")}>{label(date, { day: "numeric" })}</span>
+        {date === today && <span className={c("today-label")}>Today</span>}
       </header>
+      <div className={c("day-body")}>
 
       {(day.slots.length > 0 || unplanned.length > 0) && (
         <ul className={c("slots")}>
@@ -392,8 +448,8 @@ function DayCard({ date, today, day, weekDates: dates, routines, routineById, se
         </ul>
       )}
 
-      {empty && <p className={c("day-empty")}>{day.rest ? "Rest day" : past ? "No practice" : TOUCH ? "Nothing planned yet" : "Drop a routine here"}</p>}
-      {!empty && day.rest && <p className={c("day-empty")}>Rest day</p>}
+      {day.rest && <p className={c("day-empty rest")}><Icon name="rest" size={16} /> Rest day</p>}
+      {empty && !day.rest && <p className={c("day-empty")}>{past ? "No practice" : TOUCH ? "Nothing planned yet" : "Drop a routine here"}</p>}
 
       {(day.note || editingNote) && (
         <textarea className={c("day-note")} data-testid="day-note" rows={2} maxLength={500} placeholder="Note for this day" aria-label={`Note for ${weekday}`} value={note} autoFocus={editingNote}
@@ -401,10 +457,18 @@ function DayCard({ date, today, day, weekDates: dates, routines, routineById, se
       )}
 
       {!past && !day.rest && routines.length > 0 && (
-        <Menu label="+ Add" ariaLabel={`Add a routine on ${weekday}`} className={c("day-add")} variant="add" align="left" testId={`add-${date}`}>
+        <Menu label="+ Add routine" ariaLabel={`Add a routine on ${weekday}`} className={c("day-add")} variant="add" align="left" testId={`add-${date}`}>
           <RoutinePicker routines={routines} weekday={weekday} onPick={(id) => onChange((d) => addSlot(d, id))} />
         </Menu>
       )}
+      </div>
+      <div className={c("day-side")}>
+        {minutes > 0 && <span className={c(`day-minutes${minutes > LONG_DAY_MINUTES ? " warn" : ""}`)} title={minutes > LONG_DAY_MINUTES ? "That's a long session" : undefined}>{minutes} min</span>}
+        <Menu label="⋯" ariaLabel={`Options for ${weekday}`} className={c("day-menu")}>
+          {!past && <MenuItem onSelect={() => onChange((d) => ({ ...d, rest: !d.rest }))}>{day.rest ? "Not a rest day" : "Mark as rest day"}</MenuItem>}
+          <MenuItem onSelect={() => setEditingNote(true)}>{day.note ? "Edit note" : "Add a note"}</MenuItem>
+        </Menu>
+      </div>
     </section>
   );
 }
@@ -433,43 +497,114 @@ function RoutinePicker({ routines, weekday, onPick }: { routines: RoutineRecord[
   );
 }
 
-function MonthView({ start, today, weeks, byDate, onPick }: { start: string; today: string; weeks: CalendarWeek[]; byDate: Map<string, SessionRecord[]>; onPick: (date: string) => void }) {
-  const anchor = fromDateKey(start);
+/** The month a week belongs to: the one holding its Thursday, so Nov 30 – Dec 6 is December. Moving by
+ * month goes to the week holding the 4th, whose Thursday is always in that month. */
+function monthFocus(weekStartKey: string): Date {
+  return fromDateKey(addDays(weekStartKey, 3));
+}
+
+function MonthView({ start, today, weeks, byDate, routineById, onPick, compact = false, onOpenMonth }: {
+  start: string;
+  today: string;
+  weeks: CalendarWeek[];
+  byDate: Map<string, SessionRecord[]>;
+  routineById: Map<string, RoutineRecord>;
+  onPick: (date: string) => void;
+  /** The small month beside the week: days only, coloured by what happened. */
+  compact?: boolean;
+  onOpenMonth?: () => void;
+}) {
+  const anchor = monthFocus(start);
   const first = new Date(anchor.getFullYear(), anchor.getMonth(), 1);
   const lastDay = toDateKey(new Date(anchor.getFullYear(), anchor.getMonth() + 1, 0));
   const gridStart = weekStart(toDateKey(first));
   const cells: string[] = [];
   for (let d = gridStart; d <= lastDay || cells.length % 7 !== 0; d = addDays(d, 1)) cells.push(d);
-  const planned = (date: string) => {
-    const week = weeks.find((w) => w.id === weekId(date));
-    const day = week?.days[weekdayOf(date)];
-    return { count: day?.slots.length ?? 0, rest: day?.rest ?? false };
-  };
+  const dayOf = (date: string) => weeks.find((w) => w.id === weekId(date))?.days[weekdayOf(date)];
   const month = first.getMonth();
+  const monthName = first.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+
+  const describe = (date: string) => {
+    const sessionsThen = byDate.get(date) ?? [];
+    const day = dayOf(date);
+    const doneIds = new Set(sessionsThen.map((s) => s.routineId));
+    const planned = (day?.slots ?? []).filter((slot) => !doneIds.has(slot.routineId)).map((slot) => routineById.get(slot.routineId));
+    return { sessionsThen, planned, rest: day?.rest ?? false, note: Boolean(day?.note) };
+  };
+  const aria = (date: string, d: ReturnType<typeof describe>) =>
+    `${label(date, { weekday: "long", month: "long", day: "numeric" })}${date === today ? " (today)" : ""}: ${d.sessionsThen.length} practiced, ${d.planned.length} planned${d.rest ? ", rest day" : ""}`;
+
+  if (compact) {
+    return (
+      <section className={c("panel mini-month")} aria-labelledby="mini-month-title" data-testid="mini-month">
+        <div className={c("mini-head")}>
+          <h2 id="mini-month-title">{monthName}</h2>
+          {onOpenMonth && <button type="button" className={c("text-button")} onClick={onOpenMonth}>Open month view</button>}
+        </div>
+        <div className={c("mini-grid")}>
+          {WEEKDAYS.map((d, i) => <span key={`${d}${i}`} className={c("mini-weekday")} aria-hidden="true">{d.slice(0, 1)}</span>)}
+          {cells.map((date) => {
+            const d = describe(date);
+            const kind = d.sessionsThen.length ? "done" : d.rest ? "rest" : d.planned.length ? "planned" : "";
+            return (
+              <button key={date} type="button" onClick={() => onPick(date)} aria-label={aria(date, d)}
+                className={c(`mini-day ${kind}${date === today ? " today" : ""}${fromDateKey(date).getMonth() !== month ? " outside" : ""}`)}>
+                {fromDateKey(date).getDate()}
+              </button>
+            );
+          })}
+        </div>
+        <div className={c("legend")} aria-hidden="true">
+          <span><i className={c("key practiced")} />Practiced</span>
+          <span><i className={c("key planned")} />Planned</span>
+          <span><i className={c("key rest")} />Rest</span>
+        </div>
+      </section>
+    );
+  }
 
   return (
-    <div className={c("month")}>
-      <p className={c("muted small week-label")}>{first.toLocaleDateString(undefined, { month: "long", year: "numeric" })}</p>
-      <div className={c("month-grid")} data-testid="month">
-        {WEEKDAYS.map((d) => <span key={d} className={c("month-weekday")}>{d}</span>)}
-        {cells.map((date) => {
-          const done = byDate.get(date)?.length ?? 0;
-          const { count, rest } = planned(date);
-          return (
-            <button key={date} type="button" className={c(`month-cell${fromDateKey(date).getMonth() !== month ? " outside" : ""}${date === today ? " today" : ""}${done ? " practiced" : ""}`)}
-              onClick={() => onPick(date)} aria-label={`${label(date, { weekday: "long", month: "long", day: "numeric" })}: ${done} practiced, ${count} planned${rest ? ", rest day" : ""}`}>
-              <span className={c("month-day")}>{fromDateKey(date).getDate()}</span>
-              <span className={c("month-marks")}>
-                {Array.from({ length: Math.min(done, 4) }, (_, i) => <span key={`d${i}`} className={c("dot done")} />)}
-                {Array.from({ length: Math.min(Math.max(count - done, 0), 4) }, (_, i) => <span key={`p${i}`} className={c("dot planned")} />)}
-                {rest && <span className={c("rest-mark")}>rest</span>}
-              </span>
-            </button>
-          );
-        })}
+    <section className={c("panel month")} aria-labelledby="month-title">
+      <div className={c("panel-head")}>
+        <h2 id="month-title">{monthName}</h2>
+        <div className={c("legend")} aria-hidden="true">
+          <span><i className={c("key done")} />Completed</span>
+          <span><i className={c("key planned")} />Planned</span>
+          <span><i className={c("key rest")} />Rest</span>
+          <span><Icon name="note" size={12} />Note</span>
+        </div>
       </div>
-      <p className={c("muted small")}><span className={c("dot done")} /> practiced · <span className={c("dot planned")} /> planned · pick a day to open its week</p>
-    </div>
+      <div className={c("month-scroll")}>
+        <div className={c("month-grid")} data-testid="month">
+          {WEEKDAYS.map((d) => <span key={d} className={c("month-weekday")}>{d}</span>)}
+          {cells.map((date) => {
+            const d = describe(date);
+            const items: { key: string; kind: "done" | "planned"; name: string; minutes?: number }[] = [
+              ...d.sessionsThen.map((s) => ({ key: s.id, kind: "done" as const, name: s.routineTitle })),
+              ...d.planned.map((r, i) => ({ key: `p${i}`, kind: "planned" as const, name: r?.title ?? "Routine", minutes: routineMinutes(r) })),
+            ];
+            return (
+              <button key={date} type="button" onClick={() => onPick(date)} aria-label={aria(date, d)}
+                className={c(`month-cell${fromDateKey(date).getMonth() !== month ? " outside" : ""}${date === today ? " today" : ""}`)}>
+                <span className={c("month-day-row")}>
+                  <span className={c("month-day")}>{fromDateKey(date).getDate()}</span>
+                  {d.note && <Icon name="note" size={13} />}
+                </span>
+                {items.slice(0, 2).map((item) => (
+                  <span key={item.key} className={c(`month-item ${item.kind}`)}>
+                    <span className={c("month-item-name")}>{item.kind === "done" && "✓ "}{item.name}</span>
+                    {item.minutes ? <span className={c("month-item-min")}>{item.minutes} min</span> : null}
+                  </span>
+                ))}
+                {items.length > 2 && <span className={c("month-more")}>+{items.length - 2} more</span>}
+                {d.rest && <span className={c("month-item rest")}><Icon name="rest" size={12} /> Rest</span>}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      <p className={c("muted small")}>Pick a day to open its week.</p>
+    </section>
   );
 }
 

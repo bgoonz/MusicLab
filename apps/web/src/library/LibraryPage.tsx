@@ -16,6 +16,7 @@ import { importToolFile, timeAgo } from "./files";
 import { pageByFile } from "./seo";
 import { TEMPLATES, groupByCategory } from "./templates";
 import { ToolCard, type ToolSource } from "./ToolCard";
+import { Icon } from "../app/icons";
 import { classes } from "../app/classes";
 import styles from "./LibraryPage.module.css";
 
@@ -131,6 +132,18 @@ export function LibraryPage() {
     templates: group.templates.filter((t) => matches(query, t.tool?.manifest.title ?? t.file, t.tool?.manifest.description, group.category)),
   })).filter((group) => group.templates.length > 0);
 
+  const searchBox = (
+    <div className={c("search")} role="search">
+      <label htmlFor="library-search">Search your tools and templates</label>
+      <svg className={c("search-icon")} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" />
+      </svg>
+      <input id="library-search" type="search" data-testid="library-search" value={query} onChange={(event) => setQuery(event.target.value)}
+        placeholder="Metronome, ear training, theory…" />
+    </div>
+  );
+  const browse = (text: string) => <a href="#templates-title" className={c("button browse")} data-testid="browse-templates">{text}</a>;
+
   return (
     <main className={c("page library")}>
       {(continuing || today.length > 0) && (
@@ -139,69 +152,128 @@ export function LibraryPage() {
           <div className={c("resume-cards")}>
             {continuing && (
               <Link to={last.path} className={c("card resume-card")} data-testid="continue">
-                <span className={c("card-category")}>Continue</span>
-                <strong>{last.title}</strong>
-                <span className={c("card-meta")}>Opened {timeAgo(last.at)}</span>
+                <span className={c("resume-mark")} aria-hidden="true"><Icon name="play" size={16} /></span>
+                <span className={c("resume-text")}>
+                  <span className={c("card-category")}>Continue</span>
+                  <strong>{last.title}</strong>
+                  <span className={c("card-meta")}>Opened {timeAgo(last.at)}</span>
+                </span>
               </Link>
             )}
             {today.map((routine) => (
               <Link key={routine.id} to={`/routines/${routine.id}/play`} className={c("card resume-card")} data-testid="today-routine">
-                <span className={c("card-category")}>Today's routine</span>
-                <strong>{routine.title}</strong>
-                <span className={c("card-meta")}>{routine.drills.length} {routine.drills.length === 1 ? "drill" : "drills"} · {routineMinutes(routine)} min · Start</span>
+                <span className={c("resume-mark")} aria-hidden="true"><Icon name="calendar" size={16} /></span>
+                <span className={c("resume-text")}>
+                  <span className={c("card-category")}>Today's routine</span>
+                  <strong>{routine.title}</strong>
+                  <span className={c("card-meta")}>{routine.drills.length} {routine.drills.length === 1 ? "drill" : "drills"} · {routineMinutes(routine)} min · Start</span>
+                </span>
               </Link>
             ))}
           </div>
         </section>
       )}
 
-      {aiOff ? (
-        <section className={c("hero")} aria-labelledby="hero-title" data-testid="hero-no-ai">
-          <h1 id="hero-title">What do you want to practice?</h1>
-          <p className={c("muted")}>
-            Pick a ready-made tool below, open your own, or find one in the <Link to="/community">community</Link>. Had a lesson?{" "}
-            <Link to="/lessons/new">Keep your notes</Link> next to your practice. New here?{" "}
-            <Link to="/guides" data-testid="hero-start">See how it all fits together</Link>.
-          </p>
-          <a href="#templates-title" className={c("button browse")} data-testid="browse-templates">Browse ready-made tools ↓</a>
-        </section>
-      ) : (
-        <section className={c("hero")} aria-labelledby="hero-title">
-          <h1 id="hero-title">What do you want to practice?</h1>
-          <p className={c("muted")} id="hero-help">
-            Describe it and Practice Lab builds a tool for it. Had a lesson? <Link to="/lessons/new">Paste the transcript or your notes</Link> to
-            get clean notes and a practice plan. New here? <Link to="/guides" data-testid="hero-start">See how it all fits together</Link>.
-          </p>
-          <form className={c("hero-form")} onSubmit={(event) => { event.preventDefault(); build(); }}>
-            <textarea
-              data-testid="hero-prompt"
-              aria-labelledby="hero-title"
-              aria-describedby="hero-help"
-              rows={2}
-              value={prompt}
-              placeholder={`For example: ${IDEAS[0]}`}
-              onChange={(event) => setPrompt(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" && !event.shiftKey) {
-                  event.preventDefault();
-                  build();
-                }
-              }}
-            />
-            <button type="submit" className={c("primary")} data-testid="hero-build" disabled={!prompt.trim()}>Build it</button>
-          </form>
-          <CommunitySuggestions request={prompt} />
-          <div className={c("ideas")}>
-            {IDEAS.slice(1).map((idea) => (
-              <button key={idea} type="button" className={c("chip")} onClick={() => setPrompt(idea)}>{idea}</button>
-            ))}
+      <section className={c("build")} aria-label="Build a practice tool">
+        {aiOff ? (
+          <div className={c("hero")} data-testid="hero-no-ai">
+            <div className={c("hero-intro")}>
+              <p className={c("eyebrow")}>Practice tools</p>
+              <h1 id="hero-title">What do you want to practice?</h1>
+              <p className={c("hero-lede")}>
+                Pick a ready-made tool below, open your own, or find one in the <Link to="/community">community</Link>. Had a lesson?{" "}
+                <Link to="/lessons/new">Keep your notes</Link> next to your practice. New here?{" "}
+                <Link to="/guides" data-testid="hero-start">See how it all fits together</Link>.
+              </p>
+            </div>
+            {browse("Browse ready-made tools ↓")}
           </div>
-          {mine !== null && mine.length === 0 && !continuing && (
-            <a href="#templates-title" className={c("button browse")} data-testid="browse-templates">Or browse ready-made templates ↓</a>
+        ) : (
+          <div className={c("hero")}>
+            <div className={c("hero-intro")}>
+              <p className={c("eyebrow")}>Build a practice tool</p>
+              <h1>Say what you’re working on. Get a tool built for it.</h1>
+              <p className={c("hero-lede")} id="hero-help">
+                Describe a drill, a timing test or an ear-training exercise, and Practice Lab builds a tool you can use right away. Had a
+                lesson? <Link to="/lessons/new">Paste the transcript or your notes</Link> to get clean notes and a practice plan. New
+                here? <Link to="/guides" data-testid="hero-start">See how it all fits together</Link>.
+              </p>
+            </div>
+            <form className={c("hero-form")} onSubmit={(event) => { event.preventDefault(); build(); }}>
+              <label htmlFor="hero-prompt" id="hero-title">What do you want to practice?</label>
+              <textarea
+                id="hero-prompt"
+                data-testid="hero-prompt"
+                aria-describedby="hero-help"
+                rows={4}
+                value={prompt}
+                placeholder={`e.g. ${IDEAS[0]}`}
+                onChange={(event) => setPrompt(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && !event.shiftKey) {
+                    event.preventDefault();
+                    build();
+                  }
+                }}
+              />
+              <div className={c("hero-actions")}>
+                <Link to="/lessons/new" className={c("button")}><Icon name="lessons" size={18} /> Paste lesson notes</Link>
+                <button type="submit" className={c("primary")} data-testid="hero-build" disabled={!prompt.trim()}>
+                  Build tool <Icon name="arrow" size={18} />
+                </button>
+              </div>
+            </form>
+            <CommunitySuggestions request={prompt} />
+            <div className={c("examples")}>
+              <p className={c("examples-title")}>Try an example</p>
+              <div className={c("examples-list")}>
+                {IDEAS.map((idea, i) => (
+                  <button key={idea} type="button" className={c("example")} onClick={() => setPrompt(idea)}>
+                    <Icon name={(["metronome", "ear", "timer"] as const)[i % 3]!} size={16} />
+                    {idea}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {mine !== null && mine.length === 0 && !continuing && browse("Or browse ready-made templates ↓")}
+            {ai.keySource === "none" && <AiUsage kind="build" compact />}
+          </div>
+        )}
+
+        <aside className={c("shelf-card")} aria-labelledby="mine-title">
+          <div className={c("shelf-card-head")}>
+            <div>
+              <h2 id="mine-title">Your tools</h2>
+              {mine !== null && <span className={c("count")}>{mine.length} {mine.length === 1 ? "tool" : "tools"}</span>}
+            </div>
+            <button type="button" className={c("import")} onClick={() => fileInput.current?.click()}>
+              <Icon name="download" size={16} /> Import tool file
+            </button>
+            <input ref={fileInput} type="file" accept=".html,text/html" hidden data-testid="import-file" onChange={(event) => void onImport(event.target.files?.[0])} />
+          </div>
+          {searchBox}
+          {importError && <p className={c("error")} role="alert">{importError}</p>}
+          {mine === null ? <p className={c("muted")} role="status">Loading your tools…</p> : mine.length === 0 ? (
+            <p className={c("empty")}>Tools you build, customize or import are saved here, with every version.</p>
+          ) : shownMine.length === 0 ? (
+            <p className={c("empty")}>None of your tools match “{query}”.</p>
+          ) : (
+            <div className={c("tool-list")} data-testid="my-tools">
+              {shownMine.map((tool) => (
+                <ToolCard key={tool.id} tool={tool} source={sourceOf(tool)} lastPracticed={opened.get(`/t/${tool.id}`)} />
+              ))}
+            </div>
           )}
-          {ai.keySource === "none" && <AiUsage kind="build" compact />}
-        </section>
-      )}
+          <div className={c("device-note")}>
+            <Icon name="device" size={18} />
+            <p>
+              {user.isGuest
+                ? <>Tools and their versions are saved on this device.{auth.canSignIn && " Sign in to keep them in your account."}</>
+                : "Tools and their versions are kept in your account."}
+            </p>
+          </div>
+        </aside>
+      </section>
 
       {deviceCount > 0 && (
         <div className={c("banner row")} data-testid="move-banner">
@@ -215,63 +287,118 @@ export function LibraryPage() {
         </div>
       )}
 
-      <div className={c("search")} role="search">
-        <label htmlFor="library-search" className={c("sr-only")}>Search your tools and templates</label>
-        <svg className={c("search-icon")} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-          <circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" />
-        </svg>
-        <input id="library-search" type="search" data-testid="library-search" value={query} onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search your tools and templates by title, skill or category" />
-      </div>
-
-      <section className={c("shelf")} aria-labelledby="mine-title">
-        <div className={c("shelf-head")}>
-          <h2 id="mine-title">Your tools</h2>
-          {auth.canSignIn && user.isGuest && <span className={c("muted small")}>Saved on this device. Sign in to keep them in your account.</span>}
-          <div className={c("row")}>
-            <button type="button" onClick={() => fileInput.current?.click()}>Import tool file</button>
-            <input ref={fileInput} type="file" accept=".html,text/html" hidden data-testid="import-file" onChange={(event) => void onImport(event.target.files?.[0])} />
+      <section className={c("templates")} aria-labelledby="templates-title">
+        <div className={c("templates-head")}>
+          <div>
+            <h2 id="templates-title">Start from a template</h2>
+            <p>Ready-made tools. Use one as it is, or customize it for what you’re working on.</p>
           </div>
+          <a href="#all-templates" className={c("all-link")}>Browse all templates <Icon name="arrow" size={16} /></a>
         </div>
-        {importError && <p className={c("error")} role="alert">{importError}</p>}
-        {mine === null ? <p className={c("muted")} role="status">Loading your tools…</p> : mine.length === 0 ? (
-          <p className={c("empty-shelf muted")}>Tools you build, customize or import are saved here, with every version.</p>
-        ) : shownMine.length === 0 ? (
-          <p className={c("empty-shelf muted")}>None of your tools match “{query}”.</p>
-        ) : (
-          <div className={c(cardsClass)} data-testid="my-tools">
-            {shownMine.map((tool) => (
-              <ToolCard key={tool.id} tool={tool} source={sourceOf(tool)} lastPracticed={opened.get(`/t/${tool.id}`)} />
-            ))}
-          </div>
-        )}
-      </section>
 
-      <section className={c("shelf")} aria-labelledby="templates-title">
-        <div className={c("shelf-head")}>
-          <h2 id="templates-title">Templates</h2>
-          <span className={c("muted small")}>Ready to use, or customize them into your own</span>
-        </div>
-        {shownGroups.length === 0 && <p className={c("empty-shelf muted")}>No templates match “{query}”.</p>}
-        {shownGroups.map((group) => (
-          <div key={group.category} className={c("template-group")}>
-            <h3>{group.category}</h3>
-            <div className={c(cardsClass)}>
-              {group.templates.map((template) => (
-                <Link key={template.file} to={templatePath(template.file)} className={c("card template")}>
-                  <strong>{template.tool?.manifest.title ?? template.file}</strong>
-                  <span className={c("card-description")}>{template.tool?.manifest.description}</span>
-                  {(() => {
-                    const at = Math.max(opened.get(templatePath(template.file)) ?? 0, opened.get(`/templates/${template.file}`) ?? 0);
-                    return at ? <span className={c("card-meta")}>Practiced {timeAgo(at)}</span> : null;
-                  })()}
-                </Link>
-              ))}
+        {!query && <FeaturedTemplates path={templatePath} aiOff={aiOff} />}
+
+        <div className={c("all-templates")} id="all-templates">
+          {shownGroups.length === 0 && <p className={c("empty")}>No templates match “{query}”.</p>}
+          {shownGroups.map((group) => (
+            <div key={group.category} className={c("template-group")}>
+              <h4>{group.category}</h4>
+              <div className={c(cardsClass)}>
+                {group.templates.map((template) => (
+                  <Link key={template.file} to={templatePath(template.file)} className={c("card template")}>
+                    <strong>{template.tool?.manifest.title ?? template.file}</strong>
+                    <span className={c("card-description")}>{template.tool?.manifest.description}</span>
+                    {(() => {
+                      const at = Math.max(opened.get(templatePath(template.file)) ?? 0, opened.get(`/templates/${template.file}`) ?? 0);
+                      return at ? <span className={c("card-meta")}>Practiced {timeAgo(at)}</span> : null;
+                    })()}
+                  </Link>
+                ))}
+              </div>
             </div>
-          </div>
-        ))}
+          ))}
+        </div>
       </section>
     </main>
+  );
+}
+
+const FEATURED_BARS = [1, 2, 3, 4, 5, 6, 7, 8];
+const titleOf = (file: string) => TEMPLATES.find((t) => t.file === file)?.tool?.manifest;
+
+/** Three ready-made tools up front: the gap-click metronome, an ear trainer, and lesson notes. */
+function FeaturedTemplates({ path, aiOff }: { path: (file: string) => string; aiOff: boolean }) {
+  const gap = titleOf("gap-click-ramp");
+  const ear = titleOf("chord-quality-ear");
+  const timer = titleOf("practice-timer");
+  const customize = aiOff ? "Edit a copy" : "Customize";
+  return (
+    <div className={c("featured-row")}>
+      <article className={c("featured")} aria-labelledby="featured-title">
+        <div className={c("featured-intro")}>
+          <div className={c("pills")}>
+            <span className={c("pill lime")}>Featured</span>
+            <span className={c("pill")}>Timing</span>
+          </div>
+          <h3 id="featured-title">{gap?.title ?? "Gap Click Ramp"}</h3>
+          <p>A metronome that drops out for a few bars, so you can check whether you’re keeping time on your own.</p>
+        </div>
+        <div className={c("bars")} role="img" aria-label="Eight bars: clicks for bars 1 to 4, silent for bars 5 and 6, clicks again for bars 7 and 8">
+          {FEATURED_BARS.map((n) => (
+            <div key={n} className={c(`bar${n === 5 || n === 6 ? " off" : ""}`)}>
+              <span className={c("beats")}><i /><i /><i /><i /></span>
+              {n}
+            </div>
+          ))}
+        </div>
+        <div className={c("legend")} aria-hidden="true">
+          <span><i />Click</span>
+          <span><i className={c("off")} />Silent: keep counting</span>
+        </div>
+        <div className={c("featured-actions")}>
+          <Link to={path("gap-click-ramp")} className={c("button primary")}><Icon name="play" size={16} /> Use template</Link>
+          <Link to="/templates/gap-click-ramp/edit" className={c("button")}>{customize}</Link>
+        </div>
+      </article>
+      <div className={c("side-cards")}>
+        <article className={c("side-card")}>
+          <div className={c("side-art")} aria-hidden="true"><span className={c("chip-dark")}>maj7</span><span className={c("chip-line")}>dom7</span></div>
+          <div className={c("side-body")}>
+            <span className={c("card-category")}>Ear training</span>
+            <h3>{ear?.title ?? "Chord Quality Ear Trainer"}</h3>
+            <p>Hear a chord, then name its quality.</p>
+            <div className={c("side-actions")}>
+              <Link to={path("chord-quality-ear")} className={c("button primary")} aria-label={`Use ${ear?.title ?? "the ear trainer"}`}>Use</Link>
+              <Link to="/templates/chord-quality-ear/edit" className={c("button")} aria-label={`${customize}: ${ear?.title ?? "the ear trainer"}`}>{customize}</Link>
+            </div>
+          </div>
+        </article>
+        <article className={c("side-card")}>
+          <div className={c("side-art")} aria-hidden="true"><span className={c("timer-art")}>0:30</span></div>
+          <div className={c("side-body")}>
+            <span className={c("card-category")}>Technique</span>
+            <h3>{timer?.title ?? "Focused Practice Timer"}</h3>
+            <p>Timed practice blocks with a goal and a rep counter.</p>
+            <div className={c("side-actions")}>
+              <Link to={path("practice-timer")} className={c("button primary")} aria-label={`Use ${timer?.title ?? "the timer"}`}>Use</Link>
+              <Link to="/templates/practice-timer/edit" className={c("button")} aria-label={`${customize}: ${timer?.title ?? "the timer"}`}>{customize}</Link>
+            </div>
+          </div>
+        </article>
+        <article className={c("side-card")}>
+          <div className={c("side-art lines-art")} aria-hidden="true"><i /><i /><i /></div>
+          <div className={c("side-body")}>
+            <span className={c("card-category")}>Lessons</span>
+            <h3>Lesson notes to practice plan</h3>
+            <p>{aiOff ? "Keep a lesson’s notes and plan next to your practice." : "Paste a transcript or notes; get them organized with a plan to follow."}</p>
+            <div className={c("side-actions")}>
+              <Link to="/lessons/new" className={c("button primary")}>New lesson</Link>
+              <Link to="/lessons" className={c("button")}>Your lessons</Link>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
   );
 }
 

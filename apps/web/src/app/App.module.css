@@ -1,5 +1,9 @@
 /* A sidebar on the left and the page beside it; on phones the sidebar becomes a bar on top. */
 .app { display: grid; grid-template-columns: 236px minmax(0, 1fr); align-items: start; }
+/* The rail's colour runs the full height of long pages, below the sticky sidebar. */
+@media (min-width: 961px) and (min-height: 501px) {
+  .app { background: linear-gradient(to right, var(--side-bg) 235px, var(--side-line) 235px, var(--side-line) 236px, var(--bg) 236px); }
+}
 .app-main { min-width: 0; min-height: 100vh; display: flex; flex-direction: column; }
 .app-main > footer { margin-top: auto; }
 /* In a flex column a centred page (margin: 0 auto) would shrink to its content; make it fill, up to its max-width. */
@@ -7,7 +11,10 @@
 @media (max-width: 960px), (max-height: 500px) {
   .app { grid-template-columns: minmax(0, 1fr); }
 }
-.app-footer { display: flex; gap: 24px; justify-content: flex-start; border-top: 1px solid var(--line); margin: 0 24px; padding: 28px 24px 36px; color: var(--muted); font-size: 13px; }
-.app-footer { flex-wrap: wrap; row-gap: 10px; }
-.app-footer a, .app-footer span { color: var(--muted); white-space: nowrap; text-decoration: none; }
+.app-footer {
+  display: flex; gap: 24px; align-items: center; flex-wrap: wrap; row-gap: 10px; border-top: 1px solid var(--line);
+  padding: 28px var(--gutter); color: var(--subtle); font-size: 14px;
+}
+.app-footer > span:first-child { font-family: var(--display); font-weight: 700; color: var(--ink); margin-right: auto; }
+.app-footer a, .app-footer span { color: var(--subtle); white-space: nowrap; text-decoration: none; }
 .app-footer a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }

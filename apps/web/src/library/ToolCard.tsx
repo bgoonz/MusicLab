@@ -17,10 +17,17 @@ export type ToolSource = "yours" | "template" | "community";
 
 const SOURCE_LABELS: Record<ToolSource, string | null> = { yours: null, template: "Template copy", community: "From Community" };
 
+/** A short label for the tool's square badge, from its category. */
+const TAGS: Record<string, string> = {
+  metronome: "TIME", "play-along": "PLAY", rhythm: "RHY", "ear training": "EAR", technique: "TECH", "sight-reading": "READ", theory: "THRY",
+};
+export const tagFor = (category: string | undefined) =>
+  TAGS[(category ?? "").toLowerCase()] ?? ((category ?? "TOOL").split(/[\s-]/)[0] ?? "TOOL").slice(0, 4).toUpperCase();
+
 const day = (timestamp: number) => new Date(timestamp).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 
 /**
- * One of your tools in the library: opens the tool, says where it came from and when you last
+ * One of your tools in the library, as a row: opens the tool, says where it came from and when you last
  * practiced it, and keeps the rarer actions (publish, change, export) in a ⋯ menu.
  */
 export function ToolCard({ tool, source = "yours", lastPracticed }: { tool: ToolRecord; source?: ToolSource; lastPracticed?: number }) {
@@ -75,16 +82,17 @@ export function ToolCard({ tool, source = "yours", lastPracticed }: { tool: Tool
   ].filter(Boolean).join(" · ");
 
   return (
-    <div className={c("card tool-card")} data-testid="tool-card">
+    <div className={c("tool-card")} data-testid="tool-card">
       <Link to={`/t/${tool.id}`} className={c("card-link")}>
-        <span className={c("card-category")}>
-          {tool.category}
-          {label && <span className={c("source-label")} data-testid="card-source">{label}</span>}
+        <span className={c("tool-tag")} aria-hidden="true">{tagFor(tool.category)}</span>
+        <span className={c("tool-text")}>
+          <strong>{tool.title}</strong>
+          <span className={c("tool-line")}>
+            {tool.category}
+            {label && <span className={c("source-label")} data-testid="card-source">{label}</span>}
+          </span>
+          <span className={c("tool-line")}>{meta} · <span data-testid="card-practiced">{lastPracticed ? `Practiced ${timeAgo(lastPracticed)}` : "Not practiced on this device yet"}</span></span>
         </span>
-        <strong>{tool.title}</strong>
-        <span className={c("card-description")}>{tool.description}</span>
-        <span className={c("card-meta")}>{meta}</span>
-        <span className={c("card-meta")} data-testid="card-practiced">{lastPracticed ? `Practiced ${timeAgo(lastPracticed)}` : "Not practiced on this device yet"}</span>
       </Link>
       <div className={c("card-actions")}>
         {published === true ? (
@@ -95,7 +103,7 @@ export function ToolCard({ tool, source = "yours", lastPracticed }: { tool: Tool
           <span className={c("published-badge")} role="status">Publishing…</span>
         ) : state === "error" ? (
           <span className={c("published-badge error")} role="alert">Couldn't publish. Try again from ⋯</span>
-        ) : <span />}
+        ) : null}
         <Menu label="⋯" ariaLabel={`More actions for ${tool.title}`} testId="card-menu">
           <MenuItem onSelect={() => navigate(`/t/${tool.id}/edit`)}>{aiOff ? "Edit or see versions" : "Change with AI or see versions"}</MenuItem>
           {published === false && <MenuItem testId="card-publish" disabled={state === "busy"} onSelect={() => void publish()}>Publish to the community…</MenuItem>}
