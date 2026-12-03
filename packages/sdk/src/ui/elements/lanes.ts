@@ -1,5 +1,5 @@
 import { announce } from "../announce";
-import { currentIndex, formatTime, itemEnd, readLanes, timeNow, type Lane, type LaneItem } from "../lanes-layout";
+import { copyItem, currentIndex, currentWord, formatTime, itemEnd, moveItem, readLanes, timeNow, type Lane, type LaneItem } from "../lanes-layout";
 import { LabElement, escapeHtml, numberAttr, type Deps } from "./shared";
 
 type Source = "media" | "video" | "clock" | null;
@@ -15,6 +15,8 @@ export function lanes({ clock, media, video }: Pick<Deps, "clock" | "media" | "v
     #clockStart = 0;
     #frame = 0;
     #current: number[] = [];
+    /** The word lit in each lane's current line (-1 for none), so #draw only touches what changed. */
+    #currentWord: number[] = [];
 
     protected build() {
       this.innerHTML = '<div class="lab-lanes-rows"></div>';
@@ -86,12 +88,15 @@ export function lanes({ clock, media, video }: Pick<Deps, "clock" | "media" | "v
       this.#state = { time: Math.max(0, seconds), playing: false, rate: 1 };
       this.#draw();
     }
-    /** The lanes: [{ name, items: [{ time, end?, text }] }]. */
+    /** The lanes: [{ name, items: [{ time, end?, text, words? }] }]. */
     get lanes(): Lane[] {
-      return this.#lanes.map((lane) => ({ name: lane.name, items: lane.items.map((item) => ({ ...item })) }));
+      return this.#lanes.map((lane) => ({ name: lane.name, items: lane.items.map(copyItem) }));
     }
-    /** Show lanes, e.g. [{ name: "Chords", items: [{ time: 0, text: "G" }] }, { name: "Lyrics", items }]. */
-    show(lanes: readonly { name?: string; items?: readonly Partial<LaneItem>[] }[]) {
+    /**
+     * Show lanes, e.g. [{ name: "Chords", items: [{ time: 0, text: "G" }] }, { name: "Lyrics", items }].
+     * A lyric line can carry per-word times, `words: [{ time, text }]`, to light each word as it's sung.
+     */
+    show(lanes: Parameters<typeof readLanes>[0]) {
       this.#lanes = readLanes(lanes);
       if (this.built) this.#layout();
     }
@@ -133,7 +138,7 @@ export function lanes({ clock, media, video }: Pick<Deps, "clock" | "media" | "v
       } else if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
         event.preventDefault();
         const step = (event.key === "ArrowLeft" ? -1 : 1) * (event.shiftKey ? 1 : 0.1);
-        item.time = Math.max(0, Math.round((item.time + step) * 100) / 100);
+        moveItem(item, Math.max(0, Math.round((item.time + step) * 100) / 100));
         if (item.end !== undefined && item.end <= item.time) delete item.end;
         lane.items.sort((a, b) => a.time - b.time);
         this.#changed(`${item.text} at ${formatTime(item.time, true)}`, laneIndex, lane.items.indexOf(item));
@@ -166,10 +171,13 @@ export function lanes({ clock, media, video }: Pick<Deps, "clock" | "media" | "v
           <span class="lab-lane-name" aria-hidden="true">${escapeHtml(lane.name)}</span>
           <div class="lab-lane-track"><div class="lab-lane-strip">${lane.items
             .map((item, i) => `<button type="button" class="lab-lane-item" data-lane="${l}" data-index="${i}"
-              aria-label="${escapeHtml(item.text)}, at ${formatTime(item.time)}"${editable ? ' title="Tap to play from here. Arrow keys move it, Delete removes it."' : ""}>${escapeHtml(item.text)}</button>`)
+              aria-label="${escapeHtml(item.text)}, at ${formatTime(item.time)}"${editable ? ' title="Tap to play from here. Arrow keys move it, Delete removes it."' : ""}>${
+              // Timed words are drawn one by one so the one being sung can light; the label says the line.
+              item.words ? item.words.map((word, w) => `<span class="lab-lane-word" data-word="${w}">${escapeHtml(word.text)}</span>`).join(" ") : escapeHtml(item.text)}</button>`)
             .join("")}</div></div></div>`)
         .join("");
       this.#current = [];
+      this.#currentWord = [];
       const track = this.querySelector<HTMLElement>(".lab-lane-track");
       const perSecond = (track?.clientWidth || 400) / this.seconds;
       this.#lanes.forEach((lane, l) => {
@@ -191,11 +199,38 @@ export function lanes({ clock, media, video }: Pick<Deps, "clock" | "media" | "v
       for (const strip of this.querySelectorAll<HTMLElement>(".lab-lane-strip")) strip.style.transform = `translateX(${shift}px)`;
       this.#lanes.forEach((lane, l) => {
         const index = currentIndex(lane.items, time);
-        if (this.#current[l] === index) return;
-        this.querySelector(`.lab-lane-item[data-lane="${l}"][aria-current]`)?.removeAttribute("aria-current");
-        if (index >= 0) this.querySelector(`.lab-lane-item[data-lane="${l}"][data-index="${index}"]`)?.setAttribute("aria-current", "true");
-        this.#current[l] = index;
+        if (this.#current[l] !== index) {
+          this.querySelector(`.lab-lane-item[data-lane="${l}"][aria-current]`)?.removeAttribute("aria-current");
+          if (index >= 0) this.querySelector(`.lab-lane-item[data-lane="${l}"][data-index="${index}"]`)?.setAttribute("aria-current", "true");
+          this.#current[l] = index;
+        }
+        this.#lightWord(l, index, index >= 0 ? currentWord(lane.items[index]!.words, time) : -1);
       });
+    }
+    /**
+     * Karaoke: in a line with timed words, the word being sung gets .lab-lane-word-current and the
+     * ones before it .lab-lane-word-sung. Only classes change (no aria-current, no announcement), so
+     * screen readers aren't told about every word; they hear the line from the item's label.
+     */
+    #lightWord(lane: number, index: number, word: number) {
+      const key = index < 0 || word < 0 ? -1 : index * 1000 + word;
+      if (this.#currentWord[lane] === key) return;
+      this.#currentWord[lane] = key;
+      for (const old of this.querySelectorAll(`.lab-lane-item[data-lane="${lane}"] .lab-lane-word-current, .lab-lane-item[data-lane="${lane}"] .lab-lane-word-sung`)) {
+        old.classList.remove("lab-lane-word-current", "lab-lane-word-sung");
+      }
+      if (key < 0) return;
+      const words = this.querySelectorAll(`.lab-lane-item[data-lane="${lane}"][data-index="${index}"] .lab-lane-word`);
+      words.forEach((element, w) => {
+        if (w < word) element.classList.add("lab-lane-word-sung");
+        else if (w === word) element.classList.add("lab-lane-word-current");
+      });
+      // A long line can be wider than its item: keep the word being sung in view.
+      const current = words[word] as HTMLElement | undefined;
+      const button = current?.parentElement;
+      if (current && button && current.offsetLeft + current.offsetWidth > button.scrollLeft + button.clientWidth) {
+        button.scrollLeft = current.offsetLeft - 8;
+      }
     }
   }
   return Lanes;

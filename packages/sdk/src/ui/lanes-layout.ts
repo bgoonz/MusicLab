@@ -6,6 +6,26 @@ export interface LaneItem {
   /** When it stops; without one it lasts until the next item. */
   end?: number;
   text: string;
+  /** Optional per-word times for a lyric line (seconds, like `time`): each word lights as it's sung. */
+  words?: LaneWord[];
+}
+
+export interface LaneWord {
+  time: number;
+  text: string;
+}
+
+type ItemInput = Partial<Omit<LaneItem, "words">> & { words?: readonly Partial<LaneWord>[] };
+
+/** Clean per-word times: words with a time and some text, in time order; none if there are none. */
+function readWords(words: unknown): LaneWord[] | undefined {
+  if (!Array.isArray(words)) return undefined;
+  const clean = (words as Partial<LaneWord>[])
+    .filter((word): word is LaneWord => !!word && typeof word.time === "number" && Number.isFinite(word.time) && word.time >= 0 && typeof word.text === "string" && word.text.trim() !== "")
+    .slice(0, 200)
+    .map((word) => ({ time: word.time, text: word.text.trim().slice(0, 50) }))
+    .sort((a, b) => a.time - b.time);
+  return clean.length ? clean : undefined;
 }
 
 export interface Lane {
@@ -14,14 +34,44 @@ export interface Lane {
 }
 
 /** Clean lanes given by a tool: items with a time and some text, in time order. */
-export function readLanes(lanes: readonly { name?: string; items?: readonly Partial<LaneItem>[] }[]): Lane[] {
+export function readLanes(lanes: readonly { name?: string; items?: readonly ItemInput[] }[]): Lane[] {
   return lanes.map((lane, i) => ({
     name: String(lane.name ?? `Lane ${i + 1}`).slice(0, 40),
     items: (lane.items ?? [])
-      .filter((item): item is LaneItem => typeof item.time === "number" && Number.isFinite(item.time) && item.time >= 0 && typeof item.text === "string")
-      .map((item) => ({ time: item.time, ...(typeof item.end === "number" && item.end > item.time ? { end: item.end } : {}), text: item.text.slice(0, 200) }))
+      .flatMap((item): LaneItem[] => {
+        if (typeof item.time !== "number" || !Number.isFinite(item.time) || item.time < 0) return [];
+        const words = readWords(item.words);
+        // A lyric line given only as timed words reads as those words.
+        const text = typeof item.text === "string" ? item.text : words?.map((word) => word.text).join(" ");
+        if (text === undefined) return [];
+        return [{
+          time: item.time,
+          ...(typeof item.end === "number" && item.end > item.time ? { end: item.end } : {}),
+          text: text.slice(0, 200),
+          ...(words ? { words } : {}),
+        }];
+      })
       .sort((a, b) => a.time - b.time),
   }));
+}
+
+/** A copy of an item that shares nothing with it (its words included). */
+export function copyItem(item: LaneItem): LaneItem {
+  return { ...item, ...(item.words ? { words: item.words.map((word) => ({ ...word })) } : {}) };
+}
+
+/** Move an item, its words with it, to a new start time. */
+export function moveItem(item: LaneItem, time: number) {
+  const shift = time - item.time;
+  item.time = time;
+  if (item.words) for (const word of item.words) word.time = Math.max(0, Math.round((word.time + shift) * 100) / 100);
+}
+
+/** The word being sung at `time` within a line: the last one to have started, or -1 before the first. */
+export function currentWord(words: readonly LaneWord[] | undefined, time: number) {
+  if (!words) return -1;
+  for (let i = words.length - 1; i >= 0; i--) if (words[i]!.time <= time) return i;
+  return -1;
 }
 
 /** When an item stops: its own end, the next item's time, or `fallback` seconds after it. */

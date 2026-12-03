@@ -65,7 +65,10 @@ Simply Sing scroll lyrics karaoke-style.
   listening) and is saved by the tool. No detection needed.
 - **Built 3 December, not deployed:** `<lab-lanes source="media" | "video" | "clock">` with named lanes,
   a playhead, tap to seek, `place()` to tap items in at the current time, and keyboard editing (move,
-  delete) with a `change` event. **Still open:** karaoke-style word-by-word highlighting.
+  delete) with a `change` event. **Word-by-word highlighting built 3 December (task 31), not deployed:** a
+  lyric item can carry `words: [{ time, text }]`; the word being sung is lit and those sung are bold, by
+  class only (no per-word announcement; the line is the item's label), with no transition under reduced
+  motion. Moving a line moves its words, and `.lanes` returns them for saving.
 - **Layer:** SDK/UI only.
 
 ### 5. Bars on a recording (Soundslice syncpoints, Flowkey, Tomplay)

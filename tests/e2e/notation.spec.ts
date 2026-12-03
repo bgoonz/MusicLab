@@ -235,3 +235,44 @@ test("<lab-lanes> shows timed chords and lyrics at a playhead, seeks on a tap an
   await expect(frame.locator("#events")).toContainText("change G@0,C@2,D@4;");
   await expect(items).toHaveCount(5);
 });
+
+test("<lab-lanes> lights each word of a timed lyric line as it's sung, quietly", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await runTool(page, toolFile("karaoke", `
+    <lab-lanes id="ln" seconds="8" editable style="width: 560px"></lab-lanes>
+    <script>
+      document.getElementById("ln").show([
+        { name: "Chords", items: [{ time: 0, text: "G" }] },
+        { name: "Lyrics", items: [
+          { time: 0, text: "Intro" },
+          { time: 2, text: "Hello there world", words: [{ time: 2, text: "Hello" }, { time: 2.6, text: "there" }, { time: 3.2, text: "world" }] },
+        ] },
+      ]);
+    </script>`));
+  const frame = toolFrame(page);
+  const sandbox = page.frames().find((f) => f.url().includes("/run"))!;
+  const line = frame.getByRole("button", { name: "Hello there world, at 0:02" });
+  await expect(line.locator(".lab-lane-word")).toHaveText(["Hello", "there", "world"]);
+  // Before the line, no word is lit; the plain line and the chord still work as before.
+  await sandbox.evaluate(`document.getElementById("ln").time = 1`);
+  await expect(frame.locator('lab-lanes [aria-current="true"]')).toHaveText(["G", "Intro"]);
+  await expect(frame.locator(".lab-lane-word-current")).toHaveCount(0);
+  const announced = await frame.locator(".lab-announcer").count() ? await frame.locator(".lab-announcer").textContent() : "";
+  // On "there": "Hello" is sung, "there" is lit.
+  await sandbox.evaluate(`document.getElementById("ln").time = 2.7`);
+  await expect(line).toHaveAttribute("aria-current", "true");
+  await expect(line.locator(".lab-lane-word-current")).toHaveText("there");
+  await expect(line.locator(".lab-lane-word-sung")).toHaveText(["Hello"]);
+  await sandbox.evaluate(`document.getElementById("ln").time = 3.3`);
+  await expect(line.locator(".lab-lane-word-current")).toHaveText("world");
+  await expect(line.locator(".lab-lane-word-sung")).toHaveText(["Hello", "there"]);
+  // Words aren't announced, and with reduced motion they change without a transition.
+  expect(await frame.locator(".lab-announcer").count() ? await frame.locator(".lab-announcer").textContent() : "").toBe(announced);
+  expect(await line.locator(".lab-lane-word").first().evaluate((el) => getComputedStyle(el).transitionDuration)).toBe("0s");
+  // Moving the line moves its words; they come back with .lanes, ready to save.
+  await line.focus();
+  await page.keyboard.press("Shift+ArrowRight");
+  expect(await sandbox.evaluate(`JSON.stringify(document.getElementById("ln").lanes[1].items[1].words.map((w) => w.time))`)).toBe("[3,3.6,4.2]");
+  await sandbox.evaluate(`document.getElementById("ln").time = 3.7`);
+  await expect(frame.locator('.lab-lane-item[data-lane="1"][aria-current="true"] .lab-lane-word-current')).toHaveText("there");
+});

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { currentIndex, formatTime, itemEnd, readLanes, timeNow } from "./lanes-layout";
+import { copyItem, currentIndex, currentWord, formatTime, itemEnd, moveItem, readLanes, timeNow } from "./lanes-layout";
 
 const chords = [{ time: 0, text: "G" }, { time: 2, text: "C" }, { time: 4, end: 5, text: "D" }];
 
@@ -28,5 +28,44 @@ describe("lanes", () => {
     expect(formatTime(65.24)).toBe("1:05");
     expect(formatTime(65.24, true)).toBe("1:05.2");
     expect(formatTime(3)).toBe("0:03");
+  });
+});
+
+describe("word-by-word lyrics", () => {
+  const line = { time: 2, text: "Hello there world", words: [{ time: 2.8, text: "there" }, { time: 2, text: "Hello" }, { time: 3.5, text: "world" }] };
+
+  it("reads per-word times in order, and keeps lines without them as they were", () => {
+    const [lane] = readLanes([{ name: "Lyrics", items: [line, { time: 0, text: "Intro" }] }]);
+    expect(lane!.items).toEqual([
+      { time: 0, text: "Intro" },
+      { time: 2, text: "Hello there world", words: [{ time: 2, text: "Hello" }, { time: 2.8, text: "there" }, { time: 3.5, text: "world" }] },
+    ]);
+  });
+
+  it("drops bad words, and reads a line given only as words", () => {
+    const [lane] = readLanes([{ items: [
+      { time: 1, words: [{ time: 1, text: " La " }, { time: -1, text: "x" }, { time: 2, text: "" }, { time: 1.5, text: "la" }] },
+      { time: 4, text: "No words", words: [{ time: 4 }] },
+      { time: 6 },
+    ] }]);
+    expect(lane!.items).toEqual([
+      { time: 1, text: "La la", words: [{ time: 1, text: "La" }, { time: 1.5, text: "la" }] },
+      { time: 4, text: "No words" },
+    ]);
+  });
+
+  it("knows the word being sung", () => {
+    const words = readLanes([{ items: [line] }])[0]!.items[0]!.words;
+    expect([1.9, 2, 2.79, 2.8, 3.6].map((t) => currentWord(words, t))).toEqual([-1, 0, 0, 1, 2]);
+    expect(currentWord(undefined, 3)).toBe(-1);
+  });
+
+  it("moves a line's words with it, and copies them apart", () => {
+    const item = readLanes([{ items: [line] }])[0]!.items[0]!;
+    const copy = copyItem(item);
+    moveItem(item, 1.9);
+    expect(item.time).toBe(1.9);
+    expect(item.words!.map((w) => w.time)).toEqual([1.9, 2.7, 3.4]);
+    expect(copy.words!.map((w) => w.time)).toEqual([2, 2.8, 3.5]);
   });
 });
