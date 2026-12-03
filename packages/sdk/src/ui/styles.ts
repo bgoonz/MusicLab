@@ -194,6 +194,16 @@ lab-tuner .lab-tuner-ticks { display: flex; justify-content: space-between; widt
 lab-tuner .lab-tuner-status { min-height: 1.4em; font-weight: 600; }
 lab-tuner.in-tune .lab-tuner-status { color: var(--lab-good); }
 
+/* lab-staff-input */
+lab-staff-input { display: block; }
+lab-staff-input .lab-staff-input-tools { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+lab-staff-input .lab-staff-input-tools button { padding: 0.3em 0.8em; font-size: 0.9rem; }
+lab-staff-input .lab-staff-input-tools button[aria-pressed="true"] { background: var(--lab-accent); color: var(--lab-accent-ink); border-color: transparent; }
+lab-staff-input[rhythm] .lab-staff-input-pitched { display: none; }
+lab-staff-input .lab-staff-input-staff { border: 1px solid var(--lab-line); border-radius: 10px; background: var(--lab-surface); cursor: crosshair; touch-action: manipulation; min-height: 90px; }
+lab-staff-input .lab-staff-input-selected, lab-staff-input .lab-staff-input-selected * { fill: var(--lab-accent); stroke: var(--lab-accent); }
+lab-staff-input .lab-staff-input-help { font-size: 0.8rem; color: var(--lab-muted); margin: 4px 0 0; }
+
 /* lab-pitch-trace */
 lab-pitch-trace { position: relative; display: block; width: 100%; height: 180px; border-radius: 12px; background: var(--lab-surface-2); overflow: hidden; }
 lab-pitch-trace .lab-trace-plot { position: absolute; inset: 0 0 0 44px; width: calc(100% - 44px); height: 100%; }

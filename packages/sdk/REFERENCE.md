@@ -454,6 +454,10 @@ const bar = Array.from({ length: 4 }, () => rng.pick(cells));   // same passage 
   down) and `percussion`; the same names work in `<lab-staff clef>` and `<lab-score clef>`.
 - `await lab.notation.render(el, abcString)` renders any [ABC notation](https://abcnotation.com/).
 - `lab.notation.notesToAbc(items, options)` and `noteToAbc("C#4")` (gives `"^C"`)
+- Lengths: a note, chord or rest can carry a length after a colon, in beats (quarter notes, or
+  units of `length`): `"E4:2"` is a half note, `"z:1/2"` an eighth rest, `["C4","E4","G4:3/2"]` a
+  dotted-quarter chord. The same works in `<lab-staff notes>` and `<lab-score notes>`
+  (`"C4+E4+G4:3/2"`), and it's what `<lab-staff-input>` writes.
 
 ## `lab.mic`: hearing the player
 
@@ -761,10 +765,38 @@ light/dark mode.
 | `<lab-pads rows="Kick,Snare" steps="16" pattern="x...\|..X.">` | `x` on, `X` accent | `.value` (rows × steps of 0/1/2), `.highlight(step)`, `.clear()`; `change` |
 | `<lab-keyboard from="C4" to="B5" sound instrument="piano" labels="c\|all\|none" midi>` | `sound` plays pressed keys; `midi` also takes keys from a MIDI keyboard (after `lab.midi.start()`) | `.highlight(notes, "active"\|"good"\|"bad"\|"hint")`, `.clear(mark?)`; `note` → `{ note, midi, pitchClass, source: "pointer" \| "midi" }` |
 | `<lab-fretboard tuning="E2 A2 D3 G3 B3 E4" frets="12" sound labels>` | string 0 = lowest (players call the highest string 1; the board's labels do). Inlays, fret numbers and arrow-key play are built in | `.mark({ string, fret } \| "A" \| "A3", mark)`, `.clear(mark?)`; `note` → `{ string, fret, note, midi, pitchClass }` |
-| `<lab-staff notes="C4 E4+G4 \| z" clef key meter scale>` | `+` joins a chord, `z` is a rest | `.show(notes)`; or set `abc` for raw ABC |
+| `<lab-staff notes="C4 E4+G4 \| z" clef key meter scale>` | `+` joins a chord, `z` is a rest, `:2` after one makes it two beats long | `.show(notes)`; or set `abc` for raw ABC |
+| `<lab-staff-input value="E4 G4:2" clef key meter rhythm>` | The musician writes notes (below) | `.value` (text as `<lab-staff notes>` takes), `.notes` → `[{ pitches, midi, beats, rest }]`, `.clear()`; `change` → `{ value, notes }` |
 | `<lab-score abc="…" clock start-bar="0" selectable hide="current" layout="line">` (or `notes`, `clef`, `key`, `meter`, `length` like `<lab-staff>`) | Interactive score (below) | `.notes`, `.expected()`, `.mark(result)`, `.highlight()`, `.clear()`, `.select()`, `.selection`, `.measureBox(m)`; `select` → `{ from, to }`, `render` |
 | `<lab-pitch-trace live seconds="6" targets="A4 C5" tolerance="20" from="G3" to="D5">` | Pitch over time, newest at the right: a line on every semitone, target notes with a shaded band of ± `tolerance` cents, the trace green where it sits on a target. `live` follows `lab.mic` (needs the microphone permission and `lab.mic.start()`); `from`/`to` fix the range (otherwise it fits the targets and what was heard). Screen readers hear the last note and how far off it was | `.add({ time, pitch, clarity? })` (pitch as fractional MIDI, as in `lab.analysis`), `.show(points)`, `.clear()`, `.points` |
 | `<lab-tuner target="A4" tolerance="10" reference="442" temperament="just" key="D" transpose="Bb" names="solfege">` | Needs the microphone permission. Shows note, cents needle and in-tune zone; has its own Start listening button. Tuning attributes as in `lab.tuning`; `target` is written pitch | `pitch` → `{ note, name, written, hz, cents, inTune }` |
+
+### `<lab-staff-input>`: writing notes on a staff
+
+For staff construction, dictation and writing exercises. The musician taps the staff to add a note
+(on a line or space, in the key: F is F sharp in G major), taps between notes to add one there, and
+taps a note to select it. A toolbar sets the length (whole to sixteenth, dotted), adds rests and bar
+lines, sharpens, flattens or naturals the selected note, builds chords and deletes.
+
+By keyboard: letters A–G add a note near the last one; ↑ ↓ move it a step in the key (Shift: an
+octave); ← → Home End select; 6 5 4 3 2 set whole, half, quarter, eighth, sixteenth and `.` dots it
+(for the next note, or for one the musician selected); `#` `-` `=` sharp, flat, natural; Shift and a
+letter adds to the chord; 0 adds a rest, `|` a bar line; Backspace deletes. Each change is
+announced to screen readers ("Added F sharp 4, quarter note"). Signs are drawn against the key and
+last to the bar line, as on paper.
+
+`rhythm` gives one line and no pitches (Space or a tap adds a note) for rhythm dictation. Compare
+`.notes` with the answer: `midi` for pitch, `beats` for rhythm.
+
+```js
+const entry = document.querySelector("lab-staff-input");
+entry.addEventListener("change", ({ detail }) => {
+  check.disabled = detail.notes.length !== answer.length;
+});
+check.onclick = () => {
+  const right = entry.notes.every((n, i) => n.midi[0] === answer[i].midi && n.beats === answer[i].beats);
+};
+```
 
 ### `<lab-score>`: interactive score
 

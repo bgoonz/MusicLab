@@ -10,3 +10,12 @@ describe("notation clefs", () => {
     expect(() => notesToAbc(["C4"], { clef: "soprano" as never })).toThrow(/Unknown clef "soprano"/);
   });
 });
+
+describe("note lengths", () => {
+  it("takes a length after a colon, in beats", () => {
+    const body = (items: (string | string[] | null)[]) => notesToAbc(items).split("\n").at(-1);
+    expect(body(["E4:2", "z:1/2", ["C4", "E4", "G4:3/2"], "|", "D4", null])).toBe("E2 z/2 [CEG]3/2 | D z");
+    expect(body(["C4:0.25"])).toBe("C/4");
+    expect(() => notesToAbc(["C4:soon"])).toThrow(/Unknown length/);
+  });
+});

@@ -37,7 +37,7 @@ most risk. Things that need the person are listed at the end.
 
 The survey's suggested first items; see [proposals](../proposals/README.md).
 
-10. `<lab-staff-input>`: write notes on a staff, by tap or keyboard, announced to screen readers.
+10. **Done** (staff input; not deployed). `<lab-staff-input>`: write notes on a staff, by tap or keyboard, announced to screen readers.
 11. Guitar and bass tab.
 12. **Done** (score display; not deployed). Score display options: hide the bar being played, a one-line layout.
 13. **Done** (pitch trace; not deployed). `<lab-pitch-trace>`.

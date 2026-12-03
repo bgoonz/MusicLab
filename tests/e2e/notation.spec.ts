@@ -1,0 +1,114 @@
+import { expect, test } from "@playwright/test";
+import { runTool, toolFile, toolFrame } from "./helpers";
+
+const valueOf = (id: string) => `document.getElementById(${JSON.stringify(id)}).value`;
+
+test("<lab-staff-input> writes notes by keyboard and by tapping, and says what it wrote", async ({ page }) => {
+  await runTool(page, toolFile("staff-input", `
+    <lab-staff-input id="entry" key="G" meter="4/4"></lab-staff-input>
+    <output id="changed">0</output>
+    <script>
+      let changes = 0;
+      document.getElementById("entry").addEventListener("change", () => {
+        document.getElementById("changed").textContent = String(++changes);
+      });
+    </script>`));
+  const frame = toolFrame(page);
+  const sandbox = page.frames().find((f) => f.url().includes("/run"))!;
+  const staff = frame.locator("lab-staff-input .lab-staff-input-staff");
+  await expect(staff.locator("svg")).toBeVisible();
+
+  // Letters land near the middle of the staff, in the key: F is F sharp in G major.
+  await staff.focus();
+  await page.keyboard.type("gaf");
+  await expect.poll(() => sandbox.evaluate(valueOf("entry"))).toBe("G4 A4 F#4");
+  await expect(frame.locator("#changed")).toHaveText("3");
+  await expect(frame.locator(".lab-announcer")).toHaveText("Added F sharp 4, quarter note");
+
+  // Up a step (in the key), a natural; then pick the note and make it a half note, then dotted.
+  await page.keyboard.press("ArrowUp");
+  await expect.poll(() => sandbox.evaluate(valueOf("entry"))).toBe("G4 A4 G4");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("=");
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("5");
+  await expect.poll(() => sandbox.evaluate(valueOf("entry"))).toBe("G4 A4 F4:2");
+  await expect(frame.locator(".lab-announcer")).toHaveText("F 4, half note");
+  await page.keyboard.press(".");
+  await expect.poll(() => sandbox.evaluate(valueOf("entry"))).toBe("G4 A4 F4:3");
+
+  // A bar line; quarter notes again, a chord built with Shift (C lands nearest the F before it);
+  // a length key now sets the next note's length: an eighth rest. Then back one and delete the chord.
+  await page.keyboard.press("|");
+  await page.keyboard.press(".");
+  await page.keyboard.press("4");
+  await page.keyboard.type("c");
+  await page.keyboard.press("Shift+E");
+  await page.keyboard.press("Shift+G");
+  await expect(frame.locator(".lab-announcer")).toHaveText("Added G 4: C 4, E 4, G 4, quarter-note chord");
+  await page.keyboard.press("3");
+  await page.keyboard.press("0");
+  await expect.poll(() => sandbox.evaluate(valueOf("entry"))).toBe("G4 A4 F4:3 | C4+E4+G4 z:1/2");
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("Backspace");
+  await expect.poll(() => sandbox.evaluate(valueOf("entry"))).toBe("G4 A4 F4:3 | z:1/2");
+  expect(await sandbox.evaluate(`JSON.stringify(document.getElementById("entry").notes.map((n) => [n.midi.join("+"), n.beats, n.rest]))`))
+    .toBe(JSON.stringify([["67", 1, false], ["69", 1, false], ["65", 3, false], ["", 0.5, true]]));
+  // Three notes drawn (the rest is drawn as a rest), and the selection shown.
+  await expect(staff.locator(".abcjs-note")).toHaveCount(3);
+  await expect(staff.locator(".lab-staff-input-selected")).toHaveCount(1);
+
+  // Tapping on the staff: the top line in treble is F5, sharpened by the key; it goes where it's tapped.
+  await sandbox.evaluate(`document.getElementById("entry").value = ""`);
+  await expect(staff.locator(".abcjs-note")).toHaveCount(0);
+  // The toolbar sets the length of what comes next.
+  await frame.locator("lab-staff-input button", { hasText: "Quarter" }).click();
+  await expect(frame.locator("lab-staff-input button", { hasText: "Quarter" })).toHaveAttribute("aria-pressed", "true");
+  const line = await sandbox.evaluate(`(() => {
+    const ys = [...document.querySelectorAll("lab-staff-input .abcjs-staff > path")].map((l) => l.getBoundingClientRect()).filter((b) => b.height < 4 && b.width > 20).map((b) => b.top + b.height / 2);
+    const box = document.querySelector("lab-staff-input .lab-staff-input-staff").getBoundingClientRect();
+    return { top: Math.min(...ys), bottom: Math.max(...ys), x: box.left + box.width * 0.6 };
+  })()`) as { top: number; bottom: number; x: number };
+  const staffBox = await sandbox.evaluate(`(() => { const b = document.querySelector("lab-staff-input .lab-staff-input-staff").getBoundingClientRect(); return { left: b.left, top: b.top }; })()`) as { left: number; top: number };
+  await staff.click({ position: { x: line.x - staffBox.left, y: line.top - staffBox.top }, force: true });
+  await expect.poll(() => sandbox.evaluate(valueOf("entry"))).toBe("F#5");
+  // The bottom line is E4, added at the end.
+  const right = (await staff.boundingBox())!.width - 30;
+  await staff.click({ position: { x: right, y: line.bottom - staffBox.top }, force: true });
+  await expect.poll(() => sandbox.evaluate(valueOf("entry"))).toBe("F#5 E4");
+  // The middle line, between the two, is B4 and goes between them.
+  const heads = await sandbox.evaluate(`[...document.querySelectorAll("lab-staff-input .abcjs-note")].map((n) => { const b = n.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2, top: b.top, bottom: b.bottom }; })`) as { x: number; y: number; top: number; bottom: number }[];
+  const middle = (line.top + line.bottom) / 2;
+  await staff.click({ position: { x: (heads[0]!.x + heads[1]!.x) / 2 - staffBox.left, y: middle - staffBox.top }, force: true });
+  await expect.poll(() => sandbox.evaluate(valueOf("entry"))).toBe("F#5 B4 E4");
+  // Tapping a note selects it without changing it.
+  const first = await sandbox.evaluate(`(() => { const b = document.querySelector("lab-staff-input .abcjs-note").getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.bottom - 4 }; })()`) as { x: number; y: number };
+  await staff.click({ position: { x: first.x - staffBox.left, y: first.y - staffBox.top }, force: true });
+  await expect(frame.locator(".lab-announcer")).toHaveText("F sharp 5, quarter note");
+  expect(await sandbox.evaluate(valueOf("entry"))).toBe("F#5 B4 E4");
+});
+
+test("<lab-staff-input rhythm> writes rhythms on one line", async ({ page }) => {
+  await runTool(page, toolFile("rhythm-input", `<lab-staff-input id="entry" rhythm meter="4/4"></lab-staff-input>`));
+  const frame = toolFrame(page);
+  const sandbox = page.frames().find((f) => f.url().includes("/run"))!;
+  const staff = frame.locator("lab-staff-input .lab-staff-input-staff");
+  await expect(staff.locator("svg")).toBeVisible();
+  // No pitch buttons in rhythm mode.
+  await expect(frame.locator("lab-staff-input [data-action='#']")).toBeHidden();
+  await staff.focus();
+  await page.keyboard.press("5");
+  await page.keyboard.press("Space");
+  await page.keyboard.press("3");
+  await page.keyboard.press("Space");
+  await page.keyboard.press("Space");
+  await page.keyboard.press("4");
+  await page.keyboard.press("0");
+  await expect.poll(() => sandbox.evaluate(`JSON.stringify(document.getElementById("entry").notes.map((n) => [n.beats, n.rest]))`))
+    .toBe(JSON.stringify([[2, false], [0.5, false], [0.5, false], [1, true]]));
+  await expect(frame.locator(".lab-announcer")).toHaveText("Added quarter rest");
+  // Tapping adds a note too.
+  await staff.click({ position: { x: 280, y: 40 } });
+  await expect.poll(() => sandbox.evaluate(`document.getElementById("entry").notes.length`)).toBe(5);
+});

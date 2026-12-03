@@ -21,6 +21,9 @@ Noteflight all let the musician write an answer. The staff and score components 
   keys for accidentals and durations, a chord mode, a key-signature mode, and a rhythm-only mode on
   one line. Value as note names and durations (the same format `<lab-staff>` takes). Fires `change`.
   Must work by keyboard and screen reader (announce "E4, quarter note").
+- **Built 3 December, not deployed:** `<lab-staff-input>` with tap and keyboard entry, lengths and
+  dots, rests, bar lines, accidentals drawn against the key, chords, a `rhythm` mode, and spoken
+  changes. `<lab-staff notes>` takes lengths (`E4:2`) too. Still open: a key-signature mode.
 - **Unlocks:** staff construction (the community starters already planned), melodic and rhythmic
   dictation, writing exercises for theory classes.
 - **Layer:** SDK/UI only.
