@@ -67,6 +67,8 @@ _Last updated: 3 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- **Mobile perf follow-ups** (Bryan / Mac, desktop app; worktree `mobile-perf-followups-6d580f`, branch `claude/mobile-perf-followups-6d580f`): fallback-font LCP on `/` (fonts, `index.html`, CSS) and loading Firestore on demand (`apps/web/src/services/*`, callers of `services.db`). Not merging, pushing or deploying.
+
 - Bryan / Mac, desktop app (release session): testing the noteName branch in a scratch worktree, full checks on merged `main`, then push and deploy with the person's OK; edits only this file.
 
 
