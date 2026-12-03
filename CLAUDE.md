@@ -8,6 +8,6 @@ you finish.
 Setting up a computer: [docs/handoff.md](docs/handoff.md). How the code fits together:
 [docs/code-architecture](docs/code-architecture/README.md).
 
-**⚠️ UNRESOLVED: free AI cost.** Free AI is paid from the owner's own OpenRouter balance ($50 in December 2026,
-up to $100/month after). Until it's decided (deadline 1 January 2027), remind the person at the start of any
-payments, Worker or pricing work. See [credits.md](docs/features/credits.md#unresolved-free-ai-cost).
+**⚠️ Paid AI key.** Paid AI runs on its own OpenRouter key ($300 total limit, expires 31 May 2027); free AI is
+capped at $10/month. Remind the person before either runs out, at the start of any payments or Worker work. See
+[credits.md](docs/features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).

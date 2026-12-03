@@ -25,7 +25,7 @@ const fix = (base: unknown) => ({ mode: "repair", base, errors: ["Oops"] });
 const LESSON_REPLY = "```json\n" + JSON.stringify({ title: "Ear training", summary: "We worked on fifths.", topics: ["intervals"], notes: "## Fifths", plan: [] }) + "\n```";
 const PLAN_REPLY = '```json\n{"reply":"Rest tomorrow.","actions":[]}\n```';
 
-function setup(options: { config?: Partial<FreeConfig>; reply?: string | ((request: CompletionRequest) => string); cost?: number; now?: Date; ledger?: CreditLedger; payments?: PaymentRecords; stripe?: { secretKey: string; webhookSecret: string; fetch?: typeof fetch }; codeSecret?: string; staff?: string[]; turn?: { keyId: string; apiToken: string; fetch?: typeof fetch } } = {}) {
+function setup(options: { config?: Partial<FreeConfig>; reply?: string | ((request: CompletionRequest) => string); cost?: number; now?: Date; ledger?: CreditLedger; payments?: PaymentRecords; stripe?: { secretKey: string; webhookSecret: string; fetch?: typeof fetch }; codeSecret?: string; staff?: string[]; turn?: { keyId: string; apiToken: string; fetch?: typeof fetch }; paidChat?: ChatModel } = {}) {
   const config: FreeConfig = {
     ...readConfig({ FIREBASE_PROJECT_ID: "p", APP_ORIGINS: APP, LAUNCH_ENDS: "2026-12-31" }),
     ...options.config,
@@ -53,6 +53,7 @@ function setup(options: { config?: Partial<FreeConfig>; reply?: string | ((reque
     ...(options.codeSecret ? { codeSecret: options.codeSecret } : {}),
     ...(options.turn ? { turn: options.turn } : {}),
     ...(options.staff ? { staff: options.staff } : {}),
+    ...(options.paidChat ? { paidChat: options.paidChat } : {}),
     now: () => clock,
   });
   const request = (path: string, init: { user?: string; body?: unknown; origin?: string } = {}) =>
@@ -493,12 +494,13 @@ describe("testing payments on the live site", () => {
 });
 
 describe("paid requests stay within bounds", () => {
-  const paidSetup = (cost: number, reply?: string) => {
+  const paidSetup = (cost: number, reply?: string, paidChat?: ChatModel) => {
     const ledger = new CreditLedger(d1());
     const t = setup({
       ledger,
       cost,
       ...(reply ? { reply } : {}),
+      ...(paidChat ? { paidChat } : {}),
       config: { billing: { ...readConfig({ FIREBASE_PROJECT_ID: "p" }).billing, live: true, holdUsd: 1, paidModels: ["openai/gpt-6.2-sol"], paidMaxTokens: 32_000 } },
     });
     Object.assign(t.store, { begin: async () => ({ ok: false as const, reason: "used_up" as const }) });
@@ -523,6 +525,28 @@ describe("paid requests stay within bounds", () => {
     expect(JSON.stringify(result)).toContain("cost limit");
     // A failed request is charged nothing.
     expect((await t.ledger.balance("a")).balanceMicro).toBe(5_000_000);
+  });
+
+  it("sends paid requests through the paid key and free ones through the free key", async () => {
+    const paidCalls: CompletionRequest[] = [];
+    const paidChat: ChatModel = {
+      complete: async (request) => {
+        paidCalls.push(request);
+        return { text: TOOL_REPLY, finishReason: "stop", usage: { model: request.model, promptTokens: 10, completionTokens: 20, cachedTokens: 0, cost: 0.1 } };
+      },
+    };
+    const t = paidSetup(0.1, undefined, paidChat);
+    await t.ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
+    const result = await t.build("a");
+    expect(result.status).toBe(200);
+    expect(paidCalls).toHaveLength(1);
+    expect(t.calls).toHaveLength(0);
+    expect((await t.ledger.balance("a")).balanceMicro).toBe(4_900_000);
+
+    const free = setup({ paidChat });
+    await free.build("ann");
+    expect(free.calls).toHaveLength(1);
+    expect(paidCalls).toHaveLength(1);
   });
 
   it("runs one paid request at a time per account", async () => {

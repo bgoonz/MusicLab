@@ -162,8 +162,8 @@ The public `/about` page already explains the product, links to the main workflo
 
 ### Phase 19 — Generation credits and payments
 
-> ⚠️ **UNRESOLVED: free AI cost.** Free AI is paid out of the owner's pocket ($50 in December, up to $100/month
-> after). Decide before 1 January 2027: see [credits.md](features/credits.md#unresolved-free-ai-cost).
+> ⚠️ **Free AI is capped at $10/month on its own key; paid AI has its own key ($300 total, expires 31 May 2027).**
+> See [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
 
 Limited sponsored builds and assists let signed-in users try the hosted models. The remaining launch work is to sell prepaid credits after usage and costs are understood. Use Stripe Checkout and award credits only after a verified, idempotently handled webhook. Record grants, purchases, usage, adjustments, and refunds in an auditable ledger.
 

@@ -11,7 +11,10 @@ import { upstreamCredit } from "./upstream";
 
 interface Env {
   DB: D1Database;
+  /** OpenRouter key for free AI; give it a tight monthly limit in OpenRouter. */
   OPENROUTER_API_KEY?: string;
+  /** OpenRouter key for requests paid with credits (optional; without it they use OPENROUTER_API_KEY). */
+  OPENROUTER_PAID_KEY?: string;
   /** Optional OpenRouter management key, to read the account's remaining credit. */
   OPENROUTER_MANAGEMENT_KEY?: string;
   /** Comma-separated Firebase uids of staff (see FreeAppDeps.staff). A secret, so ids stay out of the repo. */
@@ -52,8 +55,10 @@ export default {
       verify: firebaseVerifier(config.firebaseProjectId),
       ...(env.APP_CHECK_PROJECT_NUMBER ? { verifyAppCheck: appCheckVerifier(String(env.APP_CHECK_PROJECT_NUMBER)) } : {}),
       staff: String(env.STAFF_UIDS ?? "").split(",").map((u) => u.trim()).filter(Boolean),
-      upstream: () => upstreamCredit({ apiKey: env.OPENROUTER_API_KEY!, ...(env.OPENROUTER_MANAGEMENT_KEY ? { managementKey: env.OPENROUTER_MANAGEMENT_KEY } : {}), lowUsd: config.billing.upstreamLowUsd, stopUsd: config.billing.upstreamStopUsd, now: Date.now() }),
+      // The credit check guards paid AI, so it reads the paid key's limit (when there's no management key).
+      upstream: () => upstreamCredit({ apiKey: env.OPENROUTER_PAID_KEY ?? env.OPENROUTER_API_KEY!, ...(env.OPENROUTER_MANAGEMENT_KEY ? { managementKey: env.OPENROUTER_MANAGEMENT_KEY } : {}), lowUsd: config.billing.upstreamLowUsd, stopUsd: config.billing.upstreamStopUsd, now: Date.now() }),
       chat: createOpenRouterModel({ apiKey: env.OPENROUTER_API_KEY, referer: config.appOrigins[0] }),
+      ...(env.OPENROUTER_PAID_KEY ? { paidChat: createOpenRouterModel({ apiKey: env.OPENROUTER_PAID_KEY, referer: config.appOrigins[0] }) } : {}),
       sources,
       ...(env.TURN_KEY_ID && env.TURN_KEY_API_TOKEN ? { turn: { keyId: env.TURN_KEY_ID, apiToken: env.TURN_KEY_API_TOKEN } } : {}),
       waitUntil: (promise) => context.waitUntil(promise),

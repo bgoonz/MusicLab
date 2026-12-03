@@ -40,8 +40,13 @@ export interface FreeAppDeps {
   config: FreeConfig;
   store: FreeStore;
   verify: VerifyToken;
-  /** OpenRouter with the app's key. */
+  /** OpenRouter with the free key (OPENROUTER_API_KEY): free AI and the publish-time check. */
   chat: ChatModel;
+  /**
+   * OpenRouter with the paid key (OPENROUTER_PAID_KEY), for requests paid with credits, so the free
+   * key's spending limit can be tight without ever stopping paying customers. Falls back to `chat`.
+   */
+  paidChat?: ChatModel;
   sources: GeneratorSources;
   /** Cloudflare Realtime TURN, for live lessons on networks that block peer-to-peer calls. */
   turn?: { keyId: string; apiToken: string; fetch?: typeof fetch };
@@ -481,7 +486,7 @@ export function createFreeApp(deps: FreeAppDeps) {
     c.header("X-Paid", "1");
     return respond(c, tier, work, failure, holdMicro, async (outcome, costMicro) => {
       await ledger.settle({ id: holdId, costMicro, upstreamMicro: costMicro, ok: outcome.ok, now: now().getTime() });
-    }, { stopAtUsd: config.billing.holdUsd / 2, maxTokens: config.billing.paidMaxTokens });
+    }, { stopAtUsd: config.billing.holdUsd / 2, maxTokens: config.billing.paidMaxTokens }, deps.paidChat ?? deps.chat);
   }
 
   /** Stream the work's events, then settle what it cost however it ended. */
@@ -493,9 +498,10 @@ export function createFreeApp(deps: FreeAppDeps) {
     reserveMicro: number,
     settle: (outcome: { ok: boolean; title?: string; error?: string; outputHash?: string }, costMicro: number) => Promise<unknown>,
     limits?: { stopAtUsd: number; maxTokens: number },
+    upstreamChat: ChatModel = deps.chat,
   ) {
     c.header("X-Free-Model", tier.model);
-    const { model: chat, totals } = metered(deps.chat, limits);
+    const { model: chat, totals } = metered(upstreamChat, limits);
     c.header("Content-Type", "application/x-ndjson; charset=utf-8");
     c.header("Cache-Control", "no-store");
     return stream(c, async (out) => {
