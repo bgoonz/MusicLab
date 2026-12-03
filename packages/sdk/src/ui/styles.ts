@@ -216,6 +216,17 @@ lab-note-highway .lab-highway-note.bad { background: var(--lab-bad); }
 lab-note-highway .lab-highway-line { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--lab-accent); }
 @media (prefers-reduced-motion: reduce) { lab-note-highway .lab-highway-note { transition: none; } }
 
+/* lab-lanes: timed chords and lyrics sliding past a playhead a quarter of the way in. */
+lab-lanes { display: block; }
+lab-lanes .lab-lane { display: grid; grid-template-columns: 72px 1fr; align-items: center; gap: 8px; margin-bottom: 6px; }
+lab-lanes .lab-lane-name { font-size: 0.8rem; color: var(--lab-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+lab-lanes .lab-lane-track { position: relative; height: 40px; overflow: hidden; background: var(--lab-surface-2); border-radius: 8px; }
+lab-lanes .lab-lane-track::after { content: ""; position: absolute; top: 0; bottom: 0; left: 25%; width: 2px; background: var(--lab-accent); pointer-events: none; }
+lab-lanes .lab-lane-strip { position: absolute; inset: 0; will-change: transform; }
+lab-lanes .lab-lane-item { position: absolute; top: 4px; bottom: 4px; min-height: 0; min-width: 0; padding: 0 8px; border-radius: 6px; text-align: left; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: var(--lab-surface); }
+lab-lanes .lab-lane-item[aria-current="true"] { background: var(--lab-accent); color: var(--lab-accent-ink); border-color: transparent; font-weight: 600; }
+@media (pointer: coarse) { lab-lanes .lab-lane-track { height: 48px; } }
+
 /* lab-pitch-trace */
 lab-pitch-trace { position: relative; display: block; width: 100%; height: 180px; border-radius: 12px; background: var(--lab-surface-2); overflow: hidden; }
 lab-pitch-trace .lab-trace-plot { position: absolute; inset: 0 0 0 44px; width: calc(100% - 44px); height: 100%; }

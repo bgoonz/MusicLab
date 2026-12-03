@@ -5,6 +5,8 @@ import type { Mic } from "../../input/mic";
 import type { Midi } from "../../input/midi";
 import { TAB_PADDING, type Notation } from "../../notation";
 import type { Pitch, Sound } from "../../sound";
+import type { createMedia } from "../../media";
+import type { createVideo } from "../../video";
 
 export interface Deps {
   clock: Clock;
@@ -12,6 +14,8 @@ export interface Deps {
   notation: Notation;
   mic: Mic;
   midi: Midi;
+  media: ReturnType<typeof createMedia>;
+  video: ReturnType<typeof createVideo>;
 }
 
 export type Mark = "active" | "good" | "bad" | "hint";

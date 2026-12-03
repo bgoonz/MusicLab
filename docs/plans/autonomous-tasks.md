@@ -42,7 +42,7 @@ The survey's suggested first items; see [proposals](../proposals/README.md).
 12. **Done** (score display; not deployed). Score display options: hide the bar being played, a one-line layout.
 13. **Done** (pitch trace; not deployed). `<lab-pitch-trace>`.
 14. **Done** (note highway; not deployed; keyboard only). A falling-note view.
-15. Timed chord and lyric lanes over media.
+15. **Done** (lanes; not deployed). Timed chord and lyric lanes over media.
 
 ## D. New templates
 

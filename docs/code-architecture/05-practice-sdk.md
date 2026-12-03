@@ -124,14 +124,14 @@ thread.
 
 ## UI components
 
-Thirteen custom elements, one file each in `ui/elements/` (shared base class and helpers in
+Fourteen custom elements, one file each in `ui/elements/` (shared base class and helpers in
 `ui/elements/shared.ts`). Each file exports a factory that takes the SDK services the element uses
-(clock, sound, notation, mic, midi) and returns its class; `defineComponents` in `ui/components.ts`
+(clock, sound, notation, mic, midi, media, video) and returns its class; `defineComponents` in `ui/components.ts`
 calls them and registers each tag:
 
 `<lab-play-button>` · `<lab-tempo>` · `<lab-slider>` · `<lab-beats>` · `<lab-pads>` ·
 `<lab-keyboard>` · `<lab-fretboard>` · `<lab-staff>` · `<lab-staff-input>` · `<lab-score>` ·
-`<lab-tuner>` · `<lab-pitch-trace>` · `<lab-note-highway>`
+`<lab-tuner>` · `<lab-pitch-trace>` · `<lab-note-highway>` · `<lab-lanes>`
 
 They exist so every tool — hand-written, templated or AI-generated — looks like one product and
 behaves accessibly **without the author thinking about it**. Accessibility is built into the

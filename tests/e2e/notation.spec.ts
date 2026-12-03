@@ -176,3 +176,47 @@ test("<lab-note-highway> drops notes onto the keys of a keyboard, coloured by re
   await expect(frame.locator("#hw")).toHaveAttribute("aria-label", "Falling notes. Next: F#4", { timeout: 4_000 });
   await sandbox.evaluate("lab.clock.stop()");
 });
+
+test("<lab-lanes> shows timed chords and lyrics at a playhead, seeks on a tap and can be edited", async ({ page }) => {
+  await runTool(page, toolFile("lanes", `
+    <lab-lanes id="ln" seconds="8" editable style="width: 560px"></lab-lanes>
+    <output id="events"></output>
+    <script>
+      const ln = document.getElementById("ln");
+      const log = (text) => { document.getElementById("events").textContent += text + ";"; };
+      ln.addEventListener("seek", (e) => log("seek " + e.detail.time));
+      ln.addEventListener("change", (e) => log("change " + e.detail.lanes[0].items.map((i) => i.text + "@" + i.time).join(",")));
+      ln.show([
+        { name: "Chords", items: [{ time: 0, text: "G" }, { time: 2, text: "C" }, { time: 4, end: 5, text: "D" }] },
+        { name: "Lyrics", items: [{ time: 0, text: "Hello there" }, { time: 2.5, text: "world" }] },
+      ]);
+    </script>`));
+  const frame = toolFrame(page);
+  const sandbox = page.frames().find((f) => f.url().includes("/run"))!;
+  const items = frame.locator("lab-lanes .lab-lane-item");
+  await expect(items).toHaveCount(5);
+  await expect(frame.getByRole("group", { name: "Chords" })).toBeVisible();
+  // At 2.1 s: C is sounding, and so is the first lyric line.
+  await sandbox.evaluate(`document.getElementById("ln").time = 2.1`);
+  await expect(frame.locator('lab-lanes [aria-current="true"]')).toHaveText(["C", "Hello there"]);
+  // Tapping D jumps there: D sits on the playhead, a quarter of the way along.
+  await frame.getByRole("button", { name: "D, at 0:04" }).click();
+  await expect(frame.locator("#events")).toHaveText("seek 4;");
+  await expect(frame.locator('lab-lanes [aria-current="true"]')).toHaveText(["D", "world"]);
+  const offset = await sandbox.evaluate(`(() => {
+    const track = document.querySelector(".lab-lane-track").getBoundingClientRect();
+    const d = document.querySelector('.lab-lane-item[data-index="2"]').getBoundingClientRect();
+    return d.left - (track.left + track.width / 4);
+  })()`) as number;
+  expect(Math.abs(offset)).toBeLessThan(2);
+  // Editing: place a chord, nudge it back a tenth, then delete it.
+  await sandbox.evaluate(`document.getElementById("ln").place("Chords", "Em", 6)`);
+  await expect(frame.locator("#events")).toContainText("change G@0,C@2,D@4,Em@6;");
+  await frame.getByRole("button", { name: "Em, at 0:06" }).focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(frame.locator("#events")).toContainText("change G@0,C@2,D@4,Em@5.9;");
+  await expect(frame.locator(".lab-announcer")).toHaveText("Em at 0:05.9");
+  await page.keyboard.press("Delete");
+  await expect(frame.locator("#events")).toContainText("change G@0,C@2,D@4;");
+  await expect(items).toHaveCount(5);
+});

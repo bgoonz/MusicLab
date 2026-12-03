@@ -1,0 +1,202 @@
+import { announce } from "../announce";
+import { currentIndex, formatTime, itemEnd, readLanes, timeNow, type Lane, type LaneItem } from "../lanes-layout";
+import { LabElement, escapeHtml, numberAttr, type Deps } from "./shared";
+
+type Source = "media" | "video" | "clock" | null;
+
+/** The <lab-lanes> element, given the SDK services it uses. */
+export function lanes({ clock, media, video }: Pick<Deps, "clock" | "media" | "video">) {
+  // ---------- <lab-lanes source="media" seconds="8" editable> ----------
+  class Lanes extends LabElement {
+    static observedAttributes = ["seconds", "source", "editable"];
+    #lanes: Lane[] = [];
+    #state = { time: 0, playing: false, rate: 1 };
+    #reportedAt = 0;
+    #clockStart = 0;
+    #frame = 0;
+    #current: number[] = [];
+
+    protected build() {
+      this.innerHTML = '<div class="lab-lanes-rows"></div>';
+      this.addEventListener("click", (event) => {
+        const button = (event.target as Element).closest<HTMLElement>(".lab-lane-item");
+        if (!button || !this.contains(button)) return;
+        const item = this.#item(button);
+        if (item) this.seek(item.time);
+      });
+      this.addEventListener("keydown", (event) => this.#key(event));
+      this.#layout();
+    }
+    protected subscribe() {
+      const source = this.#source;
+      if (source === "media" || source === "video") {
+        const player = source === "media" ? media : video;
+        const update = (state: { time: number; playing: boolean; rate?: number }) => {
+          this.#state = { time: state.time, playing: state.playing, rate: state.rate ?? 1 };
+          this.#reportedAt = performance.now();
+          this.#loop();
+        };
+        update(player.state);
+        this.cleanups.push(player.onChange(update));
+      } else if (source === "clock") {
+        this.cleanups.push(
+          clock.on("start", () => {
+            this.#clockStart = clock.inputTime();
+            this.#state = { time: 0, playing: true, rate: 1 };
+            this.#loop();
+          }),
+          clock.on("stop", () => {
+            this.#state = { time: this.time, playing: false, rate: 1 };
+            this.#draw();
+          }),
+        );
+      }
+      const resize = new ResizeObserver(() => this.#layout());
+      resize.observe(this);
+      this.cleanups.push(() => resize.disconnect(), () => {
+        cancelAnimationFrame(this.#frame);
+        this.#frame = 0;
+      });
+    }
+    attributeChangedCallback(name: string) {
+      if (!this.built) return;
+      if (name === "source" && this.isConnected) {
+        // Follow the new source.
+        this.disconnectedCallback();
+        this.subscribe();
+      }
+      this.#layout();
+    }
+
+    get #source(): Source {
+      const source = this.getAttribute("source");
+      return source === "media" || source === "video" || source === "clock" ? source : null;
+    }
+    /** Seconds shown across the lanes; the playhead sits a quarter of the way in. */
+    get seconds() {
+      return Math.min(60, Math.max(2, numberAttr(this, "seconds", 8)));
+    }
+    /** Where the playhead is, in seconds. Settable when there's no source. */
+    get time() {
+      if (this.#source === "clock") return this.#state.playing ? clock.inputTime() - this.#clockStart : this.#state.time;
+      return timeNow(this.#state, this.#reportedAt, performance.now());
+    }
+    set time(seconds: number) {
+      if (this.#source || !Number.isFinite(seconds)) return;
+      this.#state = { time: Math.max(0, seconds), playing: false, rate: 1 };
+      this.#draw();
+    }
+    /** The lanes: [{ name, items: [{ time, end?, text }] }]. */
+    get lanes(): Lane[] {
+      return this.#lanes.map((lane) => ({ name: lane.name, items: lane.items.map((item) => ({ ...item })) }));
+    }
+    /** Show lanes, e.g. [{ name: "Chords", items: [{ time: 0, text: "G" }] }, { name: "Lyrics", items }]. */
+    show(lanes: readonly { name?: string; items?: readonly Partial<LaneItem>[] }[]) {
+      this.#lanes = readLanes(lanes);
+      if (this.built) this.#layout();
+    }
+    /** Add an item at a time (now, by default): tap a chord in while the song plays. */
+    place(lane: string | number, text: string, time = this.time) {
+      const target = typeof lane === "number" ? this.#lanes[lane] : this.#lanes.find((l) => l.name === lane);
+      if (!target || !Number.isFinite(time)) return;
+      const item = { time: Math.max(0, Math.round(time * 100) / 100), text: String(text).slice(0, 200) };
+      target.items.push(item);
+      target.items.sort((a, b) => a.time - b.time);
+      this.#changed(`${item.text} placed at ${formatTime(item.time, true)}`);
+    }
+    /** Jump to a time: moves the media or video, and fires "seek" with { time } for the tool. */
+    seek(seconds: number) {
+      const time = Math.max(0, seconds);
+      if (this.#source === "media") media.seek(time).catch(() => {});
+      else if (this.#source === "video") video.seek(time).catch(() => {});
+      else if (!this.#source) this.time = time;
+      this.dispatchEvent(new CustomEvent("seek", { detail: { time } }));
+    }
+
+    #item(button: Element) {
+      const lane = this.#lanes[Number((button as HTMLElement).dataset.lane)];
+      return lane?.items[Number((button as HTMLElement).dataset.index)] ?? null;
+    }
+    /** Editing by keyboard: Delete removes the focused item, arrows nudge it (Shift: a second). */
+    #key(event: KeyboardEvent) {
+      if (!this.hasAttribute("editable")) return;
+      const button = (event.target as Element).closest<HTMLElement>(".lab-lane-item");
+      if (!button) return;
+      const laneIndex = Number(button.dataset.lane);
+      const lane = this.#lanes[laneIndex];
+      const item = this.#item(button);
+      if (!lane || !item) return;
+      if (event.key === "Delete" || event.key === "Backspace") {
+        event.preventDefault();
+        lane.items.splice(lane.items.indexOf(item), 1);
+        this.#changed(`${item.text} removed`);
+      } else if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+        event.preventDefault();
+        const step = (event.key === "ArrowLeft" ? -1 : 1) * (event.shiftKey ? 1 : 0.1);
+        item.time = Math.max(0, Math.round((item.time + step) * 100) / 100);
+        if (item.end !== undefined && item.end <= item.time) delete item.end;
+        lane.items.sort((a, b) => a.time - b.time);
+        this.#changed(`${item.text} at ${formatTime(item.time, true)}`, laneIndex, lane.items.indexOf(item));
+      }
+    }
+    #changed(message: string, focusLane?: number, focusIndex?: number) {
+      this.#layout();
+      if (focusLane !== undefined) this.querySelector<HTMLElement>(`.lab-lane-item[data-lane="${focusLane}"][data-index="${focusIndex}"]`)?.focus();
+      announce(message);
+      this.dispatchEvent(new CustomEvent("change", { detail: { lanes: this.lanes } }));
+    }
+
+    #loop() {
+      if (this.#frame || !this.isConnected) return;
+      const tick = () => {
+        this.#frame = 0;
+        this.#draw();
+        if (this.#state.playing && this.isConnected) this.#frame = requestAnimationFrame(tick);
+      };
+      this.#frame = requestAnimationFrame(tick);
+    }
+
+    /** Lay the items out along each strip (seconds × pixels per second); #draw only slides the strips. */
+    #layout() {
+      const rows = this.querySelector(".lab-lanes-rows");
+      if (!rows) return;
+      const editable = this.hasAttribute("editable");
+      rows.innerHTML = this.#lanes
+        .map((lane, l) => `<div class="lab-lane" role="group" aria-label="${escapeHtml(lane.name)}">
+          <span class="lab-lane-name" aria-hidden="true">${escapeHtml(lane.name)}</span>
+          <div class="lab-lane-track"><div class="lab-lane-strip">${lane.items
+            .map((item, i) => `<button type="button" class="lab-lane-item" data-lane="${l}" data-index="${i}"
+              aria-label="${escapeHtml(item.text)}, at ${formatTime(item.time)}"${editable ? ' title="Tap to play from here. Arrow keys move it, Delete removes it."' : ""}>${escapeHtml(item.text)}</button>`)
+            .join("")}</div></div></div>`)
+        .join("");
+      this.#current = [];
+      const track = this.querySelector<HTMLElement>(".lab-lane-track");
+      const perSecond = (track?.clientWidth || 400) / this.seconds;
+      this.#lanes.forEach((lane, l) => {
+        lane.items.forEach((item, i) => {
+          const button = rows.querySelector<HTMLElement>(`.lab-lane-item[data-lane="${l}"][data-index="${i}"]`)!;
+          button.style.left = `${item.time * perSecond}px`;
+          button.style.width = `${Math.max(24, (itemEnd(lane.items, i) - item.time) * perSecond - 3)}px`;
+        });
+      });
+      this.#draw();
+    }
+    /** Slide each strip so the playhead (a quarter of the way in) is at the current time; light what's sounding. */
+    #draw() {
+      const track = this.querySelector<HTMLElement>(".lab-lane-track");
+      if (!track) return;
+      const time = this.time;
+      const perSecond = track.clientWidth / this.seconds;
+      const shift = track.clientWidth * 0.25 - time * perSecond;
+      for (const strip of this.querySelectorAll<HTMLElement>(".lab-lane-strip")) strip.style.transform = `translateX(${shift}px)`;
+      this.#lanes.forEach((lane, l) => {
+        const index = currentIndex(lane.items, time);
+        if (this.#current[l] === index) return;
+        this.querySelector(`.lab-lane-item[data-lane="${l}"][aria-current]`)?.removeAttribute("aria-current");
+        if (index >= 0) this.querySelector(`.lab-lane-item[data-lane="${l}"][data-index="${index}"]`)?.setAttribute("aria-current", "true");
+        this.#current[l] = index;
+      });
+    }
+  }
+  return Lanes;
+}

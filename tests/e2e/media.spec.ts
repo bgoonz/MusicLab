@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
-import { status, toolFrame } from "./helpers";
+import { runTool, status, toolFile, toolFrame } from "./helpers";
 
 // lab.video (TikTok, Facebook, Instagram embeds) and lab.media (the musician's own files). The
 // sites are replaced with small fakes that speak each site's documented embed protocol.
@@ -192,4 +192,29 @@ test("the transcribing template marks a phrase and loops it slowed down", async 
   await frame.locator("#markers button.phrase").first().click();
   await expect(frame.locator("#status")).toContainText("Looping phrase 1 at 75%");
   await expect(panel.getByLabel("Speed")).toHaveValue("0.75");
+});
+
+test("<lab-lanes source=\"media\"> follows the musician's file and seeks it on a tap", async ({ page }) => {
+  await runTool(page, toolFile("lanes-media", `
+    <button id="open">Open a file</button>
+    <lab-lanes id="ln" source="media" seconds="4"></lab-lanes>
+    <script>
+      document.getElementById("ln").show([{ name: "Chords", items: [0, 1, 2, 3].map((t) => ({ time: t, text: "Bar " + (t + 1) })) }]);
+      document.getElementById("open").onclick = () => lab.media.offer({ prompt: "Open the song" });
+    </script>`, { permissions: ["media"] }));
+  const frame = toolFrame(page);
+  await frame.getByRole("button", { name: "Open a file" }).click();
+  const panel = page.getByTestId("media-panel");
+  const wav = fileURLToPath(new URL("../../.cache/test-audio/a4-bursts.wav", import.meta.url));
+  await panel.getByTestId("media-panel-file").setInputFiles({ name: "song.wav", mimeType: "audio/wav", buffer: readFileSync(wav) });
+  await expect.poll(() => toolRealm(page).evaluate("lab.media.state.loaded")).toBe(true);
+  await expect(frame.locator('lab-lanes [aria-current="true"]')).toHaveText("Bar 1");
+  // Playing moves the playhead through the bars.
+  await toolRealm(page).evaluate("lab.media.play()");
+  await expect(frame.locator('lab-lanes [aria-current="true"]')).toHaveText(/Bar [23]/, { timeout: 5_000 });
+  await toolRealm(page).evaluate("lab.media.pause()");
+  // Tapping a bar seeks the player there.
+  await frame.getByRole("button", { name: "Bar 2, at 0:01" }).click();
+  await expect.poll(() => toolRealm(page).evaluate("lab.media.state.time")).toBeCloseTo(1, 1);
+  await expect(frame.locator('lab-lanes [aria-current="true"]')).toHaveText("Bar 2");
 });

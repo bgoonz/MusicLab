@@ -63,6 +63,9 @@ Simply Sing scroll lyrics karaoke-style.
   lanes of timed items (`{ time, end?, text }`) with a playhead, click-to-seek and editing (tap to
   place a chord at the current time). Data comes from the musician (typed in, or tapped while
   listening) and is saved by the tool. No detection needed.
+- **Built 3 December, not deployed:** `<lab-lanes source="media" | "video" | "clock">` with named lanes,
+  a playhead, tap to seek, `place()` to tap items in at the current time, and keyboard editing (move,
+  delete) with a `change` event. **Still open:** karaoke-style word-by-word highlighting.
 - **Layer:** SDK/UI only.
 
 ### 5. Bars on a recording (Soundslice syncpoints, Flowkey, Tomplay)
