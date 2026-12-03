@@ -31,11 +31,11 @@ _Last updated: 3 December 2026._
 - **Free AI is capped at $10/month** (owner's money, decided 2 December) on its own OpenRouter key ("MusicLab",
   $15/month limit); paid AI runs on a separate key (`OPENROUTER_PAID_KEY`). ⚠️ the paid key "MusicLabPaidAutoTopUp" (`OPENROUTER_PAID_KEY`) has a **$300 total** limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
-- **Git:** work happens on `main`, pushed to GitHub on 3 December (up to `8f13bbb`). Push only when the person asks.
-- **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from `8f13bbb` on 3 December
-  (hardening, group D templates, mobile performance, noteName sharps fix, sign-in errors in plain words,
+- **Git:** work happens on `main`, pushed to GitHub on 3 December (up to `cc7ec96`). Push only when the person asks.
+- **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from `cc7ec96` on 3 December
+  (Wait-Mode Play-Along and Sing-Back templates, hardening, group D templates, mobile performance, noteName sharps fix, sign-in errors in plain words,
   tuner pitch-history strip; page help is behind its `help` flag, which is off). `/deploy-meta.json` shows the commit.
-- **Worker** (`practice-lab-free`, Cloudflare): version **`32ed7379`, deployed 3 December from `8f13bbb`** (SDK
+- **Worker** (`practice-lab-free`, Cloudflare): version **`16e62e5c`, deployed 3 December from `cc7ec96`** (group F templates, SDK
   reference with the tuner strip and `lab.mic` following `lab.tuning`). `POST /free/help` and the `HELP_*` vars.
   **`BILLING_LIVE = "true"`** with live Stripe keys, `APP_CHECK = "true"`, free caps **$10** (launch and monthly),
   paid AI on its own key `OPENROUTER_PAID_KEY`, builder prompt knows `lab.video`/`lab.media`. D1 migrations
@@ -61,6 +61,7 @@ _Last updated: 3 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- Bryan / Mac, Codex desktop: make the Workshop preview fit tall tools on desktop; add a browser regression check.
 
 
 
@@ -170,6 +171,15 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 3 December 2026 · Bryan / Mac, desktop app (coordinator: ship group F)
+
+- Merged `claude/templates-group-f-8a5290` (`cb52f7c`) as `bb58f8f` (only this file conflicted). `today.spec.ts`
+  picked the routine's Intervals setting by label, which now also matches the add-drill list (Sing-Back mentions
+  intervals); it uses the setting's `-focus` id now (`cc7ec96`). Pushed; deployed Worker (`16e62e5c`, bundles the
+  templates) and site from `cc7ec96`; sandbox unchanged. Both new `/practice/` pages return 200.
+- Checks: typecheck, 505 unit, 77 Worker, full Playwright 197 passed / 1 skipped before the test fix; today spec
+  10/10 after it. Not checked: the new templates with a real MIDI keyboard or microphone.
 
 ### 3 December 2026 · Bryan / Mac, desktop app (coordinator: ship tuner + sign-in fix)
 
