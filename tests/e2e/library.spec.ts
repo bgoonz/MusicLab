@@ -56,6 +56,23 @@ test("a tool built from the library is saved, with its versions, across reloads"
   await expect(toolFrame(page).locator("#ok")).toHaveText("Beat Keeper");
 });
 
+test("a request a template already covers offers the template first, and building anyway still works", async ({ page }) => {
+  await mockGeneration(page);
+  await page.goto("/");
+  await page.getByTestId("hero-prompt").fill("A metronome that drops out every four bars so I can check my timing");
+  const card = page.getByTestId("template-suggestion");
+  await expect(card).toContainText("Gap Click Ramp already does this");
+  await expect(page.getByTestId("template-suggestion-open")).toHaveAttribute("href", /gap-click-ramp|\/practice\//);
+  await page.getByTestId("template-suggestion-build").click();
+  await expect(page).toHaveURL(/\/t\/beat-keeper-1a2b3c\/edit$/);
+
+  // A request no template covers gets no card.
+  await page.goto("/");
+  await page.getByTestId("hero-prompt").fill("Practice switching between G, C and D chords with a countdown");
+  await page.waitForTimeout(500);
+  await expect(page.getByTestId("template-suggestion")).toHaveCount(0);
+});
+
 test("customizing a template by hand saves a copy and leaves the template alone", async ({ page }) => {
   await page.goto("/templates/gap-click-ramp");
   await page.getByTestId("edit-tool").click();

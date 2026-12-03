@@ -58,7 +58,7 @@ export function FreeAiNote({ status, offer }: { status: FreeStatus | null; offer
     <details className={c("free-ai muted small")} data-testid="free-ai">
       <summary>
         {status
-          ? `You have ${status.remaining} free AI tool ${status.remaining === 1 ? "build" : "builds"} left${status.remaining ? `: ${buildsLeft(status)}` : ""}, and ${status.assists.remaining} free AI ${status.assists.remaining === 1 ? "request" : "requests"} for lessons and the planner.`
+          ? `You have ${status.remaining} free AI tool ${status.remaining === 1 ? "build" : "builds"} left, and ${status.assists.remaining} free AI ${status.assists.remaining === 1 ? "request" : "requests"} for lessons and the planner.`
           : "How free AI works"}
       </summary>
       <ul>{explained.map((point) => <li key={point}>{point}</li>)}</ul>
@@ -86,13 +86,13 @@ export function AiUsage({ kind, explain = true, compact = false, children }: { k
   else if (source === "server") line = <>Uses this server's OpenRouter key. {children}</>;
   else if (source === "free" && ai.free && (kind === "build" ? ai.free.remaining + ai.free.assists.remaining : ai.free.assists.remaining) === 0) {
     // The free allowance is used up and the account has credits: the same service now charges them.
-    line = <>Your free AI is used up, so this uses your credits, on the model you choose. <Link to="/settings#billing">Plan &amp; billing</Link> shows what's left. {children}</>;
+    line = <>Your free AI is used up, so this uses your credits. <Link to="/settings#billing">Plan &amp; billing</Link> shows what's left. {children}</>;
   } else if (source === "free" && ai.free) {
     line = kind === "build"
       ? ai.free.remaining > 0
-        ? <>Free build on {modelName(ai.free.model)}: {ai.free.remaining} of {ai.free.limit} left{ai.free.tiers.length > 1 ? ` (${buildsLeft(ai.free)})` : ""}. Fixing a tool the free AI made is free ({ai.free.repairsPerBuild} per build). Free builds always use this model, whatever you pick.</>
-        : <>Your {ai.free.limit} free tool builds are used up, so building and fixing now use your free requests on {modelName(ai.free.assists.model)}: {ai.free.assists.remaining} of {ai.free.assists.limit} left.</>
-      : <>Free AI request on {modelName(ai.free.assists.model)}: {ai.free.assists.remaining} of {ai.free.assists.limit} left for lesson notes and the planner. Free requests always use this model.</>;
+        ? <>Free build: {ai.free.remaining} of {ai.free.limit} left. Fixing a tool the free AI made is free ({ai.free.repairsPerBuild} per build).</>
+        : <>Your {ai.free.limit} free tool builds are used up, so building and fixing now use your free AI requests: {ai.free.assists.remaining} of {ai.free.assists.limit} left.</>
+      : <>Free AI request: {ai.free.assists.remaining} of {ai.free.assists.limit} left for lesson notes and the planner.</>;
   } else {
     line = (
       <>

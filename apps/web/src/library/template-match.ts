@@ -1,0 +1,60 @@
+import type { Template } from "./templates";
+
+/**
+ * Words people use for what a template already does, beyond its title and description. A match
+ * only needs to be good enough to offer the template: "Build my own anyway" is always one click away.
+ */
+const SYNONYMS: Record<string, string[]> = {
+  "gap-click-ramp": ["metronome", "click", "drops out", "drop out", "silent bars", "silent", "inner pulse", "inner time", "keep time", "speeds up", "tempo ramp", "gap"],
+  "chord-quality-ear": ["chord quality", "major 7", "maj7", "dominant 7", "dom7", "minor 7", "diminished", "augmented", "hear chords", "chord ear"],
+  "interval-ear": ["intervals", "interval", "ear training", "name the distance", "perfect fifth", "major third"],
+  "scale-ear": ["scales by ear", "modes", "dorian", "mixolydian", "pentatonic", "blues scale"],
+  "note-reader": ["sight reading", "sight-reading", "read notes", "note reading", "staff", "treble clef", "bass clef", "flashcards"],
+  "keyboard-note-finder": ["piano keys", "find notes on the piano", "keyboard notes", "note names on the piano"],
+  "fretboard-finder": ["fretboard", "guitar neck", "notes on the guitar", "frets"],
+  "rhythm-reading": ["rhythm reading", "read rhythms", "clap", "tap the rhythm", "sight-read rhythms"],
+  "groove-pads": ["drum machine", "drum loop", "beat to play along", "groove", "swing"],
+  "chord-play-along": ["play along", "backing track", "chord progression", "band", "every key", "jam"],
+  "chord-voicing-lab": ["voicings", "voice leading", "chord shapes", "ukulele chords"],
+  "roman-numeral-decoder": ["roman numerals", "numerals", "ii v i", "functional harmony", "chords in a key"],
+  "practice-timer": ["timer", "practice blocks", "pomodoro", "reps", "practice log"],
+  "pitch-match": ["sing back", "sing the note", "pitch matching", "match pitch"],
+  "tuner-long-tones": ["tuner", "long tones", "in tune", "hold a note"],
+  "intonation-drone": ["drone", "reference pitch", "intonation"],
+  "trade-fours": ["trade fours", "call and response", "trading", "echo"],
+  "transcribe-helper": ["transcribe", "transcription", "work out a song", "learn by ear"],
+  "media-speed-trainer": ["slow down", "speed trainer", "my recording", "audio file", "loop the hard bit"],
+  "youtube-practice": ["youtube", "video passage"],
+  "video-loop-practice": ["loop a video", "tiktok", "instagram", "facebook video"],
+};
+
+const STOP = new Set(["a", "an", "the", "for", "with", "and", "or", "to", "of", "in", "on", "my", "me", "i", "that", "it", "is", "so", "can",
+  "tool", "practice", "practicing", "app", "make", "build", "want", "every", "some", "help", "helps", "something", "like", "where", "which", "check"]);
+
+const words = (text: string) => text.toLowerCase().split(/[^a-z0-9#♭♯]+/).filter((w) => w.length > 2 && !STOP.has(w));
+
+/**
+ * The template that already does what a build request describes, if one clearly does: a synonym
+ * phrase counts 3, a word in the title 2, a word in the description 1. Needs 4 with a synonym phrase
+ * (6 without one) and a clear lead over the runner-up. Local and free: no AI involved.
+ */
+export function matchTemplate(templates: Template[], request: string): Template | null {
+  const text = ` ${request.toLowerCase().replace(/\s+/g, " ")} `;
+  const asked = [...new Set(words(request))];
+  if (asked.length < 2) return null;
+  const scored = templates.flatMap((template) => {
+    if (!template.tool) return [];
+    const title = new Set(words(template.tool.manifest.title));
+    const description = new Set(words(template.tool.manifest.description));
+    // Whole words, allowing a plural ("chord" finds "chords").
+    const has = (set: Set<string>, word: string) => set.has(word) || set.has(`${word}s`) || (word.endsWith("s") && set.has(word.slice(0, -1)));
+    const phrases = (SYNONYMS[template.file] ?? []).filter((phrase) => text.includes(` ${phrase}`)).length;
+    const fromWords = asked.reduce((sum, word) => sum + (has(title, word) ? 2 : has(description, word) ? 1 : 0), 0);
+    return [{ template, phrases, score: phrases * 3 + fromWords }];
+  }).sort((a, b) => b.score - a.score);
+  const [best, next] = scored;
+  // A known phrase ("drops out", "long tones") is a strong sign; loose word overlap needs more.
+  if (!best || best.score < (best.phrases ? 4 : 6)) return null;
+  if (next && next.score > best.score - 2) return null;
+  return best.template;
+}

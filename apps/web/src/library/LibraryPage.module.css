@@ -144,3 +144,6 @@
 }
 
 .featured h3, .side-body h3, .template-matches h3 { margin: 0; }
+.template-suggestion { display: grid; gap: 10px; padding: 14px 16px; border: 1px solid var(--accent); border-radius: 14px; background: var(--surface-2); }
+.template-suggestion p { margin: 0; }
+.suggestion-note { font-weight: 400; opacity: 0.85; font-size: 13px; }

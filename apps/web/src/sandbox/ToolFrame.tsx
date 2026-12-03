@@ -8,7 +8,7 @@ import { classes } from "../app/classes";
 import styles from "./ToolFrame.module.css";
 import { VideoPanel } from "./VideoPanel";
 import { MediaPanel } from "./MediaPanel";
-import { MicTiming } from "./MicTiming";
+import { MicTiming, judgesTiming } from "./MicTiming";
 
 const c = classes(styles);
 
@@ -164,7 +164,7 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
       data-testid="tool-frame"
       style={contentHeight ? ({ "--content-height": `${contentHeight}px` } as CSSProperties) : undefined}
     >
-      {tool.manifest.permissions.includes("microphone") && !failure && <MicTiming controller={getController} />}
+      {tool.manifest.permissions.includes("microphone") && !failure && <MicTiming controller={getController} timing={judgesTiming(tool.html)} listening={listening.microphone} />}
       {mediaOffer && !failure && (
         <MediaPanel offer={mediaOffer.offer} mode={mediaOffer.mode} commands={mediaCommands}
           onState={(state) => { setPlaying("media", state.playing); controller.current?.sendMediaState(state); }}

@@ -8,6 +8,9 @@ import styles from "./MicTiming.module.css";
 const c = classes(styles);
 const LATER = "practice-lab:mic-timing-later";
 
+/** Tools whose results depend on when a sound was heard (onsets, timing matches, calibration). */
+export const judgesTiming = (html: string) => /\b(onOnset|score\.match|mic\.calibrate|mic\.latency)\b/.test(html);
+
 type State =
   | { kind: "idle" }
   | { kind: "measuring"; played: number }
@@ -15,15 +18,19 @@ type State =
   | { kind: "done"; latencyMs: number };
 
 /**
- * Microphone timing, above every tool that listens. Every device takes a little time to hear a
- * sound; measuring it once (8 clicks, about 7 seconds) lets tools judge timing accurately. Until
- * it's measured the bar explains and offers to measure; after that it's one line with Recalibrate.
+ * Microphone timing, for tools that judge timing by ear. Every device takes a little time to hear a
+ * sound; measuring it once (8 clicks, about 7 seconds) lets tools judge timing accurately. Nothing
+ * shows until such a tool first opens the mic; then a one-time tip offers to calibrate. Once
+ * measured it's one quiet line with Recalibrate. Tools that only listen for pitch never show it.
  * The result is kept for this device (every device and microphone has its own delay).
  */
-export function MicTiming({ controller }: { controller: () => SandboxController | null }) {
+export function MicTiming({ controller, timing, listening }: { controller: () => SandboxController | null; timing: boolean; listening: boolean }) {
   const [latency, setLatency] = useState(loadLatency);
   const [state, setState] = useState<State>({ kind: "idle" });
-  const [later, setLater] = useState(() => sessionStorage.getItem(LATER) === "1");
+  const [later, setLater] = useState(() => localStorage.getItem(LATER) === "1");
+  // The tip waits until the tool has actually started listening.
+  const [heard, setHeard] = useState(false);
+  useEffect(() => { if (listening) setHeard(true); }, [listening]);
   useEffect(() => onLatencyChange(setLatency), []);
   useEffect(() => () => controller()?.stopCalibrating(), [controller]);
 
@@ -40,7 +47,7 @@ export function MicTiming({ controller }: { controller: () => SandboxController 
   }
 
   function notNow() {
-    sessionStorage.setItem(LATER, "1");
+    localStorage.setItem(LATER, "1");
     setLater(true);
   }
 
@@ -63,6 +70,7 @@ export function MicTiming({ controller }: { controller: () => SandboxController 
       </div>
     );
   }
+  if (!timing) return null;
   if (latency) {
     return (
       <div className={c("mic-timing quiet")} data-testid="mic-timing">
@@ -73,22 +81,14 @@ export function MicTiming({ controller }: { controller: () => SandboxController 
       </div>
     );
   }
-  if (later) {
-    return (
-      <div className={c("mic-timing quiet")} data-testid="mic-timing">
-        <span>Mic timing not measured on this device</span>
-        <button type="button" className={c("link")} data-testid="mic-measure" onClick={() => void measure()}>Measure</button>
-      </div>
-    );
-  }
+  if (later || !heard) return null;
   return (
     <div className={c("mic-timing prompt")} data-testid="mic-timing">
       <span>
-        <strong>This tool listens to your microphone.</strong> Measure your device's timing once (about 7 seconds) so
-        your timing is judged accurately. Use speakers, not headphones, somewhere quiet.
+        <strong>Clicks feel late?</strong> Calibrate in 10 seconds so this tool judges your timing accurately. Speakers on, somewhere quiet.
       </span>
       <span className={c("actions")}>
-        <button type="button" className={c("small-button primary")} data-testid="mic-measure" onClick={() => void measure()}>Measure timing</button>
+        <button type="button" className={c("small-button primary")} data-testid="mic-measure" onClick={() => void measure()}>Calibrate</button>
         <button type="button" className={c("small-button")} data-testid="mic-later" onClick={notNow}>Not now</button>
       </span>
     </div>

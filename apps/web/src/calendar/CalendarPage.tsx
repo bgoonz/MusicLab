@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { useServices } from "../app/services";
 import { useAiOff } from "../app/settings";
 import { usePageMeta } from "../app/page-meta";
@@ -25,7 +25,7 @@ import {
   type CalendarDay,
   type CalendarWeek,
 } from "../services/calendar";
-import type { RoutineRecord, SessionRecord } from "../services/routines";
+import { starterRoutine, type RoutineRecord, type SessionRecord } from "../services/routines";
 import { ROUTINE_TYPE, SLOT_TYPE } from "./drag";
 import { Menu, MenuHeading, MenuItem } from "./Menu";
 import { PlannerChat } from "./PlannerChat";
@@ -61,6 +61,8 @@ export function CalendarPage() {
   const [week, setWeek] = useState<CalendarWeek | null>(null);
   const [routineList, setRoutineList] = useState<RoutineRecord[]>([]);
   const [sessionList, setSessionList] = useState<SessionRecord[]>([]);
+  // Until routines and sessions are known, don't decide whether this is a first visit.
+  const [loaded, setLoaded] = useState(false);
   const [monthWeeks, setMonthWeeks] = useState<CalendarWeek[]>([]);
   const [refresh, setRefresh] = useState(0);
   const [error, setError] = useState("");
@@ -94,6 +96,7 @@ export function CalendarPage() {
         setWeek(found ?? emptyWeek(id, user.id));
         setRoutineList(allRoutines.sort((a, b) => a.title.localeCompare(b.title)));
         setSessionList(allSessions);
+        setLoaded(true);
       })
       .catch((e: unknown) => live && setError((e as Error).message));
     return () => { live = false; };
@@ -146,13 +149,31 @@ export function CalendarPage() {
   }
 
   const saveDay = (date: string, change: (day: CalendarDay) => CalendarDay) => updateWeek((w) => withDay(w, date, change));
+  /** Plan a routine on any day: the week on screen, or (from the month view) any other week. */
+  const planOn = (date: string, routineId: string) => {
+    const wid = weekId(date);
+    if (wid === id) return saveDay(date, (day) => addSlot(day, routineId));
+    setSaveState("saving");
+    setError("");
+    saveQueue.current = saveQueue.current.then(async () => {
+      try {
+        const other = (await calendar.get(wid)) ?? emptyWeek(wid, user.id);
+        await calendar.save(withDay(other, date, (day) => addSlot(day, routineId)));
+        setSaveState("saved");
+        reload();
+      } catch (e) {
+        setError(`Couldn't save: ${(e as Error).message}`);
+        setSaveState("idle");
+      }
+    });
+  };
   const move = (routineId: string, from: string, to: string) => {
     if (from !== to) updateWeek((w) => withDay(withDay(w, from, (day) => removeSlot(day, routineId)), to, (day) => addSlot(day, routineId)));
   };
 
   const dates = weekDates(start);
   const last7 = practicedDays(sessionList, today, 7);
-  const last30 = practicedDays(sessionList, today, 30);
+  const firstVisit = sessionList.length === 0;
   // Each of the last 7 days, oldest first: practiced or not.
   const lastWeek = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6)).map((date) => ({ date, practiced: (byDate.get(date)?.length ?? 0) > 0 }));
   // Planned routines still to do this week (today or later, not yet practiced).
@@ -189,30 +210,22 @@ export function CalendarPage() {
         </div>
       </div>
 
-      <div className={c("stats")} data-testid="streak">
-        <p className={c("sr-only")}>Practiced {last7} of the last 7 days · {last30} of the last 30</p>
-        <div className={c("stat")} aria-hidden="true">
-          <div>
-            <span className={c("stat-value")}>{last7} <span>of 7</span></span>
-            <span className={c("stat-label")}>days practiced, last 7 days</span>
-          </div>
-          <div className={c("stat-bars")}>
+      {/* Before the first session: one big next step, not three zeros. After it: one line of progress. */}
+      {loaded && firstVisit ? (
+        <TodayStart
+          routines={routineList}
+          planDates={start === weekStart(today) && view === "week" ? dates.filter((d) => d >= today) : []}
+          today={today}
+          onPlan={(routineId, date) => saveDay(date, (day) => addSlot(day, routineId))}
+        />
+      ) : loaded ? (
+        <p className={c("streak-line")} data-testid="streak">
+          <span className={c("streak-bars")} aria-hidden="true">
             {lastWeek.map((d) => <span key={d.date} className={c(d.practiced ? "on" : "")} title={label(d.date, { weekday: "long" })} />)}
-          </div>
-        </div>
-        <div className={c("stat")} aria-hidden="true">
-          <div>
-            <span className={c("stat-value")}>{last30} <span>of 30</span></span>
-            <span className={c("stat-label")}>days practiced, last 30 days</span>
-          </div>
-        </div>
-        <div className={c("stat")}>
-          <div>
-            <span className={c("stat-value")}>{plannedLeft} <span>planned</span></span>
-            <span className={c("stat-label")}>{plannedLeft === 1 ? "routine" : "routines"} left this week</span>
-          </div>
-        </div>
-      </div>
+          </span>
+          Practiced {last7} of the last 7 days{plannedLeft ? ` · ${plannedLeft} planned ${plannedLeft === 1 ? "routine" : "routines"} left this week` : ""}
+        </p>
+      ) : null}
 
       {error && <p className={c("error")} role="alert">{error}</p>}
 
@@ -274,8 +287,10 @@ export function CalendarPage() {
               }}
             />
           ) : (
-            <MonthView start={start} today={today} weeks={[...monthWeeks, ...(week ? [week] : [])]} byDate={byDate} routineById={routineById}
-              onPick={(date) => { setStart(weekStart(date)); setView("week"); }} />
+            <MonthView start={start} today={today} weeks={[...monthWeeks.filter((w) => w.id !== week?.id), ...(week ? [week] : [])]} byDate={byDate} routineById={routineById}
+              onPick={(date) => { setStart(weekStart(date)); setView("week"); }}
+              routines={routineList} saveState={notice || (saveState === "saving" ? "Saving…" : saveState === "saved" ? "Saved" : "")}
+              onDropRoutine={planOn} onRefused={() => setNotice(PAST_NOTICE)} dragging={dragging} />
           )}
         </div>
         <div className={c("calendar-side")}>
@@ -288,7 +303,7 @@ export function CalendarPage() {
         </div>
       </div>
       {/* Your routines under the week, to drag onto it. */}
-      <RoutinesSection refreshKey={refresh} draggable={view === "week"} />
+      <RoutinesSection refreshKey={refresh} draggable={view !== "agenda"} starter={!(loaded && firstVisit)} />
       {/* A refused drop is explained where you'll see it, wherever the page is scrolled. */}
       {notice && <div className={c("toast")} role="alert" data-testid="calendar-toast">{notice}</div>}
     </main>
@@ -313,13 +328,72 @@ interface DayCardProps {
   onRefused: () => void;
 }
 
+/**
+ * The Calendar's first screen, before any practice is logged: "Today", one large button for the
+ * 10-minute warm-up, and a tap-only way to plan the week (pick a routine, then a day). Dragging
+ * still works below for people who know it.
+ */
+function TodayStart({ routines, planDates, today, onPlan }: {
+  routines: RoutineRecord[];
+  /** Days that can take a routine from here (the rest of this week), or none. */
+  planDates: string[];
+  today: string;
+  onPlan: (routineId: string, date: string) => void;
+}) {
+  const { routines: repository, user } = useServices();
+  const navigate = useNavigate();
+  const [picked, setPicked] = useState<string | null>(null);
+  const [planned, setPlanned] = useState<string | null>(null);
+  const warmUp = routines.find((r) => r.title === "10-minute warm-up");
+
+  async function start() {
+    const routine = warmUp ?? (await repository.save(starterRoutine(user.id)));
+    navigate(`/routines/${routine.id}/play`);
+  }
+
+  const pickedRoutine = routines.find((r) => r.id === picked);
+  return (
+    <section className={c("today-start")} aria-labelledby="today-start-title" data-testid="today-start">
+      <h2 id="today-start-title">Today</h2>
+      <button type="button" className={c("primary today-start-button")} data-testid="starter-routine" onClick={() => void start()}>
+        <Icon name="play" size={20} /> Start the 10-minute warm-up
+      </button>
+      <p className={c("muted small")}>Intervals, rhythm, then chord changes, each with a timer. You'll get a recap at the end.</p>
+      {routines.length > 0 && planDates.length > 0 && (
+        <div className={c("plan-row")} data-testid="plan-week">
+          <span className={c("plan-label")}>Plan this week:</span>
+          {pickedRoutine ? (
+            <>
+              <span className={c("muted small")}>{pickedRoutine.title} on</span>
+              {planDates.map((date) => (
+                <button key={date} type="button" className={c("chip")} data-testid={`plan-day-${date}`}
+                  onClick={() => { onPlan(pickedRoutine.id, date); setPlanned(`${pickedRoutine.title} planned for ${date === today ? "today" : label(date, { weekday: "long" })}.`); setPicked(null); }}>
+                  {date === today ? "Today" : label(date, { weekday: "short" })}
+                </button>
+              ))}
+              <button type="button" className={c("link small")} onClick={() => setPicked(null)}>Cancel</button>
+            </>
+          ) : (
+            routines.map((r) => (
+              <button key={r.id} type="button" className={c("chip")} data-testid="plan-routine" onClick={() => { setPicked(r.id); setPlanned(null); }}>
+                {r.title}
+              </button>
+            ))
+          )}
+          {planned && <span className={c("small")} role="status">{planned}</span>}
+        </div>
+      )}
+    </section>
+  );
+}
+
 /** Your routines as chips to drag onto a day. */
-function RoutineTray({ routines, daysLeft, onNextWeek }: { routines: RoutineRecord[]; daysLeft: number; onNextWeek: () => void }) {
+function RoutineTray({ routines, daysLeft, onNextWeek, hint }: { routines: RoutineRecord[]; daysLeft: number; onNextWeek: () => void; /** Replaces the usual instructions. */ hint?: string }) {
   if (!routines.length) return <p className={c("muted small routine-tray")}>Make a routine below, then drag it onto a day to plan it.</p>;
   return (
     <div className={c("routine-tray")} data-testid="routine-tray">
       <span className={c("muted small")}>
-        {TOUCH ? "Your routines. Use + Add on a day to plan one" : "Your routines. Drag one onto a day, or use + Add"}{daysLeft <= 2 ? <>, or <button type="button" className={c("link small")} onClick={onNextWeek}>plan next week</button></> : null}:
+        {hint ?? (TOUCH ? "Your routines. Use + Add on a day to plan one" : "Your routines. Drag one onto a day, or use + Add")}{!hint && daysLeft <= 2 ? <>, or <button type="button" className={c("link small")} onClick={onNextWeek}>plan next week</button></> : null}:
       </span>
       {routines.map((r) => (
         <span key={r.id} className={c("tray-routine")} draggable data-testid="tray-routine" title={`Drag "${r.title}" onto a day to plan it`}
@@ -503,7 +577,7 @@ function monthFocus(weekStartKey: string): Date {
   return fromDateKey(addDays(weekStartKey, 3));
 }
 
-function MonthView({ start, today, weeks, byDate, routineById, onPick, compact = false, onOpenMonth }: {
+function MonthView({ start, today, weeks, byDate, routineById, onPick, compact = false, onOpenMonth, routines = [], saveState = "", onDropRoutine, onRefused, dragging = false }: {
   start: string;
   today: string;
   weeks: CalendarWeek[];
@@ -513,7 +587,14 @@ function MonthView({ start, today, weeks, byDate, routineById, onPick, compact =
   /** The small month beside the week: days only, coloured by what happened. */
   compact?: boolean;
   onOpenMonth?: () => void;
+  /** The full month takes routines dragged from the tray or the cards below, like the week. */
+  routines?: RoutineRecord[];
+  saveState?: string;
+  onDropRoutine?: (date: string, routineId: string) => void;
+  onRefused?: () => void;
+  dragging?: boolean;
 }) {
+  const [over, setOver] = useState<string | null>(null);
   const anchor = monthFocus(start);
   const first = new Date(anchor.getFullYear(), anchor.getMonth(), 1);
   const lastDay = toDateKey(new Date(anchor.getFullYear(), anchor.getMonth() + 1, 0));
@@ -566,7 +647,10 @@ function MonthView({ start, today, weeks, byDate, routineById, onPick, compact =
   return (
     <section className={c("panel month")} aria-labelledby="month-title">
       <div className={c("panel-head")}>
-        <h2 id="month-title">{monthName}</h2>
+        <div>
+          <h2 id="month-title">{monthName}</h2>
+          {onDropRoutine && <span className={c("muted small save-status")} role="status" data-testid="month-save">{saveState}</span>}
+        </div>
         <div className={c("legend")} aria-hidden="true">
           <span><i className={c("key done")} />Completed</span>
           <span><i className={c("key planned")} />Planned</span>
@@ -574,8 +658,11 @@ function MonthView({ start, today, weeks, byDate, routineById, onPick, compact =
           <span><Icon name="note" size={12} />Note</span>
         </div>
       </div>
+      {onDropRoutine && routines.length > 0 && (
+        <RoutineTray routines={routines} daysLeft={7} onNextWeek={() => {}} hint="Your routines. Drag one onto a day" />
+      )}
       <div className={c("month-scroll")}>
-        <div className={c("month-grid")} data-testid="month">
+        <div className={c(`month-grid${dragging ? " dragging" : ""}`)} data-testid="month">
           {WEEKDAYS.map((d) => <span key={d} className={c("month-weekday")}>{d}</span>)}
           {cells.map((date) => {
             const d = describe(date);
@@ -584,8 +671,28 @@ function MonthView({ start, today, weeks, byDate, routineById, onPick, compact =
               ...d.planned.map((r, i) => ({ key: `p${i}`, kind: "planned" as const, name: r?.title ?? "Routine", minutes: routineMinutes(r) })),
             ];
             return (
-              <button key={date} type="button" onClick={() => onPick(date)} aria-label={aria(date, d)}
-                className={c(`month-cell${fromDateKey(date).getMonth() !== month ? " outside" : ""}${date === today ? " today" : ""}`)}>
+              <button key={date} type="button" onClick={() => onPick(date)} aria-label={aria(date, d)} data-testid={`month-day-${date}`}
+                className={c(`month-cell${fromDateKey(date).getMonth() !== month ? " outside" : ""}${date === today ? " today" : ""}${date < today ? " past" : ""}${over === date ? " drop" : ""}`)}
+                onDragEnter={(event) => {
+                  if (!onDropRoutine || !event.dataTransfer.types.includes(ROUTINE_TYPE)) return;
+                  if (date < today || d.rest) { onRefused?.(); return; }
+                  event.preventDefault();
+                  setOver(date);
+                }}
+                onDragOver={(event) => {
+                  if (!onDropRoutine || date < today || d.rest || !event.dataTransfer.types.includes(ROUTINE_TYPE)) return;
+                  event.preventDefault();
+                  event.dataTransfer.dropEffect = "copy";
+                  setOver(date);
+                }}
+                onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOver(null); }}
+                onDrop={(event) => {
+                  setOver(null);
+                  const routineId = event.dataTransfer.getData(ROUTINE_TYPE);
+                  if (!onDropRoutine || !routineId || date < today || d.rest) return;
+                  event.preventDefault();
+                  onDropRoutine(date, routineId);
+                }}>
                 <span className={c("month-day-row")}>
                   <span className={c("month-day")}>{fromDateKey(date).getDate()}</span>
                   {d.note && <Icon name="note" size={13} />}
@@ -603,7 +710,7 @@ function MonthView({ start, today, weeks, byDate, routineById, onPick, compact =
           })}
         </div>
       </div>
-      <p className={c("muted small")}>Pick a day to open its week.</p>
+      <p className={c("muted small")}>Pick a day to open its week{onDropRoutine ? ", or drag a routine onto a day to plan it" : ""}.</p>
     </section>
   );
 }

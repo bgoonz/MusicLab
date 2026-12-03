@@ -13,7 +13,13 @@ const c = classes(styles);
  * Your routines and where you left off: the practice part of the calendar page
  * (it used to be the Today page). `refreshKey` reloads it after the calendar or planner changes data.
  */
-export function RoutinesSection({ refreshKey = 0, draggable = false }: { refreshKey?: number; /** Cards can be dragged onto the calendar. */ draggable?: boolean }) {
+export function RoutinesSection({ refreshKey = 0, draggable = false, starter = true }: {
+  refreshKey?: number;
+  /** Cards can be dragged onto the calendar. */
+  draggable?: boolean;
+  /** Offer the starter warm-up when there are no routines (off when the page already leads with it). */
+  starter?: boolean;
+}) {
   const { routines, sessions, user, auth } = useServices();
   const navigate = useNavigate();
   const [list, setList] = useState<RoutineRecord[] | null>(null);
@@ -71,7 +77,6 @@ export function RoutinesSection({ refreshKey = 0, draggable = false }: { refresh
           <button type="button" onClick={() => { setNaming(false); setName(""); }}>Cancel</button>
         </form>
       )}
-      {auth.canSignIn && user.isGuest && <p className={c("muted small")}>Saved on this device. Sign in to keep routines and your practice history in your account.</p>}
 
       {last && (
         <section className={c("banner pick-up")} data-testid="pick-up">
@@ -84,9 +89,11 @@ export function RoutinesSection({ refreshKey = 0, draggable = false }: { refresh
         <div className={c("empty-shelf")}>
           <p className={c("muted")}>No routines yet. Start with a ready-made warm-up, build your own, or make one from a lesson's practice plan.</p>
           <div className={c("row center")}>
-            <button type="button" className={c("primary")} data-testid="starter-routine" onClick={() => void create(starterRoutine(user.id), "play")}>
-              Start the 10-minute warm-up
-            </button>
+            {starter && (
+              <button type="button" className={c("primary")} data-testid="starter-routine" onClick={() => void create(starterRoutine(user.id), "play")}>
+                Start the 10-minute warm-up
+              </button>
+            )}
             <Link to="/lessons">From a lesson</Link>
           </div>
         </div>

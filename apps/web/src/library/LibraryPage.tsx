@@ -16,6 +16,7 @@ import { importToolFile } from "./files";
 import { HOME_DESCRIPTION, HOME_TITLE } from "./seo";
 import { TEMPLATES } from "./templates";
 import { matchesQuery as matches, searchTemplates, templatePath } from "./TemplatesPage";
+import { matchTemplate } from "./template-match";
 import { ToolCard, tagFor, type ToolSource } from "./ToolCard";
 import { Icon } from "../app/icons";
 import { classes } from "../app/classes";
@@ -24,10 +25,11 @@ import styles from "./LibraryPage.module.css";
 const c = classes(styles);
 
 const TEMPLATE_IDS = new Set(TEMPLATES.flatMap((t) => (t.tool ? [t.tool.manifest.id] : [])));
+// Examples no template already covers (a request a template covers gets offered the template instead).
 const IDEAS = [
-  "A metronome that drops out every four bars so I can check my timing",
-  "Ear training for hearing the difference between major 7 and dominant 7 chords",
   "Practice switching between G, C and D chords with a countdown",
+  "A random ii–V–I in a new key every minute, with the chord tones shown on a piano",
+  "Strumming patterns that get busier each round, with a four-beat count-in",
 ];
 
 /** How many of your tools show before "Show more". */
@@ -176,13 +178,14 @@ export function LibraryPage() {
                 </button>
               </div>
             </form>
+            <TemplateSuggestion request={prompt} onBuildAnyway={() => build()} />
             <CommunitySuggestions request={prompt} />
             <div className={c("examples")}>
               <p className={c("examples-title")}>Try an example</p>
               <div className={c("examples-list")}>
                 {IDEAS.map((idea, i) => (
                   <button key={idea} type="button" className={c("example")} onClick={() => setPrompt(idea)}>
-                    <Icon name={(["metronome", "ear", "timer"] as const)[i % 3]!} size={16} />
+                    <Icon name={(["timer", "ear", "metronome"] as const)[i % 3]!} size={16} />
                     {idea}
                   </button>
                 ))}
@@ -247,14 +250,12 @@ export function LibraryPage() {
               )}
             </div>
           )}
-          <div className={c("device-note")}>
-            <Icon name="device" size={18} />
-            <p>
-              {user.isGuest
-                ? <>Tools and their versions are saved on this device.{auth.canSignIn && " Sign in to keep them in your account."}</>
-                : "Tools and their versions are kept in your account."}
-            </p>
-          </div>
+          {!user.isGuest && (
+            <div className={c("device-note")}>
+              <Icon name="device" size={18} />
+              <p>Tools and their versions are kept in your account.</p>
+            </div>
+          )}
         </aside>
       </section>
 
@@ -359,6 +360,32 @@ function FeaturedTemplates({ path, aiOff }: { path: (file: string) => string; ai
             </div>
           </div>
         </article>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Before building: a template that already does what's being typed. Opening it is free and needs no
+ * sign-in; building anyway stays one click away. A plain keyword match, no AI.
+ */
+function TemplateSuggestion({ request, onBuildAnyway }: { request: string; onBuildAnyway: () => void }) {
+  const [debounced, setDebounced] = useState(request);
+  const [dismissed, setDismissed] = useState<string | null>(null);
+  useEffect(() => {
+    const timer = setTimeout(() => setDebounced(request), 300);
+    return () => clearTimeout(timer);
+  }, [request]);
+  const found = useMemo(() => matchTemplate(TEMPLATES, debounced), [debounced]);
+  if (!found?.tool || dismissed === found.file || !request.trim()) return null;
+  return (
+    <div className={c("template-suggestion")} role="status" data-testid="template-suggestion">
+      <p><strong>{found.tool.manifest.title}</strong> already does this. {found.tool.manifest.description}</p>
+      <div className={c("row")}>
+        <Link to={templatePath(found.file)} className={c("button primary")} data-testid="template-suggestion-open">
+          Open it <span className={c("suggestion-note")}>free, no sign-in</span>
+        </Link>
+        <button type="button" data-testid="template-suggestion-build" onClick={() => { setDismissed(found.file); onBuildAnyway(); }}>Build my own anyway</button>
       </div>
     </div>
   );

@@ -1,4 +1,5 @@
 import type { SessionResult, Tool } from "@practice-lab/protocol";
+import { SignInNudge } from "../app/SignInNudge";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useServices } from "../app/services";
@@ -185,6 +186,7 @@ export function PlayRoutinePage() {
           <h1>Nice work</h1>
           <p className={c("muted")}>{routine.title}: {formatSeconds(totalSeconds)} of practice.</p>
         </div>
+        <SignInNudge />
         <ol className={c("recap-list")} data-testid="recap">
           {list.map((o) => (
             <li key={o.drillId} className={c(o.skipped ? "skipped" : "")}>

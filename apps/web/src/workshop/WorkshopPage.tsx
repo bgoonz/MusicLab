@@ -20,6 +20,7 @@ import { usePageMeta } from "../app/page-meta";
 import { classes } from "../app/classes";
 import styles from "./WorkshopPage.module.css";
 import { useWorkshopPresence } from "../services/build-history";
+import { SignInNudge } from "../app/SignInNudge";
 
 const c = classes(styles);
 
@@ -122,7 +123,7 @@ export function WorkshopPage() {
     if (!prompt || !ai.ready || subject.kind !== "new") return;
     // No key yet: ask for one and keep the request (and its lesson) until a key is saved.
     if (ai.toolSource === "none") {
-      if (!keyAsked.current) ai.openKeySettings();
+      if (!keyAsked.current) ai.askForAi();
       keyAsked.current = true;
       return;
     }
@@ -164,6 +165,8 @@ export function WorkshopPage() {
           onModelChange={ai.setModel}
           onEffortChange={ai.setEffort}
           onOpenKey={ai.openKeySettings}
+          onNeedAi={ai.askForAi}
+          quality={ai.quality}
           onCreate={(prompt, lesson) => generation.create(prompt, lesson.trim() || undefined)}
           onRefine={(prompt) => {
             const target = editable(tool);
@@ -187,6 +190,9 @@ export function WorkshopPage() {
           )}
         </p>
       )}
+
+      {/* The first tool saved on this device is the moment to offer an account, once. */}
+      {subject.kind === "saved" && tool && !gen.busy && <SignInNudge />}
 
       {subject.kind === "template" && (
         <p className={c("banner")} data-testid="template-banner">

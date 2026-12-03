@@ -262,7 +262,7 @@ export function SettingsPage() {
               </div>
               <label>
                 <span>Effort</span>
-                <select value={ai.effort} onChange={(event) => ai.setEffort(event.target.value as (typeof EFFORTS)[number])}>
+                <select value={ai.effort} data-testid="pref-effort" onChange={(event) => ai.setEffort(event.target.value as (typeof EFFORTS)[number])}>
                   {EFFORTS.map((effort) => <option key={effort} value={effort}>{effort[0]!.toUpperCase() + effort.slice(1)}</option>)}
                 </select>
               </label>
