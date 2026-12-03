@@ -14,7 +14,7 @@ person wants it later).
 - Use **Practice Lab Music** as the site name (home page title, `og:site_name`, structured data with
   "Practice Lab" and "practicelabmusic.com" as alternate names), and end each practice page title with
   "· Practice Lab Music".
-- Pre-render `/templates` (it returns a 404 before the app loads; also in [UX](ux-and-accessibility.md)).
+- Pre-render `/templates`: **shipped 3 December** (pre-rendered with its own title and in the sitemap; also in [UX](ux-and-accessibility.md)).
 - Pre-render profile and post pages ([community](community-and-social.md)).
 
 ## Search Console and the `www` address (R22; the person)
