@@ -121,6 +121,13 @@ In rough order. Mark one as yours in **In flight** before starting it.
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
 
+### 2 December 2026 · Bryan / Mac, desktop app (coordinator session)
+
+- Started the media SDK and payments go-live sessions from this file's In flight and Open tasks.
+- E2E: lessons and today specs opened Calendar/Lessons from the sidebar, which now sit under More. New
+  helper `openFromSidebar` in `tests/e2e/helpers.ts` opens More first. lessons, today, generate, calendar
+  and guidance specs pass (25 tests). Full suite not run. Not pushed.
+
 ### 2 December 2026 · Bryan / Mac, desktop app (payments go-live session, part 3)
 
 - App Check checked on the live site: `exchangeRecaptchaEnterpriseToken` returns 200; the token is RS256,

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { toolFrame } from "./helpers";
+import { toolFrame, openFromSidebar } from "./helpers";
 
 // Lesson cleanup and tool generation are mocked at /api/*, like generate.spec.ts. No model is called.
 
@@ -41,7 +41,7 @@ async function mockApi(page: Page) {
 test("a pasted transcript becomes saved notes and a plan, and a plan item becomes a linked tool", async ({ page }) => {
   const requests = await mockApi(page);
   await page.goto("/");
-  await page.getByRole("link", { name: "Lessons", exact: true }).click();
+  await openFromSidebar(page, "Lessons");
   await page.getByTestId("new-lesson").click();
 
   await page.getByTestId("lesson-transcript").fill("teacher: ok so um a minor to f keep the uh index finger down\nstudent: like this?");

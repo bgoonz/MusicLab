@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
-import { practiceOverASecond, toolFrame } from "./helpers";
+import { practiceOverASecond, toolFrame, openFromSidebar } from "./helpers";
 
 test("a routine opens each drill with its settings, collects results and ends with a saved recap", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Calendar", exact: true }).click();
+  await openFromSidebar(page, "Calendar");
   await page.getByTestId("starter-routine").click();
 
   // Drill 1: the interval trainer, opened with the routine's settings.

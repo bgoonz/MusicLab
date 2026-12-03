@@ -38,3 +38,10 @@ export async function practiceOverASecond(page: Page) {
   const first = await secondsLeft();
   await expect.poll(secondsLeft, { timeout: 5_000 }).toBeLessThanOrEqual(first - 2);
 }
+
+/** Opens a page from the sidebar, opening More first when the link sits under it (Calendar, Lessons, …). */
+export async function openFromSidebar(page: Page, name: string) {
+  const more = page.getByTestId("all-pages-button");
+  if ((await more.getAttribute("aria-expanded")) !== "true") await more.click();
+  await page.getByRole("link", { name, exact: true }).first().click();
+}
