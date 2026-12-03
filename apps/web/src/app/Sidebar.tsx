@@ -5,13 +5,14 @@ import { AccountButton } from "./Account";
 import { FEEDBACK_FORM } from "./ContactForm";
 import { classes } from "./classes";
 import { isHiddenPath, useHiddenPaths } from "./features";
-import { Icon, type IconName } from "./icons";
+import { Icon } from "./icons";
+import { MAIN_NAV, MORE_NAV, type NavItem } from "./nav";
 import { useTheme } from "./theme";
 import styles from "./Sidebar.module.css";
 
 const c = classes(styles);
 
-type Item = { to: string; label: string; icon: IconName; end?: boolean; testId?: string };
+type Item = NavItem;
 
 const MORE_KEY = "practice-lab:sidebar-more";
 
@@ -34,18 +35,9 @@ export function Sidebar() {
     return () => document.removeEventListener("keydown", onKey);
   }, [menuOpen]);
 
-  const main: Item[] = [
-    { to: "/", label: "Library", icon: "library", end: true },
-    { to: "/community", label: "Community", icon: "community" },
-  ];
+  const main: readonly Item[] = MAIN_NAV;
   const more: Item[] = ([
-    { to: "/templates", label: "Templates", icon: "templates" },
-    { to: "/calendar", label: "Calendar", icon: "calendar" },
-    { to: "/lessons", label: "Lessons", icon: "lessons" },
-    { to: "/live", label: "Live lessons", icon: "live" },
-    { to: "/audio", label: "Your audio", icon: "audio" },
-    { to: "/discover", label: "Discover", icon: "discover" },
-    { to: "/guides", label: "Guides", icon: "guides" },
+    ...MORE_NAV,
     ...(isAdmin ? [{ to: "/admin", label: "Admin", icon: "admin", testId: "nav-admin" } as Item] : []),
   ] as Item[]).filter((item) => !isHiddenPath(item.to, hidden));
 

@@ -53,3 +53,18 @@ test("with No AI on, the tips and the overview leave AI out", async ({ page }) =
   await expect(page.getByRole("heading", { name: "Can AI build a custom metronome drill?" })).toHaveCount(0);
   await expect(page.getByTestId("workflow-daily")).not.toContainText("planner");
 });
+
+test("Guides' words match the app: the glossary, and Sign in where Good to know says it is", async ({ page }) => {
+  await page.goto("/guides");
+  const glossary = page.getByTestId("glossary");
+  for (const term of ["Tool", "Template", "Routine", "Drill", "Session"]) await expect(glossary.getByRole("term").filter({ hasText: new RegExp(`^${term}$`) })).toBeVisible();
+
+  // Good to know says Sign in is at the bottom of the sidebar: it is, below every page link.
+  await expect(page.getByText("(bottom of the sidebar)")).toBeVisible();
+  const sidebar = page.getByRole("complementary").filter({ has: page.getByRole("navigation", { name: "Main" }) });
+  const signIn = sidebar.getByRole("button", { name: "Sign in" });
+  test.skip(!(await signIn.isVisible()), "Accounts aren't configured here, so there's no Sign in button.");
+  const links = await sidebar.getByRole("link").evaluateAll((els) => els.map((el) => el.getBoundingClientRect().bottom));
+  const button = (await signIn.boundingBox())!;
+  expect(button.y).toBeGreaterThanOrEqual(Math.max(...links) - 1);
+});

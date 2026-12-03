@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { GLOSSARY } from "../guides/glossary";
+import { FOOT_NAV, MAIN_NAV, MORE_NAV } from "./nav";
 import { TIP_PATTERNS, tipFor, workflowsFor } from "./tour";
 
 const on = { aiOff: false, signedIn: true };
@@ -51,5 +53,39 @@ describe("workflowsFor", () => {
   it("flags workflows that need an account for guests", () => {
     expect(workflowsFor({ aiOff: false, signedIn: false }).find((w) => w.id === "teach")?.needsAccount).toBe(true);
     expect(workflowsFor(on).find((w) => w.id === "teach")?.needsAccount).toBeFalsy();
+  });
+});
+
+describe("help wording matches the sidebar", () => {
+  const sidebarName = new Map([...MAIN_NAV, ...MORE_NAV, ...FOOT_NAV].map((item) => [item.to, item.label]));
+  const samplePath = (pattern: string) => pattern.replace(/:[A-Za-z]+/g, "x1");
+
+  // A link named after a sidebar page goes to that page (action links such as "Build a tool" are fine).
+  const pageOf = new Map([...sidebarName].map(([to, label]) => [label, to]));
+
+  it("every tip link named after a page goes to that page", () => {
+    const wrong: string[] = [];
+    for (const pattern of TIP_PATTERNS) {
+      for (const context of [on, off]) {
+        for (const pair of tipFor(samplePath(pattern), context)?.pairs ?? []) {
+          const page = pageOf.get(pair.label);
+          if (page && pair.to.split("#")[0] !== page) wrong.push(`${pattern}: "${pair.label}" links ${pair.to}, not ${page}`);
+        }
+      }
+    }
+    expect(wrong).toEqual([]);
+  });
+
+  it("Guides steps that name a page use the sidebar's name for it", () => {
+    const wrong = workflowsFor(on).flatMap((w) => w.steps)
+      .filter((step) => pageOf.has(step.label) && step.to.split("#")[0] !== pageOf.get(step.label))
+      .map((step) => `"${step.label}" links ${step.to}`);
+    expect(wrong).toEqual([]);
+  });
+
+  it("the glossary has the core terms once each", () => {
+    const terms = GLOSSARY.map((g) => g.term);
+    expect(terms).toEqual(expect.arrayContaining(["Tool", "Template", "Routine", "Drill", "Session"]));
+    expect(new Set(terms).size).toBe(terms.length);
   });
 });

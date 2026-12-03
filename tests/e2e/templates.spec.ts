@@ -303,10 +303,12 @@ test("rhythm reading marks each note early or late, bar by bar", async ({ page }
   await expect(frame.locator("#last")).toHaveText("20 ms late");
   await sandbox.evaluate("tap(expected[1].time - 0.045)");
   await expect(frame.locator("#last")).toHaveText("45 ms early");
-  const bar1 = frame.locator('.tl-row[data-bar="1"]');
-  await expect(bar1.locator(".tl-dot.good")).toHaveCount(1);
-  await expect(bar1.locator(".tl-dot.ok")).toHaveCount(1);
-  await expect(bar1.locator(".tl-ms")).toHaveText(["+20", "−45"]);
+  // The rhythm is random, so a bar can hold a single note (a quarter and three rests) and the second
+  // written note can fall in bar 2: look for each dot in its own note's bar.
+  const [firstBar, secondBar] = (await sandbox.evaluate("[expected[0].bar, expected[1].bar]")) as [number, number];
+  await expect(frame.locator(`.tl-row[data-bar="${firstBar}"] .tl-dot.good`)).toHaveCount(1);
+  await expect(frame.locator(`.tl-row[data-bar="${secondBar}"] .tl-dot.ok`)).toHaveCount(1);
+  await expect(frame.locator(".tl-ms")).toHaveText(["+20", "−45"]);
   // Nothing else is played, so the rest turn into misses and the run ends with a summary.
   await expect(frame.locator("#phase")).toHaveText(/2 hits, \d+ missed or extra/, { timeout: 12_000 });
   await expect(frame.locator('.tl-row[data-bar="4"] .tl-dot.missed').first()).toBeVisible();

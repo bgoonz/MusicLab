@@ -6,6 +6,7 @@ import { GoodToKnow, HowItFits } from "../app/StartPage";
 import { useAiOff } from "../app/settings";
 import { GUIDES_FAQ } from "../app/public-faq";
 import { SITE_NAME } from "../library/seo";
+import { GLOSSARY } from "./glossary";
 import { GUIDES, guideBySlug, type Guide } from "./guides";
 import styles from "./GuidesPage.module.css";
 
@@ -59,6 +60,19 @@ export function GuidesPage() {
           <p>Open a ready-made drill, then use these guides to plan your practice, save your work or share a tool.</p>
         </div>
         <GuideCards audience="musicians" />
+      </section>
+      <section className={c("section")} aria-labelledby="glossary-title">
+        <div className={c("section-head")}>
+          <h2 id="glossary-title">Words we use</h2>
+        </div>
+        <dl className={c("glossary")} data-testid="glossary">
+          {GLOSSARY.map(({ term, meaning }) => (
+            <div key={term}>
+              <dt>{term}</dt>
+              <dd>{meaning}</dd>
+            </div>
+          ))}
+        </dl>
       </section>
       <div className={c("extras")}>
         <GoodToKnow />

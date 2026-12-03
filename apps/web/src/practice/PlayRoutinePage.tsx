@@ -272,7 +272,7 @@ export function PlayRoutinePage() {
               <button type="button" className={c("primary")} data-testid="start-drill" onClick={() => setTimer((t) => drillTimer(t, "start"))}>Start drill</button>
             )}
             <button type="button" onClick={() => advance(true)}>Skip</button>
-            <button type="button" className={c("primary")} data-testid="next-drill" onClick={() => advance(false)}>
+            <button type="button" className={c(timer.started ? "primary" : "")} data-testid="next-drill" onClick={() => advance(false)}>
               {index + 1 < routine.drills.length ? "Next drill" : "Finish"}
             </button>
           </div>
