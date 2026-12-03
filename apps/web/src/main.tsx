@@ -28,7 +28,10 @@ const platform = createPlatform();
 // The page on screen is the pre-rendered one (index.html). React replaces it on the first render, so
 // render once React can draw the same page: when Firebase knows who's signed in (read from this
 // device) and this address's page code is here. Until then the pre-rendered page stays visible.
-const ready = Promise.all([platform.auth.ready, preloadPage(location.pathname).catch(() => {})]);
+const accountReady = platform.auth.ready.then(() => {
+  if (!platform.auth.currentUser().isGuest) return platform.account?.load().catch(() => {});
+});
+const ready = Promise.all([accountReady, preloadPage(location.pathname).catch(() => {})]);
 const waited = new Promise((resolve) => setTimeout(resolve, START_WAIT_MS));
 void Promise.race([ready, waited]).then(() => {
   createRoot(document.getElementById("root")!).render(

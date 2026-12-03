@@ -1,4 +1,4 @@
-import { doc, getDoc, type Firestore } from "firebase/firestore";
+import type { Firestore } from "firebase/firestore";
 import { useEffect, useState } from "react";
 import { useServices } from "../app/services";
 
@@ -11,7 +11,7 @@ const answers = new Map<string, Promise<boolean>>();
 export function checkAdmin(db: Firestore, uid: string): Promise<boolean> {
   let answer = answers.get(uid);
   if (!answer) {
-    answer = getDoc(doc(db, "admin", "config")).then(() => true, () => {
+    answer = import("firebase/firestore").then(({ doc, getDoc }) => getDoc(doc(db, "admin", "config"))).then(() => true, () => {
       // Don't remember a "no": access may be granted later (e.g. added as an admin).
       answers.delete(uid);
       return false;

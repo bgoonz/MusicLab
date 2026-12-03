@@ -110,8 +110,9 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
     Stripe session (App Check accepted; nothing bought), a free AI build ran in the sandbox, page help tips
     open. Still to check: Google sign-in completing on a real iPhone (Safari) and Android phone (the browser
     pane blocks popups it didn't see a person click, and has no iOS profile), paid AI, publishing; Lighthouse
-    (PageSpeed's shared API quota was used up). The sign-in card, live lessons and ratings showed
-    Firebase's raw error when a popup was blocked; now plain words (`app/sign-in-error.ts`, on `main`, not deployed). Still open: the fallback-font LCP on `/` and Firestore on demand.
+    (PageSpeed's shared API quota was used up). The popup-blocked message uses plain words
+    (`app/sign-in-error.ts`). The homepage font and deferred Firestore follow-up is verified locally.
+    After it ships, recheck the live PageSpeed and mobile audio results and the full first-visit JS budget.
 13. **Mobile apps (planned, nothing built):** the person decides the open questions in the
     [mobile app plan](plans/mobile-app.md#decisions-to-make) (Capacitor or React Native, individual or company
     accounts, purchases at launch, age rating), installs Xcode and Android Studio, opens the Apple and Google
@@ -178,6 +179,19 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 3 December 2026 · Bryan / Mac, Codex desktop (mobile performance follow-up)
+
+- On `codex/mobile-performance-followups`, made the homepage description use the system font and
+  moved Firestore into a deferred chunk. Signed-in pages wait for their account repositories. Guest
+  catalog requests load Firestore on demand, and announcements, flags and analytics load it after paint.
+- Local entry JS dropped from 308.8 to 174.8 KiB Brotli. In a throttled homepage comparison, LCP
+  went from 2.61 s to 0.52 s. Verified the hero with delayed fonts at three phone widths, the first
+  guest Community load, and the returning-account path with synthetic Firebase data.
+- Checks: typecheck, 507 app unit and 77 Worker tests. Playwright: 195 passed in the main run, two
+  Firebase-dependent tests passed with synthetic config, and a YouTube test passed on its isolated
+  rerun. Two tests were skipped. Live Lighthouse and real-device checks remain. See the
+  [measurement details](plans/mobile-performance.md#follow-up-for-the-homepage-and-firestore).
 
 ### 3 December 2026 · Bryan / Mac, desktop app (architecture docs, task 28)
 

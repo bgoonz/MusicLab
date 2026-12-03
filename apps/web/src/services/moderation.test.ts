@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { announcementLive, budgetLevel } from "./moderation";
+import { announcementLive } from "./announcement";
+import { budgetLevel } from "./moderation";
 
 describe("announcementLive", () => {
   const base = { text: "Maintenance tonight", tone: "info" as const, until: null, updatedAt: 1 };

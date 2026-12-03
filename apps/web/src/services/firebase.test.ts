@@ -1,0 +1,61 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const sdk = vi.hoisted(() => ({
+  imported: vi.fn(),
+  initializeApp: vi.fn(() => ({})),
+  initializeAuth: vi.fn(() => ({})),
+  initializeFirestore: vi.fn((): object => ({})),
+  persistentLocalCache: vi.fn(() => ({})),
+  persistentMultipleTabManager: vi.fn(() => ({})),
+}));
+
+vi.mock("firebase/app", () => ({ initializeApp: sdk.initializeApp }));
+vi.mock("firebase/auth", () => ({
+  initializeAuth: sdk.initializeAuth,
+  browserLocalPersistence: {},
+  browserSessionPersistence: {},
+  indexedDBLocalPersistence: {},
+}));
+vi.mock("firebase/firestore", () => {
+  sdk.imported();
+  return {
+    initializeFirestore: sdk.initializeFirestore,
+    persistentLocalCache: sdk.persistentLocalCache,
+    persistentMultipleTabManager: sdk.persistentMultipleTabManager,
+  };
+});
+
+beforeEach(() => {
+  vi.resetModules();
+  vi.clearAllMocks();
+});
+
+describe("Firebase startup", () => {
+  it("starts Auth without Firestore and shares one database across concurrent callers", async () => {
+    const { connectFirebase } = await import("./firebase");
+    const platform = connectFirebase({});
+    expect(sdk.initializeAuth).toHaveBeenCalledOnce();
+    expect(sdk.imported).not.toHaveBeenCalled();
+
+    const initial = platform.loadDb();
+    expect(platform.loadDb()).toBe(initial);
+    const db = await initial;
+
+    expect(await platform.loadDb()).toBe(db);
+    expect(sdk.initializeFirestore).toHaveBeenCalledExactlyOnceWith(platform.app, {
+      ignoreUndefinedProperties: true,
+      localCache: sdk.persistentLocalCache.mock.results[0]?.value,
+    });
+    expect(sdk.persistentMultipleTabManager).toHaveBeenCalledOnce();
+  });
+
+  it("allows another request after a database initialization failure", async () => {
+    sdk.initializeFirestore.mockImplementationOnce(() => { throw new Error("Firestore unavailable"); });
+    const { connectFirebase } = await import("./firebase");
+    const platform = connectFirebase({});
+
+    await expect(platform.loadDb()).rejects.toThrow("Firestore unavailable");
+    await expect(platform.loadDb()).resolves.toBeDefined();
+    expect(sdk.initializeFirestore).toHaveBeenCalledTimes(2);
+  });
+});

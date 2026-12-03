@@ -29,7 +29,7 @@ export function SharePanel({ routine, flush }: { routine: RoutineRecord; flush: 
     return () => { live = false; };
   }, [db, user, routine.id]);
 
-  if (!db || !auth.canSignIn) return null;
+  if (!auth.canSignIn) return null;
   if (user.isGuest) {
     return (
       <p className={c("muted small")}>

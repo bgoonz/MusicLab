@@ -5,7 +5,8 @@
 .hero { flex: 999 1 540px; min-width: 0; display: flex; flex-direction: column; gap: 26px; }
 .hero-intro { display: grid; gap: 14px; }
 .hero h1 { font-size: clamp(36px, 4.6vw, 60px); line-height: 1.04; letter-spacing: -0.025em; max-width: 720px; }
-.hero-lede { font-size: 18px; color: var(--muted); max-width: 620px; }
+/* Keep the largest text block on the same font before and after React takes over. */
+.hero-lede { font-family: system-ui, sans-serif; font-size: 18px; color: var(--muted); max-width: 620px; }
 .hero-form {
   margin: 0; display: grid; gap: 14px; padding: 20px; border-radius: 20px;
   background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow);

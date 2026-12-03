@@ -1,7 +1,7 @@
 import { initializeApp, type FirebaseApp, type FirebaseOptions } from "firebase/app";
 import { setAppCheckApp } from "./app-check";
 import { browserLocalPersistence, browserSessionPersistence, indexedDBLocalPersistence, initializeAuth, type Auth } from "firebase/auth";
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, type Firestore } from "firebase/firestore";
+import type { Firestore } from "firebase/firestore";
 
 /**
  * Firebase is used only when its web config is present (apps/web/.env.local). Without it the
@@ -25,7 +25,7 @@ export function firebaseConfig(): FirebaseOptions | null {
 export interface FirebaseHandles {
   app: FirebaseApp;
   auth: Auth;
-  db: Firestore;
+  loadDb: () => Promise<Firestore>;
 }
 
 let handles: FirebaseHandles | null = null;
@@ -35,16 +35,24 @@ export function connectFirebase(config: FirebaseOptions): FirebaseHandles {
   const app = initializeApp(config);
   // App Check starts when a request to the Worker first needs a token (services/app-check.ts).
   setAppCheckApp(app);
+  let db: Promise<Firestore> | undefined;
+  const loadDb = () => db ??= import("firebase/firestore").then((sdk) =>
+    sdk.initializeFirestore(app, {
+      // Preserve offline reads and shared writes across tabs.
+      localCache: sdk.persistentLocalCache({ tabManager: sdk.persistentMultipleTabManager() }),
+      ignoreUndefinedProperties: true,
+    }),
+  ).catch((error: unknown) => {
+    db = undefined;
+    throw error;
+  });
+
   handles = {
     app,
     // getAuth() would also set up the sign-in popup, which loads Google's iframe and scripts on every
     // visit. The same storage, without the popup: sign-in passes it in when someone signs in (auth.ts).
     auth: initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence] }),
-    // Cached on the device and shared across tabs, so your tools open offline and writes sync later.
-    db: initializeFirestore(app, {
-      localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
-      ignoreUndefinedProperties: true,
-    }),
+    loadDb,
   };
   return handles;
 }

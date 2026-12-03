@@ -1,4 +1,3 @@
-import { collection, deleteDoc, doc, getDoc, getDocs, setDoc, type Firestore } from "firebase/firestore";
 import { openDB, type IDBPDatabase } from "idb";
 
 /**
@@ -47,33 +46,6 @@ export class IndexedDbRecords<T extends OwnedRecord> implements RecordRepository
 
   async remove(id: string) {
     if (await this.get(id)) await (await this.#db).delete(this.store, id);
-  }
-}
-
-export class FirestoreRecords<T extends OwnedRecord> implements RecordRepository<T> {
-  constructor(private readonly db: Firestore, private readonly uid: string, private readonly name: string) {}
-
-  #collection() {
-    return collection(this.db, "users", this.uid, this.name);
-  }
-
-  async list() {
-    return (await getDocs(this.#collection())).docs.map((d) => d.data() as T);
-  }
-
-  async get(id: string) {
-    const snapshot = await getDoc(doc(this.#collection(), id));
-    return snapshot.exists() ? (snapshot.data() as T) : null;
-  }
-
-  async save(record: T) {
-    const saved = { ...record, ownerId: this.uid, updatedAt: Date.now() };
-    await setDoc(doc(this.#collection(), record.id), saved);
-    return saved;
-  }
-
-  async remove(id: string) {
-    await deleteDoc(doc(this.#collection(), id));
   }
 }
 

@@ -1,5 +1,4 @@
 import { parseUserSettings, type UserSettings } from "@practice-lab/protocol";
-import { deleteDoc, doc, getDoc, setDoc, type Firestore } from "firebase/firestore";
 
 /** The musician's preferences: localStorage for the guest, users/{uid}/settings/prefs when signed in. */
 export interface SettingsRepository {
@@ -28,27 +27,6 @@ export class LocalSettingsRepository implements SettingsRepository {
 
   async clear() {
     localStorage.removeItem(KEY);
-  }
-}
-
-export class FirestoreSettingsRepository implements SettingsRepository {
-  constructor(private readonly db: Firestore, private readonly uid: string) {}
-
-  #ref() {
-    return doc(this.db, "users", this.uid, "settings", "prefs");
-  }
-
-  async load() {
-    const snapshot = await getDoc(this.#ref());
-    return snapshot.exists() ? parseUserSettings(snapshot.data()) : null;
-  }
-
-  async save(settings: UserSettings) {
-    await setDoc(this.#ref(), settings);
-  }
-
-  async clear() {
-    await deleteDoc(this.#ref());
   }
 }
 

@@ -1,4 +1,5 @@
 import { collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, setDoc, type Firestore } from "firebase/firestore";
+import type { Announcement } from "./announcement";
 
 /**
  * Publisher moderation and site announcements (phase 11).
@@ -20,14 +21,6 @@ export interface ModerationRecord {
   name: string;
   at: number;
   by: string;
-}
-
-export interface Announcement {
-  text: string;
-  tone: "info" | "warning";
-  /** Hide after this time (ms since 1970); null to show until removed. */
-  until: number | null;
-  updatedAt: number;
 }
 
 export const MODERATION_LIMITS = { note: 500, announcement: 300 } as const;
@@ -59,11 +52,6 @@ export async function setAnnouncement(db: Firestore, announcement: Announcement 
 
 export function watchAnnouncement(db: Firestore, onChange: (announcement: Announcement | null) => void) {
   return onSnapshot(doc(db, "announcements", "current"), (snapshot) => onChange(snapshot.exists() ? (snapshot.data() as Announcement) : null), () => onChange(null));
-}
-
-/** Whether an announcement should show now. */
-export function announcementLive(announcement: Announcement | null, now = Date.now()): announcement is Announcement {
-  return Boolean(announcement && announcement.text.trim() && (announcement.until === null || announcement.until > now));
 }
 
 // ---------- feature flags ----------

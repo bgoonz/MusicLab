@@ -1,26 +1,32 @@
 import { useEffect, useState } from "react";
 import { afterStartup } from "../services/after-startup";
-import { announcementLive, watchAnnouncement, type Announcement } from "../services/moderation";
+import { announcementLive, type Announcement } from "../services/announcement";
 import { useServices } from "./services";
 
 const DISMISSED = "practice-lab:announcement-dismissed";
 
 /** The admins' site-wide announcement, if there is one. Dismissing hides that text on this device. */
 export function AnnouncementBanner() {
-  const { db } = useServices();
+  const { loadDb } = useServices();
   const [announcement, setAnnouncement] = useState<Announcement | null>(null);
   const [dismissed, setDismissed] = useState(() => localStorage.getItem(DISMISSED) ?? "");
 
   // Listening opens a Firestore channel; it waits until the page is on screen.
   useEffect(() => {
-    if (!db) return;
+    if (!loadDb) return;
+    let active = true;
     let stop: (() => void) | undefined;
-    const cancel = afterStartup(() => { stop = watchAnnouncement(db, setAnnouncement); });
+    const cancel = afterStartup(() => {
+      void Promise.all([loadDb(), import("../services/moderation")]).then(([db, { watchAnnouncement }]) => {
+        if (active) stop = watchAnnouncement(db, setAnnouncement);
+      }).catch(() => {});
+    });
     return () => {
+      active = false;
       cancel();
       stop?.();
     };
-  }, [db]);
+  }, [loadDb]);
 
   if (!announcementLive(announcement)) return null;
   const id = `${announcement.updatedAt}`;

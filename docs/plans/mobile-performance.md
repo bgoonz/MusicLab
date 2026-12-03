@@ -17,9 +17,10 @@ Both runs used Lighthouse 13.6.0, an emulated Moto G Power, a cold load, and sim
 
 Both reports identify the hero description (`p#hero-help`) as the LCP element. Their LCP breakdown tables show 0.91 s and 1.31 s of observed render delay, much shorter than the simulated headline metrics. Record a trace with throttling applied during load to identify when the hero paints, disappears, or repaints. Both runs also show an App Check token-exchange 403. The earlier run logged Firestore timeouts and flagged three web fonts alongside its layout shift. Treat the font shift as an intermittent issue to reproduce. [Lighthouse explanation of the LCP breakdown](https://github.com/GoogleChrome/lighthouse/issues/16947) · [Chrome guidance on LCP](https://web.dev/articles/optimize-lcp)
 
-## Code changes and local results (3 December, not deployed)
+## First implementation and local results
 
-Sections 1–3 below are built on branch `claude/mobile-performance-12aa5f`. Measured on local
+Sections 1–3 first shipped on 3 December in `46fd41e`. The initial branch,
+`claude/mobile-performance-12aa5f`, was measured on local
 production builds (`scripts/build-prod.mjs app` with the public Firebase web config), before = `e896684`,
 after = the branch. Headless Chromium, Moto G4 profile, fresh signed-out context, no interaction.
 Lighthouse on the live site and real phones come after a deploy.
@@ -95,6 +96,30 @@ phone profile.
 publishing, page help, completion codes and the relay; Google sign-in completing, and on iOS Safari
 and Android Chrome the popup not being blocked; returning signed-in sessions and reauthentication
 before account deletion; Lighthouse and the LCP and TBT on real phones.
+
+## Follow-up for the homepage and Firestore
+
+The homepage description uses the system UI font so the pre-rendered and interactive text have the same
+metrics. Firestore loads when a feature needs the database. Account startup waits for the signed-in
+repositories, guest catalog and ratings requests load Firestore as needed, and the existing announcement,
+feature flag and analytics work waits until the page is on screen. A normal idle visit can still download
+the Firestore chunk after the first render.
+
+| Local production build | Before follow-up | After follow-up |
+|---|---:|---:|
+| Homepage entry JavaScript, Brotli | 308.8 KiB | 174.8 KiB |
+| Homepage LCP, one cold throttled comparison | 2.61 s | 0.52 s |
+
+The comparison used a pre-rendered homepage on localhost, synthetic Firebase config, an emulated
+Moto G4, 150 ms RTT, 1.6 Mbps down and 4× CPU throttling. The original run recorded a second, larger
+paint of the hero description. The revised run recorded the description as LCP on the initial paint.
+With web fonts delayed at 360, 390 and 430 px, the hero stayed visible and CLS was zero. With idle work
+paused, the homepage made no Firestore SDK request and opening Community loaded it once. A returning
+account fixture also loaded Firestore once and made requests under the account's own document path.
+
+The separate Firestore SDK chunk is 142.5 KiB Brotli. The entry is below 300 KiB, and the sum of the
+entry and the idle SDK download exceeds the original full first-visit budget. Confirm the live transfer
+window, LCP and TBT after deployment, and finish real-device audio and sign-in checks.
 
 ## 1. Move account and AI work off the public startup path
 

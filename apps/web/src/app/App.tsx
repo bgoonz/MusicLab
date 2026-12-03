@@ -10,7 +10,7 @@ import { lazyRoute, type LazyRoute } from "./lazy-route";
 import { BuildNotice } from "../history/BuildHistory";
 import { Sidebar } from "./Sidebar";
 import { AiProvider } from "./ai";
-import { ServicesProvider, type Platform } from "./services";
+import { DatabaseRoute, ServicesProvider, type Platform } from "./services";
 import { SettingsProvider } from "./settings";
 import { ThemeProvider } from "./theme";
 import { usePageMeta } from "./page-meta";
@@ -195,12 +195,12 @@ export function App({ platform }: { platform: Platform }) {
                 <Route path="/today" element={<Navigate to="/calendar" replace />} />
                 <Route path="/routines/:routineId" element={<RoutinePage />} />
                 <Route path="/routines/:routineId/play" element={<PlayRoutinePage />} />
-                <Route path="/shared/:shareId" element={<SharedRoutinePage />} />
+                <Route path="/shared/:shareId" element={<DatabaseRoute><SharedRoutinePage /></DatabaseRoute>} />
                 <Route path="/lessons" element={<LessonsPage />} />
                 <Route path="/lessons/new" element={<NewLessonPage />} />
                 <Route path="/lessons/:lessonId" element={<LessonPage />} />
-                <Route path="/live" element={<LivePage />} />
-                <Route path="/live/:roomId" element={<LiveRoomPage />} />
+                <Route path="/live" element={<DatabaseRoute><LivePage /></DatabaseRoute>} />
+                <Route path="/live/:roomId" element={<DatabaseRoute><LiveRoomPage /></DatabaseRoute>} />
                 <Route path="/audio" element={<Unfinished feature="audio"><AudioPracticePage /></Unfinished>} />
                 <Route path="/t/:id" element={<ToolPage />} />
                 <Route path="/t/:id/edit" element={<WorkshopPage />} />
@@ -214,15 +214,15 @@ export function App({ platform }: { platform: Platform }) {
                 <Route path="/privacy" element={<PrivacyPage />} />
                 <Route path="/community" element={<CommunityPage />} />
                 <Route path="/community/:publishedId" element={<CommunityToolPage />} />
-                <Route path="/discover" element={<Unfinished feature="profiles"><DiscoverPage /></Unfinished>} />
-                <Route path="/u/:username" element={<Unfinished feature="profiles"><ProfilePage /></Unfinished>} />
-                <Route path="/profile" element={<Unfinished feature="profiles"><EditProfilePage /></Unfinished>} />
-                <Route path="/posts/new" element={<Unfinished feature="profiles"><PostEditorPage /></Unfinished>} />
-                <Route path="/posts/:postId" element={<Unfinished feature="profiles"><PostPage /></Unfinished>} />
-                <Route path="/posts/:postId/edit" element={<Unfinished feature="profiles"><PostEditorPage /></Unfinished>} />
+                <Route path="/discover" element={<Unfinished feature="profiles"><DatabaseRoute><DiscoverPage /></DatabaseRoute></Unfinished>} />
+                <Route path="/u/:username" element={<Unfinished feature="profiles"><DatabaseRoute><ProfilePage /></DatabaseRoute></Unfinished>} />
+                <Route path="/profile" element={<Unfinished feature="profiles"><DatabaseRoute><EditProfilePage /></DatabaseRoute></Unfinished>} />
+                <Route path="/posts/new" element={<Unfinished feature="profiles"><DatabaseRoute><PostEditorPage /></DatabaseRoute></Unfinished>} />
+                <Route path="/posts/:postId" element={<Unfinished feature="profiles"><DatabaseRoute><PostPage /></DatabaseRoute></Unfinished>} />
+                <Route path="/posts/:postId/edit" element={<Unfinished feature="profiles"><DatabaseRoute><PostEditorPage /></DatabaseRoute></Unfinished>} />
                 <Route path="/settings" element={<SettingsPage />} />
                 <Route path="/admin" element={<AdminPage />} />
-                {DevModelsPage && <Route path="/dev/models" element={<Suspense fallback={null}><DevModelsPage /></Suspense>} />}
+                {DevModelsPage && <Route path="/dev/models" element={<Suspense fallback={null}><DatabaseRoute><DevModelsPage /></DatabaseRoute></Suspense>} />}
                 <Route path="/templates" element={<TemplatesPage />} />
                 <Route path="/templates/:file" element={<ToolPage />} />
                 <Route path="/templates/:file/edit" element={<WorkshopPage />} />

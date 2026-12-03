@@ -1,20 +1,5 @@
 import type { Category, Tool } from "@practice-lab/protocol";
-import {
-  average,
-  collection,
-  count,
-  deleteDoc,
-  doc,
-  getAggregateFromServer,
-  getDoc,
-  getDocs,
-  limit as limitTo,
-  orderBy,
-  query,
-  setDoc,
-  where,
-  type Firestore,
-} from "firebase/firestore";
+import type { Firestore } from "firebase/firestore";
 import { openDB, type IDBPDatabase } from "idb";
 import type { AppUser } from "./auth";
 import type { ToolRecord, ToolVersionRecord } from "./tools";
@@ -106,36 +91,41 @@ function summarize(reviews: Review[]): RatingSummary {
 
 export class FirestoreCommunity implements CommunityRepository {
   readonly scope = "everyone" as const;
-  constructor(private readonly db: Firestore) {}
+  constructor(private readonly loadDb: () => Promise<Firestore>) {}
 
   canWrite(user: AppUser) {
     return !user.isGuest;
   }
 
   async list() {
-    const snapshot = await getDocs(query(collection(this.db, "community"), orderBy("updatedAt", "desc"), limitTo(200)));
+    const [db, { getDocs, query, collection, orderBy, limit }] = await Promise.all([this.loadDb(), import("firebase/firestore")]);
+    const snapshot = await getDocs(query(collection(db, "community"), orderBy("updatedAt", "desc"), limit(200)));
     return snapshot.docs.map((d) => d.data() as PublishedTool);
   }
 
   async get(id: string) {
-    const snapshot = await getDoc(doc(this.db, "community", id));
+    const [db, { getDoc, doc }] = await Promise.all([this.loadDb(), import("firebase/firestore")]);
+    const snapshot = await getDoc(doc(db, "community", id));
     return snapshot.exists() ? (snapshot.data() as PublishedTool) : null;
   }
 
   async publish(entry: Omit<PublishedTool, "publishedAt" | "updatedAt">) {
+    const [db, { setDoc, doc }] = await Promise.all([this.loadDb(), import("firebase/firestore")]);
     const existing = await this.get(entry.id);
     const now = Date.now();
     const saved: PublishedTool = { ...entry, publishedAt: existing?.publishedAt ?? now, updatedAt: now };
-    await setDoc(doc(this.db, "community", entry.id), saved);
+    await setDoc(doc(db, "community", entry.id), saved);
     return saved;
   }
 
   async unpublish(id: string) {
-    await deleteDoc(doc(this.db, "community", id));
+    const [db, { deleteDoc, doc }] = await Promise.all([this.loadDb(), import("firebase/firestore")]);
+    await deleteDoc(doc(db, "community", id));
   }
 
   async summary(toolKey: string) {
-    const result = await getAggregateFromServer(query(collection(this.db, "reviews"), where("toolKey", "==", toolKey)), {
+    const [db, { getAggregateFromServer, query, collection, where, average, count }] = await Promise.all([this.loadDb(), import("firebase/firestore")]);
+    const result = await getAggregateFromServer(query(collection(db, "reviews"), where("toolKey", "==", toolKey)), {
       average: average("rating"),
       count: count(),
     });
@@ -144,32 +134,37 @@ export class FirestoreCommunity implements CommunityRepository {
   }
 
   async reviews(toolKey: string, limit = 20) {
-    const snapshot = await getDocs(query(collection(this.db, "reviews"), where("toolKey", "==", toolKey), orderBy("updatedAt", "desc"), limitTo(limit)));
+    const [db, { getDocs, query, collection, where, orderBy, limit: limitTo }] = await Promise.all([this.loadDb(), import("firebase/firestore")]);
+    const snapshot = await getDocs(query(collection(db, "reviews"), where("toolKey", "==", toolKey), orderBy("updatedAt", "desc"), limitTo(limit)));
     return snapshot.docs.map((d) => d.data() as Review);
   }
 
   async saveReview(input: Omit<Review, "id" | "createdAt" | "updatedAt">) {
+    const [db, { getDoc, doc, setDoc }] = await Promise.all([this.loadDb(), import("firebase/firestore")]);
     checkRating(input.rating);
     const id = reviewId(input.toolKey, input.uid);
-    const existing = await getDoc(doc(this.db, "reviews", id));
+    const existing = await getDoc(doc(db, "reviews", id));
     const now = Date.now();
     const review: Review = { ...input, text: input.text.trim().slice(0, REVIEW_MAX_CHARS), id, createdAt: existing.exists() ? (existing.data() as Review).createdAt : now, updatedAt: now };
-    await setDoc(doc(this.db, "reviews", id), review);
+    await setDoc(doc(db, "reviews", id), review);
     return review;
   }
 
   async removeReview(toolKey: string, uid: string) {
-    await deleteDoc(doc(this.db, "reviews", reviewId(toolKey, uid)));
+    const [db, { deleteDoc, doc }] = await Promise.all([this.loadDb(), import("firebase/firestore")]);
+    await deleteDoc(doc(db, "reviews", reviewId(toolKey, uid)));
   }
 
   async report(input: { publishedId: string; reporterId: string; reason: string }) {
-    await setDoc(doc(collection(this.db, "reports")), { ...input, reason: input.reason.slice(0, 500), createdAt: Date.now(), status: "open" });
+    const [db, { setDoc, doc, collection }] = await Promise.all([this.loadDb(), import("firebase/firestore")]);
+    await setDoc(doc(collection(db, "reports")), { ...input, reason: input.reason.slice(0, 500), createdAt: Date.now(), status: "open" });
   }
 
   async removeAllBy(uid: string) {
+    const [db, { getDocs, query, collection, where, deleteDoc }] = await Promise.all([this.loadDb(), import("firebase/firestore")]);
     const [published, reviews] = await Promise.all([
-      getDocs(query(collection(this.db, "community"), where("ownerId", "==", uid))),
-      getDocs(query(collection(this.db, "reviews"), where("uid", "==", uid))),
+      getDocs(query(collection(db, "community"), where("ownerId", "==", uid))),
+      getDocs(query(collection(db, "reviews"), where("uid", "==", uid))),
     ]);
     for (const d of [...published.docs, ...reviews.docs]) await deleteDoc(d.ref);
   }

@@ -1,3 +1,4 @@
+import { parseUserSettings, type UserSettings } from "@practice-lab/protocol";
 import {
   collection,
   deleteDoc,
@@ -12,7 +13,14 @@ import {
   writeBatch,
   type Firestore,
 } from "firebase/firestore";
+import type { AppUser } from "./auth";
+import type { CalendarWeek } from "./calendar";
+import type { ExcerptRecord } from "./excerpts";
+import type { RoutineRecord, SessionRecord } from "./routines";
+import type { Profile, ProfileRepository } from "./profiles";
 import { sortLessons, type LessonRecord, type LessonRepository } from "./lessons";
+import type { OwnedRecord, RecordRepository } from "./records";
+import type { SettingsRepository } from "./user-settings";
 import type { ProgressRepository } from "./progress";
 import type { NewVersion, ToolRecord, ToolRepository, ToolVersionRecord } from "./tools";
 
@@ -184,4 +192,106 @@ export class FirestoreLessonRepository implements LessonRepository {
   async remove(id: string) {
     await deleteDoc(doc(this.#lessons(), id));
   }
+}
+
+export class FirestoreRecords<T extends OwnedRecord> implements RecordRepository<T> {
+  constructor(private readonly db: Firestore, private readonly uid: string, private readonly name: string) {}
+
+  #collection() {
+    return collection(this.db, "users", this.uid, this.name);
+  }
+
+  async list() {
+    return (await getDocs(this.#collection())).docs.map((d) => d.data() as T);
+  }
+
+  async get(id: string) {
+    const snapshot = await getDoc(doc(this.#collection(), id));
+    return snapshot.exists() ? (snapshot.data() as T) : null;
+  }
+
+  async save(record: T) {
+    const saved = { ...record, ownerId: this.uid, updatedAt: Date.now() };
+    await setDoc(doc(this.#collection(), record.id), saved);
+    return saved;
+  }
+
+  async remove(id: string) {
+    await deleteDoc(doc(this.#collection(), id));
+  }
+}
+
+export class FirestoreSettingsRepository implements SettingsRepository {
+  constructor(private readonly db: Firestore, private readonly uid: string) {}
+
+  #ref() {
+    return doc(this.db, "users", this.uid, "settings", "prefs");
+  }
+
+  async load() {
+    const snapshot = await getDoc(this.#ref());
+    return snapshot.exists() ? parseUserSettings(snapshot.data()) : null;
+  }
+
+  async save(settings: UserSettings) {
+    await setDoc(this.#ref(), settings);
+  }
+
+  async clear() {
+    await deleteDoc(this.#ref());
+  }
+}
+
+const HOUR = 3_600_000;
+const touchedKey = (uid: string) => `practice-lab:profile-touched:${uid}`;
+
+export class FirestoreProfiles implements ProfileRepository {
+  constructor(private readonly db: Firestore) {}
+
+  async #write(user: AppUser, change: Partial<Profile>) {
+    const ref = doc(this.db, "users", user.id);
+    const existing = await getDoc(ref);
+    const now = Date.now();
+    const base: Profile = existing.exists()
+      ? (existing.data() as Profile)
+      : { uid: user.id, name: user.name.slice(0, 80), createdAt: now, lastActiveAt: now, lastPracticedAt: null };
+    await setDoc(ref, { ...base, name: user.name.slice(0, 80), lastActiveAt: now, ...change });
+  }
+
+  async touch(user: AppUser) {
+    if (user.isGuest) return;
+    const last = Number(localStorage.getItem(touchedKey(user.id)) ?? 0);
+    if (Date.now() - last < HOUR) return;
+    localStorage.setItem(touchedKey(user.id), String(Date.now()));
+    await this.#write(user, {});
+  }
+
+  async practiced(user: AppUser) {
+    if (user.isGuest) return;
+    await this.#write(user, { lastPracticedAt: Date.now() });
+  }
+
+  async remove(uid: string) {
+    await deleteDoc(doc(this.db, "users", uid));
+    localStorage.removeItem(touchedKey(uid));
+  }
+}
+
+export function createAccountStorage(db: Firestore) {
+  return {
+    db,
+    profiles: new FirestoreProfiles(db),
+    repositories(uid: string) {
+      return {
+        tools: new FirestoreToolRepository(db, uid),
+        progress: new FirestoreProgressRepository(db, uid),
+        lessons: new FirestoreLessonRepository(db, uid),
+        routines: new FirestoreRecords<RoutineRecord>(db, uid, "routines"),
+        sessions: new FirestoreRecords<SessionRecord>(db, uid, "sessions"),
+        calendar: new FirestoreRecords<CalendarWeek>(db, uid, "calendar"),
+        excerpts: new FirestoreRecords<ExcerptRecord>(db, uid, "excerpts"),
+        settings: new FirestoreSettingsRepository(db, uid),
+      };
+    },
+  };
 }
