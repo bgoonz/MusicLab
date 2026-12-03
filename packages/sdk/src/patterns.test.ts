@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { DRUM_KIT } from "./sound-catalog";
-import { COMPING, GROOVES, RHYTHMS, drums, melody, pattern, rhythm, transposeChord } from "./patterns";
-import { stateAt } from "./parts";
+import { COMPING, GROOVES, RHYTHMS, STYLES, drums, melody, pattern, rhythm, transposeChord } from "./patterns";
+import { chartSections, expandStyle, stateAt } from "./parts";
+import { parseChart } from "./charts";
 
 const beats = (p: { events: readonly { beat: number }[] }) => p.events.map((e) => e.beat);
 
@@ -51,7 +52,7 @@ describe("patterns", () => {
 
   it("ships one-bar grooves, comping and rhythm cells", () => {
     for (const library of [GROOVES, COMPING, RHYTHMS]) {
-      for (const [name, p] of Object.entries(library)) expect(p.beats, name).toBeCloseTo(name === "waltz" ? 3 : 4, 9);
+      for (const [name, p] of Object.entries(library)) expect(p.beats, name).toBeCloseTo(name === "waltz" || name === "jazz waltz" ? 3 : 4, 9);
     }
     // Every drum a groove uses is in the kit.
     for (const [name, groove] of Object.entries(GROOVES)) {
@@ -61,6 +62,25 @@ describe("patterns", () => {
     expect(GROOVES.shuffle!.events.filter((e) => e.drum === "snare").map((e) => e.beat)).toEqual([1, 3]);
     expect(GROOVES.rock!.events.filter((e) => e.drum === "snare").map((e) => e.beat)).toEqual([1, 3]);
     expect(COMPING.charleston!.events.map((e) => [e.beat, e.chord])).toEqual([[0, true], [1.5, true]]);
+    // Gospel: the backbeat on 2 and 4 with soft ghost notes around it.
+    const gospelSnare = GROOVES.gospel!.events.filter((e) => e.drum === "snare");
+    expect(gospelSnare.filter((e) => e.velocity === 1).map((e) => e.beat)).toEqual([1, 3]);
+    expect(gospelSnare.some((e) => e.velocity! < 0.5)).toBe(true);
+    expect(COMPING["jazz waltz"]!.events.map((e) => e.beat)).toEqual([0, 1.5]);
+  });
+
+  it("reads ghost notes in rhythm grids", () => {
+    expect(rhythm("Xgx.").events.map((e) => e.velocity)).toEqual([1, 0.3, 0.7]);
+    expect(() => rhythm("xq")).toThrow(/x X g/);
+  });
+
+  it("names styles whose groove and comping exist and fit their bar", () => {
+    for (const [name, style] of Object.entries(STYLES)) {
+      expect(GROOVES[style.groove], `${name} groove`).toBeDefined();
+      expect(COMPING[style.comping], `${name} comping`).toBeDefined();
+      expect(GROOVES[style.groove]!.beats, name).toBeCloseTo(style.beats, 9);
+      expect(["roots", "walking"]).toContain(style.bass);
+    }
   });
 });
 
@@ -68,5 +88,26 @@ describe("part state history", () => {
   it("uses the latest change at or before a time", () => {
     const history = [{ at: -Infinity, state: "on" }, { at: 4, state: "muted" }, { at: 8, state: "on" }];
     expect([0, 3.99, 4, 7, 8, 20].map((t) => stateAt(history, t))).toEqual(["on", "on", "muted", "muted", "on", "on"]);
+  });
+});
+
+describe("band styles and sections", () => {
+  it("spells a named style out, letting the settings' own choices win", () => {
+    expect(expandStyle({ style: "bossa" })).toEqual({ groove: "bossa", comping: "bossa", bass: "roots" });
+    expect(expandStyle({ style: "medium swing", bass: false, instrument: "organ" })).toEqual({ groove: "swing", comping: "charleston", bass: false, instrument: "organ" });
+    expect(expandStyle({ groove: "gospel" })).toEqual({ groove: "gospel" });
+  });
+
+  it("names what it doesn't know", () => {
+    expect(() => expandStyle({ style: "polka" })).toThrow(/unknown style "polka"/);
+    expect(() => expandStyle({ groove: "polka" }, 'band: section "B"')).toThrow(/^band: section "B": unknown groove "polka"/);
+    expect(() => expandStyle({ comping: "polka" })).toThrow(/unknown comping/);
+    expect(() => expandStyle({ bass: "slap" as never })).toThrow(/bass must be/);
+  });
+
+  it("knows the section of every played bar, repeats written out", () => {
+    const chart = parseChart("[A] |: C | F :| [B] G | G7 | [A] C |");
+    expect(chartSections(chart)).toEqual(["A", "A", "A", "A", "B", "B", "A"]);
+    expect(chartSections(parseChart("| C | [B] G |"))).toEqual([undefined, "B"]);
   });
 });

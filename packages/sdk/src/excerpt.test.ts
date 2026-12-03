@@ -44,7 +44,15 @@ describe("lab.excerpt", () => {
       [10, 0, 0, 67], [10.75, 0, 1, 66], [11, 0, 2, 65], [11.25, 0, 3, 65], [11.5, 0, 4, 76], [12.5, 1, 5, 71],
     ]);
     expect(excerptExpected(excerpt, { start: 0, bpm: 60, from: 1, pass: 2 })).toEqual([{ time: 1, pitch: 71, bar: 0, id: 5, pass: 2 }]);
-    expect(excerptTempoMap(excerpt)).toEqual([{ bar: 0, beat: 0, bpm: 96 }, { bar: 1, beat: 0, bpm: 120 }, { bar: 1, beat: 1, bpm: 132 }]);
+    // The meter changes from 4/4 to 3/4, so both bars carry their meter.
+    expect(excerptTempoMap(excerpt)).toEqual([
+      { bar: 0, beat: 0, bpm: 96, meter: { beats: 4, unit: 4 } },
+      { bar: 1, beat: 0, bpm: 120, meter: { beats: 3, unit: 4 } },
+      { bar: 1, beat: 1, bpm: 132 },
+    ]);
+    // One meter throughout: tempo marks only.
+    const steady: Excerpt = { ...excerpt, measures: excerpt.measures.map((m) => ({ ...m, meter: { beats: 4, unit: 4 } })) };
+    expect(excerptTempoMap(steady).every((mark) => mark.meter === undefined)).toBe(true);
   });
 
   it("is null without an excerpt, and describes one with it", () => {

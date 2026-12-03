@@ -177,6 +177,76 @@ test("a tempo map changes tempo on its bars, scaled by the practice speed", asyn
   expect(out).toMatchObject({ after: 100, at1: 240, speed: 0.5 });
 });
 
+test("a tempo map's meter marks give each bar its own beats, and bar callbacks follow them", async ({ page }) => {
+  await runTool(page, toolFile("meter-map-check", `
+    <button id="go">Go</button><output id="out">…</output>
+    <script>
+      const beats = [], bars = [], downbeats = [];
+      let meterEvents = 0;
+      lab.clock.bpm = 240;
+      lab.clock.setTempoMap([{ bar: 1, meter: [3, 4] }, { bar: 2, meter: [6, 8] }, { bar: 3, meter: [4, 4] }]);
+      lab.clock.onBeat(({ time, bar, beat, meter }) => {
+        if (bar >= 4) { lab.clock.stop(); return; }
+        if (beat === 0) downbeats[bar] = time;
+        beats.push([bar, beat, meter.beats + "/" + meter.unit]);
+      });
+      lab.clock.every("1m", ({ bar }) => { if (bar < 4) bars.push(bar); });
+      lab.clock.on("stop", () => {
+        const lengths = downbeats.slice(1).map((t, i) => Math.round((t - downbeats[i]) * 100) / 100);
+        const m = lab.clock.meterAt(2);
+        document.getElementById("out").textContent = JSON.stringify({ beats, bars, lengths, at2: m.beats + "/" + m.unit, meterEvents });
+      });
+      document.getElementById("go").addEventListener("click", () => { lab.clock.on("meter", () => meterEvents++); lab.clock.start(); });
+    </script>`));
+  const frame = toolFrame(page);
+  await frame.locator("#go").click();
+  await expect(frame.locator("#out")).not.toHaveText("…", { timeout: 10_000 });
+  const out = JSON.parse((await frame.locator("#out").textContent())!);
+  const bar = (n: number, count: number, meter: string) => Array.from({ length: count }, (_, beat) => [n, beat, meter]);
+  expect(out.beats).toEqual([...bar(0, 4, "4/4"), ...bar(1, 3, "3/4"), ...bar(2, 6, "6/8"), ...bar(3, 4, "4/4")]);
+  expect(out.bars).toEqual([0, 1, 2, 3]);
+  // At 240 quarter notes a minute: 4/4 lasts 1 s, 3/4 and 6/8 0.75 s.
+  expect(out.lengths).toEqual([1, 0.75, 0.75]);
+  expect(out.at2).toBe("6/8");
+  expect(out.meterEvents).toBeGreaterThanOrEqual(2);
+});
+
+test("the band changes style at a chart section and back at the top of the chart", async ({ page }) => {
+  await runTool(page, toolFile("band-sections-check", `
+    <button id="go">Go</button><output id="out">…</output>
+    <script>
+      const hits = [];
+      const drum = lab.sound.drum.bind(lab.sound);
+      lab.sound.drum = (name, time, o) => { hits.push([name, time]); drum(name, time, o); };
+      lab.clock.bpm = 240;
+      let error = "";
+      try { lab.band({ chart: "[A] | C |", sections: { B: { style: "bossa" } } }); } catch (e) { error = e.message; }
+      const band = lab.band({ chart: "[A] | C | C | [B] G | G7 |", style: "rock", comping: "off", sections: { B: { style: "bossa", comping: "off" } } });
+      const downbeats = [];
+      lab.clock.onBeat(({ time, bar, beat }) => {
+        if (beat === 0) downbeats[bar] = time;
+        if (bar === 5 && beat === 0) lab.clock.stop();
+      });
+      lab.clock.on("stop", () => {
+        const inBar = (bar) => [...new Set(hits.filter(([, t]) => t >= downbeats[bar] - 0.001 && t < downbeats[bar + 1] - 0.001).map(([name]) => name))].sort();
+        document.getElementById("out").textContent = JSON.stringify({
+          bars: [0, 1, 2, 3, 4].map(inBar), error, section: band.sectionAt(3), groove: band.styleAt(2).groove, bass: band.styleAt(0).bass,
+        });
+      });
+      document.getElementById("go").addEventListener("click", () => lab.clock.start());
+    </script>`));
+  const frame = toolFrame(page);
+  await frame.locator("#go").click();
+  await expect(frame.locator("#out")).not.toHaveText("…", { timeout: 10_000 });
+  const out = JSON.parse((await frame.locator("#out").textContent())!);
+  const rock = ["hat", "kick", "snare"];
+  const bossa = ["kick", "rim", "shaker"];
+  // A crash at the top of the chart and where section B changes the style.
+  expect(out.bars).toEqual([["crash", ...rock], rock, ["crash", ...bossa], bossa, ["crash", ...rock]]);
+  expect(out).toMatchObject({ section: "B", groove: "bossa", bass: "roots" });
+  expect(out.error).toBe('band: the chart has no section "B" (it has A)');
+});
+
 test("the band's parts mute and come back on downbeats, and solo leaves only the soloed part", async ({ page }) => {
   await runTool(page, toolFile("band-check", `
     <button id="go">Go</button><output id="out">…</output>

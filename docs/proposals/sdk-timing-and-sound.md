@@ -1,8 +1,8 @@
 # SDK: timing, sound and devices
 
 Proposals for the clock, the instruments and backing parts, and the devices a tool plays to. Today the
-SDK has a sample-accurate clock (tempo, meter, swing, count-ins, tempo maps, practice speed, looped
-bar ranges with per-pass tempo plans), sampled instruments and drums, drones, patterns, named backing
+SDK has a sample-accurate clock (tempo, meter, swing, count-ins, tempo maps with meter changes,
+practice speed, looped bar ranges with per-pass tempo plans), sampled instruments and drums, drones, patterns, named backing
 parts with mute and solo, and a ready band.
 
 Sources: [practice tools survey](../ideation/reports/Music%20practice%20tools%20survey.md) (S),
@@ -25,10 +25,15 @@ Accompanist apps listen and speed up or slow down with the soloist. The clock ca
 
 ### 2. Richer backing styles (iReal Pro, Band-in-a-Box)
 
-**Partly shipped 3 December:** grooves `hip-hop`, `samba`, `reggae`, `train`, `shuffle`,
-`afro 6/8`, `waltz`; comping `skank`, `bossa`, `shuffle`, `waltz`; `lab.band({ bass: "walking" })`;
-`lab.charts.parse` with `%`, `/`, N.C., sections, repeats and endings, played by `lab.band({ chart })`.
-Still open: per-section style changes, gospel and other styles, and walking lines beyond chord tones.
+**Shipped (SDK, 3 December; not deployed, and nobody has listened to the new grooves yet):** grooves
+`hip-hop`, `samba`, `reggae`, `train`, `shuffle`, `afro 6/8`, `waltz`, then `gospel`, `12/8 blues`,
+`motown`, `disco`, `cha-cha`, `jazz waltz`; comping `skank`, `bossa`, `shuffle`, `waltz`, then
+`gospel`, `12/8 blues`, `offbeats`, `cha-cha`, `jazz waltz`; ghost notes (`g`) in rhythm grids; 19
+named styles (`lab.patterns.styles`, `lab.band({ style })`); `lab.charts.parse` with `%`, `/`, N.C.,
+sections, repeats and endings, played by `lab.band({ chart })`, with per-section styles
+(`lab.band({ sections: { B: { style: "bossa" } } })`); `bass: "walking"` walking through chord tones,
+the chord's scale and chromatic steps, approaching the next chord from a half step or its fifth.
+Still open: guitar-style comping voicings, fills and endings, and more of iReal Pro's ~50 styles.
 
 `lab.band` covers six grooves and a few comping rhythms. iReal Pro has about 50 styles, with walking
 bass, piano and guitar comping and style changes per section.
@@ -77,5 +82,6 @@ Drummers and players in loud rooms feel or see the beat.
 - **Backing tracks with independent parts** (X2): **shipped** (`lab.parts`, `lab.band`).
 - **Reusable musical patterns** (X6): **shipped** (`lab.patterns`).
 - **Tempo maps with a practice-speed multiplier** (X, Aria): **shipped** (`setTempoMap`, `speed`).
-- **Meter changes inside an excerpt:** the clock keeps one meter, so clicks keep the first meter in
-  passages that change time signature. **Open:** let the tempo map carry meter changes too.
+- **Meter changes inside an excerpt:** **shipped** (3 December, SDK): tempo-map marks take a `meter`,
+  and every beat and bar callback, range, count-in and `lab.band` follows it; `lab.excerpt.tempoMap()`
+  carries the excerpt's changes.

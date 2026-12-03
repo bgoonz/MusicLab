@@ -71,7 +71,7 @@ a share image and an e2e test.
 
 Each runs in its own worktree and branch; the coordinator merges and ships with the person's OK.
 
-26. **Backing styles, the rest** ([timing 2](../proposals/sdk-timing-and-sound.md#2-richer-backing-styles-ireal-pro-band-in-a-box)):
+26. **Done** (branch `claude/backing-styles-resume-0f1033`, not deployed; nobody has listened to the new grooves). **Backing styles, the rest** ([timing 2](../proposals/sdk-timing-and-sound.md#2-richer-backing-styles-ireal-pro-band-in-a-box)):
     per-section style changes in `lab.band({ chart })`, gospel and a few more grooves/comping, walking lines
     beyond chord tones; plus meter changes in the tempo map (timing, carried over). SDK only.
 27. **Saving and exporting files** ([tool data 1](../proposals/sdk-tool-data-and-host-bridge.md#1-saving-and-exporting-files-9-surveyed-tools)):

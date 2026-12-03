@@ -2,7 +2,7 @@ import * as Tone from "tone";
 import type { BeatInfo, Clock } from "./clock";
 import { walkingBass } from "./bass";
 import { parseChart, type Chart } from "./charts";
-import { COMPING, GROOVES, type Pattern } from "./patterns";
+import { COMPING, GROOVES, STYLES, type Pattern } from "./patterns";
 import type { ChordOptions, Drum, Instrument, NoteOptions, Pitch, Sound } from "./sound";
 import { Chord } from "tonal";
 
@@ -149,101 +149,175 @@ export function createParts(sound: Sound, clock: Clock) {
 export type Parts = ReturnType<typeof createParts>;
 export type Part = ReturnType<Parts["create"]>;
 
-export interface BandOptions {
-  /** Chord symbols, one per `barsPerChord` bars, looping. */
-  chords?: string[];
-  barsPerChord?: number;
+/** How the band plays: for the whole chart, or for one of its sections (lab.band({ sections })). */
+export interface BandStyle {
+  /** A named style (see lab.patterns.styles): sets groove, comping and bass together. */
+  style?: string;
   /** Drum groove name (see lab.patterns.grooves) or a pattern, or "off". */
   groove?: string | Pattern;
   /** Comping rhythm name (see lab.patterns.comping) or a pattern, or "off". */
   comping?: string | Pattern;
   /** Bass: root notes on beats 1 and 3 (true or "roots", the default), a walking line ("walking"), or none (false). */
   bass?: boolean | "roots" | "walking";
+  instrument?: Instrument;
+  bassInstrument?: Instrument;
+}
+
+export interface BandOptions extends BandStyle {
+  /** Chord symbols, one per `barsPerChord` bars, looping. */
+  chords?: string[];
+  barsPerChord?: number;
   /**
    * A chord chart instead of `chords`: text such as "| Dm7 | G7 | C / / A7 |" or a parsed lab.charts
    * chart. Bars can hold several chords; repeats and endings are written out. Loops at the end.
    */
   chart?: string | Chart | null;
+  /**
+   * Style changes per chart section, by the names in the chart's [A] marks:
+   * { A: { style: "medium swing" }, B: { style: "bossa" } }. A section's settings apply from its
+   * first bar until the next section starts; anything a section leaves out comes from the band's own.
+   */
+  sections?: Record<string, BandStyle> | null;
   click?: boolean;
-  instrument?: Instrument;
-  bassInstrument?: Instrument;
   /** Crash cymbal at the top of each pass through the chords. Default true. */
   crash?: boolean;
 }
 
+const BASS_VALUES = [true, false, "roots", "walking"];
+
+/**
+ * Check a style's names and spell a named style out as its groove, comping and bass; anything the
+ * settings give themselves wins over the style. Throws a RangeError naming what's unknown. Pure.
+ */
+export function expandStyle(settings: BandStyle, label = "band"): Omit<BandStyle, "style"> {
+  const { style, ...rest } = settings;
+  if (style !== undefined && !STYLES[style]) throw new RangeError(`${label}: unknown style "${style}". Use one of: ${Object.keys(STYLES).join(", ")}`);
+  if (typeof rest.groove === "string" && rest.groove !== "off" && !GROOVES[rest.groove]) throw new RangeError(`${label}: unknown groove "${rest.groove}". Use one of: ${Object.keys(GROOVES).join(", ")}`);
+  if (typeof rest.comping === "string" && rest.comping !== "off" && !COMPING[rest.comping]) throw new RangeError(`${label}: unknown comping "${rest.comping}". Use one of: ${Object.keys(COMPING).join(", ")}`);
+  if (rest.bass !== undefined && !BASS_VALUES.includes(rest.bass)) throw new RangeError(`${label}: bass must be true, false, "roots" or "walking"`);
+  const named = style ? STYLES[style]! : null;
+  const defined = Object.fromEntries(Object.entries(rest).filter(([, value]) => value !== undefined)) as Omit<BandStyle, "style">;
+  return named ? { groove: named.groove, comping: named.comping, bass: named.bass, ...defined } : defined;
+}
+
+/** The section each played bar of a chart is in (the last [mark] at or before it), or undefined. Pure. */
+export function chartSections(chart: Chart): (string | undefined)[] {
+  let current: string | undefined;
+  return chart.bars.map((bar) => (current = bar.section ?? current));
+}
+
 /**
  * A backing band on the clock: chords, bass, drums and click as parts (lab.parts "chords",
- * "bass", "drums", "click"), following a chord list. Returns a handle to change it or stop it.
+ * "bass", "drums", "click"), following a chord list or chart. Returns a handle to change it or stop it.
  */
 export function createBand(clock: Clock, parts: Parts, sound: Sound) {
   return function band(initial: BandOptions = {}) {
-    let options: Required<Omit<BandOptions, "groove" | "comping" | "chart">> & Pick<BandOptions, "groove" | "comping"> & { chart: Chart | null } = {
+    type Settings = Omit<BandStyle, "style"> & { instrument: Instrument; bassInstrument: Instrument };
+    let options: Settings & { style?: string; chords: string[]; barsPerChord: number; chart: Chart | null; sections: Record<string, BandStyle> | null; click: boolean; crash: boolean } = {
       chords: ["C"], barsPerChord: 1, groove: "pop", comping: "sustain", bass: true, click: false,
-      instrument: "piano", bassInstrument: "electric-bass", crash: true, chart: null,
+      instrument: "piano", bassInstrument: "electric-bass", crash: true, chart: null, sections: null,
     };
+    // Each section's settings spelled out (style expanded), and the section of each chart bar.
+    let sectionSettings: Record<string, Omit<BandStyle, "style">> = {};
+    let barSections: (string | undefined)[] = [];
     let lastBass: number | undefined;
     const named = {
       chords: parts.create("chords"), bass: parts.create("bass"), drums: parts.create("drums"), click: parts.create("click"),
     };
     const resolve = (value: string | Pattern | undefined, library: Record<string, Pattern>) =>
       value === undefined || value === "off" ? null : typeof value === "string" ? library[value] ?? null : value;
-    let groove: Pattern | null = null;
-    let comping: Pattern | null = null;
 
     function update(next: BandOptions) {
-      if (next.groove !== undefined && typeof next.groove === "string" && next.groove !== "off" && !GROOVES[next.groove]) throw new RangeError(`band: unknown groove "${next.groove}". Use one of: ${Object.keys(GROOVES).join(", ")}`);
-      if (next.comping !== undefined && typeof next.comping === "string" && next.comping !== "off" && !COMPING[next.comping]) throw new RangeError(`band: unknown comping "${next.comping}". Use one of: ${Object.keys(COMPING).join(", ")}`);
+      const own = expandStyle(next);
       const chords = (next.chords ?? options.chords).filter((symbol) => !Chord.get(symbol.split("/")[0]!).empty);
       const chart = next.chart === undefined ? options.chart : typeof next.chart === "string" ? parseChart(next.chart, { beatsPerBar: clock.meter.beats }) : next.chart;
-      options = { ...options, ...next, chords: chords.length ? chords : ["C"], chart };
-      groove = resolve(options.groove, GROOVES);
-      comping = resolve(options.comping, COMPING);
-      if (groove) void sound.load("drums");
-      void sound.load(options.instrument, options.bassInstrument);
+      const sections = next.sections === undefined ? options.sections : next.sections;
+      const expanded: Record<string, Omit<BandStyle, "style">> = {};
+      for (const [name, settings] of Object.entries(sections ?? {})) {
+        if (chart && !chart.sections.some((section) => section.name === name)) {
+          const names = [...new Set(chart.sections.map((section) => section.name))];
+          throw new RangeError(`band: the chart has no section "${name}"${names.length ? ` (it has ${names.join(", ")})` : " (mark one with [A] at the start of a bar)"}`);
+        }
+        expanded[name] = expandStyle(settings ?? {}, `band: section "${name}"`);
+      }
+      options = {
+        ...options, ...own,
+        ...(next.style !== undefined ? { style: next.style } : {}),
+        ...(next.barsPerChord !== undefined ? { barsPerChord: Math.max(1, Math.floor(next.barsPerChord)) } : {}),
+        ...(next.click !== undefined ? { click: next.click } : {}),
+        ...(next.crash !== undefined ? { crash: next.crash } : {}),
+        chords: chords.length ? chords : ["C"], chart, sections: sections ?? null,
+      };
+      sectionSettings = expanded;
+      barSections = chart ? chartSections(chart) : [];
+      const all = [options, ...Object.values(expanded)];
+      if (all.some((settings) => settings.groove !== undefined && settings.groove !== "off")) void sound.load("drums");
+      void sound.load(...new Set(all.flatMap((settings) => [settings.instrument, settings.bassInstrument]).filter((x): x is Instrument => Boolean(x))));
     }
     update(initial);
 
+    const barIndex = (bar: number) => {
+      const length = options.chart ? options.chart.bars.length : 1;
+      return ((Math.floor(Math.max(0, bar)) % length) + length) % length;
+    };
+    /** The chart section a bar is in, or undefined. */
+    const sectionAt = (bar: number) => (options.chart ? barSections[barIndex(bar)] : undefined);
+    /** What the band plays in a bar: its own settings, with the bar's section's on top. */
+    const settingsAt = (bar: number): Settings => {
+      const section = sectionAt(bar);
+      return section && sectionSettings[section] ? { ...options, ...sectionSettings[section] } as Settings : options;
+    };
     /** The chord at a bar (and beat, for charts with several chords in a bar); "" for no chord. */
     const chordAt = (bar: number, beat = 0) => options.chart
       ? options.chart.chordAt(Math.max(0, bar), beat)
       : options.chords[Math.floor(Math.max(0, bar) / options.barsPerChord) % options.chords.length]!;
-    /** The chord segments of a bar: [{ symbol, beat, beats }]. */
-    const segments = (bar: number, beats: number) => options.chart
-      ? options.chart.bars[Math.max(0, bar) % options.chart.bars.length]!.chords
-      : [{ symbol: chordAt(bar), beat: 0, beats }];
+    /** The chord segments of a bar, scaled to the bar's beats (a meter change can shorten a chart bar). */
+    const segments = (bar: number, beats: number) => {
+      if (!options.chart) return [{ symbol: chordAt(bar), beat: 0, beats }];
+      const scale = beats / options.chart.beatsPerBar;
+      return options.chart.bars[barIndex(bar)]!.chords.map((c) => ({ symbol: c.symbol, beat: c.beat * scale, beats: c.beats * scale }));
+    };
+    /** The chord at a beat of a bar with `beats` beats (charts are written in their own beats per bar). */
+    const chordAtBeat = (bar: number, beat: number, beats: number) =>
+      options.chart ? options.chart.chordAt(Math.max(0, bar), (beat * options.chart.beatsPerBar) / beats) : chordAt(bar, beat);
     const passBars = () => (options.chart ? options.chart.bars.length : options.chords.length * options.barsPerChord);
     const handle = (info: BeatInfo) => {
       const { time, bar, beat, bpm, isDownbeat } = info;
-      const symbol = chordAt(bar, beat);
-      const beats = clock.meter.beats;
+      const beats = info.meter?.beats ?? clock.meter.beats;
+      const settings = settingsAt(bar);
+      const groove = resolve(settings.groove, GROOVES);
+      const comping = resolve(settings.comping, COMPING);
+      const symbol = chordAtBeat(bar, beat, beats);
       const perBeat = 60 / bpm;
       if (isDownbeat) {
         if (groove) named.drums.play(groove.slice(0, beats), time, bpm);
         if (comping) {
           for (const segment of segments(bar, beats)) {
             if (!segment.symbol) continue;
-            named.chords.play(comping.slice(segment.beat, Math.min(beats, segment.beat + segment.beats)), time + segment.beat * perBeat, bpm, { chord: segment.symbol, instrument: options.instrument });
+            named.chords.play(comping.slice(segment.beat, Math.min(beats, segment.beat + segment.beats)), time + segment.beat * perBeat, bpm, { chord: segment.symbol, instrument: settings.instrument });
           }
         }
-        if (options.crash && groove && bar % passBars() === 0) named.drums.drum("crash", time, { velocity: 0.5 });
+        // A crash at the top of each pass, and where a section changes the style.
+        const sectionStart = options.chart && bar > 0 && options.chart.bars[barIndex(bar)]!.section !== undefined && sectionAt(bar) !== sectionAt(bar - 1);
+        if (options.crash && groove && (bar % passBars() === 0 || sectionStart)) named.drums.drum("crash", time, { velocity: 0.5 });
       }
-      if (options.bass === "walking" && symbol) {
-        // One note a beat, worked out per chord: root, chord tones, then an approach to the next chord.
+      if (settings.bass === "walking" && symbol) {
+        // One note a beat, worked out per chord: root, a way through, then an approach to the next chord.
         const segment = segments(bar, beats).findLast((s) => s.beat <= beat + 1e-9);
         if (segment && segment.symbol) {
           const into = Math.round(beat - segment.beat);
-          const after = segment.beat + segment.beats < beats ? chordAt(bar, segment.beat + segment.beats) : chordAt(bar + 1, 0);
+          const after = segment.beat + segment.beats < beats - 1e-9 ? chordAtBeat(bar, segment.beat + segment.beats, beats) : chordAtBeat(bar + 1, 0, beats);
           const line = walkingBass(segment.symbol, after || segment.symbol, { beats: Math.max(1, Math.round(segment.beats)), previous: lastBass, bar });
           const note = line[into];
           if (note !== undefined) {
             if (into === line.length - 1) lastBass = note;
-            named.bass.note(note, "4n", time, { instrument: options.bassInstrument, velocity: into === 0 ? 0.8 : 0.65 });
+            named.bass.note(note, "4n", time, { instrument: settings.bassInstrument, velocity: into === 0 ? 0.8 : 0.65 });
           }
         }
-      } else if (options.bass && symbol && (beat === 0 || (beats === 4 && beat === 2))) {
+      } else if (settings.bass && symbol && (beat === 0 || (beats === 4 && beat === 2))) {
         const chord = Chord.get(symbol.split("/")[0]!);
         const root = symbol.includes("/") ? symbol.split("/")[1]! : chord.tonic!;
-        named.bass.note(`${root}2`, "4n", time, { instrument: options.bassInstrument, velocity: beat === 0 ? 0.8 : 0.6 });
+        named.bass.note(`${root}2`, "4n", time, { instrument: settings.bassInstrument, velocity: beat === 0 ? 0.8 : 0.6 });
       }
       if (options.click) named.click.click(time, { accent: beat === 0, volume: 0.5 });
     };
@@ -251,10 +325,17 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
 
     return {
       parts: named,
-      /** Change chords, groove, comping, bass, click or sounds; takes effect from the next beat. */
+      /** Change chords, chart, style, sections, groove, comping, bass, click or sounds; takes effect from the next beat. */
       set: update,
       /** The chord playing at a bar. */
       chordAt,
+      /** The chart section a bar is in (undefined without a chart or before its first [mark]). */
+      sectionAt,
+      /** What the band plays at a bar: { groove, comping, bass, instrument, bassInstrument }, its section's style applied. */
+      styleAt(bar: number) {
+        const { groove, comping, bass, instrument, bassInstrument } = settingsAt(bar);
+        return { groove, comping, bass, instrument, bassInstrument };
+      },
       get options() {
         return { ...options };
       },
