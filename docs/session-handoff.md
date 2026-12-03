@@ -178,7 +178,9 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
   partway** (the person ran out of usage): run it next, on spare ports, before any deploy.
 - The person is switching accounts; every session was asked to stop. **Still running when asked:** "Fix
   lab.theory.noteName flats/sharps inversion" (started by the templates session, own worktree; see the
-  noteName gotcha). Check its branch (`git branch --list 'claude/*'`) and its Log entry before merging it.
+  noteName gotcha). It has since stopped: `53a406a` on `refs/heads/claude/brave-feistel-9b2bd8` (not merged; typecheck and
+  471 unit pass, its Playwright not run). It changes `noteName` to sharps by default and adjusts the note reader
+  and tuner templates. Merge it with the person's OK after running the Playwright templates spec.
 - The mobile change needs a live check after deploy: App Check on checkout, free and paid AI, publishing,
   page help; Google sign-in on iOS Safari and Android Chrome. ⚠️ Paid OpenRouter key: $300 total, expires
   31 May 2027; free AI is capped at $10/month.
