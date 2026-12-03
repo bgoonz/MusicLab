@@ -55,7 +55,8 @@ _Last updated: 2 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- (none)
+- Bryan / Mac, desktop app (payments go-live session): `scripts/build-prod.mjs`, `deploy.json`,
+  `apps/worker/wrangler.toml` (App Check, billing settings), `docs/features/credits.md`.
 
 ## Open tasks
 
