@@ -1,6 +1,6 @@
 import type { Clef } from "../../notation";
 import type { MatchResult } from "../../input/match";
-import { LabElement, numberAttr, type Deps } from "./shared";
+import { LabElement, numberAttr, tabOption, type Deps } from "./shared";
 import { lineWidth, measureHidden, oneLine, parseHide } from "../score-layout";
 
 /** The <lab-score> element, given the SDK services it uses. */
@@ -22,7 +22,7 @@ export function score({ clock, notation }: Pick<Deps, "clock" | "notation">) {
   const SCORE_MARKS: ScoreMark[] = ["active", "good", "ok", "bad", "hint", "selected"];
 
   class Score extends LabElement {
-    static observedAttributes = ["abc", "notes", "clef", "key", "meter", "length", "scale", "start-bar", "layout", "hide"];
+    static observedAttributes = ["abc", "notes", "clef", "key", "meter", "length", "scale", "start-bar", "layout", "hide", "tab", "tuning", "capo"];
     #renderId = 0;
     #notes: (ScoreNote & { elements: Element[] })[] = [];
     #measureElements = new Map<number, Element[]>();
@@ -161,6 +161,10 @@ export function score({ clock, notation }: Pick<Deps, "clock" | "notation">) {
       const hidden = new Set<number>();
       for (const [measure, drawn] of this.#drawnMeasures) if (measureHidden(hide, measure, this.#playing)) for (const m of drawn) hidden.add(m);
       for (const [m, elements] of this.#drawn) for (const element of elements) element.classList.toggle("lab-score-hidden", hidden.has(m));
+      for (const note of this.#notes) {
+        const blank = measureHidden(hide, note.measure, this.#playing);
+        for (const element of note.elements) if (element.classList.contains("abcjs-tab-number")) element.classList.toggle("lab-score-hidden", blank);
+      }
     }
 
     /** layout="line": keep the measure being played in view, scrolling the line along. */
@@ -198,6 +202,7 @@ export function score({ clock, notation }: Pick<Deps, "clock" | "notation">) {
       try {
         tunes = await notation.render(target, abc, {
           ...(line ? { responsive: undefined } : {}),
+          ...tabOption(this, notation),
           scale, staffwidth: line ? Math.max(fit, lineWidth(line)) : fit,
           clickListener: (_element: unknown, _tune: number, classes: string, _analysis: unknown, drag: { step: number } | undefined) => {
             if (!this.hasAttribute("selectable") || (drag && drag.step)) return;
@@ -277,6 +282,20 @@ export function score({ clock, notation }: Pick<Deps, "clock" | "notation">) {
         if (starts[line] === undefined) starts[line] = measure;
       }
       this.#lineStarts = starts.map((start) => start ?? 0);
+      // abcjs doesn't tie tab numbers to their notes, but draws them in note order, a chord's
+      // numbers one above the other: pair them up, so marks, the playhead and hide reach the tab.
+      const numbers = [...this.querySelectorAll("svg .abcjs-tab-number")];
+      const groups: Element[][] = [];
+      let lastX = Number.NaN;
+      for (const number of numbers) {
+        const box = number.getBoundingClientRect();
+        const x = box.left + box.width / 2;
+        if (Math.abs(x - lastX) < 2) groups.at(-1)!.push(number);
+        else groups.push([number]);
+        lastX = x;
+      }
+      if (groups.length === this.#notes.length) this.#notes.forEach((note, i) => note.elements.push(...groups[i]!));
+
       // abcjs's own measure numbers for each measure, and what it drew in each.
       this.#drawnMeasures.clear();
       for (const [measure, elements] of this.#measureElements) {

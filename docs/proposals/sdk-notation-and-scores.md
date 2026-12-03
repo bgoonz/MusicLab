@@ -37,6 +37,12 @@ Songsterr, Guitar Pro, Soundslice, Yousician, Rocksmith+, Fender Play and Simply
   `lab.voicings.guitar` shapes or from string and fret pairs, bends, slides and hammer-ons as symbols,
   and the same playhead and colouring as `<lab-score>`. abcjs already draws tab for some instruments;
   check whether it is enough before writing a renderer.
+- **Built 3 December, not deployed:** abcjs's tab was enough for open-position tab, so `tab="guitar"`
+  | `"bass"` with `tuning` and `capo` on `<lab-staff>` and `<lab-score>`, and `tab` in
+  `lab.notation.staff`. In `<lab-score>` the fret numbers take the marks, playhead and `hide` of their
+  notes. **Still open:** choosing the string and fret (abcjs always takes the highest string that
+  can play a note, and can't take string and fret pairs), bends, slides and hammer-ons, and tab
+  without the staff above it; those need a renderer of our own.
 - **Layer:** SDK/UI only.
 
 ### 3. A falling-note view (Synthesia, Playground Sessions, Rocksmith+)

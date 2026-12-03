@@ -3,7 +3,7 @@ import { Note } from "tonal";
 import type { Clock } from "../../clock";
 import type { Mic } from "../../input/mic";
 import type { Midi } from "../../input/midi";
-import type { Notation } from "../../notation";
+import { TAB_PADDING, type Notation } from "../../notation";
 import type { Pitch, Sound } from "../../sound";
 
 export interface Deps {
@@ -99,6 +99,16 @@ export function scrollCue(host: HTMLElement): () => void {
   return () => {
     host.removeEventListener("scroll", update);
     resize.disconnect();
+  };
+}
+
+/** The render option for an element's tab="guitar" | "bass", tuning="…" and capo="2" attributes. */
+export function tabOption(element: Element, notation: Pick<Deps["notation"], "tablature">) {
+  const tab = element.getAttribute("tab");
+  if (!tab) return {};
+  return {
+    tablature: notation.tablature(tab, { tuning: element.getAttribute("tuning"), capo: numberAttr(element, "capo", 0) }),
+    paddingbottom: TAB_PADDING,
   };
 }
 

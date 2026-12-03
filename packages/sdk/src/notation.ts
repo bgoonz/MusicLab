@@ -20,6 +20,38 @@ export function abcClef(clef: string | null | undefined = "treble"): string {
   return name === "percussion" ? "perc" : name;
 }
 
+/** Open strings, low to high, in sounding pitch (as <lab-fretboard tuning> takes them). */
+export const TAB_TUNINGS = { guitar: ["E2", "A2", "D3", "G3", "B3", "E4"], bass: ["E1", "A1", "D2", "G2"] } as const;
+export type Tab = keyof typeof TAB_TUNINGS;
+
+/**
+ * abcjs's tablature option: guitar or bass tab under the staff, each note on the highest string
+ * that can play it. The tuning is in sounding pitch, lowest string first ("D2 A2 D3 G3 B3 E4" for
+ * drop D, "B0 E1 A1 D2 G2" for five-string bass); the music is written an octave above where it
+ * sounds, as guitar and bass music is. A capo raises every string.
+ */
+/** abcjs counts a tab staff's height short and would cut off its lowest string: pad below it. */
+export const TAB_PADDING = 36;
+
+export function tablature(tab: string, options: { tuning?: string | readonly string[] | null; capo?: number } = {}) {
+  if (!(tab in TAB_TUNINGS)) throw new RangeError(`Unknown tab "${tab}". Use one of: ${Object.keys(TAB_TUNINGS).join(", ")}`);
+  const given = typeof options.tuning === "string" ? options.tuning.split(/\s+/).filter(Boolean) : options.tuning;
+  const tuning = given?.length ? given : TAB_TUNINGS[tab as Tab];
+  const written = tuning.map((note) => {
+    const midi = Note.midi(note);
+    if (midi === null) throw new RangeError(`Unknown note "${note}" in the tuning`);
+    return midi + 12;
+  });
+  return [{
+    // No label: the TAB sign says what it is, and abcjs lets a label spill below a short staff.
+    instrument: "guitar",
+    tuning: written.map((midi) => noteToAbc(Note.fromMidiSharps(midi))),
+    // Room for 19 frets above the top string (abcjs's own default stops at A5).
+    highestNote: noteToAbc(Note.fromMidiSharps(Math.max(...written) + 19 + (options.capo ?? 0))),
+    capo: options.capo ?? 0,
+  }];
+}
+
 export interface StaffOptions {
   clef?: Clef;
   /** Key signature, e.g. "G", "Bb", "Em". Default "C". */
@@ -120,9 +152,18 @@ export const notation = {
     });
   },
 
-  /** Render notes straight to a staff: notation.staff("#staff", ["C4", "E4", "G4"], { clef: "treble" }). */
-  async staff(target: HTMLElement | string, items: (string | string[] | null)[], options: StaffOptions & { scale?: number } = {}) {
-    return notation.render(target, notesToAbc(items, options), options.scale ? { scale: options.scale } : {});
+  tablature,
+
+  /** Render notes straight to a staff: notation.staff("#staff", ["C4", "E4", "G4"], { clef: "treble", tab: "guitar" }). */
+  async staff(
+    target: HTMLElement | string,
+    items: (string | string[] | null)[],
+    options: StaffOptions & { scale?: number; tab?: Tab; tuning?: string | readonly string[]; capo?: number } = {},
+  ) {
+    return notation.render(target, notesToAbc(items, options), {
+      ...(options.scale ? { scale: options.scale } : {}),
+      ...(options.tab ? { tablature: tablature(options.tab, options), paddingbottom: TAB_PADDING } : {}),
+    });
   },
 };
 

@@ -144,7 +144,8 @@ named with their units.
 `expected()` notes for scoring, accepts `mark(result)` to colour each note by how early or late it
 was, supports measure selection for choosing a loop range, and re-lays-out on resize while keeping
 its marks and selection. It can blank the bar being played (`hide`) and lay a score out on one
-scrolling line (`layout="line"`).
+scrolling line (`layout="line"`). With `tab`, abcjs draws guitar or bass tab under it, and the score
+pairs the fret numbers with their notes itself (abcjs gives them no position classes).
 
 `<lab-staff-input>` is the one that takes an answer: notes written by tap or keyboard, announced
 as they change. Its music (value text, steps in a key, spelling against the key signature) is in

@@ -458,6 +458,15 @@ const bar = Array.from({ length: 4 }, () => rng.pick(cells));   // same passage 
   units of `length`): `"E4:2"` is a half note, `"z:1/2"` an eighth rest, `["C4","E4","G4:3/2"]` a
   dotted-quarter chord. The same works in `<lab-staff notes>` and `<lab-score notes>`
   (`"C4+E4+G4:3/2"`), and it's what `<lab-staff-input>` writes.
+- **Guitar and bass tab** under the staff: `lab.notation.staff(el, items, { tab: "guitar", tuning,
+  capo })`, or `tab="guitar"` / `tab="bass"` (with `tuning="D2 A2 D3 G3 B3 E4"` and `capo="2"`) on
+  `<lab-staff>` and `<lab-score>`. The tuning is in sounding pitch, lowest string first, as
+  `<lab-fretboard tuning>` takes it; the music is written an octave above where it sounds, as guitar
+  and bass music is (guitar's open low E is written `E3`, bass's `E2`). Each note goes on the highest
+  string that can play it (open position), and in `<lab-score>` the fret numbers take the same
+  marks, playhead and `hide` as their notes. Choosing the string, bends, slides and hammer-ons
+  aren't drawn yet. `lab.notation.tablature(tab, { tuning, capo })` gives the raw abcjs option for
+  `lab.notation.render`.
 
 ## `lab.mic`: hearing the player
 
@@ -765,9 +774,9 @@ light/dark mode.
 | `<lab-pads rows="Kick,Snare" steps="16" pattern="x...\|..X.">` | `x` on, `X` accent | `.value` (rows × steps of 0/1/2), `.highlight(step)`, `.clear()`; `change` |
 | `<lab-keyboard from="C4" to="B5" sound instrument="piano" labels="c\|all\|none" midi>` | `sound` plays pressed keys; `midi` also takes keys from a MIDI keyboard (after `lab.midi.start()`) | `.highlight(notes, "active"\|"good"\|"bad"\|"hint")`, `.clear(mark?)`; `note` → `{ note, midi, pitchClass, source: "pointer" \| "midi" }` |
 | `<lab-fretboard tuning="E2 A2 D3 G3 B3 E4" frets="12" sound labels>` | string 0 = lowest (players call the highest string 1; the board's labels do). Inlays, fret numbers and arrow-key play are built in | `.mark({ string, fret } \| "A" \| "A3", mark)`, `.clear(mark?)`; `note` → `{ string, fret, note, midi, pitchClass }` |
-| `<lab-staff notes="C4 E4+G4 \| z" clef key meter scale>` | `+` joins a chord, `z` is a rest, `:2` after one makes it two beats long | `.show(notes)`; or set `abc` for raw ABC |
+| `<lab-staff notes="C4 E4+G4 \| z" clef key meter scale tab tuning capo>` | `+` joins a chord, `z` is a rest, `:2` after one makes it two beats long | `.show(notes)`; or set `abc` for raw ABC |
 | `<lab-staff-input value="E4 G4:2" clef key meter rhythm>` | The musician writes notes (below) | `.value` (text as `<lab-staff notes>` takes), `.notes` → `[{ pitches, midi, beats, rest }]`, `.clear()`; `change` → `{ value, notes }` |
-| `<lab-score abc="…" clock start-bar="0" selectable hide="current" layout="line">` (or `notes`, `clef`, `key`, `meter`, `length` like `<lab-staff>`) | Interactive score (below) | `.notes`, `.expected()`, `.mark(result)`, `.highlight()`, `.clear()`, `.select()`, `.selection`, `.measureBox(m)`; `select` → `{ from, to }`, `render` |
+| `<lab-score abc="…" clock start-bar="0" selectable hide="current" layout="line" tab="guitar">` (or `notes`, `clef`, `key`, `meter`, `length`, `tuning`, `capo` like `<lab-staff>`) | Interactive score (below) | `.notes`, `.expected()`, `.mark(result)`, `.highlight()`, `.clear()`, `.select()`, `.selection`, `.measureBox(m)`; `select` → `{ from, to }`, `render` |
 | `<lab-pitch-trace live seconds="6" targets="A4 C5" tolerance="20" from="G3" to="D5">` | Pitch over time, newest at the right: a line on every semitone, target notes with a shaded band of ± `tolerance` cents, the trace green where it sits on a target. `live` follows `lab.mic` (needs the microphone permission and `lab.mic.start()`); `from`/`to` fix the range (otherwise it fits the targets and what was heard). Screen readers hear the last note and how far off it was | `.add({ time, pitch, clarity? })` (pitch as fractional MIDI, as in `lab.analysis`), `.show(points)`, `.clear()`, `.points` |
 | `<lab-tuner target="A4" tolerance="10" reference="442" temperament="just" key="D" transpose="Bb" names="solfege">` | Needs the microphone permission. Shows note, cents needle and in-tune zone; has its own Start listening button. Tuning attributes as in `lab.tuning`; `target` is written pitch | `pitch` → `{ note, name, written, hz, cents, inTune }` |
 

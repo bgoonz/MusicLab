@@ -1,11 +1,11 @@
 import type { Clef } from "../../notation";
-import { LabElement, numberAttr, type Deps } from "./shared";
+import { LabElement, numberAttr, tabOption, type Deps } from "./shared";
 
 /** The <lab-staff> element, given the SDK services it uses. */
 export function staff({ notation }: Pick<Deps, "notation">) {
-  // ---------- <lab-staff notes="C4 E4 G4" clef="treble" key="C"> ----------
+  // ---------- <lab-staff notes="C4 E4 G4" clef="treble" key="C" tab="guitar"> ----------
   class Staff extends LabElement {
-    static observedAttributes = ["notes", "clef", "key", "abc", "meter", "scale"];
+    static observedAttributes = ["notes", "clef", "key", "abc", "meter", "scale", "tab", "tuning", "capo"];
     #renderId = 0;
     protected build() { void this.#render(); }
     attributeChangedCallback() { if (this.built) void this.#render(); }
@@ -30,7 +30,7 @@ export function staff({ notation }: Pick<Deps, "notation">) {
       // shrunk to fit and come out tiny.
       const width = this.clientWidth || 300;
       try {
-        await notation.render(target, abc, { scale, staffwidth: Math.max(80, Math.round(width / scale) - 20) });
+        await notation.render(target, abc, { scale, staffwidth: Math.max(80, Math.round(width / scale) - 20), ...tabOption(this, notation) });
       } catch (error) {
         target.remove();
         throw error;

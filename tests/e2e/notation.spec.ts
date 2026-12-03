@@ -112,3 +112,28 @@ test("<lab-staff-input rhythm> writes rhythms on one line", async ({ page }) => 
   await staff.click({ position: { x: 280, y: 40 } });
   await expect.poll(() => sandbox.evaluate(`document.getElementById("entry").notes.length`)).toBe(5);
 });
+
+test("guitar and bass tab under the staff, with tunings and a capo, coloured with the score", async ({ page }) => {
+  await runTool(page, toolFile("tab", `
+    <lab-staff id="guitar" tab="guitar" notes="E3 A3 D4 G4 B4 E5 A5"></lab-staff>
+    <lab-staff id="dropd" tab="guitar" tuning="D2 A2 D3 G3 B3 E4" capo="2" notes="E3 F#3"></lab-staff>
+    <lab-score id="bass" tab="bass" clef="bass" abc="X:1&#10;M:4/4&#10;L:1/4&#10;K:C clef=bass&#10;E,, A,, D, G, | C4 |"></lab-score>
+    <lab-score id="chords" tab="guitar" abc="X:1&#10;M:4/4&#10;L:1/4&#10;K:C&#10;[CEG]2 A2 |"></lab-score>`));
+  const frame = toolFrame(page);
+  const sandbox = page.frames().find((f) => f.url().includes("/run"))!;
+  const frets = (id: string) => sandbox.evaluate(`[...document.querySelectorAll("#${id} .abcjs-tab-number")].map((n) => n.textContent).join(" ")`);
+  // Open strings, then A on the top string at the fifth fret.
+  await expect.poll(() => frets("guitar")).toBe("0 0 0 0 0 0 5");
+  // Drop D with a capo on 2: frets count from the capo, so E is the open low string.
+  await expect.poll(() => frets("dropd")).toBe("0 2");
+  // Bass, written an octave up: open E, A, D, G, then C on the G string's fifth fret.
+  await expect.poll(() => frets("bass")).toBe("0 0 0 0 5");
+  await expect(frame.locator("#bass .abcjs-tab-number").first()).toBeVisible();
+  // Marks colour the tab number with its note.
+  await sandbox.evaluate(`document.getElementById("bass").highlight(4, "good")`);
+  await expect(frame.locator("#bass .abcjs-tab-number.lab-score-good")).toHaveCount(1);
+  // A chord's numbers count as one note.
+  await expect.poll(() => frets("chords")).toBe("3 2 0 2");
+  await sandbox.evaluate(`document.getElementById("chords").highlight(0, "bad")`);
+  await expect(frame.locator("#chords .abcjs-tab-number.lab-score-bad")).toHaveCount(3);
+});
