@@ -75,6 +75,8 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 - **Mobile app plan** (Bryan / Mac, desktop app): research and planning only, no code. New `docs/plans/mobile-app*.md`; links in `docs/README.md`, `docs/roadmap.md` and this file.
 
+- **Tuner leftovers** (Bryan / Mac, desktop app; worktree `tuner-leftovers-a84df4`, branch `claude/tuner-leftovers-a84df4`): pitch-history strip on `<lab-tuner>` and `lab.mic` readings following `lab.tuning`: `packages/sdk/src` (`tuning.ts`, `input/mic.ts`, `index.ts`, `ui/`), `packages/sdk/REFERENCE.md`, section 5 of `docs/proposals/sdk-listening-and-analysis.md`, maybe `templates/intonation-long-tones.html`. Not merging, pushing or deploying.
+
 
 
 
