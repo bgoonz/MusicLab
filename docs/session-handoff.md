@@ -26,7 +26,7 @@ Keep it short: replace stale lines instead of adding to them, and trim log entri
 
 ## Current state
 
-_Last updated: 2 December 2026._
+_Last updated: 3 December 2026._
 
 - **Free AI is capped at $10/month** (owner's money, decided 2 December) on its own OpenRouter key ("MusicLab",
   $15/month limit); paid AI runs on a separate key (`OPENROUTER_PAID_KEY`). ⚠️ the paid key "MusicLabPaidAutoTopUp" (`OPENROUTER_PAID_KEY`) has a **$300 total** limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
@@ -57,7 +57,6 @@ _Last updated: 2 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Bryan / Mac, desktop app (UX fixes session, 3 Dec): reviewing PR #13; drill timer fix 6 in `packages/protocol/src/messages.ts`, `packages/sdk/src` (clock/audio/input start signals), `apps/web/src/practice` routine play, `apps/web/src/sandbox`.
 
 ## Open tasks
 
@@ -83,18 +82,21 @@ In rough order. Mark one as yours in **In flight** before starting it.
    The `www` redirect and outside links still need owner action. See [phase 22](roadmap.md#phase-22--search-discoverability).
 8. **Media SDK on phones** (deployed 2 December): try a TikTok, a Facebook video and an Instagram reel on a
    phone, and listen to transpose and the focus filters.
-9. **Review and merge PR #13** (https://github.com/bgoonz/MusicLab/pull/13, branch `claude/project-thread-3m8n5d`,
-   easy fixes from the docs, 3 December; not deployed): `/templates` pre-rendered and in the sitemap (no more
-   404), Library tip "below the box", Guides says Sign in is at the bottom of the sidebar, Escape closes the
-   OpenRouter key dialog, and the 32 "… 2"/"… 3" copies plus 4 temporary scripts from `91cf676` deleted.
-   Typecheck, unit and Worker tests pass; 21/22 of the Playwright specs run (the one failure also fails on
-   `main` in a cloud container without Firebase settings). After merging, deploy the site to put `/templates` live.
-   Left for later, and why: `npm audit fix` fixed none of the advisories (they need parent packages such as
-   `firebase-tools` to move); the Apple report's fixes 1, 2, 4, 5, 7 and 8 (sign-in card for Build, matching
-   prompts to templates, hiding model names, Calendar, sign-in notes, mic calibration) change product
-   behaviour, so they're the person's call; fix 6 (drill timer starts with the tool) needs protocol, SDK and
-   host work; search discoverability is deferred by the person; security, OpenRouter keys and TTL need the
-   person's accounts or decisions.
+9. **PR #13, reviewed 3 December, waiting for the person** (https://github.com/bgoonz/MusicLab/pull/13, branch
+   `claude/project-thread-3m8n5d`). It **conflicts with `main`** in 5 files: `main` already pre-renders
+   `/templates` and lists it in the sitemap (`6c4184d`, live since `b0e162b`), and merged as-is its own
+   `usePageMeta` call in `TemplatesPage.tsx` would override `main`'s title. The rest is good: Library tip
+   "below the box", Guides "Sign in (bottom of the sidebar)", Escape closes the OpenRouter key dialog (with an
+   e2e check), and the 32 "… 2"/"… 3" copies plus 4 `scripts/.*.mjs` deleted. That part, without the
+   pre-render bits, is commit `pr13-on-main` (local branch, not on `main`): typecheck, 351 unit, 70 Worker and
+   72/72 Playwright (library, guidance, generate, templates, public) pass. If the person says yes:
+   `git merge --ff-only`/cherry-pick it, deploy the site, and close the PR as superseded.
+10. **Deploy the drill timer fix** (`d139444`, Apple report fix 6) when the person asks: deploy the **site
+   first, then the sandbox** (an old site shows a one-off "malformed message" warning for the sandbox's new
+   `activity` message). Check on a phone that "Ready" and Start drill read clearly.
+11. **Apple report fixes 1, 2, 4, 5, 7, 8** are the person's call (they change product behaviour):
+   sign-in card for Build, matching prompts to templates, hiding model names, the Calendar empty state,
+   one "saved on this device" status, mic calibration only when it matters. Not started.
 
 ## Decisions and gotchas
 
@@ -126,6 +128,18 @@ In rough order. Mark one as yours in **In flight** before starting it.
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 3 December 2026 · Bryan / Mac, desktop app (UX fixes session)
+
+- Reviewed PR #13 (see task 9): conflicts with `main` because `main` already pre-renders `/templates`; the
+  rest rebased cleanly as local branch `pr13-on-main` and passes. Not merged, pushed or deployed (asking).
+- **Drill timer fix** (`d139444`): new sandbox → host `activity` message from the SDK (`lab.clock`
+  start/stop, `lab.sound` plays; `packages/sdk/src/activity.ts`); `ToolFrame` `onActivity` adds mic/MIDI
+  listening and the media/video players; `services/drill-timer.ts` is the timer's state machine; routine
+  Play shows "Ready", a Start drill button, and "Paused while the tool is stopped".
+- Checks: typecheck, 362 unit, 70 Worker, full Playwright 147 passed / 1 skipped; "rhythm reading marks
+  each note early or late" failed once in the full run and passed 3/3 alone. Not deployed or pushed; not
+  checked on a phone or listened to by a person.
 
 ### 2 December 2026 · Bryan / Mac, Codex desktop (search release)
 
