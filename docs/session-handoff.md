@@ -32,14 +32,15 @@ _Last updated: 3 December 2026._
   $15/month limit); paid AI runs on a separate key (`OPENROUTER_PAID_KEY`). ⚠️ the paid key "MusicLabPaidAutoTopUp" (`OPENROUTER_PAID_KEY`) has a **$300 total** limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
 - **Git:** work happens on `main`, pushed to GitHub on 3 December up to `cc7ec96`; **`main` is ahead of GitHub** (everything since, including what's deployed). Push only when the person asks.
-- **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from `7196b9b` on 3 December
+- **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from `f82dc53` on 3 December
   (all of group G: backing styles, media markers, file export with `lab.export`, spaced repetition, staff spelling,
-  karaoke lanes, page help leftovers behind the `help` flag; the report-only CSP). `/deploy-meta.json` shows the commit.
-  **Not deployed:** `f82dc53` (Codex, issue #12: tax-inclusive pack prices), see the Log.
-- **Worker** (`practice-lab-free`, Cloudflare): version **`3425ea9b`, deployed 3 December from `7196b9b`**
-  (export in the builder prompt). D1 migrations applied through **`0011_turn_requests.sql`** (atomic TURN
+  karaoke lanes, page help leftovers behind the `help` flag; the report-only CSP; tax-inclusive pack prices).
+  `/deploy-meta.json` shows the commit.
+- **Worker** (`practice-lab-free`, Cloudflare): version **`bb139b6b`, deployed 3 December from `f82dc53`**
+  (tax-inclusive pack prices, itemized Stripe invoices, export in the builder prompt). D1 migrations applied
+  through **`0011_turn_requests.sql`** (atomic TURN
   issuance, retry keys, a service-wide daily cap; atomic feedback limits; the page help counter).
-  **`BILLING_LIVE = "true"`** with live Stripe keys, checkout tax still **added on top** (`exclusive`),
+  **`BILLING_LIVE = "true"`** with live Stripe keys. New checkout totals include applicable tax.
   `APP_CHECK = "true"`, free caps **$10** (launch and monthly), paid AI on its own key `OPENROUTER_PAID_KEY`.
 - **Sandbox** (https://practice-lab-sandbox.pages.dev, Cloudflare Pages): deployed from `7196b9b` on 3 December
   (`lab.export`, `notation.toMidi`, `render.wav`, Leitner `lab.review`, markers, meter changes, new grooves).
@@ -172,6 +173,16 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 3 December 2026 · Bryan / Mac, Codex desktop (issue #12 release)
+
+- Deployed Firebase Hosting first, then Worker `bb139b6b-2aac-4658-b388-6c564072ef93`, from a clean
+  worktree at `f82dc53`. No pending D1 migrations. Verified live deploy metadata, the updated Terms,
+  and the signed-in 500-credit pack at $5.00 with “Includes applicable tax.”
+- Stripe's sandbox accepted the new checkout parameters on API version 2020-08-27 and showed $0.31
+  in New Jersey sales tax with $5.00 due. Automated checkout and refund tests passed. Automatic approval
+  review blocked submitting the sandbox payment, so the generated invoice PDF and Stripe refund were
+  not verified. No live payment or refund was made.
 
 ### 3 December 2026 · Bryan / Mac, desktop app (coordinator: file export merged and everything deployed)
 
