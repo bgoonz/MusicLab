@@ -7,6 +7,8 @@ import { useAiOff } from "../app/settings";
 import { GUIDES_FAQ } from "../app/public-faq";
 import { SITE_NAME } from "../library/seo";
 import { GLOSSARY } from "./glossary";
+import { RichText, Text } from "../app/RichText";
+import { GUIDES_PAGE as T } from "./messages";
 import { GUIDES, guideBySlug, type Guide } from "./guides";
 import styles from "./GuidesPage.module.css";
 
@@ -32,18 +34,17 @@ function GuideCards({ audience }: { audience: Guide["audience"] }) {
 export function GuidesPage() {
   const aiOff = useAiOff();
   usePageMeta(
-    `Guides · ${SITE_NAME}`,
-    "Learn how to build a custom practice tool, turn lesson notes into timed drills, and schedule your music practice with routines and the calendar.",
+    `${T.eyebrow} · ${SITE_NAME}`,
+    T.metaDescription,
   );
   return (
     <main className={c("page guides")}>
       <header className={c("head")}>
-        <p className={c("eyebrow")}>Guides</p>
-        <h1>How Practice Lab fits together</h1>
+        <p className={c("eyebrow")}>{T.eyebrow}</p>
+        <h1>{T.title}</h1>
         <p className={c("lede")}>
-          <strong>Tools</strong> are small practice exercises. A <strong>routine</strong> strings tools together with minutes
-          for each, and the <strong>calendar</strong> plans routines across your week.
-          {aiOff ? " Lessons and the community feed into that plan." : " Lessons, the community and AI all feed into that plan."}
+          <Text>{T.lede}</Text>
+          {aiOff ? T.ledeEnd.aiOff : T.ledeEnd.aiOn}
         </p>
       </header>
       <HowItFits />
@@ -56,14 +57,14 @@ export function GuidesPage() {
       ))}
       <section className={c("section")} aria-labelledby="guides-musicians">
         <div className={c("section-head")}>
-          <h2 id="guides-musicians">How do I use the practice tools?</h2>
-          <p>Open a ready-made drill, then use these guides to plan your practice, save your work or share a tool.</p>
+          <h2 id="guides-musicians">{T.musicians.title}</h2>
+          <p>{T.musicians.intro}</p>
         </div>
         <GuideCards audience="musicians" />
       </section>
       <section className={c("section")} aria-labelledby="glossary-title">
         <div className={c("section-head")}>
-          <h2 id="glossary-title">Words we use</h2>
+          <h2 id="glossary-title">{T.glossaryTitle}</h2>
         </div>
         <dl className={c("glossary")} data-testid="glossary">
           {GLOSSARY.map(({ term, meaning }) => (
@@ -77,7 +78,7 @@ export function GuidesPage() {
       <div className={c("extras")}>
         <GoodToKnow />
         <section className={c("dev")} aria-labelledby="guides-developers">
-          <h2 id="guides-developers">For developers</h2>
+          <h2 id="guides-developers">{T.developersTitle}</h2>
           <GuideCards audience="developers" />
         </section>
       </div>
@@ -89,12 +90,12 @@ export function GuidesPage() {
 export function GuidePage() {
   const { slug = "" } = useParams();
   const guide = guideBySlug(slug);
-  usePageMeta(guide ? `${guide.title} · ${SITE_NAME}` : "Guide not found | Practice Lab", guide?.summary ?? "", { index: Boolean(guide) });
+  usePageMeta(guide ? `${guide.title} · ${SITE_NAME}` : T.notFound.metaTitle, guide?.summary ?? "", { index: Boolean(guide) });
   if (!guide) {
     return (
       <main className={c("page narrow")}>
-        <h1>Guide not found</h1>
-        <p className={c("muted")}><Link to="/guides">All guides</Link></p>
+        <h1>{T.notFound.title}</h1>
+        <p className={c("muted")}><Link to="/guides">{T.notFound.back}</Link></p>
       </main>
     );
   }
@@ -104,10 +105,10 @@ export function GuidePage() {
       <p className={c("crumbs")}><Link to="/guides">Guides</Link></p>
       <h1>{guide.title}</h1>
       <p className={c("muted")}>{guide.summary}</p>
-      {guide.body}
+      <RichText blocks={guide.body} />
       {others.length > 0 && (
         <nav aria-label="More guides">
-          <h2>More guides</h2>
+          <h2>{T.moreGuides}</h2>
           <ul>{others.map((g) => <li key={g.slug}><Link to={`/guides/${g.slug}`}>{g.title}</Link></li>)}</ul>
         </nav>
       )}

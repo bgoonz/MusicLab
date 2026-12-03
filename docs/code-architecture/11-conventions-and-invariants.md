@@ -71,6 +71,14 @@ responding for over 4 seconds and was stopped", "Bringing back: minor 6th ascend
 users have used up this month's free AI budget." Even error messages suggest the next action.
 Keep that register.
 
+### Long page text lives in `messages.ts`
+
+Prose-heavy pages keep their words out of JSX, in a `messages.ts` beside the page
+(`legal/messages.ts`, `guides/messages.ts`), and draw them with `<RichText blocks>` or `<Text>` from
+`app/RichText.tsx`. A block is a paragraph string, `{ h2 }`, `{ ul }` or `{ ol }`; inside strings use
+`**bold**`, `*emphasis*`, `` `code` `` and `[label](/path)` (paths starting with `/` become in-app links).
+`app/rich-text.test.ts` fails on unmatched markup in those files.
+
 ### Naming
 
 - Interfaces are plain nouns (`ToolRepository`, `Analytics`, `SecretStore`); implementations say
