@@ -66,8 +66,6 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 - **Coordinator** (Bryan / Mac, desktop app): merging `claude/tuner-leftovers-a84df4` into `main`, then pushing and deploying site, sandbox and Worker (asked for). Edits only this file.
 
-- **Templates group F** (Bryan / Mac, desktop app; worktree `templates-group-f-8a5290`, branch `claude/templates-group-f-8a5290`): two new templates (wait-mode MIDI play-along, sing-back interval and melody check): `templates/`, `templates/README.md`, `apps/web/src/library/seo.ts`, `scripts/social-images.ts`, `tests/e2e/templates.spec.ts`, the proposals doc. Not merging, pushing or deploying.
-
 
 
 
