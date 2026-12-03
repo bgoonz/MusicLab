@@ -101,7 +101,7 @@ apps/web/
 | `takes.ts` | Your own audio (phase 16): saved sections and takes, keyed by the file's name and size |
 | `public-profiles.ts` | Public profiles, apart from the private `users/{uid}` record |
 | `moderation.ts`, `publish-check.ts` | Publisher warnings and bans, announcements; the publish-time AI check |
-| `app-check.ts` | Firebase App Check token for Worker requests that spend money |
+| `app-check.ts` | Firebase App Check token for Worker requests that spend money; starts on demand, not at startup |
 | `paid-limit.ts` | The `paid_limit` answer and `notifyPaidLimit` for `PaidLimitNotice` |
 
 ## `apps/sandbox` — the tool runtime

@@ -1,0 +1,31 @@
+import { createOpenRouterModel, digestLesson, generateTool, planPractice, summarizeTemplates, type GeneratorSources } from "@practice-lab/generator";
+import reference from "../../../../packages/sdk/REFERENCE.md?raw";
+import conventions from "../../../../templates/README.md?raw";
+import { loadTemplateSources } from "../library/templates";
+import type { ToolGenerator } from "./generation";
+
+/**
+ * Generation in the browser with the person's own OpenRouter key (the key goes only to openrouter.ai).
+ * Its own chunk: the SDK reference and the templates' HTML are only needed for these requests.
+ */
+let sources: Promise<GeneratorSources> | null = null;
+
+function loadSources(): Promise<GeneratorSources> {
+  return (sources ??= loadTemplateSources().then((templates) => ({
+    reference,
+    conventions,
+    templates: templates.map((t) => ({ file: `${t.file}.html`, source: t.source })),
+  })));
+}
+
+export async function createBrowserGenerator(apiKey: string): Promise<ToolGenerator> {
+  const loaded = await loadSources();
+  const templateSummaries = summarizeTemplates(loaded.templates);
+  const chat = createOpenRouterModel({ apiKey, referer: window.location.origin });
+  return {
+    kind: "browser",
+    generate: (request, onEvent, signal) => generateTool(request, { chat, sources: loaded, onEvent, signal }),
+    digestLesson: (request, onEvent, signal) => digestLesson(request, { chat, templates: templateSummaries, onEvent, signal }),
+    plan: (request, onEvent, signal) => planPractice(request, { chat, onEvent, signal }),
+  };
+}

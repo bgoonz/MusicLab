@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { onPaidLimit } from "../services/paid-limit";
 import { classes } from "./classes";
-import { requestCreditRefund } from "./Credits";
+import { requestCreditRefund } from "../services/billing";
 import { useServices } from "./services";
 import styles from "./ConfirmDialog.module.css";
 

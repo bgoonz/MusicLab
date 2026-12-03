@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { afterStartup } from "../services/after-startup";
 import { announcementLive, watchAnnouncement, type Announcement } from "../services/moderation";
 import { useServices } from "./services";
 
@@ -10,7 +11,16 @@ export function AnnouncementBanner() {
   const [announcement, setAnnouncement] = useState<Announcement | null>(null);
   const [dismissed, setDismissed] = useState(() => localStorage.getItem(DISMISSED) ?? "");
 
-  useEffect(() => (db ? watchAnnouncement(db, setAnnouncement) : undefined), [db]);
+  // Listening opens a Firestore channel; it waits until the page is on screen.
+  useEffect(() => {
+    if (!db) return;
+    let stop: (() => void) | undefined;
+    const cancel = afterStartup(() => { stop = watchAnnouncement(db, setAnnouncement); });
+    return () => {
+      cancel();
+      stop?.();
+    };
+  }, [db]);
 
   if (!announcementLive(announcement)) return null;
   const id = `${announcement.updatedAt}`;

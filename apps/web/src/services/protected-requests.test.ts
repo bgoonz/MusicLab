@@ -1,0 +1,113 @@
+import type { HelpRequest, Tool } from "@practice-lab/protocol";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+/**
+ * The Worker checks an App Check token (X-Firebase-AppCheck) on every request that spends money or
+ * free AI (APP_CHECK = "true" in apps/worker/wrangler.toml). App Check now starts on demand, so each
+ * of those requests must ask appCheckHeaders() for it: these tests catch one that forgets.
+ */
+
+const API = "https://worker.test";
+const HEADER = { "X-Firebase-AppCheck": "app-check-token" };
+
+vi.mock("./app-check", () => ({
+  appCheckHeaders: vi.fn(async () => HEADER),
+  warmAppCheck: vi.fn(),
+  setAppCheckApp: vi.fn(),
+}));
+
+const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>();
+/** What the next request answers: JSON, or newline-delimited events for a streamed request. */
+let reply: () => Response = () => Response.json({});
+
+function sentTo(path: string): RequestInit {
+  const call = fetchMock.mock.calls.find(([url]) => url === `${API}${path}`);
+  if (!call) throw new Error(`No request to ${path}; got ${fetchMock.mock.calls.map(([url]) => url).join(", ")}`);
+  return call[1] ?? {};
+}
+
+function expectAppCheck(path: string) {
+  expect(sentTo(path).headers).toMatchObject({ Authorization: "Bearer id-token", ...HEADER });
+}
+
+const stream = (...events: object[]) => () => new Response(events.map((event) => `${JSON.stringify(event)}\n`).join(""));
+
+beforeEach(() => {
+  vi.resetModules();
+  vi.stubEnv("VITE_FREE_API", API);
+  fetchMock.mockReset().mockImplementation(async () => reply());
+  vi.stubGlobal("fetch", fetchMock);
+  reply = () => Response.json({});
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
+
+const tool: Tool = { manifest: { id: "t", version: 1, sdkVersion: "0", title: "T", description: "D", category: "Rhythm" }, html: "<p>Hi</p>" } as Tool;
+const signal = new AbortController().signal;
+
+describe("requests the Worker checks with App Check", () => {
+  it("free and paid AI: tool builds, lesson notes and the planner", async () => {
+    const { freeGenerator } = await import("./generation");
+    const generator = freeGenerator(async () => "id-token");
+    reply = stream({ type: "tool", tool, summary: "" });
+    await generator.generate({ prompt: "x" } as never, () => {}, signal);
+    expectAppCheck("/free/generate");
+    reply = stream({ type: "lesson", digest: {} });
+    await generator.digestLesson({ transcript: "x" } as never, () => {}, signal);
+    expectAppCheck("/free/lesson");
+    reply = stream({ type: "plan", plan: {} });
+    await generator.plan({ messages: [] } as never, () => {}, signal);
+    expectAppCheck("/free/plan");
+  });
+
+  it("checkout and refunds", async () => {
+    const { requestCreditRefund, startCheckout } = await import("./billing");
+    reply = () => Response.json({ url: "https://checkout.stripe.test/pay" });
+    expect(await startCheckout("id-token", "credits-500", (status) => `failed ${status}`)).toBe("https://checkout.stripe.test/pay");
+    expectAppCheck("/free/checkout");
+    reply = () => Response.json({ amountMicro: 1, refundedCents: 1, currency: "usd", pendingMicro: 0 });
+    await requestCreditRefund("id-token", "requested");
+    expectAppCheck("/free/credits/refund");
+  });
+
+  it("a refused checkout shows the Worker's reason", async () => {
+    const { startCheckout } = await import("./billing");
+    reply = () => Response.json({ error: "Reload the page and try again.", code: "app_check" }, { status: 403 });
+    await expect(startCheckout("id-token", "credits-500", (status) => `failed ${status}`)).rejects.toThrow("Reload the page");
+  });
+
+  it("publishing to the community (the moderation check)", async () => {
+    const { checkBeforePublish } = await import("./publish-check");
+    reply = () => Response.json({ verdict: "ok", reason: "" });
+    await checkBeforePublish(API, "id-token", tool, "T");
+    expectAppCheck("/free/moderate");
+  });
+
+  it("page help", async () => {
+    const { askHelp } = await import("./help");
+    reply = stream({ type: "answer", text: "Here's how." });
+    const request: HelpRequest = { messages: [{ role: "user", text: "How?" }], path: "/" } as HelpRequest;
+    await askHelp(request, "id-token", signal, () => {});
+    expectAppCheck("/free/help");
+  });
+
+  it("completion codes for shared routines", async () => {
+    const { finishPractice, startPractice, verifyCode } = await import("./completion-codes");
+    reply = () => Response.json({ token: "t", code: "c", seconds: 60 });
+    await startPractice(API, "id-token", "share-1");
+    expectAppCheck("/free/practice/start");
+    await finishPractice(API, "id-token", "t", 60, "Scales");
+    expectAppCheck("/free/practice/finish");
+    await verifyCode(API, "id-token", "c");
+    expectAppCheck("/free/practice/verify");
+  });
+
+  it("the live-lesson relay", async () => {
+    const { buyRelayHour } = await import("../live/useIceServers");
+    reply = () => Response.json({ iceServers: { urls: "turn:relay.test" }, expiresAt: 1 });
+    expect(await buyRelayHour("id-token")).toEqual({ iceServers: [{ urls: "turn:relay.test" }], expiresAt: 1 });
+    expectAppCheck("/free/turn");
+  });
+});

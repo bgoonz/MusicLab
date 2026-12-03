@@ -1,5 +1,5 @@
 import type { SessionResult, SettingValues, Tool } from "@practice-lab/protocol";
-import { TEMPLATES } from "../library/templates";
+import { loadTemplate } from "../library/templates";
 import type { LessonRecord } from "./lessons";
 import type { OwnedRecord } from "./records";
 import type { ToolRepository } from "./tools";
@@ -81,7 +81,7 @@ export const sourceKey = (source: DrillSource) => (source.kind === "template" ? 
 
 /** The tool a drill opens: a built-in template, or the current version of one of yours. */
 export async function loadDrillTool(source: DrillSource, tools: ToolRepository): Promise<Tool | null> {
-  if (source.kind === "template") return TEMPLATES.find((t) => t.file === source.file)?.tool ?? null;
+  if (source.kind === "template") return loadTemplate(source.file);
   return (await tools.current(source.id))?.tool ?? null;
 }
 

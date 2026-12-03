@@ -3,8 +3,9 @@ import { useAiOff } from "./settings";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { guideFor } from "../workshop/model-guide";
-import { useAi } from "./ai";
+import { useAi, useFreeOffer } from "./ai";
 import { useServices } from "./services";
+import { useWarmAppCheck } from "./useWarmAppCheck";
 import { classes } from "./classes";
 import styles from "./free-ai.module.css";
 
@@ -75,11 +76,14 @@ export function AiUsage({ kind, explain = true, compact = false, children }: { k
   const ai = useAi();
   const { user, auth } = useServices();
   const aiOff = useAiOff();
+  const freeOffer = useFreeOffer(aiOff ? "never" : compact ? "idle" : "now");
+  // Next to an AI feature (not the Library's one-line summary), a signed-in person may use free AI or credits.
+  useWarmAppCheck(!compact && !aiOff && !user.isGuest);
   if (!ai.ready || aiOff) return null;
   const source = kind === "build" ? ai.toolSource : ai.assistSource;
   const why = kind === "build" ? ai.freeMessage : ai.assistMessage;
   const what = kind === "build" ? "Building tools" : "Lesson notes and the planner";
-  const note = explain && (ai.free || ai.freeOffer) ? <FreeAiNote status={ai.free} offer={ai.freeOffer} /> : null;
+  const note = explain && (ai.free || freeOffer) ? <FreeAiNote status={ai.free} offer={freeOffer} /> : null;
 
   let line: ReactNode;
   if (source === "browser") line = <>Uses your OpenRouter key: you pay OpenRouter for each request, at the model you choose. {children}</>;
@@ -97,14 +101,14 @@ export function AiUsage({ kind, explain = true, compact = false, children }: { k
     line = (
       <>
         {why ?? `${what} needs an OpenRouter API key.`}{" "}
-        {user.isGuest && auth.canSignIn && ai.freeOffer && <><button type="button" className={c("link")} onClick={() => void auth.signIn()}>Sign in</button>{" · "}</>}
+        {user.isGuest && auth.canSignIn && freeOffer && <><button type="button" className={c("link")} onClick={() => void auth.signIn()}>Sign in</button>{" · "}</>}
         <button type="button" className={c("link")} onClick={ai.openKeySettings}>Add a key</button>
       </>
     );
   }
   // Compact (the Library): one quiet line. The whole story is in Settings › Plan & billing.
   if (compact) {
-    const builds = ai.freeOffer ? ai.freeOffer.tiers.reduce((total, tier) => total + tier.builds, 0) : 0;
+    const builds = freeOffer ? freeOffer.tiers.reduce((total, tier) => total + tier.builds, 0) : 0;
     const billing = <Link to="/settings#billing">Plan &amp; billing</Link>;
     let short: ReactNode;
     if (source === "free" && ai.free) {
@@ -114,7 +118,7 @@ export function AiUsage({ kind, explain = true, compact = false, children }: { k
           ? <>{ai.free.assists.remaining} of {ai.free.assists.limit} free AI requests left · {billing}</>
           : <>Your free AI is used up, so building uses your credits · {billing}</>;
     } else if (user.isGuest) {
-      short = auth.canSignIn && ai.freeOffer
+      short = auth.canSignIn && freeOffer
         ? <><button type="button" className={c("link")} onClick={() => void auth.signIn()}>Sign in</button> to get {builds} free AI tool builds, or <button type="button" className={c("link")} onClick={ai.openKeySettings}>add your own key</button>.</>
         : <>Building tools needs an OpenRouter key. <button type="button" className={c("link")} onClick={ai.openKeySettings}>Add a key</button></>;
     } else {

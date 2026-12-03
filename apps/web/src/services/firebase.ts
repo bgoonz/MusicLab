@@ -1,6 +1,6 @@
 import { initializeApp, type FirebaseApp, type FirebaseOptions } from "firebase/app";
-import { startAppCheck } from "./app-check";
-import { getAuth, type Auth } from "firebase/auth";
+import { setAppCheckApp } from "./app-check";
+import { browserLocalPersistence, browserSessionPersistence, indexedDBLocalPersistence, initializeAuth, type Auth } from "firebase/auth";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, type Firestore } from "firebase/firestore";
 
 /**
@@ -33,10 +33,13 @@ let handles: FirebaseHandles | null = null;
 export function connectFirebase(config: FirebaseOptions): FirebaseHandles {
   if (handles) return handles;
   const app = initializeApp(config);
-  startAppCheck(app);
+  // App Check starts when a request to the Worker first needs a token (services/app-check.ts).
+  setAppCheckApp(app);
   handles = {
     app,
-    auth: getAuth(app),
+    // getAuth() would also set up the sign-in popup, which loads Google's iframe and scripts on every
+    // visit. The same storage, without the popup: sign-in passes it in when someone signs in (auth.ts).
+    auth: initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence] }),
     // Cached on the device and shared across tabs, so your tools open offline and writes sync later.
     db: initializeFirestore(app, {
       localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),

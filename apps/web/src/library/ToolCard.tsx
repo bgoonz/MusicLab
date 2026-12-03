@@ -3,7 +3,7 @@ import { useAiOff } from "../app/settings";
 import { Link, useNavigate } from "react-router";
 import { useServices } from "../app/services";
 import { Menu, MenuItem } from "../calendar/Menu";
-import { RatingBadge } from "../community/Ratings";
+import { RatingBadge } from "../community/RatingBadge";
 import { communityKey, publishVersion, publishedId, type RatingSummary } from "../services/community";
 import type { ToolRecord } from "../services/tools";
 import { downloadTool, timeAgo } from "./files";

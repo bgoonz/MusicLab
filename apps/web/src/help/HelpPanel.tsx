@@ -3,7 +3,8 @@ import { Link, useLocation } from "react-router";
 import { HELP_MAX_MESSAGE, HELP_MAX_TURNS, type HelpRequest } from "@practice-lab/protocol";
 import { useServices } from "../app/services";
 import { useUserSettings } from "../app/settings";
-import { useFeature } from "../app/features";
+import { useHelpOffered } from "./offered";
+import { useWarmAppCheck } from "../app/useWarmAppCheck";
 import { ServerError } from "../services/paid-limit";
 import { askHelp, fetchCredits, helpAvailable } from "../services/help";
 import { classes } from "../app/classes";
@@ -15,11 +16,7 @@ import styles from "./HelpPanel.module.css";
 
 const c = classes(styles);
 
-/** Whether page help is offered at all: the feature is on and AI isn't switched off. */
-export function useHelpOffered(): boolean {
-  const { settings } = useUserSettings();
-  return useFeature("help") && !settings.aiOff;
-}
+export { useHelpOffered } from "./offered";
 
 /**
  * Page help (docs/plans/page-help-chat.md): a panel that answers questions about the page you're on.
@@ -31,6 +28,8 @@ export function HelpPanel() {
   const { open, messages } = useHelp();
   const { pathname } = useLocation();
   const { auth, user } = useServices();
+  // Page help is paid with credits, so each question needs an App Check token.
+  useWarmAppCheck(open && !user.isGuest);
   const { settings } = useUserSettings();
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState<string | null>(null);

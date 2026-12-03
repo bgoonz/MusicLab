@@ -1,7 +1,7 @@
 import { ToolFileError, parseToolFile, serializeToolFile, type Excerpt, type Tool } from "@practice-lab/protocol";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
-import { useAi } from "../app/ai";
+import { useAi, useModels } from "../app/ai";
 import { useAiOff } from "../app/settings";
 import { useServices } from "../app/services";
 import { useTheme } from "../app/theme";
@@ -43,6 +43,7 @@ export function WorkshopPage() {
   const navigate = useNavigate();
   const { progress, lessons } = useServices();
   const ai = useAi();
+  const models = useModels();
   const aiOff = useAiOff();
   const { theme } = useTheme();
 
@@ -160,7 +161,7 @@ export function WorkshopPage() {
           state={gen}
           model={ai.model}
           effort={ai.effort}
-          models={ai.models}
+          models={models}
           keySource={ai.toolSource}
           onModelChange={ai.setModel}
           onEffortChange={ai.setEffort}

@@ -4,7 +4,7 @@ import { useServices } from "./services";
 import { useUserSettings } from "./settings";
 import { useHiddenPaths } from "./features";
 import { tipFor } from "./tour";
-import { useHelpOffered } from "../help/HelpPanel";
+import { useHelpOffered } from "../help/offered";
 import { openHelp } from "../help/store";
 
 /**

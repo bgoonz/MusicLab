@@ -57,9 +57,9 @@ _Last updated: 3 December 2026._
   cancel any time, no refund for the period already paid. See [credits.md](features/credits.md).
 - **Paid AI** may use the 13 recommended models (`PAID_MODELS` in `apps/worker/wrangler.toml`), each request
   capped by a $1 hold (`PAID_HOLD_USD`).
-- **Seven new templates (group D)** are committed on branch `claude/templates-group-d-efdb11` only: not merged
-  into `main`, pushed or deployed. Their public pages and share images go live with the next site deploy after
-  the merge.
+- **Merged into `main`, not pushed or deployed:** hardening (`39605fc`), seven group D templates
+  (`c42ea45`) and the mobile performance work (`349d30a`), in the merge commit on top. Their public pages,
+  lazy routes and on-demand App Check go live with the next site deploy.
 - **Exposure:** the [90-day plan](plans/exposure-plan.md) and its [78 sources](plans/exposure-research.md)
   are in the docs. The first proposed campaign is a $150 Google Search pilot for the silent-bar metronome.
 
@@ -67,8 +67,6 @@ _Last updated: 3 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Bryan / Mac, desktop app (mobile performance session, own worktree): [mobile plan](plans/mobile-performance.md)
-  code: `services/firebase.ts`, `app-check.ts`, `auth.ts`, `app/ai.tsx`, `services.tsx`, `main.tsx`, route splitting in `App.tsx`.
 
 
 
@@ -105,8 +103,13 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 10. **Drill timer on a real phone:** checked live at 375 px in the browser pane (reads fine); not yet on a device.
 11. **Apple report fixes:** all eight are live (3 December), and fix 8's mic purpose line is built (`5b5d7e7`,
    not deployed). Still open from the report: the six larger bets (see [proposals](proposals/README.md)).
-12. **Mobile performance:** follow the [PageSpeed plan](plans/mobile-performance.md). Capture a throttled
-    trace of the hero during Auth startup and move App Check off the public startup path.
+12. **Mobile performance:** the [plan](plans/mobile-performance.md)'s code is merged into `main`
+    (`349d30a`, not pushed or deployed): App Check and the Auth iframe
+    off startup, lazy routes, template HTML on demand; entry JS 466 → 305 KiB brotli, cold `/` 24 → 10
+    requests. Next: run the full Playwright suite on the merged `main`, deploy with the person's OK, then check App Check on checkout, free/paid AI,
+    publishing, page help and sign-in on iOS Safari and Android Chrome, and run Lighthouse. Still open:
+    the fallback-font LCP on `/` (7 s throttled) and loading Firestore on demand (the last 5 KiB of the
+    300 KiB budget and much more).
 
 ## Decisions and gotchas
 
@@ -142,6 +145,15 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
   as "[Report Only]"; a new outside origin (script, frame, fetch) needs adding there and in
   `apps/web/hosting-csp.test.ts` before the CSP is enforced.
 
+- **Lazy pages and templates** (mobile branch): a new page goes in `<Routes>` *and* `LAZY_PAGES` in
+  `App.tsx` (preloaded on landing, so the pre-rendered page isn't blanked). Template lists use
+  manifests only (`?lab-manifest`, `apps/web/template-manifests.ts`, also in `vitest.config.ts`); a page
+  that runs a template calls `loadTemplate(file)` or `useTemplateTool(file)`.
+- **App Check is on demand:** every Worker request it guards must spread `await appCheckHeaders()`;
+  `services/protected-requests.test.ts` lists them, so add a new one there.
+- **E2E in a worktree without `apps/web/.env.local`:** `models.spec.ts` (the `/dev/models` comparison) and
+  `public.spec.ts` "posting asks you to sign in" fail, because they need Firebase configured.
+
 ## Working rules
 
 - Never open `.env`, `apps/web/.env.local` or `apps/worker/.dev.vars`, and never handle the person's keys,
@@ -157,6 +169,40 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 3 December 2026 · Bryan / Mac, desktop app (coordinator: merge, stopped for an account switch)
+
+- With the person's OK, merged `claude/templates-group-d-efdb11` (`c42ea45`) and
+  `claude/mobile-performance-12aa5f` (`349d30a`) into `main`; only this file conflicted. **Not pushed or deployed.**
+- Checks on the merged tree: typecheck, 487 unit (Worker included). **The full Playwright suite was stopped
+  partway** (the person ran out of usage): run it next, on spare ports, before any deploy.
+- The person is switching accounts; every session was asked to stop. **Still running when asked:** "Fix
+  lab.theory.noteName flats/sharps inversion" (started by the templates session, own worktree; see the
+  noteName gotcha). Check its branch (`git branch --list 'claude/*'`) and its Log entry before merging it.
+- The mobile change needs a live check after deploy: App Check on checkout, free and paid AI, publishing,
+  page help; Google sign-in on iOS Safari and Android Chrome. ⚠️ Paid OpenRouter key: $300 total, expires
+  31 May 2027; free AI is capped at $10/month.
+
+### 3 December 2026 · Bryan / Mac, desktop app (mobile performance session, own worktree)
+
+- **The [mobile plan](plans/mobile-performance.md)'s code**, on branch `claude/mobile-performance-12aa5f`
+  (one commit; not merged, pushed or deployed). Numbers and method are in the plan's new results section.
+- Reproduced the hero problem on a throttled production build: on phones `getAuth()` loads Google's
+  sign-in iframe before Auth reports who's signed in, and `ServicesProvider` rendered nothing, so the
+  pre-rendered hero vanished 10.9–11.5 s. Now `initializeAuth()` without the popup (resolver passed at
+  sign-in, warmed at the first tap on phones and Safari), and `main.tsx` renders once Auth and the
+  landing page's code are ready. Throttled LCP: `/` 11.4 → 7.0 s, practice page 11.4 → 0.8 s.
+- App Check starts in `appCheckHeaders()` (shared start, retry, 15 s cap); model list, `/free/offer`,
+  analytics, deploy check, announcement and flag listeners load when used or after load. Cold `/`:
+  no reCAPTCHA, App Check, Auth iframe or model list (24 → 10 requests).
+- Lazy routes (all but Library and Templates), template HTML per template, browser-generation sources,
+  page help and AI dialogs split out: entry JS 466.5 → 304.5 KiB brotli (budget 300; Firestore is next).
+- Checks: typecheck; 468 unit (20 new); Playwright on 5293/5294 175 passed, 4 failed (2 flaky under
+  load, pass alone; 2 need `.env.local`, fail the same at `e896684`); production-build smoke of lazy
+  pages, pre-rendered text unchanged, sign-in popup opens on desktop and phone profiles.
+- Not verified (needs a deploy): real App Check tokens and the Worker accepting them for checkout,
+  free and paid AI, publishing, page help, completion codes and the relay; completed Google sign-in,
+  popups on iOS Safari and Android Chrome, returning sessions, reauthentication; Lighthouse.
 
 ### 3 December 2026 · Bryan / Mac, desktop app (templates session, group D)
 
