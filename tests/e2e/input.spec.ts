@@ -83,3 +83,38 @@ test("lab.midi explains what's missing instead of failing silently", async ({ pa
     </script>`));
   await expect(toolFrame(page).locator("#result")).toHaveText(/needs "midi" in its manifest permissions/);
 });
+
+test("while the browser asks for the microphone, the app says why", async ({ page }) => {
+  // Hold the browser's answer until the test says so, as a person reading the prompt would.
+  await page.addInitScript(() => {
+    if (window !== window.top) return;
+    const original = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+    let allow = () => {};
+    const answered = new Promise<void>((resolve) => { allow = resolve; });
+    (window as unknown as { allowMic: () => void }).allowMic = allow;
+    navigator.mediaDevices.getUserMedia = async (constraints) => { await answered; return original(constraints); };
+  });
+  await runTool(page, toolFile("mic-purpose", LISTENER, { permissions: ["microphone"] }));
+  const purpose = page.getByTestId("mic-purpose");
+  await expect(purpose).toBeHidden();
+  await toolFrame(page).locator("#listen").click();
+  await expect(purpose).toContainText("to hear the notes and beats you play");
+  await page.evaluate(() => (window as unknown as { allowMic: () => void }).allowMic());
+  await expect(page.getByTestId("listening")).toBeVisible();
+  await expect(purpose).toBeHidden();
+});
+
+test("once the microphone is allowed, the app doesn't explain it again", async ({ page, context }) => {
+  await context.grantPermissions(["microphone"]);
+  await runTool(page, toolFile("mic-allowed", LISTENER, { permissions: ["microphone"] }));
+  const seen = page.getByTestId("mic-purpose");
+  await page.evaluate(() => {
+    const target = document.body;
+    new MutationObserver(() => { if (document.querySelector('[data-testid="mic-purpose"]')) target.dataset.purposeSeen = "yes"; })
+      .observe(target, { childList: true, subtree: true });
+  });
+  await toolFrame(page).locator("#listen").click();
+  await expect(page.getByTestId("listening")).toBeVisible();
+  await expect(seen).toBeHidden();
+  expect(await page.evaluate(() => document.body.dataset.purposeSeen ?? "no")).toBe("no");
+});

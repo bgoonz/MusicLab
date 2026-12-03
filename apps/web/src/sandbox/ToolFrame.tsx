@@ -45,6 +45,9 @@ const FAILURE_TITLES: Partial<Record<SandboxStatus, string>> = {
 };
 
 const MAX_CONTENT_HEIGHT = 3_000;
+/** Shown while the browser asks for the microphone (Apple report fix 8): why, and what stays private. */
+const MIC_PURPOSE =
+  "This tool needs the microphone to hear the notes and beats you play. The sound stays on this device; the tool gets only the notes and beats, never the sound itself.";
 
 /** Runs a tool in an isolated iframe and shows a recovery screen if it has to be stopped. */
 export function ToolFrame({ tool, theme, progress, storageKey, settings, review, excerpt, onEvent, onActivity, className }: ToolFrameProps) {
@@ -76,6 +79,7 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
   const [generation, setGeneration] = useState(0);
   const [failure, setFailure] = useState<{ status: SandboxStatus; reason?: string } | null>(null);
   const [listening, setListening] = useState<Record<InputSource, boolean>>({ microphone: false, midi: false });
+  const [askingMic, setAskingMic] = useState(false);
   // The tool's content height. On phones the stage grows to it so the page, not the frame, scrolls.
   const [contentHeight, setContentHeight] = useState<number | null>(null);
   // lab.video / lab.youtube: the video the tool offered, and its commands in order.
@@ -110,6 +114,7 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
       onEvent: (event) => {
         if (event.kind === "status" && FAILURE_TITLES[event.status]) setFailure({ status: event.status, reason: event.reason });
         if (event.kind === "input") setListening((current) => ({ ...current, [event.source]: event.active }));
+        if (event.kind === "input-asking" && event.source === "microphone") setAskingMic(event.asking);
         if (event.kind === "status" && FAILURE_TITLES[event.status]) {
           setListening({ microphone: false, midi: false });
           stopPlaying();
@@ -177,6 +182,12 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
       <div ref={container} className={c("tool-frame-host")} />
       {/* Under the tool, so the tip appearing (once the mic opens) never moves what's being clicked. */}
       {tool.manifest.permissions.includes("microphone") && !failure && <MicTiming controller={getController} timing={judgesTiming(tool.html)} listening={listening.microphone} />}
+      {askingMic && !failure && (
+        // Beside the browser's own prompt, which only says "use your microphone": why, and what's kept.
+        <p className={c("mic-purpose")} role="status" data-testid="mic-purpose">
+          {MIC_PURPOSE}
+        </p>
+      )}
       {(listening.microphone || listening.midi) && !failure && (
         // Drawn by the app, outside the sandbox, so a tool can't hide that it's listening.
         <div className={c("listening")} role="status" data-testid="listening">
