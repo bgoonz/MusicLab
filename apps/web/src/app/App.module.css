@@ -4,16 +4,26 @@
 @media (min-width: 961px) and (min-height: 501px) {
   .app { background: linear-gradient(to right, var(--side-bg) 235px, var(--side-line) 235px, var(--side-line) 236px, var(--bg) 236px); }
 }
-.app-main { min-width: 0; min-height: 100vh; display: flex; flex-direction: column; position: relative; }
+.app-main {
+  --ai-ribbon-size: 100px;
+  min-width: 0; min-height: 100vh; display: flex; flex-direction: column; position: relative;
+}
 .app-main > footer { margin-top: auto; }
 /* In a flex column a centred page (margin: 0 auto) would shrink to its content; make it fill, up to its max-width. */
 .app-main > main { width: 100%; }
 @media (max-width: 960px), (max-height: 500px) {
   .app { grid-template-columns: minmax(0, 1fr); }
 }
+@media (max-width: 720px) {
+  .app-main { --ai-ribbon-size: 90px; }
+}
+@media print {
+  .app-main { --ai-ribbon-size: 0px; }
+}
 .app-footer {
   display: flex; gap: 24px; align-items: center; flex-wrap: wrap; row-gap: 10px; border-top: 1px solid var(--line);
   padding: 28px var(--gutter); color: var(--subtle); font-size: 14px;
+  padding-right: calc(var(--gutter) + var(--ai-ribbon-size));
 }
 .app-footer > span:first-child { font-family: var(--display); font-weight: 700; color: var(--ink); margin-right: auto; }
 .app-footer a, .app-footer span { color: var(--subtle); white-space: nowrap; text-decoration: none; }

@@ -7,7 +7,7 @@
   --d: 58px;      /* band centre's distance from the corner, along the diagonal */
   --h: 18px;      /* band thickness */
   --len: 170px;   /* band length (its ends are clipped by the box) */
-  position: fixed; right: 0; bottom: 0; width: 100px; height: 100px;
+  position: fixed; right: 0; bottom: 0; width: var(--ai-ribbon-size); height: var(--ai-ribbon-size);
   overflow: hidden; pointer-events: none; z-index: 1000;
 }
 
@@ -35,7 +35,7 @@
 .switch.on .knob { transform: translateX(9px); background: var(--highlight, #ffc24b); }
 
 @media (max-width: 720px) {
-  .corner { --d: 52px; --h: 16px; --len: 150px; width: 90px; height: 90px; }
+  .corner { --d: 52px; --h: 16px; --len: 150px; }
   .ribbon { font-size: 9px; }
 }
 @media print { .corner { display: none; } }

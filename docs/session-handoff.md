@@ -115,6 +115,13 @@ In rough order. Mark one as yours in **In flight** before starting it.
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
 
+### 2 December 2026 · Bryan / Mac, Codex desktop (AI ribbon footer)
+
+- The footer reserves space for the fixed “I hate AI” ribbon so every link, including Privacy policy,
+  clears it. The accompanying commit adds a browser regression check at 360, 720 and 1024 px.
+- Passed typecheck, 351 unit tests, 70 Worker tests, and 14 Playwright tests across About, mobile and
+  settings. The full Playwright suite was not run. Not deployed.
+
 ### 2 December 2026 · Bryan / Mac, desktop app (SDK gap research session)
 
 - Research and docs only, no code. Surveyed 115 practice tools (about 112 products) against the SDK:
