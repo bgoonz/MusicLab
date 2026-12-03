@@ -32,20 +32,19 @@ _Last updated: 3 December 2026._
   $15/month limit); paid AI runs on a separate key (`OPENROUTER_PAID_KEY`). ⚠️ the paid key "MusicLabPaidAutoTopUp" (`OPENROUTER_PAID_KEY`) has a **$300 total** limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
 - **Git:** work happens on `main`, pushed to GitHub on 3 December (up to `f63e6ab`). Push only when the person asks.
-- **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from `4a45e06` on 3 December
-  (page help, behind its `help` flag, which is off; before that `81e8de8`, autonomous groups A, B and the first
-  four of C; its AI builds bundle the SDK reference). `/deploy-meta.json` shows the deployed commit.
-- **Worker** (`practice-lab-free`, Cloudflare): deployed 3 December from `4a45e06` (version `9cff228f`, adds `POST /free/help` and the `HELP_*` vars).
-  **A second version, `e111f211`, went live 45 seconds later** from the same account, source unknown (no
-  session has logged it; the same double deploy happened with `81e8de8`). It's from `4a45e06` or `f63e6ab`, so
-  it has page help either way; if `f63e6ab`, its builder prompt already knows `<lab-note-highway>` and
-  `<lab-lanes>`, which the sandbox doesn't have yet:
+- **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from `f63e6ab` on 3 December
+  (page help, behind its `help` flag, which is off, and all of autonomous groups A–C; its AI builds bundle the
+  SDK reference). `/deploy-meta.json` shows the deployed commit.
+- **Worker** (`practice-lab-free`, Cloudflare): version **`e111f211`, deployed 3 December from `f63e6ab`** by the
+  autonomous tasks session, 45 seconds after the page-help session's `9cff228f` (from `4a45e06`). Both have
+  `POST /free/help` and the `HELP_*` vars; `e111f211` also has the SDK reference with `<lab-note-highway>` and
+  `<lab-lanes>`, which the sandbox now has too. (The double `81e8de8` deploy was the same session's slip.)
   **`BILLING_LIVE = "true"`** with live Stripe keys, `APP_CHECK = "true"`, free caps **$10** (launch and monthly),
   paid AI on its own key `OPENROUTER_PAID_KEY`, builder prompt knows `lab.video`/`lab.media`. D1 migrations
   applied through `0010_free_run_settle_token.sql`.
-- **Sandbox** (https://practice-lab-sandbox.pages.dev, Cloudflare Pages): deployed from `81e8de8` on 3 December
-  (`<lab-pitch-trace>`, `<lab-staff-input>`, score `hide`/`layout="line"`, guitar and bass tab).
-  `<lab-note-highway>` and `<lab-lanes>` (`98d5630`, `815636c`) are pushed, not deployed to the sandbox.
+- **Sandbox** (https://practice-lab-sandbox.pages.dev, Cloudflare Pages): deployed from `f63e6ab` on 3 December
+  (all of group C: `<lab-pitch-trace>`, `<lab-staff-input>`, score `hide`/`layout="line"`, guitar and bass tab,
+  `<lab-note-highway>`, `<lab-lanes>`).
 - **Payments are LIVE for everyone** (2 December): live Stripe account "Practice Lab", secret key "Practice Lab
   Worker" (full access except sensitive operations), webhook "Practice Lab Worker (live)" `we_1UiO9tIz…` with 5
   events. Stripe Tax live with a **New Jersey** registration (6.625%); the person files NJ returns (ST-50)
@@ -153,8 +152,11 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
   coloured by `mark(result)`. `815636c` `<lab-lanes source="media"|"video"|"clock">`: timed chords and
   lyrics past a playhead, tap to seek, `place()` and keyboard editing with a `change` event; element
   services now include `media` and `video`. Checks: 448 unit, the full Playwright suite on 5273/5274
-  (180 passed, 1 skipped), including a lanes test driven by a real file in the media player. **Not
-  pushed or deployed.**
+  (180 passed, 1 skipped), including a lanes test driven by a real file in the media player.
+- **Pushed and deployed `f63e6ab`** at the person's word, page help included (they chose to release it with
+  the flag off): Worker `e111f211` (no migrations pending), sandbox, then site (after the page-help session's
+  `4a45e06` deploy). Checked: `deploy-meta.json` reads `f63e6ab`; the sandbox's `run` bundle has
+  `lab-note-highway` and `lab-lanes`; `/free/offer` 200; `/free/help` without a sign-in 403.
 - **Pushed and deployed `81e8de8`** (the four below): site, sandbox and Worker; `deploy-meta.json`
   reads `81e8de8`, the sandbox's `run` bundle has the new elements, `/free/offer` answers. No D1
   migrations were pending. A stray command deployed the Worker twice from the same commit
