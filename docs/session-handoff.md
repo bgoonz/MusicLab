@@ -129,15 +129,6 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
 
-### 3 December 2026 · Bryan / Mac, Codex desktop (interview guide)
-
-- Added the [Practice Lab Music interview guide](practice-lab-music-interview-guide.pdf) and linked it from
-  the docs index. It traces the app, sandbox, AI, data, live lessons, services, payments and policies, with
-  interview questions and a hands-on study plan.
-- Confirmed the public Terms, Privacy and app deploy metadata. Rendered and inspected all 22 PDF pages and
-  checked internal navigation and repo paths. Typecheck, 405 app unit, 70 Worker and 18 targeted browser
-  tests passed. Guide only. Existing production TTL, live call and TURN checks remain open.
-
 ### 3 December 2026 · Bryan / Mac, Codex desktop (exposure research)
 
 - This docs commit expands the growth proposal and adds a linked [90-day exposure plan](plans/exposure-plan.md)
@@ -387,8 +378,6 @@ model told what the SDK offers; templates for the new features.
 
 ### 2 December 2026 · Bryan / Mac, desktop app (sidebar session)
 
-- 3 December: the More button now closes More on its own pages too (it used to stay open there); arriving on
-  one of its pages still opens it. Not deployed.
 - Sidebar: only Library and Community are always shown; Templates, Calendar and Lessons moved under More.
   Commit `4de34d2`.
 - Page tips: the full-width bar is now a "?" in each page's top-right corner; hover shows the tip, click pins
