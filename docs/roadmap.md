@@ -162,6 +162,9 @@ The public `/about` page already explains the product, links to the main workflo
 
 ### Phase 19 — Generation credits and payments
 
+> ⚠️ **UNRESOLVED: free AI cost.** Free AI is paid out of the owner's pocket ($50 in December, up to $100/month
+> after). Decide before 1 January 2027: see [credits.md](features/credits.md#unresolved-free-ai-cost).
+
 Limited sponsored builds and assists let signed-in users try the hosted models. The remaining launch work is to sell prepaid credits after usage and costs are understood. Use Stripe Checkout and award credits only after a verified, idempotently handled webhook. Record grants, purchases, usage, adjustments, and refunds in an auditable ledger.
 
 **Branch `phase-19-payments` (built on `phase-17-credit-ledger`, live charging off):** credit packs sold through Stripe Checkout (`POST /free/checkout`); a signature-verified, idempotent webhook (`POST /stripe/webhook`) adds purchases once per payment intent and takes back fully refunded credit; once the free allowance is used up, requests run on credit with a hold and are charged their real cost (nothing on failure); Settings shows the balance, packs with the price-versus-usage difference explained, and the ledger. `BILLING_LIVE`, `CREDIT_PACKS` and `PAID_HOLD_USD` in wrangler.toml, Stripe secrets via `wrangler secret put`. Follow-up: partial refunds (proportional, exactly once per refund state) and a low-credit notice in Settings. Still to do: published terms, the open questions in credits.md, and switching it on.

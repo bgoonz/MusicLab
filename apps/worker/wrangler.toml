@@ -22,6 +22,8 @@ FREE_TIERS = "anthropic/claude-opus-5.5:low:2,openai/gpt-6.2-sol:medium:10"
 FREE_REPAIRS_PER_BUILD = "2"
 # Free requests for everything else (lesson notes, the planner), as model:effort:count.
 FREE_ASSISTS = "deepseek/deepseek-v4.1-flash:medium:10"
+# UNRESOLVED: free AI cost: this is the owner's own money. Decide before 1 January 2027 whether $100 a month
+# stays (the 30 November plan was $10); see docs/features/credits.md#unresolved-free-ai-cost.
 # $50 for the launch period (until the end of LAUNCH_ENDS, UTC), then $100 each calendar month,
 # shared by every free account (decision 16, 1 December).
 LAUNCH_CAP_USD = "50"

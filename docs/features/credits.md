@@ -54,6 +54,25 @@ Amounts are integers in millionths of a US dollar of **model cost** (what OpenRo
 - **Paid AI bounded.** Only `PAID_MODELS`, at most `PAID_MAX_TOKENS` per call, no new call after half the hold is spent, one paid request per account at a time, and each hold records the real upstream cost (migration 0009).
 - **OpenRouter credit.** Customers' credit all draws on one OpenRouter balance, kept funded by OpenRouter's **auto top-up** (its credit settings charge a saved card when the balance falls below a threshold); set that threshold above `UPSTREAM_LOW_USD`. Decided 2 December: the Worker doesn't buy OpenRouter credit itself. OpenRouter's machine-payment API (`POST /api/v1/credits/purchases`) would need a management key that can spend money stored in an internet-facing Worker, and adds a fee and a failure point to every pack. The Worker reads the remaining credit (`GET /free/upstream`, shown on the admin page): below `UPSTREAM_LOW_USD` it warns, at `UPSTREAM_STOP_USD` paid AI pauses. To read the account balance it needs a management key (`npx wrangler@4 secret put OPENROUTER_MANAGEMENT_KEY`, created under OpenRouter → Settings → Management keys); without one it uses the API key's own credit limit, if the key has one.
 
+## UNRESOLVED: free AI cost
+
+⚠️ **Not decided yet; the owner wants this resolved (asked 2 December 2026). Decide before 1 January 2027.**
+
+Free AI (`FREE_TIERS`, `FREE_ASSISTS`) is paid from the owner's OpenRouter balance, not from sales: up to
+`LAUNCH_CAP_USD` ($50) until `LAUNCH_ENDS` (31 December 2026), then up to `MONTHLY_CAP_USD` (**$100**) every
+month, shared by all free accounts, plus OpenRouter's fee on credit purchases. On 30 November the plan was $10 a
+month after launch; "decision 16" on 1 December raised it to $100. The "MusicLab" OpenRouter key limit is
+$100/month (set 2 December), so from January free AI alone could use all of it and paid AI would stop.
+
+Options (any combination):
+1. Lower `MONTHLY_CAP_USD` (e.g. back to 10 or 25) in `apps/worker/wrangler.toml` and deploy the Worker.
+2. Pay OpenRouter from the Stripe balance: apply for Stripe Issuing, create a virtual card, use it for
+   OpenRouter auto top-up. No code; revenue then funds the AI directly.
+3. Size the free pool to revenue (e.g. a share of last month's net sales); needs code in the Worker.
+
+After deciding: set the key limit to the free cap plus expected paid AI, and remove this section and the
+reminders tagged "UNRESOLVED: free AI cost" (`grep -rn "UNRESOLVED: free AI cost" docs apps`).
+
 ## Going live with payments
 
 1. Apply the migrations: `npx wrangler@4 d1 migrations apply practice-lab-free --remote` (0005 to 0009).

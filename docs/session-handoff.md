@@ -28,6 +28,13 @@ Keep it short: replace stale lines instead of adding to them, and trim log entri
 
 _Last updated: 2 December 2026._
 
+- ⚠️ **UNRESOLVED: free AI cost (the owner's own money; decide before 1 January 2027).** Free AI is paid from
+  the owner's OpenRouter balance: up to **$50 in December**, then up to **$100 every month** from January
+  (`MONTHLY_CAP_USD`, raised from the $10 decided on 30 November by "decision 16" on 1 December), plus
+  OpenRouter's purchase fee. The "MusicLab" key limit is **$100/month** (set 2 December), which free AI alone
+  could fill from January and then block paid AI. Options: lower `MONTHLY_CAP_USD`; fund OpenRouter from the
+  Stripe balance (a Stripe Issuing card on auto top-up); size the free pool to revenue. Ask the person about it
+  at the start of any payments, Worker or pricing session until it's settled. Details: Open task 1.
 - **Git:** work happens on `main`, pushed to GitHub on 2 December with the UI redesign. Push only when the person asks.
 - **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from `f4ec2f5` on 2 December (all
   committed work incl. the media SDK templates and pages), built from a clean `git worktree` so other sessions'
@@ -62,6 +69,12 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 In rough order. Mark one as yours in **In flight** before starting it.
 
+0. ⚠️ **UNRESOLVED: free AI cost: decide before 1 January 2027** (the person asked for reminders). Free AI
+   could cost the owner $50+ a month out of pocket ($100/month cap from January). Decide: lower
+   `MONTHLY_CAP_USD` in `apps/worker/wrangler.toml` (30 November plan was $10/month), and/or pay OpenRouter from
+   Stripe revenue (Stripe Issuing virtual card on OpenRouter auto top-up; apply in Stripe), and/or tie the free
+   pool to sales. Then revisit the "MusicLab" key limit ($100/month now). See
+   [credits.md](features/credits.md#unresolved-free-ai-cost).
 1. **Test live lessons** on the live site: two browsers signed in with two Google accounts at `/live`;
    check camera, microphone, the transcript opt-in and the recording notice. See [live-lessons.md](features/live-lessons.md).
 2. **Turn on 30-day deletion** (Firestore TTL); the person runs this in Google Cloud Shell:
