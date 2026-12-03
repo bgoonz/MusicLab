@@ -59,8 +59,8 @@ _Last updated: 3 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Bryan / Mac, desktop app (autonomous tasks): group A of [autonomous tasks](plans/autonomous-tasks.md):
-  proposals (not growth-and-search), pending-work-branches, code-architecture; roadmap only after Codex commits.
+- Bryan / Mac, desktop app (autonomous tasks): group B of [autonomous tasks](plans/autonomous-tasks.md):
+  routine Play scroll, mic purpose line, `window.confirm` → `useConfirm`, e2e port constants, template speed presets.
 
 
 
