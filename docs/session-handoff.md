@@ -31,17 +31,17 @@ _Last updated: 3 December 2026._
 - **Free AI is capped at $10/month** (owner's money, decided 2 December) on its own OpenRouter key ("MusicLab",
   $15/month limit); paid AI runs on a separate key (`OPENROUTER_PAID_KEY`). ⚠️ the paid key "MusicLabPaidAutoTopUp" (`OPENROUTER_PAID_KEY`) has a **$300 total** limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
-- **Git:** work happens on `main`, pushed to GitHub on 3 December (up to `cc7ec96`). Push only when the person asks.
-- **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from `cc7ec96` on 3 December
-  (Wait-Mode Play-Along and Sing-Back templates, hardening, group D templates, mobile performance, noteName sharps fix, sign-in errors in plain words,
-  tuner pitch-history strip; page help is behind its `help` flag, which is off). `/deploy-meta.json` shows the commit.
-- **Worker** (`practice-lab-free`, Cloudflare): version **`16e62e5c`, deployed 3 December from `cc7ec96`** (group F templates, SDK
-  reference with the tuner strip and `lab.mic` following `lab.tuning`). `POST /free/help` and the `HELP_*` vars.
-  **`BILLING_LIVE = "true"`** with live Stripe keys, `APP_CHECK = "true"`, free caps **$10** (launch and monthly),
-  paid AI on its own key `OPENROUTER_PAID_KEY`, builder prompt knows `lab.video`/`lab.media`. D1 migrations
-  applied through `0010_free_run_settle_token.sql`.
-- **Sandbox** (https://practice-lab-sandbox.pages.dev, Cloudflare Pages): deployed from `8f13bbb` on 3 December
-  (`<lab-tuner history>` strip, `lab.mic` readings follow `lab.tuning.set`, `noteName` sharps by default, all of group C).
+- **Git:** work happens on `main`, pushed to GitHub on 3 December up to `cc7ec96`; **`main` is ahead of GitHub** (everything since, including what's deployed). Push only when the person asks.
+- **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from `a2f6250` on 3 December
+  (group G except file export: backing styles, media markers, staff spelling and karaoke lanes, page help
+  leftovers behind the `help` flag; plus the report-only CSP and everything earlier). `/deploy-meta.json` shows the commit.
+- **Worker** (`practice-lab-free`, Cloudflare): version **`517322df`, deployed 3 December from `a2f6250`**, with
+  **D1 migration `0011_turn_requests.sql` applied** (the person's OK): atomic TURN issuance with retry keys and a
+  service-wide daily cap, atomic feedback limits, the page help counter, the builder prompt with markers and meter
+  changes. **`BILLING_LIVE = "true"`** with live Stripe keys, `APP_CHECK = "true"`, free caps **$10** (launch and
+  monthly), paid AI on its own key `OPENROUTER_PAID_KEY`. D1 migrations applied through `0011`.
+- **Sandbox** (https://practice-lab-sandbox.pages.dev, Cloudflare Pages): deployed from `a2f6250` on 3 December
+  (markers and named loops, meter changes, the new grooves and walking bass, staff spelling, karaoke lanes).
 - **Payments are LIVE for everyone** (2 December): live Stripe account "Practice Lab", secret key "Practice Lab
   Worker" (full access except sensitive operations), webhook "Practice Lab Worker (live)" `we_1UiO9tIz…` with 5
   events. Stripe Tax live with a **New Jersey** registration (6.625%); the person files NJ returns (ST-50)
@@ -182,6 +182,10 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
   person's OK. **Before the next site deploy:** the person approves the page help privacy sentence in
   `apps/web/src/legal/messages.ts` (page help stays behind its `help` flag).
 - Not heard by anyone yet: the new grooves, comping and walking bass. Markers not tried on real video embeds.
+- **Deployed `a2f6250`** with the person's OK: Worker `517322df` after applying migration `0011` (new table and
+  indexes only), then the sandbox and the site. Checked live: `deploy-meta.json` reads `a2f6250`, the CSP header is
+  sent, `/`, `/templates` and `/practice/polyrhythm-trainer` return 200, `/free/offer` answers, the sandbox runtime
+  has the markers and meter code. Not checked by hand: a relay call, markers on a real video, page help with the flag on.
 - Checks on the merged `main`: typecheck, 577 unit (Worker included); full Playwright on 5363/5364: 209 passed,
   1 skipped, 1 failed (`timing.spec.ts:155`, the tempo map, a 10 s timeout at load average ~30; passed 5/5 alone).
 
