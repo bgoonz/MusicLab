@@ -32,16 +32,17 @@ _Last updated: 3 December 2026._
   $15/month limit); paid AI runs on a separate key (`OPENROUTER_PAID_KEY`). ⚠️ the paid key "MusicLabPaidAutoTopUp" (`OPENROUTER_PAID_KEY`) has a **$300 total** limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
 - **Git:** work happens on `main`, pushed to GitHub on 3 December up to `cc7ec96`; **`main` is ahead of GitHub** (everything since, including what's deployed). Push only when the person asks.
-- **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from `a2f6250` on 3 December
-  (group G except file export: backing styles, media markers, staff spelling and karaoke lanes, page help
-  leftovers behind the `help` flag; plus the report-only CSP and everything earlier). `/deploy-meta.json` shows the commit.
-- **Worker** (`practice-lab-free`, Cloudflare): version **`517322df`, deployed 3 December from `a2f6250`**, with
-  **D1 migration `0011_turn_requests.sql` applied** (the person's OK): atomic TURN issuance with retry keys and a
-  service-wide daily cap, atomic feedback limits, the page help counter, the builder prompt with markers and meter
-  changes. **`BILLING_LIVE = "true"`** with live Stripe keys, `APP_CHECK = "true"`, free caps **$10** (launch and
-  monthly), paid AI on its own key `OPENROUTER_PAID_KEY`. D1 migrations applied through `0011`.
-- **Sandbox** (https://practice-lab-sandbox.pages.dev, Cloudflare Pages): deployed from `a2f6250` on 3 December
-  (markers and named loops, meter changes, the new grooves and walking bass, staff spelling, karaoke lanes).
+- **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from `7196b9b` on 3 December
+  (all of group G: backing styles, media markers, file export with `lab.export`, spaced repetition, staff spelling,
+  karaoke lanes, page help leftovers behind the `help` flag; the report-only CSP). `/deploy-meta.json` shows the commit.
+  **Not deployed:** `f82dc53` (Codex, issue #12: tax-inclusive pack prices), see the Log.
+- **Worker** (`practice-lab-free`, Cloudflare): version **`3425ea9b`, deployed 3 December from `7196b9b`**
+  (export in the builder prompt). D1 migrations applied through **`0011_turn_requests.sql`** (atomic TURN
+  issuance, retry keys, a service-wide daily cap; atomic feedback limits; the page help counter).
+  **`BILLING_LIVE = "true"`** with live Stripe keys, checkout tax still **added on top** (`exclusive`),
+  `APP_CHECK = "true"`, free caps **$10** (launch and monthly), paid AI on its own key `OPENROUTER_PAID_KEY`.
+- **Sandbox** (https://practice-lab-sandbox.pages.dev, Cloudflare Pages): deployed from `7196b9b` on 3 December
+  (`lab.export`, `notation.toMidi`, `render.wav`, Leitner `lab.review`, markers, meter changes, new grooves).
 - **Payments are LIVE for everyone** (2 December): live Stripe account "Practice Lab", secret key "Practice Lab
   Worker" (full access except sensitive operations), webhook "Practice Lab Worker (live)" `we_1UiO9tIz…` with 5
   events. Stripe Tax live with a **New Jersey** registration (6.625%); the person files NJ returns (ST-50)
@@ -171,6 +172,21 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 3 December 2026 · Bryan / Mac, desktop app (coordinator: file export merged and everything deployed)
+
+- With the person's OK, merged `claude/file-export-resume-a21aff` (tasks 27, 29) as `7196b9b`; kept both
+  builder-prompt lines (markers and export). Typecheck, 608 unit; full Playwright 211 passed, 1 skipped, 1 failed
+  (Instagram in `media.spec.ts`). `media.spec.ts` fails 2–5 of 24 when repeated in parallel at load ~22 **on
+  `a2f6250` too**, and passes 16/16 with `--workers 1`: load, not the merge.
+- **Deployed `7196b9b`**: Worker `3425ea9b` (no migrations pending), sandbox, site. Checked live:
+  `deploy-meta.json` reads `7196b9b`.
+- ⚠️ **A Codex session edited billing, Stripe, Worker and terms files in this folder while I deployed**
+  (issue #12, tax-inclusive prices, now `f82dc53`). I checked the deployed builds: the Worker bundle (built
+  17:31:49) still says `tax_behavior: "exclusive"`, and the site bundle (17:32:14) has the old terms and billing
+  text, so **nothing of `f82dc53` is live**. It changes live checkout (prices become tax-inclusive, invoices
+  itemize tax) and the Terms, so it needs the person's OK and that session's live check before any deploy.
+  Lesson: run `git status` right before each deploy step, not once before all three.
 
 ### 3 December 2026 · Bryan / Mac, Codex desktop (issue #12: credit pack total)
 
