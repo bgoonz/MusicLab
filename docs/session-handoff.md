@@ -35,19 +35,17 @@ _Last updated: 2 December 2026._
 - **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from `f4ec2f5` on 2 December (all
   committed work incl. the media SDK templates and pages), built from a clean `git worktree` so other sessions'
   uncommitted work stayed out. `/deploy-meta.json` shows the deployed commit.
-- **Worker** (`practice-lab-free`, Cloudflare): deployed 2 December from `dcd927d` (version `4307c841`): builder
-  prompt knows `lab.video`/`lab.media`, **`APP_CHECK = "true"`**, free caps **$10** (launch and monthly), paid
-  AI on its own key `OPENROUTER_PAID_KEY`. D1 migrations applied through `0010_free_run_settle_token.sql`.
+- **Worker** (`practice-lab-free`, Cloudflare): deployed 2 December from `eb5a7bd` (version `2126896e`):
+  **`BILLING_LIVE = "true"`** with live Stripe keys, `APP_CHECK = "true"`, free caps **$10** (launch and monthly),
+  paid AI on its own key `OPENROUTER_PAID_KEY`, builder prompt knows `lab.video`/`lab.media`. D1 migrations
+  applied through `0010_free_run_settle_token.sql`.
 - **Sandbox** (https://practice-lab-sandbox.pages.dev, Cloudflare Pages): deployed from `f4ec2f5` on 2 December
   (TikTok, Facebook and Instagram player pages for `lab.video`).
-- **Payments are in test mode and switched off for everyone except staff:**
-  - `BILLING_LIVE = "false"`. The `STAFF_UIDS` Worker secret lists the owner's two accounts; only they can buy.
-  - Stripe uses the **sandbox** account (test keys in the `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`
-    secrets). Its webhook destination is "Practice Lab Worker (test)", pointing at `<worker>/stripe/webhook`
-    with the 5 events listed in [credits.md](features/credits.md). Stripe Tax is on in the sandbox with a
-    **test** New Jersey registration.
-  - Tested end to end on 1–2 December: buying a pack (with tax), spending credits on a paid request, and an
-    automatic refund of unused credits (Stripe refunds created, webhooks took nothing extra, no shortfalls).
+- **Payments are LIVE for everyone** (2 December): live Stripe account "Practice Lab", secret key "Practice Lab
+  Worker" (full access except sensitive operations), webhook "Practice Lab Worker (live)" `we_1UiO9tIz…` with 5
+  events. Stripe Tax live with a **New Jersey** registration (6.625%); the person files NJ returns (ST-50)
+  themselves. Checked live: a staff $5 purchase ($5.33 with NJ tax), webhook delivered, 500 credits, then the
+  automatic refund of $5.33 (no open refund requests or shortfalls). The sandbox account is no longer used.
 - **Credits are shown as credits, never as dollars of AI:** 1 credit for each cent a pack costs ($5 = 500).
   The Worker returns `creditsPerUsd`; the ledger still stores model cost in millionths of a dollar.
 - **Refunds are automatic** (decided 2 December): unused purchased credit goes back to the card straight
@@ -77,13 +75,9 @@ In rough order. Mark one as yours in **In flight** before starting it.
    connect directly can't use the paid relay yet.
 5. **Benchmark the new models** (Amazon Ergo, Kimi K3.1 Pro, GLM 5.3 Prime, Grok 4.7, Gemini 4 Argon) with
    `npm run bench`; it spends real OpenRouter money, so ask first.
-6. **Going live with payments** (in progress, see the 2 December go-live log entry). Left for the person:
-   Stripe "Provide a valid ID document" (payouts paused); Stripe Tax live activation + registrations; raise
-   the Worker's OpenRouter key ("MusicLab") limit, now **$35/month**, which would block paid AI (free AI alone
-   may spend $50 in December); decide OpenRouter auto top-up (suggested below $25, add $50; not turned on);
-   create the management key. Done 2 December: App Check verified live and enforced on the Worker. Then the
-   person pastes the live `STRIPE_SECRET_KEY` and the live webhook's signing secret, `BILLING_LIVE =
-   "true"`, one real $5 purchase and refund (ask first).
+6. **Payments: after going live.** Watch the first real purchases (Stripe → Payments, webhook deliveries,
+   `refund_requests`, `credit_shortfalls`). OpenRouter: check auto top-up is on (below $25, add $50) and create
+   the management key (task 3). NJ sales tax returns are due quarterly even with no sales.
 7. **Search discoverability** (planned, not started; the person wants it later): the site is indexed but
    ranks below other "Practice Lab" products and has no `www` address. Plan and checklist:
    [roadmap phase 22](roadmap.md#phase-22--search-discoverability).
@@ -162,6 +156,9 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
   prompt for ~40 minutes; redeployed from `dcd927d` with the person's OK. Not checked live: a paid request on the paid key.
 - Auto top-up: the person was enabling it (below $25, add $50); check OpenRouter → Credits.
 - Private business notes now live in `docs/notes/` (gitignored, `maintenance.md`).
+- With the person: both live Stripe secrets set (the person pasted them); a **real staff $5 purchase** ($5.33
+  incl. $0.33 NJ tax, webhook OK, +500 credits) and its automatic refund checked; then **`BILLING_LIVE = "true"`**
+  (`eb5a7bd`) deployed with their OK. **Payments are live.**
 - Test-mode checkout with App Check enforced, in the person's Chrome (signed in as staff): Buy on the 500-credit
   pack opened a Stripe **Sandbox** checkout for $5.00, so `/free/checkout` accepted the live App Check token.
   Not paid this time (purchase, tax and refund were already tested end to end on 1–2 December).

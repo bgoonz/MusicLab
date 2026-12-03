@@ -75,6 +75,8 @@ paying customers. So:
 
 ## Going live with payments
 
+**Done 2 December 2026:** all steps below, live keys in, `BILLING_LIVE = "true"`, a real $5 purchase and refund checked.
+
 1. Apply the migrations: `npx wrangler@4 d1 migrations apply practice-lab-free --remote` (0005 to 0009).
 2. Stripe, in test mode first: Developers → API keys, then `npx wrangler@4 secret put STRIPE_SECRET_KEY`. Developers → Webhooks → add an endpoint at `<worker URL>/stripe/webhook` with the events `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `charge.refunded`, `charge.dispute.created` and `charge.dispute.closed`; put its signing secret in `npx wrangler@4 secret put STRIPE_WEBHOOK_SECRET`.
 3. Stripe Tax: turn it on and add your registrations, then set `STRIPE_TAX = "true"`.
