@@ -33,7 +33,7 @@ This roadmap covers the original rewrite and the work that followed. Phase numbe
 | 19 | [Generation credits and payments](#phase-19--generation-credits-and-payments) | Partially shipped | Build on sponsored usage with purchasable OpenRouter generation credits. |
 | 20 | [Practice-first polish and accessibility](#phase-20--practice-first-polish-and-accessibility) | Done | Fix what the 30 November hands-on audit found: resume practice fast, and make every tool work by keyboard, screen reader, and phone. |
 | 21 | [Security audit fixes](#phase-21--security-audit-fixes) | Blocker and high-priority done; medium open | Fix what the 1 December security audit found, starting with the Firestore rules that block a release. |
-| 22 | [Search discoverability](#phase-22--search-discoverability) | Code ready, launch checks pending | Make the site findable by its name and by what its tools do, now that Google has indexed it. |
+| 22 | [Search discoverability](#phase-22--search-discoverability) | Code deployed; indexing and outreach pending | Make the site findable by its name and by what its tools do, now that Google has indexed it. |
 
 ## Phase details
 
@@ -247,10 +247,11 @@ Follow the audit's [verification order](security/audit-2026-12-01.md#verificatio
 - [x] Use **Practice Lab Music** in the home page title, `og:site_name`, and `WebSite` and `Organization` structured data. Set "Practice Lab" and "practicelabmusic.com" as alternate names.
 - [x] End each practice page's title with "· Practice Lab Music". Keep branded titles concise without changing the headings on the exercise pages.
 - [x] Pre-render `/templates`, include it in the sitemap, and use the configured canonical host when JavaScript runs.
-- [ ] After deployment, check the live markup and run a `site:` search a week or two later.
+- [x] Verify live titles, canonical URLs and structured data after deployment.
+- [ ] Run a `site:` search a week or two after deployment.
 
 **2. Search Console (in the browser; ask before submitting)**
-- [ ] Resubmit `/sitemap.xml` so Google reads the 41 current URLs.
+- [ ] Resubmit `/sitemap.xml` so Google reads the 46 current URLs.
 - [ ] URL Inspection → Request indexing for the home page and the most useful practice pages (metronome with silent bars, rhythm reading, ear training, tuning drone).
 - [ ] Once processing finishes, read Page indexing and fix whatever it reports as "Crawled – currently not indexed" or "Discovered – not indexed". Check Performance for the queries people already find the site with.
 

@@ -32,10 +32,8 @@ _Last updated: 2 December 2026._
   $15/month limit); paid AI runs on a separate key (`OPENROUTER_PAID_KEY`). ⚠️ the paid key "MusicLabPaidAutoTopUp" (`OPENROUTER_PAID_KEY`) has a **$300 total** limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
 - **Git:** work happens on `main`, pushed to GitHub on 2 December with the UI redesign. Push only when the person asks.
-- **Search:** the phase 22 code changes are ready in the repository. The live site still serves the previous build.
-- **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from `5d6ed62` (3 December, 02:25 UTC; includes `f534817`, the ribbon/footer fix. `91cf676` "Minor fixes" only adds stray "… 2"/"… 3" duplicate files and is not deployed) on 2 December (all
-  committed work incl. the media SDK templates and pages), built from a clean `git worktree` so other sessions'
-  uncommitted work stayed out. `/deploy-meta.json` shows the deployed commit.
+- **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from `b0e162b` on 2 December at
+  9:57 p.m. ET, including the phase 22 search updates. `/deploy-meta.json` shows the deployed commit.
 - **Worker** (`practice-lab-free`, Cloudflare): deployed 2 December from `cc0424f` (version `0f0fbd46`; adds the `paid_limit` code):
   **`BILLING_LIVE = "true"`** with live Stripe keys, `APP_CHECK = "true"`, free caps **$10** (launch and monthly),
   paid AI on its own key `OPENROUTER_PAID_KEY`, builder prompt knows `lab.video`/`lab.media`. D1 migrations
@@ -78,8 +76,8 @@ In rough order. Mark one as yours in **In flight** before starting it.
 6. **Payments: after going live.** Watch the first real purchases (Stripe → Payments, webhook deliveries,
    `refund_requests`, `credit_shortfalls`). OpenRouter: check auto top-up is on (below $25, add $50) and create
    the management key (task 3). NJ sales tax returns are due quarterly even with no sales.
-7. **Search discoverability:** deploy the phase 22 code when requested, then check the live markup, submit
-   to Google Search Console and Bing Webmaster Tools with approval, and monitor indexing and search mentions.
+7. **Search discoverability:** phase 22 code is deployed and the live markup was verified. Submit to
+   Google Search Console and Bing Webmaster Tools with approval, then monitor indexing and search mentions.
    The `www` redirect and outside links still need owner action. See [phase 22](roadmap.md#phase-22--search-discoverability).
 8. **Media SDK on phones** (deployed 2 December): try a TikTok, a Facebook video and an Instagram reel on a
    phone, and listen to transpose and the focus filters.
@@ -126,6 +124,15 @@ In rough order. Mark one as yours in **In flight** before starting it.
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 2 December 2026 · Bryan / Mac, Codex desktop (search release)
+
+- Deployed `b0e162b` to Firebase Hosting after the Firestore rules dry run passed. Verified live
+  `/templates` returns HTTP 200 with all 21 tool links in the initial HTML and the canonical URL also
+  points to the custom domain on the Firebase alias. The live sitemap lists 46 URLs, including 11
+  community snapshots which all returned HTTP 200. Verified the new guide, FAQ data, crawler rules,
+  and Google verification file. Search submissions and ranking checks are pending.
+- Typecheck, 351 unit, 70 Worker and 23 targeted Playwright tests passed for the deployed commit.
 
 ### 2 December 2026 · Bryan / Mac, Codex desktop (search discoverability)
 

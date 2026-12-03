@@ -6,7 +6,7 @@ Guides. The site is indexed but ranks below other products named "Practice Lab".
 
 Sources: [roadmap phase 22](../roadmap.md#phase-22--search-discoverability) (R22),
 [platform ideas](../ideation/ideas.md) (P), [competition and monetization](../plans/competition-and-monetization.md) (M),
-[session handoff](../session-handoff.md) (H). The first batch of code changes is ready for deployment.
+[session handoff](../session-handoff.md) (H). The first batch of code changes was deployed on 2 December 2026.
 
 ## Name and pages (R22)
 
