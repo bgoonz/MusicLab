@@ -22,18 +22,42 @@ function trimLeadingSilence(buffer: Tone.ToneAudioBuffer) {
  * The sampled instrument library served by the sandbox (rendered from MuseScore's MS Basic
  * SoundFont). Everything loads on demand and is cached by the browser after the first time.
  */
+/**
+ * Manifests and decoded samples, shared by every library on the page: lab.render.wav builds a second
+ * sound engine for its offline render, which then reuses what the live one already decoded.
+ */
+const manifests = new Map<string, Promise<Manifest | null>>();
+const buffers = new Map<string, Promise<Tone.ToneAudioBuffer>>();
+
 export function createSampleLibrary(output: () => Tone.ToneAudioNode, base = new URL(SOUND_LIBRARY_PATH, import.meta.url)) {
-  let manifest: Promise<Manifest | null> | null = null;
   const samplers = new Map<string, Tone.Sampler>();
   const drums = new Map<string, Tone.ToneAudioBuffer>();
   const loading = new Map<string, Promise<boolean>>();
 
-  const getManifest = () =>
-    (manifest ??= fetch(new URL("manifest.json", base))
-      .then((response) => (response.ok ? (response.json() as Promise<Manifest>) : null))
-      .catch(() => null));
+  const getManifest = () => {
+    const url = new URL("manifest.json", base).href;
+    let manifest = manifests.get(url);
+    if (!manifest) {
+      manifest = fetch(url)
+        .then((response) => (response.ok ? (response.json() as Promise<Manifest>) : null))
+        .catch(() => null);
+      manifests.set(url, manifest);
+      // A failed fetch can be tried again next time.
+      void manifest.then((found) => { if (!found) manifests.delete(url); });
+    }
+    return manifest;
+  };
 
-  const fetchBuffer = async (path: string) => trimLeadingSilence(await Tone.ToneAudioBuffer.fromUrl(new URL(path, base).href));
+  const fetchBuffer = (path: string) => {
+    const url = new URL(path, base).href;
+    let buffer = buffers.get(url);
+    if (!buffer) {
+      buffer = Tone.ToneAudioBuffer.fromUrl(url).then(trimLeadingSilence);
+      buffers.set(url, buffer);
+      buffer.catch(() => buffers.delete(url));
+    }
+    return buffer;
+  };
 
   async function loadInstrument(id: SampledInstrumentId) {
     const entry = (await getManifest())?.instruments[id];

@@ -1,4 +1,4 @@
-import { settingDefaultsFromPreferences, type Excerpt, type InputSource, type MediaControl, type MediaOffer, type SettingValues, type Theme, type Tool, type Video, type VideoControl } from "@practice-lab/protocol";
+import { settingDefaultsFromPreferences, type Excerpt, type ReviewItem, type InputSource, type MediaControl, type MediaOffer, type SettingValues, type Theme, type Tool, type Video, type VideoControl } from "@practice-lab/protocol";
 import { useUserSettings } from "../app/settings";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { SANDBOX_ORIGIN } from "../config";
@@ -10,6 +10,8 @@ import { VideoPanel } from "./VideoPanel";
 import { MediaPanel } from "./MediaPanel";
 import { MicTiming, judgesTiming } from "./MicTiming";
 import { addToolForHelp, noteToolError, removeToolForHelp, updateToolForHelp } from "../help/context";
+import { useConfirm } from "../app/ConfirmDialog";
+import { createExportGate, downloadFile, exportPrompt } from "./save-file";
 
 const c = classes(styles);
 
@@ -21,8 +23,8 @@ interface ToolFrameProps {
   storageKey?: string;
   /** Preset values for the tool's declared settings. Changing them restarts the tool. */
   settings?: SettingValues | null;
-  /** Items to bring back (for tools with "review": true). Changing them restarts the tool. */
-  review?: string[] | null;
+  /** Items to bring back (for tools with "review": true), as words or with review boxes. Changing them restarts the tool. */
+  review?: readonly (string | ReviewItem)[] | null;
   /** A passage for tools with "excerpt": true. Changing it restarts the tool. */
   excerpt?: Excerpt | null;
   onEvent?: (event: SandboxEvent) => void;
@@ -90,6 +92,8 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
   const [mediaOffer, setMediaOffer] = useState<{ offer: MediaOffer; mode: "audio" | "media" } | null>(null);
   const [mediaCommands, setMediaCommands] = useState<{ id: number; command: MediaControl }[]>([]);
   const commandId = useRef(0);
+  // lab.export: the app's own "Save Groove 3.mid?" before any file reaches the musician's device.
+  const { confirm, dialog: saveDialog } = useConfirm();
   // What page help knows about this tool (its frame can't be read): manifest, presets, errors.
   const helpId = useRef<string | null>(null);
   useEffect(() => {
@@ -126,9 +130,14 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
       progress,
       ...(storageKey ? { storageKey } : {}),
       settings: settingsKey ? (JSON.parse(settingsKey) as SettingValues) : null,
-      review: reviewKey ? (JSON.parse(reviewKey) as string[]) : null,
+      review: reviewKey ? (JSON.parse(reviewKey) as (string | ReviewItem)[]) : null,
       excerpt: excerptKey ? (JSON.parse(excerptKey) as Excerpt) : null,
       defaults: JSON.parse(defaultsKey) as SettingValues,
+      saveFile: createExportGate({
+        confirm: (file) => confirm({ ...exportPrompt(file, tool.manifest.title), tone: "primary" }),
+        download: (file) => downloadFile(file),
+        alive: () => controller.current === instance,
+      }),
       onEvent: (event) => {
         if (helpId.current && (event.kind === "error" || (event.kind === "console" && event.level === "error"))) noteToolError(helpId.current, event.message);
         if (event.kind === "status" && FAILURE_TITLES[event.status]) setFailure({ status: event.status, reason: event.reason });
@@ -176,7 +185,7 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
       instance.dispose();
       controller.current = null;
     };
-  }, [tool, progress, storageKey, generation, settingsKey, reviewKey, defaultsKey, excerptKey, setPlaying, stopPlaying]);
+  }, [tool, progress, storageKey, generation, settingsKey, reviewKey, defaultsKey, excerptKey, setPlaying, stopPlaying, confirm]);
 
   useEffect(() => {
     controller.current?.setTheme(theme);
@@ -216,6 +225,7 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
           {listening.midi && <button type="button" onClick={() => controller.current?.stopInput("midi")}>Stop MIDI</button>}
         </div>
       )}
+      {saveDialog}
       {failure && (
         <div className={c("tool-frame-failure")} role="alert">
           <strong>{FAILURE_TITLES[failure.status]}</strong>

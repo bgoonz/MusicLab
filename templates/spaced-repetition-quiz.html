@@ -240,6 +240,7 @@
     boxes[select.deck.value][card.id] = [box, today() + WAIT[box]];
     if (right) {
       session.right += 1;
+      rightAll.add(card.prompt);
     } else {
       button.classList.add("lab-wrong");
       session.missed.set(card.prompt, (session.missed.get(card.prompt) ?? 0) + 1);
@@ -290,6 +291,8 @@
   }
 
   const missedAll = new Map();
+  // Prompts answered right, so the app's review boxes (lab.review) move them up too.
+  const rightAll = new Set();
   function report() {
     for (const [prompt, n] of session.missed) missedAll.set(prompt, Math.max(missedAll.get(prompt) ?? 0, n));
     const asked = sessions.reduce((s, x) => s + x.asked, 0) + session.asked;
@@ -301,6 +304,7 @@
       correct: right,
       measurements: { "cards in box 4 or 5": learned, "cards in the deck": deck().length },
       missed: [...missedAll.entries()].sort((a, b) => b[1] - a[1]).slice(0, 30).map(([prompt]) => prompt),
+      correctItems: [...rightAll].filter((prompt) => !missedAll.has(prompt)).slice(-60),
     });
   }
 

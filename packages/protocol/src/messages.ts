@@ -5,7 +5,7 @@ import { ExcerptSchema } from "./excerpt";
 import { AudioStateSchema } from "./audio";
 import { MediaStateSchema } from "./media";
 import { VideoStateSchema } from "./video";
-import { ReviewItemsSchema, SessionResultSchema, SettingValuesSchema } from "./settings";
+import { ReviewItemsSchema, ReviewScheduleSchema, SessionResultSchema, SettingValuesSchema } from "./settings";
 
 /**
  * Messages between the host app (parent window) and the sandbox (iframe).
@@ -23,9 +23,10 @@ export type StorageMethod = (typeof STORAGE_METHODS)[number];
 
 /**
  * Requests a tool can make of the host: its storage, musical input the host listens to for it, and
- * measuring this device's microphone latency (the host plays clicks and listens; needs "microphone").
+ * measuring this device's microphone latency (the host plays clicks and listens; needs "microphone"),
+ * and saving a file the musician confirms in the app's own dialog ("file.export", see export.ts).
  */
-export const REQUEST_METHODS = [...STORAGE_METHODS, "input.start", "input.stop", "latency.calibrate", "youtube.player", "audio.player", "audio.control", "video.player", "video.control", "media.player", "media.control"] as const;
+export const REQUEST_METHODS = [...STORAGE_METHODS, "input.start", "input.stop", "latency.calibrate", "youtube.player", "audio.player", "audio.control", "video.player", "video.control", "media.player", "media.control", "file.export"] as const;
 export type RequestMethod = (typeof REQUEST_METHODS)[number];
 
 export const INPUT_SOURCES = ["microphone", "midi"] as const;
@@ -76,6 +77,11 @@ export const InitMessage = z.object({
   defaults: SettingValuesSchema.optional(),
   /** Items to bring back, from what this drill missed recently (only for tools with "review": true). */
   review: ReviewItemsSchema.optional(),
+  /**
+   * The same items with their review box and due date (spaced repetition). A separate field, so a
+   * sandbox from before it ignores it and still gets `review`.
+   */
+  reviewItems: ReviewScheduleSchema.optional(),
   /** This device's measured microphone latency in ms (the calibration bar above tools that listen), applied to mic times. */
   inputLatencyMs: z.number().int().min(-500).max(500).optional(),
   /** A passage the musician chose, for tools with "excerpt": true. */

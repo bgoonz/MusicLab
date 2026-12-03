@@ -4,11 +4,15 @@ import {
   SessionResultSchema,
   describeIssues,
   jsonByteLength,
+  prepareExport,
   resolveSettings,
   type ActivitySource,
   type Excerpt,
+  type ExportRequest,
+  type ExportResult,
   type InputEvent,
   type RequestMethod,
+  type ReviewItem,
   type SessionResult,
   type SettingValue,
   type ToolManifest,
@@ -25,6 +29,8 @@ import { matchPerformance, DEFAULT_WINDOWS } from "./input/match";
 import { createMic } from "./input/mic";
 import { createMidi } from "./input/midi";
 import { notation } from "./notation";
+import { toMidi } from "./midi-file";
+import { createRender } from "./render";
 import { createBand, createParts } from "./parts";
 import { COMPING, GROOVES, RHYTHMS, STYLES, drums, melody, pattern, rhythm, transposeChord } from "./patterns";
 import { random } from "./random";
@@ -58,6 +64,8 @@ export type { DriftBeat, DriftResult } from "./input/drift";
 export type { Stability, TracePoint, Vibrato } from "./input/trace";
 export type { NoteNames, TemperamentName, TunedReading, TuningOptions } from "./tuning";
 export type { VideoLinkInfo, VideoOptions } from "./video";
+export type { MidiNotes, MidiOptions, MidiTrack, NotationItem } from "./midi-file";
+export type { Passage, Render, RenderOptions } from "./render";
 export type { BarSummary, ExpectedNote, ExtraNote, MatchOptions, MatchResult, NoteRating, NoteResult, PassSummary, PlayedInput } from "./input/match";
 export { matchPerformance } from "./input/match";
 
@@ -75,12 +83,21 @@ export interface LabHost {
   report?(result: SessionResult): void;
   /** Items to bring back, when the host asks for review. */
   review?: readonly string[] | null;
+  /** The same items with their review box and due date, from hosts that keep them. */
+  reviewItems?: readonly ReviewItem[] | null;
   /** This device's measured microphone latency in ms (applied to lab.mic times). */
   inputLatencyMs?: number | null;
   /** A passage the musician chose, for tools with "excerpt": true in the manifest. */
   excerpt?: Excerpt | null;
   /** Tell the host the tool started or stopped making music (the routine player's drill timer). */
   activity?(source: ActivitySource, active: boolean): void;
+}
+
+/** What lab.review is: the words to bring back, with their boxes as `items` (box 1 when the host didn't say). */
+function reviewList(words: readonly string[], scheduled: readonly ReviewItem[]) {
+  const byItem = new Map(scheduled.map((entry) => [entry.item, entry]));
+  const items = Object.freeze(words.map((item) => Object.freeze({ ...(byItem.get(item) ?? { item, box: 1 }) })));
+  return Object.freeze(Object.assign([...words], { items }));
 }
 
 /** lab.sound methods that make a sound; each one tells the host the tool is playing. */
@@ -133,7 +150,16 @@ function createLab(host: LabHost) {
       },
     }),
     random,
-    notation,
+    /**
+     * Staff notation (ABC) and MIDI: notation.staff, notation.render, notesToAbc, and
+     * notation.toMidi(notes, { bpm, meter, instrument }) for a MIDI file to save with lab.export.
+     */
+    notation: Object.freeze({ ...notation, toMidi }),
+    /**
+     * Render a passage to a WAV file instead of the speakers: lab.render.wav({ seconds, bpm },
+     * (sound, passage) => { … }) resolves to bytes for lab.export({ type: "wav" }). See REFERENCE.md.
+     */
+    render: createRender(sound),
     /**
      * Reusable patterns: beat-relative rhythms, grooves, comping and melodies you can transpose,
      * stretch, join, play and score. See REFERENCE.md.
@@ -228,11 +254,12 @@ function createLab(host: LabHost) {
     }),
 
     /**
-     * Items the player missed recently that a routine asks this tool to bring back, in the same
-     * words the tool reported them in lab.result({ missed }). Empty when there's nothing to review.
-     * Tools that support it set "review": true in the manifest and ask these items more often.
+     * Items a routine asks this tool to bring back, in the same words the tool reported them in
+     * lab.result({ missed, correctItems }): the ones due for review, lowest box first. Empty when
+     * there's nothing to review. Tools that support it set "review": true in the manifest and ask
+     * these items more often. `lab.review.items` has each one's Leitner box (1–5) and due date.
      */
-    review: Object.freeze([...(host.manifest.review ? host.review ?? [] : [])]),
+    review: reviewList(host.manifest.review ? host.review ?? [] : [], host.reviewItems ?? []),
 
     /**
      * A passage of real music the musician imported (MusicXML) and chose for this tool, or null.
@@ -243,7 +270,8 @@ function createLab(host: LabHost) {
     /**
      * Report how this session is going, for the practice recap and history. Call it whenever the
      * tally changes; each report replaces the previous one. All fields are optional:
-     * { summary, attempts, correct, reps, measurements: { name: number }, missed: [ "item" ] }.
+     * { summary, attempts, correct, reps, measurements: { name: number }, missed: [ "item" ],
+     * correctItems: [ "item" ] }. Missed items go back to review box 1; correct ones move up a box.
      */
     result(result: SessionResult): void {
       const parsed = SessionResultSchema.safeParse(result);
@@ -265,6 +293,22 @@ function createLab(host: LabHost) {
       if (size === Infinity) throw new TypeError("lab.save: data must be JSON-serializable");
       if (size > LIMITS.stateBytes) throw new RangeError(`lab.save: data is ${size} bytes; the limit is ${LIMITS.stateBytes}`);
       await host.request("storage.save", data);
+    },
+
+    /**
+     * Offer the musician a file to save: lab.export({ name: "Groove 3", type: "midi", data }). The app
+     * asks "Save Groove 3.mid?" first. Types: midi, wav, png (bytes), musicxml, abc, svg, csv, txt
+     * (text). At most 24 MB. Needs "export" in the manifest permissions. Resolves to { saved, name }.
+     */
+    async export(file: ExportRequest): Promise<ExportResult> {
+      if (!host.manifest.permissions.includes("export")) throw new Error('This tool needs "export" in its manifest permissions to use lab.export.');
+      const data = (file?.data as unknown) instanceof ArrayBuffer ? new Uint8Array(file.data as unknown as ArrayBuffer) : file?.data;
+      // Checked here too, so a mistake shows up in the tool with the same words the app would use.
+      const checked = prepareExport({ ...file, data });
+      if (!checked.ok) throw new TypeError(`lab.export: ${checked.error}`);
+      // A copy of just these bytes (a view may sit on a much larger buffer).
+      const sent = data instanceof Uint8Array ? data.slice() : data;
+      return (await host.request("file.export", { name: file.name, type: file.type, data: sent })) as ExportResult;
     },
 
     /** Load what this tool last saved, or null. */

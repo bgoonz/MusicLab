@@ -25,6 +25,9 @@ musician.
   `lab.notation.toMidi(...)` and an offline render of a clock passage to WAV so tools have
   something to export. Printing (worksheets, staff paper) goes through the same path as PDF.
 - **Layer:** host plus SDK.
+- **Status: built** (task 27, 3 December): `lab.export` with the `"export"` permission and the app's
+  own "Save …?" dialog, `lab.notation.toMidi`, `lab.render.wav`; Groove Pads saves MIDI and audio.
+  PDF and printing are not built.
 
 ### 2. Sharing a tool's state by link (Groove Scribe, Note Rush, iReal Pro charts)
 
@@ -55,6 +58,9 @@ lists. `lab.review` returns recent misses, most missed first.
   `lab.result({ correctItems: [...] })` so items move up a box when answered correctly. Quizzes then
   get real spaced repetition with no extra tool code.
 - **Layer:** host plus SDK.
+- **Status: built** (task 29, 3 December): boxes worked out from the session history
+  (`services/review.ts`), `lab.review.items`, `lab.result({ correctItems })`; Interval Ear and the
+  Spaced-Repetition Quiz report `correctItems`.
 
 ### 5. Leaderboards and scores between people (20 tools share something between users)
 

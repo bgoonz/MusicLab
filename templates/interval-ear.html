@@ -89,6 +89,7 @@
   let answered = true;
   let correct = 0, total = 0, streak = 0, best = 0, sessionBest = 0;
   const missed = new Map();
+  const right = new Set();
 
   // The intervals picked under "Choose your own…", in semitones.
   let custom = [3, 4, 7];
@@ -158,6 +159,8 @@
       correct,
       measurements: { "best streak": sessionBest },
       missed: [...missed.entries()].sort((a, b) => b[1] - a[1]).slice(0, 30).map(([name]) => name),
+      // Right every time this session: these move up a review box (lab.review).
+      correctItems: [...right].filter((name) => !missed.has(name)).slice(-60),
     });
   }
 
@@ -211,8 +214,10 @@
     if (answered) return;
     answered = true;
     total += 1;
-    const right = interval === current.interval;
-    if (right) {
+    const isRight = interval === current.interval;
+    const label = `${current.interval.name} ${DIRECTION_NAMES[current.direction]}`;
+    if (isRight) {
+      right.add(label);
       correct += 1;
       streak += 1;
       sessionBest = Math.max(sessionBest, streak);
@@ -220,13 +225,12 @@
     } else {
       streak = 0;
       button.classList.add("lab-wrong");
-      const label = `${current.interval.name} ${DIRECTION_NAMES[current.direction]}`;
       missed.set(label, (missed.get(label) ?? 0) + 1);
     }
     report();
     $("choices").querySelector(`[data-semitones="${current.interval.semitones}"]`).classList.add("lab-correct");
-    $("feedback").textContent = right ? "Correct!" : `That was a ${current.interval.name}.`;
-    $("feedback").className = `feedback ${right ? "lab-good" : "lab-bad"}`;
+    $("feedback").textContent = isRight ? "Correct!" : `That was a ${current.interval.name}.`;
+    $("feedback").className = `feedback ${isRight ? "lab-good" : "lab-bad"}`;
     for (const choice of $("choices").children) choice.disabled = true;
     $("start").disabled = false;
     render();

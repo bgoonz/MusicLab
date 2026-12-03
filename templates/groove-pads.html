@@ -6,7 +6,8 @@
   "title": "Groove Pads",
   "description": "A 16-step drum machine to practice along with. Edit the groove, add swing, and let the band drop out for a few bars to check your inner time.",
   "category": "Play-along",
-  "instructions": "Click a step to cycle it: off, on, accent. Your pattern is saved automatically. Choose a drop-out to have the groove go silent for a few bars: keep tapping the beat (space bar or the Tap button) and when the band comes back you'll see how far you drifted.",
+  "permissions": ["export"],
+  "instructions": "Click a step to cycle it: off, on, accent. Your pattern is saved automatically. Choose a drop-out to have the groove go silent for a few bars: keep tapping the beat (space bar or the Tap button) and when the band comes back you'll see how far you drifted. Save MIDI or Save audio gives you four bars of the groove to use in a DAW or play along with anywhere.",
   "settings": [
     { "key": "groove", "label": "Groove", "type": "select", "default": "saved",
       "options": [{ "value": "saved", "label": "My saved pattern" }, { "value": "rock", "label": "Rock" }, { "value": "funk", "label": "Funk" }, { "value": "halftime", "label": "Half-time" }, { "value": "bossa", "label": "Bossa nova" }] },
@@ -28,6 +29,7 @@
   #tap { min-width: 120px; min-height: 52px; }
   #tap.hit { background: var(--lab-good-soft); }
   .drift { font-family: var(--lab-mono); min-height: 1.4em; }
+  .save { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   @media (max-width: 640px) { .dropout { grid-template-columns: 1fr; } }
 </style>
 
@@ -44,6 +46,11 @@
         <option value="halftime">Half-time</option>
         <option value="bossa">Bossa nova</option>
       </select>
+      <div class="save">
+        <button id="save-midi" type="button">Save MIDI</button>
+        <button id="save-wav" type="button">Save audio</button>
+        <span id="save-status" class="lab-muted" role="status"></span>
+      </div>
     </div>
   </div>
   <lab-pads id="pads" rows="Kick,Snare,Hat,Open hat,Rim" steps="16"></lab-pads>
@@ -188,6 +195,39 @@
     ui(() => pads.highlight(step % 16));
   });
   lab.clock.on("stop", () => pads.clear());
+
+  // ---- Save four bars of the groove as a MIDI file or as audio (the app asks before saving). ----
+  function groove(bars = 4) {
+    // The clock's 16th swing pushes every other sixteenth up to a third of a sixteenth later.
+    const late = (swing.value / 100) * 0.25 / 3;
+    const events = [];
+    for (let bar = 0; bar < bars; bar++) {
+      pads.value.forEach((row, r) => row.forEach((value, step) => {
+        if (value) events.push({ beat: bar * 4 + step * 0.25 + (step % 2 ? late : 0), drum: DRUMS[r], velocity: value === 2 ? 1 : 0.55 });
+      }));
+    }
+    return lab.patterns.pattern(events, { beats: bars * 4 });
+  }
+
+  async function saveGroove(type, button) {
+    const bpm = Math.round(lab.clock.bpm);
+    const pattern = groove();
+    button.disabled = true;
+    $("save-status").textContent = type === "wav" ? "Recording the groove…" : "";
+    try {
+      const data = type === "midi"
+        ? lab.notation.toMidi(pattern, { bpm, title: "Groove Pads" })
+        : await lab.render.wav({ seconds: pattern.beats * 60 / bpm + 1, bpm, instruments: ["drums"] }, (sound, passage) => passage.play(pattern));
+      const { saved, name } = await lab.export({ name: `Groove at ${bpm} BPM`, type, data });
+      $("save-status").textContent = saved ? `Saved ${name}.` : "Not saved.";
+    } catch (error) {
+      $("save-status").textContent = `Couldn't save: ${error.message}`;
+    } finally {
+      button.disabled = false;
+    }
+  }
+  $("save-midi").addEventListener("click", (event) => saveGroove("midi", event.currentTarget));
+  $("save-wav").addEventListener("click", (event) => saveGroove("wav", event.currentTarget));
 
   pads.addEventListener("change", persist);
   swing.addEventListener("input", () => { lab.clock.setSwing(swing.value / 100, "16n"); persist(); });

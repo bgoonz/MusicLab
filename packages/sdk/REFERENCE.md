@@ -25,6 +25,7 @@ own: the SDK pieces share one clock, one audio engine and one look, and they wor
 | **The musician's own audio or video file** (MP3, M4A, WAV, MP4, MOV…) to slow down, loop, transpose | `lab.media` | `"media"` |
 | Presets from a routine, results, bringing back missed items | `lab.settings`, `lab.result`, `lab.review` | — |
 | Saving progress | `lab.save`, `lab.load` | — |
+| **Giving the musician a file**: MIDI, WAV audio of a passage, MusicXML, ABC, SVG, PNG, CSV, text | `lab.export`, `lab.notation.toMidi`, `lab.render.wav` | `"export"` |
 | Ready-made controls: play button, tempo, beats, pads, keyboard, fretboard, staff, score, tuner, pitch trace | `<lab-*>` elements | — |
 
 Tools never fetch, download or embed media themselves (no network, no `<iframe>`): the app shows
@@ -44,7 +45,7 @@ older, smaller versions of these two; they still work, but new tools use `lab.vi
   "description": "One or two sentences.",
   "category": "Metronome",          // Metronome | Play-along | Rhythm | Ear training | Technique | Sight-reading | Theory
   "instructions": "Optional: how to practice with it.",
-  "permissions": [],                // optional: "microphone", "midi", "video", "media"
+  "permissions": [],                // optional: "microphone", "midi", "video", "media", "export"
   "excerpt": true,                  // optional: the tool can use a passage of real music (lab.excerpt)
   "settings": [                     // optional: what a routine can preset (see lab.settings)
     { "key": "bpm", "label": "Tempo", "type": "number", "default": 80, "min": 40, "max": 200, "unit": "BPM" }
@@ -535,6 +536,8 @@ const bar = Array.from({ length: 4 }, () => rng.pick(cells));   // same passage 
   marks, playhead and `hide` as their notes. Choosing the string, bends, slides and hammer-ons
   aren't drawn yet. `lab.notation.tablature(tab, { tuning, capo })` gives the raw abcjs option for
   `lab.notation.render`.
+- **MIDI files:** `lab.notation.toMidi(notes, { bpm, meter, instrument, title })` gives the bytes of
+  a Standard MIDI File to save with `lab.export`. See [`lab.export`](#labexport-saving-files).
 
 ## `lab.mic`: hearing the player
 
@@ -756,6 +759,67 @@ Persist JSON (≤ 100 KB) per tool and per user. `save` replaces what was there,
 resolves to the saved value or `null`. Save at meaningful moments (a new best score, a
 changed setting), not on every frame. More than 10 calls per second are rejected.
 
+## `lab.export`: saving files
+
+A tool can hand the musician a file it made: a MIDI file of a groove, a WAV of a backing track, a
+chart, a practice log. Declare `"export"` in the manifest `permissions`. The app asks "Save
+*Groove 3.mid*?" every time, so call it from a button the musician pressed, never on load or in a
+loop (after a Cancel the app waits a little longer before it will ask again).
+
+```js
+const { saved, name } = await lab.export({ name: "Groove 3", type: "midi", data: lab.notation.toMidi(groove, { bpm: 96 }) });
+status.textContent = saved ? `Saved ${name}.` : "Not saved.";
+```
+
+| `type` | `data` | Saved as |
+|---|---|---|
+| `"midi"` | bytes from `lab.notation.toMidi` | `.mid` |
+| `"wav"` | bytes from `lab.render.wav` | `.wav` |
+| `"png"` | PNG bytes (`Uint8Array`) | `.png` |
+| `"musicxml"`, `"abc"`, `"svg"`, `"csv"`, `"txt"` | text (or UTF-8 bytes) | `.musicxml`, `.abc`, `.svg`, `.csv`, `.txt` |
+
+- At most 24 MB. Binary types are checked (a MIDI file starts with `MThd`, a WAV with `RIFF…WAVE`),
+  and SVG can't contain scripts or event handlers.
+- `name` is a suggestion: the app removes folders and odd characters and always adds the type's own
+  extension, so `"Groove 3"` becomes `Groove 3.mid`. `name` in the result is what it was saved as.
+- One question at a time; `saved` is `false` when the musician cancels. Errors (a wrong type, an
+  empty or oversized file) reject with a message you can show.
+
+### `lab.notation.toMidi(notes, options)`
+
+`notes` is a pattern (`lab.patterns.*`), pattern events (`{ beat, duration?, pitch | drum | chord,
+velocity? }`) or the same items as `lab.notation.staff` (`["C4", "E4:2", ["C4","E4","G4"], null]`).
+Options: `bpm` (default 120), `meter` (`"4/4"`), `instrument` (an SDK instrument name or a General
+MIDI program, default piano), `title`, and `length` for staff items. Drum events go to channel 10
+with General MIDI drum notes. For several tracks:
+
+```js
+lab.notation.toMidi({ bpm: 100, tracks: [
+  { notes: lab.patterns.grooves.rock.repeat(4) },
+  { notes: bassLine, instrument: "electric-bass", name: "Bass" },
+] });
+```
+
+### `lab.render.wav(options, play)`: a passage as audio
+
+Plays a passage into a file instead of the speakers, faster than real time, with the same
+instruments as `lab.sound`. The callback gets its own sound engine and a `passage` helper, and
+schedules everything from time 0; it must not wait on anything (timers, clicks, the clock).
+
+```js
+const groove = lab.patterns.grooves.funk.repeat(4);
+const wav = await lab.render.wav({ seconds: 11, bpm: 92, instruments: ["drums", "electric-bass"] }, (sound, passage) => {
+  passage.play(groove);                                         // a pattern from beat 0 (or { beat: 4 })
+  sound.note("E2", "2n", passage.beat(0), { instrument: "electric-bass" });
+});
+await lab.export({ name: "Funk at 92", type: "wav", data: wav });
+```
+
+Options: `seconds` (at most `lab.render.maxSeconds`, 120), `bpm` (for `passage.beat(n)` and
+`passage.play`), `instruments` (sampled instruments or `"drums"` to load first; ones the tool
+already loaded are included, others use their synth stand-in) and `sampleRate` (44100). One render
+at a time. The result is 16-bit stereo PCM.
+
 ## `lab.settings`: presets from a routine
 
 Musicians save drills in routines ("Today's Practice") with exact settings. Declare the settings a
@@ -800,6 +864,7 @@ lab.result({
   reps: 6,                                         // clean reps, cycles or runs
   measurements: { "average ms off": 23, "top BPM": 112 }, // up to 10 named numbers
   missed: ["minor 6th ascending", "F#"],          // items to review later (≤ 30)
+  correctItems: ["major 3rd ascending", "Bb"],    // items answered right (≤ 60): they move up a review box
 });
 ```
 
@@ -824,10 +889,10 @@ color: buttons with class `lab-correct` or `lab-wrong` show ✓ or ✗ and are r
 ## `lab.review`: bring back what was missed
 
 Quiz-like tools (intervals, chords, notes) should help the player with what they keep missing. Set
-`"review": true` in the manifest, report misses with `lab.result({ missed: [...] })` using labels
-you can parse again, and read `lab.review`: the items this drill missed in recent sessions, most
-missed first, in your own words. It's empty unless a routine asks for review. Ask those items more
-often, for example half the time:
+`"review": true` in the manifest, report misses with `lab.result({ missed: [...] })` and what the
+player got right with `lab.result({ correctItems: [...] })`, using labels you can parse again, and
+read `lab.review`: the items due for review, in your own words. It's empty unless a routine asks for
+review. Ask those items more often, for example half the time:
 
 ```js
 const REVIEW = INTERVALS.filter((i) => lab.review.includes(i.name));
@@ -835,6 +900,17 @@ function next() {
   current = REVIEW.length && lab.random.chance(0.5) ? lab.random.pick(REVIEW) : lab.random.pick(pool);
 }
 ```
+
+**Spaced repetition** (Leitner boxes) comes with no extra code once a tool reports `correctItems`:
+the app keeps every reported item in a box from 1 to 5. A miss puts it in box 1, due again
+straight away; each session it's reported right moves it up a box, and it waits longer (box 2: a
+day, box 3: three days, box 4: a week, box 5: 16 days). An item first reported right starts in box
+2. `lab.review` lists the items due now, lowest box first (at most 12). Report an item in `missed`
+or in `correctItems`, not both; if it's in both, the miss counts.
+
+`lab.review.items` has the same items with their state: `{ item, box, due, seen, misses }` (`due`
+and `seen` are milliseconds since 1970, as `Date.now()`), for example to say "Box 2" on a card.
+Tools that report only `missed` get what they missed most in their last five sessions, all in box 1.
 
 ## UI components
 

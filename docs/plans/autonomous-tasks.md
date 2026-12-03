@@ -74,7 +74,7 @@ Each runs in its own worktree and branch; the coordinator merges and ships with 
 26. **Done** (branch `claude/backing-styles-resume-0f1033`, not deployed; nobody has listened to the new grooves). **Backing styles, the rest** ([timing 2](../proposals/sdk-timing-and-sound.md#2-richer-backing-styles-ireal-pro-band-in-a-box)):
     per-section style changes in `lab.band({ chart })`, gospel and a few more grooves/comping, walking lines
     beyond chord tones; plus meter changes in the tempo map (timing, carried over). SDK only.
-27. **Saving and exporting files** ([tool data 1](../proposals/sdk-tool-data-and-host-bridge.md#1-saving-and-exporting-files-9-surveyed-tools)):
+27. **Done** (branch `claude/file-export-resume-a21aff`). **Saving and exporting files** ([tool data 1](../proposals/sdk-tool-data-and-host-bridge.md#1-saving-and-exporting-files-9-surveyed-tools)):
     `lab.export({ name, type, data })` with a host confirmation ("Save *Groove 3.mid*?"), `lab.notation.toMidi`,
     and an offline render to WAV. Protocol, SDK and host.
 28. **Done** (branch `claude/arch-docs-dec3-11eeda`). **Code-architecture docs for 3 December:** the drill timer's `activity` message, `lab.tuning.set` and the
@@ -85,7 +85,7 @@ Each runs in its own worktree and branch; the coordinator merges and ships with 
 
 Tasks 26 and 27 were restarted from their partial work. Each task below runs in its own worktree.
 
-29. **Spaced repetition on `lab.review`** ([tool data 4](../proposals/sdk-tool-data-and-host-bridge.md#4-spaced-repetition-on-top-of-labreview-an-opening)):
+29. **Done** (branch `claude/file-export-resume-a21aff`). **Spaced repetition on `lab.review`** ([tool data 4](../proposals/sdk-tool-data-and-host-bridge.md#4-spaced-repetition-on-top-of-labreview-an-opening)):
     due dates and Leitner boxes, `lab.result({ correctItems })`. Host plus SDK; after task 27, same session.
 30. **Done** (ec388cc). **Markers and named loops** ([media 2](../proposals/sdk-media-and-recording.md#2-markers-and-named-loops-transcribe-amazing-slow-downer-apple-report-bet-3))
     on `lab.media` and `lab.video`, saved with the recording or per video. Host player plus SDK.

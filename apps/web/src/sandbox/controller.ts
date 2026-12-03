@@ -17,7 +17,11 @@ import {
   type VideoControl,
   type VideoState,
   jsonByteLength,
+  prepareExport,
   resolveSettings,
+  type ExportFile,
+  type ExportResult,
+  type ReviewItem,
   type HostToSandbox,
   type Excerpt,
   type SessionResult,
@@ -88,13 +92,22 @@ export interface SandboxOptions {
   storageKey?: string;
   /** Preset values for the tool's declared settings (e.g. from a routine). */
   settings?: SettingValues | null;
-  /** Items to bring back, for tools that declare "review": true. */
-  review?: string[] | null;
+  /**
+   * Items to bring back, for tools that declare "review": true: plain words, or items with their
+   * review box and due date (spaced repetition, services/review.ts).
+   */
+  review?: readonly (string | ReviewItem)[] | null;
   /** Starting values from the musician's preferences (e.g. { bpm: 90 }), used where nothing else is set. */
   defaults?: SettingValues | null;
   /** A passage the musician chose, given to tools that declare "excerpt": true. */
   excerpt?: Excerpt | null;
   onEvent: (event: SandboxEvent) => void;
+  /**
+   * Offer a file the tool asked to save (lab.export), already checked and safely named. The app shows
+   * its own confirmation and downloads the file only if the musician says Save; resolves to whether
+   * it was saved. Without it, a tool can't save files here.
+   */
+  saveFile?: (file: ExportFile) => Promise<boolean>;
   /** How often to ping the tool and how long it may stay silent before it is killed. */
   watchdog?: { intervalMs: number; timeoutMs: number };
   /** How long the sandbox may take to boot. */
@@ -125,6 +138,8 @@ export class SandboxController {
   #sizeWindow = { start: 0, count: 0 };
   #timers: number[] = [];
   #input: InputBroker | null = null;
+  /** A file the musician is being asked about; one at a time, so a tool can't queue up dialogs. */
+  #exporting = false;
   /** While measuring latency for the tool, its own microphone would hear the clicks; hold its attacks back. */
   #calibrating: AbortController | null = null;
   /** A new latency measured anywhere on this device reaches a running tool that listens. */
@@ -332,7 +347,7 @@ export class SandboxController {
           theme: this.#options.theme,
           ...this.#presetSettings(),
           ...this.#defaultSettings(),
-          ...(this.#options.tool.manifest.review && this.#options.review?.length ? { review: this.#options.review.slice(0, 30) } : {}),
+          ...this.#review(),
           ...this.#inputLatency(),
           ...(this.#options.tool.manifest.excerpt && this.#options.excerpt ? { excerpt: this.#options.excerpt } : {}),
         });
@@ -372,6 +387,15 @@ export class SandboxController {
       }
     }
   };
+
+  /** What to bring back, as words (every sandbox reads them) and, when known, with boxes and due dates. */
+  #review(): { review?: string[]; reviewItems?: ReviewItem[] } {
+    const given = this.#options.review?.slice(0, 30);
+    if (!this.#options.tool.manifest.review || !given?.length) return {};
+    const review = given.map((entry) => (typeof entry === "string" ? entry : entry.item));
+    const items = given.filter((entry): entry is ReviewItem => typeof entry !== "string");
+    return { review, ...(items.length === given.length ? { reviewItems: items } : {}) };
+  }
 
   /** Preference defaults for the settings the tool declares (only keys it has, checked by the SDK too). */
   #defaultSettings(): { defaults?: SettingValues } {
@@ -468,6 +492,24 @@ export class SandboxController {
         if (!parsed.success) return respond(false, undefined, `Invalid ${permission} control.`);
         this.#options.onEvent({ kind: "media-control", command: parsed.data });
         return respond(true);
+      }
+      if (method === "file.export") {
+        // Needs "export" in the manifest, and the app asks the musician about every file in its own dialog.
+        if (!this.#options.tool.manifest.permissions.includes("export")) {
+          return respond(false, undefined, 'This tool needs "export" in its manifest permissions to save files.');
+        }
+        const prepared = prepareExport(params);
+        if (!prepared.ok) return respond(false, undefined, prepared.error);
+        if (!this.#options.saveFile) return respond(false, undefined, "Saving files isn't available here.");
+        if (this.#exporting) return respond(false, undefined, "Already asking to save a file. Wait for the musician to answer.");
+        this.#exporting = true;
+        try {
+          const saved = await this.#options.saveFile(prepared.file);
+          const result: ExportResult = { saved: saved && this.#status !== "stopped", name: prepared.file.name };
+          return respond(true, result);
+        } finally {
+          this.#exporting = false;
+        }
       }
       if (method === "input.start" || method === "input.stop") {
         const parsed = InputRequestSchema.safeParse(params);

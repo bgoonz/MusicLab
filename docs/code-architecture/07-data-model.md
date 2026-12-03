@@ -115,8 +115,12 @@ interface SessionRecord extends OwnedRecord {
 }
 ```
 
-`recentMissed()` reads the last 5 sessions *of that tool, from any routine*, counts how often each
-item was missed, and returns the most-missed first. That becomes `lab.review`.
+`dueReview()` (`services/review.ts`) replays every session *of that tool, from any routine*, as
+Leitner boxes: a missed item goes to box 1, each `correctItems` report moves it up a box (box 2
+waits a day, 3 three days, 4 a week, 5 sixteen days). The items due now, lowest box first, become
+`lab.review` (with `reviewItems` in the init message giving each one's box and due date). Nothing
+extra is stored. A tool that has never reported `correctItems` gets `recentMissed()` as before: the
+most-missed items of its last 5 sessions.
 
 ### Calendar
 

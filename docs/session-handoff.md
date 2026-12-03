@@ -61,8 +61,6 @@ _Last updated: 3 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Nobody. **File export and spaced repetition** (tasks 27 and 29) are finished on `claude/file-export-resume-a21aff`
-  (`1400052`, `0aef79f`, `c556e34`) and **not merged**: the person chose to merge the other five first.
 
 ## Open tasks
 
@@ -133,6 +131,8 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
   `"C#4"`, `{ flats: true }` gives `"Db4"`. Older templates that call `Note.fromMidi` directly still get flats.
 - **`hidden` doesn't hide an element a tool styles with `display`** (`lab-keyboard` is `display: block` in the
   base stylesheet, a `.pads { display: grid }` too). New templates add `[hidden] { display: none !important; }`.
+- **Run `npm ci` in a new worktree:** without its own `node_modules`, `@practice-lab/*` imports resolve to the
+  main checkout's packages, so tests and typecheck quietly use the wrong code.
 - **In a worktree without `apps/web/.env.local`**, `public.spec.ts` "posting asks you to sign in" fails: with no
   Firebase the local community store lets anyone post. Run that test from the main checkout.
 
@@ -171,6 +171,28 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 3 December 2026 · Bryan / Mac, desktop app (file-export: tasks 27 and 29)
+
+- **Task 27, saving files** (`1400052`): `lab.export({ name, type, data })` behind a new `"export"` manifest
+  permission. The host checks every request (`protocol/src/export.ts`: 8 allowed types, format signatures, no
+  scripts in SVG, 24 MB cap, a clean name with the type's own extension), asks "Save *Groove at 92 BPM.mid*?" in
+  its own dialog (one at a time; each Cancel in a row doubles the pause before it asks again, up to a minute),
+  and downloads only on Save (`sandbox/save-file.ts`). `lab.notation.toMidi` (Standard MIDI Files from
+  patterns, events or staff items), `lab.render.wav` (offline render with the SDK's instruments; decoded
+  samples are now shared between sound engines). Groove Pads has Save MIDI / Save audio. Badge, intro text,
+  `REFERENCE.md` and the builder prompt updated. Brought over the earlier `file-export-c50a9c` work (that
+  folder is untouched and can be removed).
+- **Task 29, spaced repetition** (`0aef79f`): `lab.result({ correctItems })`; the routine player works out
+  Leitner boxes from the session history (`services/review.ts`, nothing new stored) and brings back what's
+  due, lowest box first; `lab.review.items` gives box and due date, and the recap says what moved up a box.
+  Tools that only report `missed` keep the old behaviour. The init message carries boxes in a new
+  `reviewItems` field so an older deployed sandbox still boots. Interval Ear and the Spaced-Repetition Quiz
+  report `correctItems` (the quiz keeps its own deck, so it didn't get simpler).
+- **Deploy order:** sandbox and app together; the Worker only needs redeploying for the new builder prompt.
+- Checked: typecheck, all unit tests (incl. Worker), Playwright sandbox, templates, media and today on spare
+  ports (four timing tests flaked once under heavy machine load, then passed on repeat). Not checked: saving on a real phone (iOS Safari downloads), Firefox.
+- Not pushed, deployed or merged. Branch `claude/file-export-resume-a21aff`.
 
 ### 3 December 2026 · Bryan / Mac, desktop app (coordinator: merge group G)
 

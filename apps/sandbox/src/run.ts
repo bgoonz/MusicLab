@@ -9,6 +9,7 @@ import {
   type InputEvent,
   type RequestMethod,
   type Excerpt,
+  type ReviewItem,
   type SettingValues,
   type Theme,
   type Tool,
@@ -152,8 +153,9 @@ document.addEventListener("securitypolicyviolation", (event) => {
 let nextRequestId = 1;
 const pending = new Map<number, { resolve: (value: unknown) => void; reject: (error: Error) => void }>();
 
-// Measuring latency plays clicks for several seconds, and may wait for a microphone prompt.
-const REQUEST_TIMEOUTS: Partial<Record<RequestMethod, number>> = { "latency.calibrate": 60_000 };
+// Measuring latency plays clicks for several seconds, and may wait for a microphone prompt; saving a
+// file waits for the musician to answer the app's "Save …?" dialog.
+const REQUEST_TIMEOUTS: Partial<Record<RequestMethod, number>> = { "latency.calibrate": 60_000, "file.export": 600_000 };
 
 function request(method: RequestMethod, params?: unknown): Promise<unknown> {
   const id = nextRequestId++;
@@ -204,7 +206,7 @@ function reportResult(message: SandboxToHost) {
   }, Math.max(0, wait));
 }
 
-function runTool(tool: Tool, theme: Theme, settings?: SettingValues, review?: string[], defaults?: SettingValues, inputLatencyMs?: number, excerpt?: Excerpt) {
+function runTool(tool: Tool, theme: Theme, settings?: SettingValues, review?: string[], defaults?: SettingValues, inputLatencyMs?: number, excerpt?: Excerpt, reviewItems?: ReviewItem[]) {
   applyTheme(theme);
   document.title = tool.manifest.title;
   installLab({
@@ -214,6 +216,7 @@ function runTool(tool: Tool, theme: Theme, settings?: SettingValues, review?: st
     settings,
     defaults,
     review,
+    reviewItems,
     inputLatencyMs,
     excerpt,
     report: (result) => reportResult({ type: "result", result }),
@@ -275,7 +278,7 @@ window.addEventListener("message", (event: MessageEvent<unknown>) => {
       if (started) return;
       started = true;
       hostOrigin = event.origin;
-      runTool(message.tool, message.theme, message.settings, message.review, message.defaults, message.inputLatencyMs, message.excerpt);
+      runTool(message.tool, message.theme, message.settings, message.review, message.defaults, message.inputLatencyMs, message.excerpt, message.reviewItems);
       break;
     case "ping":
       send({ type: "pong", id: message.id });

@@ -159,6 +159,52 @@ test("ignores a flood of messages past the overall budget", async ({ page }) => 
   await expect(toolFrame(page).locator("#ok")).toHaveText("still here");
 });
 
+test("saving a file needs the export permission, an allowed type and the musician's yes", async ({ page }) => {
+  // Raw requests, as a tool could post them past the SDK; the tool reads the app's answers itself.
+  const probe = (permissions: string[]) => toolFile(`export-${permissions.length}`, `
+    <pre id="out"></pre>
+    <script>
+      const answers = {};
+      window.addEventListener("message", (event) => {
+        if (event.data?.type === "response" && event.data.id >= 9000) {
+          answers[event.data.id] = event.data.ok ? JSON.stringify(event.data.result) : event.data.error;
+          document.getElementById("out").textContent = JSON.stringify(answers);
+        }
+      });
+      const ask = (id, params) => window.parent.postMessage({ type: "request", id, method: "file.export", params }, "*");
+      window.ask = ask;
+      ask(9001, { name: "a", type: "exe", data: "MZ" });
+      ask(9002, { name: "a", type: "midi", data: "MThd" });
+      lab.export({ name: "a", type: "txt", data: "hi" }).catch((error) => { answers.sdk = error.message; document.getElementById("out").textContent = JSON.stringify(answers); });
+    </script>`, { permissions });
+
+  await runTool(page, probe([]));
+  const out = toolFrame(page).locator("#out");
+  await expect(out).toContainText('9001":"This tool needs \\"export\\" in its manifest permissions');
+  await expect(out).toContainText('"sdk":"This tool needs \\"export\\"');
+
+  await runTool(page, probe(["export"]));
+  await expect(out).toContainText("can't save \\\"exe\\\" files");
+  await expect(out).toContainText("must be bytes");
+  // The SDK's own request reaches the app's dialog, with the type's extension added.
+  const dialog = page.getByTestId("confirm-dialog");
+  await expect(dialog.getByRole("heading")).toHaveText("Save a.txt?");
+  await expect(dialog).toContainText("wants to save a text file (2 bytes) to your device");
+  // One question at a time: a second request while it's open is refused.
+  await toolFrame(page).locator("#out").evaluate(() => (window as unknown as { ask: (id: number, params: unknown) => void }).ask(9003, { name: "../../evil.exe", type: "txt", data: "x" }));
+  await expect(out).toContainText("Already asking to save a file");
+  await page.getByTestId("confirm-cancel").click();
+  await expect(dialog).toHaveCount(0);
+  // After the pause that follows a Cancel, a folder in the name is removed.
+  await page.waitForTimeout(2_100);
+  await toolFrame(page).locator("#out").evaluate(() => (window as unknown as { ask: (id: number, params: unknown) => void }).ask(9004, { name: "../../evil.exe", type: "txt", data: "x" }));
+  await expect(dialog.getByRole("heading")).toHaveText("Save evil.exe.txt?");
+  const download = page.waitForEvent("download");
+  await page.getByTestId("confirm-ok").click();
+  expect((await download).suggestedFilename()).toBe("evil.exe.txt");
+  await expect(out).toContainText('9004":"{\\"saved\\":true,\\"name\\":\\"evil.exe.txt\\"}');
+});
+
 test("persists saved progress between runs", async ({ page }) => {
   const counter = toolFile("counter", `
     <output id="n"></output>
