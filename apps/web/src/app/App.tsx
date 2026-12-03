@@ -1,6 +1,6 @@
-import { lazy, Suspense, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, type ReactNode } from "react";
 import { useFeature, type UnfinishedFeature } from "./features";
-import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from "react-router";
+import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigationType } from "react-router";
 import { LessonPage } from "../lessons/LessonPage";
 import { LessonsPage } from "../lessons/LessonsPage";
 import { NewLessonPage } from "../lessons/NewLessonPage";
@@ -60,6 +60,22 @@ function Footer() {
   );
 }
 
+/**
+ * A link or button that opens another page starts it at the top, as a normal website would; without
+ * this, a page opened from far down a long one (routine Play from the Calendar, on a phone) kept the
+ * old scroll position. Back and forward ("POP") are left to the browser, which restores the position,
+ * and so are links to a part of a page (a hash) and changes to the same page's query.
+ */
+function ScrollToTop() {
+  const { pathname, hash } = useLocation();
+  const navigationType = useNavigationType();
+  useEffect(() => {
+    if (navigationType !== "POP" && !hash) window.scrollTo(0, 0);
+    // Only a new page counts, not a new hash or query on the same one.
+  }, [pathname]);
+  return null;
+}
+
 /** A page of an unfinished feature: "Not found" until its flag is switched on (app/features.ts). */
 function Unfinished({ feature, children }: { feature: UnfinishedFeature; children: ReactNode }) {
   return useFeature(feature) ? <>{children}</> : <NotFound />;
@@ -82,6 +98,7 @@ export function App({ platform }: { platform: Platform }) {
       <ThemeProvider>
         <AiProvider>
           <BrowserRouter>
+            <ScrollToTop />
             <div className={`${c("app")} app`}>
               <Sidebar />
               <div className={c("app-main")}>
