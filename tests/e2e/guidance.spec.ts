@@ -22,6 +22,7 @@ test("each page has a tip that explains it and links what it works with", async 
 
 test("tips can be hidden one page at a time, brought back, or turned off", async ({ page }) => {
   await page.goto("/calendar");
+  await page.getByTestId("page-tip-toggle").click();
   await page.getByTestId("page-tip-hide").click();
   await expect(page.getByTestId("page-tip")).toHaveCount(0);
   await page.reload();

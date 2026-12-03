@@ -4,7 +4,7 @@
 @media (min-width: 961px) and (min-height: 501px) {
   .app { background: linear-gradient(to right, var(--side-bg) 235px, var(--side-line) 235px, var(--side-line) 236px, var(--bg) 236px); }
 }
-.app-main { min-width: 0; min-height: 100vh; display: flex; flex-direction: column; }
+.app-main { min-width: 0; min-height: 100vh; display: flex; flex-direction: column; position: relative; }
 .app-main > footer { margin-top: auto; }
 /* In a flex column a centred page (margin: 0 auto) would shrink to its content; make it fill, up to its max-width. */
 .app-main > main { width: 100%; }
