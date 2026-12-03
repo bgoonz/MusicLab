@@ -61,6 +61,8 @@ _Last updated: 3 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- Bryan / Mac, desktop app (file export, task 27, branch `claude/file-export-c50a9c`): `packages/protocol` (export message), `packages/sdk` (`lab.export`, `notation.toMidi`, WAV render), `apps/web/src/sandbox`, `ToolFrame.tsx`, permission badges, a template's Export button, `REFERENCE.md`, `prompt.ts`.
+
 - Bryan / Mac, desktop app (architecture docs, task 28): `docs/code-architecture/`; own worktree, branch
   `claude/arch-docs-dec3-11eeda`.
 
