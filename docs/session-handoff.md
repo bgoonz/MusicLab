@@ -71,6 +71,8 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 - Bryan / Mac, desktop app (release session): testing the noteName branch in a scratch worktree, full checks on merged `main`, then push and deploy with the person's OK; edits only this file.
 
+- **Mobile app plan** (Bryan / Mac, desktop app): research and planning only, no code. New `docs/plans/mobile-app*.md`; links in `docs/README.md`, `docs/roadmap.md` and this file.
+
 
 
 
