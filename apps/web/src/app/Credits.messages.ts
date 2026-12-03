@@ -66,6 +66,7 @@ export const BILLING = {
       purchase: "Credit pack",
       usage: "AI request",
       relay: "Live-lesson relay, 1 hour",
+      help: "Page help question",
       refundFailed: "Refund didn't go through; credits restored",
       refund: "Refunded to your card",
       grant: "Added by Practice Lab",

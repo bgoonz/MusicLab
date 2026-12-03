@@ -123,7 +123,7 @@ export class CreditLedger {
         .prepare(
           `INSERT INTO credit_holds (id, uid, amount_micro, created_at) SELECT ?1, ?2, ?3, ?4
            WHERE EXISTS (SELECT 1 FROM credit_accounts WHERE uid = ?2 AND balance_micro - reserved_micro >= ?3)
-             AND (?5 = 0 OR NOT EXISTS (SELECT 1 FROM credit_holds WHERE uid = ?2 AND settled_at IS NULL AND substr(id, 1, 5) <> 'turn:'))`,
+             AND (?5 = 0 OR NOT EXISTS (SELECT 1 FROM credit_holds WHERE uid = ?2 AND settled_at IS NULL AND substr(id, 1, 5) NOT IN ('turn:', 'help:')))`,
         )
         .bind(hold.id, hold.uid, hold.amountMicro, hold.now, hold.exclusive ? 1 : 0),
       this.db

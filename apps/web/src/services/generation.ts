@@ -62,7 +62,7 @@ export function browserGenerator(apiKey: string): ToolGenerator {
 }
 
 /** POST to the API server and read its newline-delimited JSON events until `done` returns a result. */
-async function postStream<E extends { type: string }, R>(
+export async function postStream<E extends { type: string }, R>(
   path: string,
   body: unknown,
   signal: AbortSignal,

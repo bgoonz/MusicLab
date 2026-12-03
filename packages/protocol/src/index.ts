@@ -13,3 +13,6 @@ export * from "./youtube";
 export * from "./video";
 export * from "./media";
 export * from "./issues";
+export * from "./guide";
+export * from "./glossary";
+export * from "./help";

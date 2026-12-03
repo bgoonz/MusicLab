@@ -3,6 +3,8 @@ import {
   digestLesson,
   failureMessage,
   generateTool,
+  answerHelp,
+  buildSiteGuide,
   planPractice,
   summarizeTemplates,
   type ChatModel,
@@ -11,6 +13,8 @@ import {
 import {
   DigestLessonRequestSchema,
   GenerateRequestSchema,
+  HELP_HIDDEN_PATHS,
+  HelpRequestSchema,
   PlannerRequestSchema,
   describeIssues,
   type FreeOffer,
@@ -20,6 +24,7 @@ import {
   type Effort,
   type FreeTier,
   type GenerateEvent,
+  type HelpEvent,
   type PlannerEvent,
 } from "@practice-lab/protocol";
 import { Hono, type Context } from "hono";
@@ -169,6 +174,8 @@ export function createFreeApp(deps: FreeAppDeps) {
   const now = deps.now ?? (() => new Date());
   const newId = deps.newId ?? (() => crypto.randomUUID());
   const templates = summarizeTemplates(deps.sources.templates);
+  // The page help's site guide: the same for everyone, so OpenRouter caches it.
+  const siteGuide = buildSiteGuide(templates, { hidden: HELP_HIDDEN_PATHS });
 
   /** With App Check on (decision 15), money only moves for requests from the real app. */
   async function appChecked(c: Context<Env>) {
@@ -478,6 +485,11 @@ export function createFreeApp(deps: FreeAppDeps) {
     work: (tier: FreeTier, chat: ChatModel, signal: AbortSignal, send: (event: E) => Promise<unknown>) => Promise<{ title: string; outputHash?: string }>,
     failure: string,
     requested: { model?: string; effort?: Effort } | undefined,
+    /**
+     * For page help: a fixed model, a smaller hold, an id prefix for its holds, and not exclusive
+     * (help may run while a build does). Builds, lessons and the planner leave this out.
+     */
+    options: { model?: string; effort?: Effort; holdUsd?: number; maxTokens?: number; prefix?: string; exclusive?: boolean; noCredits?: string } = {},
   ) {
     const ledger = deps.ledger!;
     const uid = c.get("uid");
@@ -485,20 +497,21 @@ export function createFreeApp(deps: FreeAppDeps) {
     if ((await deps.upstream?.())?.level === "out") {
       return c.json({ error: PAID_LIMIT, code: "paid_limit" }, 503);
     }
-    const holdId = newId();
-    const holdMicro = toMicro(config.billing.holdUsd);
-    const held = await ledger.hold({ id: holdId, uid, amountMicro: holdMicro, now: now().getTime(), exclusive: true });
+    const holdId = `${options.prefix ?? ""}${newId()}`;
+    const holdUsd = options.holdUsd ?? config.billing.holdUsd;
+    const holdMicro = toMicro(holdUsd);
+    const held = await ledger.hold({ id: holdId, uid, amountMicro: holdMicro, now: now().getTime(), exclusive: options.exclusive ?? true });
     if (!held.ok && held.reason === "busy") return c.json({ error: "Another paid request of yours is still running. Wait for it to finish.", code: "busy" }, 429);
     if (!held.ok) {
-      return c.json({ error: "You've used your free AI and don't have enough credits for this request. Buy credits in Settings, or add your own OpenRouter key.", code: "no_credits" }, 402);
+      return c.json({ error: options.noCredits ?? "You've used your free AI and don't have enough credits for this request. Buy credits in Settings, or add your own OpenRouter key.", code: "no_credits" }, 402);
     }
     const allowed = config.billing.paidModels;
-    const model = requested?.model && allowed.includes(requested.model) ? requested.model : allowed[0] ?? config.tiers[0]!.model;
-    const tier: FreeTier = { model, effort: requested?.effort ?? "medium", builds: 0 };
+    const model = options.model ?? (requested?.model && allowed.includes(requested.model) ? requested.model : allowed[0] ?? config.tiers[0]!.model);
+    const tier: FreeTier = { model, effort: options.effort ?? requested?.effort ?? "medium", builds: 0 };
     c.header("X-Paid", "1");
     return respond(c, tier, work, failure, holdMicro, async (outcome, costMicro) => {
       await ledger.settle({ id: holdId, costMicro, upstreamMicro: costMicro, ok: outcome.ok, now: now().getTime() });
-    }, { stopAtUsd: config.billing.holdUsd / 2, maxTokens: config.billing.paidMaxTokens }, deps.paidChat ?? deps.chat, true);
+    }, { stopAtUsd: holdUsd / 2, maxTokens: options.maxTokens ?? config.billing.paidMaxTokens }, deps.paidChat ?? deps.chat, true);
   }
 
   /** Stream the work's events, then settle what it cost however it ended. */
@@ -589,6 +602,26 @@ export function createFreeApp(deps: FreeAppDeps) {
       await send({ type: "plan", plan, usage });
       return { title: "Planner" };
     }, "Planning failed", undefined, { model: read.data.model, effort: read.data.effort });
+  });
+
+  // Page help (docs/plans/page-help-chat.md): the "?" chat. Paid with credits only, never the free
+  // allowance: one fixed model, a small hold, a daily limit, and help holds never block (or wait for)
+  // a build that's running.
+  app.post("/free/help", bodyLimit({ maxSize: 64 * 1024 }), async (c) => {
+    const read = await body(c, HelpRequestSchema);
+    if ("response" in read) return read.response;
+    const uid = c.get("uid");
+    if (!billingFor(uid) || !deps.ledger) return c.json({ error: "Page help uses credits, which aren't available yet.", code: "help_needs_credits" }, 402);
+    const prefix = "help:";
+    if ((await deps.ledger.countHolds(uid, prefix, now().getTime() - 86_400_000)) >= config.help.dailyMax) {
+      return c.json({ error: "You've asked a lot of questions today. Page help is back tomorrow; the written tip is always there.", code: "help_daily_limit" }, 429);
+    }
+    const help = config.help;
+    return paidRun<HelpEvent>(c, async (tier, chat, signal, send) => {
+      const { text, usage } = await answerHelp(read.data, { chat, model: tier.model, guide: siteGuide, maxTokens: help.maxTokens, signal, onEvent: (event) => void send(event) });
+      await send({ type: "answer", text, usage });
+      return { title: "Page help" };
+    }, "The help couldn't answer", undefined, { model: help.model, effort: help.effort, holdUsd: help.holdUsd, maxTokens: help.maxTokens, prefix, exclusive: false, noCredits: "Page help uses credits, and you don't have enough. Add credits in Settings › Plan & billing." });
   });
 
   // The publish-time check (decision 7): a low-cost model reads a tool before it's published. Paid

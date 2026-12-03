@@ -40,6 +40,7 @@ import { PaidLimitNotice } from "./PaidLimitNotice";
 import { AiOffRibbon } from "./AiOffRibbon";
 import { AnnouncementBanner } from "./AnnouncementBanner";
 import { PageTip } from "./PageTip";
+import { HelpPanel } from "../help/HelpPanel";
 
 const c = classes(styles);
 
@@ -132,6 +133,7 @@ export function App({ platform }: { platform: Platform }) {
                 <Route path="*" element={<NotFound />} />
               </Routes>
               <PaidLimitNotice />
+              <HelpPanel />
               <AiOffRibbon />
               <Footer />
               </div>

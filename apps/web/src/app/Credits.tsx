@@ -74,7 +74,7 @@ export async function requestCreditRefund(idToken: string | null, reason: "reque
 function describe(entry: HistoryEntry) {
   switch (entry.kind) {
     case "purchase": return T.activity.kinds.purchase;
-    case "usage": return entry.ref?.startsWith("turn:") ? T.activity.kinds.relay : T.activity.kinds.usage;
+    case "usage": return entry.ref?.startsWith("turn:") ? T.activity.kinds.relay : entry.ref?.startsWith("help:") ? T.activity.kinds.help : T.activity.kinds.usage;
     case "refund": return entry.amountMicro > 0 ? T.activity.kinds.refundFailed : T.activity.kinds.refund;
     case "grant": return T.activity.kinds.grant;
     default: return entry.note ? entry.note[0]!.toUpperCase() + entry.note.slice(1) : T.activity.kinds.other;

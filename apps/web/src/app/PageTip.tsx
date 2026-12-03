@@ -4,6 +4,8 @@ import { useServices } from "./services";
 import { useUserSettings } from "./settings";
 import { useHiddenPaths } from "./features";
 import { tipFor } from "./tour";
+import { useHelpOffered } from "../help/HelpPanel";
+import { openHelp } from "../help/store";
 
 /**
  * The tip for each page: what the page is for, how to use it, and the features it works with. It's a
@@ -19,6 +21,8 @@ export function PageTip() {
   const tip = tipFor(pathname, { aiOff: settings.aiOff, signedIn: !user.isGuest, hidden });
   const [pinned, setPinned] = useState(false);
   const [hovered, setHovered] = useState(false);
+  const [question, setQuestion] = useState("");
+  const helpOffered = useHelpOffered();
   const ref = useRef<HTMLElement>(null);
   const open = pinned || hovered;
 
@@ -88,6 +92,32 @@ export function PageTip() {
                 ))}
               </ul>
             </div>
+          )}
+          {helpOffered && (
+            <form
+              className="page-tip-ask"
+              data-testid="page-tip-ask"
+              onSubmit={(event) => {
+                event.preventDefault();
+                openHelp(question);
+                setQuestion("");
+                setPinned(false);
+                setHovered(false);
+              }}
+            >
+              <label className="sr-only" htmlFor="page-tip-question">Ask about this page</label>
+              <input
+                id="page-tip-question"
+                value={question}
+                placeholder="Ask about this page…"
+                maxLength={2000}
+                data-testid="page-tip-question"
+                // Typing keeps the tip open even when the pointer moves away.
+                onFocus={() => setPinned(true)}
+                onChange={(event) => setQuestion(event.target.value)}
+              />
+              <button type="submit" data-testid="page-tip-ask-send">Ask</button>
+            </form>
           )}
           <p className="small page-tip-foot">
             <Link to="/guides" data-testid="page-tip-start">How everything fits together →</Link>

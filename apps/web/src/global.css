@@ -247,6 +247,18 @@ a.button.disabled { opacity: 0.5; pointer-events: none; }
 }
 
 
+/* Page help (help/HelpPanel.tsx): wide screens make room for the panel; "Show me" pulses a control. */
+@media (min-width: 1100px) {
+  :root[data-help="open"] .app { padding-right: 360px; }
+}
+/* The "I hate AI" corner would cover the panel's Ask button; page help is AI, so it steps aside. */
+:root[data-help="open"] [data-ai-ribbon] { display: none; }
+.page-tip-ask { display: flex; gap: 6px; }
+.page-tip-ask input { flex: 1; min-width: 0; }
+.help-highlight { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 6px; animation: help-pulse 0.8s ease-in-out 3; }
+@keyframes help-pulse { 50% { outline-color: transparent; } }
+@media (prefers-reduced-motion: reduce) { .help-highlight { animation: none; } }
+
 /* Native sliders, checkboxes and radios in the theme colour. */
 input[type="range"], input[type="checkbox"], input[type="radio"], progress { accent-color: var(--accent); }
 

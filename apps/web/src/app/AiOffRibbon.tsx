@@ -13,7 +13,7 @@ export function AiOffRibbon() {
   const off = settings.aiOff;
   const label = off ? "AI is off. Turn AI features back on" : "I hate AI: turn off every AI feature";
   return (
-    <div className={c("corner")}>
+    <div className={c("corner")} data-ai-ribbon>
       <button
         type="button"
         role="switch"

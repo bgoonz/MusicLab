@@ -52,6 +52,11 @@ export interface FreeConfig {
     upstreamLowUsd: number;
     upstreamStopUsd: number;
   };
+  /**
+   * Page help (docs/plans/page-help-chat.md): the "?" chat, paid with credits only. One fixed model
+   * chosen here, a small hold per question, and a daily limit per account.
+   */
+  help: { model: string; effort: FreeTier["effort"]; holdUsd: number; dailyMax: number; maxTokens: number };
 }
 
 export function readConfig(env: Record<string, unknown>): FreeConfig {
@@ -92,7 +97,19 @@ export function readConfig(env: Record<string, unknown>): FreeConfig {
       upstreamLowUsd: number("UPSTREAM_LOW_USD", 20),
       upstreamStopUsd: number("UPSTREAM_STOP_USD", 5),
     },
+    help: {
+      model: String(env.HELP_MODEL ?? "").trim() || "anthropic/claude-haiku-5.5",
+      effort: helpEffort(String(env.HELP_EFFORT ?? "low")),
+      holdUsd: number("HELP_HOLD_USD", 0.0715),
+      dailyMax: number("HELP_DAILY_MAX", 60),
+      maxTokens: number("HELP_MAX_TOKENS", 1500),
+    },
   };
+}
+
+function helpEffort(text: string): FreeTier["effort"] {
+  if (!(EFFORTS as readonly string[]).includes(text)) throw new Error("HELP_EFFORT must be an effort level");
+  return text as FreeTier["effort"];
 }
 
 /** "model:effort" (effort last, since a model id can contain a colon); the backup model, on low effort, when unset. */

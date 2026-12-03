@@ -9,6 +9,7 @@ import styles from "./ToolFrame.module.css";
 import { VideoPanel } from "./VideoPanel";
 import { MediaPanel } from "./MediaPanel";
 import { MicTiming, judgesTiming } from "./MicTiming";
+import { addToolForHelp, noteToolError, removeToolForHelp, updateToolForHelp } from "../help/context";
 
 const c = classes(styles);
 
@@ -85,6 +86,23 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
   const [mediaOffer, setMediaOffer] = useState<{ offer: MediaOffer; mode: "audio" | "media" } | null>(null);
   const [mediaCommands, setMediaCommands] = useState<{ id: number; command: MediaControl }[]>([]);
   const commandId = useRef(0);
+  // What page help knows about this tool (its frame can't be read): manifest, presets, errors.
+  const helpId = useRef<string | null>(null);
+  useEffect(() => {
+    const id = addToolForHelp({ manifest: tool.manifest, presets: settingsKey ? (JSON.parse(settingsKey) as SettingValues) : null, listening: [], failure: null, errors: [] });
+    helpId.current = id;
+    return () => {
+      removeToolForHelp(id);
+      helpId.current = null;
+    };
+  }, [tool, settingsKey]);
+  useEffect(() => {
+    if (!helpId.current) return;
+    updateToolForHelp(helpId.current, {
+      listening: (Object.keys(listening) as InputSource[]).filter((source) => listening[source]),
+      failure: failure ? `${FAILURE_TITLES[failure.status] ?? failure.status}${failure.reason ? `: ${failure.reason}` : ""}` : null,
+    });
+  }, [listening, failure]);
 
   useEffect(() => {
     if (!container.current) return;
@@ -108,6 +126,7 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
       excerpt: excerptKey ? (JSON.parse(excerptKey) as Excerpt) : null,
       defaults: JSON.parse(defaultsKey) as SettingValues,
       onEvent: (event) => {
+        if (helpId.current && (event.kind === "error" || (event.kind === "console" && event.level === "error"))) noteToolError(helpId.current, event.message);
         if (event.kind === "status" && FAILURE_TITLES[event.status]) setFailure({ status: event.status, reason: event.reason });
         if (event.kind === "input") setListening((current) => ({ ...current, [event.source]: event.active }));
         if (event.kind === "status" && FAILURE_TITLES[event.status]) {

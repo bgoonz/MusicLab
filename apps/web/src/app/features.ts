@@ -13,6 +13,8 @@ export const UNFINISHED = {
   profiles: ["/discover", "/u", "/profile", "/posts"],
   /** Your audio (phase 16): needs a saved audio library that tools can use too. */
   audio: ["/audio"],
+  /** Page help, the "?" chat paid with credits (docs/plans/page-help-chat.md): owns no pages. */
+  help: [],
 } as const;
 
 export type UnfinishedFeature = keyof typeof UNFINISHED;

@@ -89,3 +89,21 @@ describe("help wording matches the sidebar", () => {
     expect(new Set(terms).size).toBe(terms.length);
   });
 });
+
+describe("page help's sidebar", () => {
+  it("matches the real sidebar", async () => {
+    const { SIDEBAR } = await import("@practice-lab/protocol");
+    const plain = (items: readonly { to: string; label: string }[]) => items.map(({ to, label }) => ({ to, label }));
+    expect(plain(SIDEBAR.main)).toEqual(plain(MAIN_NAV));
+    expect(plain(SIDEBAR.more)).toEqual(plain(MORE_NAV));
+    expect(plain(SIDEBAR.foot)).toEqual(plain(FOOT_NAV));
+  });
+});
+
+describe("page help's hidden pages", () => {
+  it("match the unfinished features' pages", async () => {
+    const { HELP_HIDDEN_PATHS } = await import("@practice-lab/protocol");
+    const { UNFINISHED } = await import("./features");
+    expect([...HELP_HIDDEN_PATHS].sort()).toEqual(Object.values(UNFINISHED).flat().sort());
+  });
+});
