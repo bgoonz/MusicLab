@@ -32,7 +32,7 @@ _Last updated: 2 December 2026._
   $15/month limit); paid AI runs on a separate key (`OPENROUTER_PAID_KEY`). ⚠️ the paid key "MusicLabPaidAutoTopUp" (`OPENROUTER_PAID_KEY`) has a **$300 total** limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
 - **Git:** work happens on `main`, pushed to GitHub on 2 December with the UI redesign. Push only when the person asks.
-- **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from `cc0424f` (2 December, 02:20 UTC; `f534817`, the ribbon/footer fix, not yet) on 2 December (all
+- **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from `5d6ed62` (3 December, 02:25 UTC; includes `f534817`, the ribbon/footer fix. `91cf676` "Minor fixes" only adds stray "… 2"/"… 3" duplicate files and is not deployed) on 2 December (all
   committed work incl. the media SDK templates and pages), built from a clean `git worktree` so other sessions'
   uncommitted work stayed out. `/deploy-meta.json` shows the deployed commit.
 - **Worker** (`practice-lab-free`, Cloudflare): deployed 2 December from `cc0424f` (version `0f0fbd46`; adds the `paid_limit` code):
