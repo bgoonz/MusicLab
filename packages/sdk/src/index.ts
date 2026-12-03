@@ -12,6 +12,7 @@ import {
   type ExportResult,
   type InputEvent,
   type RequestMethod,
+  type ReviewItem,
   type SessionResult,
   type SettingValue,
   type ToolManifest,
@@ -82,12 +83,21 @@ export interface LabHost {
   report?(result: SessionResult): void;
   /** Items to bring back, when the host asks for review. */
   review?: readonly string[] | null;
+  /** The same items with their review box and due date, from hosts that keep them. */
+  reviewItems?: readonly ReviewItem[] | null;
   /** This device's measured microphone latency in ms (applied to lab.mic times). */
   inputLatencyMs?: number | null;
   /** A passage the musician chose, for tools with "excerpt": true in the manifest. */
   excerpt?: Excerpt | null;
   /** Tell the host the tool started or stopped making music (the routine player's drill timer). */
   activity?(source: ActivitySource, active: boolean): void;
+}
+
+/** What lab.review is: the words to bring back, with their boxes as `items` (box 1 when the host didn't say). */
+function reviewList(words: readonly string[], scheduled: readonly ReviewItem[]) {
+  const byItem = new Map(scheduled.map((entry) => [entry.item, entry]));
+  const items = Object.freeze(words.map((item) => Object.freeze({ ...(byItem.get(item) ?? { item, box: 1 }) })));
+  return Object.freeze(Object.assign([...words], { items }));
 }
 
 /** lab.sound methods that make a sound; each one tells the host the tool is playing. */
@@ -244,11 +254,12 @@ function createLab(host: LabHost) {
     }),
 
     /**
-     * Items the player missed recently that a routine asks this tool to bring back, in the same
-     * words the tool reported them in lab.result({ missed }). Empty when there's nothing to review.
-     * Tools that support it set "review": true in the manifest and ask these items more often.
+     * Items a routine asks this tool to bring back, in the same words the tool reported them in
+     * lab.result({ missed, correctItems }): the ones due for review, lowest box first. Empty when
+     * there's nothing to review. Tools that support it set "review": true in the manifest and ask
+     * these items more often. `lab.review.items` has each one's Leitner box (1–5) and due date.
      */
-    review: Object.freeze([...(host.manifest.review ? host.review ?? [] : [])]),
+    review: reviewList(host.manifest.review ? host.review ?? [] : [], host.reviewItems ?? []),
 
     /**
      * A passage of real music the musician imported (MusicXML) and chose for this tool, or null.
@@ -259,7 +270,8 @@ function createLab(host: LabHost) {
     /**
      * Report how this session is going, for the practice recap and history. Call it whenever the
      * tally changes; each report replaces the previous one. All fields are optional:
-     * { summary, attempts, correct, reps, measurements: { name: number }, missed: [ "item" ] }.
+     * { summary, attempts, correct, reps, measurements: { name: number }, missed: [ "item" ],
+     * correctItems: [ "item" ] }. Missed items go back to review box 1; correct ones move up a box.
      */
     result(result: SessionResult): void {
       const parsed = SessionResultSchema.safeParse(result);

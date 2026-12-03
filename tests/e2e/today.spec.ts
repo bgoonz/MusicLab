@@ -114,6 +114,9 @@ test("what a drill missed comes back the next time the routine runs", async ({ p
   await expect(frame.locator("#direction")).toHaveValue("up", { timeout: 15_000 });
   const sandbox = page.frames().find((f) => f.url().includes("/run"))!;
   expect(await sandbox.evaluate(() => (window as unknown as { lab: { review: string[] } }).lab.review)).toEqual([`${missed} ascending`]);
+  // With its review box: a miss starts in box 1, due straight away.
+  expect(await sandbox.evaluate(() => (window as unknown as { lab: { review: { items: unknown[] } } }).lab.review.items))
+    .toEqual([expect.objectContaining({ item: `${missed} ascending`, box: 1, misses: 1 })]);
 
   // Practice it this time (a drill left within a second counts as skipped).
   await frame.getByRole("button", { name: "Start" }).click();

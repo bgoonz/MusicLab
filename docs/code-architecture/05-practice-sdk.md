@@ -46,7 +46,7 @@ unit-tested in plain Node.
 | `lab.media` | The musician's own audio/video file in the app's player: speed with pitch kept, transpose, focus filter, A–B loop, gap, speed trainer, mirror |
 | `lab.youtube`, `lab.audio` | Older single-purpose versions of the two above, kept for existing tools |
 | `lab.settings` | Values a routine preset, or the musician's preferences |
-| `lab.review` | Items to bring back that this drill missed recently |
+| `lab.review` | Items due for review (Leitner boxes from `missed` and `correctItems`); `.items` has box and due date |
 | `lab.result(...)` | Report the session tally for the recap and history |
 | `lab.announce(...)` | A polite screen-reader status line |
 | `lab.save` / `lab.load` | Per-tool JSON storage, ≤ 100 KB |
@@ -225,5 +225,5 @@ default. **A tool can never receive a setting value it did not declare**, and th
 both the host side (`SandboxController`) and the SDK side.
 
 `lab.review` is only populated when the manifest says `"review": true`, is capped at 30 items of
-60 characters, and uses the tool's own wording from `lab.result({ missed })` — so the loop closes
-without any shared vocabulary between the app and the tool.
+60 characters, and uses the tool's own wording from `lab.result({ missed, correctItems })` — so the
+loop closes without any shared vocabulary between the app and the tool.

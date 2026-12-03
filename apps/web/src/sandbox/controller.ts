@@ -21,6 +21,7 @@ import {
   resolveSettings,
   type ExportFile,
   type ExportResult,
+  type ReviewItem,
   type HostToSandbox,
   type Excerpt,
   type SessionResult,
@@ -91,8 +92,11 @@ export interface SandboxOptions {
   storageKey?: string;
   /** Preset values for the tool's declared settings (e.g. from a routine). */
   settings?: SettingValues | null;
-  /** Items to bring back, for tools that declare "review": true. */
-  review?: string[] | null;
+  /**
+   * Items to bring back, for tools that declare "review": true: plain words, or items with their
+   * review box and due date (spaced repetition, services/review.ts).
+   */
+  review?: readonly (string | ReviewItem)[] | null;
   /** Starting values from the musician's preferences (e.g. { bpm: 90 }), used where nothing else is set. */
   defaults?: SettingValues | null;
   /** A passage the musician chose, given to tools that declare "excerpt": true. */
@@ -343,7 +347,7 @@ export class SandboxController {
           theme: this.#options.theme,
           ...this.#presetSettings(),
           ...this.#defaultSettings(),
-          ...(this.#options.tool.manifest.review && this.#options.review?.length ? { review: this.#options.review.slice(0, 30) } : {}),
+          ...this.#review(),
           ...this.#inputLatency(),
           ...(this.#options.tool.manifest.excerpt && this.#options.excerpt ? { excerpt: this.#options.excerpt } : {}),
         });
@@ -383,6 +387,15 @@ export class SandboxController {
       }
     }
   };
+
+  /** What to bring back, as words (every sandbox reads them) and, when known, with boxes and due dates. */
+  #review(): { review?: string[]; reviewItems?: ReviewItem[] } {
+    const given = this.#options.review?.slice(0, 30);
+    if (!this.#options.tool.manifest.review || !given?.length) return {};
+    const review = given.map((entry) => (typeof entry === "string" ? entry : entry.item));
+    const items = given.filter((entry): entry is ReviewItem => typeof entry !== "string");
+    return { review, ...(items.length === given.length ? { reviewItems: items } : {}) };
+  }
 
   /** Preference defaults for the settings the tool declares (only keys it has, checked by the SDK too). */
   #defaultSettings(): { defaults?: SettingValues } {

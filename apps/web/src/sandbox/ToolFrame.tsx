@@ -1,4 +1,4 @@
-import { settingDefaultsFromPreferences, type Excerpt, type InputSource, type MediaControl, type MediaOffer, type SettingValues, type Theme, type Tool, type Video, type VideoControl } from "@practice-lab/protocol";
+import { settingDefaultsFromPreferences, type Excerpt, type ReviewItem, type InputSource, type MediaControl, type MediaOffer, type SettingValues, type Theme, type Tool, type Video, type VideoControl } from "@practice-lab/protocol";
 import { useUserSettings } from "../app/settings";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { SANDBOX_ORIGIN } from "../config";
@@ -23,8 +23,8 @@ interface ToolFrameProps {
   storageKey?: string;
   /** Preset values for the tool's declared settings. Changing them restarts the tool. */
   settings?: SettingValues | null;
-  /** Items to bring back (for tools with "review": true). Changing them restarts the tool. */
-  review?: string[] | null;
+  /** Items to bring back (for tools with "review": true), as words or with review boxes. Changing them restarts the tool. */
+  review?: readonly (string | ReviewItem)[] | null;
   /** A passage for tools with "excerpt": true. Changing it restarts the tool. */
   excerpt?: Excerpt | null;
   onEvent?: (event: SandboxEvent) => void;
@@ -130,7 +130,7 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
       progress,
       ...(storageKey ? { storageKey } : {}),
       settings: settingsKey ? (JSON.parse(settingsKey) as SettingValues) : null,
-      review: reviewKey ? (JSON.parse(reviewKey) as string[]) : null,
+      review: reviewKey ? (JSON.parse(reviewKey) as (string | ReviewItem)[]) : null,
       excerpt: excerptKey ? (JSON.parse(excerptKey) as Excerpt) : null,
       defaults: JSON.parse(defaultsKey) as SettingValues,
       saveFile: createExportGate({

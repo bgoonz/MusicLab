@@ -79,6 +79,24 @@ export function resolveSettings(fields: readonly SettingField[], values?: Record
 /** Items a tool is asked to bring back (things recently missed), in the tool's own words. */
 export const ReviewItemsSchema = z.array(z.string().trim().min(1).max(60)).max(30);
 
+/**
+ * One item to bring back, with its spaced-repetition state (Leitner boxes 1–5): box 1 is due again
+ * straight away; each correct answer (lab.result({ correctItems })) moves it up a box and it waits
+ * longer. Times are milliseconds since 1970.
+ */
+export const ReviewItemSchema = z.object({
+  item: z.string().trim().min(1).max(60),
+  box: z.number().int().min(1).max(5),
+  /** When it became due. */
+  due: z.number().finite().optional(),
+  /** When the tool last reported it. */
+  seen: z.number().finite().optional(),
+  /** How many sessions it was missed in. */
+  misses: z.number().int().min(0).max(1_000_000).optional(),
+});
+export type ReviewItem = z.infer<typeof ReviewItemSchema>;
+export const ReviewScheduleSchema = z.array(ReviewItemSchema).max(30);
+
 /** What a tool reports about a practice session with lab.result(). Each report replaces the last. */
 export const SessionResultSchema = z.object({
   /** One line for the recap, e.g. "18 of 20 intervals, best streak 9". */
@@ -93,5 +111,7 @@ export const SessionResultSchema = z.object({
     .refine((m) => !m || Object.keys(m).length <= 10, "at most 10 measurements"),
   /** Items to review later, e.g. ["minor 6th ascending", "F#"]. */
   missed: z.array(z.string().trim().min(1).max(60)).max(30).optional(),
+  /** Items answered right this session, in the same words: each moves up a review box (lab.review). */
+  correctItems: z.array(z.string().trim().min(1).max(60)).max(60).optional(),
 });
 export type SessionResult = z.infer<typeof SessionResultSchema>;

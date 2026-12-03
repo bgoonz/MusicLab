@@ -10,11 +10,11 @@ import {
   formatSeconds,
   loadDrillTool,
   newSession,
-  recentMissed,
   suggestPickUp,
   type DrillOutcome,
   type RoutineRecord,
 } from "../services/routines";
+import { dueReview, type ScheduledItem } from "../services/review";
 import { READY_TIMER, drillTimer, timerCounting, timerStatus, type DrillTimer } from "../services/drill-timer";
 import { usePageMeta } from "../app/page-meta";
 import { classes } from "../app/classes";
@@ -59,8 +59,8 @@ export function PlayRoutinePage() {
   const navigate = useNavigate();
   const [routine, setRoutine] = useState<RoutineRecord | null | undefined>(undefined);
   const [drillTools, setDrillTools] = useState<(Tool | null)[]>([]);
-  /** Per drill: what to bring back this time. */
-  const [reviews, setReviews] = useState<string[][]>([]);
+  /** Per drill: what to bring back this time, with each item's review box. */
+  const [reviews, setReviews] = useState<ScheduledItem[][]>([]);
   const [index, setIndex] = useState(0);
   const [phase, setPhase] = useState<"practice" | "recap">("practice");
   // The current drill's timer waits until its tool starts playing (or Start drill is pressed).
@@ -89,7 +89,7 @@ export function PlayRoutinePage() {
       }
       setSeconds(found.drills.map(() => 0));
       const [loadedTools, history] = await Promise.all([Promise.all(found.drills.map((d) => loadDrillTool(d.source, tools))), sessions.list()]);
-      setReviews(found.drills.map((d, i) => (loadedTools[i]?.manifest.review && d.review !== false ? recentMissed(history, d.source) : [])));
+      setReviews(found.drills.map((d, i) => (loadedTools[i]?.manifest.review && d.review !== false ? dueReview(history, d.source) : [])));
       setDrillTools(loadedTools);
     });
   }, [routineId, routines, tools, sessions]);
@@ -138,7 +138,7 @@ export function PlayRoutinePage() {
       seconds: Math.round(seconds[i] ?? 0),
       skipped: skipped.has(d.id) || (seconds[i] ?? 0) < 1,
       result: results[d.id] ?? null,
-      ...(reviews[i]?.length ? { reviewed: reviews[i] } : {}),
+      ...(reviews[i]?.length ? { reviewed: reviews[i]!.map((item) => item.item) } : {}),
     }));
 
   function advance(skip: boolean) {
@@ -201,7 +201,13 @@ export function PlayRoutinePage() {
                   Brought back: {o.reviewed.join(", ")}.{" "}
                   {(() => {
                     const still = o.reviewed.filter((item) => o.result?.missed?.includes(item));
-                    return still.length ? <>Still tricky: {still.join(", ")}.</> : o.result ? <>None of them missed this time.</> : null;
+                    const known = o.reviewed.filter((item) => o.result?.correctItems?.includes(item) && !still.includes(item));
+                    return (
+                      <>
+                        {still.length ? <>Still tricky: {still.join(", ")}. </> : o.result ? <>None of them missed this time. </> : null}
+                        {known.length ? <>Moved up a box: {known.join(", ")}.</> : null}
+                      </>
+                    );
                   })()}
                 </p>
               ) : null}
@@ -256,7 +262,7 @@ export function PlayRoutinePage() {
           <p className={c("crumbs")}><Link to="/calendar">Calendar</Link> / {routine.title}</p>
           <h1 data-testid="drill-title">{tool?.manifest.title ?? drill!.title}</h1>
           <p className={c("muted small")}>Drill {index + 1} of {routine.drills.length}{drill!.goal ? <> · <strong>Goal:</strong> {drill!.goal}</> : null}</p>
-          {reviews[index]?.length ? <p className={c("small review-note")} data-testid="review-note">Bringing back: {reviews[index]!.join(", ")}</p> : null}
+          {reviews[index]?.length ? <p className={c("small review-note")} data-testid="review-note">Bringing back: {reviews[index]!.map((item) => item.item).join(", ")}</p> : null}
         </div>
         <div className={c("play-timer")}>
           <span className={c(`clock${timeUp ? " over" : ""}${counting ? "" : " waiting"}`)} data-testid="drill-timer">

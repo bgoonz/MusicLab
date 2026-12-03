@@ -9,6 +9,7 @@ import {
   type InputEvent,
   type RequestMethod,
   type Excerpt,
+  type ReviewItem,
   type SettingValues,
   type Theme,
   type Tool,
@@ -205,7 +206,7 @@ function reportResult(message: SandboxToHost) {
   }, Math.max(0, wait));
 }
 
-function runTool(tool: Tool, theme: Theme, settings?: SettingValues, review?: string[], defaults?: SettingValues, inputLatencyMs?: number, excerpt?: Excerpt) {
+function runTool(tool: Tool, theme: Theme, settings?: SettingValues, review?: string[], defaults?: SettingValues, inputLatencyMs?: number, excerpt?: Excerpt, reviewItems?: ReviewItem[]) {
   applyTheme(theme);
   document.title = tool.manifest.title;
   installLab({
@@ -215,6 +216,7 @@ function runTool(tool: Tool, theme: Theme, settings?: SettingValues, review?: st
     settings,
     defaults,
     review,
+    reviewItems,
     inputLatencyMs,
     excerpt,
     report: (result) => reportResult({ type: "result", result }),
@@ -276,7 +278,7 @@ window.addEventListener("message", (event: MessageEvent<unknown>) => {
       if (started) return;
       started = true;
       hostOrigin = event.origin;
-      runTool(message.tool, message.theme, message.settings, message.review, message.defaults, message.inputLatencyMs, message.excerpt);
+      runTool(message.tool, message.theme, message.settings, message.review, message.defaults, message.inputLatencyMs, message.excerpt, message.reviewItems);
       break;
     case "ping":
       send({ type: "pong", id: message.id });

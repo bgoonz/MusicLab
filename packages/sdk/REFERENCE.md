@@ -796,6 +796,7 @@ lab.result({
   reps: 6,                                         // clean reps, cycles or runs
   measurements: { "average ms off": 23, "top BPM": 112 }, // up to 10 named numbers
   missed: ["minor 6th ascending", "F#"],          // items to review later (≤ 30)
+  correctItems: ["major 3rd ascending", "Bb"],    // items answered right (≤ 60): they move up a review box
 });
 ```
 
@@ -820,10 +821,10 @@ color: buttons with class `lab-correct` or `lab-wrong` show ✓ or ✗ and are r
 ## `lab.review`: bring back what was missed
 
 Quiz-like tools (intervals, chords, notes) should help the player with what they keep missing. Set
-`"review": true` in the manifest, report misses with `lab.result({ missed: [...] })` using labels
-you can parse again, and read `lab.review`: the items this drill missed in recent sessions, most
-missed first, in your own words. It's empty unless a routine asks for review. Ask those items more
-often, for example half the time:
+`"review": true` in the manifest, report misses with `lab.result({ missed: [...] })` and what the
+player got right with `lab.result({ correctItems: [...] })`, using labels you can parse again, and
+read `lab.review`: the items due for review, in your own words. It's empty unless a routine asks for
+review. Ask those items more often, for example half the time:
 
 ```js
 const REVIEW = INTERVALS.filter((i) => lab.review.includes(i.name));
@@ -831,6 +832,17 @@ function next() {
   current = REVIEW.length && lab.random.chance(0.5) ? lab.random.pick(REVIEW) : lab.random.pick(pool);
 }
 ```
+
+**Spaced repetition** (Leitner boxes) comes with no extra code once a tool reports `correctItems`:
+the app keeps every reported item in a box from 1 to 5. A miss puts it in box 1, due again
+straight away; each session it's reported right moves it up a box, and it waits longer (box 2: a
+day, box 3: three days, box 4: a week, box 5: 16 days). An item first reported right starts in box
+2. `lab.review` lists the items due now, lowest box first (at most 12). Report an item in `missed`
+or in `correctItems`, not both; if it's in both, the miss counts.
+
+`lab.review.items` has the same items with their state: `{ item, box, due, seen, misses }` (`due`
+and `seen` are milliseconds since 1970, as `Date.now()`), for example to say "Box 2" on a card.
+Tools that report only `missed` get what they missed most in their last five sessions, all in box 1.
 
 ## UI components
 

@@ -5,7 +5,7 @@ import { ExcerptSchema } from "./excerpt";
 import { AudioStateSchema } from "./audio";
 import { MediaStateSchema } from "./media";
 import { VideoStateSchema } from "./video";
-import { ReviewItemsSchema, SessionResultSchema, SettingValuesSchema } from "./settings";
+import { ReviewItemsSchema, ReviewScheduleSchema, SessionResultSchema, SettingValuesSchema } from "./settings";
 
 /**
  * Messages between the host app (parent window) and the sandbox (iframe).
@@ -77,6 +77,11 @@ export const InitMessage = z.object({
   defaults: SettingValuesSchema.optional(),
   /** Items to bring back, from what this drill missed recently (only for tools with "review": true). */
   review: ReviewItemsSchema.optional(),
+  /**
+   * The same items with their review box and due date (spaced repetition). A separate field, so a
+   * sandbox from before it ignores it and still gets `review`.
+   */
+  reviewItems: ReviewScheduleSchema.optional(),
   /** This device's measured microphone latency in ms (the calibration bar above tools that listen), applied to mic times. */
   inputLatencyMs: z.number().int().min(-500).max(500).optional(),
   /** A passage the musician chose, for tools with "excerpt": true. */
