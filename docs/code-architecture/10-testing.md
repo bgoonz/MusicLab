@@ -21,19 +21,19 @@ origins from `tests/e2e/origins.ts`, never a hard-coded port.
 `templates/*.test.ts`, in the **node** environment — there is no jsdom. Anything needing a DOM is
 tested through Playwright instead.
 
-62 test files / 405 tests on 3 December 2026. That includes the Worker's 8 files (70 tests), which
+77 test files / 505 tests on 3 December 2026. That includes the Worker's 8 files (77 tests), which
 the handoff also runs on their own with `cd apps/worker && npx vitest run`. Grouped by what
 they protect:
 
 | Area | Files | What they pin down |
 |---|---|---|
 | Protocol | `protocol.test.ts`, `settings.test.ts`, `user-settings.test.ts` | Tool file round-trips, manifest validation, setting resolution, settings defaulting |
-| SDK (pure) | `position`, `patterns`, `voicings`, `excerpt`, `input/analysis`, `input/match` | Bar/beat maths, pattern transforms, voice leading, MusicXML→ABC, pitch/onset detection, scoring |
-| Generator | `generator`, `lesson`, `planner` | The retry loop, extraction, digest and planner parsing — all with a **fake `ChatModel`**, never a network call |
-| Web services | `tools`, `data`, `move`, `lessons`, `routines`, `calendar`, `community`, `rank`, `analytics` | Versioning, export/import, resumable migration, review selection, ISO weeks, ratings, community ranking, counters |
-| Web features | `excerpts/musicxml`, `lessons/transcript`, `library/seo` | MusicXML parsing (with real fixtures), VTT/SRT stripping, SEO copy |
+| SDK (pure) | `position`, `patterns`, `voicings`, `excerpt`, `charts`, `bass`, `tuning`, `activity`, `input/*`, `ui/*-layout`, `ui/staff-input-model` | Bar/beat maths, patterns, voice leading, MusicXML→ABC, pitch and scoring, tuning, activity reports, element layout |
+| Generator | `generator`, `lesson`, `planner`, `help` | The retry loop, extraction, digest and planner parsing — all with a **fake `ChatModel`**, never a network call |
+| Web services | `tools`, `data`, `move`, `lessons`, `routines`, `drill-timer`, `calendar`, `community`, `analytics`, `auth`, `app-check`, `protected-requests` and more | Versioning, export/import, migration, review selection, the drill timer, App Check on demand and on every guarded request |
+| Web features | `excerpts/musicxml`, `lessons/transcript`, `library/seo`, `library/templates`, `help/snapshot`, `app/sign-in-error`, `app/tour`, `hosting-csp` | Parsing, SEO copy, manifests-first templates, the page outline, sign-in wording, tips, the CSP |
 | Sandbox | `apps/sandbox/headers.test.ts` | The CSP and the generated Cloudflare `_headers` file |
-| Worker | `app.test.ts`, `feedback.test.ts` | Free-AI accounting (on `node:sqlite` standing in for D1), issue formatting, rate limits |
+| Worker | `app`, `store`, `ledger`, `stripe`, `upstream`, `moderation`, `codes`, `feedback` | Free and paid accounting (on `node:sqlite` standing in for D1), payments, issue formatting, rate limits |
 | Templates | `templates/templates.test.ts` | The template contract (below) |
 
 Two patterns worth copying:
@@ -45,9 +45,9 @@ Two patterns worth copying:
 
 ## The template contract (`templates/templates.test.ts`)
 
-527 lines of e2e plus a unit suite, because templates are *three* things at once: the starter
+A unit suite plus `templates.spec.ts`, because templates are *three* things at once: the starter
 tools users see, the AI's examples, and the SDK's integration tests. The suite asserts for each of
-the 25 files:
+the 34 files:
 
 - the manifest parses, and its `id` matches the file name;
 - no lint rule fires (no network, storage, dialogs, `eval`, external resources, `AudioContext`);
@@ -83,6 +83,8 @@ reusing already-running dev servers outside CI.
 | `generate.spec.ts` | The Workshop's generation and repair flows |
 | `library.spec.ts`, `today.spec.ts`, `calendar.spec.ts` | Library, routines, calendar and drag-and-drop |
 | `lessons.spec.ts`, `excerpts.spec.ts` | Lesson cleanup and MusicXML import |
+| `media.spec.ts`, `notation.spec.ts` | Video and media players; staff input, tab, note highway, lanes |
+| `guidance.spec.ts`, `help.spec.ts`, `resume.spec.ts` | Page tips and Guides, page help, finding your way back |
 | `input.spec.ts`, `timing.spec.ts` | Microphone/MIDI permission handling and timing accuracy |
 | `community.spec.ts`, `settings.spec.ts`, `feedback.spec.ts`, `models.spec.ts` | Those features |
 | `public.spec.ts`, `about.spec.ts` | Public pages and metadata |
@@ -97,7 +99,9 @@ Notes from experience, recorded in `docs/handoff.md`:
 - Drag tests use real mouse moves; Playwright's `dragTo` sometimes fails to start an HTML drag.
 - The community tests set `localStorage["practice-lab:community"] = "device"` so they never touch
   Firestore.
-- The whole suite runs without Firebase configured — the app falls back to fully local mode.
+- Without Firebase configured the app runs fully local. In a worktree without `apps/web/.env.local`,
+  `models.spec.ts` and the "posting asks you to sign in" test in `public.spec.ts` fail, because they need it.
+- Mic timing tests can fail when many run at once; rerun them alone before blaming a change.
 
 ## What is deliberately not tested
 

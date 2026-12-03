@@ -144,8 +144,8 @@ Both directions are discriminated unions in `packages/protocol/src/messages.ts`,
 
 - Host → sandbox: `init`, `ping`, `response`, `theme`, `input`
 - Sandbox → host: `ready`, `loaded`, `pong`, `error`, `console`, `request`, `result`, `size`,
-  `activity` (sent by the SDK when `lab.clock` starts/stops or `lab.sound` plays; the routine player's
-  drill timer follows it, together with the mic, MIDI and players the host runs itself)
+  `activity` (`source: "clock" | "sound"`, `active`; see
+  [tool activity](03-runtime-architecture.md#flow-1-running-a-tool))
 
 Requests a tool may make (`REQUEST_METHODS`): `storage.load`, `storage.save`, `input.start`,
 `input.stop`, `latency.calibrate`, `video.player`, `video.control`, `media.player`, `media.control`, and
@@ -254,5 +254,6 @@ const bottom = Math.max(body.getBoundingClientRect().bottom + scrollY,
 watched by both a `ResizeObserver` and a `MutationObserver`, batched into `requestAnimationFrame`,
 and only sent when the value changes. Measuring from the body means a tool sized to `100vh`
 reports the frame's height instead of endlessly growing it. The host caps the result at 3,000 px
-and applies it as the `--content-height` CSS variable, so on phones the page scrolls rather than
-the frame.
+and `ToolFrame` applies it as the `--content-height` CSS variable. Inside a `.tool-stage` (tool,
+practice, routine, community and running Workshop pages) the frame takes that height, so the page
+scrolls rather than the frame.

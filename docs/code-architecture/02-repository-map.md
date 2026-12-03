@@ -13,12 +13,13 @@ Music Tool/
 │   ├── protocol/         zod schemas + types shared by everything
 │   ├── sdk/              the Practice SDK (window.lab)
 │   └── generator/        OpenRouter client, prompts, validation loop
-├── templates/            25 starter tools; also the AI's examples
+├── templates/            34 starter tools; also the AI's examples
 ├── tests/e2e/            Playwright browser tests
 ├── scripts/              build, deploy, sound rendering, benchmarks, social images
+├── infra/www-redirect/   a tiny Worker: www.practicelabmusic.com → the bare domain
 ├── docs/                 roadmap, security model, this folder, ideation
 ├── bench/results/        model-comparison runs (gitignored)
-├── firebase.json         hosting rewrites + headers
+├── firebase.json         hosting rewrites + headers (with a report-only CSP)
 ├── firestore.rules       access control for every Firestore collection
 ├── firestore.indexes.json
 ├── deploy.json           public addresses of the live deployment
@@ -40,15 +41,19 @@ apps/web/
 ├── vite.config.ts             React plugin, CSS-module naming, /api proxy, bench middleware
 ├── prerender.ts               build plugin: head tags, sitemap.xml, robots.txt, analytics beacon
 ├── prerender-snapshots.ts     post-build: renders public pages in headless Chromium
+├── template-manifests.ts      Vite plugin: `x.html?lab-manifest` imports only a template's manifest
+├── hosting-csp.test.ts        keeps firebase.json's CSP in step with deploy.json
 ├── public/                    icons, manifest, social share images, Search Console file
 └── src/
-    ├── main.tsx               createRoot → <App platform={createPlatform()} />
+    ├── main.tsx               waits for Auth and the landing page's code, then renders <App>
     ├── global.css             base styles + shared utility classes
     ├── config.ts              SANDBOX_ORIGIN
     ├── app/                   shell: App, Sidebar (pages listed in nav.ts), providers, settings,
-    │                          Plan & billing (Credits), theme, AI, page tips, sign-in card, RichText
+    │                          Plan & billing (Credits), theme, AI, page tips, sign-in card and
+    │                          error wording, lazy routes, feature flags, RichText
+    ├── help/                  page help: the panel, the page-outline reader, tool context
     ├── library/               Library, Templates page, practice pages, tool cards, template match,
-    │                          SEO copy, file import/export
+    │                          template manifests and on-demand HTML, SEO copy, file import/export
     ├── tool/                  /t/:id run page, tool intro, permission badges, open counter
     ├── workshop/              /new and /t/:id/edit: AI bar (Quality), model guide, editor, console
     ├── sandbox/               ToolFrame, controller, input broker, video and media panels, mic timing
@@ -84,7 +89,11 @@ apps/web/
 | `community.ts` | `PublishedTool`, `Review`, Firestore and device implementations, rating helpers |
 | `user-settings.ts` | `SettingsRepository`, localStorage and Firestore versions, legacy migration |
 | `secrets.ts` | AES-GCM encrypted API-key storage with a non-extractable IndexedDB `CryptoKey` |
-| `generation.ts` | `ToolGenerator` interface; browser, server and free implementations; NDJSON stream reader |
+| `generation.ts` | `ToolGenerator` interface; server and free implementations; NDJSON stream reader |
+| `browser-generation.ts` | Generation with the person's own key; its own chunk, loaded on first use |
+| `help.ts` | Page help's calls to the Worker (`/free/help`) |
+| `billing.ts` | Credits, checkout and refunds through the Worker |
+| `after-startup.ts` | Puts work the first view doesn't need after load, when the browser is idle |
 | `profiles.ts` | Tiny per-account profile for the admin dashboard |
 | `analytics.ts` | Day-bucketed counters written to Firestore; `NoAnalytics` elsewhere |
 | `firebase.ts` | Reads `VITE_FIREBASE_*`, initialises app/auth/Firestore, optional GA |
@@ -140,8 +149,9 @@ This server **never runs in production** — the live site builds with `VITE_API
 
 ```
 apps/worker/
-├── src/index.ts     Workers entry: routes /feedback and /stripe/webhook, else the app
-├── src/app.ts       /free/offer, status, generate, lesson, plan, moderate, budget, upstream,
+├── src/index.ts     Workers entry: routes /feedback and /stripe/webhook, else the app; builds the
+│                    free and paid OpenRouter clients
+├── src/app.ts       /free/offer, status, generate, lesson, plan, help, moderate, budget, upstream,
 │                    checkout, credits (+ refund), practice/start|finish|verify, turn
 ├── src/store.ts     D1 accounting: conditional UPDATEs so two requests can't take the last slot
 ├── src/ledger.ts    the credit ledger: holds, settles and refunds as single atomic D1 batches
@@ -175,6 +185,8 @@ Every schema both sides of a boundary agree on.
 | `youtube.ts` | Video ID parsing and the bounded playback options |
 | `video.ts` | `lab.video`: `readVideoLink` for YouTube/TikTok/Facebook/Instagram, `VIDEO_CAPABILITIES`, player-page messages |
 | `audio.ts`, `media.ts` | `lab.audio` and `lab.media`: the app's own player for the musician's file (speed, transpose, focus filter, loops) |
+| `help.ts` | Page help's request and events, size limits, the paths of unfinished features |
+| `guide.ts`, `glossary.ts` | Page tips, workflows and the glossary, shared by the app and page help |
 | `issues.ts` | A schema failure as readable lines |
 | `user-settings.ts` | `UserSettings` with `.catch()` defaults on every field |
 | `lint.ts` | Six static rules checked on generated tool code before it ever runs |
@@ -200,8 +212,8 @@ Every schema both sides of a boundary agree on.
 | `youtube.ts`, `video.ts` | `lab.youtube` (older) and `lab.video`: offer a video through the host |
 | `audio.ts`, `media.ts` | `lab.audio` (older) and `lab.media`: the musician's own file, played by the app |
 | `charts.ts`, `bass.ts` | `lab.charts.parse` for chord charts; walking bass lines for `lab.band` |
-| `tuning.ts` | `lab.tuning`: reference pitch, temperaments, transposing instruments, solfège |
-| `activity.ts` | Tells the host when the tool starts and stops making music (the drill timer) |
+| `tuning.ts` | `lab.tuning`: reference pitch, temperaments, transposing instruments, solfège; `set()` makes them the tool's own |
+| `activity.ts` | Tells the host when the tool's clock or sound starts and stops (the drill timer) |
 | `input/mic.ts`, `input/midi.ts` | `lab.mic`, `lab.midi` — events forwarded by the host |
 | `input/analysis.ts` | Pitch detection, onset detection, MIDI parsing (also run in the app's worklet) |
 | `input/match.ts` | `lab.score.match`: early/late/missed/extra scoring |
@@ -211,6 +223,7 @@ Every schema both sides of a boundary agree on.
 | `input/time.ts` | Wall clock ↔ audio clock conversion |
 | `ui/components.ts` | `defineComponents`: registers the `<lab-*>` custom elements (one per file in `ui/elements/`) |
 | `ui/elements/*.ts` | One file per element (`keyboard.ts`, `score.ts`, …); `shared.ts` holds the base class and helpers |
+| `ui/*-layout.ts`, `ui/staff-input-model.ts` | The elements' pure arithmetic (score, pitch trace and tuner strip, note highway, lanes, staff input) |
 | `ui/styles.ts` | The base stylesheet and theme variables injected into every tool |
 | `ui/announce.ts` | `lab.announce()` — a polite screen-reader status line |
 
@@ -224,34 +237,36 @@ Every schema both sides of a boundary agree on.
 | `generate.ts` | The retry loop: generate → validate → feed problems back → retry |
 | `lesson.ts` | Lesson transcript → `LessonDigest` |
 | `planner.ts` | Calendar chat turn → `PlannerReply` with proposed actions |
+| `help.ts` | Page help: the instructions, the site guide, one answer |
 | `errors.ts` | What to tell the person when a model run fails |
 
 Runs **unchanged in three environments**: the browser (user's key), Node (`apps/server`) and
 Cloudflare Workers (`apps/worker`). That is why it only uses `fetch` and takes its documents as
 arguments rather than reading them from disk.
 
-## `templates/` — 25 starter tools
+## `templates/` — 34 starter tools
 
 Each is a complete tool file. They are simultaneously library starters, AI few-shot examples and
 integration tests for the SDK. `templates.test.ts` enforces the manifest, the sandbox lint rules,
-presettable settings, result reporting and review support.
+presettable settings, result reporting and review support. [`templates/README.md`](../../templates/README.md)
+says what each one shows.
 
 | Category | Templates |
 |---|---|
 | Metronome | `gap-click-ramp` |
-| Play-along | `chord-play-along`, `chart-play-along`, `groove-pads`, `youtube-practice`, `video-loop-practice` |
-| Rhythm | `rhythm-reading`, `silent-bar-drift`, `trade-fours` |
-| Ear training | `interval-ear`, `chord-quality-ear`, `scale-ear`, `pitch-match`, `transcribe-helper` |
-| Technique | `practice-timer`, `intonation-drone`, `intonation-long-tones`, `tuner-long-tones`, `vibrato-range-coach`, `media-speed-trainer` |
-| Sight-reading | `note-reader` |
-| Theory | `fretboard-finder`, `keyboard-note-finder`, `chord-voicing-lab`, `roman-numeral-decoder` |
+| Play-along | `chord-play-along`, `chart-play-along`, `groove-pads`, `improv-jam-tracks`, `video-loop-practice`, `wait-mode-play-along`, `youtube-practice` |
+| Rhythm | `rhythm-reading`, `silent-bar-drift`, `trade-fours`, `polyrhythm-trainer` |
+| Ear training | `interval-ear`, `chord-quality-ear`, `scale-ear`, `functional-ear`, `pitch-match`, `sing-back`, `transcribe-helper` |
+| Technique | `practice-timer`, `intonation-drone`, `intonation-long-tones`, `tuner-long-tones`, `vibrato-range-coach`, `media-speed-trainer`, `chord-change-minute` |
+| Sight-reading | `note-reader`, `note-reading-race`, `sight-reading-placement` |
+| Theory | `fretboard-finder`, `keyboard-note-finder`, `chord-voicing-lab`, `roman-numeral-decoder`, `spaced-repetition-quiz` |
 
 ## `scripts/`
 
 | Script | npm script | Purpose |
 |---|---|---|
 | `build-prod.mjs` | `build:prod` | Builds both apps with production env from `deploy.json`, writes `_headers` and `deploy-meta.json` |
-| `deploy.mjs` | `deploy:app`, `deploy:sandbox` (+ `worker`) | Build then publish to Firebase / Cloudflare Pages / Workers |
+| `deploy.mjs` | `deploy:app`, `deploy:sandbox` (+ `worker`, `rules`) | Build then publish to Firebase / Cloudflare Pages / Workers |
 | `render-sounds.ts` | `sounds` | Renders MP3s from MuseScore's MS Basic SoundFont |
 | `benchmark.ts` | `bench` | Runs the same prompts through several models, writes `bench/results/*.json` |
 | `social-images.ts` | `social-images` | Draws icons and 1200×630 share images with Playwright |

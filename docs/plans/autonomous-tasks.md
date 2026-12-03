@@ -77,7 +77,7 @@ Each runs in its own worktree and branch; the coordinator merges and ships with 
 27. **Saving and exporting files** ([tool data 1](../proposals/sdk-tool-data-and-host-bridge.md#1-saving-and-exporting-files-9-surveyed-tools)):
     `lab.export({ name, type, data })` with a host confirmation ("Save *Groove 3.mid*?"), `lab.notation.toMidi`,
     and an offline render to WAV. Protocol, SDK and host.
-28. **Code-architecture docs for 3 December:** the drill timer's `activity` message, `lab.tuning.set` and the
+28. **Done** (branch `claude/arch-docs-dec3-11eeda`). **Code-architecture docs for 3 December:** the drill timer's `activity` message, `lab.tuning.set` and the
     tuner strip, group D and F templates, plain sign-in errors, the mobile performance changes (lazy routes,
     App Check and Auth off startup). Docs only.
 

@@ -42,6 +42,10 @@ These must change together, or something breaks silently:
 | `SDK_VERSION` | every template manifest, and expect existing tools to need regenerating |
 | `RECOMMENDED_MODELS` | `apps/web/src/workshop/model-guide.ts` |
 | A new `RequestMethod` | `messages.ts`, `run.ts`, `controller.ts`, and the SDK wrapper |
+| A new page | `<Routes>` **and** `LAZY_PAGES` in `App.tsx` |
+| A new Worker request that App Check guards | spread `await appCheckHeaders()`, and list it in `services/protected-requests.test.ts` |
+| A new outside origin (script, frame, fetch) | the CSP in `firebase.json` and `apps/web/hosting-csp.test.ts` |
+| `app/features.ts` `UNFINISHED` paths | `HELP_HIDDEN_PATHS` in `protocol/src/help.ts` |
 
 ## Code conventions
 
@@ -120,18 +124,19 @@ or `<Text>` from `app/RichText.tsx`. A block is a paragraph string, `{ h2 }`, `{
 
 ## Working rules for this repository
 
-From [`docs/handoff.md`](../handoff.md), and worth repeating:
+From [`docs/session-handoff.md`](../session-handoff.md) and [`docs/handoff.md`](../handoff.md):
 
 - Don't open `.env` or `apps/web/.env.local`; test that they work instead.
 - The owner signs in to Firebase, Wrangler and the app themselves. Never handle their credentials.
-- Commit at each verified milestone. Stage files by name, never `git add -A`.
+- Claim your files in the session handoff's **In flight** list first.
+- Commit at each verified milestone. Stage files by name, never `git add -A`. Push and deploy only when asked.
 - The owner's own notes in `docs/` (roadmap, ideation) are theirs to commit.
 - Other sessions may be working in the same folder: commit only your own changes, and publish only
   from committed code.
 
 ## Known loose ends
 
-Accurate as of commit `d497c3c`:
+Accurate as of commit `a5b015a`:
 
 - **`app/` and `dist/` at the repository root** are leftovers from an unrelated earlier project.
   Untracked by git, unreferenced by any build, safe to delete.
@@ -139,5 +144,4 @@ Accurate as of commit `d497c3c`:
   already excludes `** [0-9]*` patterns from deploys, so it is not published.)
 - **Signed-in Firestore paths are not covered by the e2e suite** — it runs as a guest. The handoff
   specifically flags "saving the calendar while signed in" as not yet verified by hand.
-- **`docs/roadmap.md`** is now just a one-line pointer to the roadmap.
-- Phase 20 in the roadmap tracks the accessibility and "find and resume" work still in progress.
+- Open work is tracked in the [session handoff](../session-handoff.md) and the [roadmap](../roadmap.md).

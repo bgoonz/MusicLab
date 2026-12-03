@@ -33,6 +33,7 @@ bundle.
   "formspreeForm": "mwkydnkp",
   "cloudflareAnalyticsToken": "",
   "firebaseMeasurementId": "G-E9RXM1DZGH",
+  "appCheckSiteKey": "…",          // public reCAPTCHA Enterprise site key
   "freeApi": "https://practice-lab-free.bryan-guner5677.workers.dev"
 }
 ```
@@ -70,13 +71,14 @@ trying a production build locally.
 | `VITE_FORMSPREE_FORM` | `deploy.json.formspreeForm` | Enables the feedback form |
 | `VITE_CF_ANALYTICS_TOKEN` | `deploy.json` | Adds the cookie-free Cloudflare beacon |
 | `VITE_FIREBASE_MEASUREMENT_ID` | `deploy.json` | Google Analytics, live production only |
+| `VITE_APP_CHECK_SITE_KEY` | `deploy.json.appCheckSiteKey` | Turns on App Check; absent ⇒ no tokens |
 | `VITE_FIREBASE_*` | `apps/web/.env.local` (**never committed**) | Enables accounts; absent ⇒ fully local |
 
 ### Server-side
 
 | Variable | Where | Purpose |
 |---|---|---|
-| `OPENROUTER_API_KEY` | `.env` (dev) / Wrangler secret (Worker) | The spending key |
+| `OPENROUTER_API_KEY` | `.env` (dev) / Wrangler secret (Worker) | Generation locally; free AI and the publish check on the Worker |
 | `OPENROUTER_MODEL`, `PRACTICE_LAB_EFFORT` | `.env` | Defaults for requests that name neither |
 | `PRACTICE_LAB_APP_ORIGINS` | `.env` | Extra origins allowed to POST to the dev API |
 | `SANDBOX_ORIGIN`, `APP_ORIGINS`, `SANDBOX_OUT_DIR` | build env | Sandbox build and local server |
@@ -114,7 +116,8 @@ as `practice/{slug}/index.html`.
 Headers: `nosniff`, `strict-origin-when-cross-origin`, `X-Frame-Options: DENY`, a
 `Permissions-Policy` allowing only `microphone=(self)` and `midi=(self)`, `no-cache` for pages
 (so a deploy shows up on the next load), a day of caching for icons, and a year immutable for
-`/assets/**`.
+`/assets/**`. A `Content-Security-Policy-Report-Only` header lists the allowed outside origins; add a
+new one there and `apps/web/hosting-csp.test.ts` checks it stays in step with `deploy.json`.
 
 ## Pre-rendering and SEO
 
@@ -140,15 +143,42 @@ See [`docs/features/search-and-indexing.md`](../features/search-and-indexing.md)
 
 ```bash
 npm run deploy:sandbox            # build + wrangler pages deploy (runs from apps/sandbox)
-npm run deploy:app                # build + firebase deploy --only hosting
+npm run deploy:app                # compile the rules (dry run), build, firebase deploy --only hosting
 node scripts/deploy.mjs worker    # d1 migrations apply --remote, then wrangler deploy
-npx firebase deploy --only firestore:rules,firestore:indexes
+node scripts/deploy.mjs rules     # compile, then deploy Firestore rules and indexes
 ```
 
 `deploy.mjs` validates `firebaseProject` and `pagesProject` against `/^[a-z0-9][a-z0-9-]{0,62}$/`
 before interpolating them into shell commands.
 
 Order matters for the Worker: **migrations first, then the code that uses them.**
+
+### Deploy from a clean worktree
+
+`deploy.mjs` builds whatever is in the folder, and other sessions may have uncommitted work in the
+shared one. So publish only when asked, from a separate worktree of the pushed commit:
+
+```bash
+git worktree add --detach <a folder outside the repo> <commit>
+```
+
+Then, in that folder:
+
+1. `npm ci`. Without its own install, a worktree *inside* the repository (`.claude/worktrees/…`)
+   resolves `@practice-lab/*` to the main checkout's `packages/`, uncommitted edits included.
+2. Provide the Firebase web config (`apps/web/.env.local` or `VITE_FIREBASE_*`; never committed, and
+   sessions don't open it). Without it the built app has no accounts.
+3. Run the deploys that changed: `worker`, `sandbox`, `app`. The Worker bundles `packages/generator`,
+   `packages/protocol`, `packages/sdk/REFERENCE.md` and the templates, and the sandbox bundles the SDK,
+   so a template or SDK change usually needs more than the site.
+
+Only the app build writes `dist/deploy-meta.json` (`{ deployedAt, commit }`, from `git rev-parse` in
+that folder). Check `https://practicelabmusic.com/deploy-meta.json` afterwards. The Worker and sandbox
+have no such file; note their version and commit in the [session handoff](../session-handoff.md).
+
+Wrangler is a pinned dev dependency of `apps/worker` (`npx wrangler …`); outside that folder it needs
+`--name practice-lab-free`. The `www` redirect Worker deploys separately
+([infra/www-redirect](../../infra/www-redirect/README.md)).
 
 First-time sandbox setup needs `npx wrangler login` and, from inside `apps/sandbox`:
 `npx wrangler pages project create practice-lab-sandbox --production-branch main --force`

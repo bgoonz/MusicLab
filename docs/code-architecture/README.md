@@ -1,8 +1,8 @@
 # Practice Lab — code architecture
 
 A complete, code-derived description of this repository: what it is, how the pieces fit, where
-state lives, and what rules the code holds itself to. Written against commit `d497c3c` on branch
-`rewrite` (30 November 2026).
+state lives, and what rules the code holds itself to. First written on 30 November 2026; last checked
+against commit `a5b015a` on `main` (3 December 2026).
 
 These documents describe **what the code does today**. The [roadmap](../roadmap.md) describes what
 is planned. Where the two disagree, the code wins and this folder should be corrected.

@@ -4,8 +4,13 @@
 
 ```
 index.html → src/main.tsx
-  createRoot(#root).render(<StrictMode><App platform={createPlatform()} /></StrictMode>)
+  platform = createPlatform()
+  wait for platform.auth.ready and preloadPage(path)   (at most 4 s)
+  createRoot(#root).render(<StrictMode><App platform={platform} /></StrictMode>)
 ```
+
+Until that render, the pre-rendered page stays on screen. If a page's code is gone after a deploy
+(`vite:preloadError`), the tab reloads itself, at most once a minute.
 
 `createPlatform()` (in `app/services.tsx`) runs **once**, before React, and decides the long-lived
 pieces from the environment:
@@ -17,6 +22,7 @@ if (!config) return { auth: LocalAuthService, db: null, community: DeviceCommuni
 
 const firebase = connectFirebase(config);
 const live = import.meta.env.PROD && hostname is not localhost;
+if (live) afterStartup(startGoogleAnalytics);
 return { auth: FirebaseAuthService, db: firebase.db,
          community: localStorage["practice-lab:community"] === "device"
                       ? DeviceCommunity : FirestoreCommunity,
@@ -39,28 +45,31 @@ Consequences worth remembering:
     <ThemeProvider>           // light/dark/system → data-theme on <html>, passed to every tool
       <AiProvider>            // key source, model, effort, free-tier status, the key dialog
         <BrowserRouter>
+          <ScrollToTop />       // a page opened by a link starts at the top
           <Sidebar />           // pages from app/nav.ts; Sign in at the bottom
           <UpdateBanner /> <AnnouncementBanner /> <BuildNotice /> <PageTip />
-          <Routes/>
-          <PaidLimitNotice /> <AiOffRibbon /> <Footer />
+          <Suspense> <Routes/>
+          <PaidLimitNotice /> <Help /> <AiOffRibbon /> <Footer />
 ```
 
 `ServicesProvider` returns `null` until `auth.ready` resolves: rendering the guest library and then
-swapping it for the account's would be worse than a brief blank. To keep that blank off screen,
-`main.tsx` doesn't render until Auth is ready and the landing page's code (and template) has loaded
-(`preloadPage`, capped at 4 s); until then the pre-rendered page stays visible. Auth is created
-with `initializeAuth()` and no popup resolver, so knowing who's signed in reads only the device's
-storage; the popup's resolver is passed at sign-in (on phones and Safari it's set up at the first
-tap). App Check starts on demand inside `appCheckHeaders()`, never at startup.
+swapping it for the account's would be worse than a brief blank. `main.tsx` waits for the same thing
+before rendering, so the blank normally never shows.
 
-**First visit, kept small** (mobile plan, December 2026): only Library, Templates and Not found are
-in the entry chunk; every other page is a `lazyRoute()` (`app/lazy-route.tsx`) listed in
-`LAZY_PAGES` in `App.tsx`, so a new page must be added there as well as in `<Routes>`. Templates are
-listed from their manifests alone (`?lab-manifest`, `template-manifests.ts`); a page that runs one
-gets its HTML with `loadTemplate(file)`. The OpenRouter model list (`useModels`), the free-AI offer
-(`useFreeOffer`), the key and sign-in dialogs, page help, Google Analytics, the deploy check and the
-announcement and feature-flag listeners all load when used or after the page is on screen
-(`afterStartup`).
+## First visit, kept small
+
+The [mobile performance plan](../plans/mobile-performance.md) has the measurements. What the code does:
+
+| What | How |
+|---|---|
+| Pages | Only Library, Templates and Not found are in the entry chunk. Every other page is a `lazyRoute()` (`app/lazy-route.tsx`): **add a new one to both `<Routes>` and `LAZY_PAGES`** in `App.tsx` |
+| Templates | Listed from manifests alone (`?lab-manifest`, `apps/web/template-manifests.ts`, also in `vitest.config.ts`). A page that runs one calls `loadTemplate(file)` (`library/templates.ts`) or `useTemplateTool(file)` |
+| Auth | `initializeAuth()` with no popup resolver (`services/firebase.ts`), so restoring the account reads only the device. `signIn` passes the resolver; on phones and Safari it's set up at the first tap or key press while signed out (`services/auth.ts`) |
+| App Check | Starts inside `appCheckHeaders()`, never at startup (`services/app-check.ts`). Every guarded Worker request spreads `await appCheckHeaders()` and is listed in `services/protected-requests.test.ts`; pages leading to one call `useWarmAppCheck` |
+| Loaded when used | OpenRouter model list (`useModels`), free-AI offer (`useFreeOffer`), own-key generation (`services/browser-generation.ts`, with the SDK reference and template HTML), page help, the key dialog, the sign-in card |
+| After load, when idle | Google Analytics, the visit counter, the deploy check, announcement and feature-flag listeners (`afterStartup`) |
+
+## Providers in detail
 
 `SettingsProvider` writes immediately for toggles and selects, debounces text fields by 400 ms,
 and flushes on `pagehide` so a half-typed value is never lost.
@@ -118,10 +127,11 @@ import, and three featured templates. While the musician types, `template-match.
 template that already does what's asked (a local keyword match, no AI). Every template is on
 `/templates`, each linking to its public `/practice/:slug` page where one exists.
 
-### `WorkshopPage` — 530 lines, the most complex page
+### `WorkshopPage`, the most complex page
 
 Holds a `Subject` union — `loading` | `missing` | `new` | `template` | `saved` — because the same
-component serves three routes. Key behaviours:
+component serves three routes; the work is split into `useGeneration`, `useToolRun`, `useToolVersions`
+and `useLessonLink`. A running preview is as tall as the tool, like the tool page. Key behaviours:
 
 - `editableBase()` decides whether a change edits your tool in place or forks a template into a new
   tool (`asNewTool` gives it a fresh id; `basedOn` records the ancestry).
@@ -144,7 +154,9 @@ whenever the planner writes, so the routines section reloads.
 
 ### `PlayRoutinePage`
 
-Walks the drills in order, times each one (count-up or count-down per settings), plays a two-note
+Walks the drills in order and times each one (count-up or count-down per settings). The timer waits
+until the tool makes music or you press Start drill, and holds while the tool is stopped or you pause
+(`services/drill-timer.ts`, fed by `ToolFrame`'s `onActivity`). It plays a two-note
 chime from the app itself at time-up, collects each drill's `lab.result`, and writes one
 `SessionRecord` with a suggested "where to pick up next time" line.
 
@@ -170,6 +182,18 @@ tool that listens (`sandbox/MicTiming.tsx`). "Your data" wires
 up `services/data.ts`: export everything as one JSON file, import an export, bulk-delete an area,
 and delete the account including anything published or reviewed.
 
+### Page help
+
+`help/` is the chat under each page's **?** (flag `help`, off by default): `HelpPanel` (lazy),
+`snapshot.ts` (the page as a text outline), `context.ts` (what running tools registered), `store.ts`.
+Tips and the glossary come from `packages/protocol` (`guide.ts`, `glossary.ts`). See
+[flow 9](03-runtime-architecture.md#flow-9-page-help).
+
+### Signing in
+
+Sign-in errors are worded by `app/sign-in-error.ts` (the account button, the sign-in card, live
+lessons, ratings); Firebase's own messages are never shown.
+
 ### `AdminPage` / `ModelLab`
 
 Gated by `useIsAdmin()`, which simply **attempts to read `admin/config`** — only an admin can, per
@@ -189,5 +213,8 @@ Shows daily counters, an account browser, moderation reports, deployment health
   local `useState` everywhere else; repositories are the source of truth and pages re-read after
   writing.
 - **`usePageMeta` on every page**, even private ones, so metadata is always correct.
+- **Confirmations** use the app's own dialog (`useConfirm`, `app/ConfirmDialog.tsx`), not
+  `window.confirm`.
+- **Unfinished features** stay hidden behind flags (`app/features.ts`: `profiles`, `audio`, `help`).
 - **`UpdateBanner`** polls `/deploy-meta.json` on tab focus and every 5 minutes, and offers a
   reload when the deployed commit differs from the one this tab loaded.

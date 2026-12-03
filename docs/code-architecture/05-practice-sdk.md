@@ -1,7 +1,7 @@
 # 5. The Practice SDK (`window.lab`)
 
 > [`packages/sdk/REFERENCE.md`](../../packages/sdk/REFERENCE.md) is the complete, authoritative API
-> documentation — 572 lines, written for both humans and the AI, and fed verbatim into the system
+> documentation, written for both humans and the AI, and fed verbatim into the system
 > prompt. This document explains **how the package is organised** and the design decisions behind
 > it. When they disagree, REFERENCE.md wins.
 
@@ -14,12 +14,12 @@ any tool code runs. It:
 2. resolves the tool's declared settings against the host's presets/defaults and freezes them;
 3. assembles the `lab` object, freezing each namespace;
 4. defines `window.lab` as non-writable, non-configurable;
-5. installs the base stylesheet (`ui/styles.ts`) and defines the ten `<lab-*>` custom elements;
+5. installs the base stylesheet (`ui/styles.ts`) and defines the fourteen `<lab-*>` custom elements;
 6. registers capture-phase `pointerdown` and `keydown` listeners that call `sound.unlock()`,
    because browsers only start audio after a user gesture.
 
 What the SDK needs from its embedder is the small `LabHost` interface — manifest, `request()`,
-`onInput()`, optional settings/defaults/review/excerpt/latency, and a `report()` callback. That is
+`onInput()`, optional settings/defaults/review/excerpt/latency, and `report()` and `activity()` callbacks. That is
 the entire coupling between the SDK and the sandbox, which is why the SDK's pure modules can be
 unit-tested in plain Node.
 
@@ -37,7 +37,10 @@ unit-tested in plain Node.
 | `lab.notation` | Staff notation (lazy-loads `abcjs`) |
 | `lab.random` | Pickers, shuffles, `seeded()` for repeatable exercises |
 | `lab.mic`, `lab.midi` | Input the host listens for, forwarded as musical events |
-| `lab.score` | `match`, `timing`, `cents`, `pitch`, `windows` |
+| `lab.score` | `match`, `timing`, `drift`, `cents`, `pitch`, `windows` |
+| `lab.tuning` | Reference pitch, temperaments, transposing instruments, solfège |
+| `lab.analysis` | Pitch trace, stability, vibrato, range |
+| `lab.charts` | Chord charts parsed from text, for `lab.band` |
 | `lab.excerpt` | A passage of real music the musician imported |
 | `lab.video` | A YouTube, TikTok, Facebook or Instagram video in the site's own player beside the tool: passage, repeat, gap, speed (YouTube only), pass count; `capabilities` per site |
 | `lab.media` | The musician's own audio/video file in the app's player: speed with pitch kept, transpose, focus filter, A–B loop, gap, speed trainer, mirror |
@@ -49,6 +52,20 @@ unit-tested in plain Node.
 | `lab.save` / `lab.load` | Per-tool JSON storage, ≤ 100 KB |
 
 ## Design decisions worth knowing
+
+### One tuning for the whole tool
+
+`lab.tuning.set(options)` (`tuning.ts`, `createToolTuning`) stores a tuning that `lab.mic` readings
+(which then also carry `name` and `written`), `lab.analysis.pitchTrace`, `<lab-pitch-trace live>`,
+`<lab-tuner>` and `lab.tuning.frequency`/`name` without options all follow. `set(null)` goes back to
+A440; `lab.tuning.current` reads it. Bad options throw `RangeError`. It lives in the SDK only: the
+host still reports pitch in Hz.
+
+### The host hears when music plays
+
+When the host asks (`LabHost.activity`), `installLab` reports the clock starting and stopping and
+wraps the sounding `lab.sound` methods (`activity.ts`). Tools do nothing for it; see
+[tool activity](03-runtime-architecture.md#flow-1-running-a-tool).
 
 ### One audio engine, never two
 
@@ -114,8 +131,8 @@ would be late.
 
 ### Pure modules are unit-tested, impure ones are e2e-tested
 
-Pure, with Vitest suites: `position`, `patterns`, `voicings`, `excerpt`, `input/analysis`,
-`input/match`. Anything touching Tone.js, the DOM or custom elements is covered by Playwright
+Pure, with Vitest suites: `position`, `patterns`, `voicings`, `excerpt`, `charts`, `bass`, `tuning`,
+`activity`, `input/analysis`, `input/match`, `input/drift`, `input/trace` and the `ui/` layout modules. Anything touching Tone.js, the DOM or custom elements is covered by Playwright
 against real Chromium instead.
 
 `input/analysis.ts`'s `OnsetDetector` is pure enough that the **app** stringifies it
@@ -143,14 +160,23 @@ named with their units.
 `<lab-score>` is the most capable. It renders ABC, follows the clock with a playhead, produces
 `expected()` notes for scoring, accepts `mark(result)` to colour each note by how early or late it
 was, supports measure selection for choosing a loop range, and re-lays-out on resize while keeping
-its marks and selection. It can blank the bar being played (`hide`) and lay a score out on one
-scrolling line (`layout="line"`). With `tab`, abcjs draws guitar or bass tab under it, and the score
-pairs the fret numbers with their notes itself (abcjs gives them no position classes).
+its marks and selection. Its display options: `hide="current"|"played"` blanks bars as they play,
+`layout="line"` puts the score on one scrolling line that follows the playhead, and `tab` (with
+`tuning` and `capo`, also on `<lab-staff>`) draws guitar or bass tab through abcjs, pairing the fret
+numbers with their notes itself (abcjs gives them no position classes).
 
-`<lab-staff-input>` is the one that takes an answer: notes written by tap or keyboard, announced
-as they change. Its music (value text, steps in a key, spelling against the key signature) is in
-`ui/staff-input-model.ts`, and `<lab-score>`'s and `<lab-pitch-trace>`'s layout arithmetic in
-`ui/score-layout.ts` and `ui/trace-layout.ts`, so all three are unit-tested without a DOM.
+The other elements built for listening and playing along:
+
+| Element | What it does |
+|---|---|
+| `<lab-tuner>` | Note and cents from the mic; `history` (4 s, or `history="8"`) adds a strip of recent cents with a screen-reader summary |
+| `<lab-pitch-trace>` | Pitch over time against target notes with a tolerance band; `live` follows `lab.mic` |
+| `<lab-staff-input>` | Takes an answer: notes written by tap or keyboard, with lengths, rests, chords or a `rhythm` mode, announced as they change |
+| `<lab-note-highway for="…">` | Notes fall onto a `<lab-keyboard>`, measuring its keys, coloured by `mark(result)` |
+| `<lab-lanes source="media"\|"video"\|"clock">` | Timed chords and lyrics past a playhead; tap to seek, `editable` for placing them |
+
+Their arithmetic is in DOM-free modules (`ui/score-layout.ts`, `trace-layout.ts`, `highway-layout.ts`,
+`lanes-layout.ts`, `staff-input-model.ts`), so it is unit-tested in Node.
 
 Styling is CSS variables (`--lab-accent`, `--lab-ink`, `--lab-surface`, …) plus helper classes
 (`lab-card`, `lab-row`, `lab-stack`, `lab-big`, `lab-good`, `lab-bad`, …), so light and dark themes

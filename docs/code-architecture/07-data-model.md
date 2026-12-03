@@ -43,6 +43,7 @@ can find and migrate leftover guest data.
 | Microphone latency | `localStorage["practice-lab:mic-latency"]` | — | Belongs to the device, not the account |
 | Guest identity | `localStorage["practice-lab:guest-id"]` | — | `guest-{uuid}` |
 | Recently opened tools | `localStorage["practice-lab:recent:{userId}"]` | — | Last 30, for "Continue" |
+| Feature previews | `localStorage["practice-lab:features"]` | — | Unfinished features switched on for this device |
 | Free-AI usage | — | Cloudflare **D1** (`free_users`, `free_budget`, `free_runs`) | Keyed by Firebase uid |
 | Feedback rate limits | — | Cloudflare D1 (`feedback_sends`) | A hash of the IP, never the IP |
 
@@ -51,7 +52,9 @@ can find and migrate leftover guest data.
 `practice-lab:` + `guest-id` · `settings` · `theme` (legacy) · `ai-settings` (legacy) ·
 `progress:{toolId}` · `secret:{name}` · `mic-latency` · `community` · `workshop-code` ·
 `excerpt-for:{toolKey}` · `move-renames:{uid}` · `profile-touched` · `recent:{userId}` ·
-`bench-setups`, plus `visit-counted` in sessionStorage.
+`bench-setups` · `features` · `help` · `build-history` · `announcement-dismissed` · `sidebar-more` ·
+`sign-in-nudge` · `mic-timing-later` · `live-lesson` · `relay` · `paid-limit`, plus `visit-counted` and
+`reloaded-for-chunk` in sessionStorage.
 
 To find them all: `grep -rhno 'practice-lab:[a-z-]*' apps/web/src | sort -u`.
 
