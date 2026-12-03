@@ -49,6 +49,9 @@ Songsterr, Guitar Pro, Soundslice, Yousician, Rocksmith+, Fender Play and Simply
 
 - **Proposal:** `<lab-note-highway>` bound to the clock and a list of expected notes, drawing notes
   falling onto `<lab-keyboard>` (or along fretboard strings), coloured by `lab.score.match` results.
+- **Built 3 December, not deployed:** `<lab-note-highway for="keys">` falls onto a `<lab-keyboard>`
+  (measuring its keys, so it follows the octave window on a phone), timed on `lab.clock.inputTime()`,
+  coloured by `mark(result)`. **Still open:** falling along fretboard strings.
 - **Layer:** SDK/UI only.
 
 ### 4. More from imported files (6 surveyed tools)

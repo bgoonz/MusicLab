@@ -137,3 +137,42 @@ test("guitar and bass tab under the staff, with tunings and a capo, coloured wit
   await sandbox.evaluate(`document.getElementById("chords").highlight(0, "bad")`);
   await expect(frame.locator("#chords .abcjs-tab-number.lab-score-bad")).toHaveCount(3);
 });
+
+test("<lab-note-highway> drops notes onto the keys of a keyboard, coloured by results", async ({ page }) => {
+  await runTool(page, toolFile("highway", `
+    <lab-note-highway id="hw" for="keys" lead="2"></lab-note-highway>
+    <lab-keyboard id="keys" from="C4" to="B4"></lab-keyboard>`));
+  const frame = toolFrame(page);
+  const sandbox = page.frames().find((f) => f.url().includes("/run"))!;
+  await expect(frame.locator("lab-keyboard .lab-key").first()).toBeVisible();
+  await sandbox.evaluate(`(() => {
+    lab.clock.start();
+    const t = lab.clock.inputTime();
+    document.getElementById("hw").show([
+      { time: t + 1, pitch: "E4", duration: 0.3, id: "a" },
+      { time: t + 1.6, pitch: 66, id: "b" },
+      { time: t + 6, pitch: "C4", id: "c" },
+    ]);
+  })()`);
+  const notes = frame.locator("lab-note-highway .lab-highway-note");
+  // C is still more than two seconds away, so only two are in view.
+  await expect(notes).toHaveCount(2);
+  await expect(frame.locator("#hw")).toHaveAttribute("aria-label", "Falling notes. Next: E4");
+  // Each note sits over its key, the F sharp over the black key.
+  const centres = (selector: string) => sandbox.evaluate(`(() => { const b = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return b.left + b.width / 2; })()`) as Promise<number>;
+  expect(Math.abs((await centres('.lab-highway-note[data-id="a"]')) - (await centres('.lab-key[data-midi="64"]')))).toBeLessThan(2);
+  expect(Math.abs((await centres('.lab-highway-note[data-id="b"]')) - (await centres('.lab-key[data-midi="66"]')))).toBeLessThan(2);
+  await expect(frame.locator('.lab-highway-note[data-id="b"]')).toHaveClass(/black/);
+  // It falls.
+  const top = () => sandbox.evaluate(`document.querySelector('.lab-highway-note[data-id="a"]').getBoundingClientRect().top`) as Promise<number>;
+  const before = await top();
+  await page.waitForTimeout(300);
+  expect(await top()).toBeGreaterThan(before + 10);
+  // Results colour it.
+  await sandbox.evaluate(`document.getElementById("hw").mark({ results: [{ id: "a", rating: "good", pitchOk: true }, { id: "b", rating: "late", pitchOk: false }] })`);
+  await expect(frame.locator('.lab-highway-note[data-id="a"]')).toHaveClass(/good/);
+  await expect(frame.locator('.lab-highway-note[data-id="b"]')).toHaveClass(/bad/);
+  // Once E has been played and gone, the next one is announced.
+  await expect(frame.locator("#hw")).toHaveAttribute("aria-label", "Falling notes. Next: F#4", { timeout: 4_000 });
+  await sandbox.evaluate("lab.clock.stop()");
+});

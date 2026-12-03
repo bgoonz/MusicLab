@@ -204,6 +204,18 @@ lab-staff-input .lab-staff-input-staff { border: 1px solid var(--lab-line); bord
 lab-staff-input .lab-staff-input-selected, lab-staff-input .lab-staff-input-selected * { fill: var(--lab-accent); stroke: var(--lab-accent); }
 lab-staff-input .lab-staff-input-help { font-size: 0.8rem; color: var(--lab-muted); margin: 4px 0 0; }
 
+/* lab-note-highway: notes fall onto the line, lined up with a <lab-keyboard> below. */
+lab-note-highway { display: block; position: relative; height: 200px; overflow: hidden; background: var(--lab-surface-2); border-radius: 10px 10px 0 0; }
+lab-note-highway .lab-highway-lanes { position: absolute; inset: 0; }
+lab-note-highway .lab-highway-note { position: absolute; border-radius: 4px; background: var(--lab-accent); opacity: 0.9; will-change: transform; }
+lab-note-highway .lab-highway-note.black { background: color-mix(in srgb, var(--lab-accent) 65%, var(--lab-ink)); }
+lab-note-highway .lab-highway-note.now { box-shadow: 0 0 0 2px var(--lab-accent-soft); opacity: 1; }
+lab-note-highway .lab-highway-note.good { background: var(--lab-good); }
+lab-note-highway .lab-highway-note.ok { background: #d08a1c; }
+lab-note-highway .lab-highway-note.bad { background: var(--lab-bad); }
+lab-note-highway .lab-highway-line { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--lab-accent); }
+@media (prefers-reduced-motion: reduce) { lab-note-highway .lab-highway-note { transition: none; } }
+
 /* lab-pitch-trace */
 lab-pitch-trace { position: relative; display: block; width: 100%; height: 180px; border-radius: 12px; background: var(--lab-surface-2); overflow: hidden; }
 lab-pitch-trace .lab-trace-plot { position: absolute; inset: 0 0 0 44px; width: calc(100% - 44px); height: 100%; }

@@ -41,7 +41,7 @@ The survey's suggested first items; see [proposals](../proposals/README.md).
 11. **Done** (tab; not deployed; open position only). Guitar and bass tab.
 12. **Done** (score display; not deployed). Score display options: hide the bar being played, a one-line layout.
 13. **Done** (pitch trace; not deployed). `<lab-pitch-trace>`.
-14. A falling-note view.
+14. **Done** (note highway; not deployed; keyboard only). A falling-note view.
 15. Timed chord and lyric lanes over media.
 
 ## D. New templates
