@@ -63,9 +63,6 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 - Bryan / Mac, desktop app (file export, task 27, branch `claude/file-export-c50a9c`): `packages/protocol` (export message), `packages/sdk` (`lab.export`, `notation.toMidi`, WAV render), `apps/web/src/sandbox`, `ToolFrame.tsx`, permission badges, a template's Export button, `REFERENCE.md`, `prompt.ts`.
 
-- Bryan / Mac, desktop app (architecture docs, task 28): `docs/code-architecture/`; own worktree, branch
-  `claude/arch-docs-dec3-11eeda`.
-
 - Bryan / Mac, desktop app (backing styles, task 26, branch `claude/backing-styles-c44f29`): `packages/sdk` (`patterns.ts`, `bass.ts`, `charts.ts`, `parts.ts` band, `clock.ts`/`position.ts` meter changes), `REFERENCE.md`, the timing proposal; maybe `improv-jam-tracks`/`chord-play-along`.
 
 
@@ -162,6 +159,10 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 - **E2E in a worktree without `apps/web/.env.local`:** `models.spec.ts` (the `/dev/models` comparison) and
   `public.spec.ts` "posting asks you to sign in" fail, because they need Firebase configured.
 
+- **A worktree under `.claude/worktrees/` without its own `npm ci` imports `@practice-lab/*` from the main
+  checkout's `packages/`** (uncommitted edits included): typecheck, tests and builds there can use the wrong
+  SDK or protocol. Run `npm ci` in a worktree before deploying from it, or when your change is in `packages/`.
+
 ## Working rules
 
 - Never open `.env`, `apps/web/.env.local` or `apps/worker/.dev.vars`, and never handle the person's keys,
@@ -177,6 +178,16 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 3 December 2026 · Bryan / Mac, desktop app (architecture docs, task 28)
+
+- Brought `docs/code-architecture/` up to date as of `a5b015a`, on branch **`claude/arch-docs-dec3-11eeda`**
+  (`231249c`; **not merged, pushed or deployed**): tool activity and the drill timer, `lab.tuning.set` and the
+  tuner strip, group C elements, all 34 templates, lazy routes and startup, sign-in errors, page help, the two
+  OpenRouter keys, deploying from a clean worktree, counts. Task 28 is marked done on that branch. Tasks 26 and
+  27 (backing styles, `lab.export`) were still in flight and aren't covered.
+- Docs only. Relative links and anchors in the folder resolve; 505 unit and 77 Worker tests passed (counted for
+  the testing chapter). Found while checking: the worktree package gotcha above.
 
 ### 3 December 2026 · Bryan / Mac, Codex desktop (Workshop preview height)
 
