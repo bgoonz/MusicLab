@@ -39,7 +39,9 @@ unit-tested in plain Node.
 | `lab.mic`, `lab.midi` | Input the host listens for, forwarded as musical events |
 | `lab.score` | `match`, `timing`, `cents`, `pitch`, `windows` |
 | `lab.excerpt` | A passage of real music the musician imported |
-| `lab.youtube` | Offer one video for the app to play |
+| `lab.video` | A YouTube, TikTok, Facebook or Instagram video in the site's own player beside the tool: passage, repeat, gap, speed (YouTube only), pass count; `capabilities` per site |
+| `lab.media` | The musician's own audio/video file in the app's player: speed with pitch kept, transpose, focus filter, A–B loop, gap, speed trainer, mirror |
+| `lab.youtube`, `lab.audio` | Older single-purpose versions of the two above, kept for existing tools |
 | `lab.settings` | Values a routine preset, or the musician's preferences |
 | `lab.review` | Items to bring back that this drill missed recently |
 | `lab.result(...)` | Report the session tally for the recap and history |
@@ -53,6 +55,18 @@ unit-tested in plain Node.
 `new AudioContext()` is a lint error. Every tool shares the SDK's Tone.js context, so the clock,
 samples, parts and drones all agree on one timeline. This is what makes the `time` value from a
 clock callback meaningful across every other API.
+
+### Videos and files play in the app, not in the tool
+
+`lab.video` and `lab.media` (`packages/sdk/src/video.ts`, `media.ts`) never give the tool the
+media itself. A tool asks the app to show a player (`video.player` / `media.player`), sends
+controls (`video.control` / `media.control`, with a batched `set` because requests are limited to
+10 a second), and hears state as `input` events. Videos play in the site's own embed on a sandbox
+player page (see [chapter 4](04-sandbox-and-protocol.md#the-player-pages)); files play in the app's
+`MediaPanel` and are never uploaded. Sites allow different things, so the SDK exposes
+`VIDEO_CAPABILITIES` and tools adapt: only YouTube changes speed, Instagram can only be shown, and
+TikTok obeys only after the musician presses ▶ inside its player once (`state.loaded` stays false
+until then). The builder prompt (`packages/generator/src/prompt.ts`) tells models all of this.
 
 ### Written tempo vs played tempo
 

@@ -4,6 +4,32 @@ Tools are single HTML files that run in a sandboxed iframe with a global `lab` o
 reference is written for both people and the AI that will generate tools, so keep it accurate
 when the SDK changes.
 
+## What the SDK gives you
+
+Everything below is available as `lab.*` in every tool. Pick from this list before writing your
+own: the SDK pieces share one clock, one audio engine and one look, and they work in routines.
+
+| Need | Use | Permission |
+|---|---|---|
+| Musical time, tempo, count-ins, looping bars, tempo ramps | `lab.clock` | — |
+| Clicks, notes, chords, drums, drones, sampled instruments | `lab.sound` | — |
+| Rhythms, grooves, comping and melodies; backing parts and a band | `lab.patterns`, `lab.parts`, `lab.band` | — |
+| Scales, chords, intervals, keys; guitar and keyboard voicings | `lab.theory`, `lab.voicings` | — |
+| Staff notation, an interactive score, random exercises | `lab.notation`, `<lab-score>`, `lab.random` | — |
+| Hearing the player: pitch, note attacks, level; MIDI keyboards | `lab.mic`, `lab.midi` | `"microphone"`, `"midi"` |
+| Scoring timing and pitch | `lab.score` | — |
+| A passage of real music the musician imported | `lab.excerpt` | `"excerpt": true` |
+| **A YouTube, TikTok, Facebook or Instagram video** to watch and loop | `lab.video` | `"video"` |
+| **The musician's own audio or video file** (MP3, M4A, WAV, MP4, MOV…) to slow down, loop, transpose | `lab.media` | `"media"` |
+| Presets from a routine, results, bringing back missed items | `lab.settings`, `lab.result`, `lab.review` | — |
+| Saving progress | `lab.save`, `lab.load` | — |
+| Ready-made controls: play button, tempo, beats, pads, keyboard, fretboard, staff, score, tuner | `<lab-*>` elements | — |
+
+Tools never fetch, download or embed media themselves (no network, no `<iframe>`): the app shows
+videos and files for them through `lab.video` and `lab.media`. `lab.youtube` and `lab.audio` are
+older, smaller versions of these two; they still work, but new tools use `lab.video` and
+`lab.media`.
+
 ## Tool file format
 
 ```html
@@ -16,7 +42,7 @@ when the SDK changes.
   "description": "One or two sentences.",
   "category": "Metronome",          // Metronome | Play-along | Rhythm | Ear training | Technique | Sight-reading | Theory
   "instructions": "Optional: how to practice with it.",
-  "permissions": [],                // optional: "microphone", "midi", "youtube"
+  "permissions": [],                // optional: "microphone", "midi", "video", "media"
   "excerpt": true,                  // optional: the tool can use a passage of real music (lab.excerpt)
   "settings": [                     // optional: what a routine can preset (see lab.settings)
     { "key": "bpm", "label": "Tempo", "type": "number", "default": 80, "min": 40, "max": 200, "unit": "BPM" }
@@ -40,10 +66,111 @@ when the SDK changes.
   the page instead.
 - No `eval` or `new Function`.
 - Audio starts after the first click or key press. Start sounds from a button.
+- It can't load videos or open files itself. Offer a video link with `lab.video` or ask the
+  musician to open a file with `lab.media`; the app plays them beside the tool.
 
-## `lab.youtube`
+## `lab.video`: YouTube, TikTok, Facebook and Instagram videos
 
-Declare `"permissions": ["youtube"]` to offer a video alongside the tool. The app displays a
+Needs `"video"` in the manifest `permissions`. The app shows the video in the site's own embedded
+player beside the tool; nothing is downloaded, and nothing connects to the site until the musician
+clicks Load. Under the video the app draws practice controls (start, end, Mark start/end, Repeat,
+a gap between repeats, speed where the site allows it, and a pass count). The tool can drive the
+same controls and hears what the player is doing.
+
+Sites allow different things, so check `capabilities` and adapt the tool:
+
+| Site | Links it reads | `control` (play, pause, seek) | `loop` (passage, repeat, gap) | `rate` (speed) | `state` |
+|---|---|---|---|---|---|
+| YouTube | watch, youtu.be, Shorts, live, embed, or an 11-character ID | yes | yes | yes, the speeds YouTube offers (rounded toward 1×) | yes |
+| TikTok | `tiktok.com/@name/video/…`, embed and player links | yes | yes | **no** | yes |
+| Facebook | `facebook.com/…/videos/…`, `/watch/?v=…`, `/reel/…` (public videos) | yes | yes | **no** | yes |
+| Instagram | `instagram.com/p/…`, `/reel/…`, `/reels/…` | **no** | **no** | **no** | only `loaded` |
+
+**TikTok needs one tap first.** TikTok's player obeys nothing until the musician has pressed ▶
+inside it once; the app's player says so, and `state.loaded` stays `false` until then. Until
+`loaded` is `true`, show a line like "Press ▶ in the TikTok video once" rather than a broken button.
+
+Short links (`vm.tiktok.com`, `fb.watch`, `facebook.com/share/…`) can't be read without opening
+them; `read` and `show` say so in plain words. For slowing down a TikTok, Facebook or Instagram
+clip, suggest the musician use a file they're allowed to use with `lab.media` instead.
+
+| API | |
+|---|---|
+| `lab.video.read(link)` | Check a link without showing anything: `{ ok: true, provider, name, capabilities, source }` or `{ ok: false, error }` (a sentence to show the musician). |
+| `await lab.video.show(link, { start?, end?, loop?, rate?, gap? })` | Offer the video, optionally with a passage (seconds), repeat, starting speed (0.25–2) and a gap of 0–10 s before each repeat. Resolves to the same info as `read`; throws a `TypeError` with the reason for a bad link. |
+| `await lab.video.hide()` | Remove it. |
+| `play()`, `pause()`, `seek(seconds)` | Control playback (needs `control`). `play()` starts from the passage start when outside it. Commands sent before the musician loads the player are ignored. |
+| `setRange(start, end \| null)`, `setLoop(on)`, `setGap(seconds)`, `setRate(0.25–2)` | The passage (null end = to the end of the video), repeat, the gap, and speed (YouTube only). |
+| `set({ start?, end?, loop?, rate?, gap? })` | Several of those in one request. Prefer it when changing more than one: a tool may make about ten requests a second. |
+| `state` | `{ provider, loaded, playing, time, duration, rate, start, end, loop, gap, passes, error? }`. `passes` counts finished passages, for reps and `lab.result`. |
+| `provider` | The site of the video currently offered, or `null`. |
+| `capabilities` | The table above as data: `lab.video.capabilities.tiktok.rate === false`. |
+| `onChange(listener)` | Called when the player loads, plays or pauses, the passage changes, a pass finishes, and a few times a second while playing. Returns an unsubscribe function. |
+
+```js
+const info = lab.video.read(linkInput.value);
+if (!info.ok) { message.textContent = info.error; return; }
+await lab.video.show(linkInput.value, { start: 12, end: 20, loop: true, gap: 1 });
+speedRow.hidden = !info.capabilities.rate;
+lab.video.onChange((s) => {
+  if (!s.loaded) status.textContent = info.provider === "tiktok"
+    ? `Press "Load TikTok video" above, then ▶ in the video once.`
+    : `Press "Load ${info.name} video" above to start.`;
+  else status.textContent = `${s.passes} reps · ${s.time.toFixed(1)} s`;
+  lab.result({ summary: `${s.passes} reps of the passage`, attempts: s.passes });
+});
+```
+
+## `lab.media`: the musician's own audio and video
+
+Needs `"media"` in the manifest `permissions`. The app shows its own player above the tool, where
+the musician opens (or drops) a file from their device: MP3, M4A, AAC, WAV, OGG, FLAC, MP4, MOV,
+WebM. It plays there and is never uploaded or given to the tool. The player has the practice
+controls musicians expect from slow-downer apps, and the tool can set all of them:
+
+- **Speed** 0.25–2 with the pitch kept.
+- **Transpose** −12 to +12 semitones without changing the speed (to match a tuning or a capo, or to
+  play along in another key).
+- **Hear** one part of the sound: `"full"`, `"low"` (bass and kick), `"mid"` (voices, guitar, keys,
+  horns) or `"high"` (cymbals, picking, the top of chords).
+- **A–B loop** with Mark A / Mark B, a **gap** of 0–10 s before each repeat, and a pass count.
+- A **speed trainer**: start slow and speed up by `step` after each finished pass until `to`.
+- **Mirror** a video left to right, so a teacher facing the camera plays on the same side as you.
+- A clickable waveform.
+
+| API | |
+|---|---|
+| `await offer({ kind?, prompt?, start?, end?, loop?, rate?, transpose?, focus?, gap?, trainer?, mirror? })` | Show the player. `kind` is `"audio"`, `"video"` or `"any"` (default); `prompt` (≤ 200 characters) says what to open. The rest are starting settings, applied once a file is open. |
+| `await hide()` | Remove the player. |
+| `play()`, `pause()`, `seek(seconds)` | Control playback. `play()` starts from the loop start when outside it, and may need the musician to press Play once first. |
+| `setRange(start, end)`, `setLoop(on)`, `setGap(0–10)` | The passage in seconds, whether it repeats, and the pause before each repeat. |
+| `setRate(0.25–2)`, `setTranspose(−12…12)`, `setFocus("full" \| "low" \| "mid" \| "high")`, `setMirror(on)` | Speed, key, which part to hear, mirroring. |
+| `setTrainer({ from, to, step } \| null)` | The speed trainer: rates 0.25–2, `to ≥ from`, `step` 0.01–0.5 per pass. Setting it jumps to `from`. |
+| `set({ start?, end?, loop?, rate?, transpose?, focus?, gap?, trainer?, mirror? })` | Several settings in one request. Prefer it when changing more than one: a tool may make about ten requests a second, and each `set…` call is one. |
+| `state` | `{ loaded, kind: "none" \| "audio" \| "video", name, duration, time, playing, rate, start, end, loop, gap, transpose, focus, trainer, mirror, passes }`. |
+| `peaks` | Loudest level (0–1) in each of up to 400 slices of the file, for drawing your own waveform (empty for very large files). |
+| `onChange(listener)` | Called when a file opens, playback starts or stops, any setting changes, a pass finishes, and about ten times a second while playing. Returns an unsubscribe function. |
+
+```js
+await lab.media.offer({ prompt: "Open the solo you're learning", loop: true, gap: 1,
+  trainer: { from: 0.6, to: 1, step: 0.05 } });
+lab.media.onChange((s) => {
+  if (!s.loaded) return;
+  status.textContent = `${s.name}: pass ${s.passes + 1} at ${Math.round(s.rate * 100)}%`;
+  lab.result({ summary: `${s.passes} passes, up to ${Math.round(s.rate * 100)}%`, attempts: s.passes,
+    measurements: { "top speed %": Math.round(s.rate * 100) } });
+});
+bassButton.onclick = () => lab.media.setFocus("low");
+startButton.onclick = async () => {
+  await lab.media.set({ start: 31.5, end: 36, loop: true, trainer: { from: 0.7, to: 1, step: 0.05 } });
+  await lab.media.play();
+};
+```
+
+## `lab.youtube` (older: use `lab.video`)
+
+Still works for existing tools; new tools use `lab.video`, which also reads TikTok, Facebook and
+Instagram links and lets the tool control the player. Declare `"permissions": ["youtube"]` to offer a video alongside the tool. The app displays a
 Load YouTube video button and connects to YouTube only after the musician clicks it.
 
 - `lab.youtube.videoId(source)` returns the video ID or `null`. Pass an ID or an HTTPS YouTube
@@ -63,7 +190,10 @@ Use the musician’s link when available, or ask them to paste one. YouTube must
 the video. Treat clip boundaries as practice cues rather than sample-accurate timings.
 See [YouTube’s player parameters](https://developers.google.com/youtube/player_parameters).
 
-## `lab.audio`: the musician's own recordings
+## `lab.audio` (older: use `lab.media`)
+
+Still works for existing tools, for audio files only; new tools use `lab.media`, which adds video,
+transposing, focus, a gap, a speed trainer and pass counts.
 
 Needs `"audio"` in the manifest `permissions`. The app plays a recording the musician opens from
 their device, in its own panel above the tool, with pitch kept when slowed down. The tool never gets

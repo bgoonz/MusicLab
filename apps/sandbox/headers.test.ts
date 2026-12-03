@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assetHeaders, cloudflareHeadersFile, documentHeaders, youtubeHeaders } from "./headers.mjs";
+import { PLAYERS, assetHeaders, cloudflareHeadersFile, documentHeaders, playerHeaders, youtubeHeaders } from "./headers.mjs";
 
 const csp = documentHeaders({ sandboxOrigin: "https://sandbox.example", appOrigins: ["https://app.example"] })["Content-Security-Policy"];
 const directive = (name: string) => csp.split("; ").find((part) => part.startsWith(`${name} `));
@@ -38,5 +38,24 @@ describe("sandbox headers", () => {
     expect(block("/youtube")).toContain(`Content-Security-Policy: ${player["Content-Security-Policy"]}`);
     expect(block("/youtube.html")).toContain("frame-src https://www.youtube-nocookie.com");
     expect(csp).not.toContain("youtube");
+    for (const provider of PLAYERS) {
+      expect(block(`/${provider}.html`)).toContain("frame-ancestors https://app.example");
+      expect(block(`/${provider}`)).toContain("Referrer-Policy: strict-origin");
+    }
+  });
+
+  it("lets each player page reach only its own site", () => {
+    const origins = { sandboxOrigin: "https://sandbox.example", appOrigins: ["https://app.example"] };
+    const policy = (provider: (typeof PLAYERS)[number]) => playerHeaders(provider, origins)["Content-Security-Policy"];
+    expect(policy("tiktok")).toContain("frame-src https://www.tiktok.com;");
+    expect(policy("tiktok")).toContain("script-src 'self';");
+    expect(policy("instagram")).toContain("frame-src https://www.instagram.com;");
+    expect(policy("facebook")).toContain("script-src 'self' https://connect.facebook.net;");
+    for (const provider of PLAYERS) {
+      expect(policy(provider)).not.toContain("connect-src");
+      expect(policy(provider)).not.toContain("unsafe-eval");
+      const others = PLAYERS.filter((other) => other !== provider);
+      for (const other of others) expect(policy(provider)).not.toContain(`${other}.com`);
+    }
   });
 });

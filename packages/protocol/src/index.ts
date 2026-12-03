@@ -10,4 +10,6 @@ export * from "./planner";
 export * from "./excerpt";
 export * from "./audio";
 export * from "./youtube";
+export * from "./video";
+export * from "./media";
 export * from "./issues";

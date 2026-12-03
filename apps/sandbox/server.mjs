@@ -5,7 +5,7 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize, sep } from "node:path";
 import { APP_ORIGINS, SANDBOX_ORIGIN } from "./config.mjs";
-import { assetHeaders, documentHeaders, youtubeHeaders } from "./headers.mjs";
+import { PLAYERS, assetHeaders, documentHeaders, playerHeaders } from "./headers.mjs";
 
 const DIST = join(import.meta.dirname, process.env.SANDBOX_OUT_DIR ?? "dist");
 const TYPES = {
@@ -25,7 +25,7 @@ const TYPES = {
 const url = new URL(SANDBOX_ORIGIN);
 const origins = { sandboxOrigin: SANDBOX_ORIGIN, appOrigins: APP_ORIGINS };
 const docHeaders = documentHeaders(origins);
-const playerHeaders = youtubeHeaders(origins);
+const players = new Map(PLAYERS.map((provider) => [`/${provider}.html`, playerHeaders(provider, origins)]));
 
 const server = createServer(async (request, response) => {
   if (request.method !== "GET" && request.method !== "HEAD") {
@@ -45,7 +45,7 @@ const server = createServer(async (request, response) => {
   }
   try {
     const body = await readFile(file);
-    const headers = pathname === "/youtube.html" ? playerHeaders : type.startsWith("text/html") ? docHeaders : assetHeaders();
+    const headers = players.get(pathname) ?? (type.startsWith("text/html") ? docHeaders : assetHeaders());
     response.writeHead(200, { "Content-Type": type, "Content-Length": body.length, ...headers });
     response.end(request.method === "HEAD" ? undefined : body);
   } catch {

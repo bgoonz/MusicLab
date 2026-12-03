@@ -41,7 +41,8 @@ community publishing. There is no second representation.
   category: "Metronome" | "Play-along" | "Rhythm" | "Ear training"
           | "Technique" | "Sight-reading" | "Theory",
   instructions?: <= 1000 chars,          // how to practice, not how the code works
-  permissions: ("microphone" | "midi" | "youtube")[],
+  permissions: ("microphone" | "midi" | "video" | "media" | "youtube" | "audio")[],
+                                         // youtube/audio: older names, still accepted
   settings?: SettingField[],             // what a routine may preset (max 16)
   review?: boolean,                      // can bring back items it reported as missed
   excerpt?: boolean,                     // can use an imported MusicXML passage
@@ -110,8 +111,31 @@ display-capture, WebAuthn and clipboard-read; `Referrer-Policy: no-referrer`; `n
 Assets get `Access-Control-Allow-Origin: *` and `Cross-Origin-Resource-Policy: cross-origin`,
 because an opaque-origin document makes every asset request cross-origin.
 
-`youtube.html` gets its own, different policy — that is the whole point of keeping it in a separate
-document.
+The practice player pages (`youtube.html`, `tiktok.html`, `facebook.html`, `instagram.html`) each get
+their own, different policy — that is the whole point of keeping them in separate documents.
+`PLAYER_SOURCES` in `headers.mjs` lists, per site, the only third-party origins its page may load
+(`playerHeaders(provider, …)`): YouTube may frame `youtube-nocookie.com` and load `youtube.com`
+scripts; TikTok and Instagram may only frame their own site; Facebook may load
+`connect.facebook.net` and frame/load images from `facebook.com`. `server.mjs` (local) and the
+generated `_headers` file (Cloudflare Pages) apply them; `vite.config.ts` builds the four pages.
+
+#### The player pages
+
+The app shows a player page in its own iframe beside the tool (`VideoPanel.tsx`), only after the
+musician presses "Load …", so nothing connects to the site before that. Every page shares
+`src/players/loop.ts` (passage, repeat, gap, speed where the site allows it, pass count, obeying
+the app's commands) and `src/players/bridge.ts` (the `lab-video-command` / `lab-video-state`
+messages with the app, defined in `protocol/src/video.ts`). Each site file adapts its embed:
+
+| Page | Embed | What works |
+|---|---|---|
+| `youtube.ts` | IFrame Player API | play, pause, seek, speed, state |
+| `tiktok.ts` | `tiktok.com/player/v1/{id}`, postMessage | play, pause, seek, state, **after the musician presses ▶ inside the player once** (TikTok sends `onPlayerReady` only then; checked 2 December 2026 from localhost and a public HTTPS site) |
+| `facebook.ts` | Facebook SDK `fb-video` (no app ID) | play, pause, seek, state; public videos only |
+| `instagram.ts` | `instagram.com/{p,reel}/{id}/embed/` | shown only; Instagram offers no control or events |
+
+`lab.media` needs no player page: the musician's own file plays in the app's `MediaPanel.tsx`
+(with `mediaGraph.ts` for pitch shifting and the focus filters) and is never sent to the tool.
 
 ### 4. Validated message protocol
 
@@ -122,7 +146,10 @@ Both directions are discriminated unions in `packages/protocol/src/messages.ts`,
 - Sandbox → host: `ready`, `loaded`, `pong`, `error`, `console`, `request`, `result`, `size`
 
 Requests a tool may make (`REQUEST_METHODS`): `storage.load`, `storage.save`, `input.start`,
-`input.stop`, `latency.calibrate`, `youtube.player`. Nothing else exists.
+`input.stop`, `latency.calibrate`, `video.player`, `video.control`, `media.player`, `media.control`, and
+the older `youtube.player`, `audio.player`, `audio.control`. Nothing else exists. The video and media
+methods need the matching permission; their state comes back as `input` events of kind `video` or
+`media`.
 
 Host-side guards in `SandboxController`:
 

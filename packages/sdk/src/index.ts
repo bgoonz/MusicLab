@@ -27,6 +27,8 @@ import { createSound } from "./sound";
 import { createTheory } from "./theory";
 import { createYouTube } from "./youtube";
 import { createAudio } from "./audio";
+import { createVideo } from "./video";
+import { createMedia } from "./media";
 import { announce } from "./ui/announce";
 import { defineComponents } from "./ui/components";
 import { installStyles } from "./ui/styles";
@@ -45,6 +47,7 @@ export type { Onset, PitchReading, TimingResult } from "./input/analysis";
 export type { CalibrationResult } from "./input/calibration";
 export type { LabExcerpt } from "./excerpt";
 export type { YouTubeOptions } from "./youtube";
+export type { VideoLinkInfo, VideoOptions } from "./video";
 export type { BarSummary, ExpectedNote, ExtraNote, MatchOptions, MatchResult, NoteRating, NoteResult, PassSummary, PlayedInput } from "./input/match";
 export { matchPerformance } from "./input/match";
 
@@ -106,6 +109,10 @@ function createLab(host: LabHost) {
     youtube: createYouTube(host.manifest.permissions.includes("youtube"), host.request),
     /** A recording the musician opens in the app (phase 16). Needs "audio" in the manifest permissions. */
     audio: createAudio(host.manifest.permissions.includes("audio"), host.request, host.onInput),
+    /** A YouTube, TikTok, Facebook or Instagram video in the site's own player. Needs "video" in the manifest permissions. */
+    video: createVideo(host.manifest.permissions.includes("video"), host.request, host.onInput),
+    /** An audio or video file the musician opens in the app. Needs "media" in the manifest permissions. */
+    media: createMedia(host.manifest.permissions.includes("media"), host.request, host.onInput),
     /** Scoring helpers for what the player did. */
     score: {
       /** Match played times to expected ones within `window` seconds (default 0.1). */

@@ -10,6 +10,8 @@ export const PERMISSION_NOTES: Record<Permission, string> = {
   midi: "MIDI: notes from a connected keyboard or controller go to the tool. They stay on this device, and your browser asks first.",
   youtube: "YouTube: nothing loads until you choose a video. Then the player connects to YouTube, which sees that request like any embedded video.",
   audio: "Your audio: you choose a recording on this device; the app plays it and the tool sees only where it's playing and a rough waveform, never the file.",
+  video: "Online video: nothing loads until you choose to. Then the player connects to the video's site (YouTube, TikTok, Facebook or Instagram), which sees that request like any embedded video. Nothing is downloaded.",
+  media: "Your audio and video: you open a file on this device; the app plays it and the tool sees only where it's playing and a rough waveform, never the file. Nothing is uploaded.",
 };
 
 /**

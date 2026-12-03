@@ -20,7 +20,7 @@ export type Category = (typeof CATEGORIES)[number];
  * Capabilities a tool must declare before the host grants them.
  * Everything else (network, storage of its own, popups, navigation) is never available.
  */
-export const PERMISSIONS = ["microphone", "midi", "youtube", "audio"] as const;
+export const PERMISSIONS = ["microphone", "midi", "youtube", "audio", "video", "media"] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
 export const LIMITS = {

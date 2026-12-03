@@ -1,0 +1,104 @@
+import {
+  MEDIA_FOCUS,
+  MediaControlSchema,
+  MediaOfferSchema,
+  type InputEvent,
+  type MediaControl,
+  type MediaFocus,
+  type MediaOffer,
+  type MediaSettings,
+  type MediaState,
+  type MediaTrainer,
+  type RequestMethod,
+} from "@practice-lab/protocol";
+
+const EMPTY: MediaState = {
+  loaded: false, duration: 0, time: 0, playing: false, rate: 1, start: 0, end: 0, loop: false,
+  kind: "none", transpose: 0, focus: "full", gap: 0, trainer: null, mirror: false, passes: 0,
+};
+
+/**
+ * lab.media: practice with an audio or video file the musician opens from their own device. The
+ * app plays it in its own panel (pitch kept when slowed); the tool never receives the file, only
+ * the player's state. Needs "media" in the manifest permissions.
+ */
+export function createMedia(
+  allowed: boolean,
+  request: (method: RequestMethod, params?: unknown) => Promise<unknown>,
+  onInput: (listener: (event: InputEvent) => void) => void,
+) {
+  let state: MediaState = EMPTY;
+  let peaks: readonly number[] = [];
+  const listeners = new Set<(state: MediaState) => void>();
+  if (allowed) {
+    onInput((event) => {
+      if (event.kind !== "media") return;
+      if (event.state.peaks) peaks = Object.freeze([...event.state.peaks]);
+      const { peaks: _peaks, ...rest } = event.state;
+      state = Object.freeze({ ...rest, trainer: rest.trainer ? Object.freeze({ ...rest.trainer }) : null });
+      for (const listener of listeners) listener(state);
+    });
+  }
+
+  function check() {
+    if (!allowed) throw new Error('This tool needs "media" in its manifest permissions to use lab.media.');
+  }
+  async function control(command: MediaControl) {
+    check();
+    const parsed = MediaControlSchema.safeParse(command);
+    if (!parsed.success) {
+      throw new RangeError(`Times are seconds from 0 to 86400, rates 0.25 to 2, transpose -12 to 12 semitones, focus one of ${MEDIA_FOCUS.join(", ")}, and the gap 0 to 10 seconds.`);
+    }
+    await request("media.control", parsed.data);
+  }
+
+  return Object.freeze({
+    /** Ask the musician to open an audio or video file in the app's player, with optional starting settings. */
+    async offer(options: MediaOffer = {}): Promise<void> {
+      check();
+      const parsed = MediaOfferSchema.safeParse(options);
+      if (!parsed.success) {
+        throw new RangeError("Use seconds from 0 to 86400 (end after start), rates from 0.25 to 2 (trainer to ≥ from, step 0.01–0.5), transpose -12 to 12, a gap of 0–10 s and a prompt of at most 200 characters.");
+      }
+      await request("media.player", { action: "show", offer: parsed.data });
+    },
+    /** Remove the player. */
+    async hide(): Promise<void> {
+      check();
+      await request("media.player", { action: "hide" });
+    },
+    play: () => control({ action: "play" }),
+    pause: () => control({ action: "pause" }),
+    seek: (time: number) => control({ action: "seek", time }),
+    /** Loop (or play) between two times in seconds. */
+    setRange: (start: number, end: number) => control({ action: "range", start, end }),
+    setLoop: (loop: boolean) => control({ action: "loop", loop }),
+    /** Speed, 0.25–2; the pitch stays the same. */
+    setRate: (rate: number) => control({ action: "rate", rate }),
+    /**
+     * Change several settings in one go (one request instead of many): any of start, end, loop,
+     * rate, transpose, focus, gap, trainer (null to stop) and mirror.
+     */
+    set: (settings: MediaSettings) => control({ action: "set", settings }),
+    /** Shift the pitch by whole semitones (-12 to 12) without changing the speed. */
+    setTranspose: (semitones: number) => control({ action: "transpose", semitones }),
+    /** Hear one part of the sound: "full", "low" (bass), "mid" (voices, guitar, keys) or "high". */
+    setFocus: (focus: MediaFocus) => control({ action: "focus", focus }),
+    /** Seconds to wait before each repeat (0–10). */
+    setGap: (gap: number) => control({ action: "gap", gap }),
+    /** Speed up by `step` after each finished pass, from `from` to `to`; null turns it off. */
+    setTrainer: (trainer: MediaTrainer | null) => control({ action: "trainer", trainer }),
+    /** Flip a video left to right, so a teacher facing you plays on the same side as you. */
+    setMirror: (mirror: boolean) => control({ action: "mirror", mirror }),
+    /** The player's latest state. */
+    get state(): MediaState { return state; },
+    /** Loudest level (0–1) per slice of the whole file, for drawing a waveform; empty until loaded. */
+    get peaks(): readonly number[] { return peaks; },
+    /** Hear every change: a file opened, play or pause, the position (about ten times a second), settings, passes. */
+    onChange(listener: (state: MediaState) => void): () => void {
+      check();
+      listeners.add(listener);
+      return () => { listeners.delete(listener); };
+    },
+  });
+}

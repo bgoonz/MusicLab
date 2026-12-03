@@ -213,6 +213,16 @@ export function servicesFor(config: ServiceConfig): Service[] {
       links: [{ label: "Embed terms", url: "https://developers.google.com/youtube/terms/api-services-terms-of-service" }],
     },
     {
+      name: "TikTok, Facebook and Instagram (embedded players)",
+      group: "Content and assets",
+      usedFor: "Tools with the video permission show public posts in each site's own embedded player (no downloads); nothing loads until the musician chooses to. TikTok and Facebook can be looped from the tool; Instagram can only be shown. No account or app ID.",
+      links: [
+        { label: "TikTok embed player", url: "https://developers.tiktok.com/doc/embed-player/" },
+        { label: "Facebook video player API", url: "https://developers.facebook.com/docs/plugins/embedded-video-player/api" },
+        { label: "Instagram embeds", url: "https://developers.facebook.com/docs/instagram-platform/oembed" },
+      ],
+    },
+    {
       name: "MuseScore MS Basic SoundFont",
       group: "Content and assets",
       usedFor: "The sampled instruments and drum kit, rendered to MP3 and served with the sandbox (MIT licensed).",

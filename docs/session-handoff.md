@@ -29,10 +29,11 @@ Keep it short: replace stale lines instead of adding to them, and trim log entri
 _Last updated: 2 December 2026._
 
 - **Git:** work happens on `main`, pushed to GitHub on 2 December with the UI redesign. Push only when the person asks.
-- **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from `a9bd53f` on 2 December (new UI,
-  shorter sidebar, "?" page tips, redesigned Guides), built from a clean `git worktree` so other sessions'
-  uncommitted work stayed out (see the sidebar session's log entry).
-- **Worker** (`practice-lab-free`, Cloudflare): deployed from `61ceeae`. D1 migrations applied through
+- **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from `bb39eb0` on 2 December (all
+  committed UI work + App Check site key), built from a clean `git worktree` so other sessions' uncommitted
+  work stayed out. `/deploy-meta.json` shows the deployed commit.
+- **Worker** (`practice-lab-free`, Cloudflare): deployed from `bb39eb0` with **`APP_CHECK = "true"`** (App
+  Check token required on checkout, paid AI and the TURN relay). D1 migrations applied through
   `0010_free_run_settle_token.sql`.
 - **Sandbox** (https://practice-lab-sandbox.pages.dev, Cloudflare Pages): deployed from `6e097ab` on 2 December
   (the tool palette follows the new UI).
@@ -56,7 +57,10 @@ _Last updated: 2 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- (none)
+- Bryan / Mac, desktop app (SDK gap research session): research on other practice tools vs the SDK;
+  `docs/ideation/` (sdk-expansion.md and new per-area proposal docs), `docs/README.md`. No code.
+- Bryan / Mac, desktop app (payments go-live session, part 3): Open task 6. App Check check on the live site,
+  test-mode checkout, `APP_CHECK` in `apps/worker/wrangler.toml`, the site redeploy question; this file.
 
 ## Open tasks
 
@@ -76,13 +80,15 @@ In rough order. Mark one as yours in **In flight** before starting it.
    Stripe "Provide a valid ID document" (payouts paused); Stripe Tax live activation + registrations; raise
    the Worker's OpenRouter key ("MusicLab") limit, now **$35/month**, which would block paid AI (free AI alone
    may spend $50 in December); decide OpenRouter auto top-up (suggested below $25, add $50; not turned on);
-   create the management key. Left for a session: check App Check tokens on the live site (network:
-   `exchangeRecaptchaEnterpriseToken`), test-mode checkout, then `APP_CHECK = "true"` + deploy the Worker;
-   then the person pastes the live `STRIPE_SECRET_KEY` and the live webhook's signing secret, `BILLING_LIVE =
+   create the management key. Done 2 December: App Check verified live and enforced on the Worker. Then the
+   person pastes the live `STRIPE_SECRET_KEY` and the live webhook's signing secret, `BILLING_LIVE =
    "true"`, one real $5 purchase and refund (ask first).
 7. **Search discoverability** (planned, not started; the person wants it later): the site is indexed but
    ranks below other "Practice Lab" products and has no `www` address. Plan and checklist:
    [roadmap phase 22](roadmap.md#phase-22--search-discoverability).
+8. **Deploy the media SDK** (`lab.video`, `lab.media`, 3 templates): sandbox then site, when the person
+   asks. Then try a TikTok, a Facebook video and an Instagram reel on a phone, and listen to transpose and
+   the focus filters.
 
 ## Decisions and gotchas
 
@@ -115,6 +121,19 @@ In rough order. Mark one as yours in **In flight** before starting it.
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
 
+### 2 December 2026 · Bryan / Mac, desktop app (payments go-live session, part 3)
+
+- App Check checked on the live site: `exchangeRecaptchaEnterpriseToken` returns 200; the token is RS256,
+  issuer `firebaseappcheck.googleapis.com/138237056136`, audience includes `projects/138237056136`, which is
+  what the Worker verifies.
+- `APP_CHECK = "true"`, commit `bb39eb0`; 68 Worker tests pass. The Worker bundles `packages/generator`,
+  `packages/protocol` and `packages/sdk/REFERENCE.md`, so **deploy the Worker from a clean worktree too**
+  while another session has uncommitted edits there.
+- With the person's OK: **deployed the site and the Worker from `bb39eb0`** (clean worktree at this session's
+  scratchpad), so the sidebar, page tips, Guides, marigold and icon work is live again. Checked the new
+  sidebar and `/deploy-meta.json` live.
+- Test-mode checkout with App Check enforced: see below (pending the person's sign-in).
+
 ### 2 December 2026 · Bryan / Mac, desktop app (payments go-live session, part 2)
 
 - In the person's Chrome: the live Stripe account (was "Medium", set up for Medium Partner Program payouts and
@@ -129,6 +148,46 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
   worktree), so other sessions' committed UI work (marigold, sidebar, guides, page tips, icon) is **not live
   yet**. Worker not redeployed; `BILLING_LIVE` and `APP_CHECK` still `false`.
 - Not verified: App Check tokens on the live site (check was interrupted).
+
+### 2 December 2026 · Bryan / Mac, desktop app (media SDK session, finished after an account switch)
+
+**Committed, not deployed** (sandbox + site deploys needed; ask first). Asked for: embeds for Instagram,
+TikTok and Facebook with whatever controls each allows; the musician's own MP3/MP4 etc.; every builder
+model told what the SDK offers; templates for the new features.
+
+- **Protocol**: `video.ts` (`readVideoLink` for YouTube/TikTok/Facebook/Instagram, short links refused,
+  `VIDEO_CAPABILITIES`, controls incl. batched `set`, player-page bridge messages), `media.ts` (speed,
+  transpose, focus filter, A–B loop, gap, speed trainer, mirror). Permissions `"video"`, `"media"`.
+- **SDK**: `lab.video`, `lab.media` (`lab.youtube`/`lab.audio` still work). REFERENCE.md has a "What the
+  SDK gives you" overview. **Builder prompt** points every model at it.
+- **Sandbox**: player pages `youtube/tiktok/facebook/instagram.html` sharing `src/players/{loop,bridge}.ts`,
+  per-site CSP (`PLAYER_SOURCES` in `headers.mjs`). **App**: `VideoPanel.tsx`, `MediaPanel.tsx` +
+  `mediaGraph.ts` replace `YouTubePanel`/`AudioPanel`.
+- **Templates** `video-loop-practice`, `media-speed-trainer`, `transcribe-helper`, with public pages in
+  `seo.ts` using their own share images. Architecture docs 04 and 05 updated.
+- **TikTok, solved:** the real player sends only `"[tea-sdk]ready"` on load and sends `onPlayerReady` (then
+  obeys play/pause/seekTo) **only after the person presses ▶ inside it once**, from localhost and from a
+  public HTTPS page alike. The player page now says "Press ▶ in the TikTok player once…", and the SDK
+  reference, builder prompt and template say so. Checked with the real embed: one tap, then a 3–6 s
+  passage looped and counted.
+- **Facebook and Instagram checked with the real sites** (browser pane, local sandbox): Facebook's SDK
+  loads with no app ID, plays, seeks and loops a 2–5 s passage; Instagram's `/embed/` shows the post. No
+  CSP changes needed, no CSP errors.
+- **Gotcha:** the sandbox's `vite build --watch` (from `npm run dev`) stopped rebuilding during this
+  session; Playwright reuses that server, so it tested a stale build. `cd apps/sandbox && npx vite build
+  --bypass-lock` refreshes `dist`.
+- Checks: typecheck, 349 unit, 68 Worker, `media.spec.ts` + `templates.spec.ts` 55/55, full Playwright
+  (see commit message). Not checked: phones, an Instagram reel (only a photo post), and nobody has listened
+  to transpose/filters.
+
+### 2 December 2026 · Bryan / Mac, desktop app (Apple-style UX research session)
+
+- Research only, no code changed. Report: `docs/ideation/reports/Apple intuitive design principles.md`
+  (Apple's principles, then 8 quick fixes and 6 larger bets for Practice Lab); sources in
+  `docs/ideation/research_notes/Apple intuitive design principles/`. Not committed.
+- Found on the live site (`4de34d2`): `/templates` is served as a 404 with a "Not found" title before the app
+  loads (probably not pre-rendered); the Library page tip still says tools are "beside the box"; signed-out
+  Build opens the OpenRouter key guide, and Escape doesn't close it; the routine drill timer starts before the tool plays.
 
 ### 2 December 2026 · Bryan / Mac, desktop app (payments go-live session)
 

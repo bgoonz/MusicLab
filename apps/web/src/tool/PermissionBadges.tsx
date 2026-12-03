@@ -9,6 +9,15 @@ const LABELS: Record<Permission, string> = {
   midi: "Uses MIDI keyboards",
   youtube: "Offers YouTube videos",
   audio: "Plays your recordings",
+  video: "Offers online videos",
+  media: "Plays your audio and video",
+};
+
+const TITLES: Partial<Record<Permission, string>> = {
+  youtube: "The player connects to YouTube when you choose to load it.",
+  video: "The player connects to YouTube, TikTok, Facebook or Instagram when you choose to load it.",
+  audio: "You open a file on this device; it plays in the app and is never uploaded.",
+  media: "You open a file on this device; it plays in the app and is never uploaded.",
 };
 
 /** Shows the capabilities a tool can request from the app. */
@@ -17,9 +26,7 @@ export function PermissionBadges({ permissions }: { permissions: readonly Permis
   return (
     <span className={c("permission-badges")} data-testid="permissions">
       {permissions.map((permission) => (
-        <span key={permission} className={c("permission-badge")} title={permission === "youtube"
-          ? "The player connects to YouTube when you choose to load it."
-          : "The app listens for the tool and sends it only musical events, never audio."}>
+        <span key={permission} className={c("permission-badge")} title={TITLES[permission] ?? "The app listens for the tool and sends it only musical events, never audio."}>
           {LABELS[permission]}
         </span>
       ))}

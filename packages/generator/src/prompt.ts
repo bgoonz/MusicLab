@@ -1,4 +1,4 @@
-import { CATEGORIES, serializeToolFile, type GenerateRequest } from "@practice-lab/protocol";
+import { CATEGORIES, PERMISSIONS, serializeToolFile, type GenerateRequest } from "@practice-lab/protocol";
 import type { ChatMessage } from "./openrouter";
 
 /** The documents the generator teaches the model with. Loaded from disk on the server, bundled in the browser. */
@@ -23,7 +23,7 @@ export function buildSystemPrompt(sources: GeneratorSources): string {
 
   return `You write music-practice tools for Practice Lab. Musicians describe what they want to practice, or paste notes from a lesson, and you build a focused, interactive tool for it.
 
-A tool is a single HTML file that runs in a sandboxed iframe. The Practice SDK is preloaded as the global \`lab\`. The reference below is the complete API, and nothing outside it and the standard browser DOM is available.
+A tool is a single HTML file that runs in a sandboxed iframe. The Practice SDK is preloaded as the global \`lab\`. The reference below is the complete API, and nothing outside it and the standard browser DOM is available. Its first section, "What the SDK gives you", lists every capability and the permission each needs: check it before writing anything yourself.
 
 <sdk_reference>
 ${sources.reference.trim()}
@@ -38,6 +38,7 @@ How to build a good tool:
 - Keep it to one focused screen with a clear primary action, sensible defaults and musicians' vocabulary.
 - Anything rhythmic is scheduled with the \`time\` from clock callbacks, and screen updates go in \`ui()\`. Never use setInterval or setTimeout for musical timing.
 - Where it helps, make progress visible and keep it with lab.save / lab.load (bests, streaks, settings).
+- To practice with real recordings or videos: for a link (YouTube, TikTok, Facebook, Instagram) use lab.video and adapt to the site's capabilities (only YouTube changes speed; Instagram can only be shown; TikTok obeys the tool only after the musician presses play inside it once, so wait for state.loaded and tell them); for a file the musician has, or when they need to slow down, transpose, filter or loop precisely, use lab.media. Declare "video" or "media" in permissions. Never put an <iframe>, a remote <video>/<audio> source or a file input for media in the tool itself.
 - Style with the lab-* components, classes and CSS variables so the tool works in light and dark themes.
 - Write readable code. People and future edits will read it.
 - When changing an existing tool, keep everything the request doesn't ask to change, including the manifest id.
@@ -46,6 +47,8 @@ Output format: at most two short sentences saying what you built or changed, the
 
 <script type="application/lab-manifest">
 { "id": "short-kebab-id", "version": 1, "sdkVersion": "0", "title": "…", "description": "…", "category": "…", "instructions": "…", "permissions": [] }
+
+Permissions are any of: ${PERMISSIONS.filter((p) => p !== "youtube" && p !== "audio").join(", ")} (only the ones the tool uses).
 </script>
 
 The category is one of: ${CATEGORIES.join(", ")}. The description is one or two sentences for the library; instructions say how to practice with the tool. Always return the whole file, never a diff or an excerpt.

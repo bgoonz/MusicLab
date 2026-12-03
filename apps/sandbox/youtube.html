@@ -20,7 +20,9 @@
     <div class="row">
       <button id="play" type="button">Play passage</button>
       <label><input id="repeat" type="checkbox" /> Repeat</label>
-      <label>Speed <select id="rate"><option value="1">1×</option></select></label>
+      <label>Gap (s) <input id="gap" type="number" min="0" max="10" step="0.5" value="0" /></label>
+      <label id="rate-label">Speed <select id="rate"><option value="1">1×</option></select></label>
+      <span id="passes" aria-live="polite"></span>
       <span id="time" aria-label="Current video time"></span>
     </div>
   </fieldset>

@@ -5,9 +5,17 @@ import {
   YouTubeRequestSchema,
   AudioControlSchema,
   AudioRequestSchema,
-  type AudioControl,
-  type AudioOffer,
-  type AudioState,
+  MediaControlSchema,
+  MediaRequestSchema,
+  VideoControlSchema,
+  VideoRequestSchema,
+  audioStateOf,
+  type MediaControl,
+  type MediaOffer,
+  type MediaState,
+  type Video,
+  type VideoControl,
+  type VideoState,
   jsonByteLength,
   resolveSettings,
   type HostToSandbox,
@@ -19,7 +27,6 @@ import {
   type SandboxError,
   type Theme,
   type Tool,
-  type YouTubeVideo,
 } from "@practice-lab/protocol";
 import type { ProgressRepository } from "../services/progress";
 import { loadLatency, onLatencyChange } from "../services/latency";
@@ -46,12 +53,14 @@ export type SandboxEvent =
   | { kind: "input"; source: InputSource; active: boolean }
   /** The tool reported how the session is going (lab.result). */
   | { kind: "result"; result: SessionResult }
-  /** The tool offered a video for the musician to load in the app. */
-  | { kind: "youtube"; video: YouTubeVideo | null }
-  /** The tool offered the app's audio player (lab.audio), or removed it. */
-  | { kind: "audio-offer"; offer: AudioOffer | null }
-  /** The tool asked the app's audio player to do something. */
-  | { kind: "audio-control"; command: AudioControl }
+  /** The tool offered a video (lab.video or lab.youtube) for the musician to load in the app, or removed it. */
+  | { kind: "video"; video: Video | null }
+  /** The tool asked the embedded video player to do something (lab.video). */
+  | { kind: "video-control"; command: VideoControl }
+  /** The tool offered the app's media player (lab.media, or lab.audio for audio files only), or removed it. */
+  | { kind: "media-offer"; offer: MediaOffer | null; mode: "audio" | "media" }
+  /** The tool asked the app's media player to do something. */
+  | { kind: "media-control"; command: MediaControl }
   /** How tall the tool's content is, in CSS pixels. */
   | { kind: "size"; height: number };
 
@@ -149,10 +158,18 @@ export class SandboxController {
     return this.#status;
   }
 
-  /** Tell a tool with "audio" permission what the app's audio player is doing. */
-  sendAudioState(state: AudioState) {
-    if (!this.#options.tool.manifest.permissions.includes("audio")) return;
-    if (this.#ready && this.#status === "running") this.#post({ type: "input", event: { kind: "audio", state } });
+  /** Tell a tool with "media" (or the older "audio") permission what the app's media player is doing. */
+  sendMediaState(state: MediaState) {
+    if (!this.#ready || this.#status !== "running") return;
+    const permissions = this.#options.tool.manifest.permissions;
+    if (permissions.includes("media")) this.#post({ type: "input", event: { kind: "media", state } });
+    if (permissions.includes("audio")) this.#post({ type: "input", event: { kind: "audio", state: audioStateOf(state) } });
+  }
+
+  /** Tell a tool with "video" permission what the embedded video player is doing. */
+  sendVideoState(state: VideoState) {
+    if (!this.#options.tool.manifest.permissions.includes("video")) return;
+    if (this.#ready && this.#status === "running") this.#post({ type: "input", event: { kind: "video", state } });
   }
 
   setTheme(theme: Theme) {
@@ -393,25 +410,46 @@ export class SandboxController {
         }
         const parsed = YouTubeRequestSchema.safeParse(params);
         if (!parsed.success) return respond(false, undefined, "Invalid YouTube player request.");
-        this.#options.onEvent({
-          kind: "youtube",
-          video: parsed.data.action === "show" ? parsed.data.video : null,
-        });
+        if (parsed.data.action === "hide") this.#options.onEvent({ kind: "video", video: null });
+        else {
+          const { videoId, rate, ...rest } = parsed.data.video;
+          // lab.youtube allows speeds up to 16; YouTube offers at most 2.
+          const video: Video = { ...rest, ...(rate === undefined ? {} : { rate: Math.min(2, Math.max(0.25, rate)) }), source: { provider: "youtube", id: videoId } };
+          this.#options.onEvent({ kind: "video", video });
+        }
         return respond(true);
       }
-      if (method === "audio.player" || method === "audio.control") {
-        if (!this.#options.tool.manifest.permissions.includes("audio")) {
-          return respond(false, undefined, 'This tool needs "audio" in its manifest permissions.');
+      if (method === "video.player" || method === "video.control") {
+        if (!this.#options.tool.manifest.permissions.includes("video")) {
+          return respond(false, undefined, 'This tool needs "video" in its manifest permissions.');
         }
-        if (method === "audio.player") {
-          const parsed = AudioRequestSchema.safeParse(params);
-          if (!parsed.success) return respond(false, undefined, "Invalid audio player request.");
-          this.#options.onEvent({ kind: "audio-offer", offer: parsed.data.action === "show" ? parsed.data.offer : null });
+        if (method === "video.player") {
+          const parsed = VideoRequestSchema.safeParse(params);
+          if (!parsed.success) return respond(false, undefined, "Invalid video player request.");
+          this.#options.onEvent({ kind: "video", video: parsed.data.action === "show" ? parsed.data.video : null });
           return respond(true);
         }
-        const parsed = AudioControlSchema.safeParse(params);
-        if (!parsed.success) return respond(false, undefined, "Invalid audio control.");
-        this.#options.onEvent({ kind: "audio-control", command: parsed.data });
+        const parsed = VideoControlSchema.safeParse(params);
+        if (!parsed.success) return respond(false, undefined, "Invalid video control.");
+        this.#options.onEvent({ kind: "video-control", command: parsed.data });
+        return respond(true);
+      }
+      if (method === "audio.player" || method === "audio.control" || method === "media.player" || method === "media.control") {
+        const audio = method.startsWith("audio.");
+        const permission = audio ? "audio" : "media";
+        if (!this.#options.tool.manifest.permissions.includes(permission)) {
+          return respond(false, undefined, `This tool needs "${permission}" in its manifest permissions.`);
+        }
+        if (method === "audio.player" || method === "media.player") {
+          const parsed = (audio ? AudioRequestSchema : MediaRequestSchema).safeParse(params);
+          if (!parsed.success) return respond(false, undefined, `Invalid ${permission} player request.`);
+          const offer = parsed.data.action === "show" ? { ...parsed.data.offer, ...(audio ? { kind: "audio" as const } : {}) } : null;
+          this.#options.onEvent({ kind: "media-offer", offer, mode: audio ? "audio" : "media" });
+          return respond(true);
+        }
+        const parsed = (audio ? AudioControlSchema : MediaControlSchema).safeParse(params);
+        if (!parsed.success) return respond(false, undefined, `Invalid ${permission} control.`);
+        this.#options.onEvent({ kind: "media-control", command: parsed.data });
         return respond(true);
       }
       if (method === "input.start" || method === "input.stop") {
