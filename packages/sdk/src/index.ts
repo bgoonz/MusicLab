@@ -4,9 +4,12 @@ import {
   SessionResultSchema,
   describeIssues,
   jsonByteLength,
+  prepareExport,
   resolveSettings,
   type ActivitySource,
   type Excerpt,
+  type ExportRequest,
+  type ExportResult,
   type InputEvent,
   type RequestMethod,
   type SessionResult,
@@ -25,6 +28,8 @@ import { matchPerformance, DEFAULT_WINDOWS } from "./input/match";
 import { createMic } from "./input/mic";
 import { createMidi } from "./input/midi";
 import { notation } from "./notation";
+import { toMidi } from "./midi-file";
+import { createRender } from "./render";
 import { createBand, createParts } from "./parts";
 import { COMPING, GROOVES, RHYTHMS, drums, melody, pattern, rhythm, transposeChord } from "./patterns";
 import { random } from "./random";
@@ -58,6 +63,8 @@ export type { DriftBeat, DriftResult } from "./input/drift";
 export type { Stability, TracePoint, Vibrato } from "./input/trace";
 export type { NoteNames, TemperamentName, TunedReading, TuningOptions } from "./tuning";
 export type { VideoLinkInfo, VideoOptions } from "./video";
+export type { MidiNotes, MidiOptions, MidiTrack, NotationItem } from "./midi-file";
+export type { Passage, Render, RenderOptions } from "./render";
 export type { BarSummary, ExpectedNote, ExtraNote, MatchOptions, MatchResult, NoteRating, NoteResult, PassSummary, PlayedInput } from "./input/match";
 export { matchPerformance } from "./input/match";
 
@@ -133,7 +140,16 @@ function createLab(host: LabHost) {
       },
     }),
     random,
-    notation,
+    /**
+     * Staff notation (ABC) and MIDI: notation.staff, notation.render, notesToAbc, and
+     * notation.toMidi(notes, { bpm, meter, instrument }) for a MIDI file to save with lab.export.
+     */
+    notation: Object.freeze({ ...notation, toMidi }),
+    /**
+     * Render a passage to a WAV file instead of the speakers: lab.render.wav({ seconds, bpm },
+     * (sound, passage) => { … }) resolves to bytes for lab.export({ type: "wav" }). See REFERENCE.md.
+     */
+    render: createRender(sound),
     /**
      * Reusable patterns: beat-relative rhythms, grooves, comping and melodies you can transpose,
      * stretch, join, play and score. See REFERENCE.md.
@@ -265,6 +281,22 @@ function createLab(host: LabHost) {
       if (size === Infinity) throw new TypeError("lab.save: data must be JSON-serializable");
       if (size > LIMITS.stateBytes) throw new RangeError(`lab.save: data is ${size} bytes; the limit is ${LIMITS.stateBytes}`);
       await host.request("storage.save", data);
+    },
+
+    /**
+     * Offer the musician a file to save: lab.export({ name: "Groove 3", type: "midi", data }). The app
+     * asks "Save Groove 3.mid?" first. Types: midi, wav, png (bytes), musicxml, abc, svg, csv, txt
+     * (text). At most 24 MB. Needs "export" in the manifest permissions. Resolves to { saved, name }.
+     */
+    async export(file: ExportRequest): Promise<ExportResult> {
+      if (!host.manifest.permissions.includes("export")) throw new Error('This tool needs "export" in its manifest permissions to use lab.export.');
+      const data = (file?.data as unknown) instanceof ArrayBuffer ? new Uint8Array(file.data as unknown as ArrayBuffer) : file?.data;
+      // Checked here too, so a mistake shows up in the tool with the same words the app would use.
+      const checked = prepareExport({ ...file, data });
+      if (!checked.ok) throw new TypeError(`lab.export: ${checked.error}`);
+      // A copy of just these bytes (a view may sit on a much larger buffer).
+      const sent = data instanceof Uint8Array ? data.slice() : data;
+      return (await host.request("file.export", { name: file.name, type: file.type, data: sent })) as ExportResult;
     },
 
     /** Load what this tool last saved, or null. */

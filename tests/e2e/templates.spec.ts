@@ -174,6 +174,40 @@ test("groove pads drop out for a bar and report how far your taps drifted", asyn
     .toEqual([true, false, false, true]);
 });
 
+test("groove pads saves four bars as MIDI and as audio, only after the musician says Save", async ({ page }) => {
+  const frame = await openTemplate(page, "Groove Pads");
+  const dialog = page.getByTestId("confirm-dialog");
+  await frame.locator("#save-midi").click();
+  await expect(dialog.getByRole("heading")).toHaveText("Save Groove at 92 BPM.mid?");
+  await expect(dialog).toContainText("“Groove Pads” wants to save a MIDI file");
+  await page.getByTestId("confirm-cancel").click();
+  await expect(frame.locator("#save-status")).toHaveText("Not saved.");
+
+  await page.waitForTimeout(2_100);
+  await frame.locator("#save-midi").click();
+  let download = page.waitForEvent("download");
+  await page.getByTestId("confirm-ok").click();
+  const midi = await download;
+  expect(midi.suggestedFilename()).toBe("Groove at 92 BPM.mid");
+  const midiBytes = readFileSync(await midi.path());
+  expect(midiBytes.subarray(0, 4).toString("latin1")).toBe("MThd");
+  await expect(frame.locator("#save-status")).toHaveText("Saved Groove at 92 BPM.mid.");
+
+  await frame.locator("#save-wav").click();
+  await expect(dialog.getByRole("heading")).toHaveText("Save Groove at 92 BPM.wav?", { timeout: 20_000 });
+  download = page.waitForEvent("download");
+  await page.getByTestId("confirm-ok").click();
+  const wav = readFileSync(await (await download).path());
+  expect(wav.subarray(0, 4).toString("latin1")).toBe("RIFF");
+  expect(wav.subarray(8, 12).toString("latin1")).toBe("WAVE");
+  // 16 beats at 92 BPM plus a second, 16-bit stereo at 44.1 kHz, and not silent.
+  const seconds = (wav.length - 44) / (44_100 * 4);
+  expect(seconds).toBeCloseTo(16 * 60 / 92 + 1, 1);
+  let peak = 0;
+  for (let at = 44; at < wav.length; at += 2) peak = Math.max(peak, Math.abs(wav.readInt16LE(at)));
+  expect(peak).toBeGreaterThan(1_000);
+});
+
 test("the chord play-along loops the hard part, ramping the tempo each pass", async ({ page }) => {
   const frame = await openTemplate(page, "Chord Play-Along");
   await frame.locator("#progression").fill("C G Am F");

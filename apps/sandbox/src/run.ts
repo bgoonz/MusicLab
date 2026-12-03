@@ -152,8 +152,9 @@ document.addEventListener("securitypolicyviolation", (event) => {
 let nextRequestId = 1;
 const pending = new Map<number, { resolve: (value: unknown) => void; reject: (error: Error) => void }>();
 
-// Measuring latency plays clicks for several seconds, and may wait for a microphone prompt.
-const REQUEST_TIMEOUTS: Partial<Record<RequestMethod, number>> = { "latency.calibrate": 60_000 };
+// Measuring latency plays clicks for several seconds, and may wait for a microphone prompt; saving a
+// file waits for the musician to answer the app's "Save …?" dialog.
+const REQUEST_TIMEOUTS: Partial<Record<RequestMethod, number>> = { "latency.calibrate": 60_000, "file.export": 600_000 };
 
 function request(method: RequestMethod, params?: unknown): Promise<unknown> {
   const id = nextRequestId++;

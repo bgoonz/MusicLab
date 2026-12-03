@@ -17,7 +17,10 @@ import {
   type VideoControl,
   type VideoState,
   jsonByteLength,
+  prepareExport,
   resolveSettings,
+  type ExportFile,
+  type ExportResult,
   type HostToSandbox,
   type Excerpt,
   type SessionResult,
@@ -95,6 +98,12 @@ export interface SandboxOptions {
   /** A passage the musician chose, given to tools that declare "excerpt": true. */
   excerpt?: Excerpt | null;
   onEvent: (event: SandboxEvent) => void;
+  /**
+   * Offer a file the tool asked to save (lab.export), already checked and safely named. The app shows
+   * its own confirmation and downloads the file only if the musician says Save; resolves to whether
+   * it was saved. Without it, a tool can't save files here.
+   */
+  saveFile?: (file: ExportFile) => Promise<boolean>;
   /** How often to ping the tool and how long it may stay silent before it is killed. */
   watchdog?: { intervalMs: number; timeoutMs: number };
   /** How long the sandbox may take to boot. */
@@ -125,6 +134,8 @@ export class SandboxController {
   #sizeWindow = { start: 0, count: 0 };
   #timers: number[] = [];
   #input: InputBroker | null = null;
+  /** A file the musician is being asked about; one at a time, so a tool can't queue up dialogs. */
+  #exporting = false;
   /** While measuring latency for the tool, its own microphone would hear the clicks; hold its attacks back. */
   #calibrating: AbortController | null = null;
   /** A new latency measured anywhere on this device reaches a running tool that listens. */
@@ -468,6 +479,24 @@ export class SandboxController {
         if (!parsed.success) return respond(false, undefined, `Invalid ${permission} control.`);
         this.#options.onEvent({ kind: "media-control", command: parsed.data });
         return respond(true);
+      }
+      if (method === "file.export") {
+        // Needs "export" in the manifest, and the app asks the musician about every file in its own dialog.
+        if (!this.#options.tool.manifest.permissions.includes("export")) {
+          return respond(false, undefined, 'This tool needs "export" in its manifest permissions to save files.');
+        }
+        const prepared = prepareExport(params);
+        if (!prepared.ok) return respond(false, undefined, prepared.error);
+        if (!this.#options.saveFile) return respond(false, undefined, "Saving files isn't available here.");
+        if (this.#exporting) return respond(false, undefined, "Already asking to save a file. Wait for the musician to answer.");
+        this.#exporting = true;
+        try {
+          const saved = await this.#options.saveFile(prepared.file);
+          const result: ExportResult = { saved: saved && this.#status !== "stopped", name: prepared.file.name };
+          return respond(true, result);
+        } finally {
+          this.#exporting = false;
+        }
       }
       if (method === "input.start" || method === "input.stop") {
         const parsed = InputRequestSchema.safeParse(params);

@@ -25,6 +25,7 @@ own: the SDK pieces share one clock, one audio engine and one look, and they wor
 | **The musician's own audio or video file** (MP3, M4A, WAV, MP4, MOV…) to slow down, loop, transpose | `lab.media` | `"media"` |
 | Presets from a routine, results, bringing back missed items | `lab.settings`, `lab.result`, `lab.review` | — |
 | Saving progress | `lab.save`, `lab.load` | — |
+| **Giving the musician a file**: MIDI, WAV audio of a passage, MusicXML, ABC, SVG, PNG, CSV, text | `lab.export`, `lab.notation.toMidi`, `lab.render.wav` | `"export"` |
 | Ready-made controls: play button, tempo, beats, pads, keyboard, fretboard, staff, score, tuner, pitch trace | `<lab-*>` elements | — |
 
 Tools never fetch, download or embed media themselves (no network, no `<iframe>`): the app shows
@@ -44,7 +45,7 @@ older, smaller versions of these two; they still work, but new tools use `lab.vi
   "description": "One or two sentences.",
   "category": "Metronome",          // Metronome | Play-along | Rhythm | Ear training | Technique | Sight-reading | Theory
   "instructions": "Optional: how to practice with it.",
-  "permissions": [],                // optional: "microphone", "midi", "video", "media"
+  "permissions": [],                // optional: "microphone", "midi", "video", "media", "export"
   "excerpt": true,                  // optional: the tool can use a passage of real music (lab.excerpt)
   "settings": [                     // optional: what a routine can preset (see lab.settings)
     { "key": "bpm", "label": "Tempo", "type": "number", "default": 80, "min": 40, "max": 200, "unit": "BPM" }
@@ -467,6 +468,8 @@ const bar = Array.from({ length: 4 }, () => rng.pick(cells));   // same passage 
   marks, playhead and `hide` as their notes. Choosing the string, bends, slides and hammer-ons
   aren't drawn yet. `lab.notation.tablature(tab, { tuning, capo })` gives the raw abcjs option for
   `lab.notation.render`.
+- **MIDI files:** `lab.notation.toMidi(notes, { bpm, meter, instrument, title })` gives the bytes of
+  a Standard MIDI File to save with `lab.export`. See [`lab.export`](#labexport-saving-files).
 
 ## `lab.mic`: hearing the player
 
@@ -687,6 +690,67 @@ meter while the notes keep their real timing.
 Persist JSON (≤ 100 KB) per tool and per user. `save` replaces what was there, and `load`
 resolves to the saved value or `null`. Save at meaningful moments (a new best score, a
 changed setting), not on every frame. More than 10 calls per second are rejected.
+
+## `lab.export`: saving files
+
+A tool can hand the musician a file it made: a MIDI file of a groove, a WAV of a backing track, a
+chart, a practice log. Declare `"export"` in the manifest `permissions`. The app asks "Save
+*Groove 3.mid*?" every time, so call it from a button the musician pressed, never on load or in a
+loop (after a Cancel the app waits a little longer before it will ask again).
+
+```js
+const { saved, name } = await lab.export({ name: "Groove 3", type: "midi", data: lab.notation.toMidi(groove, { bpm: 96 }) });
+status.textContent = saved ? `Saved ${name}.` : "Not saved.";
+```
+
+| `type` | `data` | Saved as |
+|---|---|---|
+| `"midi"` | bytes from `lab.notation.toMidi` | `.mid` |
+| `"wav"` | bytes from `lab.render.wav` | `.wav` |
+| `"png"` | PNG bytes (`Uint8Array`) | `.png` |
+| `"musicxml"`, `"abc"`, `"svg"`, `"csv"`, `"txt"` | text (or UTF-8 bytes) | `.musicxml`, `.abc`, `.svg`, `.csv`, `.txt` |
+
+- At most 24 MB. Binary types are checked (a MIDI file starts with `MThd`, a WAV with `RIFF…WAVE`),
+  and SVG can't contain scripts or event handlers.
+- `name` is a suggestion: the app removes folders and odd characters and always adds the type's own
+  extension, so `"Groove 3"` becomes `Groove 3.mid`. `name` in the result is what it was saved as.
+- One question at a time; `saved` is `false` when the musician cancels. Errors (a wrong type, an
+  empty or oversized file) reject with a message you can show.
+
+### `lab.notation.toMidi(notes, options)`
+
+`notes` is a pattern (`lab.patterns.*`), pattern events (`{ beat, duration?, pitch | drum | chord,
+velocity? }`) or the same items as `lab.notation.staff` (`["C4", "E4:2", ["C4","E4","G4"], null]`).
+Options: `bpm` (default 120), `meter` (`"4/4"`), `instrument` (an SDK instrument name or a General
+MIDI program, default piano), `title`, and `length` for staff items. Drum events go to channel 10
+with General MIDI drum notes. For several tracks:
+
+```js
+lab.notation.toMidi({ bpm: 100, tracks: [
+  { notes: lab.patterns.grooves.rock.repeat(4) },
+  { notes: bassLine, instrument: "electric-bass", name: "Bass" },
+] });
+```
+
+### `lab.render.wav(options, play)`: a passage as audio
+
+Plays a passage into a file instead of the speakers, faster than real time, with the same
+instruments as `lab.sound`. The callback gets its own sound engine and a `passage` helper, and
+schedules everything from time 0; it must not wait on anything (timers, clicks, the clock).
+
+```js
+const groove = lab.patterns.grooves.funk.repeat(4);
+const wav = await lab.render.wav({ seconds: 11, bpm: 92, instruments: ["drums", "electric-bass"] }, (sound, passage) => {
+  passage.play(groove);                                         // a pattern from beat 0 (or { beat: 4 })
+  sound.note("E2", "2n", passage.beat(0), { instrument: "electric-bass" });
+});
+await lab.export({ name: "Funk at 92", type: "wav", data: wav });
+```
+
+Options: `seconds` (at most `lab.render.maxSeconds`, 120), `bpm` (for `passage.beat(n)` and
+`passage.play`), `instruments` (sampled instruments or `"drums"` to load first; ones the tool
+already loaded are included, others use their synth stand-in) and `sampleRate` (44100). One render
+at a time. The result is 16-bit stereo PCM.
 
 ## `lab.settings`: presets from a routine
 

@@ -74,7 +74,7 @@ Each runs in its own worktree and branch; the coordinator merges and ships with 
 26. **Backing styles, the rest** ([timing 2](../proposals/sdk-timing-and-sound.md#2-richer-backing-styles-ireal-pro-band-in-a-box)):
     per-section style changes in `lab.band({ chart })`, gospel and a few more grooves/comping, walking lines
     beyond chord tones; plus meter changes in the tempo map (timing, carried over). SDK only.
-27. **Saving and exporting files** ([tool data 1](../proposals/sdk-tool-data-and-host-bridge.md#1-saving-and-exporting-files-9-surveyed-tools)):
+27. **Done** (branch `claude/file-export-resume-a21aff`). **Saving and exporting files** ([tool data 1](../proposals/sdk-tool-data-and-host-bridge.md#1-saving-and-exporting-files-9-surveyed-tools)):
     `lab.export({ name, type, data })` with a host confirmation ("Save *Groove 3.mid*?"), `lab.notation.toMidi`,
     and an offline render to WAV. Protocol, SDK and host.
 28. **Done** (branch `claude/arch-docs-dec3-11eeda`). **Code-architecture docs for 3 December:** the drill timer's `activity` message, `lab.tuning.set` and the
