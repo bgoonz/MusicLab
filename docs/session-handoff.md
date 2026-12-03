@@ -31,10 +31,10 @@ _Last updated: 3 December 2026._
 - **Free AI is capped at $10/month** (owner's money, decided 2 December) on its own OpenRouter key ("MusicLab",
   $15/month limit); paid AI runs on a separate key (`OPENROUTER_PAID_KEY`). ⚠️ the paid key "MusicLabPaidAutoTopUp" (`OPENROUTER_PAID_KEY`) has a **$300 total** limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
-- **Git:** work happens on `main`, pushed to GitHub on 3 December (up to `f63e6ab`). Push only when the person asks.
-- **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from `f63e6ab` on 3 December
-  (page help, behind its `help` flag, which is off, and all of autonomous groups A–C; its AI builds bundle the
-  SDK reference). `/deploy-meta.json` shows the deployed commit.
+- **Git:** work happens on `main`, pushed to GitHub on 3 December (up to `46fd41e`). Push only when the person asks.
+- **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from `46fd41e` on 3 December
+  (hardening, the seven group D templates with their public pages, the mobile performance work, the noteName
+  sharps fix; page help is behind its `help` flag, which is off). `/deploy-meta.json` shows the deployed commit.
 - **Worker** (`practice-lab-free`, Cloudflare): version **`e111f211`, deployed 3 December from `f63e6ab`** by the
   autonomous tasks session, 45 seconds after the page-help session's `9cff228f` (from `4a45e06`). Both have
   `POST /free/help` and the `HELP_*` vars; `e111f211` also has the SDK reference with `<lab-note-highway>` and
@@ -42,8 +42,8 @@ _Last updated: 3 December 2026._
   **`BILLING_LIVE = "true"`** with live Stripe keys, `APP_CHECK = "true"`, free caps **$10** (launch and monthly),
   paid AI on its own key `OPENROUTER_PAID_KEY`, builder prompt knows `lab.video`/`lab.media`. D1 migrations
   applied through `0010_free_run_settle_token.sql`.
-- **Sandbox** (https://practice-lab-sandbox.pages.dev, Cloudflare Pages): deployed from `f63e6ab` on 3 December
-  (all of group C: `<lab-pitch-trace>`, `<lab-staff-input>`, score `hide`/`layout="line"`, guitar and bass tab,
+- **Sandbox** (https://practice-lab-sandbox.pages.dev, Cloudflare Pages): deployed from `46fd41e` on 3 December
+  (`noteName` spells sharps by default; all of group C: `<lab-pitch-trace>`, `<lab-staff-input>`, score `hide`/`layout="line"`, guitar and bass tab,
   `<lab-note-highway>`, `<lab-lanes>`).
 - **Payments are LIVE for everyone** (2 December): live Stripe account "Practice Lab", secret key "Practice Lab
   Worker" (full access except sensitive operations), webhook "Practice Lab Worker (live)" `we_1UiO9tIz…` with 5
@@ -57,9 +57,6 @@ _Last updated: 3 December 2026._
   cancel any time, no refund for the period already paid. See [credits.md](features/credits.md).
 - **Paid AI** may use the 13 recommended models (`PAID_MODELS` in `apps/worker/wrangler.toml`), each request
   capped by a $1 hold (`PAID_HOLD_USD`).
-- **Merged into `main`, not pushed or deployed:** hardening (`39605fc`), seven group D templates
-  (`c42ea45`) and the mobile performance work (`349d30a`), in the merge commit on top. Their public pages,
-  lazy routes and on-demand App Check go live with the next site deploy.
 - **Exposure:** the [90-day plan](plans/exposure-plan.md) and its [78 sources](plans/exposure-research.md)
   are in the docs. The first proposed campaign is a $150 Google Search pilot for the silent-bar metronome.
 
@@ -68,8 +65,6 @@ _Last updated: 3 December 2026._
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
 - **Mobile perf follow-ups** (Bryan / Mac, desktop app; worktree `mobile-perf-followups-6d580f`, branch `claude/mobile-perf-followups-6d580f`): fallback-font LCP on `/` (fonts, `index.html`, CSS) and loading Firestore on demand (`apps/web/src/services/*`, callers of `services.db`). Not merging, pushing or deploying.
-
-- Bryan / Mac, desktop app (release session): testing the noteName branch in a scratch worktree, full checks on merged `main`, then push and deploy with the person's OK; edits only this file.
 
 - **Templates group F** (Bryan / Mac, desktop app; worktree `templates-group-f-8a5290`, branch `claude/templates-group-f-8a5290`): two new templates (wait-mode MIDI play-along, sing-back interval and melody check): `templates/`, `templates/README.md`, `apps/web/src/library/seo.ts`, `scripts/social-images.ts`, `tests/e2e/templates.spec.ts`, the proposals doc. Not merging, pushing or deploying.
 
@@ -110,16 +105,17 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
    phone, and listen to transpose and the focus filters.
 9. **Close PR #13 on GitHub** (https://github.com/bgoonz/MusicLab/pull/13) as superseded: its fixes are on
    `main` as `7f6ab35` and live (`gh` isn't signed in on this Mac).
-10. **Drill timer on a real phone:** checked live at 375 px in the browser pane (reads fine); not yet on a device.
+10. **Drill timer and the group D templates on a real phone:** checked live at 375 px in the browser pane (read
+    fine, no sideways scroll); not yet on a device, and nobody has played into the group D templates.
 11. **Apple report fixes:** all eight are live (3 December), and fix 8's mic purpose line is built (`5b5d7e7`,
    not deployed). Still open from the report: the six larger bets (see [proposals](proposals/README.md)).
-12. **Mobile performance:** the [plan](plans/mobile-performance.md)'s code is merged into `main`
-    (`349d30a`, not pushed or deployed): App Check and the Auth iframe
-    off startup, lazy routes, template HTML on demand; entry JS 466 → 305 KiB brotli, cold `/` 24 → 10
-    requests. Next: run the full Playwright suite on the merged `main`, deploy with the person's OK, then check App Check on checkout, free/paid AI,
-    publishing, page help and sign-in on iOS Safari and Android Chrome, and run Lighthouse. Still open:
-    the fallback-font LCP on `/` (7 s throttled) and loading Firestore on demand (the last 5 KiB of the
-    300 KiB budget and much more).
+12. **Mobile performance:** the [plan](plans/mobile-performance.md)'s code is live (`46fd41e`). Checked live:
+    cold `/` makes 9 requests (no reCAPTCHA, App Check or Auth iframe); signed in, checkout opened a live
+    Stripe session (App Check accepted; nothing bought), a free AI build ran in the sandbox, page help tips
+    open. Still to check: Google sign-in completing on a real iPhone (Safari) and Android phone (the browser
+    pane blocks popups it didn't see a person click, and has no iOS profile), paid AI, publishing; Lighthouse
+    (PageSpeed's shared API quota was used up). When a popup is blocked the sign-in card shows the raw
+    "Firebase: Error (auth/popup-blocked)." Still open: the fallback-font LCP on `/` and Firestore on demand.
 
 ## Decisions and gotchas
 
@@ -140,9 +136,8 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
   starts its own servers (sandbox built into `apps/sandbox/dist-e2e-<port>`, Vite locks bypassed), so it
   doesn't share `test-results/` or the dev servers. `App.tsx` gained `ScrollToTop` (`da4d661`); page help
   merged beside it cleanly.
-- **`lab.theory.noteName` gives flats by default** (`noteName(61)` is `"Db4"`, and `{ flats: true }` gives
-  `"C#4"`): it calls tonal's `Note.fromMidi`, which spells with flats, so the option and the REFERENCE comment are
-  the wrong way round. Not changed (SDK work); new templates use `Note.fromMidiSharps` / `Note.fromMidi` directly.
+- **`lab.theory.noteName` spells sharps by default** since `53a406a` (live 3 December): `noteName(61)` is
+  `"C#4"`, `{ flats: true }` gives `"Db4"`. Older templates that call `Note.fromMidi` directly still get flats.
 - **`hidden` doesn't hide an element a tool styles with `display`** (`lab-keyboard` is `display: block` in the
   base stylesheet, a `.pads { display: grid }` too). New templates add `[hidden] { display: none !important; }`.
 - **In a worktree without `apps/web/.env.local`**, `public.spec.ts` "posting asks you to sign in" fails: with no
@@ -188,6 +183,17 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
   `wrangler deploy`). Verified: https and http on `www` return 301 to the same path and query on
   `https://practicelabmusic.com`; `www/` ends at 200. `practice-lab-free` and Firebase untouched; no allowlist needs
   `www`. Docs in roadmap phase 22 item 3. Not pushed.
+
+### 3 December 2026 · Bryan / Mac, desktop app (release session)
+
+- Tested `53a406a` (noteName sharps) merged onto `main` in a scratch worktree: typecheck, 491 unit, 77 Worker,
+  73/73 Playwright templates. With the person's OK merged it (`d12ba1f`; only this file conflicted, kept `main`'s).
+- Full checks on `main`: typecheck, 491 unit, 77 Worker; Playwright on 5293/5294 191 passed, 3 failed with the
+  load average at 31 (community reporting, voicing lab, note-reading race) and all passed alone, twice each.
+- With the person's OK pushed `main` to `46fd41e` and deployed the site and sandbox from a detached worktree.
+  No Worker deploy: only its wrangler pin changed since `f63e6ab`, so it stays `e111f211`.
+- Live checks: see Open task 12. All seven group D pages and share images return 200 and are in the sitemap.
+- Not verified: real-device sign-in, paid AI, publishing, Lighthouse.
 
 ### 3 December 2026 · Bryan / Mac, desktop app (coordinator: merge, stopped for an account switch)
 
