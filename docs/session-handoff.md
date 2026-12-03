@@ -32,10 +32,10 @@ _Last updated: 2 December 2026._
   $15/month limit); paid AI runs on a separate key (`OPENROUTER_PAID_KEY`). ⚠️ the paid key "MusicLabPaidAutoTopUp" (`OPENROUTER_PAID_KEY`) has a **$300 total** limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
 - **Git:** work happens on `main`, pushed to GitHub on 2 December with the UI redesign. Push only when the person asks.
-- **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from `f4ec2f5` on 2 December (all
+- **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from `cc0424f` (2 December, 02:20 UTC; `f534817`, the ribbon/footer fix, not yet) on 2 December (all
   committed work incl. the media SDK templates and pages), built from a clean `git worktree` so other sessions'
   uncommitted work stayed out. `/deploy-meta.json` shows the deployed commit.
-- **Worker** (`practice-lab-free`, Cloudflare): deployed 2 December from `eb5a7bd` (version `2126896e`):
+- **Worker** (`practice-lab-free`, Cloudflare): deployed 2 December from `cc0424f` (version `0f0fbd46`; adds the `paid_limit` code):
   **`BILLING_LIVE = "true"`** with live Stripe keys, `APP_CHECK = "true"`, free caps **$10** (launch and monthly),
   paid AI on its own key `OPENROUTER_PAID_KEY`, builder prompt knows `lab.video`/`lab.media`. D1 migrations
   applied through `0010_free_run_settle_token.sql`.
@@ -163,6 +163,11 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
   prompt for ~40 minutes; redeployed from `dcd927d` with the person's OK. Not checked live: a paid request on the paid key.
 - Auto top-up: the person was enabling it (below $25, add $50); check OpenRouter → Credits.
 - Private business notes now live in `docs/notes/` (gitignored, `maintenance.md`).
+- **Paid AI limit notice** (`cc0424f`): a paid request blocked by an OpenRouter spending limit gets `paid_limit`
+  ("still in testing", nothing charged) and a dialog: refund unused credits, or report it through the feedback
+  form for **$5 of credits** (granted by hand: `node scripts/grant-credits.mjs <account> 500 "…"`). Also a
+  sidebar **Feedback** link and the bottom-right **"I hate AI"** ribbon that flips No AI. Checks: typecheck, 70
+  Worker, 96 web unit, 29 Playwright. Deployed site + Worker; checked the ribbon and Feedback link live.
 - With the person: both live Stripe secrets set (the person pasted them); a **real staff $5 purchase** ($5.33
   incl. $0.33 NJ tax, webhook OK, +500 credits) and its automatic refund checked; then **`BILLING_LIVE = "true"`**
   (`eb5a7bd`) deployed with their OK. **Payments are live.**
