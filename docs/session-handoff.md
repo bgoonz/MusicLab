@@ -64,7 +64,7 @@ _Last updated: 3 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- **Mobile perf follow-ups** (Bryan / Mac, desktop app; worktree `mobile-perf-followups-6d580f`, branch `claude/mobile-perf-followups-6d580f`): fallback-font LCP on `/` (fonts, `index.html`, CSS) and loading Firestore on demand (`apps/web/src/services/*`, callers of `services.db`). Not merging, pushing or deploying.
+- **Coordinator** (Bryan / Mac, desktop app): merging `claude/tuner-leftovers-a84df4` into `main`, then pushing and deploying site, sandbox and Worker (asked for). Edits only this file.
 
 - **Templates group F** (Bryan / Mac, desktop app; worktree `templates-group-f-8a5290`, branch `claude/templates-group-f-8a5290`): two new templates (wait-mode MIDI play-along, sing-back interval and melody check): `templates/`, `templates/README.md`, `apps/web/src/library/seo.ts`, `scripts/social-images.ts`, `tests/e2e/templates.spec.ts`, the proposals doc. Not merging, pushing or deploying.
 
