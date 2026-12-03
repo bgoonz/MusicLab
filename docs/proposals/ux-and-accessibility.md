@@ -13,16 +13,16 @@ Sources: [Apple design report](../ideation/reports/Apple%20intuitive%20design%20
 Fixes 1, 2 and 4 are in [Workshop and AI generation](workshop-and-ai-generation.md); 5 and 6 are in
 [practice planning](practice-planning-and-progress.md). The rest:
 
-- **Stale help text and the `/templates` 404** (A, fix 3; H): `/templates` returns a 404 with "Not
-  found" before the app loads (not pre-rendered); the Library tip still says tools are "beside the box";
-  Guides should say "Sign in (bottom of the sidebar)". Keep a short glossary (tool, template, routine,
-  drill, session) and an end-to-end check that Guides wording matches the sidebar.
-- **One quiet "saved on this device" status** (A, fix 7) instead of repeated "Sign in to keep…" notes;
-  ask once, at the first saved tool or finished routine.
-- **Ask for the mic and calibrate only when it matters** (A, fix 8): no calibration bar by default; one
-  sentence of purpose with the browser prompt; a calibration tip only in timing tools, or when the
-  latency reading suggests it.
-- **Escape closes the OpenRouter key guide** when it opens from a signed-out Build (H).
+- **Stale help text and the `/templates` 404** (A, fix 3; H): **shipped 2–3 December**. `/templates` is
+  pre-rendered, the Library tip and Guides name pages as the sidebar does, Guides has a "Words we use"
+  glossary, and `guidance.spec.ts`/`tour.test.ts` check help wording against `app/nav.ts`.
+- **One quiet "saved on this device" status** (A, fix 7): **shipped 3 December**: one "Saved on this
+  device" line under Sign in and a one-time `SignInNudge`.
+- **Ask for the mic and calibrate only when it matters** (A, fix 8): **partly shipped 3 December**: the
+  calibration tip shows only in timing tools, once the mic opens, under the tool. **Open:** one sentence
+  of purpose before the browser's permission prompt.
+- **Escape closes the OpenRouter key guide** (H): **shipped 3 December**: a signed-out Build now opens the
+  "Build your first tool" sign-in card, which Escape, ✕ and a click outside close.
 
 ## Larger changes (A, bets)
 

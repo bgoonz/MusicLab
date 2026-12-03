@@ -62,7 +62,7 @@ Guitar Pro files; MuseScore and Hookpad play every part.
 - **One-line view:** MuseScore's horizontal scroll for small screens. `<lab-score layout="line">`.
 - **Irrational meters** such as 4/5 (PolyNome): the clock and notation take whole-number denominators
   of 2. Low demand; keep open.
-- **Alto and tenor clefs:** **built 3 December** (not deployed): tenor, percussion and `treble-8` (guitar)
+- **Alto and tenor clefs:** **shipped 3 December**: tenor, percussion and `treble-8` (guitar)
   in `lab.notation`, `<lab-staff>` and `<lab-score>`.
 - **Layer:** SDK/UI.
 

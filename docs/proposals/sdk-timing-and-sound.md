@@ -25,7 +25,7 @@ Accompanist apps listen and speed up or slow down with the soloist. The clock ca
 
 ### 2. Richer backing styles (iReal Pro, Band-in-a-Box)
 
-**Partly built 3 December (not deployed):** grooves `hip-hop`, `samba`, `reggae`, `train`, `shuffle`,
+**Partly shipped 3 December:** grooves `hip-hop`, `samba`, `reggae`, `train`, `shuffle`,
 `afro 6/8`, `waltz`; comping `skank`, `bossa`, `shuffle`, `waltz`; `lab.band({ bass: "walking" })`;
 `lab.charts.parse` with `%`, `/`, N.C., sections, repeats and endings, played by `lab.band({ chart })`.
 Still open: per-section style changes, gospel and other styles, and walking lines beyond chord tones.

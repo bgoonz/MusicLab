@@ -66,7 +66,7 @@ and accounts, so it belongs to the host and the community, not tools. A seeded e
 
 - **Session results** (X11): **shipped** (`lab.result`).
 - **Configurable tool presets** (X12): **shipped** (`lab.settings`, manifest `settings`).
-- **Tell the app when practice starts** (A, fix 6): **built 3 December, not deployed**. The SDK sends
+- **Tell the app when practice starts** (A, fix 6): **shipped 3 December**. The SDK sends
   `{ type: "activity", source: "clock" | "sound", active }` when `lab.clock` starts or stops (a stop after
   a 0.75 s grace) and at most once a second when `lab.sound` plays. The host adds what it already knows:
   the mic or MIDI it listens to and the media or video player. A routine drill shows "Ready" and waits;
