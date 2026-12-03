@@ -29,14 +29,14 @@ Keep it short: replace stale lines instead of adding to them, and trim log entri
 _Last updated: 2 December 2026._
 
 - **Git:** work happens on `main`, pushed to GitHub on 2 December with the UI redesign. Push only when the person asks.
-- **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from `bb39eb0` on 2 December (all
-  committed UI work + App Check site key), built from a clean `git worktree` so other sessions' uncommitted
-  work stayed out. `/deploy-meta.json` shows the deployed commit.
-- **Worker** (`practice-lab-free`, Cloudflare): deployed from `bb39eb0` with **`APP_CHECK = "true"`** (App
+- **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from `f4ec2f5` on 2 December (all
+  committed work incl. the media SDK templates and pages), built from a clean `git worktree` so other sessions'
+  uncommitted work stayed out. `/deploy-meta.json` shows the deployed commit.
+- **Worker** (`practice-lab-free`, Cloudflare): deployed from `f4ec2f5` (builder prompt knows `lab.video`/`lab.media`) with **`APP_CHECK = "true"`** (App
   Check token required on checkout, paid AI and the TURN relay). D1 migrations applied through
   `0010_free_run_settle_token.sql`.
-- **Sandbox** (https://practice-lab-sandbox.pages.dev, Cloudflare Pages): deployed from `6e097ab` on 2 December
-  (the tool palette follows the new UI).
+- **Sandbox** (https://practice-lab-sandbox.pages.dev, Cloudflare Pages): deployed from `f4ec2f5` on 2 December
+  (TikTok, Facebook and Instagram player pages for `lab.video`).
 - **Payments are in test mode and switched off for everyone except staff:**
   - `BILLING_LIVE = "false"`. The `STAFF_UIDS` Worker secret lists the owner's two accounts; only they can buy.
   - Stripe uses the **sandbox** account (test keys in the `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`
@@ -84,9 +84,8 @@ In rough order. Mark one as yours in **In flight** before starting it.
 7. **Search discoverability** (planned, not started; the person wants it later): the site is indexed but
    ranks below other "Practice Lab" products and has no `www` address. Plan and checklist:
    [roadmap phase 22](roadmap.md#phase-22--search-discoverability).
-8. **Deploy the media SDK** (`lab.video`, `lab.media`, 3 templates): sandbox then site, when the person
-   asks. Then try a TikTok, a Facebook video and an Instagram reel on a phone, and listen to transpose and
-   the focus filters.
+8. **Media SDK on phones** (deployed 2 December): try a TikTok, a Facebook video and an Instagram reel on a
+   phone, and listen to transpose and the focus filters.
 
 ## Decisions and gotchas
 
@@ -158,7 +157,8 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
 
 ### 2 December 2026 · Bryan / Mac, desktop app (media SDK session, finished after an account switch)
 
-**Committed `924594c`, not pushed or deployed** (sandbox + site deploys needed; ask first). Asked for: embeds for Instagram,
+**Committed `924594c`; deployed (person's OK) from `f4ec2f5`: sandbox, Worker, site** (clean worktree). Not pushed.
+Live check: the TikTok template on practicelabmusic.com showed the one-tap hint, then looped and counted a pass. Asked for: embeds for Instagram,
 TikTok and Facebook with whatever controls each allows; the musician's own MP3/MP4 etc.; every builder
 model told what the SDK offers; templates for the new features.
 
