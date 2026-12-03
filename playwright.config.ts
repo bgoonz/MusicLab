@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { defineConfig, devices } from "@playwright/test";
+import { APP_ORIGIN, APP_PORT, SANDBOX_ORIGIN, SANDBOX_PORT, SPARE_PORTS } from "./tests/e2e/origins";
 
 /**
  * The microphone tests feed Chromium's fake microphone a known signal: bursts of A4 (440 Hz),
@@ -42,7 +43,7 @@ export default defineConfig({
   fullyParallel: true,
   reporter: [["list"]],
   use: {
-    baseURL: "http://localhost:5173",
+    baseURL: APP_ORIGIN,
     trace: "retain-on-failure",
     ...devices["Desktop Chrome"],
     launchOptions: {
@@ -58,14 +59,20 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: "npm run build -w @practice-lab/sandbox && npm run serve -w @practice-lab/sandbox",
-      url: "http://127.0.0.1:5174/run.html",
+      // On spare ports the build has its own folder, so it needn't wait for the shared watcher's lock.
+      command: `npm run build -w @practice-lab/sandbox${SPARE_PORTS ? " -- --bypass-lock" : ""} && npm run serve -w @practice-lab/sandbox`,
+      url: `${SANDBOX_ORIGIN}/run.html`,
+      // On spare ports the sandbox is built for them into its own folder, leaving the shared dist alone.
+      env: SPARE_PORTS
+        ? { SANDBOX_ORIGIN, APP_ORIGINS: APP_ORIGIN, SANDBOX_OUT_DIR: `dist-e2e-${SANDBOX_PORT}` }
+        : { SANDBOX_ORIGIN, APP_ORIGINS: APP_ORIGIN },
       reuseExistingServer: !process.env.CI,
       timeout: 60_000,
     },
     {
-      command: "npm run dev -w @practice-lab/web",
-      url: "http://localhost:5173",
+      command: `npm run dev -w @practice-lab/web -- --port ${APP_PORT}${SPARE_PORTS ? " --bypass-lock" : ""}`,
+      url: APP_ORIGIN,
+      env: { VITE_SANDBOX_ORIGIN: SANDBOX_ORIGIN },
       reuseExistingServer: !process.env.CI,
       timeout: 60_000,
     },

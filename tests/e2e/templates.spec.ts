@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { parseToolFile } from "../../packages/protocol/src/index";
 import type {} from "../../packages/sdk/src/index"; // window.lab typing
+import { SANDBOX_ORIGIN } from "./origins";
 import { consolePanel, openCode, status, toolFrame } from "./helpers";
 
 const TEMPLATE_DIR = join(import.meta.dirname, "..", "..", "templates");
@@ -83,7 +84,7 @@ test("YouTube practice loads a bounded video only after the musician clicks", as
   await load.click();
   const controls = player.contentFrame();
   await expect(controls.frameLocator('iframe[title="YouTube video"]').getByText("Mock YouTube player")).toBeVisible();
-  expect(requests).toEqual(["https://www.youtube-nocookie.com/embed/M7lc1UVf-VE?enablejsapi=1&origin=http%3A%2F%2F127.0.0.1%3A5174&playsinline=1&rel=0"]);
+  expect(requests).toEqual([`https://www.youtube-nocookie.com/embed/M7lc1UVf-VE?enablejsapi=1&origin=${encodeURIComponent(SANDBOX_ORIGIN)}&playsinline=1&rel=0`]);
   await expect(controls.getByLabel("Start (s)")).toHaveValue("12");
   await expect(controls.getByLabel("End (s)")).toHaveValue("28");
   const playerFrame = page.frames().find((f) => f.url().includes("/youtube.html"))!;

@@ -9,6 +9,12 @@ npm run check         # all three
 
 First-time e2e setup: `npx playwright install chromium --only-shell`.
 
+Playwright reuses dev servers already running on 5173 (app) and 5174 (sandbox). To run beside another
+session's servers, give it spare ports: `E2E_APP_PORT=5273 E2E_SANDBOX_PORT=5274 npx playwright test
+--output <your own folder>`. It then starts its own pair, building the sandbox into
+`apps/sandbox/dist-e2e-<port>` (ignored by git) so the shared `dist` is left alone. Tests take the
+origins from `tests/e2e/origins.ts`, never a hard-coded port.
+
 ## Unit tests (Vitest)
 
 `vitest.config.ts` includes `packages/**/*.test.ts`, `apps/**/*.test.ts` and
