@@ -296,7 +296,7 @@ function FeaturedTemplates({ path, aiOff }: { path: (file: string) => string; ai
       <article className={c("featured")} aria-labelledby="featured-title">
         <div className={c("featured-intro")}>
           <div className={c("pills")}>
-            <span className={c("pill lime")}>Featured</span>
+            <span className={c("pill highlight")}>Featured</span>
             <span className={c("pill")}>Timing</span>
           </div>
           <h3 id="featured-title">{gap?.title ?? "Gap Click Ramp"}</h3>

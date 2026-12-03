@@ -10,7 +10,7 @@
  * class as :global(.name). Add a class here only when several components really share it.
  */
 :root {
-  /* Warm paper, near-black ink, an electric blue accent and a lime highlight on dark panels. */
+  /* Warm paper, near-black ink, an electric blue accent and a marigold highlight on dark panels. */
   --bg: #f4f4f0;
   --surface: #ffffff;
   --surface-2: #f0f0eb;
@@ -23,7 +23,8 @@
   --accent: #3b4bdb;
   --accent-hover: #2a37a8;
   --accent-ink: #ffffff;
-  --lime: #c6f05a;
+  --highlight: #ffc24b;
+  --highlight-hover: #ffd47e;
   --good: #3f6212;
   --good-soft: #eef6d8;
   --good-line: #c9de8c;

@@ -109,6 +109,16 @@ In rough order. Mark one as yours in **In flight** before starting it.
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
 
+### 2 December 2026 · Bryan / Mac, desktop app (styling session)
+
+- The lime highlight on dark panels is now **marigold** `#ffc24b` (asked for): the `--lime` token is renamed
+  `--highlight` (plus `--highlight-hover`) in `global.css`; the planner, the featured template card, its
+  Featured pill (`.pill.highlight`), beat dots and the sidebar logo use it. The planner's own success green
+  is now a cooler `#7dd3a0`. The app-wide success greens (`--good*`) are unchanged.
+- Checks: unit tests and the Library/Calendar Playwright specs pass. Typecheck fails only in
+  `PermissionBadges.tsx`/`ToolIntro.tsx`, from the media SDK session's uncommitted protocol changes.
+  Not deployed or pushed.
+
 ### 2 December 2026 · Bryan / Mac, desktop app (UI redesign session, merge and deploy)
 
 - Library: "Pick up where you left off" removed (asked for); Your tools shows 4 with Show more; rows clip

@@ -79,7 +79,7 @@
   flex: 3 1 540px; min-width: 0; display: flex; flex-direction: column; gap: 28px; padding: 32px; border-radius: 24px;
   /* A dark island: buttons and text inside follow these. */
   --surface: var(--panel-2); --surface-2: var(--panel-2); --ink: var(--panel-ink); --muted: var(--panel-muted);
-  --line: var(--panel-line); --accent: var(--lime); --accent-ink: #16181d;
+  --line: var(--panel-line); --accent: var(--highlight); --accent-ink: #16181d;
   background: var(--panel); color: var(--panel-ink);
 }
 .featured h3 { font-size: 40px; letter-spacing: -0.02em; line-height: 1.05; color: var(--panel-ink); }
@@ -87,18 +87,18 @@
 .featured-intro { display: grid; gap: 12px; }
 .pills { display: flex; gap: 8px; flex-wrap: wrap; }
 .pill { font-family: var(--mono); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; padding: 4px 10px; border-radius: 999px; border: 1px solid #4a4f5c; color: var(--panel-muted); }
-.pill.lime { background: var(--lime); border-color: var(--lime); color: #16181d; }
+.pill.highlight { background: var(--highlight); border-color: var(--highlight); color: #16181d; }
 /* The picture and actions sit at the bottom; any spare height goes above them. */
 .bars { margin-top: auto; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; }
 .bar { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 14px 6px 10px; border-radius: 12px; background: #262a33; font-family: var(--mono); font-size: 12px; color: var(--panel-muted); }
 .bar.off { background: transparent; border: 1.5px dashed #5a5f6b; padding: 12.5px 4.5px 8.5px; color: #a3a7b0; }
 .beats { display: flex; gap: 4px; }
-.beats i { width: 9px; height: 9px; border-radius: 999px; background: #8fa84a; }
-.beats i:first-child { background: var(--lime); }
+.beats i { width: 9px; height: 9px; border-radius: 999px; background: #a8843e; }
+.beats i:first-child { background: var(--highlight); }
 .bar.off .beats i { background: transparent; border: 1.5px solid #5a5f6b; }
 .legend { display: flex; gap: 20px; flex-wrap: wrap; font-family: var(--mono); font-size: 13px; color: var(--panel-muted); }
 .legend span { display: inline-flex; align-items: center; gap: 8px; }
-.legend i { width: 9px; height: 9px; border-radius: 999px; background: var(--lime); }
+.legend i { width: 9px; height: 9px; border-radius: 999px; background: var(--highlight); }
 .legend i.off { background: transparent; border: 1.5px solid #a3a7b0; }
 .featured-actions { display: flex; gap: 12px; flex-wrap: wrap; }
 .featured-actions :global(.button) { min-height: 48px; padding: 0 22px; font-size: 16px; gap: 8px; }
