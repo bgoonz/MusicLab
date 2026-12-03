@@ -57,6 +57,7 @@ _Last updated: 3 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- Bryan / Mac, desktop app (UX side session): four new templates (silent-bar drift, chart play-along, intonation long tones, vibrato and range coach): `templates/`, `seo.ts`, `public/social/`, `tests/e2e/templates.spec.ts`.
 
 
 ## Open tasks
