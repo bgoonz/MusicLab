@@ -11,15 +11,15 @@ most risk. Things that need the person are listed at the end.
 
 ## A. Out-of-date docs
 
-1. **Proposals still list shipped work as open.** Apple report fixes 1–7 are live but marked Open in
+1. **Done** (d71abd1). **Proposals still list shipped work as open.** Apple report fixes 1–7 are live but marked Open in
    [UX](../proposals/ux-and-accessibility.md), [workshop](../proposals/workshop-and-ai-generation.md) and
    [planning](../proposals/practice-planning-and-progress.md); grooves, clefs and the drill timer still say
    "not deployed".
-2. **The roadmap's status lines are stale**: "as of 30 November", and phases described as
+2. **Done** (roadmap refresh). **The roadmap's status lines are stale**: "as of 30 November", and phases described as
    "Branch `phase-10-settings`: …" though every branch is merged. Check phase 21's boxes against the code.
-3. **[Pending work branches](pending-work-branches.md) describes `put-together` as unmerged.** Mark it as
+3. **Done** (72295da). **[Pending work branches](pending-work-branches.md) describes `put-together` as unmerged.** Mark it as
    history; keep the numbered decisions, which other docs cite.
-4. **Code-architecture docs 01, 02 and 06–10** haven't changed since 1 December. Missing since then:
+4. **Done** (8f73ed6). **Code-architecture docs 01, 02 and 06–10** haven't changed since 1 December. Missing since then:
    `app/nav.ts`, the `messages.ts` files and `RichText`, the drill timer and `activity` message,
    `lab.video`/`lab.media`, the Templates page, Plan & billing.
 
