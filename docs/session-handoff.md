@@ -66,6 +66,8 @@ _Who is changing what right now. One line per session; remove yours when you've 
 - Bryan / Mac, desktop app (architecture docs, task 28): `docs/code-architecture/`; own worktree, branch
   `claude/arch-docs-dec3-11eeda`.
 
+- Bryan / Mac, desktop app (backing styles, task 26, branch `claude/backing-styles-c44f29`): `packages/sdk` (`patterns.ts`, `bass.ts`, `charts.ts`, `parts.ts` band, `clock.ts`/`position.ts` meter changes), `REFERENCE.md`, the timing proposal; maybe `improv-jam-tracks`/`chord-play-along`.
+
 
 
 
