@@ -57,7 +57,6 @@ _Last updated: 3 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Bryan / Mac, desktop app (UX fixes session, 3 Dec): SDK expansion items that need no new architecture: `packages/sdk`, `packages/protocol`, `packages/sdk/REFERENCE.md`, `docs/proposals/sdk-*`.
 
 
 ## Open tasks
@@ -87,7 +86,10 @@ In rough order. Mark one as yours in **In flight** before starting it.
 9. **Close PR #13 on GitHub** (https://github.com/bgoonz/MusicLab/pull/13) as superseded: its fixes are on
    `main` as `7f6ab35` and live (`gh` isn't signed in on this Mac).
 10. **Drill timer on a real phone:** checked live at 375 px in the browser pane (reads fine); not yet on a device.
-11. **Apple report fixes 1, 2, 4, 5, 7, 8** are the person's call (they change product behaviour):
+11. **Deploy the SDK expansion** (`8595ae4`) and `b5fc465` when the person asks: site, sandbox **and Worker**
+   (the Worker bundles REFERENCE.md and the builder prompt, so AI builds only learn the new helpers after it).
+   Then a template could use `lab.score.drift` (silent-bar drift), still open in the proposals.
+12. **Apple report fixes 1, 2, 4, 5, 7, 8** are the person's call (they change product behaviour):
    sign-in card for Build, matching prompts to templates, hiding model names, the Calendar empty state,
    one "saved on this device" status, mic calibration only when it matters. Not started.
 
@@ -121,6 +123,19 @@ In rough order. Mark one as yours in **In flight** before starting it.
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 3 December 2026 · Bryan / Mac, desktop app (UX fixes session, part 3: SDK)
+
+- `8595ae4`, SDK-only items from `docs/proposals/sdk-*` (no host, protocol or permission changes):
+  `lab.charts.parse` and `lab.band({ chart, bass: "walking" })`, 7 grooves and 4 comping rhythms,
+  `lab.tuning` (reference, temperaments, transposing instruments, solfège; also on `lab.score.pitch`/
+  `cents` and `<lab-tuner>`), `lab.analysis` (pitch trace, stability, vibrato, range), `lab.score.drift`,
+  tenor/percussion/treble-8 clefs. REFERENCE.md and the builder prompt updated; proposals marked.
+- Left (need host work or the person): take recording, export, share links, spectrum and chord
+  detection, MIDI out, pedals, `<lab-pitch-trace>`, per-section band styles.
+- Checks: typecheck, 390 unit, 70 Worker, Playwright 149 passed / 1 skipped; the resume search test
+  failed once and passed 18/18 rerun. Nobody has listened to the new grooves or the walking bass.
+  Not deployed or pushed.
 
 ### 3 December 2026 · Bryan / Mac, desktop app (UX fixes session, part 2)
 
