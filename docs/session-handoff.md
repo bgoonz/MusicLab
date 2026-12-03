@@ -57,6 +57,8 @@ _Last updated: 2 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- Bryan / Mac, desktop app (UX fixes session, 3 Dec): reviewing PR #13; drill timer fix 6 in `packages/protocol/src/messages.ts`, `packages/sdk/src` (clock/audio/input start signals), `apps/web/src/practice` routine play, `apps/web/src/sandbox`.
+
 ## Open tasks
 
 In rough order. Mark one as yours in **In flight** before starting it.
