@@ -29,8 +29,9 @@ Keep it short: replace stale lines instead of adding to them, and trim log entri
 _Last updated: 2 December 2026._
 
 - **Git:** work happens on `main`, pushed to GitHub on 2 December with the UI redesign. Push only when the person asks.
-- **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from `4de34d2` on 2 December (the new UI
-  plus the shorter sidebar), built from a clean checkout so other sessions' uncommitted work stayed out.
+- **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from `a9bd53f` on 2 December (new UI,
+  shorter sidebar, "?" page tips, redesigned Guides), built from a clean `git worktree` so other sessions'
+  uncommitted work stayed out (see the sidebar session's log entry).
 - **Worker** (`practice-lab-free`, Cloudflare): deployed from `61ceeae`. D1 migrations applied through
   `0010_free_run_settle_token.sql`.
 - **Sandbox** (https://practice-lab-sandbox.pages.dev, Cloudflare Pages): deployed from `6e097ab` on 2 December
@@ -125,16 +126,23 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
 
 ### 2 December 2026 · Bryan / Mac, desktop app (sidebar session)
 
-- Sidebar: only Library and Community are always shown; Templates, Calendar and Lessons moved under More
-  (asked for). Two e2e tests that clicked Calendar in the sidebar now click Community. Commit `4de34d2`,
-  **deployed** (site only) from a clean `git worktree` of that commit, since the folder held the media SDK
-  session's uncommitted files. Checked live.
-- Page tips: the full-width bar is now a "?" in each page's top-right corner (asked for); hover shows the tip,
-  click pins it, Escape or a click elsewhere closes it. "Hide on this page" moved into the card. Not deployed.
-- Checks: unit tests and the mobile, generate, guidance and library Playwright files pass; typecheck fails
-  only in the media SDK session's uncommitted files. Full Playwright and Worker tests not run. Not pushed.
-- Gotcha: to deploy while another session has uncommitted work, `git worktree add --detach <dir> <commit>`,
-  `npm ci`, symlink `.env.local` and `apps/web/.env.local` in, then `node scripts/deploy.mjs app` there.
+- Sidebar: only Library and Community are always shown; Templates, Calendar and Lessons moved under More.
+  Commit `4de34d2`.
+- Page tips: the full-width bar is now a "?" in each page's top-right corner; hover shows the tip, click pins
+  it, Escape or a click elsewhere closes it; "Hide on this page" is inside the card. Commit `e10073f`.
+- Guides page (`/guides`) redesigned: header, the core loop as one strip, paths as cards with numbered steps,
+  guides as link cards, Good to know beside the developers' guide. `HowItFits` and `GoodToKnow` in
+  `StartPage.tsx` use `guides/GuidesPage.module.css`; the old `.start-*` rules are gone. Commit `a9bd53f`.
+- **Deployed** the site from `a9bd53f` (includes `a120f32`, whose App Check key is still empty, and the site
+  icon commit `b54b15b`/`19a33fa`); checked live. Not pushed.
+- Checks: unit tests; guidance, library, mobile and generate Playwright files (one generate test flaked under
+  load and passed alone). Typecheck fails only in the media SDK session's uncommitted files. Full Playwright
+  and Worker tests not run.
+- Gotcha: to deploy while another session has uncommitted work: `git worktree add --detach <dir> <commit>`,
+  `npm ci`, symlink `.env.local` and `apps/web/.env.local` into it, then `node scripts/deploy.mjs app` there.
+  A worktree for this is at the sidebar session's scratchpad; `git worktree prune` cleans it up once it's gone.
+- Gotcha: other sessions stage files in the shared index; commit with `git commit --only -- <paths>` so their
+  staged files aren't swept in.
 
 ### 2 December 2026 · Bryan / Mac, desktop app (styling session)
 
