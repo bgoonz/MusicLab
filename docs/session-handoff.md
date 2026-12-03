@@ -31,16 +31,21 @@ _Last updated: 3 December 2026._
 - **Free AI is capped at $10/month** (owner's money, decided 2 December) on its own OpenRouter key ("MusicLab",
   $15/month limit); paid AI runs on a separate key (`OPENROUTER_PAID_KEY`). ⚠️ the paid key "MusicLabPaidAutoTopUp" (`OPENROUTER_PAID_KEY`) has a **$300 total** limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
-- **Git:** work happens on `main`, pushed to GitHub on 3 December (up to `81e8de8`). Push only when the person asks.
-- **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from `81e8de8` on 3 December
-  (autonomous tasks groups A, B and the first four of C; its AI builds bundle the SDK reference). `/deploy-meta.json` shows the deployed commit.
-- **Worker** (`practice-lab-free`, Cloudflare): deployed 3 December from `81e8de8` (version `83757216`; since `d7b9909` only the SDK reference changed, which the builder prompt bundles):
+- **Git:** work happens on `main`, pushed to GitHub on 3 December (up to `f63e6ab`). Push only when the person asks.
+- **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from `4a45e06` on 3 December
+  (page help, behind its `help` flag, which is off; before that `81e8de8`, autonomous groups A, B and the first
+  four of C; its AI builds bundle the SDK reference). `/deploy-meta.json` shows the deployed commit.
+- **Worker** (`practice-lab-free`, Cloudflare): deployed 3 December from `4a45e06` (version `9cff228f`, adds `POST /free/help` and the `HELP_*` vars).
+  **A second version, `e111f211`, went live 45 seconds later** from the same account, source unknown (no
+  session has logged it; the same double deploy happened with `81e8de8`). It's from `4a45e06` or `f63e6ab`, so
+  it has page help either way; if `f63e6ab`, its builder prompt already knows `<lab-note-highway>` and
+  `<lab-lanes>`, which the sandbox doesn't have yet:
   **`BILLING_LIVE = "true"`** with live Stripe keys, `APP_CHECK = "true"`, free caps **$10** (launch and monthly),
   paid AI on its own key `OPENROUTER_PAID_KEY`, builder prompt knows `lab.video`/`lab.media`. D1 migrations
   applied through `0010_free_run_settle_token.sql`.
 - **Sandbox** (https://practice-lab-sandbox.pages.dev, Cloudflare Pages): deployed from `81e8de8` on 3 December
   (`<lab-pitch-trace>`, `<lab-staff-input>`, score `hide`/`layout="line"`, guitar and bass tab).
-  `<lab-note-highway>` and `<lab-lanes>` (`98d5630`, `815636c`) are committed, not pushed or deployed.
+  `<lab-note-highway>` and `<lab-lanes>` (`98d5630`, `815636c`) are pushed, not deployed to the sandbox.
 - **Payments are LIVE for everyone** (2 December): live Stripe account "Practice Lab", secret key "Practice Lab
   Worker" (full access except sensitive operations), webhook "Practice Lab Worker (live)" `we_1UiO9tIz…` with 5
   events. Stripe Tax live with a **New Jersey** registration (6.625%); the person files NJ returns (ST-50)
@@ -211,7 +216,10 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
 
 - **Page help** (the credits-only "Ask about this page" chat behind each ?) built per
   [page-help-chat.md](plans/page-help-chat.md) (decisions accepted by the person): commit `59bda80`,
-  **merged into `main` at `4a45e06`** at the person's request. **Not pushed, not deployed.** Behind the `help` feature flag (off); preview with
+  **merged into `main` at `4a45e06`**, then **pushed and deployed** at the person's request: Worker first
+  (version `9cff228f`; see the Worker line in Where things stand about `e111f211`), then the site
+  (`/deploy-meta.json` reads `4a45e06`, its bundle calls `/free/help`). Pushed only up to `4a45e06`; group C's
+  commits were pushed by their own session. Behind the `help` feature flag (off); preview with
   `localStorage.setItem("practice-lab:features", "help")`.
 - Moves `apps/web/src/app/tour.ts` and `guides/glossary.ts` into `packages/protocol` (`guide.ts`, `glossary.ts`;
   the web files are now re-export shims). New Worker route `POST /free/help` (credits only, `HELP_*` vars in
