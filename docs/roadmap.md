@@ -222,11 +222,13 @@ The [1 December security audit](security/audit-2026-12-01.md) reviewed the repos
 **3. Medium priority**
 - [ ] Publishing check is advisory only; make publication go through a trusted path if moderation is mandatory, with atomic rate and cost reservations.
 - [x] Free AI reservations can double count; make the run record the single source of truth.
-- [ ] TURN relay: reserve the daily slot and the credit in one step, validate the credential before charging, and tie it to an active lesson.
+- [x] TURN relay: reserve the daily slot and the credit in one step (failed attempts don't count), validate the credential before charging, an idempotency key, and a service-wide daily cap (`TURN_SERVICE_DAILY_HOURS`). Task 32, branch `claude/worker-hardening-9b2814`; needs migration 0011 before its deploy.
+- [ ] TURN relay: tie issuance to an active lesson. Open: the Worker can't read Firestore lesson rooms without a service account, so it isn't cheap; issuance is per account, with the per-account and service-wide caps.
 - [ ] 30-day live-lesson retention: set expiry from trusted time and enforce it in the rules; signals need expiry too; TTL doesn't cascade (see the TTL setup in [pending work](plans/pending-work-branches.md)).
 - [ ] Account deletion: reauthenticate first, then a durable job covering live rooms, shared routines, recaps, comments and likes.
 - [ ] Posts, comments and likes: check the parent post is public; take author names from the profile (profiles are hidden until this is fixed).
-- [ ] Feedback endpoint: separate private feedback from public GitHub issues; atomic rate limits.
+- [x] Feedback endpoint: atomic rate limits (one statement checks and records; task 32).
+- [ ] Feedback endpoint: separate private feedback from public GitHub issues, and review before publishing. The person's decision.
 - [x] Tool microphone and MIDI start: require a user action for first use, dedupe starts, release devices that arrive after the tool closes.
 - [x] Sandbox: a host-side message budget for every message type; share private data with public tools only by choice.
 - [ ] Admin access: separate roles, audit logs, fresh sign-in for sensitive actions; enforce App Check where abuse spends money.

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ChatModel, CompletionRequest } from "@practice-lab/generator";
 import type { FreeStatus, GenerateEvent } from "@practice-lab/protocol";
 import { OpenRouterError } from "@practice-lab/generator";
-import { createFreeApp } from "./app";
+import { createFreeApp, validIceServers } from "./app";
 import { budgetPeriod, parseTiers, readConfig, tierFor, type FreeConfig } from "./config";
 import { FreeStore, RUN_TIMEOUT_MS } from "./store";
 import { CreditLedger } from "./ledger";
@@ -327,6 +327,120 @@ describe("the paid TURN relay", () => {
     const response = await setup({ ledger: new CreditLedger(d1()), turn: turn().config }).request("/free/turn", { body: {} });
     expect(response.status).toBe(401);
   });
+
+  // Security audit, task 32.
+  const funded = async (micro = 10_000_000) => {
+    const ledger = new CreditLedger(d1());
+    await ledger.credit({ uid: "a", kind: "purchase", amountMicro: micro, ref: "p1", now: 1 });
+    return ledger;
+  };
+  const billing = (extra: Partial<FreeConfig["billing"]>) => ({ billing: { ...readConfig({ FIREBASE_PROJECT_ID: "p" }).billing, ...extra } });
+  /** A relay service that answers with `body` (JSON) and counts calls. */
+  const answering = (body: unknown) => {
+    const calls: string[] = [];
+    const fetcher = (async (_url: string, init: RequestInit) => {
+      calls.push(String(init.body));
+      return typeof body === "string" ? new Response(body, { status: 200 }) : Response.json(body);
+    }) as unknown as typeof fetch;
+    return { calls, config: { keyId: "k", apiToken: "t", fetch: fetcher } };
+  };
+
+  it("sells the account's last hour only once when two requests arrive together", async () => {
+    const ledger = await funded();
+    const relay = turn();
+    const app = setup({ ledger, turn: relay.config, config: billing({ turnDailyHours: 1 }) });
+    const [a, b] = await Promise.all([app.request("/free/turn", { user: "a", body: {} }), app.request("/free/turn", { user: "a", body: {} })]);
+    expect([a.status, b.status].sort()).toEqual([200, 429]);
+    expect(relay.calls).toHaveLength(1);
+    expect((await ledger.balance("a")).balanceMicro).toBe(9_000_000);
+  });
+
+  it("doesn't count a failed attempt toward the daily hours", async () => {
+    const ledger = await funded();
+    const app = setup({ ledger, turn: turn(false).config, config: billing({ turnDailyHours: 1 }) });
+    expect((await app.request("/free/turn", { user: "a", body: {} })).status).toBe(502);
+    const working = setup({ ledger, turn: turn().config, config: billing({ turnDailyHours: 1 }) });
+    expect((await working.request("/free/turn", { user: "a", body: {} })).status).toBe(200);
+  });
+
+  it("charges nothing for an answer that isn't a usable credential", async () => {
+    for (const body of ["not json", { iceServers: [] }, { iceServers: { urls: ["turn:x.example"] } }, { iceServers: { urls: "stun:x.example" } }, {}]) {
+      const ledger = await funded();
+      const relay = answering(body);
+      const response = await setup({ ledger, turn: relay.config }).request("/free/turn", { user: "a", body: {} });
+      expect(response.status).toBe(502);
+      expect(await response.json()).not.toHaveProperty("iceServers");
+      expect(await ledger.balance("a")).toEqual({ balanceMicro: 10_000_000, reservedMicro: 0, availableMicro: 10_000_000 });
+    }
+  });
+
+  it("answers a retry with the same requestId from the hour already paid for", async () => {
+    const ledger = await funded();
+    const relay = turn();
+    const app = setup({ ledger, turn: relay.config });
+    const first = await app.request("/free/turn", { user: "a", body: { requestId: "room-1-abcdef" } });
+    const firstBody = (await first.json()) as { expiresAt: number; chargedMicro: number };
+    app.setClock(new Date("2026-12-05T12:20:00Z"));
+    const retry = await app.request("/free/turn", { user: "a", body: { requestId: "room-1-abcdef" } });
+    expect(retry.status).toBe(200);
+    expect(await retry.json()).toMatchObject({ expiresAt: firstBody.expiresAt, chargedMicro: 1_000_000, replayed: true, iceServers: { urls: ["turn:turn.example"] } });
+    // Charged once; the replayed credential ends when the paid hour does.
+    expect((await ledger.balance("a")).balanceMicro).toBe(9_000_000);
+    expect(JSON.parse(relay.calls[1]!)).toEqual({ ttl: 40 * 60 });
+    // Another requestId is another hour.
+    expect((await app.request("/free/turn", { user: "a", body: { requestId: "room-1-ghijkl" } })).status).toBe(200);
+    expect((await ledger.balance("a")).balanceMicro).toBe(8_000_000);
+    // After the hour, the old id doesn't buy or replay anything.
+    app.setClock(new Date("2026-12-05T13:00:00Z"));
+    const late = await app.request("/free/turn", { user: "a", body: { requestId: "room-1-abcdef" } });
+    expect(late.status).toBe(409);
+    expect(await late.json()).toMatchObject({ code: "turn_ended" });
+  });
+
+  it("charges once when the same requestId arrives twice at once", async () => {
+    const ledger = await funded();
+    const relay = turn();
+    const app = setup({ ledger, turn: relay.config });
+    const send = () => app.request("/free/turn", { user: "a", body: { requestId: "same-request-1" } });
+    const statuses = (await Promise.all([send(), send()])).map((r) => r.status).sort();
+    expect(statuses).toEqual([200, 409]);
+    expect((await ledger.balance("a")).balanceMicro).toBe(9_000_000);
+  });
+
+  it("lets a requestId try again after its attempt failed", async () => {
+    const ledger = await funded();
+    const failing = setup({ ledger, turn: turn(false).config });
+    expect((await failing.request("/free/turn", { user: "a", body: { requestId: "retry-me-123" } })).status).toBe(502);
+    const working = setup({ ledger, turn: turn().config });
+    expect((await working.request("/free/turn", { user: "a", body: { requestId: "retry-me-123" } })).status).toBe(200);
+    expect((await ledger.balance("a")).balanceMicro).toBe(9_000_000);
+  });
+
+  it("refuses a malformed requestId", async () => {
+    const response = await setup({ ledger: await funded(), turn: turn().config }).request("/free/turn", { user: "a", body: { requestId: "short" } });
+    expect(response.status).toBe(400);
+  });
+
+  it("stops selling for everyone at the service-wide daily hours", async () => {
+    const ledger = await funded();
+    await ledger.credit({ uid: "b", kind: "purchase", amountMicro: 10_000_000, ref: "p2", now: 1 });
+    const app = setup({ ledger, turn: turn().config, config: billing({ turnServiceDailyHours: 1 }) });
+    expect((await app.request("/free/turn", { user: "a", body: {} })).status).toBe(200);
+    const other = await app.request("/free/turn", { user: "b", body: {} });
+    expect(other.status).toBe(503);
+    expect(await other.json()).toMatchObject({ code: "turn_service_limit" });
+    expect((await ledger.balance("b")).balanceMicro).toBe(10_000_000);
+  });
+
+  it("checks ICE servers", () => {
+    const relay = { urls: ["turn:a.example:3478?transport=udp", "turns:a.example:5349"], username: "u", credential: "c" };
+    expect(validIceServers(relay)).toBe(relay);
+    expect(validIceServers([{ urls: "stun:a.example" }, relay])).toEqual([{ urls: "stun:a.example" }, relay]);
+    expect(validIceServers([{ urls: "stun:a.example" }])).toBeNull();
+    expect(validIceServers({ ...relay, urls: ["https://evil.example"] })).toBeNull();
+    expect(validIceServers({ ...relay, credential: "" })).toBeNull();
+    expect(validIceServers(null)).toBeNull();
+  });
 });
 
 describe("buying and spending credits", () => {
@@ -334,7 +448,7 @@ describe("buying and spending credits", () => {
     setup({
       ledger,
       payments: payments ?? new PaymentRecords(d1()),
-      config: { billing: { live: true, holdUsd: 1, automaticTax: false, appCheck: false, turnHourUsd: 1, turnDailyHours: 4, paidModels: ["openai/gpt-6.2-sol"], paidMaxTokens: 32_000, upstreamLowUsd: 20, upstreamStopUsd: 5, packs: [{ id: "small", priceCents: 500, creditMicro: 2_500_000 }], creditsPerUsd: 200 } },
+      config: { billing: { live: true, holdUsd: 1, automaticTax: false, appCheck: false, turnHourUsd: 1, turnDailyHours: 4, turnServiceDailyHours: 100, paidModels: ["openai/gpt-6.2-sol"], paidMaxTokens: 32_000, upstreamLowUsd: 20, upstreamStopUsd: 5, packs: [{ id: "small", priceCents: 500, creditMicro: 2_500_000 }], creditsPerUsd: 200 } },
       stripe: { secretKey: "sk_test", webhookSecret: "whsec_test", ...(fetcher ? { fetch: fetcher } : {}) },
     });
   const checkoutFetch = (async () => Response.json({ id: "cs_1", url: "https://checkout.stripe.com/pay" })) as unknown as typeof fetch;

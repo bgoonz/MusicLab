@@ -26,6 +26,20 @@ interface Bought {
 }
 
 const key = (roomId: string) => `practice-lab:relay:${roomId}`;
+const requestKey = (roomId: string) => `practice-lab:relay-request:${roomId}`;
+
+/** This room's purchase id, kept until a purchase succeeds, so a retry can't pay twice. */
+function purchaseId(roomId: string) {
+  try {
+    const kept = sessionStorage.getItem(requestKey(roomId));
+    if (kept) return kept;
+    const made = crypto.randomUUID();
+    sessionStorage.setItem(requestKey(roomId), made);
+    return made;
+  } catch {
+    return undefined;
+  }
+}
 
 function bought(roomId: string): Bought | null {
   try {
@@ -36,13 +50,17 @@ function bought(roomId: string): Bought | null {
   }
 }
 
-/** Pay for an hour of the TURN relay (POST /free/turn, checked with App Check): its servers and when they stop. */
-export async function buyRelayHour(idToken: string | null): Promise<{ iceServers: RTCIceServer[]; expiresAt: number }> {
+/**
+ * Pay for an hour of the TURN relay (POST /free/turn, checked with App Check): its servers and when
+ * they stop. With a `requestId`, sending the same purchase again (after an error) returns the hour
+ * already paid for instead of buying another.
+ */
+export async function buyRelayHour(idToken: string | null, requestId?: string): Promise<{ iceServers: RTCIceServer[]; expiresAt: number }> {
   if (!idToken) throw new Error("Sign in to use the relay.");
   const response = await fetch(`${FREE_API}/free/turn`, {
     method: "POST",
     headers: { Authorization: `Bearer ${idToken}`, "Content-Type": "application/json", ...(await appCheckHeaders()) },
-    body: "{}",
+    body: JSON.stringify(requestId ? { requestId } : {}),
   });
   const json = (await response.json()) as { iceServers?: RTCIceServer | RTCIceServer[]; expiresAt?: number; error?: string };
   if (!response.ok || !json.iceServers || !json.expiresAt) throw new Error(json.error ?? "Couldn't get the relay.");
@@ -70,8 +88,9 @@ export function useIceServers(roomId: string) {
   const buyRelay = useCallback(async () => {
     setState({ kind: "buying" });
     try {
-      const hour = await buyRelayHour(await auth.idToken());
+      const hour = await buyRelayHour(await auth.idToken(), purchaseId(roomId));
       sessionStorage.setItem(key(roomId), JSON.stringify(hour satisfies Bought));
+      sessionStorage.removeItem(requestKey(roomId));
       location.reload();
     } catch (error) {
       setState({ kind: "error", message: (error as Error).message });

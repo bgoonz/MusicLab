@@ -44,6 +44,11 @@ export interface FreeConfig {
     turnHourUsd: number;
     /** Relay hours one account can buy per day, which bounds what one person can run up. */
     turnDailyHours: number;
+    /**
+     * Relay hours everyone together can buy per rolling day (TURN_SERVICE_DAILY_HOURS), so a bug or
+     * many accounts at once can't run up the Cloudflare bill. Past it, calls stay direct-only.
+     */
+    turnServiceDailyHours: number;
     /** Models a paid request may use (PAID_MODELS); anything else falls back to the first. Defaults to the free tiers' models. */
     paidModels: string[];
     /** Output tokens one model call in a paid request may produce, which bounds a single call's cost. */
@@ -92,6 +97,7 @@ export function readConfig(env: Record<string, unknown>): FreeConfig {
       appCheck: String(env.APP_CHECK ?? "") === "true",
       turnHourUsd: number("TURN_HOUR_USD", 1),
       turnDailyHours: number("TURN_DAILY_HOURS", 4),
+      turnServiceDailyHours: number("TURN_SERVICE_DAILY_HOURS", 100),
       paidModels: String(env.PAID_MODELS ?? "").split(",").map((m) => m.trim()).filter(Boolean).concat(tiers.map((t) => t.model)).filter((m, i, all) => all.indexOf(m) === i),
       paidMaxTokens: number("PAID_MAX_TOKENS", 32_000),
       upstreamLowUsd: number("UPSTREAM_LOW_USD", 20),

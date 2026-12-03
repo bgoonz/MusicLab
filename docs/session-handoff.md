@@ -104,8 +104,6 @@ _Who is changing what right now. One line per session; remove yours when you've 
   `MediaPanel.tsx`, `VideoPanel.tsx`, `apps/sandbox/src/players`, `REFERENCE.md`.
 
 - **sdk-element-fixes** (task 31): `packages/sdk/src/ui` (staff, lanes), `REFERENCE.md`.
-- **worker-hardening** (task 32): `apps/worker/src` (`app.ts` TURN route, `ledger.ts`, `feedback.ts`), a new
-  migration file (not applied).
 - **page-help-leftovers** (task 33): `apps/web/src/help`, sensitive pages' `data-help-private`, admin counter,
   `legal/messages.ts` (draft sentence), `docs/code-architecture` (deferred Firestore).
 
@@ -216,6 +214,25 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 3 December 2026 · Bryan / Mac, desktop app (worker-hardening, task 32)
+
+- Branch `claude/worker-hardening-9b2814`, not merged, pushed or deployed. **Migration
+  `apps/worker/migrations/0011_turn_requests.sql` must be applied before this Worker is deployed** (a
+  `turn_requests` table and an index on `credit_holds.created_at`); without it `POST /free/turn` fails.
+  `node scripts/deploy.mjs worker` applies it first, so it needs the person's OK for the live D1 change.
+- TURN relay (`POST /free/turn`, `CreditLedger.holdRelay`): the account's daily hours, a new service-wide cap
+  (`TURN_SERVICE_DAILY_HOURS = "100"` in `wrangler.toml`), the idempotency key and the credit are checked and
+  the hold written in one D1 batch; failed and expired holds don't count; Cloudflare's answer is validated
+  (`validIceServers`) before settling, else the hold is released; `{ requestId }` replays a paid hour with a
+  fresh credential ending at the same time (none stored). `live/useIceServers.ts` sends a per-room
+  `requestId`, cleared on success. Old clients sending `{}` still work. Lesson tie left open (needs Firestore
+  access from the Worker).
+- Feedback: the rate limit is one atomic `INSERT … SELECT … WHERE`; where feedback goes is unchanged.
+- `test-d1.ts`: every query now waits a turn of the event loop (as D1's round trip does) and a batch runs
+  without yielding, so `Promise.all` race tests really interleave. The new race tests fail on the old code.
+- Verified: Worker suite 93/93 (cd apps/worker && npx vitest run), root `npx vitest run` 523/523,
+  `npm run typecheck`, Worker build. Not verified against real Cloudflare TURN or real D1; no E2E run.
 
 ### 3 December 2026 · Bryan / Mac, desktop app (sdk-element-fixes, task 31)
 

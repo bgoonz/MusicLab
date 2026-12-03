@@ -40,6 +40,17 @@ export interface CreditEntry {
 
 export type CreditResult = { ok: true; entry: CreditEntry } | { ok: false; reason: "duplicate" | "insufficient" };
 export type HoldResult = { ok: true } | { ok: false; reason: "insufficient" | "busy" };
+export type RelayHoldResult = { ok: true } | { ok: false; reason: "insufficient" | "account_limit" | "service_limit" | "duplicate" };
+
+/** TURN relay holds: their ids start with this, and the daily limits count them over this window. */
+export const RELAY_PREFIX = "turn:";
+export const RELAY_WINDOW_MS = 86_400_000;
+/**
+ * A relay hold that counts toward the daily limits (made since the `since` parameter): open, or settled with a charge.
+ * Failed and expired holds delivered nothing and charged nothing. While a hold is being settled its
+ * outcome carries a token ("ok:…"), so outcomes are compared by prefix.
+ */
+const relayCounted = (since: string) => `substr(id, 1, 5) = 'turn:' AND created_at >= ${since} AND (outcome IS NULL OR substr(outcome, 1, 2) = 'ok')`;
 
 const isUniqueViolation = (error: unknown) => /UNIQUE|constraint/i.test(String((error as Error)?.message ?? error));
 const isCheckViolation = (error: unknown) => /CHECK/i.test(String((error as Error)?.message ?? error));
@@ -179,6 +190,70 @@ export class CreditLedger {
     const [claimed] = await this.db.batch(statements);
     if (claimed?.meta.changes !== 1) return null;
     return { chargedMicro: charged };
+  }
+
+  /**
+   * Hold credit for an hour of TURN relay (security audit, task 32). One transaction checks the
+   * account's daily hours, the service-wide daily hours, the idempotency key and the credit, and
+   * writes the hold and its reservation, so two requests at once can't both pass a check meant for
+   * one. Relay holds that failed or expired (no credential was delivered, nothing was charged) don't
+   * count toward either limit.
+   */
+  async holdRelay(hold: { id: string; uid: string; amountMicro: number; now: number; requestKey?: string; accountLimit: number; serviceLimit: number }): Promise<RelayHoldResult> {
+    if (!hold.id.startsWith(RELAY_PREFIX)) throw new Error(`A relay hold's id starts with "${RELAY_PREFIX}".`);
+    await this.expireStale(hold.now);
+    const since = hold.now - RELAY_WINDOW_MS;
+    const key = hold.requestKey ?? null;
+    const [made] = await this.db.batch([
+      this.db
+        .prepare(
+          `INSERT INTO credit_holds (id, uid, amount_micro, created_at) SELECT ?1, ?2, ?3, ?4
+           WHERE EXISTS (SELECT 1 FROM credit_accounts WHERE uid = ?2 AND balance_micro - reserved_micro >= ?3)
+             AND (SELECT COUNT(*) FROM credit_holds WHERE uid = ?2 AND ${relayCounted("?5")}) < ?6
+             AND (SELECT COUNT(*) FROM credit_holds WHERE ${relayCounted("?5")}) < ?7
+             AND (?8 IS NULL OR NOT EXISTS (
+               SELECT 1 FROM turn_requests t JOIN credit_holds h ON h.id = t.hold_id
+               WHERE t.uid = ?2 AND t.request_key = ?8 AND (h.outcome IS NULL OR substr(h.outcome, 1, 2) = 'ok')))`,
+        )
+        .bind(hold.id, hold.uid, hold.amountMicro, hold.now, since, hold.accountLimit, hold.serviceLimit, key),
+      this.db
+        .prepare(
+          `UPDATE credit_accounts SET reserved_micro = reserved_micro + ?3, updated_at = ?4
+           WHERE uid = ?2 AND balance_micro - reserved_micro >= ?3 AND EXISTS (SELECT 1 FROM credit_holds WHERE id = ?1 AND settled_at IS NULL)`,
+        )
+        .bind(hold.id, hold.uid, hold.amountMicro, hold.now),
+      // The key now points at this hold (a retry after a failed attempt moves it here).
+      this.db
+        .prepare(
+          `INSERT INTO turn_requests (uid, request_key, hold_id, created_at) SELECT ?2, ?3, ?1, ?4
+           WHERE ?3 IS NOT NULL AND EXISTS (SELECT 1 FROM credit_holds WHERE id = ?1)
+           ON CONFLICT (uid, request_key) DO UPDATE SET hold_id = excluded.hold_id, created_at = excluded.created_at`,
+        )
+        .bind(hold.id, hold.uid, key, hold.now),
+      // Keys are only needed while a retry is likely.
+      this.db.prepare("DELETE FROM turn_requests WHERE created_at < ?").bind(hold.now - 2 * RELAY_WINDOW_MS),
+    ]);
+    if (made?.meta.changes === 1) return { ok: true };
+    // Why not (read after the fact, so only the message can be out of date).
+    if (key) {
+      const earlier = await this.relayRequest(hold.uid, key);
+      if (earlier && (earlier.outcome === null || earlier.outcome.startsWith("ok"))) return { ok: false, reason: "duplicate" };
+    }
+    const count = async (sql: string, ...values: unknown[]) => (await this.db.prepare(sql).bind(...values).first<{ n: number }>())?.n ?? 0;
+    if ((await count(`SELECT COUNT(*) AS n FROM credit_holds WHERE ${relayCounted("?1")}`, since)) >= hold.serviceLimit) return { ok: false, reason: "service_limit" };
+    if ((await count(`SELECT COUNT(*) AS n FROM credit_holds WHERE uid = ?2 AND ${relayCounted("?1")}`, since, hold.uid)) >= hold.accountLimit) return { ok: false, reason: "account_limit" };
+    return { ok: false, reason: "insufficient" };
+  }
+
+  /** The relay hold an account's idempotency key points at, and how it ended (null while it's open). */
+  async relayRequest(uid: string, requestKey: string): Promise<{ holdId: string; createdAt: number; outcome: string | null; chargedMicro: number | null } | null> {
+    return this.db
+      .prepare(
+        `SELECT h.id AS holdId, h.created_at AS createdAt, h.outcome AS outcome, h.charged_micro AS chargedMicro
+         FROM turn_requests t JOIN credit_holds h ON h.id = t.hold_id WHERE t.uid = ? AND t.request_key = ?`,
+      )
+      .bind(uid, requestKey)
+      .first<{ holdId: string; createdAt: number; outcome: string | null; chargedMicro: number | null }>();
   }
 
   /** How many of this person's holds with ids starting `prefix` were made since `since`. */
