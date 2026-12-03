@@ -109,5 +109,9 @@ describe("requests the Worker checks with App Check", () => {
     reply = () => Response.json({ iceServers: { urls: "turn:relay.test" }, expiresAt: 1 });
     expect(await buyRelayHour("id-token")).toEqual({ iceServers: [{ urls: "turn:relay.test" }], expiresAt: 1 });
     expectAppCheck("/free/turn");
+    // A purchase id, so a retry returns the hour already paid for (security audit, task 32).
+    fetchMock.mockClear();
+    await buyRelayHour("id-token", "purchase-123");
+    expect(JSON.parse(String(sentTo("/free/turn").body))).toEqual({ requestId: "purchase-123" });
   });
 });

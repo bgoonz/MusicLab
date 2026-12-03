@@ -117,3 +117,67 @@ describe("requestRefund (decision 13)", () => {
     expect(await l.balance("u")).toEqual({ balanceMicro: 600_000, reservedMicro: 0, availableMicro: 600_000 });
   });
 });
+
+describe("relay holds (task 32)", () => {
+  const relay = (l: CreditLedger, id: string, extra: Partial<Parameters<CreditLedger["holdRelay"]>[0]> = {}) =>
+    l.holdRelay({ id: `turn:${id}`, uid: "u", amountMicro: 1_000_000, now: 10, accountLimit: 1, serviceLimit: 10, ...extra });
+
+  it("lets only one of two simultaneous requests take the account's last slot", async () => {
+    const l = ledger();
+    await l.credit({ uid: "u", kind: "purchase", amountMicro: 5_000_000, ref: "p", now: 1 });
+    const results = await Promise.all([relay(l, "a"), relay(l, "b")]);
+    expect(results).toContainEqual({ ok: true });
+    expect(results).toContainEqual({ ok: false, reason: "account_limit" });
+    expect(await l.balance("u")).toMatchObject({ reservedMicro: 1_000_000 });
+  });
+
+  it("doesn't count failed or expired attempts toward the limit", async () => {
+    const l = ledger();
+    await l.credit({ uid: "u", kind: "purchase", amountMicro: 5_000_000, ref: "p", now: 1 });
+    expect(await relay(l, "a")).toEqual({ ok: true });
+    await l.settle({ id: "turn:a", costMicro: 0, ok: false, now: 11 });
+    expect(await relay(l, "b", { now: 12 })).toEqual({ ok: true });
+    // An open hold the Worker never settled expires, and frees its slot too.
+    expect(await relay(l, "c", { now: 13 + HOLD_TIMEOUT_MS })).toEqual({ ok: true });
+    // A charged one counts.
+    await l.settle({ id: "turn:c", costMicro: 1_000_000, ok: true, now: 14 + HOLD_TIMEOUT_MS });
+    expect(await relay(l, "d", { now: 15 + HOLD_TIMEOUT_MS })).toEqual({ ok: false, reason: "account_limit" });
+    expect(await l.balance("u")).toEqual({ balanceMicro: 4_000_000, reservedMicro: 0, availableMicro: 4_000_000 });
+  });
+
+  it("stops every account at the service-wide limit, even at the same moment", async () => {
+    const l = ledger();
+    for (const uid of ["u", "v", "w"]) await l.credit({ uid, kind: "purchase", amountMicro: 5_000_000, ref: uid, now: 1 });
+    const results = await Promise.all(["u", "v", "w"].map((uid) => relay(l, uid, { uid, serviceLimit: 2 })));
+    expect(results.filter((r) => r.ok)).toHaveLength(2);
+    expect(results).toContainEqual({ ok: false, reason: "service_limit" });
+  });
+
+  it("refuses without enough credit, and writes nothing", async () => {
+    const l = ledger();
+    await l.credit({ uid: "u", kind: "purchase", amountMicro: 500_000, ref: "p", now: 1 });
+    expect(await relay(l, "a", { requestKey: "key-12345" })).toEqual({ ok: false, reason: "insufficient" });
+    expect(await l.relayRequest("u", "key-12345")).toBeNull();
+    expect(await l.balance("u")).toMatchObject({ reservedMicro: 0 });
+  });
+
+  it("takes one hold per idempotency key, and moves the key on after a failure", async () => {
+    const l = ledger();
+    await l.credit({ uid: "u", kind: "purchase", amountMicro: 5_000_000, ref: "p", now: 1 });
+    const results = await Promise.all([relay(l, "a", { requestKey: "key-12345", accountLimit: 4 }), relay(l, "b", { requestKey: "key-12345", accountLimit: 4 })]);
+    expect(results).toContainEqual({ ok: true });
+    expect(results).toContainEqual({ ok: false, reason: "duplicate" });
+    const first = await l.relayRequest("u", "key-12345");
+    expect(first).toMatchObject({ outcome: null });
+    await l.settle({ id: first!.holdId, costMicro: 0, ok: false, now: 11 });
+    expect(await relay(l, "c", { requestKey: "key-12345", accountLimit: 4, now: 12 })).toEqual({ ok: true });
+    expect(await l.relayRequest("u", "key-12345")).toMatchObject({ holdId: "turn:c", outcome: null });
+    // Another account's same key is its own.
+    await l.credit({ uid: "v", kind: "purchase", amountMicro: 5_000_000, ref: "pv", now: 1 });
+    expect(await relay(l, "d", { uid: "v", requestKey: "key-12345", now: 12 })).toEqual({ ok: true });
+  });
+
+  it("only makes relay holds", async () => {
+    await expect(ledger().holdRelay({ id: "x", uid: "u", amountMicro: 1, now: 1, accountLimit: 1, serviceLimit: 1 })).rejects.toThrow();
+  });
+});

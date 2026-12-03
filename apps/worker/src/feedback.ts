@@ -64,16 +64,20 @@ export function createFeedbackApp(deps: FeedbackDeps) {
     const at = now();
     const sender = await senderKey(c.req.header("CF-Connecting-IP") ?? "unknown");
     const since = (ms: number) => new Date(at.getTime() - ms).toISOString();
-    const count = async (sql: string, ...values: unknown[]) => (await deps.db.prepare(sql).bind(...values).first<{ n: number }>())?.n ?? 0;
-    const [hour, day, all] = await Promise.all([
-      count("SELECT COUNT(*) AS n FROM feedback_sends WHERE sender = ? AND sent_at > ?", sender, since(3_600_000)),
-      count("SELECT COUNT(*) AS n FROM feedback_sends WHERE sender = ? AND sent_at > ?", sender, since(86_400_000)),
-      count("SELECT COUNT(*) AS n FROM feedback_sends WHERE sent_at > ?", since(86_400_000)),
-    ]);
-    if (hour >= FEEDBACK_LIMITS.perSenderPerHour || day >= FEEDBACK_LIMITS.perSenderPerDay || all >= FEEDBACK_LIMITS.allPerDay) {
+    // One statement checks every limit and records the send, so messages sent at the same moment
+    // can't all pass a count taken before any of them was recorded (security audit, task 32).
+    const recorded = await deps.db
+      .prepare(
+        `INSERT INTO feedback_sends (sender, sent_at) SELECT ?1, ?2
+         WHERE (SELECT COUNT(*) FROM feedback_sends WHERE sender = ?1 AND sent_at > ?3) < ?4
+           AND (SELECT COUNT(*) FROM feedback_sends WHERE sender = ?1 AND sent_at > ?5) < ?6
+           AND (SELECT COUNT(*) FROM feedback_sends WHERE sent_at > ?5) < ?7`,
+      )
+      .bind(sender, at.toISOString(), since(3_600_000), FEEDBACK_LIMITS.perSenderPerHour, since(86_400_000), FEEDBACK_LIMITS.perSenderPerDay, FEEDBACK_LIMITS.allPerDay)
+      .run();
+    if (recorded.meta.changes !== 1) {
       return c.json({ error: "Lots of feedback has come in just now. Your message was still emailed; it'll be filed later." }, 429);
     }
-    await deps.db.prepare("INSERT INTO feedback_sends (sender, sent_at) VALUES (?, ?)").bind(sender, at.toISOString()).run();
     // Old rows are only needed for a day.
     await deps.db.prepare("DELETE FROM feedback_sends WHERE sent_at < ?").bind(since(2 * 86_400_000)).run();
 

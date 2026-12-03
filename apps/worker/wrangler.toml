@@ -50,6 +50,9 @@ PAID_HOLD_USD = "1"
 # Live-lesson TURN relay: credit per one-hour credential, and hours one account can buy per day.
 TURN_HOUR_USD = "1"
 TURN_DAILY_HOURS = "4"
+# Relay hours everyone together can buy in a rolling day, so one bug can't run up the Cloudflare bill.
+# 100 relayed hours is a few hundred GB at most; raise it if lessons start hitting it.
+TURN_SERVICE_DAILY_HOURS = "100"
 # Paid AI bounds (security audit): models a paid request may use (the picker's recommended models; empty = the free tiers' models), and
 # output tokens per model call. A paid request also stops making calls once it has spent half its hold.
 PAID_MODELS = "anthropic/claude-opus-5.5,openai/gpt-6.2-sol,moonshotai/kimi-k3,deepseek/deepseek-v4.1-flash,anthropic/claude-sonnet-5.5,anthropic/claude-haiku-5.5,anthropic/claude-fable-5.2,google/gemini-4-carbon,amazon/ergo-1.0,moonshotai/kimi-k3.1-pro,z-ai/glm-5.3-prime,x-ai/grok-4.7,google/gemini-4-argon"

@@ -51,6 +51,14 @@ describe("feedback issues", () => {
     expect(calls).toHaveLength(FEEDBACK_LIMITS.perSenderPerHour + 1);
   });
 
+  it("keeps to the limit when messages arrive at the same moment", async () => {
+    const { calls, post } = setup();
+    const results = await Promise.all(Array.from({ length: FEEDBACK_LIMITS.perSenderPerHour + 3 }, (_, i) => post({ message: `burst ${i}` })));
+    expect(results.filter((r) => r.status === 200)).toHaveLength(FEEDBACK_LIMITS.perSenderPerHour);
+    expect(results.filter((r) => r.status === 429)).toHaveLength(3);
+    expect(calls).toHaveLength(FEEDBACK_LIMITS.perSenderPerHour);
+  });
+
   it("shortens long titles", () => {
     expect(issueTitle("x".repeat(200))).toHaveLength("Feedback: ".length + 70);
     expect(issueBody("a", "", new Date("2026-12-01"))).toContain("Sent from the feedback form on 2026-12-01");
