@@ -1,0 +1,143 @@
+import type { PREFERRED_SOUNDS, THEME_MODES } from "@practice-lab/protocol";
+
+/**
+ * The words of Settings (SettingsPage.tsx); Plan & billing has its own in Credits.messages.ts.
+ * Markup inside strings is described in rich-text.ts. Text that depends on a value is a function.
+ */
+export const SETTINGS = {
+  meta: { title: "Settings | Practice Lab", description: "Your Practice Lab preferences." },
+  title: "Settings",
+  savedGuest: "Saved in this browser.",
+  savedAccount: "Saved to your account, so they follow you to any device.",
+  savesAsYouGo: "Changes save as you make them.",
+  backToSettings: "← All settings",
+  feedback: "Want something else here? [Send feedback](/feedback).",
+
+  nav: {
+    label: "Settings sections",
+    sections: { account: "Account", practice: "Practice", ai: "AI", appearance: "Appearance", data: "Your data", danger: "Delete" },
+    billing: "Plan & billing",
+  },
+
+  account: {
+    title: "Account",
+    guestBefore: "You're using Practice Lab without an account.",
+    signIn: "Sign in with Google",
+    guestAfter: "to keep your tools, lessons, routines and settings in your account and publish to the community.",
+    noAccounts: "Accounts aren't set up on this copy of Practice Lab, so everything stays in this browser.",
+    profileNote: "Your name and photo come from Google. Practice Lab doesn't keep a separate profile.",
+    signOut: "Sign out",
+    deleteLink: "Delete your account…",
+  },
+
+  practice: {
+    title: "Practice",
+    applies: "Applies the next time a tool opens (reload a tool that's already open). A routine's own presets take precedence.",
+    intro: "Starting points for tools that have these settings. A tool you've already set up keeps its own, and a routine's settings come first.",
+    toolsOwn: "Each tool's own",
+    tempo: "Usual tempo",
+    tempoCustom: "Start at…",
+    tempoBpm: "Tempo in BPM",
+    clef: "Clef",
+    clefs: { treble: "Treble", bass: "Bass" },
+    sound: "Sound",
+    sounds: {
+      piano: "Piano", "electric-piano": "Electric piano", organ: "Organ", "nylon-guitar": "Nylon guitar", strings: "Strings", violin: "Violin", flute: "Flute", "alto-sax": "Alto sax",
+    } satisfies Record<(typeof PREFERRED_SOUNDS)[number], string>,
+    timer: "Routine timer",
+    timerModes: { "count-down": "Counts down to zero", "count-up": "Counts up" },
+  },
+
+  ai: {
+    title: "AI",
+    noAi: "**No AI.** Hide every AI feature: building and changing tools with AI, lesson cleanup and the practice planner. Templates, your tools, routines, the calendar, lessons and the community all keep working, and you can still edit a tool's code by hand. Nothing is sent to an AI provider while this is on.",
+    applies: "Applies to your next build, change or AI request. Nothing already built changes.",
+    freeModels: "Free AI always uses its own models, so the model, planner model and effort below apply only once you add your own key.",
+    instrument: "Your instrument",
+    instrumentPlaceholder: "e.g. guitar, alto sax, voice",
+    model: "Model",
+    plannerModel: "Planner model",
+    plannerDefault: (name: string) => `Default (${name})`,
+    effort: "Effort",
+    aboutYou: "Tell the AI about yourself",
+    aboutYouPlaceholder: "e.g. Intermediate player working on jazz standards. I read treble clef and prefer tab for guitar parts.",
+    aboutYouNote: (left: number) => `Added to every tool you build and every lesson you clean up. ${left} characters left.`,
+    key: "OpenRouter key",
+  },
+
+  appearance: {
+    title: "Appearance",
+    applies: "Applies right away.",
+    theme: "Theme",
+    themes: { light: "Light", dark: "Dark", system: "Same as my device" } satisfies Record<(typeof THEME_MODES)[number], string>,
+    compact: "Compact templates (a list instead of cards)",
+    pageTips: "Page tips (a short note at the top of each page: what it's for and what it works with)",
+    showHidden: (count: number) => `Show the ${count} you hid again`,
+    guides: "[How Practice Lab fits together](/guides)",
+  },
+
+  data: {
+    title: "Your data",
+    exportTitle: "Export everything",
+    exportBody: "One JSON file with every tool and version, saved progress, lessons, routines, practice history and settings.",
+    exportButton: "Export",
+    exporting: "Exporting…",
+    exported: "Your export is downloading.",
+    importTitle: "Import an export",
+    importBody: "Adds what's in the file. Tools whose id you already use come in as copies; lessons and routines you already have are skipped.",
+    importButton: "Import file",
+    reading: "Reading the file…",
+    imported: (n: { tools: number; lessons: number; routines: number; sessions: number; weeks: number; skipped: number }) =>
+      `Imported ${n.tools} tools, ${n.lessons} lessons, ${n.routines} routines, ${n.sessions} sessions and ${n.weeks} planned weeks${n.skipped ? ` (${n.skipped} already here, skipped)` : ""}.`,
+    clearTitle: "Clear this device",
+    clearBody: "Removes what this browser kept from before you signed in (after moving it into your account, you won't need it).",
+    clearButton: "Clear device data",
+    clearConfirm: {
+      title: "Clear this device's guest data?",
+      body: (n: { tools: number; lessons: number; routines: number }) =>
+        `This removes what this browser kept from before you signed in: ${n.tools} tools, ${n.lessons} lessons and ${n.routines} routines. Your account isn't affected, and your OpenRouter key stays.`,
+      action: "Clear device data",
+    },
+    clearing: "Clearing…",
+    cleared: "Cleared this device's guest data.",
+  },
+
+  danger: {
+    title: "Delete",
+    intro: "These can't be undone. Each one asks first and says exactly what goes.",
+    bulkTitle: "Delete in bulk",
+    bulkBody: "Clear one area and keep the rest.",
+    bulk: {
+      tools: { what: "all your tools and their saved progress", action: "Delete all tools" },
+      lessons: { what: "all your lessons", action: "Delete all lessons" },
+      routines: { what: "all your routines, practice history and calendar", action: "Delete all routines" },
+    },
+    confirmBulk: (what: string, guest: boolean) =>
+      `This deletes ${what}${guest ? " from this browser" : " from your account on every device"}. It can't be undone. Export first if you might want it back.`,
+    deleting: "Deleting…",
+    deleted: (what: string) => `Deleted ${what}.`,
+    accountTitle: "Delete your account",
+    accountBody: "Removes the account and everything in it, including what you published.",
+    accountButton: "Delete account…",
+    accountConfirm: {
+      title: "Delete your account?",
+      intro: "This deletes your account and everything in it:",
+      items: (n: { tools: number; lessons: number; routines: number; sessions: number }) => [
+        `${n.tools} tools with all their versions and saved progress`,
+        `${n.lessons} lessons, ${n.routines} routines and ${n.sessions} practice sessions`,
+        "Your settings, and anything you published or reviewed in the community",
+      ],
+      after: [
+        "It can't be undone. Your OpenRouter key stays in this browser until you remove it.",
+        "Any unused credits you bought are refunded to the card you paid with.",
+      ],
+      action: "Delete my account",
+      typeToConfirm: "DELETE",
+    },
+    deletingAccount: "Deleting your account…",
+    accountDeleted: "Your account was deleted.",
+  },
+
+  billingLink: { title: "Plan & billing", body: "Your plan, credits, purchases and refunds" },
+  failed: (message: string) => `Something went wrong: ${message}`,
+} as const;

@@ -1,12 +1,13 @@
 import { appCheckHeaders } from "../services/app-check";
 import { useEffect, useState } from "react";
-import { Link } from "react-router";
 import { FREE_API } from "../services/generation";
 import { useAi } from "./ai";
 import { useConfirm } from "./ConfirmDialog";
 import { explainFree } from "./free-ai";
 import { useServices } from "./services";
 import { classes } from "./classes";
+import { BILLING as T } from "./Credits.messages";
+import { Text } from "./RichText";
 import styles from "./Billing.module.css";
 
 const c = classes(styles);
@@ -72,11 +73,11 @@ export async function requestCreditRefund(idToken: string | null, reason: "reque
 
 function describe(entry: HistoryEntry) {
   switch (entry.kind) {
-    case "purchase": return "Credit pack";
-    case "usage": return entry.ref?.startsWith("turn:") ? "Live-lesson relay, 1 hour" : "AI request";
-    case "refund": return entry.amountMicro > 0 ? "Refund didn't go through; credits restored" : "Refunded to your card";
-    case "grant": return "Added by Practice Lab";
-    default: return entry.note ? entry.note[0]!.toUpperCase() + entry.note.slice(1) : "Adjustment";
+    case "purchase": return T.activity.kinds.purchase;
+    case "usage": return entry.ref?.startsWith("turn:") ? T.activity.kinds.relay : T.activity.kinds.usage;
+    case "refund": return entry.amountMicro > 0 ? T.activity.kinds.refundFailed : T.activity.kinds.refund;
+    case "grant": return T.activity.kinds.grant;
+    default: return entry.note ? entry.note[0]!.toUpperCase() + entry.note.slice(1) : T.activity.kinds.other;
   }
 }
 
@@ -113,14 +114,9 @@ export function BillingPanel() {
   async function confirmRefund() {
     const unused = credits(balance);
     const ok = await confirm({
-      title: `Refund ${count(unused)} unused credits?`,
-      body: (
-        <>
-          <p>Your {count(unused)} unused credits are removed from your balance, and about {money(unused)}, plus any sales tax you paid on them, goes straight back to the card you paid with. There's nothing to approve.</p>
-          <p>Credits you've already used, and credits Practice Lab added for you, can't be refunded. You can buy credits again any time.</p>
-        </>
-      ),
-      action: "Refund now",
+      title: T.refunds.confirm.title(count(unused)),
+      body: <>{T.refunds.confirm.body(count(unused), money(unused)).map((line) => <p key={line}>{line}</p>)}</>,
+      action: T.refunds.confirm.action,
     });
     if (ok) await askRefund();
   }
@@ -130,7 +126,7 @@ export function BillingPanel() {
     const result = await requestCreditRefund(await auth.idToken().catch(() => null), "requested").catch(() => null);
     if (result === null) {
       setRefund("idle");
-      setError("Couldn't refund your credits. Try again, or use the contact form on the About page.");
+      setError(T.refunds.failed);
       return;
     }
     setRefund(result);
@@ -148,7 +144,7 @@ export function BillingPanel() {
         body: JSON.stringify({ pack }),
       });
       const json = (await response.json()) as { url?: string; error?: string };
-      if (!response.ok || !json.url) throw new Error(json.error ?? `The server answered ${response.status}`);
+      if (!response.ok || !json.url) throw new Error(json.error ?? T.buy.failed(response.status));
       location.assign(json.url);
     } catch (e) {
       setError((e as Error).message);
@@ -161,8 +157,8 @@ export function BillingPanel() {
       <div className={c("billing")} data-testid="billing">
         <BillingHeader />
         <div className={c("billing-card")}>
-          <p>Your plan and credits belong to your account.</p>
-          {auth.canSignIn && <button type="button" className={c("primary")} onClick={() => void auth.signIn().catch(() => {})}>Sign in with Google</button>}
+          <p>{T.guest.body}</p>
+          {auth.canSignIn && <button type="button" className={c("primary")} onClick={() => void auth.signIn().catch(() => {})}>{T.guest.signIn}</button>}
         </div>
       </div>
     );
@@ -175,26 +171,26 @@ export function BillingPanel() {
   return (
     <div className={c("billing")} data-testid="billing">
       <BillingHeader />
-      {returned === "bought" && <p className={c("billing-notice")} role="status">Thanks for your purchase. Your credits appear below as soon as Stripe confirms the payment, usually within a few seconds. Reload if they don't.</p>}
-      {returned === "cancelled" && <p className={c("billing-notice")} role="status">Checkout was cancelled. You weren't charged.</p>}
+      {returned === "bought" && <p className={c("billing-notice")} role="status">{T.returned.bought}</p>}
+      {returned === "cancelled" && <p className={c("billing-notice")} role="status">{T.returned.cancelled}</p>}
 
       <div className={c("billing-summary")}>
         <section className={c("billing-card")} aria-labelledby="plan-title">
-          <span className={c("billing-label")} id="plan-title">Your plan</span>
-          <strong className={c("billing-value")}>Free</strong>
+          <span className={c("billing-label")} id="plan-title">{T.plan.label}</span>
+          <strong className={c("billing-value")}>{T.plan.name}</strong>
           {ownKey ? (
-            <p className={c("muted small")}>You've added your own OpenRouter key, so AI requests use it and OpenRouter bills you directly. Your free allowance and credits aren't used.</p>
+            <p className={c("muted small")}>{T.plan.ownKey}</p>
           ) : free ? (
             <ul className={c("billing-meters")}>
-              <Meter label="Tool builds" left={free.remaining} total={free.limit} />
-              <Meter label="Lesson notes and planner requests" left={free.assists.remaining} total={free.assists.limit} />
+              <Meter label={T.plan.builds} left={free.remaining} total={free.limit} />
+              <Meter label={T.plan.assists} left={free.assists.remaining} total={free.assists.limit} />
             </ul>
           ) : (
-            <p className={c("muted small")}>Includes free tool builds and AI requests to get you started.</p>
+            <p className={c("muted small")}>{T.plan.fallback}</p>
           )}
           {(free || ai.freeOffer) && (
             <details className={c("billing-details small")} data-testid="free-ai">
-              <summary>What the free plan includes</summary>
+              <summary>{T.plan.details}</summary>
               <ul>
                 {explainFree(free
                   ? { limit: free.limit, tiers: free.tiers, repairsPerBuild: free.repairsPerBuild, assists: { ...free.assists, builds: free.assists.limit } }
@@ -205,64 +201,62 @@ export function BillingPanel() {
         </section>
 
         <section className={c("billing-card")} aria-labelledby="credits-title" data-testid="credits">
-          <span className={c("billing-label")} id="credits-title">Credits</span>
-          <strong className={c("billing-value")} data-testid="credits-balance">{loaded ? count(credits(balance)) : "…"}</strong>
+          <span className={c("billing-label")} id="credits-title">{T.credits.label}</span>
+          <strong className={c("billing-value")} data-testid="credits-balance">{loaded ? count(credits(balance)) : T.credits.loading}</strong>
           <p className={c("muted small")}>
-            {balance > 0 ? `About ${builds(balance)} tool builds on Claude Opus 5.5. Credits never expire.` : "Credits pay for AI once your free allowance is used. They never expire."}
+            {balance > 0 ? T.credits.balance(builds(balance)) : T.credits.none}
           </p>
-          {state && balance === 0 && state.history.length > 0 && <p className={c("small warn")} role="status" data-testid="credits-low">You're out of credits.</p>}
+          {state && balance === 0 && state.history.length > 0 && <p className={c("small warn")} role="status" data-testid="credits-low">{T.credits.out}</p>}
         </section>
       </div>
 
       <section className={c("billing-section")} aria-labelledby="buy-title">
-        <h3 id="buy-title">Buy</h3>
+        <h3 id="buy-title">{T.buy.title}</h3>
         <ul className={c("billing-options")}>
           {state?.purchasesOpen && state.packs.map((pack) => (
             <li key={pack.id} className={c("billing-option")}>
               <div>
-                <strong>{count(pack.priceCents)} credits</strong>
-                <span className={c("muted small")}>About {builds(pack.creditMicro)} tool builds</span>
+                <strong>{T.buy.pack(count(pack.priceCents))}</strong>
+                <span className={c("muted small")}>{T.buy.packBuilds(builds(pack.creditMicro))}</span>
               </div>
               <span className={c("billing-price")}>{money(pack.priceCents)}</span>
               <button type="button" className={c("primary")} disabled={Boolean(busy)} data-testid={`buy-${pack.id}`} onClick={() => void buy(pack.id)}>
-                {busy === pack.id ? "Opening checkout…" : "Buy"}
+                {busy === pack.id ? T.buy.opening : T.buy.button}
               </button>
             </li>
           ))}
           {loaded && !state?.purchasesOpen && (
             <li className={c("billing-option muted")}>
               <div>
-                <strong>Credit packs</strong>
-                <span className={c("small")}>Buying credits isn't open yet.</span>
+                <strong>{T.buy.closedTitle}</strong>
+                <span className={c("small")}>{T.buy.closed}</span>
               </div>
             </li>
           )}
           <li className={c("billing-option muted")} data-testid="membership-soon">
             <div>
-              <strong>Membership</strong>
-              <span className={c("small")}>A monthly plan with more included. Coming later; cancel any time.</span>
+              <strong>{T.buy.membershipTitle}</strong>
+              <span className={c("small")}>{T.buy.membership}</span>
             </div>
-            <span className={c("billing-badge")}>Coming soon</span>
+            <span className={c("billing-badge")}>{T.buy.soon}</span>
           </li>
         </ul>
-        {state?.purchasesOpen && <p className={c("muted small")}>Sales tax is added at checkout where it applies. Payments are handled by Stripe; Practice Lab never sees your card.</p>}
+        {state?.purchasesOpen && <p className={c("muted small")}>{T.buy.tax}</p>}
         {error && <p className={c("error small")} role="alert">{error}</p>}
       </section>
 
       <section className={c("billing-section")} aria-labelledby="uses-title">
-        <h3 id="uses-title">How credits are used</h3>
+        <h3 id="uses-title">{T.uses.title}</h3>
         <ol className={c("small")} data-testid="credits-explainer">
-          <li><strong>Your own OpenRouter key comes first.</strong> With one added, AI uses it and OpenRouter bills you; credits aren't touched.</li>
-          <li><strong>Then your plan's free allowance.</strong></li>
-          <li><strong>Then credits</strong>, for building and changing tools, lesson notes and the planner, and the live-lesson relay when a direct call can't connect. Each request uses credits according to the model and how much work it does, and a request that fails uses none.</li>
+          {T.uses.steps.map((step) => <li key={step}><Text>{step}</Text></li>)}
         </ol>
       </section>
 
       <section className={c("billing-section")} aria-labelledby="activity-title">
-        <h3 id="activity-title">Activity</h3>
+        <h3 id="activity-title">{T.activity.title}</h3>
         {state && state.history.length > 0 ? (
           <table className={c("billing-table")} data-testid="credits-history">
-            <thead><tr><th>Date</th><th>What</th><th className={c("num")}>Credits</th></tr></thead>
+            <thead><tr><th>{T.activity.columns.date}</th><th>{T.activity.columns.what}</th><th className={c("num")}>{T.activity.columns.credits}</th></tr></thead>
             <tbody>
               {state.history.map((entry) => (
                 <tr key={entry.id}>
@@ -274,31 +268,29 @@ export function BillingPanel() {
             </tbody>
           </table>
         ) : (
-          <p className={c("muted small")}>{loaded ? "Nothing yet. Purchases and the credits each request uses appear here." : "Loading…"}</p>
+          <p className={c("muted small")}>{loaded ? T.activity.empty : T.activity.loading}</p>
         )}
       </section>
 
       <section className={c("billing-section")} aria-labelledby="refund-title" data-testid="refunds">
-        <h3 id="refund-title">Refunds and cancellations</h3>
+        <h3 id="refund-title">{T.refunds.title}</h3>
         <ul className={c("billing-policy small")}>
-          <li><strong>Credits:</strong> refund the credits you haven't used whenever you like. It happens straight away, with nothing to approve: the money (including the sales tax you paid on it) goes back to the card you paid with, and banks usually show it within 5–10 business days. Credits you've used, and credits Practice Lab added for you, aren't refundable.</li>
-          <li><strong>Memberships</strong> (coming later): cancel any time and you won't be charged again. The month you've already paid for isn't refunded; your membership keeps working until that month ends.</li>
-          <li><strong>Deleting your account</strong> refunds your unused credits automatically.</li>
+          {T.refunds.policy.map((line) => <li key={line}><Text>{line}</Text></li>)}
         </ul>
         {typeof refund === "object" ? (
           <p className={c("billing-notice")} role="status" data-testid="refund-done">
-            {refund.refundedCents > 0 && <>Refunded {money(refund.refundedCents)} to your card. Banks usually show it within 5–10 business days. </>}
-            {refund.pendingMicro > 0 && <>We couldn't refund {count(credits(refund.pendingMicro))} credits automatically, so we'll refund them to your card by hand within 10 days.</>}
+            {refund.refundedCents > 0 && T.refunds.refunded(money(refund.refundedCents))}
+            {refund.pendingMicro > 0 && T.refunds.pending(count(credits(refund.pendingMicro)))}
           </p>
         ) : balance > 0 && (
           <div className={c("billing-option")}>
             <div>
-              <strong>{count(credits(balance))} unused credits</strong>
-              <span className={c("muted small")}>About {money(credits(balance))}, plus the sales tax you paid on them</span>
+              <strong>{T.refunds.unused(count(credits(balance)))}</strong>
+              <span className={c("muted small")}>{T.refunds.unusedValue(money(credits(balance)))}</span>
             </div>
             <span />
             <button type="button" data-testid="refund-request" disabled={refund === "busy"} onClick={() => void confirmRefund()}>
-              {refund === "busy" ? "Refunding…" : "Refund unused credits"}
+              {refund === "busy" ? T.refunds.busy : T.refunds.button}
             </button>
           </div>
         )}
@@ -311,8 +303,8 @@ export function BillingPanel() {
 function BillingHeader() {
   return (
     <div className={c("billing-header")}>
-      <h1>Plan &amp; billing</h1>
-      <p className={c("muted")}>What you have, what's left, and what you can buy. Questions about a payment? <Link to="/feedback">Contact us</Link>.</p>
+      <h1>{T.title}</h1>
+      <p className={c("muted")}><Text>{T.intro}</Text></p>
     </div>
   );
 }
@@ -323,7 +315,7 @@ function Meter({ label, left, total }: { label: string; left: number; total: num
     <li>
       <div className={c("billing-meter-label")}>
         <span>{label}</span>
-        <span className={c("muted")}>{left} of {total} left</span>
+        <span className={c("muted")}>{T.plan.left(left, total)}</span>
       </div>
       <div className={c("billing-meter")} role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={total} aria-valuenow={left}>
         <span style={{ width: `${share * 100}%` }} />

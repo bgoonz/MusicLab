@@ -57,7 +57,6 @@ _Last updated: 3 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Bryan / Mac, desktop app (text refactor): moving page text into `messages.ts` for `apps/web/src/app/Credits.tsx` and `apps/web/src/app/SettingsPage.tsx`.
 - Bryan / Mac, desktop app (Apple fixes): Apple report fixes 1, 2, 4, 5, 7, 8 on branch `apple-ux-fixes` in the worktree `../Music Tool-apple-ux` (localhost only, not merged to main): Build sign-in card, template matching, Workshop/planner wording, empty Calendar, saved-on-this-device status, mic calibration.
 
 
@@ -126,13 +125,15 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
 
 ### 3 December 2026 · Bryan / Mac, desktop app (text refactor)
 
+- Part 2: Settings and Plan & billing text moved to `app/SettingsPage.messages.ts` and
+  `app/Credits.messages.ts`. Checked with a throwaway test rendering 10 signed-in/guest/billing states
+  before and after (identical HTML), plus typecheck, 403 unit tests and settings/guidance e2e.
 - Page text moved out of JSX into `messages.ts` files: `legal/messages.ts` (terms, privacy) and
   `guides/messages.ts` (every guide and the /guides page words). `guides/guides.tsx` is now `guides.ts`
   (lookups only). New `app/RichText.tsx` + `app/rich-text.ts` draw blocks with a small markup; convention
   in code-architecture/11. Checked: all 9 pages give the same HTML locally as on the live site; typecheck,
   403 unit tests and about/guidance/library e2e pass. Not deployed (no visible change).
 - Playwright runs from two sessions at once share `test-results/` and fail with ENOENT; use `--output`.
-- Not done: `Credits.tsx` and `SettingsPage.tsx` have some inline explanation text, mixed with UI logic.
 
 ### 3 December 2026 · Bryan / Mac, desktop app (UX fixes session, part 4: templates)
 
