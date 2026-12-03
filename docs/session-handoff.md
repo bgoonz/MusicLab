@@ -61,16 +61,21 @@ _Last updated: 3 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Bryan / Mac, desktop app (file export, task 27, branch `claude/file-export-c50a9c`): `packages/protocol` (export message), `packages/sdk` (`lab.export`, `notation.toMidi`, WAV render), `apps/web/src/sandbox`, `ToolFrame.tsx`, permission badges, a template's Export button, `REFERENCE.md`, `prompt.ts`.
-
-- Bryan / Mac, desktop app (backing styles, task 26, branch `claude/backing-styles-c44f29`): `packages/sdk` (`patterns.ts`, `bass.ts`, `charts.ts`, `parts.ts` band, `clock.ts`/`position.ts` meter changes), `REFERENCE.md`, the timing proposal; maybe `improv-jam-tracks`/`chord-play-along`.
-
-
-
-
-
-
-
+- (coordinator, 3 Dec, late) started six sessions, each in its own worktree and branch; the coordinator merges
+  them with the person's OK. Task numbers are in [autonomous tasks](plans/autonomous-tasks.md).
+- **backing-styles** (task 26, resumed): `packages/sdk` (`patterns.ts`, `bass.ts`, `charts.ts`, `parts.ts`,
+  `clock.ts`, `position.ts`), `REFERENCE.md`, the timing proposal. Earlier partial work: uncommitted in
+  `.claude/worktrees/mobile-perf-followups-6d580f` (branch `claude/backing-styles-c44f29`).
+- **file-export** (task 27, resumed, then 29): `packages/protocol`, `packages/sdk` (`lab.export`, `notation.toMidi`,
+  WAV, `lab.review`), `apps/web/src/sandbox`, `ToolFrame.tsx`, permission badges, `REFERENCE.md`, `prompt.ts`.
+  Earlier partial work: uncommitted in `.claude/worktrees/file-export-c50a9c`.
+- **media-markers** (task 30): `packages/protocol/src/{media,video}.ts`, `packages/sdk/src/{media,video}.ts`,
+  `MediaPanel.tsx`, `VideoPanel.tsx`, `apps/sandbox/src/players`, `REFERENCE.md`.
+- **sdk-element-fixes** (task 31): `packages/sdk/src/ui` (staff, lanes), `REFERENCE.md`.
+- **worker-hardening** (task 32): `apps/worker/src` (`app.ts` TURN route, `ledger.ts`, `feedback.ts`), a new
+  migration file (not applied).
+- **page-help-leftovers** (task 33): `apps/web/src/help`, sensitive pages' `data-help-private`, admin counter,
+  `legal/messages.ts` (draft sentence), `docs/code-architecture` (deferred Firestore).
 
 ## Open tasks
 
@@ -179,6 +184,15 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 3 December 2026 · Bryan / Mac, desktop app (coordinator, late: resume and delegate)
+
+- Found unfinished: file export (task 27) and backing styles (task 26) had stopped with uncommitted work in their
+  worktrees and no commits; the architecture docs (task 28) were done but unmerged. Merged task 28 (`d71af5b`,
+  docs only; it predates `a38dfcc`, so deferred Firestore is handed to the page-help session to add).
+- Added group G (tasks 29–33) to [autonomous tasks](plans/autonomous-tasks.md) and started one session per
+  concern (see In flight). `main` is ahead of GitHub (including `a38dfcc`, not deployed); push and deploy wait
+  for the person.
 
 ### 3 December 2026 · Bryan / Mac, Codex desktop (mobile performance follow-up)
 

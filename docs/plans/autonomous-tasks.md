@@ -81,6 +81,22 @@ Each runs in its own worktree and branch; the coordinator merges and ships with 
     tuner strip, group D and F templates, plain sign-in errors, the mobile performance changes (lazy routes,
     App Check and Auth off startup). Docs only.
 
+## G. By concern (added 3 December, late)
+
+Tasks 26 and 27 were restarted from their partial work. Each task below runs in its own worktree.
+
+29. **Spaced repetition on `lab.review`** ([tool data 4](../proposals/sdk-tool-data-and-host-bridge.md#4-spaced-repetition-on-top-of-labreview-an-opening)):
+    due dates and Leitner boxes, `lab.result({ correctItems })`. Host plus SDK; after task 27, same session.
+30. **Markers and named loops** ([media 2](../proposals/sdk-media-and-recording.md#2-markers-and-named-loops-transcribe-amazing-slow-downer-apple-report-bet-3))
+    on `lab.media` and `lab.video`, saved with the recording or per video. Host player plus SDK.
+31. **SDK element fixes:** `<lab-staff key="G" notes="F4">` should write F natural (it writes a plain F the key
+    signature sharpens, and `F#4` gets a redundant sharp); word-by-word highlighting in `<lab-lanes>` lyrics.
+32. **TURN and feedback hardening** ([audit](../security/audit-2026-12-01.md)): reserve the relay's daily slot
+    and credit in one step, validate the credential before charging, an idempotency key; atomic feedback rate
+    limits. Worker only; a migration may be written but not applied.
+33. **Page help leftovers:** an admin counter, `data-help-private` on sensitive areas, a privacy policy sentence
+    drafted for the person to approve; the architecture docs gain deferred Firestore (`a38dfcc`).
+
 ## Not on this list
 
 - **Decisions for the person:** splitting private feedback from GitHub issues, admin roles, the
