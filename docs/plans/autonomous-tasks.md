@@ -40,7 +40,7 @@ The survey's suggested first items; see [proposals](../proposals/README.md).
 10. `<lab-staff-input>`: write notes on a staff, by tap or keyboard, announced to screen readers.
 11. Guitar and bass tab.
 12. Score display options: hide the bar being played, a one-line layout.
-13. `<lab-pitch-trace>`.
+13. **Done** (pitch trace; not deployed). `<lab-pitch-trace>`.
 14. A falling-note view.
 15. Timed chord and lyric lanes over media.
 

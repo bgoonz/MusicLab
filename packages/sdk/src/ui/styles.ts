@@ -191,6 +191,21 @@ lab-tuner .lab-tuner-ticks { display: flex; justify-content: space-between; widt
 lab-tuner .lab-tuner-status { min-height: 1.4em; font-weight: 600; }
 lab-tuner.in-tune .lab-tuner-status { color: var(--lab-good); }
 
+/* lab-pitch-trace */
+lab-pitch-trace { position: relative; display: block; width: 100%; height: 180px; border-radius: 12px; background: var(--lab-surface-2); overflow: hidden; }
+lab-pitch-trace .lab-trace-plot { position: absolute; inset: 0 0 0 44px; width: calc(100% - 44px); height: 100%; }
+lab-pitch-trace .lab-trace-grid line { stroke: var(--lab-line); stroke-width: 1; }
+lab-pitch-trace .lab-trace-grid line.lab-trace-c { stroke: var(--lab-muted); stroke-opacity: 0.4; }
+lab-pitch-trace .lab-trace-band { fill: var(--lab-good-soft); }
+lab-pitch-trace .lab-trace-target { stroke: var(--lab-good); stroke-width: 1.5; stroke-dasharray: 4 4; }
+lab-pitch-trace .lab-trace-line polyline { fill: none; stroke: var(--lab-accent); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+lab-pitch-trace .lab-trace-line circle { fill: var(--lab-accent); }
+lab-pitch-trace .lab-trace-line .on-target { stroke: var(--lab-good); }
+lab-pitch-trace .lab-trace-line circle.on-target { fill: var(--lab-good); }
+lab-pitch-trace .lab-trace-labels { position: absolute; inset: 0 auto 0 0; width: 44px; }
+lab-pitch-trace .lab-trace-label { position: absolute; left: 6px; transform: translateY(-50%); font-size: 0.7rem; color: var(--lab-muted); font-variant-numeric: tabular-nums; }
+lab-pitch-trace .lab-trace-label.target { color: var(--lab-good); font-weight: 700; }
+
 /* lab-staff */
 lab-staff { display: block; color: var(--lab-ink); min-height: 60px; }
 

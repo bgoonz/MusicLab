@@ -19,13 +19,13 @@ own: the SDK pieces share one clock, one audio engine and one look, and they wor
 | Hearing the player: pitch, note attacks, level; MIDI keyboards | `lab.mic`, `lab.midi` | `"microphone"`, `"midi"` |
 | Scoring timing and pitch; drift while the click is silent | `lab.score` | — |
 | Reference pitch, temperaments, transposing instruments, solfège | `lab.tuning` | — |
-| Pitch over time: steadiness, vibrato, range | `lab.analysis` | `"microphone"` for `pitchTrace` |
+| Pitch over time: steadiness, vibrato, range, and a drawn trace | `lab.analysis`, `<lab-pitch-trace>` | `"microphone"` for `pitchTrace` and `live` |
 | A passage of real music the musician imported | `lab.excerpt` | `"excerpt": true` |
 | **A YouTube, TikTok, Facebook or Instagram video** to watch and loop | `lab.video` | `"video"` |
 | **The musician's own audio or video file** (MP3, M4A, WAV, MP4, MOV…) to slow down, loop, transpose | `lab.media` | `"media"` |
 | Presets from a routine, results, bringing back missed items | `lab.settings`, `lab.result`, `lab.review` | — |
 | Saving progress | `lab.save`, `lab.load` | — |
-| Ready-made controls: play button, tempo, beats, pads, keyboard, fretboard, staff, score, tuner | `<lab-*>` elements | — |
+| Ready-made controls: play button, tempo, beats, pads, keyboard, fretboard, staff, score, tuner, pitch trace | `<lab-*>` elements | — |
 
 Tools never fetch, download or embed media themselves (no network, no `<iframe>`): the app shows
 videos and files for them through `lab.video` and `lab.media`. `lab.youtube` and `lab.audio` are
@@ -543,6 +543,9 @@ setInterval(() => {
 }, 500);
 ```
 
+To draw it, use `<lab-pitch-trace live targets="A4">` (below): it follows `lab.mic` by itself, so the
+tool only starts the mic. Without `live`, feed it with `.show(trace.points())` or `.add(point)`.
+
 ## `lab.score`: judging what was played
 
 - `lab.score.timing(expectedTimes, playedTimes, window = 0.1)` matches each played time to the
@@ -760,6 +763,7 @@ light/dark mode.
 | `<lab-fretboard tuning="E2 A2 D3 G3 B3 E4" frets="12" sound labels>` | string 0 = lowest (players call the highest string 1; the board's labels do). Inlays, fret numbers and arrow-key play are built in | `.mark({ string, fret } \| "A" \| "A3", mark)`, `.clear(mark?)`; `note` → `{ string, fret, note, midi, pitchClass }` |
 | `<lab-staff notes="C4 E4+G4 \| z" clef key meter scale>` | `+` joins a chord, `z` is a rest | `.show(notes)`; or set `abc` for raw ABC |
 | `<lab-score abc="…" clock start-bar="0" selectable>` (or `notes`, `clef`, `key`, `meter`, `length` like `<lab-staff>`) | Interactive score (below) | `.notes`, `.expected()`, `.mark(result)`, `.highlight()`, `.clear()`, `.select()`, `.selection`, `.measureBox(m)`; `select` → `{ from, to }`, `render` |
+| `<lab-pitch-trace live seconds="6" targets="A4 C5" tolerance="20" from="G3" to="D5">` | Pitch over time, newest at the right: a line on every semitone, target notes with a shaded band of ± `tolerance` cents, the trace green where it sits on a target. `live` follows `lab.mic` (needs the microphone permission and `lab.mic.start()`); `from`/`to` fix the range (otherwise it fits the targets and what was heard). Screen readers hear the last note and how far off it was | `.add({ time, pitch, clarity? })` (pitch as fractional MIDI, as in `lab.analysis`), `.show(points)`, `.clear()`, `.points` |
 | `<lab-tuner target="A4" tolerance="10" reference="442" temperament="just" key="D" transpose="Bb" names="solfege">` | Needs the microphone permission. Shows note, cents needle and in-tune zone; has its own Start listening button. Tuning attributes as in `lab.tuning`; `target` is written pitch | `pitch` → `{ note, name, written, hz, cents, inTune }` |
 
 ### `<lab-score>`: interactive score

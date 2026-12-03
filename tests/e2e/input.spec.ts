@@ -118,3 +118,33 @@ test("once the microphone is allowed, the app doesn't explain it again", async (
   await expect(seen).toBeHidden();
   expect(await page.evaluate(() => document.body.dataset.purposeSeen ?? "no")).toBe("no");
 });
+
+test("a live pitch trace draws what the microphone hears against the target note", async ({ page }) => {
+  await runTool(page, toolFile("trace-live", `
+    <button id="listen">Listen</button>
+    <lab-pitch-trace id="trace" live targets="A4" seconds="4"></lab-pitch-trace>
+    <script>document.getElementById("listen").addEventListener("click", () => lab.mic.start());</script>`, { permissions: ["microphone"] }));
+  const frame = toolFrame(page);
+  const trace = frame.locator("#trace");
+  await expect(trace).toHaveAttribute("aria-label", "Pitch trace: nothing heard yet");
+  await expect(trace.locator(".lab-trace-label.target")).toHaveText("A4");
+  await frame.locator("#listen").click();
+  // Chromium's fake microphone plays A4 bursts: the trace fills in, on the target.
+  await expect(trace.locator(".lab-trace-line .on-target").first()).toBeAttached({ timeout: 8_000 });
+  await expect(trace).toHaveAttribute("aria-label", /^Pitch trace: A4, (in tune|\d+ cents (sharp|flat)) of A4$/);
+});
+
+test("a pitch trace fed by the tool splits at gaps and marks what's off the target", async ({ page }) => {
+  await runTool(page, toolFile("trace-fed", `
+    <lab-pitch-trace id="trace" targets="C4" tolerance="20" from="A3" to="F4"></lab-pitch-trace>
+    <script>
+      const trace = document.getElementById("trace");
+      // On C4 for half a second, a break, then a quarter tone sharp.
+      trace.show([0, 0.1, 0.2, 0.3, 0.4].map((time) => ({ time, pitch: 60.05 })).concat([1, 1.1, 1.2].map((time) => ({ time, pitch: 60.5 }))));
+    </script>`));
+  const trace = toolFrame(page).locator("#trace");
+  await expect(trace.locator(".lab-trace-line polyline")).toHaveCount(2);
+  await expect(trace.locator(".lab-trace-line polyline.on-target")).toHaveCount(1);
+  await expect(trace.locator(".lab-trace-label").first()).toHaveText("A3");
+  await expect(trace).toHaveAttribute("aria-label", "Pitch trace: C#4, 50 cents sharp of C4");
+});

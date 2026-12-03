@@ -8,6 +8,7 @@ import { fretboard } from "./elements/fretboard";
 import { tuner } from "./elements/tuner";
 import { staff } from "./elements/staff";
 import { score } from "./elements/score";
+import { pitchTrace } from "./elements/pitch-trace";
 import type { Deps } from "./elements/shared";
 
 export type { Mark } from "./elements/shared";
@@ -25,6 +26,7 @@ export function defineComponents(deps: Deps) {
     ["lab-staff", staff(deps)],
     ["lab-score", score(deps)],
     ["lab-tuner", tuner(deps)],
+    ["lab-pitch-trace", pitchTrace(deps)],
   ];
   for (const [name, constructor] of definitions) {
     if (!customElements.get(name)) customElements.define(name, constructor);
