@@ -1,5 +1,7 @@
 # Practice Lab platform ideas
 
+> **Sorted by area (2 December 2026):** open items from this doc are in [proposals](../proposals/README.md) (practice planning, growth and the other app areas), with current status. This doc is kept as written.
+
 These features would work across built-in and custom tools.
 
 ## Priority: Help musicians find Practice Lab through search

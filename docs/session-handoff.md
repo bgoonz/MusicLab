@@ -57,8 +57,6 @@ _Last updated: 2 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Bryan / Mac, desktop app (SDK gap research session): research on other practice tools vs the SDK;
-  `docs/ideation/` (sdk-expansion.md and new per-area proposal docs), `docs/README.md`. No code.
 
 ## Open tasks
 
@@ -117,6 +115,21 @@ In rough order. Mark one as yours in **In flight** before starting it.
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 2 December 2026 · Bryan / Mac, desktop app (SDK gap research session)
+
+- Research and docs only, no code. Surveyed 115 practice tools (about 112 products) against the SDK:
+  report `docs/ideation/reports/Music practice tools survey.md`, notes in
+  `docs/ideation/research_notes/Music practice tools survey/`. The SDK builds the core of 16, part of 74;
+  23 need something it lacks. Top gaps: take recording (23 tools), sharing and teacher flows, chords heard
+  by the mic, export, staff note entry, timed lyric/chord lanes, spectrum features, tab.
+- New **`docs/proposals/`**: every proposed or planned feature sorted by area (5 SDK docs, 6 app docs,
+  4 service docs) with shipped/open status and sources; its README ranks the survey's gaps with links.
+  `docs/ideation/sdk-expansion.md` gained proposals 13–35 from the survey; the other ideation docs got a
+  pointer line and are otherwise unchanged. `docs/README.md` links the proposals.
+- **When an idea changes status, update it in `docs/proposals/`** (the roadmap keeps phase status).
+- Not committed (the shared index has other sessions' staged files). Not verified: vendor claims in the
+  survey (mostly vendor pages and app-store listings).
 
 ### 2 December 2026 · Bryan / Mac, desktop app (coordinator session)
 

@@ -1,5 +1,7 @@
 # Practice Lab custom tool ideas
 
+> **Sorted by area (2 December 2026):** open items from this doc are in [proposals](../proposals/README.md) (templates, community and teaching), with current status. This doc is kept as written.
+
 New exercises and upgrades to [existing templates](../../templates/README.md).
 
 1. **Loop the hard part.** Select two bars in Chord Play-Along, get a count-in, and repeat the transition. Start at 60 BPM, raise the tempo after a set of clean reps, and then put the bars back in context. An “again” button repeats at the same tempo.

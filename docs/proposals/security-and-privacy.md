@@ -1,0 +1,50 @@
+# Security and privacy
+
+Open security work and privacy decisions. The [1 December audit](../security/audit-2026-12-01.md) is
+the source of truth for findings and how to verify each fix; [roadmap phase 21](../roadmap.md#phase-21--security-audit-fixes)
+tracks status. The release blocker and every high-priority item are fixed.
+
+Sources: [roadmap](../roadmap.md) (R), [security audit](../security/audit-2026-12-01.md) (SA),
+[sandbox security](../security/sandbox-security.md) (SB), [session handoff](../session-handoff.md) (H),
+[live lessons](../features/live-lessons.md) (LL). Status: **Open** unless marked.
+
+## Medium priority (R21)
+
+- **Publishing goes through a trusted path** with atomic rate and cost reservations, if moderation is
+  mandatory (the check is advisory today).
+- **TURN relay:** reserve the daily slot and the credit in one step, check the credential before
+  charging, and tie it to an active lesson.
+- **30-day live-lesson retention:** expiry set from trusted time and enforced in the rules; signals
+  expire too; TTL doesn't cascade. The person turns on Firestore TTL (H, open task 2).
+- **Account deletion:** sign in again first, then a durable job that covers live rooms, shared routines,
+  recaps, comments and likes.
+- **Posts, comments and likes:** check the parent post is public; take author names from the profile.
+  Profiles stay hidden until this is fixed.
+- **Feedback endpoint:** keep private feedback apart from public GitHub issues; atomic rate limits.
+- **Admin access:** roles, audit logs, fresh sign-in (also in [admin and operations](admin-and-operations.md)).
+- **App Check:** **done** for checkout, paid AI and the relay (H).
+
+## Hardening (R21)
+
+- Analytics counters; completion codes described as a signed time report; a report-only CSP for the
+  app (camera allowed on `/live`); keep the local API server off tunnels; pin `wrangler` and deploy
+  from a known commit.
+- Dependency advisories: upgrade `@grpc/grpc-js` and `tar` through their parent packages.
+- **Firestore rules tests** (R21 item 1): who can read and write what; needs the emulator, which needs Java.
+- **Live lesson housekeeping** (LL): old `signals` documents aren't deleted and rooms stay listed forever.
+
+## Privacy rules for new SDK capabilities
+
+The survey's proposals ([listening](sdk-listening-and-analysis.md), [media and recording](sdk-media-and-recording.md),
+[tool data](sdk-tool-data-and-host-bridge.md)) add new things that cross the sandbox boundary. Keep
+these rules (SB):
+
+- Raw microphone audio, recordings and the musician's files never enter a tool. Tools get events,
+  derived features (low-rate, not reversible to speech) and playback handles.
+- Every new capability is a manifest permission, shown on the tool page before use ("what the tool uses
+  and what is shared"), and counted in the host's message budget.
+- Exports and share links are confirmed by the musician in the app, never sent silently by a tool.
+- Takes stay on the device unless the musician syncs or submits them; submissions to a teacher need
+  retention limits and consent like live-lesson recordings.
+- Scores a tool reports can be faked; anything ranked between people (leaderboards) needs a server-side
+  check or must be labelled as self-reported.

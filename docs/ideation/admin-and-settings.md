@@ -1,5 +1,7 @@
 # Admin dashboard and user settings
 
+> **Sorted by area (2 December 2026):** open items from this doc are in [proposals](../proposals/README.md) (admin and operations, and practice planning), with current status. This doc is kept as written.
+
 Planning doc for two new areas of Practice Lab: an **admin dashboard** (owner-only) and a **settings page** (all users). Neither exists today; each section below lays out what it covers, how it fits into the current architecture, and what to build first.
 
 ---

@@ -1,0 +1,76 @@
+# SDK: timing, sound and devices
+
+Proposals for the clock, the instruments and backing parts, and the devices a tool plays to. Today the
+SDK has a sample-accurate clock (tempo, meter, swing, count-ins, tempo maps, practice speed, looped
+bar ranges with per-pass tempo plans), sampled instruments and drums, drones, patterns, named backing
+parts with mute and solo, and a ready band.
+
+Sources: [practice tools survey](../ideation/reports/Music%20practice%20tools%20survey.md) (S),
+[SDK expansion](../ideation/sdk-expansion.md) (X), [custom tool ideas](../ideation/custom-tool-ideas.md) (C).
+Status: **Open** unless marked.
+
+## From the practice tools survey (December 2026)
+
+### 1. A clock that follows the player (Cadenza, Metronaut/Antescofo, Newzik, Soundslice wait mode)
+
+Accompanist apps listen and speed up or slow down with the soloist. The clock can pause (enough for
+"wait mode") but can't follow.
+
+- **Proposal:** `lab.clock.follow(source, { mode: "loose" | "tight", maxChange })`, where `source`
+  is a stream of matched notes (from `lab.score.match` with `now`). The clock nudges its tempo toward
+  the player's, as Antescofo's loose and tight modes do. Add `lab.clock.hold()` / `release()` for
+  fermatas (Appcompanist's fermata button) and `lab.clock.waitFor(notes)` as a documented wait mode.
+- **Layer:** SDK (hard: needs careful smoothing). Time-stretching a recorded accompaniment to follow
+  would be host work in `lab.media`.
+
+### 2. Richer backing styles (iReal Pro, Band-in-a-Box)
+
+`lab.band` covers six grooves and a few comping rhythms. iReal Pro has about 50 styles, with walking
+bass, piano and guitar comping and style changes per section.
+
+- **Proposal:** more `lab.patterns.grooves` and comping (waltz, 12/8 blues, shuffle, samba, reggae,
+  afro-cuban 6/8, gospel, country train), a walking-bass generator for `lab.band({ bass: "walking" })`,
+  a chord-chart reader (`lab.charts.parse("| Dm7 | G7 | Cmaj7 % |")` with repeats, endings and
+  sections), and per-section style changes. Instrument sounds already exist.
+- **Layer:** SDK only.
+
+### 3. Effects on parts
+
+See [media and recording, proposal 7](sdk-media-and-recording.md#7-effects-on-media-and-backing-theta-music-trainer-guitar-pro):
+EQ, reverb, delay and distortion on parts and the band.
+
+### 4. MIDI output (Flowkey lighting Clavinova keys; external synths)
+
+- **Proposal:** `lab.midi.send(note, { velocity, duration, channel, output })` and
+  `lab.midi.outputs`, behind the existing `"midi"` permission, sent by the host. Uses: lighting
+  guide keys on keyboards that support it, playing backing parts through a real synth or a digital
+  piano's own sound.
+- **Layer:** host plus SDK. Rate-limit it like other messages.
+
+### 5. Haptic and visual pulse (Soundbrenner wearables, Pro Metronome flash)
+
+Drummers and players in loud rooms feel or see the beat.
+
+- **Proposal:** `lab.pulse({ vibrate, flash })` on beats: the host vibrates the phone where the browser
+  allows it (Android; iOS Safari has no Vibration API) and can flash the whole screen edge, outside
+  the tool, so it works even when the tool is small. Wearables would need a native app; leave them out.
+- **Layer:** host plus SDK.
+
+### 6. Sync and remote control (Ableton Link, Bluetooth pedals, setlists)
+
+- **Pedals:** most Bluetooth page-turn pedals type keys (arrows, Space, Page Down). Document which
+  keys reach a focused tool, and add `lab.keys.onAction("next" | "previous" | "toggle")` so the host
+  can pass pedal presses to a tool even when focus is elsewhere on the page.
+- **MIDI clock in and out:** start, stop and tempo from a drum machine or DAW, or sending clock to
+  them, through Web MIDI.
+- **Ableton Link** needs a native bridge; leave it out of the web app.
+- **Layer:** host plus SDK.
+
+## Carried over from earlier proposals
+
+- **Musical ranges and loops** (X1): **shipped** (`lab.clock.setRange`).
+- **Backing tracks with independent parts** (X2): **shipped** (`lab.parts`, `lab.band`).
+- **Reusable musical patterns** (X6): **shipped** (`lab.patterns`).
+- **Tempo maps with a practice-speed multiplier** (X, Aria): **shipped** (`setTempoMap`, `speed`).
+- **Meter changes inside an excerpt:** the clock keeps one meter, so clicks keep the first meter in
+  passages that change time signature. **Open:** let the tempo map carry meter changes too.

@@ -34,11 +34,21 @@ Start with the **[roadmap](roadmap.md)**: what's shipped, what's open, and what 
 | [Code architecture](code-architecture/README.md) | Eleven chapters on how the code fits together, from the sandbox to testing. |
 | [SDK reference](../packages/sdk/REFERENCE.md) | The `lab` API tools are written against (also used to teach the generator). |
 
+## Proposals
+
+**[Proposals by area](proposals/README.md)**: every proposed or planned feature, sorted by part of the
+product (SDK listening, timing, media, notation and tool data; templates, Workshop, planning, teaching,
+community, UX; billing, admin, security, growth), with what has shipped in each area. It includes the
+gap list from the [practice tools survey](ideation/reports/Music%20practice%20tools%20survey.md) of 115
+rival practice tools.
+
 ## Ideas
 
-Original proposals and design context, kept for reference. The roadmap has the current status.
+Original proposals and design context, kept as written for their reasoning. Current status is in the
+proposals and the roadmap.
 
 - [Platform ideas](ideation/ideas.md), [SDK expansion](ideation/sdk-expansion.md), [custom tool ideas](ideation/custom-tool-ideas.md)
 - [Admin and settings](ideation/admin-and-settings.md), [UI improvements](ideation/ui-improvements.md)
+- Research reports: [practice tools survey](ideation/reports/Music%20practice%20tools%20survey.md), [Apple intuitive design principles](ideation/reports/Apple%20intuitive%20design%20principles.md)
 
 Bryan's own notes are in [maintainance](maintainance/Bryan-Notes.md).

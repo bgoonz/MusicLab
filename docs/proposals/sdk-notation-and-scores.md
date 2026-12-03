@@ -1,0 +1,83 @@
+# SDK: notation, scores and imported music
+
+Proposals for showing and entering music, and for bringing in music from outside. Today the SDK
+renders ABC notation (`lab.notation`, `<lab-staff>`), has an interactive `<lab-score>` (playhead,
+measure selection, notes coloured by timing result, measure anchors), shows shapes on `<lab-fretboard>`
+and `<lab-keyboard>`, and gives tools one part of an imported MusicXML file as `lab.excerpt`.
+
+Sources: [practice tools survey](../ideation/reports/Music%20practice%20tools%20survey.md) (S),
+[SDK expansion](../ideation/sdk-expansion.md) (X), [custom tool ideas](../ideation/custom-tool-ideas.md) (C).
+Status: **Open** unless marked.
+
+## From the practice tools survey (December 2026)
+
+### 1. Writing notes on a staff (9 surveyed tools)
+
+musictheory.net and Tenuto's staff construction, teoria's four-voice dictation, dictation in EarMaster
+and Auralia, Perfect Ear's rhythm writing, Groove Scribe's drum grid, and the editors in Flat and
+Noteflight all let the musician write an answer. The staff and score components only display.
+
+- **Proposal:** `<lab-staff-input>`: click or tap to place a note, arrow keys to move it by step,
+  keys for accidentals and durations, a chord mode, a key-signature mode, and a rhythm-only mode on
+  one line. Value as note names and durations (the same format `<lab-staff>` takes). Fires `change`.
+  Must work by keyboard and screen reader (announce "E4, quarter note").
+- **Unlocks:** staff construction (the community starters already planned), melodic and rhythmic
+  dictation, writing exercises for theory classes.
+- **Layer:** SDK/UI only.
+
+### 2. Guitar and bass tab (7 surveyed tools)
+
+Songsterr, Guitar Pro, Soundslice, Yousician, Rocksmith+, Fender Play and Simply Guitar all show tab.
+
+- **Proposal:** a tab staff in `lab.notation` (`staff(el, items, { tab: true, tuning })` and a
+  `<lab-score tab>` mode under or instead of standard notation), with fret numbers from
+  `lab.voicings.guitar` shapes or from string and fret pairs, bends, slides and hammer-ons as symbols,
+  and the same playhead and colouring as `<lab-score>`. abcjs already draws tab for some instruments;
+  check whether it is enough before writing a renderer.
+- **Layer:** SDK/UI only.
+
+### 3. A falling-note view (Synthesia, Playground Sessions, Rocksmith+)
+
+- **Proposal:** `<lab-note-highway>` bound to the clock and a list of expected notes, drawing notes
+  falling onto `<lab-keyboard>` (or along fretboard strings), coloured by `lab.score.match` results.
+- **Layer:** SDK/UI only.
+
+### 4. More from imported files (6 surveyed tools)
+
+`lab.excerpt` gives one part. Synthesia opens MIDI files; Songsterr, Guitar Pro and Soundslice open
+Guitar Pro files; MuseScore and Hookpad play every part.
+
+- **Proposal:** import standard MIDI files and Guitar Pro (`.gp`, `.gpx`, `.gp5`) in the host, and
+  give an excerpt several parts: `lab.excerpt.parts[]` with names and instruments, so a tool can play
+  the band from the other parts while the musician plays theirs ("play your part with the ensemble",
+  C). Meter changes should reach the clock (see [timing and sound](sdk-timing-and-sound.md)).
+- **Layer:** host (parsing, same size limits as MusicXML) plus SDK.
+
+### 5. Score display options (5 surveyed tools)
+
+- **Hide the bar being played:** Read Ahead hides the current bar so the reader looks ahead.
+  `<lab-score hide="current" | "played">`.
+- **Finger numbers and hands:** Flowkey and Synthesia show fingering and mute one hand.
+  Fingerings from MusicXML into `lab.excerpt.notes[].finger`; per-hand parts from proposal 4.
+- **One-line view:** MuseScore's horizontal scroll for small screens. `<lab-score layout="line">`.
+- **Irrational meters** such as 4/5 (PolyNome): the clock and notation take whole-number denominators
+  of 2. Low demand; keep open.
+- **Alto and tenor clefs:** `lab.notation` takes treble, bass and alto. Add tenor and percussion,
+  which `lab.excerpt` already reports.
+- **Layer:** SDK/UI.
+
+### 6. PDF scores (Newzik, forScore, Soundslice)
+
+Musicians keep most of their music as PDFs. Showing a PDF with page turns and annotations is host
+work (pdf.js in the host, the tool gets page and position). Reading notes out of a PDF (optical music
+recognition) needs a model or a service; leave it out for now.
+
+- **Layer:** host for display; ML for recognition.
+
+## Carried over from earlier proposals
+
+- **Interactive score rendering** (X4): **shipped** (`<lab-score>`: playhead, selection, `mark`).
+- **Score excerpts as drill inputs** (X, Aria): **shipped** as `lab.excerpt` (one part).
+- **Measure anchors** (X, Aria): **shipped** (`measureBox`, `render` event).
+- **Instrument voicings** (X7): **shipped** (`lab.voicings`).
+- **Seeded exercise generation** (X5): **shipped** (`lab.random.seeded`).
