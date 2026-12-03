@@ -34,6 +34,13 @@ Starter tools written against the [Practice SDK](../packages/sdk/REFERENCE.md). 
 | `fretboard-finder` | Theory | `<lab-fretboard>` marks, showing every position of a note |
 | `keyboard-note-finder` | Theory | Rebuilding a component when an option changes, a timed sprint mode |
 | `roman-numeral-decoder` | Theory | `lab.theory.Key` for diatonic chords in major and (harmonic) minor, both quiz directions, presettable options, `lab.review` of missed numerals |
+| `polyrhythm-trainer` | Rhythm | A polyrhythm as one clock bar (`setMeter(b)`) with the other voice scheduled at its downbeat, muting the voice the player takes, two-handed tapping scored per voice with `lab.score.match` and its per-pass tally, a `requestAnimationFrame` cursor driven by `inputTime()` |
+| `functional-ear` | Ear training | A I–IV–V–I cadence from `lab.voicings.voiceLead`, `sequence` with nested chords, scale degrees by semitones from the tonic, the answer walking stepwise to the tonic, `lab.review` of missed degrees per mode |
+| `note-reading-race` | Sight-reading | `<lab-staff>` notes answered by the microphone (a steady pitch, re-attacked before it counts again), `lab.midi` or `<lab-keyboard>`, a wall-clock race with stars, bests per clef and race kept in saved data |
+| `chord-change-minute` | Technique | `lab.voicings.guitar` with a ukulele `tuning` and `keyboard` voicings drawn on `<lab-fretboard>` and `<lab-keyboard>`, a bad symbol shown in a status line, a timed count with a per-pair history kept small in saved data, an optional click on `lab.clock` |
+| `improv-jam-tracks` | Play-along | The whole jam as one `lab.band` chord list so the key changes exactly on the bar, roots moved by `Interval.distance` to spell chords in each key, scales on `<lab-keyboard>` or `<lab-fretboard>` by pitch class, a countdown to the next key |
+| `sight-reading-placement` | Sight-reading | Writing ABC from `lab.random.seeded` passages that get harder by level, one take each on `<lab-score clock>` with `setRange({ repeat: 1 })`, scoring after the last note with `lab.score.match` (taps, MIDI, keys or mic onsets with their pitch), passing or placing |
+| `spaced-repetition-quiz` | Theory | A Leitner schedule (boxes and due days) in saved data, decks generated with `lab.theory`, missed cards re-queued in the session, a debounced `lab.save`, `lab.review` prompts asked first |
 
 ## Conventions
 

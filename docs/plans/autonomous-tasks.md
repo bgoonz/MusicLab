@@ -50,6 +50,11 @@ Each with an e2e test and a public practice page, using only what the SDK has
 ([ideas](../proposals/templates-and-tool-ideas.md#buildable-with-the-sdk-today)). Anything that listens or
 plays still needs a person to try it.
 
+**Done, 16–22** (branch `claude/templates-group-d-efdb11`; not merged, pushed or deployed; nobody has played
+or listened to them yet): `polyrhythm-trainer`, `functional-ear`, `note-reading-race`, `chord-change-minute`,
+`improv-jam-tracks`, `sight-reading-placement`, `spaced-repetition-quiz`, each with a public practice page,
+a share image and an e2e test.
+
 16. Polyrhythm trainer. 17. Functional ear trainer. 18. Note-reading race. 19. Chord-change minute.
 20. Improv jam tracks in 12 keys. 21. Sight-reading placement test. 22. Spaced-repetition quiz.
 

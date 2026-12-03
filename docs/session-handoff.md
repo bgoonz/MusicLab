@@ -57,6 +57,9 @@ _Last updated: 3 December 2026._
   cancel any time, no refund for the period already paid. See [credits.md](features/credits.md).
 - **Paid AI** may use the 13 recommended models (`PAID_MODELS` in `apps/worker/wrangler.toml`), each request
   capped by a $1 hold (`PAID_HOLD_USD`).
+- **Seven new templates (group D)** are committed on branch `claude/templates-group-d-efdb11` only: not merged
+  into `main`, pushed or deployed. Their public pages and share images go live with the next site deploy after
+  the merge.
 - **Exposure:** the [90-day plan](plans/exposure-plan.md) and its [78 sources](plans/exposure-research.md)
   are in the docs. The first proposed campaign is a $150 Google Search pilot for the silent-bar metronome.
 
@@ -64,8 +67,6 @@ _Last updated: 3 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Bryan / Mac, desktop app (templates session, own worktree): autonomous group D, tasks 16–22: new
-  `templates/*.html`, `templates/README.md`, `apps/web/src/library/seo.ts`, share images, `tests/e2e/templates.spec.ts`.
 - Bryan / Mac, desktop app (mobile performance session, own worktree): [mobile plan](plans/mobile-performance.md)
   code: `services/firebase.ts`, `app-check.ts`, `auth.ts`, `app/ai.tsx`, `services.tsx`, `main.tsx`, route splitting in `App.tsx`.
 
@@ -126,6 +127,13 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
   starts its own servers (sandbox built into `apps/sandbox/dist-e2e-<port>`, Vite locks bypassed), so it
   doesn't share `test-results/` or the dev servers. `App.tsx` gained `ScrollToTop` (`da4d661`); page help
   merged beside it cleanly.
+- **`lab.theory.noteName` gives flats by default** (`noteName(61)` is `"Db4"`, and `{ flats: true }` gives
+  `"C#4"`): it calls tonal's `Note.fromMidi`, which spells with flats, so the option and the REFERENCE comment are
+  the wrong way round. Not changed (SDK work); new templates use `Note.fromMidiSharps` / `Note.fromMidi` directly.
+- **`hidden` doesn't hide an element a tool styles with `display`** (`lab-keyboard` is `display: block` in the
+  base stylesheet, a `.pads { display: grid }` too). New templates add `[hidden] { display: none !important; }`.
+- **In a worktree without `apps/web/.env.local`**, `public.spec.ts` "posting asks you to sign in" fails: with no
+  Firebase the local community store lets anyone post. Run that test from the main checkout.
 
 - **Wrangler is pinned** (4.170.0, a dev dependency of `apps/worker`): run `npx wrangler …`, not
   `npx --yes wrangler@4`. Root `overrides` hold `@grpc/grpc-js`, `tar` and `ws` above their advisories; if
@@ -149,6 +157,27 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 3 December 2026 · Bryan / Mac, desktop app (templates session, group D)
+
+- **Group D is done, on branch `claude/templates-group-d-efdb11`** (fast-forwarded to `main` at `39605fc`, then
+  one commit): seven templates using only the SDK that's there. `polyrhythm-trainer` (3:2 to 7:4, mute a voice
+  and play it or both hands on F/J, per-voice scoring per cycle); `functional-ear` (I–IV–V–I cadence, name the
+  degree, hear it resolve; major/minor, triad to chromatic; review per mode); `note-reading-race` (staff notes
+  answered by mic, MIDI or screen keys, 20 notes or 60 s, stars and bests); `chord-change-minute` (two shapes on
+  guitar, ukulele or keyboard, count clean changes, best and history per pair); `improv-jam-tracks` (six vamps
+  through 12 keys as one `lab.band` chord list, scale on keyboard or fretboard); `sight-reading-placement` (eight
+  seeded levels written as ABC, one take each, pass to move up, two misses to place); `spaced-repetition-quiz`
+  (Leitner boxes with due days in saved data, four generated theory decks, `lab.review`).
+- Each has a `templates/README.md` row, a public page in `seo.ts` (slugs `polyrhythm-trainer`,
+  `functional-ear-training`, `note-reading-race`, `one-minute-chord-changes`, `jam-tracks-all-12-keys`,
+  `sight-reading-level-test`, `music-theory-flashcards`), a share image, and an e2e test.
+- Checks: typecheck; 467 unit; Playwright on 5283/5284 for templates, public and library: all pass except the
+  worktree-only review test (see gotchas). In each full run one or two older timing tests (chord loop ramp,
+  rhythm reading at 50 % or by mic, voicing lab) failed with the Mac's load average near 18, and passed on rerun;
+  the new tests passed 5–8 repeats in a row. Each template was screenshotted at 1280 and 390 px (no sideways
+  scroll). **Not checked: nobody has listened to these or played into them** (by ear, a real mic or MIDI keyboard,
+  a phone). The mic test posts pitch messages like `sing()`. Not pushed, merged or deployed.
 
 ### 3 December 2026 · Bryan / Mac, desktop app (coordinator: autonomous tasks D, E and the mobile plan)
 
