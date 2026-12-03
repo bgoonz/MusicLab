@@ -112,8 +112,8 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
     Stripe session (App Check accepted; nothing bought), a free AI build ran in the sandbox, page help tips
     open. Still to check: Google sign-in completing on a real iPhone (Safari) and Android phone (the browser
     pane blocks popups it didn't see a person click, and has no iOS profile), paid AI, publishing; Lighthouse
-    (PageSpeed's shared API quota was used up). When a popup is blocked the sign-in card shows the raw
-    "Firebase: Error (auth/popup-blocked)." Still open: the fallback-font LCP on `/` and Firestore on demand.
+    (PageSpeed's shared API quota was used up). The sign-in card, live lessons and ratings showed
+    Firebase's raw error when a popup was blocked; now plain words (`app/sign-in-error.ts`, on `main`, not deployed). Still open: the fallback-font LCP on `/` and Firestore on demand.
 13. **Mobile apps (planned, nothing built):** the person decides the open questions in the
     [mobile app plan](plans/mobile-app.md#decisions-to-make) (Capacitor or React Native, individual or company
     accounts, purchases at launch, age rating), installs Xcode and Android Studio, opens the Apple and Google

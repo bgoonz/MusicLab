@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { classes } from "./classes";
 import { useServices } from "./services";
+import { explainSignInError } from "./sign-in-error";
 import styles from "./KeySettings.module.css";
 
 const c = classes(styles);
@@ -22,10 +23,7 @@ export function SignInCard({ builds, onClose, onUseKey }: { builds: number; onCl
 
   function signIn() {
     setError("");
-    auth.signIn().then(onClose, (e: unknown) => {
-      const code = (e as { code?: string })?.code ?? "";
-      if (code !== "auth/popup-closed-by-user" && code !== "auth/cancelled-popup-request") setError((e as Error)?.message ?? "Sign-in failed.");
-    });
+    auth.signIn().then(onClose, (e: unknown) => setError(explainSignInError(e) ?? ""));
   }
 
   return (

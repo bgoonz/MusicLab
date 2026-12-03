@@ -4,18 +4,10 @@ import { FEEDBACK_FORM } from "./ContactForm";
 import { useIsAdmin } from "../admin/access";
 import { useServices } from "./services";
 import { classes } from "./classes";
+import { explainSignInError } from "./sign-in-error";
 import styles from "./Account.module.css";
 
 const c = classes(styles);
-
-function explainSignInError(error: unknown) {
-  const code = (error as { code?: string })?.code ?? "";
-  if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") return null;
-  if (code === "auth/operation-not-allowed" || code === "auth/configuration-not-found") return "Google sign-in isn't enabled for this project yet.";
-  if (code === "auth/popup-blocked") return "The browser blocked the sign-in window. Allow pop-ups for this site and try again.";
-  if (code === "auth/unauthorized-domain") return "This address isn't allowed to sign in. Add it under Authentication → Settings → Authorized domains.";
-  return (error as Error)?.message ?? "Sign-in failed.";
-}
 
 /** Sign in / account menu at the bottom of the sidebar. Hidden when accounts aren't configured. */
 export function AccountButton() {

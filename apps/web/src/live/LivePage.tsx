@@ -4,6 +4,7 @@ import type { Firestore } from "firebase/firestore";
 import { useServices } from "../app/services";
 import { usePageMeta } from "../app/page-meta";
 import { classes } from "../app/classes";
+import { explainSignInError } from "../app/sign-in-error";
 import type { AppUser } from "../services/auth";
 import { createRoom, listMyRooms, liveExpiry, LIVE_KEEP_DAYS, LIVE_LIMITS, type LiveRoom } from "../services/live";
 import styles from "./Live.module.css";
@@ -31,7 +32,7 @@ export function LiveGate({ children }: { children: (db: Firestore, user: AppUser
         <h1>Live lessons</h1>
         <p className={c("muted")}>Sign in to start a video lesson or join one from a link. Both people need to be signed in.</p>
         <p>
-          <button type="button" className={c("primary")} data-testid="live-sign-in" onClick={() => auth.signIn().catch((e: unknown) => setError((e as Error).message))}>
+          <button type="button" className={c("primary")} data-testid="live-sign-in" onClick={() => auth.signIn().catch((e: unknown) => setError(explainSignInError(e) ?? ""))}>
             Sign in with Google
           </button>
         </p>

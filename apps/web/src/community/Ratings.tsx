@@ -3,6 +3,7 @@ import { useServices } from "../app/services";
 import { RATING_MAX, REVIEW_MAX_CHARS, formatRating, publicName, type RatingSummary, type Review } from "../services/community";
 import { classes } from "../app/classes";
 import styles from "./Ratings.module.css";
+import { explainSignInError } from "../app/sign-in-error";
 
 // The badge has its own file so cards (on the home page) don't bring the whole ratings form with them.
 export { RatingBadge } from "./RatingBadge";
@@ -82,8 +83,8 @@ export function Ratings({ toolKey, ownerId, onChange, subject = "tool" }: { tool
     if (!canWrite) {
       setState({ kind: "idle" });
       await auth.signIn().catch((error: unknown) => {
-        const code = (error as { code?: string }).code ?? "";
-        if (!code.includes("popup-closed") && !code.includes("cancelled")) setState({ kind: "error", message: (error as Error).message });
+        const message = explainSignInError(error);
+        if (message) setState({ kind: "error", message });
       });
       return;
     }
