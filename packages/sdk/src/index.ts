@@ -14,7 +14,11 @@ import {
   type ToolManifest,
 } from "@practice-lab/protocol";
 import { createActivityReporter } from "./activity";
+import { parseChart } from "./charts";
 import { createClock } from "./clock";
+import { drift } from "./input/drift";
+import { createTrace, range, stability, vibrato } from "./input/trace";
+import { TEMPERAMENTS, centsFromNote, frequencyOf, noteName, tune, type TuningOptions } from "./tuning";
 import { createExcerpt } from "./excerpt";
 import { centsFrom, describePitch, scoreTiming } from "./input/analysis";
 import { matchPerformance, DEFAULT_WINDOWS } from "./input/match";
@@ -49,6 +53,10 @@ export type { Onset, PitchReading, TimingResult } from "./input/analysis";
 export type { CalibrationResult } from "./input/calibration";
 export type { LabExcerpt } from "./excerpt";
 export type { YouTubeOptions } from "./youtube";
+export type { Chart, ChartBar, ChartChord } from "./charts";
+export type { DriftBeat, DriftResult } from "./input/drift";
+export type { Stability, TracePoint, Vibrato } from "./input/trace";
+export type { NoteNames, TemperamentName, TunedReading, TuningOptions } from "./tuning";
 export type { VideoLinkInfo, VideoOptions } from "./video";
 export type { BarSummary, ExpectedNote, ExtraNote, MatchOptions, MatchResult, NoteRating, NoteResult, PassSummary, PlayedInput } from "./input/match";
 export { matchPerformance } from "./input/match";
@@ -99,6 +107,7 @@ function createLab(host: LabHost) {
   const parts = createParts(sound, clock);
   const fields = host.manifest.settings ?? [];
   const values = Object.freeze(resolveSettings(fields, host.settings ?? host.defaults));
+  const mic = createMic(input);
   return {
     version: SDK_VERSION,
     /** The running tool's manifest. */
@@ -106,6 +115,12 @@ function createLab(host: LabHost) {
     clock,
     sound,
     theory: createTheory(),
+    /**
+     * Reference pitch, temperaments (equal, just, pythagorean or 12 offsets), transposing instruments
+     * and solfège: frequency(midi, options), name(midi, options). lab.score.pitch and <lab-tuner> take
+     * the same options.
+     */
+    tuning: Object.freeze({ temperaments: TEMPERAMENTS, frequency: frequencyOf, name: noteName }),
     random,
     notation,
     /**
@@ -123,7 +138,7 @@ function createLab(host: LabHost) {
     /** A backing band (chords, bass, drums, click) on the clock, built from parts. */
     band: createBand(clock, parts, sound),
     /** Microphone input: pitch and note attacks. Needs "microphone" in the manifest permissions. */
-    mic: createMic(input),
+    mic,
     /** MIDI keyboard input. Needs "midi" in the manifest permissions. */
     midi: createMidi(input),
     /** An optional YouTube player shown by the app, with the musician's consent. */
@@ -134,6 +149,26 @@ function createLab(host: LabHost) {
     video: createVideo(host.manifest.permissions.includes("video"), host.request, host.onInput),
     /** An audio or video file the musician opens in the app. Needs "media" in the manifest permissions. */
     media: createMedia(host.manifest.permissions.includes("media"), host.request, host.onInput),
+    /**
+     * Chord charts as musicians write them: lab.charts.parse("| Dm7 | G7 | C / / A7 |") with %, /,
+     * N.C., [A] sections, |: :| repeats and 1./2. endings. Play one with lab.band({ chart }).
+     */
+    charts: Object.freeze({ parse: parseChart }),
+    /**
+     * Pitch over time from lab.mic, and what singing and long-tone tools grade from it: steadiness,
+     * vibrato and range. See REFERENCE.md.
+     */
+    analysis: Object.freeze({
+      /** Keep the last `seconds` (default 10) of mic pitch readings. Call stop() when done. */
+      pitchTrace(options: { seconds?: number } = {}) {
+        const trace = createTrace(options.seconds ?? 10);
+        const stop = mic.onPitch((reading) => trace.add({ time: reading.time, pitch: 69 + 12 * Math.log2(reading.hz / 440), clarity: reading.clarity }));
+        return { points: trace.points, clear: trace.clear, stop };
+      },
+      stability,
+      vibrato,
+      range,
+    }),
     /** Scoring helpers for what the player did. */
     score: {
       /** Match played times to expected ones within `window` seconds (default 0.1). */
@@ -146,10 +181,26 @@ function createLab(host: LabHost) {
       match: matchPerformance,
       /** The default timing windows for match, in ms. */
       windows: DEFAULT_WINDOWS,
-      /** Cents between a frequency and a target MIDI note (positive = sharp). */
-      cents: centsFrom,
-      /** Note name, MIDI number and cents for a frequency. */
-      pitch: describePitch,
+      /**
+       * Cents between a frequency and a target MIDI note (positive = sharp). With tuning options
+       * ({ reference, temperament, key }) the target follows them.
+       */
+      cents(hz: number, targetMidi: number, tuning?: TuningOptions) {
+        return tuning ? Math.round(centsFromNote(hz, targetMidi, tuning)) : centsFrom(hz, targetMidi);
+      },
+      /**
+       * Note name, MIDI number and cents for a frequency. With tuning options ({ reference, temperament,
+       * key, transpose, names }) it also gives `name` (written pitch, as letters or solfège) and `written`.
+       */
+      pitch(hz: number, tuning?: TuningOptions | number) {
+        return typeof tuning === "object" ? tune(hz, 1, tuning) : describePitch(hz, tuning);
+      },
+      /**
+       * How the player's time moved while the click was silent: per-beat offsets, the average and the
+       * change per beat over silent beats, where they were when it came back, and "rushing",
+       * "dragging" or "steady". See REFERENCE.md.
+       */
+      drift,
     },
 
     /**

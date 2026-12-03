@@ -1,5 +1,7 @@
 import * as Tone from "tone";
 import type { BeatInfo, Clock } from "./clock";
+import { walkingBass } from "./bass";
+import { parseChart, type Chart } from "./charts";
 import { COMPING, GROOVES, type Pattern } from "./patterns";
 import type { ChordOptions, Drum, Instrument, NoteOptions, Pitch, Sound } from "./sound";
 import { Chord } from "tonal";
@@ -155,8 +157,13 @@ export interface BandOptions {
   groove?: string | Pattern;
   /** Comping rhythm name (see lab.patterns.comping) or a pattern, or "off". */
   comping?: string | Pattern;
-  /** Root notes on beats 1 and 3. Default true. */
-  bass?: boolean;
+  /** Bass: root notes on beats 1 and 3 (true or "roots", the default), a walking line ("walking"), or none (false). */
+  bass?: boolean | "roots" | "walking";
+  /**
+   * A chord chart instead of `chords`: text such as "| Dm7 | G7 | C / / A7 |" or a parsed lab.charts
+   * chart. Bars can hold several chords; repeats and endings are written out. Loops at the end.
+   */
+  chart?: string | Chart | null;
   click?: boolean;
   instrument?: Instrument;
   bassInstrument?: Instrument;
@@ -170,10 +177,11 @@ export interface BandOptions {
  */
 export function createBand(clock: Clock, parts: Parts, sound: Sound) {
   return function band(initial: BandOptions = {}) {
-    let options: Required<Omit<BandOptions, "groove" | "comping">> & Pick<BandOptions, "groove" | "comping"> = {
+    let options: Required<Omit<BandOptions, "groove" | "comping" | "chart">> & Pick<BandOptions, "groove" | "comping"> & { chart: Chart | null } = {
       chords: ["C"], barsPerChord: 1, groove: "pop", comping: "sustain", bass: true, click: false,
-      instrument: "piano", bassInstrument: "electric-bass", crash: true,
+      instrument: "piano", bassInstrument: "electric-bass", crash: true, chart: null,
     };
+    let lastBass: number | undefined;
     const named = {
       chords: parts.create("chords"), bass: parts.create("bass"), drums: parts.create("drums"), click: parts.create("click"),
     };
@@ -186,7 +194,8 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
       if (next.groove !== undefined && typeof next.groove === "string" && next.groove !== "off" && !GROOVES[next.groove]) throw new RangeError(`band: unknown groove "${next.groove}". Use one of: ${Object.keys(GROOVES).join(", ")}`);
       if (next.comping !== undefined && typeof next.comping === "string" && next.comping !== "off" && !COMPING[next.comping]) throw new RangeError(`band: unknown comping "${next.comping}". Use one of: ${Object.keys(COMPING).join(", ")}`);
       const chords = (next.chords ?? options.chords).filter((symbol) => !Chord.get(symbol.split("/")[0]!).empty);
-      options = { ...options, ...next, chords: chords.length ? chords : ["C"] };
+      const chart = next.chart === undefined ? options.chart : typeof next.chart === "string" ? parseChart(next.chart, { beatsPerBar: clock.meter.beats }) : next.chart;
+      options = { ...options, ...next, chords: chords.length ? chords : ["C"], chart };
       groove = resolve(options.groove, GROOVES);
       comping = resolve(options.comping, COMPING);
       if (groove) void sound.load("drums");
@@ -194,17 +203,44 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
     }
     update(initial);
 
-    const chordAt = (bar: number) => options.chords[Math.floor(Math.max(0, bar) / options.barsPerChord) % options.chords.length]!;
+    /** The chord at a bar (and beat, for charts with several chords in a bar); "" for no chord. */
+    const chordAt = (bar: number, beat = 0) => options.chart
+      ? options.chart.chordAt(Math.max(0, bar), beat)
+      : options.chords[Math.floor(Math.max(0, bar) / options.barsPerChord) % options.chords.length]!;
+    /** The chord segments of a bar: [{ symbol, beat, beats }]. */
+    const segments = (bar: number, beats: number) => options.chart
+      ? options.chart.bars[Math.max(0, bar) % options.chart.bars.length]!.chords
+      : [{ symbol: chordAt(bar), beat: 0, beats }];
+    const passBars = () => (options.chart ? options.chart.bars.length : options.chords.length * options.barsPerChord);
     const handle = (info: BeatInfo) => {
       const { time, bar, beat, bpm, isDownbeat } = info;
-      const symbol = chordAt(bar);
+      const symbol = chordAt(bar, beat);
       const beats = clock.meter.beats;
+      const perBeat = 60 / bpm;
       if (isDownbeat) {
         if (groove) named.drums.play(groove.slice(0, beats), time, bpm);
-        if (comping) named.chords.play(comping.slice(0, beats), time, bpm, { chord: symbol, instrument: options.instrument });
-        if (options.crash && groove && bar % (options.chords.length * options.barsPerChord) === 0) named.drums.drum("crash", time, { velocity: 0.5 });
+        if (comping) {
+          for (const segment of segments(bar, beats)) {
+            if (!segment.symbol) continue;
+            named.chords.play(comping.slice(segment.beat, Math.min(beats, segment.beat + segment.beats)), time + segment.beat * perBeat, bpm, { chord: segment.symbol, instrument: options.instrument });
+          }
+        }
+        if (options.crash && groove && bar % passBars() === 0) named.drums.drum("crash", time, { velocity: 0.5 });
       }
-      if (options.bass && (beat === 0 || (beats === 4 && beat === 2))) {
+      if (options.bass === "walking" && symbol) {
+        // One note a beat, worked out per chord: root, chord tones, then an approach to the next chord.
+        const segment = segments(bar, beats).findLast((s) => s.beat <= beat + 1e-9);
+        if (segment && segment.symbol) {
+          const into = Math.round(beat - segment.beat);
+          const after = segment.beat + segment.beats < beats ? chordAt(bar, segment.beat + segment.beats) : chordAt(bar + 1, 0);
+          const line = walkingBass(segment.symbol, after || segment.symbol, { beats: Math.max(1, Math.round(segment.beats)), previous: lastBass, bar });
+          const note = line[into];
+          if (note !== undefined) {
+            if (into === line.length - 1) lastBass = note;
+            named.bass.note(note, "4n", time, { instrument: options.bassInstrument, velocity: into === 0 ? 0.8 : 0.65 });
+          }
+        }
+      } else if (options.bass && symbol && (beat === 0 || (beats === 4 && beat === 2))) {
         const chord = Chord.get(symbol.split("/")[0]!);
         const root = symbol.includes("/") ? symbol.split("/")[1]! : chord.tonic!;
         named.bass.note(`${root}2`, "4n", time, { instrument: options.bassInstrument, velocity: beat === 0 ? 0.8 : 0.6 });

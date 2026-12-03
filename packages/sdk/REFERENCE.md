@@ -13,11 +13,13 @@ own: the SDK pieces share one clock, one audio engine and one look, and they wor
 |---|---|---|
 | Musical time, tempo, count-ins, looping bars, tempo ramps | `lab.clock` | — |
 | Clicks, notes, chords, drums, drones, sampled instruments | `lab.sound` | — |
-| Rhythms, grooves, comping and melodies; backing parts and a band | `lab.patterns`, `lab.parts`, `lab.band` | — |
+| Rhythms, grooves, comping and melodies; backing parts and a band (walking bass, chord charts) | `lab.patterns`, `lab.parts`, `lab.band`, `lab.charts` | — |
 | Scales, chords, intervals, keys; guitar and keyboard voicings | `lab.theory`, `lab.voicings` | — |
 | Staff notation, an interactive score, random exercises | `lab.notation`, `<lab-score>`, `lab.random` | — |
 | Hearing the player: pitch, note attacks, level; MIDI keyboards | `lab.mic`, `lab.midi` | `"microphone"`, `"midi"` |
-| Scoring timing and pitch | `lab.score` | — |
+| Scoring timing and pitch; drift while the click is silent | `lab.score` | — |
+| Reference pitch, temperaments, transposing instruments, solfège | `lab.tuning` | — |
+| Pitch over time: steadiness, vibrato, range | `lab.analysis` | `"microphone"` for `pitchTrace` |
 | A passage of real music the musician imported | `lab.excerpt` | `"excerpt": true` |
 | **A YouTube, TikTok, Facebook or Instagram video** to watch and loop | `lab.video` | `"video"` |
 | **The musician's own audio or video file** (MP3, M4A, WAV, MP4, MOV…) to slow down, loop, transpose | `lab.media` | `"media"` |
@@ -339,8 +341,8 @@ and score. Events are `{ beat, duration?, velocity?, pitch?, drum?, chord? }` (b
 | `drums({ kick: "x...x...", snare: "..x...x." }, { step: 0.5 })` | A groove, one grid per drum. |
 | `melody(["C4", "E4", null, "G4"], { step: 0.5 })` | Notes in a row; `null` is a rest. |
 | `pattern(events, { beats })` | Anything else. `chord: true` means "the current chord" (comping). |
-| `grooves.rock` … `pop`, `ballad`, `swing`, `bossa`, `funk` | One bar of 4/4 drums. |
-| `comping.sustain` … `pulse`, `charleston`, `"half notes"`, `anticipation` | One bar of chord rhythm. |
+| `grooves.rock` … `pop`, `ballad`, `swing`, `bossa`, `funk`, `"hip-hop"`, `samba`, `reggae`, `train`, `shuffle`, `"afro 6/8"`, `waltz` | One bar of drums: 4/4, except `waltz` (3 beats, for `setMeter(3)`); `shuffle` and `"afro 6/8"` are in triplets. |
+| `comping.sustain` … `pulse`, `charleston`, `"half notes"`, `anticipation`, `skank`, `bossa`, `shuffle`, `waltz` | One bar of chord rhythm (`skank`: 2 and 4; `waltz`: beats 2 and 3, 3/4). |
 | `rhythms.tresillo` … `quarters`, `eighths`, `"son clave"`, `"rumba clave"`, `backbeat`, `offbeats` | Rhythm cells. |
 | `transposeChord("Dm7", 2)` | `"Em7"` (keeps quality and slash bass). |
 
@@ -385,9 +387,27 @@ const band = lab.band({
 });
 band.set({ groove: "bossa" });            // change anything; applies from the next beat
 band.parts.drums.mute();                  // the drums drop out at the next downbeat
-band.chordAt(bar);                        // the chord at a bar
+band.chordAt(bar, beat);                  // the chord at a bar (and beat)
 band.remove();                            // take the band off the clock
 ```
+
+`bass: "walking"` plays a walking line, one note a beat: the root, chord tones, then a half-step
+approach into the next chord (`true` or `"roots"` plays roots on 1 and 3). Instead of `chords`, give
+a **chord chart** with several chords in a bar, repeats and endings:
+
+```js
+lab.band({ chart: "[A] |: Dm7 | G7 | 1. Cmaj7 | A7 :| 2. Cmaj7 / / C7 |", bass: "walking", groove: "swing" });
+```
+
+## `lab.charts`: chord charts
+
+`lab.charts.parse(text, { beatsPerBar = 4 })` reads a chart as musicians write it. `|` separates
+bars; chords in a bar share it evenly (`| C G |`); `/` holds the previous chord one more share
+(`| C / / G7 |` is three beats of C); `%` repeats the bar; `N.C.` is no chord; `[A]` names a section;
+`|: … :|` plays the bars twice; `1.` and `2.` start first and second endings. It returns
+`{ bars: [{ chords: [{ symbol, beat, beats }], section? }], beatsPerBar, sections: [{ name, bar }],
+chordAt(bar, beat) }` with repeats written out (bars in playing order; `chordAt` loops). Anything it
+can't read throws a RangeError naming the bar, e.g. `bar 2: "Q7" isn't a chord symbol`: show it.
 
 ## `lab.theory`: music theory
 
@@ -429,7 +449,9 @@ const bar = Array.from({ length: 4 }, () => rng.pick(cells));   // same passage 
 
 ## `lab.notation`: staff notation
 
-- `await lab.notation.staff(el, ["C4", ["E4","G4"], null, "|", "D4"], { clef, key, meter, length })`
+- `await lab.notation.staff(el, ["C4", ["E4","G4"], null, "|", "D4"], { clef, key, meter, length })`.
+  Clefs (`lab.notation.clefs`): `treble`, `bass`, `alto`, `tenor`, `treble-8` (guitar, an octave
+  down) and `percussion`; the same names work in `<lab-staff clef>` and `<lab-score clef>`.
 - `await lab.notation.render(el, abcString)` renders any [ABC notation](https://abcnotation.com/).
 - `lab.notation.notesToAbc(items, options)` and `noteToAbc("C#4")` (gives `"^C"`)
 
@@ -485,6 +507,42 @@ Needs `"permissions": ["midi"]`. Call `await lab.midi.start()` from a click.
 | `lab.midi.held` | MIDI numbers of keys held now (for chords). |
 | `lab.midi.inputs` | Names of connected devices; `onChange(cb)` when they change. |
 
+## `lab.tuning`: reference pitch, temperaments, transposing instruments
+
+Tuning options, taken by `lab.score.pitch`, `lab.score.cents`, these helpers and `<lab-tuner>`:
+`{ reference = 440 (A4 in Hz, 400–499), temperament = "equal" | "just" | "pythagorean" | [12 cent
+offsets, tonic first], key = "C" (concert pitch; the tonic for the temperament and movable do),
+transpose = 0 | "Bb" | "Eb" | "F" (written vs sounding: a B♭ trumpet's written D sounds C), names =
+"letter" | "solfege" (fixed do: Re4) | "movable-do" (Do = the key) }`.
+
+- `lab.tuning.frequency(midi, options)`: the frequency of a (sounding) note.
+- `lab.tuning.name(midi, options)`: its name as the player reads it.
+- `lab.tuning.temperaments`: the cent offsets for each named temperament.
+
+Just intonation keeps the key's tonic equal-tempered and tunes the other notes pure against it, so
+an equal-tempered E reads 14 cents sharp in C.
+
+## `lab.analysis`: pitch over time
+
+For singing and long-tone tools. Points are `{ time, pitch, clarity? }`, where `pitch` is a
+fractional MIDI number (69.12 = A4, 12 cents sharp).
+
+- `lab.analysis.pitchTrace({ seconds = 10 })` keeps the last seconds of `lab.mic` readings:
+  `.points(last?)`, `.clear()`, `.stop()`. Needs `"microphone"` and `lab.mic.start()`.
+- `stability(points)`: `{ mean, note, offsetCents, deviationCents, spreadCents, seconds }`, or null
+  under three readings. Lower `deviationCents` is steadier.
+- `vibrato(points, { minExtentCents = 8 })`: `{ rateHz, extentCents }`, or null for a straight or
+  short (< 0.5 s) tone.
+- `range(points, { minSeconds = 0.3 })`: `{ low, high }` MIDI notes held at least that long.
+
+```js
+const trace = lab.analysis.pitchTrace({ seconds: 4 });
+setInterval(() => {
+  const held = lab.analysis.stability(trace.points(2));
+  if (held) show(`${held.deviationCents} cents wobble, ${held.offsetCents > 0 ? "sharp" : "flat"} by ${Math.abs(held.offsetCents)}`);
+}, 500);
+```
+
 ## `lab.score`: judging what was played
 
 - `lab.score.timing(expectedTimes, playedTimes, window = 0.1)` matches each played time to the
@@ -492,8 +550,15 @@ Needs `"permissions": ["midi"]`. Call `await lab.midi.start()` from a click.
   meanError }` (seconds; positive error = late).
 - `lab.score.match(expected, played, options)`: performance matching (below). Prefer it to
   `timing` for anything with more than one note.
-- `lab.score.cents(hz, targetMidi)`: how far a frequency is from a note (positive = sharp).
-- `lab.score.pitch(hz)`: `{ note, midi, cents }` for a frequency.
+- `lab.score.cents(hz, targetMidi, tuning?)`: how far a frequency is from a note (positive = sharp).
+- `lab.score.pitch(hz, tuning?)`: `{ note, midi, cents }` for a frequency. With tuning options (see
+  `lab.tuning`) it also gives `name` (written pitch, named as asked) and `written` (MIDI).
+- `lab.score.drift(beats, played, { windowMs = 200, steadyMs = 10 })`: how the player's time moved
+  while the click was silent. `beats` are `{ time, silent? }` (audio times; mark the muted ones),
+  `played` the player's times (taps, `lab.mic` onsets, MIDI notes). Returns `{ beats: [{ time,
+  silent, offsetMs }], silent: { meanMs, msPerBeat, played, total }, returnMs, tendency }`:
+  `msPerBeat` is how much earlier (−) or later (+) they got each silent beat, `returnMs` where they
+  were on the first beat after the silence, and `tendency` `"rushing"`, `"dragging"` or `"steady"`.
 
 ```js
 const beats = [];
@@ -695,7 +760,7 @@ light/dark mode.
 | `<lab-fretboard tuning="E2 A2 D3 G3 B3 E4" frets="12" sound labels>` | string 0 = lowest (players call the highest string 1; the board's labels do). Inlays, fret numbers and arrow-key play are built in | `.mark({ string, fret } \| "A" \| "A3", mark)`, `.clear(mark?)`; `note` → `{ string, fret, note, midi, pitchClass }` |
 | `<lab-staff notes="C4 E4+G4 \| z" clef key meter scale>` | `+` joins a chord, `z` is a rest | `.show(notes)`; or set `abc` for raw ABC |
 | `<lab-score abc="…" clock start-bar="0" selectable>` (or `notes`, `clef`, `key`, `meter`, `length` like `<lab-staff>`) | Interactive score (below) | `.notes`, `.expected()`, `.mark(result)`, `.highlight()`, `.clear()`, `.select()`, `.selection`, `.measureBox(m)`; `select` → `{ from, to }`, `render` |
-| `<lab-tuner target="A4" tolerance="10">` | Needs the microphone permission. Shows note, cents needle and in-tune zone; has its own Start listening button | `pitch` → `{ note, hz, cents, inTune }` |
+| `<lab-tuner target="A4" tolerance="10" reference="442" temperament="just" key="D" transpose="Bb" names="solfege">` | Needs the microphone permission. Shows note, cents needle and in-tune zone; has its own Start listening button. Tuning attributes as in `lab.tuning`; `target` is written pitch | `pitch` → `{ note, name, written, hz, cents, inTune }` |
 
 ### `<lab-score>`: interactive score
 

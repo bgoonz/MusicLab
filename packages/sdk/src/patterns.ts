@@ -190,7 +190,9 @@ export function melody(notes: readonly (string | number | null)[], options: { st
   );
 }
 
-/** One bar of 4/4 drums in eighths, by groove name. */
+const T = 1 / 3; // a triplet eighth
+
+/** One bar of drums by groove name: 4/4 unless noted ("waltz" is 3/4; "shuffle" and "afro 6/8" are in triplets). */
 export const GROOVES: Record<string, Pattern> = {
   rock: drums({ kick: "x...x...", snare: "..x...x.", hat: "xxxxxxxx" }, { step: 0.5 }),
   pop: drums({ kick: "x..xx...", snare: "..x...x.", hat: "xxxxxxx.", openhat: ".......x" }, { step: 0.5 }),
@@ -198,6 +200,13 @@ export const GROOVES: Record<string, Pattern> = {
   swing: drums({ ride: "x.xxx.xx", "pedal-hat": "..x...x.", kick: "x.x.x.x." }, { step: 0.5 }),
   bossa: drums({ kick: "x..xx..x", rim: "x..x..x.", shaker: "xxxxxxxx" }, { step: 0.5 }),
   funk: drums({ kick: "x.....x...x.....", snare: "....x..x.x..x...", hat: "xxxxxxxxxxxxxxxx" }, { step: 0.25 }),
+  "hip-hop": drums({ kick: "x......x.x......", snare: "....x.......x...", hat: "x.x.x.x.x.x.x.x." }, { step: 0.25 }),
+  shuffle: drums({ kick: "x.....x.....", snare: "...x.....x..", hat: "x.xx.xx.xx.x" }, { step: T }),
+  "afro 6/8": drums({ cowbell: "x.x.xx.x.x.x", kick: "x.....x.....", shaker: "xxxxxxxxxxxx" }, { step: T }),
+  waltz: drums({ kick: "x.....", "pedal-hat": "..x.x.", ride: "x.x.x." }, { step: 0.5 }),
+  samba: drums({ kick: "x..xx..xx..xx..x", rim: "x.x..x.x..x.x..x", shaker: "xxxxxxxxxxxxxxxx" }, { step: 0.25 }),
+  reggae: drums({ kick: "....x...", rim: "....x...", hat: ".x.x.x.x" }, { step: 0.5 }),
+  train: drums({ kick: "x.......x.......", snare: "xxxxXxxxxxxxXxxx" }, { step: 0.25 }),
 };
 
 /** One bar of 4/4 comping rhythms for "the current chord". */
@@ -207,6 +216,13 @@ export const COMPING: Record<string, Pattern> = {
   charleston: rhythm("X--x....", { step: 0.5, chord: true }),
   "half notes": rhythm("X-x-", { step: 1, chord: true }),
   "anticipation": rhythm("X-......x-.x.x--", { step: 0.25, chord: true }),
+  /** Off-beat stabs on 2 and 4 (reggae). */
+  skank: rhythm(".x.x", { step: 1, chord: true }),
+  bossa: rhythm("x..x..x...x..x..", { step: 0.25, chord: true }),
+  /** Triplet shuffle: on each beat and its last triplet. */
+  shuffle: rhythm("X-xx-xx-xx-x", { step: T, chord: true }),
+  /** 3/4: the band's bass takes beat 1, chords on 2 and 3 ("oom-pah-pah"). */
+  waltz: rhythm(".xx", { step: 1, chord: true }),
 };
 
 /** Rhythm cells for reading drills, one bar of 4/4 each. */

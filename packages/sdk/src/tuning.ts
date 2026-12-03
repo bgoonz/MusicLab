@@ -1,0 +1,114 @@
+import { Note } from "tonal";
+import type { PitchReading } from "./input/analysis";
+
+/**
+ * Tuner settings, as TonalEnergy, Peterson and Cleartune offer them: a reference pitch, a
+ * temperament, written pitch for transposing instruments, and note names as letters or solfège.
+ * Pure, so it's unit-tested; lab.score.pitch / lab.score.cents and <lab-tuner> use it.
+ */
+
+/** Cents from equal temperament for each degree above the key's tonic (index 0 = tonic). */
+export const TEMPERAMENTS = {
+  equal: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  /** 5-limit just intonation: pure thirds and fifths over the tonic. */
+  just: [0, 11.7, 3.9, 15.6, -13.7, -2, -9.8, 2, 13.7, -15.6, 17.6, -11.7],
+  /** Stacked pure fifths from the tonic (sharps above, flats below). */
+  pythagorean: [0, 13.7, 3.9, -5.9, 7.8, -2, 11.7, 2, -7.8, 5.9, -3.9, 9.8],
+} as const;
+
+export type TemperamentName = keyof typeof TEMPERAMENTS;
+export type NoteNames = "letter" | "solfege" | "movable-do";
+
+export interface TuningOptions {
+  /** A4 in Hz, 400–499. Default 440. */
+  reference?: number;
+  /** A named temperament or 12 cent offsets from equal temperament, tonic first. Default "equal". */
+  temperament?: TemperamentName | readonly number[];
+  /** The key the temperament and movable do are built on, e.g. "D" or "Bb". Default "C". */
+  key?: string;
+  /**
+   * For transposing instruments: semitones from sounding to written pitch, or the instrument's key:
+   * "Bb" (trumpet, clarinet, tenor sax: +2), "Eb" (alto sax: +9), "F" (horn: +7). Default 0.
+   */
+  transpose?: number | "Bb" | "Eb" | "F" | "C";
+  /** How names are shown: "letter" (C#4), "solfege" (fixed do: Do♯4) or "movable-do" (Di, from the key). Default "letter". */
+  names?: NoteNames;
+}
+
+export interface TunedReading extends PitchReading {
+  /** The nearest note as the player reads it: written pitch, named as asked, e.g. "Re4" or "D4". */
+  name: string;
+  /** The written MIDI note (equal to `midi` unless `transpose` is set). */
+  written: number;
+}
+
+const INSTRUMENT_KEYS = { C: 0, Bb: 2, Eb: 9, F: 7 } as const;
+const LETTERS = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+const FIXED_DO = ["Do", "Do♯", "Re", "Re♯", "Mi", "Fa", "Fa♯", "Sol", "Sol♯", "La", "La♯", "Si"];
+/** Chromatic movable-do syllables (sharps rising), tonic first. */
+const MOVABLE_DO = ["Do", "Di", "Re", "Ri", "Mi", "Fa", "Fi", "Sol", "Si", "La", "Li", "Ti"];
+
+function resolve(options: TuningOptions = {}) {
+  const reference = options.reference ?? 440;
+  if (!(reference >= 400 && reference <= 499)) throw new RangeError("tuning: reference must be 400 to 499 Hz");
+  const temperament = typeof options.temperament === "string" || options.temperament === undefined
+    ? TEMPERAMENTS[options.temperament ?? "equal"]
+    : options.temperament;
+  if (!temperament || temperament.length !== 12 || temperament.some((c) => !Number.isFinite(c) || Math.abs(c) > 50)) {
+    throw new RangeError(`tuning: temperament must be one of ${Object.keys(TEMPERAMENTS).join(", ")} or 12 offsets of at most 50 cents`);
+  }
+  const key = Note.chroma(options.key ?? "C");
+  if (key === undefined || Number.isNaN(key)) throw new RangeError(`tuning: unknown key "${options.key}"`);
+  const transpose = typeof options.transpose === "string" ? INSTRUMENT_KEYS[options.transpose] : options.transpose ?? 0;
+  if (transpose === undefined || !Number.isInteger(transpose) || Math.abs(transpose) > 24) throw new RangeError("tuning: transpose must be Bb, Eb, F, C or whole semitones (±24)");
+  return { reference, temperament, key, transpose, names: options.names ?? "letter" };
+}
+
+/** Semitones from sounding to written pitch under these settings (B♭ → 2). */
+export function transposition(options?: TuningOptions) {
+  return resolve(options).transpose;
+}
+
+/** Frequency of a (sounding) MIDI note under these settings. */
+export function frequencyOf(midi: number, options?: TuningOptions) {
+  const { reference, temperament, key } = resolve(options);
+  const degree = (((midi - key) % 12) + 12) % 12;
+  return reference * 2 ** ((midi - 69) / 12) * 2 ** (temperament[degree]! / 1200);
+}
+
+/** A note's name the way the player reads it (written pitch, named as asked). */
+export function noteName(midi: number, options?: TuningOptions) {
+  const { key, transpose, names } = resolve(options);
+  const written = midi + transpose;
+  const pc = ((written % 12) + 12) % 12;
+  const octave = Math.floor(written / 12) - 1;
+  if (names === "movable-do") return MOVABLE_DO[(((pc - ((key + transpose) % 12)) % 12) + 12) % 12]!;
+  return `${(names === "solfege" ? FIXED_DO : LETTERS)[pc]}${octave}`;
+}
+
+/** Cents between a frequency and a sounding MIDI note under these settings (positive = sharp). */
+export function centsFromNote(hz: number, midi: number, options?: TuningOptions) {
+  return 1200 * Math.log2(hz / frequencyOf(midi, options));
+}
+
+/** The nearest note to a frequency under these settings, with cents, written pitch and name. */
+export function tune(hz: number, clarity = 1, options?: TuningOptions): TunedReading {
+  const { reference, transpose } = resolve(options);
+  const guess = Math.round(69 + 12 * Math.log2(hz / reference));
+  // A temperament moves notes by up to 50 cents, so the nearest note may be a neighbour.
+  let midi = guess;
+  let cents = centsFromNote(hz, guess, options);
+  for (const candidate of [guess - 1, guess + 1]) {
+    const c = centsFromNote(hz, candidate, options);
+    if (Math.abs(c) < Math.abs(cents)) [midi, cents] = [candidate, c];
+  }
+  return {
+    hz,
+    midi,
+    note: `${LETTERS[((midi % 12) + 12) % 12]}${Math.floor(midi / 12) - 1}`,
+    cents: Math.round(cents),
+    clarity,
+    name: noteName(midi, options),
+    written: midi + transpose,
+  };
+}

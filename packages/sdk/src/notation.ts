@@ -9,8 +9,19 @@ function load(): Promise<Abcjs> {
   return abcjs;
 }
 
+/** Clefs: "treble-8" is the guitar's treble clef an octave down; "percussion" is the neutral drum clef. */
+export const CLEFS = ["treble", "bass", "alto", "tenor", "treble-8", "percussion"] as const;
+export type Clef = (typeof CLEFS)[number];
+
+/** The ABC name for a clef (abcjs calls the percussion clef "perc"). */
+export function abcClef(clef: string | null | undefined = "treble"): string {
+  const name = clef || "treble";
+  if (!(CLEFS as readonly string[]).includes(name)) throw new RangeError(`Unknown clef "${name}". Use one of: ${CLEFS.join(", ")}`);
+  return name === "percussion" ? "perc" : name;
+}
+
 export interface StaffOptions {
-  clef?: "treble" | "bass" | "alto";
+  clef?: Clef;
   /** Key signature, e.g. "G", "Bb", "Em". Default "C". */
   key?: string;
   /** Time signature, e.g. "4/4". Omitted by default. */
@@ -43,12 +54,13 @@ export function notesToAbc(items: (string | string[] | null)[], options: StaffOp
     options.title ? `T:${options.title}` : null,
     `M:${options.meter ?? "none"}`,
     `L:${options.length ?? "1/4"}`,
-    `K:${options.key ?? "C"} clef=${options.clef ?? "treble"}`,
+    `K:${options.key ?? "C"} clef=${abcClef(options.clef)}`,
   ].filter(Boolean);
   return `${header.join("\n")}\n${body}`;
 }
 
 export const notation = {
+  clefs: CLEFS,
   noteToAbc,
   notesToAbc,
 

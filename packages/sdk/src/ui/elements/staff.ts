@@ -1,3 +1,4 @@
+import type { Clef } from "../../notation";
 import { LabElement, numberAttr, type Deps } from "./shared";
 
 /** The <lab-staff> element, given the SDK services it uses. */
@@ -16,7 +17,7 @@ export function staff({ notation }: Pick<Deps, "notation">) {
       const id = ++this.#renderId;
       const raw = this.getAttribute("abc");
       const scale = numberAttr(this, "scale", 1.4);
-      const clef = (this.getAttribute("clef") ?? "treble") as "treble" | "bass" | "alto";
+      const clef = (this.getAttribute("clef") ?? "treble") as Clef;
       const abc = raw ?? notation.notesToAbc(
         (this.getAttribute("notes") ?? "").split(/\s+/).filter(Boolean).map((token) =>
           token === "z" ? null : token.includes("+") ? token.split("+") : token),

@@ -1,3 +1,4 @@
+import type { Clef } from "../../notation";
 import type { MatchResult } from "../../input/match";
 import { LabElement, numberAttr, type Deps } from "./shared";
 
@@ -141,7 +142,7 @@ export function score({ clock, notation }: Pick<Deps, "clock" | "notation">) {
         (this.getAttribute("notes") ?? "").split(/\s+/).filter(Boolean).map((token) =>
           token === "z" ? null : token.includes("+") ? token.split("+") : token),
         {
-          clef: (this.getAttribute("clef") ?? "treble") as "treble" | "bass" | "alto",
+          clef: (this.getAttribute("clef") ?? "treble") as Clef,
           key: this.getAttribute("key") ?? "C",
           meter: this.getAttribute("meter") ?? "4/4",
           length: this.getAttribute("length") ?? undefined,

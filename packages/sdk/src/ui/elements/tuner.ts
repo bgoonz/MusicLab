@@ -1,13 +1,13 @@
 import { Note } from "tonal";
 import { announce } from "../announce";
-import { centsFrom } from "../../input/analysis";
+import { centsFromNote, noteName, transposition, tune, type TuningOptions } from "../../tuning";
 import { LabElement, numberAttr, emit, type Deps } from "./shared";
 
 /** The <lab-tuner> element, given the SDK services it uses. */
 export function tuner({ mic }: Pick<Deps, "mic">) {
-  // ---------- <lab-tuner target="A4" tolerance="10"> ----------
+  // ---------- <lab-tuner target="A4" tolerance="10" reference="442" temperament="just" key="D" transpose="Bb" names="solfege"> ----------
   class Tuner extends LabElement {
-    static observedAttributes = ["target"];
+    static observedAttributes = ["target", "reference", "temperament", "key", "transpose", "names"];
     #smoothed: number | null = null;
     #lastHeard = 0;
     #timer = 0;
@@ -28,14 +28,18 @@ export function tuner({ mic }: Pick<Deps, "mic">) {
       this.cleanups.push(
         mic.onChange((active) => this.#showActive(active)),
         mic.onPitch((reading) => {
+          const tuning = this.tuning;
           const target = this.getAttribute("target");
-          const targetMidi = target ? Note.midi(target) : null;
-          const cents = targetMidi !== null && targetMidi !== undefined ? centsFrom(reading.hz, targetMidi) : reading.cents;
+          // The target is written pitch: for a B♭ instrument, target="D4" is the C it sounds.
+          const writtenTarget = target ? Note.midi(target) : null;
+          const targetMidi = writtenTarget !== null && writtenTarget !== undefined ? writtenTarget - transposition(tuning) : null;
+          const tuned = tune(reading.hz, reading.clarity, tuning);
+          const cents = targetMidi !== null ? centsFromNote(reading.hz, targetMidi, tuning) : tuned.cents;
           // Smooth the needle so it doesn't jitter, but follow real changes quickly.
           this.#smoothed = this.#smoothed === null || Math.abs(cents - this.#smoothed) > 30 ? cents : this.#smoothed * 0.6 + cents * 0.4;
           this.#lastHeard = performance.now();
-          this.#show(target && targetMidi !== null ? target : reading.note, this.#smoothed);
-          emit(this, "pitch", { ...reading, cents: Math.round(this.#smoothed), inTune: Math.abs(this.#smoothed) <= this.tolerance });
+          this.#show(targetMidi !== null ? noteName(targetMidi, tuning) : tuned.name, this.#smoothed);
+          emit(this, "pitch", { ...reading, name: tuned.name, written: tuned.written, cents: Math.round(this.#smoothed), inTune: Math.abs(this.#smoothed) <= this.tolerance });
         }),
       );
       // Fade back to idle when the sound stops.
@@ -46,6 +50,22 @@ export function tuner({ mic }: Pick<Deps, "mic">) {
     }
     attributeChangedCallback() {
       if (this.built) this.#idle();
+    }
+    /** Tuning from the attributes; anything it can't use falls back to the default (A440, equal, letters). */
+    get tuning(): TuningOptions {
+      const options: TuningOptions = {};
+      const reference = Number(this.getAttribute("reference"));
+      if (reference >= 400 && reference <= 499) options.reference = reference;
+      const temperament = this.getAttribute("temperament");
+      if (temperament === "just" || temperament === "pythagorean" || temperament === "equal") options.temperament = temperament;
+      const key = this.getAttribute("key");
+      if (key && Note.chroma(key) !== undefined && !Number.isNaN(Note.chroma(key))) options.key = key;
+      const transpose = this.getAttribute("transpose");
+      if (transpose === "Bb" || transpose === "Eb" || transpose === "F" || transpose === "C") options.transpose = transpose;
+      else if (transpose && Number.isInteger(Number(transpose)) && Math.abs(Number(transpose)) <= 24) options.transpose = Number(transpose);
+      const names = this.getAttribute("names");
+      if (names === "letter" || names === "solfege" || names === "movable-do") options.names = names;
+      return options;
     }
     get tolerance() {
       return Math.max(1, numberAttr(this, "tolerance", 10));

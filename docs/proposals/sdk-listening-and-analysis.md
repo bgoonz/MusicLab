@@ -63,6 +63,10 @@ Singers want their own voice in their headphones, sometimes with reverb.
 
 ### 5. Tuner settings (TonalEnergy, Cleartune, Peterson, Intonia)
 
+**Built 3 December (not deployed):** `lab.tuning` and tuning options on `lab.score.pitch`/`cents` and
+`<lab-tuner>` (reference, equal/just/Pythagorean or 12 offsets, key, transpose, letter/solfège/movable
+do). Still open: a pitch-history strip on the tuner, and `lab.mic`'s own readings following the reference.
+
 `<lab-tuner>` takes a target note and tolerance only.
 
 - **Proposal:** add `reference` (A4 in Hz, 400–499, default 440, also on `lab.score.pitch` and
@@ -72,6 +76,9 @@ Singers want their own voice in their headphones, sometimes with reverb.
 - **Layer:** SDK/UI only.
 
 ### 6. Vibrato, stability and pitch-trace helpers (singing and long-tone apps)
+
+**Built 3 December (not deployed):** `lab.analysis.pitchTrace`, `stability`, `vibrato`, `range`. Still
+open: the `<lab-pitch-trace>` component.
 
 Singing Carrots, Vocal Pitch Monitor, FirstChair and Tunable draw pitch over time and grade stability.
 Tools can do this today from `onPitch`, but every tool writes the same code.
@@ -83,6 +90,8 @@ Tools can do this today from `onPitch`, but every tool writes the same code.
 - **Layer:** SDK/UI only.
 
 ### 7. Scoring silent-bar drift (an opening, not a gap)
+
+**Helper built 3 December (not deployed):** `lab.score.drift`. Still open: a template that uses it.
 
 Almost every metronome trainer mutes bars to expose drift, and almost none measures it. The survey
 found only TempoMetro checks accuracy when the click returns.

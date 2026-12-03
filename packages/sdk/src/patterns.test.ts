@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { DRUM_KIT } from "./sound-catalog";
 import { COMPING, GROOVES, RHYTHMS, drums, melody, pattern, rhythm, transposeChord } from "./patterns";
 import { stateAt } from "./parts";
 
@@ -50,8 +51,14 @@ describe("patterns", () => {
 
   it("ships one-bar grooves, comping and rhythm cells", () => {
     for (const library of [GROOVES, COMPING, RHYTHMS]) {
-      for (const [name, p] of Object.entries(library)) expect(p.beats, name).toBe(4);
+      for (const [name, p] of Object.entries(library)) expect(p.beats, name).toBeCloseTo(name === "waltz" ? 3 : 4, 9);
     }
+    // Every drum a groove uses is in the kit.
+    for (const [name, groove] of Object.entries(GROOVES)) {
+      for (const event of groove.events) expect(Object.keys(DRUM_KIT), `${name}: ${event.drum}`).toContain(event.drum);
+    }
+    // The shuffle's backbeat lands on 2 and 4 in triplets.
+    expect(GROOVES.shuffle!.events.filter((e) => e.drum === "snare").map((e) => e.beat)).toEqual([1, 3]);
     expect(GROOVES.rock!.events.filter((e) => e.drum === "snare").map((e) => e.beat)).toEqual([1, 3]);
     expect(COMPING.charleston!.events.map((e) => [e.beat, e.chord])).toEqual([[0, true], [1.5, true]]);
   });

@@ -183,3 +183,33 @@ test("shows manifest errors instead of running", async ({ page }) => {
   await page.getByTestId("run").click();
   await expect(page.getByRole("alert")).toContainText("Invalid manifest");
 });
+
+test("the SDK's charts, walking band, tuning, pitch analysis and drift work inside a tool", async ({ page }) => {
+  await runTool(page, toolFile("sdk-expansion", `
+    <output id="result">working</output>
+    <lab-staff id="tenor" notes="C4 D4" clef="tenor"></lab-staff>
+    <lab-tuner id="tuner" names="solfege" transpose="Bb"></lab-tuner>
+    <script>
+      (async () => {
+        const out = [];
+        const chart = lab.charts.parse("[A] |: Dm7 | G7 :| C / / A7 |");
+        out.push("bars:" + chart.bars.length, "at:" + chart.chordAt(4, 3), "section:" + chart.sections[0].name);
+        const trumpet = lab.score.pitch(261.63, { transpose: "Bb", names: "solfege" });
+        out.push("written:" + trumpet.name);
+        out.push("just:" + lab.score.cents(lab.tuning.frequency(64), 64, { temperament: "just" }));
+        out.push("steady:" + lab.analysis.stability([0, 0.1, 0.2, 0.3].map((time) => ({ time, pitch: 69.05 }))).offsetCents);
+        const beats = [0, 0.5, 1, 1.5].map((time, i) => ({ time, silent: i > 0 }));
+        out.push("drift:" + lab.score.drift(beats, [0, 0.49, 0.97, 1.44]).tendency);
+        const band = lab.band({ chart, bass: "walking", groove: "shuffle", comping: "shuffle" });
+        let heard = 0;
+        lab.clock.onBeat(() => { heard += 1; if (heard === 3) { lab.clock.stop(); band.remove(); out.push("band:" + band.chordAt(0) + "," + band.options.bass); document.getElementById("result").textContent = out.join(" "); } });
+        lab.clock.bpm = 240;
+        await lab.clock.start();
+      })().catch((e) => { document.getElementById("result").textContent = "failed: " + e.message; });
+    </script>`, { permissions: ["microphone"] }));
+  const frame = toolFrame(page);
+  await expect(frame.locator("#result")).toHaveText("bars:5 at:A7 section:A written:Re4 just:14 steady:5 drift:rushing band:Dm7,walking", { timeout: 15_000 });
+  await expect(frame.locator("#tenor svg")).toBeVisible();
+  await openCode(page);
+  await expect(consolePanel(page).locator("li.error")).toHaveCount(0);
+});
