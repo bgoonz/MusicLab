@@ -30,6 +30,7 @@ Start with the **[roadmap](roadmap.md)**: what's shipped, what's open, and what 
 
 | Doc | What it's for |
 |---|---|
+| [Practice Lab Music interview guide](practice-lab-music-interview-guide.pdf) | A 22-page study guide to the product, code, services, billing and policies, with practice questions and source links. |
 | [Session handoff](session-handoff.md) | Read first, update last: current state, who is changing what, open tasks and a log, shared by every Claude session and account. |
 | [Handoff](handoff.md) | Setting up a new machine, deploying, checks, and working rules for Claude sessions. |
 | [Code architecture](code-architecture/README.md) | Eleven chapters on how the code fits together, from the sandbox to testing. |

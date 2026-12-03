@@ -59,7 +59,6 @@ _Last updated: 3 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Bryan / Mac, Codex desktop (interview guide): PDF in docs and its index entry.
 - Bryan / Mac, desktop app (autonomous tasks): group B of [autonomous tasks](plans/autonomous-tasks.md):
   routine Play scroll, mic purpose line, `window.confirm` → `useConfirm`, e2e port constants, template speed presets.
 
@@ -129,6 +128,15 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 3 December 2026 · Bryan / Mac, Codex desktop (interview guide)
+
+- Added the [Practice Lab Music interview guide](practice-lab-music-interview-guide.pdf) and linked it from
+  the docs index. It traces the app, sandbox, AI, data, live lessons, services, payments and policies, with
+  interview questions and a hands-on study plan.
+- Confirmed the public Terms, Privacy and app deploy metadata. Rendered and inspected all 22 PDF pages and
+  checked internal navigation and repo paths. Typecheck, 405 app unit, 70 Worker and 18 targeted browser
+  tests passed. Guide only. Existing production TTL, live call and TURN checks remain open.
 
 ### 3 December 2026 · Bryan / Mac, Codex desktop (exposure research)
 
