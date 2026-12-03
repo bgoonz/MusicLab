@@ -57,6 +57,8 @@ _Last updated: 3 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- Bryan / Mac, desktop app (Apple fixes): Apple report fixes 1, 2, 4, 5, 7, 8 on branch `apple-ux-fixes` in the worktree `../Music Tool-apple-ux` (localhost only, not merged to main): Build sign-in card, template matching, Workshop/planner wording, empty Calendar, saved-on-this-device status, mic calibration.
+
 - Bryan / Mac, desktop app (UX side session): four new templates (silent-bar drift, chart play-along, intonation long tones, vibrato and range coach): `templates/`, `seo.ts`, `public/social/`, `tests/e2e/templates.spec.ts`.
 
 
