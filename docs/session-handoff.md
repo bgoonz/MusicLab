@@ -57,6 +57,8 @@ _Last updated: 3 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- Bryan / Mac, desktop app (UX fixes session, 3 Dec): SDK expansion items that need no new architecture: `packages/sdk`, `packages/protocol`, `packages/sdk/REFERENCE.md`, `docs/proposals/sdk-*`.
+
 
 ## Open tasks
 
@@ -84,7 +86,7 @@ In rough order. Mark one as yours in **In flight** before starting it.
    phone, and listen to transpose and the focus filters.
 9. **Close PR #13 on GitHub** (https://github.com/bgoonz/MusicLab/pull/13) as superseded: its fixes are on
    `main` as `7f6ab35` and live (`gh` isn't signed in on this Mac).
-10. **Drill timer on a phone:** check that "Ready" and Start drill read clearly in routine Play.
+10. **Drill timer on a real phone:** checked live at 375 px in the browser pane (reads fine); not yet on a device.
 11. **Apple report fixes 1, 2, 4, 5, 7, 8** are the person's call (they change product behaviour):
    sign-in card for Build, matching prompts to templates, hiding model names, the Calendar empty state,
    one "saved on this device" status, mic calibration only when it matters. Not started.
@@ -119,6 +121,19 @@ In rough order. Mark one as yours in **In flight** before starting it.
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 3 December 2026 · Bryan / Mac, desktop app (UX fixes session, part 2)
+
+- Live check of `3d6c85a` in the browser pane: routine Play shows "2:00" and "Ready: starts when the tool
+  plays"; pressing the ear trainer's Start started the timer; the 375 px layout reads fine. Seen in passing
+  (not fixed): on a phone, routine Play opens scrolled down, keeping the Calendar's scroll position.
+- `b5fc465`: "Words we use" glossary on Guides; the sidebar's pages now live in `app/nav.ts`, and
+  `tour.test.ts`/`guidance.spec.ts` check that help names pages the way the sidebar does and that Sign in is
+  at the bottom of the sidebar; Next drill is plain until a drill starts; the rhythm reading timing test no
+  longer assumes both notes are in bar 1 (a random bar can hold one note). Not deployed.
+- **Gotcha:** "the chord play-along follows the progression" fails 2 in 5 when run 5 at once in the shared
+  folder, but passes 10/10 the same way from a clean worktree of the same code (same Tone, Vite and
+  Playwright versions; the shared-folder runs are slower). Treat a lone failure there as load.
 
 ### 3 December 2026 · Bryan / Mac, desktop app (UX fixes session)
 
