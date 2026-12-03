@@ -59,9 +59,6 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 - Bryan / Mac, desktop app (Apple fixes): Apple report fixes 1, 2, 4, 5, 7, 8 on branch `apple-ux-fixes` in the worktree `../Music Tool-apple-ux` (localhost only, not merged to main): Build sign-in card, template matching, Workshop/planner wording, empty Calendar, saved-on-this-device status, mic calibration.
 
-- Bryan / Mac, desktop app (text refactor): moving page text out of JSX into `messages.ts` files: `apps/web/src/legal/`, `apps/web/src/guides/` (not `seo.ts`), new `apps/web/src/app/RichText.tsx`.
-
-- Bryan / Mac, desktop app (UX side session): four new templates (silent-bar drift, chart play-along, intonation long tones, vibrato and range coach): `templates/`, `seo.ts`, `public/social/`, `tests/e2e/templates.spec.ts`.
 
 
 ## Open tasks
@@ -91,9 +88,9 @@ In rough order. Mark one as yours in **In flight** before starting it.
 9. **Close PR #13 on GitHub** (https://github.com/bgoonz/MusicLab/pull/13) as superseded: its fixes are on
    `main` as `7f6ab35` and live (`gh` isn't signed in on this Mac).
 10. **Drill timer on a real phone:** checked live at 375 px in the browser pane (reads fine); not yet on a device.
-11. **Deploy the SDK expansion** (`8595ae4`) and `b5fc465` when the person asks: site, sandbox **and Worker**
+11. **Deploy the SDK expansion** (`8595ae4`), `b5fc465` and the four new templates when the person asks: site, sandbox **and Worker**
    (the Worker bundles REFERENCE.md and the builder prompt, so AI builds only learn the new helpers after it).
-   Then a template could use `lab.score.drift` (silent-bar drift), still open in the proposals.
+   The four templates in the next log entry use those helpers, so they only work on the live site after it.
 12. **Apple report fixes 1, 2, 4, 5, 7, 8** are the person's call (they change product behaviour):
    sign-in card for Build, matching prompts to templates, hiding model names, the Calendar empty state,
    one "saved on this device" status, mic calibration only when it matters. Not started.
@@ -128,6 +125,30 @@ In rough order. Mark one as yours in **In flight** before starting it.
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 3 December 2026 · Bryan / Mac, desktop app (text refactor)
+
+- Page text moved out of JSX into `messages.ts` files: `legal/messages.ts` (terms, privacy) and
+  `guides/messages.ts` (every guide and the /guides page words). `guides/guides.tsx` is now `guides.ts`
+  (lookups only). New `app/RichText.tsx` + `app/rich-text.ts` draw blocks with a small markup; convention
+  in code-architecture/11. Checked: all 9 pages give the same HTML locally as on the live site; typecheck,
+  403 unit tests and about/guidance/library e2e pass. Not deployed (no visible change).
+- Playwright runs from two sessions at once share `test-results/` and fail with ENOENT; use `--output`.
+- Not done: `Credits.tsx` and `SettingsPage.tsx` have some inline explanation text, mixed with UI logic.
+
+### 3 December 2026 · Bryan / Mac, desktop app (UX fixes session, part 4: templates)
+
+- Four templates on the new SDK helpers, each with a public practice page (`seo.ts`), a share image and
+  an e2e test: `silent-bar-drift` (`lab.score.drift`, /practice/rushing-dragging-timing-test),
+  `chart-play-along` (`lab.charts` + walking `lab.band`, /practice/jazz-chord-chart-play-along),
+  `intonation-long-tones` (`lab.tuning` + `lab.analysis.stability`, /practice/long-tones-intonation-tendencies),
+  `vibrato-range-coach` (`lab.analysis.vibrato`/`range`, /practice/vibrato-and-vocal-range-test).
+- The mic tests post pitch messages to the tool frame, as the app forwards the microphone's (`sing()` in
+  `templates.spec.ts`), so they don't depend on Chromium's fake microphone.
+- Checks: typecheck, 398 unit, 70 Worker; templates + sandbox + public specs 72/72 in one run. Other runs
+  failed when another session's Playwright run deleted `test-results/` mid-run (ENOENT on traces), plus
+  the known chord play-along flake. Nobody has sung or played into the new tools on a real mic yet.
+  Not deployed or pushed.
 
 ### 3 December 2026 · Bryan / Mac, desktop app (UX fixes session, part 3: SDK)
 

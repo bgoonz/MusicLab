@@ -10,7 +10,9 @@ Starter tools written against the [Practice SDK](../packages/sdk/REFERENCE.md). 
 | Template | Category | Shows |
 |---|---|---|
 | `gap-click-ramp` | Metronome | `onBeat`, count-in, `setBpm(bpm, time)` on a downbeat, silent bars, saving a best |
+| `silent-bar-drift` | Rhythm | Silent bars measured with `lab.score.drift` (rushing or dragging per beat, where the player was when the click came back), scoring a cycle one beat after it ends, taps and mic onsets, a per-beat early/late chart |
 | `chord-play-along` | Play-along | Parsing chord symbols, `chord`/`note` on the clock, comping patterns, next-chord preview, looping the hard part with `setRange` (bars picked by clicking chords, repeat count, tempo ramp per pass), `lab.clock.speed`, through the keys with `lab.patterns.transposeChord` |
+| `chart-play-along` | Play-along | `lab.charts.parse` (sections, repeats, endings, shared bars) with its error shown as typed, `lab.band({ chart, bass: "walking" })`, `setMeter(3)` for a waltz groove, muting `band.parts` so the player takes the bass or the chords |
 | `groove-pads` | Play-along | `every("16n")`, `<lab-pads>`, drums, 16th swing, autosaved pattern, the band dropping out via a `lab.parts` part muted on downbeats, drift scored with `lab.score.match` |
 | `video-loop-practice` | Play-along | `lab.video` with any YouTube, TikTok, Facebook or Instagram link: `read()` to check a link and show what the site allows, `show()` with a passage, repeat and gap, `setRange`/`setGap`/`play`, counting `state.passes` toward a rep goal, falling back to manual counting where a site can't be controlled |
 | `media-speed-trainer` | Technique | `lab.media` with the musician's own audio or video: `offer()` with starting settings, the speed trainer (`setTrainer`), transpose, focus, mirror, gap, drawing `lab.media.peaks` on a canvas with the loop and playhead, choosing the passage by dragging, best speed in `lab.result` |
@@ -26,6 +28,8 @@ Starter tools written against the [Practice SDK](../packages/sdk/REFERENCE.md). 
 | `intonation-drone` | Technique | `drone` handles, retuning live, an animation loop with `requestAnimationFrame` |
 | `note-reader` | Sight-reading | `<lab-staff>`, `<lab-keyboard midi>` with `lab.midi`, pitch-class answers, response times |
 | `tuner-long-tones` | Technique | `lab.mic` via `<lab-tuner>`, its `pitch` events, a hold timer with a grace period |
+| `intonation-long-tones` | Technique | `lab.tuning` options (temperament, reference, transposing instruments, solfège) shared by `<lab-tuner>`, a drone at `lab.tuning.frequency`, held tones measured with `lab.analysis.pitchTrace` and `stability`, a per-note sharp/flat map |
+| `vibrato-range-coach` | Technique | `lab.analysis.vibrato` and `range` for singers, a live pitch line in SVG, straight-tone vs vibrato goals, a best range kept in saved data |
 | `pitch-match` | Ear training | `lab.mic.onPitch`, waiting for a steady pitch, octave-independent cents scoring, not listening while the reference plays |
 | `fretboard-finder` | Theory | `<lab-fretboard>` marks, showing every position of a note |
 | `keyboard-note-finder` | Theory | Rebuilding a component when an option changes, a timed sprint mode |

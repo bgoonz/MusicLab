@@ -1,0 +1,245 @@
+<script type="application/lab-manifest">
+{
+  "id": "chart-play-along",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Chord Chart Play-Along",
+  "description": "Paste a chord chart with bars, sections, repeats and endings, and a band plays it with a walking bass. Drop out the bass or the chords to play that part yourself.",
+  "category": "Play-along",
+  "instructions": "Write the chart the way musicians do: bars between |, two chords in a bar to split it, / to hold a chord, % to repeat a bar, [A] for a section, |: :| for repeats with 1. and 2. endings. Pick a groove and press play. Turn off the part you play (bass or chords) and follow the highlighted bar.",
+  "settings": [
+    { "key": "chart", "label": "Chord chart", "type": "text", "default": "[A] |: Dm7 | G7 | Cmaj7 | A7 :| [B] Fmaj7 | Bb7 | Em7 A7 | Dm7 G7 |", "maxLength": 200, "help": "Bars between |, e.g. | Dm7 | G7 | Cmaj7 / / A7 |" },
+    { "key": "bpm", "label": "Tempo", "type": "number", "default": 120, "min": 40, "max": 280, "unit": "BPM" },
+    { "key": "groove", "label": "Groove", "type": "select", "default": "swing",
+      "options": [{ "value": "swing", "label": "Swing" }, { "value": "bossa", "label": "Bossa nova" }, { "value": "shuffle", "label": "Shuffle" }, { "value": "funk", "label": "Funk" }, { "value": "ballad", "label": "Ballad" }, { "value": "waltz", "label": "Jazz waltz (3/4)" }, { "value": "off", "label": "No drums" }] },
+    { "key": "bass", "label": "Bass line", "type": "select", "default": "walking",
+      "options": [{ "value": "walking", "label": "Walking" }, { "value": "roots", "label": "Roots" }, { "value": "off", "label": "No bass (I'm the bassist)" }] },
+    { "key": "chords", "label": "Chords", "type": "boolean", "default": true, "help": "Turn off to comp the chords yourself" }
+  ]
+}
+</script>
+
+<style>
+  .along { display: grid; gap: 20px; }
+  .now { display: grid; justify-items: center; gap: 4px; }
+  .now strong { font-size: 4rem; line-height: 1; letter-spacing: -0.02em; min-height: 1em; }
+  .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .cell { position: relative; padding: 10px 8px 8px; border-radius: 8px; background: var(--lab-surface-2); font-weight: 600; display: flex; gap: 8px; justify-content: space-around; min-height: 2.6em; align-items: end; }
+  .cell.current { background: var(--lab-accent); color: var(--lab-accent-ink); }
+  .cell .section { position: absolute; top: 2px; left: 6px; font-size: 0.7rem; color: var(--lab-muted); font-weight: 700; }
+  .cell.current .section { color: inherit; }
+  .controls { display: grid; grid-template-columns: auto 1fr; gap: 24px; align-items: center; }
+  .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; align-items: end; }
+  .options > label { display: grid; gap: 6px; }
+  .options select { width: 100%; }
+  .toggles { display: flex; gap: 16px; flex-wrap: wrap; }
+  .toggles label { display: flex; gap: 6px; align-items: center; }
+  #chart { width: 100%; min-height: 5em; font: 1rem/1.5 var(--lab-mono); }
+  .error { min-height: 1.3em; font-size: 0.9rem; }
+  @media (max-width: 640px) { .controls { grid-template-columns: 1fr; justify-items: center; } .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>
+
+<div class="along">
+  <div class="now">
+    <span class="lab-label" id="where">Ready</span>
+    <strong id="current">–</strong>
+    <span class="lab-muted" id="next">&nbsp;</span>
+  </div>
+  <div class="grid" id="grid" aria-label="The chart, bar by bar, in playing order"></div>
+
+  <div class="lab-card controls">
+    <lab-play-button clock count-in="1"></lab-play-button>
+    <lab-tempo clock min="40" max="280" value="120"></lab-tempo>
+  </div>
+
+  <div class="lab-card lab-stack">
+    <label class="lab-stack" style="gap: 6px">
+      <span class="lab-label">Chord chart</span>
+      <textarea id="chart" spellcheck="false" maxlength="1000"></textarea>
+    </label>
+    <div class="error lab-bad" id="error" role="status"></div>
+    <div class="options">
+      <label><span class="lab-label">Example charts</span>
+        <select id="example">
+          <option value="">Choose…</option>
+          <option value="[A] |: Dm7 | G7 | Cmaj7 | A7 :| [B] Fmaj7 | Bb7 | Em7 A7 | Dm7 G7 |">ii–V–I in C with a bridge</option>
+          <option value="F7 | Bb7 | F7 | Cm7 F7 | Bb7 | Bdim7 | F7 | Am7 D7 | Gm7 | C7 | F7 D7 | Gm7 C7 |">Jazz blues in F</option>
+          <option value="Cm7 | % | Fm7 | % | Cm7 | % | Abmaj7 | G7 | Cm7 | % | Dm7b5 | G7 |">Minor blues in C</option>
+          <option value="[A] |: Bb G7 | Cm7 F7 | Dm7 G7 | Cm7 F7 | 1. Fm7 Bb7 | Eb Ebm6 | Dm7 G7 | Cm7 F7 :| 2. Fm7 Bb7 | Eb Ebm6 | Cm7 F7 | Bb |">Rhythm changes, A sections</option>
+          <option value="Em7b5 | A7 | Dm7 | % | Gm7 | C7 | Fmaj7 | E7 |">Minor ii–V into Dm</option>
+          <option value="Dm7 | G7 | Cmaj7 | Fmaj7 | Bm7b5 | E7 | Am7 | % |">Cycle of fifths waltz (3/4)</option>
+        </select>
+      </label>
+      <label><span class="lab-label">Groove</span>
+        <select id="groove">
+          <option value="swing">Swing</option>
+          <option value="bossa">Bossa nova</option>
+          <option value="shuffle">Shuffle</option>
+          <option value="funk">Funk</option>
+          <option value="ballad">Ballad</option>
+          <option value="waltz">Jazz waltz (3/4)</option>
+          <option value="off">No drums</option>
+        </select>
+      </label>
+      <label><span class="lab-label">Bass line</span>
+        <select id="bass">
+          <option value="walking">Walking</option>
+          <option value="roots">Roots</option>
+          <option value="off">No bass (I'm the bassist)</option>
+        </select>
+      </label>
+      <div class="toggles">
+        <label><input type="checkbox" id="chords" checked /> Chords</label>
+        <label><input type="checkbox" id="drums" checked /> Drums</label>
+        <label><input type="checkbox" id="click" /> Click</label>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  // Each groove's comping and meter: the band plays both from lab.patterns.
+  const FEEL = {
+    swing: { comping: "charleston", beats: 4, swing: 0.5 },
+    bossa: { comping: "bossa", beats: 4, swing: 0 },
+    shuffle: { comping: "shuffle", beats: 4, swing: 0 },
+    funk: { comping: "anticipation", beats: 4, swing: 0 },
+    ballad: { comping: "sustain", beats: 4, swing: 0 },
+    waltz: { comping: "waltz", beats: 3, swing: 0.5 },
+    off: { comping: "charleston", beats: 4, swing: 0.5 },
+  };
+  let chart = null;
+  const band = lab.band({ groove: "swing", comping: "charleston", bass: "walking", instrument: "piano", bassInstrument: "acoustic-bass" });
+
+  function applyFeel() {
+    const feel = FEEL[$("groove").value];
+    lab.clock.setMeter(feel.beats);
+    lab.clock.setSwing(feel.swing, "8n");
+  }
+
+  /** Read the chart; show the bars or the bar it can't read. */
+  function read() {
+    try {
+      chart = lab.charts.parse($("chart").value, { beatsPerBar: lab.clock.meter.beats });
+      $("error").textContent = "";
+    } catch (error) {
+      $("error").textContent = error.message.replace(/^chart: /, "Can't read the chart: ");
+      return;
+    }
+    band.set({ chart });
+    $("grid").replaceChildren(...chart.bars.map((bar) => {
+      const cell = document.createElement("div");
+      cell.className = "cell";
+      if (bar.section) {
+        const tag = document.createElement("span");
+        tag.className = "section";
+        tag.textContent = bar.section;
+        cell.append(tag);
+      }
+      for (const chord of bar.chords) {
+        const name = document.createElement("span");
+        name.textContent = chord.symbol || "N.C.";
+        cell.append(name);
+      }
+      return cell;
+    }));
+  }
+
+  function applyParts() {
+    const bass = $("bass").value;
+    const feel = FEEL[$("groove").value];
+    band.set({
+      groove: $("groove").value,
+      comping: $("chords").checked ? feel.comping : "off",
+      bass: bass === "off" ? false : bass,
+      click: $("click").checked,
+    });
+    band.parts.drums.mute(!$("drums").checked);
+  }
+
+  function persist() {
+    lab.save({ chart: $("chart").value, bpm: Math.round(lab.clock.bpm), groove: $("groove").value, bass: $("bass").value, chords: $("chords").checked, drums: $("drums").checked, click: $("click").checked });
+  }
+
+  $("chart").addEventListener("input", () => { read(); persist(); });
+  $("example").addEventListener("change", (event) => {
+    if (!event.target.value) return;
+    $("chart").value = event.target.value;
+    if (event.target.selectedOptions[0].textContent.includes("3/4")) $("groove").value = "waltz";
+    event.target.value = "";
+    applyFeel();
+    read();
+    applyParts();
+    persist();
+  });
+  $("groove").addEventListener("change", () => {
+    const meterChanges = FEEL[$("groove").value].beats !== lab.clock.meter.beats;
+    if (meterChanges && lab.clock.running) lab.clock.stop();
+    applyFeel();
+    read();
+    applyParts();
+    persist();
+  });
+  for (const id of ["bass", "chords", "drums", "click"]) $(id).addEventListener("change", () => { applyParts(); persist(); });
+  document.querySelector("lab-tempo").addEventListener("change", persist);
+
+  // Show the bar and chord, and the next chord change coming up.
+  let choruses = 0, bars = 0, topBpm = 0;
+  lab.clock.onBeat(({ bar, beat, bpm, countingIn, ui }) => {
+    if (countingIn) { ui(() => { $("where").textContent = `Count-in ${beat + 1}`; }); return; }
+    if (!chart) return;
+    const length = chart.bars.length;
+    const index = bar % length;
+    if (beat === 0) {
+      bars += 1;
+      topBpm = Math.max(topBpm, Math.round(bpm));
+      if (index === 0 && bar > 0) choruses += 1;
+    }
+    const now = chart.chordAt(bar, beat);
+    // The next different chord, looking ahead up to two bars.
+    let upcoming = "";
+    for (let b = 0; b <= 2 * chart.beatsPerBar && !upcoming; b++) {
+      const total = bar * chart.beatsPerBar + beat + b;
+      const symbol = chart.chordAt(Math.floor(total / chart.beatsPerBar), total % chart.beatsPerBar);
+      if (symbol !== now) upcoming = symbol || "N.C.";
+    }
+    const section = [...chart.sections].reverse().find((s) => s.bar <= index);
+    ui(() => {
+      [...$("grid").children].forEach((cell, i) => cell.classList.toggle("current", i === index));
+      $("current").textContent = now || "N.C.";
+      $("next").textContent = upcoming ? `Next: ${upcoming}` : " ";
+      $("where").textContent = `${section ? `${section.name} · ` : ""}Bar ${index + 1} of ${length} · beat ${beat + 1} · chorus ${Math.floor(bar / length) + 1}`;
+    });
+  });
+
+  lab.clock.on("stop", () => {
+    [...$("grid").children].forEach((cell) => cell.classList.remove("current"));
+    $("current").textContent = "–";
+    $("next").textContent = " ";
+    $("where").textContent = "Ready";
+    persist();
+    if (!bars) return;
+    const played = $("bass").value === "off" ? "playing bass" : !$("chords").checked ? "comping" : "playing along";
+    lab.result({
+      summary: `${bars} bars ${played} (${choruses} full ${choruses === 1 ? "chorus" : "choruses"}) up to ${topBpm} BPM`,
+      reps: choruses,
+      measurements: { "bars played": bars, "choruses": choruses, "top BPM": topBpm },
+    });
+  });
+
+  // A routine opens the chart with its own settings; otherwise pick up the player's last ones.
+  lab.load().then((saved) => {
+    const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
+    $("chart").value = start.chart;
+    $("groove").value = FEEL[start.groove] ? start.groove : "swing";
+    $("bass").value = ["walking", "roots", "off"].includes(start.bass) ? start.bass : "walking";
+    $("chords").checked = start.chords !== false;
+    if (saved?.drums !== undefined) $("drums").checked = saved.drums;
+    if (saved?.click !== undefined) $("click").checked = saved.click;
+    lab.clock.bpm = Number(start.bpm);
+    applyFeel();
+    read();
+    applyParts();
+  });
+</script>
