@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { afterStartup } from "../services/after-startup";
 import { classes } from "./classes";
 import styles from "./UpdateBanner.module.css";
 
@@ -32,12 +33,14 @@ export function UpdateBanner() {
       if (loaded === null) loaded = commit;
       else if (commit !== loaded) setStale(true);
     };
-    void check();
+    // The first check records the deployed commit; it waits until the page is on screen.
+    const cancel = afterStartup(() => void check());
     const onVisible = () => { if (document.visibilityState === "visible") void check(); };
     document.addEventListener("visibilitychange", onVisible);
     const timer = window.setInterval(() => void check(), CHECK_EVERY_MS);
     return () => {
       live = false;
+      cancel();
       document.removeEventListener("visibilitychange", onVisible);
       window.clearInterval(timer);
     };

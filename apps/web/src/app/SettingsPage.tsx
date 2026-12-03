@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { usePageMeta } from "./page-meta";
 import { countAll, deleteAllLessons, deleteAllRoutines, deleteAllTools, deleteEverything, downloadExport, exportAll, importAll, parseExport } from "../services/data";
-import { useAi } from "./ai";
+import { useAi, useFreeOffer, useModels } from "./ai";
 import { AiUsage } from "./free-ai";
 import { BillingPanel, requestCreditRefund } from "./Credits";
 import { KeySettings } from "./KeySettings";
@@ -30,6 +30,8 @@ export function SettingsPage() {
   const { user, auth } = services;
   const { settings, update } = useUserSettings();
   const ai = useAi();
+  const freeOffer = useFreeOffer();
+  const models = useModels();
   const navigate = useNavigate();
   // Plan & billing is its own view (/settings#billing): the rest of Settings is hidden while it's open.
   const billing = useLocation().hash === "#billing";
@@ -223,7 +225,7 @@ export function SettingsPage() {
             {!settings.aiOff && (
               <>
                 <p className={c("muted small applies")}>{T.ai.applies}</p>
-            {ai.keySource === "none" && (ai.free || ai.freeOffer) && (
+            {ai.keySource === "none" && (ai.free || freeOffer) && (
               <p className={c("muted small")} data-testid="settings-free-ai">{T.ai.freeModels}</p>
             )}
             <AiUsage kind="build" explain={false} />
@@ -237,13 +239,13 @@ export function SettingsPage() {
               <div className={c("settings-model")}>
                 <div className={c("settings-field")}>
                   <span>{T.ai.model}</span>
-                  <ModelSelect models={ai.models} value={ai.model} onChange={ai.setModel} label={T.ai.model} testId="pref-model" />
+                  <ModelSelect models={models} value={ai.model} onChange={ai.setModel} label={T.ai.model} testId="pref-model" />
                 </div>
-                <ModelGuide models={ai.models} current={ai.model} onPick={ai.setModel} />
+                <ModelGuide models={models} current={ai.model} onPick={ai.setModel} />
               </div>
               <div className={c("settings-field")}>
                 <span>{T.ai.plannerModel}</span>
-                <ModelSelect models={ai.models} value={settings.plannerModel ?? ""} onChange={(id) => set("plannerModel")(id || null)} label={T.ai.plannerModel}
+                <ModelSelect models={models} value={settings.plannerModel ?? ""} onChange={(id) => set("plannerModel")(id || null)} label={T.ai.plannerModel}
                   testId="pref-planner-model" defaultLabel={T.ai.plannerDefault(guideFor(DEFAULT_PLANNER_MODEL)?.name ?? DEFAULT_PLANNER_MODEL)} />
               </div>
               <label>

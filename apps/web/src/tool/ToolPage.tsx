@@ -6,7 +6,7 @@ import { Link, useNavigate, useParams } from "react-router";
 import { useServices } from "../app/services";
 import { useTheme } from "../app/theme";
 import { downloadTool, timeAgo } from "../library/files";
-import { TEMPLATES } from "../library/templates";
+import { loadTemplate, loadedTemplate } from "../library/templates";
 import { ToolFrame } from "../sandbox/ToolFrame";
 import type { ToolRecord, ToolVersionRecord } from "../services/tools";
 import { PublishPanel } from "../community/PublishPanel";
@@ -34,18 +34,29 @@ export function ToolPage() {
   const { tools, progress, analytics, user } = useServices();
   const { theme } = useTheme();
   const navigate = useNavigate();
-  const [loaded, setLoaded] = useState<Loaded>({ kind: "loading" });
+  const [loaded, setLoaded] = useState<Loaded>(() => {
+    // A template preloaded with the page (main.tsx) draws straight away.
+    const ready = file ? loadedTemplate(file) : undefined;
+    return file && ready ? { kind: "template", tool: ready, file } : { kind: "loading" };
+  });
   // For tools that use a passage of music: undefined until the picker knows which one.
   const [excerpt, setExcerpt] = useState<Excerpt | null | undefined>(undefined);
 
   useEffect(() => {
+    let live = true;
     if (file) {
-      const template = TEMPLATES.find((t) => t.file === file);
-      setLoaded(template?.tool ? { kind: "template", tool: template.tool, file } : { kind: "missing" });
-      return;
+      const ready = loadedTemplate(file);
+      if (ready !== undefined) setLoaded(ready ? { kind: "template", tool: ready, file } : { kind: "missing" });
+      else {
+        setLoaded({ kind: "loading" });
+        loadTemplate(file).then(
+          (tool) => { if (live) setLoaded(tool ? { kind: "template", tool, file } : { kind: "missing" }); },
+          () => { if (live) setLoaded({ kind: "missing" }); },
+        );
+      }
+      return () => { live = false; };
     }
     if (!id) return;
-    let live = true;
     void Promise.all([tools.get(id), tools.current(id)]).then(([record, version]) => {
       if (!live) return;
       setLoaded(record && version ? { kind: "saved", tool: version.tool, record, version } : { kind: "missing" });

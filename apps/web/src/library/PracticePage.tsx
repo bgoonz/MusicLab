@@ -13,6 +13,7 @@ import { useCountOpened } from "../tool/useCountOpened";
 import { usePageMeta } from "../app/page-meta";
 import { SKILL_NAMES, pageBySlug, practicePageTitle, relatedPages } from "./seo";
 import { TEMPLATES } from "./templates";
+import { useTemplateTool } from "./useTemplate";
 import { classes } from "../app/classes";
 import styles from "./PracticePage.module.css";
 
@@ -26,16 +27,18 @@ export function PracticePage() {
   const aiOff = useAiOff();
   const { slug = "" } = useParams();
   const page = pageBySlug(slug);
-  const tool = page ? TEMPLATES.find((t) => t.file === page.file)?.tool : null;
+  // The manifest comes with the app; the tool's HTML loads with the page (preloaded when the visit lands here).
+  const manifest = page ? TEMPLATES.find((t) => t.file === page.file)?.tool?.manifest : undefined;
+  const tool = useTemplateTool(page && manifest ? page.file : null);
   const { progress, analytics, user } = useServices();
   const { theme } = useTheme();
   usePageMeta(page ? practicePageTitle(page) : "Not found | Practice Lab", page?.description ?? "", { index: Boolean(page) });
   useCountOpened(Boolean(tool), analytics);
   useEffect(() => {
-    if (page && tool) rememberOpened(user.id, `/practice/${page.slug}`, tool.manifest.title);
-  }, [page, tool, user.id]);
+    if (page && manifest) rememberOpened(user.id, `/practice/${page.slug}`, manifest.title);
+  }, [page, manifest, user.id]);
 
-  if (!page || !tool) {
+  if (!page || !manifest || tool === null) {
     return (
       <main className={c("page narrow")}>
         <h1>Not found</h1>
@@ -51,15 +54,15 @@ export function PracticePage() {
           <p className={c("crumbs")}><Link to="/">Practice Lab</Link> / {page.skills.map((s) => SKILL_NAMES[s]).join(" · ")}</p>
           <h1 data-testid="practice-title">{page.title}</h1>
           <p className={c("muted")}>{page.description}</p>
-          <p className={c("muted small")}>Free, no account needed. <PermissionBadges permissions={tool.manifest.permissions} /></p>
+          <p className={c("muted small")}>Free, no account needed. <PermissionBadges permissions={manifest.permissions} /></p>
         </div>
         <div className={c("row")}>
           <Link to={`/templates/${page.file}/edit`} className={c("button primary")}>{aiOff ? "Customize" : "Customize with AI"}</Link>
         </div>
       </div>
-      <ToolIntro permissions={tool.manifest.permissions} instructions={tool.manifest.instructions} />
+      <ToolIntro permissions={manifest.permissions} instructions={manifest.instructions} />
       <div className={c("tool-stage")}>
-        <ToolFrame tool={tool} theme={theme} progress={progress} />
+        {tool ? <ToolFrame tool={tool} theme={theme} progress={progress} /> : <p className={c("muted")} role="status">Loading the tool…</p>}
       </div>
       <div className={c("practice-copy")}>
         <section>

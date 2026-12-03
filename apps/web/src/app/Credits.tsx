@@ -1,10 +1,10 @@
-import { appCheckHeaders } from "../services/app-check";
 import { useEffect, useState } from "react";
 import { FREE_API } from "../services/generation";
-import { useAi } from "./ai";
+import { useAi, useFreeOffer } from "./ai";
 import { useConfirm } from "./ConfirmDialog";
 import { explainFree } from "./free-ai";
 import { useServices } from "./services";
+import { useWarmAppCheck } from "./useWarmAppCheck";
 import { classes } from "./classes";
 import { BILLING as T } from "./Credits.messages";
 import { Text } from "./RichText";
@@ -45,31 +45,8 @@ export function toCredits(micro: number, creditsPerUsd = 100) {
   return Math.round((micro / 1_000_000) * creditsPerUsd);
 }
 
-export interface RefundResult {
-  /** Credit taken off the balance (refunded now, plus any set aside to refund by hand). */
-  amountMicro: number;
-  /** Money sent back to the card(s) just now, sales tax included. */
-  refundedCents: number;
-  currency: string;
-  /** Credit Stripe couldn't refund automatically, set aside for a person to refund. */
-  pendingMicro: number;
-}
-
-/**
- * Refund all unused credit you paid for, straight back to the card(s) that paid (decision 13; no
- * approval needed). Null when there was nothing to refund or the request failed.
- */
-export async function requestCreditRefund(idToken: string | null, reason: "requested" | "account_deleted", note = ""): Promise<RefundResult | null> {
-  if (!FREE_API || !idToken) return null;
-  const response = await fetch(`${FREE_API}/free/credits/refund`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${idToken}`, "Content-Type": "application/json", ...(await appCheckHeaders()) },
-    body: JSON.stringify({ reason, note }),
-  });
-  if (!response.ok) return null;
-  const json = (await response.json()) as Partial<RefundResult>;
-  return { amountMicro: json.amountMicro ?? 0, refundedCents: json.refundedCents ?? 0, currency: json.currency ?? "usd", pendingMicro: json.pendingMicro ?? 0 };
-}
+export { requestCreditRefund, type RefundResult } from "../services/billing";
+import { requestCreditRefund, startCheckout, type RefundResult } from "../services/billing";
 
 function describe(entry: HistoryEntry) {
   switch (entry.kind) {
@@ -89,6 +66,9 @@ function describe(entry: HistoryEntry) {
 export function BillingPanel() {
   const { auth, user } = useServices();
   const ai = useAi();
+  const freeOffer = useFreeOffer();
+  // Buying credits (checkout) and refunds need an App Check token.
+  useWarmAppCheck(!user.isGuest);
   const [state, setState] = useState<CreditsState | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState("");
@@ -137,15 +117,7 @@ export function BillingPanel() {
     setBusy(pack);
     setError("");
     try {
-      const token = await auth.idToken();
-      const response = await fetch(`${FREE_API}/free/checkout`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", ...(await appCheckHeaders()) },
-        body: JSON.stringify({ pack }),
-      });
-      const json = (await response.json()) as { url?: string; error?: string };
-      if (!response.ok || !json.url) throw new Error(json.error ?? T.buy.failed(response.status));
-      location.assign(json.url);
+      location.assign(await startCheckout(await auth.idToken(), pack, T.buy.failed));
     } catch (e) {
       setError((e as Error).message);
       setBusy("");
@@ -188,13 +160,13 @@ export function BillingPanel() {
           ) : (
             <p className={c("muted small")}>{T.plan.fallback}</p>
           )}
-          {(free || ai.freeOffer) && (
+          {(free || freeOffer) && (
             <details className={c("billing-details small")} data-testid="free-ai">
               <summary>{T.plan.details}</summary>
               <ul>
                 {explainFree(free
                   ? { limit: free.limit, tiers: free.tiers, repairsPerBuild: free.repairsPerBuild, assists: { ...free.assists, builds: free.assists.limit } }
-                  : ai.freeOffer!).map((point) => <li key={point}>{point}</li>)}
+                  : freeOffer!).map((point) => <li key={point}>{point}</li>)}
               </ul>
             </details>
           )}

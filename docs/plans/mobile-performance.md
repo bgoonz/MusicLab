@@ -17,6 +17,85 @@ Both runs used Lighthouse 13.6.0, an emulated Moto G Power, a cold load, and sim
 
 Both reports identify the hero description (`p#hero-help`) as the LCP element. Their LCP breakdown tables show 0.91 s and 1.31 s of observed render delay, much shorter than the simulated headline metrics. Record a trace with throttling applied during load to identify when the hero paints, disappears, or repaints. Both runs also show an App Check token-exchange 403. The earlier run logged Firestore timeouts and flagged three web fonts alongside its layout shift. Treat the font shift as an intermittent issue to reproduce. [Lighthouse explanation of the LCP breakdown](https://github.com/GoogleChrome/lighthouse/issues/16947) · [Chrome guidance on LCP](https://web.dev/articles/optimize-lcp)
 
+## Code changes and local results (3 December, not deployed)
+
+Sections 1–3 below are built on branch `claude/mobile-performance-12aa5f`. Measured on local
+production builds (`scripts/build-prod.mjs app` with the public Firebase web config), before = `e896684`,
+after = the branch. Headless Chromium, Moto G4 profile, fresh signed-out context, no interaction.
+Lighthouse on the live site and real phones come after a deploy.
+
+| Local production build | Before | After |
+|---|---:|---:|
+| Entry JavaScript, brotli (gzip / raw) | 466.5 KiB (566 / 1,913) | **304.5 KiB** (360 / 1,197) |
+| Entry CSS, brotli | 18.7 KiB | 8.1 KiB |
+| Requests from a cold visit to `/` (8 s, no interaction) | 24 | 10 |
+| reCAPTCHA, App Check, Auth iframe, gapi, Auth `getProjectConfig`, OpenRouter models | all 6 | **none** |
+| Left after the page has loaded (idle) | | `/free/offer`, `deploy-meta.json`, 2 Firestore listens (announcement, flags) |
+
+With throttling applied in the browser (150 ms RTT, 1.6 Mbps down, 4× CPU; not Lighthouse's
+simulated throttling, so compare before with after, not with PageSpeed):
+
+| Throttled, cold, signed out | Before | After |
+|---|---:|---:|
+| `/`: app first renders | 10.8 s | 7.0 s |
+| `/`: hero on screen | 0.3–10.9 s, gone 10.9–11.5 s, back at 11.5 s | from 0.3 s, never gone |
+| `/`: LCP (`p#hero-help`) | 11.4 s | 7.0 s |
+| `/templates`: LCP | 1.4 s | 0.8 s |
+| `/practice/metronome-with-silent-bars`: LCP | 11.4 s | 0.8 s |
+
+**Why the hero vanished:** `getAuth()` sets up the sign-in popup, and on phones and Safari Firebase
+loads Google's iframe *before* it reports who's signed in; `ServicesProvider` renders nothing until
+then, and `createRoot` had already emptied `#root`. Now Auth uses `initializeAuth()` without the
+popup, and `main.tsx` keeps the pre-rendered page until Auth (read from the device) and the landing
+page's code are ready.
+
+**Why `/` still has a 7 s LCP:** the pre-rendered hero first paints in the fallback font
+(44,304 px²); when React replaces it, the new element paints in Inter (47,088 px²), and Chrome counts
+the larger paint as a new LCP. Two ways out, not done here: match the fallback font's metrics to
+Inter (section 2's "Match fallback font metrics"; the new paint must be no larger than the first),
+or hydrate the snapshot instead of replacing it (tried: it fails on the first mismatch, the Library's
+"Your tools" state, and React then re-renders the whole root).
+
+**Budget:** 304.5 KiB is 4.5 KiB over the 300 KiB first-visit budget. Firestore is now 45% of the
+entry: `@firebase/firestore` 349 KiB, its regex engine `re2js` 146 KiB (only used by pipeline
+queries, which the app doesn't use) and the webchannel 48 KiB, raw. Loading Firestore on demand is
+the next step; `services.db` is used directly in about 20 files, so it's its own change.
+
+What changed, by section:
+
+1. App Check starts inside `appCheckHeaders()`: one shared start, one retry of a failed start or
+   token, a 15 s cap, and a fresh start on the next request after a failure. Pages that lead to a
+   checked request warm it (`useWarmAppCheck`: AI usage line, Plan & billing, the publish form, page
+   help). Auth restores from IndexedDB without the iframe; the popup resolver is passed at sign-in and
+   reauthentication, and on phones and Safari it's set up at the first tap or key press while signed
+   out. The model list loads with a model picker (`useModels`); `/free/offer` with something that
+   shows it (`useFreeOffer`), after load on the home page. Google Analytics, the visit counter's
+   write, the deploy check and the announcement and flag listeners wait until the page has loaded and
+   the browser is idle (`afterStartup`); the visit is still counted from the landing address and
+   written on `pagehide` if the visit ends sooner.
+2. `main.tsx` renders once Auth is ready and the landing page's code and template are loaded
+   (capped at 4 s), so the snapshot is replaced by the same page. Every pre-rendered page's text is
+   unchanged.
+3. Lazy routes: everything except Library and Templates, preloaded on landing. Template manifests
+   come from a `?lab-manifest` import; each template's HTML is its own chunk. The SDK reference,
+   templates README and all template HTML for in-browser generation load with the first request
+   that uses your own key. Page help, the key dialog and the sign-in card load when opened.
+
+Checks: typecheck; 468 unit tests (20 new: App Check start, retry, timeout and warm-up; every
+Worker request that needs App Check sends the header: free and paid AI, checkout, refunds,
+publishing, page help, completion codes, the relay; templates; popup browsers). Full Playwright on
+5293/5294: 175 passed, 2 skipped, 4 failed; two pass on a rerun (play-along timing under load) and
+two fail the same way on `e896684` in a checkout without `apps/web/.env.local` (they need Firebase).
+On the production build: direct loads of lazy pages, client navigation, template search, the
+practice page and About demo, "Sign in to post", and the sign-in popup opening on desktop and on a
+phone profile.
+
+**Only a deploy can prove:** a real App Check token from reCAPTCHA on `practicelabmusic.com`
+(localhost isn't an allowed key domain) and the Worker accepting it for free and paid AI, checkout,
+publishing, page help, completion codes and the relay; Google sign-in completing, and on iOS Safari
+and Android Chrome the popup not being blocked; returning signed-in sessions and reauthentication
+before account deletion; Lighthouse and the LCP and TBT on real phones.
+
 ## 1. Move account and AI work off the public startup path
 
 - **Initialize App Check when a protected feature needs it.** reCAPTCHA transferred about 704 KiB of JavaScript and used about 1.0–1.4 seconds of CPU in each run. `connectFirebase()` starts it for every visitor today. Make the existing `appCheckHeaders()` path initialize it once on demand, with a shared promise for concurrent callers and a retry path for transient failures. Request or warm the token when someone enters a protected flow and await it before calling the Worker. Keep Worker verification in place. Confirm the Firebase enforcement settings before changing initialization order and verify valid requests on a production-like build, since the lab run got a 403. [Firebase initialization](../../apps/web/src/services/firebase.ts) · [App Check client](../../apps/web/src/services/app-check.ts) · [Project App Check setup](../features/credits.md#decided-1-december-2026)

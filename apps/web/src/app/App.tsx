@@ -1,31 +1,12 @@
-import { lazy, Suspense, useEffect, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { useFeature, type UnfinishedFeature } from "./features";
-import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigationType } from "react-router";
-import { LessonPage } from "../lessons/LessonPage";
-import { LessonsPage } from "../lessons/LessonsPage";
-import { NewLessonPage } from "../lessons/NewLessonPage";
-import { LivePage } from "../live/LivePage";
-import { LiveRoomPage } from "../live/LiveRoomPage";
-import { AudioPracticePage } from "../audio/AudioPracticePage";
+import { BrowserRouter, Link, Navigate, Route, Routes, matchPath, useLocation, useNavigationType } from "react-router";
 import { LibraryPage } from "../library/LibraryPage";
 import { TemplatesPage } from "../library/TemplatesPage";
-import { PracticePage } from "../library/PracticePage";
-import { CommunityPage } from "../community/CommunityPage";
-import { CommunityToolPage } from "../community/CommunityToolPage";
-import { DiscoverPage, EditProfilePage, ProfilePage } from "../profiles/ProfilePages";
-import { PostEditorPage, PostPage } from "../profiles/PostPages";
-import { SettingsPage } from "./SettingsPage";
-import { AdminPage } from "../admin/AdminPage";
-import { PlayRoutinePage } from "../practice/PlayRoutinePage";
-import { RoutinePage } from "../practice/RoutinePage";
-import { SharedRoutinePage } from "../practice/SharedRoutinePage";
-import { CalendarPage } from "../calendar/CalendarPage";
-import { FEEDBACK_FORM, FeedbackPage } from "./FeedbackPage";
-import { AboutPage } from "./AboutPage";
-import { GuidePage, GuidesPage } from "../guides/GuidesPage";
-import { PrivacyPage, TermsPage } from "../legal/LegalPages";
-import { ToolPage } from "../tool/ToolPage";
-import { WorkshopPage } from "../workshop/WorkshopPage";
+import { pageBySlug } from "../library/seo";
+import { loadTemplate } from "../library/templates";
+import { FEEDBACK_FORM } from "./ContactForm";
+import { lazyRoute, type LazyRoute } from "./lazy-route";
 import { BuildNotice } from "../history/BuildHistory";
 import { Sidebar } from "./Sidebar";
 import { AiProvider } from "./ai";
@@ -40,9 +21,96 @@ import { PaidLimitNotice } from "./PaidLimitNotice";
 import { AiOffRibbon } from "./AiOffRibbon";
 import { AnnouncementBanner } from "./AnnouncementBanner";
 import { PageTip } from "./PageTip";
-import { HelpPanel } from "../help/HelpPanel";
+import { useHelp } from "../help/store";
 
 const c = classes(styles);
+
+// The home page and the templates come with the app. Every other page loads its code when it's
+// opened; when a visit lands on one, main.tsx loads it before the first render (preloadPage).
+const PracticePage = lazyRoute(() => import("../library/PracticePage").then((m) => m.PracticePage));
+const WorkshopPage = lazyRoute(() => import("../workshop/WorkshopPage").then((m) => m.WorkshopPage));
+const CalendarPage = lazyRoute(() => import("../calendar/CalendarPage").then((m) => m.CalendarPage));
+const RoutinePage = lazyRoute(() => import("../practice/RoutinePage").then((m) => m.RoutinePage));
+const PlayRoutinePage = lazyRoute(() => import("../practice/PlayRoutinePage").then((m) => m.PlayRoutinePage));
+const SharedRoutinePage = lazyRoute(() => import("../practice/SharedRoutinePage").then((m) => m.SharedRoutinePage));
+const LessonsPage = lazyRoute(() => import("../lessons/LessonsPage").then((m) => m.LessonsPage));
+const NewLessonPage = lazyRoute(() => import("../lessons/NewLessonPage").then((m) => m.NewLessonPage));
+const LessonPage = lazyRoute(() => import("../lessons/LessonPage").then((m) => m.LessonPage));
+const LivePage = lazyRoute(() => import("../live/LivePage").then((m) => m.LivePage));
+const LiveRoomPage = lazyRoute(() => import("../live/LiveRoomPage").then((m) => m.LiveRoomPage));
+const AudioPracticePage = lazyRoute(() => import("../audio/AudioPracticePage").then((m) => m.AudioPracticePage));
+const ToolPage = lazyRoute(() => import("../tool/ToolPage").then((m) => m.ToolPage));
+const FeedbackPage = lazyRoute(() => import("./FeedbackPage").then((m) => m.FeedbackPage));
+const AboutPage = lazyRoute(() => import("./AboutPage").then((m) => m.AboutPage));
+const GuidesPage = lazyRoute(() => import("../guides/GuidesPage").then((m) => m.GuidesPage));
+const GuidePage = lazyRoute(() => import("../guides/GuidesPage").then((m) => m.GuidePage));
+const TermsPage = lazyRoute(() => import("../legal/LegalPages").then((m) => m.TermsPage));
+const PrivacyPage = lazyRoute(() => import("../legal/LegalPages").then((m) => m.PrivacyPage));
+const CommunityPage = lazyRoute(() => import("../community/CommunityPage").then((m) => m.CommunityPage));
+const CommunityToolPage = lazyRoute(() => import("../community/CommunityToolPage").then((m) => m.CommunityToolPage));
+const DiscoverPage = lazyRoute(() => import("../profiles/ProfilePages").then((m) => m.DiscoverPage));
+const ProfilePage = lazyRoute(() => import("../profiles/ProfilePages").then((m) => m.ProfilePage));
+const EditProfilePage = lazyRoute(() => import("../profiles/ProfilePages").then((m) => m.EditProfilePage));
+const PostEditorPage = lazyRoute(() => import("../profiles/PostPages").then((m) => m.PostEditorPage));
+const PostPage = lazyRoute(() => import("../profiles/PostPages").then((m) => m.PostPage));
+const SettingsPage = lazyRoute(() => import("./SettingsPage").then((m) => m.SettingsPage));
+const AdminPage = lazyRoute(() => import("../admin/AdminPage").then((m) => m.AdminPage));
+
+/** Which lazy page each address opens, for preloading the landing page's code (same paths as <Routes>). */
+const LAZY_PAGES: [string, LazyRoute][] = [
+  ["/practice/:slug", PracticePage],
+  ["/new", WorkshopPage],
+  ["/calendar", CalendarPage],
+  ["/routines/:routineId", RoutinePage],
+  ["/routines/:routineId/play", PlayRoutinePage],
+  ["/shared/:shareId", SharedRoutinePage],
+  ["/lessons", LessonsPage],
+  ["/lessons/new", NewLessonPage],
+  ["/lessons/:lessonId", LessonPage],
+  ["/live", LivePage],
+  ["/live/:roomId", LiveRoomPage],
+  ["/audio", AudioPracticePage],
+  ["/t/:id", ToolPage],
+  ["/t/:id/edit", WorkshopPage],
+  ["/feedback", FeedbackPage],
+  ["/about", AboutPage],
+  ["/guides", GuidesPage],
+  ["/guides/:slug", GuidePage],
+  ["/terms", TermsPage],
+  ["/privacy", PrivacyPage],
+  ["/community", CommunityPage],
+  ["/community/:publishedId", CommunityToolPage],
+  ["/discover", DiscoverPage],
+  ["/u/:username", ProfilePage],
+  ["/profile", EditProfilePage],
+  ["/posts/new", PostEditorPage],
+  ["/posts/:postId", PostPage],
+  ["/posts/:postId/edit", PostEditorPage],
+  ["/settings", SettingsPage],
+  ["/admin", AdminPage],
+  ["/templates/:file", ToolPage],
+  ["/templates/:file/edit", WorkshopPage],
+];
+
+/** The template a page runs, if it runs one, so its HTML can load with the page. */
+function templateOf(pathname: string): string | null {
+  const practice = matchPath("/practice/:slug", pathname);
+  if (practice) return pageBySlug(practice.params.slug ?? "")?.file ?? null;
+  const template = matchPath("/templates/:file", pathname) ?? matchPath("/templates/:file/edit", pathname);
+  if (template) return template.params.file ?? null;
+  return pathname === "/about" ? "interval-ear" : null;
+}
+
+/**
+ * Load what the page at `pathname` needs before it can draw itself: its code, if it loads on demand,
+ * and the template it runs, if any. main.tsx waits for this before the first render.
+ */
+export function preloadPage(pathname: string): Promise<void> {
+  // "/lessons/new" before "/lessons/:lessonId": the first exact match wins.
+  const found = LAZY_PAGES.find(([pattern]) => matchPath(pattern, pathname));
+  const file = templateOf(pathname);
+  return Promise.all([found?.[1].preload(), file ? loadTemplate(file) : null]).then(() => {});
+}
 
 // Local development only; left out of the live site's build.
 const DevModelsPage = import.meta.env.DEV ? lazy(() => import("../admin/DevModelsPage")) : null;
@@ -77,6 +145,16 @@ function ScrollToTop() {
   return null;
 }
 
+const HelpPanel = lazy(() => import("../help/HelpPanel").then((m) => ({ default: m.HelpPanel })));
+
+/** Page help's panel, loaded the first time it's opened. */
+function Help() {
+  const { open } = useHelp();
+  const [wanted, setWanted] = useState(open);
+  useEffect(() => { if (open) setWanted(true); }, [open]);
+  return wanted ? <Suspense fallback={null}><HelpPanel /></Suspense> : null;
+}
+
 /** A page of an unfinished feature: "Not found" until its flag is switched on (app/features.ts). */
 function Unfinished({ feature, children }: { feature: UnfinishedFeature; children: ReactNode }) {
   return useFeature(feature) ? <>{children}</> : <NotFound />;
@@ -107,6 +185,7 @@ export function App({ platform }: { platform: Platform }) {
               <AnnouncementBanner />
               <BuildNotice />
               <PageTip />
+              <Suspense fallback={<main className="page" aria-busy="true" />}>
               <Routes>
                 <Route path="/" element={<LibraryPage />} />
                 <Route path="/new" element={<WorkshopPage />} />
@@ -149,8 +228,9 @@ export function App({ platform }: { platform: Platform }) {
                 <Route path="/templates/:file/edit" element={<WorkshopPage />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
+              </Suspense>
               <PaidLimitNotice />
-              <HelpPanel />
+              <Help />
               <AiOffRibbon />
               <Footer />
               </div>

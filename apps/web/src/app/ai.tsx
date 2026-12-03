@@ -1,10 +1,13 @@
 import { DEFAULT_EFFORT, DEFAULT_MODEL } from "@practice-lab/generator";
 import { EFFORTS, ModelIdSchema, aboutTheMusician, type Effort, type FreeOffer, type FreeStatus, type ModelInfo, type ServerStatus } from "@practice-lab/protocol";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Suspense, createContext, lazy, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { afterStartup } from "../services/after-startup";
 import { FREE_API, browserGenerator, fetchFreeOffer, fetchFreeStatus, fetchModels, fetchServerStatus, freeGenerator, serverGenerator, type ToolGenerator } from "../services/generation";
 import { modelName } from "./free-ai";
-import { KeySettings } from "./KeySettings";
-import { SignInCard } from "./SignInCard";
+
+// The key dialog and the sign-in card load when they're opened.
+const KeySettings = lazy(() => import("./KeySettings").then((m) => ({ default: m.KeySettings })));
+const SignInCard = lazy(() => import("./SignInCard").then((m) => ({ default: m.SignInCard })));
 import { useServices } from "./services";
 import { useUserSettings } from "./settings";
 
@@ -18,7 +21,10 @@ interface AiContextValue {
   keySource: KeySource;
   model: string;
   effort: Effort;
+  /** The model list; empty until a model picker asks for it (useModels). */
   models: ModelInfo[];
+  /** Fetch the model list, once (the pickers call this through useModels). */
+  needModels: () => void;
   setModel: (model: string) => void;
   setEffort: (effort: Effort) => void;
   openKeySettings: () => void;
@@ -40,8 +46,13 @@ interface AiContextValue {
   toolGenerator: () => ToolGenerator | null;
   /** This user's free builds and requests (null when signed out or not offered). */
   free: FreeStatus | null;
-  /** What every account gets (null when free AI isn't offered), for people not signed in yet. */
+  /**
+   * What every account gets (null when free AI isn't offered, or until something that shows it asks
+   * for it with useFreeOffer), for people not signed in yet.
+   */
   freeOffer: FreeOffer | null;
+  /** Fetch what every account gets, once (useFreeOffer calls this). */
+  needFreeOffer: () => void;
   /** How lesson notes and the planner run: like keySource, plus "free" while free requests are left. */
   assistSource: ToolSource;
   /** The generator for lesson notes and the planner, which can use free requests; null when nothing can. */
@@ -80,7 +91,26 @@ export function AiProvider({ children }: { children: ReactNode }) {
   const [freeLoaded, setFreeLoaded] = useState(user.isGuest || !FREE_API);
   const [freeChecks, setFreeChecks] = useState(0);
   const [freeOffer, setFreeOffer] = useState<FreeOffer | null>(null);
-  useEffect(() => { void fetchFreeOffer().then(setFreeOffer); }, []);
+  // Fetched when something that shows the offer appears, not on every visit.
+  const offerAsked = useRef(false);
+  const needFreeOffer = useCallback(() => {
+    if (offerAsked.current) return;
+    offerAsked.current = true;
+    void fetchFreeOffer().then((offer) => {
+      if (!offer) offerAsked.current = false;
+      setFreeOffer(offer);
+    });
+  }, []);
+  // The model list (about 80 KiB from OpenRouter) is fetched when a model picker first needs it.
+  const modelsAsked = useRef(false);
+  const needModels = useCallback(() => {
+    if (modelsAsked.current) return;
+    modelsAsked.current = true;
+    fetchModels().then(setModels).catch(() => {
+      modelsAsked.current = false;
+      setModels([]);
+    });
+  }, []);
   const refreshFree = useCallback(() => setFreeChecks((n) => n + 1), []);
 
   // Free builds belong to the signed-in account; ask again whenever that changes.
@@ -104,8 +134,10 @@ export function AiProvider({ children }: { children: ReactNode }) {
       secrets.get(KEY_NAME).then(setApiKey),
       fetchServerStatus().then(setServer),
     ]).finally(() => setReady(true));
-    fetchModels().then(setModels).catch(() => setModels([]));
   }, [secrets]);
+  useEffect(() => {
+    if (keyOpen) needFreeOffer();
+  }, [keyOpen, needFreeOffer]);
 
   useEffect(() => setModelDraft(null), [settings.preferredModel]);
 
@@ -166,6 +198,7 @@ export function AiProvider({ children }: { children: ReactNode }) {
     model,
     effort,
     models,
+    needModels,
     setModel,
     setEffort: (next) => { if (EFFORTS.includes(next)) update({ effort: next }); },
     openKeySettings: () => setKeyOpen("key"),
@@ -175,6 +208,7 @@ export function AiProvider({ children }: { children: ReactNode }) {
     toolGenerator: () => (apiKey ? browserGenerator(apiKey) : server?.configured ? serverGenerator() : freeUsable ? freeGenerator(() => auth.idToken()) : null),
     free,
     freeOffer,
+    needFreeOffer,
     freeMessage,
     refreshFree,
     assistSource,
@@ -188,25 +222,27 @@ export function AiProvider({ children }: { children: ReactNode }) {
   return (
     <AiContext.Provider value={value}>
       {children}
-      {keyOpen === "sign-in" && (
-        <SignInCard
-          builds={builds}
-          onClose={() => setKeyOpen(false)}
-          onUseKey={() => setKeyOpen("key")}
-        />
-      )}
-      {keyOpen === "key" && (
-        <KeySettings
-          savedKey={apiKey}
-          server={server}
-          freeMessage={freeMessage ?? assistMessage}
-          free={free}
-          freeOffer={freeOffer}
-          onClose={() => setKeyOpen(false)}
-          onSave={saveKey}
-          onRemove={removeKey}
-        />
-      )}
+      <Suspense fallback={null}>
+        {keyOpen === "sign-in" && (
+          <SignInCard
+            builds={builds}
+            onClose={() => setKeyOpen(false)}
+            onUseKey={() => setKeyOpen("key")}
+          />
+        )}
+        {keyOpen === "key" && (
+          <KeySettings
+            savedKey={apiKey}
+            server={server}
+            freeMessage={freeMessage ?? assistMessage}
+            free={free}
+            freeOffer={freeOffer}
+            onClose={() => setKeyOpen(false)}
+            onSave={saveKey}
+            onRemove={removeKey}
+          />
+        )}
+      </Suspense>
     </AiContext.Provider>
   );
 }
@@ -215,4 +251,25 @@ export function useAi(): AiContextValue {
   const value = useContext(AiContext);
   if (!value) throw new Error("useAi must be used inside <AiProvider>.");
   return value;
+}
+
+/** The model list, for a model picker: asking for it here fetches it the first time. */
+export function useModels(): ModelInfo[] {
+  const { models, needModels } = useAi();
+  useEffect(needModels, [needModels]);
+  return models;
+}
+
+/**
+ * What every account gets with free AI, for something that shows it: asking for it here fetches it the
+ * first time. "idle" waits until the page is on screen (for a line that's part of the home page);
+ * "never" is for when the caller won't show it (AI turned off).
+ */
+export function useFreeOffer(when: "now" | "idle" | "never" = "now"): FreeOffer | null {
+  const { freeOffer, needFreeOffer } = useAi();
+  useEffect(() => {
+    if (when === "now") needFreeOffer();
+    else if (when === "idle") return afterStartup(needFreeOffer);
+  }, [when, needFreeOffer]);
+  return freeOffer;
 }

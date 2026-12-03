@@ -3,6 +3,7 @@ import { FirebaseAuthService, LocalAuthService, guestUser, type AppUser, type Au
 import { FirestoreAnalytics, NoAnalytics, type Analytics } from "../services/analytics";
 import { DeviceCommunity, FirestoreCommunity, type CommunityRepository } from "../services/community";
 import { FirestoreProfiles, NoProfiles, type ProfileRepository } from "../services/profiles";
+import { afterStartup } from "../services/after-startup";
 import { connectFirebase, firebaseConfig, startGoogleAnalytics } from "../services/firebase";
 import { FirestoreLessonRepository, FirestoreProgressRepository, FirestoreToolRepository } from "../services/firestore";
 import { IndexedDbLessonRepository, type LessonRepository } from "../services/lessons";
@@ -71,7 +72,8 @@ export function createPlatform(): Platform {
   if (!config) return { auth: new LocalAuthService(), secrets: new BrowserSecretStore(), db: null, community: new DeviceCommunity(), profiles: new NoProfiles(), analytics: new NoAnalytics() };
   const firebase = connectFirebase(config);
   const live = import.meta.env.PROD && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
-  if (live) void startGoogleAnalytics(firebase.app);
+  // Google Analytics loads its own script; it starts once the page is on screen.
+  if (live) afterStartup(() => void startGoogleAnalytics(firebase.app));
   // Tests (and anyone trying the community without an account) can keep it on the device.
   const deviceCommunity = localStorage.getItem("practice-lab:community") === "device";
   return {
@@ -89,7 +91,9 @@ const ServicesContext = createContext<Services | null>(null);
 
 export function ServicesProvider({ platform, children }: { platform: Platform; children: ReactNode }) {
   const [user, setUser] = useState<AppUser>(() => platform.auth.currentUser());
-  const [ready, setReady] = useState(false);
+  // main.tsx waits for Auth before the first render, so this is usually true from the start and the
+  // pre-rendered page is replaced by the same page, never by an empty one.
+  const [ready, setReady] = useState(() => platform.auth.isReady());
 
   useEffect(() => {
     let live = true;

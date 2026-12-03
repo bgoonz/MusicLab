@@ -4,18 +4,10 @@ import { RATING_MAX, REVIEW_MAX_CHARS, formatRating, publicName, type RatingSumm
 import { classes } from "../app/classes";
 import styles from "./Ratings.module.css";
 
-const c = classes(styles);
+// The badge has its own file so cards (on the home page) don't bring the whole ratings form with them.
+export { RatingBadge } from "./RatingBadge";
 
-/** "★ 8.4 / 10 · 12 ratings", compact for cards. */
-export function RatingBadge({ summary }: { summary: RatingSummary | null | undefined }) {
-  if (!summary) return <span className={c("rating-badge muted")}>…</span>;
-  if (!summary.count) return <span className={c("rating-badge muted")}>No ratings yet</span>;
-  return (
-    <span className={c("rating-badge")} aria-label={`Rated ${formatRating(summary.average)} out of ${RATING_MAX} by ${summary.count} ${summary.count === 1 ? "person" : "people"}`}>
-      <span className={c("star")}>★</span> {formatRating(summary.average)}<span className={c("muted")}>/{RATING_MAX} · {summary.count} {summary.count === 1 ? "rating" : "ratings"}</span>
-    </span>
-  );
-}
+const c = classes(styles);
 
 /** Choose a rating from 1 to 10: a row of numbered buttons (keyboard: arrow keys). */
 function ScoreInput({ value, onChange }: { value: number; onChange: (value: number) => void }) {

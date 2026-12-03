@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useWarmAppCheck } from "../app/useWarmAppCheck";
 import { Link } from "react-router";
 import { useServices } from "../app/services";
 import { useAiOff } from "../app/settings";
@@ -28,6 +29,8 @@ export function PublishPanel({ record, version, onChange }: { record: ToolRecord
   const [published, setPublished] = useState<PublishedTool | null | undefined>(undefined);
   const [summary, setSummary] = useState<RatingSummary | null>(null);
   const [open, setOpen] = useState(false);
+  // Publishing runs a check on the Worker, which needs an App Check token.
+  useWarmAppCheck(open && !user.isGuest);
   const [name, setName] = useState(publicName(user));
   // The AI picked the category when it built the tool; the publisher confirms it (and can tag who it's for).
   const [category, setCategory] = useState<Category>(version.tool.manifest.category);

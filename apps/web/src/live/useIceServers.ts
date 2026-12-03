@@ -36,6 +36,19 @@ function bought(roomId: string): Bought | null {
   }
 }
 
+/** Pay for an hour of the TURN relay (POST /free/turn, checked with App Check): its servers and when they stop. */
+export async function buyRelayHour(idToken: string | null): Promise<{ iceServers: RTCIceServer[]; expiresAt: number }> {
+  if (!idToken) throw new Error("Sign in to use the relay.");
+  const response = await fetch(`${FREE_API}/free/turn`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${idToken}`, "Content-Type": "application/json", ...(await appCheckHeaders()) },
+    body: "{}",
+  });
+  const json = (await response.json()) as { iceServers?: RTCIceServer | RTCIceServer[]; expiresAt?: number; error?: string };
+  if (!response.ok || !json.iceServers || !json.expiresAt) throw new Error(json.error ?? "Couldn't get the relay.");
+  return { iceServers: Array.isArray(json.iceServers) ? json.iceServers : [json.iceServers], expiresAt: json.expiresAt };
+}
+
 export function useIceServers(roomId: string) {
   const { auth } = useServices();
   const [relay] = useState(() => bought(roomId));
@@ -57,17 +70,8 @@ export function useIceServers(roomId: string) {
   const buyRelay = useCallback(async () => {
     setState({ kind: "buying" });
     try {
-      const token = await auth.idToken();
-      if (!token) throw new Error("Sign in to use the relay.");
-      const response = await fetch(`${FREE_API}/free/turn`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", ...(await appCheckHeaders()) },
-        body: "{}",
-      });
-      const json = (await response.json()) as { iceServers?: RTCIceServer | RTCIceServer[]; expiresAt?: number; error?: string };
-      if (!response.ok || !json.iceServers || !json.expiresAt) throw new Error(json.error ?? "Couldn't get the relay.");
-      const iceServers = Array.isArray(json.iceServers) ? json.iceServers : [json.iceServers];
-      sessionStorage.setItem(key(roomId), JSON.stringify({ iceServers, expiresAt: json.expiresAt } satisfies Bought));
+      const hour = await buyRelayHour(await auth.idToken());
+      sessionStorage.setItem(key(roomId), JSON.stringify(hour satisfies Bought));
       location.reload();
     } catch (error) {
       setState({ kind: "error", message: (error as Error).message });

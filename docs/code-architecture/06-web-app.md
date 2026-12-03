@@ -45,8 +45,22 @@ Consequences worth remembering:
           <PaidLimitNotice /> <AiOffRibbon /> <Footer />
 ```
 
-`ServicesProvider` returns `null` until `auth.ready` resolves. This is deliberate: rendering the
-guest library and then swapping it for the account's would be worse than a brief blank.
+`ServicesProvider` returns `null` until `auth.ready` resolves: rendering the guest library and then
+swapping it for the account's would be worse than a brief blank. To keep that blank off screen,
+`main.tsx` doesn't render until Auth is ready and the landing page's code (and template) has loaded
+(`preloadPage`, capped at 4 s); until then the pre-rendered page stays visible. Auth is created
+with `initializeAuth()` and no popup resolver, so knowing who's signed in reads only the device's
+storage; the popup's resolver is passed at sign-in (on phones and Safari it's set up at the first
+tap). App Check starts on demand inside `appCheckHeaders()`, never at startup.
+
+**First visit, kept small** (mobile plan, December 2026): only Library, Templates and Not found are
+in the entry chunk; every other page is a `lazyRoute()` (`app/lazy-route.tsx`) listed in
+`LAZY_PAGES` in `App.tsx`, so a new page must be added there as well as in `<Routes>`. Templates are
+listed from their manifests alone (`?lab-manifest`, `template-manifests.ts`); a page that runs one
+gets its HTML with `loadTemplate(file)`. The OpenRouter model list (`useModels`), the free-AI offer
+(`useFreeOffer`), the key and sign-in dialogs, page help, Google Analytics, the deploy check and the
+announcement and feature-flag listeners all load when used or after the page is on screen
+(`afterStartup`).
 
 `SettingsProvider` writes immediately for toggles and selects, debounces text fields by 400 ms,
 and flushes on `pagehide` so a half-typed value is never lost.

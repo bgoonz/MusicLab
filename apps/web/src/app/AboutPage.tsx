@@ -4,7 +4,7 @@ import { ContactForm } from "./ContactForm";
 import { useServices } from "./services";
 import { useTheme } from "./theme";
 import { ToolFrame } from "../sandbox/ToolFrame";
-import { TEMPLATES } from "../library/templates";
+import { useTemplateTool } from "../library/useTemplate";
 import { SITE_NAME } from "../library/seo";
 import { ABOUT_FAQ } from "./public-faq";
 import { classes } from "./classes";
@@ -22,7 +22,7 @@ export function AboutPage() {
   const { progress } = useServices();
   const { theme } = useTheme();
   // The demo is a real tool, live: it shows what Practice Lab makes better than a video, and never goes stale.
-  const demo = TEMPLATES.find((t) => t.file === "interval-ear")?.tool;
+  const demo = useTemplateTool("interval-ear");
 
   return (
     <main className={c("page narrow about")}>

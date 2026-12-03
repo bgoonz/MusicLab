@@ -1,15 +1,6 @@
 import { serverError } from "./paid-limit";
 import { appCheckHeaders } from "./app-check";
-import {
-  createOpenRouterModel,
-  digestLesson,
-  generateTool,
-  planPractice,
-  summarizeTemplates,
-  listModels as listModelsDirect,
-  type GenerateResult,
-  type GeneratorSources,
-} from "@practice-lab/generator";
+import { listModels as listModelsDirect, type GenerateResult } from "@practice-lab/generator";
 import type {
   DigestLessonEvent,
   DigestLessonRequest,
@@ -25,9 +16,6 @@ import type {
   ModelInfo,
   ServerStatus,
 } from "@practice-lab/protocol";
-import reference from "../../../../packages/sdk/REFERENCE.md?raw";
-import conventions from "../../../../templates/README.md?raw";
-import { TEMPLATES } from "../library/templates";
 
 /**
  * Generates tools either in the browser with the user's own OpenRouter key (the key goes only to
@@ -43,21 +31,22 @@ export interface ToolGenerator {
   plan(request: PlannerRequest, onEvent: (event: PlannerEvent) => void, signal: AbortSignal): Promise<{ plan: PlannerReply; usage?: GenerateUsage }>;
 }
 
-const sources: GeneratorSources = {
-  reference,
-  conventions,
-  templates: TEMPLATES.map((t) => ({ file: `${t.file}.html`, source: t.source })),
-};
-
-const templateSummaries = summarizeTemplates(sources.templates);
-
+/**
+ * Generates in the browser with the person's own OpenRouter key. The prompt's sources (the SDK
+ * reference and every template's HTML, a few hundred KiB) load with the first request, not with the app.
+ */
 export function browserGenerator(apiKey: string): ToolGenerator {
-  const chat = createOpenRouterModel({ apiKey, referer: window.location.origin });
+  const load = () => import("./browser-generation").then((m) => m.createBrowserGenerator(apiKey));
+  let generator: ReturnType<typeof load> | null = null;
+  const get = () => (generator ??= load().catch((error: unknown) => {
+    generator = null;
+    throw error;
+  }));
   return {
     kind: "browser",
-    generate: (request, onEvent, signal) => generateTool(request, { chat, sources, onEvent, signal }),
-    digestLesson: (request, onEvent, signal) => digestLesson(request, { chat, templates: templateSummaries, onEvent, signal }),
-    plan: (request, onEvent, signal) => planPractice(request, { chat, onEvent, signal }),
+    generate: async (request, onEvent, signal) => (await get()).generate(request, onEvent, signal),
+    digestLesson: async (request, onEvent, signal) => (await get()).digestLesson(request, onEvent, signal),
+    plan: async (request, onEvent, signal) => (await get()).plan(request, onEvent, signal),
   };
 }
 

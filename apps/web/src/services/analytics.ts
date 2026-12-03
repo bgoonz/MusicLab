@@ -1,4 +1,5 @@
 import { doc, increment, setDoc, type Firestore } from "firebase/firestore";
+import { afterStartup } from "./after-startup";
 
 /**
  * Privacy-friendly product analytics: a handful of counters per day (analytics/{YYYY-MM-DD}),
@@ -90,7 +91,9 @@ export class FirestoreAnalytics implements Analytics {
     this.count("visits");
     this.count(`visits_${from}`);
     this.count(`land_${landingKind(location.pathname)}`);
-    void this.flush();
+    // Counted now, from the address and referrer the visit landed with; written once the page is on
+    // screen. A visit that ends sooner is still written when the tab is hidden or closed.
+    afterStartup(() => void this.flush());
   }
 
   async flush() {
