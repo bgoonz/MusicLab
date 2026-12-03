@@ -5,11 +5,14 @@
 ```
 index.html → src/main.tsx
   platform = createPlatform()
-  wait for platform.auth.ready and preloadPage(path)   (at most 4 s)
+  wait for (at most 4 s):
+    platform.auth.ready, then, if someone is signed in, platform.account.load()   (Firestore + repositories)
+    preloadPage(path)
   createRoot(#root).render(<StrictMode><App platform={platform} /></StrictMode>)
 ```
 
-Until that render, the pre-rendered page stays on screen. If a page's code is gone after a deploy
+Until that render, the pre-rendered page stays on screen. A guest never waits for Firestore: its SDK
+isn't in the entry chunk at all (see [deferred Firestore](#deferred-firestore)). If a page's code is gone after a deploy
 (`vite:preloadError`), the tab reloads itself, at most once a minute.
 
 `createPlatform()` (in `app/services.tsx`) runs **once**, before React, and decides the long-lived
@@ -17,17 +20,19 @@ pieces from the environment:
 
 ```ts
 const config = firebaseConfig();                       // reads VITE_FIREBASE_*
-if (!config) return { auth: LocalAuthService, db: null, community: DeviceCommunity,
-                      profiles: NoProfiles, analytics: NoAnalytics, secrets: BrowserSecretStore };
+if (!config) return { auth: LocalAuthService, loadDb: null, account: null, community: DeviceCommunity,
+                      analytics: NoAnalytics, secrets: BrowserSecretStore };
 
-const firebase = connectFirebase(config);
+const firebase = connectFirebase(config);              // app + Auth only; no Firestore yet
 const live = import.meta.env.PROD && hostname is not localhost;
 if (live) afterStartup(startGoogleAnalytics);
-return { auth: FirebaseAuthService, db: firebase.db,
+return { auth: FirebaseAuthService,
+         loadDb: firebase.loadDb,                      // imports and initializes Firestore once, on first call
+         account: { current, load },                   // load(): loadDb() + import("services/firestore")
+                                                       //   → createAccountStorage(db), cached
          community: localStorage["practice-lab:community"] === "device"
-                      ? DeviceCommunity : FirestoreCommunity,
-         profiles: FirestoreProfiles,
-         analytics: live ? FirestoreAnalytics : NoAnalytics };
+                      ? DeviceCommunity : FirestoreCommunity(loadDb),
+         analytics: live ? FirestoreAnalytics(loadDb) : NoAnalytics };
 ```
 
 Consequences worth remembering:
@@ -36,6 +41,35 @@ Consequences worth remembering:
 - **Analytics only count on the deployed site.** Local development and tests never write counters.
 - **`localStorage["practice-lab:community"] = "device"`** forces a device-local community catalog;
   the e2e tests use exactly this.
+
+## Deferred Firestore
+
+Since `a38dfcc` (3 December) the Firestore SDK (about 142 KiB Brotli) is its own chunk, loaded the first
+time something needs the database. Code that the entry chunk reaches imports it only as a type, or with
+`await import("firebase/firestore")` inside the function that queries; modules that import it at the top
+(`services/firestore.ts` for the account repositories, `live.ts`, `shared-routines.ts`, `moderation.ts`,
+`public-profiles.ts`, the admin page) are reached only through lazy pages or dynamic imports.
+
+| Who | When Firestore loads |
+|---|---|
+| A signed-in account | Before the first render (`main.tsx` waits for `platform.account.load()`). `ServicesProvider` then builds every repository from `createAccountStorage(db).repositories(uid)`. If the account signs in later, or the load hadn't finished, it shows "Connecting to cloud storage…" (or a Reload button if it failed) until it has, so no page ever writes an account's data to the device |
+| Guests on the Community and ratings | `FirestoreCommunity(loadDb)`: each method awaits `loadDb()` and the SDK functions it uses |
+| Public pages that query directly (`/live`, `/live/:roomId`, `/shared/:shareId`, the profiles pages, `/dev/models`) | Wrapped in `<DatabaseRoute>` in `App.tsx`, which loads the database and provides it as `useServices().db` for that route |
+| Analytics, the announcement and feature-flag listeners | After the page is on screen (`afterStartup`), through `loadDb` |
+| The admin page | `useIsAdmin()` imports the SDK to read `admin/config` |
+
+So `useServices().db` is the database only for a signed-in account or inside a `DatabaseRoute`; elsewhere
+it's `null`, and code that may run for guests uses `useServices().loadDb` instead. **A new page that reads
+Firestore for signed-out visitors goes inside `<DatabaseRoute>`.** `services/firebase.test.ts` checks that
+Auth starts without Firestore, that concurrent callers share one database, and that a failed load can be retried.
+
+## Homepage text paint
+
+The homepage's description (`.hero-lede`, the LCP element) is set in `system-ui`, not the web font, so the
+pre-rendered paint and React's paint use the same metrics and the browser doesn't record a second, larger
+paint when the font arrives. With web fonts delayed at 360–430 px the hero stays put (CLS 0). Keep the
+largest text block on the homepage in a system font, and keep the pre-rendered markup and the live
+markup the same, so the first render replaces it with an identical page.
 
 ## Provider stack
 
@@ -52,9 +86,9 @@ Consequences worth remembering:
           <PaidLimitNotice /> <Help /> <AiOffRibbon /> <Footer />
 ```
 
-`ServicesProvider` returns `null` until `auth.ready` resolves: rendering the guest library and then
-swapping it for the account's would be worse than a brief blank. `main.tsx` waits for the same thing
-before rendering, so the blank normally never shows.
+`ServicesProvider` returns `null` until `auth.ready` resolves, and a signed-in account's cloud storage
+is loaded: rendering the guest library and then swapping it for the account's would be worse than a brief
+blank. `main.tsx` waits for the same things before rendering, so the blank normally never shows.
 
 ## First visit, kept small
 
@@ -67,7 +101,9 @@ The [mobile performance plan](../plans/mobile-performance.md) has the measuremen
 | Auth | `initializeAuth()` with no popup resolver (`services/firebase.ts`), so restoring the account reads only the device. `signIn` passes the resolver; on phones and Safari it's set up at the first tap or key press while signed out (`services/auth.ts`) |
 | App Check | Starts inside `appCheckHeaders()`, never at startup (`services/app-check.ts`). Every guarded Worker request spreads `await appCheckHeaders()` and is listed in `services/protected-requests.test.ts`; pages leading to one call `useWarmAppCheck` |
 | Loaded when used | OpenRouter model list (`useModels`), free-AI offer (`useFreeOffer`), own-key generation (`services/browser-generation.ts`, with the SDK reference and template HTML), page help, the key dialog, the sign-in card |
-| After load, when idle | Google Analytics, the visit counter, the deploy check, announcement and feature-flag listeners (`afterStartup`) |
+| Firestore | Its own chunk, loaded by a signed-in account before the first render and by guests only when a feature needs it ([deferred Firestore](#deferred-firestore)) |
+| Homepage text | The hero description uses the system font, so the pre-rendered and live paints match ([homepage text paint](#homepage-text-paint)) |
+| After load, when idle | Google Analytics, the visit counter (which then loads Firestore), the deploy check, announcement and feature-flag listeners (`afterStartup`) |
 
 ## Providers in detail
 
@@ -185,7 +221,10 @@ and delete the account including anything published or reviewed.
 ### Page help
 
 `help/` is the chat under each page's **?** (flag `help`, off by default): `HelpPanel` (lazy),
-`snapshot.ts` (the page as a text outline), `context.ts` (what running tools registered), `store.ts`.
+`snapshot.ts` (the page as a text outline; it skips anything inside `[data-help-private]`, which marks
+the key field, account name and email, billing history and refunds, lesson notes, transcripts and titles,
+live-lesson names and transcripts, and the whole admin page; `help/private-areas.test.ts` keeps the markers
+in place, and `tests/e2e/help-snapshot.spec.ts` tests the reader in a browser), `context.ts` (what running tools registered), `store.ts`.
 Tips and the glossary come from `packages/protocol` (`guide.ts`, `glossary.ts`). See
 [flow 9](03-runtime-architecture.md#flow-9-page-help).
 
@@ -199,7 +238,9 @@ lessons, ratings); Firebase's own messages are never shown.
 Gated by `useIsAdmin()`, which simply **attempts to read `admin/config`** — only an admin can, per
 `firestore.rules`, so a successful read *is* the answer. There is no client-side list of admins.
 Shows daily counters, an account browser, moderation reports, deployment health
-(`/deploy-meta.json`) and the model comparison.
+(`/deploy-meta.json`) and the model comparison. Its Usage section also has a **Page help** table
+(questions, answered, people and credits used over a day, 7 and 30 days) from the Worker's staff-only
+`GET /free/help/stats`, which totals the ledger's `help:` holds; non-staff admins see a note instead.
 
 ## Conventions in this app
 

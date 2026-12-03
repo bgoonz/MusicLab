@@ -46,8 +46,8 @@ export function AccountButton() {
       </button>
       {open && (
         <div className={c("account-menu")} role="menu">
-          <strong>{user.name}</strong>
-          {user.email && <span className={c("muted small")}>{user.email}</span>}
+          <strong data-help-private>{user.name}</strong>
+          {user.email && <span className={c("muted small")} data-help-private>{user.email}</span>}
           <span className={c("muted small")}>Your tools are saved to your account.</span>
           <Link to="/settings" role="menuitem" onClick={() => setOpen(false)}>Settings</Link>
           {FEEDBACK_FORM && <Link to="/feedback" state={{ from: location.pathname }} role="menuitem" data-testid="account-feedback" onClick={() => setOpen(false)}>Send feedback</Link>}

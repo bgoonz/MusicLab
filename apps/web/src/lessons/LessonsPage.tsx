@@ -61,8 +61,8 @@ export function LessonsPage() {
             return (
               <Link key={lesson.id} to={`/lessons/${lesson.id}`} className={c("card")}>
                 <span className={c("card-category")}>{formatLessonDate(lesson.lessonDate)}</span>
-                <strong>{lesson.title}</strong>
-                <span className={c("card-description")}>{lesson.summary || lesson.notes.slice(0, 200)}</span>
+                <strong data-help-private>{lesson.title}</strong>
+                <span className={c("card-description")} data-help-private>{lesson.summary || lesson.notes.slice(0, 200)}</span>
                 <span className={c("card-meta")}>
                   {lesson.plan.length > 0 ? `${done} of ${lesson.plan.length} practiced` : lesson.cleaned ? "No practice plan" : "Not cleaned up yet"}
                 </span>

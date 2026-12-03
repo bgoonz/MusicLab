@@ -156,7 +156,7 @@ export function SettingsPage() {
               )
             ) : (
               <>
-                <div className={c("profile")}>
+                <div className={c("profile")} data-help-private>
                   {user.photoUrl && <img src={user.photoUrl} alt="" referrerPolicy="no-referrer" />}
                   <div>
                     <strong>{user.name}</strong>

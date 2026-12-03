@@ -227,7 +227,7 @@ export function BillingPanel() {
       <section className={c("billing-section")} aria-labelledby="activity-title">
         <h3 id="activity-title">{T.activity.title}</h3>
         {state && state.history.length > 0 ? (
-          <table className={c("billing-table")} data-testid="credits-history">
+          <table className={c("billing-table")} data-testid="credits-history" data-help-private>
             <thead><tr><th>{T.activity.columns.date}</th><th>{T.activity.columns.what}</th><th className={c("num")}>{T.activity.columns.credits}</th></tr></thead>
             <tbody>
               {state.history.map((entry) => (
@@ -250,13 +250,13 @@ export function BillingPanel() {
           {T.refunds.policy.map((line) => <li key={line}><Text>{line}</Text></li>)}
         </ul>
         {typeof refund === "object" ? (
-          <p className={c("billing-notice")} role="status" data-testid="refund-done">
+          <p className={c("billing-notice")} role="status" data-testid="refund-done" data-help-private>
             {refund.refundedCents > 0 && T.refunds.refunded(money(refund.refundedCents))}
             {refund.pendingMicro > 0 && T.refunds.pending(count(credits(refund.pendingMicro)))}
           </p>
         ) : balance > 0 && (
           <div className={c("billing-option")}>
-            <div>
+            <div data-help-private>
               <strong>{T.refunds.unused(count(credits(balance)))}</strong>
               <span className={c("muted small")}>{T.refunds.unusedValue(money(credits(balance)))}</span>
             </div>

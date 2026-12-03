@@ -53,7 +53,7 @@ export function parseNotes(source: string): Block[] {
 /** Lesson notes in light Markdown: headings, bullet and numbered lists, paragraphs and bold. */
 export function Notes({ source }: { source: string }) {
   return (
-    <div className={c("lesson-notes")} data-testid="lesson-notes">
+    <div className={c("lesson-notes")} data-testid="lesson-notes" data-help-private>
       {parseNotes(source).map((block, i) => {
         if (block.kind === "heading") {
           const Tag = `h${block.level}` as const;

@@ -3,9 +3,11 @@
 _Written 3 December 2026; the five decisions below were accepted the same day._
 
 **Status (3 December 2026):** steps 1–4 are built on branch `page-help`, behind the `help` feature flag
-(off). Not deployed. Still to do: step 5 (try with staff accounts on the live site, measure the cost per
-question, set the "few credits" wording, add the privacy policy sentence), the admin page's Page help
-counter, marking private areas with `data-help-private`, and part E (Show me already works for
+(off). Not deployed. The admin page's Page help counter and the `data-help-private` markers are built
+(task 33), and the privacy policy sentence is drafted as `PAGE_HELP_PRIVACY_DRAFT` in
+`apps/web/src/legal/messages.ts`, **waiting for the person's approval** (it isn't in the policy yet). Still
+to do: step 5 (try with staff accounts on the live site, measure the cost per question, set the "few
+credits" wording, put the approved privacy sentence in the policy), and part E (Show me already works for
 `[[show:N]]` in answers; it hasn't been tried against real answers). The 10-credit hold is
 `HELP_HOLD_USD = "0.0715"` because credits are 140 per dollar of model cost.
 

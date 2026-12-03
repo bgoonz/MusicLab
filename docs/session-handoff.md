@@ -74,8 +74,6 @@ _Who is changing what right now. One line per session; remove yours when you've 
 - **sdk-element-fixes** (task 31): `packages/sdk/src/ui` (staff, lanes), `REFERENCE.md`.
 - **worker-hardening** (task 32): `apps/worker/src` (`app.ts` TURN route, `ledger.ts`, `feedback.ts`), a new
   migration file (not applied).
-- **page-help-leftovers** (task 33): `apps/web/src/help`, sensitive pages' `data-help-private`, admin counter,
-  `legal/messages.ts` (draft sentence), `docs/code-architecture` (deferred Firestore).
 
 ## Open tasks
 
@@ -184,6 +182,34 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 3 December 2026 · Bryan / Mac, desktop app (page-help-leftovers, task 33)
+
+- On branch **`claude/page-help-leftovers-ad5663`** (not merged, pushed or deployed):
+  - **`data-help-private`** on the key field and saved key, Settings › Account (name, email, photo), the
+    account menu's name and email, credit history and refund amounts, lesson notes, transcripts, titles,
+    summaries and plan details, the lessons list's previews, live-lesson titles, names, invite link and
+    transcript, and the whole admin page. The reader (`help/snapshot.ts`) also skips dialogs inside a private
+    area and private labels, and **no longer leaks a field's text through a `<label>` that wraps it** (React
+    keeps a textarea's starting value as its text: a lesson plan item's "How" box would have been sent).
+    Tests: `help/private-areas.test.ts` (markers stay put) and `tests/e2e/help-snapshot.spec.ts` (the reader
+    in a browser), plus a lesson and Settings check in `help.spec.ts`.
+  - **Admin counter:** staff-only `GET /free/help/stats` (questions, answered, people, credits used over a day,
+    7 and 30 days; totals of `help:` holds, no uids) and a Page help table in the admin's Usage section.
+    **No migration** (the holds table already has it). Worker edits: that route beside `/free/help`, and one
+    new method at the end of `ledger.ts` (`prefixTotals`); worker-hardening is also in `ledger.ts`, so expect
+    a small merge there.
+  - ⚠️ **Privacy policy sentence: needs the person's approval.** Drafted as `PAGE_HELP_PRIVACY_DRAFT` in
+    `apps/web/src/legal/messages.ts`; it's **not in the policy** yet, so merging doesn't publish it. Once
+    approved: add it to Privacy › AI requests after the first paragraph and update `LEGAL_UPDATED`.
+  - **Architecture docs:** `06-web-app.md` gains deferred Firestore (`a38dfcc`: `loadDb`, account storage
+    before first render, `DatabaseRoute`) and the homepage text paint; flow 8 and the admin and page help
+    notes updated.
+- Checks: typecheck, 529 unit and 78 Worker tests. Playwright on 5353/5354 (the whole suite ran): 198 passed,
+  2 skipped; `public.spec.ts` posting and `models.spec.ts` failed as in any worktree without `.env.local`,
+  `community.spec.ts` failed once under load and passed on its rerun with the help specs (18/18).
+- Not verified: the admin Page help table in a browser (needs an admin and staff sign-in; the Worker route
+  is tested), and a live lesson room's outline (no two-account test).
 
 ### 3 December 2026 · Bryan / Mac, desktop app (coordinator, late: resume and delegate)
 

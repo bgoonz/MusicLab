@@ -22,7 +22,16 @@ export interface LegalDocument {
   footer: string;
 }
 
-export const LEGAL_INTRO = `Last updated ${LEGAL_UPDATED}. Plain-language summary: this is a music practice app. Your work stays yours, and we keep only what the app needs to work.`;
+/**
+ * DRAFT, waiting for the person's approval (task 33, docs/plans/page-help-chat.md): the privacy policy's
+ * sentence about page help. It isn't in the policy yet. Once approved, add it to PRIVACY's "AI requests"
+ * section after its first paragraph, update LEGAL_UPDATED, and delete this note; then it can be deployed
+ * (page help itself stays behind its `help` feature flag until it's switched on).
+ */
+export const PAGE_HELP_PRIVACY_DRAFT =
+  "When you ask page help (the **Ask about this page** box under a page's **?**) a question, your question, the earlier questions and answers in that conversation, and a text outline of the page you're on go to the Practice Lab server, which forwards them to OpenRouter like other AI requests. The outline is the page's visible text, such as its headings, buttons and messages. It leaves out what you've typed into fields, keys, email addresses, and private parts of the app such as lesson notes and transcripts, live lessons and billing details.";
+
+export const LEGAL_INTRO =`Last updated ${LEGAL_UPDATED}. Plain-language summary: this is a music practice app. Your work stays yours, and we keep only what the app needs to work.`;
 
 export const TERMS: LegalDocument = {
   meta: {

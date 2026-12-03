@@ -138,10 +138,10 @@ function LiveHome({ db, user }: { db: Firestore; user: AppUser }) {
               const other = room.hostId === user.id ? room.guestName : room.hostName;
               return (
                 <li key={room.id}>
-                  <Link to={`/live/${room.id}`}>{room.title}</Link>
+                  <Link to={`/live/${room.id}`}><span data-help-private>{room.title}</span></Link>
                   <span className={c("muted small")}>
                     {new Date(room.createdAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
-                    {other ? ` · with ${other}` : ""}
+                    {other ? <> · with <span data-help-private>{other}</span></> : ""}
                     {room.status === "open" ? " · open" : ""}
                     {` · deleted ${new Date(liveExpiry(room.createdAt)).toLocaleDateString(undefined, { month: "short", day: "numeric" })}`}
                   </span>

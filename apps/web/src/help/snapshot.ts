@@ -24,8 +24,12 @@ export interface OutlineHeader {
   aiOff: boolean;
 }
 
+/** Areas whose contents are never sent: keys, billing, lesson notes and transcripts, names, admin data. */
+export const PRIVATE = "[data-help-private]";
+/** Areas that aren't private but aren't part of the page either: the help panel and the tip. */
+const OWN = "[data-help-panel], [data-testid='page-tip']";
 /** Elements whose own text is never read, nor anything inside them. */
-const SKIP = "script, style, noscript, template, svg, [data-help-private], [data-help-panel], [data-testid='page-tip']";
+const SKIP = `script, style, noscript, template, svg, ${PRIVATE}, ${OWN}`;
 const CONTROL = "button, a[href], summary, input, select, textarea, [role='button'], [role='link'], [role='tab'], [role='switch'], [role='checkbox'], [role='menuitem'], [role='option']";
 const MESSAGE = "[role='alert'], [role='status'], .banner";
 const HEADING = /^H[1-6]$/;
@@ -91,11 +95,13 @@ export function readPage(doc: Document, header: OutlineHeader, tools: ToolHelpIn
     `Signed in: ${header.signedIn ? "yes" : "no"} · AI features: ${header.aiOff ? "off (No AI)" : "on"}`,
   ];
   const current = doc.querySelector("nav [aria-current='page']");
-  if (current) lines.push(`Sidebar: "${line(current.textContent ?? "")}" is selected.`);
+  if (current && !current.closest(PRIVATE)) lines.push(`Sidebar: "${line(current.textContent ?? "")}" is selected.`);
 
   const walker = new Outline(lines, refs);
   // Open dialogs and menus first: that's usually where someone is stuck.
-  const dialogs = [...doc.querySelectorAll("dialog[open], [role='dialog'], [role='alertdialog'], [role='menu']")].filter(visible);
+  // A dialog inside a private area (or inside the help panel) stays out, like the rest of that area.
+  const dialogs = [...doc.querySelectorAll("dialog[open], [role='dialog'], [role='alertdialog'], [role='menu']")]
+    .filter((dialog) => visible(dialog) && !dialog.closest(`${PRIVATE}, ${OWN}`));
   for (const dialog of dialogs) {
     lines.push("", `Open ${dialog.getAttribute("role") === "menu" ? "menu" : "dialog"}: ${line(name(dialog))}`);
     walker.walk(dialog);
@@ -216,11 +222,16 @@ function name(element: Element): string {
   if (aria) return aria;
   const labelledBy = element.getAttribute("aria-labelledby");
   if (labelledBy) {
-    const text = labelledBy.split(/\s+/).map((id) => element.ownerDocument.getElementById(id)?.textContent ?? "").join(" ").trim();
+    // A label kept in a private area (a lesson's title, say) isn't read through the control it names.
+    const text = labelledBy.split(/\s+/).map((id) => element.ownerDocument.getElementById(id)).filter((label) => label && !label.closest(PRIVATE))
+      .map((label) => textWithoutPrivate(label!)).join(" ").trim();
     if (text) return text;
   }
   if (element instanceof HTMLInputElement || element instanceof HTMLSelectElement || element instanceof HTMLTextAreaElement) {
-    const label = element.labels?.[0]?.textContent?.trim();
+    const labelElement = element.labels?.[0];
+    // A <label> wrapping its field would otherwise bring the field's text with it (React keeps a
+    // textarea's starting value as its text), so the fields inside a label are left out of its name.
+    const label = labelElement && !labelElement.closest(PRIVATE) ? textWithoutPrivate(labelElement, FIELDS).trim() : "";
     if (label) return label;
     return element.getAttribute("placeholder") ?? element.getAttribute("title") ?? element.name ?? "";
   }
@@ -228,10 +239,13 @@ function name(element: Element): string {
   return text || element.getAttribute("title") || "";
 }
 
-function textWithoutPrivate(element: Element): string {
-  if (!element.querySelector("[data-help-private]")) return element.textContent ?? "";
+const FIELDS = "textarea, select, input";
+
+function textWithoutPrivate(element: Element, alsoLeaveOut = ""): string {
+  const leaveOut = alsoLeaveOut ? `${PRIVATE}, ${alsoLeaveOut}` : PRIVATE;
+  if (!element.querySelector(leaveOut)) return element.textContent ?? "";
   const copy = element.cloneNode(true) as Element;
-  copy.querySelectorAll("[data-help-private]").forEach((e) => e.remove());
+  copy.querySelectorAll(leaveOut).forEach((e) => e.remove());
   return copy.textContent ?? "";
 }
 

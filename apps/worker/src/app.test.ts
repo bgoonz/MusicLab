@@ -571,11 +571,12 @@ describe("paid requests stay within bounds", () => {
 
 describe("page help (credits only)", () => {
   const HELP_ANSWER = "Press **Start the 10-minute warm-up**.";
-  const helpSetup = (options: { live?: boolean; paidChat?: ChatModel; dailyMax?: number } = {}) => {
+  const helpSetup = (options: { live?: boolean; paidChat?: ChatModel; dailyMax?: number; staff?: string[] } = {}) => {
     const ledger = new CreditLedger(d1());
     const base = readConfig({ FIREBASE_PROJECT_ID: "p" });
     const t = setup({
       ledger,
+      ...(options.staff ? { staff: options.staff } : {}),
       cost: 0.01,
       reply: HELP_ANSWER,
       ...(options.paidChat ? { paidChat: options.paidChat } : {}),
@@ -658,6 +659,32 @@ describe("page help (credits only)", () => {
     expect(third.json?.code).toBe("help_daily_limit");
     t.setClock(new Date("2026-12-06T12:00:01Z"));
     expect((await t.ask("a")).status).toBe(200);
+  });
+
+  it("counts questions and credits used for staff, with no accounts in it", async () => {
+    const t = helpSetup({ staff: ["bryan"] });
+    await t.ledger.credit({ uid: "a", kind: "grant", amountMicro: 1_000_000, now: 1 });
+    await t.ledger.credit({ uid: "b", kind: "grant", amountMicro: 1_000_000, now: 1 });
+    await t.ask("a");
+    await t.ask("a");
+    await t.ask("b");
+    // A build's hold isn't page help.
+    await t.ledger.hold({ id: "build-1", uid: "a", amountMicro: 100_000, now: Date.parse("2026-12-05T12:00:00Z") });
+
+    expect((await t.request("/free/help/stats", { user: "a" })).status).toBe(403);
+    expect((await t.request("/free/help/stats")).status).toBe(401);
+    const response = await t.request("/free/help/stats", { user: "bryan" });
+    expect(response.status).toBe(200);
+    const stats = (await response.json()) as { enabled: boolean; periods: { period: string; questions: number; answered: number; people: number; credits: number }[] };
+    // $0.01 a question, at the config's credits per dollar.
+    const credits = Math.round(0.03 * readConfig({ FIREBASE_PROJECT_ID: "p" }).billing.creditsPerUsd);
+    expect(stats.periods.find((p) => p.period === "day")).toEqual({ period: "day", days: 1, questions: 3, answered: 3, people: 2, credits });
+    expect(JSON.stringify(stats)).not.toMatch(/"a"|"b"|uid/);
+
+    // A week later they're out of the day's count, still in the month's.
+    t.setClock(new Date("2026-12-13T12:00:00Z"));
+    const later = (await (await t.request("/free/help/stats", { user: "bryan" })).json()) as typeof stats;
+    expect(later.periods.map((p) => p.questions)).toEqual([0, 0, 3]);
   });
 
   it("charges nothing when the paid key hits its limit", async () => {
