@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeTempoMap, passTempo, positionAt, resolveRange, tempoAt, ticksPerBar, ticksPerBeat, writtenTempo } from "./position";
+import { meterAt, meterSpans, normalizeTempoMap, passTempo, positionAt, readMeter, resolveRange, tempoAt, tickOfBar, ticksPerBar, ticksPerBeat, writtenTempo } from "./position";
 
 const PPQ = 192;
 const fourFour = { beats: 4, unit: 4 };
@@ -101,6 +101,59 @@ describe("tempo maps", () => {
     expect(writtenTempo({ bar: 8, beat: 0, pass: 2 }, { map, base: 100 })).toBe(120);
     expect(writtenTempo({ bar: 8, beat: 0, pass: 2 }, { map, base: 100, plan: { step: 5 } })).toBe(130);
     expect(writtenTempo({ bar: 3, beat: 0, pass: 1 }, { base: 100, plan: { passes: [80, 85] } })).toBe(85);
+  });
+});
+
+describe("meter changes in the tempo map", () => {
+  const threeFour = { beats: 3, unit: 4 };
+  const sixEight = { beats: 6, unit: 8 };
+  // 4/4 for bars 0–1, 3/4 for bars 2–3, 6/8 from bar 4, with a tempo change riding on bar 2.
+  const map = normalizeTempoMap([{ bar: 4, meter: [6, 8] }, { bar: 2, bpm: 90, meter: { beats: 3, unit: 4 } }]);
+  const spans = meterSpans(map, fourFour, PPQ);
+
+  it("checks meter marks: a bpm or a meter, meters start a bar", () => {
+    expect(map).toEqual([{ bar: 2, beat: 0, bpm: 90, meter: threeFour }, { bar: 4, beat: 0, meter: sixEight }]);
+    expect(() => normalizeTempoMap([{ bar: 1 }])).toThrow(/needs a bpm or a meter/);
+    expect(() => normalizeTempoMap([{ bar: 1, beat: 2, meter: [3, 4] }])).toThrow(/meter changes start a bar/);
+    expect(() => normalizeTempoMap([{ bar: 1, meter: [3, 5] }])).toThrow(/unit must be 1, 2, 4, 8 or 16/);
+    expect(readMeter([7, 8])).toEqual({ beats: 7, unit: 8 });
+    // A meter-only mark leaves the tempo alone.
+    expect(tempoAt(map, 5, 0, 100)).toBe(90);
+  });
+
+  it("works out where each meter starts, in ticks", () => {
+    expect(spans).toEqual([
+      { bar: 0, tick: 0, meter: fourFour },
+      { bar: 2, tick: 2 * 4 * PPQ, meter: threeFour },
+      { bar: 4, tick: 2 * 4 * PPQ + 2 * 3 * PPQ, meter: sixEight },
+    ]);
+    expect([0, 1, 2, 3, 4, 9].map((bar) => meterAt(spans, bar))).toEqual([fourFour, fourFour, threeFour, threeFour, sixEight, sixEight]);
+    expect(tickOfBar(spans, 5, PPQ)).toBe(14 * PPQ + 3 * PPQ);
+    // A bar-0 mark replaces the base meter; a mark repeating the meter in force adds nothing.
+    expect(meterSpans(normalizeTempoMap([{ bar: 0, meter: [3, 4] }, { bar: 2, meter: [3, 4] }]), fourFour, PPQ)).toEqual([{ bar: 0, tick: 0, meter: threeFour }]);
+  });
+
+  it("counts each bar and beat in its own meter, and says which beats are on the beat", () => {
+    const at = (ticks: number, stepTicks?: number) => positionAt(ticks, { ppq: PPQ, meter: fourFour, spans, stepTicks });
+    expect(at(8 * PPQ)).toMatchObject({ bar: 2, beat: 0, isDownbeat: true, meter: threeFour, onBeat: true });
+    expect(at(11 * PPQ)).toMatchObject({ bar: 3, beat: 0, isDownbeat: true });
+    expect(at(14 * PPQ)).toMatchObject({ bar: 4, beat: 0, isDownbeat: true, meter: sixEight });
+    expect(at(14 * PPQ + PPQ / 2)).toMatchObject({ bar: 4, beat: 1, onBeat: true }); // eighth-note beats
+    expect(at(17 * PPQ)).toMatchObject({ bar: 5, beat: 0, isDownbeat: true });
+    expect(at(PPQ / 2)).toMatchObject({ bar: 0, beat: 0, onBeat: false }); // an off-beat eighth in 4/4
+    // A count-in is in the first bar's meter.
+    expect(positionAt(0, { ppq: PPQ, meter: fourFour, spans, countInBars: 1 })).toMatchObject({ bar: -1, countingIn: true });
+    expect(positionAt(4 * PPQ, { ppq: PPQ, meter: fourFour, spans, countInBars: 1 })).toMatchObject({ bar: 0, countingIn: false });
+  });
+
+  it("measures ranges across meter changes", () => {
+    const range = resolveRange({ from: 1, bars: 3 }, PPQ, fourFour, spans);
+    expect(range).toEqual({ start: 4 * PPQ, length: 4 * PPQ + 3 * PPQ + 3 * PPQ, repeat: Infinity });
+    expect(resolveRange({ from: { bar: 2, beat: 2 }, beats: 1 }, PPQ, fourFour, spans).start).toBe(10 * PPQ);
+    expect(() => resolveRange({ from: { bar: 2, beat: 3 } }, PPQ, fourFour, spans)).toThrow(/from.beat must be 0 to 2/);
+    const looped = (ticks: number) => positionAt(ticks, { ppq: PPQ, meter: fourFour, spans, range });
+    expect(looped(4 * PPQ)).toMatchObject({ bar: 2, meter: threeFour });
+    expect(looped(10 * PPQ)).toMatchObject({ bar: 1, pass: 1, passStart: true, meter: fourFour });
   });
 });
 

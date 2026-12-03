@@ -13,7 +13,7 @@ own: the SDK pieces share one clock, one audio engine and one look, and they wor
 |---|---|---|
 | Musical time, tempo, count-ins, looping bars, tempo ramps | `lab.clock` | — |
 | Clicks, notes, chords, drums, drones, sampled instruments | `lab.sound` | — |
-| Rhythms, grooves, comping and melodies; backing parts and a band (walking bass, chord charts) | `lab.patterns`, `lab.parts`, `lab.band`, `lab.charts` | — |
+| Rhythms, grooves, comping and melodies; backing parts and a band (styles, walking bass, chord charts with per-section styles) | `lab.patterns`, `lab.parts`, `lab.band`, `lab.charts` | — |
 | Scales, chords, intervals, keys; guitar and keyboard voicings | `lab.theory`, `lab.voicings` | — |
 | Staff notation, an interactive score, random exercises | `lab.notation`, `<lab-score>`, `lab.random` | — |
 | Hearing the player: pitch, note attacks, level; MIDI keyboards | `lab.mic`, `lab.midi` | `"microphone"`, `"midi"` |
@@ -228,21 +228,22 @@ the `time` you are given, and do visual updates inside `ui()`.
 |---|---|
 | `lab.clock.bpm` | Get/set the written tempo (20–400). The clock plays it times `speed`. |
 | `lab.clock.speed` | Practice speed 0.25–2 (default 1): `0.7` plays every written tempo (bpm, tempo map, a range's tempo plan) at 70%. Show the player the effective BPM. |
-| `lab.clock.setTempoMap([{ bar, beat?, bpm }, …])` / `.tempoAt(bar, beat?)` | Written tempo changes through a piece, landing exactly on their beat (bars from 0). `null` removes it. Loops replay the marks in their range. |
+| `lab.clock.setTempoMap([{ bar, beat?, bpm?, meter? }, …])` / `.tempoAt(bar, beat?)` / `.meterAt(bar)` | Written tempo and time-signature changes through a piece, landing exactly on their beat (bars from 0). `meter` (`[3, 4]` or `{ beats, unit }`) starts a bar. `null` removes it. Loops replay the marks in their range. Below. |
 | `lab.clock.setBpm(bpm, time?)` | Set tempo; with `time` the change lands exactly on that beat. |
 | `lab.clock.rampTo(bpm, seconds)` | Glide the tempo. |
-| `lab.clock.setMeter(beats, unit = 4)` / `.meter` | Time signature, e.g. `setMeter(3)`, `setMeter(6, 8)`. |
+| `lab.clock.setMeter(beats, unit = 4)` / `.meter` | Time signature, e.g. `setMeter(3)`, `setMeter(6, 8)`; with meter marks in the tempo map, the meter before the first one. |
 | `lab.clock.swing` / `.setSwing(amount, "8n" \| "16n")` | Swing 0–1. |
 | `await lab.clock.start({ countIn })` | Start, optionally with N bars of count-in clicks. |
 | `lab.clock.stop()` / `.pause()` / `.toggle()` / `.running` | Transport control. |
-| `lab.clock.onBeat(cb, { duringCountIn })` | Call back on every beat. Returns a cancel function. |
-| `lab.clock.every(interval, cb)` | Call back every `"8n"`, `"16n"`, `"8t"`, `"1m"`, … |
+| `lab.clock.onBeat(cb, { duringCountIn })` | Call back on every beat of the bar's meter. Returns a cancel function. |
+| `lab.clock.every(interval, cb)` | Call back every `"8n"`, `"16n"`, `"8t"`, `"1m"` (each bar, in its own meter), … |
 | `lab.clock.on("start" \| "stop" \| "tempo" \| "meter", fn)` | Events. Returns an unsubscribe function. |
 | `lab.clock.position()` / `.now()` | Current position and the scheduler's audio time (runs slightly ahead of what is heard). |
 | `lab.clock.inputTime()` | Audio time of what the listener hears right now. Compare taps or key presses against callback `time` values to score timing. |
 | `lab.clock.setRange({ from, bars, repeat, tempo })` / `.range` | Play or loop a range of bars instead of from bar 0 (below). `setRange(null)` goes back to the whole piece. |
 
-The callback receives `{ time, bar, beat, step, bpm, writtenBpm, countingIn, isDownbeat, pass, passStart, ui }`.
+The callback receives `{ time, bar, beat, step, bpm, writtenBpm, meter, countingIn, isDownbeat, pass, passStart, ui }`
+(`meter` is this bar's `{ beats, unit }`).
 `bpm` is what's being played (use it for timing maths: `60 / bpm` seconds per beat);
 `writtenBpm` is the written tempo before the practice speed.
 `bar` is negative during a count-in. `step` is the subdivision index within the bar (0–15 for
@@ -254,6 +255,27 @@ lab.clock.onBeat(({ time, beat, ui }) => {
   ui(() => beats.highlight(beat));
 });
 ```
+
+### Meter changes
+
+A tempo map can change the time signature as well as the tempo, so a passage in 4/4 with a bar of 3/4
+counts, clicks and plays each bar in its own meter:
+
+```js
+lab.clock.setTempoMap([
+  { bar: 0, bpm: 96 },
+  { bar: 8, meter: [3, 4] },            // bar 8 on is in 3/4
+  { bar: 10, meter: [4, 4], bpm: 104 }, // back to 4/4, a little faster
+]);
+lab.clock.onBeat(({ time, beat, meter }) => lab.sound.click(time, { accent: beat === 0 }));
+lab.clock.meterAt(9);                   // { beats: 3, unit: 4 }
+```
+
+A meter mark always starts a bar (a `beat` other than 0 is an error); a mark may have `bpm`, `meter` or
+both. `onBeat`, `every("1m")`, ranges (`from`, `bars`), the count-in (in the first bar's meter),
+`nextDownbeat()` and `lab.band` all follow the changes, and `"meter"` fires as each one is heard.
+Other `every` intervals keep counting from bar 0. `lab.excerpt.tempoMap()` includes the excerpt's
+meter changes.
 
 ### Ranges and loops: `lab.clock.setRange`
 
@@ -337,12 +359,13 @@ and score. Events are `{ beat, duration?, velocity?, pitch?, drum?, chord? }` (b
 
 | Make | |
 |---|---|
-| `rhythm("x.x.X--.", { step, pitch?, drum?, chord? })` | `x` note, `X` accent, `.` rest, `-` holds; each character is `step` beats (default 0.25). |
+| `rhythm("x.x.X--.", { step, pitch?, drum?, chord? })` | `x` note, `X` accent, `g` ghost note, `.` rest, `-` holds; each character is `step` beats (default 0.25). |
 | `drums({ kick: "x...x...", snare: "..x...x." }, { step: 0.5 })` | A groove, one grid per drum. |
 | `melody(["C4", "E4", null, "G4"], { step: 0.5 })` | Notes in a row; `null` is a rest. |
 | `pattern(events, { beats })` | Anything else. `chord: true` means "the current chord" (comping). |
-| `grooves.rock` … `pop`, `ballad`, `swing`, `bossa`, `funk`, `"hip-hop"`, `samba`, `reggae`, `train`, `shuffle`, `"afro 6/8"`, `waltz` | One bar of drums: 4/4, except `waltz` (3 beats, for `setMeter(3)`); `shuffle` and `"afro 6/8"` are in triplets. |
-| `comping.sustain` … `pulse`, `charleston`, `"half notes"`, `anticipation`, `skank`, `bossa`, `shuffle`, `waltz` | One bar of chord rhythm (`skank`: 2 and 4; `waltz`: beats 2 and 3, 3/4). |
+| `grooves.rock` … `pop`, `ballad`, `swing`, `bossa`, `funk`, `"hip-hop"`, `samba`, `reggae`, `train`, `shuffle`, `"afro 6/8"`, `waltz`, `gospel`, `"12/8 blues"`, `motown`, `disco`, `"cha-cha"`, `"jazz waltz"` | One bar of drums: 4/4, except `waltz` and `"jazz waltz"` (3 beats, for `setMeter(3)`); `shuffle`, `"afro 6/8"`, `gospel` and `"12/8 blues"` are in triplets. |
+| `comping.sustain` … `pulse`, `charleston`, `"half notes"`, `anticipation`, `skank`, `bossa`, `shuffle`, `waltz`, `gospel`, `"12/8 blues"`, `offbeats`, `"cha-cha"`, `"jazz waltz"` | One bar of chord rhythm (`skank`: 2 and 4; `waltz`: beats 2 and 3, 3/4; `"jazz waltz"`: 1 and the off-beat of 2). |
+| `styles["medium swing"]` … `"jazz waltz"`, `bossa`, `samba`, `"cha-cha"`, `"afro 6/8"`, `gospel`, `"slow blues"`, `shuffle`, `rock`, `pop`, `ballad`, `funk`, `"hip-hop"`, `motown`, `disco`, `reggae`, `country`, `waltz` | `{ groove, comping, bass, beats }` that go together, for `lab.band({ style })`. |
 | `rhythms.tresillo` … `quarters`, `eighths`, `"son clave"`, `"rumba clave"`, `backbeat`, `offbeats` | Rhythm cells. |
 | `transposeChord("Dm7", 2)` | `"Em7"` (keeps quality and slash bass). |
 
@@ -381,23 +404,38 @@ start of the next pass in a range), so the band drops out and comes back in time
 ```js
 const band = lab.band({
   chords: ["Dm7", "G7", "Cmaj7", "Cmaj7"], barsPerChord: 1,
-  groove: "swing",            // a name from lab.patterns.grooves, a pattern, or "off"
+  style: "medium swing",      // a name from lab.patterns.styles: groove, comping and bass together
+  groove: "swing",            // a name from lab.patterns.grooves, a pattern, or "off" (wins over the style)
   comping: "charleston",      // a name from lab.patterns.comping, a pattern, or "off"
   bass: true, click: false, instrument: "piano", bassInstrument: "acoustic-bass", crash: true,
 });
 band.set({ groove: "bossa" });            // change anything; applies from the next beat
 band.parts.drums.mute();                  // the drums drop out at the next downbeat
 band.chordAt(bar, beat);                  // the chord at a bar (and beat)
+band.sectionAt(bar); band.styleAt(bar);   // the chart section, and what plays there
 band.remove();                            // take the band off the clock
 ```
 
-`bass: "walking"` plays a walking line, one note a beat: the root, chord tones, then a half-step
-approach into the next chord (`true` or `"roots"` plays roots on 1 and 3). Instead of `chords`, give
-a **chord chart** with several chords in a bar, repeats and endings:
+`bass: "walking"` plays a walking line, one note a beat: the root, then a way through the chord's
+tones, its scale (Dorian on minor chords, Mixolydian on dominants, …) or chromatic steps, and an
+approach into the next chord from a half step below or above, or from its fifth (`true` or `"roots"`
+plays roots on 1 and 3). The line changes shape from bar to bar. Instead of
+`chords`, give a **chord chart** with several chords in a bar, repeats and endings, and change the
+style per **section** (by the chart's `[A]` names):
 
 ```js
-lab.band({ chart: "[A] |: Dm7 | G7 | 1. Cmaj7 | A7 :| 2. Cmaj7 / / C7 |", bass: "walking", groove: "swing" });
+lab.band({
+  chart: "[A] |: Dm7 | G7 | 1. Cmaj7 | A7 :| 2. Cmaj7 / / C7 | [B] Fmaj7 | Bb7 | Em7 | A7 |",
+  style: "medium swing",
+  sections: { B: { style: "bossa" } },    // anything a section leaves out comes from the band's own
+});
 ```
+
+A section's settings (`style`, `groove`, `comping`, `bass`, `instrument`, `bassInstrument`) apply from
+its first bar until the next `[mark]`, with a crash where the style changes. A section name the chart
+doesn't have throws a RangeError naming the ones it has; `set({ chart })` checks them again (pass
+`sections: null` to drop them). With meter changes in the tempo map, the band plays each bar in its
+meter and fits a chart bar's chords to it.
 
 ## `lab.charts`: chord charts
 
@@ -665,7 +703,7 @@ the start of the passage. Ties are already joined; notes that start together are
 | `bars`, `length` | Number of measures; total length in quarters |
 | `toAbc({ rhythmOnly, from, to, clef })` | ABC for `<lab-score abc>` or `lab.notation.render`: one ABC note per excerpt note, so `<lab-score>` note indexes match `notes` indexes. `rhythmOnly` puts every note on one line |
 | `expected({ start, bpm, from, to, pass })` | Expected notes for `lab.score.match` (`id` = index in `notes`, `bar` = measure index, `pitch` = top note) |
-| `tempoMap()` | The marked tempos for `lab.clock.setTempoMap(...)` |
+| `tempoMap()` | The marked tempos, and any time-signature changes, for `lab.clock.setTempoMap(...)` |
 
 ```js
 if (lab.excerpt) {

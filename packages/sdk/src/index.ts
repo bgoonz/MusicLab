@@ -26,7 +26,7 @@ import { createMic } from "./input/mic";
 import { createMidi } from "./input/midi";
 import { notation } from "./notation";
 import { createBand, createParts } from "./parts";
-import { COMPING, GROOVES, RHYTHMS, drums, melody, pattern, rhythm, transposeChord } from "./patterns";
+import { COMPING, GROOVES, RHYTHMS, STYLES, drums, melody, pattern, rhythm, transposeChord } from "./patterns";
 import { random } from "./random";
 import { STANDARD_TUNING, chordParts, guitar, keyboard, keyboardVoicings, movement, nearest, voiceLead } from "./voicings";
 import { createSound } from "./sound";
@@ -46,7 +46,7 @@ export { SAMPLED_INSTRUMENTS, DRUM_KIT } from "./sound-catalog";
 export { positionAt } from "./position";
 export type { Mic, TimedPitch } from "./input/mic";
 export type { Band, BandOptions, Part, Parts } from "./parts";
-export type { Pattern, PatternEvent, TimedEvent } from "./patterns";
+export type { Pattern, PatternEvent, Style, TimedEvent } from "./patterns";
 export type { GuitarOptions, GuitarShape, KeyboardOptions } from "./voicings";
 export type { Midi, TimedMidiNote } from "./input/midi";
 export type { Onset, PitchReading, TimingResult } from "./input/analysis";
@@ -140,7 +140,7 @@ function createLab(host: LabHost) {
      */
     patterns: Object.freeze({
       pattern, rhythm, drums, melody, transposeChord,
-      grooves: GROOVES, comping: COMPING, rhythms: RHYTHMS,
+      grooves: GROOVES, comping: COMPING, rhythms: RHYTHMS, styles: STYLES,
     }),
     /** Instrument voicings: keyboard inversions, guitar shapes, smooth voice leading. See REFERENCE.md. */
     voicings: Object.freeze({ keyboard, keyboardVoicings, guitar, voiceLead, nearest, movement, chordParts, STANDARD_TUNING }),

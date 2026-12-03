@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { Note } from "tonal";
-import { walkingBass } from "./bass";
+import { Chord, Note } from "tonal";
+import { chordScale, walkingBass } from "./bass";
 
 const names = (line: number[]) => line.map((m) => Note.pitchClass(Note.fromMidi(m)));
 
@@ -36,5 +36,60 @@ describe("walking bass", () => {
     expect(walkingBass("C", "F", { beats: 2 })).toHaveLength(2);
     expect(names(walkingBass("C/E", "F"))[0]).toBe("E");
     expect(walkingBass("Q7", "C")).toEqual([]);
+  });
+
+  it("walks through scale tones and chromatic steps, not only chord tones", () => {
+    const chords = ["Dm7", "G7", "Cmaj7", "A7", "Dm7", "G7", "C6", "C6"];
+    let previous: number | undefined;
+    const outside = new Set<string>();
+    chords.forEach((chord, bar) => {
+      const line = walkingBass(chord, chords[(bar + 1) % chords.length]!, { bar, previous });
+      const tones = Chord.get(chord).notes.map((n) => Note.chroma(n));
+      for (const note of line.slice(1, -1)) if (!tones.includes(note % 12)) outside.add(`${chord}:${names([note])[0]}`);
+      previous = line.at(-1);
+    });
+    expect(outside.size).toBeGreaterThan(2);
+    // G7 in bar 1 steps up its scale: G A B, then a half step above C.
+    expect(names(walkingBass("G7", "Cmaj7", { bar: 1, previous: 42 }))).toEqual(["G", "A", "B", "Db"]);
+  });
+
+  it("approaches from the next chord's fifth every fourth bar", () => {
+    const line = walkingBass("A7", "Dm7", { bar: 3 });
+    expect(names(line).at(-1)).toBe("A");
+  });
+
+  it("moves smoothly: no repeated notes, and at most a fourth between beats on a common progression", () => {
+    const chords = ["Cmaj7", "Am7", "Dm7", "G7", "Em7", "A7", "Dm7", "G7", "Fmaj7", "Bb7", "Em7b5", "A7b9"];
+    let previous: number | undefined;
+    chords.forEach((chord, bar) => {
+      const line = walkingBass(chord, chords[(bar + 1) % chords.length]!, { bar, previous });
+      for (let i = 1; i < line.length; i++) {
+        expect(line[i]).not.toBe(line[i - 1]);
+        expect(Math.abs(line[i]! - line[i - 1]!)).toBeLessThanOrEqual(5);
+      }
+      previous = line.at(-1);
+    });
+  });
+
+  it("can keep to chord tones only", () => {
+    const chords = ["Dm7", "G7", "Cmaj7", "A7"];
+    chords.forEach((chord, bar) => {
+      const line = walkingBass(chord, chords[(bar + 1) % chords.length]!, { bar, chordTonesOnly: true });
+      const tones = Chord.get(chord).notes.map((n) => Note.chroma(n));
+      for (const note of line.slice(0, -1)) expect(tones).toContain(note % 12);
+    });
+  });
+});
+
+describe("chord scales", () => {
+  it("picks the scale a bass player walks for each chord quality", () => {
+    expect(chordScale("Cmaj7")).toEqual([0, 2, 4, 5, 7, 9, 11]); // Ionian
+    expect(chordScale("C7")).toEqual([0, 2, 4, 5, 7, 9, 10]); // Mixolydian
+    expect(chordScale("Cm7")).toEqual([0, 2, 3, 5, 7, 9, 10]); // Dorian
+    expect(chordScale("Cm7b5")).toEqual([0, 1, 3, 5, 6, 8, 10]); // Locrian
+    expect(chordScale("Cdim7")).toEqual([0, 2, 3, 5, 6, 8, 9]);
+    expect(chordScale("C7b9")).toContain(1);
+    expect(chordScale("Cmaj7#11")).toContain(6);
+    expect(chordScale("Q7")).toEqual([]);
   });
 });

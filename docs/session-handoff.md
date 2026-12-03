@@ -97,9 +97,6 @@ _Who is changing what right now. One line per session; remove yours when you've 
   - **Then told to stop:** commit what's finished (or as WIP, or describe precisely what's half-done), replace
     their In flight line on their branch with where they stopped (branch, commit, done, left, not verified),
     add a short Log entry, commit it, and end their turn.
-- **backing-styles** (task 26, resumed): `packages/sdk` (`patterns.ts`, `bass.ts`, `charts.ts`, `parts.ts`,
-  `clock.ts`, `position.ts`), `REFERENCE.md`, the timing proposal. Earlier partial work: uncommitted in
-  `.claude/worktrees/mobile-perf-followups-6d580f` (branch `claude/backing-styles-c44f29`).
 - **file-export** (task 27, resumed, then 29): `packages/protocol`, `packages/sdk` (`lab.export`, `notation.toMidi`,
   WAV, `lab.review`), `apps/web/src/sandbox`, `ToolFrame.tsx`, permission badges, `REFERENCE.md`, `prompt.ts`.
   Earlier partial work: uncommitted in `.claude/worktrees/file-export-c50a9c`.
@@ -218,6 +215,19 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 3 December 2026 · Bryan / Mac, desktop app (backing-styles, task 26)
+
+- Task 26 done on `claude/backing-styles-resume-0f1033` (`5fc03fa`, rebased on `4e6faf1`), SDK only, **not merged
+  or deployed**. Tempo-map marks take a `meter`, and beats, bars, ranges, the count-in and `lab.band` follow it
+  (`lab.clock.meterAt`, `meter` in callbacks; `lab.excerpt.tempoMap()` carries meter changes); brought over from
+  the stopped session's uncommitted work in `mobile-perf-followups-6d580f`, which can now be discarded.
+- New grooves (gospel, 12/8 blues, motown, disco, cha-cha, jazz waltz), comping to match, ghost notes (`g`),
+  19 named styles (`lab.band({ style })`), per-section styles (`lab.band({ chart, sections })`), and walking bass
+  through scale tones and chromatic steps with half-step or fifth approaches. REFERENCE and the timing proposal updated.
+- Checked: typecheck, `npx vitest run` (521), Playwright timing, templates and sandbox on 5313/5314 (100 passed).
+- **Not verified: nobody has listened to the new grooves, comping or bass lines.** The tests check which drums
+  and notes are scheduled, not how they sound. Worth a listen before deploying.
 
 ### 3 December 2026 · Bryan / Mac, desktop app (coordinator, late: resume and delegate)
 

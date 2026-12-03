@@ -148,8 +148,8 @@ export function pattern(events: readonly PatternEvent[], options: { beats?: numb
 }
 
 /**
- * A rhythm from a grid string: "x" a note, "X" an accent, "." a rest, "-" holds the previous
- * note; spaces and "|" are ignored. Each character is `step` beats (default 0.25, a sixteenth).
+ * A rhythm from a grid string: "x" a note, "X" an accent, "g" a ghost note (very soft), "." a rest,
+ * "-" holds the previous note; spaces and "|" are ignored. Each character is `step` beats (default 0.25, a sixteenth).
  * rhythm("x.x.X--.") → hits on 0, 0.5 and 1 (held for 0.75).
  */
 export function rhythm(grid: string, options: { step?: number; pitch?: string | number; drum?: string; chord?: string | true } = {}): Pattern {
@@ -157,9 +157,9 @@ export function rhythm(grid: string, options: { step?: number; pitch?: string | 
   const cells = [...grid.replace(/[\s|]/g, "")];
   const events: PatternEvent[] = [];
   cells.forEach((cell, i) => {
-    if (cell === "x" || cell === "X") {
+    if (cell === "x" || cell === "X" || cell === "g") {
       events.push({
-        beat: i * step, duration: step, velocity: cell === "X" ? 1 : 0.7,
+        beat: i * step, duration: step, velocity: cell === "X" ? 1 : cell === "g" ? 0.3 : 0.7,
         ...(options.pitch !== undefined ? { pitch: options.pitch } : {}),
         ...(options.drum ? { drum: options.drum } : {}),
         ...(options.chord !== undefined ? { chord: options.chord } : {}),
@@ -167,7 +167,7 @@ export function rhythm(grid: string, options: { step?: number; pitch?: string | 
     } else if (cell === "-" && events.length) {
       events[events.length - 1]!.duration! += step;
     } else if (cell !== "." && cell !== "-") {
-      throw new RangeError(`rhythm: unknown character "${cell}" (use x X . -)`);
+      throw new RangeError(`rhythm: unknown character "${cell}" (use x X g . -)`);
     }
   });
   return pattern(events, { beats: cells.length * step });
@@ -192,7 +192,10 @@ export function melody(notes: readonly (string | number | null)[], options: { st
 
 const T = 1 / 3; // a triplet eighth
 
-/** One bar of drums by groove name: 4/4 unless noted ("waltz" is 3/4; "shuffle" and "afro 6/8" are in triplets). */
+/**
+ * One bar of drums by groove name: 4/4 unless noted ("waltz" and "jazz waltz" are 3/4; "shuffle",
+ * "afro 6/8", "gospel" and "12/8 blues" are in triplets).
+ */
 export const GROOVES: Record<string, Pattern> = {
   rock: drums({ kick: "x...x...", snare: "..x...x.", hat: "xxxxxxxx" }, { step: 0.5 }),
   pop: drums({ kick: "x..xx...", snare: "..x...x.", hat: "xxxxxxx.", openhat: ".......x" }, { step: 0.5 }),
@@ -207,6 +210,18 @@ export const GROOVES: Record<string, Pattern> = {
   samba: drums({ kick: "x..xx..xx..xx..x", rim: "x.x..x.x..x.x..x", shaker: "xxxxxxxxxxxxxxxx" }, { step: 0.25 }),
   reggae: drums({ kick: "....x...", rim: "....x...", hat: ".x.x.x.x" }, { step: 0.5 }),
   train: drums({ kick: "x.......x.......", snare: "xxxxXxxxxxxxXxxx" }, { step: 0.25 }),
+  /** A slow 12/8 gospel feel: triplet hats, backbeat with ghost notes, the kick pushing into beat 3. */
+  gospel: drums({ kick: "x....xx.....", snare: "..gX.g..gX.g", hat: "xxxxxxxxxxxx" }, { step: T }),
+  /** Slow blues in 12/8: ride triplets, kick on 1 and 3, snare on 2 and 4. */
+  "12/8 blues": drums({ ride: "xxxxxxxxxxxx", kick: "x.....x.....", snare: "...x.....x..", "pedal-hat": "...x.....x.." }, { step: T }),
+  /** Snare and tambourine on every beat, the backbeat louder. */
+  motown: drums({ kick: "x..xx..x", snare: "x.X.x.X.", tambourine: "x.X.x.X.", hat: "xxxxxxxx" }, { step: 0.5 }),
+  /** Four on the floor with the open hat on the off-beats. */
+  disco: drums({ kick: "x.x.x.x.", snare: "..x...x.", hat: "x.x.x.x.", openhat: ".x.x.x.x" }, { step: 0.5 }),
+  /** Cowbell quarters and the "cha-cha" on 4 and its off-beat. */
+  "cha-cha": drums({ cowbell: "x.x.x.x.", kick: "x...x...", "tom-low": "......xx", shaker: "xxxxxxxx" }, { step: 0.5 }),
+  /** 3/4 jazz: ride on 1, 2 and its off-beat, 3; hi-hat on 2. */
+  "jazz waltz": drums({ ride: "x.xxx.", "pedal-hat": "..x...", kick: "x....." }, { step: 0.5 }),
 };
 
 /** One bar of 4/4 comping rhythms for "the current chord". */
@@ -223,6 +238,48 @@ export const COMPING: Record<string, Pattern> = {
   shuffle: rhythm("X-xx-xx-xx-x", { step: T, chord: true }),
   /** 3/4: the band's bass takes beat 1, chords on 2 and 3 ("oom-pah-pah"). */
   waltz: rhythm(".xx", { step: 1, chord: true }),
+  /** 12/8 gospel piano: triplet chords with the backbeat leaning in. */
+  gospel: rhythm("X.xX.xx.xX.x", { step: T, chord: true }),
+  /** Slow blues: soft chords on every triplet, beats 2 and 4 louder. */
+  "12/8 blues": rhythm("xxxXxxxxxXxx", { step: T, chord: true }),
+  /** Every off-beat eighth (disco, ska). */
+  offbeats: rhythm(".x.x.x.x", { step: 0.5, chord: true }),
+  /** Cha-cha piano: 1, 2, 3, 4 and the off-beat of 4. */
+  "cha-cha": rhythm("x.x.x.xx", { step: 0.5, chord: true }),
+  /** 3/4 jazz: beat 1, then the off-beat of 2. */
+  "jazz waltz": rhythm("X--x..", { step: 0.5, chord: true }),
+};
+
+/** A named band style: a groove, comping and bass that go together (lab.band({ style })). */
+export interface Style {
+  groove: string;
+  comping: string;
+  bass: "roots" | "walking";
+  /** Beats in the bar the style is written for (set lab.clock.setMeter to match). */
+  beats: number;
+}
+
+/** Styles for lab.band({ style }), each a groove, comping and bass from the lists above. */
+export const STYLES: Record<string, Style> = {
+  "medium swing": { groove: "swing", comping: "charleston", bass: "walking", beats: 4 },
+  "jazz waltz": { groove: "jazz waltz", comping: "jazz waltz", bass: "walking", beats: 3 },
+  bossa: { groove: "bossa", comping: "bossa", bass: "roots", beats: 4 },
+  samba: { groove: "samba", comping: "anticipation", bass: "roots", beats: 4 },
+  "cha-cha": { groove: "cha-cha", comping: "cha-cha", bass: "roots", beats: 4 },
+  "afro 6/8": { groove: "afro 6/8", comping: "sustain", bass: "roots", beats: 4 },
+  gospel: { groove: "gospel", comping: "gospel", bass: "roots", beats: 4 },
+  "slow blues": { groove: "12/8 blues", comping: "12/8 blues", bass: "roots", beats: 4 },
+  shuffle: { groove: "shuffle", comping: "shuffle", bass: "walking", beats: 4 },
+  rock: { groove: "rock", comping: "pulse", bass: "roots", beats: 4 },
+  pop: { groove: "pop", comping: "anticipation", bass: "roots", beats: 4 },
+  ballad: { groove: "ballad", comping: "sustain", bass: "roots", beats: 4 },
+  funk: { groove: "funk", comping: "anticipation", bass: "roots", beats: 4 },
+  "hip-hop": { groove: "hip-hop", comping: "half notes", bass: "roots", beats: 4 },
+  motown: { groove: "motown", comping: "pulse", bass: "roots", beats: 4 },
+  disco: { groove: "disco", comping: "offbeats", bass: "roots", beats: 4 },
+  reggae: { groove: "reggae", comping: "skank", bass: "roots", beats: 4 },
+  country: { groove: "train", comping: "half notes", bass: "roots", beats: 4 },
+  waltz: { groove: "waltz", comping: "waltz", bass: "roots", beats: 3 },
 };
 
 /** Rhythm cells for reading drills, one bar of 4/4 each. */

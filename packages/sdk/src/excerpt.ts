@@ -156,7 +156,11 @@ export function excerptExpected(excerpt: Excerpt, options: { start: number; bpm:
   }]);
 }
 
-/** The marked tempos as a tempo map for lab.clock.setTempoMap (bars from 0, beats in the meter's unit). */
+/**
+ * The marked tempos and time signatures as a tempo map for lab.clock.setTempoMap (bars from 0, beats
+ * in the meter's unit). When the meter changes, every change is a mark (the first bar's included), so
+ * the clock counts each bar in its own meter.
+ */
 export function excerptTempoMap(excerpt: Excerpt): TempoMark[] {
   const marks: TempoMark[] = excerpt.tempo ? [{ bar: 0, beat: 0, bpm: excerpt.tempo }] : [];
   for (const mark of excerpt.tempoMarks) {
@@ -164,6 +168,17 @@ export function excerptTempoMap(excerpt: Excerpt): TempoMark[] {
     const measure = excerpt.measures[Math.max(0, bar)]!;
     const beat = Math.floor(((mark.start - measure.start) * measure.meter.unit) / 4 + 1e-6);
     marks.push({ bar: Math.max(0, bar), beat, bpm: Math.max(20, Math.min(400, mark.bpm)) });
+  }
+  const same = (a: { beats: number; unit: number }, b: { beats: number; unit: number }) => a.beats === b.beats && a.unit === b.unit;
+  const changes = excerpt.measures.flatMap((measure, bar) => (bar === 0 || !same(measure.meter, excerpt.measures[bar - 1]!.meter) ? [bar] : []));
+  if (changes.length > 1) {
+    for (const bar of changes) {
+      const { beats, unit } = excerpt.measures[bar]!.meter;
+      const onBar = marks.find((mark) => mark.bar === bar && (mark.beat ?? 0) === 0);
+      if (onBar) onBar.meter = { beats, unit };
+      else marks.push({ bar, beat: 0, meter: { beats, unit } });
+    }
+    marks.sort((a, b) => a.bar - b.bar || (a.beat ?? 0) - (b.beat ?? 0));
   }
   return marks;
 }
