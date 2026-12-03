@@ -1,6 +1,6 @@
 import { checkApiKey } from "@practice-lab/generator";
 import type { FreeOffer, FreeStatus, ServerStatus } from "@practice-lab/protocol";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { maskKey } from "../services/secrets";
 import { FreeAiNote } from "./free-ai";
 import { classes } from "./classes";
@@ -28,6 +28,14 @@ export function KeySettings({ savedKey, server, freeMessage, free, freeOffer, on
   const [draft, setDraft] = useState("");
   const [message, setMessage] = useState<{ tone: "good" | "bad" | "info"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+
+  // As a dialog, Escape closes it like the ✕ and a click outside do.
+  useEffect(() => {
+    if (inline || !onClose) return;
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [inline, onClose]);
 
   async function test(key: string) {
     setBusy(true);

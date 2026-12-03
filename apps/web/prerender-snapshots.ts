@@ -5,7 +5,7 @@
  * Opens the built app in headless Chromium, renders each public page the way a visitor's browser
  * would, and saves the result as that page's HTML, so search engines and link previews get the real
  * text and links before any JavaScript runs (static pre-rendering: the search benefit of server
- * rendering without a server). It covers the home page, About, the guides, Terms, Privacy, the Community list and
+ * rendering without a server). It covers the home page, About, the guides, Terms, Privacy, the Templates and Community lists and
  * every built-in tool's practice page, and every published community tool.
  *
  * It also writes the shells the hosting rewrites serve (firebase.json):
@@ -62,6 +62,7 @@ const PAGES: { path: string; image?: string; jsonLd?: (meta: { title: string; de
   })),
   { path: "/terms" },
   { path: "/privacy" },
+  { path: "/templates", jsonLd: ({ title, description, url }) => ({ "@context": "https://schema.org", "@type": "CollectionPage", name: title, description, url }) },
   { path: "/community", jsonLd: ({ title, description, url }) => ({ "@context": "https://schema.org", "@type": "CollectionPage", name: title, description, url }) },
   // One page per built-in tool, with its own share image.
   ...PRACTICE_PAGES.map((p) => ({ path: `/practice/${p.slug}`, image: `${site}/social/${p.socialImage ?? `${p.slug}.png`}`, jsonLd: () => practiceJsonLd(p, site) })),

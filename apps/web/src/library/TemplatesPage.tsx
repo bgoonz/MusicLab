@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
+import { usePageMeta } from "../app/page-meta";
 import { useServices } from "../app/services";
 import { useUserSettings } from "../app/settings";
 import { lastOpened } from "../services/recent";
@@ -38,6 +39,7 @@ export function TemplatesPage() {
   const [query, setQuery] = useState(() => params.get("q") ?? "");
   const opened = useMemo(() => lastOpened(user.id), [user.id]);
   const cardsClass = settings.compactLibrary ? "cards compact" : "cards";
+  usePageMeta("Practice tool templates | Practice Lab", `All ${TEMPLATES.length} ready-made practice tools: metronomes, ear training, rhythm, sight-reading and theory. Use one as it is or customize it.`);
 
   const shownGroups = GROUPS.map((group) => ({
     ...group,

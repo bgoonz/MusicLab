@@ -92,7 +92,7 @@ export function GoodToKnow() {
       <h2 id="notes-title">Good to know</h2>
       <ul>
         <li>
-          Without an account everything is kept in this browser. <strong>Sign in</strong> to keep it in your account, use it on
+          Without an account everything is kept in this browser. <strong>Sign in</strong> (bottom of the sidebar) to keep it in your account, use it on
           other devices, publish to the community and have live lessons.
         </li>
         <li>

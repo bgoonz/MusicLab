@@ -13,16 +13,18 @@ Sources: [Apple design report](../ideation/reports/Apple%20intuitive%20design%20
 Fixes 1, 2 and 4 are in [Workshop and AI generation](workshop-and-ai-generation.md); 5 and 6 are in
 [practice planning](practice-planning-and-progress.md). The rest:
 
-- **Stale help text and the `/templates` 404** (A, fix 3; H): `/templates` returns a 404 with "Not
-  found" before the app loads (not pre-rendered); the Library tip still says tools are "beside the box";
-  Guides should say "Sign in (bottom of the sidebar)". Keep a short glossary (tool, template, routine,
-  drill, session) and an end-to-end check that Guides wording matches the sidebar.
+- **Stale help text and the `/templates` 404** (A, fix 3; H): **shipped 3 December** (branch
+  `claude/project-thread-3m8n5d`): `/templates` is pre-rendered with its own title and is in the sitemap; the
+  Library tip says "below the box"; Guides' Good to know says "Sign in (bottom of the sidebar)". Still open:
+  a short glossary (tool, template, routine, drill, session) and an end-to-end check that Guides wording
+  matches the sidebar.
 - **One quiet "saved on this device" status** (A, fix 7) instead of repeated "Sign in to keep…" notes;
   ask once, at the first saved tool or finished routine.
 - **Ask for the mic and calibrate only when it matters** (A, fix 8): no calibration bar by default; one
   sentence of purpose with the browser prompt; a calibration tip only in timing tools, or when the
   latency reading suggests it.
-- **Escape closes the OpenRouter key guide** when it opens from a signed-out Build (H).
+- **Escape closes the OpenRouter key guide** when it opens from a signed-out Build (H): **shipped 3 December**
+  (same branch); the generate e2e test checks it and that the typed request is kept.
 
 ## Larger changes (A, bets)
 

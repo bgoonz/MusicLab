@@ -29,7 +29,7 @@ The site is verified in Google Search Console with the HTML-file method (verifie
 Every public page is pre-rendered at build time, so search engines and link previews get its title,
 description, canonical link, share image, structured data and text before any JavaScript runs:
 
-- `/`, `/about`, `/terms`, `/privacy`, `/community`, one `/practice/{slug}` page per built-in tool
+- `/`, `/about`, `/terms`, `/privacy`, `/templates`, `/community`, one `/practice/{slug}` page per built-in tool
   (copy in `apps/web/src/library/seo.ts`, WebApplication and BreadcrumbList structured data) and
   every published community tool (`/community/{id}`): rendered from the real app in headless Chromium
   by `apps/web/prerender-snapshots.ts`, which `scripts/build-prod.mjs` runs after the build, so the

@@ -115,7 +115,7 @@ Two steps, deliberately separated:
    the bundle is written emits `sitemap.xml` (with `<lastmod>` from the last git commit that
    touched each page's sources) and `robots.txt`.
 2. **`prerender-snapshots.ts`** — runs *after* the build, in headless Chromium, and saves the real
-   rendered HTML for `/`, `/about`, `/terms`, `/privacy`, `/community`, every `/practice/{slug}`,
+   rendered HTML for `/`, `/about`, `/terms`, `/privacy`, `/templates`, `/community`, every `/practice/{slug}`,
    and every published community tool (read from Firestore at build time).
 
 Step 2 exists because the app uses CSS Modules with hashed class names: rendering from the real

@@ -26,7 +26,7 @@ Keep it short: replace stale lines instead of adding to them, and trim log entri
 
 ## Current state
 
-_Last updated: 2 December 2026._
+_Last updated: 3 December 2026._
 
 - **Free AI is capped at $10/month** (owner's money, decided 2 December) on its own OpenRouter key ("MusicLab",
   $15/month limit); paid AI runs on a separate key (`OPENROUTER_PAID_KEY`). ⚠️ the paid key "MusicLabPaidAutoTopUp" (`OPENROUTER_PAID_KEY`) has a **$300 total** limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
@@ -114,6 +114,19 @@ In rough order. Mark one as yours in **In flight** before starting it.
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 3 December 2026 · Bryan / cloud session (easy fixes from the docs)
+
+- Branch `claude/project-thread-3m8n5d`, opened as a pull request against `main`; not merged or deployed.
+- Deleted the 32 stray "… 2"/"… 3" copies and the four temporary `scripts/.*.mjs` files that `91cf676` committed.
+- Apple report fix 3: `/templates` is pre-rendered (title "Practice tool templates | Practice Lab",
+  `CollectionPage` data) and in the sitemap, so it no longer answers 404; Library tip says "below the box";
+  Guides' Good to know says where Sign in is. Escape now closes the OpenRouter key dialog.
+- Checks: typecheck, 351 unit, 70 Worker; generate, guidance, library and public Playwright specs 21/22. The one
+  failure (`public.spec.ts` "Sign in to post") fails the same way on unchanged `main` in a cloud container
+  without Firebase settings. A production build plus `prerender-snapshots.ts` wrote `templates/index.html`.
+- Tried `npm audit fix` for the roadmap's dependency item: it fixed nothing (the advisories need `firebase-tools`
+  or other parents to move) and only churned the lock file, so it was left out.
 
 ### 2 December 2026 · Bryan / Mac, Codex desktop (AI ribbon footer)
 

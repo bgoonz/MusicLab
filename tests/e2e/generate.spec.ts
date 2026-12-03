@@ -42,6 +42,9 @@ test("asks for a key when neither the browser nor the server has one", async ({ 
   await expect(page.getByTestId("ai-create")).toBeDisabled();
   await page.getByTestId("ai-key").click();
   await expect(page.getByRole("dialog", { name: "OpenRouter API key" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: "OpenRouter API key" })).toBeHidden();
+  await expect(page.getByTestId("ai-prompt")).toHaveValue("a tapping game");
 });
 
 test("generates through the server, then repairs a tool that fails on load", async ({ page }) => {
