@@ -164,7 +164,6 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
       data-testid="tool-frame"
       style={contentHeight ? ({ "--content-height": `${contentHeight}px` } as CSSProperties) : undefined}
     >
-      {tool.manifest.permissions.includes("microphone") && !failure && <MicTiming controller={getController} timing={judgesTiming(tool.html)} listening={listening.microphone} />}
       {mediaOffer && !failure && (
         <MediaPanel offer={mediaOffer.offer} mode={mediaOffer.mode} commands={mediaCommands}
           onState={(state) => { setPlaying("media", state.playing); controller.current?.sendMediaState(state); }}
@@ -176,6 +175,8 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
           onClose={() => { setVideo(null); setPlaying("video", false); }} />
       )}
       <div ref={container} className={c("tool-frame-host")} />
+      {/* Under the tool, so the tip appearing (once the mic opens) never moves what's being clicked. */}
+      {tool.manifest.permissions.includes("microphone") && !failure && <MicTiming controller={getController} timing={judgesTiming(tool.html)} listening={listening.microphone} />}
       {(listening.microphone || listening.midi) && !failure && (
         // Drawn by the app, outside the sandbox, so a tool can't hide that it's listening.
         <div className={c("listening")} role="status" data-testid="listening">

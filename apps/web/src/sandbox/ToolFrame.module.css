@@ -55,5 +55,3 @@
 .media-wave svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: color-mix(in srgb, var(--ink) 35%, transparent); }
 .media-range { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--accent) 22%, transparent); border-inline: 2px solid var(--accent); pointer-events: none; }
 .media-head { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--ink); pointer-events: none; }
-/* While the one-time calibration tip shows, the listening badge joins the flow above it instead of covering its buttons. */
-.tool-frame:has([data-testid="mic-timing"]) .listening { position: static; order: -1; align-self: flex-end; margin: 8px 10px; }
