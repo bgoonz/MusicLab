@@ -57,8 +57,14 @@ STRIPE_TAX = "true"
 # Require a Firebase App Check token on paid requests and checkout (decision 15: before billing goes
 # live). Needs the app built with VITE_APP_CHECK_SITE_KEY (reCAPTCHA Enterprise); see docs/features/credits.md.
 APP_CHECK = "false"
-# The Firebase project's number (Project settings > General), for checking App Check tokens.
-# APP_CHECK_PROJECT_NUMBER = ""
+# The Firebase project's number (Project settings > General), for checking App Check tokens. Not
+# secret. With APP_CHECK off, tokens are not required.
+APP_CHECK_PROJECT_NUMBER = "138237056136"
+# OpenRouter credit (GET /free/upstream, the admin page): at UPSTREAM_LOW_USD the admin page warns,
+# at UPSTREAM_STOP_USD paid AI pauses. Keep OpenRouter's auto top-up threshold above the low level,
+# so paid AI pauses only if a top-up fails.
+UPSTREAM_LOW_USD = "20"
+UPSTREAM_STOP_USD = "5"
 
 [[d1_databases]]
 binding = "DB"

@@ -55,8 +55,7 @@ _Last updated: 2 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Bryan / Mac, desktop app (payments go-live session): `scripts/build-prod.mjs`, `deploy.json`,
-  `apps/worker/wrangler.toml` (App Check, billing settings), `docs/features/credits.md`.
+- (none)
 
 ## Open tasks
 
@@ -72,9 +71,12 @@ In rough order. Mark one as yours in **In flight** before starting it.
    connect directly can't use the paid relay yet.
 5. **Benchmark the new models** (Amazon Ergo, Kimi K3.1 Pro, GLM 5.3 Prime, Grok 4.7, Gemini 4 Argon) with
    `npm run bench`; it spends real OpenRouter money, so ask first.
-6. **Going live with payments:** the checklist in [credits.md](features/credits.md#going-live-with-payments)
-   (live Stripe keys and webhook, live Stripe Tax registrations, App Check, then `BILLING_LIVE = "true"`).
-   Stripe also showed "Payouts paused: a required task is past due"; the person should clear that.
+6. **Going live with payments** (the person said go, 2 December): checklist in
+   [credits.md](features/credits.md#going-live-with-payments). Waiting on the person: clear Stripe's "Payouts
+   paused" task, live Stripe Tax registrations, a live webhook and the two live Stripe secrets, the App Check
+   reCAPTCHA Enterprise site key (goes in `deploy.json` `appCheckSiteKey`), OpenRouter auto top-up (threshold
+   above $20) and the management key (task 3). Then: deploy the app, test-mode checkout with App Check, set
+   `APP_CHECK = "true"`, switch to live keys, `BILLING_LIVE = "true"`, one real $5 purchase and refund (ask first).
 7. **Search discoverability** (planned, not started; the person wants it later): the site is indexed but
    ranks below other "Practice Lab" products and has no `www` address. Plan and checklist:
    [roadmap phase 22](roadmap.md#phase-22--search-discoverability).
@@ -109,6 +111,17 @@ In rough order. Mark one as yours in **In flight** before starting it.
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 2 December 2026 · Bryan / Mac, desktop app (payments go-live session)
+
+- Started going live with Stripe. App Check was already built into the app and Worker; the production
+  build now passes `deploy.json` `appCheckSiteKey` as `VITE_APP_CHECK_SITE_KEY` (empty until the person
+  creates the key), and `APP_CHECK_PROJECT_NUMBER` is set. `UPSTREAM_LOW_USD`/`UPSTREAM_STOP_USD` now spelled
+  out in `wrangler.toml` (same values, 20 and 5).
+- Decided: OpenRouter is funded by its own auto top-up, not by the Worker buying credit per pack (its
+  machine-payment API would put a spending key in the Worker). Recorded in credits.md.
+- Checks: 68 Worker tests, typecheck, wrangler dry run. Nothing deployed; `BILLING_LIVE` and `APP_CHECK`
+  still `false`. Not tested: App Check in a browser (no site key yet).
 
 ### 2 December 2026 · Bryan / Mac, desktop app (sidebar session)
 

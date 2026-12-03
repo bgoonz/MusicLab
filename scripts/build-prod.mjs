@@ -38,6 +38,9 @@ if (which === "all" || which === "app") {
     VITE_FREE_API: config.freeApi ?? "",
     VITE_CF_ANALYTICS_TOKEN: config.cloudflareAnalyticsToken ?? "",
     ...(config.firebaseMeasurementId ? { VITE_FIREBASE_MEASUREMENT_ID: config.firebaseMeasurementId } : {}),
+    // Firebase App Check's reCAPTCHA Enterprise site key (public). The Worker needs its tokens on
+    // checkout and paid requests once APP_CHECK is "true" in apps/worker/wrangler.toml.
+    ...(config.appCheckSiteKey ? { VITE_APP_CHECK_SITE_KEY: config.appCheckSiteKey } : {}),
   });
   // Render the public pages in headless Chromium so search engines get their text without
   // JavaScript, and write the shells firebase.json serves (shell.html, app.html, 404.html).
