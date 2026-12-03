@@ -61,6 +61,9 @@ _Last updated: 3 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- Bryan / Mac, desktop app (architecture docs, task 28): `docs/code-architecture/`; own worktree, branch
+  `claude/arch-docs-dec3-11eeda`.
+
 
 
 
