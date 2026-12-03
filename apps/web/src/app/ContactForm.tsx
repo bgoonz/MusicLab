@@ -22,11 +22,15 @@ interface ContactFormProps {
   sent: ReactNode;
   /** Also file the message (never the email) as a public GitHub issue, so requests become a work queue. */
   fileIssue?: boolean;
+  /** Text the message box starts with. */
+  initialMessage?: string;
+  /** Extra fields for the email only (never the public issue), e.g. the account to credit. */
+  extra?: Record<string, string>;
 }
 
 /** A message (and optional reply email) sent straight to the maintainer through Formspree. */
-export function ContactForm({ subject, page = "", intro, messageLabel = "Message", sendLabel = "Send", sent, fileIssue = false }: ContactFormProps) {
-  const [message, setMessage] = useState("");
+export function ContactForm({ subject, page = "", intro, messageLabel = "Message", sendLabel = "Send", sent, fileIssue = false, initialMessage = "", extra = {} }: ContactFormProps) {
+  const [message, setMessage] = useState(initialMessage);
   const [email, setEmail] = useState("");
   const [state, setState] = useState<SendState>({ kind: "idle" });
 
@@ -38,7 +42,7 @@ export function ContactForm({ subject, page = "", intro, messageLabel = "Message
       const response = await fetch(`https://formspree.io/f/${encodeURIComponent(FEEDBACK_FORM)}`, {
         method: "POST",
         headers: { Accept: "application/json", "Content-Type": "application/json" },
-        body: JSON.stringify({ message: message.trim(), ...(email.trim() ? { email: email.trim() } : {}), page, _subject: subject }),
+        body: JSON.stringify({ message: message.trim(), ...(email.trim() ? { email: email.trim() } : {}), ...extra, page, _subject: subject }),
       });
       if (!response.ok) {
         const body = (await response.json().catch(() => null)) as { errors?: { message: string }[] } | null;

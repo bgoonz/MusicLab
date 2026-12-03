@@ -1,4 +1,5 @@
 import {
+  OpenRouterError,
   digestLesson,
   failureMessage,
   generateTool,
@@ -96,6 +97,17 @@ const REFUSALS: Record<FreeRefusal, { status: 401 | 403 | 409 | 503; message: (d
       `Other new users have used up this month's free AI budget. It comes back on ${new Date(resetsAt).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" })}; until then you can add your own OpenRouter key.`,
   },
 };
+
+/**
+ * A paid request blocked by an OpenRouter spending limit (Practice Lab's own key ran out or hit its
+ * cap). The app answers `paid_limit` with an offer to refund unused credits or report it for a reward.
+ */
+const PAID_LIMIT = "Practice Lab is still in testing, so its AI spending has set limits, and paid AI just reached one. This request didn't use any of your credits. You can get your unused credits refunded, or report it and we'll add $5 of credits to your account.";
+
+/** OpenRouter refusing for money reasons: out of credit (402) or the key's spending limit (403). */
+function isSpendingLimit(error: unknown) {
+  return error instanceof OpenRouterError && (error.status === 402 || error.status === 403);
+}
 
 const APP_CHECK_FAILED = "This request couldn't be confirmed as coming from the Practice Lab app. Reload the page and try again.";
 
@@ -471,7 +483,7 @@ export function createFreeApp(deps: FreeAppDeps) {
     const uid = c.get("uid");
     if (!(await appChecked(c))) return c.json({ error: APP_CHECK_FAILED, code: "app_check" }, 403);
     if ((await deps.upstream?.())?.level === "out") {
-      return c.json({ error: "Paid AI is paused for a moment while Practice Lab's AI credit is topped up. Your credits are safe; try again later, or use your own OpenRouter key.", code: "upstream_out" }, 503);
+      return c.json({ error: PAID_LIMIT, code: "paid_limit" }, 503);
     }
     const holdId = newId();
     const holdMicro = toMicro(config.billing.holdUsd);
@@ -486,7 +498,7 @@ export function createFreeApp(deps: FreeAppDeps) {
     c.header("X-Paid", "1");
     return respond(c, tier, work, failure, holdMicro, async (outcome, costMicro) => {
       await ledger.settle({ id: holdId, costMicro, upstreamMicro: costMicro, ok: outcome.ok, now: now().getTime() });
-    }, { stopAtUsd: config.billing.holdUsd / 2, maxTokens: config.billing.paidMaxTokens }, deps.paidChat ?? deps.chat);
+    }, { stopAtUsd: config.billing.holdUsd / 2, maxTokens: config.billing.paidMaxTokens }, deps.paidChat ?? deps.chat, true);
   }
 
   /** Stream the work's events, then settle what it cost however it ended. */
@@ -499,6 +511,7 @@ export function createFreeApp(deps: FreeAppDeps) {
     settle: (outcome: { ok: boolean; title?: string; error?: string; outputHash?: string }, costMicro: number) => Promise<unknown>,
     limits?: { stopAtUsd: number; maxTokens: number },
     upstreamChat: ChatModel = deps.chat,
+    paid = false,
   ) {
     c.header("X-Free-Model", tier.model);
     const { model: chat, totals } = metered(upstreamChat, limits);
@@ -513,9 +526,10 @@ export function createFreeApp(deps: FreeAppDeps) {
         const { title, outputHash } = await work(tier, chat, controller.signal, send);
         outcome = { ok: true, title, outputHash };
       } catch (error) {
-        const message = failureMessage(error, failure);
+        const limited = paid && isSpendingLimit(error);
+        const message = limited ? PAID_LIMIT : failureMessage(error, failure);
         outcome = { ok: false, error: message };
-        if (!controller.signal.aborted) await send({ type: "error", message } as unknown as E);
+        if (!controller.signal.aborted) await send({ type: "error", message, ...(limited ? { code: "paid_limit" } : {}) } as unknown as E);
       } finally {
         // Charge what OpenRouter reported; if a call's cost is unknown, charge the whole reservation.
         const costMicro = totals.unknown ? Math.max(reserveMicro, toMicro(totals.costUsd)) : toMicro(totals.costUsd);

@@ -36,6 +36,8 @@ import { usePageMeta } from "./page-meta";
 import { classes } from "./classes";
 import styles from "./App.module.css";
 import { UpdateBanner } from "./UpdateBanner";
+import { PaidLimitNotice } from "./PaidLimitNotice";
+import { AiOffRibbon } from "./AiOffRibbon";
 import { AnnouncementBanner } from "./AnnouncementBanner";
 import { PageTip } from "./PageTip";
 
@@ -129,6 +131,8 @@ export function App({ platform }: { platform: Platform }) {
                 <Route path="/templates/:file/edit" element={<WorkshopPage />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
+              <PaidLimitNotice />
+              <AiOffRibbon />
               <Footer />
               </div>
             </div>

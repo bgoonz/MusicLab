@@ -1,0 +1,42 @@
+/*
+ * A diagonal band across the bottom-right corner. The band's centre sits --d along the diagonal from
+ * the corner; the inner edge of the band is then 2 × (--d − half its height) long, which must fit the
+ * label and switch. The box only clips the band's ends; only the band itself takes clicks.
+ */
+.corner {
+  --d: 58px;      /* band centre's distance from the corner, along the diagonal */
+  --h: 18px;      /* band thickness */
+  --len: 170px;   /* band length (its ends are clipped by the box) */
+  position: fixed; right: 0; bottom: 0; width: 100px; height: 100px;
+  overflow: hidden; pointer-events: none; z-index: 1000;
+}
+
+.ribbon {
+  pointer-events: auto;
+  position: absolute;
+  /* Centre at (d/√2, d/√2) from the bottom-right corner. */
+  right: calc(var(--d) * 0.7071 - var(--len) / 2);
+  bottom: calc(var(--d) * 0.7071 - var(--h) / 2);
+  width: var(--len); height: var(--h);
+  transform: rotate(-45deg);
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 0; border: 0; border-radius: 0;
+  background: var(--highlight, #ffc24b); color: #1b1b1f;
+  font-family: inherit; font-size: 10px; font-weight: 700; line-height: 1; letter-spacing: 0.02em; white-space: nowrap;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.25);
+  cursor: pointer; opacity: 0.92;
+}
+.ribbon:hover, .ribbon:focus-visible { opacity: 1; }
+.ribbon:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+.switch { position: relative; flex: none; width: 20px; height: 11px; border-radius: 6px; background: rgb(0 0 0 / 0.3); transition: background 0.15s; }
+.switch.on { background: #1b1b1f; }
+.knob { position: absolute; top: 1.5px; left: 1.5px; width: 8px; height: 8px; border-radius: 50%; background: #fff; transition: transform 0.15s; }
+.switch.on .knob { transform: translateX(9px); background: var(--highlight, #ffc24b); }
+
+@media (max-width: 720px) {
+  .corner { --d: 52px; --h: 16px; --len: 150px; width: 90px; height: 90px; }
+  .ribbon { font-size: 9px; }
+}
+@media print { .corner { display: none; } }
+@media (prefers-reduced-motion: reduce) { .switch, .knob { transition: none; } }

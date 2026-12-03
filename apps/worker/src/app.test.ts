@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ChatModel, CompletionRequest } from "@practice-lab/generator";
 import type { FreeStatus, GenerateEvent } from "@practice-lab/protocol";
+import { OpenRouterError } from "@practice-lab/generator";
 import { createFreeApp } from "./app";
 import { budgetPeriod, parseTiers, readConfig, tierFor, type FreeConfig } from "./config";
 import { FreeStore, RUN_TIMEOUT_MS } from "./store";
@@ -547,6 +548,16 @@ describe("paid requests stay within bounds", () => {
     await free.build("ann");
     expect(free.calls).toHaveLength(1);
     expect(paidCalls).toHaveLength(1);
+  });
+
+  it("tells a paying customer when an OpenRouter spending limit blocks the request, and charges nothing", async () => {
+    const limited: ChatModel = { complete: async () => { throw new OpenRouterError("Key limit exceeded", 403); } };
+    const t = paidSetup(0.1, undefined, limited);
+    await t.ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
+    const result = await t.build("a");
+    expect(result.events?.at(-1)).toMatchObject({ type: "error", code: "paid_limit" });
+    expect(JSON.stringify(result.events)).toContain("still in testing");
+    expect((await t.ledger.balance("a")).balanceMicro).toBe(5_000_000);
   });
 
   it("runs one paid request at a time per account", async () => {

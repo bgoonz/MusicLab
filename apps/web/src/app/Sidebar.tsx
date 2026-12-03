@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router";
 import { useIsAdmin } from "../admin/access";
 import { AccountButton } from "./Account";
+import { FEEDBACK_FORM } from "./ContactForm";
 import { classes } from "./classes";
 import { isHiddenPath, useHiddenPaths } from "./features";
 import { Icon, type IconName } from "./icons";
@@ -100,6 +101,12 @@ export function Sidebar() {
           </div>
         </nav>
         <div className={c("bottom")}>
+          {FEEDBACK_FORM && (
+            <NavLink to="/feedback" state={{ from: location.pathname }} className={c("nav-link")} data-testid="sidebar-feedback">
+              <Icon name="feedback" />
+              <span>Feedback</span>
+            </NavLink>
+          )}
           <button type="button" className={c("nav-link")} onClick={cycle} title="Switch between light, dark and your system's setting">
             <Icon name="theme" />
             <span>Theme: {mode === "system" ? "Auto" : mode === "dark" ? "Dark" : "Light"}</span>

@@ -73,7 +73,20 @@ paying customers. So:
 - Later, with sales data: let the free pool grow with revenue (e.g. $10 + a share of last month's markup), and
   consider paying OpenRouter from the Stripe balance (Stripe Issuing card on auto top-up).
 
-## Going live with payments
+## When paid AI hits a spending limit (2 December 2026)
+
+If a paid request is blocked by an OpenRouter limit (the paid key is out of credit or past its limit,
+HTTP 402/403, or the Worker's credit check says `out`), the Worker answers with code **`paid_limit`** and
+says Practice Lab is still in testing with set spending limits; the request uses no credits. The app
+(`PaidLimitNotice.tsx`, triggered from `services/paid-limit.ts`) then offers:
+
+- **Refund unused credits:** the normal automatic refund (`POST /free/credits/refund`).
+- **Report it, get $5 of credits:** opens `/feedback` with a reward form whose email (Formspree, subject
+  "paid AI limit report ($5 reward)") carries the account id. It isn't filed as a public issue. The owner
+  grants the reward by hand, once per report:
+  `node scripts/grant-credits.mjs <account-id> 500 "Reward: paid AI limit report"` (asks before writing to
+  the live ledger; a grant isn't refundable).
+
 
 **Done 2 December 2026:** all steps below, live keys in, `BILLING_LIVE = "true"`, a real $5 purchase and refund checked.
 

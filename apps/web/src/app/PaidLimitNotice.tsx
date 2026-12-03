@@ -1,0 +1,78 @@
+import { useEffect, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router";
+import { onPaidLimit } from "../services/paid-limit";
+import { classes } from "./classes";
+import { requestCreditRefund } from "./Credits";
+import { useServices } from "./services";
+import styles from "./ConfirmDialog.module.css";
+
+const c = classes(styles);
+
+/** The feedback page's topic for reporting a paid spending limit (it asks for the $5 reward). */
+export const PAID_LIMIT_TOPIC = "paid-limit";
+
+type RefundState = { kind: "idle" } | { kind: "busy" } | { kind: "done"; text: string } | { kind: "error"; text: string };
+
+/**
+ * Shown when a paid AI request was blocked by one of Practice Lab's spending limits (the Worker's
+ * `paid_limit`): explains that the app is in testing, and offers a refund of unused credits or a
+ * $5 credit reward for reporting it through the feedback form.
+ */
+export function PaidLimitNotice() {
+  const [message, setMessage] = useState<string | null>(null);
+  useEffect(() => onPaidLimit(setMessage), []);
+  return message ? <Notice message={message} onClose={() => setMessage(null)} /> : null;
+}
+
+function Notice({ message, onClose }: { message: string; onClose: () => void }) {
+  const { auth } = useServices();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const ref = useRef<HTMLDialogElement>(null);
+  const [refund, setRefund] = useState<RefundState>({ kind: "idle" });
+
+  useEffect(() => {
+    const dialog = ref.current;
+    if (dialog && !dialog.open) dialog.showModal();
+    return () => { if (dialog?.open) dialog.close(); };
+  }, []);
+
+  async function askRefund() {
+    setRefund({ kind: "busy" });
+    const result = await requestCreditRefund(await auth.idToken().catch(() => null), "requested", "Paid AI spending limit").catch(() => null);
+    if (!result) {
+      setRefund({ kind: "error", text: "Couldn't refund right now. Try again from Settings › Plan & billing, or report it below." });
+    } else if (result.refundedCents > 0) {
+      setRefund({ kind: "done", text: `Refunded $${(result.refundedCents / 100).toFixed(2)} to your card. Banks usually show it within 5–10 business days.` });
+    } else if (result.pendingMicro > 0) {
+      setRefund({ kind: "done", text: "Your refund is on its way; we'll finish it by hand within a few days." });
+    } else {
+      setRefund({ kind: "done", text: "You don't have any unused purchased credits to refund." });
+    }
+  }
+
+  function report() {
+    onClose();
+    navigate("/feedback", { state: { from: location.pathname, topic: PAID_LIMIT_TOPIC } });
+  }
+
+  return (
+    <dialog ref={ref} className={c("confirm-dialog")} aria-labelledby="paid-limit-title" data-testid="paid-limit" onCancel={(event) => { event.preventDefault(); onClose(); }}>
+      <h2 id="paid-limit-title">Paid AI reached a limit</h2>
+      <div className={c("confirm-body")}>
+        <p>{message}</p>
+        <p><strong>Get a refund:</strong> your unused purchased credits go straight back to your card, sales tax included.</p>
+        <p><strong>Or report it:</strong> tell us what you were doing, and we'll add <strong>$5 of credits</strong> (500) to your account once we've read it.</p>
+        {refund.kind === "done" && <p role="status" data-testid="paid-limit-refunded">{refund.text}</p>}
+        {refund.kind === "error" && <p role="alert">{refund.text}</p>}
+      </div>
+      <div className={c("row confirm-actions")}>
+        <button type="button" onClick={onClose}>Close</button>
+        <button type="button" data-testid="paid-limit-refund" disabled={refund.kind === "busy" || refund.kind === "done"} onClick={() => void askRefund()}>
+          {refund.kind === "busy" ? "Refunding…" : "Refund unused credits"}
+        </button>
+        <button type="button" className={c("primary")} data-testid="paid-limit-report" onClick={report}>Report it, get $5 of credits</button>
+      </div>
+    </dialog>
+  );
+}

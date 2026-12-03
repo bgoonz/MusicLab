@@ -33,6 +33,7 @@ const PATHS = {
   upload: "M12 15V4M7 9l5-5 5 5M4 15v5h16v-5",
   link: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",
   flag: "M5 21V4h11l-2 4 2 4H5",
+  feedback: "M4 5h16v11H9l-5 4zM8 9h8M8 12h5",
   templates: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
 } as const;
 

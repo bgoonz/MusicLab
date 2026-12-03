@@ -1,3 +1,4 @@
+import { serverError } from "./paid-limit";
 import { appCheckHeaders } from "./app-check";
 import {
   createOpenRouterModel,
@@ -71,8 +72,8 @@ async function postStream<E extends { type: string }, R>(
 ): Promise<R> {
   const response = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body), signal });
   if (!response.ok || !response.body) {
-    const error = (await response.json().catch(() => null)) as { error?: string } | null;
-    throw new Error(error?.error ?? `The server couldn't do that (${response.status}).`);
+    const error = (await response.json().catch(() => null)) as { error?: string; code?: string } | null;
+    throw serverError(error?.error ?? `The server couldn't do that (${response.status}).`, error?.code);
   }
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = "";
@@ -86,7 +87,10 @@ async function postStream<E extends { type: string }, R>(
       const event = JSON.parse(line) as E;
       const result = done(event);
       if (result !== undefined) return result;
-      if (event.type === "error") throw new Error((event as unknown as { message: string }).message);
+      if (event.type === "error") {
+        const failed = event as unknown as { message: string; code?: string };
+        throw serverError(failed.message, failed.code);
+      }
       onEvent(event);
     }
     if (ended) throw new Error("The server ended the response early.");
