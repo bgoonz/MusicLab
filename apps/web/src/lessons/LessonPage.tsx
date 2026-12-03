@@ -257,7 +257,7 @@ export function LessonPage() {
                 </div>
               </li>
             ) : (
-              <li key={item.id} className={c(`plan-item${item.done ? " done" : ""}`)}>
+              <li key={item.id} className={c("plan-item")}>
                 <label className={c("plan-check")}>
                   <input
                     type="checkbox"
