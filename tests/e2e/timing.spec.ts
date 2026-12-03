@@ -250,3 +250,30 @@ test("<lab-score> knows its notes' timing, follows the clock, takes clicks on me
   await sandbox.evaluate("document.getElementById('score').clear(); lab.clock.bpm = 60; lab.clock.start()");
   await expect(frame.locator(".lab-score-active").first()).toBeVisible({ timeout: 4_000 });
 });
+
+test("<lab-score> can hide the bar being played and lay the music out on one scrolling line", async ({ page }) => {
+  await runTool(page, toolFile("score-display", `
+    <lab-score id="score" clock hide="current" layout="line" style="width: 320px"
+      abc="X:1&#10;M:4/4&#10;L:1/4&#10;K:C&#10;C D E F | G A B c |&#10;d c B A | G F E D | C4 |]"></lab-score>`));
+  const frame = toolFrame(page);
+  const sandbox = page.frames().find((f) => f.url().includes("/run"))!;
+  await expect(frame.locator("lab-score svg")).toBeVisible();
+  await expect.poll(() => sandbox.evaluate("document.getElementById('score').measures")).toBe(5);
+  // Two lines of ABC drawn as one line, wider than the score, so it scrolls.
+  await expect(frame.locator("lab-score .abcjs-l1")).toHaveCount(0);
+  expect(await sandbox.evaluate("(() => { const s = document.getElementById('score'); return s.scrollWidth > s.clientWidth + 100; })()")).toBe(true);
+  await expect(frame.locator("lab-score .lab-score-hidden")).toHaveCount(0);
+
+  // Playing hides the measure being played, and only that one.
+  const hiddenMeasures = `[...new Set([...document.querySelectorAll("#score .lab-score-hidden")].map((e) => /abcjs-mm(\\d+)/.exec(e.getAttribute("class"))[1]))].join(",")`;
+  await sandbox.evaluate("lab.clock.bpm = 160; lab.clock.start()");
+  await expect.poll(() => sandbox.evaluate(hiddenMeasures), { timeout: 6_000 }).toMatch(/^\d$/);
+  // "played" hides everything up to the bar being played.
+  await sandbox.evaluate("document.getElementById('score').setAttribute('hide', 'played')");
+  await expect.poll(() => sandbox.evaluate(hiddenMeasures), { timeout: 6_000 }).toMatch(/^0,1,2/);
+  // The line has scrolled to follow the playhead.
+  expect(await sandbox.evaluate("document.getElementById('score').scrollLeft")).toBeGreaterThan(0);
+  // Stopping shows everything again.
+  await sandbox.evaluate("lab.clock.stop()");
+  await expect(frame.locator("lab-score .lab-score-hidden")).toHaveCount(0);
+});

@@ -172,6 +172,9 @@ lab-score .lab-score-bad, lab-score .lab-score-bad * { fill: var(--lab-bad); }
 lab-score .lab-score-hint, lab-score .lab-score-hint * { fill: var(--lab-muted); }
 lab-score[selectable] svg { cursor: pointer; }
 lab-score .lab-score-in-selection, lab-score .lab-score-in-selection * { fill: var(--lab-accent); opacity: 0.75; }
+lab-score .lab-score-hidden { visibility: hidden; }
+lab-score[layout="line"] { overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; }
+lab-score[layout="line"] > div { width: max-content; }
 
 /* lab-tuner */
 lab-tuner { display: grid; justify-items: center; gap: 10px; width: 100%; max-width: 460px; margin: 0 auto; --cents: 0; --zone: 10; }

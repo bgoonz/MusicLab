@@ -56,10 +56,12 @@ Guitar Pro files; MuseScore and Hookpad play every part.
 ### 5. Score display options (5 surveyed tools)
 
 - **Hide the bar being played:** Read Ahead hides the current bar so the reader looks ahead.
-  `<lab-score hide="current" | "played">`.
+  `<lab-score hide="current" | "played">`. **Built 3 December, not deployed.**
 - **Finger numbers and hands:** Flowkey and Synthesia show fingering and mute one hand.
   Fingerings from MusicXML into `lab.excerpt.notes[].finger`; per-hand parts from proposal 4.
 - **One-line view:** MuseScore's horizontal scroll for small screens. `<lab-score layout="line">`.
+  **Built 3 December, not deployed** (scrolls with the playhead; scores with several voices keep
+  their lines).
 - **Irrational meters** such as 4/5 (PolyNome): the clock and notation take whole-number denominators
   of 2. Low demand; keep open.
 - **Alto and tenor clefs:** **shipped 3 December**: tenor, percussion and `treble-8` (guitar)
