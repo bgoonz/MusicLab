@@ -37,10 +37,16 @@ interface AiBarProps {
   onModelChange: (model: string) => void;
   onEffortChange: (effort: Effort) => void;
   onOpenKey: () => void;
+  /** Build or Change pressed while nothing can run AI: ask for it (the sign-in card or the key dialog). The prompt stays. */
+  onNeedAi?: () => void;
+  /** Credits users pick a quality, not a model: "standard" or "best" (null hides the choice). */
+  quality?: { value: Quality | null; onChange: (quality: Quality) => void } | null;
   onCreate: (prompt: string, lesson: string) => void;
   onRefine: (prompt: string) => void;
   onCancel: () => void;
 }
+
+export type Quality = "standard" | "best";
 
 const KEY_LABEL: Record<ToolSource, string> = { browser: "Your key", server: "Server key", free: "Free builds", none: "Add API key" };
 
@@ -63,7 +69,12 @@ export function AiBar(props: AiBarProps) {
   const [showLesson, setShowLesson] = useState(Boolean(props.initialLesson));
   const saved = props.savedLessons ?? [];
   const selected = props.models.find((m) => m.id === props.model);
-  const canGenerate = keySource !== "none" && !state.busy && prompt.trim().length > 0;
+  // With no AI yet, Build stays pressable: it asks for AI (sign in or a key) and keeps the prompt.
+  const ownKey = keySource === "browser" || keySource === "server";
+  const canGenerate = !state.busy && prompt.trim().length > 0 && (keySource !== "none" || Boolean(props.onNeedAi));
+  const needAi = keySource === "none" ? props.onNeedAi : undefined;
+  const create = () => (needAi ? needAi() : props.onCreate(prompt.trim(), lesson));
+  const refine = () => (needAi ? needAi() : props.onRefine(prompt.trim()));
 
   return (
     <section className={c("ai-bar")} aria-label="Build with AI" data-ai-bar>
@@ -76,8 +87,8 @@ export function AiBar(props: AiBarProps) {
           onChange={(event) => setPrompt(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === "Enter" && (event.metaKey || event.ctrlKey) && canGenerate) {
-              if (props.hasTool) props.onRefine(prompt.trim());
-              else props.onCreate(prompt.trim(), lesson);
+              if (props.hasTool) refine();
+              else create();
             }
           }}
         />
@@ -120,15 +131,15 @@ export function AiBar(props: AiBarProps) {
             // The main action fits the workspace: Build on an empty one, Change on an existing tool.
             props.hasTool ? (
               <>
-                <button type="button" className={c("primary")} data-testid="ai-refine" disabled={!canGenerate} onClick={() => props.onRefine(prompt.trim())}>
+                <button type="button" className={c("primary")} data-testid="ai-refine" disabled={!canGenerate} onClick={refine}>
                   Change this tool
                 </button>
-                <button type="button" data-testid="ai-create" disabled={!canGenerate} onClick={() => props.onCreate(prompt.trim(), lesson)}>
+                <button type="button" data-testid="ai-create" disabled={!canGenerate} onClick={create}>
                   Build a new tool instead
                 </button>
               </>
             ) : (
-              <button type="button" className={c("primary")} data-testid="ai-create" disabled={!canGenerate} onClick={() => props.onCreate(prompt.trim(), lesson)}>
+              <button type="button" className={c("primary")} data-testid="ai-create" disabled={!canGenerate} onClick={create}>
                 Build tool
               </button>
             )
@@ -142,9 +153,20 @@ export function AiBar(props: AiBarProps) {
           <button type="button" className={c(`key-button ${keySource}`)} data-testid="ai-key" onClick={props.onOpenKey}>
             {KEY_LABEL[keySource]}
           </button>
-          <details className={c("ai-advanced")} data-testid="ai-advanced">
+          {props.quality && (
+            <label className={c("ai-quality")}>
+              <span>Quality</span>
+              <select data-testid="ai-quality" value={props.quality.value ?? ""} onChange={(event) => props.quality!.onChange(event.target.value as Quality)}>
+                {props.quality.value === null && <option value="">Your choice in Settings</option>}
+                <option value="standard">Standard</option>
+                <option value="best">Best (uses more credits)</option>
+              </select>
+            </label>
+          )}
+          {/* Model names, effort and prices are for people paying OpenRouter with their own key. */}
+          {ownKey && <details className={c("ai-advanced")} data-testid="ai-advanced">
             <summary>
-              Advanced{keySource === "free" ? "" : `: ${modelName(props.model)}, ${props.effort} effort`}
+              Advanced: {modelName(props.model)}, {props.effort} effort
             </summary>
             <div className={c("row ai-advanced-body")}>
           <div className={c("ai-model")} title={price(selected) ?? undefined}>
@@ -154,9 +176,8 @@ export function AiBar(props: AiBarProps) {
           <select aria-label="Effort" data-testid="ai-effort" value={props.effort} onChange={(event) => props.onEffortChange(event.target.value as Effort)}>
             {EFFORTS.map((effort) => <option key={effort} value={effort}>{effort[0]!.toUpperCase() + effort.slice(1)} effort</option>)}
           </select>
-          {keySource === "free" && <p className={c("muted small")}>Free builds always use their own model; these apply when you use your own key.</p>}
             </div>
-          </details>
+          </details>}
         </div>
       </div>
 
@@ -171,8 +192,8 @@ export function AiBar(props: AiBarProps) {
         {!state.busy && state.error && <span className={c("error")}>{state.error}</span>}
         {!state.busy && !state.error && state.summary && <span>{state.summary}</span>}
 
-        {!state.busy && state.usage && <span className={c("muted usage")}>{describeUsage(state.usage)}</span>}
-        {selected && !state.busy && !state.usage && keySource !== "free" && price(selected) && <span className={c("muted usage")}>{selected.name} · {price(selected)}</span>}
+        {!state.busy && state.usage && ownKey && <span className={c("muted usage")}>{describeUsage(state.usage)}</span>}
+        {selected && !state.busy && !state.usage && ownKey && price(selected) && <span className={c("muted usage")}>{selected.name} · {price(selected)}</span>}
       </div>
       <AiUsage kind="build" />
     </section>

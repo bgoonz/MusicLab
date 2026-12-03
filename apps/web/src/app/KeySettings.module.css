@@ -25,3 +25,7 @@
   .modal-backdrop { padding: 12px; align-items: start; }
 }
 .key-panel { display: grid; gap: 12px; }
+.sign-in-card { width: min(420px, 100%); }
+.sign-in-card p { margin: 0; }
+.sign-in-card-button { justify-self: stretch; padding: 12px 16px; font-size: 16px; }
+.sign-in-card-key { justify-self: center; font-size: 13px; }

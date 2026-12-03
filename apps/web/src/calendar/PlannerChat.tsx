@@ -141,7 +141,6 @@ export function PlannerChat({ today, week, onWeekChange, onDataChange, routines 
     <aside className={c("planner")} aria-labelledby="planner-title" data-testid="planner">
       <div className={c("planner-head")}>
         <h2 id="planner-title"><Icon name="planner" size={22} /> Practice planner</h2>
-        <span className={c("muted small")}>AI · {settings.plannerModel ?? DEFAULT_PLANNER_MODEL}</span>
       </div>
       <ol className={c("planner-messages")} ref={list}>
         {chat.length === 0 && (

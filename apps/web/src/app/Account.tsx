@@ -39,6 +39,8 @@ export function AccountButton() {
         >
           Sign in
         </button>
+        {/* The one standing reminder: quiet, beside the button that fixes it. */}
+        <p className={c("device-status")} data-testid="device-status">Saved on this device</p>
         {error && <p className={c("account-error")} role="alert">{error}</p>}
       </div>
     );

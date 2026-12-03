@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { FREE_API, browserGenerator, fetchFreeOffer, fetchFreeStatus, fetchModels, fetchServerStatus, freeGenerator, serverGenerator, type ToolGenerator } from "../services/generation";
 import { modelName } from "./free-ai";
 import { KeySettings } from "./KeySettings";
+import { SignInCard } from "./SignInCard";
 import { useServices } from "./services";
 import { useUserSettings } from "./settings";
 
@@ -21,6 +22,16 @@ interface AiContextValue {
   setModel: (model: string) => void;
   setEffort: (effort: Effort) => void;
   openKeySettings: () => void;
+  /**
+   * Something needs AI and nothing can run it. Signed out, with free builds on offer, this opens the
+   * short "Build your first tool" sign-in card; otherwise the key dialog.
+   */
+  askForAi: () => void;
+  /**
+   * For people building on their credits: a Standard / Best choice in place of model names (null
+   * when it doesn't apply: free builds use fixed models, and your own key shows the full model list).
+   */
+  quality: { value: "standard" | "best" | null; onChange: (quality: "standard" | "best") => void } | null;
   /** The generator to use right now, or null when there's no key anywhere. */
   generator: () => ToolGenerator | null;
   /** How tool builds run: like keySource, plus "free" when a signed-in user has free builds left. */
@@ -48,6 +59,8 @@ interface AiContextValue {
 }
 
 const KEY_NAME = "openrouter";
+/** The models behind Quality for credits users: the free builds' second model, and the best one. */
+export const QUALITY_MODELS = { standard: "openai/gpt-6.2-sol", best: "anthropic/claude-opus-5.5" } as const;
 const AiContext = createContext<AiContextValue | null>(null);
 
 
@@ -61,7 +74,7 @@ export function AiProvider({ children }: { children: ReactNode }) {
   const [models, setModels] = useState<ModelInfo[]>([]);
   // The model box can hold a half-typed id; only valid ids are saved to settings.
   const [modelDraft, setModelDraft] = useState<string | null>(null);
-  const [keyOpen, setKeyOpen] = useState(false);
+  const [keyOpen, setKeyOpen] = useState<false | "key" | "sign-in">(false);
   const [free, setFree] = useState<FreeStatus | null>(null);
   // Until a signed-in user's free builds are known, the app doesn't decide they need a key.
   const [freeLoaded, setFreeLoaded] = useState(user.isGuest || !FREE_API);
@@ -139,7 +152,15 @@ export function AiProvider({ children }: { children: ReactNode }) {
     `You've used your ${free?.assists.limit ?? 0} free AI requests for lesson notes and the planner. ${buyOrKey} to keep using them.`,
     `Sign in to get ${freeOffer?.assists.builds ?? 0} free AI requests for lesson notes and the planner, or add your own OpenRouter key.`);
 
+  const quality: AiContextValue["quality"] = keySource === "none" && paidReady && free && free.remaining === 0
+    ? {
+      value: model === QUALITY_MODELS.best ? "best" : model === QUALITY_MODELS.standard ? "standard" : null,
+      onChange: (next) => setModel(QUALITY_MODELS[next]),
+    }
+    : null;
+
   const value = useMemo<AiContextValue>(() => ({
+    quality,
     ready: ready && loaded && freeLoaded,
     keySource,
     model,
@@ -147,7 +168,8 @@ export function AiProvider({ children }: { children: ReactNode }) {
     models,
     setModel,
     setEffort: (next) => { if (EFFORTS.includes(next)) update({ effort: next }); },
-    openKeySettings: () => setKeyOpen(true),
+    openKeySettings: () => setKeyOpen("key"),
+    askForAi: () => setKeyOpen(keySource === "none" && user.isGuest && auth.canSignIn && FREE_API ? "sign-in" : "key"),
     generator: () => (apiKey ? browserGenerator(apiKey) : server?.configured ? serverGenerator() : null),
     toolSource,
     toolGenerator: () => (apiKey ? browserGenerator(apiKey) : server?.configured ? serverGenerator() : freeUsable ? freeGenerator(() => auth.idToken()) : null),
@@ -161,12 +183,19 @@ export function AiProvider({ children }: { children: ReactNode }) {
     about: aboutTheMusician(settings),
     key: { saved: apiKey, server, save: saveKey, remove: removeKey },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [ready, loaded, freeLoaded, keySource, toolSource, assistSource, free, freeOffer, freeMessage, assistMessage, model, effort, models, apiKey, server, settings]);
+  }), [user.isGuest, auth, ready, loaded, freeLoaded, keySource, toolSource, assistSource, free, freeOffer, freeMessage, assistMessage, model, effort, models, apiKey, server, settings]);
 
   return (
     <AiContext.Provider value={value}>
       {children}
-      {keyOpen && (
+      {keyOpen === "sign-in" && (
+        <SignInCard
+          builds={builds}
+          onClose={() => setKeyOpen(false)}
+          onUseKey={() => setKeyOpen("key")}
+        />
+      )}
+      {keyOpen === "key" && (
         <KeySettings
           savedKey={apiKey}
           server={server}

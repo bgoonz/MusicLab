@@ -95,12 +95,12 @@ test("tool pages say what a tool uses before it runs, and fold the instructions"
 });
 
 test("the Workshop's main action is Build when empty and Change when there is a tool", async ({ page }) => {
+  await page.route("**/api/status", (route) => route.fulfill({ json: { configured: false, defaultModel: "anthropic/claude-opus-5.5", defaultEffort: "high" } }));
   await page.goto("/new");
   await expect(page.getByTestId("ai-create")).toHaveText("Build tool");
   await expect(page.getByTestId("ai-refine")).toHaveCount(0);
-  await expect(page.getByTestId("ai-model")).toBeHidden();
-  await page.getByTestId("ai-advanced").locator("summary").click();
-  await expect(page.getByTestId("ai-model")).toBeVisible();
+  // No key here: no model names or effort in the Workshop (they're in Settings › AI).
+  await expect(page.getByTestId("ai-advanced")).toHaveCount(0);
 
   await page.goto("/templates/gap-click-ramp/edit");
   await expect(page.getByTestId("ai-refine")).toHaveText("Change this tool");

@@ -25,8 +25,21 @@ test("the Today page now lives in the calendar", async ({ page }) => {
   await page.goto("/today");
   await expect(page).toHaveURL(/\/calendar$/);
   await expect(page.getByRole("heading", { name: "Calendar", level: 1 })).toBeVisible();
-  await expect(page.getByTestId("starter-routine")).toBeVisible();
-  await expect(page.getByTestId("streak")).toContainText("Practiced 0 of the last 7 days");
+  // A first visit leads with one big button, not three zero tiles.
+  await expect(page.getByTestId("today-start").getByTestId("starter-routine")).toBeVisible();
+  await expect(page.getByTestId("streak")).toHaveCount(0);
+});
+
+test("on a first visit, a routine can be planned by tapping it and then a day", async ({ page }) => {
+  await withStarterRoutine(page);
+  const day = today();
+  const plan = page.getByTestId("plan-week");
+  await plan.getByTestId("plan-routine").filter({ hasText: "10-minute warm-up" }).click();
+  await plan.getByTestId(`plan-day-${day}`).click();
+  await expect(plan).toContainText("10-minute warm-up planned for today.");
+  await expect(page.getByTestId(`day-${day}`)).toContainText("10-minute warm-up");
+  await page.reload();
+  await expect(page.getByTestId(`day-${day}`)).toContainText("10-minute warm-up");
 });
 
 test("routines can be planned on days, moved, removed, and days marked as rest", async ({ page }) => {
@@ -67,7 +80,7 @@ test("routines can be planned on days, moved, removed, and days marked as rest",
   await page.getByTestId(`day-${day}`).getByRole("button", { name: /^Options for/ }).click();
   await page.getByRole("menuitem", { name: "Add a note" }).click();
   await page.getByTestId(`day-${day}`).getByTestId("day-note").fill("Slow practice");
-  await page.getByTestId("streak").click(); // leaving the box saves the note
+  await page.getByRole("heading", { name: "Calendar", level: 1 }).click(); // leaving the box saves the note
   await expect(page.getByTestId("calendar-save")).toHaveText("Saved");
   await page.reload();
   await expect(page.getByTestId(`day-${day}`).getByTestId("day-note")).toHaveValue("Slow practice");
@@ -207,4 +220,36 @@ test("narrow screens can read the week as an agenda, with a Today button", async
   await expect(page.getByTestId("agenda")).toBeVisible();
   await page.getByTestId("agenda-today").click();
   await expect(page.getByTestId("agenda").locator(".tag", { hasText: "Today" })).toBeVisible();
+});
+
+test("routines can be dragged onto the month view too, including days in other weeks", async ({ page }) => {
+  await withStarterRoutine(page);
+  await page.getByTestId("month-view").click();
+  await expect(page.getByTestId("month")).toBeVisible();
+  // A day in a later week of this month if there is one, else today.
+  const later = addDays(today(), 7);
+  const sameMonth = later.slice(0, 7) === today().slice(0, 7);
+  const target = sameMonth ? later : today();
+  const chip = page.getByTestId("routine-tray").getByTestId("tray-routine").filter({ hasText: "10-minute warm-up" });
+  const cell = page.getByTestId(`month-day-${target}`);
+  await drag(page, chip, cell);
+  await expect(page.getByTestId("month-save")).toHaveText("Saved");
+  await expect(cell).toContainText("10-minute warm-up");
+  await page.reload();
+  await page.getByTestId("month-view").click();
+  await expect(page.getByTestId(`month-day-${target}`)).toContainText("10-minute warm-up");
+
+  // The routine cards under the calendar can be dropped on the month as well (a tall window keeps
+  // both on screen; people dragging in a browser get scrolling as they drag).
+  await page.setViewportSize({ width: 1280, height: 1800 });
+  const card = page.getByTestId("routine-card").filter({ hasText: "10-minute warm-up" });
+  await drag(page, card, page.getByTestId(`month-day-${today()}`));
+  await expect(page.getByTestId(`month-day-${today()}`)).toContainText("10-minute warm-up");
+
+  // A past day doesn't take drops.
+  const yesterday = addDays(today(), -1);
+  if (yesterday.slice(0, 7) === today().slice(0, 7)) {
+    await drag(page, chip, page.getByTestId(`month-day-${yesterday}`));
+    await expect(page.getByTestId(`month-day-${yesterday}`)).not.toContainText("10-minute warm-up");
+  }
 });

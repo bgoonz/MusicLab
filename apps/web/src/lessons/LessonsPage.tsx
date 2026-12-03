@@ -43,7 +43,6 @@ export function LessonsPage() {
           <Link to="/lessons/new" className={c("button primary")} data-testid="new-lesson">Add a lesson</Link>
         </div>
       </div>
-      {auth.canSignIn && user.isGuest && <p className={c("muted small")}>Saved on this device. Sign in to keep lessons in your account.</p>}
 
       {error && (
         <p className={c("error")} role="alert">

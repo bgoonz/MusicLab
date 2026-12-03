@@ -39,12 +39,16 @@ test("asks for a key when neither the browser nor the server has one", async ({ 
   await page.goto("/new");
   await expect(page.getByTestId("ai-key")).toHaveText("Add API key");
   await page.getByTestId("ai-prompt").fill("a tapping game");
-  await expect(page.getByTestId("ai-create")).toBeDisabled();
-  await page.getByTestId("ai-key").click();
+  // Build stays pressable: it asks for a key (here no sign-in is configured) and keeps the prompt.
+  await page.getByTestId("ai-create").click();
   await expect(page.getByRole("dialog", { name: "OpenRouter API key" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog", { name: "OpenRouter API key" })).toBeHidden();
   await expect(page.getByTestId("ai-prompt")).toHaveValue("a tapping game");
+  await page.getByTestId("ai-key").click();
+  await expect(page.getByRole("dialog", { name: "OpenRouter API key" })).toBeVisible();
+  // Model names, effort and prices are only for people with their own key.
+  await expect(page.getByTestId("ai-advanced")).toHaveCount(0);
 });
 
 test("generates through the server, then repairs a tool that fails on load", async ({ page }) => {
@@ -147,12 +151,15 @@ test("without a server, new tools start at medium effort, and a chosen effort is
   await page.route("**/api/status", (route) => route.fulfill({ status: 404, body: "" }));
   await page.route("**/api/models", (route) => route.fulfill({ status: 404, body: "" }));
   await page.route("https://openrouter.ai/api/v1/models", (route) => route.fulfill({ json: { data: [] } }));
+  // With no key, effort lives in Settings › AI rather than the Workshop.
   await page.goto("/new");
-  await expect(page.getByTestId("ai-effort")).toHaveValue("medium");
-  await page.getByTestId("ai-advanced").locator("summary").click();
-  await page.getByTestId("ai-effort").selectOption("high");
+  await expect(page.getByTestId("ai-advanced")).toHaveCount(0);
+  await page.goto("/settings#ai");
+  const effort = page.getByTestId("pref-effort");
+  await expect(effort).toHaveValue("medium");
+  await effort.selectOption("high");
   await page.reload();
-  await expect(page.getByTestId("ai-effort")).toHaveValue("high");
+  await expect(page.getByTestId("pref-effort")).toHaveValue("high");
 });
 
 test("new users start on Opus 5.5 at medium, and the model guide picks a tested model", async ({ page }) => {
