@@ -107,8 +107,8 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
    `main` as `7f6ab35` and live (`gh` isn't signed in on this Mac).
 10. **Drill timer and the group D templates on a real phone:** checked live at 375 px in the browser pane (read
     fine, no sideways scroll); not yet on a device, and nobody has played into the group D templates.
-11. **Apple report fixes:** all eight are live (3 December), and fix 8's mic purpose line is built (`5b5d7e7`,
-   not deployed). Still open from the report: the six larger bets (see [proposals](proposals/README.md)).
+11. **Apple report fixes:** all eight are live (3 December), and fix 8's mic purpose line (`5b5d7e7`) went
+   live with `f63e6ab`. Still open from the report: the six larger bets (see [proposals](proposals/README.md)).
 12. **Mobile performance:** the [plan](plans/mobile-performance.md)'s code is live (`46fd41e`). Checked live:
     cold `/` makes 9 requests (no reCAPTCHA, App Check or Auth iframe); signed in, checkout opened a live
     Stripe session (App Check accepted; nothing bought), a free AI build ran in the sandbox, page help tips
