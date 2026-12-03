@@ -379,6 +379,8 @@ model told what the SDK offers; templates for the new features.
 
 ### 2 December 2026 · Bryan / Mac, desktop app (sidebar session)
 
+- 3 December: the More button now closes More on its own pages too (it used to stay open there); arriving on
+  one of its pages still opens it. Not deployed.
 - Sidebar: only Library and Community are always shown; Templates, Calendar and Lessons moved under More.
   Commit `4de34d2`.
 - Page tips: the full-width bar is now a "?" in each page's top-right corner; hover shows the tip, click pins
