@@ -70,6 +70,32 @@ _Who is changing what right now. One line per session; remove yours when you've 
   `claude/backing-styles-resume-0f1033`, `claude/file-export-resume-a21aff`, `claude/media-markers-0efe1e`,
   `claude/sdk-element-fixes-936607`, `claude/worker-hardening-9b2814`, `claude/page-help-leftovers-ad5663`
   (each worktree folder has the branch's suffix name). A branch still at `cc12e3d` has no commits of its own.
+  **What each was told to do** (full task text in [autonomous tasks](plans/autonomous-tasks.md) 26–33):
+  - *backing-styles* (26): per-section styles in `lab.band({ chart })`, gospel and more grooves/comping, walking
+    bass beyond chord tones, meter changes in the tempo map; SDK only. Bring over the partial `clock.ts`/`position.ts`
+    work from `.claude/worktrees/mobile-perf-followups-6d580f` (read it, don't edit there).
+  - *file-export* (27, then 29): `lab.export({ name, type, data })` with a host confirmation, `lab.notation.toMidi`,
+    offline WAV; untrusted name/type (allowlist, size cap, clean name, request budget); permission text, an Export
+    button on a template, REFERENCE and prompt. Partial work to bring over is in `.claude/worktrees/file-export-c50a9c`.
+    Then spaced repetition on `lab.review` (due dates, Leitner boxes, `lab.result({ correctItems })`). One commit each.
+  - *media-markers* (30): `markers`, `addMarker`, `removeMarker`, `renameMarker`, `loopBetween` on `lab.media` and
+    `lab.video`, saved with the recording (file key) or per video (provider + id); shown in `MediaPanel`/`VideoPanel`;
+    a "sections" feature on `transcribe-helper` or `media-speed-trainer`; tests in `media.spec.ts`.
+  - *sdk-element-fixes* (31): `<lab-staff>` spells notes against the key (F4 in G gets a natural, F#4 no extra sharp),
+    also in `<lab-score>` and tab; word-by-word lyric highlighting in `<lab-lanes>` (no per-word announcements,
+    reduced motion respected). One commit each.
+  - *worker-hardening* (32): TURN relay reserves the daily slot and credit atomically, failed issues don't count,
+    validate the credential before charging, an idempotency key, a service-wide daily cap var; feedback rate limit
+    made atomic (not where feedback goes). A migration may be written, **not applied**; purchases, refunds and AI
+    holds unchanged. Say in the Log whether a migration must be applied before deploying.
+  - *page-help-leftovers* (33): `data-help-private` on sensitive areas and the collector skipping them; an admin
+    counter (questions, credits) touching only the help route; a privacy policy sentence drafted in
+    `legal/messages.ts` **for the person to approve**; architecture docs gain deferred Firestore (`a38dfcc`).
+  - All: own worktree and branch, Playwright on their own spare ports, commit staged by name, mark the task done in
+    `autonomous-tasks.md`, update this file; no push, deploy, migration or merge.
+  - **Then told to stop:** commit what's finished (or as WIP, or describe precisely what's half-done), replace
+    their In flight line on their branch with where they stopped (branch, commit, done, left, not verified),
+    add a short Log entry, commit it, and end their turn.
 - **backing-styles** (task 26, resumed): `packages/sdk` (`patterns.ts`, `bass.ts`, `charts.ts`, `parts.ts`,
   `clock.ts`, `position.ts`), `REFERENCE.md`, the timing proposal. Earlier partial work: uncommitted in
   `.claude/worktrees/mobile-perf-followups-6d580f` (branch `claude/backing-styles-c44f29`).
