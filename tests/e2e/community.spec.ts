@@ -83,8 +83,8 @@ test("unpublishing takes a tool out of the community", async ({ page }) => {
   await page.getByTestId("view-published").click();
   await expect(page.getByTestId("community-title")).toHaveText("Drone Drill");
   await page.goto("/t/drone-drill-def456");
-  page.once("dialog", (dialog) => void dialog.accept());
   await page.getByRole("button", { name: "Unpublish" }).click();
+  await page.getByTestId("confirm-ok").click();
   await expect(page.getByTestId("publish")).toBeVisible();
   await page.goto("/community");
   await expect(page.getByText("Nobody has published a tool yet")).toBeVisible();
@@ -94,9 +94,9 @@ test("tools in the library can be published straight from their card", async ({ 
   await runTool(page, toolFile("card-drill-abc123", `<p>card</p>`, { title: "Card Drill", category: "Rhythm" }));
   await page.goto("/");
   const card = page.getByTestId("my-tools").getByTestId("tool-card").filter({ hasText: "Card Drill" });
-  page.once("dialog", (dialog) => void dialog.accept());
   await card.getByTestId("card-menu").click();
   await card.getByTestId("card-publish").click();
+  await page.getByTestId("confirm-ok").click();
   await expect(card.getByRole("link", { name: /Published/ })).toBeVisible();
   await card.getByRole("link", { name: /Published/ }).click();
   await expect(page.getByTestId("community-title")).toHaveText("Card Drill");
@@ -196,8 +196,8 @@ test("your own tools have an Unpublish button on their community card", async ({
   // Back as the publisher: unpublish from the card (after confirming), and it leaves the list.
   await page.evaluate((id) => localStorage.setItem("practice-lab:guest-id", id!), owner);
   await page.reload();
-  page.once("dialog", (dialog) => void dialog.accept());
   await card.getByTestId("card-unpublish").click();
+  await page.getByTestId("confirm-ok").click();
   await expect(card).toHaveCount(0);
 });
 

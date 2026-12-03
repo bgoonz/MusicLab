@@ -6,6 +6,7 @@ import { useServices } from "../app/services";
 import { useAiOff } from "../app/settings";
 import { usePageMeta } from "../app/page-meta";
 import { classes } from "../app/classes";
+import { useConfirm } from "../app/ConfirmDialog";
 import type { AppUser } from "../services/auth";
 import { newLesson } from "../services/lessons";
 import {
@@ -37,6 +38,7 @@ function localDate(ms: number) {
 }
 
 function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUser }) {
+  const { confirm, dialog } = useConfirm();
   const navigate = useNavigate();
   const { lessons } = useServices();
   const cleanup = useLessonCleanup();
@@ -100,7 +102,12 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
   const [recordError, setRecordError] = useState("");
   const startRecording = useCallback(async (mode: "folder" | "browser") => {
     setRecordError("");
-    if (!window.confirm("The other person will see that you're recording, but they can't stop it. Ask them before you start. Start recording?")) return;
+    if (!(await confirm({
+      title: "Start recording?",
+      body: <p>The other person will see that you're recording, but they can't stop it. Ask them before you start.</p>,
+      action: "Start recording",
+      tone: "primary",
+    }))) return;
     try {
       await setRecordingBy(db, roomId, user.name);
     } catch {
@@ -108,7 +115,7 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
       return;
     }
     await recorder.start(mode);
-  }, [db, roomId, user.name, recorder]);
+  }, [db, roomId, user.name, recorder, confirm]);
   const wasRecording = useRef(false);
   useEffect(() => {
     if (wasRecording.current && !recorder.recording) void setRecordingBy(db, roomId, null).catch(() => {});
@@ -196,6 +203,7 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
 
   return (
     <main className={c("page live-room")}>
+      {dialog}
       <div className={c("row spread")}>
         <div>
           <p className={c("crumbs")}><Link to="/live">Live lessons</Link></p>

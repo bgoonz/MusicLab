@@ -5,6 +5,7 @@ import { classes } from "../app/classes";
 import { barsLabel, newExcerptRecord, toExcerpt, type ExcerptRecord } from "../services/excerpts";
 import { readScoreFile, type ParsedPart, type ParsedScore } from "./musicxml";
 import styles from "./ExcerptPicker.module.css";
+import { useConfirm } from "../app/ConfirmDialog";
 
 const c = classes(styles);
 
@@ -20,6 +21,7 @@ const chosenKey = (toolKey: string) => `practice-lab:excerpt-for:${toolKey}`;
  * remembered for the tool on this device.
  */
 export function ExcerptPicker({ toolKey, onChange }: { toolKey: string; onChange: (excerpt: Excerpt | null) => void }) {
+  const { confirm, dialog } = useConfirm();
   const { excerpts } = useServices();
   const [records, setRecords] = useState<ExcerptRecord[] | null>(null);
   const [selected, setSelected] = useState<string>(() => localStorage.getItem(chosenKey(toolKey)) ?? "");
@@ -99,7 +101,7 @@ export function ExcerptPicker({ toolKey, onChange }: { toolKey: string; onChange
   }
 
   async function remove(record: ExcerptRecord) {
-    if (!window.confirm(`Delete "${record.title}"? Tools that use it go back to their own material.`)) return;
+    if (!(await confirm({ title: `Delete "${record.title}"?`, body: <p>Tools that use it go back to their own material.</p>, action: "Delete passage" }))) return;
     await excerpts.remove(record.id);
     setRecords((list) => (list ?? []).filter((r) => r.id !== record.id));
     choose("");
@@ -109,6 +111,7 @@ export function ExcerptPicker({ toolKey, onChange }: { toolKey: string; onChange
 
   return (
     <section className={c("excerpt-picker")} data-testid="excerpt-picker" aria-label="Passage of music">
+      {dialog}
       <div className={c("row excerpt-row")}>
         <label className={c("excerpt-choice")}>
           <span>Music</span>

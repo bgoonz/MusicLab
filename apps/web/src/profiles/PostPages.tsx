@@ -10,11 +10,13 @@ import {
   threadComments, youtubeId, type Post, type PostComment, type PublicProfile,
 } from "../services/public-profiles";
 import { classes } from "../app/classes";
+import { useConfirm } from "../app/ConfirmDialog";
 
 const c = classes();
 
 /** /posts/:postId: one post with its tools, ratings out of 10 (like tools) and comments. */
 export function PostPage() {
+  const { confirm, dialog } = useConfirm();
   const { postId = "" } = useParams();
   const { db, user, auth, community } = useServices();
   const navigate = useNavigate();
@@ -62,6 +64,7 @@ export function PostPage() {
 
   return (
     <main className={c("page narrow")} data-testid="post">
+      {dialog}
       <p className={c("crumbs")}><Link to={`/u/${post.username}`}>{post.displayName}</Link></p>
       <h1>{post.title}</h1>
       <p className={c("muted small")}>
@@ -71,7 +74,7 @@ export function PostPage() {
       {mine && (
         <p className={c("row")}>
           <Link to={`/posts/${post.id}/edit`} className={c("button")}>Edit</Link>
-          <button type="button" className={c("danger")} onClick={() => { if (window.confirm("Delete this post and its comments?")) void deletePost(db, post.id).then(() => navigate(`/u/${post.username}`)); }}>Delete</button>
+          <button type="button" className={c("danger")} onClick={() => void confirm({ title: "Delete this post?", body: <p>Its comments go too.</p>, action: "Delete post" }).then((ok) => { if (ok) void deletePost(db, post.id).then(() => navigate(`/u/${post.username}`)); })}>Delete</button>
         </p>
       )}
       {post.body.split(/\n{2,}/).map((paragraph, i) => <p key={i} style={{ whiteSpace: "pre-line" }}>{paragraph}</p>)}

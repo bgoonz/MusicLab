@@ -125,10 +125,16 @@ test("tools export to a file, import back as a new version, and can be deleted",
   await page.getByTestId("import-file").setInputFiles({ name: "notes.html", mimeType: "text/html", buffer: Buffer.from("<p>just notes</p>") });
   await expect(page.getByRole("alert")).toContainText("isn't a valid tool file");
 
-  // Delete asks first, then removes the tool everywhere.
+  // Delete asks first in the app's own dialog (Cancel keeps the tool), then removes it everywhere.
   await page.goto("/t/shareable-drill");
-  page.once("dialog", (dialog) => void dialog.accept());
   await page.getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByTestId("confirm-dialog")).toContainText('Delete "Shareable Drill"?');
+  await expect(page.getByTestId("confirm-cancel")).toBeFocused();
+  await page.getByTestId("confirm-cancel").click();
+  await expect(page.getByTestId("confirm-dialog")).toHaveCount(0);
+  await expect(page).toHaveURL(/\/t\/shareable-drill$/);
+  await page.getByRole("button", { name: "Delete" }).click();
+  await page.getByTestId("confirm-ok").click();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByTestId("my-tools")).not.toContainText("Shareable Drill");
   await page.goto("/t/shareable-drill");

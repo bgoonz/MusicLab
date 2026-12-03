@@ -10,11 +10,13 @@ import { usePageMeta } from "../app/page-meta";
 import { classes } from "../app/classes";
 import styles from "./RoutinePage.module.css";
 import { SharePanel } from "./SharePanel";
+import { useConfirm } from "../app/ConfirmDialog";
 
 const c = classes(styles);
 
 /** Edit a routine: its drills, their minutes, goals and preset settings. Changes save as you go. */
 export function RoutinePage() {
+  const { confirm, dialog } = useConfirm();
   usePageMeta("Routine | Practice Lab", "Edit a practice routine.", { index: false });
   const { routineId } = useParams();
   const { routines, tools } = useServices();
@@ -85,7 +87,7 @@ export function RoutinePage() {
   }
 
   async function remove() {
-    if (!routine || !window.confirm(`Delete the routine "${routine.title}"? Your practice history stays.`)) return;
+    if (!routine || !(await confirm({ title: `Delete the routine "${routine.title}"?`, body: <p>Your practice history stays.</p>, action: "Delete routine" }))) return;
     latest.current = null;
     await routines.remove(routine.id);
     navigate("/calendar");
@@ -103,6 +105,7 @@ export function RoutinePage() {
 
   return (
     <main className={c("page routine-editor")}>
+      {dialog}
       <div className={c("tool-head")}>
         <div className={c("grow")}>
           <p className={c("crumbs")}><Link to="/calendar">Calendar</Link></p>
