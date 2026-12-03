@@ -51,7 +51,7 @@ const TIPS: [pattern: string, tip: PageTip][] = [
     steps: [
       { text: "Open a template to try it, or press Customize on it to make your own copy." },
       { text: "Type what you want to practice in the box at the top to build your own tool.", ai: true },
-      { text: "Your tools are listed beside the box. Browse all templates opens the full list." },
+      { text: "Your tools are listed below the box. Browse all templates opens the full list." },
     ],
     pairs: [
       { to: "/calendar", label: "Calendar", why: "put tools into a routine and plan your week" },

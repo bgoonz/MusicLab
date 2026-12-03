@@ -17,7 +17,7 @@ function explainSignInError(error: unknown) {
   return (error as Error)?.message ?? "Sign-in failed.";
 }
 
-/** Sign in / account menu in the header. Hidden when accounts aren't configured. */
+/** Sign in / account menu at the bottom of the sidebar. Hidden when accounts aren't configured. */
 export function AccountButton() {
   const { auth, user } = useServices();
   const [open, setOpen] = useState(false);
