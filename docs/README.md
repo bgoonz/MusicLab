@@ -52,6 +52,6 @@ proposals and the roadmap.
 
 - [Platform ideas](ideation/ideas.md), [SDK expansion](ideation/sdk-expansion.md), [custom tool ideas](ideation/custom-tool-ideas.md)
 - [Admin and settings](ideation/admin-and-settings.md), [UI improvements](ideation/ui-improvements.md)
-- Research reports: [practice tools survey](ideation/reports/Music%20practice%20tools%20survey.md), [Apple intuitive design principles](ideation/reports/Apple%20intuitive%20design%20principles.md)
+- Research reports: [practice tools survey](ideation/reports/Music%20practice%20tools%20survey.md), [Apple intuitive design principles](ideation/reports/Apple%20intuitive%20design%20principles.md), [reaching musicians and user testing](ideation/reports/Reaching%20musicians%20and%20user%20testing.md)
 
 Bryan's own notes are in [maintainance](maintainance/Bryan-Notes.md).

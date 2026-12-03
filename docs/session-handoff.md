@@ -177,6 +177,16 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
 
+### 3 December 2026 · Bryan / Mac, desktop app (growth research)
+
+- Research only, no code: `docs/ideation/reports/Reaching musicians and user testing.md` (where musicians ask
+  for practice help and each community's promotion rules, search keywords free tool pages could win, a
+  plan for 5–8 moderated usability tests, and a one-month action plan); notes in
+  `docs/ideation/research_notes/Reaching musicians and user testing/`.
+- Not verified: Reddit couldn't be read by any tool (rules and member counts come from third-party
+  summaries); keyword volumes are Semrush top-5 only, no difficulty; Discord, Facebook and most forum rules
+  need joining. Read the rules yourself before posting anywhere.
+
 ### 3 December 2026 · Bryan / Mac, desktop app (mobile app plan)
 
 - Research and plan only, at the person's request (no code): [mobile app plan](plans/mobile-app.md) and
