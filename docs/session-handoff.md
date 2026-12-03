@@ -31,20 +31,17 @@ _Last updated: 3 December 2026._
 - **Free AI is capped at $10/month** (owner's money, decided 2 December) on its own OpenRouter key ("MusicLab",
   $15/month limit); paid AI runs on a separate key (`OPENROUTER_PAID_KEY`). ⚠️ the paid key "MusicLabPaidAutoTopUp" (`OPENROUTER_PAID_KEY`) has a **$300 total** limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
-- **Git:** work happens on `main`, pushed to GitHub on 3 December (up to `46fd41e`). Push only when the person asks.
-- **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from `46fd41e` on 3 December
-  (hardening, the seven group D templates with their public pages, the mobile performance work, the noteName
-  sharps fix; page help is behind its `help` flag, which is off). `/deploy-meta.json` shows the deployed commit.
-- **Worker** (`practice-lab-free`, Cloudflare): version **`e111f211`, deployed 3 December from `f63e6ab`** by the
-  autonomous tasks session, 45 seconds after the page-help session's `9cff228f` (from `4a45e06`). Both have
-  `POST /free/help` and the `HELP_*` vars; `e111f211` also has the SDK reference with `<lab-note-highway>` and
-  `<lab-lanes>`, which the sandbox now has too. (The double `81e8de8` deploy was the same session's slip.)
+- **Git:** work happens on `main`, pushed to GitHub on 3 December (up to `8f13bbb`). Push only when the person asks.
+- **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from `8f13bbb` on 3 December
+  (hardening, group D templates, mobile performance, noteName sharps fix, sign-in errors in plain words,
+  tuner pitch-history strip; page help is behind its `help` flag, which is off). `/deploy-meta.json` shows the commit.
+- **Worker** (`practice-lab-free`, Cloudflare): version **`32ed7379`, deployed 3 December from `8f13bbb`** (SDK
+  reference with the tuner strip and `lab.mic` following `lab.tuning`). `POST /free/help` and the `HELP_*` vars.
   **`BILLING_LIVE = "true"`** with live Stripe keys, `APP_CHECK = "true"`, free caps **$10** (launch and monthly),
   paid AI on its own key `OPENROUTER_PAID_KEY`, builder prompt knows `lab.video`/`lab.media`. D1 migrations
   applied through `0010_free_run_settle_token.sql`.
-- **Sandbox** (https://practice-lab-sandbox.pages.dev, Cloudflare Pages): deployed from `46fd41e` on 3 December
-  (`noteName` spells sharps by default; all of group C: `<lab-pitch-trace>`, `<lab-staff-input>`, score `hide`/`layout="line"`, guitar and bass tab,
-  `<lab-note-highway>`, `<lab-lanes>`).
+- **Sandbox** (https://practice-lab-sandbox.pages.dev, Cloudflare Pages): deployed from `8f13bbb` on 3 December
+  (`<lab-tuner history>` strip, `lab.mic` readings follow `lab.tuning.set`, `noteName` sharps by default, all of group C).
 - **Payments are LIVE for everyone** (2 December): live Stripe account "Practice Lab", secret key "Practice Lab
   Worker" (full access except sensitive operations), webhook "Practice Lab Worker (live)" `we_1UiO9tIz…` with 5
   events. Stripe Tax live with a **New Jersey** registration (6.625%); the person files NJ returns (ST-50)
@@ -64,7 +61,6 @@ _Last updated: 3 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- **Coordinator** (Bryan / Mac, desktop app): merging `claude/tuner-leftovers-a84df4` into `main`, then pushing and deploying site, sandbox and Worker (asked for). Edits only this file.
 
 
 
@@ -174,6 +170,17 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 3 December 2026 · Bryan / Mac, desktop app (coordinator: ship tuner + sign-in fix)
+
+- Merged `claude/tuner-leftovers-a84df4` (`e5e5693`) into `main` with the release session's sign-in error fix
+  (`3061151`); pushed `8f13bbb`. Deployed sandbox, Worker (`32ed7379`) and site from a clean worktree of `8f13bbb`;
+  live `/deploy-meta.json` and the sandbox's `run.html` match the build.
+- Checks: typecheck, 501 unit, 77 Worker; full Playwright on 5323/5324: 192 passed, 1 skipped, 2 mic tests
+  (rhythm reading mic measure, note-reading race) failed under load and passed 3/3 alone.
+- The mobile perf follow-ups session (fonts LCP, Firestore on demand) was deleted by the person before it
+  committed anything; its branch `claude/mobile-perf-followups-6d580f` is empty. Task 12's two items are still open.
+- Not checked: the tuner strip or plain sign-in messages in a browser on the live site; anything on a phone.
 
 ### 3 December 2026 · Bryan / Mac, desktop app (growth research)
 
