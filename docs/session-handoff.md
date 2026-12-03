@@ -35,9 +35,11 @@ _Last updated: 2 December 2026._
 - **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from `f4ec2f5` on 2 December (all
   committed work incl. the media SDK templates and pages), built from a clean `git worktree` so other sessions'
   uncommitted work stayed out. `/deploy-meta.json` shows the deployed commit.
-- **Worker** (`practice-lab-free`, Cloudflare): deployed from `f4ec2f5` (builder prompt knows `lab.video`/`lab.media`) with **`APP_CHECK = "true"`** (App
-  Check token required on checkout, paid AI and the TURN relay). D1 migrations applied through
-  `0010_free_run_settle_token.sql`.
+- **Worker** (`practice-lab-free`, Cloudflare): ⚠️ **live version `5a888401` (2 December, 01:50 UTC) =
+  `bb39eb0` + the `apps/worker` files of `dcd927d`**: App Check on, free caps $10, paid AI on
+  `OPENROUTER_PAID_KEY`, but the **old builder prompt** (no `lab.video`/`lab.media`). It replaced the media
+  SDK session's deploy from `f4ec2f5` (01:11). Fix: redeploy the Worker from `main` (`dcd927d` or later), which
+  has both; waiting on the person's OK. D1 migrations applied through `0010_free_run_settle_token.sql`.
 - **Sandbox** (https://practice-lab-sandbox.pages.dev, Cloudflare Pages): deployed from `f4ec2f5` on 2 December
   (TikTok, Facebook and Instagram player pages for `lab.video`).
 - **Payments are in test mode and switched off for everyone except staff:**
@@ -154,6 +156,14 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
 - With the person's OK: **deployed the site and the Worker from `bb39eb0`** (clean worktree at this session's
   scratchpad), so the sidebar, page tips, Guides, marigold and icon work is live again. Checked the new
   sidebar and `/deploy-meta.json` live.
+- With the person in Chrome: Stripe live account active (ID verified); **NJ sales tax registered** (free, by the
+  person) and added to Stripe Tax live, filing done by the person; OpenRouter "MusicLab" limit **$15/month**;
+  new key "MusicLabPaidAutoTopUp" ($300 total, expires 31 May 2027) set as the `OPENROUTER_PAID_KEY` secret.
+- **Two OpenRouter keys + $10 free caps** (`dcd927d`): paid requests use `paidChat`; the credit check reads the
+  paid key. 69 Worker tests. Deployed (see Current state: it rolled back the media builder prompt by mistake;
+  redeploy from `main`). Not checked live: a paid request on the paid key.
+- Auto top-up: the person was enabling it (below $25, add $50); check OpenRouter → Credits.
+- Private business notes now live in `docs/notes/` (gitignored, `maintenance.md`).
 - Test-mode checkout with App Check enforced, in the person's Chrome (signed in as staff): Buy on the 500-credit
   pack opened a Stripe **Sandbox** checkout for $5.00, so `/free/checkout` accepted the live App Check token.
   Not paid this time (purchase, tax and refund were already tested end to end on 1–2 December).
