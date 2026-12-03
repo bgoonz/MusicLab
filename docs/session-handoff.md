@@ -57,12 +57,15 @@ _Last updated: 3 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- Bryan / Mac, desktop app (autonomous tasks): group A of [autonomous tasks](plans/autonomous-tasks.md):
+  proposals (not growth-and-search), pending-work-branches, code-architecture; roadmap only after Codex commits.
 
 
 
 ## Open tasks
 
-In rough order. Mark one as yours in **In flight** before starting it.
+In rough order. Mark one as yours in **In flight** before starting it. Work a session can do without the
+person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 
 0. ⚠️ **Paid OpenRouter key: renew before 31 May 2027** (the person asked for reminders): the paid key "MusicLabPaidAutoTopUp" (`OPENROUTER_PAID_KEY`) has a **$300 total** limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. Raise
    or renew it before then, and keep OpenRouter auto top-up on.

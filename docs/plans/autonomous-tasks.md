@@ -1,0 +1,69 @@
+# Tasks a session can take on its own
+
+Work a Claude session can do from start to finish without the person: no money spent, no changes to the
+live database, no deploys or pushes, no keys or sign-ins, and nothing that needs a person to try it on a
+phone or listen to it. Each task can be checked with `npm run typecheck`, `npx vitest run`, the Worker tests and
+the relevant Playwright files before committing. Drawn up on 3 December 2026 from the docs and the code.
+
+**Before starting one:** claim it in **In flight** in the [session handoff](../session-handoff.md), check that
+no other session has the same files, and mark it done here when it's committed. Groups run from least to
+most risk. Things that need the person are listed at the end.
+
+## A. Out-of-date docs
+
+1. **Proposals still list shipped work as open.** Apple report fixes 1–7 are live but marked Open in
+   [UX](../proposals/ux-and-accessibility.md), [workshop](../proposals/workshop-and-ai-generation.md) and
+   [planning](../proposals/practice-planning-and-progress.md); grooves, clefs and the drill timer still say
+   "not deployed".
+2. **The roadmap's status lines are stale**: "as of 30 November", and phases described as
+   "Branch `phase-10-settings`: …" though every branch is merged. Check phase 21's boxes against the code.
+3. **[Pending work branches](pending-work-branches.md) describes `put-together` as unmerged.** Mark it as
+   history; keep the numbered decisions, which other docs cite.
+4. **Code-architecture docs 01, 02 and 06–10** haven't changed since 1 December. Missing since then:
+   `app/nav.ts`, the `messages.ts` files and `RichText`, the drill timer and `activity` message,
+   `lab.video`/`lab.media`, the Templates page, Plan & billing.
+
+## B. Small app and test fixes
+
+5. **Routine Play on a phone opens scrolled down**, keeping the Calendar's scroll position.
+6. **One sentence on why a tool wants the microphone**, before the browser asks (Apple fix 8).
+7. **The last 14 `window.confirm` calls** (tool page, routines, lessons, community, publish, excerpts,
+   admin) move to the app's `useConfirm` dialog.
+8. **E2E tests that assume ports 5173/5174** (`sandbox.spec.ts`, `templates.spec.ts`, `feedback.spec.ts`)
+   read them from the Playwright config, so the suite runs on spare ports.
+9. **Practice-speed presets** (50, 70, 85, 100 %) in the score-based templates.
+
+## C. SDK-only features (no host, protocol or permission changes)
+
+The survey's suggested first items; see [proposals](../proposals/README.md).
+
+10. `<lab-staff-input>`: write notes on a staff, by tap or keyboard, announced to screen readers.
+11. Guitar and bass tab.
+12. Score display options: hide the bar being played, a one-line layout.
+13. `<lab-pitch-trace>`.
+14. A falling-note view.
+15. Timed chord and lyric lanes over media.
+
+## D. New templates
+
+Each with an e2e test and a public practice page, using only what the SDK has
+([ideas](../proposals/templates-and-tool-ideas.md#buildable-with-the-sdk-today)). Anything that listens or
+plays still needs a person to try it.
+
+16. Polyrhythm trainer. 17. Functional ear trainer. 18. Note-reading race. 19. Chord-change minute.
+20. Improv jam tracks in 12 keys. 21. Sight-reading placement test. 22. Spaced-repetition quiz.
+
+## E. Security hardening (code only)
+
+23. **Pin the `wrangler` version.**
+24. **A report-only CSP for the app**, with the camera allowed on `/live`; does nothing until deployed.
+25. **Dependency advisories:** `npm audit` shows 4 high, in `@grpc/grpc-js` and `tar` through parent
+   packages. Changes the lockfile, so run the full suite.
+
+## Not on this list
+
+- **Decisions for the person:** splitting private feedback from GitHub issues, admin roles, the
+  account-deletion job, mandatory publishing moderation.
+- **The person's accounts and money:** relay secrets, Search Console, benchmarks, live payments, phones.
+- **Firestore rules tests** need Java, which isn't installed on the Mac (installing it is a system change).
+- **Growth and search** belongs to the exposure research session while it's in flight.
