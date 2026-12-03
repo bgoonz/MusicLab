@@ -12,24 +12,28 @@ import { chromium } from "@playwright/test";
 import { HOME_TITLE, PRACTICE_PAGES, SKILL_NAMES } from "../apps/web/src/library/seo.ts";
 
 const PUBLIC = join(import.meta.dirname, "..", "apps", "web", "public");
-const ACCENT = "#e4572e";
+/** The marigold highlight from global.css (--highlight). */
+const HIGHLIGHT = "#ffc24b";
 
-const ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="${ACCENT}"/><text x="16" y="23" font-size="20" font-family="Georgia, 'Times New Roman', serif" text-anchor="middle" fill="#fff">♪</text></svg>\n`;
+/** The metronome from the sidebar logo (app/Sidebar.tsx), with slightly heavier lines so it reads at 16 px. */
+const iconSvg = (rounded = true) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 34 34"><rect width="34" height="34"${rounded ? ' rx="9"' : ""} fill="#16181D"/><path d="M11 26 L15.5 8 H18.5 L23 26 Z" fill="none" stroke="${HIGHLIGHT}" stroke-width="2.4" stroke-linejoin="round"/><path d="M17 22 L22 12" stroke="#F4F4F0" stroke-width="2.4" stroke-linecap="round"/><circle cx="22" cy="12" r="2" fill="#F4F4F0"/></svg>\n`;
+const ICON_SVG = iconSvg();
 
 const escape = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 function card(title: string, kicker: string) {
   return `<!doctype html><html><head><meta charset="utf-8"><style>
     * { margin: 0; box-sizing: border-box; }
-    body { width: 1200px; height: 630px; background: #121110; color: #f4efe7; font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+    body { width: 1200px; height: 630px; background: #16181d; color: #f4f4f0; font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
       display: flex; flex-direction: column; justify-content: space-between; padding: 72px 80px; position: relative; overflow: hidden; }
     body::after { content: ""; position: absolute; right: -140px; bottom: -140px; width: 520px; height: 520px; border-radius: 50%;
-      background: radial-gradient(circle, rgba(228,87,46,.35), rgba(228,87,46,0) 70%); }
+      background: radial-gradient(circle, rgba(255,194,75,.28), rgba(255,194,75,0) 70%); }
     .brand { display: flex; align-items: center; gap: 20px; font-size: 34px; font-weight: 650; letter-spacing: -.01em; }
     .brand svg { width: 64px; height: 64px; }
-    .kicker { color: #ff7a52; font-size: 28px; font-weight: 600; margin-bottom: 20px; }
+    .kicker { color: ${HIGHLIGHT}; font-size: 28px; font-weight: 600; margin-bottom: 20px; }
     h1 { font-size: ${title.length > 42 ? 64 : 76}px; line-height: 1.08; letter-spacing: -.02em; max-width: 1000px; }
-    .foot { color: #a39b8f; font-size: 28px; }
+    .foot { color: #c9cbd1; font-size: 28px; }
   </style></head><body>
     <div class="brand">${ICON_SVG}Practice Lab</div>
     <div><p class="kicker">${escape(kicker)}</p><h1>${escape(title)}</h1></div>
@@ -37,8 +41,9 @@ function card(title: string, kicker: string) {
   </body></html>`;
 }
 
-const iconPage = (size: number) =>
-  `<!doctype html><html><head><style>*{margin:0}body{width:${size}px;height:${size}px;background:transparent}svg{width:${size}px;height:${size}px;display:block}</style></head><body>${ICON_SVG}</body></html>`;
+/** iOS rounds the apple-touch-icon itself, so that one is drawn square. */
+const iconPage = (size: number, rounded = true) =>
+  `<!doctype html><html><head><style>*{margin:0}body{width:${size}px;height:${size}px;background:transparent}svg{width:${size}px;height:${size}px;display:block}</style></head><body>${iconSvg(rounded)}</body></html>`;
 
 /** A .ico file holding one PNG image (supported by every current browser). */
 function ico(png: Buffer, size: number) {
@@ -63,7 +68,7 @@ try {
   const page = await browser.newPage();
   for (const [name, size] of [["apple-touch-icon.png", 180], ["icon-192.png", 192], ["icon-512.png", 512], ["favicon-48.png", 48]] as const) {
     await page.setViewportSize({ width: size, height: size });
-    await page.setContent(iconPage(size));
+    await page.setContent(iconPage(size, name !== "apple-touch-icon.png"));
     const png = await page.screenshot({ omitBackground: name !== "apple-touch-icon.png" });
     if (name === "favicon-48.png") writeFileSync(join(PUBLIC, "favicon.ico"), ico(png, 48));
     else writeFileSync(join(PUBLIC, name), png);

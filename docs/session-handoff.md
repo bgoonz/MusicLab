@@ -138,6 +138,10 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
 
 ### 2 December 2026 · Bryan / Mac, desktop app (styling session)
 
+- The site icon (favicon, app icons, apple-touch-icon) is now the sidebar's **metronome** on near-black with
+  the marigold frame, replacing the orange ♪ (asked for). `scripts/social-images.ts` draws it, and the share
+  images were redrawn to match (near-black, marigold kicker). The media SDK session's three new practice pages
+  got share images too (`social/loop-tiktok-…`, `slow-down-…`, `transcribe-…`), left uncommitted for that session.
 - The lime highlight on dark panels is now **marigold** `#ffc24b` (asked for): the `--lime` token is renamed
   `--highlight` (plus `--highlight-hover`) in `global.css`; the planner, the featured template card, its
   Featured pill (`.pill.highlight`), beat dots and the sidebar logo use it. The planner's own success green
