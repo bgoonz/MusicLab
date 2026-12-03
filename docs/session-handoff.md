@@ -31,15 +31,16 @@ _Last updated: 3 December 2026._
 - **Free AI is capped at $10/month** (owner's money, decided 2 December) on its own OpenRouter key ("MusicLab",
   $15/month limit); paid AI runs on a separate key (`OPENROUTER_PAID_KEY`). ⚠️ the paid key "MusicLabPaidAutoTopUp" (`OPENROUTER_PAID_KEY`) has a **$300 total** limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
-- **Git:** work happens on `main`, pushed to GitHub on 3 December (up to `d7b9909`). Push only when the person asks.
-- **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from `d7b9909` on 3 December
-  (autonomous tasks groups A and B, and the sidebar More fix `fe815e4`). Sandbox deployed from `7b035f1`. `/deploy-meta.json` shows the deployed commit.
-- **Worker** (`practice-lab-free`, Cloudflare): deployed 3 December from `d7b9909` (version `377fa2c6`; only change since `7b035f1`: the two templates with practice speed, used as AI examples):
+- **Git:** work happens on `main`, pushed to GitHub on 3 December (up to `81e8de8`). Push only when the person asks.
+- **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from `81e8de8` on 3 December
+  (autonomous tasks groups A, B and the first four of C; its AI builds bundle the SDK reference). `/deploy-meta.json` shows the deployed commit.
+- **Worker** (`practice-lab-free`, Cloudflare): deployed 3 December from `81e8de8` (version `83757216`; since `d7b9909` only the SDK reference changed, which the builder prompt bundles):
   **`BILLING_LIVE = "true"`** with live Stripe keys, `APP_CHECK = "true"`, free caps **$10** (launch and monthly),
   paid AI on its own key `OPENROUTER_PAID_KEY`, builder prompt knows `lab.video`/`lab.media`. D1 migrations
   applied through `0010_free_run_settle_token.sql`.
-- **Sandbox** (https://practice-lab-sandbox.pages.dev, Cloudflare Pages): deployed from `3d6c85a` on 3 December
-  (the SDK's `activity` message for the drill timer).
+- **Sandbox** (https://practice-lab-sandbox.pages.dev, Cloudflare Pages): deployed from `81e8de8` on 3 December
+  (`<lab-pitch-trace>`, `<lab-staff-input>`, score `hide`/`layout="line"`, guitar and bass tab).
+  `<lab-note-highway>` and `<lab-lanes>` (`98d5630`, `815636c`) are committed, not pushed or deployed.
 - **Payments are LIVE for everyone** (2 December): live Stripe account "Practice Lab", secret key "Practice Lab
   Worker" (full access except sensitive operations), webhook "Practice Lab Worker (live)" `we_1UiO9tIz…` with 5
   events. Stripe Tax live with a **New Jersey** registration (6.625%); the person files NJ returns (ST-50)
@@ -134,7 +135,18 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
 
 ### 3 December 2026 · Bryan / Mac, desktop app (autonomous tasks, group C)
 
-- **C, SDK-only features**, four of six (C14 falling-note view and C15 timed lanes still open):
+- **Group C is done.** `98d5630` `<lab-note-highway for="keys">`: notes fall onto a `<lab-keyboard>`,
+  measuring its keys (so it follows the octave window on a phone), timed on `lab.clock.inputTime()`,
+  coloured by `mark(result)`. `815636c` `<lab-lanes source="media"|"video"|"clock">`: timed chords and
+  lyrics past a playhead, tap to seek, `place()` and keyboard editing with a `change` event; element
+  services now include `media` and `video`. Checks: 448 unit, the full Playwright suite on 5273/5274
+  (180 passed, 1 skipped), including a lanes test driven by a real file in the media player. **Not
+  pushed or deployed.**
+- **Pushed and deployed `81e8de8`** (the four below): site, sandbox and Worker; `deploy-meta.json`
+  reads `81e8de8`, the sandbox's `run` bundle has the new elements, `/free/offer` answers. No D1
+  migrations were pending. A stray command deployed the Worker twice from the same commit
+  (`dd1f90e3`, then `83757216`): identical code, nothing else changed.
+- **C, SDK-only features**, the first four:
   `e4db215` `<lab-pitch-trace>` (pitch over time against target notes with a tolerance band; `live`
   follows `lab.mic`, or `add()`/`show()`; a screen-reader label with the note and cents); `1df7710`
   `<lab-score hide="current"|"played">` blanks bars as they play, `layout="line"` puts the score on one
@@ -145,8 +157,6 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
 - Checks: typecheck; 418 unit (root run, Worker included); Playwright on 5273/5274 for input, timing,
   templates, sandbox, excerpts and the new `notation.spec.ts`: 95 passed. Full suite not rerun. Not
   checked: VoiceOver by ear, the staff input by touch on a real phone, the live trace with a real voice.
-- **Not pushed or deployed.** Tools get the new elements after a sandbox deploy; AI builds learn them
-  after a Worker deploy (it bundles `REFERENCE.md`).
 - abcjs gotchas: `.abcjs-staff` is a group of line paths; tab numbers get no position classes (the
   score pairs them with notes by position); a tab staff's height is counted short (36 units of padding
   below). Found, not changed: `<lab-staff key="G" notes="F4">` writes a plain F, which the key
