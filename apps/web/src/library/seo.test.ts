@@ -1,6 +1,6 @@
 import { readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { PRACTICE_PAGES, relatedPages } from "./seo";
+import { PRACTICE_PAGES, practicePageTitle, relatedPages } from "./seo";
 
 const templates = readdirSync("templates").filter((f) => f.endsWith(".html")).map((f) => f.replace(/\.html$/, ""));
 
@@ -12,9 +12,11 @@ describe("public practice pages", () => {
     for (const slug of slugs) expect(slug).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
   });
 
-  it("keeps titles and descriptions within what search results show", () => {
+  it("keeps branded titles and descriptions concise for search previews", () => {
     for (const page of PRACTICE_PAGES) {
-      expect(page.title.length, page.slug).toBeLessThanOrEqual(60);
+      const title = practicePageTitle(page);
+      expect(title, page.slug).toMatch(/ · Practice Lab Music$/);
+      expect(title.length, page.slug).toBeLessThanOrEqual(60);
       expect(page.description.length, page.slug).toBeLessThanOrEqual(160);
     }
   });

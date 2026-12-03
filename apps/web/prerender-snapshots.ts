@@ -5,7 +5,7 @@
  * Opens the built app in headless Chromium, renders each public page the way a visitor's browser
  * would, and saves the result as that page's HTML, so search engines and link previews get the real
  * text and links before any JavaScript runs (static pre-rendering: the search benefit of server
- * rendering without a server). It covers the home page, About, the guides, Terms, Privacy, the Community list and
+ * rendering without a server). It covers the home page, About, Guides, Templates, Terms, Privacy, the Community list and
  * every built-in tool's practice page, and every published community tool.
  *
  * It also writes the shells the hosting rewrites serve (firebase.json):
@@ -19,7 +19,8 @@ import { createServer } from "node:http";
 import { extname, join, normalize, resolve } from "node:path";
 import { GUIDE_SLUGS } from "./src/guides/slugs";
 import { chromium } from "@playwright/test";
-import { headTags, practiceJsonLd, sitemapEntry, sitemapUrl } from "./prerender.ts";
+import { headTags, homeJsonLd, practiceJsonLd, sitemapEntry, sitemapUrl } from "./prerender.ts";
+import { ABOUT_FAQ, GUIDES_FAQ } from "./src/app/public-faq.ts";
 import { HOME_DESCRIPTION, HOME_TITLE, PRACTICE_PAGES } from "./src/library/seo.ts";
 
 const [distArg, siteArg] = process.argv.slice(2);
@@ -32,37 +33,36 @@ const site = siteArg.replace(/\/$/, "");
 const shell = readFileSync(join(dist, "index.html"), "utf8");
 const PAGE_META = /<!-- page-meta -->[\s\S]*?<!-- \/page-meta -->/;
 
+type PageMeta = { title: string; description: string; url: string };
+
+function faqJsonLd(meta: PageMeta, type: "AboutPage" | "CollectionPage", entries: { question: string; answer: string }[]) {
+  return {
+    "@context": "https://schema.org",
+    "@type": [type, "FAQPage"],
+    name: meta.title,
+    description: meta.description,
+    url: meta.url,
+    mainEntity: entries.map(({ question, answer }) => ({
+      "@type": "Question",
+      name: question,
+      acceptedAnswer: { "@type": "Answer", text: answer },
+    })),
+  };
+}
+
 /** Public pages rendered from the app, with the structured data each one describes. */
-const PAGES: { path: string; image?: string; jsonLd?: (meta: { title: string; description: string; url: string }) => object }[] = [
-  {
-    path: "/",
-    jsonLd: ({ url }) => ({
-      "@context": "https://schema.org",
-      "@graph": [
-        { "@type": "WebSite", "@id": `${url}#website`, name: "Practice Lab", url, description: HOME_DESCRIPTION, publisher: { "@id": `${url}#organization` } },
-        { "@type": "Organization", "@id": `${url}#organization`, name: "Practice Lab", url, logo: `${site}/icon-512.png` },
-        {
-          "@type": "WebApplication",
-          name: "Practice Lab",
-          url,
-          description: HOME_DESCRIPTION,
-          applicationCategory: "EducationalApplication",
-          operatingSystem: "Any (web browser)",
-          isAccessibleForFree: true,
-          offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
-        },
-      ],
-    }),
-  },
-  { path: "/about", jsonLd: ({ title, description, url }) => ({ "@context": "https://schema.org", "@type": "AboutPage", name: title, description, url }) },
-  { path: "/guides", jsonLd: ({ title, description, url }) => ({ "@context": "https://schema.org", "@type": "CollectionPage", name: title, description, url }) },
+const PAGES: { path: string; image?: string; jsonLd?: (meta: PageMeta) => object }[] = [
+  { path: "/", jsonLd: () => homeJsonLd(site) },
+  { path: "/about", jsonLd: (meta) => faqJsonLd(meta, "AboutPage", Object.values(ABOUT_FAQ)) },
+  { path: "/guides", jsonLd: (meta) => faqJsonLd(meta, "CollectionPage", GUIDES_FAQ) },
   ...GUIDE_SLUGS.map((slug) => ({
     path: `/guides/${slug}`,
-    jsonLd: ({ title, description, url }: { title: string; description: string; url: string }) => ({ "@context": "https://schema.org", "@type": "TechArticle", headline: title.replace(/ \| Practice Lab$/, ""), description, url }),
+    jsonLd: ({ title, description, url }: PageMeta) => ({ "@context": "https://schema.org", "@type": "TechArticle", headline: title.split(" · ")[0], description, url }),
   })),
   { path: "/terms" },
   { path: "/privacy" },
   { path: "/community", jsonLd: ({ title, description, url }) => ({ "@context": "https://schema.org", "@type": "CollectionPage", name: title, description, url }) },
+  { path: "/templates", jsonLd: ({ title, description, url }) => ({ "@context": "https://schema.org", "@type": "CollectionPage", name: title, description, url }) },
   // One page per built-in tool, with its own share image.
   ...PRACTICE_PAGES.map((p) => ({ path: `/practice/${p.slug}`, image: `${site}/social/${p.socialImage ?? `${p.slug}.png`}`, jsonLd: () => practiceJsonLd(p, site) })),
 ];
@@ -143,7 +143,7 @@ function write(path: string, html: string) {
   writeFileSync(join(dir, "index.html"), html);
 }
 
-const page = (snap: Snapshot, path: string, jsonLd?: (meta: { title: string; description: string; url: string }) => object, image = `${site}/social/home.png`) => {
+const page = (snap: Snapshot, path: string, jsonLd?: (meta: PageMeta) => object, image = `${site}/social/home.png`) => {
   const url = sitemapUrl(site, path);
   const meta = { title: snap.title, description: snap.description, url };
   return shell

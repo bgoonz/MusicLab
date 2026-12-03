@@ -17,6 +17,7 @@ test("each page has a tip that explains it and links what it works with", async 
   await page.getByTestId("page-tip-start").click();
   await expect(page).toHaveURL(/\/guides$/);
   await expect(page.getByRole("heading", { level: 1, name: "How Practice Lab fits together" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "How do I turn lesson notes into a practice routine?" })).toBeVisible();
   await expect(page.getByTestId("workflow-daily")).toBeVisible();
 });
 
@@ -49,5 +50,6 @@ test("with No AI on, the tips and the overview leave AI out", async ({ page }) =
   await expect(page.getByTestId("page-tip")).not.toContainText(/\bAI\b/);
   await page.goto("/start");
   await expect(page.getByTestId("workflow-make")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Can AI build a custom metronome drill?" })).toHaveCount(0);
   await expect(page.getByTestId("workflow-daily")).not.toContainText("planner");
 });

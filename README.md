@@ -4,6 +4,8 @@ Custom music-practice tools, built by AI from your lessons and ideas. Each tool 
 app written against the **Practice SDK** and run in a locked-down sandbox: it can do anything
 inside its own page, but it can't reach the network, your account or the rest of the app.
 
+Try the free practice tools at [Practice Lab Music](https://practicelabmusic.com/).
+
 See the [roadmap](docs/roadmap.md) for the original rewrite, shipped phases, and planned work.
 
 ## Run it

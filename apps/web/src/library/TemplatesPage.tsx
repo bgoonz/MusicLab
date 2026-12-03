@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
+import { usePageMeta } from "../app/page-meta";
 import { useServices } from "../app/services";
 import { useUserSettings } from "../app/settings";
 import { lastOpened } from "../services/recent";
 import { timeAgo } from "./files";
-import { pageByFile } from "./seo";
+import { pageByFile, TEMPLATES_DESCRIPTION, TEMPLATES_TITLE } from "./seo";
 import { TEMPLATES, groupByCategory } from "./templates";
 import { tagFor } from "./ToolCard";
 import { classes } from "../app/classes";
@@ -32,6 +33,7 @@ export function searchTemplates(query: string) {
 
 /** Every template, grouped by category, with a search. The Library shows only a few. */
 export function TemplatesPage() {
+  usePageMeta(TEMPLATES_TITLE, TEMPLATES_DESCRIPTION);
   const { user } = useServices();
   const { settings } = useUserSettings();
   const [params, setParams] = useSearchParams();

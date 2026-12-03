@@ -1,14 +1,14 @@
 # Search and indexing
 
-How Practice Lab is set up to be found through Google search. See [phase 8 of the roadmap](../roadmap.md#phase-8--launch-search-and-lessons).
+How Practice Lab Music is set up for search. See [phase 22 of the roadmap](../roadmap.md#phase-22--search-discoverability).
 
 ## Live addresses
 
 | What | Address |
 |---|---|
-| Live site | https://practice-lab-dev-9d0aa3.web.app |
-| Sitemap | https://practice-lab-dev-9d0aa3.web.app/sitemap.xml |
-| robots.txt | https://practice-lab-dev-9d0aa3.web.app/robots.txt |
+| Canonical site | https://practicelabmusic.com |
+| Sitemap | https://practicelabmusic.com/sitemap.xml |
+| robots.txt | https://practicelabmusic.com/robots.txt |
 | Google Search Console verification file | https://practice-lab-dev-9d0aa3.web.app/googled2b1865dedd985a4.html |
 | Google Search Console | https://search.google.com/search-console |
 
@@ -29,17 +29,19 @@ The site is verified in Google Search Console with the HTML-file method (verifie
 Every public page is pre-rendered at build time, so search engines and link previews get its title,
 description, canonical link, share image, structured data and text before any JavaScript runs:
 
-- `/`, `/about`, `/terms`, `/privacy`, `/community`, one `/practice/{slug}` page per built-in tool
+- `/`, `/about`, `/guides` and its articles, `/templates`, `/terms`, `/privacy`, `/community`, one `/practice/{slug}` page per built-in tool
   (copy in `apps/web/src/library/seo.ts`, WebApplication and BreadcrumbList structured data) and
   every published community tool (`/community/{id}`): rendered from the real app in headless Chromium
   by `apps/web/prerender-snapshots.ts`, which `scripts/build-prod.mjs` runs after the build, so the
   HTML always matches the app's scoped CSS-module class names. The community tools are read from
   Firestore at build time, so a deploy picks up newly published ones.
 - `sitemap.xml` lists all of these; `robots.txt` points to it.
+- The home page describes Practice Lab Music in `WebSite`, `Organization` and `WebApplication` data.
+  About and Guides use visible answers from a shared content source for their `FAQPage` data.
 
 Everything else is kept out of results:
 
-- Personal and app pages (`/new`, `/calendar`, `/routines/…`, `/lessons…`, `/t/…`, `/templates/…`,
+- Personal and app pages (`/new`, `/calendar`, `/routines/…`, `/lessons…`, `/t/…`, `/templates/{file}`,
   `/feedback`, `/settings`, `/admin`) are served from `app.html`, which says `noindex`, and the app
   sets `noindex` on them too (`usePageMeta(…, { index: false })` in `apps/web/src/app/page-meta.ts`).
 - Any other address is served from `404.html` with a real 404 status (no catch-all rewrite in
@@ -55,9 +57,11 @@ Share images (1200×630) and the site icons live in `apps/web/public` and are dr
 
 ```bash
 curl -sI https://practice-lab-dev-9d0aa3.web.app/googled2b1865dedd985a4.html
-curl -sI https://practice-lab-dev-9d0aa3.web.app/no-such-page
+curl -sI https://practicelabmusic.com/templates
+curl -sI https://practicelabmusic.com/no-such-page
 ```
 
-Expect `200` (not 301) for the verification file and `404` for the made-up page. The practice and
-community pages should return 200 with their own `<title>`. After a deploy that adds pages, resubmit
-the sitemap in Search Console.
+Expect `200` for the verification file and Templates, and `404` for the made-up page. Inspect the
+HTML source for the page's own title and canonical link on `practicelabmusic.com`. Check public
+structured data with the [Schema.org validator](https://validator.schema.org/). When the owner
+approves search submissions, resubmit the sitemap in Search Console and Bing Webmaster Tools.

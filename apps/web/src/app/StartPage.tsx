@@ -32,8 +32,8 @@ export function HowItFits() {
     <div className={c("start-page")} data-testid="start-page">
       <section className={c("section")} aria-labelledby="loop-title">
         <div className={c("section-head")}>
-          <h2 id="loop-title">The core loop</h2>
-          <p>Everything else feeds into these four steps.</p>
+          <h2 id="loop-title">How do I plan and track my practice?</h2>
+          <p>Choose tools from the Library, give each drill a time limit in a routine, and schedule that routine on the calendar. Finished sessions are logged there.</p>
         </div>
         <ol className={c("loop")}>
           {LOOP.map((step, index) => (
@@ -51,8 +51,8 @@ export function HowItFits() {
 
       <section className={c("section")} aria-labelledby="paths-title">
         <div className={c("section-head")}>
-          <h2 id="paths-title">Pick your path</h2>
-          <p>Start with the one that sounds like you.</p>
+          <h2 id="paths-title">Where should I start?</h2>
+          <p>For daily practice, start with a short routine. If you take lessons, start by adding notes from your latest lesson.</p>
         </div>
         <div className={c("paths")}>
           {workflows.map((workflow) => (

@@ -155,7 +155,12 @@ test("Your audio opens without a file and offers to open one (previewed on this 
 
 test("guides are listed and each opens", async ({ page }) => {
   await page.goto("/guides");
-  await expect(page.getByTestId("guides-musicians").getByRole("link")).toHaveCount(5);
+  const guides = page.getByTestId("guides-musicians");
+  await expect(guides.getByRole("link")).toHaveCount(6);
   await page.getByRole("link", { name: "Where your data goes" }).click();
   await expect(page.getByTestId("guide")).toContainText("Removing it");
+  await page.getByRole("link", { name: "How to practice with a metronome that drops out" }).click();
+  await page.getByRole("link", { name: "Metronome with Silent Bars", exact: true }).click();
+  await expect(page.getByRole("link", { name: "How to practice with a metronome that drops out" }))
+    .toHaveAttribute("href", "/guides/practice-with-a-gap-click");
 });

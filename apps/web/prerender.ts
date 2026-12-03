@@ -1,10 +1,10 @@
 import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
-import { GUIDE_SLUGS } from "./src/guides/slugs";
+import { GUIDE_SLUGS } from "./src/guides/slugs.ts";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
-import { HOME_DESCRIPTION, HOME_TITLE, PRACTICE_PAGES, type PracticePage } from "./src/library/seo.ts";
+import { HOME_DESCRIPTION, HOME_TITLE, PRACTICE_PAGES, SITE_NAME, type PracticePage } from "./src/library/seo.ts";
 
 /**
  * Build step for search engines and link previews. It puts the home page's tags in the app shell and,
@@ -47,7 +47,7 @@ export function headTags(meta: { title: string; description: string; url?: strin
     meta.noindex ? `<meta name="robots" content="noindex" />` : "",
     meta.url ? `<link rel="canonical" href="${escape(meta.url)}" />` : "",
     `<meta property="og:type" content="website" />`,
-    `<meta property="og:site_name" content="Practice Lab" />`,
+    `<meta property="og:site_name" content="${escape(SITE_NAME)}" />`,
     `<meta property="og:locale" content="en_US" />`,
     `<meta property="og:title" content="${escape(meta.title)}" />`,
     `<meta property="og:description" content="${escape(meta.description)}" />`,
@@ -62,6 +62,45 @@ export function headTags(meta: { title: string; description: string; url?: strin
     meta.jsonLd ? `<script type="application/ld+json">${JSON.stringify(meta.jsonLd).replace(/</g, "\\u003c")}</script>` : "",
     "<!-- /page-meta -->",
   ].filter(Boolean).join("\n    ");
+}
+
+export function homeJsonLd(site?: string) {
+  const url = site ? sitemapUrl(site, "/") : undefined;
+  const alternateName = ["Practice Lab", "practicelabmusic.com"];
+  const website = { "@type": "WebSite", name: SITE_NAME, alternateName, description: HOME_DESCRIPTION };
+  if (!url) return { "@context": "https://schema.org", ...website };
+
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      { ...website, "@id": `${url}#website`, url, publisher: { "@id": `${url}#organization` } },
+      { "@type": "Organization", "@id": `${url}#organization`, name: SITE_NAME, alternateName, url, logo: `${url}icon-512.png` },
+      {
+        "@type": "WebApplication",
+        name: SITE_NAME,
+        url,
+        description: HOME_DESCRIPTION,
+        applicationCategory: "EducationalApplication",
+        operatingSystem: "Any (web browser)",
+        isAccessibleForFree: true,
+        featureList: [
+          "Build a custom music practice tool from a sentence",
+          "Turn lesson notes into a practice plan",
+          "Schedule timed routines on your practice calendar",
+          "Play tools shared by other musicians",
+          "Play built-in metronomes, ear trainers, rhythm drills and more",
+        ],
+        offers: {
+          "@type": "Offer",
+          name: "Free practice tools and limited hosted AI",
+          price: "0",
+          priceCurrency: "USD",
+          description: "Built-in tools are free without an account. Signed-in musicians can use a limited free AI allowance when available. Optional paid credits cover additional hosted AI.",
+          url,
+        },
+      },
+    ],
+  };
 }
 
 /** Structured data for a built-in tool's practice page: the app itself, and where it sits on the site. */
@@ -84,7 +123,7 @@ export function practiceJsonLd(page: PracticePage, site: string) {
       {
         "@type": "BreadcrumbList",
         itemListElement: [
-          { "@type": "ListItem", position: 1, name: "Practice Lab", item: `${site}/` },
+          { "@type": "ListItem", position: 1, name: SITE_NAME, item: `${site}/` },
           { "@type": "ListItem", position: 2, name: page.title, item: url },
         ],
       },
@@ -103,7 +142,7 @@ export function publicPages(options: { templatesDir: string; siteUrl?: string; a
         description: HOME_DESCRIPTION,
         url: site ? `${site}/` : undefined,
         image: site ? `${site}/social/home.png` : undefined,
-        jsonLd: { "@context": "https://schema.org", "@type": "WebSite", name: "Practice Lab", url: site ? `${site}/` : undefined, description: HOME_DESCRIPTION },
+        jsonLd: homeJsonLd(site),
       }));
       if (options.analyticsToken) {
         const beacon = JSON.stringify({ token: options.analyticsToken, spa: true });
@@ -119,7 +158,7 @@ export function publicPages(options: { templatesDir: string; siteUrl?: string; a
         // template and copy, the rest by the app's source.
         const appChanged = lastChanged(["apps/web/src"]);
         const entries = [
-          ...["/", "/about", "/community"].map((path) => sitemapEntry(site, path, appChanged)),
+          ...["/", "/about", "/community", "/templates"].map((path) => sitemapEntry(site, path, appChanged)),
           ...PRACTICE_PAGES.map((page) => sitemapEntry(site, `/practice/${page.slug}`, lastChanged([`templates/${page.file}.html`, "apps/web/src/library/seo.ts"]))),
           ...["/guides", ...GUIDE_SLUGS.map((slug) => `/guides/${slug}`)].map((path) => sitemapEntry(site, path, lastChanged(["apps/web/src/guides"]))),
           ...["/terms", "/privacy"].map((path) => sitemapEntry(site, path, appChanged)),

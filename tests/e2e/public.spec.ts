@@ -3,9 +3,11 @@ import { toolFrame } from "./helpers";
 
 test("each built-in tool has a public practice page that plays without an account", async ({ page }) => {
   await page.goto("/templates");
+  await expect(page).toHaveTitle("Free Music Practice Templates · Practice Lab Music");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/templates$/);
   await page.getByRole("link", { name: /Interval Ear Trainer/ }).click();
   await expect(page).toHaveURL(/\/practice\/interval-ear-training$/);
-  await expect(page).toHaveTitle("Interval Ear Training – Name the Distance Between Notes | Practice Lab");
+  await expect(page).toHaveTitle("Interval Ear Training · Practice Lab Music");
   await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /name the interval/);
   await expect(toolFrame(page).getByRole("button", { name: "perfect 5th" })).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole("heading", { name: "What it trains" })).toBeVisible();
@@ -42,7 +44,8 @@ test("moving between pages in the app updates the canonical link and share tags"
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/practice\/chord-ear-training$/);
   await page.getByRole("link", { name: "Practice Lab", exact: true }).first().click();
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/$/);
-  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", /^Practice Lab –/);
+  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", "Practice Lab Music · AI Builds Your Practice Tool");
+  await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute("content", "Practice Lab Music");
 });
 
 test("the admin page is only for admins", async ({ page }) => {

@@ -30,8 +30,9 @@ export const GUIDES: Guide[] = [
             blues in F".
           </li>
           <li>
-            Press <strong>Build tool</strong>. The first few builds use free hosted AI when you're signed in; after that, add your
-            own OpenRouter key (Settings → AI). Under <em>Advanced</em> you can pick the model and how hard it thinks.
+            Press <strong>Build tool</strong>. Sign in to use the free hosted AI allowance when available. You can buy credits in{" "}
+            <Link to="/settings#billing">Plan &amp; billing</Link> or add your own OpenRouter key in <Link to="/settings#ai">AI settings</Link>.
+            Under <em>Advanced</em> you can pick the model and how hard it thinks.
           </li>
           <li>
             The tool opens in the Workshop. Try it. If it isn't right, describe the change ("make the clicks louder, add a
@@ -64,6 +65,32 @@ export const GUIDES: Guide[] = [
           <li>Drag routines onto days to plan a week, or ask the practice planner ("I have a recital in three weeks"). Nothing changes until you accept its suggestions.</li>
         </ol>
         <p>Quizzes remember what you missed and bring those items back in later sessions about half the time. Each drill can turn this off.</p>
+      </>
+    ),
+  },
+  {
+    slug: "practice-with-a-gap-click",
+    title: "How to practice with a metronome that drops out",
+    summary: "Use silent bars to check whether you keep a steady beat, then make the gaps longer as your timing improves.",
+    audience: "musicians",
+    body: (
+      <>
+        <h2>How do I set up a gap click?</h2>
+        <p>
+          Open the <Link to="/practice/metronome-with-silent-bars">Metronome with Silent Bars</Link>. Set <strong>Clicks on</strong> to
+          four bars, <strong>Silent</strong> to one bar, and <strong>Speed up by</strong> to 0 BPM. Pick a comfortable tempo and repeat
+          a short phrase or tap quarter notes through the silence.
+        </p>
+        <h2>How can I tell if I rushed or slowed down?</h2>
+        <p>
+          Listen for the first click after the gap. If you expected the downbeat before it sounded, you rushed. If it sounded
+          before you expected it, you slowed down. Keep counting through the gap and try again with the same settings.
+        </p>
+        <h2>When should I make it harder?</h2>
+        <p>
+          Once you land with the click three times in a row, add a silent bar or shorten the audible section. When you can hold
+          the pulse through several silent bars, try setting <strong>Speed up by</strong> to 2 BPM to build up to your target tempo.
+        </p>
       </>
     ),
   },

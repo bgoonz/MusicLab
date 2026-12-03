@@ -11,7 +11,7 @@ import { ToolIntro } from "../tool/ToolIntro";
 import { PermissionBadges } from "../tool/PermissionBadges";
 import { useCountOpened } from "../tool/useCountOpened";
 import { usePageMeta } from "../app/page-meta";
-import { SKILL_NAMES, pageBySlug, relatedPages } from "./seo";
+import { SKILL_NAMES, pageBySlug, practicePageTitle, relatedPages } from "./seo";
 import { TEMPLATES } from "./templates";
 import { classes } from "../app/classes";
 import styles from "./PracticePage.module.css";
@@ -29,7 +29,7 @@ export function PracticePage() {
   const tool = page ? TEMPLATES.find((t) => t.file === page.file)?.tool : null;
   const { progress, analytics, user } = useServices();
   const { theme } = useTheme();
-  usePageMeta(page ? `${page.title} | Practice Lab` : "Not found | Practice Lab", page?.description ?? "", { index: Boolean(page) });
+  usePageMeta(page ? practicePageTitle(page) : "Not found | Practice Lab", page?.description ?? "", { index: Boolean(page) });
   useCountOpened(Boolean(tool), analytics);
   useEffect(() => {
     if (page && tool) rememberOpened(user.id, `/practice/${page.slug}`, tool.manifest.title);
@@ -69,6 +69,7 @@ export function PracticePage() {
         <section>
           <h2>Try this</h2>
           <p>{page.example}</p>
+          {page.guide && <p><Link to={`/guides/${page.guide.slug}`}>{page.guide.label}</Link></p>}
         </section>
         <section>
           <h2>Related practice</h2>

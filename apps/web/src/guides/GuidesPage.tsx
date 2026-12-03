@@ -4,6 +4,8 @@ import { classes } from "../app/classes";
 import { Icon } from "../app/icons";
 import { GoodToKnow, HowItFits } from "../app/StartPage";
 import { useAiOff } from "../app/settings";
+import { GUIDES_FAQ } from "../app/public-faq";
+import { SITE_NAME } from "../library/seo";
 import { GUIDES, guideBySlug, type Guide } from "./guides";
 import styles from "./GuidesPage.module.css";
 
@@ -29,8 +31,8 @@ function GuideCards({ audience }: { audience: Guide["audience"] }) {
 export function GuidesPage() {
   const aiOff = useAiOff();
   usePageMeta(
-    "Guides: how Practice Lab works | Practice Lab",
-    "How tools, routines, the calendar, lessons and the community fit together, plus guides to building tools, practicing with routines, turning lessons into plans and where your data goes.",
+    `Guides · ${SITE_NAME}`,
+    "Learn how to build a custom practice tool, turn lesson notes into timed drills, and schedule your music practice with routines and the calendar.",
   );
   return (
     <main className={c("page guides")}>
@@ -44,10 +46,17 @@ export function GuidesPage() {
         </p>
       </header>
       <HowItFits />
+      {!aiOff && GUIDES_FAQ.map(({ question, answer, slug, label }) => (
+        <section key={slug} className={c("section-head")} aria-labelledby={`faq-${slug}`}>
+          <h2 id={`faq-${slug}`}>{question}</h2>
+          <p>{answer}</p>
+          <p><Link to={`/guides/${slug}`}>{label}</Link></p>
+        </section>
+      ))}
       <section className={c("section")} aria-labelledby="guides-musicians">
         <div className={c("section-head")}>
-          <h2 id="guides-musicians">Guides for musicians</h2>
-          <p>Step-by-step help with each part of the site.</p>
+          <h2 id="guides-musicians">How do I use the practice tools?</h2>
+          <p>Open a ready-made drill, then use these guides to plan your practice, save your work or share a tool.</p>
         </div>
         <GuideCards audience="musicians" />
       </section>
@@ -66,7 +75,7 @@ export function GuidesPage() {
 export function GuidePage() {
   const { slug = "" } = useParams();
   const guide = guideBySlug(slug);
-  usePageMeta(guide ? `${guide.title} | Practice Lab` : "Guide not found | Practice Lab", guide?.summary ?? "", { index: Boolean(guide) });
+  usePageMeta(guide ? `${guide.title} · ${SITE_NAME}` : "Guide not found | Practice Lab", guide?.summary ?? "", { index: Boolean(guide) });
   if (!guide) {
     return (
       <main className={c("page narrow")}>

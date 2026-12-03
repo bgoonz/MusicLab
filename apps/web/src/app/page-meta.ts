@@ -1,5 +1,8 @@
 import { useEffect } from "react";
-import { HOME_DESCRIPTION, HOME_TITLE } from "../library/seo";
+import { useLocation } from "react-router";
+import { HOME_DESCRIPTION, HOME_TITLE, SITE_NAME } from "../library/seo";
+
+const canonicalOrigin = import.meta.env.VITE_SITE_URL?.replace(/\/$/, "");
 
 /** Set a head tag's attribute, creating the tag if the page doesn't have it (the dev server's page). */
 function setHead(selector: string, create: () => HTMLElement, attribute: string, value: string) {
@@ -21,6 +24,7 @@ const meta = (key: "name" | "property", value: string) => () => {
 function applyPageMeta(title: string, description: string, url: string, index: boolean) {
   document.title = title;
   setHead('meta[name="description"]', meta("name", "description"), "content", description);
+  setHead('meta[property="og:site_name"]', meta("property", "og:site_name"), "content", SITE_NAME);
   setHead('meta[property="og:title"]', meta("property", "og:title"), "content", title);
   setHead('meta[property="og:description"]', meta("property", "og:description"), "content", description);
   setHead('meta[property="og:url"]', meta("property", "og:url"), "content", url);
@@ -36,8 +40,11 @@ function applyPageMeta(title: string, description: string, url: string, index: b
  * Pages that are personal or only make sense inside the app pass `{ index: false }`.
  */
 export function usePageMeta(title: string, description: string, { index = true }: { index?: boolean } = {}) {
+  const { pathname } = useLocation();
   useEffect(() => {
-    applyPageMeta(title, description, `${location.origin}${location.pathname}`, index);
-    return () => applyPageMeta(HOME_TITLE, HOME_DESCRIPTION, `${location.origin}/`, true);
-  }, [title, description, index]);
+    const origin = canonicalOrigin || location.origin;
+    const path = pathname.replace(/\/+$/, "") || "/";
+    applyPageMeta(title, description, `${origin}${path}`, index);
+    return () => applyPageMeta(HOME_TITLE, HOME_DESCRIPTION, `${origin}/`, true);
+  }, [title, description, index, pathname]);
 }

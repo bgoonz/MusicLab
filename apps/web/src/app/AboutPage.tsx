@@ -5,6 +5,8 @@ import { useServices } from "./services";
 import { useTheme } from "./theme";
 import { ToolFrame } from "../sandbox/ToolFrame";
 import { TEMPLATES } from "../library/templates";
+import { SITE_NAME } from "../library/seo";
+import { ABOUT_FAQ } from "./public-faq";
 import { classes } from "./classes";
 import styles from "./AboutPage.module.css";
 
@@ -12,11 +14,11 @@ const c = classes(styles);
 
 const TITLE = "About Practice Lab";
 const DESCRIPTION =
-  "Practice Lab turns a lesson or an idea into a custom practice tool for musicians. What it does, how your data is handled, and how to get in touch.";
+  "Practice Lab Music turns lessons and ideas into custom music practice tools. Try a free ear trainer and learn how your data is handled.";
 
 /** A short public About page: what Practice Lab is, how data is handled, and a contact form. */
 export function AboutPage() {
-  usePageMeta(`${TITLE} | Practice Lab`, DESCRIPTION);
+  usePageMeta(`About ${SITE_NAME}`, DESCRIPTION);
   const { progress } = useServices();
   const { theme } = useTheme();
   // The demo is a real tool, live: it shows what Practice Lab makes better than a video, and never goes stale.
@@ -26,7 +28,7 @@ export function AboutPage() {
     <main className={c("page narrow about")}>
       <h1>{TITLE}</h1>
       <p className={c("about-lead")}>
-        Practice Lab turns a lesson or an idea into a practice tool made for you. Describe what you want to work on, and AI
+        Practice Lab Music turns a lesson or an idea into a practice tool made for you. Describe what you want to work on, and AI
         builds a small app for it: a metronome that drops out, an ear trainer for the chords you keep missing, a drill
         with a countdown.
       </p>
@@ -51,7 +53,7 @@ export function AboutPage() {
       <section>
         <h2>What you can do</h2>
         <ul>
-          <li><strong>Build a tool</strong> from a sentence, or start from one of the <Link to="/">ready-made templates</Link>.</li>
+          <li><strong>Build a tool</strong> from a sentence, or start from one of the <Link to="/templates">ready-made templates</Link>.</li>
           <li><strong>Turn a lesson into a plan.</strong> <Link to="/lessons/new">Paste your notes or a transcript</Link> to get clean notes and drills.</li>
           <li><strong>Practice on a schedule</strong> with routines and the <Link to="/calendar">practice calendar</Link>.</li>
           <li><strong>Share and find tools</strong> in the <Link to="/community">community library</Link>.</li>
@@ -64,13 +66,17 @@ export function AboutPage() {
       </section>
 
       <section>
+        <h2>{ABOUT_FAQ.cost.question}</h2>
+        <p>{ABOUT_FAQ.cost.answer}</p>
+        <p><Link to="/templates">Browse the free practice tools</Link></p>
+      </section>
+
+      <section>
         <h2>Your data</h2>
+        <h3>{ABOUT_FAQ.data.question}</h3>
+        <p>{ABOUT_FAQ.data.answer}</p>
         <ul>
-          <li>Without an account, everything stays in this browser. Signing in with Google keeps it in your account instead.</li>
-          <li>
-            Tools are built through OpenRouter, with free hosted AI when you're signed in or with your own key. What you type to
-            build a tool or clean up a lesson is sent there for that purpose. Your key is encrypted in your browser.
-          </li>
+          <li>If you use your own OpenRouter key, it is encrypted in your browser.</li>
           <li>
             Every tool runs in a locked-down sandbox on a separate site. It can't read your key, your account or your
             other tools. If a tool uses the microphone, it gets pitch and timing from the app, never the raw audio.

@@ -33,7 +33,7 @@ This roadmap covers the original rewrite and the work that followed. Phase numbe
 | 19 | [Generation credits and payments](#phase-19--generation-credits-and-payments) | Partially shipped | Build on sponsored usage with purchasable OpenRouter generation credits. |
 | 20 | [Practice-first polish and accessibility](#phase-20--practice-first-polish-and-accessibility) | Done | Fix what the 30 November hands-on audit found: resume practice fast, and make every tool work by keyboard, screen reader, and phone. |
 | 21 | [Security audit fixes](#phase-21--security-audit-fixes) | Blocker and high-priority done; medium open | Fix what the 1 December security audit found, starting with the Firestore rules that block a release. |
-| 22 | [Search discoverability](#phase-22--search-discoverability) | Planned | Make the site findable by its name and by what its tools do, now that Google has indexed it. |
+| 22 | [Search discoverability](#phase-22--search-discoverability) | Code ready, launch checks pending | Make the site findable by its name and by what its tools do, now that Google has indexed it. |
 
 ## Phase details
 
@@ -244,9 +244,10 @@ Follow the audit's [verification order](security/audit-2026-12-01.md#verificatio
 **Why it's hard to find.** The site went live around 29–30 November and new sites take weeks to rank. At least six other music products are called "Practice Lab" (an iPhone app, a YouTube looper, practicelab.pro and others), so searches for "practicelabmusic" or even "practicelabmusic.com" show them first, and the site only calls itself "Practice Lab". Nothing links to it yet. For a topic search such as "metronome with silent bars online" it isn't on the first page, behind long-established metronome sites.
 
 **1. A distinct name (code)**
-- [ ] Use **Practice Lab Music** as the site name: the home page title, `og:site_name`, and the `name` in the `WebSite` and `Organization` structured data, with `alternateName` listing "Practice Lab" and "practicelabmusic.com". Keep "Practice Lab" in the app's own header if wanted.
-- [ ] End each practice page's title with "· Practice Lab Music" so the name shows up in results for every tool.
-- [ ] Check the change in Google's Rich Results Test and on a `site:` search a week or two later.
+- [x] Use **Practice Lab Music** in the home page title, `og:site_name`, and `WebSite` and `Organization` structured data. Set "Practice Lab" and "practicelabmusic.com" as alternate names.
+- [x] End each practice page's title with "· Practice Lab Music". Keep branded titles concise without changing the headings on the exercise pages.
+- [x] Pre-render `/templates`, include it in the sitemap, and use the configured canonical host when JavaScript runs.
+- [ ] After deployment, check the live markup and run a `site:` search a week or two later.
 
 **2. Search Console (in the browser; ask before submitting)**
 - [ ] Resubmit `/sitemap.xml` so Google reads the 41 current URLs.
@@ -256,19 +257,21 @@ Follow the audit's [verification order](security/audit-2026-12-01.md#verificatio
 **3. The `www` address (the person: Firebase console and domain registrar)**
 - [ ] `www.practicelabmusic.com` doesn't resolve. Add it in Firebase Hosting as a domain that redirects to `practicelabmusic.com`, then add the DNS record Firebase shows at the registrar.
 
-**4. Links and mentions (the person)**
-- [ ] Link the site from the GitHub repository's description and README, and from any YouTube or social profiles.
+**4. Links and mentions**
+- [x] Link to the free practice tools from the repository README.
+- [ ] Link the site from the GitHub repository description and any YouTube or social profiles.
 - [ ] Share specific tools where musicians ask for them (Reddit communities for an instrument or music theory, practice forums), and consider a Product Hunt launch. One useful tool per post, not the whole site.
-- [ ] Optional later: short pages or guides for searches the tools answer well (e.g. "how to practice with a metronome that drops out"), built from the existing practice pages.
+- [x] Add a guide on practicing with a metronome that drops out, linked from the playable tool and Guides. Use this approach for more tools as search data comes in.
 
 **5. Showing up in AI answers (code and the person; added 3 December)**
 
 A Google AI answer for "practice lab music" (checked by the person, 2 December) listed three other "Practice Lab" products and an iPhone app, but not this site, even though the regular results showed it. AI answers draw on a few well-cited sources, so the name clash, the lack of outside mentions and thin crawlable text all count against a new site. Beyond items 1–4:
-- [ ] Lead with what's different: put "AI builds a practice tool from a sentence" (or similar) in the home page `<title>` and meta description next to "Practice Lab Music", not just "Free Music Practice Tools", which reads like every rival. The `<h1>` already says it.
-- [ ] Fill out the home page's `WebApplication` structured data: add a `featureList` (tool from a sentence, lesson notes to practice plan, routines and calendar, community tools, the built-in drills) and keep `offers` accurate (free tools and free AI builds, paid credits).
-- [ ] Add `FAQPage` structured data, with the questions answered in plain text on the page, to About and Guides: e.g. "How do I turn lesson notes into a practice routine?", "Can AI build a custom metronome drill?", "Is it free?", "Where is my data kept?".
-- [ ] Rewrite Guides with question-style `H2` headings and a one- or two-sentence answer first, so an AI answer can quote it.
-- [ ] Make sure no AI crawler is blocked (today `robots.txt` allows everything; keep it that way, and check that Cloudflare's bot settings don't block GPTBot, ClaudeBot, PerplexityBot or Google-Extended if the domain moves behind Cloudflare).
+- [x] Lead the home title and meta description with AI-built music practice tools and the Practice Lab Music name.
+- [x] Expand the home `WebApplication` data with the core features. Describe the free tools, limited free AI and optional paid credits.
+- [x] Add `FAQPage` data to About and Guides using the same questions and answers as the visible pages.
+- [x] Give the main Guides sections question-style headings and put a short answer beneath each.
+- [x] Verify live `robots.txt` allows crawling and names the canonical sitemap.
+- [ ] If the site moves behind Cloudflare, review its bot rules for the crawlers the site wants to allow.
 - [ ] Add the site to Bing Webmaster Tools and submit the sitemap there too: ChatGPT search and Copilot draw on Bing's index.
 - [ ] Outside mentions (the person): short YouTube walkthroughs of single tools, listings in music-education and AI-tool directories, and honest posts in instrument and theory communities (item 4). These are what AI answers look for before naming a newer site.
 - [ ] Every few weeks, ask Google's AI mode, ChatGPT and Perplexity "practice lab music" and a feature question ("AI that builds music practice tools") and note whether the site appears.

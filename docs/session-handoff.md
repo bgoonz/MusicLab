@@ -32,6 +32,7 @@ _Last updated: 2 December 2026._
   $15/month limit); paid AI runs on a separate key (`OPENROUTER_PAID_KEY`). ⚠️ the paid key "MusicLabPaidAutoTopUp" (`OPENROUTER_PAID_KEY`) has a **$300 total** limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
 - **Git:** work happens on `main`, pushed to GitHub on 2 December with the UI redesign. Push only when the person asks.
+- **Search:** the phase 22 code changes are ready in the repository. The live site still serves the previous build.
 - **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from `5d6ed62` (3 December, 02:25 UTC; includes `f534817`, the ribbon/footer fix. `91cf676` "Minor fixes" only adds stray "… 2"/"… 3" duplicate files and is not deployed) on 2 December (all
   committed work incl. the media SDK templates and pages), built from a clean `git worktree` so other sessions'
   uncommitted work stayed out. `/deploy-meta.json` shows the deployed commit.
@@ -58,7 +59,6 @@ _Last updated: 2 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-
 ## Open tasks
 
 In rough order. Mark one as yours in **In flight** before starting it.
@@ -78,10 +78,9 @@ In rough order. Mark one as yours in **In flight** before starting it.
 6. **Payments: after going live.** Watch the first real purchases (Stripe → Payments, webhook deliveries,
    `refund_requests`, `credit_shortfalls`). OpenRouter: check auto top-up is on (below $25, add $50) and create
    the management key (task 3). NJ sales tax returns are due quarterly even with no sales.
-7. **Search discoverability** (planned, not started; the person wants it later): the site is indexed but
-   ranks below other "Practice Lab" products, is left out of AI answers (Google AI mode, 2 December) and has
-   no `www` address. Plan and checklist: [roadmap phase 22](roadmap.md#phase-22--search-discoverability)
-   (item 5 covers AI answers: FAQ structured data, answer-first Guides, Bing Webmaster Tools, outside mentions).
+7. **Search discoverability:** deploy the phase 22 code when requested, then check the live markup, submit
+   to Google Search Console and Bing Webmaster Tools with approval, and monitor indexing and search mentions.
+   The `www` redirect and outside links still need owner action. See [phase 22](roadmap.md#phase-22--search-discoverability).
 8. **Media SDK on phones** (deployed 2 December): try a TikTok, a Facebook video and an Instagram reel on a
    phone, and listen to transpose and the focus filters.
 9. **Review and merge PR #13** (https://github.com/bgoonz/MusicLab/pull/13, branch `claude/project-thread-3m8n5d`,
@@ -127,6 +126,17 @@ In rough order. Mark one as yours in **In flight** before starting it.
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 2 December 2026 · Bryan / Mac, Codex desktop (search discoverability)
+
+- The accompanying commit sets public search metadata to Practice Lab Music, keeps canonical links on the
+  public host, and pre-renders `/templates`. About and Guides have visible FAQs with matching structured data.
+  The silent-bar metronome links to a new practice guide, and the README links to the site.
+- Typecheck passed, along with 351 unit, 70 Worker and 23 targeted Playwright tests. The Hosting emulator
+  served all 35 locally built public URLs with canonical links, including Templates with JavaScript disabled.
+  Confirmed the current live `/templates` returns 404 and the live `robots.txt` allows crawling.
+- Pending: deployment, Firebase-backed community snapshot checks and indexing/ranking checks. The local build
+  used device-only data. The full Playwright suite was outside this pass.
 
 ### 2 December 2026 · Bryan / Mac, Codex desktop (AI ribbon footer)
 
