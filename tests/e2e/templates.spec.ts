@@ -861,3 +861,110 @@ test("the spaced-repetition quiz moves cards between boxes and saves them", asyn
   await expect.poll(() => sandbox.evaluate("lab.load().then((saved) => Object.keys(saved?.boxes?.intervals ?? {}).length)"), { timeout: 5_000 }).toBe(2);
   await expect(frame.locator("#due")).toHaveText("1 card is due today.");
 });
+
+/** Play notes on a MIDI keyboard: post note-on messages to the tool frame the way the app forwards them. */
+async function playMidi(page: Page, notes: number[], gapMs = 30) {
+  await page.evaluate(async ({ notes, gapMs }) => {
+    const tool = document.querySelector<HTMLIFrameElement>('iframe[data-testid="tool-iframe"]')!.contentWindow!;
+    for (const midi of notes) {
+      const at = performance.timeOrigin + performance.now();
+      tool.postMessage({ type: "input", event: { kind: "midi", type: "note-on", midi, velocity: 0.8, channel: 1, input: "Test keyboard", at } }, "*");
+      tool.postMessage({ type: "input", event: { kind: "midi", type: "note-off", midi, velocity: 0, channel: 1, input: "Test keyboard", at: at + 10 } }, "*");
+      await new Promise((resolve) => setTimeout(resolve, gapMs));
+    }
+  }, { notes, gapMs });
+}
+
+test("the wait-mode play-along waits for each note and chord, then scores playing in time", async ({ page }) => {
+  const frame = await openTemplate(page, "Wait-Mode Play-Along");
+  const sandbox = sandboxFrame(page);
+  await frame.locator("#passage").selectOption("ode");
+  await frame.locator("#hand").selectOption("right");
+  // Ode to Joy's right hand: 15 notes, one step each.
+  await expect.poll(() => sandbox.evaluate("steps.length"), { timeout: 8_000 }).toBe(15);
+  await frame.locator("#go").click();
+  await expect(frame.locator("#phase")).toHaveText("Play E4");
+  await expect(frame.locator("lab-keyboard .lab-key.hint")).toHaveCount(1);
+  // A wrong key from the MIDI keyboard doesn't move on.
+  await playMidi(page, [60]);
+  await expect(frame.locator("#wrong")).toHaveText("1");
+  await expect(frame.locator("#last")).toHaveText("Not C4: this one is E4");
+  await expect(frame.locator("#step")).toHaveText("1 / 15");
+  // Then every right note.
+  const melody = (await sandbox.evaluate("steps.map((s) => s.pitches[0])")) as number[];
+  await playMidi(page, melody);
+  await expect(frame.locator("#verdict")).toHaveText(/^14 of 15 steps clean \(93%\), 1 wrong note, \d+ s\. A new best! Try both hands next, or play it in time\.$/);
+  await expect(frame.locator("#rh .lab-score-good")).not.toHaveCount(0);
+  await expect(frame.locator("#best")).toHaveText("93% clean");
+
+  // Both hands: the first step is the left-hand chord with the melody note, played on the screen keys.
+  await frame.locator("#hand").selectOption("both");
+  await frame.locator("#go").click();
+  await expect(frame.locator("#phase")).toHaveText("Play C3 + G3 + E4 together");
+  await frame.locator('lab-keyboard .lab-key[data-midi="48"]').dispatchEvent("pointerdown");
+  await expect(frame.locator("#last")).toHaveText("C3 ✓ and G3 + E4 to go");
+  await frame.locator('lab-keyboard .lab-key[data-midi="55"]').dispatchEvent("pointerdown");
+  await frame.locator('lab-keyboard .lab-key[data-midi="64"]').dispatchEvent("pointerdown");
+  await expect(frame.locator("#phase")).toHaveText("Play E4");
+  await expect(frame.locator("#step")).toHaveText("2 / 15");
+  await frame.locator("#stop").click();
+
+  // Play in time, right hand, every note 20 ms late.
+  await frame.locator("#hand").selectOption("right");
+  await frame.locator("#mode").selectOption("time");
+  await expect(frame.locator("lab-note-highway")).toBeVisible();
+  await frame.locator("lab-tempo input[type=range]").fill("160");
+  await frame.locator("#go").click();
+  await expect.poll(() => sandbox.evaluate("expected.length"), { timeout: 8_000, intervals: [20] }).toBe(15);
+  await sandbox.evaluate("for (const e of expected) press(e.pitch, e.time + 0.02)");
+  await expect(frame.locator("#verdict")).toHaveText(/^Score \d+: 15 of 15 notes right, 20 ms off on average/, { timeout: 10_000 });
+  await expect(frame.locator("#rh .lab-score-good")).not.toHaveCount(0);
+  await expect(frame.locator("#rh .lab-score-bad, #rh .lab-score-ok")).toHaveCount(0);
+});
+
+test("the sing-back check judges each sung note in cents and moves the level", async ({ page }) => {
+  const frame = await openTemplate(page, "Sing-Back Intervals and Melodies");
+  const sandbox = sandboxFrame(page);
+  await sandbox.evaluate("lab.mic.start = async () => {}");
+  const hz = (midi: number, cents = 0) => 440 * 2 ** ((midi - 69 + cents / 100) / 12);
+  await frame.locator("#mode").selectOption("interval");
+  await frame.locator("#adapt").uncheck();
+  await expect(frame.locator("#level-name")).toHaveText("Level 1 of 5");
+
+  // An interval sung an octave down, the second note 40 cents sharp.
+  await frame.locator("#next").click();
+  await expect(frame.locator("#prompt")).toHaveText("Now sing it: 2 notes", { timeout: 6_000 });
+  let [first, second] = (await sandbox.evaluate("current.notes")) as [number, number];
+  await sing(page, [[hz(first - 12), 0.6], [hz(second - 12, 40), 0.6]]);
+  await expect(frame.locator("#verdict")).toHaveText(/^1 of 2 in tune \(a .+ up\): [A-G]♯?\d was 40 cents sharp\.$/, { timeout: 6_000 });
+  await expect(frame.locator("#notes li.good")).toHaveCount(1);
+  await expect(frame.locator("#notes li.bad small")).toHaveText("+40¢");
+  await expect(frame.locator("#staff svg")).toBeVisible();
+
+  // The same, in tune.
+  await frame.locator("#next").click();
+  await expect(frame.locator("#prompt")).toHaveText("Now sing it: 2 notes", { timeout: 6_000 });
+  [first, second] = (await sandbox.evaluate("current.notes")) as [number, number];
+  await sing(page, [[hz(first, -10), 0.6], [hz(second, 8), 0.6]]);
+  await expect(frame.locator("#verdict")).toHaveText(/^In tune: a .+ up, every note within 25 cents\.$/, { timeout: 6_000 });
+  await expect(frame.locator("#score")).toHaveText("1 / 2");
+
+  // Three right in a row moves up a level; two misses move back down.
+  await frame.locator("#adapt").check();
+  await sandbox.evaluate("streak = 2; current = { mode: 'interval', notes: [60, 64], label: 'major 3rd up' }; sung = [60, 64]; listening = true; finish()");
+  await expect(frame.locator("#verdict")).toHaveText("In tune: a major 3rd up, every note within 25 cents. Up to level 2.");
+  await expect(frame.locator("#level-name")).toHaveText("Level 2 of 5");
+  await expect(frame.locator("#best")).toHaveText("1");
+  await sandbox.evaluate("for (let i = 0; i < 2; i++) { current = { mode: 'interval', notes: [60, 65], label: 'perfect 4th up' }; sung = [60]; listening = true; finish(); }");
+  await expect(frame.locator("#verdict")).toHaveText("1 of 2 in tune (a perfect 4th up): F4 wasn't heard. Back to level 1 for a while.");
+  expect(await sandbox.evaluate("[...missed.keys()]")).toContain("perfect 4th up");
+
+  // A melody, every note in tune.
+  await frame.locator("#mode").selectOption("melody");
+  await frame.locator("#next").click();
+  await expect(frame.locator("#prompt")).toHaveText(/^Now sing it: \d notes$/, { timeout: 8_000 });
+  const notes = (await sandbox.evaluate("current.notes")) as number[];
+  await sing(page, notes.map((n) => [hz(n), 0.5] as [number, number]));
+  await expect(frame.locator("#verdict")).toHaveText("In tune: that melody, every note within 25 cents.", { timeout: 6_000 });
+  await expect(frame.locator("#notes li.good")).toHaveCount(notes.length);
+});

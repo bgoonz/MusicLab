@@ -178,6 +178,31 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
 
+### 3 December 2026 · Bryan / Mac, desktop app (templates session, group F)
+
+- **Two templates on branch `claude/templates-group-f-8a5290`** (one commit; not merged, pushed or deployed), using
+  only the SDK as it is. `wait-mode-play-along`: three built-in two-hand passages (or an imported excerpt) on two
+  `<lab-score>` staves; wait mode moves only when every note of the step (chords too) comes from MIDI or the screen
+  keys, right, left or both hands, the other hand played for you, keys hinted; then play in time with a count-in,
+  `<lab-note-highway>` and a score coloured on the staff. `sing-back`: intervals (five levels) and short melodies
+  (five levels) sung back, the mic's pitch stream cut into notes, each judged in cents within 15–50, any octave,
+  three right moves up a level and two misses down; missed intervals go to `lab.review`. Pitch Match already does
+  single notes, so this one doesn't.
+- Each has a README row, a public page (`piano-wait-mode-play-along`, `sing-back-intervals-melodies`), a share image
+  and an e2e test (fake MIDI note-ons posted like `sing()`). **`public.spec.ts` changed:** the new sing-back page
+  pushed Chord Ear Training out of Interval Ear Training's three related links, so two tests now follow Pitch
+  Matching Practice instead.
+- Checks: typecheck, 495 unit, Worker tests; Playwright on 5303/5304 for templates, public and library: all pass
+  except the worktree-only review test; in the full run (load average ~22) the YouTube, chart play-along,
+  note-reading race and jam tracks tests timed out and passed when rerun alone. The new tests passed 4 repeats.
+  Screenshots at 1280 and 390 px, no sideways scroll.
+- **Not checked by ear or on a real instrument:** nobody has played a real MIDI keyboard into the play-along (chords
+  pressed slightly apart, velocity-0 note-offs, doubled sound on digital pianos with "Sound for MIDI keys"), heard
+  the auto-played other hand's timing in wait mode, or sung into a real microphone: the note splitting (250 ms
+  held, a 0.6-semitone jump or a 200 ms gap starts a new note) is tuned only against synthetic pitch messages, so
+  scoops, vibrato, legato singing and repeated notes need trying, as does whether 0.9 s after the piano is long
+  enough for its sound to fade on speakers. The two built-in staves aren't bar-aligned (one per hand, not a grand staff).
+
 ### 3 December 2026 · Bryan / Mac, desktop app (www redirect)
 
 - Why `www.practicelabmusic.com` fails: **no DNS record exists for `www`** (Cloudflare's nameservers answer
