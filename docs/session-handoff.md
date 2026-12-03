@@ -31,15 +31,15 @@ _Last updated: 3 December 2026._
 - **Free AI is capped at $10/month** (owner's money, decided 2 December) on its own OpenRouter key ("MusicLab",
   $15/month limit); paid AI runs on a separate key (`OPENROUTER_PAID_KEY`). ⚠️ the paid key "MusicLabPaidAutoTopUp" (`OPENROUTER_PAID_KEY`) has a **$300 total** limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
-- **Git:** work happens on `main`, pushed to GitHub on 2 December with the UI redesign. Push only when the person asks.
-- **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from `b0e162b` on 2 December at
-  9:57 p.m. ET, including the phase 22 search updates. `/deploy-meta.json` shows the deployed commit.
+- **Git:** work happens on `main`, pushed to GitHub on 3 December (`3d6c85a`). Push only when the person asks.
+- **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from `3d6c85a` on 3 December
+  (PR #13 fixes and the drill timer). `/deploy-meta.json` shows the deployed commit.
 - **Worker** (`practice-lab-free`, Cloudflare): deployed 2 December from `cc0424f` (version `0f0fbd46`; adds the `paid_limit` code):
   **`BILLING_LIVE = "true"`** with live Stripe keys, `APP_CHECK = "true"`, free caps **$10** (launch and monthly),
   paid AI on its own key `OPENROUTER_PAID_KEY`, builder prompt knows `lab.video`/`lab.media`. D1 migrations
   applied through `0010_free_run_settle_token.sql`.
-- **Sandbox** (https://practice-lab-sandbox.pages.dev, Cloudflare Pages): deployed from `f4ec2f5` on 2 December
-  (TikTok, Facebook and Instagram player pages for `lab.video`).
+- **Sandbox** (https://practice-lab-sandbox.pages.dev, Cloudflare Pages): deployed from `3d6c85a` on 3 December
+  (the SDK's `activity` message for the drill timer).
 - **Payments are LIVE for everyone** (2 December): live Stripe account "Practice Lab", secret key "Practice Lab
   Worker" (full access except sensitive operations), webhook "Practice Lab Worker (live)" `we_1UiO9tIz…` with 5
   events. Stripe Tax live with a **New Jersey** registration (6.625%); the person files NJ returns (ST-50)
@@ -82,12 +82,9 @@ In rough order. Mark one as yours in **In flight** before starting it.
    The `www` redirect and outside links still need owner action. See [phase 22](roadmap.md#phase-22--search-discoverability).
 8. **Media SDK on phones** (deployed 2 December): try a TikTok, a Facebook video and an Instagram reel on a
    phone, and listen to transpose and the focus filters.
-9. **PR #13 merged into `main` as `7f6ab35`** (3 December, the person's OK), without its `/templates`
-   pre-render changes, which `main` already had. Not pushed or deployed. On GitHub, close
-   https://github.com/bgoonz/MusicLab/pull/13 as superseded (`gh` isn't signed in on this Mac).
-10. **Deploy the drill timer fix** (`d139444`, Apple report fix 6) when the person asks: deploy the **site
-   first, then the sandbox** (an old site shows a one-off "malformed message" warning for the sandbox's new
-   `activity` message). Check on a phone that "Ready" and Start drill read clearly.
+9. **Close PR #13 on GitHub** (https://github.com/bgoonz/MusicLab/pull/13) as superseded: its fixes are on
+   `main` as `7f6ab35` and live (`gh` isn't signed in on this Mac).
+10. **Drill timer on a phone:** check that "Ready" and Start drill read clearly in routine Play.
 11. **Apple report fixes 1, 2, 4, 5, 7, 8** are the person's call (they change product behaviour):
    sign-in card for Build, matching prompts to templates, hiding model names, the Calendar empty state,
    one "saved on this device" status, mic calibration only when it matters. Not started.
@@ -134,6 +131,9 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
 - Checks: typecheck, 362 unit, 70 Worker, full Playwright 147 passed / 1 skipped; "rhythm reading marks
   each note early or late" failed once in the full run and passed 3/3 alone. Not deployed or pushed; not
   checked on a phone or listened to by a person.
+- With the person's OK: pushed `main` (`3d6c85a`) and deployed the site, then the sandbox, from a clean
+  worktree. Checked live: `/deploy-meta.json` shows `3d6c85a`, `/templates` returns 200, the sandbox bundle
+  sends `activity`. Not tried by hand on the live site.
 - After the merge: typecheck, 362 unit; generate, library, guidance and today specs 22/22. A first run of
   that set failed two `today` routine tests (passed 5/5 alone and 22/22 on the rerun); watch them for flakiness
   under load, since drill 1's timer now waits for the ear trainer's first sound.
