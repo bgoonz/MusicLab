@@ -16,7 +16,7 @@ Around that core sit the things that make it a product:
 | Area | What it does |
 |---|---|
 | **Library** (`/`) | Describe a tool and build it (or open a template that already does it), open your tools, three featured templates |
-| **Templates** (`/templates`) | All 25 built-in templates, with search and categories; each has a public `/practice/:slug` page |
+| **Templates** (`/templates`) | All 34 built-in templates, with search and categories; each has a public `/practice/:slug` page |
 | **Workshop** (`/new`, `/t/:id/edit`) | Build/change tools with AI or by hand, live sandbox, version history, console, automatic error repair |
 | **Tool page** (`/t/:id`) | Run a tool full-size, export, delete, publish |
 | **Calendar** (`/calendar`) | Week/month practice planning, streaks, and an AI "practice planner" chat that proposes changes you accept card by card |
@@ -24,7 +24,7 @@ Around that core sit the things that make it a product:
 | **Lessons** (`/lessons`) | Paste a lesson transcript → AI cleans it into notes + a practice plan → each plan item can become a tool |
 | **Live lessons** (`/live`) | A one-to-one video call with an opt-in transcript that can become a lesson |
 | **Community** (`/community`) | Publish a tool version, rate/review any public tool out of 10, add someone's tool to your library |
-| **Guides** (`/guides`) | How the pieces fit, guides for each workflow, a glossary |
+| **Guides** (`/guides`) | How the pieces fit, guides for each workflow, a glossary. Every page's **?** has a short tip; page help (a credits-only chat under the tip) is behind the `help` flag, off by default |
 | **Settings** (`/settings`) | Practice defaults, AI model/key, appearance, full data export/import/delete; **Plan & billing** (`/settings#billing`) for credits |
 | **Admin** (`/admin`) | Owner-only: usage counters, account browser, moderation, deployment health, model comparison |
 
@@ -54,7 +54,7 @@ got. See [07 — Data model](07-data-model.md).
 ### 3. The SDK reference is also the prompt
 
 `packages/sdk/REFERENCE.md` and `templates/README.md` are fed verbatim into the AI system prompt,
-along with all 25 template files. The documentation *is* the training material. This is why the
+along with all 34 template files. The documentation *is* the training material. This is why the
 reference is unusually precise, and why templates are held to a contract enforced by
 `templates/templates.test.ts`.
 
@@ -72,6 +72,9 @@ templates/*.html ───────────┘
 | **Sandbox** | `apps/sandbox` | Cloudflare Pages | `https://practice-lab-sandbox.pages.dev` |
 | **Free AI API** | `apps/worker` | Cloudflare Workers + D1 | `https://practice-lab-free.bryan-guner5677.workers.dev` |
 | **Dev API** | `apps/server` | Local only, loopback `127.0.0.1:8787` | not deployed |
+
+A tiny separate Worker, [`infra/www-redirect`](../../infra/www-redirect/README.md), only sends `www` to
+the bare domain.
 
 Plus three shared libraries that are not deployed on their own: `packages/protocol` (schemas),
 `packages/sdk` (the `lab` object), `packages/generator` (OpenRouter + prompts).
@@ -98,9 +101,8 @@ bundle.
 
 ## Scale
 
-Roughly 28,500 lines of TypeScript/TSX/HTML/CSS (excluding `node_modules`, built output and the
-committed MP3 sample library) at commit `d497c3c`. On 3 December 2026: 62 unit test files (405 tests, the
-Worker's 70 included), 20 Playwright spec files, 25 templates.
+On 3 December 2026: 77 unit test files (505 tests, the Worker's 77 included), 22 Playwright spec files,
+34 templates.
 
 Counts and file lists in these documents are a snapshot (last checked 3 December 2026); treat them as
 orientation, not as a contract.

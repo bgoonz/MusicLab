@@ -19,7 +19,7 @@ Where the sources come from in each host:
 
 | Host | Sources |
 |---|---|
-| Browser | Vite `?raw` imports of `REFERENCE.md` and `templates/README.md`, plus `TEMPLATES` from `import.meta.glob` |
+| Browser | `services/browser-generation.ts` (its own chunk): `?raw` imports of `REFERENCE.md` and `templates/README.md`, plus every template's HTML (`loadTemplateSources()`) |
 | `apps/server` | `readFile` on every request, so edits show up without a restart |
 | `apps/worker` | Bundled at build time (`src/sources.ts`) — Workers have no filesystem |
 
@@ -63,7 +63,7 @@ How to build a good tool:  (musical goal first, one focused screen,
                             schedule with `time`, keep progress, theme variables,
                             readable code, keep the manifest id when changing)
 Output format: at most two sentences, then the whole file in one ```html block
-<examples>           ← all 25 templates, sorted by file name
+<examples>           ← all 34 templates, sorted by file name
 ```
 
 **Nothing request-specific may go in the system prompt** — that would break caching for everyone.
@@ -147,8 +147,25 @@ RESERVE_USD = "1"       ASSIST_RESERVE_USD = "0.05"
 So every signed-in account gets 2 builds on the best model, then 10 on a cheaper one, 2 repairs
 per build, and 10 "assist" requests (lesson notes, planner) — all inside a shared budget that is
 $10 for the launch period and $10 per calendar month after it (the owner's money, decided 2 December),
-on its own OpenRouter key. Paid AI runs on a separate key, `OPENROUTER_PAID_KEY`; see
-[credits.md](../features/credits.md).
+on its own OpenRouter key.
+
+### Two keys, two kinds of cap
+
+| Key (Wrangler secret) | Pays for | Bounded by |
+|---|---|---|
+| `OPENROUTER_API_KEY` | Free AI and the publish-time check | The Worker's `LAUNCH_CAP_USD` / `MONTHLY_CAP_USD`, set below the key's own monthly limit |
+| `OPENROUTER_PAID_KEY` | Requests paid with credits (`paidChat` in `app.ts`) | A hold per request (`PAID_HOLD_USD`, `PAID_MODELS`, `PAID_MAX_TOKENS`) and the key's own limit and expiry |
+
+A paid request blocked by an OpenRouter limit answers `paid_limit` and uses no credits. The limits,
+the expiry and what to do about them are in
+[credits.md](../features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
+
+### Page help
+
+`POST /free/help` is paid with credits only, on one fixed model with a small hold and a daily limit
+(`HELP_MODEL`, `HELP_EFFORT`, `HELP_HOLD_USD`, `HELP_DAILY_MAX`, `HELP_MAX_TOKENS`). Its holds carry a
+`help:` prefix, so a question never blocks, or waits for, a running build (`ledger.ts`). The app side
+is [flow 9](03-runtime-architecture.md#flow-9-page-help).
 
 The run lifecycle:
 
