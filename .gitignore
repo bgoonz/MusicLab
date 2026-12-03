@@ -23,4 +23,4 @@ bench/results/
 .dev.vars
 
 # Private notes (business details, account info): never committed
-notes/
+docs/notes/
