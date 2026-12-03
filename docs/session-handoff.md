@@ -151,7 +151,7 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
 
 ### 2 December 2026 · Bryan / Mac, desktop app (media SDK session, finished after an account switch)
 
-**Committed, not deployed** (sandbox + site deploys needed; ask first). Asked for: embeds for Instagram,
+**Committed `924594c`, not pushed or deployed** (sandbox + site deploys needed; ask first). Asked for: embeds for Instagram,
 TikTok and Facebook with whatever controls each allows; the musician's own MP3/MP4 etc.; every builder
 model told what the SDK offers; templates for the new features.
 
