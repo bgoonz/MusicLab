@@ -1,0 +1,10 @@
+# www.practicelabmusic.com → https://practicelabmusic.com (301, path and query kept).
+# The custom domain makes Cloudflare create the www DNS record and its certificate.
+name = "practice-lab-www-redirect"
+main = "index.js"
+compatibility_date = "2026-11-01"
+workers_dev = false
+
+routes = [
+  { pattern = "www.practicelabmusic.com", custom_domain = true },
+]
