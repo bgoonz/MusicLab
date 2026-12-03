@@ -47,14 +47,14 @@ test("routine settings reach the tool, and edits are saved", async ({ page }) =>
   await expect(page.getByTestId("routine-title")).toHaveValue("Fifths only");
   await page.getByTestId("add-drill").selectOption({ label: "Interval Ear Trainer" });
   await page.getByLabel("Open with these settings").check();
-  await page.getByLabel("Intervals").selectOption("perfect");
+  await page.locator("select[id$=\"-focus\"]").selectOption("perfect");
   await page.getByLabel("Direction").selectOption("down");
   await page.getByLabel("Minutes for Interval Ear Trainer").fill("3");
   await expect(page.getByTestId("save-state")).toHaveText("Saved");
 
   await page.reload();
   await expect(page.getByTestId("routine-title")).toHaveValue("Fifths only");
-  await expect(page.getByLabel("Intervals")).toHaveValue("perfect");
+  await expect(page.locator("select[id$=\"-focus\"]")).toHaveValue("perfect");
 
   await page.getByTestId("play-routine").click();
   const frame = toolFrame(page);
