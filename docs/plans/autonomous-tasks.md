@@ -89,7 +89,7 @@ Tasks 26 and 27 were restarted from their partial work. Each task below runs in 
     due dates and Leitner boxes, `lab.result({ correctItems })`. Host plus SDK; after task 27, same session.
 30. **Done** (ec388cc). **Markers and named loops** ([media 2](../proposals/sdk-media-and-recording.md#2-markers-and-named-loops-transcribe-amazing-slow-downer-apple-report-bet-3))
     on `lab.media` and `lab.video`, saved with the recording or per video. Host player plus SDK.
-31. **SDK element fixes:** `<lab-staff key="G" notes="F4">` should write F natural (it writes a plain F the key
+31. **Done** (d2f25d2, b154e99; not merged). **SDK element fixes:** `<lab-staff key="G" notes="F4">` should write F natural (it writes a plain F the key
     signature sharpens, and `F#4` gets a redundant sharp); word-by-word highlighting in `<lab-lanes>` lyrics.
 32. **TURN and feedback hardening** ([audit](../security/audit-2026-12-01.md)): reserve the relay's daily slot
     and credit in one step, validate the credential before charging, an idempotency key; atomic feedback rate

@@ -232,6 +232,11 @@ lab-lanes .lab-lane-track::after { content: ""; position: absolute; top: 0; bott
 lab-lanes .lab-lane-strip { position: absolute; inset: 0; will-change: transform; }
 lab-lanes .lab-lane-item { position: absolute; top: 4px; bottom: 4px; min-height: 0; min-width: 0; padding: 0 8px; border-radius: 6px; text-align: left; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: var(--lab-surface); }
 lab-lanes .lab-lane-item[aria-current="true"] { background: var(--lab-accent); color: var(--lab-accent-ink); border-color: transparent; font-weight: 600; }
+/* Karaoke: the word being sung is inverted, words already sung are bold, the rest plain (no dimming, to keep contrast). */
+lab-lanes .lab-lane-item[aria-current="true"] .lab-lane-word { font-weight: 400; border-radius: 3px; transition: background-color 80ms linear, color 80ms linear; }
+lab-lanes .lab-lane-item[aria-current="true"] .lab-lane-word-sung { font-weight: 600; }
+lab-lanes .lab-lane-item[aria-current="true"] .lab-lane-word-current { font-weight: 600; background: var(--lab-accent-ink); color: var(--lab-accent); box-shadow: 0 0 0 2px var(--lab-accent-ink); }
+@media (prefers-reduced-motion: reduce) { lab-lanes .lab-lane-word { transition: none !important; } }
 @media (pointer: coarse) { lab-lanes .lab-lane-track { height: 48px; } }
 
 /* lab-pitch-trace */

@@ -5,8 +5,10 @@
  * The value is the same text <lab-staff> and <lab-score> take, with an optional length after a
  * colon, in beats (quarter notes): "E4 F#4:2 C4+E4+G4:1/2 z | D4:3/2". No length means one beat.
  */
-import { AbcNotation, Key, Note } from "tonal";
-import { abcClef, abcLength, formatLength as formatBeats, parseLength as parseBeats, type Clef } from "../notation";
+import { Note } from "tonal";
+import { abcClef, abcLength, formatLength as formatBeats, keySignature, keySpeller, parseLength as parseBeats, type Clef } from "../notation";
+
+export { keySignature };
 
 export type StaffToken =
   | { kind: "note"; pitches: string[]; beats: number }
@@ -59,16 +61,6 @@ export function formatStaffValue(tokens: readonly StaffToken[]) {
       return (token.kind === "rest" ? "z" : token.pitches.join("+")) + length;
     })
     .join(" ");
-}
-
-/** The accidental the key signature gives each letter: { F: "#" } in G major. */
-export function keySignature(key: string | null | undefined): Record<string, string> {
-  const match = /^([A-G][#b]?)(m|min|minor)?$/.exec((key ?? "C").trim());
-  const tonic = match?.[1] ?? "C";
-  const scale: readonly string[] = match?.[2] ? Key.minorKey(tonic).natural.scale : Key.majorKey(tonic).scale;
-  const signature: Record<string, string> = {};
-  for (const name of scale) signature[name[0]!] = name.slice(1);
-  return signature;
 }
 
 /** Position on the staff counted in letter steps: C4 is 28, D4 29, C5 35. */
@@ -140,8 +132,6 @@ export function describeToken(token: StaffToken | undefined, rhythm = false) {
   return `${token.pitches.map(speakPitch).join(", ")}, ${length}-note chord`;
 }
 
-const ABC_ACCIDENTAL: Record<string, string> = { "": "=", "#": "^", "##": "^^", b: "_", bb: "__" };
-
 /**
  * The tokens as ABC, spelled against the key signature the way a person writes music: a note
  * the key already sharpens gets no sign, a sign lasts until the bar line, and a natural cancels
@@ -149,18 +139,11 @@ const ABC_ACCIDENTAL: Record<string, string> = { "": "=", "#": "^", "##": "^^", 
  */
 export function staffInputAbc(tokens: readonly StaffToken[], options: { clef?: Clef; key?: string; meter?: string; rhythm?: boolean } = {}) {
   const key = options.key ?? "C";
-  const signature = keySignature(key);
-  let inBar = new Map<string, string>();
-  const spell = (pitch: string) => {
-    const note = Note.get(pitch);
-    const place = `${note.letter}${note.oct}`;
-    const current = inBar.get(place) ?? signature[note.letter] ?? "";
-    inBar.set(place, note.acc);
-    return (note.acc === current ? "" : ABC_ACCIDENTAL[note.acc] ?? "") + AbcNotation.scientificToAbcNotation(place);
-  };
+  const speller = keySpeller(key);
+  const spell = (pitch: string) => speller.note(pitch);
   const body = tokens.map((token) => {
     if (token.kind === "bar") {
-      inBar = new Map();
+      speller.bar();
       return "|";
     }
     const length = abcLength(token.beats);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { abcClef, notesToAbc, tablature } from "./notation";
+import { abcClef, keySignature, notesToAbc, tablature } from "./notation";
 
 describe("notation clefs", () => {
   it("writes tenor, guitar and percussion clefs, and refuses unknown ones", () => {
@@ -29,5 +29,54 @@ describe("tablature", () => {
     expect(tablature("guitar", { capo: 2 })[0]!.highestNote).toBe("^c''");
     expect(() => tablature("banjo")).toThrow(/Unknown tab/);
     expect(() => tablature("guitar", { tuning: "E2 Q9" })).toThrow(/Unknown note "Q9"/);
+  });
+});
+
+describe("spelling against the key signature", () => {
+  const body = (items: (string | string[] | null)[], key?: string) => notesToAbc(items, { key }).split("\n").at(-1);
+
+  it("reads sharp, flat, minor and modal keys", () => {
+    expect(keySignature("G")).toMatchObject({ F: "#", C: "" });
+    expect(keySignature("Bb")).toMatchObject({ B: "b", E: "b", A: "" });
+    expect(keySignature("Em")).toMatchObject({ F: "#", C: "" });
+    expect(keySignature("F#m")).toMatchObject({ F: "#", C: "#", G: "#", D: "" });
+    expect(keySignature("D dor")).toMatchObject({ F: "", C: "" });
+    expect(keySignature("Amix")).toMatchObject({ C: "#", G: "" });
+    expect(keySignature("none")).toEqual({});
+  });
+
+  it("writes a natural where a sharp key would raise the note, and no sign where it already does", () => {
+    expect(body(["F4"], "G")).toBe("=F");
+    expect(body(["F#4"], "G")).toBe("F");
+    expect(body(["G4", "F#4", "E4"], "G")).toBe("G F E");
+    // In D major both F and C are sharp.
+    expect(body(["C5", "C#5", "F4"], "D")).toBe("=c ^c =F");
+  });
+
+  it("writes a natural where a flat key would lower the note, and no sign where it already does", () => {
+    expect(body(["Bb4", "B4", "Eb4", "E4"], "F")).toBe("B =B _E =E");
+    expect(body(["Bb4"], "Bb")).toBe("B");
+    expect(body(["Ab4", "A4"], "Eb")).toBe("A =A");
+  });
+
+  it("lets a sign last until the bar line, and restates it after", () => {
+    expect(body(["F4", "F4", "|", "F4"], "G")).toBe("=F F | =F");
+    // A natural earlier in the bar needs the sharp written back.
+    expect(body(["F4", "F#4", "|", "F#4"], "G")).toBe("=F ^F | F");
+    // In C: a sharp then the plain note needs a natural, as it would on paper.
+    expect(body(["F#4", "F4"])).toBe("^F =F");
+    // Each octave is its own place on the staff.
+    expect(body(["F4", "F5"], "G")).toBe("=F =f");
+  });
+
+  it("spells chords against the key and against each other", () => {
+    expect(body([["D4", "F4", "A4"]], "G")).toBe("[D=FA]");
+    expect(body([["D4", "F#4", "A4:2"]], "G")).toBe("[DFA]2");
+    expect(body([["Bb3", "D4", "F4"], ["B3", "D4", "F4"]], "F")).toBe("[B,DF] [=B,DF]");
+  });
+
+  it("leaves C major and unknown keys spelled as before", () => {
+    expect(body(["C#4", "Eb4", "F4"])).toBe("^C _E F");
+    expect(body(["F#4", "F4"], "none")).toBe("^F =F");
   });
 });

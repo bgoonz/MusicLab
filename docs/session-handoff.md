@@ -100,6 +100,9 @@ _Who is changing what right now. One line per session; remove yours when you've 
 - **file-export** (task 27, resumed, then 29): `packages/protocol`, `packages/sdk` (`lab.export`, `notation.toMidi`,
   WAV, `lab.review`), `apps/web/src/sandbox`, `ToolFrame.tsx`, permission badges, `REFERENCE.md`, `prompt.ts`.
   Earlier partial work: uncommitted in `.claude/worktrees/file-export-c50a9c`.
+- **media-markers** (task 30): `packages/protocol/src/{media,video}.ts`, `packages/sdk/src/{media,video}.ts`,
+  `MediaPanel.tsx`, `VideoPanel.tsx`, `apps/sandbox/src/players`, `REFERENCE.md`.
+
 - **sdk-element-fixes** (task 31): `packages/sdk/src/ui` (staff, lanes), `REFERENCE.md`.
 - **worker-hardening** (task 32): `apps/worker/src` (`app.ts` TURN route, `ledger.ts`, `feedback.ts`), a new
   migration file (not applied).
@@ -213,6 +216,20 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 3 December 2026 · Bryan / Mac, desktop app (sdk-element-fixes, task 31)
+
+- On `claude/sdk-element-fixes-936607` (not merged, pushed or deployed). `d2f25d2`: `notesToAbc` spells
+  against the key, so `<lab-staff>`, `<lab-score>`, `lab.notation.staff` and the tab sound as written
+  (`F4` in G gets a natural, `F#4` no sign, signs last to the bar line). The speller and `keySignature`
+  (now with modes: `D dor`, `Amix`) live in `notation.ts`, shared with `<lab-staff-input>`.
+  `b154e99`: `<lab-lanes>` lyric items take `words: [{ time, text }]` and light the word being sung
+  (classes only, no announcements, no transition under reduced motion). REFERENCE.md (staff and lanes
+  sections) and media proposal 4 updated.
+- Checks: typecheck; 517 unit; Playwright on 5343/5344 for notation, media, templates and sandbox: 98
+  passed, 1 failed: the Chord-Change Minute template's countdown (`templates.spec.ts:760`, 4 s wait),
+  which flaked 2 of 4 runs under load and uses no staff or lanes. Not checked: VoiceOver by ear, a real
+  song with timed words.
 
 ### 3 December 2026 · Bryan / Mac, desktop app (media-markers, task 30)
 
@@ -485,9 +502,7 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
   checked: VoiceOver by ear, the staff input by touch on a real phone, the live trace with a real voice.
 - abcjs gotchas: `.abcjs-staff` is a group of line paths; tab numbers get no position classes (the
   score pairs them with notes by position); a tab staff's height is counted short (36 units of padding
-  below). Found, not changed: `<lab-staff key="G" notes="F4">` writes a plain F, which the key
-  signature turns into F sharp, and `F#4` gets a redundant sharp; `<lab-staff-input>` spells against
-  the key instead.
+  below). The staff spelling found here was fixed in task 31 (`d2f25d2`).
 
 ### 3 December 2026 · Bryan / Mac, desktop app (autonomous tasks)
 

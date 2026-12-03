@@ -138,6 +138,21 @@ test("guitar and bass tab under the staff, with tunings and a capo, coloured wit
   await expect(frame.locator("#chords .abcjs-tab-number.lab-score-bad")).toHaveCount(3);
 });
 
+test("notes sound as written against the key signature, on the staff, the score and the tab", async ({ page }) => {
+  await runTool(page, toolFile("spelling", `
+    <lab-score id="sharps" key="G" notes="F4 F#4 F4 | F4 D4+F#4+A4 D4+F4+A4"></lab-score>
+    <lab-score id="flats" key="F" notes="B4 Bb4 | E4 Eb4"></lab-score>
+    <lab-staff id="tab" key="G" tab="guitar" notes="F4 F#4"></lab-staff>`));
+  const sandbox = page.frames().find((f) => f.url().includes("/run"))!;
+  const pitches = (id: string) => sandbox.evaluate(`JSON.stringify(document.getElementById("${id}").notes.map((n) => n.pitches.join("+")))`);
+  // In G, F4 is F natural (65) even after an F sharp in the bar, and chords follow suit.
+  await expect.poll(() => pitches("sharps")).toBe(JSON.stringify(["65", "66", "65", "65", "62+66+69", "62+65+69"]));
+  // In F, B4 is B natural (71) and Bb4 needs no sign; E4 stays E.
+  await expect.poll(() => pitches("flats")).toBe(JSON.stringify(["71", "70", "64", "63"]));
+  // Written F4 and F#4 sound an octave down on guitar: the D string's third and fourth frets.
+  await expect.poll(() => sandbox.evaluate(`[...document.querySelectorAll("#tab .abcjs-tab-number")].map((n) => n.textContent).join(" ")`)).toBe("3 4");
+});
+
 test("<lab-note-highway> drops notes onto the keys of a keyboard, coloured by results", async ({ page }) => {
   await runTool(page, toolFile("highway", `
     <lab-note-highway id="hw" for="keys" lead="2"></lab-note-highway>
@@ -219,4 +234,45 @@ test("<lab-lanes> shows timed chords and lyrics at a playhead, seeks on a tap an
   await page.keyboard.press("Delete");
   await expect(frame.locator("#events")).toContainText("change G@0,C@2,D@4;");
   await expect(items).toHaveCount(5);
+});
+
+test("<lab-lanes> lights each word of a timed lyric line as it's sung, quietly", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await runTool(page, toolFile("karaoke", `
+    <lab-lanes id="ln" seconds="8" editable style="width: 560px"></lab-lanes>
+    <script>
+      document.getElementById("ln").show([
+        { name: "Chords", items: [{ time: 0, text: "G" }] },
+        { name: "Lyrics", items: [
+          { time: 0, text: "Intro" },
+          { time: 2, text: "Hello there world", words: [{ time: 2, text: "Hello" }, { time: 2.6, text: "there" }, { time: 3.2, text: "world" }] },
+        ] },
+      ]);
+    </script>`));
+  const frame = toolFrame(page);
+  const sandbox = page.frames().find((f) => f.url().includes("/run"))!;
+  const line = frame.getByRole("button", { name: "Hello there world, at 0:02" });
+  await expect(line.locator(".lab-lane-word")).toHaveText(["Hello", "there", "world"]);
+  // Before the line, no word is lit; the plain line and the chord still work as before.
+  await sandbox.evaluate(`document.getElementById("ln").time = 1`);
+  await expect(frame.locator('lab-lanes [aria-current="true"]')).toHaveText(["G", "Intro"]);
+  await expect(frame.locator(".lab-lane-word-current")).toHaveCount(0);
+  const announced = await frame.locator(".lab-announcer").count() ? await frame.locator(".lab-announcer").textContent() : "";
+  // On "there": "Hello" is sung, "there" is lit.
+  await sandbox.evaluate(`document.getElementById("ln").time = 2.7`);
+  await expect(line).toHaveAttribute("aria-current", "true");
+  await expect(line.locator(".lab-lane-word-current")).toHaveText("there");
+  await expect(line.locator(".lab-lane-word-sung")).toHaveText(["Hello"]);
+  await sandbox.evaluate(`document.getElementById("ln").time = 3.3`);
+  await expect(line.locator(".lab-lane-word-current")).toHaveText("world");
+  await expect(line.locator(".lab-lane-word-sung")).toHaveText(["Hello", "there"]);
+  // Words aren't announced, and with reduced motion they change without a transition.
+  expect(await frame.locator(".lab-announcer").count() ? await frame.locator(".lab-announcer").textContent() : "").toBe(announced);
+  expect(await line.locator(".lab-lane-word").first().evaluate((el) => getComputedStyle(el).transitionDuration)).toBe("0s");
+  // Moving the line moves its words; they come back with .lanes, ready to save.
+  await line.focus();
+  await page.keyboard.press("Shift+ArrowRight");
+  expect(await sandbox.evaluate(`JSON.stringify(document.getElementById("ln").lanes[1].items[1].words.map((w) => w.time))`)).toBe("[3,3.6,4.2]");
+  await sandbox.evaluate(`document.getElementById("ln").time = 3.7`);
+  await expect(frame.locator('.lab-lane-item[data-lane="1"][aria-current="true"] .lab-lane-word-current')).toHaveText("there");
 });

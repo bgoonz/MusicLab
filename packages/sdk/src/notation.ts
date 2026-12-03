@@ -1,4 +1,4 @@
-import { AbcNotation, Note } from "tonal";
+import { AbcNotation, Key, Mode, Note } from "tonal";
 
 type Abcjs = typeof import("abcjs");
 let abcjs: Promise<Abcjs> | null = null;
@@ -70,6 +70,61 @@ export function noteToAbc(note: string): string {
   return AbcNotation.scientificToAbcNotation(parsed.oct === undefined ? `${parsed.pc}4` : parsed.name);
 }
 
+const MODES: Record<string, string> = {
+  m: "aeolian", min: "aeolian", minor: "aeolian", aeo: "aeolian", aeolian: "aeolian",
+  maj: "ionian", major: "ionian", ion: "ionian", ionian: "ionian",
+  dor: "dorian", dorian: "dorian", phr: "phrygian", phrygian: "phrygian", lyd: "lydian", lydian: "lydian",
+  mix: "mixolydian", mixolydian: "mixolydian", loc: "locrian", locrian: "locrian",
+};
+
+/**
+ * The accidental a key signature gives each letter: { F: "#" } in G major, { B: "b", E: "b" } in
+ * Bb. Takes what ABC's K: field takes: "G", "Bb", "Em", "F#m", "D dor", "Amix". A key it can't
+ * read ("none", "HP") gives no accidentals.
+ */
+export function keySignature(key: string | null | undefined): Record<string, string> {
+  const match = /^([A-G][#b]?)\s*([a-z]*)/i.exec((key ?? "C").trim());
+  const signature: Record<string, string> = {};
+  if (!match || !/^[A-G]/.test(match[1]!)) return signature;
+  const tonic = match[1]!;
+  const mode = MODES[match[2]!.toLowerCase() || "maj"];
+  if (!mode) return signature;
+  const scale: readonly string[] =
+    mode === "ionian" ? Key.majorKey(tonic).scale
+    : mode === "aeolian" ? Key.minorKey(tonic).natural.scale
+    : Mode.notes(mode, tonic);
+  for (const name of scale) signature[name[0]!] = name.slice(1);
+  return signature;
+}
+
+const ABC_ACCIDENTAL: Record<string, string> = { "": "=", "#": "^", "##": "^^", b: "_", bb: "__" };
+
+/**
+ * Spells notes in ABC against a key signature the way a person writes music, so each sounds as
+ * named: a note the key already gives its accidental gets no sign (F#4 in G is "F"), a note the key
+ * would change gets one (F4 in G is "=F"), and a sign lasts until the bar line, so a later note in
+ * the bar is spelled against it. Call `bar()` at each bar line.
+ */
+export function keySpeller(key: string | null | undefined) {
+  const signature = keySignature(key);
+  let inBar = new Map<string, string>();
+  return {
+    note(pitch: string): string {
+      const note = Note.get(pitch);
+      if (note.empty) throw new RangeError(`Unknown note "${pitch}"`);
+      const place = `${note.letter}${note.oct ?? 4}`;
+      const current = inBar.get(place) ?? signature[note.letter] ?? "";
+      const sign = ABC_ACCIDENTAL[note.acc];
+      if (sign === undefined) return noteToAbc(pitch);
+      inBar.set(place, note.acc);
+      return (note.acc === current ? "" : sign) + AbcNotation.scientificToAbcNotation(place);
+    },
+    bar() {
+      inBar = new Map();
+    },
+  };
+}
+
 /** A length from "2", "1/2", "3/2" or "0.5" (in beats, or units of `length`); null if it isn't one. */
 export function parseLength(text: string): number | null {
   const fraction = /^(\d+)\/(\d+)$/.exec(text);
@@ -110,15 +165,20 @@ function withLength(item: string): [string, string] {
  * half-note chord.
  */
 export function notesToAbc(items: (string | string[] | null)[], options: StaffOptions = {}): string {
+  // Spelled against the key, so each note sounds as written: F4 in G gets a natural sign.
+  const spell = keySpeller(options.key ?? "C");
   const body = items.map((item) => {
     if (item === null) return "z";
-    if (item === "|") return "|";
+    if (item === "|") {
+      spell.bar();
+      return "|";
+    }
     if (Array.isArray(item)) {
       const [last, length] = withLength(item.at(-1) ?? "");
-      return `[${[...item.slice(0, -1), last].map(noteToAbc).join("")}]${length}`;
+      return `[${[...item.slice(0, -1), last].map((note) => spell.note(note)).join("")}]${length}`;
     }
     const [note, length] = withLength(item);
-    return (note === "z" ? "z" : noteToAbc(note)) + length;
+    return (note === "z" ? "z" : spell.note(note)) + length;
   }).join(" ");
   const header = [
     "X:1",
@@ -134,6 +194,7 @@ export const notation = {
   clefs: CLEFS,
   noteToAbc,
   notesToAbc,
+  keySignature,
 
   /** Render ABC notation into an element (or CSS selector). Resolves when drawn. */
   async render(target: HTMLElement | string, abc: string, options: Record<string, unknown> = {}) {
