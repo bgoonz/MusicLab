@@ -59,8 +59,6 @@ _Last updated: 3 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Bryan / Mac, desktop app (autonomous tasks): group C of [autonomous tasks](plans/autonomous-tasks.md), SDK-only:
-  `packages/sdk/src/ui/elements/` (new elements), `packages/sdk/REFERENCE.md`, SDK tests and e2e.
 
 
 
@@ -133,6 +131,27 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 3 December 2026 · Bryan / Mac, desktop app (autonomous tasks, group C)
+
+- **C, SDK-only features**, four of six (C14 falling-note view and C15 timed lanes still open):
+  `e4db215` `<lab-pitch-trace>` (pitch over time against target notes with a tolerance band; `live`
+  follows `lab.mic`, or `add()`/`show()`; a screen-reader label with the note and cents); `1df7710`
+  `<lab-score hide="current"|"played">` blanks bars as they play, `layout="line"` puts the score on one
+  scrolling line that follows the playhead; `baa4687` `<lab-staff-input>` (tap or keyboard entry,
+  lengths, rests, bar lines, accidentals spelled against the key, chords, a `rhythm` mode, changes
+  announced), and `notesToAbc` / `<lab-staff notes>` take lengths (`E4:2`); `11f5552` guitar and bass
+  tab (`tab`, `tuning`, `capo` on `<lab-staff>` and `<lab-score>`, through abcjs; open position only).
+- Checks: typecheck; 418 unit (root run, Worker included); Playwright on 5273/5274 for input, timing,
+  templates, sandbox, excerpts and the new `notation.spec.ts`: 95 passed. Full suite not rerun. Not
+  checked: VoiceOver by ear, the staff input by touch on a real phone, the live trace with a real voice.
+- **Not pushed or deployed.** Tools get the new elements after a sandbox deploy; AI builds learn them
+  after a Worker deploy (it bundles `REFERENCE.md`).
+- abcjs gotchas: `.abcjs-staff` is a group of line paths; tab numbers get no position classes (the
+  score pairs them with notes by position); a tab staff's height is counted short (36 units of padding
+  below). Found, not changed: `<lab-staff key="G" notes="F4">` writes a plain F, which the key
+  signature turns into F sharp, and `F#4` gets a redundant sharp; `<lab-staff-input>` spells against
+  the key instead.
 
 ### 3 December 2026 · Bryan / Mac, desktop app (autonomous tasks)
 
