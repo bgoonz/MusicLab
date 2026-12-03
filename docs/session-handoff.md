@@ -70,7 +70,6 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 - **Mobile app plan** (Bryan / Mac, desktop app): research and planning only, no code. New `docs/plans/mobile-app*.md`; links in `docs/README.md`, `docs/roadmap.md` and this file.
 
-- **Tuner leftovers** (Bryan / Mac, desktop app; worktree `tuner-leftovers-a84df4`, branch `claude/tuner-leftovers-a84df4`): pitch-history strip on `<lab-tuner>` and `lab.mic` readings following `lab.tuning`: `packages/sdk/src` (`tuning.ts`, `input/mic.ts`, `index.ts`, `ui/`), `packages/sdk/REFERENCE.md`, section 5 of `docs/proposals/sdk-listening-and-analysis.md`, maybe `templates/intonation-long-tones.html`. Not merging, pushing or deploying.
 
 
 
@@ -174,6 +173,19 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 3 December 2026 · Bryan / Mac, desktop app (tuner leftovers)
+
+- Finished section 5 of the [listening proposal](proposals/sdk-listening-and-analysis.md) on branch
+  **`claude/tuner-leftovers-a84df4`** (`e5e5693`), **not merged, pushed or deployed**:
+  `<lab-tuner history>` (a strip of the last 4 s of cents, `history="8"` for more, screen-reader summary
+  once a second; Tuner & Long Tones uses `history="6"`) and `lab.tuning.set(options)` / `.current`:
+  `lab.mic` readings (plus `name`, `written`), `lab.analysis.pitchTrace`, `<lab-pitch-trace live>`,
+  `<lab-tuner>` and `lab.tuning.frequency`/`name` without options follow it. Unset, nothing changes.
+  SDK only, no protocol or host changes.
+- Checked: typecheck, all unit tests (498), templates spec (73 passed; three rhythm-reading tests flaked once
+  under load and passed alone), the strip at 390 px. `tests/e2e/templates.spec.ts` gained strip checks in the tuner
+  test; the templates group F branch edits the same file, so expect a small merge.
 
 ### 3 December 2026 · Bryan / Mac, desktop app (www redirect)
 
