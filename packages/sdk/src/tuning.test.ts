@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { centsFromNote, frequencyOf, noteName, tune } from "./tuning";
+import { centsFromNote, exactPitch, frequencyOf, noteName, tune } from "./tuning";
 
 describe("tuning", () => {
   it("names notes and cents in equal temperament at A440 by default", () => {
@@ -45,5 +45,13 @@ describe("tuning", () => {
     expect(noteName(62, { names: "movable-do", key: "D" })).toBe("Do");
     expect(noteName(69, { names: "movable-do", key: "D" })).toBe("Sol");
     expect(noteName(73, { names: "movable-do", key: "D" })).toBe("Ti");
+  });
+});
+
+describe("exactPitch", () => {
+  it("gives fractional MIDI against the reference", () => {
+    expect(exactPitch(440)).toBeCloseTo(69);
+    expect(exactPitch(442, { reference: 442 })).toBeCloseTo(69);
+    expect(exactPitch(440, { reference: 442 })).toBeCloseTo(68.92, 2);
   });
 });

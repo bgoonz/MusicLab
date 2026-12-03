@@ -478,7 +478,7 @@ button while it's on.
 | API | |
 |---|---|
 | `await lab.mic.start()` / `lab.mic.stop()` / `lab.mic.active` | Start or stop listening. `start` throws a readable error if the user refuses. |
-| `lab.mic.onPitch(cb)` | ~40 times a second while a clear pitch sounds: `{ hz, note, midi, cents, clarity, time }`. `cents` is from the nearest note (−50…+50). |
+| `lab.mic.onPitch(cb)` | ~40 times a second while a clear pitch sounds: `{ hz, note, midi, cents, clarity, time }`. `cents` is from the nearest note (−50…+50) at A4 = 440, equal temperament; after `lab.tuning.set(…)` they follow that tuning and readings also carry `name` (written pitch, named as asked) and `written` (MIDI). `note` and `midi` stay sounding pitch. |
 | `lab.mic.onOnset(cb)` | Each attack (clap, pluck, tongued or struck note): `{ time, level }`. |
 | `lab.mic.pitch` / `lab.mic.level` | The latest pitch (or `null` when silent) and loudness 0–1. |
 | `lab.mic.onChange(cb)` | Listening started (`true`) or stopped (`false`), including by the user. |
@@ -531,6 +531,17 @@ transpose = 0 | "Bb" | "Eb" | "F" (written vs sounding: a B♭ trumpet's written
 - `lab.tuning.frequency(midi, options)`: the frequency of a (sounding) note.
 - `lab.tuning.name(midi, options)`: its name as the player reads it.
 - `lab.tuning.temperaments`: the cent offsets for each named temperament.
+- `lab.tuning.set(options)`: make these the tool's own tuning (throws `RangeError` on bad ones).
+  From then on `lab.mic` readings (`note`, `midi`, `cents`, plus `name` and `written`),
+  `lab.analysis.pitchTrace` and `<lab-pitch-trace live>` (against the reference), every
+  `<lab-tuner>` (its own attributes still win) and `frequency`/`name` called without options follow
+  it. `lab.tuning.set(null)` goes back to the default; `lab.tuning.current` is the setting or `null`.
+  Without `set`, nothing changes: A4 = 440, equal temperament, letter names.
+
+```js
+lab.tuning.set({ reference: 442, transpose: "Bb", names: "solfege" });
+lab.mic.onPitch(({ name, cents }) => show(`${name} ${cents > 0 ? "+" : ""}${cents}`)); // "Re4 +3": written pitch
+```
 
 Just intonation keeps the key's tonic equal-tempered and tunes the other notes pure against it, so
 an equal-tempered E reads 14 cents sharp in C.
@@ -780,7 +791,7 @@ light/dark mode.
 | `<lab-lanes source="media" seconds="8" editable>` (`source` is `media`, `video` or `clock`; without one, set `.time`) | Timed chords, lyrics or cues in named lanes, sliding past a playhead a quarter of the way in; what's sounding is highlighted (`aria-current`). Tapping an item seeks the player there. With `editable`, a focused item moves with ← → (Shift: a second) and Delete removes it | `.show([{ name, items: [{ time, end?, text }] }])` (seconds; an item lasts until the next unless it has `end`), `.place(lane, text, time = now)` to tap chords in while listening, `.seek(s)`, `.time`, `.lanes`; `seek` → `{ time }`, `change` → `{ lanes }` (save them with `lab.save`) |
 | `<lab-note-highway for="keys" lead="3">` (or `from`/`to` like `<lab-keyboard>`) | Notes fall onto a line and land when they should be played, Synthesia-style. Put it right above a `<lab-keyboard id="keys">`: with `for`, each note falls over its own key (and follows the keyboard's octave window on a phone). Moves while `lab.clock` runs; screen readers hear the next note | `.show([{ time, pitch, duration?, id? }])` (audio-clock times, as `score.expected()` and clock callbacks give), `.mark(result)` colours by `lab.score.match` id, `.clear()`, `.notes` |
 | `<lab-pitch-trace live seconds="6" targets="A4 C5" tolerance="20" from="G3" to="D5">` | Pitch over time, newest at the right: a line on every semitone, target notes with a shaded band of ± `tolerance` cents, the trace green where it sits on a target. `live` follows `lab.mic` (needs the microphone permission and `lab.mic.start()`); `from`/`to` fix the range (otherwise it fits the targets and what was heard). Screen readers hear the last note and how far off it was | `.add({ time, pitch, clarity? })` (pitch as fractional MIDI, as in `lab.analysis`), `.show(points)`, `.clear()`, `.points` |
-| `<lab-tuner target="A4" tolerance="10" reference="442" temperament="just" key="D" transpose="Bb" names="solfege">` | Needs the microphone permission. Shows note, cents needle and in-tune zone; has its own Start listening button. Tuning attributes as in `lab.tuning`; `target` is written pitch | `pitch` → `{ note, name, written, hz, cents, inTune }` |
+| `<lab-tuner target="A4" tolerance="10" reference="442" temperament="just" key="D" transpose="Bb" names="solfege" history="4">` | Needs the microphone permission. Shows note, cents needle and in-tune zone; has its own Start listening button. Tuning attributes as in `lab.tuning` (on top of `lab.tuning.set`); `target` is written pitch. `history` adds a small strip of the last 4 seconds of cents (`history="8"`: 2–30 s) with the in-tune zone shaded; the line breaks at silences and note changes, and screen readers hear a summary (time in tune, average sharp or flat, wobble) at most once a second | `pitch` → `{ note, name, written, hz, cents, inTune }`; `.clearHistory()` |
 
 ### `<lab-staff-input>`: writing notes on a staff
 

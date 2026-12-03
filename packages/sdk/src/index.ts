@@ -18,7 +18,7 @@ import { parseChart } from "./charts";
 import { createClock } from "./clock";
 import { drift } from "./input/drift";
 import { createTrace, range, stability, vibrato } from "./input/trace";
-import { TEMPERAMENTS, centsFromNote, frequencyOf, noteName, tune, type TuningOptions } from "./tuning";
+import { TEMPERAMENTS, centsFromNote, createToolTuning, exactPitch, frequencyOf, noteName, tune, type TuningOptions } from "./tuning";
 import { createExcerpt } from "./excerpt";
 import { centsFrom, describePitch, scoreTiming } from "./input/analysis";
 import { matchPerformance, DEFAULT_WINDOWS } from "./input/match";
@@ -107,7 +107,8 @@ function createLab(host: LabHost) {
   const parts = createParts(sound, clock);
   const fields = host.manifest.settings ?? [];
   const values = Object.freeze(resolveSettings(fields, host.settings ?? host.defaults));
-  const mic = createMic(input);
+  const toolTuning = createToolTuning();
+  const mic = createMic(input, () => toolTuning.current);
   return {
     version: SDK_VERSION,
     /** The running tool's manifest. */
@@ -118,9 +119,19 @@ function createLab(host: LabHost) {
     /**
      * Reference pitch, temperaments (equal, just, pythagorean or 12 offsets), transposing instruments
      * and solfège: frequency(midi, options), name(midi, options). lab.score.pitch and <lab-tuner> take
-     * the same options.
+     * the same options. set(options) makes them the tool's own: lab.mic readings, pitch traces,
+     * <lab-tuner> and frequency/name without options follow them; set(null) goes back to A440.
      */
-    tuning: Object.freeze({ temperaments: TEMPERAMENTS, frequency: frequencyOf, name: noteName }),
+    tuning: Object.freeze({
+      temperaments: TEMPERAMENTS,
+      frequency: (midi: number, options?: TuningOptions) => frequencyOf(midi, options ?? toolTuning.current ?? undefined),
+      name: (midi: number, options?: TuningOptions) => noteName(midi, options ?? toolTuning.current ?? undefined),
+      set: toolTuning.set,
+      /** The tool's tuning from set(), or null (A4 = 440, equal, letters). */
+      get current() {
+        return toolTuning.current;
+      },
+    }),
     random,
     notation,
     /**
@@ -162,7 +173,7 @@ function createLab(host: LabHost) {
       /** Keep the last `seconds` (default 10) of mic pitch readings. Call stop() when done. */
       pitchTrace(options: { seconds?: number } = {}) {
         const trace = createTrace(options.seconds ?? 10);
-        const stop = mic.onPitch((reading) => trace.add({ time: reading.time, pitch: 69 + 12 * Math.log2(reading.hz / 440), clarity: reading.clarity }));
+        const stop = mic.onPitch((reading) => trace.add({ time: reading.time, pitch: exactPitch(reading.hz, toolTuning.current ?? undefined), clarity: reading.clarity }));
         return { points: trace.points, clear: trace.clear, stop };
       },
       stability,

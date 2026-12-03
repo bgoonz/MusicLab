@@ -112,3 +112,32 @@ export function tune(hz: number, clarity = 1, options?: TuningOptions): TunedRea
     written: midi + transpose,
   };
 }
+
+/** Fractional MIDI pitch for a frequency against the reference only (for pitch traces): 69.12 = A4, 12 cents sharp. */
+export function exactPitch(hz: number, options?: TuningOptions) {
+  return 69 + 12 * Math.log2(hz / resolve(options).reference);
+}
+
+/**
+ * The tool's own tuning, set with lab.tuning.set(): lab.mic readings, pitch traces, <lab-tuner> and
+ * lab.tuning.frequency/name follow it. Unset (null), everything stays A4 = 440, equal temperament, letters.
+ */
+export function createToolTuning() {
+  let current: Readonly<TuningOptions> | null = null;
+  return {
+    /** Use these settings across the tool (throws RangeError on bad ones), or null to go back to A440. */
+    set(options: TuningOptions | null | undefined) {
+      if (options === null || options === undefined) {
+        current = null;
+        return;
+      }
+      resolve(options);
+      const temperament = Array.isArray(options.temperament) ? Object.freeze([...options.temperament]) : options.temperament;
+      current = Object.freeze({ ...options, ...(temperament === undefined ? {} : { temperament }) });
+    },
+    /** The settings in use, or null for the default (A4 = 440, equal, letters). */
+    get current() {
+      return current;
+    },
+  };
+}

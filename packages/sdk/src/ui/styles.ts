@@ -193,6 +193,13 @@ lab-tuner.in-tune .lab-tuner-note strong { color: var(--lab-good); }
 lab-tuner .lab-tuner-ticks { display: flex; justify-content: space-between; width: 100%; font-size: 0.75rem; color: var(--lab-muted); }
 lab-tuner .lab-tuner-status { min-height: 1.4em; font-weight: 600; }
 lab-tuner.in-tune .lab-tuner-status { color: var(--lab-good); }
+lab-tuner .lab-tuner-history { position: relative; width: 100%; height: 60px; border-radius: 10px; background: var(--lab-surface-2); overflow: hidden; }
+lab-tuner .lab-tuner-history[hidden] { display: none; }
+lab-tuner .lab-tuner-history svg { position: absolute; inset: 0 0 0 34px; width: calc(100% - 34px); height: 100%; }
+lab-tuner .lab-tuner-history-zone { fill: var(--lab-good-soft); }
+lab-tuner .lab-tuner-history-centre { stroke: var(--lab-good); stroke-width: 1; stroke-dasharray: 4 4; }
+lab-tuner .lab-tuner-history-line polyline { fill: none; stroke: var(--lab-accent); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+lab-tuner .lab-tuner-history-labels { position: absolute; inset: 2px auto 2px 6px; display: flex; flex-direction: column; justify-content: space-between; font-size: 0.7rem; color: var(--lab-muted); font-variant-numeric: tabular-nums; }
 
 /* lab-staff-input */
 lab-staff-input { display: block; }
