@@ -26,10 +26,11 @@ Sources: [roadmap](../roadmap.md) (R), [security audit](../security/audit-2026-1
 
 ## Hardening (R21)
 
-- Analytics counters; completion codes described as a signed time report; a report-only CSP for the
-  app (camera allowed on `/live`); keep the local API server off tunnels; pin `wrangler` and deploy
-  from a known commit.
-- Dependency advisories: upgrade `@grpc/grpc-js` and `tar` through their parent packages.
+- Analytics counters; completion codes described as a signed time report; keep the local API server
+  off tunnels.
+- **Built 3 December, not deployed:** a report-only CSP for the app (`firebase.json`, camera still
+  allowed on `/live`); `wrangler` pinned at 4.170.0; no high dependency advisories left (`overrides`
+  for `@grpc/grpc-js`, `tar`, `ws`). Open: enforcing the CSP after watching the live console.
 - **Firestore rules tests** (R21 item 1): who can read and write what; needs the emulator, which needs Java.
 - **Live lesson housekeeping** (LL): old `signals` documents aren't deleted and rooms stay listed forever.
 

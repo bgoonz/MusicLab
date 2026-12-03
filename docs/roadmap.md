@@ -232,8 +232,9 @@ The [1 December security audit](security/audit-2026-12-01.md) reviewed the repos
 - [x] Imports: size, entry and depth limits for MusicXML and ZIP; validate a whole account restore before writing anything.
 
 **4. Hardening**
-- [ ] Analytics counters, completion codes described as a signed time report, a report-only CSP for the app (and camera allowed on `/live`), keeping the local API server off tunnels, and pinning `wrangler` with deploys from a known commit.
-- [ ] Dependency advisories: 8 (2 high, neither shown reachable). Upgrade `@grpc/grpc-js` and `tar` through their parent packages and recheck.
+- [x] A report-only CSP for the app in `firebase.json` (camera stays allowed for `/live`), checked by `apps/web/hosting-csp.test.ts`; `wrangler` pinned at 4.170.0 in `apps/worker` (3 December, not yet deployed). Enforce the CSP once the live console shows no reports.
+- [ ] Analytics counters, completion codes described as a signed time report, keeping the local API server off tunnels.
+- [x] Dependency advisories: no high ones left (3 December). `overrides` lift `@grpc/grpc-js` to 1.14.7, `tar` to 8 and miniflare's `ws` to 8.23. 14 moderate remain inside `firebase-tools` (the deploy CLI), where npm's only fix is a downgrade.
 
 Follow the audit's [verification order](security/audit-2026-12-01.md#verification-order) when signing these off.
 

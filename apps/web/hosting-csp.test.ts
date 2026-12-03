@@ -1,0 +1,71 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+/**
+ * The live site's Content-Security-Policy (firebase.json) is report-only for now: the browser logs
+ * what it would block. These checks keep it in step with the page and deploy.json, so turning it
+ * on later doesn't break the theme script, the sandbox, sign-in or the Worker.
+ */
+const root = new URL("../../", import.meta.url);
+const read = (path: string) => readFileSync(new URL(path, root), "utf8");
+
+const hosting = JSON.parse(read("firebase.json")).hosting as {
+  headers: { source: string; headers: { key: string; value: string }[] }[];
+};
+const deploy = JSON.parse(read("deploy.json")) as {
+  firebaseProject: string;
+  appOrigins: string[];
+  sandboxOrigin: string;
+  freeApi: string;
+};
+
+const headers = hosting.headers.flatMap((rule) => rule.headers.map((header) => ({ ...header, source: rule.source })));
+const policy = headers.find((header) => header.key === "Content-Security-Policy-Report-Only");
+const directives = new Map(
+  (policy?.value ?? "")
+    .split(";")
+    .map((part) => part.trim().split(/\s+/))
+    .filter((words) => words[0])
+    .map(([name, ...sources]) => [name, sources] as const),
+);
+const sources = (name: string) => directives.get(name) ?? [];
+
+describe("the app's Content-Security-Policy", () => {
+  it("is report-only and covers every page", () => {
+    expect(policy?.source).toBe("**");
+    expect(headers.some((header) => header.key === "Content-Security-Policy")).toBe(false);
+  });
+
+  it("allows each inline script in the page by its hash", () => {
+    const html = read("apps/web/index.html");
+    const inline = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map((match) => match[1] ?? "");
+    expect(inline.length).toBeGreaterThan(0);
+    for (const script of inline) {
+      const hash = `'sha256-${createHash("sha256").update(script).digest("base64")}'`;
+      expect(sources("script-src")).toContain(hash);
+    }
+    expect(sources("script-src")).not.toContain("'unsafe-inline'");
+  });
+
+  it("lets the app reach the sandbox, the Worker and its own hosts", () => {
+    expect(sources("frame-src")).toContain(deploy.sandboxOrigin);
+    expect(sources("connect-src")).toContain(deploy.sandboxOrigin);
+    expect(sources("connect-src")).toContain(new URL(deploy.freeApi).origin);
+    // Google sign-in runs its helper frame on the auth domain, one of the app's hosts.
+    for (const origin of deploy.appOrigins) expect(sources("frame-src")).toContain(origin);
+    expect(sources("frame-src")).toContain(`https://${deploy.firebaseProject}.firebaseapp.com`);
+  });
+
+  it("keeps the app out of other sites' frames and blocks plugins", () => {
+    expect(sources("frame-ancestors")).toEqual(["'none'"]);
+    expect(sources("object-src")).toEqual(["'none'"]);
+    expect(sources("base-uri")).toEqual(["'self'"]);
+  });
+
+  it("still allows the camera, which live lessons use", () => {
+    const permissions = headers.find((header) => header.key === "Permissions-Policy")?.value ?? "";
+    expect(permissions).toMatch(/camera=\(self\)/);
+    expect(permissions).toMatch(/microphone=\(self\)/);
+  });
+});

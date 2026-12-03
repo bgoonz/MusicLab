@@ -5,11 +5,14 @@
   "type": "module",
   "scripts": {
     "build": "vite build",
-    "dev": "npx --yes wrangler@4 dev",
-    "deploy": "npx --yes wrangler@4 deploy"
+    "dev": "npx wrangler dev",
+    "deploy": "npx wrangler deploy"
   },
   "dependencies": {
     "hono": "^4.13.23",
     "jose": "^6.2.18"
+  },
+  "devDependencies": {
+    "wrangler": "4.170.0"
   }
 }

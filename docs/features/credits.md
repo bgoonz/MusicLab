@@ -34,8 +34,8 @@ Amounts are integers in millionths of a US dollar of **model cost** (what OpenRo
 - **Credits never expire.**
 - **Your own key pays first.** With an OpenRouter key added, every request uses it; the free allowance and credits aren't touched. Settings explains the order (`app/Credits.tsx`).
 - **Refunds are automatic (decided 2 December).** Unused purchased credit is refunded on request, with no approval, and automatically when an account is deleted. `POST /free/credits/refund` (`refundToCards` in `apps/worker/src/app.ts`) goes through the account's purchases newest first. For each payment it takes the unused credit off the balance as a `refund` entry under the payment's `pi_…:` ref, then asks Stripe to refund that share of what the payment charged, sales tax included (`POST /v1/refunds`, with an idempotency key). Because the credit comes off first, it can't be spent while the refund runs. The `charge.refunded` webhook that follows finds the credit already taken (`refundedFor`), so nothing is taken twice. If Stripe refuses, the entry is cancelled (`…:undo`) and the remaining credit falls back to `refund_requests` for a person to refund by hand:
-  `npx wrangler@4 d1 execute practice-lab-free --remote --command "SELECT * FROM refund_requests WHERE status = 'open'"`
-  `npx wrangler@4 d1 execute practice-lab-free --remote --command "UPDATE refund_requests SET status = 'done', done_at = unixepoch() * 1000 WHERE id = '…'"`
+  `npx wrangler d1 execute practice-lab-free --remote --command "SELECT * FROM refund_requests WHERE status = 'open'"`
+  `npx wrangler d1 execute practice-lab-free --remote --command "UPDATE refund_requests SET status = 'done', done_at = unixepoch() * 1000 WHERE id = '…'"`
   Credit from a `grant` isn't money, so it isn't refunded. Used credit isn't refundable.
 - **Memberships, when they come: cancel any time, no refund for the current period.** Cancelling stops the next charge, the period already paid for isn't refunded, and the membership works until it ends. Settings › Plan & billing and the terms already say so.
 - **Sales tax: Stripe Tax** (`STRIPE_TAX = "true"`). Before going live, turn Stripe Tax on in the dashboard and add your registrations, or checkout fails. Prices are shown before tax; tax is added at checkout from the buyer's address.
@@ -50,9 +50,9 @@ Amounts are integers in millionths of a US dollar of **model cost** (what OpenRo
 
 - **Atomic ledger.** A hold, a settlement and a refund request are each one D1 transaction, and the database refuses reserved credit above the balance (migration 0007).
 - **Payments reconciled.** Checkout records what it sold (`stripe_checkouts`); a paid session adds credit only when it matches. Each webhook event is handled once (`stripe_events`), one payment at a time (`payment_locks`). A refund or dispute that arrives before its purchase is answered 503 so Stripe retries. Disputes take credit back and a won dispute restores it. Credit that was already spent is recorded in `credit_shortfalls` (migration 0008); check it with
-  `npx wrangler@4 d1 execute practice-lab-free --remote --command "SELECT * FROM credit_shortfalls WHERE resolved_at IS NULL"`
+  `npx wrangler d1 execute practice-lab-free --remote --command "SELECT * FROM credit_shortfalls WHERE resolved_at IS NULL"`
 - **Paid AI bounded.** Only `PAID_MODELS`, at most `PAID_MAX_TOKENS` per call, no new call after half the hold is spent, one paid request per account at a time, and each hold records the real upstream cost (migration 0009).
-- **OpenRouter credit.** Customers' credit all draws on one OpenRouter balance, kept funded by OpenRouter's **auto top-up** (its credit settings charge a saved card when the balance falls below a threshold); set that threshold above `UPSTREAM_LOW_USD`. Decided 2 December: the Worker doesn't buy OpenRouter credit itself. OpenRouter's machine-payment API (`POST /api/v1/credits/purchases`) would need a management key that can spend money stored in an internet-facing Worker, and adds a fee and a failure point to every pack. The Worker reads the remaining credit (`GET /free/upstream`, shown on the admin page): below `UPSTREAM_LOW_USD` it warns, at `UPSTREAM_STOP_USD` paid AI pauses. To read the account balance it needs a management key (`npx wrangler@4 secret put OPENROUTER_MANAGEMENT_KEY`, created under OpenRouter → Settings → Management keys); without one it uses the API key's own credit limit, if the key has one.
+- **OpenRouter credit.** Customers' credit all draws on one OpenRouter balance, kept funded by OpenRouter's **auto top-up** (its credit settings charge a saved card when the balance falls below a threshold); set that threshold above `UPSTREAM_LOW_USD`. Decided 2 December: the Worker doesn't buy OpenRouter credit itself. OpenRouter's machine-payment API (`POST /api/v1/credits/purchases`) would need a management key that can spend money stored in an internet-facing Worker, and adds a fee and a failure point to every pack. The Worker reads the remaining credit (`GET /free/upstream`, shown on the admin page): below `UPSTREAM_LOW_USD` it warns, at `UPSTREAM_STOP_USD` paid AI pauses. To read the account balance it needs a management key (`npx wrangler secret put OPENROUTER_MANAGEMENT_KEY`, created under OpenRouter → Settings → Management keys); without one it uses the API key's own credit limit, if the key has one.
 
 ## Free AI cost and the two OpenRouter keys (decided 2 December 2026)
 
@@ -69,7 +69,7 @@ paying customers. So:
 - **Paid AI is prepaid:** credit is held before each request and packs are cost + 40%, so it can't lose money;
   the one exposure is a dispute after the credit was spent.
 - ⚠️ **REMINDER: paid key limits.** the paid key "MusicLabPaidAutoTopUp" (`OPENROUTER_PAID_KEY`) has a **$300 total** limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. Before then: raise or renew it (or make it monthly) and
-  `npx wrangler@4 secret put OPENROUTER_PAID_KEY --name practice-lab-free` for a new key.
+  `npx wrangler secret put OPENROUTER_PAID_KEY --name practice-lab-free` for a new key.
 - Later, with sales data: let the free pool grow with revenue (e.g. $10 + a share of last month's markup), and
   consider paying OpenRouter from the Stripe balance (Stripe Issuing card on auto top-up).
 
@@ -90,8 +90,8 @@ says Practice Lab is still in testing with set spending limits; the request uses
 
 **Done 2 December 2026:** all steps below, live keys in, `BILLING_LIVE = "true"`, a real $5 purchase and refund checked.
 
-1. Apply the migrations: `npx wrangler@4 d1 migrations apply practice-lab-free --remote` (0005 to 0009).
-2. Stripe, in test mode first: Developers → API keys, then `npx wrangler@4 secret put STRIPE_SECRET_KEY`. Developers → Webhooks → add an endpoint at `<worker URL>/stripe/webhook` with the events `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `charge.refunded`, `charge.dispute.created` and `charge.dispute.closed`; put its signing secret in `npx wrangler@4 secret put STRIPE_WEBHOOK_SECRET`.
+1. Apply the migrations: `npx wrangler d1 migrations apply practice-lab-free --remote` (0005 to 0009).
+2. Stripe, in test mode first: Developers → API keys, then `npx wrangler secret put STRIPE_SECRET_KEY`. Developers → Webhooks → add an endpoint at `<worker URL>/stripe/webhook` with the events `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `charge.refunded`, `charge.dispute.created` and `charge.dispute.closed`; put its signing secret in `npx wrangler secret put STRIPE_WEBHOOK_SECRET`.
 3. Stripe Tax: turn it on and add your registrations, then set `STRIPE_TAX = "true"`.
 4. App Check (above), then `APP_CHECK = "true"`.
 5. OpenRouter: auto top-up on, a spending limit on the API key, and the management key secret.

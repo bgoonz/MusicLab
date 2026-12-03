@@ -64,8 +64,6 @@ _Last updated: 3 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Bryan / Mac, desktop app (coordinator, 3 Dec): autonomous group E, hardening: root and `apps/worker`
-  `package.json` + `package-lock.json` (wrangler pin, `npm audit`), `firebase.json` (report-only CSP).
 - Bryan / Mac, desktop app (templates session, own worktree): autonomous group D, tasks 16–22: new
   `templates/*.html`, `templates/README.md`, `apps/web/src/library/seo.ts`, share images, `tests/e2e/templates.spec.ts`.
 - Bryan / Mac, desktop app (mobile performance session, own worktree): [mobile plan](plans/mobile-performance.md)
@@ -129,6 +127,13 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
   doesn't share `test-results/` or the dev servers. `App.tsx` gained `ScrollToTop` (`da4d661`); page help
   merged beside it cleanly.
 
+- **Wrangler is pinned** (4.170.0, a dev dependency of `apps/worker`): run `npx wrangler …`, not
+  `npx --yes wrangler@4`. Root `overrides` hold `@grpc/grpc-js`, `tar` and `ws` above their advisories; if
+  `npm install` leaves a package where it was, use `npm update <name>` rather than editing the lockfile.
+- **The app has a report-only CSP** (`firebase.json`). After a deploy, violations show in the browser console
+  as "[Report Only]"; a new outside origin (script, frame, fetch) needs adding there and in
+  `apps/web/hosting-csp.test.ts` before the CSP is enforced.
+
 ## Working rules
 
 - Never open `.env`, `apps/web/.env.local` or `apps/worker/.dev.vars`, and never handle the person's keys,
@@ -144,6 +149,20 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 3 December 2026 · Bryan / Mac, desktop app (coordinator: autonomous tasks D, E and the mobile plan)
+
+- Asked to find work that needs no human and take it up or delegate it. Started two sessions in their own
+  worktrees (branches, not merged into `main`): **templates** (group D, tasks 16–22) and **mobile performance**
+  (the code in [the mobile plan](plans/mobile-performance.md)). Their In flight lines stay until they finish.
+- **Group E, hardening, done here** (committed with this entry): `wrangler` pinned at 4.170.0; a report-only
+  CSP in `firebase.json` with `apps/web/hosting-csp.test.ts`; no high `npm audit` advisories left
+  (`overrides` for `@grpc/grpc-js` 1.14.7, `tar` 8, `ws` 8.23; 14 moderate remain in `firebase-tools`).
+- Checks: typecheck, 453 unit (Worker included), `wrangler deploy --dry-run`, full Playwright on 5303/5304:
+  180 passed, 1 skipped. The built site was served through the Hosting emulator with the new header: no CSP
+  reports on `/`, `/templates`, the silent-bar page, `/settings`, `/guides`, `/live`, and an injected outside
+  script was reported (so the check works). Not checked: Google sign-in, reCAPTCHA, analytics and a tool's
+  sandbox frame under the policy (they need the live hosts). **Not pushed or deployed.**
 
 ### 3 December 2026 · Bryan / Mac, desktop app (autonomous tasks, group C)
 

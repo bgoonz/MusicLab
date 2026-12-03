@@ -39,11 +39,11 @@ if (which === "app") {
 } else if (which === "sandbox") {
   run("node scripts/build-prod.mjs sandbox");
   // Wrangler refuses to run from a workspace root, so it runs in the sandbox app's folder.
-  run(`npx --yes wrangler@4 pages deploy dist-prod --project-name ${config.pagesProject} --branch main --commit-dirty=true`, join(root, "apps/sandbox"));
+  run(`npx wrangler pages deploy dist-prod --project-name ${config.pagesProject} --branch main --commit-dirty=true`, join(root, "apps/sandbox"));
 } else if (which === "worker") {
   // Database changes first, then the code that uses them. wrangler.toml runs the Vite build.
-  run("npx --yes wrangler@4 d1 migrations apply practice-lab-free --remote", join(root, "apps/worker"));
-  run("npx --yes wrangler@4 deploy", join(root, "apps/worker"));
+  run("npx wrangler d1 migrations apply practice-lab-free --remote", join(root, "apps/worker"));
+  run("npx wrangler deploy", join(root, "apps/worker"));
 } else {
   console.error("Usage: node scripts/deploy.mjs app|rules|sandbox|worker");
   process.exit(1);

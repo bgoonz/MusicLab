@@ -55,10 +55,12 @@ plays still needs a person to try it.
 
 ## E. Security hardening (code only)
 
-23. **Pin the `wrangler` version.**
-24. **A report-only CSP for the app**, with the camera allowed on `/live`; does nothing until deployed.
-25. **Dependency advisories:** `npm audit` shows 4 high, in `@grpc/grpc-js` and `tar` through parent
-   packages. Changes the lockfile, so run the full suite.
+23. **Done** (not deployed). **Pin the `wrangler` version:** 4.170.0, a dev dependency of `apps/worker`;
+   `scripts/deploy.mjs` and the Worker scripts run `npx wrangler`.
+24. **Done** (not deployed). **A report-only CSP for the app** in `firebase.json`, with the camera allowed
+   on `/live`; `apps/web/hosting-csp.test.ts` keeps it in step with `deploy.json` and the inline theme script.
+25. **Done.** **Dependency advisories:** no high ones left. Root `overrides` lift `@grpc/grpc-js`, `tar` and `ws`;
+   14 moderate remain in `firebase-tools`.
 
 ## Not on this list
 
