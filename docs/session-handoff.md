@@ -59,8 +59,6 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 - Bryan / Mac, desktop app (SDK gap research session): research on other practice tools vs the SDK;
   `docs/ideation/` (sdk-expansion.md and new per-area proposal docs), `docs/README.md`. No code.
-- Bryan / Mac, desktop app (payments go-live session, part 3): Open task 6. App Check check on the live site,
-  test-mode checkout, `APP_CHECK` in `apps/worker/wrangler.toml`, the site redeploy question; this file.
 
 ## Open tasks
 
@@ -139,7 +137,9 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
 - With the person's OK: **deployed the site and the Worker from `bb39eb0`** (clean worktree at this session's
   scratchpad), so the sidebar, page tips, Guides, marigold and icon work is live again. Checked the new
   sidebar and `/deploy-meta.json` live.
-- Test-mode checkout with App Check enforced: see below (pending the person's sign-in).
+- Test-mode checkout with App Check enforced, in the person's Chrome (signed in as staff): Buy on the 500-credit
+  pack opened a Stripe **Sandbox** checkout for $5.00, so `/free/checkout` accepted the live App Check token.
+  Not paid this time (purchase, tax and refund were already tested end to end on 1–2 December).
 
 ### 2 December 2026 · Bryan / Mac, desktop app (payments go-live session, part 2)
 
