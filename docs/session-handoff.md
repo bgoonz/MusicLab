@@ -31,7 +31,7 @@ _Last updated: 3 December 2026._
 - **Free AI is capped at $10/month** (owner's money, decided 2 December) on its own OpenRouter key ("MusicLab",
   $15/month limit); paid AI runs on a separate key (`OPENROUTER_PAID_KEY`). ⚠️ the paid key "MusicLabPaidAutoTopUp" (`OPENROUTER_PAID_KEY`) has a **$300 total** limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
-- **Git:** work happens on `main`, pushed to GitHub on 3 December (`d0eb955`, with the text refactor). Push only when the person asks.
+- **Git:** work happens on `main`, pushed to GitHub on 3 December (`89666aa`: text refactor and the Apple fixes merge). Push only when the person asks.
 - **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from `3d6c85a` on 3 December
   (PR #13 fixes and the drill timer). `/deploy-meta.json` shows the deployed commit.
 - **Worker** (`practice-lab-free`, Cloudflare): deployed 2 December from `cc0424f` (version `0f0fbd46`; adds the `paid_limit` code):
@@ -57,7 +57,7 @@ _Last updated: 3 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Bryan / Mac, desktop app (Apple fixes): Apple report fixes 1, 2, 4, 5, 7, 8, plus dragging routines onto the month view, on branch `apple-ux-fixes` in the worktree `.claude/worktrees/apple-ux` (uncommitted, not merged to main). Runs on localhost only: the `apple-ux` entry in `.claude/launch.json`, http://localhost:5183 (sandbox 5184), so it doesn't take main's 5173/5174. Waiting for the person to review.
+- Bryan / Mac, desktop app (Apple fixes): merged into `main` as `89666aa` and pushed 3 December (checked on main: typecheck, 405 unit, 70 Worker, 53 e2e across calendar/generate/library/resume/timing/settings/guidance/about). Remove this line once that session has wrapped up; the worktree `.claude/worktrees/apple-ux` can then be cleaned up.
 
 
 
