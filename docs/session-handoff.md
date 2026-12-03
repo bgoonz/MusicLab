@@ -69,8 +69,6 @@ _Who is changing what right now. One line per session; remove yours when you've 
 - **file-export** (task 27, resumed, then 29): `packages/protocol`, `packages/sdk` (`lab.export`, `notation.toMidi`,
   WAV, `lab.review`), `apps/web/src/sandbox`, `ToolFrame.tsx`, permission badges, `REFERENCE.md`, `prompt.ts`.
   Earlier partial work: uncommitted in `.claude/worktrees/file-export-c50a9c`.
-- **media-markers** (task 30): `packages/protocol/src/{media,video}.ts`, `packages/sdk/src/{media,video}.ts`,
-  `MediaPanel.tsx`, `VideoPanel.tsx`, `apps/sandbox/src/players`, `REFERENCE.md`.
 - **sdk-element-fixes** (task 31): `packages/sdk/src/ui` (staff, lanes), `REFERENCE.md`.
 - **worker-hardening** (task 32): `apps/worker/src` (`app.ts` TURN route, `ledger.ts`, `feedback.ts`), a new
   migration file (not applied).
@@ -184,6 +182,22 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 3 December 2026 · Bryan / Mac, desktop app (media-markers, task 30)
+
+- On `claude/media-markers-0efe1e`, `ec388cc`: markers and named loops on `lab.media` and `lab.video`
+  (`markers`, `addMarker`, `removeMarker`, `renameMarker`, `loopBetween`, `set({ markers })`). Saved in
+  `localStorage` (`practice-lab:markers`, newest 200 recordings): a file by name, size and rounded length, a
+  video by site and id. Media panel: ticks on the waveform and a marker row; video panel: the same row
+  (add needs the site's state, jump its control, loop its loop). Protocol: player pages now use
+  `VideoPlayerControl`/`VideoPlayback` (no markers); tool-facing `VideoState`/`MediaState` gain `markers`
+  with a default of `[]`, so an older app or sandbox still parses. Transcribe by Ear (version 2) keeps its
+  phrases as recording markers and moves old tool-saved ones once. REFERENCE.md and the builder prompt
+  updated (the Worker needs a deploy for the prompt).
+- Checked: typecheck, vitest (515), Playwright media (8, incl. two new marker tests with the fake TikTok
+  player and real WAV files), templates and sandbox (86; three timing tests failed once at load average
+  ~110 and passed when rerun alone). **Not checked:** real YouTube, TikTok, Facebook or Instagram embeds
+  (only the fakes), phones, and nobody has used the marker buttons by hand. Not merged, pushed or deployed.
 
 ### 3 December 2026 · Bryan / Mac, desktop app (coordinator, late: resume and delegate)
 
