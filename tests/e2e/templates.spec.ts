@@ -316,6 +316,22 @@ test("rhythm reading marks each note early or late, bar by bar", async ({ page }
   await expect(frame.locator("#hits")).toHaveText("2");
 });
 
+test("rhythm reading at a practice speed plays slower and still scores in milliseconds", async ({ page }) => {
+  const frame = await openTemplate(page, "Rhythm Reading");
+  await frame.locator("lab-tempo input[type=range]").fill("140");
+  await frame.locator("#speed").selectOption("50");
+  await expect(frame.locator("#speed-info")).toHaveText("Playing at 70 BPM (50% of 140)");
+  await frame.locator("lab-play-button button").click();
+  await expect(frame.locator("#phase")).toHaveText(/Your turn/, { timeout: 12_000 });
+  const sandbox = page.frames().find((f) => f.url().includes("/run"))!;
+  // The beat is 60/70 s long: the clock plays the written 140 BPM at half speed.
+  expect(Number(await sandbox.evaluate("secondsPerBeat"))).toBeCloseTo(60 / 70, 5);
+  await expect.poll(() => sandbox.evaluate("expected.length"), { timeout: 4_000 }).toBeGreaterThan(0);
+  await sandbox.evaluate("tap(expected[0].time + 0.02)");
+  await expect(frame.locator("#last")).toHaveText("20 ms late");
+  await frame.locator("lab-play-button button").click();
+});
+
 test("rhythm reading offers to measure the microphone's timing and explains a failed measurement", async ({ page }) => {
   const frame = await openTemplate(page, "Rhythm Reading");
   await expect(frame.locator("#mic-timing")).toBeHidden();
@@ -599,6 +615,10 @@ test("the chart play-along reads sections and repeats, walks the bass, and lets 
   // A waltz groove puts the clock and the chart in 3.
   await frame.locator("#groove").selectOption("waltz");
   expect(await sandbox.evaluate("[lab.clock.meter.beats, chart.beatsPerBar]")).toEqual([3, 3]);
+  // Practice speed plays the written tempo slower and says what it's really playing.
+  await frame.locator("#speed").selectOption("70");
+  await expect(frame.locator("#speed-info")).toHaveText("Playing at 140 BPM (70% of 200)");
+  expect(await sandbox.evaluate("[lab.clock.bpm, lab.clock.speed]")).toEqual([200, 0.7]);
 });
 
 test("long tones over a drone map how sharp or flat each note sits, named for the instrument", async ({ page }) => {
