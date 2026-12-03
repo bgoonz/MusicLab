@@ -32,8 +32,8 @@ _Last updated: 3 December 2026._
   $15/month limit); paid AI runs on a separate key (`OPENROUTER_PAID_KEY`). ⚠️ the paid key "MusicLabPaidAutoTopUp" (`OPENROUTER_PAID_KEY`) has a **$300 total** limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
 - **Git:** work happens on `main`, pushed to GitHub on 3 December (`89666aa`: text refactor and the Apple fixes merge). Push only when the person asks.
-- **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from `3d6c85a` on 3 December
-  (PR #13 fixes and the drill timer). `/deploy-meta.json` shows the deployed commit.
+- **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from `bbb96d5` on 3 December
+  (the Apple report fixes and the text refactor; app only, sandbox and Worker unchanged). `/deploy-meta.json` shows the deployed commit.
 - **Worker** (`practice-lab-free`, Cloudflare): deployed 2 December from `cc0424f` (version `0f0fbd46`; adds the `paid_limit` code):
   **`BILLING_LIVE = "true"`** with live Stripe keys, `APP_CHECK = "true"`, free caps **$10** (launch and monthly),
   paid AI on its own key `OPENROUTER_PAID_KEY`, builder prompt knows `lab.video`/`lab.media`. D1 migrations
@@ -57,7 +57,6 @@ _Last updated: 3 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Bryan / Mac, desktop app (Apple fixes): merged into `main` as `89666aa` and pushed 3 December (checked on main: typecheck, 405 unit, 70 Worker, 53 e2e across calendar/generate/library/resume/timing/settings/guidance/about). Remove this line once that session has wrapped up; the worktree `.claude/worktrees/apple-ux` can then be cleaned up.
 
 
 
@@ -88,9 +87,8 @@ In rough order. Mark one as yours in **In flight** before starting it.
 9. **Close PR #13 on GitHub** (https://github.com/bgoonz/MusicLab/pull/13) as superseded: its fixes are on
    `main` as `7f6ab35` and live (`gh` isn't signed in on this Mac).
 10. **Drill timer on a real phone:** checked live at 375 px in the browser pane (reads fine); not yet on a device.
-11. **Apple report fixes 1, 2, 4, 5, 7, 8** are the person's call (they change product behaviour):
-   sign-in card for Build, matching prompts to templates, hiding model names, the Calendar empty state,
-   one "saved on this device" status, mic calibration only when it matters. Not started.
+11. **Apple report fixes:** all eight are live (3 December). Still open from the report: the six larger bets
+   (see [proposals](proposals/README.md)), and a mic permission sentence before the browser prompt (fix 8).
 
 ## Decisions and gotchas
 
@@ -122,6 +120,24 @@ In rough order. Mark one as yours in **In flight** before starting it.
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 3 December 2026 · Bryan / Mac, desktop app (Apple fixes)
+
+- `8a09e09` (merged as `89666aa`) and `bbb96d5`: Apple report fixes 1, 2, 4, 5, 7, 8. Build signed out opens a
+  "Build your first tool" sign-in card (`app/SignInCard.tsx`, `ai.askForAi`); the Library offers a template that
+  already does what's typed (`library/template-match.ts`, local keyword match); model names, effort and
+  per-token prices only for own-key users, credits users get Quality (`ai.quality`); empty Calendar leads with
+  Today + the warm-up button and tap-to-plan, then one progress line; one "Saved on this device" line under
+  Sign in plus a one-time `SignInNudge`; mic calibration tip only in timing tools, once the mic opens, under
+  the tool. Also: the month view takes dragged routines (any week).
+- Deployed the app from `bbb96d5` (clean worktree); checked live: template card, sign-in card ("12 free
+  builds"). Sandbox and Worker not redeployed (no changes there).
+- Checks: typecheck, 405 unit, 70 Worker, Playwright 159 passed on spare ports (2 failures only because
+  those tests hard-code ports 5173/5174; the rhythm-reading calibration test is flaky under load before
+  and after this change). Not checked: signing in through the card, the Quality picker (needs a credits
+  account), the sign-in prompt on a phone.
+- **Gotcha:** the mic timing tests (`timing.spec.ts`, rhythm reading's calibration) fail now and then when
+  many run at once, on old code too; rerun them alone before blaming a change.
 
 ### 3 December 2026 · Bryan / Mac, desktop app (text refactor)
 
