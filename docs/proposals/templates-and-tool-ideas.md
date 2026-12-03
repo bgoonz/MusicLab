@@ -21,8 +21,8 @@ or community starter.
 | **Silent-bar drift check** | Time Guru, Tempo, TempoMetro | Click drops out for N bars; mic onsets or MIDI measure how far the player drifted and whether they rushed or dragged, shown per bar in ms. Almost no metronome measures this. |
 | **Polyrhythm trainer** | PolyNome, Bounce Metronome | Two or three voices (3:2, 4:3, 5:4), mute one voice and play it yourself, scored. |
 | **Functional ear trainer** | Functional Ear Trainer, Perfect Ear | Cadence sets the key, one note plays, answer the scale degree, hear it resolve to the tonic. |
-| **Sing-back interval and melody check** | EarMaster, Theta | Hear an interval or short melody, sing it, pitch matched by the mic. |
-| **Wait-mode MIDI play-along** | Synthesia, Flowkey, Simply Piano | The clock pauses until the right key is pressed; per-hand practice from an excerpt. |
+| **Sing-back interval and melody check** | EarMaster, Theta | Hear an interval or short melody, sing it, pitch matched by the mic. **Built** 3 December as `sing-back` (branch `claude/templates-group-f-8a5290`, not merged). |
+| **Wait-mode MIDI play-along** | Synthesia, Flowkey, Simply Piano | The clock pauses until the right key is pressed; per-hand practice from an excerpt. **Built** 3 December as `wait-mode-play-along` (same branch, not merged). |
 | **Vocal range finder and warm-ups** | Singing Carrots, SWIFTSCALES | Find lowest and highest steady notes, then generate warm-up scales inside that range. |
 | **Long-tone stability score** | FirstChair, Tonestro | Timer runs only while sounding; score from pitch and level steadiness. |
 | **Note-reading race** | Note Rush, Flashnote Derby | Notes on the staff, answer by playing them (mic or MIDI), timed stars. |

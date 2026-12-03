@@ -12,10 +12,11 @@ test("each built-in tool has a public practice page that plays without an accoun
   await expect(toolFrame(page).getByRole("button", { name: "perfect 5th" })).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole("heading", { name: "What it trains" })).toBeVisible();
 
-  await page.getByRole("link", { name: /Chord Ear Training/ }).click();
-  await expect(page.getByTestId("practice-title")).toHaveText(/Chord Ear Training/);
+  // A related page (sharing the most skills) is one click away.
+  await page.getByRole("link", { name: /Pitch Matching Practice/ }).click();
+  await expect(page.getByTestId("practice-title")).toHaveText(/Pitch Matching Practice/);
   await page.getByRole("link", { name: "Customize with AI" }).click();
-  await expect(page).toHaveURL(/\/templates\/chord-quality-ear\/edit$/);
+  await expect(page).toHaveURL(/\/templates\/pitch-match\/edit$/);
   await expect(page).toHaveTitle("Build a tool | Practice Lab"); // the next page sets its own title
 });
 
@@ -40,8 +41,8 @@ test("moving between pages in the app updates the canonical link and share tags"
   await page.goto("/practice/interval-ear-training");
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/practice\/interval-ear-training$/);
   await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", /Interval Ear Training/);
-  await page.getByRole("link", { name: /Chord Ear Training/ }).click();
-  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/practice\/chord-ear-training$/);
+  await page.getByRole("link", { name: /Pitch Matching Practice/ }).click();
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/practice\/pitch-matching-practice$/);
   await page.getByRole("link", { name: "Practice Lab", exact: true }).first().click();
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/$/);
   await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", "Practice Lab Music · AI Builds Your Practice Tool");

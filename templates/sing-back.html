@@ -1,0 +1,391 @@
+<script type="application/lab-manifest">
+{
+  "id": "sing-back",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Sing-Back Intervals and Melodies",
+  "description": "Hear an interval or a short melody, then sing it back. The microphone checks every note within the tolerance you choose, shows how many cents off each one was, and the level moves up or down with you.",
+  "category": "Ear training",
+  "permissions": ["microphone"],
+  "review": true,
+  "instructions": "Choose intervals or melodies and a range that suits your voice, then press Next. Listen, then sing the notes back one at a time on a clear vowel (\"la\" or \"doo\"), holding each for about half a second with a short break or a clean change between them. Any octave counts, as long as the whole phrase stays in it. Three right in a row moves you up a level; two misses in a row moves you down. Wear headphones so the microphone hears only you.",
+  "settings": [
+    { "key": "mode", "label": "Sing back", "type": "select", "default": "interval",
+      "options": [{ "value": "interval", "label": "Intervals (two notes)" }, { "value": "melody", "label": "Short melodies" }] },
+    { "key": "range", "label": "Range", "type": "select", "default": "55-67",
+      "options": [{ "value": "48-60", "label": "Low voice (C3–C4)" }, { "value": "55-67", "label": "Middle voice (G3–G4)" }, { "value": "60-74", "label": "High voice (C4–D5)" }] },
+    { "key": "tolerance", "label": "In tune within", "type": "select", "default": "25",
+      "options": [{ "value": "15", "label": "15 cents (strict)" }, { "value": "25", "label": "25 cents" }, { "value": "35", "label": "35 cents" }, { "value": "50", "label": "50 cents (the right note)" }] },
+    { "key": "level", "label": "Start at level", "type": "number", "default": 1, "min": 1, "max": 5 },
+    { "key": "adapt", "label": "Move the level up and down with me", "type": "boolean", "default": true }
+  ]
+}
+</script>
+
+<style>
+  [hidden] { display: none !important; }
+  .sing { display: grid; gap: 18px; max-width: 760px; margin: 0 auto; }
+  .sing > * { min-width: 0; }
+  .stats { display: flex; justify-content: center; gap: 28px; flex-wrap: wrap; }
+  .stats div { text-align: center; }
+  .stats strong { display: block; font-size: 1.4rem; font-variant-numeric: tabular-nums; }
+  .level { text-align: center; }
+  .prompt { text-align: center; font-size: 1.3rem; font-weight: 600; min-height: 1.5em; }
+  .notes { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; padding: 0; margin: 0; list-style: none; }
+  .notes li { display: grid; justify-items: center; gap: 2px; min-width: 74px; padding: 8px 10px; border-radius: 10px; background: var(--lab-surface-2); border: 2px solid transparent; }
+  .notes li strong { font-size: 1.2rem; }
+  .notes li small { font-variant-numeric: tabular-nums; }
+  .notes li.heard { border-color: var(--lab-accent); }
+  .notes li.good { border-color: var(--lab-good); }
+  .notes li.bad { border-color: var(--lab-bad); }
+  .notes li.good small::after { content: " ✓"; }
+  .notes li.bad small::after { content: " ✗"; }
+  lab-pitch-trace { height: 150px; }
+  lab-staff { width: 100%; max-width: 440px; margin: 0 auto; }
+  .verdict { text-align: center; font-weight: 600; min-height: 1.5em; }
+  .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; align-items: end; }
+  .options > label { display: grid; gap: 6px; }
+  .options select { width: 100%; }
+  .check { display: flex !important; align-items: center; gap: 8px; }
+</style>
+
+<div class="sing">
+  <div class="stats">
+    <div><span class="lab-label">In tune</span><strong id="score">0 / 0</strong></div>
+    <div><span class="lab-label">Average off</span><strong id="average">–</strong></div>
+    <div><span class="lab-label">Streak</span><strong id="streak">0</strong></div>
+    <div><span class="lab-label">Best level</span><strong id="best">–</strong></div>
+  </div>
+  <div class="level"><strong id="level-name">Level 1</strong> <span class="lab-muted" id="level-info"></span></div>
+  <div class="lab-row" style="justify-content: center">
+    <button class="lab-primary" id="next">Next</button>
+    <button id="replay" disabled>Hear it again</button>
+    <button id="done" disabled>That's all I sang</button>
+  </div>
+  <div class="prompt" id="prompt">Press Next to hear the first one.</div>
+  <ol class="notes" id="notes" aria-label="Notes"></ol>
+  <lab-pitch-trace id="trace" live seconds="6" tolerance="25"></lab-pitch-trace>
+  <lab-staff id="staff" hidden></lab-staff>
+  <div class="verdict" id="verdict" role="status"></div>
+
+  <div class="lab-card options">
+    <label><span class="lab-label">Sing back</span>
+      <select id="mode"><option value="interval">Intervals (two notes)</option><option value="melody">Short melodies</option></select>
+    </label>
+    <label><span class="lab-label">Range</span>
+      <select id="range">
+        <option value="48-60">Low voice (C3–C4)</option>
+        <option value="55-67">Middle voice (G3–G4)</option>
+        <option value="60-74">High voice (C4–D5)</option>
+      </select>
+    </label>
+    <label><span class="lab-label">In tune within</span>
+      <select id="tolerance"><option value="15">15 cents</option><option value="25">25 cents</option><option value="35">35 cents</option><option value="50">50 cents</option></select>
+    </label>
+    <label><span class="lab-label">Level</span><select id="level"></select></label>
+    <label class="check"><input type="checkbox" id="adapt" checked /> Move the level with me</label>
+  </div>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  // Interval levels: the sizes asked (semitones) and the directions.
+  const INTERVAL_LEVELS = [
+    { name: "Steps, thirds and fifths, up", semis: [2, 4, 7], dirs: [1] },
+    { name: "Seconds, thirds, fourths and fifths, up", semis: [1, 2, 3, 4, 5, 7], dirs: [1] },
+    { name: "The same, up and down", semis: [1, 2, 3, 4, 5, 7], dirs: [1, -1] },
+    { name: "Sixths and the octave too", semis: [1, 2, 3, 4, 5, 7, 8, 9, 12], dirs: [1, -1] },
+    { name: "Every interval to the octave", semis: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], dirs: [1, -1] },
+  ];
+  // Melody levels: how many notes, the moves allowed (in scale steps), major or minor, and a
+  // chance of one chromatic neighbour note.
+  const MELODY_LEVELS = [
+    { name: "Three notes by step", length: 3, moves: [1], scale: "major" },
+    { name: "Four notes, steps and thirds", length: 4, moves: [1, 2], scale: "major" },
+    { name: "Five notes with leaps to the fifth", length: 5, moves: [1, 2, 3, 4], scale: "major" },
+    { name: "Five notes in minor", length: 5, moves: [1, 2, 3, 4], scale: "minor" },
+    { name: "Six notes, leaps to the octave", length: 6, moves: [1, 2, 3, 4, 5, 7], scale: "major", chromatic: 0.4 },
+  ];
+  const SCALES = { major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10] };
+  const NOTE_MS = 250;        // a note counts once held this long
+  const JUMP = 0.6;           // semitones: a bigger change starts a new note
+  const select = { mode: $("mode"), range: $("range"), tolerance: $("tolerance"), level: $("level") };
+  const pretty = (midi) => lab.theory.noteName(Math.round(midi)).replace("#", "♯");
+  const intervalLabel = (semis, dir) => `${lab.theory.intervalName(semis)} ${dir > 0 ? "up" : "down"}`;
+  for (let n = 1; n <= 5; n++) select.level.append(new Option(`Level ${n}`, String(n)));
+
+  // Intervals missed in recent sessions ("perfect 4th down") come back about half the time.
+  const REVIEW = lab.review.flatMap((label) => {
+    const match = /^(.*) (up|down)$/.exec(label);
+    const semis = match && [...Array(13).keys()].slice(1).find((s) => lab.theory.intervalName(s) === match[1]);
+    return semis ? [{ semis, dir: match[2] === "up" ? 1 : -1 }] : [];
+  });
+
+  let levels = { interval: 1, melody: 1 }, bests = { interval: 0, melody: 0 };
+  let current = null;          // { notes: [midi], label, mode }
+  let listening = false, sung = [], segment = [], listenStart = 0, lastCommit = 0, heardAt = 0;
+  let micError = "";
+  let tries = 0, right = 0, streak = 0, misses = 0, centsOff = [];
+  const missed = new Map();
+
+  const level = () => levels[select.mode.value];
+  const preferences = () => ({ mode: select.mode.value, range: select.range.value, tolerance: select.tolerance.value, adapt: $("adapt").checked, levels, bests });
+
+  lab.sound.load("piano");
+  lab.load().then((saved) => {
+    bests = { ...bests, ...saved?.bests };
+    const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
+    for (const key of ["mode", "range", "tolerance"]) select[key].value = String(start[key] ?? lab.settings.values[key]);
+    $("adapt").checked = start.adapt ?? true;
+    // A routine's start level wins; otherwise pick up where each mode was left.
+    levels = lab.settings.preset || !saved?.levels
+      ? { interval: lab.settings.values.level, melody: lab.settings.values.level }
+      : { ...levels, ...saved.levels };
+    showLevel();
+  });
+
+  for (const [key, element] of Object.entries(select)) element.addEventListener("change", () => {
+    if (key === "level") levels[select.mode.value] = Number(select.level.value);
+    if (key === "tolerance") $("trace").setAttribute("tolerance", select.tolerance.value);
+    showLevel();
+    lab.save(preferences());
+  });
+  $("adapt").addEventListener("change", () => lab.save(preferences()));
+
+  function showLevel() {
+    const list = select.mode.value === "interval" ? INTERVAL_LEVELS : MELODY_LEVELS;
+    select.level.value = String(level());
+    $("level-name").textContent = `Level ${level()} of ${list.length}`;
+    $("level-info").textContent = list[level() - 1].name;
+    $("best").textContent = bests[select.mode.value] ? `${bests[select.mode.value]}` : "–";
+    $("trace").setAttribute("tolerance", select.tolerance.value);
+  }
+
+  // ---- Making a question -------------------------------------------------------------------------
+
+  function makeInterval() {
+    const [low, high] = select.range.value.split("-").map(Number);
+    const spec = INTERVAL_LEVELS[level() - 1];
+    const asked = REVIEW.length && lab.random.chance(0.5)
+      ? lab.random.pick(REVIEW)
+      : { semis: lab.random.pick(spec.semis), dir: lab.random.pick(spec.dirs) };
+    // Both notes inside the range: an octave leap in a small range still fits by widening it.
+    const top = Math.max(high, low + asked.semis);
+    const first = asked.dir > 0 ? lab.random.int(low, top - asked.semis) : lab.random.int(low + asked.semis, top);
+    return { mode: "interval", notes: [first, first + asked.dir * asked.semis], label: intervalLabel(asked.semis, asked.dir) };
+  }
+
+  function makeMelody() {
+    const [low, high] = select.range.value.split("-").map(Number);
+    const spec = MELODY_LEVELS[level() - 1];
+    const scale = SCALES[spec.scale];
+    // Scale degrees from the tonic (0), wandering by the allowed moves, then fitted into the range.
+    const degrees = [lab.random.pick([0, 2, 4])];
+    while (degrees.length < spec.length) {
+      const move = lab.random.pick(spec.moves) * lab.random.pick([1, -1]);
+      const next = degrees.at(-1) + move;
+      degrees.push(next < -3 || next > 9 ? degrees.at(-1) - move : next);
+    }
+    const toMidi = (tonic, d) => tonic + 12 * Math.floor(d / 7) + scale[((d % 7) + 7) % 7];
+    const fits = [];
+    for (let tonic = low - 12; tonic <= high; tonic++) {
+      const notes = degrees.map((d) => toMidi(tonic, d));
+      if (Math.min(...notes) >= low && Math.max(...notes) <= Math.max(high, low + 12)) fits.push(notes);
+    }
+    const notes = fits.length ? lab.random.pick(fits) : degrees.map((d) => toMidi(low, d));
+    // One note raised or lowered a semitone (a chromatic neighbour) at the top level.
+    if (spec.chromatic && lab.random.chance(spec.chromatic)) {
+      const i = lab.random.int(1, notes.length - 2);
+      if (notes[i - 1] === notes[i + 1]) notes[i] += lab.random.pick([1, -1]);
+    }
+    return { mode: "melody", notes, label: `${spec.scale} melody, ${notes.length} notes` };
+  }
+
+  // ---- Asking ------------------------------------------------------------------------------------
+
+  async function next() {
+    try {
+      await lab.mic.start();
+      micError = "";
+    } catch (error) {
+      if (micError !== error.message) lab.announce(`${error.message} You can still listen and sing along.`);
+      micError = error.message;
+    }
+    current = select.mode.value === "interval" ? makeInterval() : makeMelody();
+    $("trace").setAttribute("targets", current.notes.map((m) => lab.theory.noteName(m)).join(" "));
+    $("staff").hidden = true;
+    $("verdict").textContent = "";
+    $("replay").disabled = false;
+    $("next").disabled = true;
+    drawNotes();
+    play();
+  }
+
+  function drawNotes(results = null) {
+    $("notes").replaceChildren(...current.notes.map((target, i) => {
+      const item = document.createElement("li");
+      const result = results?.[i];
+      if (result) {
+        item.className = result.ok ? "good" : "bad";
+        item.innerHTML = `<span class="lab-label">Note ${i + 1} · ${pretty(target)}</span><strong></strong><small></small>`;
+        item.querySelector("strong").textContent = result.sung === null ? "–" : pretty(result.sung);
+        item.querySelector("small").textContent = result.sung === null ? "not heard" : `${result.cents > 0 ? "+" : result.cents < 0 ? "−" : ""}${Math.abs(result.cents)}¢`;
+      } else {
+        if (i < sung.length) item.className = "heard";
+        item.innerHTML = `<span class="lab-label">Note ${i + 1}</span><strong>${i < sung.length ? "✓" : "?"}</strong><small>&nbsp;</small>`;
+      }
+      return item;
+    }));
+  }
+
+  function play() {
+    listening = false;
+    sung = [];
+    segment = [];
+    $("done").disabled = true;
+    $("prompt").textContent = "Listen…";
+    const start = lab.clock.now() + 0.05;
+    const gap = current.mode === "interval" ? 0.9 : 0.6;
+    const end = lab.sound.sequence(current.notes, { gap, duration: gap * 0.9, time: start, instrument: "piano" });
+    if (micError) {
+      $("prompt").textContent = "Microphone off: sing it back, then press Next";
+      $("verdict").textContent = `Checking needs the microphone. ${micError}`;
+      $("next").disabled = false;
+      return;
+    }
+    // Listen only once the piano has died away, so the microphone doesn't take it for you.
+    const wait = Math.max(0, (end ?? start + gap * current.notes.length) - lab.clock.now()) * 1000 + 900;
+    setTimeout(() => {
+      if (!current || listening) return;
+      listening = true;
+      sung = [];
+      segment = [];
+      listenStart = lastCommit = performance.now();
+      $("prompt").textContent = `Now sing it: ${current.notes.length} notes`;
+      $("done").disabled = false;
+      drawNotes();
+    }, wait);
+  }
+
+  // ---- Listening: cut the pitch stream into notes ------------------------------------------------
+
+  const median = (values) => {
+    const sorted = [...values].sort((a, b) => a - b);
+    return sorted.length % 2 ? sorted[(sorted.length - 1) / 2] : (sorted[sorted.length / 2 - 1] + sorted[sorted.length / 2]) / 2;
+  };
+
+  lab.mic.onPitch((reading) => {
+    if (!listening) return;
+    const pitch = 69 + 12 * Math.log2(reading.hz / 440);
+    const now = performance.now();
+    if (segment.length) {
+      const centre = median(segment.slice(-5).map((p) => p.pitch));
+      if (now - heardAt > 200 || Math.abs(pitch - centre) > JUMP) closeNote();
+    }
+    segment.push({ pitch, at: now });
+    heardAt = now;
+  });
+
+  /** A note ends at a silence or a jump: keep it if it was held long enough. */
+  function closeNote() {
+    const held = segment.length ? segment.at(-1).at - segment[0].at : 0;
+    if (held >= NOTE_MS && segment.length >= 6) {
+      // Skip the first quarter, where singers slide into the note.
+      const settled = segment.slice(Math.floor(segment.length / 4)).map((p) => p.pitch);
+      sung.push(median(settled));
+      lastCommit = performance.now();
+      drawNotes();
+    }
+    segment = [];
+    if (listening && sung.length >= current.notes.length) finish();
+  }
+
+  setInterval(() => {
+    if (!listening) return;
+    const now = performance.now();
+    if (segment.length && now - heardAt > 250) closeNote();
+    if (!listening) return;
+    // Stop waiting: nothing sung for 8 s, or 4 s since the last note.
+    if ((!sung.length && !segment.length && now - listenStart > 8000) || (sung.length && !segment.length && now - lastCommit > 4000)) finish();
+  }, 100);
+
+  // ---- Scoring -----------------------------------------------------------------------------------
+
+  /** Each sung note against its target, in the octave of the first note sung. */
+  function judge(targets, notes, tolerance) {
+    const octave = notes.length ? Math.round((notes[0] - targets[0]) / 12) * 12 : 0;
+    return targets.map((target, i) => {
+      if (notes[i] === undefined) return { target, sung: null, cents: null, ok: false };
+      const cents = Math.round((notes[i] - octave - target) * 100);
+      return { target, sung: notes[i] - octave, cents, ok: Math.abs(cents) <= tolerance };
+    });
+  }
+
+  function finish() {
+    listening = false;
+    segment = [];
+    $("done").disabled = true;
+    $("next").disabled = false;
+    const tolerance = Number(select.tolerance.value);
+    const results = judge(current.notes, sung, tolerance);
+    const good = results.filter((r) => r.ok).length;
+    const allRight = good === results.length;
+    tries += 1;
+    for (const r of results) if (r.cents !== null && Math.abs(r.cents) < 100) centsOff.push(Math.abs(r.cents));
+    drawNotes(results);
+    $("staff").setAttribute("clef", Math.min(...current.notes) < 55 ? "bass" : "treble");
+    $("staff").setAttribute("notes", current.notes.map((m) => lab.theory.noteName(m)).join(" "));
+    $("staff").hidden = false;
+
+    let change = "";
+    if (allRight) {
+      right += 1;
+      streak += 1;
+      misses = 0;
+      if ($("adapt").checked && streak >= 3 && level() < 5) { levels[select.mode.value] += 1; streak = 0; change = ` Up to level ${level()}.`; }
+    } else {
+      streak = 0;
+      misses += 1;
+      if (current.mode === "interval") missed.set(current.label, (missed.get(current.label) ?? 0) + 1);
+      if ($("adapt").checked && misses >= 2 && level() > 1) { levels[select.mode.value] -= 1; misses = 0; change = ` Back to level ${level()} for a while.`; }
+    }
+    // The best level is the highest one sung right (before any move up it earned).
+    if (allRight) bests[select.mode.value] = Math.max(bests[select.mode.value], change ? level() - 1 : level());
+
+    const what = current.mode === "interval" ? `a ${current.label}` : `that melody`;
+    const worst = results.filter((r) => !r.ok);
+    const detail = worst.map((r) => r.sung === null
+      ? `${pretty(r.target)} wasn't heard`
+      : Math.abs(r.cents) >= 50 ? `${pretty(r.target)} came out as ${pretty(r.sung)}` : `${pretty(r.target)} was ${Math.abs(r.cents)} cents ${r.cents > 0 ? "sharp" : "flat"}`).join("; ");
+    $("verdict").textContent = allRight
+      ? `In tune: ${what}, every note within ${tolerance} cents.${change}`
+      : `${good} of ${results.length} in tune (${what}): ${detail}.${change}`;
+    $("prompt").textContent = allRight ? "Nice" : "Hear it again, or press Next";
+    lab.announce($("verdict").textContent);
+    showLevel();
+    render();
+    report();
+    lab.save(preferences());
+  }
+
+  function render() {
+    $("score").textContent = `${right} / ${tries}`;
+    $("streak").textContent = String(streak);
+    $("average").textContent = centsOff.length ? `${Math.round(centsOff.reduce((a, b) => a + b, 0) / centsOff.length)}¢` : "–";
+  }
+
+  function report() {
+    const average = centsOff.length ? Math.round(centsOff.reduce((a, b) => a + b, 0) / centsOff.length) : null;
+    lab.result({
+      summary: `${right} of ${tries} ${select.mode.value === "interval" ? "intervals" : "melodies"} sung in tune (within ${select.tolerance.value} cents), now at level ${level()}${average !== null ? `, ${average} cents off on average` : ""}`,
+      attempts: tries,
+      correct: right,
+      measurements: { "level": level(), ...(average !== null ? { "average cents off": average } : {}) },
+      missed: [...missed.entries()].sort((a, b) => b[1] - a[1]).map(([label]) => label),
+    });
+  }
+
+  $("next").addEventListener("click", next);
+  $("replay").addEventListener("click", () => current && play());
+  $("done").addEventListener("click", () => { if (listening) { if (segment.length) closeNote(); if (listening) finish(); } });
+</script>

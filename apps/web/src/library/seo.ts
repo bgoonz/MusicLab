@@ -371,6 +371,26 @@ export const PRACTICE_PAGES: PracticePage[] = [
     example: "Do the key signature deck for five minutes a day with five new cards each time. In a couple of weeks most cards sit in box 4 or 5.",
     skills: ["harmony", "reading"],
   },
+  {
+    slug: "piano-wait-mode-play-along",
+    file: "wait-mode-play-along",
+    title: "Wait-Mode Piano Play-Along – Learn Note by Note",
+    searchTitle: "Wait-Mode Piano Play-Along",
+    description: "The music waits until you play the right note or chord on a MIDI keyboard or the keys on screen. Learn each hand, then both, then play in time for a score.",
+    trains: "Learning a new passage accurately before speed: the notes stay put until you find them, so you learn the right notes and fingers first, then the timing.",
+    example: "Learn Ode to Joy with the right hand in wait mode until every step is clean, then the left, then both. Finish with Play in time at 60 BPM and raise it as your score passes 90.",
+    skills: ["piano", "reading"],
+  },
+  {
+    slug: "sing-back-intervals-melodies",
+    file: "sing-back",
+    title: "Sing-Back Ear Training – Intervals and Melodies",
+    searchTitle: "Sing-Back Intervals and Melodies",
+    description: "Hear an interval or a short melody and sing it back. The microphone checks every note in cents, and the level moves up or down with you.",
+    trains: "Hearing a melody in your head and singing it in tune: the link between ear and voice behind sight-singing, harmony singing and playing by ear.",
+    example: "Sing back intervals at 25 cents for five minutes; once you reach level 3, switch to short melodies. Tighten to 15 cents when most notes land.",
+    skills: ["ear", "pitch"],
+  },
 ];
 
 export const pageBySlug = (slug: string) => PRACTICE_PAGES.find((page) => page.slug === slug);
