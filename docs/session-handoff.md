@@ -61,54 +61,8 @@ _Last updated: 3 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- (coordinator, 3 Dec, late) started six sessions, each in its own worktree and branch; the coordinator merges
-  them with the person's OK. Task numbers are in [autonomous tasks](plans/autonomous-tasks.md).
-  **Resumed 3 December, evening** (same sessions, same briefs) after being told to stop for an account switch;
-  they stopped with work uncommitted in their worktrees (sdk-element-fixes had committed `d2f25d2`). If they are
-  stopped again, the note below on how to pick one up still applies. Their work and notes are on their own branches, not `main`. To resume one, read its
-  branch's handoff (`git show <branch>:docs/session-handoff.md`) and `git -C <worktree> status` for anything
-  uncommitted. Branches and worktrees (under `.claude/worktrees/`):
-  `claude/backing-styles-resume-0f1033`, `claude/file-export-resume-a21aff`, `claude/media-markers-0efe1e`,
-  `claude/sdk-element-fixes-936607`, `claude/worker-hardening-9b2814`, `claude/page-help-leftovers-ad5663`
-  (each worktree folder has the branch's suffix name). A branch still at `cc12e3d` has no commits of its own.
-  **What each was told to do** (full task text in [autonomous tasks](plans/autonomous-tasks.md) 26–33):
-  - *backing-styles* (26): per-section styles in `lab.band({ chart })`, gospel and more grooves/comping, walking
-    bass beyond chord tones, meter changes in the tempo map; SDK only. Bring over the partial `clock.ts`/`position.ts`
-    work from `.claude/worktrees/mobile-perf-followups-6d580f` (read it, don't edit there).
-  - *file-export* (27, then 29): `lab.export({ name, type, data })` with a host confirmation, `lab.notation.toMidi`,
-    offline WAV; untrusted name/type (allowlist, size cap, clean name, request budget); permission text, an Export
-    button on a template, REFERENCE and prompt. Partial work to bring over is in `.claude/worktrees/file-export-c50a9c`.
-    Then spaced repetition on `lab.review` (due dates, Leitner boxes, `lab.result({ correctItems })`). One commit each.
-  - *media-markers* (30): `markers`, `addMarker`, `removeMarker`, `renameMarker`, `loopBetween` on `lab.media` and
-    `lab.video`, saved with the recording (file key) or per video (provider + id); shown in `MediaPanel`/`VideoPanel`;
-    a "sections" feature on `transcribe-helper` or `media-speed-trainer`; tests in `media.spec.ts`.
-  - *sdk-element-fixes* (31): `<lab-staff>` spells notes against the key (F4 in G gets a natural, F#4 no extra sharp),
-    also in `<lab-score>` and tab; word-by-word lyric highlighting in `<lab-lanes>` (no per-word announcements,
-    reduced motion respected). One commit each.
-  - *worker-hardening* (32): TURN relay reserves the daily slot and credit atomically, failed issues don't count,
-    validate the credential before charging, an idempotency key, a service-wide daily cap var; feedback rate limit
-    made atomic (not where feedback goes). A migration may be written, **not applied**; purchases, refunds and AI
-    holds unchanged. Say in the Log whether a migration must be applied before deploying.
-  - *page-help-leftovers* (33): `data-help-private` on sensitive areas and the collector skipping them; an admin
-    counter (questions, credits) touching only the help route; a privacy policy sentence drafted in
-    `legal/messages.ts` **for the person to approve**; architecture docs gain deferred Firestore (`a38dfcc`).
-  - All: own worktree and branch, Playwright on their own spare ports, commit staged by name, mark the task done in
-    `autonomous-tasks.md`, update this file; no push, deploy, migration or merge.
-  - **Then told to stop:** commit what's finished (or as WIP, or describe precisely what's half-done), replace
-    their In flight line on their branch with where they stopped (branch, commit, done, left, not verified),
-    add a short Log entry, commit it, and end their turn.
-- **file-export** (task 27, resumed, then 29): `packages/protocol`, `packages/sdk` (`lab.export`, `notation.toMidi`,
-  WAV, `lab.review`), `apps/web/src/sandbox`, `ToolFrame.tsx`, permission badges, `REFERENCE.md`, `prompt.ts`.
-  Earlier partial work: uncommitted in `.claude/worktrees/file-export-c50a9c`.
-- **media-markers** (task 30): `packages/protocol/src/{media,video}.ts`, `packages/sdk/src/{media,video}.ts`,
-  `MediaPanel.tsx`, `VideoPanel.tsx`, `apps/sandbox/src/players`, `REFERENCE.md`.
-
-- **sdk-element-fixes** (task 31): `packages/sdk/src/ui` (staff, lanes), `REFERENCE.md`.
-- **worker-hardening** (task 32): `apps/worker/src` (`app.ts` TURN route, `ledger.ts`, `feedback.ts`), a new
-  migration file (not applied).
-
-- **page-help-leftovers** (task 33): `apps/web/src/help`, sensitive pages' `data-help-private`, admin counter,
-  `legal/messages.ts` (draft sentence), `docs/code-architecture` (deferred Firestore).
+- Nobody. **File export and spaced repetition** (tasks 27 and 29) are finished on `claude/file-export-resume-a21aff`
+  (`1400052`, `0aef79f`, `c556e34`) and **not merged**: the person chose to merge the other five first.
 
 ## Open tasks
 
@@ -217,6 +171,19 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 3 December 2026 · Bryan / Mac, desktop app (coordinator: merge group G)
+
+- With the person's OK, merged five group G branches into `main`: backing styles (26), media markers (30),
+  SDK element fixes (31), Worker hardening (32), page help leftovers (33). Only this file conflicted. File export
+  (27, 29) waits on its branch. **Not pushed or deployed.**
+- **Before the next Worker deploy:** D1 migration `0011` (Worker hardening) must be applied first;
+  `node scripts/deploy.mjs worker` applies pending migrations, which changes the live database, so it needs the
+  person's OK. **Before the next site deploy:** the person approves the page help privacy sentence in
+  `apps/web/src/legal/messages.ts` (page help stays behind its `help` flag).
+- Not heard by anyone yet: the new grooves, comping and walking bass. Markers not tried on real video embeds.
+- Checks on the merged `main`: typecheck, 577 unit (Worker included); full Playwright on 5363/5364: 209 passed,
+  1 skipped, 1 failed (`timing.spec.ts:155`, the tempo map, a 10 s timeout at load average ~30; passed 5/5 alone).
 
 ### 3 December 2026 · Bryan / Mac, desktop app (page-help-leftovers, task 33)
 
