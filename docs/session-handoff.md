@@ -31,10 +31,10 @@ _Last updated: 3 December 2026._
 - **Free AI is capped at $10/month** (owner's money, decided 2 December) on its own OpenRouter key ("MusicLab",
   $15/month limit); paid AI runs on a separate key (`OPENROUTER_PAID_KEY`). ⚠️ the paid key "MusicLabPaidAutoTopUp" (`OPENROUTER_PAID_KEY`) has a **$300 total** limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
-- **Git:** work happens on `main`, pushed to GitHub on 3 December (`89666aa`: text refactor and the Apple fixes merge). Push only when the person asks.
-- **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from `bbb96d5` on 3 December
-  (the Apple report fixes and the text refactor; app only, sandbox and Worker unchanged). `/deploy-meta.json` shows the deployed commit.
-- **Worker** (`practice-lab-free`, Cloudflare): deployed 2 December from `cc0424f` (version `0f0fbd46`; adds the `paid_limit` code):
+- **Git:** work happens on `main`, pushed to GitHub on 3 December (up to `f7f75a5`). Push only when the person asks.
+- **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from `f7f75a5` on 3 December
+  (`bbb96d5` plus practiced lesson-plan items no longer struck through). Sandbox deployed from `7b035f1`. `/deploy-meta.json` shows the deployed commit.
+- **Worker** (`practice-lab-free`, Cloudflare): deployed 3 December from `7b035f1` (version `37bd9119`; the SDK expansion's REFERENCE.md and prompt):
   **`BILLING_LIVE = "true"`** with live Stripe keys, `APP_CHECK = "true"`, free caps **$10** (launch and monthly),
   paid AI on its own key `OPENROUTER_PAID_KEY`, builder prompt knows `lab.video`/`lab.media`. D1 migrations
   applied through `0010_free_run_settle_token.sql`.
