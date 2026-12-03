@@ -56,9 +56,14 @@
   let attempts = 0, firstTry = 0, sessionBest = 0, missedThis = false;
   const missed = new Map();
   const label = (note) => `${note} ${$("clef").value} clef`;
+  const pretty = (name) => name.replace("#", "♯").replace(/^([A-G])b/, "$1♭");
 
   // Notes missed in recent sessions ("F5 treble clef") come back about half the time.
-  const reviewFor = (clef) => lab.review.filter((item) => item.endsWith(` ${clef} clef`)).map((item) => item.split(" ")[0]);
+  // Sharps and flats only when accidentals are on.
+  const reviewFor = (clef) => lab.review
+    .filter((item) => item.endsWith(` ${clef} clef`))
+    .map((item) => item.split(" ")[0])
+    .filter((note) => $("accidentals").checked || !/^[A-G][#b]/.test(note));
 
   function report() {
     const avg = times.length ? Math.round((times.reduce((a, b) => a + b, 0) / times.length) / 100) / 10 : null;
@@ -115,7 +120,7 @@
       sessionBest = Math.max(sessionBest, streak);
       if (streak > best) { best = streak; persist(); }
       report();
-      $("feedback").textContent = `Yes, ${lab.theory.Note.pitchClass(target)}.`;
+      $("feedback").textContent = `Yes, ${pretty(lab.theory.Note.pitchClass(target))}.`;
       $("feedback").className = "feedback lab-good";
       keys.highlight(event.detail.midi, "good");
       setTimeout(next, 450);
@@ -127,7 +132,7 @@
         missed.set(label(target), (missed.get(label(target)) ?? 0) + 1);
         report();
       }
-      $("feedback").textContent = `That's ${event.detail.pitchClass}. Try again.`;
+      $("feedback").textContent = `That's ${pretty(event.detail.pitchClass)}. Try again.`;
       $("feedback").className = "feedback lab-bad";
       keys.highlight(event.detail.midi, "bad");
     }
