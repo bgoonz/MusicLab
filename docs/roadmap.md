@@ -34,6 +34,7 @@ This roadmap covers the original rewrite and the work that followed. Phase numbe
 | 20 | [Practice-first polish and accessibility](#phase-20--practice-first-polish-and-accessibility) | Done | Fix what the 30 November hands-on audit found: resume practice fast, and make every tool work by keyboard, screen reader, and phone. |
 | 21 | [Security audit fixes](#phase-21--security-audit-fixes) | Blocker and high-priority done; medium open | Fix what the 1 December security audit found, starting with the Firestore rules that block a release. |
 | 22 | [Search discoverability](#phase-22--search-discoverability) | Code deployed; indexing and outreach pending | Make the site findable by its name and by what its tools do, now that Google has indexed it. |
+| 23 | [Mobile apps](#phase-23--mobile-apps) | Planned (3 December); nothing built | iOS and Android apps from the same code, built to pass App Review's rules for AI-made mini apps. |
 
 ## Phase details
 
@@ -287,6 +288,16 @@ A Google AI answer for "practice lab music" (checked by the person, 2 December) 
 - [ ] Every few weeks, ask Google's AI mode, ChatGPT and Perplexity "practice lab music" and a feature question ("AI that builds music practice tools") and note whether the site appears.
 
 **Done when** searching "practicelabmusic" or "Practice Lab Music" shows the site first, Search Console reports the sitemap's pages as indexed, and at least a few practice pages show up for their own topic searches.
+
+### Phase 23 — Mobile apps
+
+**Planned 3 December; research and plan only.** The [mobile app plan](plans/mobile-app.md) (with its [research notes](plans/mobile-app-research.md)) recommends wrapping the existing app with Capacitor for both stores rather than a React Native rewrite, building around App Store guideline 4.7 (HTML5 mini apps) because Apple froze AI app builders under 2.5.2 in March 2026, launching without in-app purchases and adding store billing in v1.1, and adding Sign in with Apple, an AI consent screen, user blocking and age labels on the website first.
+
+- [ ] The person decides the plan's [open questions](plans/mobile-app.md#decisions-to-make) and opens the developer accounts.
+- [ ] Spike: the six questions in the plan's [technical design](plans/mobile-app.md#the-sandbox-and-origins), on real devices.
+- [ ] Website groundwork, app v1, beta (Google's 12 testers for 14 days), submission, launch, then store purchases: the plan's [phases](plans/mobile-app.md#phases).
+
+**Done when** both stores have approved the app and the first week's installs and first practices are reviewed.
 
 ### No AI mode
 

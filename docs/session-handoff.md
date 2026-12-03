@@ -68,7 +68,6 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 - **Templates group F** (Bryan / Mac, desktop app; worktree `templates-group-f-8a5290`, branch `claude/templates-group-f-8a5290`): two new templates (wait-mode MIDI play-along, sing-back interval and melody check): `templates/`, `templates/README.md`, `apps/web/src/library/seo.ts`, `scripts/social-images.ts`, `tests/e2e/templates.spec.ts`, the proposals doc. Not merging, pushing or deploying.
 
-- **Mobile app plan** (Bryan / Mac, desktop app): research and planning only, no code. New `docs/plans/mobile-app*.md`; links in `docs/README.md`, `docs/roadmap.md` and this file.
 
 
 
@@ -115,6 +114,10 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
     pane blocks popups it didn't see a person click, and has no iOS profile), paid AI, publishing; Lighthouse
     (PageSpeed's shared API quota was used up). When a popup is blocked the sign-in card shows the raw
     "Firebase: Error (auth/popup-blocked)." Still open: the fallback-font LCP on `/` and Firestore on demand.
+13. **Mobile apps (planned, nothing built):** the person decides the open questions in the
+    [mobile app plan](plans/mobile-app.md#decisions-to-make) (Capacitor or React Native, individual or company
+    accounts, purchases at launch, age rating), installs Xcode and Android Studio, opens the Apple and Google
+    developer accounts and finds 12+ Android testers. Then the plan's spike, before any app code.
 
 ## Decisions and gotchas
 
@@ -173,6 +176,20 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 3 December 2026 · Bryan / Mac, desktop app (mobile app plan)
+
+- Research and plan only, at the person's request (no code): [mobile app plan](plans/mobile-app.md) and
+  [research notes](plans/mobile-app-research.md); roadmap phase 23; docs index row; open task 13.
+- Recommends Capacitor for iOS and Android over a React Native rewrite (the person suggested React Native for
+  Android; tools need a web view either way). Main store risk: Apple froze AI app builders under 2.5.2 in March
+  2026; the plan builds around 4.7 (HTML5 mini apps: filter, report, block, age labels, index with universal
+  links) with a fallback ladder. Credits: launch without buying in the app, store purchases in v1.1.
+- Found: Community reporting, the publish check and account deletion exist; **blocking users, an age gate,
+  an AI consent screen and Sign in with Apple don't** (both stores need them). Every origin allowlist
+  (sandbox `frame-ancestors`, `run.ts`, Worker `APP_ORIGINS`, Firebase Auth) needs the app's origins.
+- Not verified: Apple's US link-out fee and Google's US fees (in court or changing); whether Capacitor's
+  bridge reaches iframes; Android WebView Web MIDI. The plan lists these as spike questions or *verify*.
 
 ### 3 December 2026 · Bryan / Mac, desktop app (tuner leftovers)
 
