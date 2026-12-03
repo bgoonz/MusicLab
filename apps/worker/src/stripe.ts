@@ -5,7 +5,7 @@
 
 export interface CreditPack {
   id: string;
-  /** What the musician pays, in US cents. */
+  /** What the musician pays, in US cents, including applicable tax. */
   priceCents: number;
   /** Credit added, in millionths of a dollar of model cost (see docs/features/credits.md). */
   creditMicro: number;
@@ -29,6 +29,9 @@ export function formEncode(values: Record<string, string | number>): string {
   return Object.entries(values).map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`).join("&");
 }
 
+// Older Checkout Sessions lack this marker and recorded their pre-tax price.
+export const PACK_PRICE_IS_TOTAL = "pack_price_is_total";
+
 export async function createCheckoutSession(options: {
   fetch: typeof fetch;
   secretKey: string;
@@ -36,7 +39,7 @@ export async function createCheckoutSession(options: {
   pack: CreditPack;
   successUrl: string;
   cancelUrl: string;
-  /** Stripe Tax (decision 15): work out sales tax and VAT from the buyer's address, added on top. */
+  /** Stripe Tax: calculate the tax included in the listed price from the buyer's address. */
   automaticTax?: boolean;
 }): Promise<{ id: string; url: string }> {
   const { pack, uid } = options;
@@ -50,15 +53,19 @@ export async function createCheckoutSession(options: {
     ...(options.automaticTax
       ? {
           "automatic_tax[enabled]": "true",
-          "line_items[0][price_data][tax_behavior]": "exclusive",
+          "line_items[0][price_data][tax_behavior]": "inclusive",
           // Stripe's tax code for software and services delivered electronically.
           "line_items[0][price_data][product_data][tax_code]": "txcd_10000000",
           "billing_address_collection": "required",
+          // Show the pre-tax line price and itemize the tax on the invoice PDF.
+          "invoice_creation[enabled]": "true",
+          "invoice_creation[invoice_data][rendering_options][amount_tax_display]": "exclude_tax",
         }
       : {}),
     client_reference_id: uid,
     success_url: options.successUrl,
     cancel_url: options.cancelUrl,
+    [`metadata[${PACK_PRICE_IS_TOTAL}]`]: "true",
     ...Object.fromEntries(Object.entries(metadata).map(([k, v]) => [`metadata[${k}]`, v])),
     ...Object.fromEntries(Object.entries(metadata).map(([k, v]) => [`payment_intent_data[metadata][${k}]`, v])),
   });

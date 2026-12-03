@@ -44,7 +44,9 @@ export const BILLING = {
     membershipTitle: "Membership",
     membership: "A monthly plan with more included. Coming later; cancel any time.",
     soon: "Coming soon",
-    tax: "Sales tax is added at checkout where it applies. Payments are handled by Stripe; Practice Lab never sees your card.",
+    taxIncluded: "Includes applicable tax",
+    plusTax: "Plus applicable tax",
+    checkout: "Review your total in Stripe before paying. Stripe handles your card details.",
     failed: (status: number) => `The server answered ${status}`,
   },
 
@@ -82,7 +84,7 @@ export const BILLING = {
       "**Deleting your account** refunds your unused credits automatically.",
     ],
     unused: (credits: string) => `${credits} unused credits`,
-    unusedValue: (money: string) => `About ${money}, plus the sales tax you paid on them`,
+    unusedValue: (money: string) => `About ${money}, based on what you originally paid`,
     button: "Refund unused credits",
     busy: "Refunding…",
     refunded: (money: string) => `Refunded ${money} to your card. Banks usually show it within 5–10 business days. `,
@@ -91,7 +93,7 @@ export const BILLING = {
     confirm: {
       title: (credits: string) => `Refund ${credits} unused credits?`,
       body: (credits: string, money: string) => [
-        `Your ${credits} unused credits are removed from your balance, and about ${money}, plus any sales tax you paid on them, goes straight back to the card you paid with. There's nothing to approve.`,
+        `Your ${credits} unused credits are removed from your balance, and about ${money} goes back to the card you paid with. The refund is based on your original charge, including any sales tax you paid.`,
         "Credits you've already used, and credits Practice Lab added for you, can't be refunded. You can buy credits again any time.",
       ],
       action: "Refund now",

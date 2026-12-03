@@ -28,17 +28,23 @@ describe("verifyStripeSignature", () => {
 });
 
 describe("createCheckoutSession", () => {
-  it("sends the pack's price and the account in metadata, form-encoded", async () => {
+  it.each([false, true])("sends the pack's total and the account (automatic tax: %s)", async (automaticTax) => {
     let sent = "";
     const fake = (async (_url: string, init: RequestInit) => {
       sent = String(init.body);
       return Response.json({ id: "cs_1", url: "https://checkout.stripe.com/x" });
     }) as unknown as typeof fetch;
-    const session = await createCheckoutSession({ fetch: fake, secretKey: "sk", uid: "u1", pack: { id: "small", priceCents: 500, creditMicro: 2_500_000 }, successUrl: "https://a/s", cancelUrl: "https://a/c" });
+    const session = await createCheckoutSession({ fetch: fake, secretKey: "sk", uid: "u1", pack: { id: "small", priceCents: 500, creditMicro: 2_500_000 }, successUrl: "https://a/s", cancelUrl: "https://a/c", automaticTax });
     expect(session).toEqual({ id: "cs_1", url: "https://checkout.stripe.com/x" });
     expect(sent).toContain(formEncode({ "line_items[0][price_data][unit_amount]": 500 }));
     expect(sent).toContain(formEncode({ "metadata[uid]": "u1" }));
     expect(sent).toContain(formEncode({ "payment_intent_data[metadata][credit_micro]": "2500000" }));
+    const params = new URLSearchParams(sent);
+    expect(params.get("metadata[pack_price_is_total]")).toBe("true");
+    expect(params.get("automatic_tax[enabled]")).toBe(automaticTax ? "true" : null);
+    expect(params.get("line_items[0][price_data][tax_behavior]")).toBe(automaticTax ? "inclusive" : null);
+    expect(params.get("invoice_creation[enabled]")).toBe(automaticTax ? "true" : null);
+    expect(params.get("invoice_creation[invoice_data][rendering_options][amount_tax_display]")).toBe(automaticTax ? "exclude_tax" : null);
   });
 
   it("calls fetch on its own, as the Workers runtime requires", async () => {

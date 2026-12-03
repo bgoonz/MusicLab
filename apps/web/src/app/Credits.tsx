@@ -25,6 +25,8 @@ interface CreditsState {
   enabled: boolean;
   purchasesOpen: boolean;
   packs: { id: string; priceCents: number; creditMicro: number }[];
+  /** Absent on older Workers, which add applicable tax at checkout. */
+  packPricesIncludeTax?: boolean;
   /** Credits shown for each dollar of model cost: 1 credit per cent a pack costs. */
   creditsPerUsd?: number;
   availableMicro: number;
@@ -191,7 +193,10 @@ export function BillingPanel() {
                 <strong>{T.buy.pack(count(pack.priceCents))}</strong>
                 <span className={c("muted small")}>{T.buy.packBuilds(builds(pack.creditMicro))}</span>
               </div>
-              <span className={c("billing-price")}>{money(pack.priceCents)}</span>
+              <div className={c("billing-pack-price")}>
+                <span className={c("billing-price")}>{money(pack.priceCents)}</span>
+                <span className={c("muted small")}>{state.packPricesIncludeTax ? T.buy.taxIncluded : T.buy.plusTax}</span>
+              </div>
               <button type="button" className={c("primary")} disabled={Boolean(busy)} data-testid={`buy-${pack.id}`} onClick={() => void buy(pack.id)}>
                 {busy === pack.id ? T.buy.opening : T.buy.button}
               </button>
@@ -213,7 +218,7 @@ export function BillingPanel() {
             <span className={c("billing-badge")}>{T.buy.soon}</span>
           </li>
         </ul>
-        {state?.purchasesOpen && <p className={c("muted small")}>{T.buy.tax}</p>}
+        {state?.purchasesOpen && <p className={c("muted small")}>{T.buy.checkout}</p>}
         {error && <p className={c("error small")} role="alert">{error}</p>}
       </section>
 

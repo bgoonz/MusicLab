@@ -31,6 +31,7 @@
 .billing-option:last-child { border-bottom: 0; padding-bottom: 0; }
 .billing-option > div { display: grid; gap: 2px; }
 .billing-option button { min-width: 84px; }
+.billing-pack-price { text-align: right; }
 .billing-price { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .billing-badge { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: var(--surface-2); color: var(--muted); white-space: nowrap; }
 

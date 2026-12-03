@@ -38,7 +38,12 @@ Amounts are integers in millionths of a US dollar of **model cost** (what OpenRo
   `npx wrangler d1 execute practice-lab-free --remote --command "UPDATE refund_requests SET status = 'done', done_at = unixepoch() * 1000 WHERE id = '…'"`
   Credit from a `grant` isn't money, so it isn't refunded. Used credit isn't refundable.
 - **Memberships, when they come: cancel any time, no refund for the current period.** Cancelling stops the next charge, the period already paid for isn't refunded, and the membership works until it ends. Settings › Plan & billing and the terms already say so.
-- **Sales tax: Stripe Tax** (`STRIPE_TAX = "true"`). Before going live, turn Stripe Tax on in the dashboard and add your registrations, or checkout fails. Prices are shown before tax; tax is added at checkout from the buyer's address.
+- **Sales tax: Stripe Tax** (`STRIPE_TAX = "true"`). Keep your tax registrations configured in the Stripe dashboard.
+  The listed pack price is the total charged. Stripe calculates the included tax from the buyer's address
+  and creates a paid invoice with tax itemized in the PDF. [Stripe charges for one-time paid invoices](https://support.stripe.com/questions/pricing-for-post-payment-invoices-for-one-time-purchases-via-checkout-and-payment-links).
+  The webhook checks the total for new sessions and the subtotal for sessions created under the earlier
+  pricing. Refunds use the original amount Stripe charged, including tax in both cases. Deploy the web app
+  before this Worker change so billing can show the pricing policy reported by either version.
 - **App Check before going live.** With `APP_CHECK = "true"`, checkout and paid requests need a Firebase App Check token. Setup:
   1. In the Firebase console, App Check → register the web app with **reCAPTCHA Enterprise** (create the site key in Google Cloud, allowing `practicelabmusic.com`, `practice-lab-dev-9d0aa3.web.app` and `practice-lab-dev-9d0aa3.firebaseapp.com`, the hosts in `deploy.json` `appOrigins`). Don't turn on App Check *enforcement* for Firestore or Auth in the console; only the Worker checks tokens.
   2. Put the site key (public) in `deploy.json` as `appCheckSiteKey`; `scripts/build-prod.mjs` builds the app with it as `VITE_APP_CHECK_SITE_KEY`.

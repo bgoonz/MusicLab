@@ -38,7 +38,7 @@ import type { FreeStore, RunKind } from "./store";
 import { RELAY_PREFIX, type CreditLedger } from "./ledger";
 import type { PaymentRecords } from "./payments";
 import type { UpstreamCredit } from "./upstream";
-import { createCheckoutSession, createRefund, paymentCharge, verifyStripeSignature } from "./stripe";
+import { PACK_PRICE_IS_TOTAL, createCheckoutSession, createRefund, paymentCharge, verifyStripeSignature } from "./stripe";
 import { MAX_SESSION_MS, creditedSeconds, open, sign, type CompletionCode, type StartToken } from "./codes";
 import { MODERATION_LIMITS, moderationPrompt, parseVerdict } from "./moderation";
 
@@ -384,16 +384,16 @@ export function createFreeApp(deps: FreeAppDeps) {
     return c.json({ period, capMicro, resetsAt, ...budget });
   });
 
-  // The signed-in user's paid credits and their ledger (read-only; nothing is sold yet).
+  // The signed-in user's paid credits, ledger and available packs.
   app.get("/free/credits", async (c) => {
     c.header("Cache-Control", "no-store");
     const purchasesOpen = purchasesAreOpen(c.get("uid"));
     const packs = purchasesOpen ? config.billing.packs : [];
-    const { creditsPerUsd } = config.billing;
-    if (!deps.ledger) return c.json({ enabled: false, purchasesOpen, packs, creditsPerUsd, balanceMicro: 0, reservedMicro: 0, availableMicro: 0, history: [] });
+    const catalog = { purchasesOpen, packs, packPricesIncludeTax: true, creditsPerUsd: config.billing.creditsPerUsd };
+    if (!deps.ledger) return c.json({ enabled: false, ...catalog, balanceMicro: 0, reservedMicro: 0, availableMicro: 0, history: [] });
     const uid = c.get("uid");
     const [balance, history] = await Promise.all([deps.ledger.balance(uid), deps.ledger.history(uid, 50)]);
-    return c.json({ enabled: true, purchasesOpen, packs, creditsPerUsd, ...balance, history: history.map(({ uid: _uid, ...entry }) => entry) });
+    return c.json({ enabled: true, ...catalog, ...balance, history: history.map(({ uid: _uid, ...entry }) => entry) });
   });
 
   // Refund unused credit (decision 13): on request, or because the account is being deleted. The
@@ -822,12 +822,16 @@ export function createFreeApp(deps: FreeAppDeps) {
       if ((event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") && object.payment_status === "paid") {
         const checkout = await payments.checkout(String(object.id));
         if (!checkout) return await done("No matching checkout; no credit added.");
-        const subtotal = Number(object.amount_subtotal ?? object.amount_total);
-        if (subtotal !== checkout.priceCents || String(object.currency ?? "").toLowerCase() !== checkout.currency) {
-          return await done(`Paid ${subtotal} ${String(object.currency)}, expected ${checkout.priceCents} ${checkout.currency}; no credit added.`);
+        const metadata = object.metadata as Record<string, unknown> | null | undefined;
+        const paidTotal = Number(object.amount_total);
+        const packPrice = metadata?.[PACK_PRICE_IS_TOTAL] === "true"
+          ? paidTotal
+          : Number(object.amount_subtotal ?? object.amount_total);
+        if (packPrice !== checkout.priceCents || String(object.currency ?? "").toLowerCase() !== checkout.currency) {
+          return await done(`Checkout reported ${packPrice} ${String(object.currency)}, expected ${checkout.priceCents} ${checkout.currency}; no credit added.`);
         }
         const ref = pi ?? checkout.id;
-        await ledger.credit({ uid: checkout.uid, kind: "purchase", amountMicro: checkout.creditMicro, ref, note: `${checkout.pack} pack, ${(subtotal / 100).toFixed(2)} ${checkout.currency.toUpperCase()}`, now: at });
+        await ledger.credit({ uid: checkout.uid, kind: "purchase", amountMicro: checkout.creditMicro, ref, note: `${checkout.pack} pack, ${(packPrice / 100).toFixed(2)} ${checkout.currency.toUpperCase()}`, now: at });
         await payments.markPaid(checkout.id, ref, at);
         return await done();
       }

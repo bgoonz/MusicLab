@@ -172,6 +172,16 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
 
+### 3 December 2026 · Bryan / Mac, Codex desktop (issue #12: credit pack total)
+
+- New checkouts use the listed pack price as the total. Stripe Tax calculates the included tax and the
+  paid invoice PDF itemizes it. Stripe charges for these invoices. Settings labels the price using the
+  Worker's pricing policy. Older sessions still reconcile at their pre-tax price and refund against what
+  Stripe charged. Deploy the app before the Worker so the app can display either pricing policy.
+- Typecheck, 610 unit, 96 Worker and 12 browser tests passed, plus a mocked signed-in browser check of
+  both pack labels and checkout redirects. The change is local. Verify the total, invoice PDF and refund
+  in Stripe test mode before deploying. No Stripe payment or refund was made.
+
 ### 3 December 2026 · Bryan / Mac, desktop app (file-export: tasks 27 and 29)
 
 - **Task 27, saving files** (`1400052`): `lab.export({ name, type, data })` behind a new `"export"` manifest
