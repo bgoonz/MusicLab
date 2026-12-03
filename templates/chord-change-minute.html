@@ -1,0 +1,298 @@
+<script type="application/lab-manifest">
+{
+  "id": "chord-change-minute",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Chord-Change Minute",
+  "description": "Count how many times you can switch cleanly between two chords in one minute. The shapes are shown on the neck or keyboard, and your best for each pair is kept so you can watch it climb.",
+  "category": "Technique",
+  "instructions": "Pick two chords you find awkward to change between. Press Start, then play one chord, change to the other, and tap the pad (or Space) each time the new chord rings cleanly. Don't rush: a clean change is the only one that counts. Do one minute a day for each hard pair and beat yesterday's number.",
+  "settings": [
+    { "key": "chordA", "label": "First chord", "type": "text", "default": "C", "maxLength": 12 },
+    { "key": "chordB", "label": "Second chord", "type": "text", "default": "G", "maxLength": 12 },
+    { "key": "seconds", "label": "Time", "type": "select", "default": "60",
+      "options": [{ "value": "30", "label": "30 seconds" }, { "value": "60", "label": "1 minute" }, { "value": "120", "label": "2 minutes" }] },
+    { "key": "instrument", "label": "Instrument", "type": "select", "default": "guitar",
+      "options": [{ "value": "guitar", "label": "Guitar" }, { "value": "ukulele", "label": "Ukulele" }, { "value": "keyboard", "label": "Keyboard" }] },
+    { "key": "click", "label": "Pace click", "type": "boolean", "default": false, "help": "A quiet metronome while the minute runs" },
+    { "key": "bpm", "label": "Click tempo", "type": "number", "default": 60, "min": 30, "max": 200, "unit": "BPM" }
+  ]
+}
+</script>
+
+<style>
+  [hidden] { display: none !important; }
+  .minute { display: grid; gap: 18px; }
+  .minute > * { min-width: 0; }
+  .pair { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: end; }
+  .pair label { display: grid; gap: 6px; }
+  .pair input { width: 100%; font-size: 1.2rem; font-weight: 600; }
+  .swap { align-self: end; }
+  .shapes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+  .shape { display: grid; gap: 6px; padding: 12px; border-radius: 12px; background: var(--lab-surface-2); border: 2px solid transparent; }
+  .shape.next { border-color: var(--lab-accent); }
+  .shape h3 { margin: 0; display: flex; justify-content: space-between; align-items: baseline; }
+  .shape h3 small { font: 600 0.9rem var(--lab-mono); color: var(--lab-muted); }
+  .now { display: grid; justify-items: center; gap: 4px; }
+  .now strong { font-size: 3.5rem; line-height: 1; font-variant-numeric: tabular-nums; }
+  .stats { display: flex; justify-content: center; gap: 28px; flex-wrap: wrap; }
+  .stats div { text-align: center; }
+  .stats strong { display: block; font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+  .pad { width: 100%; min-height: 96px; font-size: 1.2rem; touch-action: manipulation; }
+  .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; align-items: end; }
+  .options > label { display: grid; gap: 6px; }
+  .options select { width: 100%; }
+  .history { display: flex; gap: 4px; align-items: end; height: 60px; }
+  .history span { flex: 1; max-width: 28px; background: var(--lab-accent); border-radius: 3px 3px 0 0; min-height: 2px; }
+  .status { min-height: 1.3em; font-size: 0.9rem; }
+  @media (max-width: 520px) { .pair { grid-template-columns: 1fr 1fr; } .swap { grid-column: span 2; } }
+</style>
+
+<div class="minute">
+  <div class="lab-card pair">
+    <label><span class="lab-label">First chord</span><input id="chordA" value="C" maxlength="12" autocomplete="off" spellcheck="false" /></label>
+    <button class="swap" id="swap" aria-label="Swap the chords">⇄</button>
+    <label><span class="lab-label">Second chord</span><input id="chordB" value="G" maxlength="12" autocomplete="off" spellcheck="false" /></label>
+  </div>
+  <div class="status lab-bad" id="error" role="status"></div>
+
+  <div class="shapes">
+    <div class="shape" id="shape-a"><h3><span id="name-a">C</span><small id="frets-a"></small></h3><div id="view-a"></div></div>
+    <div class="shape" id="shape-b"><h3><span id="name-b">G</span><small id="frets-b"></small></h3><div id="view-b"></div></div>
+  </div>
+
+  <div class="stats">
+    <div><span class="lab-label">Changes</span><strong id="count">0</strong></div>
+    <div><span class="lab-label">Time left</span><strong id="left">1:00</strong></div>
+    <div><span class="lab-label">Best for this pair</span><strong id="best">–</strong></div>
+  </div>
+  <div class="now">
+    <span class="lab-label" id="prompt">Press Start, then change and tap</span>
+    <strong id="now">–</strong>
+  </div>
+  <div class="lab-row" style="justify-content: center"><button class="lab-primary" id="start">Start</button></div>
+  <button class="pad" id="pad" disabled>Tap after each clean change (Space)</button>
+  <p class="lab-muted" id="verdict" role="status"></p>
+  <div class="lab-card lab-stack">
+    <span class="lab-label">Your last minutes on this pair</span>
+    <div class="history" id="history" aria-label="Changes in your recent minutes on this pair"></div>
+  </div>
+
+  <div class="lab-card options">
+    <label><span class="lab-label">Common pairs</span>
+      <select id="pairs">
+        <option value="">Choose…</option>
+        <option value="C G">C ↔ G</option>
+        <option value="G D">G ↔ D</option>
+        <option value="A D">A ↔ D</option>
+        <option value="E A">E ↔ A</option>
+        <option value="Am E">Am ↔ E</option>
+        <option value="C F">C ↔ F</option>
+        <option value="D Em">D ↔ Em</option>
+        <option value="G Cadd9">G ↔ Cadd9</option>
+        <option value="Dm7 G7">Dm7 ↔ G7</option>
+        <option value="F Bb">F ↔ B♭</option>
+      </select>
+    </label>
+    <label><span class="lab-label">Time</span>
+      <select id="seconds"><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option></select>
+    </label>
+    <label><span class="lab-label">Instrument</span>
+      <select id="instrument"><option value="guitar">Guitar</option><option value="ukulele">Ukulele</option><option value="keyboard">Keyboard</option></select>
+    </label>
+    <label class="lab-row" style="gap: 6px; align-self: center"><input type="checkbox" id="click" /> Pace click</label>
+    <lab-tempo clock min="30" max="200" value="60"></lab-tempo>
+  </div>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const UKULELE = ["G4", "C4", "E4", "A4"];
+  const select = { seconds: $("seconds"), instrument: $("instrument") };
+  const inputs = { chordA: $("chordA"), chordB: $("chordB") };
+
+  let records = {}; // pair → { best, last: [counts] }
+  let shapes = { a: null, b: null };
+  let running = false, count = 0, endsAt = 0, timer = null, next = "b";
+  const results = []; // this session: { pair, count, seconds }
+
+  const symbol = (input) => input.value.trim();
+  const pairKey = () => [symbol(inputs.chordA), symbol(inputs.chordB)].sort().join(" ↔ ") + ` · ${select.seconds.value} s`;
+  const preferences = () => ({ chordA: symbol(inputs.chordA), chordB: symbol(inputs.chordB), seconds: select.seconds.value, instrument: select.instrument.value, click: $("click").checked, bpm: lab.clock.bpm, records });
+
+  lab.load().then((saved) => {
+    records = saved?.records ?? {};
+    const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
+    inputs.chordA.value = start.chordA;
+    inputs.chordB.value = start.chordB;
+    for (const [key, element] of Object.entries(select)) {
+      element.value = start[key];
+      if (!element.value) element.value = lab.settings.values[key];
+    }
+    $("click").checked = Boolean(start.click);
+    lab.clock.bpm = start.bpm;
+    showShapes();
+  });
+
+  /** Draw one chord's shape: a fretboard for guitar and ukulele, a keyboard otherwise. Returns false for a bad symbol. */
+  function drawShape(which, text) {
+    const view = $(`view-${which}`);
+    $(`name-${which}`).textContent = text || "–";
+    $(`frets-${which}`).textContent = "";
+    const chord = lab.theory.Chord.get(text);
+    if (!text || chord.empty) { view.replaceChildren(); shapes[which] = null; return false; }
+    const instrument = select.instrument.value;
+    if (instrument === "keyboard") {
+      const notes = lab.voicings.keyboard(text, { range: ["C3", "C6"] });
+      const keyboard = document.createElement("lab-keyboard");
+      keyboard.setAttribute("from", "C3");
+      keyboard.setAttribute("to", "B5");
+      keyboard.setAttribute("labels", "c");
+      view.replaceChildren(keyboard);
+      requestAnimationFrame(() => keyboard.highlight(notes, "active"));
+      $(`frets-${which}`).textContent = notes.join(" ");
+      shapes[which] = notes;
+      return true;
+    }
+    const tuning = instrument === "ukulele" ? UKULELE : undefined;
+    const found = lab.voicings.guitar(text, { tuning, rootInBass: instrument !== "ukulele", limit: 1 })[0];
+    if (!found) { view.replaceChildren(); shapes[which] = null; return false; }
+    const board = document.createElement("lab-fretboard");
+    if (tuning) board.setAttribute("tuning", tuning.join(" "));
+    board.setAttribute("frets", String(Math.max(5, found.position + found.span + 1)));
+    view.replaceChildren(board);
+    requestAnimationFrame(() => {
+      found.frets.forEach((fret, string) => { if (fret !== null) board.mark({ string, fret }, "active"); });
+    });
+    $(`frets-${which}`).textContent = found.frets.map((f) => (f === null ? "x" : f > 9 ? `(${f})` : f)).join("");
+    shapes[which] = found.notes;
+    return true;
+  }
+
+  function showShapes() {
+    const bad = [];
+    if (!drawShape("a", symbol(inputs.chordA))) bad.push(symbol(inputs.chordA) || "the first chord");
+    if (!drawShape("b", symbol(inputs.chordB))) bad.push(symbol(inputs.chordB) || "the second chord");
+    $("error").textContent = bad.length ? `No ${select.instrument.value} shape for ${bad.map((b) => `"${b}"`).join(" or ")}: write a chord symbol like C, Am, G7 or Dm7.` : "";
+    $("start").disabled = bad.length > 0 || running;
+    const record = records[pairKey()];
+    $("best").textContent = record ? record.best : "–";
+    $("left").textContent = format(Number(select.seconds.value));
+    $("history").replaceChildren(...(record?.last ?? []).map((n) => {
+      const bar = document.createElement("span");
+      bar.style.height = `${Math.max(4, (n / Math.max(...record.last, 1)) * 100)}%`;
+      bar.title = `${n} changes`;
+      return bar;
+    }));
+  }
+
+  for (const input of Object.values(inputs)) input.addEventListener("input", () => { showShapes(); lab.save(preferences()); });
+  for (const element of [...Object.values(select), $("click")]) element.addEventListener("change", () => { showShapes(); lab.save(preferences()); });
+  $("pairs").addEventListener("change", () => {
+    if (!$("pairs").value) return;
+    [inputs.chordA.value, inputs.chordB.value] = $("pairs").value.split(" ");
+    $("pairs").value = "";
+    showShapes();
+    lab.save(preferences());
+  });
+  $("swap").addEventListener("click", () => {
+    [inputs.chordA.value, inputs.chordB.value] = [inputs.chordB.value, inputs.chordA.value];
+    showShapes();
+    lab.save(preferences());
+  });
+
+  const format = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
+  const chordName = (which) => symbol(which === "a" ? inputs.chordA : inputs.chordB);
+
+  function cue() {
+    $("now").textContent = chordName(next);
+    $("shape-a").classList.toggle("next", next === "a");
+    $("shape-b").classList.toggle("next", next === "b");
+  }
+
+  async function start() {
+    count = 0;
+    $("count").textContent = "0";
+    $("verdict").textContent = "";
+    $("start").disabled = true;
+    for (const element of [...Object.values(inputs), ...Object.values(select), $("swap"), $("pairs")]) element.disabled = true;
+    // Get the first chord under your fingers during the count-down.
+    next = "a";
+    cue();
+    for (const n of [3, 2, 1]) {
+      $("prompt").textContent = `Hold ${chordName("a")}… ${n}`;
+      await new Promise((resolve) => setTimeout(resolve, 700));
+    }
+    running = true;
+    next = "b";
+    cue();
+    $("prompt").textContent = "Change, then tap";
+    $("pad").disabled = false;
+    endsAt = performance.now() + Number(select.seconds.value) * 1000;
+    timer = setInterval(tick, 200);
+    if ($("click").checked) lab.clock.start();
+  }
+
+  function tick() {
+    const left = Math.max(0, (endsAt - performance.now()) / 1000);
+    $("left").textContent = format(Math.ceil(left));
+    if (left <= 0) finish();
+  }
+
+  /** One clean change: count it and cue the other chord. */
+  function change() {
+    if (!running) return;
+    count += 1;
+    $("count").textContent = count;
+    next = next === "a" ? "b" : "a";
+    cue();
+    $("pad").animate([{ transform: "scale(0.97)" }, { transform: "none" }], 120);
+  }
+  $("pad").addEventListener("pointerdown", (event) => { event.preventDefault(); change(); });
+  document.addEventListener("keydown", (event) => {
+    if (event.code !== "Space" || event.repeat || event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement) return;
+    event.preventDefault();
+    change();
+  });
+
+  lab.clock.onBeat(({ time, beat }) => lab.sound.click(time, { accent: beat === 0, volume: 0.4, sound: "wood" }));
+
+  function finish() {
+    if (!running) return;
+    running = false;
+    clearInterval(timer);
+    lab.clock.stop();
+    $("pad").disabled = true;
+    $("left").textContent = "0:00";
+    $("shape-a").classList.remove("next");
+    $("shape-b").classList.remove("next");
+    $("prompt").textContent = "Time!";
+    $("now").textContent = count;
+    const seconds = Number(select.seconds.value);
+    const key = pairKey();
+    const record = records[key] ?? { best: 0, last: [] };
+    const isBest = count > record.best;
+    record.best = Math.max(record.best, count);
+    record.last = [...record.last, count].slice(-14);
+    records[key] = record;
+    // Keep saved data small: the 40 most recently practiced pairs.
+    const keys = Object.keys(records);
+    if (keys.length > 40) delete records[keys[0]];
+    lab.save(preferences());
+    results.push({ pair: key, count, seconds });
+    const perMinute = Math.round((count * 60) / seconds);
+    const verdict = `${count} changes between ${chordName("a")} and ${chordName("b")} in ${format(seconds)}${seconds !== 60 ? ` (${perMinute} a minute)` : ""}.${isBest ? " A new best!" : ` Best: ${record.best}.`}`;
+    $("verdict").textContent = verdict;
+    lab.announce(verdict);
+    lab.result({
+      summary: results.map((r) => `${r.pair.replace(/ · .*/, "")}: ${r.count} in ${format(r.seconds)}`).join("; ").slice(0, 200),
+      reps: results.reduce((s, r) => s + r.count, 0),
+      attempts: results.length,
+      measurements: { "changes per minute": perMinute, "best for this pair": record.best },
+    });
+    for (const element of [...Object.values(inputs), ...Object.values(select), $("swap"), $("pairs")]) element.disabled = false;
+    showShapes();
+  }
+
+  $("start").addEventListener("click", start);
+</script>
