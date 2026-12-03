@@ -33,7 +33,7 @@ describe("lab.media", () => {
     api.onChange((s) => seen.push(s.passes));
     const state: MediaState = {
       loaded: true, name: "lesson.mp4", duration: 60, time: 1.5, playing: true, rate: 0.75, start: 0, end: 60, loop: true,
-      kind: "video", transpose: 0, focus: "full", gap: 0, trainer: null, mirror: false, passes: 2,
+      kind: "video", transpose: 0, focus: "full", gap: 0, trainer: null, mirror: false, passes: 2, markers: [],
     };
     emit({ kind: "media", state: { ...state, peaks: [0.2, 0.8] } });
     emit({ kind: "media", state: { ...state, passes: 3 } });
@@ -42,6 +42,36 @@ describe("lab.media", () => {
     expect(api.state.passes).toBe(3);
     expect(api.peaks).toEqual([0.2, 0.8]);
     expect(seen).toEqual([2, 3]);
+  });
+
+  it("adds, renames, removes and loops between markers", async () => {
+    const { api, requests, emit } = setup<ReturnType<typeof createMedia>>(createMedia);
+    emit({ kind: "media", state: {
+      loaded: true, duration: 60, time: 12.5, playing: false, rate: 1, start: 0, end: 60, loop: false,
+      kind: "audio", transpose: 0, focus: "full", gap: 0, trainer: null, mirror: false, passes: 0,
+      markers: [{ id: "intro", time: 0, name: "Intro" }],
+    } });
+    expect(api.markers).toEqual([{ id: "intro", time: 0, name: "Intro" }]);
+    expect(Object.isFrozen(api.markers[0])).toBe(true);
+    const verse = await api.addMarker("Verse");
+    expect(verse).toMatchObject({ time: 12.5, name: "Verse" });
+    expect(verse.id).toMatch(/^m[A-Za-z0-9]+$/);
+    const solo = await api.addMarker({ time: 40 });
+    expect(solo.name).toBe("Marker 2");
+    await api.renameMarker(solo, "Solo");
+    await api.loopBetween(verse, "Solo");
+    await api.loopBetween("intro");
+    await api.removeMarker("Intro");
+    await api.set({ rate: 0.8, markers: [{ time: 5, name: "Count-in" }] });
+    expect(requests.map(([, p]) => (p as { action: string }).action)).toEqual(["marker-add", "marker-add", "marker-rename", "loop-between", "loop-between", "marker-remove", "set"]);
+    expect(requests[3]?.[1]).toEqual({ action: "loop-between", from: verse.id, to: "Solo" });
+    expect(requests[4]?.[1]).toEqual({ action: "loop-between", from: "intro", to: null });
+    const set = requests[6]?.[1] as { settings: { markers: { id: string }[] } };
+    expect(set.settings.markers[0]).toMatchObject({ time: 5, name: "Count-in" });
+    expect(set.settings.markers[0]?.id).toBeTruthy();
+    await expect(api.addMarker("x", -1)).rejects.toThrow(RangeError);
+    await expect(api.renameMarker("intro", "")).rejects.toThrow(RangeError);
+    await expect(api.set({ markers: [{ time: 1, name: "" }] })).rejects.toThrow(RangeError);
   });
 
   it("refuses without the permission", async () => {
@@ -80,10 +110,24 @@ describe("lab.video", () => {
     const { api, emit } = setup<ReturnType<typeof createVideo>>(createVideo);
     const passes: number[] = [];
     api.onChange((s) => passes.push(s.passes));
-    const state: VideoState = { provider: "tiktok", loaded: true, playing: true, time: 3, duration: 30, rate: 1, start: 2, end: 8, loop: true, gap: 0, passes: 4 };
+    const state: VideoState = { provider: "tiktok", loaded: true, playing: true, time: 3, duration: 30, rate: 1, start: 2, end: 8, loop: true, gap: 0, passes: 4, markers: [] };
     emit({ kind: "video", state });
     expect(api.state.passes).toBe(4);
     expect(passes).toEqual([4]);
+  });
+
+  it("has the same markers as lab.media, sent as video controls", async () => {
+    const { api, requests, emit } = setup<ReturnType<typeof createVideo>>(createVideo);
+    emit({ kind: "video", state: { provider: "youtube", loaded: true, playing: true, time: 7, duration: 30, rate: 1, start: 0, end: null, loop: false, gap: 0, passes: 0, markers: [{ id: "a", time: 2, name: "Riff" }] } });
+    expect(api.markers.map((m) => m.name)).toEqual(["Riff"]);
+    const chorus = await api.addMarker("Chorus");
+    await api.loopBetween("Riff", chorus);
+    await api.set({ markers: [] });
+    expect(requests).toEqual([
+      ["video.control", { action: "marker-add", marker: { id: chorus.id, time: 7, name: "Chorus" } }],
+      ["video.control", { action: "loop-between", from: "Riff", to: chorus.id }],
+      ["video.control", { action: "set", settings: { markers: [] } }],
+    ]);
   });
 
   it("refuses without the permission", async () => {

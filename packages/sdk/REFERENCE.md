@@ -103,8 +103,9 @@ clip, suggest the musician use a file they're allowed to use with `lab.media` in
 | `await lab.video.hide()` | Remove it. |
 | `play()`, `pause()`, `seek(seconds)` | Control playback (needs `control`). `play()` starts from the passage start when outside it. Commands sent before the musician loads the player are ignored. |
 | `setRange(start, end \| null)`, `setLoop(on)`, `setGap(seconds)`, `setRate(0.25–2)` | The passage (null end = to the end of the video), repeat, the gap, and speed (YouTube only). |
-| `set({ start?, end?, loop?, rate?, gap? })` | Several of those in one request. Prefer it when changing more than one: a tool may make about ten requests a second. |
-| `state` | `{ provider, loaded, playing, time, duration, rate, start, end, loop, gap, passes, error? }`. `passes` counts finished passages, for reps and `lab.result`. |
+| `set({ start?, end?, loop?, rate?, gap?, markers? })` | Several of those in one request. Prefer it when changing more than one: a tool may make about ten requests a second. `markers` replaces every marker on the video. |
+| `markers`, `addMarker(…)`, `removeMarker(…)`, `renameMarker(…)`, `loopBetween(a, b?)` | Markers and named loops, the same as on `lab.media` below, saved per video (site and id). Kept even before the player loads; `loopBetween` needs `loop`. |
+| `state` | `{ provider, loaded, playing, time, duration, rate, start, end, loop, gap, passes, markers, error? }`. `passes` counts finished passages, for reps and `lab.result`. |
 | `provider` | The site of the video currently offered, or `null`. |
 | `capabilities` | The table above as data: `lab.video.capabilities.tiktok.rate === false`. |
 | `onChange(listener)` | Called when the player loads, plays or pauses, the passage changes, a pass finishes, and a few times a second while playing. Returns an unsubscribe function. |
@@ -139,6 +140,10 @@ controls musicians expect from slow-downer apps, and the tool can set all of the
 - A **speed trainer**: start slow and speed up by `step` after each finished pass until `to`.
 - **Mirror** a video left to right, so a teacher facing the camera plays on the same side as you.
 - A clickable waveform.
+- **Markers** ("Intro", "Verse 2", "Solo") on the waveform, with buttons to add one, jump to one and
+  loop from one to the next. Markers belong to the recording, not the tool: the app saves them on
+  this device with the file (by its name, size and length), so every tool that opens the same file
+  sees them, and the musician's own markers are there when your tool starts.
 
 | API | |
 |---|---|
@@ -148,8 +153,12 @@ controls musicians expect from slow-downer apps, and the tool can set all of the
 | `setRange(start, end)`, `setLoop(on)`, `setGap(0–10)` | The passage in seconds, whether it repeats, and the pause before each repeat. |
 | `setRate(0.25–2)`, `setTranspose(−12…12)`, `setFocus("full" \| "low" \| "mid" \| "high")`, `setMirror(on)` | Speed, key, which part to hear, mirroring. |
 | `setTrainer({ from, to, step } \| null)` | The speed trainer: rates 0.25–2, `to ≥ from`, `step` 0.01–0.5 per pass. Setting it jumps to `from`. |
-| `set({ start?, end?, loop?, rate?, transpose?, focus?, gap?, trainer?, mirror? })` | Several settings in one request. Prefer it when changing more than one: a tool may make about ten requests a second, and each `set…` call is one. |
-| `state` | `{ loaded, kind: "none" \| "audio" \| "video", name, duration, time, playing, rate, start, end, loop, gap, transpose, focus, trainer, mirror, passes }`. |
+| `set({ start?, end?, loop?, rate?, transpose?, focus?, gap?, trainer?, mirror?, markers? })` | Several settings in one request. Prefer it when changing more than one: a tool may make about ten requests a second, and each `set…` call is one. `markers: [{ time, name, id? }]` replaces every marker at once (ids are made up when left out); use it to set up many sections, not one `addMarker` each. |
+| `markers` | The markers on the open file: `[{ id, time, name }]` in time order (at most 100; names 1–60 characters). Also `state.markers`. |
+| `await addMarker(name?, time?)` | Add a marker at `time` (seconds; default: where it's playing) named `name` (default "Marker N"); also `addMarker({ name, time })`. Resolves to the new `{ id, time, name }`. |
+| `removeMarker(marker)`, `renameMarker(marker, name)` | A marker is the marker itself, its id or its name. |
+| `loopBetween(a, b?)` | Loop the passage between two markers (or ids, names or times in seconds), in either order; leave out `b` to loop up to the next marker (or the end). Turns looping on and jumps to the start, in one request. |
+| `state` | `{ loaded, kind: "none" \| "audio" \| "video", name, duration, time, playing, rate, start, end, loop, gap, transpose, focus, trainer, mirror, passes, markers }`. |
 | `peaks` | Loudest level (0–1) in each of up to 400 slices of the file, for drawing your own waveform (empty for very large files). |
 | `onChange(listener)` | Called when a file opens, playback starts or stops, any setting changes, a pass finishes, and about ten times a second while playing. Returns an unsubscribe function. |
 
@@ -167,6 +176,20 @@ startButton.onclick = async () => {
   await lab.media.set({ start: 31.5, end: 36, loop: true, trainer: { from: 0.7, to: 1, step: 0.05 } });
   await lab.media.play();
 };
+```
+
+Sections from markers: list the musician's markers and loop the one they pick.
+
+```js
+markButton.onclick = () => lab.media.addMarker(nameInput.value || undefined);
+lab.media.onChange((s) => {
+  sectionList.replaceChildren(...s.markers.map((m) => {
+    const button = document.createElement("button");
+    button.textContent = `${m.name} (${m.time.toFixed(1)} s)`;
+    button.onclick = async () => { await lab.media.loopBetween(m); await lab.media.play(); };
+    return button;
+  }));
+});
 ```
 
 ## `lab.youtube` (older: use `lab.video`)

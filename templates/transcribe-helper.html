@@ -1,12 +1,12 @@
 <script type="application/lab-manifest">
 {
   "id": "transcribe-helper",
-  "version": 1,
+  "version": 2,
   "sdkVersion": "0",
   "title": "Transcribe by Ear",
   "description": "Work out a song or solo from your own recording: drop section markers, loop between them slowed down, hear just the bass or the top, and find the notes on a keyboard.",
   "category": "Ear training",
-  "instructions": "Open a recording or video above. While it plays, press Add marker at the start of each phrase. Pick a phrase to loop it at the speed you need, sing or play along, and find the notes on the keyboard. Write what you hear in the notes box; markers and notes are kept for each file.",
+  "instructions": "Open a recording or video above. While it plays, press Add marker at the start of each phrase. Pick a phrase to loop it at the speed you need, sing or play along, and find the notes on the keyboard. Write what you hear in the notes box. Markers are saved with the recording, so they're there in any tool that opens it; notes are kept for each file.",
   "permissions": ["media"],
   "settings": [
     { "key": "speed", "label": "Loop speed", "type": "number", "default": 75, "min": 25, "max": 100, "step": 5, "unit": "%" },
@@ -62,15 +62,16 @@
 <script>
   const $ = (id) => document.getElementById(id);
   let state = lab.media.state;
-  let current = null;              // the file these markers belong to (its name)
-  let files = {};                  // saved per file name: { markers: [{ at, label }], notes, looped }
-  let active = -1;                 // the phrase being looped
+  let current = null;              // the file open now (its name), for its notes
+  let files = {};                  // saved per file name: { notes, looped } (markers live with the recording)
+  let active = null;               // the id of the marker being looped
   let loopsHeard = 0;
+  let shown = "";                  // the markers last drawn, so the list isn't rebuilt ten times a second
 
   for (const percent of [25, 40, 50, 60, 70, 75, 80, 90, 100]) $("speed").append(new Option(`${percent}%`, String(percent)));
 
   const time = (seconds) => `${Math.floor(seconds / 60)}:${(seconds % 60).toFixed(1).padStart(4, "0")}`;
-  const entry = () => (current ? (files[current] ??= { markers: [], notes: "", looped: 0 }) : null);
+  const entry = () => (current ? (files[current] ??= { notes: "", looped: 0 }) : null);
   function save() {
     // Saved data is capped at 100 KB: keep the 25 most recent recordings.
     const names = Object.keys(files);
@@ -80,50 +81,66 @@
   }
 
   function render() {
+    const markers = state.markers;
+    shown = JSON.stringify([markers, active]);
     const list = $("markers");
     list.innerHTML = "";
-    const markers = entry()?.markers ?? [];
     markers.forEach((marker, i) => {
-      const end = markers[i + 1]?.at ?? state.duration;
+      const end = markers[i + 1]?.time ?? state.duration;
       const li = document.createElement("li");
       const phrase = document.createElement("button");
       phrase.type = "button";
       phrase.className = "phrase";
-      phrase.textContent = `${time(marker.at)} – ${time(end)}`;
-      phrase.setAttribute("aria-pressed", String(i === active));
-      phrase.addEventListener("click", () => loopPhrase(i));
+      phrase.textContent = `${time(marker.time)} – ${time(end)}`;
+      phrase.setAttribute("aria-pressed", String(marker.id === active));
+      phrase.addEventListener("click", () => loopPhrase(marker));
       const label = document.createElement("input");
-      label.value = marker.label;
+      label.value = marker.name;
+      label.maxLength = 60;
       label.setAttribute("aria-label", `Name of phrase ${i + 1}`);
-      label.addEventListener("change", () => { marker.label = label.value.slice(0, 60); void save(); });
+      label.addEventListener("change", () => {
+        const name = label.value.trim();
+        if (name) lab.media.renameMarker(marker, name).catch(() => {});
+        else label.value = marker.name;
+      });
       const remove = document.createElement("button");
       remove.type = "button";
       remove.textContent = "Remove";
-      remove.addEventListener("click", () => { markers.splice(i, 1); active = -1; render(); void save(); });
+      remove.addEventListener("click", () => {
+        if (marker.id === active) active = null;
+        lab.media.removeMarker(marker).catch(() => {});
+      });
       li.append(phrase, label, remove);
       list.append(li);
     });
-    $("notes").value = entry()?.notes ?? "";
   }
 
-  async function loopPhrase(i) {
-    const markers = entry().markers;
-    const start = markers[i].at;
-    const end = markers[i + 1]?.at ?? state.duration;
-    if (end - start < 0.3) return;
-    active = i;
+  async function loopPhrase(marker) {
+    active = marker.id;
     loopsHeard = state.passes;
-    await lab.media.set({ start, end, loop: true, rate: Number($("speed").value) / 100 });
+    // One request loops up to the next marker (or the end) and jumps to the start.
+    await lab.media.loopBetween(marker);
     await lab.media.play();
-    $("status").textContent = `Looping ${markers[i].label || `phrase ${i + 1}`} at ${$("speed").value}%.`;
+    $("status").textContent = `Looping ${marker.name} at ${$("speed").value}%.`;
     render();
   }
 
   function report() {
     const looped = Object.values(files).reduce((sum, file) => sum + (file.looped ?? 0), 0);
-    const markers = entry()?.markers.length ?? 0;
+    const markers = state.markers.length;
     lab.result({ summary: `${markers} phrases marked, ${entry()?.looped ?? 0} loops on this recording`, attempts: entry()?.looped ?? 0,
       measurements: { phrases: markers, "loops all files": looped } });
+  }
+
+  /** Earlier versions kept markers in this tool's own data: move them onto the recording, once. */
+  function moveOldMarkers() {
+    const old = entry()?.markers;
+    if (!old) return;
+    delete entry().markers;
+    void save();
+    if (!old.length || state.markers.length) return;
+    // One request for all of them.
+    lab.media.set({ markers: old.slice(0, 100).map((m, i) => ({ time: m.at, name: (m.label || `Phrase ${i + 1}`).slice(0, 60) })) }).catch(() => {});
   }
 
   lab.media.onChange((next) => {
@@ -133,10 +150,15 @@
     $("file").textContent = next.loaded ? next.name : "No file open yet.";
     if (opened) {
       current = next.name;
-      active = -1;
-      render();
+      active = null;
+      $("notes").value = entry()?.notes ?? "";
+      moveOldMarkers();
     }
-    if (active >= 0 && next.passes > loopsHeard) {
+    if (opened || JSON.stringify([next.markers, active]) !== shown) {
+      render();
+      report();
+    }
+    if (active && next.passes > loopsHeard) {
       entry().looped += next.passes - loopsHeard;
       loopsHeard = next.passes;
       report();
@@ -148,15 +170,11 @@
     prompt: "Open the recording you're transcribing", kind: "any", loop: true,
     rate: Number($("speed").value) / 100, focus: $("focus").value, gap: lab.settings.values.gap,
   }));
-  $("mark").addEventListener("click", () => {
-    const markers = entry().markers;
-    if (markers.some((m) => Math.abs(m.at - state.time) < 0.3)) return;
-    markers.push({ at: Math.round(state.time * 10) / 10, label: "" });
-    markers.sort((a, b) => a.at - b.at);
-    lab.announce(`Marker at ${time(state.time)}`);
-    render();
-    report();
-    void save();
+  $("mark").addEventListener("click", async () => {
+    if (state.markers.some((m) => Math.abs(m.time - state.time) < 0.3)) return;
+    const at = Math.round(state.time * 10) / 10;
+    await lab.media.addMarker(`Phrase ${state.markers.length + 1}`, at);
+    lab.announce(`Marker at ${time(at)}`);
   });
   $("speed").addEventListener("change", () => lab.media.setRate(Number($("speed").value) / 100).catch(() => {}));
   $("focus").addEventListener("change", () => lab.media.setFocus($("focus").value).catch(() => {}));

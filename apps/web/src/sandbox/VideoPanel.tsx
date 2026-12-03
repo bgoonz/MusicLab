@@ -1,7 +1,12 @@
-import { VIDEO_PROVIDER_NAMES, VideoPlayerStateSchema, type Video, type VideoControl, type VideoState } from "@practice-lab/protocol";
+import {
+  VIDEO_CAPABILITIES, VIDEO_PROVIDER_NAMES, VideoPlayerStateSchema, applyMarkerControl, markerLoop, tidyMarkers, videoMarkerKey,
+  type Marker, type Video, type VideoControl, type VideoPlayback, type VideoPlayerControl, type VideoState,
+} from "@practice-lab/protocol";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { SANDBOX_ORIGIN } from "../config";
 import styles from "./ToolFrame.module.css";
+import { MarkerList } from "./MarkerList";
+import { loadMarkers, newMarkerId, saveMarkers } from "./markerStore";
 
 function playerUrl(video: Video, theme: "light" | "dark") {
   const url = new URL(`/${video.source.provider}.html`, SANDBOX_ORIGIN);
@@ -13,7 +18,8 @@ function playerUrl(video: Video, theme: "light" | "dark") {
 /**
  * A video a tool offered (lab.video or lab.youtube), shown by the site's own player in a page on
  * the sandbox origin. Nothing connects to the site until the musician chooses to load it. Commands
- * from the tool go to the player page; its state comes back through `onState`.
+ * from the tool go to the player page; its state comes back through `onState`. Markers stay here,
+ * saved on this device per video, and are added to the state the tool hears.
  */
 export function VideoPanel({ video, theme, commands, onState, onClose }: {
   video: Video;
@@ -29,39 +35,82 @@ export function VideoPanel({ video, theme, commands, onState, onClose }: {
   const [size, setSize] = useState(50);
   const frame = useRef<HTMLIFrameElement>(null);
   const applied = useRef(0);
+  const can = VIDEO_CAPABILITIES[video.source.provider];
+  const markerKey = videoMarkerKey(video.source);
+  const [markers, setMarkers] = useState<readonly Marker[]>(() => loadMarkers(markerKey));
   const latest = useRef(onState);
   latest.current = onState;
+  /** The player's latest state, so marker changes can be told to the tool without waiting for it. */
+  const playback = useRef<VideoPlayback>({
+    provider: video.source.provider, loaded: false, playing: false, time: 0, duration: 0, rate: 1,
+    start: video.start ?? 0, end: video.end ?? null, loop: video.loop ?? false, gap: video.gap ?? 0, passes: 0,
+  });
+  const marks = useRef(markers);
+  marks.current = markers;
+  const tell = () => latest.current({ ...playback.current, markers: [...marks.current] });
 
-  // Before the musician loads it, the tool hears that it isn't loaded yet.
-  useEffect(() => {
-    latest.current({
-      provider: video.source.provider, loaded: false, playing: false, time: 0, duration: 0, rate: 1,
-      start: video.start ?? 0, end: video.end ?? null, loop: video.loop ?? false, gap: video.gap ?? 0, passes: 0,
-    });
-  }, [video]);
+  function changeMarkers(next: readonly Marker[]) {
+    setMarkers(next);
+    saveMarkers(markerKey, next);
+  }
+
+  // Before the musician loads it, the tool hears that it isn't loaded yet; and whenever markers change.
+  useEffect(() => { tell(); }, [video, markers]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!player) return;
     function listen(event: MessageEvent) {
       if (event.source !== frame.current?.contentWindow || event.origin !== SANDBOX_ORIGIN) return;
       const parsed = VideoPlayerStateSchema.safeParse(event.data);
-      if (parsed.success && parsed.data.state.provider === video.source.provider) latest.current(parsed.data.state);
+      if (parsed.success && parsed.data.state.provider === video.source.provider) {
+        playback.current = parsed.data.state;
+        tell();
+      }
     }
     window.addEventListener("message", listen);
     return () => window.removeEventListener("message", listen);
   }, [player, video.source.provider]);
 
-  const send = (command: { action: "hello" } | VideoControl) =>
+  const send = (command: { action: "hello" } | VideoPlayerControl) =>
     frame.current?.contentWindow?.postMessage({ type: "lab-video-command", command }, SANDBOX_ORIGIN);
 
-  // Commands from the tool; ones sent before the player loaded are dropped.
+  /** Loop between two markers (or times): one batched setting, then go to the start. */
+  function loopBetween(from: string | number, to: string | number | null, list: readonly Marker[], play: boolean) {
+    const duration = playback.current.duration;
+    const passage = markerLoop(list, from, to, duration || 86_400);
+    if (!passage || !player) return;
+    const toEnd = duration ? passage.end >= duration - 0.05 : passage.end >= 86_400;
+    send({ action: "set", settings: { start: passage.start, end: toEnd ? null : passage.end, loop: true } });
+    send({ action: "seek", time: passage.start });
+    if (play) send({ action: "play" });
+  }
+
+  // Commands from the tool. Markers are kept here (even before the player loads); player commands
+  // sent before the player loaded are dropped.
   useEffect(() => {
+    let list = marks.current;
     for (const { id, command } of commands) {
       if (id <= applied.current) continue;
       applied.current = id;
-      if (player) send(command);
+      switch (command.action) {
+        case "marker-add":
+        case "marker-remove":
+        case "marker-rename":
+          list = applyMarkerControl(list, command, playback.current.duration || Infinity);
+          break;
+        case "loop-between": loopBetween(command.from, command.to, list, false); break;
+        case "set": {
+          const { markers: replace, ...settings } = command.settings;
+          if (replace !== undefined) list = tidyMarkers(replace, playback.current.duration || Infinity);
+          if (player && Object.keys(settings).length) send({ action: "set", settings });
+          break;
+        }
+        default:
+          if (player) send(command);
+      }
     }
-  }, [commands, player]);
+    if (list !== marks.current) changeMarkers(list);
+  }, [commands, player]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const dimensions = {
     "--youtube-width": `${35 + 0.3 * size}%`,
@@ -96,6 +145,21 @@ export function VideoPanel({ video, theme, commands, onState, onClose }: {
           allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
           allowFullScreen
           onLoad={() => send({ action: "hello" })}
+        />
+      )}
+      {(can.state || markers.length > 0) && (
+        <MarkerList
+          markers={markers}
+          canAdd={Boolean(player) && can.state}
+          canJump={Boolean(player) && can.control}
+          canLoop={Boolean(player) && can.loop}
+          onAdd={() => changeMarkers(applyMarkerControl(markers, {
+            action: "marker-add", marker: { id: newMarkerId(), time: playback.current.time, name: `Marker ${markers.length + 1}` },
+          }, playback.current.duration || Infinity))}
+          onJump={(m) => send({ action: "seek", time: m.time })}
+          onLoop={(m) => loopBetween(m.id, null, markers, true)}
+          onRename={(m, name) => changeMarkers(applyMarkerControl(markers, { action: "marker-rename", marker: m.id, name }))}
+          onRemove={(m) => changeMarkers(applyMarkerControl(markers, { action: "marker-remove", marker: m.id }))}
         />
       )}
     </section>

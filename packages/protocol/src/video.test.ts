@@ -79,7 +79,7 @@ describe("media schemas", () => {
   it("gives older lab.audio tools only the audio fields", () => {
     const state: MediaState = {
       loaded: true, duration: 10, time: 1, playing: true, rate: 1, start: 0, end: 10, loop: true,
-      kind: "video", transpose: 2, focus: "low", gap: 1, trainer: null, mirror: true, passes: 3,
+      kind: "video", transpose: 2, focus: "low", gap: 1, trainer: null, mirror: true, passes: 3, markers: [{ id: "a", time: 1, name: "Intro" }],
     };
     expect(audioStateOf(state)).toEqual({ loaded: true, duration: 10, time: 1, playing: true, rate: 1, start: 0, end: 10, loop: true });
   });

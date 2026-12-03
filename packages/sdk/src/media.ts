@@ -11,10 +11,14 @@ import {
   type MediaTrainer,
   type RequestMethod,
 } from "@practice-lab/protocol";
+import { freezeMarkers, markerMethods, readMarkerList, type MarkerInput } from "./markers";
+
+/** Settings for lab.media.set(); markers may leave out their ids. */
+export type MediaSetSettings = Omit<MediaSettings, "markers"> & { markers?: readonly MarkerInput[] };
 
 const EMPTY: MediaState = {
   loaded: false, duration: 0, time: 0, playing: false, rate: 1, start: 0, end: 0, loop: false,
-  kind: "none", transpose: 0, focus: "full", gap: 0, trainer: null, mirror: false, passes: 0,
+  kind: "none", transpose: 0, focus: "full", gap: 0, trainer: null, mirror: false, passes: 0, markers: [],
 };
 
 /**
@@ -35,7 +39,7 @@ export function createMedia(
       if (event.kind !== "media") return;
       if (event.state.peaks) peaks = Object.freeze([...event.state.peaks]);
       const { peaks: _peaks, ...rest } = event.state;
-      state = Object.freeze({ ...rest, trainer: rest.trainer ? Object.freeze({ ...rest.trainer }) : null });
+      state = Object.freeze({ ...rest, trainer: rest.trainer ? Object.freeze({ ...rest.trainer }) : null, markers: freezeMarkers(rest.markers) as MediaState["markers"] });
       for (const listener of listeners) listener(state);
     });
   }
@@ -51,6 +55,7 @@ export function createMedia(
     }
     await request("media.control", parsed.data);
   }
+  const markers = markerMethods(check, (command) => request("media.control", command).then(() => {}), () => state);
 
   return Object.freeze({
     /** Ask the musician to open an audio or video file in the app's player, with optional starting settings. */
@@ -77,9 +82,13 @@ export function createMedia(
     setRate: (rate: number) => control({ action: "rate", rate }),
     /**
      * Change several settings in one go (one request instead of many): any of start, end, loop,
-     * rate, transpose, focus, gap, trainer (null to stop) and mirror.
+     * rate, transpose, focus, gap, trainer (null to stop), mirror and markers (replaces them all).
      */
-    set: (settings: MediaSettings) => control({ action: "set", settings }),
+    set: async (settings: MediaSetSettings) => {
+      check();
+      const { markers: list, ...rest } = settings ?? {};
+      await control({ action: "set", settings: list === undefined ? rest : { ...rest, markers: readMarkerList(list) } });
+    },
     /** Shift the pitch by whole semitones (-12 to 12) without changing the speed. */
     setTranspose: (semitones: number) => control({ action: "transpose", semitones }),
     /** Hear one part of the sound: "full", "low" (bass), "mid" (voices, guitar, keys) or "high". */
@@ -92,6 +101,9 @@ export function createMedia(
     setMirror: (mirror: boolean) => control({ action: "mirror", mirror }),
     /** The player's latest state. */
     get state(): MediaState { return state; },
+    /** Markers on the open recording ({ id, time, name }), in time order. Saved with the recording, not the tool. */
+    get markers(): MediaState["markers"] { return state.markers; },
+    ...markers,
     /** Loudest level (0–1) per slice of the whole file, for drawing a waveform; empty until loaded. */
     get peaks(): readonly number[] { return peaks; },
     /** Hear every change: a file opened, play or pause, the position (about ten times a second), settings, passes. */

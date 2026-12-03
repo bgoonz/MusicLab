@@ -50,6 +50,88 @@ export const MediaRequestSchema = z.discriminatedUnion("action", [
 
 const seconds = z.number().min(0).max(86_400);
 
+// ---------- markers and named loops (shared with lab.video) ----------
+
+/** At most this many markers on one recording or video. */
+export const MARKERS_MAX = 100;
+export const MarkerIdSchema = z.string().regex(/^[A-Za-z0-9_-]{1,40}$/);
+export const MarkerNameSchema = z.string().trim().min(1).max(60);
+/**
+ * A named point in a recording or video ("Verse 2", "Solo"). Markers belong to the recording, not
+ * the tool: the app saves them on this device (a file by its name, size and length; a video by its
+ * site and id), so every tool that opens the same recording sees them.
+ */
+export const MarkerSchema = z.object({ id: MarkerIdSchema, time: seconds, name: MarkerNameSchema });
+export type Marker = z.infer<typeof MarkerSchema>;
+export type MediaMarker = Marker;
+export const MarkersSchema = z.array(MarkerSchema).max(MARKERS_MAX);
+/** A marker's id or name (for remove and rename). */
+const markerRef = z.string().min(1).max(60);
+/** A marker's id or name, or a time in seconds (for loops). */
+const loopPoint = z.union([markerRef, seconds]);
+
+/** Marker commands, the same for lab.media and lab.video. */
+export const MARKER_CONTROLS = [
+  z.object({ action: z.literal("marker-add"), marker: MarkerSchema }),
+  z.object({ action: z.literal("marker-remove"), marker: markerRef }),
+  z.object({ action: z.literal("marker-rename"), marker: markerRef, name: MarkerNameSchema }),
+  /** Loop from one marker (or time) to another; `to` null loops to the next marker, or the end. */
+  z.object({ action: z.literal("loop-between"), from: loopPoint, to: loopPoint.nullable() }),
+] as const;
+export const MarkerControlSchema = z.discriminatedUnion("action", [...MARKER_CONTROLS]);
+export type MarkerControl = z.infer<typeof MarkerControlSchema>;
+
+/** Find a marker by id, then by name (ignoring case). */
+export function findMarker(markers: readonly Marker[], ref: string): Marker | undefined {
+  const lower = ref.trim().toLowerCase();
+  return markers.find((m) => m.id === ref) ?? markers.find((m) => m.name.toLowerCase() === lower);
+}
+
+/** Markers in time order, ids unique (a later duplicate replaces an earlier one), at most MARKERS_MAX. */
+export function tidyMarkers(markers: readonly Marker[], duration = Infinity): Marker[] {
+  const byId = new Map<string, Marker>();
+  for (const marker of markers) byId.set(marker.id, { id: marker.id, time: Math.min(marker.time, duration > 0 ? duration : Infinity), name: marker.name });
+  return [...byId.values()].sort((a, b) => a.time - b.time).slice(0, MARKERS_MAX);
+}
+
+/** Apply an add, remove or rename to a list of markers; returns the same list when nothing changes. */
+export function applyMarkerControl(markers: readonly Marker[], command: MarkerControl, duration = Infinity): readonly Marker[] {
+  switch (command.action) {
+    case "marker-add":
+      if (markers.length >= MARKERS_MAX && !markers.some((m) => m.id === command.marker.id)) return markers;
+      return tidyMarkers([...markers, command.marker], duration);
+    case "marker-remove": {
+      const found = findMarker(markers, command.marker);
+      return found ? markers.filter((m) => m !== found) : markers;
+    }
+    case "marker-rename": {
+      const found = findMarker(markers, command.marker);
+      return found ? markers.map((m) => (m === found ? { ...m, name: command.name } : m)) : markers;
+    }
+    case "loop-between":
+      return markers;
+  }
+}
+
+/**
+ * The passage a named loop covers: from a marker (or time) to another, or to the next marker after
+ * it (or the end) when `to` is null. Either order works. Null when a marker isn't found or the
+ * passage would be empty.
+ */
+export function markerLoop(markers: readonly Marker[], from: string | number, to: string | number | null, duration: number): { start: number; end: number } | null {
+  const at = (point: string | number) => (typeof point === "number" ? point : findMarker(markers, point)?.time);
+  const a = at(from);
+  if (a === undefined) return null;
+  let b: number | undefined;
+  if (to === null) b = markers.find((m) => m.time > a + 0.05)?.time ?? (duration > 0 ? duration : undefined);
+  else b = at(to);
+  if (b === undefined) return null;
+  const limit = duration > 0 ? duration : Infinity;
+  const start = Math.min(a, b, limit);
+  const end = Math.min(Math.max(a, b), limit);
+  return end - start >= 0.05 ? { start, end } : null;
+}
+
 /** Several settings in one request, so a tool can set up a drill without many round trips. */
 export const MediaSettingsSchema = z.object({
   start: seconds.optional(),
@@ -61,6 +143,8 @@ export const MediaSettingsSchema = z.object({
   gap: gap.optional(),
   trainer: MediaTrainerSchema.nullable().optional(),
   mirror: z.boolean().optional(),
+  /** Replace every marker on the recording at once (one request instead of one per marker). */
+  markers: MarkersSchema.optional(),
 }).refine(({ start, end }) => start === undefined || end === undefined || end > start, { message: "end must be after start" });
 export type MediaSettings = z.infer<typeof MediaSettingsSchema>;
 
@@ -72,6 +156,7 @@ export const MediaControlSchema = z.union([
   z.object({ action: z.literal("gap"), gap }),
   z.object({ action: z.literal("trainer"), trainer: MediaTrainerSchema.nullable() }),
   z.object({ action: z.literal("mirror"), mirror: z.boolean() }),
+  ...MARKER_CONTROLS,
 ]);
 export type MediaControl = z.infer<typeof MediaControlSchema>;
 
@@ -85,11 +170,13 @@ export const MediaStateSchema = AudioStateSchema.extend({
   mirror: z.boolean(),
   /** Times the passage has finished since the file opened. */
   passes: z.number().int().min(0).max(1_000_000),
+  /** Markers on the open recording, in time order (saved on this device with the recording). */
+  markers: MarkersSchema.default([]),
 });
 export type MediaState = z.infer<typeof MediaStateSchema>;
 
 /** The part of a media state an older lab.audio tool understands. */
 export function audioStateOf(state: MediaState): AudioState {
-  const { kind: _kind, transpose: _t, focus: _f, gap: _g, trainer: _tr, mirror: _m, passes: _p, ...audio } = state;
+  const { kind: _kind, transpose: _t, focus: _f, gap: _g, trainer: _tr, mirror: _m, passes: _p, markers: _mk, ...audio } = state;
   return audio;
 }

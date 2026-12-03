@@ -1,6 +1,7 @@
 import "./zod-config";
 import { z } from "zod";
 import { youtubeVideoId } from "./youtube";
+import { MARKER_CONTROLS, MarkersSchema } from "./media";
 
 /**
  * lab.video: a video from YouTube, TikTok, Facebook or Instagram, played by that site's own
@@ -80,7 +81,8 @@ export const VideoRequestSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("hide") }),
 ]);
 
-export const VideoControlSchema = z.discriminatedUnion("action", [
+const playerSettings = { start: seconds.optional(), end: seconds.nullable().optional(), loop: z.boolean().optional(), rate: rate.optional(), gap: gap.optional() };
+const PLAYER_CONTROLS = [
   z.object({ action: z.literal("play") }),
   z.object({ action: z.literal("pause") }),
   z.object({ action: z.literal("seek"), time: seconds }),
@@ -88,15 +90,27 @@ export const VideoControlSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("loop"), loop: z.boolean() }),
   z.object({ action: z.literal("rate"), rate }),
   z.object({ action: z.literal("gap"), gap }),
+] as const;
+
+/** What the app asks of the site's player page (markers stay in the app). */
+export const VideoPlayerControlSchema = z.discriminatedUnion("action", [
+  ...PLAYER_CONTROLS,
   /** Several settings in one request. */
-  z.object({
-    action: z.literal("set"),
-    settings: z.object({ start: seconds.optional(), end: seconds.nullable().optional(), loop: z.boolean().optional(), rate: rate.optional(), gap: gap.optional() }),
-  }),
+  z.object({ action: z.literal("set"), settings: z.object(playerSettings) }),
+]);
+export type VideoPlayerControl = z.infer<typeof VideoPlayerControlSchema>;
+
+/** What a tool asks of lab.video: the player's controls plus markers and named loops. */
+export const VideoControlSchema = z.discriminatedUnion("action", [
+  ...PLAYER_CONTROLS,
+  /** Several settings in one request; `markers` replaces every marker on the video. */
+  z.object({ action: z.literal("set"), settings: z.object({ ...playerSettings, markers: MarkersSchema.optional() }) }),
+  ...MARKER_CONTROLS,
 ]);
 export type VideoControl = z.infer<typeof VideoControlSchema>;
 
-export const VideoStateSchema = z.object({
+/** What a player page reports about its player. */
+export const VideoPlaybackSchema = z.object({
   provider: z.enum(VIDEO_PROVIDERS),
   /** The musician loaded the player and the site said it's ready. */
   loaded: z.boolean(),
@@ -114,17 +128,28 @@ export const VideoStateSchema = z.object({
   /** A problem the site reported, in plain words. */
   error: z.string().max(300).optional(),
 });
+export type VideoPlayback = z.infer<typeof VideoPlaybackSchema>;
+
+/** What a tool hears: the player's state plus the video's markers (saved on this device per video). */
+export const VideoStateSchema = VideoPlaybackSchema.extend({
+  markers: MarkersSchema.default([]),
+});
 export type VideoState = z.infer<typeof VideoStateSchema>;
+
+/** Which video markers are saved under: its site and id. */
+export function videoMarkerKey(source: VideoSource): string {
+  return `${source.provider}:${source.id}`;
+}
 
 /** The app talking to a player page (sandbox origin). "hello" tells the page where to send state. */
 export const VideoPlayerCommandSchema = z.object({
   type: z.literal("lab-video-command"),
-  command: z.union([z.object({ action: z.literal("hello") }), VideoControlSchema]),
+  command: z.union([z.object({ action: z.literal("hello") }), VideoPlayerControlSchema]),
 });
 /** A player page telling the app what its player is doing. */
 export const VideoPlayerStateSchema = z.object({
   type: z.literal("lab-video-state"),
-  state: VideoStateSchema,
+  state: VideoPlaybackSchema,
 });
 
 export type VideoLinkResult = { ok: true; source: VideoSource } | { ok: false; error: string };

@@ -14,6 +14,7 @@ import {
   type VideoSource,
   type VideoState,
 } from "@practice-lab/protocol";
+import { freezeMarkers, markerMethods, readMarkerList, type MarkerInput } from "./markers";
 
 export type { VideoOptions };
 
@@ -23,7 +24,7 @@ export type VideoLinkInfo =
   | { ok: false; error: string };
 
 const NONE: VideoState = {
-  provider: "youtube", loaded: false, playing: false, time: 0, duration: 0, rate: 1, start: 0, end: null, loop: false, gap: 0, passes: 0,
+  provider: "youtube", loaded: false, playing: false, time: 0, duration: 0, rate: 1, start: 0, end: null, loop: false, gap: 0, passes: 0, markers: [],
 };
 
 /**
@@ -42,7 +43,7 @@ export function createVideo(
   if (allowed) {
     onInput((event) => {
       if (event.kind !== "video") return;
-      state = Object.freeze({ ...event.state });
+      state = Object.freeze({ ...event.state, markers: freezeMarkers(event.state.markers) as VideoState["markers"] });
       for (const listener of listeners) listener(state);
     });
   }
@@ -56,6 +57,7 @@ export function createVideo(
     if (!parsed.success) throw new RangeError("Times are seconds from 0 to 86400, the rate is 0.25 to 2 and the gap 0 to 10 seconds.");
     await request("video.control", parsed.data);
   }
+  const markers = markerMethods(check, (command) => request("video.control", command).then(() => {}), () => state);
 
   function read(link: string): VideoLinkInfo {
     const result = readVideoLink(link);
@@ -103,12 +105,19 @@ export function createVideo(
     setRate: (rate: number) => control({ action: "rate", rate }),
     /** Seconds to wait before each repeat (0–10). */
     setGap: (gap: number) => control({ action: "gap", gap }),
-    /** Change several settings in one go: any of start, end (null = to the end), loop, rate, gap. */
-    set: (settings: { start?: number; end?: number | null; loop?: boolean; rate?: number; gap?: number }) => control({ action: "set", settings }),
+    /** Change several settings in one go: any of start, end (null = to the end), loop, rate, gap and markers (replaces them all). */
+    set: async (settings: { start?: number; end?: number | null; loop?: boolean; rate?: number; gap?: number; markers?: readonly MarkerInput[] }) => {
+      check();
+      const { markers: list, ...rest } = settings ?? {};
+      await control({ action: "set", settings: list === undefined ? rest : { ...rest, markers: readMarkerList(list) } });
+    },
     /** The player's latest state. `loaded` is false until the musician loads it. */
     get state(): VideoState { return state; },
     /** The site of the video currently offered, or null. */
     get provider(): VideoProvider | null { return offered; },
+    /** Markers on this video ({ id, time, name }), in time order. Saved per video on this device, not per tool. */
+    get markers(): VideoState["markers"] { return state.markers; },
+    ...markers,
     /** Hear every change: loaded, play or pause, the position (a few times a second), range, passes. */
     onChange(listener: (state: VideoState) => void): () => void {
       check();
