@@ -261,6 +261,31 @@ See the [exposure plan](plans/exposure-plan.md) for paid ads, outreach and how t
 **3. The `www` address (the person: Firebase console and domain registrar)**
 - [ ] `www.practicelabmusic.com` doesn't resolve. Add it in Firebase Hosting as a domain that redirects to `practicelabmusic.com`, then add the DNS record Firebase shows at the registrar.
 
+  **Cause (checked 3 December):** there is no DNS record for `www` at all. Cloudflare's nameservers
+  (`micah`/`heather.ns.cloudflare.com`) answer NXDOMAIN for it, so browsers fail before reaching any server.
+  Only the bare domain has records (A `@` → `199.36.158.100`, TXT `hosting-site=practice-lab-dev-9d0aa3`).
+  No CAA records, so nothing blocks Firebase's certificate. No code change is needed.
+
+  **Checklist (the person; both need their sign-in):**
+  1. Firebase console → project `practice-lab-dev-9d0aa3` → Build → **Hosting** → site
+     `practice-lab-dev-9d0aa3` → **Add custom domain**. Enter `www.practicelabmusic.com`, tick
+     **Redirect www.practicelabmusic.com to an existing website**, pick `practicelabmusic.com`, then Continue.
+  2. Firebase then lists the DNS records to add. Expect an **A** record `www` → `199.36.158.100`, and possibly a
+     TXT record; use exactly what it shows.
+  3. Cloudflare dashboard → `practicelabmusic.com` → **DNS → Records → Add record**: Type `A`, Name `www`,
+     IPv4 `199.36.158.100` (or Firebase's value), **Proxy status: DNS only (grey cloud)**, TTL Auto. Add any TXT
+     record Firebase listed the same way. Keep it grey: an orange (proxied) record stops Firebase issuing the
+     certificate, the same as for the bare domain.
+  4. Back in Firebase, click **Verify**. The status goes through "Minting certificate" to "Connected"
+     (minutes, up to 24 hours).
+  5. Check: `curl -sI https://www.practicelabmusic.com/metronome` returns `301` with
+     `location: https://practicelabmusic.com/metronome`.
+
+  **Allowlists:** with `www` as a redirect, the app never runs on `www`, so it doesn't need adding to
+  `deploy.json` `appOrigins`, the Worker's `APP_ORIGINS`, the CSP `frame-src`, Firebase Auth authorized
+  domains or the reCAPTCHA (App Check) key's domains. Add it to all of them only if `www` ever serves the site
+  itself instead of redirecting.
+
 **4. Links and mentions**
 - [x] Link to the free practice tools from the repository README.
 - [ ] Link the site from the GitHub repository description and any YouTube or social profiles.

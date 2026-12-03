@@ -97,7 +97,9 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
    the management key (task 3). NJ sales tax returns are due quarterly even with no sales.
 7. **Search discoverability:** phase 22 code is deployed and the live markup was verified. Submit to
    Google Search Console and Bing Webmaster Tools with approval, then monitor indexing and search mentions.
-   The `www` redirect and outside links still need owner action. See [phase 22](roadmap.md#phase-22--search-discoverability).
+   Outside links still need owner action. **`www` doesn't resolve** (no DNS record at Cloudflare): the person adds it
+   in Firebase Hosting as a redirect to the bare domain plus a grey-cloud A record; the click-by-click checklist is in
+   [phase 22 item 3](roadmap.md#phase-22--search-discoverability). No code change needed. See [phase 22](roadmap.md#phase-22--search-discoverability).
    For the [exposure pilot](plans/exposure-plan.md), verify first-practice attribution and audio on real phones,
    pull Keyword Planner forecasts, and confirm the spend limit with the owner before running ads.
 8. **Media SDK on phones** (deployed 2 December): try a TikTok, a Facebook video and an Instagram reel on a
@@ -173,6 +175,15 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 3 December 2026 · Bryan / Mac, desktop app (www redirect)
+
+- Why `www.practicelabmusic.com` fails: **no DNS record exists for `www`** (Cloudflare's nameservers answer
+  NXDOMAIN), so it never reaches Firebase. Nothing in the repo is wrong.
+- Wrote the fix as a checklist for the person in [roadmap phase 22 item 3](roadmap.md#phase-22--search-discoverability):
+  Firebase Hosting → Add custom domain `www` → redirect to `practicelabmusic.com`; Cloudflare A `www` →
+  `199.36.158.100`, DNS only. As a redirect, `www` needs no allowlist entries (Worker, `deploy.json`, CSP, Auth,
+  reCAPTCHA). Docs only; nothing pushed or deployed. **Not verified:** the redirect (needs the console steps first).
 
 ### 3 December 2026 · Bryan / Mac, desktop app (coordinator: merge, stopped for an account switch)
 
