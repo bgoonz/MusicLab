@@ -63,6 +63,13 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 - (coordinator, 3 Dec, late) started six sessions, each in its own worktree and branch; the coordinator merges
   them with the person's OK. Task numbers are in [autonomous tasks](plans/autonomous-tasks.md).
+  **⚠️ All six were told to commit, write their handoff and stop** (the person switched accounts minutes after
+  they started). Their work and notes are on their own branches, not `main`. To resume one, read its
+  branch's handoff (`git show <branch>:docs/session-handoff.md`) and `git -C <worktree> status` for anything
+  uncommitted. Branches and worktrees (under `.claude/worktrees/`):
+  `claude/backing-styles-resume-0f1033`, `claude/file-export-resume-a21aff`, `claude/media-markers-0efe1e`,
+  `claude/sdk-element-fixes-936607`, `claude/worker-hardening-9b2814`, `claude/page-help-leftovers-ad5663`
+  (each worktree folder has the branch's suffix name). A branch still at `cc12e3d` has no commits of its own.
 - **backing-styles** (task 26, resumed): `packages/sdk` (`patterns.ts`, `bass.ts`, `charts.ts`, `parts.ts`,
   `clock.ts`, `position.ts`), `REFERENCE.md`, the timing proposal. Earlier partial work: uncommitted in
   `.claude/worktrees/mobile-perf-followups-6d580f` (branch `claude/backing-styles-c44f29`).
