@@ -119,8 +119,10 @@
   lab.load().then((saved) => {
     if (saved?.best) { best = saved.best; $("best").textContent = `Best: ${best.toFixed(1)} s`; }
     const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
-    const target = String(start.target ?? "").trim();
-    if ([...$("target").options].some((option) => option.value === target)) $("target").value = target;
+    // Match by pitch, so a saved or typed "Db4" picks the C♯4 entry.
+    const wanted = lab.theory.Note.midi(String(start.target ?? "").trim());
+    const match = [...$("target").options].find((option) => option.value && lab.theory.Note.midi(option.value) === wanted);
+    if (match) $("target").value = match.value;
     $("tolerance").value = Number(start.tolerance);
     if ($("target").value) lab.sound.load("strings");
     applySettings();

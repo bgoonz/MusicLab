@@ -48,8 +48,8 @@ export function createTheory() {
 
     /** Note name of a MIDI number: noteName(61) → "C#4", noteName(61, { flats: true }) → "Db4". */
     noteName(midi: number, options: { flats?: boolean; octave?: boolean } = {}): string {
-      const name = Tonal.Note.fromMidi(midi);
-      const spelled = options.flats ? Tonal.Note.enharmonic(name) : name;
+      // tonal's fromMidi spells black keys with flats; fromMidiSharps with sharps.
+      const spelled = options.flats ? Tonal.Note.fromMidi(midi) : Tonal.Note.fromMidiSharps(midi);
       return options.octave === false ? Tonal.Note.pitchClass(spelled) : spelled;
     },
   };

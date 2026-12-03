@@ -127,9 +127,9 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
   starts its own servers (sandbox built into `apps/sandbox/dist-e2e-<port>`, Vite locks bypassed), so it
   doesn't share `test-results/` or the dev servers. `App.tsx` gained `ScrollToTop` (`da4d661`); page help
   merged beside it cleanly.
-- **`lab.theory.noteName` gives flats by default** (`noteName(61)` is `"Db4"`, and `{ flats: true }` gives
-  `"C#4"`): it calls tonal's `Note.fromMidi`, which spells with flats, so the option and the REFERENCE comment are
-  the wrong way round. Not changed (SDK work); new templates use `Note.fromMidiSharps` / `Note.fromMidi` directly.
+- **`lab.theory.noteName` gave flats by default** (`noteName(61)` was `"Db4"`): fixed on branch
+  `claude/brave-feistel-9b2bd8` (sharps by default, `{ flats: true }` gives flats, as REFERENCE.md says), not yet
+  merged or deployed. Until it is, `main` and the live sandbox still have the inverted spelling.
 - **`hidden` doesn't hide an element a tool styles with `display`** (`lab-keyboard` is `display: block` in the
   base stylesheet, a `.pads { display: grid }` too). New templates add `[hidden] { display: none !important; }`.
 - **In a worktree without `apps/web/.env.local`**, `public.spec.ts` "posting asks you to sign in" fails: with no
@@ -157,6 +157,21 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 3 December 2026 · Bryan / Mac, desktop app (noteName fix, branch `claude/brave-feistel-9b2bd8`, stopped early)
+
+- **`lab.theory.noteName` spells with sharps by default** and flats with `{ flats: true }` (it was the other way
+  round): `Note.fromMidiSharps` / `Note.fromMidi` in `packages/sdk/src/theory.ts`, new `theory.test.ts`.
+- Templates: `pitch-match` needs no change (names now show as `C♯4`; missed labels in either spelling parse through
+  `Note.midi`). `note-reader`'s naturals-only mode had been showing flats because of the bug; it now shows only
+  naturals, drops old flat review items while accidentals are off, and shows ♯/♭ in its feedback.
+  `tuner-long-tones` lists `C♯4` and so on, and matches a saved or preset target by pitch, so an old `"Db4"` still loads.
+- Checks: typecheck, 471 unit tests. **Not run: Playwright** (stopped when the person switched accounts). Left:
+  run `templates.spec.ts` (note reader, tuner, pitch match) and `settings.spec.ts` on spare ports, ideally with e2e
+  tests for the naturals-only list and a `"Db4"` saved target. ⚠️ In a worktree, `@practice-lab/sdk` resolves through
+  the main checkout's `node_modules` symlink to **main's** `packages/sdk`, so a worktree e2e run may not test the
+  worktree's SDK; check that before trusting a run. Not pushed, merged or deployed; deploying needs the person's OK
+  (sandbox and Worker bundle the SDK).
 
 ### 3 December 2026 · Bryan / Mac, desktop app (templates session, group D)
 
