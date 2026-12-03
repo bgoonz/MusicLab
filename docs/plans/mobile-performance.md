@@ -1,0 +1,44 @@
+# Practice Lab mobile performance plan
+
+Make the homepage stay visible through startup, and let visitors start a built-in drill without loading the AI and billing services. Start with the public visitor path on `/`, then verify the same changes on `/templates` and `/practice/metronome-with-silent-bars`, the destination in the [exposure plan](exposure-plan.md).
+
+## Mobile baseline
+
+Both runs used Lighthouse 13.6.0, an emulated Moto G Power, a cold load, and simulated Slow 4G. PageSpeed showed no Chrome UX Report field data in either run. The supplied report predates the 10:34 a.m. Eastern deployment of `f7f75a5`. The repeat was captured afterward. [Supplied report](https://pagespeed.web.dev/analysis/https-practicelabmusic-com/829bpx8ezjp1js5l8h73bk?utm_source=search_console&form_factor=mobile&hl=en) · [Repeat report](https://pagespeed.web.dev/analysis/https-practicelabmusic-com/dbqi2m2vwijnvecyjjulgg?form_factor=mobile) · [Deployment metadata](https://practicelabmusic.com/deploy-meta.json)
+
+| Mobile lab metric | Supplied, Dec 3 at 10:22 a.m. | Repeat, Dec 3 at 10:48 a.m. | Proposed release target |
+|---|---:|---:|---:|
+| Lighthouse performance | 56 | 62 | ≥90 |
+| Largest Contentful Paint (LCP) | 10.2 s | 7.3 s | ≤2.5 s |
+| Total Blocking Time (TBT) | 430 ms | 490 ms | ≤200 ms |
+| Cumulative Layout Shift (CLS) | 0.182 | 0 | ≤0.10 |
+| First Contentful Paint (FCP) | 0.9 s | 0.9 s | ≤1.2 s |
+| Speed Index | 2.3 s | 4.1 s | Track against the baseline |
+
+Both reports identify the hero description (`p#hero-help`) as the LCP element. Their LCP breakdown tables show 0.91 s and 1.31 s of observed render delay, much shorter than the simulated headline metrics. Record a trace with throttling applied during load to identify when the hero paints, disappears, or repaints. Both runs also show an App Check token-exchange 403. The earlier run logged Firestore timeouts and flagged three web fonts alongside its layout shift. Treat the font shift as an intermittent issue to reproduce. [Lighthouse explanation of the LCP breakdown](https://github.com/GoogleChrome/lighthouse/issues/16947) · [Chrome guidance on LCP](https://web.dev/articles/optimize-lcp)
+
+## 1. Move account and AI work off the public startup path
+
+- **Initialize App Check when a protected feature needs it.** reCAPTCHA transferred about 704 KiB of JavaScript and used about 1.0–1.4 seconds of CPU in each run. `connectFirebase()` starts it for every visitor today. Make the existing `appCheckHeaders()` path initialize it once on demand, with a shared promise for concurrent callers and a retry path for transient failures. Request or warm the token when someone enters a protected flow and await it before calling the Worker. Keep Worker verification in place. Confirm the Firebase enforcement settings before changing initialization order and verify valid requests on a production-like build, since the lab run got a 403. [Firebase initialization](../../apps/web/src/services/firebase.ts) · [App Check client](../../apps/web/src/services/app-check.ts) · [Project App Check setup](../features/credits.md#decided-1-december-2026)
+- **Restore the account without opening the popup iframe.** Use `initializeAuth()` with the existing persistence behavior and pass the popup resolver when signing in or reauthenticating. The repeat measured about 93 KiB for the Firebase Auth iframe script. Keep the sign-in click responsive and check popup behavior on mobile Safari as well as Android Chrome. [Auth service](../../apps/web/src/services/auth.ts) · [Firebase Auth guidance](https://firebase.google.com/docs/auth/web/custom-dependencies#platform-specific_considerations)
+- **Start requests where their results are used.** Fetch the model catalog when a model picker first needs it and fetch `/free/offer` when its offer UI opens. On a cold home visit, the original report fetched roughly 84 KiB of OpenRouter model data. Schedule analytics startup and deployment polling after the public content is visible. Check that delayed analytics still captures the landing source for short visits, then trace any remaining Firestore activity back to its caller. [AI provider](../../apps/web/src/app/ai.tsx) · [Product counters](../../apps/web/src/services/analytics.ts) · [Update banner](../../apps/web/src/app/UpdateBanner.tsx)
+
+**Verify** that a fresh signed-out visit to `/` makes zero reCAPTCHA, App Check token exchange, Auth popup iframe, and OpenRouter model-list requests before interaction. On a protected action, check that a valid token is attached and that expected token failures are recoverable. Cover Google sign-in, returning sessions, account reauthentication, cloud sync, free and paid AI, checkout, publishing, completion codes, and the live-lesson relay in suitable test environments.
+
+## 2. Keep the pre-rendered hero visible through startup
+
+The production snapshot includes the homepage hero inside `#root`. The browser entry uses `createRoot()`, and `ServicesProvider` renders nothing until Auth is ready. That sequence can replace the pre-rendered hero with an empty root. Record a cold-load filmstrip with Auth deliberately delayed and inspect the LCP element timeline. If it reproduces, keep the public page mounted and gate only the personal Library and account actions. Reuse the public markup and its styles across the snapshot and live view, and preserve the hero's dimensions while local data and account state resolve. Check 360–430 px widths with fonts disabled and throttled. Match fallback font metrics and reserve space for any late content that moves the hero. Preload a single critical WOFF2 only if the trace shows an improvement. [Snapshot build](../../apps/web/prerender-snapshots.ts) · [React entry](../../apps/web/src/main.tsx) · [Services provider](../../apps/web/src/app/services.tsx) · [Library styles](../../apps/web/src/library/LibraryPage.module.css) · [Chrome guidance on CLS](https://web.dev/articles/optimize-cls)
+
+**Verify** that the headline, description, and navigation stay visible with delayed Auth, that public links are present with JavaScript disabled, and that signed-in users see the correct tools without a flash of the guest Library. Confirm the AI-off preference, dark mode, prompt input, and keyboard focus on reload.
+
+## 3. Ship less JavaScript and CSS on the first visit
+
+The repeat transferred about 459 KiB in the main JavaScript file. Lighthouse estimated about 250 KiB of it went unused during startup. Split the heavy non-home routes first, beginning with Admin, Settings and billing, Workshop, live lessons, and Calendar. Use the production bundle graph to find shared imports that pull those features back into the entry. Separate template metadata used for cards and search from raw HTML and tool parsing, which need to load only for the selected template. Keep common layout styles with the app shell and let route styles follow their chunks. Set an initial budget of **300 KiB transferred for all first-party JavaScript on a cold homepage visit before interaction**, then tighten it against measured builds. Firebase Hosting already gives hashed `/assets/` a one-year immutable cache, and the repeat's 81 KiB cache opportunity came from the third-party Auth iframe. [Routes](../../apps/web/src/app/App.tsx) · [Template loader](../../apps/web/src/library/templates.ts) · [Firebase Hosting config](../../firebase.json)
+
+**Verify** direct links, back navigation, and template search/import on a production build. On the silent-bar metronome, measure when the controls become usable and time from the first tap to audible playback. Check Android Chrome and iOS Safari so deferred loading preserves the first-tap audio gesture.
+
+## Release checks
+
+1. Before editing, capture three cold Lighthouse runs and one browser trace with applied throttling on `/`, `/templates`, and the silent-bar metronome. Record the deployment SHA, medians, LCP candidate, long tasks, layout shifts, and requests before interaction. Reuse the same settings after each change and after deployment. Compare the repeat audit's bundle and TBT with the new build alongside the release targets.
+2. On a production build, cover fresh guest, returning guest, and returning signed-in sessions. Run the relevant public, Library, template, mobile, sign-in, generation, and Settings checks. Verify the first practice and its attribution from a tagged link. Preserve the existing canonical URLs, page metadata, and public links.
+3. Once Search Console or PageSpeed has sufficient field data, track mobile 75th-percentile LCP ≤2.5 s, INP ≤200 ms, and CLS ≤0.10. Use the trace and repeated lab measurements for release checks while field data accumulates. [PageSpeed field and lab data](https://developers.google.com/speed/docs/insights/v5/about) · [Core Web Vitals thresholds](https://web.dev/articles/vitals)

@@ -60,6 +60,12 @@ _Last updated: 3 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- Bryan / Mac, desktop app (coordinator, 3 Dec): autonomous group E, hardening: root and `apps/worker`
+  `package.json` + `package-lock.json` (wrangler pin, `npm audit`), `firebase.json` (report-only CSP).
+- Bryan / Mac, desktop app (templates session, own worktree): autonomous group D, tasks 16–22: new
+  `templates/*.html`, `templates/README.md`, `apps/web/src/library/seo.ts`, share images, `tests/e2e/templates.spec.ts`.
+- Bryan / Mac, desktop app (mobile performance session, own worktree): [mobile plan](plans/mobile-performance.md)
+  code: `services/firebase.ts`, `app-check.ts`, `auth.ts`, `app/ai.tsx`, `services.tsx`, `main.tsx`, route splitting in `App.tsx`.
 
 
 
@@ -96,6 +102,8 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 10. **Drill timer on a real phone:** checked live at 375 px in the browser pane (reads fine); not yet on a device.
 11. **Apple report fixes:** all eight are live (3 December), and fix 8's mic purpose line is built (`5b5d7e7`,
    not deployed). Still open from the report: the six larger bets (see [proposals](proposals/README.md)).
+12. **Mobile performance:** follow the [PageSpeed plan](plans/mobile-performance.md). Capture a throttled
+    trace of the hero during Auth startup and move App Check off the public startup path.
 
 ## Decisions and gotchas
 
@@ -114,8 +122,8 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 
 - **E2E beside another session:** `E2E_APP_PORT=5273 E2E_SANDBOX_PORT=5274 npx playwright test --output <yours>`
   starts its own servers (sandbox built into `apps/sandbox/dist-e2e-<port>`, Vite locks bypassed), so it
-  doesn't share `test-results/` or the dev servers. `App.tsx` gained `ScrollToTop` (`da4d661`): the page help
-  branch also edits `App.tsx`, so expect a small merge there.
+  doesn't share `test-results/` or the dev servers. `App.tsx` gained `ScrollToTop` (`da4d661`); page help
+  merged beside it cleanly.
 
 ## Working rules
 
@@ -192,6 +200,28 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
 - Confirmed the public Terms, Privacy and app deploy metadata. Rendered and inspected all 22 PDF pages and
   checked internal navigation and repo paths. Typecheck, 405 app unit, 70 Worker and 18 targeted browser
   tests passed. Guide only. Existing production TTL, live call and TURN checks remain open.
+
+### 3 December 2026 · Bryan / Mac, Codex desktop (mobile PageSpeed analysis)
+
+- Added the [mobile performance plan](plans/mobile-performance.md) after comparing the supplied audit
+  with a fresh run on `f7f75a5`. The repeat scored 62 with 7.3 s LCP, 490 ms TBT and zero CLS.
+  Both runs had no field data. The hero's startup behavior still needs a trace. Plan only, saved locally.
+
+### 3 December 2026 · Bryan / Mac, desktop app (Apple UX research session: page help built and merged)
+
+- **Page help** (the credits-only "Ask about this page" chat behind each ?) built per
+  [page-help-chat.md](plans/page-help-chat.md) (decisions accepted by the person): commit `59bda80`,
+  **merged into `main` at `4a45e06`** at the person's request. **Not pushed, not deployed.** Behind the `help` feature flag (off); preview with
+  `localStorage.setItem("practice-lab:features", "help")`.
+- Moves `apps/web/src/app/tour.ts` and `guides/glossary.ts` into `packages/protocol` (`guide.ts`, `glossary.ts`;
+  the web files are now re-export shims). New Worker route `POST /free/help` (credits only, `HELP_*` vars in
+  `wrangler.toml`); `paidRun` takes options; `help:` holds don't block builds (`ledger.ts`). Merging needs a
+  Worker deploy before the flag goes on.
+- Checks on the merged `main` (in the worktree, E2E on spare ports 5293/5294): typecheck; 441 unit and Worker
+  tests; Playwright 174 passed, 2 skipped, 2 failed (`models.spec:34`, `public.spec:27`, which also fail on
+  unchanged code in a worktree without Firebase config in `.env.local`).
+- Not done: trying it live with staff accounts (no real answer has been seen yet), the cost per question, the
+  privacy policy sentence, an admin counter, `data-help-private` on sensitive areas.
 
 ### 3 December 2026 · Bryan / Mac, Codex desktop (exposure research)
 
