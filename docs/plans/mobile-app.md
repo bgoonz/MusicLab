@@ -409,8 +409,18 @@ Sessions can't do these (accounts, money, legal identity, devices):
 
 ## Costs
 
+**Capacitor itself is free.** It is open source (MIT licence), with no licence fee or usage charge, commercial
+apps included. Its official plugins and the community plugins this plan uses (Firebase sign-in, App Check)
+are free too, and so are Xcode and Android Studio. Ionic, the company behind Capacitor, and others such as
+Capgo sell optional add-ons (cloud builds, live updates), and a few plugin authors sell premium versions;
+this plan needs none of them. The only required costs are the two store accounts, and they're the same
+with React Native.
+
 | Item | Cost |
 |---|---|
+| Capacitor, its official plugins, the community plugins used here | Free |
+| Xcode, Android Studio | Free |
+| Cloud builds or live updates (Ionic, Capgo) | Optional monthly fee; not needed (builds on the Mac, updates through the stores) |
 | Apple Developer Program | $99 a year |
 | Google Play Console | $25 once |
 | LLC and registered agent, if chosen | Varies by state; NJ filing plus a yearly report |
