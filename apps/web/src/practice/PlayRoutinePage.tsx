@@ -14,6 +14,7 @@ import {
   type DrillOutcome,
   type RoutineRecord,
 } from "../services/routines";
+import { READY_TIMER, drillTimer, timerCounting, timerStatus, type DrillTimer } from "../services/drill-timer";
 import { usePageMeta } from "../app/page-meta";
 import { classes } from "../app/classes";
 import styles from "./PlayRoutinePage.module.css";
@@ -61,7 +62,9 @@ export function PlayRoutinePage() {
   const [reviews, setReviews] = useState<string[][]>([]);
   const [index, setIndex] = useState(0);
   const [phase, setPhase] = useState<"practice" | "recap">("practice");
-  const [paused, setPaused] = useState(false);
+  // The current drill's timer waits until its tool starts playing (or Start drill is pressed).
+  const [timer, setTimer] = useState<DrillTimer>(READY_TIMER);
+  const counting = timerCounting(timer);
   const [seconds, setSeconds] = useState<number[]>([]);
   const [results, setResults] = useState<Record<string, SessionResult>>({});
   const [skipped, setSkipped] = useState<Set<string>>(new Set());
@@ -90,9 +93,9 @@ export function PlayRoutinePage() {
     });
   }, [routineId, routines, tools, sessions]);
 
-  // Count practice time for the current drill, except while paused or on the recap.
+  // Count practice time for the current drill while its timer runs, never on the recap.
   useEffect(() => {
-    if (phase !== "practice" || paused || !routine) return;
+    if (phase !== "practice" || !counting || !routine) return;
     let last = performance.now();
     const timer = window.setInterval(() => {
       const now = performance.now();
@@ -101,7 +104,7 @@ export function PlayRoutinePage() {
       setSeconds((current) => current.map((value, i) => (i === index ? value + delta : value)));
     }, 250);
     return () => window.clearInterval(timer);
-  }, [phase, paused, index, routine]);
+  }, [phase, counting, index, routine]);
 
   const drill = routine?.drills[index];
   const spent = seconds[index] ?? 0;
@@ -140,7 +143,7 @@ export function PlayRoutinePage() {
   function advance(skip: boolean) {
     if (!routine || !drill) return;
     if (skip) setSkipped((current) => new Set(current).add(drill.id));
-    setPaused(false);
+    setTimer(READY_TIMER);
     if (index + 1 < routine.drills.length) setIndex(index + 1);
     else finish();
   }
@@ -254,13 +257,20 @@ export function PlayRoutinePage() {
           {reviews[index]?.length ? <p className={c("small review-note")} data-testid="review-note">Bringing back: {reviews[index]!.join(", ")}</p> : null}
         </div>
         <div className={c("play-timer")}>
-          <span className={c(`clock${timeUp ? " over" : ""}`)} data-testid="drill-timer">
+          <span className={c(`clock${timeUp ? " over" : ""}${counting ? "" : " waiting"}`)} data-testid="drill-timer">
             {preferences.timerMode === "count-up"
               ? `${formatSeconds(spent)} / ${formatSeconds(planned)}`
               : timeUp ? `+${formatSeconds(spent - planned)}` : formatSeconds(planned - spent)}
           </span>
+          {timerStatus(timer) && <p className={c("muted small timer-status")} role="status" data-testid="drill-timer-status">{timerStatus(timer)}</p>}
           <div className={c("row")}>
-            <button type="button" onClick={() => setPaused(!paused)}>{paused ? "Resume" : "Pause"}</button>
+            {timer.started ? (
+              <button type="button" data-testid="pause-drill" onClick={() => setTimer((t) => drillTimer(t, counting ? "pause" : "resume"))}>
+                {counting ? "Pause" : "Resume"}
+              </button>
+            ) : (
+              <button type="button" className={c("primary")} data-testid="start-drill" onClick={() => setTimer((t) => drillTimer(t, "start"))}>Start drill</button>
+            )}
             <button type="button" onClick={() => advance(true)}>Skip</button>
             <button type="button" className={c("primary")} data-testid="next-drill" onClick={() => advance(false)}>
               {index + 1 < routine.drills.length ? "Next drill" : "Finish"}
@@ -279,7 +289,8 @@ export function PlayRoutinePage() {
       <div className={c("tool-stage")}>
         {tool ? (
           <ToolFrame key={drill!.id} tool={tool} theme={theme} progress={progress} settings={drill!.settings} review={reviews[index]}
-            onEvent={(event) => { if (event.kind === "result") setResults((current) => ({ ...current, [drill!.id]: event.result })); }} />
+            onEvent={(event) => { if (event.kind === "result") setResults((current) => ({ ...current, [drill!.id]: event.result })); }}
+            onActivity={(change) => setTimer((t) => drillTimer(t, change === "start" ? "tool-start" : "tool-stop"))} />
         ) : drillTools.length ? (
           <div className={c("pg-stopped")}><p>This drill's tool couldn't be found. Skip it, or fix the routine.</p></div>
         ) : null}

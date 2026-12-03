@@ -143,7 +143,9 @@ Both directions are discriminated unions in `packages/protocol/src/messages.ts`,
 `safeParse` before acting**.
 
 - Host → sandbox: `init`, `ping`, `response`, `theme`, `input`
-- Sandbox → host: `ready`, `loaded`, `pong`, `error`, `console`, `request`, `result`, `size`
+- Sandbox → host: `ready`, `loaded`, `pong`, `error`, `console`, `request`, `result`, `size`,
+  `activity` (sent by the SDK when `lab.clock` starts/stops or `lab.sound` plays; the routine player's
+  drill timer follows it, together with the mic, MIDI and players the host runs itself)
 
 Requests a tool may make (`REQUEST_METHODS`): `storage.load`, `storage.save`, `input.start`,
 `input.stop`, `latency.calibrate`, `video.player`, `video.control`, `media.player`, `media.control`, and

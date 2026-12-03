@@ -125,3 +125,48 @@ test("what a drill missed comes back the next time the routine runs", async ({ p
   await expect(page.getByTestId("reviewed")).toContainText(`Brought back: ${missed} ascending`);
 });
 
+
+test("a drill's timer waits for the tool to play, and holds while the tool is stopped", async ({ page }) => {
+  await page.goto("/calendar");
+  await page.getByTestId("starter-routine").click();
+  const frame = toolFrame(page);
+  const timer = page.getByTestId("drill-timer");
+  const status = page.getByTestId("drill-timer-status");
+
+  // Drill 1 (2 minutes): nothing counts until the ear trainer plays its first interval.
+  await expect(frame.locator("#direction")).toHaveValue("up", { timeout: 15_000 });
+  await expect(status).toHaveText(/^Ready/);
+  await page.waitForTimeout(1_500);
+  await expect(timer).toHaveText("2:00");
+  await frame.getByRole("button", { name: "Start" }).click();
+  await expect(status).toBeHidden();
+  await practiceOverASecond(page);
+
+  // Drill 2: a tool can also be timed without playing, with Start drill.
+  await page.getByTestId("next-drill").click();
+  await expect(page.getByTestId("drill-title")).toHaveText("Rhythm Reading");
+  await expect(status).toHaveText(/^Ready/);
+  await expect(timer).toHaveText("3:00");
+  await page.getByTestId("start-drill").click();
+  await expect(status).toBeHidden();
+  await practiceOverASecond(page);
+
+  // Drill 3: the play-along's clock starts the timer; stopping it holds the timer until it plays again.
+  await page.getByTestId("next-drill").click();
+  await expect(page.getByTestId("drill-title")).toHaveText("Chord Play-Along");
+  await expect(frame.locator("#progression")).toHaveValue("C G Am F", { timeout: 15_000 });
+  await expect(status).toHaveText(/^Ready/);
+  const play = frame.locator("lab-play-button button");
+  await play.click();
+  await expect(status).toBeHidden();
+  await practiceOverASecond(page);
+  await play.click();
+  await expect(status).toHaveText("Paused while the tool is stopped");
+  const held = await timer.textContent();
+  await page.waitForTimeout(1_500);
+  await expect(timer).toHaveText(held!);
+  // Resume carries on without the tool.
+  await page.getByTestId("pause-drill").click();
+  await expect(status).toBeHidden();
+  await practiceOverASecond(page);
+});

@@ -1,0 +1,59 @@
+import type { ActivitySource } from "@practice-lab/protocol";
+
+export type ActivitySender = (source: ActivitySource, active: boolean) => void;
+
+export interface ActivityTimers {
+  now(): number;
+  setTimeout(callback: () => void, ms: number): unknown;
+  clearTimeout(handle: unknown): void;
+}
+
+const defaultTimers: ActivityTimers = {
+  now: () => performance.now(),
+  setTimeout: (callback, ms) => setTimeout(callback, ms),
+  clearTimeout: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
+};
+
+/** How often a sound can be reported (a tool playing notes fast shouldn't flood the host). */
+export const SOUND_REPORT_MS = 1_000;
+/** A clock stopped for less than this (e.g. setRange restarting it) isn't reported as stopped. */
+export const CLOCK_STOP_GRACE_MS = 750;
+
+/**
+ * Tells the host when the tool starts and stops making music, so the routine player can start a
+ * drill's timer when the music does. Reports only on changes: the clock's start, its stop (after a
+ * short grace so a restart isn't a stop), and at most one sound a second.
+ */
+export function createActivityReporter(send: ActivitySender, timers: ActivityTimers = defaultTimers) {
+  let clockReported = false;
+  let pendingStop: unknown = null;
+  let lastSound = -Infinity;
+
+  return {
+    clock(active: boolean) {
+      if (active) {
+        if (pendingStop !== null) {
+          timers.clearTimeout(pendingStop);
+          pendingStop = null;
+        }
+        if (!clockReported) {
+          clockReported = true;
+          send("clock", true);
+        }
+        return;
+      }
+      if (!clockReported || pendingStop !== null) return;
+      pendingStop = timers.setTimeout(() => {
+        pendingStop = null;
+        clockReported = false;
+        send("clock", false);
+      }, CLOCK_STOP_GRACE_MS);
+    },
+    sound() {
+      const now = timers.now();
+      if (now - lastSound < SOUND_REPORT_MS) return;
+      lastSound = now;
+      send("sound", true);
+    },
+  };
+}

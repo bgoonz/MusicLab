@@ -166,7 +166,22 @@ export const SizeMessage = z.object({
   height: z.number().int().min(0).max(100_000),
 });
 
+/**
+ * The tool started or stopped making music, sent by the SDK (not the tool's own code): "clock" when
+ * lab.clock starts or stops, "sound" (active only) when lab.sound plays something. The routine player
+ * starts a drill's timer on it. A tool can only report this; the host never acts on it beyond its own
+ * timer, and listens to the microphone, MIDI and media players itself.
+ */
+export const ACTIVITY_SOURCES = ["clock", "sound"] as const;
+export type ActivitySource = (typeof ACTIVITY_SOURCES)[number];
+export const ActivityMessage = z.object({
+  type: z.literal("activity"),
+  source: z.enum(ACTIVITY_SOURCES),
+  active: z.boolean(),
+});
+
 export const SandboxToHostSchema = z.discriminatedUnion("type", [
+  ActivityMessage,
   ResultMessage,
   SizeMessage,
   ReadyMessage,

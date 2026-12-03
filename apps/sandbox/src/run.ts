@@ -217,6 +217,7 @@ function runTool(tool: Tool, theme: Theme, settings?: SettingValues, review?: st
     inputLatencyMs,
     excerpt,
     report: (result) => reportResult({ type: "result", result }),
+    activity: (source, active) => send({ type: "activity", source, active }),
   });
 
   const parsed = new DOMParser().parseFromString(tool.html, "text/html");

@@ -15,7 +15,7 @@ Sources: [platform ideas](../ideation/ideas.md) (P), [roadmap](../roadmap.md) (R
 - **Empty Calendar built around one button** (A, fix 5): "Today", then a large **Start the 10-minute
   warm-up**, then a short "Plan this week" row (tap a routine, then a day). Hide the stat tiles until
   the first session; after that, one line ("Practised 1 of the last 7 days").
-- **Drill timer starts with the music** (A, fix 6): see
+- **Drill timer starts with the music** (A, fix 6): **built 3 December** (not deployed); see
   [tool data and the bridge](sdk-tool-data-and-host-bridge.md).
 - **A practice pill** (A, bet 6): when the musician leaves Play mid-routine, a small pill shows the
   drill, time left and Next everywhere in the app.

@@ -25,8 +25,18 @@ interface ToolFrameProps {
   /** A passage for tools with "excerpt": true. Changing it restarts the tool. */
   excerpt?: Excerpt | null;
   onEvent?: (event: SandboxEvent) => void;
+  /**
+   * The tool started making music (its clock, a sound, the mic or MIDI it listens to, or the media or
+   * video player it opened), or everything stopped. "start" can repeat (each sound); "stop" follows only
+   * a clock, listening or player that was running.
+   */
+  onActivity?: (change: "start" | "stop") => void;
   className?: string;
 }
+
+/** What is making music for the tool right now; any one of them means it's playing. */
+type Playing = Record<"clock" | "microphone" | "midi" | "media" | "video", boolean>;
+const NOTHING_PLAYING: Playing = { clock: false, microphone: false, midi: false, media: false, video: false };
 
 const FAILURE_TITLES: Partial<Record<SandboxStatus, string>> = {
   unresponsive: "This tool stopped responding",
@@ -37,7 +47,7 @@ const FAILURE_TITLES: Partial<Record<SandboxStatus, string>> = {
 const MAX_CONTENT_HEIGHT = 3_000;
 
 /** Runs a tool in an isolated iframe and shows a recovery screen if it has to be stopped. */
-export function ToolFrame({ tool, theme, progress, storageKey, settings, review, excerpt, onEvent, className }: ToolFrameProps) {
+export function ToolFrame({ tool, theme, progress, storageKey, settings, review, excerpt, onEvent, onActivity, className }: ToolFrameProps) {
   const settingsKey = settings ? JSON.stringify(settings) : "";
   const reviewKey = review?.length ? JSON.stringify(review) : "";
   const excerptKey = excerpt ? JSON.stringify(excerpt) : "";
@@ -47,8 +57,22 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
   const container = useRef<HTMLDivElement>(null);
   const controller = useRef<SandboxController | null>(null);
   const getController = useCallback(() => controller.current, []);
-  const latest = useRef({ theme, onEvent });
-  latest.current = { theme, onEvent };
+  const latest = useRef({ theme, onEvent, onActivity });
+  latest.current = { theme, onEvent, onActivity };
+  const playing = useRef<Playing>({ ...NOTHING_PLAYING });
+  /** Record whether one source is playing, and report when the tool as a whole starts or stops. */
+  const setPlaying = useCallback((source: keyof Playing, active: boolean) => {
+    const before = Object.values(playing.current).some(Boolean);
+    playing.current = { ...playing.current, [source]: active };
+    const now = Object.values(playing.current).some(Boolean);
+    if (now && !before) latest.current.onActivity?.("start");
+    else if (before && !now) latest.current.onActivity?.("stop");
+  }, []);
+  const stopPlaying = useCallback(() => {
+    const before = Object.values(playing.current).some(Boolean);
+    playing.current = { ...NOTHING_PLAYING };
+    if (before) latest.current.onActivity?.("stop");
+  }, []);
   const [generation, setGeneration] = useState(0);
   const [failure, setFailure] = useState<{ status: SandboxStatus; reason?: string } | null>(null);
   const [listening, setListening] = useState<Record<InputSource, boolean>>({ microphone: false, midi: false });
@@ -71,6 +95,7 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
     setVideoCommands([]);
     setMediaOffer(null);
     setMediaCommands([]);
+    stopPlaying();
     const instance = new SandboxController({
       container: container.current,
       sandboxOrigin: SANDBOX_ORIGIN,
@@ -85,9 +110,18 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
       onEvent: (event) => {
         if (event.kind === "status" && FAILURE_TITLES[event.status]) setFailure({ status: event.status, reason: event.reason });
         if (event.kind === "input") setListening((current) => ({ ...current, [event.source]: event.active }));
-        if (event.kind === "status" && FAILURE_TITLES[event.status]) setListening({ microphone: false, midi: false });
+        if (event.kind === "status" && FAILURE_TITLES[event.status]) {
+          setListening({ microphone: false, midi: false });
+          stopPlaying();
+        }
+        if (event.kind === "activity") {
+          if (event.source === "sound") latest.current.onActivity?.("start");
+          else setPlaying(event.source, event.active);
+          return;
+        }
         if (event.kind === "video") {
           setVideo(event.video);
+          if (!event.video) setPlaying("video", false);
           return;
         }
         if (event.kind === "video-control") {
@@ -97,6 +131,7 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
         }
         if (event.kind === "media-offer") {
           setMediaOffer(event.offer ? { offer: event.offer, mode: event.mode } : null);
+          if (!event.offer) setPlaying("media", false);
           return;
         }
         if (event.kind === "media-control") {
@@ -117,7 +152,7 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
       instance.dispose();
       controller.current = null;
     };
-  }, [tool, progress, storageKey, generation, settingsKey, reviewKey, defaultsKey, excerptKey]);
+  }, [tool, progress, storageKey, generation, settingsKey, reviewKey, defaultsKey, excerptKey, setPlaying, stopPlaying]);
 
   useEffect(() => {
     controller.current?.setTheme(theme);
@@ -132,11 +167,13 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
       {tool.manifest.permissions.includes("microphone") && !failure && <MicTiming controller={getController} />}
       {mediaOffer && !failure && (
         <MediaPanel offer={mediaOffer.offer} mode={mediaOffer.mode} commands={mediaCommands}
-          onState={(state) => controller.current?.sendMediaState(state)} onClose={() => setMediaOffer(null)} />
+          onState={(state) => { setPlaying("media", state.playing); controller.current?.sendMediaState(state); }}
+          onClose={() => { setMediaOffer(null); setPlaying("media", false); }} />
       )}
       {video && !failure && (
         <VideoPanel key={JSON.stringify(video)} video={video} theme={theme} commands={videoCommands}
-          onState={(state) => controller.current?.sendVideoState(state)} onClose={() => setVideo(null)} />
+          onState={(state) => { setPlaying("video", state.playing); controller.current?.sendVideoState(state); }}
+          onClose={() => { setVideo(null); setPlaying("video", false); }} />
       )}
       <div ref={container} className={c("tool-frame-host")} />
       {(listening.microphone || listening.midi) && !failure && (

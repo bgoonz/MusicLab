@@ -66,10 +66,13 @@ and accounts, so it belongs to the host and the community, not tools. A seeded e
 
 - **Session results** (X11): **shipped** (`lab.result`).
 - **Configurable tool presets** (X12): **shipped** (`lab.settings`, manifest `settings`).
-- **Tell the app when practice starts** (A, fix 6): the SDK sends a small "started" / "stopped"
-  message the first time a tool's clock, playback or mic starts, so a routine's drill timer starts with
-  the music rather than when the tool opens. Tools that never send it get a big **Start drill** button.
-  The message only reports; it can't change anything in the app.
+- **Tell the app when practice starts** (A, fix 6): **built 3 December, not deployed**. The SDK sends
+  `{ type: "activity", source: "clock" | "sound", active }` when `lab.clock` starts or stops (a stop after
+  a 0.75 s grace) and at most once a second when `lab.sound` plays. The host adds what it already knows:
+  the mic or MIDI it listens to and the media or video player. A routine drill shows "Ready" and waits;
+  the timer starts when the tool plays, holds while it's stopped, and a **Start drill** button covers
+  tools that never play. The message only reports. Not done: the button doesn't start the tool itself
+  (a click in the app can't unlock audio inside the sandbox).
 - **Main knobs** (A, bet 2): a tool marks two or three settings (difficulty, tempo, busy ↔ sparse) as
   main knobs; the app draws them in the same strip beside every tool, outside the sandbox, and passes
   changes in live (`lab.settings.onChange`). Every tool then adjusts the same way, and changing a knob

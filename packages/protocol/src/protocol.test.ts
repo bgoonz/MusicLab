@@ -95,6 +95,13 @@ describe("sandbox messages", () => {
   it("accepts well-formed messages", () => {
     expect(SandboxToHostSchema.safeParse({ type: "ready", sdkVersion: "0" }).success).toBe(true);
     expect(SandboxToHostSchema.safeParse({ type: "request", id: 1, method: "storage.save", params: { a: 1 } }).success).toBe(true);
+    expect(SandboxToHostSchema.safeParse({ type: "activity", source: "clock", active: true }).success).toBe(true);
+    expect(SandboxToHostSchema.safeParse({ type: "activity", source: "sound", active: true }).success).toBe(true);
+  });
+
+  it("only takes activity the SDK reports (the host listens to the mic, MIDI and players itself)", () => {
+    expect(SandboxToHostSchema.safeParse({ type: "activity", source: "microphone", active: true }).success).toBe(false);
+    expect(SandboxToHostSchema.safeParse({ type: "activity", source: "clock", active: "yes" }).success).toBe(false);
   });
 
   it("rejects unknown types, methods and oversized text", () => {

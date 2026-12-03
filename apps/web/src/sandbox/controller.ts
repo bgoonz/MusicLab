@@ -22,6 +22,7 @@ import {
   type Excerpt,
   type SessionResult,
   type SettingValues,
+  type ActivitySource,
   type InputSource,
   type RequestMethod,
   type SandboxError,
@@ -51,6 +52,12 @@ export type SandboxEvent =
   | { kind: "host"; level: "info" | "warn"; message: string }
   /** The app started or stopped listening to the microphone or MIDI for this tool. */
   | { kind: "input"; source: InputSource; active: boolean }
+  /**
+   * The tool started or stopped making music: its lab.clock or a lab.sound (reported by the SDK), or
+   * the app listening to the microphone or MIDI for it (not while measuring latency). Sounds are only
+   * ever active. The routine player starts a drill's timer on these.
+   */
+  | { kind: "activity"; source: ActivitySource | InputSource; active: boolean }
   /** The tool reported how the session is going (lab.result). */
   | { kind: "result"; result: SessionResult }
   /** The tool offered a video (lab.video or lab.youtube) for the musician to load in the app, or removed it. */
@@ -349,6 +356,10 @@ export class SandboxController {
       case "result":
         this.#emit({ kind: "result", result: message.result });
         break;
+      case "activity":
+        // Not tool output (the SDK sends these on changes only); the overall message budget limits them.
+        this.#options.onEvent({ kind: "activity", source: message.source, active: message.active });
+        break;
       case "size": {
         // Not counted as tool output, but rate-limited: a tool could post these itself.
         const now = performance.now();
@@ -388,7 +399,10 @@ export class SandboxController {
         if (this.#calibrating && event.kind === "onset") return;
         if (this.#ready && this.#status === "running") this.#post({ type: "input", event });
       },
-      (source, active) => this.#options.onEvent({ kind: "input", source, active }),
+      (source, active) => {
+        this.#options.onEvent({ kind: "input", source, active });
+        this.#options.onEvent({ kind: "activity", source, active });
+      },
     );
     return this.#input;
   }

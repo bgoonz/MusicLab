@@ -72,7 +72,9 @@ Handshake:
 While running: `console` and `error` messages flow up (rate-limited to 60/s in the sandbox, capped
 at 1,000 events in the host); `request` messages ask for storage, input, latency calibration or a
 YouTube player (max 10/s); `result` messages report the session tally (debounced to 4/s);
-`size` messages are capped at 30/s and 3,000 px.
+`size` messages are capped at 30/s and 3,000 px; `activity` messages (the SDK's clock starting or
+stopping, and at most one `lab.sound` a second) tell `ToolFrame`'s `onActivity` when the tool starts
+or stops making music, which the routine player's drill timer follows.
 
 `ToolFrame` re-creates the controller whenever the tool, settings, review items, excerpt or
 preference-derived defaults change — those are serialised into string keys so React compares them

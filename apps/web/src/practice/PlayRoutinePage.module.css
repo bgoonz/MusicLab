@@ -5,6 +5,8 @@
 .play-timer { display: grid; justify-items: end; gap: 8px; }
 .play-timer .clock { font: 600 34px/1 var(--mono); font-variant-numeric: tabular-nums; }
 .play-timer .clock.over { color: var(--accent); }
+.play-timer .clock.waiting { color: var(--muted); }
+.play-timer .timer-status { margin: 0; }
 .drill-progress { display: flex; gap: 6px; }
 .drill-progress span { flex: 1; height: 5px; border-radius: 3px; background: var(--line); }
 .drill-progress span.done { background: var(--good); }
@@ -17,6 +19,7 @@
   .play-head { flex-direction: column; gap: 10px; }
   .play-timer { width: 100%; justify-items: stretch; grid-template-columns: auto 1fr; align-items: center; }
   .play-timer .clock { font-size: 28px; }
+  .play-timer .timer-status { grid-column: 1 / -1; justify-self: end; }
   .play-timer :global(.row) { justify-content: flex-end; flex-wrap: nowrap; }
   .play-timer :global(.row) button { padding: 8px 12px; }
 }

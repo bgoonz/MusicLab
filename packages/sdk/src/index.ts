@@ -5,6 +5,7 @@ import {
   describeIssues,
   jsonByteLength,
   resolveSettings,
+  type ActivitySource,
   type Excerpt,
   type InputEvent,
   type RequestMethod,
@@ -12,6 +13,7 @@ import {
   type SettingValue,
   type ToolManifest,
 } from "@practice-lab/protocol";
+import { createActivityReporter } from "./activity";
 import { createClock } from "./clock";
 import { createExcerpt } from "./excerpt";
 import { centsFrom, describePitch, scoreTiming } from "./input/analysis";
@@ -69,12 +71,31 @@ export interface LabHost {
   inputLatencyMs?: number | null;
   /** A passage the musician chose, for tools with "excerpt": true in the manifest. */
   excerpt?: Excerpt | null;
+  /** Tell the host the tool started or stopped making music (the routine player's drill timer). */
+  activity?(source: ActivitySource, active: boolean): void;
 }
+
+/** lab.sound methods that make a sound; each one tells the host the tool is playing. */
+const SOUNDING = ["note", "notes", "chord", "sequence", "drum", "drone", "click"] as const;
 
 function createLab(host: LabHost) {
   const sound = createSound();
   const input = { permissions: host.manifest.permissions, request: host.request, onInput: host.onInput, inputLatencyMs: host.inputLatencyMs };
   const clock = createClock(sound);
+  if (host.activity) {
+    const activity = createActivityReporter(host.activity);
+    clock.on("start", () => activity.clock(true));
+    clock.on("stop", () => activity.clock(false));
+    const methods = sound as unknown as Record<string, (...args: unknown[]) => unknown>;
+    for (const name of SOUNDING) {
+      const play = methods[name];
+      if (typeof play !== "function") continue;
+      methods[name] = (...args: unknown[]) => {
+        activity.sound();
+        return play.apply(sound, args);
+      };
+    }
+  }
   const parts = createParts(sound, clock);
   const fields = host.manifest.settings ?? [];
   const values = Object.freeze(resolveSettings(fields, host.settings ?? host.defaults));
