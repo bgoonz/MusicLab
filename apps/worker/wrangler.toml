@@ -56,7 +56,7 @@ PAID_MAX_TOKENS = "32000"
 STRIPE_TAX = "true"
 # Require a Firebase App Check token on paid requests and checkout (decision 15: before billing goes
 # live). Needs the app built with VITE_APP_CHECK_SITE_KEY (reCAPTCHA Enterprise); see docs/features/credits.md.
-APP_CHECK = "false"
+APP_CHECK = "true"
 # The Firebase project's number (Project settings > General), for checking App Check tokens. Not
 # secret. With APP_CHECK off, tokens are not required.
 APP_CHECK_PROJECT_NUMBER = "138237056136"
