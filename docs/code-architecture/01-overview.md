@@ -15,14 +15,17 @@ Around that core sit the things that make it a product:
 
 | Area | What it does |
 |---|---|
-| **Library** (`/`) | Describe a tool and build it, open your tools, browse 17 built-in templates |
+| **Library** (`/`) | Describe a tool and build it (or open a template that already does it), open your tools, three featured templates |
+| **Templates** (`/templates`) | All 25 built-in templates, with search and categories; each has a public `/practice/:slug` page |
 | **Workshop** (`/new`, `/t/:id/edit`) | Build/change tools with AI or by hand, live sandbox, version history, console, automatic error repair |
 | **Tool page** (`/t/:id`) | Run a tool full-size, export, delete, publish |
 | **Calendar** (`/calendar`) | Week/month practice planning, streaks, and an AI "practice planner" chat that proposes changes you accept card by card |
-| **Routines** (`/routines/:id`) | An ordered list of timed drills, each a tool opened with preset settings and a goal |
+| **Routines** (`/routines/:id`) | An ordered list of timed drills, each a tool opened with preset settings and a goal; the drill timer starts when the tool plays. Teachers share them by link (`/shared/:id`) |
 | **Lessons** (`/lessons`) | Paste a lesson transcript → AI cleans it into notes + a practice plan → each plan item can become a tool |
+| **Live lessons** (`/live`) | A one-to-one video call with an opt-in transcript that can become a lesson |
 | **Community** (`/community`) | Publish a tool version, rate/review any public tool out of 10, add someone's tool to your library |
-| **Settings** (`/settings`) | Practice defaults, AI model/key, appearance, full data export/import/delete |
+| **Guides** (`/guides`) | How the pieces fit, guides for each workflow, a glossary |
+| **Settings** (`/settings`) | Practice defaults, AI model/key, appearance, full data export/import/delete; **Plan & billing** (`/settings#billing`) for credits |
 | **Admin** (`/admin`) | Owner-only: usage counters, account browser, moderation, deployment health, model comparison |
 
 Signed out, everything is local to the device. Signed in with Google, it syncs to Firestore, and
@@ -51,7 +54,7 @@ got. See [07 — Data model](07-data-model.md).
 ### 3. The SDK reference is also the prompt
 
 `packages/sdk/REFERENCE.md` and `templates/README.md` are fed verbatim into the AI system prompt,
-along with all 17 template files. The documentation *is* the training material. This is why the
+along with all 25 template files. The documentation *is* the training material. This is why the
 reference is unusually precise, and why templates are held to a contract enforced by
 `templates/templates.test.ts`.
 
@@ -96,7 +99,8 @@ bundle.
 ## Scale
 
 Roughly 28,500 lines of TypeScript/TSX/HTML/CSS (excluding `node_modules`, built output and the
-committed MP3 sample library), ~29 unit test files, 18 Playwright spec files, 17 templates.
+committed MP3 sample library) at commit `d497c3c`. On 3 December 2026: 62 unit test files (405 tests, the
+Worker's 70 included), 20 Playwright spec files, 25 templates.
 
-Counts and file lists in these documents are a snapshot of commit `d497c3c`; treat them as
+Counts and file lists in these documents are a snapshot (last checked 3 December 2026); treat them as
 orientation, not as a contract.

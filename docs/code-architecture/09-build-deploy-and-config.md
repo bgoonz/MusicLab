@@ -81,6 +81,15 @@ trying a production build locally.
 | `PRACTICE_LAB_APP_ORIGINS` | `.env` | Extra origins allowed to POST to the dev API |
 | `SANDBOX_ORIGIN`, `APP_ORIGINS`, `SANDBOX_OUT_DIR` | build env | Sandbox build and local server |
 | `GITHUB_TOKEN` | Wrangler secret | Files feedback issues (fine-grained, Issues RW, one repo) |
+| `OPENROUTER_PAID_KEY` | Wrangler secret | Paid AI's own OpenRouter key (a total limit and an expiry; see [credits.md](../features/credits.md)) |
+| `OPENROUTER_MANAGEMENT_KEY` | Wrangler secret (optional) | Lets the Worker read the account's OpenRouter credit (`/free/upstream`) |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Wrangler secrets | Checkout and webhook signatures |
+| `PRACTICE_CODE_SECRET` | Wrangler secret | Signs completion codes for shared routines |
+| `TURN_KEY_ID`, `TURN_KEY_API_TOKEN` | Wrangler secrets (not set yet) | The paid relay for live lessons |
+| `STAFF_UIDS` | Wrangler secret | Accounts treated as staff (e.g. test purchases) |
+
+The Worker's other settings (`BILLING_LIVE`, `APP_CHECK`, `CREDIT_PACKS`, `PAID_MODELS`, the free
+caps and so on) are plain `[vars]` in `apps/worker/wrangler.toml`, each with a comment.
 
 Secrets are **never** committed: `.gitignore` covers `.env`, `.env.*` (except `.env.example`),
 `.dev.vars`, `.local/` and `bench/results/`.

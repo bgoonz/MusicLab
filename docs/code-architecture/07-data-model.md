@@ -180,7 +180,7 @@ Indexes (`firestore.indexes.json`): `reviews` by `(toolKey, updatedAt desc)` and
 `(toolKey, rating)`; `reports` by `(status, createdAt desc)`; plus collection-group overrides on
 `tools.createdAt` for the admin dashboard.
 
-## Cloudflare D1 (free AI)
+## Cloudflare D1 (free AI and paid credits)
 
 ```sql
 free_users (uid PK, builds, repairs, assists, failures, busy_until, created_at)
@@ -202,6 +202,13 @@ UPDATE free_users SET busy_until = ?
 The same technique reserves budget (`WHERE spent + reserved + ? <= cap`). Runs that never settle
 (the Worker was stopped mid-stream) are reclaimed by `reclaimStale()` after 15 minutes and charged
 their full reservation.
+
+Paid credits (phases 17 and 19, migrations `0005`–`0010`) add `credit_accounts`, `credit_entries`
+(the ledger), `credit_holds`, `refund_requests`, `credit_shortfalls`, `stripe_checkouts`,
+`stripe_events` and `payment_locks`. The rules are in the header of `apps/worker/src/ledger.ts`:
+holds, settles and refunds are single D1 batches with conditional writes, so reserved credit never
+exceeds the balance. Credits are shown to people as credits (1 per cent a pack costs), never as
+dollars; see [credits.md](../features/credits.md).
 
 ## The export format
 

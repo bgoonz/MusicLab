@@ -63,7 +63,7 @@ How to build a good tool:  (musical goal first, one focused screen,
                             schedule with `time`, keep progress, theme variables,
                             readable code, keep the manifest id when changing)
 Output format: at most two sentences, then the whole file in one ```html block
-<examples>           ← all 17 templates, sorted by file name
+<examples>           ← all 25 templates, sorted by file name
 ```
 
 **Nothing request-specific may go in the system prompt** — that would break caching for everyone.
@@ -140,13 +140,15 @@ Configured in `wrangler.toml`:
 FREE_TIERS   = "anthropic/claude-opus-5.5:low:2,openai/gpt-6.2-sol:medium:10"
 FREE_ASSISTS = "deepseek/deepseek-v4.1-flash:medium:10"
 FREE_REPAIRS_PER_BUILD = "2"
-LAUNCH_CAP_USD = "50"   LAUNCH_ENDS = "2026-12-31"   MONTHLY_CAP_USD = "10"
+LAUNCH_CAP_USD = "10"   LAUNCH_ENDS = "2026-12-31"   MONTHLY_CAP_USD = "10"
 RESERVE_USD = "1"       ASSIST_RESERVE_USD = "0.05"
 ```
 
 So every signed-in account gets 2 builds on the best model, then 10 on a cheaper one, 2 repairs
 per build, and 10 "assist" requests (lesson notes, planner) — all inside a shared budget that is
-$50 for the launch period and $10 per calendar month after it.
+$10 for the launch period and $10 per calendar month after it (the owner's money, decided 2 December),
+on its own OpenRouter key. Paid AI runs on a separate key, `OPENROUTER_PAID_KEY`; see
+[credits.md](../features/credits.md).
 
 The run lifecycle:
 

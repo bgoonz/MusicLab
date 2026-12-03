@@ -15,7 +15,8 @@ First-time e2e setup: `npx playwright install chromium --only-shell`.
 `templates/*.test.ts`, in the **node** environment — there is no jsdom. Anything needing a DOM is
 tested through Playwright instead.
 
-29 test files / 222 tests at the time of writing, running in well under a second. Grouped by what
+62 test files / 405 tests on 3 December 2026. That includes the Worker's 8 files (70 tests), which
+the handoff also runs on their own with `cd apps/worker && npx vitest run`. Grouped by what
 they protect:
 
 | Area | Files | What they pin down |
@@ -40,7 +41,7 @@ Two patterns worth copying:
 
 527 lines of e2e plus a unit suite, because templates are *three* things at once: the starter
 tools users see, the AI's examples, and the SDK's integration tests. The suite asserts for each of
-the 17 files:
+the 25 files:
 
 - the manifest parses, and its `id` matches the file name;
 - no lint rule fires (no network, storage, dialogs, `eval`, external resources, `AudioContext`);

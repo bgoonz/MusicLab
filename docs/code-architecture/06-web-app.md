@@ -39,7 +39,10 @@ Consequences worth remembering:
     <ThemeProvider>           // light/dark/system → data-theme on <html>, passed to every tool
       <AiProvider>            // key source, model, effort, free-tier status, the key dialog
         <BrowserRouter>
-          <Header /> <UpdateBanner /> <Routes/> <Footer />
+          <Sidebar />           // pages from app/nav.ts; Sign in at the bottom
+          <UpdateBanner /> <AnnouncementBanner /> <BuildNotice /> <PageTip />
+          <Routes/>
+          <PaidLimitNotice /> <AiOffRibbon /> <Footer />
 ```
 
 `ServicesProvider` returns `null` until `auth.ready` resolves. This is deliberate: rendering the
@@ -62,7 +65,8 @@ and flushes on `pagehide` so a half-typed value is never lost.
 
 | Path | Component | Indexed? | Notes |
 |---|---|---|---|
-| `/` | `LibraryPage` | yes | Prompt, your tools, templates by category |
+| `/` | `LibraryPage` | yes | Prompt (with template match), your tools, three featured templates |
+| `/templates` | `TemplatesPage` | **yes** | Every template, search and categories; pre-rendered |
 | `/new` | `WorkshopPage` | no | Accepts `{ prompt, lesson, lessonLink }` in router state |
 | `/t/:id` | `ToolPage` | no | Run full size, export, delete, publish, ratings |
 | `/t/:id/edit` | `WorkshopPage` | no | |
@@ -70,10 +74,17 @@ and flushes on `pagehide` so a half-typed value is never lost.
 | `/practice/:slug` | `PracticePage` | **yes** | Public SEO page per built-in tool; pre-rendered |
 | `/calendar` | `CalendarPage` | no | Week/month, planner chat, routines below |
 | `/today` | → `/calendar` | — | Permanent redirect |
-| `/routines/:id` · `…/play` | `RoutinePage` / `PlayRoutinePage` | no | |
+| `/routines/:id` · `…/play` | `RoutinePage` / `PlayRoutinePage` | no | Play runs the drill timer (`services/drill-timer.ts`) |
+| `/shared/:shareId` | `SharedRoutinePage` | no | A routine a teacher shared by link |
+| `/live` · `/live/:roomId` | `LivePage` / `LiveRoomPage` | no | Live lessons |
+| `/audio` | `AudioPracticePage` | no | Behind the `audio` feature flag |
 | `/lessons` · `/lessons/new` · `/lessons/:id` | lesson pages | no | |
 | `/community` · `/community/:publishedId` | community pages | **yes** | |
-| `/settings` | `SettingsPage` | no | |
+| `/settings` | `SettingsPage` | no | `#billing` opens Plan & billing (`Credits.tsx`) |
+| `/guides` · `/guides/:slug` | `GuidesPage` / `GuidePage` | **yes** | `/start` redirects here |
+| `/feedback` | `FeedbackPage` | no | |
+| `/discover`, `/u/:username`, `/profile`, `/posts/…` | profile pages | no | Behind the `profiles` feature flag |
+| `/history` | → `/` | — | Redirect; builds are reported by `BuildNotice` |
 | `/admin` | `AdminPage` | no | Gated by `useIsAdmin()` |
 | `/dev/models` | `DevModelsPage` | — | **Dev builds only** — lazily imported, excluded from production |
 | `/about` · `/terms` · `/privacy` | static pages | **yes** | |
@@ -89,8 +100,9 @@ restores the home page's tags, so navigating never leaves stale metadata behind.
 
 The prompt box (Enter submits, Shift+Enter newlines) navigates to `/new` with the prompt in router
 state. Shows your tools as `ToolCard`s, the guest→account move banner when relevant, tool-file
-import, and the 17 templates grouped by category — each linking to its public `/practice/:slug`
-page where one exists.
+import, and three featured templates. While the musician types, `template-match.ts` offers a
+template that already does what's asked (a local keyword match, no AI). Every template is on
+`/templates`, each linking to its public `/practice/:slug` page where one exists.
 
 ### `WorkshopPage` — 530 lines, the most complex page
 
