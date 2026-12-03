@@ -219,7 +219,9 @@ export function PrivacyPage() {
         <h2>4. Who else sees it</h2>
         <p>Some services process data for us, only to run Practice Lab:</p>
         <ul>
-          <li><strong>Google:</strong> sign-in, the database, hosting and site analytics.</li>
+          <li><strong>Google:</strong> sign-in, the database, hosting, site analytics, and reCAPTCHA (Firebase App Check), which checks that purchases and AI requests come from the app in a real browser.</li>
+          <li><strong>Stripe:</strong> payments for credit packs. Stripe collects your card details and billing address directly; we never see your card number.</li>
+          <li><strong>Cloudflare:</strong> runs the server that handles free AI, credits and payments.</li>
           <li><strong>OpenRouter</strong> and the AI model providers it routes to: AI requests, as described above.</li>
           <li><strong>Formspree:</strong> feedback messages.</li>
           <li><strong>GitHub:</strong> feedback messages, without your email, as public issues.</li>
@@ -259,7 +261,7 @@ export function PrivacyPage() {
         <h2>7. Cookies and browser storage</h2>
         <p>
           The app uses browser storage for your sign-in state, theme, settings and guest data.
-          Google Analytics may set cookies to measure site usage. Google sign-in may set cookies of its own.
+          Google Analytics may set cookies to measure site usage. Google sign-in, reCAPTCHA and Stripe Checkout may set cookies of their own.
         </p>
       </section>
 
