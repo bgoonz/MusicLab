@@ -1,5 +1,11 @@
 # Pending work: where each attempt lives
 
+> **History (checked 3 December 2026).** Everything below landed on `main` on 1 December as `80a9bbc`
+> ("Merge branch 'land-put-together'"), so the branches and the landing steps are only a record now.
+> Still current: the [numbered decisions](#decisions-answered-1-december), which other docs cite, with
+> later changes noted in the table, and the [setup by hand](#setup-these-need-by-hand), with what's done
+> marked. Where things stand now is in the [session handoff](../session-handoff.md).
+
 **Read this first when picking the roadmap back up.** On 1 December 2026 every unfinished item in the [roadmap](../roadmap.md) was attempted, one branch per phase (plus the live-lessons prototype and two backlog items). A second pass the same day built every follow-up that didn't need a product decision. **`put-together` merges all of it into one branch.** Nothing is merged into `main`. This page covers:
 
 - what each branch contains and how far it was checked;
@@ -191,7 +197,7 @@ Answered by Bryan on 1 December and built on `decisions-1-dec` (now in `put-toge
 
 | # | Decision | Answer | What was done |
 |---|---|---|---|
-| 1 | Header navigation | Keep all ten; show the main ones, with a hamburger "All" menu | Header: Library, Calendar, Lessons, Community, New tool (and Admin). "☰ All" lists every page by group; on phones the menu is the grouped list. `App.tsx` |
+| 1 | Header navigation (superseded by 24) | Keep all ten; show the main ones, with a hamburger "All" menu | Header: Library, Calendar, Lessons, Community, New tool (and Admin). "☰ All" lists every page by group; on phones the menu is the grouped list. `App.tsx` |
 | 2 | Demo on About | Claude's call | A live, working tool (the Interval Ear Trainer) on the About page: it shows the product better than a video and never goes stale. `AboutPage.tsx` |
 | 3 | Instrument and level lists | Keep | No change |
 | 4 | Post ratings | 10-point, like tools | Posts use the tools' ratings and reviews (key `post:<id>`); likes are gone from the page |
@@ -201,12 +207,12 @@ Answered by Bryan on 1 December and built on `decisions-1-dec` (now in `put-toge
 | 8 | Completion codes | Yes: time spent | Worker-signed codes capped at real elapsed time; recaps carry them; the teacher's page verifies them. Needs the `PRACTICE_CODE_SECRET` secret |
 | 9 | Live transcripts | 30 days; encourage saving as a lesson | `expiresAt` on rooms and transcript lines; the pages say so and nudge saving to Lessons. Needs the TTL policies below. Recording consent: a banner (unchanged) |
 | 10 | Live practice room | Not now (unless it's the lesson room, which it isn't) | Not built |
-| 11 | Credit packs | Never expire; 40% instead of 100% | `CREDIT_PACKS`: $5 → $3.57, $10 → $7.14, $25 → $17.86 of AI |
+| 11 | Credit packs | Never expire; 40% instead of 100% | `CREDIT_PACKS`: $5 → $3.57, $10 → $7.14, $25 → $17.86 of AI. **Changed 2 December:** credits are shown as credits, 1 per cent a pack costs ($5 = 500), never as dollars of AI ([credits.md](../features/credits.md)) |
 | 12 | Subscriptions | After credit packs | Not built |
-| 13 | Credit terms | Refund on request; refund what's left on deletion | `POST /free/credits/refund` sets unused credit aside and records `refund_requests`; you refund in Stripe within 10 days. Terms updated |
+| 13 | Credit terms | Refund on request; refund what's left on deletion | `POST /free/credits/refund` sets unused credit aside and records `refund_requests`; you refund in Stripe within 10 days. Terms updated. **Changed 2 December:** refunds are automatic, tax included; Stripe failures fall back to `refund_requests` |
 | 14 | Own key and credits | Own key first; explain it clearly | Already the order; Settings now explains it step by step, with the 40% markup |
 | 15 | Going live | App Check first; Stripe Tax | Both built, switched by `APP_CHECK` and `STRIPE_TAX`; setup in [credits.md](../features/credits.md) |
-| 16 | Free budget | $100 if it's for everyone | It's one budget for all free accounts: `MONTHLY_CAP_USD = "100"` |
+| 16 | Free budget | $100 if it's for everyone | It's one budget for all free accounts: `MONTHLY_CAP_USD = "100"`. **Changed 2 December:** $10 at launch and $10 a month, on its own OpenRouter key ([credits.md](../features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026)) |
 | 17 | Group lessons | Not now | Not built |
 | 18 | TURN relay | Yes, Bryan creates the key | Steps below |
 | 19 | Merging | Claude's call | All at once through `put-together` (see [Start here](#start-here-put-together)) |
@@ -218,16 +224,21 @@ Answered by Bryan on 1 December and built on `decisions-1-dec` (now in `put-toge
 
 ### Setup these need (by hand)
 
-- **TURN key (18):** Cloudflare dashboard → Realtime → TURN → Create key. Then `npx wrangler@4 secret put TURN_KEY_ID` and `npx wrangler@4 secret put TURN_KEY_API_TOKEN` in `apps/worker`.
-- **Completion codes (8):** `npx wrangler@4 secret put PRACTICE_CODE_SECRET` with a long random string (`openssl rand -base64 32`).
-- **Transcript expiry (9):** turn on Firestore TTL for both collection groups:
+Status as of 3 December, from the session handoff. Ask the person before marking any of the unknowns done.
+
+- **Open. TURN key (18):** Cloudflare dashboard → Realtime → TURN → Create key. Then `npx wrangler@4 secret put TURN_KEY_ID` and `npx wrangler@4 secret put TURN_KEY_API_TOKEN` in `apps/worker`.
+- **Not recorded whether it's set. Completion codes (8):** `npx wrangler@4 secret put PRACTICE_CODE_SECRET` with a long random string (`openssl rand -base64 32`).
+- **Open. Transcript expiry (9):** turn on Firestore TTL. The handoff's open task 2 has the current command, which also covers `signals`:
   `gcloud firestore fields ttls update expiresAt --collection-group=liveLessons --enable-ttl --project=practice-lab-dev-9d0aa3`
   `gcloud firestore fields ttls update expiresAt --collection-group=transcript --enable-ttl --project=practice-lab-dev-9d0aa3`
-- **D1 migration 0006 (13):** `npx wrangler@4 d1 migrations apply practice-lab-free --remote`.
-- **Before `BILLING_LIVE` (15):** turn on Stripe Tax and add registrations; set up App Check ([credits.md](../features/credits.md)) and switch `APP_CHECK` on.
-- **Moderation model (7):** pick the cheapest suitable model on OpenRouter's price-sorted list and set `MODERATION_MODEL`.
+- **Done** (migrations applied through 0010). **D1 migration 0006 (13):** `npx wrangler@4 d1 migrations apply practice-lab-free --remote`.
+- **Done 2 December** (Stripe Tax with a New Jersey registration, App Check on, `BILLING_LIVE` on). **Before `BILLING_LIVE` (15):** turn on Stripe Tax and add registrations; set up App Check ([credits.md](../features/credits.md)) and switch `APP_CHECK` on.
+- **Not set:** `MODERATION_MODEL` is commented out in `apps/worker/wrangler.toml`, so the default (the assists model on low effort) is used. **Moderation model (7):** pick the cheapest suitable model on OpenRouter's price-sorted list and set `MODERATION_MODEL`.
 
-## Landing the work
+## Landing the work (done 1 December)
+
+Kept as a record; `put-together` was landed through `land-put-together` (`80a9bbc`).
+
 
 1. Check out `put-together` (or a single branch), and run `npm install` then `npm run check`. Fix type errors and failing tests, and try the new pages with `npm run dev`.
 2. Deploy what it needs:
