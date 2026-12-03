@@ -43,6 +43,11 @@ back. This is also X10 and C11, and phase 16's host page already does it.
 - **Proposal:** `lab.media.markers` (`[{ id, time, name }]`), `addMarker`, `removeMarker`,
   `loopBetween(markerA, markerB)`, and named sections that are saved **with the recording**, as phase
   16 decided, so they follow it into any tool. The same for `lab.video` (saved per video).
+- **Built 3 December (`ec388cc`, not deployed):** `markers`, `addMarker`, `removeMarker`, `renameMarker`,
+  `loopBetween(a, b?)` and `set({ markers })` on both. Saved on the device: a file by its name, size and
+  length, a video by its site and id. The app's media panel shows them on the waveform and the video panel
+  lists them, with add, jump and loop buttons. Transcribe by Ear uses them for its phrases. **Still open:**
+  carrying them into the saved audio library (3) when it's built.
 - **Layer:** host player plus SDK.
 
 ### 3. A saved audio library (roadmap phase 16)

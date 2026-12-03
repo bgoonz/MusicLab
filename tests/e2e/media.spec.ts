@@ -190,8 +190,110 @@ test("the transcribing template marks a phrase and loops it slowed down", async 
   await frame.getByRole("button", { name: "Add marker" }).click();
   await expect(frame.locator("#markers li")).toHaveCount(1);
   await frame.locator("#markers button.phrase").first().click();
-  await expect(frame.locator("#status")).toContainText("Looping phrase 1 at 75%");
+  await expect(frame.locator("#status")).toContainText("Looping Phrase 1 at 75%");
   await expect(panel.getByLabel("Speed")).toHaveValue("0.75");
+  // The phrase runs from its marker to the end of the file (there's no next marker).
+  await expect.poll(() => toolRealm(page).evaluate("[lab.media.state.start, lab.media.state.loop]")).toEqual([1.2, true]);
+});
+
+test("markers belong to the recording: a tool adds them, the panel shows, renames and loops them, and another tool sees them", async ({ page }) => {
+  const wav = readFileSync(fileURLToPath(new URL("../../.cache/test-audio/a4-bursts.wav", import.meta.url)));
+  const frame = await openTemplate(page, "transcribe-helper");
+  await frame.getByRole("button", { name: "Open a recording" }).click();
+  const panel = page.getByTestId("media-panel");
+  await panel.getByTestId("media-panel-file").setInputFiles({ name: "tune.wav", mimeType: "audio/wav", buffer: wav });
+  await expect(frame.locator("#file")).toHaveText("tune.wav");
+  const markers = panel.getByTestId("markers");
+  await expect(markers).toContainText("Mark the intro");
+
+  await toolRealm(page).evaluate("lab.media.seek(1)");
+  await frame.getByRole("button", { name: "Add marker" }).click();
+  await toolRealm(page).evaluate('lab.media.addMarker("Ending", 3)');
+  await expect(panel.getByTestId("marker-tick")).toHaveCount(2);
+  await expect(markers.getByRole("button", { name: /^Jump to Phrase 1 at 0:01\.0/ })).toBeVisible();
+  await expect(frame.locator("#markers li")).toHaveCount(2);
+
+  // Renamed in the panel; the tool hears it.
+  await markers.getByRole("button", { name: "Rename Phrase 1" }).click();
+  await markers.getByLabel("New name for Phrase 1").fill("Head");
+  await markers.getByLabel("New name for Phrase 1").press("Enter");
+  await expect(frame.getByLabel("Name of phrase 1")).toHaveValue("Head");
+
+  // The panel's Loop button loops from one marker to the next.
+  await markers.getByRole("button", { name: "Loop Head to Ending" }).click();
+  await expect(panel).toContainText("0:01.0 – 0:03.0");
+  await expect.poll(() => toolRealm(page).evaluate("[lab.media.state.start, lab.media.state.end, lab.media.state.loop]")).toEqual([1, 3, true]);
+  await toolRealm(page).evaluate("lab.media.pause()");
+  // A tool's named loop, by marker name, to the end of the file.
+  await toolRealm(page).evaluate('lab.media.loopBetween("ending")');
+  await expect.poll(() => toolRealm(page).evaluate("lab.media.state.start")).toBe(3);
+  await expect.poll(() => toolRealm(page).evaluate("lab.media.state.end - lab.media.state.duration")).toBeCloseTo(0, 2);
+  // Jumping goes to the marker.
+  await markers.getByRole("button", { name: /^Jump to Head/ }).click();
+  await expect.poll(() => toolRealm(page).evaluate("lab.media.state.time")).toBeCloseTo(1, 1);
+
+  // Another tool opening the same file finds the markers there.
+  const other = await openTemplate(page, "media-speed-trainer");
+  await other.getByRole("button", { name: "Open a file" }).click();
+  await page.getByTestId("media-panel").getByTestId("media-panel-file").setInputFiles({ name: "tune.wav", mimeType: "audio/wav", buffer: wav });
+  await expect.poll(() => toolRealm(page).evaluate("lab.media.markers.map((m) => [m.name, m.time])")).toEqual([["Head", 1], ["Ending", 3]]);
+  // One batched request replaces them all; removing works by name.
+  await toolRealm(page).evaluate('lab.media.set({ markers: [{ time: 0.5, name: "Count-in" }, { time: 2, name: "B" }] })');
+  await expect(page.getByTestId("marker-tick")).toHaveCount(2);
+  await toolRealm(page).evaluate('lab.media.removeMarker("B")');
+  await expect.poll(() => toolRealm(page).evaluate("lab.media.markers.map((m) => m.name)")).toEqual(["Count-in"]);
+  // A different file has its own (none).
+  await page.getByTestId("media-panel").getByTestId("media-panel-file").setInputFiles({ name: "other.wav", mimeType: "audio/wav", buffer: wav });
+  await expect.poll(() => toolRealm(page).evaluate("lab.media.state.name")).toBe("other.wav");
+  await expect.poll(() => toolRealm(page).evaluate("lab.media.markers.length")).toBe(0);
+});
+
+test("video markers are kept per video, set before loading, and loop through the site's player", async ({ page }) => {
+  await page.route("https://www.tiktok.com/player/v1/**", (route) => route.fulfill({ contentType: "text/html", body: TIKTOK_PLAYER }));
+  const link = "https://www.tiktok.com/@scout2015/video/6718335390845095173";
+  let frame = await openTemplate(page, "video-loop-practice");
+  await frame.getByLabel("Video link").fill(link);
+  await frame.getByRole("button", { name: "Show video" }).click();
+  const panel = page.getByTestId("video-panel");
+  await expect(page.getByRole("button", { name: "Load TikTok video" })).toBeVisible();
+
+  // Markers can be set up before the musician loads the player (one batched request).
+  await toolRealm(page).evaluate('lab.video.set({ markers: [{ time: 10, name: "Chorus" }, { time: 2, name: "Riff" }] })');
+  const markers = panel.getByTestId("markers");
+  await expect(markers.getByRole("button", { name: /^Jump to Riff/ })).toBeDisabled();
+  await expect.poll(() => toolRealm(page).evaluate("lab.video.markers.map((m) => m.name)")).toEqual(["Riff", "Chorus"]);
+
+  await page.getByRole("button", { name: "Load TikTok video" }).click();
+  const player = page.frameLocator('iframe[title="TikTok practice video"]');
+  await player.frameLocator('iframe[title="TikTok video"]').getByRole("button", { name: "Play" }).click();
+  await expect(player.locator("#status")).toHaveText("");
+  const tiktok = page.frames().find((f) => f.url().startsWith("https://www.tiktok.com/player/v1/"))!;
+
+  // The panel's Loop: Riff to Chorus, then play from Riff.
+  await markers.getByRole("button", { name: "Loop Riff to Chorus" }).click();
+  await expect(player.getByLabel("Start (s)")).toHaveValue("2");
+  await expect(player.getByLabel("End (s)")).toHaveValue("10");
+  await expect.poll(() => tiktok.evaluate("window.calls.filter(([type]) => type === 'seekTo').map(([, v]) => v)")).toContain(2);
+  await expect.poll(() => toolRealm(page).evaluate("[lab.video.state.start, lab.video.state.end, lab.video.state.loop]")).toEqual([2, 10, true]);
+
+  // The tool's named loop from the last marker runs to the end of the video.
+  await toolRealm(page).evaluate('lab.video.loopBetween("Chorus")');
+  await expect(player.getByLabel("Start (s)")).toHaveValue("10");
+  await expect(player.getByLabel("End (s)")).toHaveValue("");
+
+  // Adding in the panel marks where the video is.
+  await tiktok.evaluate("window.setTime(5)");
+  await expect.poll(() => toolRealm(page).evaluate("lab.video.state.time")).toBe(5);
+  await markers.getByRole("button", { name: "Add marker" }).click();
+  await expect.poll(() => toolRealm(page).evaluate("lab.video.markers.map((m) => [m.name, m.time])")).toEqual([["Riff", 2], ["Marker 3", 5], ["Chorus", 10]]);
+  await toolRealm(page).evaluate('lab.video.renameMarker("Marker 3", "Bridge")');
+  await expect(markers.getByRole("button", { name: /^Jump to Bridge/ })).toBeVisible();
+
+  // The same video, opened again later, still has them.
+  frame = await openTemplate(page, "video-loop-practice");
+  await frame.getByLabel("Video link").fill(link);
+  await frame.getByRole("button", { name: "Show video" }).click();
+  await expect.poll(() => toolRealm(page).evaluate("lab.video.markers.map((m) => m.name)")).toEqual(["Riff", "Bridge", "Chorus"]);
 });
 
 test("<lab-lanes source=\"media\"> follows the musician's file and seeks it on a tap", async ({ page }) => {

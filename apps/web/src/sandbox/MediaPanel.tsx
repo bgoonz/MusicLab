@@ -1,8 +1,10 @@
-import { AUDIO_PEAKS, MEDIA_ACCEPT, MEDIA_TRANSPOSE, type MediaControl, type MediaFocus, type MediaOffer, type MediaState, type MediaTrainer } from "@practice-lab/protocol";
+import { AUDIO_PEAKS, MEDIA_ACCEPT, MEDIA_TRANSPOSE, applyMarkerControl, markerLoop, tidyMarkers, type Marker, type MediaControl, type MediaFocus, type MediaOffer, type MediaState, type MediaTrainer } from "@practice-lab/protocol";
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { clampLoop, formatTime, waveformPeaks } from "../services/takes";
 import { classes } from "../app/classes";
 import { createMediaGraph, type MediaGraph } from "./mediaGraph";
+import { MarkerList, MarkerTicks } from "./MarkerList";
+import { loadMarkers, mediaMarkerKey, newMarkerId, saveMarkers } from "./markerStore";
 import styles from "./ToolFrame.module.css";
 
 const c = classes(styles);
@@ -32,7 +34,7 @@ export function MediaPanel({ offer, mode, commands, onState, onClose }: {
 }) {
   const media = useRef<HTMLVideoElement>(null);
   const graph = useRef<MediaGraph | null>(null);
-  const [file, setFile] = useState<{ url: string; name: string; kind: "audio" | "video" } | null>(null);
+  const [file, setFile] = useState<{ url: string; name: string; size: number; kind: "audio" | "video" } | null>(null);
   const [peaks, setPeaks] = useState<number[]>([]);
   const [duration, setDuration] = useState(0);
   const [time, setTime] = useState(0);
@@ -49,12 +51,15 @@ export function MediaPanel({ offer, mode, commands, onState, onClose }: {
   const [error, setError] = useState("");
   const [hint, setHint] = useState("");
   const [dragging, setDragging] = useState(false);
+  /** Markers on this file, saved on the device under `markerKey` once its length is known. */
+  const [markers, setMarkers] = useState<readonly Marker[]>([]);
+  const markerKey = useRef<string | null>(null);
   const applied = useRef(0);
   const sentPeaks = useRef(false);
   const gapTimer = useRef(0);
   const finishing = useRef(false);
-  const latest = useRef({ file, range, loop, rate, transpose, focus, gap, trainer, mirror, duration, peaks, passes });
-  latest.current = { file, range, loop, rate, transpose, focus, gap, trainer, mirror, duration, peaks, passes };
+  const latest = useRef({ file, range, loop, rate, transpose, focus, gap, trainer, mirror, duration, peaks, passes, markers });
+  latest.current = { file, range, loop, rate, transpose, focus, gap, trainer, mirror, duration, peaks, passes, markers };
   const kind = mode === "audio" ? "audio" : offer.kind ?? "any";
 
   const state = (): MediaState => {
@@ -66,6 +71,7 @@ export function MediaPanel({ offer, mode, commands, onState, onClose }: {
       duration: d, time: Math.min(86_400, el?.currentTime ?? 0), playing: Boolean(el && !el.paused),
       rate: l.rate, start: l.range?.start ?? 0, end: l.range?.end ?? d, loop: l.loop,
       kind: l.file?.kind ?? "none", transpose: l.transpose, focus: l.focus, gap: l.gap, trainer: l.trainer, mirror: l.mirror, passes: l.passes,
+      markers: [...l.markers],
     };
     if (!sentPeaks.current && l.peaks.length) {
       sentPeaks.current = true;
@@ -92,7 +98,9 @@ export function MediaPanel({ offer, mode, commands, onState, onClose }: {
       setError("This tool plays audio files. Try an MP3, M4A, WAV or OGG.");
       return;
     }
-    setFile({ url: URL.createObjectURL(chosen), name: chosen.name.slice(0, 200), kind: isVideo ? "video" : "audio" });
+    setFile({ url: URL.createObjectURL(chosen), name: chosen.name.slice(0, 200), size: chosen.size, kind: isVideo ? "video" : "audio" });
+    markerKey.current = null;
+    setMarkers([]);
     setDuration(0);
     setPeaks([]);
     setPasses(0);
@@ -114,6 +122,11 @@ export function MediaPanel({ offer, mode, commands, onState, onClose }: {
     if (!el) return;
     const d = Number.isFinite(el.duration) ? el.duration : 0;
     setDuration(d);
+    const f = latest.current.file;
+    if (f && d) {
+      markerKey.current = mediaMarkerKey(f, d);
+      setMarkers(tidyMarkers(loadMarkers(markerKey.current), d));
+    }
     // An .mp4 with no picture is a recording.
     if (latest.current.file?.kind === "video" && el.videoWidth === 0) setFile((f) => (f ? { ...f, kind: "audio" } : f));
     if (offer.start !== undefined || offer.end !== undefined) setRange(clampLoop(offer.start ?? 0, offer.end ?? d, d));
@@ -143,6 +156,26 @@ export function MediaPanel({ offer, mode, commands, onState, onClose }: {
       setError("This browser can't transpose or filter this file.");
     }
   }, [transpose, focus, file]);
+
+  function changeMarkers(next: readonly Marker[]) {
+    setMarkers(next);
+    if (markerKey.current) saveMarkers(markerKey.current, next);
+  }
+
+  /** Loop the passage between two markers (or times) and go to its start. */
+  function loopBetween(from: string | number, to: string | number | null, marks: readonly Marker[], play: boolean) {
+    const el = media.current;
+    const d = latest.current.duration || el?.duration || 0;
+    const passage = markerLoop(marks, from, to, d);
+    if (!el || !passage) return;
+    setRange(clampLoop(passage.start, passage.end, d));
+    setLoop(true);
+    if (play) playFrom(passage.start);
+    else {
+      el.currentTime = passage.start;
+      setTime(passage.start);
+    }
+  }
 
   function playFrom(start: number) {
     const el = media.current;
@@ -178,7 +211,7 @@ export function MediaPanel({ offer, mode, commands, onState, onClose }: {
   }
 
   // Tell the tool when anything changes, and the position about ten times a second while playing.
-  useEffect(() => { report(); }, [file, duration, peaks, range, loop, rate, playing, transpose, focus, gap, trainer, mirror, passes]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { report(); }, [file, duration, peaks, range, loop, rate, playing, transpose, focus, gap, trainer, mirror, passes, markers]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!playing) return;
     const timer = setInterval(() => {
@@ -194,6 +227,8 @@ export function MediaPanel({ offer, mode, commands, onState, onClose }: {
   // Commands from the tool.
   useEffect(() => {
     const el = media.current;
+    // Marker commands in one batch see each other (an add, then a loop to it).
+    let marks = latest.current.markers;
     for (const { id, command } of commands) {
       if (id <= applied.current) continue;
       applied.current = id;
@@ -218,8 +253,15 @@ export function MediaPanel({ offer, mode, commands, onState, onClose }: {
           if (command.trainer) setRate(command.trainer.from);
           break;
         case "mirror": setMirror(command.mirror); break;
+        case "marker-add":
+        case "marker-remove":
+        case "marker-rename":
+          marks = applyMarkerControl(marks, command, d);
+          break;
+        case "loop-between": loopBetween(command.from, command.to, marks, false); break;
         case "set": {
-          const { start, end, loop: l, rate: rt, transpose: t, focus: f, gap: g, trainer: tr, mirror: m } = command.settings;
+          const { start, end, loop: l, rate: rt, transpose: t, focus: f, gap: g, trainer: tr, mirror: m, markers: mk } = command.settings;
+          if (mk !== undefined) marks = tidyMarkers(mk, d);
           if (start !== undefined || end !== undefined) setRange(clampLoop(start ?? r?.start ?? 0, end ?? r?.end ?? d, d));
           if (l !== undefined) setLoop(l);
           if (t !== undefined) setTranspose(t);
@@ -233,6 +275,7 @@ export function MediaPanel({ offer, mode, commands, onState, onClose }: {
         }
       }
     }
+    if (marks !== latest.current.markers) changeMarkers(marks);
   }, [commands, file]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function mark(edge: "start" | "end") {
@@ -285,7 +328,7 @@ export function MediaPanel({ offer, mode, commands, onState, onClose }: {
             onPlay={() => { setPlaying(true); setHint(""); }}
             onPause={() => setPlaying(false)}
             onEnded={() => { setPlaying(false); if (!latest.current.range || latest.current.range.end >= latest.current.duration - 0.05) finishPass(); }}
-            onSeeked={() => setTime(media.current?.currentTime ?? 0)}
+            onSeeked={() => { setTime(media.current?.currentTime ?? 0); report(); }}
             onError={() => setError(`This browser can't play that file. Try ${kind === "audio" ? "an MP3, M4A, WAV or OGG" : "an MP3, M4A, WAV, MP4 or WebM"}.`)}
           />
           {duration > 0 && (
@@ -313,6 +356,7 @@ export function MediaPanel({ offer, mode, commands, onState, onClose }: {
               <svg viewBox={`0 0 ${Math.max(1, peaks.length)} 100`} preserveAspectRatio="none" aria-hidden="true">
                 {peaks.map((p, i) => <rect key={i} x={i + 0.15} width={0.7} y={50 - p * 48} height={Math.max(1, p * 96)} />)}
               </svg>
+              <MarkerTicks markers={markers} duration={duration} />
               {range && <span className={c("media-range")} style={{ left: `${percent(range.start)}%`, width: `${percent(range.end - range.start)}%` }} />}
               <span className={c("media-head")} style={{ left: `${percent(time)}%` }} />
             </div>
@@ -362,6 +406,24 @@ export function MediaPanel({ offer, mode, commands, onState, onClose }: {
               </span>
             )}
           </div>
+          {duration > 0 && (
+            <MarkerList
+              markers={markers}
+              onAdd={() => {
+                const at = Math.min(duration, media.current?.currentTime ?? time);
+                changeMarkers(applyMarkerControl(markers, { action: "marker-add", marker: { id: newMarkerId(), time: at, name: `Marker ${markers.length + 1}` } }, duration));
+              }}
+              onJump={(m) => {
+                const el = media.current;
+                if (!el) return;
+                el.currentTime = m.time;
+                setTime(m.time);
+              }}
+              onLoop={(m) => loopBetween(m.id, null, markers, true)}
+              onRename={(m, name) => changeMarkers(applyMarkerControl(markers, { action: "marker-rename", marker: m.id, name }))}
+              onRemove={(m) => changeMarkers(applyMarkerControl(markers, { action: "marker-remove", marker: m.id }))}
+            />
+          )}
         </>
       )}
     </section>

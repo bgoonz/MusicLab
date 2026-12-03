@@ -1,4 +1,4 @@
-import type { VideoState } from "@practice-lab/protocol";
+import type { VideoPlayback } from "@practice-lab/protocol";
 import { connectBridge } from "./players/bridge";
 import { readVideo } from "./players/loop";
 
@@ -13,7 +13,7 @@ if (!video || video.source.provider !== "instagram") {
   status.textContent = "This Instagram post is invalid.";
 } else {
   let loaded = false;
-  const state = (): VideoState => ({
+  const state = (): VideoPlayback => ({
     provider: "instagram", loaded, playing: false, time: 0, duration: 0, rate: 1,
     start: 0, end: null, loop: false, gap: 0, passes: 0,
   });

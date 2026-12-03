@@ -1,4 +1,4 @@
-import { VideoSchema, VIDEO_PROVIDER_NAMES, type Video, type VideoControl, type VideoProvider, type VideoState } from "@practice-lab/protocol";
+import { VideoSchema, VIDEO_PROVIDER_NAMES, type Video, type VideoPlayback, type VideoPlayerControl, type VideoProvider } from "@practice-lab/protocol";
 import { connectBridge } from "./bridge";
 import "../youtube.css";
 
@@ -72,7 +72,7 @@ export function createLoopPlayer(provider: VideoProvider, video: Video) {
     report();
   };
 
-  function state(): VideoState {
+  function state(): VideoPlayback {
     const duration = player?.duration() ?? 0;
     return {
       provider, loaded: Boolean(player), playing,
@@ -137,7 +137,7 @@ export function createLoopPlayer(provider: VideoProvider, video: Video) {
     report();
   }
 
-  function apply(command: VideoControl) {
+  function apply(command: VideoPlayerControl) {
     if (!player) return;
     const time = player.time();
     switch (command.action) {
