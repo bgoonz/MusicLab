@@ -101,6 +101,27 @@ test("changing a template saves your own copy, and the model is remembered", asy
   await expect(page.getByTestId("ai-model")).toHaveValue("anthropic/claude-haiku-5.5");
 });
 
+test("a tall Workshop preview scrolls with the desktop page", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 850 });
+  await page.goto("/templates/improv-jam-tracks/edit");
+  const tool = toolFrame(page);
+  await tool.getByLabel("Show the scale on").selectOption("fretboard");
+  await expect(tool.locator("lab-fretboard")).toBeVisible();
+
+  const verticalOverflow = () => tool.locator("html").evaluate((el) => el.scrollHeight - el.clientHeight);
+  await expect.poll(verticalOverflow).toBeLessThanOrEqual(1);
+
+  await page.getByTestId("show-code").click();
+  await expect(page.getByTestId("source")).toBeVisible();
+  await expect.poll(verticalOverflow).toBeLessThanOrEqual(1);
+
+  const pentatonic = tool.getByRole("checkbox", { name: "Simpler scale (pentatonic)" });
+  await pentatonic.check();
+  await expect(pentatonic).toBeChecked();
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  expect(await tool.locator("html").evaluate((el) => el.scrollTop)).toBe(0);
+});
+
 test("a key entered in the browser is stored encrypted and used directly with OpenRouter", async ({ page }) => {
   await mockServer(page, false);
   const TEST_KEY = "sk-or-v1-test-0123456789abcdef";

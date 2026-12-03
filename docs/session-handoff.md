@@ -61,7 +61,6 @@ _Last updated: 3 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Bryan / Mac, Codex desktop: make the Workshop preview fit tall tools on desktop; add a browser regression check.
 
 
 
@@ -171,6 +170,14 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 3 December 2026 · Bryan / Mac, Codex desktop (Workshop preview height)
+
+- Running Workshop previews now use the same content height as full tool pages. The desktop jam-track
+  test checks the frame with the code editor open and closed, and reaches the lower controls via the
+  page scroll.
+- Passed typecheck, 505 unit tests, 77 Worker tests, and 30 Workshop, media, mobile and sandbox browser
+  tests. The full browser suite was not run. Not deployed.
 
 ### 3 December 2026 · Bryan / Mac, desktop app (coordinator: ship group F)
 

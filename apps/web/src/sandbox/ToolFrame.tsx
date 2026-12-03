@@ -81,7 +81,7 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
   const [failure, setFailure] = useState<{ status: SandboxStatus; reason?: string } | null>(null);
   const [listening, setListening] = useState<Record<InputSource, boolean>>({ microphone: false, midi: false });
   const [askingMic, setAskingMic] = useState(false);
-  // The tool's content height. On phones the stage grows to it so the page, not the frame, scrolls.
+  // Full tool stages use the reported height so scrolling stays on the page.
   const [contentHeight, setContentHeight] = useState<number | null>(null);
   // lab.video / lab.youtube: the video the tool offered, and its commands in order.
   const [video, setVideo] = useState<Video | null>(null);

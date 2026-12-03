@@ -73,6 +73,7 @@ export function WorkshopPage() {
   const run = useToolRun();
   const { tool, running, runKey, statusLabel, logs, errorLines, onEvent } = run;
   const { start: startTool, clear: clearTool } = run;
+  const previewing = tool && running;
 
   const startRun = useCallback((next: Tool) => {
     setParseError("");
@@ -241,8 +242,8 @@ export function WorkshopPage() {
       )}
 
       {tool?.manifest.excerpt && <ExcerptPicker toolKey={`workshop:${tool.manifest.id}`} onChange={setExcerpt} />}
-      <div className={c(`pg-stage${showCode ? "" : " tall"}`)}>
-        {tool && running ? (
+      <div className={c("tool-stage", "pg-stage", !previewing && "idle", !previewing && !showCode && "tall")}>
+        {previewing ? (
           <ToolFrame key={runKey} tool={tool} theme={theme} progress={progress} onEvent={onEvent} excerpt={tool.manifest.excerpt ? excerpt : null} />
         ) : (
           <div className={c("pg-stopped")}>
