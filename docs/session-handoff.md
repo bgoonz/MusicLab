@@ -59,8 +59,6 @@ _Last updated: 3 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Bryan / Mac, desktop app (autonomous tasks): group B of [autonomous tasks](plans/autonomous-tasks.md):
-  routine Play scroll, mic purpose line, `window.confirm` → `useConfirm`, e2e port constants, template speed presets.
 
 
 
@@ -95,8 +93,8 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 9. **Close PR #13 on GitHub** (https://github.com/bgoonz/MusicLab/pull/13) as superseded: its fixes are on
    `main` as `7f6ab35` and live (`gh` isn't signed in on this Mac).
 10. **Drill timer on a real phone:** checked live at 375 px in the browser pane (reads fine); not yet on a device.
-11. **Apple report fixes:** all eight are live (3 December). Still open from the report: the six larger bets
-   (see [proposals](proposals/README.md)), and a mic permission sentence before the browser prompt (fix 8).
+11. **Apple report fixes:** all eight are live (3 December), and fix 8's mic purpose line is built (`5b5d7e7`,
+   not deployed). Still open from the report: the six larger bets (see [proposals](proposals/README.md)).
 
 ## Decisions and gotchas
 
@@ -113,6 +111,11 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 - **Settings › Plan & billing** (`/settings#billing`) is its own view and holds everything about paying; the
   free-plan explanation lives there, not on the Library.
 
+- **E2E beside another session:** `E2E_APP_PORT=5273 E2E_SANDBOX_PORT=5274 npx playwright test --output <yours>`
+  starts its own servers (sandbox built into `apps/sandbox/dist-e2e-<port>`, Vite locks bypassed), so it
+  doesn't share `test-results/` or the dev servers. `App.tsx` gained `ScrollToTop` (`da4d661`): the page help
+  branch also edits `App.tsx`, so expect a small merge there.
+
 ## Working rules
 
 - Never open `.env`, `apps/web/.env.local` or `apps/worker/.dev.vars`, and never handle the person's keys,
@@ -128,6 +131,36 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 3 December 2026 · Bryan / Mac, desktop app (autonomous tasks)
+
+- New [autonomous tasks](plans/autonomous-tasks.md): 25 tasks a session can do without the person, by risk.
+  Groups A and B are done; C (SDK-only features), D (templates) and E (hardening) are open.
+- **A, docs** (`d71abd1`, `72295da`, `8f73ed6`, `3c8f06b`): proposals mark the Apple fixes and 3 December SDK
+  work as shipped; pending-work-branches is marked as history with superseded decisions noted; architecture
+  docs 01, 02, 06–10 match the code (repository map, routes, shell, D1 tables, Worker secrets, counts);
+  roadmap statuses as of 3 December.
+- **B, app and tests:** `da4d661` a page opened by a link starts at the top (routine Play on a phone kept the
+  Calendar's scroll; `ScrollToTop` in `App.tsx`); `5b5d7e7` while the browser asks for the mic, a line above the
+  tool says why (`MIC_PURPOSE`, only when not already allowed); `1cd5d30` the last 14 `window.confirm` use
+  `useConfirm` (new `tone: "primary"` for Publish, Start recording, Lift); `06b6cb2` e2e on spare ports
+  (`tests/e2e/origins.ts`, see gotcha); `51d540b` + `269425a` practice speed 50/70/85/100 % in Rhythm Reading
+  and Chord Chart Play-Along.
+- Checks: typecheck, 405 unit (the root `npx vitest run` includes the Worker's 70), 70 Worker on their own,
+  full Playwright on ports 5273/5274: 166 passed, 1 skipped. The scroll test fails without its fix.
+  Not checked: the post, live-recording and admin dialogs (need Firebase or two people); anything on a real
+  phone; nobody has played Rhythm Reading at half speed by ear. **Not deployed or pushed.**
+- `0ef8cf7` committed a stale copy of this file by mistake (a script emptied it mid-edit); the next commit
+  restores it, and the other sessions' uncommitted lines were put back from git's copy (`79ddb2c`).
+
+### 3 December 2026 · Bryan / Mac, Codex desktop (interview guide)
+
+- Added the [Practice Lab Music interview guide](practice-lab-music-interview-guide.pdf) and linked it from
+  the docs index. It traces the app, sandbox, AI, data, live lessons, services, payments and policies, with
+  interview questions and a hands-on study plan.
+- Confirmed the public Terms, Privacy and app deploy metadata. Rendered and inspected all 22 PDF pages and
+  checked internal navigation and repo paths. Typecheck, 405 app unit, 70 Worker and 18 targeted browser
+  tests passed. Guide only. Existing production TTL, live call and TURN checks remain open.
 
 ### 3 December 2026 · Bryan / Mac, Codex desktop (exposure research)
 
@@ -378,6 +411,8 @@ model told what the SDK offers; templates for the new features.
 
 ### 2 December 2026 · Bryan / Mac, desktop app (sidebar session)
 
+- 3 December: the More button now closes More on its own pages too (it used to stay open there); arriving on
+  one of its pages still opens it. Not deployed.
 - Sidebar: only Library and Community are always shown; Templates, Calendar and Lessons moved under More.
   Commit `4de34d2`.
 - Page tips: the full-width bar is now a "?" in each page's top-right corner; hover shows the tip, click pins
