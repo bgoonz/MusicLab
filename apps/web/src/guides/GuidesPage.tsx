@@ -1,35 +1,63 @@
 import { Link, useParams } from "react-router";
 import { usePageMeta } from "../app/page-meta";
 import { classes } from "../app/classes";
-import { HowItFits } from "../app/StartPage";
-import { GUIDES, guideBySlug } from "./guides";
+import { Icon } from "../app/icons";
+import { GoodToKnow, HowItFits } from "../app/StartPage";
+import { useAiOff } from "../app/settings";
+import { GUIDES, guideBySlug, type Guide } from "./guides";
+import styles from "./GuidesPage.module.css";
 
-const c = classes();
+const c = classes(styles);
 
-/** /guides: how the site fits together, then every guide, musicians first. */
+function GuideCards({ audience }: { audience: Guide["audience"] }) {
+  return (
+    <ul className={c("guide-list")} data-testid={`guides-${audience}`}>
+      {GUIDES.filter((g) => g.audience === audience).map((guide) => (
+        <li key={guide.slug}>
+          <Link to={`/guides/${guide.slug}`} className={c("guide-card")}>
+            <strong>{guide.title}</strong>
+            <span>{guide.summary}</span>
+            <Icon name="arrow" size={18} />
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** /guides: how the site fits together, the paths through it, then every guide, musicians first. */
 export function GuidesPage() {
+  const aiOff = useAiOff();
   usePageMeta(
     "Guides: how Practice Lab works | Practice Lab",
     "How tools, routines, the calendar, lessons and the community fit together, plus guides to building tools, practicing with routines, turning lessons into plans and where your data goes.",
   );
   return (
-    <main className={c("page guides-page")}>
-      <p className={c("crumbs")}><Link to="/about">About</Link></p>
-      <h1>Guides</h1>
+    <main className={c("page guides")}>
+      <header className={c("head")}>
+        <p className={c("eyebrow")}>Guides</p>
+        <h1>How Practice Lab fits together</h1>
+        <p className={c("lede")}>
+          <strong>Tools</strong> are small practice exercises. A <strong>routine</strong> strings tools together with minutes
+          for each, and the <strong>calendar</strong> plans routines across your week.
+          {aiOff ? " Lessons and the community feed into that plan." : " Lessons, the community and AI all feed into that plan."}
+        </p>
+      </header>
       <HowItFits />
-      {(["musicians", "developers"] as const).map((audience) => (
-        <section key={audience} aria-labelledby={`guides-${audience}`}>
-          <h2 id={`guides-${audience}`}>{audience === "musicians" ? "Guides for musicians" : "For developers"}</h2>
-          <ul data-testid={`guides-${audience}`}>
-            {GUIDES.filter((g) => g.audience === audience).map((guide) => (
-              <li key={guide.slug}>
-                <Link to={`/guides/${guide.slug}`}>{guide.title}</Link>
-                <div className={c("muted small")}>{guide.summary}</div>
-              </li>
-            ))}
-          </ul>
+      <section className={c("section")} aria-labelledby="guides-musicians">
+        <div className={c("section-head")}>
+          <h2 id="guides-musicians">Guides for musicians</h2>
+          <p>Step-by-step help with each part of the site.</p>
+        </div>
+        <GuideCards audience="musicians" />
+      </section>
+      <div className={c("extras")}>
+        <GoodToKnow />
+        <section className={c("dev")} aria-labelledby="guides-developers">
+          <h2 id="guides-developers">For developers</h2>
+          <GuideCards audience="developers" />
         </section>
-      ))}
+      </div>
     </main>
   );
 }

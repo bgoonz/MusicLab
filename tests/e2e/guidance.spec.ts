@@ -16,7 +16,7 @@ test("each page has a tip that explains it and links what it works with", async 
   await page.getByTestId("page-tip-toggle").click();
   await page.getByTestId("page-tip-start").click();
   await expect(page).toHaveURL(/\/guides$/);
-  await expect(page.getByRole("heading", { level: 2, name: "How Practice Lab fits together" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "How Practice Lab fits together" })).toBeVisible();
   await expect(page.getByTestId("workflow-daily")).toBeVisible();
 });
 

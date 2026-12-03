@@ -3,10 +3,24 @@ import { useServices } from "./services";
 import { useAiOff } from "./settings";
 import { useHiddenPaths } from "./features";
 import { workflowsFor } from "./tour";
+import { classes } from "./classes";
+import { Icon, type IconName } from "./icons";
+import styles from "../guides/GuidesPage.module.css";
+
+const c = classes(styles);
+
+const LOOP: { to: string; label: string; text: string; icon: IconName }[] = [
+  { to: "/", label: "Library", text: "Tools to practice with", icon: "library" },
+  { to: "/calendar", label: "Routines", text: "Tools with minutes for each", icon: "timer" },
+  { to: "/calendar", label: "Calendar", text: "Routines on your days", icon: "calendar" },
+  { to: "/calendar", label: "Play", text: "Practice with a timer; it's logged", icon: "play" },
+];
+
+const PATH_ICONS: Record<string, IconName> = { daily: "calendar", lessons: "lessons", make: "build", teach: "live" };
 
 /**
- * How the parts of Practice Lab fit together, as a few workflows that link each page. The top of the
- * Guides page (/guides); /start sends there.
+ * How the parts of Practice Lab fit together: the core loop, then a few paths through the site that
+ * link each page. The top of the Guides page (/guides); /start sends there.
  */
 export function HowItFits() {
   const aiOff = useAiOff();
@@ -15,62 +29,81 @@ export function HowItFits() {
   const workflows = workflowsFor({ aiOff, signedIn: !user.isGuest, hidden });
 
   return (
-    <section className="start-page" id="how-it-fits" aria-labelledby="how-it-fits-title" data-testid="start-page">
-      <header className="start-intro">
-        <h2 id="how-it-fits-title">How Practice Lab fits together</h2>
-        <p className="muted">
-          Everything here builds on one idea: <strong>tools</strong> are small practice exercises, a <strong>routine</strong> strings
-          tools together with minutes for each, and the <strong>calendar</strong> plans routines across your week.
-          {aiOff
-            ? " Lessons and the community feed into that plan."
-            : " Lessons, the community and AI all feed into that plan."}{" "}
-          Pick the path that sounds like you.
-        </p>
-      </header>
-
-      <ol className="start-map" aria-label="The core loop">
-        <li><Link to="/">Library</Link><span className="muted small">tools to practice with</span></li>
-        <li><Link to="/calendar">Routines</Link><span className="muted small">tools + minutes</span></li>
-        <li><Link to="/calendar">Calendar</Link><span className="muted small">routines on your days</span></li>
-        <li><Link to="/calendar">Play</Link><span className="muted small">practice with a timer; it's logged</span></li>
-      </ol>
-
-      <div className="start-workflows">
-        {workflows.map((workflow) => (
-          <section key={workflow.id} className="start-workflow" aria-labelledby={`wf-${workflow.id}`} data-testid={`workflow-${workflow.id}`}>
-            <h2 id={`wf-${workflow.id}`}>{workflow.title}</h2>
-            <p className="muted small">{workflow.forWhom}</p>
-            {workflow.needsAccount && <p className="small">Sign in (top right) to use this: it shares things with other people.</p>}
-            <ol>
-              {workflow.steps.map((step) => (
-                <li key={step.text}>
-                  <Link to={step.to}>{step.label}</Link>
-                  <span> {step.text}</span>
-                  {step.account && user.isGuest && <span className="muted small"> (needs an account)</span>}
-                </li>
-              ))}
-            </ol>
-          </section>
-        ))}
-      </div>
-
-      <section className="start-extras" aria-labelledby="start-extras-title">
-        <h2 id="start-extras-title">Good to know</h2>
-        <ul>
-          <li>
-            Without an account everything is kept in this browser. <strong>Sign in</strong> to keep it in your account, use it on
-            other devices, publish to the community and have live lessons.
-          </li>
-          <li>
-            <Link to="/settings">Settings</Link> apply everywhere: default tempo, sound and clef for tools, the routine timer
-            {aiOff ? "" : ", your instrument for AI"} and the theme.
-          </li>
-          {aiOff
-            ? <li>AI is off. Everything above works without it; turn it back on in <Link to="/settings#ai">Settings</Link> any time.</li>
-            : <li>Rather not use AI? Turn on <Link to="/settings#ai">No AI</Link> and the site works without any AI features.</li>}
-          <li>Each page has a short tip at the top with what it's for and what it works with. You can hide them in Settings.</li>
-        </ul>
+    <div className={c("start-page")} data-testid="start-page">
+      <section className={c("section")} aria-labelledby="loop-title">
+        <div className={c("section-head")}>
+          <h2 id="loop-title">The core loop</h2>
+          <p>Everything else feeds into these four steps.</p>
+        </div>
+        <ol className={c("loop")}>
+          {LOOP.map((step, index) => (
+            <li key={step.label}>
+              <div className={c("loop-top")}>
+                <span className={c("loop-icon")}><Icon name={step.icon} /></span>
+                <span className={c("loop-num")}>0{index + 1}</span>
+              </div>
+              <Link to={step.to}>{step.label}</Link>
+              <span>{step.text}</span>
+            </li>
+          ))}
+        </ol>
       </section>
+
+      <section className={c("section")} aria-labelledby="paths-title">
+        <div className={c("section-head")}>
+          <h2 id="paths-title">Pick your path</h2>
+          <p>Start with the one that sounds like you.</p>
+        </div>
+        <div className={c("paths")}>
+          {workflows.map((workflow) => (
+            <section key={workflow.id} className={c("path")} aria-labelledby={`wf-${workflow.id}`} data-testid={`workflow-${workflow.id}`}>
+              <div className={c("path-head")}>
+                <span className={c("path-icon")}><Icon name={PATH_ICONS[workflow.id] ?? "guides"} /></span>
+                <div>
+                  <h3 id={`wf-${workflow.id}`}>{workflow.title}</h3>
+                  <p>{workflow.forWhom}</p>
+                </div>
+              </div>
+              {workflow.needsAccount && <p className={c("path-note")}>Sign in to use this: it shares things with other people.</p>}
+              <ol className={c("steps")}>
+                {workflow.steps.map((step) => (
+                  <li key={step.text}>
+                    <Link to={step.to}>{step.label}</Link>
+                    <span>
+                      {step.text}
+                      {step.account && user.isGuest && <em> Needs an account.</em>}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+/** Short notes that apply across the site, for the bottom of the Guides page. */
+export function GoodToKnow() {
+  const aiOff = useAiOff();
+  return (
+    <section className={c("notes")} aria-labelledby="notes-title">
+      <h2 id="notes-title">Good to know</h2>
+      <ul>
+        <li>
+          Without an account everything is kept in this browser. <strong>Sign in</strong> to keep it in your account, use it on
+          other devices, publish to the community and have live lessons.
+        </li>
+        <li>
+          <Link to="/settings">Settings</Link> apply everywhere: default tempo, sound and clef for tools, the routine timer
+          {aiOff ? "" : ", your instrument for AI"} and the theme.
+        </li>
+        {aiOff
+          ? <li>AI is off. Everything here works without it; turn it back on in <Link to="/settings#ai">Settings</Link> any time.</li>
+          : <li>Rather not use AI? Turn on <Link to="/settings#ai">No AI</Link> and the site works without any AI features.</li>}
+        <li>The <strong>?</strong> in the top-right corner of each page says what it's for and what it works with. You can turn these off in Settings.</li>
+      </ul>
     </section>
   );
 }
