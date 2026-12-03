@@ -35,12 +35,12 @@ export function Sidebar() {
 
   const main: Item[] = [
     { to: "/", label: "Library", icon: "library", end: true },
-    { to: "/templates", label: "Templates", icon: "templates" },
-    { to: "/calendar", label: "Calendar", icon: "calendar" },
-    { to: "/lessons", label: "Lessons", icon: "lessons" },
     { to: "/community", label: "Community", icon: "community" },
   ];
   const more: Item[] = ([
+    { to: "/templates", label: "Templates", icon: "templates" },
+    { to: "/calendar", label: "Calendar", icon: "calendar" },
+    { to: "/lessons", label: "Lessons", icon: "lessons" },
     { to: "/live", label: "Live lessons", icon: "live" },
     { to: "/audio", label: "Your audio", icon: "audio" },
     { to: "/discover", label: "Discover", icon: "discover" },

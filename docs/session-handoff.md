@@ -109,6 +109,13 @@ In rough order. Mark one as yours in **In flight** before starting it.
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
 
+### 2 December 2026 · Bryan / Mac, desktop app (sidebar session)
+
+- Sidebar: only Library and Community are always shown; Templates, Calendar and Lessons moved under More
+  (asked for). Two e2e tests that clicked Calendar in the sidebar now click Community.
+- Checks: unit tests and the mobile, generate and guidance Playwright files pass; typecheck fails only in the
+  media SDK session's uncommitted files. Not deployed or pushed; full Playwright and Worker tests not run.
+
 ### 2 December 2026 · Bryan / Mac, desktop app (styling session)
 
 - The lime highlight on dark panels is now **marigold** `#ffc24b` (asked for): the `--lime` token is renamed

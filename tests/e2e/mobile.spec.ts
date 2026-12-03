@@ -18,17 +18,17 @@ test("main pages fit a 360px screen without sideways scrolling", async ({ page }
 
 test("the header collapses its navigation into a menu", async ({ page }) => {
   await page.goto("/");
-  const today = page.getByRole("link", { name: "Calendar", exact: true });
-  await expect(today).toBeHidden();
+  const community = page.getByRole("link", { name: "Community", exact: true });
+  await expect(community).toBeHidden();
   const menu = page.getByTestId("menu-button");
   await expect(menu).toHaveAttribute("aria-expanded", "false");
   await menu.click();
   await expect(menu).toHaveAttribute("aria-expanded", "true");
-  await today.click();
-  await expect(page).toHaveURL(/\/calendar$/);
+  await community.click();
+  await expect(page).toHaveURL(/\/community$/);
   // Navigating closes the menu again.
   await expect(menu).toHaveAttribute("aria-expanded", "false");
-  await expect(today).toBeHidden();
+  await expect(community).toBeHidden();
 });
 
 test.describe("phone in landscape", () => {
@@ -38,7 +38,7 @@ test.describe("phone in landscape", () => {
   test("the header uses the menu and doesn't stick to the top", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByTestId("menu-button")).toBeVisible();
-    await expect(page.getByRole("link", { name: "Calendar", exact: true })).toBeHidden();
+    await expect(page.getByRole("link", { name: "Community", exact: true })).toBeHidden();
     const header = page.getByTestId("app-header");
     expect(await header.evaluate((el) => getComputedStyle(el).position)).not.toBe("sticky");
     expect((await header.boundingBox())!.height).toBeLessThanOrEqual(64);
