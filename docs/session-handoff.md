@@ -67,6 +67,8 @@ _Last updated: 3 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- Bryan / Mac, desktop app (release session): testing the noteName branch in a scratch worktree, full checks on merged `main`, then push and deploy with the person's OK; edits only this file.
+
 
 
 
