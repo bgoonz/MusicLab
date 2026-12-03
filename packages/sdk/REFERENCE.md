@@ -454,6 +454,13 @@ const bar = Array.from({ length: 4 }, () => rng.pick(cells));   // same passage 
   down) and `percussion`; the same names work in `<lab-staff clef>` and `<lab-score clef>`.
 - `await lab.notation.render(el, abcString)` renders any [ABC notation](https://abcnotation.com/).
 - `lab.notation.notesToAbc(items, options)` and `noteToAbc("C#4")` (gives `"^C"`)
+- **Notes sound as written, whatever the key.** `notesToAbc`, `lab.notation.staff`, `<lab-staff notes>`
+  and `<lab-score notes>` spell each note against the key signature the way it's written on paper:
+  with `key="G"`, `F4` is F natural (drawn with a natural sign) and `F#4` is drawn with no sign; with
+  `key="F"`, `B4` gets a natural and `Bb4` none. A sign lasts until the bar line, so a later note in the
+  bar is spelled against it (`F#4 F4` in C draws a natural on the second). Keys are what ABC's `K:`
+  takes: `G`, `Bb`, `Em`, `F#m`, `D dor`, `Amix`. `lab.notation.keySignature("D")` gives
+  `{ F: "#", C: "#", … }`. Raw `abc` is drawn as given.
 - Lengths: a note, chord or rest can carry a length after a colon, in beats (quarter notes, or
   units of `length`): `"E4:2"` is a half note, `"z:1/2"` an eighth rest, `["C4","E4","G4:3/2"]` a
   dotted-quarter chord. The same works in `<lab-staff notes>` and `<lab-score notes>`

@@ -138,6 +138,21 @@ test("guitar and bass tab under the staff, with tunings and a capo, coloured wit
   await expect(frame.locator("#chords .abcjs-tab-number.lab-score-bad")).toHaveCount(3);
 });
 
+test("notes sound as written against the key signature, on the staff, the score and the tab", async ({ page }) => {
+  await runTool(page, toolFile("spelling", `
+    <lab-score id="sharps" key="G" notes="F4 F#4 F4 | F4 D4+F#4+A4 D4+F4+A4"></lab-score>
+    <lab-score id="flats" key="F" notes="B4 Bb4 | E4 Eb4"></lab-score>
+    <lab-staff id="tab" key="G" tab="guitar" notes="F4 F#4"></lab-staff>`));
+  const sandbox = page.frames().find((f) => f.url().includes("/run"))!;
+  const pitches = (id: string) => sandbox.evaluate(`JSON.stringify(document.getElementById("${id}").notes.map((n) => n.pitches.join("+")))`);
+  // In G, F4 is F natural (65) even after an F sharp in the bar, and chords follow suit.
+  await expect.poll(() => pitches("sharps")).toBe(JSON.stringify(["65", "66", "65", "65", "62+66+69", "62+65+69"]));
+  // In F, B4 is B natural (71) and Bb4 needs no sign; E4 stays E.
+  await expect.poll(() => pitches("flats")).toBe(JSON.stringify(["71", "70", "64", "63"]));
+  // Written F4 and F#4 sound an octave down on guitar: the D string's third and fourth frets.
+  await expect.poll(() => sandbox.evaluate(`[...document.querySelectorAll("#tab .abcjs-tab-number")].map((n) => n.textContent).join(" ")`)).toBe("3 4");
+});
+
 test("<lab-note-highway> drops notes onto the keys of a keyboard, coloured by results", async ({ page }) => {
   await runTool(page, toolFile("highway", `
     <lab-note-highway id="hw" for="keys" lead="2"></lab-note-highway>
