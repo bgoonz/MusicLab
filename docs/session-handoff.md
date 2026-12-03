@@ -82,15 +82,9 @@ In rough order. Mark one as yours in **In flight** before starting it.
    The `www` redirect and outside links still need owner action. See [phase 22](roadmap.md#phase-22--search-discoverability).
 8. **Media SDK on phones** (deployed 2 December): try a TikTok, a Facebook video and an Instagram reel on a
    phone, and listen to transpose and the focus filters.
-9. **PR #13, reviewed 3 December, waiting for the person** (https://github.com/bgoonz/MusicLab/pull/13, branch
-   `claude/project-thread-3m8n5d`). It **conflicts with `main`** in 5 files: `main` already pre-renders
-   `/templates` and lists it in the sitemap (`6c4184d`, live since `b0e162b`), and merged as-is its own
-   `usePageMeta` call in `TemplatesPage.tsx` would override `main`'s title. The rest is good: Library tip
-   "below the box", Guides "Sign in (bottom of the sidebar)", Escape closes the OpenRouter key dialog (with an
-   e2e check), and the 32 "… 2"/"… 3" copies plus 4 `scripts/.*.mjs` deleted. That part, without the
-   pre-render bits, is commit `pr13-on-main` (local branch, not on `main`): typecheck, 351 unit, 70 Worker and
-   72/72 Playwright (library, guidance, generate, templates, public) pass. If the person says yes:
-   `git merge --ff-only`/cherry-pick it, deploy the site, and close the PR as superseded.
+9. **PR #13 merged into `main` as `7f6ab35`** (3 December, the person's OK), without its `/templates`
+   pre-render changes, which `main` already had. Not pushed or deployed. On GitHub, close
+   https://github.com/bgoonz/MusicLab/pull/13 as superseded (`gh` isn't signed in on this Mac).
 10. **Deploy the drill timer fix** (`d139444`, Apple report fix 6) when the person asks: deploy the **site
    first, then the sandbox** (an old site shows a one-off "malformed message" warning for the sandbox's new
    `activity` message). Check on a phone that "Ready" and Start drill read clearly.
@@ -132,7 +126,7 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
 ### 3 December 2026 · Bryan / Mac, desktop app (UX fixes session)
 
 - Reviewed PR #13 (see task 9): conflicts with `main` because `main` already pre-renders `/templates`; the
-  rest rebased cleanly as local branch `pr13-on-main` and passes. Not merged, pushed or deployed (asking).
+  rest rebased cleanly and, with the person's OK, is on `main` as `7f6ab35`. Not pushed or deployed.
 - **Drill timer fix** (`d139444`): new sandbox → host `activity` message from the SDK (`lab.clock`
   start/stop, `lab.sound` plays; `packages/sdk/src/activity.ts`); `ToolFrame` `onActivity` adds mic/MIDI
   listening and the media/video players; `services/drill-timer.ts` is the timer's state machine; routine
@@ -140,6 +134,9 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
 - Checks: typecheck, 362 unit, 70 Worker, full Playwright 147 passed / 1 skipped; "rhythm reading marks
   each note early or late" failed once in the full run and passed 3/3 alone. Not deployed or pushed; not
   checked on a phone or listened to by a person.
+- After the merge: typecheck, 362 unit; generate, library, guidance and today specs 22/22. A first run of
+  that set failed two `today` routine tests (passed 5/5 alone and 22/22 on the rerun); watch them for flakiness
+  under load, since drill 1's timer now waits for the ear trainer's first sound.
 
 ### 2 December 2026 · Bryan / Mac, Codex desktop (search release)
 
