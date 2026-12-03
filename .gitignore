@@ -21,3 +21,6 @@ bench/results/
 .local/
 # Wrangler local-dev secrets.
 .dev.vars
+
+# Private notes (business details, account info): never committed
+notes/
