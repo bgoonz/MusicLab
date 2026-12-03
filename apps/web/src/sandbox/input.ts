@@ -52,9 +52,20 @@ function explain(error: unknown): Error {
   return error instanceof Error ? error : new Error(String(error));
 }
 
+/** Whether this site already has the microphone (so the browser won't ask). Unknown counts as no. */
+async function microphoneAllowed(): Promise<boolean> {
+  try {
+    const status = await navigator.permissions?.query({ name: "microphone" as PermissionName });
+    return status?.state === "granted";
+  } catch {
+    return false;
+  }
+}
+
 export class InputBroker {
   #send: (event: InputEvent) => void;
   #onChange: (source: InputSource, active: boolean) => void;
+  #onAsking: (source: InputSource, asking: boolean) => void;
   #mic: { stream: MediaStream; context: AudioContext } | null = null;
   #midi: MIDIAccess | null = null;
   /** A start in progress per source, shared by repeated requests so only one device is opened. */
@@ -62,9 +73,18 @@ export class InputBroker {
   /** Bumped by stop and dispose: a start that finishes after that releases what it opened. */
   #generation: Record<InputSource, number> = { microphone: 0, midi: 0 };
 
-  constructor(send: (event: InputEvent) => void, onChange: (source: InputSource, active: boolean) => void) {
+  /**
+   * `onAsking` is told while the browser is asking the musician for the microphone (and wasn't
+   * already allowed), so the app can say why underneath its prompt.
+   */
+  constructor(
+    send: (event: InputEvent) => void,
+    onChange: (source: InputSource, active: boolean) => void,
+    onAsking: (source: InputSource, asking: boolean) => void = () => {},
+  ) {
     this.#send = send;
     this.#onChange = onChange;
+    this.#onAsking = onAsking;
   }
 
   get listening() {
@@ -109,11 +129,17 @@ export class InputBroker {
     const cancelled = () => this.#generation.microphone !== generation;
     if (!navigator.mediaDevices?.getUserMedia) throw new Error("This browser can't use the microphone here.");
     let stream: MediaStream;
+    // Ask at once (no await first); the reason shows only if the browser is really asking.
+    let asking = true;
+    void microphoneAllowed().then((allowed) => { if (asking && !allowed) this.#onAsking("microphone", true); });
     try {
       // Raw sound: echo cancellation and noise suppression would eat the notes we want to hear.
       stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
     } catch (error) {
       throw explain(error);
+    } finally {
+      asking = false;
+      this.#onAsking("microphone", false);
     }
     // Stopped (or the tool closed) while the browser was asking: let go of the microphone at once.
     if (cancelled()) {

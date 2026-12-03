@@ -11,11 +11,13 @@ export interface ConfirmRequest {
   action: string;
   /** When set, the action stays disabled until this word is typed (for deleting the account). */
   typeToConfirm?: string;
+  /** "primary" for an action that doesn't remove anything (publish, start recording); default "danger". */
+  tone?: "danger" | "primary";
 }
 
 /**
- * A modal confirmation for destructive actions, replacing window.confirm and window.prompt: it
- * says exactly what will go, puts Cancel first and focused, and can require typing a word.
+ * A modal confirmation, replacing window.confirm and window.prompt: it says exactly what will happen
+ * (for a delete, what will go), puts Cancel first and focused, and can require typing a word.
  *
  * const { confirm, dialog } = useConfirm(); … if (await confirm({...})) …; render {dialog}.
  */
@@ -68,7 +70,7 @@ function ConfirmDialog({ request, onClose }: { request: ConfirmRequest; onClose:
         )}
         <div className={c("row confirm-actions")}>
           <button ref={cancelButton} type="button" onClick={() => onClose(false)} data-testid="confirm-cancel">Cancel</button>
-          <button type="submit" className={c("danger")} disabled={!ready} data-testid="confirm-ok">{request.action}</button>
+          <button type="submit" className={c(request.tone ?? "danger")} disabled={!ready} data-testid="confirm-ok">{request.action}</button>
         </div>
       </form>
     </dialog>

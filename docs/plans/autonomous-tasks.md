@@ -25,22 +25,22 @@ most risk. Things that need the person are listed at the end.
 
 ## B. Small app and test fixes
 
-5. **Routine Play on a phone opens scrolled down**, keeping the Calendar's scroll position.
-6. **One sentence on why a tool wants the microphone**, before the browser asks (Apple fix 8).
-7. **The last 14 `window.confirm` calls** (tool page, routines, lessons, community, publish, excerpts,
+5. **Done** (da4d661). **Routine Play on a phone opens scrolled down**, keeping the Calendar's scroll position.
+6. **Done** (5b5d7e7). **One sentence on why a tool wants the microphone**, before the browser asks (Apple fix 8).
+7. **Done** (1cd5d30). **The last 14 `window.confirm` calls** (tool page, routines, lessons, community, publish, excerpts,
    admin) move to the app's `useConfirm` dialog.
-8. **E2E tests that assume ports 5173/5174** (`sandbox.spec.ts`, `templates.spec.ts`, `feedback.spec.ts`)
+8. **Done** (06b6cb2). **E2E tests that assume ports 5173/5174** (`sandbox.spec.ts`, `templates.spec.ts`, `feedback.spec.ts`)
    read them from the Playwright config, so the suite runs on spare ports.
-9. **Practice-speed presets** (50, 70, 85, 100 %) in the score-based templates.
+9. **Done** (51d540b; Rhythm Reading and Chord Chart Play-Along). **Practice-speed presets** (50, 70, 85, 100 %) in the score-based templates.
 
 ## C. SDK-only features (no host, protocol or permission changes)
 
 The survey's suggested first items; see [proposals](../proposals/README.md).
 
-10. `<lab-staff-input>`: write notes on a staff, by tap or keyboard, announced to screen readers.
-11. Guitar and bass tab.
-12. Score display options: hide the bar being played, a one-line layout.
-13. `<lab-pitch-trace>`.
+10. **Done** (staff input; not deployed). `<lab-staff-input>`: write notes on a staff, by tap or keyboard, announced to screen readers.
+11. **Done** (tab; not deployed; open position only). Guitar and bass tab.
+12. **Done** (score display; not deployed). Score display options: hide the bar being played, a one-line layout.
+13. **Done** (pitch trace; not deployed). `<lab-pitch-trace>`.
 14. A falling-note view.
 15. Timed chord and lyric lanes over media.
 

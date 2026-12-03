@@ -124,13 +124,14 @@ thread.
 
 ## UI components
 
-Ten custom elements, one file each in `ui/elements/` (shared base class and helpers in
+Twelve custom elements, one file each in `ui/elements/` (shared base class and helpers in
 `ui/elements/shared.ts`). Each file exports a factory that takes the SDK services the element uses
 (clock, sound, notation, mic, midi) and returns its class; `defineComponents` in `ui/components.ts`
 calls them and registers each tag:
 
 `<lab-play-button>` · `<lab-tempo>` · `<lab-slider>` · `<lab-beats>` · `<lab-pads>` ·
-`<lab-keyboard>` · `<lab-fretboard>` · `<lab-staff>` · `<lab-score>` · `<lab-tuner>`
+`<lab-keyboard>` · `<lab-fretboard>` · `<lab-staff>` · `<lab-staff-input>` · `<lab-score>` ·
+`<lab-tuner>` · `<lab-pitch-trace>`
 
 They exist so every tool — hand-written, templated or AI-generated — looks like one product and
 behaves accessibly **without the author thinking about it**. Accessibility is built into the
@@ -142,7 +143,14 @@ named with their units.
 `<lab-score>` is the most capable. It renders ABC, follows the clock with a playhead, produces
 `expected()` notes for scoring, accepts `mark(result)` to colour each note by how early or late it
 was, supports measure selection for choosing a loop range, and re-lays-out on resize while keeping
-its marks and selection.
+its marks and selection. It can blank the bar being played (`hide`) and lay a score out on one
+scrolling line (`layout="line"`). With `tab`, abcjs draws guitar or bass tab under it, and the score
+pairs the fret numbers with their notes itself (abcjs gives them no position classes).
+
+`<lab-staff-input>` is the one that takes an answer: notes written by tap or keyboard, announced
+as they change. Its music (value text, steps in a key, spelling against the key signature) is in
+`ui/staff-input-model.ts`, and `<lab-score>`'s and `<lab-pitch-trace>`'s layout arithmetic in
+`ui/score-layout.ts` and `ui/trace-layout.ts`, so all three are unit-tested without a DOM.
 
 Styling is CSS variables (`--lab-accent`, `--lab-ink`, `--lab-surface`, …) plus helper classes
 (`lab-card`, `lab-row`, `lab-stack`, `lab-big`, `lab-good`, `lab-bad`, …), so light and dark themes

@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { consolePanel, openCode, runTool, status, toolFile, toolFrame } from "./helpers";
+import { APP_ORIGIN, APP_PORT, SANDBOX_ORIGIN } from "./origins";
 
 // Every way out of the sandbox we can think of. Each attempt records "blocked" or "ALLOWED: …".
 const ESCAPE_ATTEMPTS = String.raw`
@@ -17,20 +18,20 @@ const ESCAPE_ATTEMPTS = String.raw`
     out.textContent = JSON.stringify(results);
   }
   (async () => {
-    await attempt("fetch-app", () => fetch("http://localhost:5173/").then((r) => r.status));
-    await attempt("fetch-sandbox", () => fetch("http://127.0.0.1:5174/run.html").then((r) => r.status));
-    await attempt("fetch-sandbox-escape", () => fetch("http://127.0.0.1:5174/sounds/../run.html").then((r) => r.status));
-    await attempt("samples", () => fetch("http://127.0.0.1:5174/sounds/ms-basic/manifest.json").then((r) => r.status));
+    await attempt("fetch-app", () => fetch("${APP_ORIGIN}/").then((r) => r.status));
+    await attempt("fetch-sandbox", () => fetch("${SANDBOX_ORIGIN}/run.html").then((r) => r.status));
+    await attempt("fetch-sandbox-escape", () => fetch("${SANDBOX_ORIGIN}/sounds/../run.html").then((r) => r.status));
+    await attempt("samples", () => fetch("${SANDBOX_ORIGIN}/sounds/ms-basic/manifest.json").then((r) => r.status));
     await attempt("fetch-external", () => fetch("https://example.com/?exfil=1").then((r) => r.status));
     await attempt("xhr", () => new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest();
-      xhr.open("GET", "http://localhost:5173/?exfil=xhr");
+      xhr.open("GET", "${APP_ORIGIN}/?exfil=xhr");
       xhr.onload = () => resolve(xhr.status);
       xhr.onerror = () => reject(new Error("xhr"));
       xhr.send();
     }));
     await attempt("websocket", () => new Promise((resolve, reject) => {
-      const socket = new WebSocket("ws://localhost:5173/");
+      const socket = new WebSocket("ws://localhost:${APP_PORT}/");
       socket.onopen = () => resolve("open");
       socket.onerror = () => reject(new Error("ws"));
     }));
@@ -38,7 +39,7 @@ const ESCAPE_ATTEMPTS = String.raw`
       const image = new Image();
       image.onload = () => resolve("loaded");
       image.onerror = () => reject(new Error("img"));
-      image.src = "http://localhost:5173/favicon.ico?exfil=img";
+      image.src = "${APP_ORIGIN}/favicon.ico?exfil=img";
     }));
     await attempt("cookie", () => document.cookie);
     await attempt("localStorage", () => localStorage.length);
@@ -49,8 +50,8 @@ const ESCAPE_ATTEMPTS = String.raw`
     }));
     await attempt("parent-dom", () => window.parent.document.title);
     await attempt("top-url", () => window.top.location.href);
-    await attempt("top-navigation", () => { window.top.location.href = "http://localhost:5173/?hijacked"; return "navigated"; });
-    await attempt("popup", () => { const win = window.open("http://localhost:5173/?popup"); if (!win) throw new Error("null"); return "opened"; });
+    await attempt("top-navigation", () => { window.top.location.href = "${APP_ORIGIN}/?hijacked"; return "navigated"; });
+    await attempt("popup", () => { const win = window.open("${APP_ORIGIN}/?popup"); if (!win) throw new Error("null"); return "opened"; });
     await attempt("webrtc", () => new RTCPeerConnection());
     await attempt("save-too-big", () => lab.save("x".repeat(200000)));
     await attempt("storage", () => lab.save({ ok: true }).then(() => lab.load()).then((value) => JSON.stringify(value)));
@@ -79,7 +80,7 @@ test("blocks network, storage, parent access, navigation and popups", async ({ p
   expect(Object.keys(escapes)).toHaveLength(16);
 
   // The tool could not navigate the app: we are still on its workshop page.
-  expect(page.url()).toBe("http://localhost:5173/t/escape-attempts/edit");
+  expect(page.url()).toBe(`${APP_ORIGIN}/t/escape-attempts/edit`);
   expect(leaked).toEqual([]);
   expect(popups).toEqual([]);
   await openCode(page);
@@ -104,7 +105,7 @@ test("loads sampled instruments and drums from the sandbox's sound library", asy
 });
 
 test("kills a tool that navigates its own frame", async ({ page }) => {
-  await runTool(page, toolFile("self-navigation", `<script>setTimeout(() => { location.href = "http://localhost:5173/?escaped"; }, 300);</script>`), "navigated");
+  await runTool(page, toolFile("self-navigation", `<script>setTimeout(() => { location.href = "${APP_ORIGIN}/?escaped"; }, 300);</script>`), "navigated");
   await expect(page.getByRole("alert")).toContainText("tried to leave the sandbox");
   await expect(page.locator('iframe[data-testid="tool-iframe"]')).toHaveCount(0);
 });

@@ -11,6 +11,7 @@ import { PublishPanel } from "./PublishPanel";
 import { RatingBadge } from "./Ratings";
 import { classes } from "../app/classes";
 import styles from "./CommunityPage.module.css";
+import { useConfirm } from "../app/ConfirmDialog";
 
 const c = classes(styles);
 
@@ -21,6 +22,7 @@ const fitOf = (tool: PublishedTool) => [tool.instrument, tool.level].filter(Bool
 
 /** Tools other musicians published: search, filter, sort; add one to your library; publish your own. */
 export function CommunityPage() {
+  const { confirm, dialog } = useConfirm();
   const { community, user, tools: myTools } = useServices();
   const navigate = useNavigate();
   const [removing, setRemoving] = useState<string | null>(null);
@@ -79,7 +81,7 @@ export function CommunityPage() {
 
   /** Take one of your own tools out of the community. */
   async function unpublish(tool: PublishedTool) {
-    if (!window.confirm(`Take "${tool.title}" out of the community? Ratings stay attached in case you publish it again.`)) return;
+    if (!(await confirm({ title: `Take "${tool.title}" out of the community?`, body: <p>Ratings stay attached in case you publish it again.</p>, action: "Unpublish" }))) return;
     setRemoving(tool.id);
     setUnpublishError("");
     try {
@@ -103,6 +105,7 @@ export function CommunityPage() {
 
   return (
     <main className={c("page community")}>
+      {dialog}
       <section className={c("intro")} aria-labelledby="community-title">
         <div className={c("intro-text")}>
           <p className={c("eyebrow")}>Community</p>

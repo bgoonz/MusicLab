@@ -17,6 +17,7 @@ import { PermissionBadges } from "./PermissionBadges";
 import { useCountOpened } from "./useCountOpened";
 import { usePageMeta } from "../app/page-meta";
 import { forgetOpened, rememberOpened } from "../services/recent";
+import { useConfirm } from "../app/ConfirmDialog";
 
 type Loaded =
   | { kind: "loading" }
@@ -26,6 +27,7 @@ type Loaded =
 
 /** Run a tool full size: one of yours (/t/:id) or a template (/templates/:file). */
 export function ToolPage() {
+  const { confirm, dialog } = useConfirm();
   const aiOff = useAiOff();
   usePageMeta("Tool | Practice Lab", "A practice tool in your library.", { index: false });
   const { id, file } = useParams();
@@ -75,7 +77,12 @@ export function ToolPage() {
 
   async function remove() {
     if (loaded.kind !== "saved") return;
-    if (!window.confirm(`Delete "${loaded.record.title}" and all ${loaded.record.versionCount} of its versions? This can't be undone.`)) return;
+    const { title, versionCount } = loaded.record;
+    if (!(await confirm({
+      title: `Delete "${title}"?`,
+      body: <p>{`All ${versionCount} of its versions go too. This can't be undone.`}</p>,
+      action: "Delete tool",
+    }))) return;
     await tools.remove(loaded.record.id);
     forgetOpened(user.id, `/t/${loaded.record.id}`);
     navigate("/");
@@ -83,6 +90,7 @@ export function ToolPage() {
 
   return (
     <main className="page tool-page">
+      {dialog}
       <div className="tool-head">
         <div>
           <p className="crumbs"><Link to="/">Library</Link> / {loaded.kind === "template" ? "Templates" : "Your tools"}</p>

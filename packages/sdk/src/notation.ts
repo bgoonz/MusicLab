@@ -20,6 +20,38 @@ export function abcClef(clef: string | null | undefined = "treble"): string {
   return name === "percussion" ? "perc" : name;
 }
 
+/** Open strings, low to high, in sounding pitch (as <lab-fretboard tuning> takes them). */
+export const TAB_TUNINGS = { guitar: ["E2", "A2", "D3", "G3", "B3", "E4"], bass: ["E1", "A1", "D2", "G2"] } as const;
+export type Tab = keyof typeof TAB_TUNINGS;
+
+/**
+ * abcjs's tablature option: guitar or bass tab under the staff, each note on the highest string
+ * that can play it. The tuning is in sounding pitch, lowest string first ("D2 A2 D3 G3 B3 E4" for
+ * drop D, "B0 E1 A1 D2 G2" for five-string bass); the music is written an octave above where it
+ * sounds, as guitar and bass music is. A capo raises every string.
+ */
+/** abcjs counts a tab staff's height short and would cut off its lowest string: pad below it. */
+export const TAB_PADDING = 36;
+
+export function tablature(tab: string, options: { tuning?: string | readonly string[] | null; capo?: number } = {}) {
+  if (!(tab in TAB_TUNINGS)) throw new RangeError(`Unknown tab "${tab}". Use one of: ${Object.keys(TAB_TUNINGS).join(", ")}`);
+  const given = typeof options.tuning === "string" ? options.tuning.split(/\s+/).filter(Boolean) : options.tuning;
+  const tuning = given?.length ? given : TAB_TUNINGS[tab as Tab];
+  const written = tuning.map((note) => {
+    const midi = Note.midi(note);
+    if (midi === null) throw new RangeError(`Unknown note "${note}" in the tuning`);
+    return midi + 12;
+  });
+  return [{
+    // No label: the TAB sign says what it is, and abcjs lets a label spill below a short staff.
+    instrument: "guitar",
+    tuning: written.map((midi) => noteToAbc(Note.fromMidiSharps(midi))),
+    // Room for 19 frets above the top string (abcjs's own default stops at A5).
+    highestNote: noteToAbc(Note.fromMidiSharps(Math.max(...written) + 19 + (options.capo ?? 0))),
+    capo: options.capo ?? 0,
+  }];
+}
+
 export interface StaffOptions {
   clef?: Clef;
   /** Key signature, e.g. "G", "Bb", "Em". Default "C". */
@@ -38,16 +70,55 @@ export function noteToAbc(note: string): string {
   return AbcNotation.scientificToAbcNotation(parsed.oct === undefined ? `${parsed.pc}4` : parsed.name);
 }
 
+/** A length from "2", "1/2", "3/2" or "0.5" (in beats, or units of `length`); null if it isn't one. */
+export function parseLength(text: string): number | null {
+  const fraction = /^(\d+)\/(\d+)$/.exec(text);
+  const value = fraction ? Number(fraction[1]) / Number(fraction[2]) : Number(text);
+  return Number.isFinite(value) && value > 0 && value <= 16 ? value : null;
+}
+
+/** A length as text: 2 → "2", 0.5 → "1/2", 0.75 → "3/4". */
+export function formatLength(value: number) {
+  if (Number.isInteger(value)) return String(value);
+  for (const denominator of [2, 4, 8, 16]) {
+    const numerator = value * denominator;
+    if (Math.abs(numerator - Math.round(numerator)) < 1e-9) return `${Math.round(numerator)}/${denominator}`;
+  }
+  return String(value);
+}
+
+/** An ABC length suffix: 1 → "", 2 → "2", 1/2 → "/2", 3/2 → "3/2". */
+export function abcLength(value: number) {
+  if (value === 1) return "";
+  const written = formatLength(value);
+  return written.startsWith("1/") ? written.slice(1) : written;
+}
+
+/** Split "E4:2" into the note and its ABC length suffix ("2"); "E4" has none. */
+function withLength(item: string): [string, string] {
+  const at = item.indexOf(":");
+  if (at < 0) return [item, ""];
+  const value = parseLength(item.slice(at + 1));
+  if (value === null) throw new RangeError(`Unknown length in "${item}": use a number of beats like 2 or 1/2`);
+  return [item.slice(0, at), abcLength(value)];
+}
+
 /**
  * Build an ABC tune from notes. Each item is a note ("E4"), a chord (["C4","E4","G4"]),
- * a rest (null) or a bar line ("|").
+ * a rest (null or "z") or a bar line ("|"). A length can follow a colon, in units of `length`
+ * (quarter notes by default): "E4:2" is a half note, "z:1/2" an eighth rest, ["C4","E4:2"] a
+ * half-note chord.
  */
 export function notesToAbc(items: (string | string[] | null)[], options: StaffOptions = {}): string {
   const body = items.map((item) => {
     if (item === null) return "z";
     if (item === "|") return "|";
-    if (Array.isArray(item)) return `[${item.map(noteToAbc).join("")}]`;
-    return noteToAbc(item);
+    if (Array.isArray(item)) {
+      const [last, length] = withLength(item.at(-1) ?? "");
+      return `[${[...item.slice(0, -1), last].map(noteToAbc).join("")}]${length}`;
+    }
+    const [note, length] = withLength(item);
+    return (note === "z" ? "z" : noteToAbc(note)) + length;
   }).join(" ");
   const header = [
     "X:1",
@@ -81,9 +152,18 @@ export const notation = {
     });
   },
 
-  /** Render notes straight to a staff: notation.staff("#staff", ["C4", "E4", "G4"], { clef: "treble" }). */
-  async staff(target: HTMLElement | string, items: (string | string[] | null)[], options: StaffOptions & { scale?: number } = {}) {
-    return notation.render(target, notesToAbc(items, options), options.scale ? { scale: options.scale } : {});
+  tablature,
+
+  /** Render notes straight to a staff: notation.staff("#staff", ["C4", "E4", "G4"], { clef: "treble", tab: "guitar" }). */
+  async staff(
+    target: HTMLElement | string,
+    items: (string | string[] | null)[],
+    options: StaffOptions & { scale?: number; tab?: Tab; tuning?: string | readonly string[]; capo?: number } = {},
+  ) {
+    return notation.render(target, notesToAbc(items, options), {
+      ...(options.scale ? { scale: options.scale } : {}),
+      ...(options.tab ? { tablature: tablature(options.tab, options), paddingbottom: TAB_PADDING } : {}),
+    });
   },
 };
 

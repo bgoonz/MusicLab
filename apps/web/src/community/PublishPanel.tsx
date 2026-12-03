@@ -11,6 +11,7 @@ import type { ToolRecord, ToolVersionRecord } from "../services/tools";
 import { RatingBadge } from "./Ratings";
 import { classes } from "../app/classes";
 import styles from "./PublishPanel.module.css";
+import { useConfirm } from "../app/ConfirmDialog";
 
 const c = classes(styles);
 
@@ -19,6 +20,7 @@ const c = classes(styles);
  * it down. Shows its rating once published.
  */
 export function PublishPanel({ record, version, onChange }: { record: ToolRecord; version: ToolVersionRecord; onChange?: () => void }) {
+  const { confirm, dialog } = useConfirm();
   const { community, user, auth, db } = useServices();
   const aiOff = useAiOff();
   const [moderation, setModeration] = useState<ModerationRecord | null>(null);
@@ -94,7 +96,7 @@ export function PublishPanel({ record, version, onChange }: { record: ToolRecord
   }
 
   async function unpublish() {
-    if (!window.confirm("Take this tool out of the community? Ratings stay attached in case you publish it again.")) return;
+    if (!(await confirm({ title: "Take this tool out of the community?", body: <p>Ratings stay attached in case you publish it again.</p>, action: "Unpublish" }))) return;
     setState({ kind: "busy" });
     await community.unpublish(id);
     setPublished(null);
@@ -104,6 +106,7 @@ export function PublishPanel({ record, version, onChange }: { record: ToolRecord
 
   return (
     <div className={c("publish-panel")} data-testid="publish-panel">
+      {dialog}
       {published ? (
         <div className={c("row")}>
           <span className={c("small")}>

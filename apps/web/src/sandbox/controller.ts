@@ -52,6 +52,8 @@ export type SandboxEvent =
   | { kind: "host"; level: "info" | "warn"; message: string }
   /** The app started or stopped listening to the microphone or MIDI for this tool. */
   | { kind: "input"; source: InputSource; active: boolean }
+  /** The browser is asking the musician for the microphone on this tool's behalf, or stopped asking. */
+  | { kind: "input-asking"; source: InputSource; asking: boolean }
   /**
    * The tool started or stopped making music: its lab.clock or a lab.sound (reported by the SDK), or
    * the app listening to the microphone or MIDI for it (not while measuring latency). Sounds are only
@@ -403,6 +405,7 @@ export class SandboxController {
         this.#options.onEvent({ kind: "input", source, active });
         this.#options.onEvent({ kind: "activity", source, active });
       },
+      (source, asking) => this.#options.onEvent({ kind: "input-asking", source, asking }),
     );
     return this.#input;
   }

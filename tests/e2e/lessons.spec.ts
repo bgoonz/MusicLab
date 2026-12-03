@@ -92,8 +92,8 @@ test("lessons can be saved without AI, edited and deleted", async ({ page }) => 
   await expect(page.getByTestId("plan")).toContainText("Paradiddles");
   await expect(page.getByTestId("lesson-notes").locator("h3")).toHaveText("Rudiments");
 
-  page.once("dialog", (dialog) => void dialog.accept());
   await page.getByRole("button", { name: "Delete" }).click();
+  await page.getByTestId("confirm-ok").click();
   await expect(page).toHaveURL(/\/lessons$/);
   await expect(page.getByText("Add your first lesson")).toBeVisible();
 });

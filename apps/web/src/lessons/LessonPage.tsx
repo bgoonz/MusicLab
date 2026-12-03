@@ -13,6 +13,7 @@ import { AiUsage } from "../app/free-ai";
 import { useAiOff } from "../app/settings";
 import { classes } from "../app/classes";
 import styles from "./LessonPage.module.css";
+import { useConfirm } from "../app/ConfirmDialog";
 
 const c = classes(styles);
 
@@ -37,6 +38,7 @@ function blankItem(): PlanItem {
 
 /** One lesson: notes, the practice plan (with tools for its items) and the original transcript. */
 export function LessonPage() {
+  const { confirm, dialog } = useConfirm();
   const aiOff = useAiOff();
   usePageMeta("Lesson | Practice Lab", "Your lesson notes and practice plan.", { index: false });
   const { lessonId } = useParams();
@@ -128,13 +130,17 @@ export function LessonPage() {
 
   async function redo() {
     if (!lesson || !lesson.transcript) return;
-    if (lesson.cleaned && !window.confirm("Write the notes and plan again from the transcript? Your edits to the notes will be replaced. Plan items you've built tools for or checked off are kept.")) return;
+    if (lesson.cleaned && !(await confirm({
+      title: "Write the notes and plan again?",
+      body: <p>They're written again from the transcript. Your edits to the notes will be replaced; plan items you've built tools for or checked off are kept.</p>,
+      action: "Write them again",
+    }))) return;
     const result = await cleanup.run(lesson.transcript);
     if (result) await persist((current) => applyDigest(current, result.digest, result.usage));
   }
 
   async function remove() {
-    if (!lesson || !window.confirm(`Delete "${lesson.title}"? Tools built from it stay in your library.`)) return;
+    if (!lesson || !(await confirm({ title: `Delete "${lesson.title}"?`, body: <p>Tools built from it stay in your library.</p>, action: "Delete lesson" }))) return;
     try {
       await lessons.remove(lesson.id);
       navigate("/lessons");
@@ -164,6 +170,7 @@ export function LessonPage() {
 
   return (
     <main className={c("page lesson")}>
+      {dialog}
       <div className={c("tool-head")}>
         <div className={c("grow")}>
           <p className={c("crumbs")}><Link to="/lessons">Lessons</Link></p>

@@ -9,6 +9,7 @@ import type { ToolRecord } from "../services/tools";
 import { downloadTool, timeAgo } from "./files";
 import { classes } from "../app/classes";
 import styles from "./ToolCard.module.css";
+import { useConfirm } from "../app/ConfirmDialog";
 
 const c = classes(styles);
 
@@ -36,6 +37,7 @@ const day = (timestamp: number) => {
  * practiced it, and keeps the rarer actions (publish, change, export) in a ⋯ menu.
  */
 export function ToolCard({ tool, source = "yours", lastPracticed }: { tool: ToolRecord; source?: ToolSource; lastPracticed?: number }) {
+  const { confirm, dialog } = useConfirm();
   const aiOff = useAiOff();
   const { community, user, auth, tools } = useServices();
   const navigate = useNavigate();
@@ -59,7 +61,12 @@ export function ToolCard({ tool, source = "yours", lastPracticed }: { tool: Tool
       await auth.signIn().catch(() => {});
       return;
     }
-    if (!window.confirm(`Publish "${tool.title}" to the community? Anyone will be able to use and copy its current version. Your saved progress stays private.`)) return;
+    if (!(await confirm({
+      title: `Publish "${tool.title}" to the community?`,
+      body: <p>Anyone will be able to use and copy its current version. Your saved progress stays private.</p>,
+      action: "Publish",
+      tone: "primary",
+    }))) return;
     setState("busy");
     try {
       const version = await tools.current(tool.id);
@@ -90,6 +97,7 @@ export function ToolCard({ tool, source = "yours", lastPracticed }: { tool: Tool
 
   return (
     <div className={c("tool-card")} data-testid="tool-card">
+      {dialog}
       <Link to={`/t/${tool.id}`} className={c("card-link")} title={`${tool.title}\n${practiced} · ${meta}`}>
         <span className={c("tool-tag")} aria-hidden="true">{tagFor(tool.category)}</span>
         <span className={c("tool-text")}>

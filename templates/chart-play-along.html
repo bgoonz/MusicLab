@@ -6,10 +6,12 @@
   "title": "Chord Chart Play-Along",
   "description": "Paste a chord chart with bars, sections, repeats and endings, and a band plays it with a walking bass. Drop out the bass or the chords to play that part yourself.",
   "category": "Play-along",
-  "instructions": "Write the chart the way musicians do: bars between |, two chords in a bar to split it, / to hold a chord, % to repeat a bar, [A] for a section, |: :| for repeats with 1. and 2. endings. Pick a groove and press play. Turn off the part you play (bass or chords) and follow the highlighted bar.",
+  "instructions": "Write the chart the way musicians do: bars between |, two chords in a bar to split it, / to hold a chord, % to repeat a bar, [A] for a section, |: :| for repeats with 1. and 2. endings. Pick a groove and press play. Turn off the part you play (bass or chords) and follow the highlighted bar. Practice speed plays it slower (50% to 100%) without changing the written tempo.",
   "settings": [
     { "key": "chart", "label": "Chord chart", "type": "text", "default": "[A] |: Dm7 | G7 | Cmaj7 | A7 :| [B] Fmaj7 | Bb7 | Em7 A7 | Dm7 G7 |", "maxLength": 200, "help": "Bars between |, e.g. | Dm7 | G7 | Cmaj7 / / A7 |" },
     { "key": "bpm", "label": "Tempo", "type": "number", "default": 120, "min": 40, "max": 280, "unit": "BPM" },
+    { "key": "speed", "label": "Practice speed", "type": "select", "default": "100", "help": "Plays everything slower without changing the written tempo",
+      "options": [{ "value": "50", "label": "50%" }, { "value": "70", "label": "70%" }, { "value": "85", "label": "85%" }, { "value": "100", "label": "100%" }] },
     { "key": "groove", "label": "Groove", "type": "select", "default": "swing",
       "options": [{ "value": "swing", "label": "Swing" }, { "value": "bossa", "label": "Bossa nova" }, { "value": "shuffle", "label": "Shuffle" }, { "value": "funk", "label": "Funk" }, { "value": "ballad", "label": "Ballad" }, { "value": "waltz", "label": "Jazz waltz (3/4)" }, { "value": "off", "label": "No drums" }] },
     { "key": "bass", "label": "Bass line", "type": "select", "default": "walking",
@@ -49,7 +51,13 @@
 
   <div class="lab-card controls">
     <lab-play-button clock count-in="1"></lab-play-button>
-    <lab-tempo clock min="40" max="280" value="120"></lab-tempo>
+    <div class="lab-stack" style="gap: 6px">
+      <lab-tempo clock min="40" max="280" value="120"></lab-tempo>
+      <label class="lab-row"><span class="lab-label">Practice speed</span>
+        <select id="speed"><option value="50">50%</option><option value="70">70%</option><option value="85">85%</option><option value="100" selected>100%</option></select>
+      </label>
+      <span class="lab-muted" id="speed-info"></span>
+    </div>
   </div>
 
   <div class="lab-card lab-stack">
@@ -159,7 +167,7 @@
   }
 
   function persist() {
-    lab.save({ chart: $("chart").value, bpm: Math.round(lab.clock.bpm), groove: $("groove").value, bass: $("bass").value, chords: $("chords").checked, drums: $("drums").checked, click: $("click").checked });
+    lab.save({ chart: $("chart").value, bpm: Math.round(lab.clock.bpm), speed: $("speed").value, groove: $("groove").value, bass: $("bass").value, chords: $("chords").checked, drums: $("drums").checked, click: $("click").checked });
   }
 
   $("chart").addEventListener("input", () => { read(); persist(); });
@@ -182,7 +190,15 @@
     persist();
   });
   for (const id of ["bass", "chords", "drums", "click"]) $(id).addEventListener("change", () => { applyParts(); persist(); });
-  document.querySelector("lab-tempo").addEventListener("change", persist);
+  document.querySelector("lab-tempo").addEventListener("change", () => { showSpeed(); persist(); });
+
+  // Practice speed: the written tempo stays, and the clock plays it slower.
+  const SPEEDS = ["50", "70", "85", "100"];
+  function showSpeed() {
+    const speed = lab.clock.speed;
+    $("speed-info").textContent = speed < 1 ? `Playing at ${Math.round(lab.clock.bpm * speed)} BPM (${Math.round(speed * 100)}% of ${Math.round(lab.clock.bpm)})` : "";
+  }
+  $("speed").addEventListener("change", () => { lab.clock.speed = Number($("speed").value) / 100; showSpeed(); persist(); });
 
   // Show the bar and chord, and the next chord change coming up.
   let choruses = 0, bars = 0, topBpm = 0;
@@ -238,6 +254,9 @@
     if (saved?.drums !== undefined) $("drums").checked = saved.drums;
     if (saved?.click !== undefined) $("click").checked = saved.click;
     lab.clock.bpm = Number(start.bpm);
+    $("speed").value = SPEEDS.includes(String(start.speed)) ? String(start.speed) : "100";
+    lab.clock.speed = Number($("speed").value) / 100;
+    showSpeed();
     applyFeel();
     read();
     applyParts();

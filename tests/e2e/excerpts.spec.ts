@@ -72,8 +72,8 @@ test("choose a part from a multi-part score, read .mxl, change bars, and delete"
   await expect(page.getByTestId("excerpt-summary")).toHaveText("Flute · bars 0–2");
   await inTool(page, "lab.excerpt && lab.excerpt.bars").toBe(3);
 
-  page.once("dialog", (dialog) => void dialog.accept());
   await page.getByRole("button", { name: "Delete" }).click();
+  await page.getByTestId("confirm-ok").click();
   await expect(page.getByTestId("excerpt-select")).toHaveValue("");
   await inTool(page, "lab.excerpt").toBeNull();
   // Both saved passages from before are still there to choose.

@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { parseToolFile } from "../../packages/protocol/src/index";
 import type {} from "../../packages/sdk/src/index"; // window.lab typing
+import { SANDBOX_ORIGIN } from "./origins";
 import { consolePanel, openCode, status, toolFrame } from "./helpers";
 
 const TEMPLATE_DIR = join(import.meta.dirname, "..", "..", "templates");
@@ -83,7 +84,7 @@ test("YouTube practice loads a bounded video only after the musician clicks", as
   await load.click();
   const controls = player.contentFrame();
   await expect(controls.frameLocator('iframe[title="YouTube video"]').getByText("Mock YouTube player")).toBeVisible();
-  expect(requests).toEqual(["https://www.youtube-nocookie.com/embed/M7lc1UVf-VE?enablejsapi=1&origin=http%3A%2F%2F127.0.0.1%3A5174&playsinline=1&rel=0"]);
+  expect(requests).toEqual([`https://www.youtube-nocookie.com/embed/M7lc1UVf-VE?enablejsapi=1&origin=${encodeURIComponent(SANDBOX_ORIGIN)}&playsinline=1&rel=0`]);
   await expect(controls.getByLabel("Start (s)")).toHaveValue("12");
   await expect(controls.getByLabel("End (s)")).toHaveValue("28");
   const playerFrame = page.frames().find((f) => f.url().includes("/youtube.html"))!;
@@ -313,6 +314,22 @@ test("rhythm reading marks each note early or late, bar by bar", async ({ page }
   await expect(frame.locator("#phase")).toHaveText(/2 hits, \d+ missed or extra/, { timeout: 12_000 });
   await expect(frame.locator('.tl-row[data-bar="4"] .tl-dot.missed').first()).toBeVisible();
   await expect(frame.locator("#hits")).toHaveText("2");
+});
+
+test("rhythm reading at a practice speed plays slower and still scores in milliseconds", async ({ page }) => {
+  const frame = await openTemplate(page, "Rhythm Reading");
+  await frame.locator("lab-tempo input[type=range]").fill("140");
+  await frame.locator("#speed").selectOption("50");
+  await expect(frame.locator("#speed-info")).toHaveText("Playing at 70 BPM (50% of 140)");
+  await frame.locator("lab-play-button button").click();
+  await expect(frame.locator("#phase")).toHaveText(/Your turn/, { timeout: 12_000 });
+  const sandbox = page.frames().find((f) => f.url().includes("/run"))!;
+  // The beat is 60/70 s long: the clock plays the written 140 BPM at half speed.
+  expect(Number(await sandbox.evaluate("secondsPerBeat"))).toBeCloseTo(60 / 70, 5);
+  await expect.poll(() => sandbox.evaluate("expected.length"), { timeout: 4_000 }).toBeGreaterThan(0);
+  await sandbox.evaluate("tap(expected[0].time + 0.02)");
+  await expect(frame.locator("#last")).toHaveText("20 ms late");
+  await frame.locator("lab-play-button button").click();
 });
 
 test("rhythm reading offers to measure the microphone's timing and explains a failed measurement", async ({ page }) => {
@@ -598,6 +615,10 @@ test("the chart play-along reads sections and repeats, walks the bass, and lets 
   // A waltz groove puts the clock and the chart in 3.
   await frame.locator("#groove").selectOption("waltz");
   expect(await sandbox.evaluate("[lab.clock.meter.beats, chart.beatsPerBar]")).toEqual([3, 3]);
+  // Practice speed plays the written tempo slower and says what it's really playing.
+  await frame.locator("#speed").selectOption("70");
+  await expect(frame.locator("#speed-info")).toHaveText("Playing at 140 BPM (70% of 200)");
+  expect(await sandbox.evaluate("[lab.clock.bpm, lab.clock.speed]")).toEqual([200, 0.7]);
 });
 
 test("long tones over a drone map how sharp or flat each note sits, named for the instrument", async ({ page }) => {

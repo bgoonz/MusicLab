@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { APP_ORIGIN } from "./origins";
 
 test("feedback can be sent again and again, and each message is also filed as an issue", async ({ page }) => {
   const emailed: unknown[] = [];
@@ -8,7 +9,7 @@ test("feedback can be sent again and again, and each message is also filed as an
     await route.fulfill({ json: { ok: true } });
   });
   await page.route("**/feedback", async (route) => {
-    if (route.request().method() !== "POST" || !route.request().url().startsWith("http") || route.request().url().includes("localhost:5173")) return route.fallback();
+    if (route.request().method() !== "POST" || !route.request().url().startsWith("http") || route.request().url().startsWith(APP_ORIGIN)) return route.fallback();
     filed.push(route.request().postDataJSON());
     await route.fulfill({ json: { ok: true, issue: 1 } });
   });

@@ -42,8 +42,10 @@ export function Sidebar() {
   ] as Item[]).filter((item) => !isHiddenPath(item.to, hidden));
 
   const onMorePage = more.some((item) => location.pathname === item.to || location.pathname.startsWith(`${item.to}/`));
-  const [moreOpen, setMoreOpen] = useState(() => localStorage.getItem(MORE_KEY) === "open");
-  const showMore = moreOpen || onMorePage;
+  const [moreOpen, setMoreOpen] = useState(() => onMorePage || localStorage.getItem(MORE_KEY) === "open");
+  // Arriving on one of More's pages opens it; the button can still close it there.
+  useEffect(() => { if (onMorePage) setMoreOpen(true); }, [location.pathname]); // eslint-disable-line react-hooks/exhaustive-deps
+  const showMore = moreOpen;
   const toggleMore = () => {
     const next = !showMore;
     setMoreOpen(next);

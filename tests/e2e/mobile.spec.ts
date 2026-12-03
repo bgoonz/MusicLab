@@ -77,3 +77,17 @@ test("the drum grid fits a phone, eight steps to a line", async ({ page }) => {
   expect(ninth!.y).toBeGreaterThan(first!.y);
   expect(Math.abs(ninth!.x - first!.x)).toBeLessThan(2);
 });
+
+test("a page opened from far down another starts at the top", async ({ page }) => {
+  // Make a routine, so the Calendar lists it below the week (well down the page on a phone).
+  await page.goto("/calendar");
+  await page.getByTestId("starter-routine").click();
+  await expect(page).toHaveURL(/\/routines\/.+\/play$/);
+  await page.goto("/calendar");
+  const play = page.getByTestId("routine-card").first().getByRole("link", { name: "Start" });
+  await play.scrollIntoViewIfNeeded();
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(200);
+  await play.click();
+  await expect(page.getByTestId("drill-title")).toBeVisible();
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});

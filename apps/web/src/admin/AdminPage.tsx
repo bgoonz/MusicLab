@@ -36,6 +36,7 @@ import { ModelLab } from "./ModelLab";
 import { SERVICE_GROUPS, servicesFor, type Service } from "./services";
 import { FEEDBACK_FORM } from "../app/ContactForm";
 import { classes } from "../app/classes";
+import { useConfirm } from "../app/ConfirmDialog";
 import styles from "./AdminPage.module.css";
 
 const c = classes(styles);
@@ -93,6 +94,7 @@ export const OWNER_EMAIL = "bryan.guner@gmail.com";
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function Admins({ db }: { db: Firestore }) {
+  const { confirm, dialog } = useConfirm();
   const { user } = useServices();
   const [emails, setEmails] = useState<string[] | null>(null);
   const [draft, setDraft] = useState("");
@@ -125,6 +127,7 @@ function Admins({ db }: { db: Firestore }) {
 
   return (
     <section id="admins" className={c("admin-section")} aria-labelledby="admins-title">
+      {dialog}
       <h2 id="admins-title">Admins</h2>
       <p className={c("muted small")}>People who can open this page, by the email of the Google account they sign in with.</p>
       <ul className={c("admin-list")} data-testid="admin-emails">
@@ -133,7 +136,8 @@ function Admins({ db }: { db: Firestore }) {
           <li key={email}>
             <span>{email}{email === user.email?.toLowerCase() && <span className={c("muted small")}> (you)</span>}</span>
             <button type="button" className={c("danger")} onClick={() => {
-              if (window.confirm(`Remove ${email} as an admin?`)) void save((emails ?? []).filter((e) => e !== email), `${email} is no longer an admin.`);
+              void confirm({ title: `Remove ${email} as an admin?`, body: <p>They won't be able to open this page.</p>, action: "Remove admin" })
+                .then((ok) => { if (ok) void save((emails ?? []).filter((e) => e !== email), `${email} is no longer an admin.`); });
             }}>Remove</button>
           </li>
         ))}
@@ -385,6 +389,7 @@ interface Report {
 }
 
 function Moderation({ db }: { db: Firestore }) {
+  const { confirm, dialog } = useConfirm();
   const [reports, setReports] = useState<Report[] | null>(null);
   const [published, setPublished] = useState<PublishedTool[]>([]);
   const [titles, setTitles] = useState<Record<string, PublishedTool | null>>({});
@@ -407,7 +412,7 @@ function Moderation({ db }: { db: Firestore }) {
   useEffect(() => { void refresh().catch((e: unknown) => setMessage((e as Error).message)); }, [db]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function unpublish(publishedId: string, title: string, reportId?: string) {
-    if (!window.confirm(`Unpublish "${title}"? It disappears from the community; the publisher keeps their own copy.`)) return;
+    if (!(await confirm({ title: `Unpublish "${title}"?`, body: <p>It disappears from the community; the publisher keeps their own copy.</p>, action: "Unpublish" }))) return;
     try {
       await deleteDoc(doc(db, "community", publishedId));
       if (reportId) await updateDoc(doc(db, "reports", reportId), { status: "removed", resolvedAt: Date.now() });
@@ -437,7 +442,7 @@ function Moderation({ db }: { db: Firestore }) {
   }
 
   async function lift(record: ModerationRecord) {
-    if (!window.confirm(`Lift the ${record.status === "banned" ? "ban on" : "warning for"} ${record.name}?`)) return;
+    if (!(await confirm({ title: `Lift the ${record.status === "banned" ? "ban on" : "warning for"} ${record.name}?`, body: <p>{record.status === "banned" ? "They can publish again straight away." : "They stop seeing the warning."}</p>, action: "Lift it", tone: "primary" }))) return;
     await liftModeration(db, record.uid);
     setMessage(`Lifted for ${record.name}.`);
     await refresh();
@@ -450,6 +455,7 @@ function Moderation({ db }: { db: Firestore }) {
 
   return (
     <section id="moderation" className={c("admin-section")} aria-labelledby="moderation-title">
+      {dialog}
       <h2 id="moderation-title">Moderation</h2>
       {message && <p className={c("small")} role="status">{message}</p>}
       <h3>Open reports</h3>

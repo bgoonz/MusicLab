@@ -77,8 +77,10 @@ do). Still open: a pitch-history strip on the tuner, and `lab.mic`'s own reading
 
 ### 6. Vibrato, stability and pitch-trace helpers (singing and long-tone apps)
 
-**Shipped 3 December:** `lab.analysis.pitchTrace`, `stability`, `vibrato`, `range`. Still
-open: the `<lab-pitch-trace>` component.
+**Shipped 3 December:** `lab.analysis.pitchTrace`, `stability`, `vibrato`, `range`. **Built 3
+December, not deployed:** the `<lab-pitch-trace>` component (`live` follows the microphone, or a tool
+passes readings to `add()`/`show()`; target notes with a shaded tolerance band; the line breaks at
+gaps and turns green on a target; a screen-reader label with the note and cents).
 
 Singing Carrots, Vocal Pitch Monitor, FirstChair and Tunable draw pitch over time and grade stability.
 Tools can do this today from `onPitch`, but every tool writes the same code.

@@ -21,6 +21,9 @@ Noteflight all let the musician write an answer. The staff and score components 
   keys for accidentals and durations, a chord mode, a key-signature mode, and a rhythm-only mode on
   one line. Value as note names and durations (the same format `<lab-staff>` takes). Fires `change`.
   Must work by keyboard and screen reader (announce "E4, quarter note").
+- **Built 3 December, not deployed:** `<lab-staff-input>` with tap and keyboard entry, lengths and
+  dots, rests, bar lines, accidentals drawn against the key, chords, a `rhythm` mode, and spoken
+  changes. `<lab-staff notes>` takes lengths (`E4:2`) too. Still open: a key-signature mode.
 - **Unlocks:** staff construction (the community starters already planned), melodic and rhythmic
   dictation, writing exercises for theory classes.
 - **Layer:** SDK/UI only.
@@ -34,6 +37,12 @@ Songsterr, Guitar Pro, Soundslice, Yousician, Rocksmith+, Fender Play and Simply
   `lab.voicings.guitar` shapes or from string and fret pairs, bends, slides and hammer-ons as symbols,
   and the same playhead and colouring as `<lab-score>`. abcjs already draws tab for some instruments;
   check whether it is enough before writing a renderer.
+- **Built 3 December, not deployed:** abcjs's tab was enough for open-position tab, so `tab="guitar"`
+  | `"bass"` with `tuning` and `capo` on `<lab-staff>` and `<lab-score>`, and `tab` in
+  `lab.notation.staff`. In `<lab-score>` the fret numbers take the marks, playhead and `hide` of their
+  notes. **Still open:** choosing the string and fret (abcjs always takes the highest string that
+  can play a note, and can't take string and fret pairs), bends, slides and hammer-ons, and tab
+  without the staff above it; those need a renderer of our own.
 - **Layer:** SDK/UI only.
 
 ### 3. A falling-note view (Synthesia, Playground Sessions, Rocksmith+)
@@ -56,10 +65,12 @@ Guitar Pro files; MuseScore and Hookpad play every part.
 ### 5. Score display options (5 surveyed tools)
 
 - **Hide the bar being played:** Read Ahead hides the current bar so the reader looks ahead.
-  `<lab-score hide="current" | "played">`.
+  `<lab-score hide="current" | "played">`. **Built 3 December, not deployed.**
 - **Finger numbers and hands:** Flowkey and Synthesia show fingering and mute one hand.
   Fingerings from MusicXML into `lab.excerpt.notes[].finger`; per-hand parts from proposal 4.
 - **One-line view:** MuseScore's horizontal scroll for small screens. `<lab-score layout="line">`.
+  **Built 3 December, not deployed** (scrolls with the playhead; scores with several voices keep
+  their lines).
 - **Irrational meters** such as 4/5 (PolyNome): the clock and notation take whole-number denominators
   of 2. Low demand; keep open.
 - **Alto and tenor clefs:** **shipped 3 December**: tenor, percussion and `treble-8` (guitar)

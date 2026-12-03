@@ -18,9 +18,10 @@ Fixes 1, 2 and 4 are in [Workshop and AI generation](workshop-and-ai-generation.
   glossary, and `guidance.spec.ts`/`tour.test.ts` check help wording against `app/nav.ts`.
 - **One quiet "saved on this device" status** (A, fix 7): **shipped 3 December**: one "Saved on this
   device" line under Sign in and a one-time `SignInNudge`.
-- **Ask for the mic and calibrate only when it matters** (A, fix 8): **partly shipped 3 December**: the
-  calibration tip shows only in timing tools, once the mic opens, under the tool. **Open:** one sentence
-  of purpose before the browser's permission prompt.
+- **Ask for the mic and calibrate only when it matters** (A, fix 8): **built 3 December**: the
+  calibration tip shows only in timing tools, once the mic opens, under the tool; while the browser asks
+  for the microphone (and only if it wasn't already allowed), the app says why above the tool
+  (`MIC_PURPOSE` in `sandbox/ToolFrame.tsx`). The purpose line isn't deployed yet.
 - **Escape closes the OpenRouter key guide** (H): **shipped 3 December**: a signed-out Build now opens the
   "Build your first tool" sign-in card, which Escape, ✕ and a click outside close.
 

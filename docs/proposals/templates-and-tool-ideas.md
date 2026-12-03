@@ -48,7 +48,8 @@ or community starter.
 10. **Practice with your own audio**: **shipped** (Media Speed Trainer, Transcribe Helper).
 11. **Record, listen, retry**: needs [take recording](sdk-media-and-recording.md).
 - **Practice at a percentage of the written tempo**, **ramp a section to performance tempo** (Aria):
-  **shipped** in the clock; add presets (50, 70, 85, 100 %) to score-based templates.
+  **shipped** in the clock; practice-speed presets (50, 70, 85, 100 %) built 3 December in Rhythm
+  Reading and Chord Chart Play-Along (Chord Play-Along already had 50–100 %). Not deployed yet.
 - **Play your part with the ensemble** (Aria): solo or mute the bass in Chord Play-Along today; imported
   multi-part scores need [notation proposal 4](sdk-notation-and-scores.md).
 
