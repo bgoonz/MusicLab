@@ -187,7 +187,7 @@ export function LessonPage() {
             </div>
           ) : (
             <>
-              <h1 data-testid="lesson-heading">{lesson.title}</h1>
+              <h1 data-testid="lesson-heading" data-help-private>{lesson.title}</h1>
               <p className={c("muted")}>{formatLessonDate(lesson.lessonDate)}</p>
             </>
           )}
@@ -214,7 +214,7 @@ export function LessonPage() {
       {lesson.transcript && !draft && !aiOff && <AiUsage kind="assist" />}
       {error && <p className={c("error")} role="alert">{error}</p>}
 
-      {lesson.summary && !editing && <p className={c("instructions")} data-testid="lesson-summary">{lesson.summary}</p>}
+      {lesson.summary && !editing && <p className={c("instructions")} data-testid="lesson-summary" data-help-private>{lesson.summary}</p>}
       {lesson.topics.length > 0 && !editing && (
         <div className={c("row wrap")}>{lesson.topics.map((topic) => <span key={topic} className={c("tag")}>{topic}</span>)}</div>
       )}
@@ -278,7 +278,7 @@ export function LessonPage() {
                     <strong>{item.title}</strong>
                     {item.minutes !== null && <span className={c("tag")}>{item.minutes} min</span>}
                   </div>
-                  {item.details && <p className={c("muted")}>{item.details}</p>}
+                  {item.details && <p className={c("muted")} data-help-private>{item.details}</p>}
                   <div className={c("row wrap plan-actions")}>
                     {item.toolId && toolTitles.has(item.toolId) ? (
                       <Link to={`/t/${item.toolId}`} className={c("button primary")} data-testid="open-plan-tool">Practice with {toolTitles.get(item.toolId)}</Link>
@@ -312,7 +312,7 @@ export function LessonPage() {
       {lesson.transcript && lesson.transcript !== lesson.notes && (
         <details className={c("lesson-section transcript")}>
           <summary>Original transcript</summary>
-          <pre>{lesson.transcript}</pre>
+          <pre data-help-private>{lesson.transcript}</pre>
         </details>
       )}
       {lesson.usage && <p className={c("muted small")}>Cleaned up with {lesson.usage.model}{lesson.usage.cost !== undefined ? ` · $${lesson.usage.cost.toFixed(3)}` : ""}</p>}

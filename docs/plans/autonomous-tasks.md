@@ -94,7 +94,7 @@ Tasks 26 and 27 were restarted from their partial work. Each task below runs in 
 32. **Done** (branch `claude/worker-hardening-9b2814`; migration 0011 to apply before its deploy; the lesson tie left open). **TURN and feedback hardening** ([audit](../security/audit-2026-12-01.md)): reserve the relay's daily slot
     and credit in one step, validate the credential before charging, an idempotency key; atomic feedback rate
     limits. Worker only; a migration may be written but not applied.
-33. **Page help leftovers:** an admin counter, `data-help-private` on sensitive areas, a privacy policy sentence
+33. **Done** (branch `claude/page-help-leftovers-ad5663`; the privacy sentence waits for the person's approval). **Page help leftovers:** an admin counter, `data-help-private` on sensitive areas, a privacy policy sentence
     drafted for the person to approve; the architecture docs gain deferred Firestore (`a38dfcc`).
 
 ## Not on this list

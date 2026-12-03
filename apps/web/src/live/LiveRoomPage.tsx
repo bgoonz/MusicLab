@@ -207,8 +207,8 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
       <div className={c("row spread")}>
         <div>
           <p className={c("crumbs")}><Link to="/live">Live lessons</Link></p>
-          <h1>{room.title}</h1>
-          <p className={c("muted small")}>{other ? `With ${other}` : role === "host" ? "Waiting for the other person to join" : ""}</p>
+          <h1 data-help-private>{room.title}</h1>
+          <p className={c("muted small")} data-help-private>{other ? `With ${other}` : role === "host" ? "Waiting for the other person to join" : ""}</p>
         </div>
         {!ended && <StatusLine status={call.status} stats={call.stats} />}
       </div>
@@ -226,7 +226,7 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
 
       {room.recordingBy && !recorder.recording && !ended && (
         <div className={c("banner recording")} role="status" data-testid="other-recording">
-          <span className={c("rec-dot")} aria-hidden="true" /> {room.recordingBy} is recording this lesson.
+          <span className={c("rec-dot")} aria-hidden="true" /> <span data-help-private>{room.recordingBy}</span> is recording this lesson.
         </div>
       )}
 
@@ -234,7 +234,7 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
         <div className={c("banner")}>
           <span>Send this link to your student or teacher:</span>
           <span className={c("live-invite grow")}>
-            <input readOnly value={inviteLink} aria-label="Lesson link" onFocus={(event) => event.currentTarget.select()} />
+            <input readOnly value={inviteLink} aria-label="Lesson link" data-help-private onFocus={(event) => event.currentTarget.select()} />
             <button type="button" onClick={() => void navigator.clipboard.writeText(inviteLink)}>Copy</button>
           </span>
         </div>
@@ -443,13 +443,13 @@ function Stage({ remote, local, cameraOn, status, other }: { remote: MediaStream
       <video ref={remoteRef} autoPlay playsInline data-testid="remote-video" />
       {!remote && (
         <div className={c("stage-empty")}>
-          {status === "waiting" ? `Waiting for ${other ?? "the other person"} to join…` : status === "starting" ? "Starting your camera…" : "Connecting…"}
+          {status === "waiting" ? <>Waiting for <span data-help-private>{other ?? "the other person"}</span> to join…</> : status === "starting" ? "Starting your camera…" : "Connecting…"}
         </div>
       )}
       {blocked && (
         <div className={c("play-blocked")}>
           <button type="button" className={c("primary")} onClick={() => remoteRef.current?.play().then(() => setBlocked(false)).catch(() => {})}>
-            Click to hear {other ?? "the other person"}
+            Click to hear <span data-help-private>{other ?? "the other person"}</span>
           </button>
         </div>
       )}
@@ -465,7 +465,7 @@ function TranscriptLines({ segments, interim, me }: { segments: TranscriptSegmen
   useEffect(() => { end.current?.scrollIntoView({ block: "nearest" }); }, [segments.length, interim]);
   if (!segments.length && !interim) return <p className={c("muted small")}>What you both say appears here.</p>;
   return (
-    <div className={c("lines")} data-testid="transcript-lines" aria-live="polite">
+    <div className={c("lines")} data-testid="transcript-lines" aria-live="polite" data-help-private>
       {segments.map((segment) => (
         <p key={segment.id}><strong>{segment.speakerName}:</strong> {segment.text}</p>
       ))}

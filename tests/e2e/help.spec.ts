@@ -83,3 +83,29 @@ test("the panel is a bottom sheet on phones", async ({ page }) => {
   expect(box!.y + box!.height).toBeGreaterThan(840);
   expect(box!.y).toBeGreaterThan(200);
 });
+
+test("What's shared leaves out lesson notes and transcripts, and the key field", async ({ page }) => {
+  await previewHelp(page);
+  await page.goto("/lessons/new");
+  await page.getByTestId("lesson-title").fill("Lesson with Ms Rivera");
+  await page.getByTestId("lesson-transcript").fill("Paradiddles at 60, then the Rivera warm-up.");
+  await page.getByTestId("lesson-save-raw").click();
+  await expect(page.getByTestId("lesson-heading")).toBeVisible();
+
+  await page.getByTestId("page-tip-toggle").click();
+  await page.getByTestId("page-tip-ask-send").click();
+  await page.getByTestId("help-what").click();
+  const outline = page.getByTestId("help-shared");
+  await expect(outline).toContainText('button "Edit"');
+  await expect(outline).toContainText("## Notes");
+  await expect(outline).not.toContainText("Rivera");
+  await expect(outline).not.toContainText("Paradiddles");
+
+  // Settings › AI: the key field isn't described at all, not even as "not read".
+  await page.goto("/settings");
+  await page.getByTestId("page-tip-toggle").click();
+  await page.getByTestId("page-tip-ask-send").click();
+  await page.getByTestId("help-what").click();
+  await expect(page.getByTestId("help-shared")).toContainText("How to get a key");
+  await expect(page.getByTestId("help-shared")).not.toContainText("password field");
+});

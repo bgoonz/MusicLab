@@ -66,7 +66,7 @@ export function AdminPage() {
     );
   }
   return (
-    <main className={c("page admin-page")}>
+    <main className={c("page admin-page")} data-help-private>
       <div>
         <h1>Admin</h1>
         <p className={c("muted small")}>Read straight from Firestore. Counts cost one read per 1,000 documents.</p>
@@ -195,8 +195,51 @@ function Usage({ db }: { db: Firestore }) {
         <Stat label="Reviews" load={countOf(collection(db, "reviews"))} />
         <Stat label="Open reports" load={countOf(query(collection(db, "reports"), where("status", "==", "open")))} />
       </div>
+      <PageHelpUsage />
       <p className={c("muted small")}>Guests (no account) aren't counted here; their data stays in their browser. Visits from everyone are under Analytics.</p>
     </section>
+  );
+}
+
+interface HelpPeriod { period: "day" | "week" | "month"; days: number; questions: number; answered: number; people: number; credits: number }
+
+/** Page help (the ? chat): questions asked and credits used, from the Worker's ledger. Staff accounts only. */
+function PageHelpUsage() {
+  const { auth } = useServices();
+  const [stats, setStats] = useState<HelpPeriod[] | null | "none" | "staff">(null);
+  useEffect(() => {
+    if (!FREE_API) { setStats("none"); return; }
+    void auth.idToken().then(async (token) => {
+      const response = await fetch(`${FREE_API}/free/help/stats`, { headers: { Authorization: `Bearer ${token}` } });
+      if (response.status === 403) return setStats("staff");
+      const json = response.ok ? ((await response.json()) as { enabled: boolean; periods: HelpPeriod[] }) : null;
+      setStats(json?.enabled ? json.periods : "none");
+    }).catch(() => setStats("none"));
+  }, [auth]);
+  const label = { day: "Last day", week: "7 days", month: "30 days" } as const;
+  return (
+    <div data-testid="help-stats">
+      <h3>Page help</h3>
+      {stats === null ? <p className={c("muted")}>…</p>
+        : stats === "none" ? <p className={c("muted small")}>Not available (no Worker or no credits ledger configured).</p>
+        : stats === "staff" ? <p className={c("muted small")}>Only staff accounts (STAFF_UIDS on the Worker) can see page help counts.</p>
+        : (
+          <table className={c("admin-table")}>
+            <thead><tr><th /><th>Questions</th><th>Answered</th><th>People</th><th>Credits used</th></tr></thead>
+            <tbody>
+              {stats.map((p) => (
+                <tr key={p.period}>
+                  <th>{label[p.period]}</th>
+                  <td>{p.questions.toLocaleString()}</td>
+                  <td>{p.answered.toLocaleString()}</td>
+                  <td>{p.people.toLocaleString()}</td>
+                  <td>{p.credits.toLocaleString()}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+    </div>
   );
 }
 

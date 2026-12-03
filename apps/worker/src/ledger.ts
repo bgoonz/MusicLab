@@ -325,4 +325,19 @@ export class CreditLedger {
       .bind(uid, limit);
     return (await statement.all<CreditEntry>()).results;
   }
+
+  /**
+   * Totals for everyone's holds with ids starting `prefix` since `since` (the admin page's Page help
+   * line): how many, how many people, how many were answered, and what they were charged. No uids.
+   */
+  async prefixTotals(prefix: string, since: number): Promise<{ count: number; people: number; answered: number; chargedMicro: number }> {
+    const row = await this.db
+      .prepare(
+        `SELECT COUNT(*) AS count, COUNT(DISTINCT uid) AS people, COALESCE(SUM(outcome = 'ok'), 0) AS answered, COALESCE(SUM(charged_micro), 0) AS chargedMicro
+           FROM credit_holds WHERE substr(id, 1, ?1) = ?2 AND created_at >= ?3`,
+      )
+      .bind(prefix.length, prefix, since)
+      .first<{ count: number; people: number; answered: number; chargedMicro: number }>();
+    return row ?? { count: 0, people: 0, answered: 0, chargedMicro: 0 };
+  }
 }

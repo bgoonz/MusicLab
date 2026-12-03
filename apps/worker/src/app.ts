@@ -712,6 +712,22 @@ export function createFreeApp(deps: FreeAppDeps) {
     }, "The help couldn't answer", undefined, { model: help.model, effort: help.effort, holdUsd: help.holdUsd, maxTokens: help.maxTokens, prefix, exclusive: false, noCredits: "Page help uses credits, and you don't have enough. Add credits in Settings › Plan & billing." });
   });
 
+  // The admin page's Page help line: questions asked and credits used, for the last day, week and
+  // month. Totals only (no accounts), and only for staff, like the exact OpenRouter balance.
+  app.get("/free/help/stats", async (c) => {
+    c.header("Cache-Control", "no-store");
+    if (!deps.staff?.includes(c.get("uid"))) return c.json({ error: "Staff only.", code: "staff_only" }, 403);
+    if (!deps.ledger) return c.json({ enabled: false, periods: [] });
+    const ledger = deps.ledger;
+    const at = now().getTime();
+    const { creditsPerUsd } = config.billing;
+    const periods = await Promise.all(([["day", 1], ["week", 7], ["month", 30]] as const).map(async ([period, days]) => {
+      const totals = await ledger.prefixTotals("help:", at - days * 86_400_000);
+      return { period, days, questions: totals.count, answered: totals.answered, people: totals.people, credits: Math.round((totals.chargedMicro / 1_000_000) * creditsPerUsd) };
+    }));
+    return c.json({ enabled: true, periods });
+  });
+
   // The publish-time check (decision 7): a low-cost model reads a tool before it's published. Paid
   // from the free budget, not the user's allowance; when the budget is spent it says "unchecked"
   // and the app publishes anyway.

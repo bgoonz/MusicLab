@@ -210,8 +210,9 @@ The tool's own document still forbids external scripts and nested frames entirel
 
 ## Flow 8: guest → account
 
-1. Sign in with Google → `FirebaseAuthService` fires → `ServicesProvider` rebuilds every repository
-   as a Firestore implementation.
+1. Sign in with Google → `FirebaseAuthService` fires → `ServicesProvider` loads Firestore if it
+   hasn't yet (showing "Connecting to cloud storage…" meanwhile) and rebuilds every repository as a
+   Firestore implementation.
 2. The Library notices items still on the device and offers **Move to my account**.
 3. `moveDeviceTools` copies every version in order, renaming any tool whose id the account already
    uses, and only then deletes from the device. The rename map is persisted in localStorage

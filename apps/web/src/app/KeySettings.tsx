@@ -69,7 +69,7 @@ export function KeySettings({ savedKey, server, freeMessage, free, freeOffer, on
 
         {savedKey ? (
           <div className={c("key-saved")}>
-            <span>Using your key <code>{maskKey(savedKey)}</code></span>
+            <span>Using your key <code data-help-private>{maskKey(savedKey)}</code></span>
             <div className={c("row")}>
               <button type="button" disabled={busy} onClick={() => void test(savedKey)}>Test</button>
               <button type="button" disabled={busy} onClick={() => { void onRemove(); setMessage({ tone: "info", text: "Key removed from this browser." }); }}>Remove</button>
@@ -129,6 +129,7 @@ export function KeySettings({ savedKey, server, freeMessage, free, freeOffer, on
           <div className={c("row")}>
             <input
               id="key-input"
+              data-help-private
               type="password"
               autoComplete="off"
               spellCheck={false}
