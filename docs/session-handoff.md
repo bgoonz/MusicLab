@@ -57,7 +57,7 @@ _Last updated: 3 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Bryan / Mac, desktop app (Apple fixes): Apple report fixes 1, 2, 4, 5, 7, 8 on branch `apple-ux-fixes` in the worktree `../Music Tool-apple-ux` (localhost only, not merged to main): Build sign-in card, template matching, Workshop/planner wording, empty Calendar, saved-on-this-device status, mic calibration.
+- Bryan / Mac, desktop app (Apple fixes): Apple report fixes 1, 2, 4, 5, 7, 8, plus dragging routines onto the month view, on branch `apple-ux-fixes` in the worktree `.claude/worktrees/apple-ux` (uncommitted, not merged to main). Runs on localhost only: the `apple-ux` entry in `.claude/launch.json`, http://localhost:5183 (sandbox 5184), so it doesn't take main's 5173/5174. Waiting for the person to review.
 
 
 
