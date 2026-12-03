@@ -89,10 +89,7 @@ In rough order. Mark one as yours in **In flight** before starting it.
 9. **Close PR #13 on GitHub** (https://github.com/bgoonz/MusicLab/pull/13) as superseded: its fixes are on
    `main` as `7f6ab35` and live (`gh` isn't signed in on this Mac).
 10. **Drill timer on a real phone:** checked live at 375 px in the browser pane (reads fine); not yet on a device.
-11. **Deploy the SDK expansion** (`8595ae4`), `b5fc465` and the four new templates when the person asks: site, sandbox **and Worker**
-   (the Worker bundles REFERENCE.md and the builder prompt, so AI builds only learn the new helpers after it).
-   The four templates in the next log entry use those helpers, so they only work on the live site after it.
-12. **Apple report fixes 1, 2, 4, 5, 7, 8** are the person's call (they change product behaviour):
+11. **Apple report fixes 1, 2, 4, 5, 7, 8** are the person's call (they change product behaviour):
    sign-in card for Build, matching prompts to templates, hiding model names, the Calendar empty state,
    one "saved on this device" status, mic calibration only when it matters. Not started.
 
@@ -149,7 +146,10 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
 - Checks: typecheck, 398 unit, 70 Worker; templates + sandbox + public specs 72/72 in one run. Other runs
   failed when another session's Playwright run deleted `test-results/` mid-run (ENOENT on traces), plus
   the known chord play-along flake. Nobody has sung or played into the new tools on a real mic yet.
-  Not deployed or pushed.
+- Pushed `7b035f1` to main and deployed it (site, sandbox, Worker) from a clean worktree. That includes the
+  SDK expansion `8595ae4` and `b5fc465`. Live: the four /practice pages, share images and the sitemap
+  return 200, and the chart play-along reads its chart on practicelabmusic.com. Not pushed: `4dae931`
+  (the text refactor session's commit, after mine), so that session decides when it goes out.
 
 ### 3 December 2026 · Bryan / Mac, desktop app (UX fixes session, part 3: SDK)
 
