@@ -52,6 +52,8 @@ _Last updated: 3 December 2026._
   cancel any time, no refund for the period already paid. See [credits.md](features/credits.md).
 - **Paid AI** may use the 13 recommended models (`PAID_MODELS` in `apps/worker/wrangler.toml`), each request
   capped by a $1 hold (`PAID_HOLD_USD`).
+- **Exposure:** the [90-day plan](plans/exposure-plan.md) and its [78 sources](plans/exposure-research.md)
+  are in the docs. The first proposed campaign is a $150 Google Search pilot for the silent-bar metronome.
 
 ## In flight
 
@@ -59,6 +61,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 - Bryan / Mac, desktop app (autonomous tasks): group A of [autonomous tasks](plans/autonomous-tasks.md):
   proposals (not growth-and-search), pending-work-branches, code-architecture; roadmap only after Codex commits.
+
 
 
 
@@ -85,6 +88,8 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 7. **Search discoverability:** phase 22 code is deployed and the live markup was verified. Submit to
    Google Search Console and Bing Webmaster Tools with approval, then monitor indexing and search mentions.
    The `www` redirect and outside links still need owner action. See [phase 22](roadmap.md#phase-22--search-discoverability).
+   For the [exposure pilot](plans/exposure-plan.md), verify first-practice attribution and audio on real phones,
+   pull Keyword Planner forecasts, and confirm the spend limit with the owner before running ads.
 8. **Media SDK on phones** (deployed 2 December): try a TikTok, a Facebook video and an Instagram reel on a
    phone, and listen to transpose and the focus filters.
 9. **Close PR #13 on GitHub** (https://github.com/bgoonz/MusicLab/pull/13) as superseded: its fixes are on
@@ -123,6 +128,15 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 3 December 2026 · Bryan / Mac, Codex desktop (exposure research)
+
+- This docs commit expands the growth proposal and adds a linked [90-day exposure plan](plans/exposure-plan.md)
+  with a Search pilot, creative, success and pause criteria, organic search, teacher and creator outreach,
+  and [78 research sources](plans/exposure-research.md). The campaign remains proposed.
+- Verified eight live practice destinations and the tagged URL on site build `f7f75a5`, plus the 50-entry
+  sitemap. Typecheck, 405 app unit, 70 Worker and nine public/guidance browser tests passed. Real-device
+  audio, live dashboard attribution and Keyword Planner forecasts are pending preflight.
 
 ### 3 December 2026 · Bryan / Mac, desktop app (Apple fixes)
 

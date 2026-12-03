@@ -9,6 +9,7 @@ Start with the **[roadmap](roadmap.md)**: what's shipped, what's open, and what 
 | [Roadmap](roadmap.md) | Every phase with its status, the backlog, and phase 21 (security fixes, first priority). |
 | [Pending work and decisions](plans/pending-work-branches.md) | What each 1 December branch built, the numbered product decisions, and the setup steps still to do by hand. |
 | [Competition and monetization](plans/competition-and-monetization.md) | Similar products, plans and prices, margins, and who pays for what. |
+| [Exposure plan](plans/exposure-plan.md) | A 90-day acquisition plan, Google Search pilot, budget and measurement, creator and teacher outreach, and the [research sources](plans/exposure-research.md). |
 
 ## How features work
 

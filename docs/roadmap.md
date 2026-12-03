@@ -239,6 +239,8 @@ Follow the audit's [verification order](security/audit-2026-12-01.md#verificatio
 
 ### Phase 22 — Search discoverability
 
+See the [exposure plan](plans/exposure-plan.md) for paid ads, outreach and how to measure first practice.
+
 **Where it stands (checked 2 December).** Google has indexed the site: `site:practicelabmusic.com` lists the home page, About, Privacy, Community and the practice pages. The technical setup is sound: `robots.txt` allows everything and names the sitemap, every page has a canonical URL (the `web.app` address points back to practicelabmusic.com), practice pages are pre-rendered with their title and heading, and the home page has `WebSite`, `Organization` and `WebApplication` structured data. Search Console has the sitemap (read 30 November, 32 pages; it now lists 41), and its Page indexing report was still processing.
 
 **Why it's hard to find.** The site went live around 29–30 November and new sites take weeks to rank. At least six other music products are called "Practice Lab" (an iPhone app, a YouTube looper, practicelab.pro and others), so searches for "practicelabmusic" or even "practicelabmusic.com" show them first, and the site only calls itself "Practice Lab". Nothing links to it yet. For a topic search such as "metronome with silent bars online" it isn't on the first page, behind long-established metronome sites.
@@ -251,7 +253,7 @@ Follow the audit's [verification order](security/audit-2026-12-01.md#verificatio
 - [ ] Run a `site:` search a week or two after deployment.
 
 **2. Search Console (in the browser; ask before submitting)**
-- [ ] Resubmit `/sitemap.xml` so Google reads the 46 current URLs.
+- [ ] Resubmit `/sitemap.xml` so Google reads the current URLs.
 - [ ] URL Inspection → Request indexing for the home page and the most useful practice pages (metronome with silent bars, rhythm reading, ear training, tuning drone).
 - [ ] Once processing finishes, read Page indexing and fix whatever it reports as "Crawled – currently not indexed" or "Discovered – not indexed". Check Performance for the queries people already find the site with.
 
@@ -266,15 +268,15 @@ Follow the audit's [verification order](security/audit-2026-12-01.md#verificatio
 
 **5. Showing up in AI answers (code and the person; added 3 December)**
 
-A Google AI answer for "practice lab music" (checked by the person, 2 December) listed three other "Practice Lab" products and an iPhone app, but not this site, even though the regular results showed it. AI answers draw on a few well-cited sources, so the name clash, the lack of outside mentions and thin crawlable text all count against a new site. Beyond items 1–4:
+A Google AI answer for "practice lab music" (checked by the person, 2 December) listed three other "Practice Lab" products and an iPhone app, but not this site, even though the regular results showed it. Possible contributors include the name clash and limited coverage outside the site. Beyond items 1–4:
 - [x] Lead the home title and meta description with AI-built music practice tools and the Practice Lab Music name.
 - [x] Expand the home `WebApplication` data with the core features. Describe the free tools, limited free AI and optional paid credits.
 - [x] Add `FAQPage` data to About and Guides using the same questions and answers as the visible pages.
 - [x] Give the main Guides sections question-style headings and put a short answer beneath each.
 - [x] Verify live `robots.txt` allows crawling and names the canonical sitemap.
 - [ ] If the site moves behind Cloudflare, review its bot rules for the crawlers the site wants to allow.
-- [ ] Add the site to Bing Webmaster Tools and submit the sitemap there too: ChatGPT search and Copilot draw on Bing's index.
-- [ ] Outside mentions (the person): short YouTube walkthroughs of single tools, listings in music-education and AI-tool directories, and honest posts in instrument and theory communities (item 4). These are what AI answers look for before naming a newer site.
+- [ ] Add the site to Bing Webmaster Tools and submit the sitemap. Check access for the search crawlers the site wants to allow. [OpenAI crawler documentation](https://developers.openai.com/api/docs/bots)
+- [ ] Outside mentions (the person): short YouTube walkthroughs of single tools, listings in music-education and AI-tool directories, and relevant posts in instrument and theory communities where the rules permit (item 4).
 - [ ] Every few weeks, ask Google's AI mode, ChatGPT and Perplexity "practice lab music" and a feature question ("AI that builds music practice tools") and note whether the site appears.
 
 **Done when** searching "practicelabmusic" or "Practice Lab Music" shows the site first, Search Console reports the sitemap's pages as indexed, and at least a few practice pages show up for their own topic searches.
