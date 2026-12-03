@@ -83,6 +83,18 @@ In rough order. Mark one as yours in **In flight** before starting it.
    [roadmap phase 22](roadmap.md#phase-22--search-discoverability).
 8. **Media SDK on phones** (deployed 2 December): try a TikTok, a Facebook video and an Instagram reel on a
    phone, and listen to transpose and the focus filters.
+9. **Review and merge PR #13** (https://github.com/bgoonz/MusicLab/pull/13, branch `claude/project-thread-3m8n5d`,
+   easy fixes from the docs, 3 December; not deployed): `/templates` pre-rendered and in the sitemap (no more
+   404), Library tip "below the box", Guides says Sign in is at the bottom of the sidebar, Escape closes the
+   OpenRouter key dialog, and the 32 "… 2"/"… 3" copies plus 4 temporary scripts from `91cf676` deleted.
+   Typecheck, unit and Worker tests pass; 21/22 of the Playwright specs run (the one failure also fails on
+   `main` in a cloud container without Firebase settings). After merging, deploy the site to put `/templates` live.
+   Left for later, and why: `npm audit fix` fixed none of the advisories (they need parent packages such as
+   `firebase-tools` to move); the Apple report's fixes 1, 2, 4, 5, 7 and 8 (sign-in card for Build, matching
+   prompts to templates, hiding model names, Calendar, sign-in notes, mic calibration) change product
+   behaviour, so they're the person's call; fix 6 (drill timer starts with the tool) needs protocol, SDK and
+   host work; search discoverability is deferred by the person; security, OpenRouter keys and TTL need the
+   person's accounts or decisions.
 
 ## Decisions and gotchas
 
