@@ -34,3 +34,19 @@ person wants it later).
   trainer, functional ear training, vocal range test, long tones, sight-reading test.
 - Measure which queries and pages bring visitors in and how many start an exercise (P), to choose the
   next pages.
+
+## Showing up in AI answers (R22 item 5; added 3 December)
+
+A Google AI answer for "practice lab music" left the site out while the regular results showed it:
+the name clash, few outside mentions and thin crawlable text count more there.
+
+- Put the difference ("AI builds a practice tool from a sentence") in the home page title and meta
+  description, next to "Practice Lab Music".
+- `WebApplication` structured data with a `featureList` and accurate `offers`; `FAQPage` structured
+  data (with the answers visible on the page) on About and Guides.
+- Guides with question-style headings and the answer first.
+- Keep AI crawlers allowed; add the site and sitemap to Bing Webmaster Tools (ChatGPT search and
+  Copilot use Bing's index).
+- Outside mentions: YouTube walkthroughs of single tools, music-education and AI-tool directories,
+  community posts (above).
+- Recheck AI answers (Google AI mode, ChatGPT, Perplexity) every few weeks.

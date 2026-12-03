@@ -79,8 +79,9 @@ In rough order. Mark one as yours in **In flight** before starting it.
    `refund_requests`, `credit_shortfalls`). OpenRouter: check auto top-up is on (below $25, add $50) and create
    the management key (task 3). NJ sales tax returns are due quarterly even with no sales.
 7. **Search discoverability** (planned, not started; the person wants it later): the site is indexed but
-   ranks below other "Practice Lab" products and has no `www` address. Plan and checklist:
-   [roadmap phase 22](roadmap.md#phase-22--search-discoverability).
+   ranks below other "Practice Lab" products, is left out of AI answers (Google AI mode, 2 December) and has
+   no `www` address. Plan and checklist: [roadmap phase 22](roadmap.md#phase-22--search-discoverability)
+   (item 5 covers AI answers: FAQ structured data, answer-first Guides, Bing Webmaster Tools, outside mentions).
 8. **Media SDK on phones** (deployed 2 December): try a TikTok, a Facebook video and an Instagram reel on a
    phone, and listen to transpose and the focus filters.
 9. **Review and merge PR #13** (https://github.com/bgoonz/MusicLab/pull/13, branch `claude/project-thread-3m8n5d`,
