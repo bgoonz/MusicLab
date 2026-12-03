@@ -47,3 +47,46 @@ export function centsOff(pitch: number, targets: readonly number[]) {
   const nearest = targets.length ? targets.reduce((best, t) => (Math.abs(t - pitch) < Math.abs(best - pitch) ? t : best)) : Math.round(pitch);
   return { note: nearest, cents: Math.round((pitch - nearest) * 100) };
 }
+
+/** One reading in <lab-tuner history>: seconds (any clock), cents from the note shown, and that note. */
+export interface CentsPoint {
+  time: number;
+  cents: number;
+  note?: string;
+}
+
+/**
+ * The tuner's pitch-history strip as SVG polyline point lists: newest at the right edge (`now`),
+ * `seconds` across `width`, −50 cents at the bottom and +50 at the top of `height`. The line breaks
+ * at gaps and where the note changes, so a new note doesn't draw a jump.
+ */
+export function historyStrokes(points: readonly CentsPoint[], now: number, seconds: number, width: number, height: number): string[] {
+  const result: string[][] = [];
+  let previous: CentsPoint | undefined;
+  for (const point of points) {
+    if (point.time < now - seconds || point.time > now) {
+      previous = undefined;
+      continue;
+    }
+    const x = width - ((now - point.time) / seconds) * width;
+    const y = height / 2 - (Math.max(-50, Math.min(50, point.cents)) / 50) * (height / 2);
+    const xy = `${x.toFixed(1)},${y.toFixed(1)}`;
+    if (previous && point.time - previous.time <= GAP_SECONDS && point.note === previous.note) result.at(-1)!.push(xy);
+    else result.push([xy]);
+    previous = point;
+  }
+  return result.map((stroke) => stroke.join(" "));
+}
+
+/** A spoken summary of the last `seconds` of a tuner's readings, for screen readers. */
+export function historySummary(points: readonly CentsPoint[], now: number, seconds: number, tolerance: number): string {
+  const recent = points.filter((p) => p.time >= now - seconds && p.time <= now);
+  const span = `last ${Math.round(seconds)} seconds`;
+  if (recent.length < 3) return `Pitch history, ${span}: nothing heard`;
+  const mean = recent.reduce((sum, p) => sum + p.cents, 0) / recent.length;
+  const deviation = Math.sqrt(recent.reduce((sum, p) => sum + (p.cents - mean) ** 2, 0) / recent.length);
+  const inTune = Math.round((recent.filter((p) => Math.abs(p.cents) <= tolerance).length / recent.length) * 100);
+  const cents = (n: number) => `${n} ${n === 1 ? "cent" : "cents"}`;
+  const average = Math.round(mean) === 0 ? "centred" : `on average ${cents(Math.abs(Math.round(mean)))} ${mean > 0 ? "sharp" : "flat"}`;
+  return `Pitch history, ${span}: in tune ${inTune}% of the time, ${average}, wavering ${cents(Math.round(deviation))}`;
+}

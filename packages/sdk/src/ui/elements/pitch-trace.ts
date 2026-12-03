@@ -1,5 +1,6 @@
 import { Note } from "tonal";
 import type { TracePoint } from "../../input/trace";
+import { exactPitch } from "../../tuning";
 import { centsOff, parseTargets, pitchRange, strokes } from "../trace-layout";
 import { LabElement, numberAttr, type Deps } from "./shared";
 
@@ -7,7 +8,7 @@ const WIDTH = 600;
 const HEIGHT = 200;
 
 /** The <lab-pitch-trace> element, given the SDK services it uses. */
-export function pitchTrace({ mic }: Pick<Deps, "mic">) {
+export function pitchTrace({ mic, tuning }: Pick<Deps, "mic" | "tuning">) {
   // ---------- <lab-pitch-trace live seconds="6" targets="A4" tolerance="20" from="G3" to="C5"> ----------
   class PitchTrace extends LabElement {
     static observedAttributes = ["seconds", "targets", "tolerance", "from", "to"];
@@ -31,7 +32,7 @@ export function pitchTrace({ mic }: Pick<Deps, "mic">) {
         this.#pendingDescribe = 0;
       });
       if (!this.hasAttribute("live")) return;
-      this.cleanups.push(mic.onPitch((reading) => this.add({ time: reading.time, pitch: 69 + 12 * Math.log2(reading.hz / 440), clarity: reading.clarity })));
+      this.cleanups.push(mic.onPitch((reading) => this.add({ time: reading.time, pitch: exactPitch(reading.hz, tuning.current ?? undefined), clarity: reading.clarity })));
     }
     attributeChangedCallback() {
       if (this.built) this.#schedule();

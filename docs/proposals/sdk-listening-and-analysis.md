@@ -65,7 +65,9 @@ Singers want their own voice in their headphones, sometimes with reverb.
 
 **Shipped 3 December:** `lab.tuning` and tuning options on `lab.score.pitch`/`cents` and
 `<lab-tuner>` (reference, equal/just/Pythagorean or 12 offsets, key, transpose, letter/solfège/movable
-do). Still open: a pitch-history strip on the tuner, and `lab.mic`'s own readings following the reference.
+do). **Built 3 December, not deployed** (branch `claude/tuner-leftovers-a84df4`): the pitch-history strip
+(`<lab-tuner history>`, used by Tuner & Long Tones) and `lab.tuning.set(options)`, which `lab.mic`
+readings, pitch traces and `<lab-tuner>` follow; unset, everything stays A440 equal. Nothing open.
 
 `<lab-tuner>` takes a target note and tolerance only.
 

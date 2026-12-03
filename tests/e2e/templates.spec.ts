@@ -425,6 +425,11 @@ test("the tuner hears the fake microphone's A4 in tune and times the long tone",
   await expect(frame.locator("lab-tuner .lab-tuner-status")).toHaveText("In tune", { timeout: 8_000 });
   // The bursts' 0.2 s gaps are shorter than the hold timer's grace period, so the hold keeps growing.
   await expect.poll(async () => parseFloat((await frame.locator("#seconds").textContent()) ?? "0"), { timeout: 8_000 }).toBeGreaterThan(1);
+  // The pitch-history strip draws the last seconds and sums them up for screen readers.
+  const strip = frame.locator("lab-tuner .lab-tuner-history");
+  await expect(strip).toBeVisible();
+  await expect(strip.locator("polyline").first()).toBeAttached();
+  await expect(strip).toHaveAttribute("aria-label", /^Pitch history, last 6 seconds: in tune \d+% of the time/);
 });
 
 test("rhythm reading scores claps from the microphone", async ({ page }) => {

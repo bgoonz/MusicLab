@@ -1,0 +1,63 @@
+import { describe, expect, it, vi } from "vitest";
+import type { InputEvent } from "@practice-lab/protocol";
+import { createToolTuning, type TuningOptions } from "../tuning";
+
+// The audio clock needs Web Audio; the times don't matter here.
+vi.mock("./time", () => ({ wallClockToAudioTime: (at: number) => at / 1000 }));
+const { createMic } = await import("./mic");
+
+function micWith(tuning?: () => TuningOptions | null) {
+  let send: (event: InputEvent) => void = () => {};
+  const mic = createMic({ permissions: ["microphone"], request: async () => undefined, onInput: (listener) => { send = listener; } }, tuning);
+  const readings: unknown[] = [];
+  mic.onPitch((reading) => readings.push(reading));
+  return { mic, readings, hear: (hz: number) => send({ kind: "pitch", hz, clarity: 0.9, at: 1000 }) };
+}
+
+describe("lab.mic readings and lab.tuning", () => {
+  it("stays A4 = 440, equal temperament, without name or written, when no tuning is set", () => {
+    const { mic, hear } = micWith();
+    hear(442);
+    expect(mic.pitch).toEqual({ hz: 442, midi: 69, note: "A4", cents: 8, clarity: 0.9, time: 1 });
+    const unset = micWith(() => null);
+    unset.hear(442);
+    expect(unset.mic.pitch).not.toHaveProperty("name");
+  });
+
+  it("follows the tool's reference, temperament, transpose and names once set", () => {
+    const tuning = createToolTuning();
+    const { mic, readings, hear } = micWith(() => tuning.current);
+    tuning.set({ reference: 442 });
+    hear(442);
+    expect(mic.pitch).toMatchObject({ midi: 69, note: "A4", cents: 0, name: "A4", written: 69 });
+
+    tuning.set({ transpose: "Bb", names: "solfege" });
+    hear(440 * 2 ** (-2 / 12)); // a sounding G4 is a written A4 on a B♭ instrument
+    expect(mic.pitch).toMatchObject({ midi: 67, note: "G4", cents: 0, name: "La4", written: 69 });
+
+    tuning.set({ temperament: "just", key: "C" });
+    hear(440 * 2 ** (-5 / 12)); // an equal-tempered E4 is 14 cents sharp of a just E in C
+    expect(mic.pitch).toMatchObject({ midi: 64, cents: 14 });
+
+    tuning.set(null);
+    hear(442);
+    expect(mic.pitch).toEqual({ hz: 442, midi: 69, note: "A4", cents: 8, clarity: 0.9, time: 1 });
+    expect(readings).toHaveLength(4);
+  });
+});
+
+describe("lab.tuning.set", () => {
+  it("checks settings, keeps a frozen copy and clears with null", () => {
+    const tuning = createToolTuning();
+    expect(tuning.current).toBeNull();
+    expect(() => tuning.set({ reference: 300 })).toThrow(/400 to 499/);
+    expect(tuning.current).toBeNull();
+    const offsets = [0, 0, 0, 0, -14, 0, 0, 2, 0, 0, 0, 0];
+    tuning.set({ temperament: offsets, key: "D" });
+    offsets[0] = 40;
+    expect(tuning.current).toEqual({ temperament: [0, 0, 0, 0, -14, 0, 0, 2, 0, 0, 0, 0], key: "D" });
+    expect(Object.isFrozen(tuning.current)).toBe(true);
+    tuning.set(undefined);
+    expect(tuning.current).toBeNull();
+  });
+});

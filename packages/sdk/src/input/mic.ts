@@ -1,4 +1,5 @@
 import type { InputEvent, RequestMethod } from "@practice-lab/protocol";
+import { tune, type TuningOptions } from "../tuning";
 import { describePitch, type Onset, type PitchReading } from "./analysis";
 import { clampLatencyMs, type CalibrationResult } from "./calibration";
 import { wallClockToAudioTime } from "./time";
@@ -6,6 +7,10 @@ import { wallClockToAudioTime } from "./time";
 export interface TimedPitch extends PitchReading {
   /** Audio-clock time of the reading, on the same timeline as clock callbacks. */
   time: number;
+  /** Only when the tool set lab.tuning: the note as the player reads it (written pitch, named as asked). */
+  name?: string;
+  /** Only when the tool set lab.tuning: the written MIDI note. */
+  written?: number;
 }
 
 /** What the input clients need from the sandbox bootstrap. */
@@ -28,7 +33,7 @@ function isCalibrationResult(value: unknown): value is CalibrationResult {
  * microphone itself) and sends only musical events: pitch, attacks and level. Tools never get
  * raw audio, so they can't record anyone.
  */
-export function createMic(host: InputHost) {
+export function createMic(host: InputHost, tuning: () => TuningOptions | null = () => null) {
   let active = false;
   let level = 0;
   let latest: TimedPitch | null = null;
@@ -50,7 +55,10 @@ export function createMic(host: InputHost) {
   host.onInput((event) => {
     switch (event.kind) {
       case "pitch": {
-        latest = { ...describePitch(event.hz, event.clarity), time: wallClockToAudioTime(event.at) - latency };
+        // With lab.tuning set, note, midi and cents follow its reference and temperament, plus name and written.
+        const options = tuning();
+        const described = options ? tune(event.hz, event.clarity, options) : describePitch(event.hz, event.clarity);
+        latest = { ...described, time: wallClockToAudioTime(event.at) - latency };
         for (const listener of pitchListeners) listener(latest);
         break;
       }

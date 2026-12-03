@@ -7,6 +7,7 @@ import { TAB_PADDING, type Notation } from "../../notation";
 import type { Pitch, Sound } from "../../sound";
 import type { createMedia } from "../../media";
 import type { createVideo } from "../../video";
+import type { TuningOptions } from "../../tuning";
 
 export interface Deps {
   clock: Clock;
@@ -14,6 +15,8 @@ export interface Deps {
   notation: Notation;
   mic: Mic;
   midi: Midi;
+  /** The tool's own tuning from lab.tuning.set(), or null. */
+  tuning: { readonly current: Readonly<TuningOptions> | null };
   media: ReturnType<typeof createMedia>;
   video: ReturnType<typeof createVideo>;
 }
