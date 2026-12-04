@@ -1,14 +1,7 @@
-.options { position: relative; }
-.options-button {
-  font-size: 13px;
-  padding: 4px 10px;
-  border-radius: 999px;
-}
-.options-current {
-  margin-left: 6px;
-  color: var(--muted);
-  font-weight: 500;
-}
+.options { position: relative; display: flex; }
+/* Same size, type, and corners as the buttons it sits beside (Edit, Clean up, Delete, Build). */
+.options-button { white-space: nowrap; }
+.options-current { margin-left: 6px; }
 .panel {
   position: absolute;
   z-index: 30;
