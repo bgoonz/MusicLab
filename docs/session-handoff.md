@@ -34,12 +34,13 @@ _Last updated: 4 December 2026._
   limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
 - **Git:** work happens on `main`. GitHub `origin/main` includes the earlier site deploy `2312287`.
-  **`main` is ahead of GitHub** by `46d5c7f` (pasted pictures on tool builds), which is what the site is running.
-  Push only when the person asks.
-- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` read **`46d5c7f`** on
-  4 December (18:31 UTC). A tool build can include up to three pasted pictures. It also includes `2312287`
-  (exported tools with the site styles and a player), `3332e55` (calendar menu), the Reddit Ads link,
-  YouTube playlists, the visitor trial, takes, the looper, and the earlier 4 December release.
+  **`main` is ahead of GitHub**, including the live site `3b9bde8` (YouTube stills) and `46d5c7f`
+  (pasted pictures on tool builds). Push only when the person asks.
+- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` read **`3b9bde8`** on
+  4 December (18:37 UTC). Saved YouTube videos show a still. It also includes `46d5c7f` (a tool build can
+  include up to three pasted pictures), `2312287` (exported tools with the site styles and a player),
+  `3332e55` (calendar menu), the Reddit Ads link, YouTube playlists, the visitor trial, takes, the looper,
+  and the earlier 4 December release.
 - **Worker** (`practice-lab-free`, Cloudflare): version **`4387eae9-4f3e-40c2-b7e5-cccf3e02417a`**, deployed
   4 December from `46d5c7f` (generate requests may be 2 MB, so a build can include pictures). Before it
   `6d333b70` from `b0f26df` (staff `/free/admin/chat`, $15 caps), `b7d91e3b` ($15 caps),
@@ -74,10 +75,6 @@ _Who is changing what right now. One line per session; remove yours when you've 
 - Bryan / Mac, Cline (docs only): reviewing the codebase and updating `docs/code-architecture/**`
   (new chapters on authentication/authorization and integrated services; refreshing the SDK, data
   model, worker and web-app chapters). No code or config changes.
-- Bryan / Mac, T3 (YouTube thumbnails): saved-video thumbnails on the YouTube library
-  (`apps/web/src/library/YouTubeLibraryPage.tsx`, `apps/web/src/services/youtube-library.ts`,
-  `apps/web/src/videos/`). Then deploy the site. Those edits were set aside and restored around the
-  picture-paste deploy, so they are not in `46d5c7f`.
 
 ## Open tasks
 
@@ -141,6 +138,10 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 
 ## Decisions and gotchas
 
+- **Admin chat docs budget (4 December):** the uncommitted architecture chapters
+  (`docs/code-architecture/12-authentication-and-authorization.md` and `13-integrated-services.md`, plus the
+  README refresh) push the admin-chat bundle over its character budget, so `admin-chat.test.ts` stops
+  including `apps/worker/wrangler.toml`. Trim those chapters or raise the budget before they land.
 - **T3 delegation (4 December):** the coordinator assigns the work. Codex takes research, browser or application control, and small simple coding. Claude takes complex coding. Nothing is pushed or deployed unless the person asks.
 - **Stripe API version:** the account is on **2020-08-27**. Don't use fields that only exist in newer API
   versions (e.g. a payment intent's `latest_charge`); read charges with `GET /v1/charges?payment_intent=…`.
@@ -203,6 +204,12 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 4 December 2026 · Bryan / Mac, T3 (YouTube stills)
+
+- Saved videos, playlist rows, and lesson or routine video links show YouTube's public still (`mqdefault`). Pasting a link previews it before save. No new stored fields.
+- Checks: typecheck, the thumbnail unit test, and the YouTube library Playwright file (save, play, lesson, routine) at 390 px. Full unit run was 707 passed; `admin-chat.test.ts` failed because uncommitted architecture chapters push `wrangler.toml` out of the admin-chat doc budget. That failure is not in `3b9bde8`. Worker tests hit the same failure. Not pushed.
+- **Deployed the site** from `3b9bde8`. Live `/deploy-meta.json` reads `3b9bde8` (18:37 UTC). Worker and sandbox were not redeployed. A browser check saved a video and saw the still on the desktop page and at 390 px, with no sideways scroll.
 
 ### 4 December 2026 · Bryan / Mac, Cursor (pasted pictures on tool builds)
 
