@@ -1,4 +1,4 @@
-import { settingDefaultsFromPreferences, type Excerpt, type ReviewItem, type InputSource, type MediaControl, type MediaOffer, type SettingValues, type Theme, type Tool, type Video, type VideoControl } from "@practice-lab/protocol";
+import { TAKES_IDLE, settingDefaultsFromPreferences, type Excerpt, type ReviewItem, type InputSource, type MediaControl, type MediaOffer, type MediaState, type SettingValues, type TakesState, type Theme, type Tool, type Video, type VideoControl } from "@practice-lab/protocol";
 import { useUserSettings } from "../app/settings";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { SANDBOX_ORIGIN } from "../config";
@@ -11,7 +11,12 @@ import { MediaPanel } from "./MediaPanel";
 import { MicTiming, judgesTiming } from "./MicTiming";
 import { addToolForHelp, noteToolError, removeToolForHelp, updateToolForHelp } from "../help/context";
 import { useConfirm } from "../app/ConfirmDialog";
-import { createExportGate, downloadFile, exportPrompt } from "./save-file";
+import { createExportGate, downloadBlob, downloadFile, exportPrompt } from "./save-file";
+import { TakeHost, browserTakeEnv, type TakeReference } from "./takes";
+import { RecordingIndicator, TakesPanel } from "./TakesPanel";
+import { deviceTakeStore } from "../services/tool-takes";
+import { loadLatency } from "../services/latency";
+import { waveformPeaks } from "../services/takes";
 
 const c = classes(styles);
 
@@ -92,6 +97,11 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
   const [mediaOffer, setMediaOffer] = useState<{ offer: MediaOffer; mode: "audio" | "media" } | null>(null);
   const [mediaCommands, setMediaCommands] = useState<{ id: number; command: MediaControl }[]>([]);
   const commandId = useRef(0);
+  // lab.takes: the app's recorder and player for this tool, its state, and a counter for the list.
+  const [takeHost, setTakeHost] = useState<TakeHost | null>(null);
+  const [takesState, setTakesState] = useState<TakesState>(TAKES_IDLE);
+  const [takesVersion, setTakesVersion] = useState(0);
+  const mediaState = useRef<MediaState | null>(null);
   // lab.export: the app's own "Save Groove 3.mid?" before any file reaches the musician's device.
   const { confirm, dialog: saveDialog } = useConfirm();
   // What page help knows about this tool (its frame can't be read): manifest, presets, errors.
@@ -121,7 +131,46 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
     setVideoCommands([]);
     setMediaOffer(null);
     setMediaCommands([]);
+    setTakesState(TAKES_IDLE);
+    mediaState.current = null;
     stopPlaying();
+    const pushMedia = (command: MediaControl) => {
+      const id = ++commandId.current;
+      setMediaCommands((list) => [...list.slice(-20), { id, command }]);
+    };
+    // Takes recorded or played "with the reference" start the media player at the same moment.
+    const reference: TakeReference = {
+      start(at, time, rate) {
+        const media = mediaState.current;
+        if (!media?.loaded) return null;
+        const from = time ?? (media.loop ? media.start : media.time);
+        const speed = rate ?? media.rate;
+        pushMedia({ action: "pause" });
+        pushMedia({ action: "seek", time: from });
+        if (rate !== undefined) pushMedia({ action: "rate", rate: speed });
+        window.setTimeout(() => pushMedia({ action: "play" }), Math.max(0, at - (performance.timeOrigin + performance.now())));
+        return { time: from, rate: speed };
+      },
+      stop: () => pushMedia({ action: "pause" }),
+    };
+    const takes = tool.manifest.permissions.includes("record")
+      ? new TakeHost({
+        owner: storageKey ?? tool.manifest.id,
+        toolTitle: tool.manifest.title,
+        store: deviceTakeStore,
+        env: browserTakeEnv(() => loadLatency()?.latencyMs ?? 0, waveformPeaks),
+        confirm: (prompt) => confirm(prompt),
+        download: (name, blob) => downloadBlob(name, blob),
+        reference,
+        onState: (state) => {
+          setTakesState(state);
+          controller.current?.sendTakesState(state);
+          if (state.finished) setTakesVersion((v) => v + 1);
+        },
+        onChange: () => setTakesVersion((v) => v + 1),
+      })
+      : null;
+    setTakeHost(takes);
     const instance = new SandboxController({
       container: container.current,
       sandboxOrigin: SANDBOX_ORIGIN,
@@ -138,6 +187,7 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
         download: (file) => downloadFile(file),
         alive: () => controller.current === instance,
       }),
+      ...(takes ? { takes } : {}),
       onEvent: (event) => {
         if (helpId.current && (event.kind === "error" || (event.kind === "console" && event.level === "error"))) noteToolError(helpId.current, event.message);
         if (event.kind === "status" && FAILURE_TITLES[event.status]) setFailure({ status: event.status, reason: event.reason });
@@ -182,6 +232,7 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
     });
     controller.current = instance;
     return () => {
+      takes?.dispose();
       instance.dispose();
       controller.current = null;
     };
@@ -199,8 +250,8 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
     >
       {mediaOffer && !failure && (
         <MediaPanel offer={mediaOffer.offer} mode={mediaOffer.mode} commands={mediaCommands}
-          onState={(state) => { setPlaying("media", state.playing); controller.current?.sendMediaState(state); }}
-          onClose={() => { setMediaOffer(null); setPlaying("media", false); }} />
+          onState={(state) => { mediaState.current = state; setPlaying("media", state.playing); controller.current?.sendMediaState(state); }}
+          onClose={() => { mediaState.current = null; setMediaOffer(null); setPlaying("media", false); }} />
       )}
       {video && !failure && (
         <VideoPanel key={JSON.stringify(video)} video={video} theme={theme} commands={videoCommands}
@@ -224,6 +275,11 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
           {listening.microphone && <button type="button" onClick={() => controller.current?.stopInput("microphone")}>Stop mic</button>}
           {listening.midi && <button type="button" onClick={() => controller.current?.stopInput("midi")}>Stop MIDI</button>}
         </div>
+      )}
+      {takeHost && !failure && <RecordingIndicator state={takesState} onStop={() => void takeHost.stop()} />}
+      {takeHost && !failure && (
+        <TakesPanel host={takeHost} state={takesState} version={takesVersion}
+          onDelete={(take) => confirm({ title: `Delete “${take.name}”?`, body: "This take will be removed from this device. This can't be undone.", action: "Delete", tone: "danger" })} />
       )}
       {saveDialog}
       {failure && (

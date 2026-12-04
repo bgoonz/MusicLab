@@ -12,6 +12,7 @@ const LABELS: Record<Permission, string> = {
   video: "Offers online videos",
   media: "Plays your audio and video",
   export: "Offers files to save",
+  record: "Records takes",
 };
 
 const TITLES: Partial<Record<Permission, string>> = {
@@ -20,6 +21,7 @@ const TITLES: Partial<Record<Permission, string>> = {
   audio: "You open a file on this device; it plays in the app and is never uploaded.",
   media: "You open a file on this device; it plays in the app and is never uploaded.",
   export: "The app asks you before saving each file, and names the file and its kind.",
+  record: "The app records and shows a red indicator while it does; takes stay on this device.",
 };
 
 /** Shows the capabilities a tool can request from the app. */

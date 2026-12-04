@@ -41,6 +41,8 @@ import { createYouTube } from "./youtube";
 import { createAudio } from "./audio";
 import { createVideo } from "./video";
 import { createMedia } from "./media";
+import { createTakes } from "./takes";
+import { audioTimeToWallClock, wallClockToAudioTime } from "./input/time";
 import { announce } from "./ui/announce";
 import { defineComponents } from "./ui/components";
 import { installStyles } from "./ui/styles";
@@ -66,6 +68,7 @@ export type { NoteNames, TemperamentName, TunedReading, TuningOptions } from "./
 export type { VideoLinkInfo, VideoOptions } from "./video";
 export type { MidiNotes, MidiOptions, MidiTrack, NotationItem } from "./midi-file";
 export type { Passage, Render, RenderOptions } from "./render";
+export type { PlayOptions, RecordOptions, TakeSummary, TakesState } from "./takes";
 export type { BarSummary, ExpectedNote, ExtraNote, MatchOptions, MatchResult, NoteRating, NoteResult, PassSummary, PlayedInput } from "./input/match";
 export { matchPerformance } from "./input/match";
 
@@ -186,6 +189,17 @@ function createLab(host: LabHost) {
     video: createVideo(host.manifest.permissions.includes("video"), host.request, host.onInput),
     /** An audio or video file the musician opens in the app. Needs "media" in the manifest permissions. */
     media: createMedia(host.manifest.permissions.includes("media"), host.request, host.onInput),
+    /**
+     * Takes: the app records the musician and plays takes back, lined up with the clock or the
+     * reference recording; the tool never gets the audio. Needs "record" in the manifest permissions.
+     */
+    takes: createTakes(host.manifest.permissions.includes("record"), host.request, host.onInput, {
+      now: () => clock.now(),
+      toWall: audioTimeToWallClock,
+      fromWall: wallClockToAudioTime,
+      bpm: () => clock.bpm,
+      click: (time, accent) => sound.click(time, { accent }),
+    }),
     /**
      * Chord charts as musicians write them: lab.charts.parse("| Dm7 | G7 | C / / A7 |") with %, /,
      * N.C., [A] sections, |: :| repeats and 1./2. endings. Play one with lab.band({ chart }).

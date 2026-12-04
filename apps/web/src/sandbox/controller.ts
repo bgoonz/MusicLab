@@ -9,7 +9,10 @@ import {
   MediaRequestSchema,
   VideoControlSchema,
   VideoRequestSchema,
+  TakesRequestSchema,
   audioStateOf,
+  type TakesRequest,
+  type TakesState,
   type MediaControl,
   type MediaOffer,
   type MediaState,
@@ -108,6 +111,11 @@ export interface SandboxOptions {
    * it was saved. Without it, a tool can't save files here.
    */
   saveFile?: (file: ExportFile) => Promise<boolean>;
+  /**
+   * The app's take recorder for this tool (lab.takes, "record" permission). `activated` says the
+   * musician pressed something just now; recording only starts then. Without it, no takes here.
+   */
+  takes?: { handle(request: TakesRequest, activated: boolean): Promise<unknown> };
   /** How often to ping the tool and how long it may stay silent before it is killed. */
   watchdog?: { intervalMs: number; timeoutMs: number };
   /** How long the sandbox may take to boot. */
@@ -188,6 +196,12 @@ export class SandboxController {
     const permissions = this.#options.tool.manifest.permissions;
     if (permissions.includes("media")) this.#post({ type: "input", event: { kind: "media", state } });
     if (permissions.includes("audio")) this.#post({ type: "input", event: { kind: "audio", state: audioStateOf(state) } });
+  }
+
+  /** Tell a tool with "record" permission what the app's take recorder and player are doing. */
+  sendTakesState(state: TakesState) {
+    if (!this.#options.tool.manifest.permissions.includes("record")) return;
+    if (this.#ready && this.#status === "running") this.#post({ type: "input", event: { kind: "takes", state } });
   }
 
   /** Tell a tool with "video" permission what the embedded video player is doing. */
@@ -510,6 +524,18 @@ export class SandboxController {
         } finally {
           this.#exporting = false;
         }
+      }
+      if (method === "takes") {
+        if (!this.#options.tool.manifest.permissions.includes("record")) {
+          return respond(false, undefined, 'This tool needs "record" in its manifest permissions to use lab.takes.');
+        }
+        const parsed = TakesRequestSchema.safeParse(params);
+        if (!parsed.success) return respond(false, undefined, "Invalid lab.takes request.");
+        if (!this.#options.takes) return respond(false, undefined, "Recording takes isn't available here.");
+        // A click or key press inside the tool activates this page too (user activation v2).
+        const activation = (navigator as Navigator & { userActivation?: { isActive: boolean } }).userActivation;
+        const result = await this.#options.takes.handle(parsed.data, activation ? activation.isActive : true);
+        return respond(true, result ?? null);
       }
       if (method === "input.start" || method === "input.stop") {
         const parsed = InputRequestSchema.safeParse(params);
