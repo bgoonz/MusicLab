@@ -26,6 +26,7 @@ const SYNONYMS: Record<string, string[]> = {
   "media-speed-trainer": ["slow down", "speed trainer", "my recording", "audio file", "loop the hard bit"],
   "youtube-practice": ["youtube", "video passage"],
   "video-loop-practice": ["loop a video", "tiktok", "instagram", "facebook video"],
+  "looper": ["looper", "loop pedal", "loop station", "overdub", "record a loop", "layer loops"],
 };
 
 const STOP = new Set(["a", "an", "the", "for", "with", "and", "or", "to", "of", "in", "on", "my", "me", "i", "that", "it", "is", "so", "can",

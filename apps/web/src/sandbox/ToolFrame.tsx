@@ -1,4 +1,4 @@
-import { TAKES_IDLE, settingDefaultsFromPreferences, type Excerpt, type ReviewItem, type InputSource, type MediaControl, type MediaOffer, type MediaState, type SettingValues, type TakesState, type Theme, type Tool, type Video, type VideoControl } from "@practice-lab/protocol";
+import { LOOPER_EMPTY, TAKES_IDLE, settingDefaultsFromPreferences, type LooperState, type Excerpt, type ReviewItem, type InputSource, type MediaControl, type MediaOffer, type MediaState, type SettingValues, type TakesState, type Theme, type Tool, type Video, type VideoControl } from "@practice-lab/protocol";
 import { useUserSettings } from "../app/settings";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { SANDBOX_ORIGIN } from "../config";
@@ -17,6 +17,8 @@ import { RecordingIndicator, TakesPanel } from "./TakesPanel";
 import { deviceTakeStore } from "../services/tool-takes";
 import { loadLatency } from "../services/latency";
 import { waveformPeaks } from "../services/takes";
+import { LooperHost, browserLooperEnv } from "./looper";
+import { LooperPanel, LooperRecordingIndicator } from "./LooperPanel";
 
 const c = classes(styles);
 
@@ -102,6 +104,9 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
   const [takesState, setTakesState] = useState<TakesState>(TAKES_IDLE);
   const [takesVersion, setTakesVersion] = useState(0);
   const mediaState = useRef<MediaState | null>(null);
+  // lab.looper: the app's looper for this tool and its state.
+  const [looper, setLooper] = useState<LooperHost | null>(null);
+  const [looperState, setLooperState] = useState<LooperState>(LOOPER_EMPTY);
   // lab.export: the app's own "Save Groove 3.mid?" before any file reaches the musician's device.
   const { confirm, dialog: saveDialog } = useConfirm();
   // What page help knows about this tool (its frame can't be read): manifest, presets, errors.
@@ -171,6 +176,26 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
       })
       : null;
     setTakeHost(takes);
+    setLooperState(LOOPER_EMPTY);
+    const loop = tool.manifest.permissions.includes("record")
+      ? new LooperHost({
+        owner: storageKey ?? tool.manifest.id,
+        toolTitle: tool.manifest.title,
+        env: browserLooperEnv(() => loadLatency()?.latencyMs ?? 0),
+        takes: deviceTakeStore,
+        saveFile: createExportGate({
+          confirm: (file) => confirm({ ...exportPrompt(file, tool.manifest.title), tone: "primary" }),
+          download: (file) => downloadFile(file),
+          alive: () => controller.current === instance,
+        }),
+        onState: (state) => {
+          setLooperState(state);
+          controller.current?.sendLooperState(state);
+        },
+        onTakes: () => setTakesVersion((v) => v + 1),
+      })
+      : null;
+    setLooper(loop);
     const instance = new SandboxController({
       container: container.current,
       sandboxOrigin: SANDBOX_ORIGIN,
@@ -188,6 +213,7 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
         alive: () => controller.current === instance,
       }),
       ...(takes ? { takes } : {}),
+      ...(loop ? { looper: loop } : {}),
       onEvent: (event) => {
         if (helpId.current && (event.kind === "error" || (event.kind === "console" && event.level === "error"))) noteToolError(helpId.current, event.message);
         if (event.kind === "status" && FAILURE_TITLES[event.status]) setFailure({ status: event.status, reason: event.reason });
@@ -233,6 +259,7 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
     controller.current = instance;
     return () => {
       takes?.dispose();
+      loop?.dispose();
       instance.dispose();
       controller.current = null;
     };
@@ -277,6 +304,11 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
         </div>
       )}
       {takeHost && !failure && <RecordingIndicator state={takesState} onStop={() => void takeHost.stop()} />}
+      {looper && !failure && <LooperRecordingIndicator state={looperState} onStop={() => looper.finish()} />}
+      {looper && !failure && (
+        <LooperPanel state={looperState} onStop={() => looper.stop()}
+          onClear={() => void confirm({ title: "Clear the loop?", body: "Every layer of this loop will be removed. This can't be undone.", action: "Clear", tone: "danger" }).then((ok) => { if (ok) looper.clear(); })} />
+      )}
       {takeHost && !failure && (
         <TakesPanel host={takeHost} state={takesState} version={takesVersion}
           onDelete={(take) => confirm({ title: `Delete “${take.name}”?`, body: "This take will be removed from this device. This can't be undone.", action: "Delete", tone: "danger" })} />

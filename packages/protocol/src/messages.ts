@@ -6,6 +6,7 @@ import { AudioStateSchema } from "./audio";
 import { MediaStateSchema } from "./media";
 import { VideoStateSchema } from "./video";
 import { TakesStateSchema } from "./takes";
+import { LooperStateSchema } from "./looper";
 import { ReviewItemsSchema, ReviewScheduleSchema, SessionResultSchema, SettingValuesSchema } from "./settings";
 
 /**
@@ -26,9 +27,9 @@ export type StorageMethod = (typeof STORAGE_METHODS)[number];
  * Requests a tool can make of the host: its storage, musical input the host listens to for it, and
  * measuring this device's microphone latency (the host plays clicks and listens; needs "microphone"),
  * saving a file the musician confirms in the app's own dialog ("file.export", see export.ts), and
- * recording and replaying takes in the app ("takes", see takes.ts).
+ * recording and replaying takes in the app ("takes", see takes.ts), and the app's looper ("looper", see looper.ts).
  */
-export const REQUEST_METHODS = [...STORAGE_METHODS, "input.start", "input.stop", "latency.calibrate", "youtube.player", "audio.player", "audio.control", "video.player", "video.control", "media.player", "media.control", "file.export", "takes"] as const;
+export const REQUEST_METHODS = [...STORAGE_METHODS, "input.start", "input.stop", "latency.calibrate", "youtube.player", "audio.player", "audio.control", "video.player", "video.control", "media.player", "media.control", "file.export", "takes", "looper"] as const;
 export type RequestMethod = (typeof REQUEST_METHODS)[number];
 
 export const INPUT_SOURCES = ["microphone", "midi"] as const;
@@ -66,6 +67,8 @@ export const InputEventSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("video"), state: VideoStateSchema }),
   /** The app's take recorder or player changed (lab.takes, tools with "record" permission only). */
   z.object({ kind: z.literal("takes"), state: TakesStateSchema }),
+  /** The app's looper changed (lab.looper, tools with "record" permission only). */
+  z.object({ kind: z.literal("looper"), state: LooperStateSchema }),
 ]);
 export type InputEvent = z.infer<typeof InputEventSchema>;
 

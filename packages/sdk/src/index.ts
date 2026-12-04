@@ -42,6 +42,7 @@ import { createAudio } from "./audio";
 import { createVideo } from "./video";
 import { createMedia } from "./media";
 import { createTakes } from "./takes";
+import { createLooper } from "./looper";
 import { audioTimeToWallClock, wallClockToAudioTime } from "./input/time";
 import { announce } from "./ui/announce";
 import { defineComponents } from "./ui/components";
@@ -69,6 +70,7 @@ export type { VideoLinkInfo, VideoOptions } from "./video";
 export type { MidiNotes, MidiOptions, MidiTrack, NotationItem } from "./midi-file";
 export type { Passage, Render, RenderOptions } from "./render";
 export type { PlayOptions, RecordOptions, TakeSummary, TakesState } from "./takes";
+export type { LooperLayer, LooperRecordOptions, LooperState } from "./looper";
 export type { BarSummary, ExpectedNote, ExtraNote, MatchOptions, MatchResult, NoteRating, NoteResult, PassSummary, PlayedInput } from "./input/match";
 export { matchPerformance } from "./input/match";
 
@@ -198,6 +200,22 @@ function createLab(host: LabHost) {
       toWall: audioTimeToWallClock,
       fromWall: wallClockToAudioTime,
       bpm: () => clock.bpm,
+      click: (time, accent) => sound.click(time, { accent }),
+    }),
+    /**
+     * A looper pedal in the app: record a first layer (in bars at the clock's tempo, or free), overdub,
+     * mute, undo/redo, half speed, reverse, save as WAV. The app records and plays; the tool never gets
+     * the audio. Needs "record" in the manifest permissions.
+     */
+    looper: createLooper(host.manifest.permissions.includes("record"), host.request, host.onInput, {
+      now: () => clock.now(),
+      toWall: audioTimeToWallClock,
+      fromWall: wallClockToAudioTime,
+      wallNow: () => performance.timeOrigin + performance.now(),
+      // Tempo in the meter's own beats (a 6/8 bar is six eighths), as played.
+      bpm: () => clock.bpm * clock.speed * (clock.meter.unit / 4),
+      beatsPerBar: () => Math.min(16, Math.max(1, clock.meter.beats)),
+      nextDownbeat: () => clock.nextDownbeat(),
       click: (time, accent) => sound.click(time, { accent }),
     }),
     /**

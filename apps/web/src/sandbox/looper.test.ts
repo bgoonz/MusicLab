@@ -1,0 +1,299 @@
+import { describe, expect, it } from "vitest";
+import type { ExportFile, LooperState } from "@practice-lab/protocol";
+import { memoryTakeStore } from "../services/tool-takes";
+import { LooperHost, encodeWav, layerPeaks, type BufferLike, type GainLike, type LooperContext, type LooperEnv, type SourceLike } from "./looper";
+
+/** 1,000 frames a second keeps the arrays small; the loop maths is the same at 48,000. */
+const RATE = 1_000;
+/** The microphone hears 50 frames late (output, input and this device's measured latency). */
+const DELAY = 0.05;
+const BASE = 1_000_000;
+
+interface FakeSource extends SourceLike {
+  started: { when: number; offset: number } | null;
+  stoppedAt: number | null;
+  data(): Float32Array;
+  output: FakeGain | null;
+}
+interface FakeGain extends GainLike {
+  targets: number[];
+}
+
+/**
+ * A fake browser: wall-clock ms and the context's clock move together when the test says, sound
+ * scheduled at context time t is heard at wall BASE + t * 1000, and the microphone delivers whatever
+ * `signal(heardFrame)` says, 50 frames late.
+ */
+function fakeEnv(signal: (heardFrame: number) => number = () => 0.25) {
+  let now = BASE;
+  const sources: FakeSource[] = [];
+  const gains: FakeGain[] = [];
+  const timers = new Map<number, { at: number; fn: () => void; every: number }>();
+  let nextTimer = 1;
+  let mic: { onSamples: (frame: number, samples: Float32Array) => void; fed: number; open: boolean } | null = null;
+  const mics: { open: boolean }[] = [];
+  const context: LooperContext = {
+    get currentTime() { return (now - BASE) / 1000; },
+    sampleRate: RATE,
+    destination: {},
+    createBuffer(_channels, length, sampleRate): BufferLike {
+      const data = new Float32Array(length);
+      return { length, sampleRate, copyToChannel: (source: Float32Array) => data.set(source.subarray(0, length)), data } as BufferLike & { data: Float32Array };
+    },
+    createBufferSource() {
+      const source: FakeSource = {
+        buffer: null, loop: false, playbackRate: { value: 1 }, started: null, stoppedAt: null, output: null,
+        connect(node) { this.output = node as FakeGain; return node; },
+        disconnect() {},
+        start(when, offset = 0) { this.started = { when, offset }; },
+        stop(when) { this.stoppedAt = when ?? context.currentTime; },
+        data() { return (this.buffer as unknown as { data: Float32Array }).data; },
+      };
+      sources.push(source);
+      return source;
+    },
+    createGain() {
+      const gain: FakeGain = {
+        gain: { value: 1, setTargetAtTime(value) { gain.targets.push(value); gain.gain.value = value; } },
+        targets: [], connect: (node) => node, disconnect() {},
+      };
+      gains.push(gain);
+      return gain;
+    },
+  };
+  const env: LooperEnv = {
+    now: () => now,
+    context: async () => context,
+    contextTime: (_context, ms) => (ms - BASE) / 1000,
+    wallTime: (_context, time) => BASE + time * 1000,
+    async openMic(_context, onSamples) {
+      const state = { onSamples, fed: Math.round(context.currentTime * RATE), open: true };
+      mic = state;
+      mics.push(state);
+      return { delay: DELAY, stop() { state.open = false; } };
+    },
+    setInterval: (fn, ms) => { const id = nextTimer++; timers.set(id, { at: now + ms, fn, every: ms }); return id; },
+    clearInterval: (id) => { timers.delete(id); },
+  };
+  /** Move time on in 10 ms steps, feeding the microphone and running timers. */
+  const advance = (ms: number) => {
+    const until = now + ms;
+    while (now < until) {
+      now = Math.min(until, now + 10);
+      if (mic?.open) {
+        const to = Math.round(context.currentTime * RATE);
+        const samples = new Float32Array(to - mic.fed);
+        for (let i = 0; i < samples.length; i++) samples[i] = signal(mic.fed + i - DELAY * RATE);
+        if (samples.length) mic.onSamples(mic.fed, samples);
+        mic.fed = to;
+      }
+      for (const [id, timer] of [...timers.entries()]) {
+        if (!timers.has(id) || timer.at > now) continue;
+        timer.at += timer.every;
+        timer.fn();
+      }
+    }
+  };
+  return { env, context, advance, sources, gains, mics, now: () => now };
+}
+
+function setup(options: { signal?: (heardFrame: number) => number; save?: boolean } = {}) {
+  const fake = fakeEnv(options.signal);
+  const takes = memoryTakeStore();
+  const states: LooperState[] = [];
+  const files: ExportFile[] = [];
+  let takesChanged = 0;
+  const host = new LooperHost({
+    owner: "looper", toolTitle: "Looper", env: fake.env, takes,
+    saveFile: async (file) => { files.push(file); return options.save ?? true; },
+    onState: (state) => states.push(state),
+    onTakes: () => { takesChanged += 1; },
+  });
+  return { ...fake, host, takes, states, files, takesChanged: () => takesChanged };
+}
+
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+/** The loop position (frames) a source plays at context time `time`, forwards at normal speed. */
+const phase = (source: FakeSource, time: number, frames: number) => Math.round((((time - source.started!.when) + source.started!.offset) * RATE) % frames + frames) % frames;
+const playing = (sources: FakeSource[]) => sources.filter((s) => s.started && s.stoppedAt === null);
+
+describe("the app's looper", () => {
+  it("records only after the musician pressed something in the tool", async () => {
+    const { host } = setup();
+    await expect(host.handle({ action: "record", bars: 1, bpm: 120 }, false)).rejects.toThrow(/button the musician presses/);
+  });
+
+  it("records a first layer of whole bars, lined up by this device's latency, and loops it on time", async () => {
+    // Each heard frame carries its own number, so the layer shows exactly where every sample landed.
+    const { host, advance, sources, states, mics } = setup({ signal: (frame) => (frame - 1_000) / 10_000 });
+    const started = (await host.handle({ action: "record", startAt: BASE + 1_000, bars: 1, bpm: 120, beatsPerBar: 4 }, true)) as { id: string; startAt: number };
+    expect(started.startAt).toBe(BASE + 1_000);
+    expect(host.state.status).toBe("waiting");
+    advance(1_500);
+    expect(host.state).toMatchObject({ status: "recording", recording: { id: started.id, endsAt: BASE + 3_000 } });
+    expect(host.state.level).toBeGreaterThan(0);
+    // Before the recording ends, a preview is already scheduled to start the loop exactly at its end.
+    advance(1_300);
+    const preview = sources.at(-1)!;
+    expect(preview.started).toEqual({ when: 3, offset: 0 });
+    expect(preview.loop).toBe(true);
+    // Once every sample is in (50 ms late), the finished layer takes over at the same phase.
+    advance(400);
+    expect(mics[0]!.open).toBe(false);
+    expect(host.state).toMatchObject({ status: "playing", length: 2, bars: 1, bpm: 120, layers: [{ id: started.id, number: 1, muted: false, volume: 1 }] });
+    expect(states.some((state) => state.finished?.id === started.id)).toBe(true);
+    const [layer] = playing(sources);
+    expect(playing(sources)).toHaveLength(1);
+    expect(layer!.data()).toHaveLength(2_000);
+    for (const i of [0, 1, 999, 1_999]) expect(layer!.data()[i]).toBeCloseTo(i / 10_000, 6);
+    expect(phase(layer!, 5, 2_000)).toBe(0);
+    expect(host.state.start).toBe(BASE + 3_000);
+    expect(host.state.pass).toBe(0);
+  });
+
+  it("overdubs in line with the loop, wrapping round its end, and keeps layers sample-aligned", async () => {
+    const { host, advance, sources } = setup({ signal: () => 0.1 });
+    await host.handle({ action: "record", bars: 1, bpm: 120, beatsPerBar: 4 }, true);
+    advance(2_600);
+    expect(host.state.status).toBe("playing");
+    // Punch in halfway through a pass: the layer is one pass long, from position 1 s round to 1 s.
+    const loopStart = host.state.start!;
+    await host.handle({ action: "record", startAt: loopStart + 1_000, passes: 1 }, true);
+    advance(600);
+    expect(host.state.status).toBe("overdubbing");
+    advance(2_000);
+    expect(host.state.layers).toHaveLength(2);
+    expect(host.state.status).toBe("playing");
+    const live = playing(sources);
+    expect(live).toHaveLength(2);
+    const at = 10;
+    expect(phase(live[0]!, at, 2_000)).toBe(phase(live[1]!, at, 2_000));
+    const overdub = live.find((s) => s.output !== live[0]!.output && s !== live[0]) ?? live[1]!;
+    // Every position of the overdub was recorded once.
+    expect(Math.min(...overdub.data())).toBeCloseTo(0.1, 6);
+    expect(Math.max(...overdub.data())).toBeCloseTo(0.1, 6);
+  });
+
+  it("closes a free loop on finish, rounded to the beat", async () => {
+    const { host, advance } = setup();
+    await host.handle({ action: "record", bars: null, bpm: 120, beatsPerBar: 4 }, true);
+    advance(2_150);
+    expect(host.state.status).toBe("recording");
+    host.finish();
+    advance(300);
+    expect(host.state).toMatchObject({ status: "playing", length: 2, bars: 1, layers: [{ number: 1 }] });
+  });
+
+  it("drops a free loop that was too short", async () => {
+    const { host, advance, states } = setup();
+    await host.handle({ action: "record" }, true);
+    advance(100);
+    host.finish();
+    expect(host.state.status).toBe("empty");
+    expect(states.at(-1)!.stopped).toMatch(/too short/);
+  });
+
+  it("mutes, sets volumes, undoes, redoes, deletes and clears", async () => {
+    const { host, advance, sources, gains } = setup();
+    await host.handle({ action: "record", bars: 1, bpm: 120 }, true);
+    advance(2_600);
+    await host.handle({ action: "record" }, true);
+    advance(2_400);
+    const [one, two] = host.state.layers;
+    await host.handle({ action: "layer", id: one!.id, muted: true }, false);
+    await host.handle({ action: "layer", id: two!.id, volume: 0.5 }, false);
+    expect(host.state.layers.map((l) => [l.muted, l.volume])).toEqual([[true, 1], [false, 0.5]]);
+    expect(gains.some((g) => g.targets.includes(0))).toBe(true);
+    expect(gains.some((g) => g.targets.includes(0.5))).toBe(true);
+    await host.handle({ action: "undo" }, false);
+    expect(host.state).toMatchObject({ redo: 1, layers: [{ id: one!.id }] });
+    expect(playing(sources)).toHaveLength(1);
+    await host.handle({ action: "redo" }, false);
+    expect(host.state).toMatchObject({ redo: 0, layers: [{ id: one!.id }, { id: two!.id }] });
+    expect(playing(sources)).toHaveLength(2);
+    await host.handle({ action: "remove", id: one!.id }, false);
+    expect(host.state.layers.map((l) => l.id)).toEqual([two!.id]);
+    await host.handle({ action: "clear" }, false);
+    expect(host.state).toMatchObject({ status: "empty", length: 0, layers: [], redo: 0 });
+    expect(playing(sources)).toHaveLength(0);
+  });
+
+  it("plays at half speed and reversed, and won't overdub that way", async () => {
+    const { host, advance, sources } = setup({ signal: (frame) => (frame - 0) / 10_000 });
+    await host.handle({ action: "record", bars: 1, bpm: 120 }, true);
+    advance(2_600);
+    await host.handle({ action: "playback", speed: 0.5, reverse: true }, false);
+    const [source] = playing(sources);
+    expect(source!.playbackRate.value).toBe(0.5);
+    // The reversed buffer is the layer backwards.
+    expect(source!.data()[0]).toBeGreaterThan(source!.data()[1_999]!);
+    expect(host.state).toMatchObject({ speed: 0.5, reverse: true });
+    await expect(host.handle({ action: "record" }, true)).rejects.toThrow(/normal speed/);
+    await host.handle({ action: "stop" }, false);
+    expect(host.state.status).toBe("stopped");
+    expect(playing(sources)).toHaveLength(0);
+    await host.handle({ action: "play" }, false);
+    expect(host.state.status).toBe("playing");
+  });
+
+  it("holds at most eight layers and limits how fast recordings start", async () => {
+    const { host, advance } = setup();
+    await host.handle({ action: "record", bars: 1, bpm: 240 }, true);
+    await expect(host.handle({ action: "record" }, true)).rejects.toThrow(/Already recording/);
+    advance(1_400);
+    for (let i = 1; i < 8; i++) {
+      await host.handle({ action: "record" }, true);
+      advance(1_300);
+    }
+    expect(host.state.layers).toHaveLength(8);
+    await expect(host.handle({ action: "record" }, true)).rejects.toThrow(/8 layers/);
+    await host.handle({ action: "undo" }, false);
+    await host.handle({ action: "record" }, true);
+    await expect(host.handle({ action: "record" }, true)).rejects.toThrow(/Already recording|Wait a moment/);
+  });
+
+  it("saves the mix as a WAV through the app's question, and keeps it as takes", async () => {
+    const { host, advance, files, takes, takesChanged } = setup({ signal: () => 0.5 });
+    await host.handle({ action: "record", bars: 1, bpm: 120 }, true);
+    advance(2_600);
+    const saved = (await host.handle({ action: "save", name: "My loop", passes: 2 }, false)) as { saved: boolean; name: string };
+    expect(saved).toEqual({ saved: true, name: "My loop.wav" });
+    const bytes = files[0]!.bytes;
+    expect(new TextDecoder().decode(bytes.subarray(0, 4))).toBe("RIFF");
+    expect(new DataView(bytes.buffer, bytes.byteOffset).getUint32(24, true)).toBe(RATE);
+    expect(bytes.byteLength).toBe(44 + 2 * 2_000 * 2);
+    await host.handle({ action: "playback", speed: 0.5 }, false);
+    await host.handle({ action: "save" }, false);
+    // Half speed is the same samples at half the rate.
+    expect(new DataView(files[1]!.bytes.buffer, files[1]!.bytes.byteOffset).getUint32(24, true)).toBe(RATE / 2);
+
+    await expect(host.handle({ action: "keep" }, false)).rejects.toThrow(/button/);
+    const kept = (await host.handle({ action: "keep", layers: true }, true)) as { ids: string[] };
+    expect(kept.ids).toHaveLength(2);
+    const all = await takes.all();
+    expect(all.map((t) => t.name)).toEqual(["Loop 1", "Loop 1 · layer 1"]);
+    expect(all[0]).toMatchObject({ owner: "looper", mime: "audio/wav", duration: 4, bpm: 60 });
+    expect(takesChanged()).toBe(1);
+  });
+
+  it("lets go of the microphone and the sound when the tool closes", async () => {
+    const { host, advance, mics, sources } = setup();
+    await host.handle({ action: "record", bars: 1, bpm: 120 }, true);
+    advance(500);
+    host.dispose();
+    await flush();
+    expect(mics[0]!.open).toBe(false);
+    expect(playing(sources)).toHaveLength(0);
+  });
+});
+
+describe("looper helpers", () => {
+  it("draws peaks and writes 16-bit WAV", () => {
+    expect(layerPeaks(new Float32Array([0, -0.5, 0.25, 1]), 2)).toEqual([0.5, 1]);
+    const wav = encodeWav(new Float32Array([0, 1, -1]), 8_000);
+    const view = new DataView(wav.buffer);
+    expect(view.getInt16(44, true)).toBe(0);
+    expect(view.getInt16(46, true)).toBe(32767);
+    expect(view.getInt16(48, true)).toBe(-32768);
+  });
+});

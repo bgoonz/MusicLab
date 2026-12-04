@@ -10,7 +10,10 @@ import {
   VideoControlSchema,
   VideoRequestSchema,
   TakesRequestSchema,
+  LooperRequestSchema,
   audioStateOf,
+  type LooperRequest,
+  type LooperState,
   type TakesRequest,
   type TakesState,
   type MediaControl,
@@ -116,6 +119,8 @@ export interface SandboxOptions {
    * musician pressed something just now; recording only starts then. Without it, no takes here.
    */
   takes?: { handle(request: TakesRequest, activated: boolean): Promise<unknown> };
+  /** The app's looper for this tool (lab.looper, "record" permission), with the same press check as takes. */
+  looper?: { handle(request: LooperRequest, activated: boolean): Promise<unknown> };
   /** How often to ping the tool and how long it may stay silent before it is killed. */
   watchdog?: { intervalMs: number; timeoutMs: number };
   /** How long the sandbox may take to boot. */
@@ -202,6 +207,12 @@ export class SandboxController {
   sendTakesState(state: TakesState) {
     if (!this.#options.tool.manifest.permissions.includes("record")) return;
     if (this.#ready && this.#status === "running") this.#post({ type: "input", event: { kind: "takes", state } });
+  }
+
+  /** Tell a tool with "record" permission what the app's looper is doing. */
+  sendLooperState(state: LooperState) {
+    if (!this.#options.tool.manifest.permissions.includes("record")) return;
+    if (this.#ready && this.#status === "running") this.#post({ type: "input", event: { kind: "looper", state } });
   }
 
   /** Tell a tool with "video" permission what the embedded video player is doing. */
@@ -537,6 +548,19 @@ export class SandboxController {
         const activation = (navigator as Navigator & { userActivation?: { isActive: boolean } }).userActivation;
         const pressed = (activation ? activation.isActive : true) && document.activeElement === this.#iframe;
         const result = await this.#options.takes.handle(parsed.data, pressed);
+        return respond(true, result ?? null);
+      }
+      if (method === "looper") {
+        if (!this.#options.tool.manifest.permissions.includes("record")) {
+          return respond(false, undefined, 'This tool needs "record" in its manifest permissions to use lab.looper.');
+        }
+        const parsed = LooperRequestSchema.safeParse(params);
+        if (!parsed.success) return respond(false, undefined, "Invalid lab.looper request.");
+        if (!this.#options.looper) return respond(false, undefined, "The looper isn't available here.");
+        // As for takes: a press inside the tool, with focus still in its frame.
+        const activation = (navigator as Navigator & { userActivation?: { isActive: boolean } }).userActivation;
+        const pressed = (activation ? activation.isActive : true) && document.activeElement === this.#iframe;
+        const result = await this.#options.looper.handle(parsed.data, pressed);
         return respond(true, result ?? null);
       }
       if (method === "input.start" || method === "input.stop") {

@@ -1,0 +1,225 @@
+import {
+  LOOPER_EMPTY,
+  LooperRequestSchema,
+  type InputEvent,
+  type LooperLayer,
+  type LooperRequest,
+  type LooperState,
+  type RequestMethod,
+} from "@practice-lab/protocol";
+
+export type { LooperLayer, LooperState } from "@practice-lab/protocol";
+
+export interface LooperRecordOptions {
+  /**
+   * When the layer begins: an audio-clock time (lab.clock / lab.sound time), "bar" for lab.clock's
+   * next downbeat (now when the clock isn't running), "loop" for the loop's next start, or "now"
+   * (the default; after `countIn` when there is one).
+   */
+  at?: number | "now" | "bar" | "loop";
+  /** Beats of count-in clicks before recording begins (0–8), at the clock's tempo. Ignored when `at` is given. */
+  countIn?: number;
+  /** First layer: the loop's length in bars at the clock's tempo and meter. Leave out for a free loop that finish() closes. */
+  bars?: number | null;
+  /** Tempo and beats per bar for the loop (default: lab.clock's played tempo and meter). */
+  bpm?: number;
+  beatsPerBar?: number;
+  /** Free loops: round the length to whole "beat"s (default), "bar"s, or "none". */
+  quantize?: "beat" | "bar" | "none";
+  /** Overdubs: passes to record before stopping by itself (1–8, default 1). */
+  passes?: number;
+}
+
+type LayerRef = string | { id: string };
+
+export interface LooperDeps {
+  /** Audio-clock time now (the scheduler's). */
+  now(): number;
+  toWall(time: number): number;
+  fromWall(ms: number): number;
+  /** Wall-clock ms now. */
+  wallNow(): number;
+  /** The clock's played tempo, and beats in its bar. */
+  bpm(): number;
+  beatsPerBar(): number;
+  /** lab.clock's next downbeat, or null when it isn't running. */
+  nextDownbeat(): number | null;
+  click(time: number, accent: boolean): void;
+}
+
+const idOf = (layer: LayerRef) => {
+  const id = typeof layer === "string" ? layer : layer?.id;
+  if (typeof id !== "string") throw new TypeError("Pass a layer or its id.");
+  return id;
+};
+
+/**
+ * lab.looper: a looper pedal in the app. The tool presses the pedal; the app records each layer
+ * from the microphone and plays them looped, sample-aligned, on its own audio clock. The tool gets
+ * the state (layers, position, level) and waveforms, never the audio. Needs "record".
+ */
+export function createLooper(
+  allowed: boolean,
+  request: (method: RequestMethod, params?: unknown) => Promise<unknown>,
+  onInput: (listener: (event: InputEvent) => void) => void,
+  deps: LooperDeps,
+) {
+  let state: LooperState = LOOPER_EMPTY;
+  const listeners = new Set<(state: LooperState) => void>();
+  const peaks = new Map<string, Promise<number[]>>();
+  if (allowed) {
+    onInput((event) => {
+      if (event.kind !== "looper") return;
+      state = Object.freeze({ ...event.state, layers: Object.freeze(event.state.layers.map((layer) => Object.freeze({ ...layer }))) }) as LooperState;
+      for (const listener of listeners) listener(state);
+    });
+  }
+
+  function check() {
+    if (!allowed) throw new Error('This tool needs "record" in its manifest permissions to use lab.looper.');
+  }
+  async function send(params: LooperRequest): Promise<unknown> {
+    check();
+    const parsed = LooperRequestSchema.safeParse(params);
+    if (!parsed.success) {
+      const issue = parsed.error.issues[0];
+      throw new RangeError(`lab.looper.${params.action}: ${issue ? `${issue.path.join(".")} ${issue.message}`.trim() : "invalid options"}`);
+    }
+    return request("looper", parsed.data);
+  }
+
+  /** Wall-clock ms of the loop's next start at or after `after`, or null when it isn't playing. */
+  function nextStartWall(after: number): number | null {
+    if (state.start === null || !state.length) return null;
+    const pass = (state.length / state.speed) * 1000;
+    const passes = Math.max(0, Math.ceil((after - state.start) / pass));
+    return state.start + passes * pass;
+  }
+
+  const looper = {
+    /**
+     * Record a layer: the first sets the loop (in `bars`, or free until finish()), later ones
+     * overdub while the loop plays. Call it from a button the musician presses. Resolves to
+     * { id, at }: the layer's id and the audio-clock time recording begins.
+     */
+    async record(options: LooperRecordOptions = {}): Promise<{ id: string; at: number }> {
+      check();
+      const first = state.length === 0;
+      const bpm = options.bpm ?? deps.bpm();
+      let at: number | undefined;
+      if (typeof options.at === "number") at = options.at;
+      else if (options.at === "bar") at = deps.nextDownbeat() ?? undefined;
+      else if (options.at === "loop") {
+        const wall = nextStartWall(deps.wallNow() + 50);
+        if (wall !== null) at = deps.fromWall(wall);
+      } else if (options.at !== undefined && options.at !== "now") throw new RangeError('lab.looper.record: at is a time, "now", "bar" or "loop".');
+      const beats = Math.max(0, Math.min(8, Math.floor(options.countIn ?? 0)));
+      if (at === undefined && beats > 0) {
+        const start = deps.now() + 0.1;
+        const beat = 60 / bpm;
+        for (let i = 0; i < beats; i++) deps.click(start + i * beat, i === 0);
+        at = start + beats * beat;
+      }
+      const result = (await send({
+        action: "record",
+        ...(at === undefined ? {} : { startAt: deps.toWall(at) }),
+        ...(first ? {
+          bars: options.bars ?? null,
+          bpm: Math.min(400, Math.max(20, bpm)),
+          beatsPerBar: options.beatsPerBar ?? deps.beatsPerBar(),
+          ...(options.quantize ? { quantize: options.quantize } : {}),
+        } : {}),
+        ...(options.passes === undefined ? {} : { passes: options.passes }),
+      })) as { id: string; startAt: number };
+      return { id: result.id, at: at ?? deps.fromWall(result.startAt) };
+    },
+    /** End the recording now and keep playing; closes a free loop (its length rounded to the beat unless quantize said otherwise). */
+    async finish(): Promise<void> {
+      await send({ action: "finish" });
+    },
+    /** Play the loop from its start, now or at an audio-clock time ("bar" for the clock's next downbeat). */
+    async play(options: { at?: number | "bar" } = {}): Promise<void> {
+      const at = options.at === "bar" ? deps.nextDownbeat() : options.at;
+      await send({ action: "play", ...(typeof at === "number" ? { startAt: deps.toWall(at) } : {}) });
+    },
+    /** Stop playing (a recording in progress is kept as a layer). */
+    async stop(): Promise<void> {
+      await send({ action: "stop" });
+    },
+    async mute(layer: LayerRef, muted = true): Promise<void> {
+      await send({ action: "layer", id: idOf(layer), muted });
+    },
+    /** A layer's volume, 0–1. */
+    async volume(layer: LayerRef, volume: number): Promise<void> {
+      await send({ action: "layer", id: idOf(layer), volume });
+    },
+    /** Delete one layer (undo can't bring it back). */
+    async remove(layer: LayerRef): Promise<void> {
+      await send({ action: "remove", id: idOf(layer) });
+    },
+    /** Take away the last layer (or throw away the one being recorded); redo() brings it back. */
+    async undo(): Promise<void> {
+      await send({ action: "undo" });
+    },
+    async redo(): Promise<void> {
+      await send({ action: "redo" });
+    },
+    /** Every layer goes, and a free loop's length with them. */
+    async clear(): Promise<void> {
+      await send({ action: "clear" });
+    },
+    /** 0.5 plays the loop at half speed (an octave down), 1 at normal speed. */
+    async setSpeed(speed: 0.5 | 1): Promise<void> {
+      await send({ action: "playback", speed });
+    },
+    async setReverse(reverse: boolean): Promise<void> {
+      await send({ action: "playback", reverse });
+    },
+    /** The whole loop's volume, 0–1. */
+    async setVolume(volume: number): Promise<void> {
+      await send({ action: "volume", volume });
+    },
+    /** A layer's loudness (0–1) in 120 slices across the loop, for drawing it. */
+    peaks(layer: LayerRef): Promise<number[]> {
+      const id = idOf(layer);
+      let cached = peaks.get(id);
+      if (!cached) {
+        cached = send({ action: "peaks", id }).then((value) => value as number[]);
+        cached.catch(() => peaks.delete(id));
+        peaks.set(id, cached);
+        // A layer's audio never changes, so its waveform is kept (undo and redo bring it back); the oldest go first.
+        while (peaks.size > 32) peaks.delete(peaks.keys().next().value!);
+      }
+      return cached;
+    },
+    /** Save the mixed loop (as heard: mutes, volumes, speed, direction) as a WAV; the app asks first. */
+    async save(options: { name?: string; passes?: number } = {}): Promise<{ saved: boolean; name: string }> {
+      return (await send({ action: "save", ...options })) as { saved: boolean; name: string };
+    },
+    /** Keep the mixed loop as a take on this device (lab.takes), and with `layers: true` each layer too. Call it from a press. */
+    async keep(options: { name?: string; layers?: boolean } = {}): Promise<{ ids: string[] }> {
+      return (await send({ action: "keep", ...options })) as { ids: string[] };
+    },
+    /** Seconds into the loop now, as heard (0 when it isn't playing). */
+    position(): number {
+      if (state.start === null || !state.length) return 0;
+      const elapsed = (((deps.wallNow() - state.start) / 1000) * state.speed) % state.length;
+      const forward = elapsed < 0 ? elapsed + state.length : elapsed;
+      return state.reverse ? (state.length - forward) % state.length : forward;
+    },
+    /** The audio-clock time of the loop's next start, to line up lab.sound with it; null when it isn't playing. */
+    nextLoopStart(): number | null {
+      const wall = nextStartWall(deps.toWall(deps.now()));
+      return wall === null ? null : deps.fromWall(wall);
+    },
+    /** { status, length, bars, bpm, layers, redo, position, pass, speed, reverse, volume, recording, level }. */
+    get state(): LooperState { return state; },
+    /** Hear every change, and about 20 times a second while the loop plays or records. */
+    onChange(listener: (state: LooperState) => void): () => void {
+      check();
+      listeners.add(listener);
+      return () => { listeners.delete(listener); };
+    },
+  };
+  return Object.freeze(looper);
+}
