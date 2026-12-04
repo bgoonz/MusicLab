@@ -1,4 +1,6 @@
 import { Chord } from "tonal";
+import { readStyle, type SectionStyle } from "./patterns";
+import type { Meter, TempoMark } from "./position";
 
 /**
  * Chord charts as musicians write them: "| Dm7 | G7 | Cmaj7 | % |". Pure, so it's unit-tested;
@@ -10,6 +12,9 @@ import { Chord } from "tonal";
  * - `%` repeats the previous bar; `N.C.` (or `NC`) is a bar or share with no chord.
  * - `|:` … `:|` plays the bars between twice. `1.` and `2.` at the start of a bar mark first and
  *   second endings inside a repeat.
+ * - `[B: medium swing]` gives a section a style (lab.patterns.styles), or changes:
+ *   `[A: bossa, comping=pulse]`, `[Solo: groove=funk, bass=walking]`. Every [B] in the chart plays it.
+ * - A time signature at the start of a bar (`| 3/4 C | G |`) changes the meter from that bar on.
  */
 
 export interface ChartChord {
@@ -24,6 +29,10 @@ export interface ChartBar {
   chords: ChartChord[];
   /** The section this bar starts, if it starts one ("A", "Bridge"). */
   section?: string;
+  /** The style the section starting here asks for ("[B: medium swing]"). */
+  style?: SectionStyle;
+  /** The time signature, on bars where it changes ("| 3/4 C |"). */
+  meter?: Meter;
 }
 
 export interface Chart {
@@ -32,9 +41,20 @@ export interface Chart {
   readonly beatsPerBar: number;
   /** The chord sounding at a bar (looping past the end) and beat, or "" for no chord. */
   chordAt(bar: number, beat?: number): string;
-  /** Sections and the (played) bar each starts at. */
-  readonly sections: readonly { name: string; bar: number }[];
+  /** Sections and the (played) bar each starts at, with any style they name. */
+  readonly sections: readonly { name: string; bar: number; style?: SectionStyle }[];
+  /** The style written for the section a (played) bar is in ("[B: bossa]" names it for every [B]); null if none. */
+  styleAt(bar: number): SectionStyle | null;
+  /** The time signature at a (played) bar. */
+  meterAt(bar: number): Meter;
+  /**
+   * The chart's time-signature changes as tempo-map marks (empty when it never changes):
+   * lab.clock.setTempoMap([...chart.meterMap, { bar: 0, bpm: 120 }]) so the clock follows them.
+   */
+  readonly meterMap: readonly TempoMark[];
 }
+
+const SIGNATURE = /^(\d{1,2})\/(1|2|4|8|16)(?:\s+|$)/;
 
 const NO_CHORD = /^N\.?C\.?$/i;
 
@@ -64,6 +84,8 @@ function readBar(text: string, beatsPerBar: number, barNumber: number, previous:
 /** Read a chord chart. Throws a RangeError naming the bar for anything it can't read. */
 export function parseChart(text: string, options: { beatsPerBar?: number } = {}): Chart {
   const beatsPerBar = options.beatsPerBar ?? 4;
+  let meter: Meter = { beats: beatsPerBar, unit: 4 };
+  let meterChanged = false;
   if (!Number.isInteger(beatsPerBar) || beatsPerBar < 1 || beatsPerBar > 16) throw new RangeError("chart: beatsPerBar must be 1 to 16");
   if (text.length > 10_000) throw new RangeError("chart: at most 10,000 characters");
 
@@ -73,6 +95,7 @@ export function parseChart(text: string, options: { beatsPerBar?: number } = {})
   const written: Written[] = [];
   let pendingStart = false;
   let pendingSection: string | undefined;
+  let pendingStyle: SectionStyle | undefined;
   for (const raw of pieces) {
     let piece = raw.trim();
     if (piece === "\u0001") { pendingStart = true; continue; }
@@ -82,16 +105,37 @@ export function parseChart(text: string, options: { beatsPerBar?: number } = {})
       last.endRepeat = true;
       continue;
     }
-    const section = piece.match(/^\[([^\]]{1,30})\]\s*/);
+    const section = piece.match(/^\[([^\]]{1,120})\]\s*/);
     if (section) {
-      pendingSection = section[1]!.trim();
+      const [name, style] = section[1]!.split(/:(.*)/s);
+      pendingSection = name!.trim();
+      if (!pendingSection || pendingSection.length > 30) throw new RangeError(`chart: bar ${written.length + 1}: a section name is 1 to 30 characters`);
+      if (style?.trim()) {
+        try {
+          pendingStyle = readStyle(style);
+        } catch (error) {
+          throw new RangeError(`chart: section [${pendingSection}]: ${(error as Error).message}`);
+        }
+      }
       piece = piece.slice(section[0].length);
     }
     const ending = piece.match(/^([12])\.\s*/);
     if (ending) piece = piece.slice(ending[0].length);
+    const signature = piece.match(SIGNATURE);
+    if (signature) {
+      const beats = Number(signature[1]);
+      if (beats < 1 || beats > 16) throw new RangeError(`chart: bar ${written.length + 1}: a time signature needs 1 to 16 beats`);
+      meter = { beats, unit: Number(signature[2]) };
+      meterChanged = true;
+      piece = piece.slice(signature[0].length);
+    }
     if (!piece) continue;
-    const bar = readBar(piece, beatsPerBar, written.length + 1, written.at(-1)?.bar);
+    const bar = readBar(piece, meter.beats, written.length + 1, written.at(-1)?.bar);
+    if (meterChanged) bar.meter = { ...meter };
+    meterChanged = false;
     if (pendingSection) bar.section = pendingSection;
+    if (pendingStyle) bar.style = pendingStyle;
+    pendingStyle = undefined;
     written.push({ bar, ...(ending ? { ending: Number(ending[1]) as 1 | 2 } : {}), ...(pendingStart ? { startRepeat: true } : {}) });
     pendingStart = false;
     pendingSection = undefined;
@@ -117,14 +161,54 @@ export function parseChart(text: string, options: { beatsPerBar?: number } = {})
   });
   // The second-ending bars were skipped above and played after the repeat.
 
-  const bars = Object.freeze(played.map((bar) => Object.freeze({ ...bar, chords: bar.chords.map((c) => Object.freeze({ ...c })) })));
-  const sections = Object.freeze(bars.flatMap((bar, i) => (bar.section ? [{ name: bar.section, bar: i }] : [])));
+  // Meters in played order: each bar keeps the meter it was written in, even after a repeat.
+  const meters: Meter[] = [];
+  let current: Meter = { beats: beatsPerBar, unit: 4 };
+  const writtenMeters = new Map<ChartBar, Meter>();
+  for (const entry of written) {
+    if (entry.bar.meter) current = entry.bar.meter;
+    writtenMeters.set(entry.bar, current);
+  }
+  const meterMap: TempoMark[] = [];
+  played.forEach((bar, i) => {
+    const meter = writtenMeters.get(bar)!;
+    meters.push(meter);
+    const before = meters[i - 1] ?? { beats: beatsPerBar, unit: 4 };
+    if (i === 0 ? meter.beats !== beatsPerBar || meter.unit !== 4 : meter.beats !== before.beats || meter.unit !== before.unit) {
+      meterMap.push({ bar: i, meter: { ...meter } });
+    }
+  });
+  if (meterMap.length && meterMap[0]!.bar !== 0) meterMap.unshift({ bar: 0, meter: { ...meters[0]! } });
+
+  const bars = Object.freeze(played.map((bar, i) => {
+    const copy: ChartBar = { ...bar, chords: bar.chords.map((c) => Object.freeze({ ...c })) };
+    // Mark the meter where it changes in played order (a repeat can jump back to another meter).
+    delete copy.meter;
+    if (meterMap.some((mark) => mark.bar === i) && (i > 0 || meters[0]!.beats !== beatsPerBar || meters[0]!.unit !== 4)) copy.meter = { ...meters[i]! };
+    return Object.freeze(copy);
+  }));
+  const sections = Object.freeze(bars.flatMap((bar, i) => (bar.section ? [{ name: bar.section, bar: i, ...(bar.style ? { style: bar.style } : {}) }] : [])));
+  // The style each section name asks for: the first [Name: style] in the chart.
+  const styles = new Map<string, SectionStyle>();
+  for (const bar of bars) if (bar.section && bar.style && !styles.has(bar.section)) styles.set(bar.section, bar.style);
+  const wrap = (bar: number) => ((Math.floor(bar) % bars.length) + bars.length) % bars.length;
   return {
     bars,
     beatsPerBar,
     sections,
+    meterMap: Object.freeze(meterMap),
+    meterAt(bar) {
+      return { ...meters[wrap(bar)]! };
+    },
+    styleAt(bar) {
+      const at = wrap(bar);
+      let section: string | undefined;
+      for (let i = 0; i <= at; i++) section = bars[i]!.section ?? section;
+      const style = section === undefined ? undefined : styles.get(section);
+      return style ? { ...style } : null;
+    },
     chordAt(bar, beat = 0) {
-      const chords = bars[((Math.floor(bar) % bars.length) + bars.length) % bars.length]!.chords;
+      const chords = bars[wrap(bar)]!.chords;
       let current = chords[0]!;
       for (const chord of chords) if (chord.beat <= beat + 1e-9) current = chord;
       return current.symbol;

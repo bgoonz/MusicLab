@@ -37,3 +37,43 @@ describe("lab.charts.parse", () => {
     expect(() => parseChart("  ")).toThrow(/no bars/);
   });
 });
+
+describe("section styles and time signatures", () => {
+  it("reads a style for a section; every bar of that section gets it", () => {
+    const chart = parseChart("[A: bossa] | C | D7 | [B: medium swing, comping=pulse] | Dm7 | G7 | [A] | C | % | [C] F |");
+    expect(chart.sections.map((s) => [s.name, s.style ?? null])).toEqual([
+      ["A", { style: "bossa" }], ["B", { style: "medium swing", comping: "pulse" }], ["A", null], ["C", null],
+    ]);
+    expect(chart.styleAt(1)).toEqual({ style: "bossa" });
+    expect(chart.styleAt(3)).toEqual({ style: "medium swing", comping: "pulse" });
+    // The second A plays as the first; a section with no style has none.
+    expect(chart.styleAt(5)).toEqual({ style: "bossa" });
+    expect(chart.styleAt(6)).toBeNull();
+    expect(parseChart("| C |").styleAt(0)).toBeNull();
+    expect(() => parseChart("[A: zouk] | C |")).toThrow(/section \[A\]: unknown style "zouk"/);
+  });
+
+  it("changes meter at a time signature and lists the changes as tempo-map marks", () => {
+    const chart = parseChart("| C | G | 3/4 Am / G | F | 4/4 C | 6/8 C | G |");
+    expect(chart.meterAt(1)).toEqual({ beats: 4, unit: 4 });
+    expect(chart.meterAt(2)).toEqual({ beats: 3, unit: 4 });
+    expect(chart.bars[2]!.chords).toEqual([{ symbol: "Am", beat: 0, beats: 2 }, { symbol: "G", beat: 2, beats: 1 }]);
+    expect(chart.meterAt(3)).toEqual({ beats: 3, unit: 4 });
+    expect(chart.meterAt(6)).toEqual({ beats: 6, unit: 8 });
+    expect(chart.bars[2]!.meter).toEqual({ beats: 3, unit: 4 });
+    expect(chart.bars[3]!.meter).toBeUndefined();
+    expect(chart.meterMap).toEqual([
+      { bar: 0, meter: { beats: 4, unit: 4 } },
+      { bar: 2, meter: { beats: 3, unit: 4 } },
+      { bar: 4, meter: { beats: 4, unit: 4 } },
+      { bar: 5, meter: { beats: 6, unit: 8 } },
+    ]);
+    expect(parseChart("| C | G |").meterMap).toEqual([]);
+  });
+
+  it("keeps each bar's meter through repeats", () => {
+    const chart = parseChart("|: 3/4 C | G :| 4/4 F |");
+    expect([0, 1, 2, 3, 4].map((bar) => chart.meterAt(bar).beats)).toEqual([3, 3, 3, 3, 4]);
+    expect(chart.meterMap).toEqual([{ bar: 0, meter: { beats: 3, unit: 4 } }, { bar: 4, meter: { beats: 4, unit: 4 } }]);
+  });
+});

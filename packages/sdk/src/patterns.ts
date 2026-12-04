@@ -222,6 +222,8 @@ export const GROOVES: Record<string, Pattern> = {
   "cha-cha": drums({ cowbell: "x.x.x.x.", kick: "x...x...", "tom-low": "......xx", shaker: "xxxxxxxx" }, { step: 0.5 }),
   /** 3/4 jazz: ride on 1, 2 and its off-beat, 3; hi-hat on 2. */
   "jazz waltz": drums({ ride: "x.xxx.", "pedal-hat": "..x...", kick: "x....." }, { step: 0.5 }),
+  /** Country two-beat: kick on 1 and 3, snare on 2 and 4, a driving shaker (pair with bass "two-beat"). */
+  country: drums({ kick: "x...x...", snare: "..X...X.", "pedal-hat": "..x...x.", shaker: "xxxxxxxx" }, { step: 0.5 }),
 };
 
 /** One bar of 4/4 comping rhythms for "the current chord". */
@@ -248,13 +250,18 @@ export const COMPING: Record<string, Pattern> = {
   "cha-cha": rhythm("x.x.x.xx", { step: 0.5, chord: true }),
   /** 3/4 jazz: beat 1, then the off-beat of 2. */
   "jazz waltz": rhythm("X--x..", { step: 0.5, chord: true }),
+  /** Country "boom-chick": chords on 2 and 4 with a push into the next bar. */
+  country: rhythm("..x...xx", { step: 0.5, chord: true }),
+  /** Funk: short sixteenth stabs off the beat. */
+  funk: rhythm("..x...x.x.x...x.", { step: 0.25, chord: true }),
 };
 
 /** A named band style: a groove, comping and bass that go together (lab.band({ style })). */
 export interface Style {
   groove: string;
   comping: string;
-  bass: "roots" | "walking";
+  /** "two-beat" plays the root on 1 and the fifth below on 3. */
+  bass: "roots" | "walking" | "two-beat";
   /** Beats in the bar the style is written for (set lab.clock.setMeter to match). */
   beats: number;
 }
@@ -263,7 +270,7 @@ export interface Style {
 export const STYLES: Record<string, Style> = {
   "medium swing": { groove: "swing", comping: "charleston", bass: "walking", beats: 4 },
   "jazz waltz": { groove: "jazz waltz", comping: "jazz waltz", bass: "walking", beats: 3 },
-  bossa: { groove: "bossa", comping: "bossa", bass: "roots", beats: 4 },
+  bossa: { groove: "bossa", comping: "bossa", bass: "two-beat", beats: 4 },
   samba: { groove: "samba", comping: "anticipation", bass: "roots", beats: 4 },
   "cha-cha": { groove: "cha-cha", comping: "cha-cha", bass: "roots", beats: 4 },
   "afro 6/8": { groove: "afro 6/8", comping: "sustain", bass: "roots", beats: 4 },
@@ -273,14 +280,56 @@ export const STYLES: Record<string, Style> = {
   rock: { groove: "rock", comping: "pulse", bass: "roots", beats: 4 },
   pop: { groove: "pop", comping: "anticipation", bass: "roots", beats: 4 },
   ballad: { groove: "ballad", comping: "sustain", bass: "roots", beats: 4 },
-  funk: { groove: "funk", comping: "anticipation", bass: "roots", beats: 4 },
+  funk: { groove: "funk", comping: "funk", bass: "roots", beats: 4 },
   "hip-hop": { groove: "hip-hop", comping: "half notes", bass: "roots", beats: 4 },
   motown: { groove: "motown", comping: "pulse", bass: "roots", beats: 4 },
   disco: { groove: "disco", comping: "offbeats", bass: "roots", beats: 4 },
   reggae: { groove: "reggae", comping: "skank", bass: "roots", beats: 4 },
-  country: { groove: "train", comping: "half notes", bass: "roots", beats: 4 },
+  country: { groove: "country", comping: "country", bass: "two-beat", beats: 4 },
+  train: { groove: "train", comping: "half notes", bass: "two-beat", beats: 4 },
   waltz: { groove: "waltz", comping: "waltz", bass: "roots", beats: 3 },
 };
+
+/** A style written in a chart section ("[B: bossa, comping=pulse]"): a style name and/or changes. */
+export interface SectionStyle {
+  style?: string;
+  groove?: string;
+  comping?: string;
+  bass?: boolean | "roots" | "walking" | "two-beat";
+}
+
+const BASS_WORDS: Record<string, SectionStyle["bass"]> = { roots: "roots", walking: "walking", "two-beat": "two-beat", off: false, none: false };
+
+/**
+ * Read a style as text: "bossa" (a lab.patterns.styles name), "medium swing, comping=pulse" (a style,
+ * then changes) or "groove=funk, bass=walking". Bass is roots, walking, two-beat or off. Throws a
+ * RangeError naming anything unknown. Pure.
+ */
+export function readStyle(text: string): SectionStyle {
+  const result: SectionStyle = {};
+  for (const item of text.split(",").map((part) => part.trim()).filter(Boolean)) {
+    const pair = item.match(/^(groove|comping|bass)\s*=\s*(.+)$/i);
+    if (!pair) {
+      const name = Object.keys(STYLES).find((key) => key.toLowerCase() === item.toLowerCase());
+      if (!name) throw new RangeError(`unknown style "${item}". Use one of: ${Object.keys(STYLES).join(", ")}; or groove=…, comping=…, bass=…`);
+      result.style = name;
+      continue;
+    }
+    const key = pair[1]!.toLowerCase();
+    const value = pair[2]!.trim();
+    if (key === "groove") {
+      if (value !== "off" && !GROOVES[value]) throw new RangeError(`unknown groove "${value}". Use one of: ${Object.keys(GROOVES).join(", ")}`);
+      result.groove = value;
+    } else if (key === "comping") {
+      if (value !== "off" && !COMPING[value]) throw new RangeError(`unknown comping "${value}". Use one of: ${Object.keys(COMPING).join(", ")}`);
+      result.comping = value;
+    } else {
+      if (!(value.toLowerCase() in BASS_WORDS)) throw new RangeError(`unknown bass "${value}". Use roots, walking, two-beat or off`);
+      result.bass = BASS_WORDS[value.toLowerCase()];
+    }
+  }
+  return result;
+}
 
 /** Rhythm cells for reading drills, one bar of 4/4 each. */
 export const RHYTHMS: Record<string, Pattern> = {

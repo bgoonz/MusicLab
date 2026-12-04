@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DRUM_KIT } from "./sound-catalog";
-import { COMPING, GROOVES, RHYTHMS, STYLES, drums, melody, pattern, rhythm, transposeChord } from "./patterns";
+import { COMPING, GROOVES, RHYTHMS, STYLES, drums, melody, pattern, readStyle, rhythm, transposeChord } from "./patterns";
 import { chartSections, expandStyle, stateAt } from "./parts";
 import { parseChart } from "./charts";
 
@@ -79,7 +79,7 @@ describe("patterns", () => {
       expect(GROOVES[style.groove], `${name} groove`).toBeDefined();
       expect(COMPING[style.comping], `${name} comping`).toBeDefined();
       expect(GROOVES[style.groove]!.beats, name).toBeCloseTo(style.beats, 9);
-      expect(["roots", "walking"]).toContain(style.bass);
+      expect(["roots", "walking", "two-beat"]).toContain(style.bass);
     }
   });
 });
@@ -93,7 +93,7 @@ describe("part state history", () => {
 
 describe("band styles and sections", () => {
   it("spells a named style out, letting the settings' own choices win", () => {
-    expect(expandStyle({ style: "bossa" })).toEqual({ groove: "bossa", comping: "bossa", bass: "roots" });
+    expect(expandStyle({ style: "bossa" })).toEqual({ groove: "bossa", comping: "bossa", bass: "two-beat" });
     expect(expandStyle({ style: "medium swing", bass: false, instrument: "organ" })).toEqual({ groove: "swing", comping: "charleston", bass: false, instrument: "organ" });
     expect(expandStyle({ groove: "gospel" })).toEqual({ groove: "gospel" });
   });
@@ -109,5 +109,27 @@ describe("band styles and sections", () => {
     const chart = parseChart("[A] |: C | F :| [B] G | G7 | [A] C |");
     expect(chartSections(chart)).toEqual(["A", "A", "A", "A", "B", "B", "A"]);
     expect(chartSections(parseChart("| C | [B] G |"))).toEqual([undefined, "B"]);
+  });
+});
+
+describe("style text and the country and funk patterns", () => {
+  it("reads a style name, then changes", () => {
+    expect(readStyle("bossa")).toEqual({ style: "bossa" });
+    expect(readStyle("Medium Swing, comping=pulse, bass=roots")).toEqual({ style: "medium swing", comping: "pulse", bass: "roots" });
+    expect(readStyle("groove=afro 6/8, bass=off")).toEqual({ groove: "afro 6/8", bass: false });
+    expect(readStyle("country, bass=two-beat")).toEqual({ style: "country", bass: "two-beat" });
+    expect(() => readStyle("zouk")).toThrow(/unknown style "zouk"/);
+    expect(() => readStyle("groove=zouk")).toThrow(/unknown groove/);
+    expect(() => readStyle("bass=slap")).toThrow(/unknown bass/);
+  });
+
+  it("has a country two-beat and funk stabs, and styles that use them", () => {
+    expect(GROOVES.country!.beats).toBe(4);
+    for (const event of GROOVES.country!.events) expect(Object.keys(DRUM_KIT)).toContain(event.drum);
+    expect(beats(GROOVES.country!.filter((e) => e.drum === "kick"))).toEqual([0, 2]);
+    expect(beats(COMPING.country!)).toEqual([1, 3, 3.5]);
+    expect(beats(COMPING.funk!)).toEqual([0.5, 1.5, 2, 2.5, 3.5]);
+    expect(STYLES.country).toMatchObject({ groove: "country", comping: "country", bass: "two-beat" });
+    expect(STYLES.funk!.comping).toBe("funk");
   });
 });

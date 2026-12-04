@@ -33,6 +33,10 @@ named styles (`lab.patterns.styles`, `lab.band({ style })`); `lab.charts.parse` 
 sections, repeats and endings, played by `lab.band({ chart })`, with per-section styles
 (`lab.band({ sections: { B: { style: "bossa" } } })`); `bass: "walking"` walking through chord tones,
 the chord's scale and chromatic steps, approaching the next chord from a half step or its fifth.
+**Extras on branch `claude/backing-styles-extras` (4 December, not merged):** styles written in the chart
+(`[B: bossa]`, `lab.patterns.readStyle`), time signatures in charts (`| 3/4 C |`, `chart.meterMap`),
+`bass: "two-beat"` (bossa and country now use it), `country` groove and comping, `funk` comping, and a part
+turned off on the band staying off in every section.
 Still open: guitar-style comping voicings, fills and endings, and more of iReal Pro's ~50 styles.
 
 When this was proposed, `lab.band` covered six grooves and a few comping rhythms. iReal Pro has about 50 styles, with walking
