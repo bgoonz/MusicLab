@@ -181,11 +181,29 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
 
+### 4 December 2026 · Bryan / Mac, desktop app (Claude coordinator, stopping: account out of usage)
+
+- Running when this account stopped (each was asked to write its own checkpoint here and keep going):
+  **live lessons fix** (`claude/live-lessons-fix-5dcfd8`; the person reported lessons don't work live: the host
+  never sees the guest; waiting on the person's OK to read the room records in Firestore), **take recording**
+  (`claude/take-recording-d2fb0f`: `lab.takes` + `record` permission built in `4b6bafe`, `4b22bee`, `95b3aa1`;
+  a looper was still being built), **backing styles extras** (`claude/backing-styles-extras`, `9acaf1c`, not
+  listened to). None merged, pushed or deployed.
+- The **YouTube library** (issue #15) is Codex's; Claude sessions shouldn't take it.
+- `main` was 13+ commits ahead of GitHub (another coordinator's merges, already deployed); push only with the
+  person's OK. To resume: read each branch's In flight line and log entry, then continue or merge with the OK.
+
 ### 4 December 2026 · Bryan / Mac, Codex desktop (YouTube library release)
 
 - Released the YouTube library from `dbd0978` on `codex/release-youtube-library`. The isolated checkout starts at `ea98730` and adds the library, the fix to wait for attachment writes before updating the lesson, and the Hosting rewrite for direct links. The final Hosting release preserves the social-sharing release `d1afbf3`. Fixes on `main` are `a1da826` and `38dd469`.
 - Firebase Hosting and the updated Firestore rules are live. The Worker and sandbox were not redeployed. No GitHub push or issue update.
 - Verified release typecheck, 614 unit tests, 19 browser tests and Firestore rules compilation. On production, the rules matched the release, `/videos` returned HTTP 200 and a fresh mobile Chromium session saved, categorized, attached and removed a video across reloads. Production sign-in and cross-device sync were not exercised.
+
+### 4 December 2026 · Bryan / Mac, Codex desktop (social sharing)
+
+- Public-page Share now offers direct links for X, Facebook, Reddit, Bluesky, and LinkedIn. It keeps copy and native sharing, and uses the canonical URL without query strings or fragments. Private pages still have no public share control.
+- Typecheck, three unit tests, and two targeted browser tests passed, including the menu at 320 px without native sharing.
+- Deployed Hosting only from isolated commit `d1afbf3` after confirming its parent `8fc7484` was live. Verified the new live deployment marker and all five generated social links at 320 px, clean canonical URLs, Escape dismissal, and no Share button in Settings. No social posts were submitted. The source changes in the main checkout were left for a separate commit and push.
 
 ### 4 December 2026 · Bryan / Mac, Codex desktop (YouTube library)
 
