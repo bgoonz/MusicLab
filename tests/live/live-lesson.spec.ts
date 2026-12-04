@@ -133,17 +133,45 @@ test("coming back to the page reconnects straight away", async ({ browser }) => 
   for (const page of [host, guest]) await expect(page.getByTestId("live-status")).toContainText("Connected", { timeout: 5_000 });
 });
 
-test("the same account in a second browser takes over and says how to join as the other person", async ({ browser }) => {
+test("the same account on a second device asks before taking over, and can sign out to join as the guest", async ({ browser }) => {
+  // How it went wrong live: the phone opening the link was signed in to the host's account, so it quietly
+  // became the host and both screens waited for the other person.
   const run = Date.now();
   const email = `solo-${run}@example.com`;
+  const first = await signedIn(browser, email);
+  await first.getByTestId("live-start").click();
+  await expect(first).toHaveURL(/\/live\/[A-Za-z0-9]{20}$/);
+  await expect(first.getByTestId("live-account")).toHaveText(email);
+  const second = await person(browser, email);
+  await second.goto(new URL(first.url()).pathname);
+  await signIn(second, email);
+  await expect(second.getByTestId("live-elsewhere")).toContainText("already open with your account");
+  // Asking takes nothing from the first page.
+  await expect(first.getByTestId("live-superseded")).toHaveCount(0);
+  await expect(first.getByTestId("live-status")).toContainText("Waiting for the other person");
+
+  // Signing out there and in with another account joins as the guest, and the call connects.
+  await second.getByTestId("live-elsewhere-sign-out").click();
+  await signIn(second, `other-${run}@example.com`);
+  for (const page of [first, second]) await expect(page.getByTestId("live-status")).toContainText("Connected", { timeout: 30_000 });
+});
+
+test("the same account can move the lesson to another device on purpose", async ({ browser }) => {
+  const run = Date.now();
+  const email = `mover-${run}@example.com`;
   const first = await signedIn(browser, email);
   await first.getByTestId("live-start").click();
   await expect(first).toHaveURL(/\/live\/[A-Za-z0-9]{20}$/);
   const second = await person(browser, email);
   await second.goto(new URL(first.url()).pathname);
   await signIn(second, email);
+  await second.getByTestId("live-elsewhere-take-over").click();
+  await expect(second.getByTestId("live-status")).toContainText("Waiting for the other person");
   await expect(first.getByTestId("live-superseded")).toContainText("sign in with a different Google account");
-  await expect(second.getByTestId("live-superseded")).toHaveCount(0);
+  // A reload of the page that holds the lesson doesn't ask again.
+  await second.reload();
+  await expect(second.getByTestId("live-status")).toContainText("Waiting for the other person");
+  await expect(second.getByTestId("live-elsewhere")).toHaveCount(0);
 });
 
 test("a third person can't take a full lesson", async ({ browser }) => {

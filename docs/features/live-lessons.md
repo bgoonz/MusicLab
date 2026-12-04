@@ -32,6 +32,13 @@ A one-to-one video lesson inside Practice Lab, on the `feature/live-lessons` bra
 
 Each open page writes a random session id for its side of the room. A connection is identified by `hostSession:guestSession`. The host offers whenever a guest session is present, and the guest answers the offer made for its own session. Reloading either page, or **Use it here instead** from another tab, writes a new session id, and the other side reconnects on its own.
 
+**The same account on two devices.** Opening the link signed in to the host's own account makes that page the host,
+not the guest. So when a page opens a room and its account's side is already held by another page (another device,
+or another tab: each tab remembers its own last session id in `sessionStorage`, so a reload doesn't count), it asks
+first: **Sign out to join as someone else**, or **Use this device instead**. The host's waiting line names the account
+it's signed in with and says the other person joins with their own. (On 4 December a phone signed in to the host's
+account took the host side this way, and both screens waited for the other person.)
+
 **When the room listener goes quiet.** A phone pauses a page in the background (to send the link from another app,
 say), and the page can come back with a Firestore connection that looks open but delivers nothing: the host never
 sees the guest arrive, or the guest never sees the offer. `useStaleSync` in `LiveRoomPage.tsx` restarts Firestore's
@@ -63,8 +70,8 @@ This was written in a workspace without the project's dependencies installed, so
 signed in as two made-up accounts on the Firebase emulators (Auth and Firestore with the real `firestore.rules`), with
 Chromium's fake camera and microphone: start, join from the link signed out and sign in there, *Connected* on both
 sides with the other person's video playing, the shared metronome's clocks lined up, reconnecting after a reload, a host whose Firestore connection went silent while the guest joined (and coming back to the page), and
-ending for both. It also checks that a third account is turned away and that the same account in a second browser
-is told to use a different account. It needs Java (`brew install openjdk@21`, then put
+ending for both. It also checks that a third account is turned away, that the same account in a second browser is asked
+before taking over (and can sign out and join as the guest), and that moving the lesson on purpose works. It needs Java (`brew install openjdk@21`, then put
 `/opt/homebrew/opt/openjdk@21/bin` on `PATH`) and ports 8080, 9099 and 5363 (`E2E_LIVE_PORT`).
 
 The emulators are used only when the build has `VITE_FIREBASE_EMULATORS` *and* the page is on `localhost` or

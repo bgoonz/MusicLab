@@ -63,7 +63,7 @@ _Last updated: 4 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Bryan / Mac, desktop app (live-lessons fix, branch `claude/live-lessons-fix-resume-85c09c`): `apps/web/src/live/LiveRoomPage.tsx`, `apps/web/src/services/live.ts`, `tests/live/`, `docs/features/live-lessons.md`. Committed; waiting for the person's OK to merge and deploy.
+- Bryan / Mac, desktop app (live-lessons fix, branch `claude/live-lessons-fix-resume-85c09c`): `apps/web/src/live/LiveRoomPage.tsx`, `apps/web/src/services/live.ts`, `tests/live/`, `docs/features/live-lessons.md`. First fix (`8b8f139`) is live in `e817feb`; the same-account prompt is committed on the branch, waiting for the person's OK to merge and deploy.
 
 
 ## Open tasks
@@ -180,6 +180,22 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 4 December 2026 · Bryan / Mac, desktop app (live lessons, second test: the phone used the host's account)
+
+- After `8b8f139` went live (`e817feb`), the person tested again (host on the computer, guest on the phone) and both
+  sides waited. Production (read only, with the person's OK): the newest room has **no guest at all** (guestId,
+  guestName, guestSession null; no offer, no signals), created by the account that also hosted this morning's rooms
+  from the phone. "Waiting for the other person to join" is shown only to a host, so the phone opened the link
+  signed in to the host's own account, quietly became the host and pushed the computer's page aside (its banner
+  said so, easy to miss). Not a Firestore, rules or ICE problem this time.
+- Fix (on the branch, not deployed): a page whose account's side is already held by another page asks first
+  (**Sign out to join as someone else** / **Use this device instead**); a reload in the same tab doesn't ask
+  (`sessionStorage` remembers the tab's session). The host's waiting line names the account and says the other
+  person joins with their own. Tests: the same account on a second device is asked, signs out, signs in as another
+  account and connects; moving the lesson on purpose works and a reload doesn't ask again. 6 live specs, typecheck,
+  614 unit tests pass.
+- Still needs a two-person live test with **two different Google accounts** (the phone signed in to the other one).
 
 ### 4 December 2026 · Bryan / Mac, desktop app (live lessons: host never sees the guest)
 
