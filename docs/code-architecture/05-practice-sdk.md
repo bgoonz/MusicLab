@@ -44,6 +44,8 @@ unit-tested in plain Node.
 | `lab.excerpt` | A passage of real music the musician imported |
 | `lab.video` | A YouTube, TikTok, Facebook or Instagram video in the site's own player beside the tool: passage, repeat, gap, speed (YouTube only), pass count; `capabilities` per site |
 | `lab.media` | The musician's own audio/video file in the app's player: speed with pitch kept, transpose, focus filter, A–B loop, gap, speed trainer, mirror |
+| `lab.takes` | Takes the app records (`"record"`): start on a press, count-in or a clock time, stop, list, play back lined up with the clock or `lab.media`, rename, note, tool data, delete and save (both asked) |
+| `lab.looper` | A looper pedal the app records and plays (`"record"`): a first layer in bars or free, overdubs, mute, volume, undo/redo, half speed, reverse, save as WAV (asked), keep as takes |
 | `lab.youtube`, `lab.audio` | Older single-purpose versions of the two above, kept for existing tools |
 | `lab.settings` | Values a routine preset, or the musician's preferences |
 | `lab.review` | Items due for review (Leitner boxes from `missed` and `correctItems`); `.items` has box and due date |
@@ -84,6 +86,39 @@ player page (see [chapter 4](04-sandbox-and-protocol.md#the-player-pages)); file
 `VIDEO_CAPABILITIES` and tools adapt: only YouTube changes speed, Instagram can only be shown, and
 TikTok obeys only after the musician presses ▶ inside its player once (`state.loaded` stays false
 until then). The builder prompt (`packages/generator/src/prompt.ts`) tells models all of this.
+
+### Takes are recorded and kept by the app
+
+`lab.takes` (`packages/sdk/src/takes.ts`, protocol `takes.ts`) sends one request method, `takes`,
+with an `action`. The app's `TakeHost` (`apps/web/src/sandbox/takes.ts`) opens its own microphone
+stream, records with `MediaRecorder` and keeps each take in IndexedDB (`services/tool-takes.ts`,
+database `practice-lab-tool-takes`, apart from the `/audio` page's takes); `ToolFrame` shows the red
+recording sign and `TakesPanel` lists the tool's takes. Times cross the boundary as wall-clock ms:
+the SDK turns a `lab.clock` time into one (`audioTimeToWallClock`), and the app starts recording at
+once, storing where in the audio the take's music begins (`offset`: count-in plus measured mic delay),
+so replay skips it. A recording starts only while the page has transient user activation **and**
+focus is in the tool's frame (the musician pressed something in the tool, not the app). Delete and
+save from a tool go through the app's confirm dialog with a back-off after Cancel. Takes are the
+musician's: the recording tool (by storage key) may rename, note and delete them; others may list and
+play them, except community tools.
+
+### The looper records and mixes in the app
+
+`lab.looper` (`packages/sdk/src/looper.ts`, protocol `looper.ts`) sends one request method, `looper`,
+with an `action`, behind the same `"record"` permission and press check as takes. The app's
+`LooperHost` (`apps/web/src/sandbox/looper.ts`) runs its own `AudioContext`: an `AudioWorklet` hands
+over the microphone in blocks stamped with their context frame, and each sample is written straight
+into the layer at its heard position (the frame minus output, input and measured mic latency), so
+there is no `MediaRecorder` and no guessing where a recording began. Every layer plays as a looping
+`AudioBufferSourceNode` started at the same context time through its own gain node, which keeps
+layers sample-aligned; a first layer starts looping just before its recording ends (a preview),
+then the finished buffer takes over. Overdubs add into a buffer the loop's length, wrapping at the
+loop start. Half speed is `playbackRate` 0.5 and reverse a reversed copy of each buffer. Start times
+cross the boundary as wall-clock ms like takes; the state (`LooperState`) goes to the tool every 50 ms
+while it plays or records, carrying the loop's heard start so the SDK can report `position()` and
+`nextLoopStart()`. `save` and `keep` mix in the app (16-bit WAV) and go through the export gate or the
+takes store. `ToolFrame` draws the red sign (`LooperRecordingIndicator`) and the Loop strip
+(`LooperPanel`); the strip's Clear asks first. The loop is not stored; it goes when the tool closes.
 
 ### Written tempo vs played tempo
 

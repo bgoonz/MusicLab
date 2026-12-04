@@ -38,6 +38,8 @@ test("save and categorize YouTube videos, then attach them to a lesson", async (
   await add.getByLabel("Title").fill("Warm-up");
   await add.getByLabel("Category (optional)").fill("Voice");
   await add.getByRole("button", { name: "Save video" }).click();
+  // A new video clears the filter and search once it's saved, so wait for it before filtering.
+  await expect(saved.getByRole("button", { name: "Warm-up" })).toBeVisible();
   await saved.getByLabel("Filter by category").selectOption({ label: "Guitar" });
   await expect(saved.getByRole("listitem")).toHaveCount(1);
   await saved.getByRole("searchbox", { name: "Find a saved video" }).fill("wrong title");
@@ -140,6 +142,8 @@ test("lessons and routines share a live playlist and play it in the practice pla
   await resources.getByRole("button", { name: "Save video link" }).click();
   await expect(resources.getByRole("list", { name: "Playlist videos" })).toContainText("Steady hand");
   await page.getByTestId("play-routine").click();
+  // Navigation is a transition: the edit page (with its own Play playlist) stays until the play page is ready.
+  await expect(page.getByRole("link", { name: "Edit routine" })).toBeVisible();
 
   await resources.getByRole("button", { name: "Play playlist" }).click();
   const player = page.getByRole("dialog", { name: "Run the scale" });

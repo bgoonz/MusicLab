@@ -35,6 +35,13 @@ back. This is also X10 and C11, and phase 16's host page already does it.
   feature ([billing and plans](billing-and-plans.md)). Takes belong to the musician, not the tool, so
   another tool can open them.
 - **Layer:** host (recording exists in `/audio`) plus SDK.
+- **Built 4 December** on branch `claude/take-recording-d2fb0f` (not merged or deployed): `lab.takes`
+  with `record({ countIn, at, withReference, … })`, `stop`, `play(id, { from, at, withReference })`,
+  `list({ all })`, `get`, `peaks`, `rename`, `note`, `setData`, `remove` and `save` (both asked in the
+  app), behind `"record"`. The app records only after a press in the tool, shows a red Recording sign
+  with Stop, keeps takes in IndexedDB (60 takes, 300 MB; 10 minutes and 25 MB each) and lists them
+  under the tool. Sing-Back records each answer. **Still open:** takes from `/audio` and tools in one
+  library (3), synced takes (Pro), video takes (8).
 
 ### 2. Markers and named loops (Transcribe!, Amazing Slow Downer; Apple report bet 3)
 

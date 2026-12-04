@@ -34,6 +34,7 @@ const slugs = {
   "spaced-repetition-quiz": "music-theory-flashcards",
   "wait-mode-play-along": "piano-wait-mode-play-along",
   "sing-back": "sing-back-intervals-melodies",
+  "looper": "online-looper-pedal",
 } as const;
 
 export function practiceRoute(file: keyof typeof slugs) {

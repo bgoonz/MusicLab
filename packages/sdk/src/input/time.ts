@@ -15,3 +15,16 @@ export function wallClockToAudioTime(at: number): number {
   }
   return context.currentTime - (context.outputLatency || 0) - (performance.now() - performanceTime) / 1000;
 }
+
+/**
+ * The other way: a time on this page's audio timeline (lab.clock and lab.sound times) as wall-clock
+ * ms, for asking the app to start something (a take) at the moment that sound is heard.
+ */
+export function audioTimeToWallClock(time: number): number {
+  const context = Tone.getContext().rawContext as unknown as AudioContext;
+  const stamp = context.getOutputTimestamp?.();
+  if (stamp?.contextTime !== undefined && stamp.performanceTime !== undefined && stamp.performanceTime > 0) {
+    return performance.timeOrigin + stamp.performanceTime + (time - stamp.contextTime) * 1000;
+  }
+  return performance.timeOrigin + performance.now() + (time - context.currentTime + (context.outputLatency || 0)) * 1000;
+}
