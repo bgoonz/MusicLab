@@ -36,9 +36,11 @@ _Last updated: 4 December 2026._
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
 - **Git:** `main` was pushed to GitHub after merging `e6a8f4b` (ImgBot, #14) as `0eb5d2b`. The old
   title-card pngs stay deleted, because the jpg pictures replaced them. ImgBot's smaller app icons,
-  favicon, and `social/home.png` are kept. The site is running `5829971`.
-- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` read **`5829971`** on
-  4 December (20:07 UTC). That commit includes the search pictures (`a141bb3`) and the library tools page.
+  favicon, and `social/home.png` are kept. Local `main` is ahead of origin with the looper inputs
+  (`8260f99`), not pushed. The site is running `8260f99`.
+- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` read **`8260f99`** on
+  4 December (20:15 UTC). Looper Pedal asks for the microphone and can record from an audio interface,
+  MIDI, or a file. That commit also includes the search pictures (`a141bb3`) and the library tools page.
   Checked live: home, About, Guides, a guide, Templates and Community HTML point at their jpg. It also
   includes `05ad109` (feature flags), `afa9d55` (template pictures), `0c61c44` (Options button), `af22f58` (workshop
   layout), `0dd7875` (AI options), `9487fde` (the admin change log starts closed), `3b9bde8` (YouTube stills),
@@ -52,8 +54,9 @@ _Last updated: 4 December 2026._
   through **`0011_turn_requests.sql`** (none new this deploy). **`BILLING_LIVE = "true"`**
   with live Stripe keys. New checkout totals include applicable tax. `APP_CHECK = "true"`. Admin chat spends
   `OPENROUTER_PAID_KEY` up to `ADMIN_CHAT_MONTHLY_USD` ($10) a month.
-- **Sandbox** (https://practice-lab-sandbox.pages.dev, Cloudflare Pages): redeployed 4 December (18:03 UTC)
-  from `8959ba7`, preview `c2bb1ad2.practice-lab-sandbox.pages.dev`. That tree has backing styles extras,
+- **Sandbox** (https://practice-lab-sandbox.pages.dev, Cloudflare Pages): redeployed 4 December (20:14 UTC)
+  from `8260f99`, preview `befe030b.practice-lab-sandbox.pages.dev`. The looper can list audio inputs,
+  record MIDI into a layer, and add an audio file. That tree still has backing styles extras,
   `lab.export`, markers, `lab.takes` and `lab.looper`.
 - **Payments are LIVE for everyone** (2 December): live Stripe account "Practice Lab", secret key "Practice Lab
   Worker" (full access except sensitive operations), webhook "Practice Lab Worker (live)" `we_1UiO9tIz…` with 5
@@ -229,7 +232,9 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
   devices; the tool never gets the sound.
 - Checked: looper unit tests, and Playwright `looper.spec.ts` (allow microphone, pick MIDI, record,
   overdub, save, and 390 px with no sideways scroll). Not listened to on a real interface.
-- Deploy follows this commit. Worker unchanged.
+- **Deployed** the site and the sandbox from `8260f99`. Live `/deploy-meta.json` reads **`8260f99`**
+  (20:15 UTC). Sandbox preview `befe030b.practice-lab-sandbox.pages.dev`. Worker unchanged. Not pushed.
+  Not listened to with a real microphone, interface, or MIDI keyboard.
 
 ### 4 December 2026 · Bryan / Mac, T3 (publish from workshop)
 
