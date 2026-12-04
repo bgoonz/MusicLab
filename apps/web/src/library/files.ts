@@ -1,14 +1,29 @@
-import { parseToolFile, serializeToolFile, type Tool } from "@practice-lab/protocol";
+import { parseToolFile, type Tool } from "@practice-lab/protocol";
 import { asNewTool, type ToolRecord, type ToolRepository } from "../services/tools";
 
-/** Save a tool as a single .html tool file the user can keep, share or import later. */
-export function downloadTool(tool: Tool) {
-  const url = URL.createObjectURL(new Blob([serializeToolFile(tool)], { type: "text/html" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `${tool.manifest.id}.html`;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1_000);
+/** A plain tool file stays small. An exported player also carries the site styles, the SDK and its player. */
+const PLAIN_TOOL_BYTES = 300_000;
+const EXPORTED_TOOL_BYTES = 8_000_000;
+
+/**
+ * Save a tool as one HTML file. Opened on its own, it has the site's page styles, the SDK's
+ * styles, and a player that runs the tool. Importing that file brings back the original tool.
+ */
+export async function downloadTool(tool: Tool) {
+  try {
+    const runtime = await fetch("/lab-standalone.js");
+    if (!runtime.ok) throw new Error("The tool player didn't load. Try the export again.");
+    const { exportedToolDocument } = await import("./standalone-file");
+    const html = exportedToolDocument(tool, await runtime.text());
+    const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${tool.manifest.id}.html`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1_000);
+  } catch (error) {
+    window.alert(error instanceof Error ? error.message : "The export didn't finish.");
+  }
 }
 
 /**
@@ -16,8 +31,12 @@ export function downloadTool(tool: Tool) {
  * version of it; anything else is saved as a new tool.
  */
 export async function importToolFile(file: File, tools: ToolRepository, templateIds: Set<string>): Promise<ToolRecord> {
-  if (file.size > 300_000) throw new Error("That file is too large to be a tool file.");
-  const parsed = parseToolFile(await file.text());
+  if (file.size > EXPORTED_TOOL_BYTES) throw new Error("That file is too large to be a tool file.");
+  const text = await file.text();
+  if (file.size > PLAIN_TOOL_BYTES && !text.includes("application/lab-tool")) {
+    throw new Error("That file is too large to be a tool file.");
+  }
+  const parsed = parseToolFile(text);
   const existing = await tools.get(parsed.manifest.id);
   // Never import under a template's id, so a copy can't be confused with the original.
   const tool = templateIds.has(parsed.manifest.id) ? asNewTool(parsed) : parsed;

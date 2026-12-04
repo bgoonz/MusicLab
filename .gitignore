@@ -15,6 +15,8 @@ firebase-debug.log
 *-debug.log
 .firebase/
 bench/results/
+# Generated player inlined into an exported tool. scripts/build-standalone.mjs writes it.
+apps/web/public/lab-standalone.js
 
 # Wrangler's local cache (scripts/deploy.mjs runs wrangler from here).
 .wrangler/

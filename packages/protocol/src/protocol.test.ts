@@ -3,6 +3,7 @@ import {
   LIMITS,
   SandboxToHostSchema,
   ToolFileError,
+  embedToolSource,
   YouTubeRequestSchema,
   jsonByteLength,
   parseToolFile,
@@ -60,6 +61,13 @@ describe("tool files", () => {
 
   it("rejects oversized tools", () => {
     expect(() => parseToolFile(file(manifest, "x".repeat(LIMITS.toolHtmlBytes + 1)))).toThrow(ToolFileError);
+  });
+
+  it("reads the original tool out of an export wrapper", () => {
+    const tool = parseToolFile(file(manifest, "<p>Hi</p>\n<script>lab.clock.bpm = 90;</script>"));
+    const wrapped = `<!DOCTYPE html><style>.page{}</style><script type="application/lab-tool">\n${embedToolSource(serializeToolFile(tool))}\n</script><script>player()</script>`;
+    expect(wrapped).not.toContain("</script>\n</script>");
+    expect(parseToolFile(wrapped)).toEqual(tool);
   });
 });
 

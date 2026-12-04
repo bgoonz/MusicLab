@@ -14,11 +14,29 @@ import { ToolManifestSchema, ToolSchema, type Tool } from "./manifest";
 
 const MANIFEST_TAG = /<script\s+type=["']application\/lab-manifest["']\s*>([\s\S]*?)<\/script>\s*/i;
 
+/** The export wrapper keeps the original tool file here, so import can ignore the player around it. */
+export const LAB_TOOL_TYPE = "application/lab-tool";
+const TOOL_TAG = /<script\s+type=["']application\/lab-tool["']\s*>([\s\S]*?)<\/script>/i;
+
+/** Hide a closing script tag so the tool source can sit inside the export wrapper. */
+export function embedToolSource(source: string): string {
+  return source.replace(/<\/script/gi, "<\\/script");
+}
+
+/** Undo {@link embedToolSource}. */
+export function extractEmbeddedTool(source: string): string | null {
+  const wrapped = TOOL_TAG.exec(source);
+  if (!wrapped) return null;
+  return (wrapped[1] ?? "").replace(/<\\\/script/gi, "</script");
+}
+
 export class ToolFileError extends Error {
   override name = "ToolFileError";
 }
 
 export function parseToolFile(source: string): Tool {
+  const embedded = extractEmbeddedTool(source);
+  if (embedded !== null) return parseToolFile(embedded);
   const match = MANIFEST_TAG.exec(source);
   if (!match) throw new ToolFileError('Missing <script type="application/lab-manifest"> block.');
 

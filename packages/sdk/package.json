@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./styles": "./src/ui/styles.ts",
     "./analysis": "./src/input/analysis.ts",
     "./calibration": "./src/input/calibration.ts"
   },

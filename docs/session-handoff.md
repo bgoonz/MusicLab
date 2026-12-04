@@ -74,7 +74,6 @@ _Who is changing what right now. One line per session; remove yours when you've 
 - Bryan / Mac, Cline (docs only): reviewing the codebase and updating `docs/code-architecture/**`
   (new chapters on authentication/authorization and integrated services; refreshing the SDK, data
   model, worker and web-app chapters). No code or config changes.
-- Cursor coordinator (4 December): exported tools include the site and SDK styles and run on their own. No push or deploy.
 
 ## Open tasks
 
@@ -200,6 +199,11 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 4 December 2026 · T3 coordinator, exported tool player
+
+- Export now writes one HTML file with the site page styles, the SDK styles, and a player that runs the tool. Importing that file returns the original tool. Microphone, video, takes and the looper still need the app. Sampled instruments load from the public sandbox when the file is online.
+- Typecheck and 699 unit tests passed. A browser check opened an exported file: the button used the SDK's pill shape, the page used the site background, and `lab` set the button label. Not pushed or deployed.
 
 ### 4 December 2026 · Bryan / Mac, Cursor (calendar menu stacking)
 
