@@ -1,0 +1,134 @@
+import { useEffect, useRef, useState } from "react";
+import { classes } from "../app/classes";
+import { DEFAULT_RECORD_INPUT, listRecordInputs, loadRecordInput, openRecordInput, saveRecordInput, type OpenInput, type RecordInput } from "../services/record-input";
+import styles from "./RecordInputPicker.module.css";
+
+const c = classes(styles);
+
+/** Tools that record takes (lab.takes.record) get the input picker under them. */
+export const recordsTakes = (html: string) => /\blab\.takes\.record\b/.test(html);
+
+const CHECK_MS = 60_000;
+const CHANNELS = [1, 2, 3, 4, 5, 6, 7, 8];
+
+/**
+ * Under a tool that records takes: which input they're recorded from (a microphone, or one input of
+ * an audio interface for a guitar), with a level check to set the gain. The choice is kept on this
+ * device. Collapsed to one line until opened.
+ */
+export function RecordInputPicker({ busy }: { busy: boolean }) {
+  const [input, setInput] = useState<RecordInput>(loadRecordInput);
+  const [devices, setDevices] = useState<{ id: string; label: string }[] | null>(null);
+  const [checking, setChecking] = useState(false);
+  const [level, setLevel] = useState(0);
+  const [channels, setChannels] = useState(0);
+  const [error, setError] = useState("");
+  const open = useRef<OpenInput | null>(null);
+
+  const stopCheck = () => {
+    open.current?.stop();
+    open.current = null;
+    setChecking(false);
+    setLevel(0);
+  };
+  useEffect(() => stopCheck, []);
+  // A take needs the input: the check lets it go.
+  useEffect(() => { if (busy) stopCheck(); }, [busy]);
+  useEffect(() => {
+    if (!checking) return;
+    let frame = 0;
+    const started = performance.now();
+    const loop = () => {
+      if (!open.current) return;
+      if (performance.now() - started > CHECK_MS) return stopCheck();
+      setLevel(open.current.level());
+      frame = requestAnimationFrame(loop);
+    };
+    frame = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(frame);
+  }, [checking]);
+  // Labels are known once the microphone was allowed; list quietly when it already is.
+  useEffect(() => { listRecordInputs(false).then((list) => { if (list.some((d) => d.label && !/^Input \d+$/.test(d.label))) setDevices(list); }, () => {}); }, []);
+
+  const choose = (next: RecordInput) => {
+    stopCheck();
+    setInput(next);
+    saveRecordInput(next);
+    setChannels(0);
+  };
+  const problem = (e: unknown) => {
+    const name = (e as { name?: string })?.name;
+    setError(name === "NotAllowedError" ? "Allow the microphone for this site in the browser, then try again."
+      : name === "NotFoundError" || name === "OverconstrainedError" ? "That input isn't connected. Choose another one."
+      : name === "NotReadableError" ? "That input is in use by another app."
+      : e instanceof Error ? e.message : "That didn't work.");
+  };
+  const showInputs = async () => {
+    setError("");
+    try {
+      setDevices(await listRecordInputs(true));
+    } catch (e) {
+      problem(e);
+    }
+  };
+  const check = async () => {
+    setError("");
+    if (checking) return stopCheck();
+    try {
+      const opened = await openRecordInput(input, { meter: true });
+      open.current = opened;
+      setChannels(opened.channels);
+      setChecking(true);
+      if (!devices) listRecordInputs(false).then(setDevices, () => {});
+    } catch (e) {
+      problem(e);
+    }
+  };
+
+  const summary = `${input.deviceId ? input.label : DEFAULT_RECORD_INPUT.label}${input.channel ? ` · input ${input.channel}` : ""}`;
+  const missing = input.channel > 0 && channels > 0 && input.channel > channels;
+  return (
+    <details className={c("record-input")} data-testid="record-input">
+      <summary>Recording from <strong>{summary}</strong></summary>
+      <p className={c("muted")}>Takes are recorded from this input. For a guitar, choose your audio interface and the input it's plugged into.</p>
+      <div className={c("row")}>
+        {devices ? (
+          <label>
+            <span>Input device</span>
+            <select
+              value={devices.some((d) => d.id === input.deviceId) ? input.deviceId : ""}
+              disabled={busy}
+              onChange={(event) => {
+                const device = devices.find((d) => d.id === event.target.value);
+                choose({ ...input, deviceId: device?.id ?? "", label: device?.label ?? DEFAULT_RECORD_INPUT.label });
+              }}
+            >
+              <option value="">Default microphone</option>
+              {devices.map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}
+            </select>
+          </label>
+        ) : (
+          <button type="button" onClick={() => void showInputs()} disabled={busy}>Show inputs</button>
+        )}
+        <label>
+          <span>Input channel</span>
+          <select value={input.channel} disabled={busy} onChange={(event) => choose({ ...input, channel: Number(event.target.value) })}>
+            <option value={0}>All inputs, mixed</option>
+            {CHANNELS.map((n) => <option key={n} value={n}>Input {n}</option>)}
+          </select>
+        </label>
+      </div>
+      <div className={c("row")}>
+        <button type="button" onClick={() => void check()} disabled={busy} aria-pressed={checking}>{checking ? "Stop checking" : "Check input"}</button>
+        <meter className={c("meter")} min={0} max={1} low={0.25} high={0.9} optimum={0.5} value={level} aria-label="Input level" data-testid="record-input-level" />
+      </div>
+      <p className={c("muted")} role="status">
+        {missing ? `This input has ${channels === 1 ? "1 channel" : `${channels} channels`}, so input ${input.channel} isn't there: all inputs are mixed instead.`
+          : checking && level >= 0.95 ? "Too loud: turn down the gain on the interface."
+          : checking ? "Play a few notes: set the gain so the bar moves well but doesn't reach the end."
+          : ""}
+      </p>
+      {error && <p className={c("error")} role="alert">{error}</p>}
+    </details>
+  );
+}

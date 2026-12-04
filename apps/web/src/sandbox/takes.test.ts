@@ -13,11 +13,11 @@ function fakeEnv(options: { refuseMic?: boolean } = {}) {
   const audios: (AudioLike & { played: number[] })[] = [];
   const env: TakeEnv = {
     now: () => now,
-    async getUserMedia() {
+    async openInput() {
       if (options.refuseMic) throw new Error("Permission denied");
       const track = { stopped: false, stop() { this.stopped = true; } };
       tracks.push(track);
-      return { getTracks: () => [track] } as unknown as MediaStream;
+      return { stream: { getTracks: () => [track] } as unknown as MediaStream, stop: () => track.stop() };
     },
     createRecorder() {
       const recorder = {

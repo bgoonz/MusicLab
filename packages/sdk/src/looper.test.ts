@@ -52,6 +52,28 @@ describe("lab.looper", () => {
     expect(requests[1]![1]).toEqual({ action: "record", startAt: 1_012_000, passes: 2 });
   });
 
+  it("works like one footswitch with pedal(), and picks the input channel and checks it", async () => {
+    const { looper, requests, emit } = setup({ answer: () => ({ id: "layer-abcd1234", startAt: 1_012_000 }) });
+    expect(await looper.pedal({ bars: 2 })).toBe("recorded");
+    expect(requests.at(-1)![1]).toMatchObject({ action: "record", bars: 2 });
+    emit({ status: "waiting" });
+    expect(await looper.pedal()).toBe("cancelled");
+    expect(requests.at(-1)![1]).toEqual({ action: "undo" });
+    emit({ status: "recording", length: 0 });
+    expect(await looper.pedal()).toBe("finished");
+    emit({ status: "stopped", length: 4 });
+    expect(await looper.pedal({ passes: 2, bars: 8 })).toBe("overdubbed");
+    expect(requests.slice(-2).map(([, p]) => p)).toEqual([{ action: "play" }, { action: "record", passes: 2 }]);
+    await looper.setInput({ source: "microphone", deviceId: "iface", channel: 2 });
+    await looper.monitor();
+    await looper.monitor(false);
+    expect(requests.slice(-3).map(([, p]) => p)).toEqual([
+      { action: "input", source: "microphone", deviceId: "iface", channel: 2 },
+      { action: "monitor", on: true },
+      { action: "monitor", on: false },
+    ]);
+  });
+
   it("checks options before asking the app", async () => {
     const { looper, requests } = setup();
     await expect(looper.volume("layer-abcd1234", 3)).rejects.toThrow(RangeError);

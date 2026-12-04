@@ -8,6 +8,7 @@ import {
   type TakesRequest,
   type TakesState,
 } from "@practice-lab/protocol";
+import { loadRecordInput, openRecordInput } from "../services/record-input";
 import { summarizeTake, type StoredTake, type TakeStore } from "../services/tool-takes";
 
 /**
@@ -26,7 +27,8 @@ export interface TakeReference {
 /** Browser pieces, injected so the recorder can be tested without a microphone. */
 export interface TakeEnv {
   now(): number;
-  getUserMedia(): Promise<MediaStream>;
+  /** Open the musician's chosen input (record-input.ts) as one channel. */
+  openInput(): Promise<{ stream: MediaStream; stop(): void }>;
   createRecorder(stream: MediaStream): MediaRecorderLike;
   createAudio(): AudioLike;
   objectUrl(blob: Blob): string;
@@ -83,7 +85,7 @@ const ASK_COOLDOWN_MS = 2_000;
 interface Recording {
   id: string;
   name: string;
-  stream: MediaStream;
+  input: { stream: MediaStream; stop(): void };
   recorder: MediaRecorderLike;
   chunks: Blob[];
   bytes: number;
@@ -198,24 +200,24 @@ export class TakeHost {
     this.#lastStart = now;
     this.#stopPlaying();
 
-    let stream: MediaStream;
+    let input: { stream: MediaStream; stop(): void };
     try {
-      stream = await env.getUserMedia();
+      input = await env.openInput();
     } catch (error) {
       this.#refusedAt = env.now();
       throw new Error(`Couldn't open the microphone: ${error instanceof Error ? error.message : "refused"}.`);
     }
     if (this.#disposed) {
-      for (const track of stream.getTracks()) track.stop();
+      input.stop();
       throw new Error("The tool was closed.");
     }
-    const recorder = env.createRecorder(stream);
+    const recorder = env.createRecorder(input.stream);
     let finish: (summary: TakeSummary | null) => void = () => {};
     const done = new Promise<TakeSummary | null>((resolve) => { finish = resolve; });
     const recording: Recording = {
       id: newTakeId(),
       name: options.name ?? nextTakeName(all.filter((take) => take.owner === this.#o.owner)),
-      stream, recorder, chunks: [], bytes: 0,
+      input, recorder, chunks: [], bytes: 0,
       recordedFrom: env.now(),
       startAt: Math.max(startAt, env.now()),
       maxSeconds: Math.min(TAKES_LIMITS.maxSeconds, options.maxSeconds ?? TAKES_LIMITS.defaultSeconds),
@@ -256,7 +258,7 @@ export class TakeHost {
 
   async #save(recording: Recording) {
     const { env } = this.#o;
-    for (const track of recording.stream.getTracks()) track.stop();
+    recording.input.stop();
     const stoppedAt = env.now();
     this.#recording = null;
     const duration = Math.max(0, Math.min(recording.maxSeconds, (stoppedAt - recording.startAt) / 1000));
@@ -486,7 +488,7 @@ export function trimPeaks(peaks: readonly number[], offset: number, duration: nu
 export function browserTakeEnv(latencyMs: () => number, waveform: (channels: Float32Array[], buckets: number) => number[]): TakeEnv {
   return {
     now: () => performance.timeOrigin + performance.now(),
-    getUserMedia: () => navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }),
+    openInput: () => openRecordInput(loadRecordInput()),
     createRecorder(stream) {
       const types = ["audio/webm;codecs=opus", "audio/mp4", "audio/webm"];
       const mimeType = types.find((type) => typeof MediaRecorder.isTypeSupported === "function" && MediaRecorder.isTypeSupported(type));

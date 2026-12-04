@@ -13,6 +13,7 @@ import {
   type LooperState,
 } from "@practice-lab/protocol";
 import { parseMidiMessage } from "@practice-lab/sdk/analysis";
+import { inputConstraints } from "../services/record-input";
 import type { StoredTake, TakeStore } from "../services/tool-takes";
 
 /**
@@ -63,6 +64,8 @@ export interface MicCapture {
    * input's latency and this device's measured microphone latency.
    */
   delay: number;
+  /** How many channels the input delivers (an audio interface: often 2 or more). */
+  channels?: number;
   stop(): void;
 }
 export interface LooperEnv {
@@ -75,7 +78,7 @@ export interface LooperEnv {
   /** The other way: wall-clock ms at which sound scheduled for `time` is heard. */
   wallTime(context: LooperContext, time: number): number;
   /** Open the microphone into this context; `onSamples` gets each block with its first frame. */
-  openMic(context: LooperContext, onSamples: (frame: number, samples: Float32Array) => void, options?: { deviceId?: string }): Promise<MicCapture>;
+  openMic(context: LooperContext, onSamples: (frame: number, samples: Float32Array) => void, options?: { deviceId?: string; channel?: number }): Promise<MicCapture>;
   /** Audio inputs. `ask` opens the browser's microphone prompt so the names can be shown. */
   listInputs(ask: boolean): Promise<Pick<LooperSources, "permission" | "devices" | "midi">>;
   /** MIDI notes, rendered as audio into the loop. */
@@ -151,6 +154,8 @@ const PREVIEW_AHEAD = 0.35;
 /** Changes land this far (s) after now, so every source starts together. */
 const LEAD = 0.04;
 const TICK_MS = 50;
+/** An input check stops by itself after this long. */
+const MONITOR_MS = 60_000;
 
 const newLayerId = () => `layer-${crypto.randomUUID().replace(/-/g, "").slice(0, 12)}`;
 const mod = (value: number, n: number) => ((value % n) + n) % n;
@@ -281,6 +286,12 @@ export class LooperHost {
   #deviceId = "";
   #deviceLabel = "Microphone";
   #permission: LooperSources["permission"] = "unknown";
+  /** 0: all the input's channels mixed; 1–8: that input alone. */
+  #channel = 0;
+  /** Channels the input delivered when last opened (0: not opened yet). */
+  #channels = 0;
+  /** Checking the input: its capture, when it began, its level. */
+  #monitor: { mic: MicCapture | null; startedAt: number; level: number } | null = null;
   /** True until the microphone prompt this call opened has finished. */
   #asking = false;
 
@@ -342,6 +353,11 @@ export class LooperHost {
       case "input":
         this.setInput(request);
         return null;
+      case "monitor":
+        if (request.on && !activated) throw new Error("Check the input from a button the musician presses.");
+        if (request.on) await this.monitor();
+        else this.stopMonitor();
+        return null;
       case "file":
         if (!activated) throw new Error("Choose a file from a button the musician presses.");
         return this.loadFile();
@@ -364,6 +380,8 @@ export class LooperHost {
     const first = this.#frames === 0;
     if (first && options.bars != null && !options.bpm) throw new Error("A loop set in bars needs its tempo.");
     this.#starts = [...this.#starts.filter((at) => now - at < 60_000), now];
+    // The input check holds the input: let it go so the recording can open it.
+    this.stopMonitor();
 
     const ctx = await this.#context();
     const rate = ctx.sampleRate;
@@ -403,8 +421,9 @@ export class LooperHost {
       } else {
         this.#armAsking();
         try {
-          mic = await env.openMic(ctx, hear, { deviceId: this.#deviceId || undefined });
+          mic = await env.openMic(ctx, hear, { deviceId: this.#deviceId || undefined, channel: this.#channel });
           this.#permission = "granted";
+          if (mic.channels) this.#channels = Math.min(32, mic.channels);
         } finally {
           this.#clearAsking();
         }
@@ -466,8 +485,12 @@ export class LooperHost {
     }
   }
 
-  setInput(request: { source: "microphone" | "midi"; deviceId?: string; label?: string }) {
+  setInput(request: { source: "microphone" | "midi"; deviceId?: string; label?: string; channel?: number }) {
     if (this.#recording) throw new Error("Finish recording before changing the input.");
+    const changed = request.source !== this.#source || (request.deviceId !== undefined && request.deviceId !== this.#deviceId) || (request.channel !== undefined && request.channel !== this.#channel);
+    if (changed) this.stopMonitor();
+    if (request.deviceId !== undefined && request.deviceId !== this.#deviceId) this.#channels = 0;
+    if (request.channel !== undefined) this.#channel = request.channel;
     this.#source = request.source;
     if (request.source === "microphone") {
       if (request.deviceId !== undefined) this.#deviceId = request.deviceId.slice(0, 200);
@@ -476,6 +499,62 @@ export class LooperHost {
       this.#deviceId = "";
       this.#deviceLabel = (request.label?.trim() || "MIDI keyboard").slice(0, 120);
     }
+    this.#emit();
+  }
+
+  /**
+   * Check the input: open it and report its level, without recording, so the musician can set the
+   * interface's gain before the first layer. Stops on monitor(false), a recording, or after a minute.
+   */
+  async monitor(): Promise<void> {
+    if (this.#recording) throw new Error("Already recording: the level is shown while you record.");
+    if (this.#source !== "microphone") throw new Error("Choose a microphone or audio interface to check its level.");
+    const { env } = this.#o;
+    if (env.now() - this.#refusedAt < REFUSED_PAUSE_MS) throw new Error("The microphone was refused. Allow it in the browser, then try again.");
+    if (this.#monitor) {
+      this.#monitor.startedAt = env.now();
+      return;
+    }
+    const monitor: { mic: MicCapture | null; startedAt: number; level: number } = { mic: null, startedAt: env.now(), level: 0 };
+    this.#monitor = monitor;
+    const ctx = await this.#context();
+    let mic: MicCapture;
+    this.#armAsking();
+    try {
+      mic = await env.openMic(ctx, (_frame, samples) => {
+        if (this.#monitor !== monitor) return;
+        let sum = 0;
+        for (let i = 0; i < samples.length; i++) sum += samples[i]! * samples[i]!;
+        monitor.level = Math.min(1, Math.sqrt(sum / Math.max(1, samples.length)) * 4);
+      }, { deviceId: this.#deviceId || undefined, channel: this.#channel });
+      this.#permission = "granted";
+      if (mic.channels) this.#channels = Math.min(32, mic.channels);
+    } catch (error) {
+      if (this.#monitor === monitor) this.#monitor = null;
+      const problem = micProblem(error);
+      if (problem.refused) {
+        this.#refusedAt = env.now();
+        this.#permission = "denied";
+      }
+      this.#emit();
+      throw new Error(problem.text);
+    } finally {
+      this.#clearAsking();
+    }
+    if (this.#disposed || this.#monitor !== monitor) {
+      mic.stop();
+      return;
+    }
+    monitor.mic = mic;
+    this.#tick();
+  }
+
+  /** Stop checking the input (nothing happens if it wasn't). */
+  stopMonitor() {
+    const monitor = this.#monitor;
+    if (!monitor) return;
+    this.#monitor = null;
+    monitor.mic?.stop();
     this.#emit();
   }
 
@@ -932,6 +1011,8 @@ export class LooperHost {
 
   dispose() {
     this.#disposed = true;
+    this.#monitor?.mic?.stop();
+    this.#monitor = null;
     this.#recording?.mic?.stop();
     this.#recording = null;
     this.#stopPlaying();
@@ -966,7 +1047,8 @@ export class LooperHost {
     if (this.#ticker !== null) return;
     this.#ticker = this.#o.env.setInterval(() => {
       if (this.#recording && this.#ctx) this.#progress(this.#recording);
-      if (!this.#recording && !this.#play) {
+      if (this.#monitor && this.#o.env.now() - this.#monitor.startedAt >= MONITOR_MS) this.stopMonitor();
+      if (!this.#recording && !this.#play && !this.#monitor) {
         if (this.#ticker !== null) this.#o.env.clearInterval(this.#ticker);
         this.#ticker = null;
       }
@@ -1013,8 +1095,9 @@ export class LooperHost {
       layers: this.#layers.map((layer) => this.#summary(layer)),
       redo: this.#redo.length,
       recording: recording && ctx ? { id: recording.layer.id, endsAt: recording.endFrame === null ? null : Math.round(this.#o.env.wallTime(ctx, recording.endFrame / rate)) } : null,
-      level: round(recording?.level ?? 0),
-      input: { source: this.#source, deviceId: this.#deviceId, label: this.#deviceLabel, permission: this.#permission },
+      level: round(recording?.level ?? this.#monitor?.level ?? 0),
+      monitoring: this.#monitor !== null,
+      input: { source: this.#source, deviceId: this.#deviceId, label: this.#deviceLabel, permission: this.#permission, channel: this.#channel, channels: this.#channels },
       ...extra,
     };
     this.#state = state;
@@ -1065,9 +1148,27 @@ export function encodeWav(samples: Float32Array, sampleRate: number): Uint8Array
 
 /** Collects the microphone in blocks of 2048 frames, each with its first frame on the context's clock. */
 const WORKLET = `class LabLooperInput extends AudioWorkletProcessor {
-  constructor() { super(); this.block = new Float32Array(2048); this.filled = 0; this.first = 0; }
+  constructor(options) {
+    super();
+    this.block = new Float32Array(2048); this.filled = 0; this.first = 0;
+    this.pick = (options && options.processorOptions && options.processorOptions.channel) || 0;
+    this.mix = new Float32Array(128);
+  }
   process(inputs) {
-    const channel = inputs[0] && inputs[0][0];
+    const all = inputs[0] || [];
+    let channel = null;
+    // A single input; one the device doesn't have falls back to the mix (the app warns about it).
+    if (this.pick > 0 && all[this.pick - 1]) channel = all[this.pick - 1];
+    else if (all.length === 1) channel = all[0];
+    else if (all.length > 1) {
+      // All inputs mixed: the average, so a guitar on any input of an interface is heard.
+      const size = all[0].length;
+      if (this.mix.length !== size) this.mix = new Float32Array(size);
+      this.mix.fill(0);
+      for (const c of all) for (let i = 0; i < size; i++) this.mix[i] += c[i];
+      for (let i = 0; i < size; i++) this.mix[i] /= all.length;
+      channel = this.mix;
+    }
     const size = channel ? channel.length : 128;
     if (this.filled === 0) this.first = currentFrame;
     if (channel) this.block.set(channel, this.filled); else this.block.fill(0, this.filled, this.filled + size);
@@ -1083,6 +1184,7 @@ const WORKLET = `class LabLooperInput extends AudioWorkletProcessor {
 registerProcessor("lab-looper-input", LabLooperInput);`;
 
 const wallClock = () => performance.timeOrigin + performance.now();
+
 
 /** The real browser: one AudioContext, the microphone without voice processing, an AudioWorklet. */
 export function browserLooperEnv(latencyMs: () => number): LooperEnv {
@@ -1143,8 +1245,7 @@ export function browserLooperEnv(latencyMs: () => number): LooperEnv {
     async openMic(context, onSamples, options) {
       const raw = context as unknown as AudioContext;
       if (!navigator.mediaDevices?.getUserMedia) throw new Error("this browser can't use the microphone here");
-      const audio: MediaTrackConstraints = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
-      if (options?.deviceId) audio.deviceId = { exact: options.deviceId };
+      const audio = inputConstraints(options?.deviceId, options?.channel ?? 0);
       const stream = await navigator.mediaDevices.getUserMedia({ audio });
       try {
         if (!loaded.has(raw)) {
@@ -1161,7 +1262,13 @@ export function browserLooperEnv(latencyMs: () => number): LooperEnv {
         throw error;
       }
       const source = raw.createMediaStreamSource(stream);
-      const node = new AudioWorkletNode(raw, "lab-looper-input", { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1] });
+      const channels = Math.max(1, stream.getAudioTracks()[0]?.getSettings().channelCount ?? source.channelCount ?? 1);
+      // "max" with an explicit count: the worklet sees every channel of the input, not a stereo down-mix.
+      const node = new AudioWorkletNode(raw, "lab-looper-input", {
+        numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1],
+        channelCount: Math.min(32, channels), channelCountMode: "explicit", channelInterpretation: "discrete",
+        processorOptions: { channel: options?.channel ?? 0 },
+      });
       // The worklet must reach the output to keep running; its output is silent.
       const sink = raw.createGain();
       sink.gain.value = 0;
@@ -1172,6 +1279,7 @@ export function browserLooperEnv(latencyMs: () => number): LooperEnv {
       const outputLatency = raw.outputLatency || raw.baseLatency || 0;
       return {
         delay: outputLatency + inputLatency + latencyMs() / 1000,
+        channels,
         stop() {
           node.port.onmessage = null;
           source.disconnect();

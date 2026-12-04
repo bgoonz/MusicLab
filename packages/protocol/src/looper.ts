@@ -37,6 +37,10 @@ const wallMs = z.number().finite().min(0);
 const volume = z.number().min(0).max(1);
 const name = z.string().trim().min(1).max(60);
 
+/** An input channel: 0 for all of them mixed to one, or 1 to 8. */
+export const INPUT_CHANNELS_MAX = 8;
+const inputChannel = z.number().int().min(0).max(INPUT_CHANNELS_MAX);
+
 export const LooperRequestSchema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("record"),
@@ -83,7 +87,17 @@ export const LooperRequestSchema = z.discriminatedUnion("action", [
     source: z.enum(["microphone", "midi"]),
     deviceId: z.string().max(200).optional(),
     label: z.string().max(120).optional(),
+    /**
+     * Which of the input's channels to record: 0 mixes them all (a guitar on any input of an audio
+     * interface is heard), 1 to 8 records only that input (a guitar on input 2, a microphone on 1).
+     */
+    channel: inputChannel.optional(),
   }),
+  /**
+   * Check the input before recording: the app opens it and reports its level (state.level) with a
+   * sign that it's listening, until `on: false`, a recording starts, or 60 seconds pass. From a press.
+   */
+  z.object({ action: z.literal("monitor"), on: z.boolean() }),
   /** Open an audio file and add it as a layer. From a press. The app shows the file picker. */
   z.object({ action: z.literal("file") }),
 ]);
@@ -129,8 +143,10 @@ export const LooperStateSchema = z.object({
   redo: z.number().int().min(0).max(LOOPER_LIMITS.maxLayers),
   /** The layer being recorded, and when it ends by itself (wall-clock ms; null until "finish"). */
   recording: z.object({ id: LayerIdSchema, endsAt: z.number().nullable() }).nullable(),
-  /** The microphone's level while recording, 0–1. */
+  /** The input's level while recording or checking the input (monitor), 0–1. */
   level: z.number().min(0).max(1),
+  /** The app is checking the input's level (monitor), not recording. */
+  monitoring: z.boolean().default(false),
   /**
    * Where the next layer is recorded from. `permission` is the microphone's, so a tool can ask
    * before the browser does. Missing on older hosts; treated as the default microphone.
@@ -140,7 +156,11 @@ export const LooperStateSchema = z.object({
     deviceId: z.string().max(200),
     label: z.string().max(120),
     permission: z.enum(["granted", "prompt", "denied", "unknown"]),
-  }).default({ source: "microphone", deviceId: "", label: "Microphone", permission: "unknown" }),
+    /** The channel recorded: 0 all mixed, or 1 to 8. */
+    channel: inputChannel.default(0),
+    /** How many channels the input gave the last time it was opened (0 until then). */
+    channels: z.number().int().min(0).max(32).default(0),
+  }).default({ source: "microphone", deviceId: "", label: "Microphone", permission: "unknown", channel: 0, channels: 0 }),
   /** A layer that just finished recording (sent once). */
   finished: LooperLayerSchema.optional(),
   /** Why something stopped by itself, in plain words. */
@@ -150,8 +170,8 @@ export type LooperState = z.infer<typeof LooperStateSchema>;
 
 export const LOOPER_EMPTY: LooperState = {
   status: "empty", length: 0, bars: null, beatsPerBar: null, bpm: null, start: null, position: 0, pass: 0,
-  speed: 1, reverse: false, volume: 1, layers: [], redo: 0, recording: null, level: 0,
-  input: { source: "microphone", deviceId: "", label: "Microphone", permission: "unknown" },
+  speed: 1, reverse: false, volume: 1, layers: [], redo: 0, recording: null, level: 0, monitoring: false,
+  input: { source: "microphone", deviceId: "", label: "Microphone", permission: "unknown", channel: 0, channels: 0 },
 };
 
 /** What `sources` tells the tool: whether the microphone is allowed, and the inputs it can use. */

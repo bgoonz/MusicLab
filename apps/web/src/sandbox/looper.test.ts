@@ -32,12 +32,12 @@ function fakeEnv(signal: (heardFrame: number) => number = () => 0.25) {
   let nextTimer = 1;
   let mic: { onSamples: (frame: number, samples: Float32Array) => void; fed: number; open: boolean } | null = null;
   const mics: { open: boolean }[] = [];
-  const chosen = { deviceId: "", kind: "mic" as "mic" | "midi", file: null as { samples: Float32Array; sampleRate: number } | null };
+  const chosen = { deviceId: "", channel: 0, kind: "mic" as "mic" | "midi", file: null as { samples: Float32Array; sampleRate: number } | null };
   const openCapture = (onSamples: (frame: number, samples: Float32Array) => void) => {
     const state = { onSamples, fed: Math.round(context.currentTime * RATE), open: true };
     mic = state;
     mics.push(state);
-    return { delay: DELAY, stop() { state.open = false; } };
+    return { delay: DELAY, channels: 2, stop() { state.open = false; } };
   };
   const context: LooperContext = {
     get currentTime() { return (now - BASE) / 1000; },
@@ -76,6 +76,7 @@ function fakeEnv(signal: (heardFrame: number) => number = () => 0.25) {
     async openMic(_context, onSamples, options) {
       chosen.kind = "mic";
       chosen.deviceId = options?.deviceId ?? "";
+      chosen.channel = options?.channel ?? 0;
       return openCapture(onSamples);
     },
     async listInputs() {
@@ -299,7 +300,7 @@ describe("the app's looper", () => {
     expect((listed as { devices: { id: string }[] }).devices.map((device) => device.id)).toContain("iface");
     await expect(host.handle({ action: "sources", ask: true }, false)).rejects.toThrow(/button/);
     await host.handle({ action: "input", source: "microphone", deviceId: "iface", label: "Guitar interface" }, false);
-    expect(host.state.input).toEqual({ source: "microphone", deviceId: "iface", label: "Guitar interface", permission: "granted" });
+    expect(host.state.input).toEqual({ source: "microphone", deviceId: "iface", label: "Guitar interface", permission: "granted", channel: 0, channels: 0 });
     await host.handle({ action: "record", bars: 1, bpm: 240 }, true);
     expect(chosen).toMatchObject({ kind: "mic", deviceId: "iface" });
     advance(1_400);
@@ -309,6 +310,41 @@ describe("the app's looper", () => {
     advance(1_300);
     expect(host.state.layers).toHaveLength(2);
     expect(host.state.input.source).toBe("midi");
+  });
+
+  it("records one input of an audio interface, and checks the input's level before recording", async () => {
+    const { host, advance, chosen, mics, states } = setup();
+    await host.handle({ action: "input", source: "microphone", deviceId: "iface", label: "Guitar interface", channel: 2 }, false);
+    expect(host.state.input).toMatchObject({ deviceId: "iface", channel: 2, channels: 0 });
+    await expect(host.handle({ action: "monitor", on: true }, false)).rejects.toThrow(/button the musician presses/);
+    await host.handle({ action: "monitor", on: true }, true);
+    expect(chosen).toMatchObject({ deviceId: "iface", channel: 2 });
+    advance(200);
+    expect(host.state).toMatchObject({ monitoring: true, status: "empty", input: { channels: 2 } });
+    expect(host.state.level).toBeGreaterThan(0.5);
+    // Recording takes over the input from the check.
+    await host.handle({ action: "record", bars: 1, bpm: 240 }, true);
+    expect(mics[0]!.open).toBe(false);
+    expect(host.state.monitoring).toBe(false);
+    expect(chosen.channel).toBe(2);
+    advance(1_300);
+    expect(host.state.layers).toHaveLength(1);
+    // A check stops by itself after a minute, and on monitor(false).
+    await host.handle({ action: "monitor", on: true }, true);
+    advance(61_000);
+    expect(host.state).toMatchObject({ monitoring: false, level: 0 });
+    expect(mics.at(-1)!.open).toBe(false);
+    await host.handle({ action: "monitor", on: true }, true);
+    advance(100);
+    await host.handle({ action: "monitor", on: false }, false);
+    expect(states.at(-1)!.monitoring).toBe(false);
+    expect(mics.at(-1)!.open).toBe(false);
+    // Changing the channel ends a check; MIDI can't be checked.
+    await host.handle({ action: "monitor", on: true }, true);
+    await host.handle({ action: "input", source: "microphone", channel: 0 }, false);
+    expect(host.state).toMatchObject({ monitoring: false, input: { channel: 0 } });
+    await host.handle({ action: "input", source: "midi" }, false);
+    await expect(host.handle({ action: "monitor", on: true }, true)).rejects.toThrow(/microphone or audio interface/);
   });
 
   it("explains a missing microphone, and pauses only after the musician refuses it", async () => {

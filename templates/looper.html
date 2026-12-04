@@ -7,7 +7,7 @@
   "description": "A looper like a pedal on the floor: record from a microphone, an audio interface, a MIDI keyboard or an audio file, stack overdubs, and save the mix as a WAV.",
   "category": "Play-along",
   "permissions": ["record"],
-  "instructions": "Allow the microphone and choose the input your instrument is plugged into (an audio interface, for a guitar), or record a MIDI keyboard, or add an audio file. Then set the tempo and the loop's length and press Record (or the space bar): after a bar of count-in the first layer records for that many bars and starts looping. Press Overdub to add a layer; it records one pass (or as many as you choose). Choose Free length to end the first layer with Finish loop. Mute, turn down or delete any layer; Undo and Redo step through them. Half speed and Reverse change how the loop plays. Wear headphones, or the microphone records the loop again in each overdub. Measure this device's microphone delay once (Settings, Microphone timing) so layers land on the beat.",
+  "instructions": "Allow the microphone and choose the input your instrument is plugged into (an audio interface, for a guitar). Pick the interface's input channel, or all inputs mixed, and press Check input to set its gain. Or record a MIDI keyboard, or add an audio file. Then set the tempo and the loop's length and press Record (or the space bar): after a bar of count-in the first layer records for that many bars and starts looping. Press Overdub to add a layer; it records one pass (or as many as you choose). Choose Free length to end the first layer with Finish loop. Mute, turn down or delete any layer; Undo and Redo step through them. Half speed and Reverse change how the loop plays. Wear headphones, or the microphone records the loop again in each overdub. Measure this device's microphone delay once (Settings, Microphone timing) so layers land on the beat.",
   "settings": [
     { "key": "bpm", "label": "Tempo", "type": "number", "default": 90, "min": 40, "max": 240, "unit": "BPM" },
     { "key": "bars", "label": "Loop length", "type": "select", "default": "2",
@@ -22,7 +22,7 @@
 
 <style>
   [hidden] { display: none !important; }
-  .looper { display: grid; gap: 16px; max-width: 760px; margin: 0 auto; }
+  .looper { display: grid; gap: 16px; max-width: 860px; margin: 0 auto; }
   .looper > * { min-width: 0; }
   .display { display: grid; gap: 10px; }
   .status-line { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
@@ -32,7 +32,19 @@
   .bar.recording span { background: var(--lab-bad); }
   .numbers { font-variant-numeric: tabular-nums; }
   meter { width: 100%; height: 10px; }
-  .pedal { min-width: 180px; min-height: 64px; font-size: 1.2rem; }
+  .hint { margin: 0; min-height: 2.9em; }
+  .bar i { position: absolute; inset: 0; background-image: repeating-linear-gradient(90deg, transparent 0 calc(var(--beat, 100%) - 2px), rgb(0 0 0 / 0.18) calc(var(--beat, 100%) - 2px) var(--beat, 100%)); }
+  .transport { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: stretch; }
+  .pedal { min-width: 200px; min-height: 64px; font-size: 1.2rem; }
+  .transport-button { min-width: 110px; min-height: 64px; font-size: 1.05rem; }
+  .keys { text-align: center; font-size: 0.85rem; margin: 0; }
+  kbd { font: inherit; font-size: 0.8rem; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--lab-line, #ccc); }
+  .setup-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); align-items: start; }
+  .setup-grid > * { min-width: 0; }
+  .setup { display: grid; gap: 10px; }
+  .setup h2 { margin: 0; }
+  .tempo { display: flex; gap: 6px; }
+  .tempo input { flex: 1; min-width: 0; }
   .pedal.recording { background: var(--lab-bad); color: #fff; border-color: transparent; }
   .controls { justify-content: center; }
   .controls button[aria-pressed="true"] { background: var(--lab-accent); color: var(--lab-accent-ink); border-color: transparent; }
@@ -44,9 +56,9 @@
   .layers .layer-tools label { display: flex; align-items: center; gap: 6px; flex: 1 1 140px; }
   .layers input[type="range"] { flex: 1; min-width: 80px; }
   .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; align-items: end; }
-  .options > label { display: grid; gap: 6px; }
+  .options > label, .options > .field { display: grid; gap: 6px; }
   .options input[type="number"], .options select { width: 100%; }
-  .check { display: flex !important; align-items: center; gap: 8px; }
+  .check { display: flex !important; align-items: center; gap: 8px; white-space: nowrap; }
   .message { min-height: 1.4em; text-align: center; }
   .input-card { display: grid; gap: 10px; }
   .source { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -54,8 +66,13 @@
   .device-row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: end; }
   .device-row label { display: grid; gap: 6px; flex: 1 1 180px; }
   .device-row select { width: 100%; }
+  .check-row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-top: 10px; }
+  .check-row meter { flex: 1 1 160px; height: 16px; }
+  .check-row .lab-muted { flex-basis: 100%; }
+  @media (hover: none) { .keys { display: none; } }
   @media (max-width: 480px) {
     .pedal { width: 100%; }
+    .transport-button { flex: 1; }
     .layers li { grid-template-columns: 1fr; }
   }
 </style>
@@ -66,10 +83,27 @@
       <strong id="status">Ready to record</strong>
       <span class="lab-muted numbers" id="numbers">–</span>
     </div>
-    <div class="bar" id="bar" aria-hidden="true"><span id="progress"></span></div>
-    <label id="level-row" hidden><span class="lab-label" id="level-name">Microphone</span> <meter id="level" min="0" max="1" value="0"></meter></label>
+    <p class="lab-muted hint" id="hint"></p>
+    <div class="bar" id="bar" aria-hidden="true"><span id="progress"></span><i id="beats-marks"></i></div>
+    <label id="level-row" hidden><span class="lab-label" id="level-name">Microphone</span> <meter id="level" min="0" max="1" low="0.25" high="0.9" optimum="0.5" value="0"></meter></label>
   </div>
 
+  <div class="transport" role="group" aria-label="Looper controls">
+    <button class="lab-primary pedal" id="pedal">Record</button>
+    <button class="transport-button" id="play" disabled><span aria-hidden="true">▶</span> Play</button>
+    <button class="transport-button" id="stop" disabled><span aria-hidden="true">■</span> Stop</button>
+  </div>
+  <div class="lab-row controls">
+    <button id="undo" disabled>Undo</button>
+    <button id="redo" disabled>Redo</button>
+    <button id="half" aria-pressed="false" disabled>Half speed</button>
+    <button id="reverse" aria-pressed="false" disabled>Reverse</button>
+    <button id="clear" disabled>Clear</button>
+  </div>
+  <p class="message" id="message" role="status"></p>
+  <p class="lab-muted keys">Keys: <kbd>Space</kbd> record / overdub · <kbd>Enter</kbd> play / stop · <kbd>Z</kbd> undo · <kbd>Shift</kbd>+<kbd>Z</kbd> redo · <kbd>T</kbd> tap tempo</p>
+
+  <div class="setup-grid">
   <div class="lab-card input-card">
     <span class="lab-label">Input</span>
     <div class="source" role="group" aria-label="Input source">
@@ -82,6 +116,16 @@
       <div class="device-row">
         <button type="button" id="allow-mic">Allow microphone</button>
         <label id="device-label" hidden><span class="lab-label">Audio input</span><select id="device" aria-label="Audio input"></select></label>
+        <label id="channel-label" hidden><span class="lab-label">Input channel</span><select id="channel" aria-label="Input channel">
+          <option value="0">All inputs, mixed</option>
+          <option value="1">Input 1</option><option value="2">Input 2</option><option value="3">Input 3</option><option value="4">Input 4</option>
+          <option value="5">Input 5</option><option value="6">Input 6</option><option value="7">Input 7</option><option value="8">Input 8</option>
+        </select></label>
+      </div>
+      <div class="check-row" id="check-row" hidden>
+        <button type="button" id="check-input" aria-pressed="false">Check input</button>
+        <meter id="check-level" min="0" max="1" low="0.25" high="0.9" optimum="0.5" value="0" aria-label="Input level"></meter>
+        <span class="lab-muted" id="check-help">Play a few notes: set the interface's gain so the bar moves well but doesn't reach the end.</span>
       </div>
     </div>
     <p class="lab-muted" id="midi-help" hidden>Notes you play on a MIDI keyboard are recorded into the loop. Press Record, then play.</p>
@@ -91,18 +135,25 @@
     </div>
   </div>
 
-  <div class="lab-row controls">
-    <button class="lab-primary pedal" id="pedal">Record</button>
+  <section class="lab-card setup" aria-labelledby="setup-heading">
+    <h2 class="lab-label" id="setup-heading">Loop</h2>
+    <div class="options">
+      <div class="field"><label for="bpm" class="lab-label">Tempo (BPM)</label><span class="tempo"><input type="number" id="bpm" min="40" max="240" step="1" /><button type="button" id="tap" aria-label="Tap tempo">Tap</button></span></div>
+      <label><span class="lab-label">Loop length</span>
+        <select id="bars">
+          <option value="1">1 bar</option><option value="2">2 bars</option><option value="4">4 bars</option><option value="8">8 bars</option>
+          <option value="free">Free length (I end it)</option>
+        </select>
+      </label>
+      <label><span class="lab-label">Beats in a bar</span><input type="number" id="beats" min="2" max="7" step="1" /></label>
+      <label><span class="lab-label">Passes per overdub</span><input type="number" id="passes" min="1" max="8" step="1" /></label>
+      <label class="check"><input type="checkbox" id="countIn" /> Count in one bar</label>
+      <label class="check"><input type="checkbox" id="click" /> Click while looping</label>
+    </div>
+    <p class="lab-muted" id="locked" hidden>The loop's tempo and length are set by its first layer. Clear the loop to change them.</p>
+  </section>
+
   </div>
-  <div class="lab-row controls">
-    <button id="play" disabled>Play</button>
-    <button id="undo" disabled>Undo</button>
-    <button id="redo" disabled>Redo</button>
-    <button id="clear" disabled>Clear</button>
-    <button id="half" aria-pressed="false" disabled>Half speed</button>
-    <button id="reverse" aria-pressed="false" disabled>Reverse</button>
-  </div>
-  <p class="message" id="message" role="status"></p>
 
   <section aria-labelledby="layers-heading">
     <h2 class="lab-label" id="layers-heading">Layers</h2>
@@ -114,20 +165,6 @@
     <label class="check">Loop volume <input type="range" id="volume" min="0" max="1" step="0.05" value="1" aria-label="Loop volume" /></label>
     <button id="save" disabled>Save as WAV</button>
     <button id="keep" disabled>Keep as takes</button>
-  </div>
-
-  <div class="lab-card options">
-    <label><span class="lab-label">Tempo (BPM)</span><input type="number" id="bpm" min="40" max="240" step="1" /></label>
-    <label><span class="lab-label">Loop length</span>
-      <select id="bars">
-        <option value="1">1 bar</option><option value="2">2 bars</option><option value="4">4 bars</option><option value="8">8 bars</option>
-        <option value="free">Free length (I end it)</option>
-      </select>
-    </label>
-    <label><span class="lab-label">Beats in a bar</span><input type="number" id="beats" min="2" max="7" step="1" /></label>
-    <label><span class="lab-label">Passes per overdub</span><input type="number" id="passes" min="1" max="8" step="1" /></label>
-    <label class="check"><input type="checkbox" id="countIn" /> Count in one bar</label>
-    <label class="check"><input type="checkbox" id="click" /> Click while looping</label>
   </div>
 </div>
 
@@ -201,6 +238,8 @@
     const granted = info.permission === "granted";
     $("allow-mic").hidden = granted;
     $("device-label").hidden = !granted;
+    $("channel-label").hidden = !granted;
+    $("check-row").hidden = !granted;
     $("mic-help").textContent = granted
       ? (devices.length
         ? "Choose the input your instrument is plugged into. Default is the one the browser picks."
@@ -224,7 +263,7 @@
     showMode();
     const select = $("device");
     const label = select.selectedOptions[0] ? select.selectedOptions[0].textContent : "Microphone";
-    await lab.looper.setInput({ source: "microphone", deviceId: select.value, label });
+    await lab.looper.setInput({ source: "microphone", deviceId: select.value, label, channel: Number($("channel").value) });
     render(lab.looper.state);
   }
 
@@ -246,6 +285,12 @@
     message($("device-label").hidden ? "" : "Microphone allowed. Choose the input your instrument is plugged into.");
   }));
   $("device").addEventListener("change", () => press(useMic));
+  $("channel").addEventListener("change", () => press(useMic));
+  $("check-input").addEventListener("click", () => press(async () => {
+    if (lab.looper.state.monitoring) return lab.looper.monitor(false);
+    if (mode !== "microphone") await useMic();
+    await lab.looper.monitor(true);
+  }));
   $("device").addEventListener("focus", () => { loadSources(false).catch(() => {}); });
   $("pick-file").addEventListener("click", () => press(addFile));
   loadSources(false).catch(() => {});
@@ -327,13 +372,10 @@
     }
   }
 
+  /** Start the loop from its beginning (nothing happens while it plays or records). */
   async function play() {
     const state = lab.looper.state;
-    if (state.status === "playing") {
-      await lab.looper.stop();
-      stopClock();
-      return;
-    }
+    if (state.status !== "stopped") return;
     lab.clock.bpm = state.bpm ?? options().bpm;
     if (state.beatsPerBar) lab.clock.setMeter(state.beatsPerBar);
     if (options().click && state.speed === 1 && !state.reverse) {
@@ -342,6 +384,35 @@
     } else {
       await lab.looper.play();
     }
+  }
+
+  /** Stop everything: a count-in is cancelled, a recording is kept as a layer, the loop stops. */
+  async function stop() {
+    const state = lab.looper.state;
+    if (state.status === "waiting") await lab.looper.undo();
+    else await lab.looper.stop();
+    stopClock();
+  }
+
+  /** Enter: play when stopped, stop otherwise. */
+  function playOrStop() {
+    const status = lab.looper.state.status;
+    return status === "stopped" ? play() : status === "empty" ? Promise.resolve() : stop();
+  }
+
+  // Tap tempo: the average of the last few taps; a pause of 2 seconds starts again.
+  let taps = [];
+  function tap() {
+    if (lab.looper.state.length) return;
+    const now = performance.now();
+    taps = taps.filter((t) => now - t < 2000).concat(now).slice(-6);
+    if (taps.length < 2) { message("Keep tapping…"); return; }
+    const gap = (taps[taps.length - 1] - taps[0]) / (taps.length - 1);
+    inputs.bpm.value = String(Math.min(240, Math.max(40, Math.round(60000 / gap))));
+    touched = true;
+    lab.save(preferences());
+    message(`Tempo ${inputs.bpm.value} BPM.`);
+    render(lab.looper.state);
   }
 
   async function press(action) {
@@ -355,6 +426,8 @@
 
   $("pedal").addEventListener("click", pedal);
   $("play").addEventListener("click", () => press(play));
+  $("stop").addEventListener("click", () => press(stop));
+  $("tap").addEventListener("click", tap);
   $("undo").addEventListener("click", () => press(() => lab.looper.undo()));
   $("redo").addEventListener("click", () => press(() => lab.looper.redo()));
   $("clear").addEventListener("click", () => press(async () => { await lab.looper.clear(); stopClock(); }));
@@ -375,12 +448,14 @@
     const { ids } = await lab.looper.keep({ layers: true });
     message(`Kept the mix and ${ids.length - 1} ${ids.length === 2 ? "layer" : "layers"} as takes, listed under the tool.`);
   }));
-  // The space bar is the pedal, except while typing in a field.
+  // Keys, as on a pedal board, except while typing in a field or on a focused button.
   document.addEventListener("keydown", (event) => {
-    if (event.code !== "Space" || event.repeat) return;
+    if (event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
     if (event.target.closest && event.target.closest("input, select, textarea, button")) return;
-    event.preventDefault();
-    pedal();
+    if (event.code === "Space") { event.preventDefault(); pedal(); }
+    else if (event.key === "Enter") { event.preventDefault(); press(playOrStop); }
+    else if (event.key === "z" || event.key === "Z") { event.preventDefault(); press(() => (event.shiftKey ? lab.looper.redo() : lab.looper.undo())); }
+    else if (event.key === "t" || event.key === "T") { event.preventDefault(); tap(); }
   });
 
   /** The click stays only while the loop plays at its own tempo, forwards. */
@@ -428,6 +503,22 @@
 
   // ---------- the display ----------
 
+  function hint(state, o, input) {
+    const free = o.bars === "free";
+    if (state.status === "waiting") return "Counting in. Recording starts on the next downbeat. Stop cancels.";
+    if (state.status === "recording") return free || !state.recording || state.recording.endsAt === null
+      ? "Recording. Press Finish loop (or Space) at the end of your phrase; it starts looping straight away."
+      : "Recording the first layer. It closes by itself at the end and starts looping. Stop keeps it without playing.";
+    if (state.status === "overdubbing") return "Overdubbing over the loop. It finishes by itself after the passes you chose, or press Finish overdub.";
+    if (state.status === "playing") return "Looping. Press Overdub (or Space) to add a layer, or Stop.";
+    if (state.status === "stopped") return "Stopped. Play starts it again from the top; Overdub plays it and adds a layer.";
+    if (mode === "file") return "Choose an audio file: the first one sets the loop.";
+    if (mode === "microphone" && input.permission !== "granted") return "Allow the microphone below (or choose MIDI or an audio file), then press Record.";
+    return free
+      ? `Press Record (or Space)${o.countIn ? ": after a bar of count-in, play your phrase" : " and play your phrase"}, then press Finish loop.`
+      : `Press Record (or Space)${o.countIn ? ": after a bar of count-in" : ":"} it records ${o.bars} ${o.bars === "1" ? "bar" : "bars"} and starts looping.`;
+  }
+
   const STATUS = {
     empty: "Ready to record",
     waiting: "Get ready…",
@@ -446,7 +537,7 @@
     const recording = state.status === "recording" || state.status === "overdubbing";
     $("status").textContent = STATUS[state.status];
     const input = state.input || { source: "microphone", permission: "unknown" };
-    if (state.status === "empty" && mode === "microphone" && input.permission !== "granted") $("status").textContent = "Allow the microphone";
+    $("hint").textContent = hint(state, o, input);
     $("level-name").textContent = input.source === "midi" ? "MIDI" : "Microphone";
     const free = o.bars === "free" && state.status === "recording";
     const addingFile = mode === "file" && !recording && state.status !== "waiting";
@@ -460,9 +551,26 @@
     $("bar").classList.toggle("recording", recording);
     $("level-row").hidden = !recording;
     $("level").value = state.level;
+    const monitoring = Boolean(state.monitoring);
+    $("check-input").textContent = monitoring ? "Stop checking" : "Check input";
+    $("check-input").setAttribute("aria-pressed", String(monitoring));
+    $("check-input").disabled = recording || state.status === "waiting";
+    $("check-level").value = monitoring || recording ? state.level : 0;
+    const chosen = input.channel || 0;
+    if (Number($("channel").value) !== chosen && document.activeElement !== $("channel")) $("channel").value = String(chosen);
+    $("check-help").textContent = chosen > 0 && input.channels && chosen > input.channels
+      ? `This input has ${input.channels === 1 ? "1 channel" : input.channels + " channels"}, so Input ${chosen} isn't there: all inputs are mixed instead.`
+      : state.level >= 0.95 && monitoring ? "Too loud: turn down the gain on the interface."
+      : "Play a few notes: set the interface's gain so the bar moves well but doesn't reach the end.";
     const has = state.layers.length > 0;
-    $("play").disabled = !has || recording;
-    $("play").textContent = state.status === "playing" ? "Stop" : "Play";
+    $("play").disabled = state.status !== "stopped";
+    $("stop").disabled = state.status === "empty" || state.status === "stopped";
+    // The loop's tempo and length come from its first layer.
+    const locked = state.length > 0 || state.status !== "empty";
+    for (const id of ["bpm", "bars", "beats", "tap"]) $(id).disabled = locked;
+    $("locked").hidden = !(state.length > 0);
+    const beats = state.length ? (state.bars && state.beatsPerBar ? state.bars * state.beatsPerBar : 0) : (o.bars === "free" ? 0 : Number(o.bars) * o.beats);
+    $("bar").style.setProperty("--beat", beats ? `${100 / beats}%` : "100%");
     $("undo").disabled = !has && state.status !== "waiting" && !recording;
     $("redo").disabled = !state.redo || recording;
     $("clear").disabled = state.status === "empty" && !state.redo;

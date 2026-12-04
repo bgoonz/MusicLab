@@ -294,8 +294,19 @@ lab.looper.onChange((state) => {
 - `sources({ ask })` → `{ permission, devices: [{ id, label }], midi, source, deviceId }`. `permission`
   is `"granted"`, `"prompt"`, `"denied"` or `"unknown"`. `ask: true` (from a press) opens the browser's
   microphone prompt so the input names can be shown. `devices` are the microphones and audio interfaces.
-- `setInput({ source, deviceId, label })` chooses the next recording: `"microphone"` (leave `deviceId`
-  out, or `""`, for the browser's default) or `"midi"` (notes are rendered into the layer).
+- `pedal(options)` is one footswitch, as on a pedal: from a press it records the first layer when the
+  looper is empty (`options` as for `record()`), finishes a recording or overdub, cancels a count-in,
+  and otherwise overdubs (playing a stopped loop first). Resolves to `"recorded"`, `"finished"`,
+  `"cancelled"` or `"overdubbed"`. Pair it with `play()` and `stop()` buttons for a full transport.
+- `setInput({ source, deviceId, label, channel })` chooses the next recording: `"microphone"` (leave
+  `deviceId` out, or `""`, for the browser's default) or `"midi"` (notes are rendered into the layer).
+  `channel` picks one input of an audio interface: `0` (default) mixes all its channels, so a guitar on
+  any input is heard; `1`–`8` records only that input. `state.input.channels` says how many channels
+  the input delivered when it was last opened (0 before then); a channel it doesn't have is mixed.
+- `monitor(on = true)` checks the input before recording: from a press, the app opens it and reports
+  its level in `state.level` with `state.monitoring: true` (and shows its own sign), until
+  `monitor(false)`, a recording starts, the input changes, or a minute passes. Use it for a level
+  meter so the musician can set the interface's gain.
 - `loadFile()` (from a press) asks for an audio file and adds it as a layer. The first file sets the
   loop; a later one is mixed in for one pass. Resolves to `null` if they cancel, or `{ id, trimmed }`
   (`trimmed` when only the first minute was kept).
@@ -303,7 +314,8 @@ lab.looper.onChange((state) => {
   (to line `lab.sound` up with it), or `null`.
 - `state` and `onChange(listener)`: `{ status: "empty" | "waiting" | "recording" | "overdubbing" |
   "playing" | "stopped", length, bars, bpm, beatsPerBar, layers, redo, position, pass, speed, reverse,
-  volume, recording: { id, endsAt } | null, level }`, about 20 times a second while it plays or records.
+  volume, recording: { id, endsAt } | null, level, monitoring, input: { source, deviceId, label,
+  permission, channel, channels } }`, about 20 times a second while it plays, records or checks the input.
   `finished` carries a layer that just finished recording; `stopped` says why something stopped by
   itself.
 

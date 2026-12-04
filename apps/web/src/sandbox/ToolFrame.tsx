@@ -14,6 +14,7 @@ import { useConfirm } from "../app/ConfirmDialog";
 import { createExportGate, downloadBlob, downloadFile, exportPrompt } from "./save-file";
 import { TakeHost, browserTakeEnv, type TakeReference } from "./takes";
 import { RecordingIndicator, TakesPanel } from "./TakesPanel";
+import { RecordInputPicker, recordsTakes } from "./RecordInputPicker";
 import { deviceTakeStore } from "../services/tool-takes";
 import { loadLatency } from "../services/latency";
 import { waveformPeaks } from "../services/takes";
@@ -312,11 +313,12 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
         </div>
       )}
       {takeHost && !failure && <RecordingIndicator state={takesState} onStop={() => void takeHost.stop()} />}
-      {looper && !failure && <LooperRecordingIndicator state={looperState} onStop={() => looper.finish()} />}
+      {looper && !failure && <LooperRecordingIndicator state={looperState} onStop={() => looper.finish()} onStopCheck={() => looper.stopMonitor()} />}
       {looper && !failure && (
         <LooperPanel state={looperState} onStop={() => looper.stop()}
           onClear={() => void confirm({ title: "Clear the loop?", body: "Every layer of this loop will be removed. This can't be undone.", action: "Clear", tone: "danger" }).then((ok) => { if (ok) looper.clear(); })} />
       )}
+      {takeHost && !failure && recordsTakes(tool.html) && <RecordInputPicker busy={takesState.status === "recording" || takesState.status === "waiting"} />}
       {takeHost && !failure && (
         <TakesPanel host={takeHost} state={takesState} version={takesVersion}
           onDelete={(take) => confirm({ title: `Delete “${take.name}”?`, body: "This take will be removed from this device. This can't be undone.", action: "Delete", tone: "danger" })} />

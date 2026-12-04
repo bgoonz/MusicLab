@@ -147,6 +147,31 @@ export function createLooper(
     async stop(): Promise<void> {
       await send({ action: "stop" });
     },
+    /**
+     * One footswitch, as on a looper pedal: records the first layer when empty (with `options`, as
+     * record()), finishes the recording or overdub that is going, cancels one still counting in,
+     * and otherwise overdubs (playing the loop first if it was stopped). Call it from a press.
+     * Resolves to what it did.
+     */
+    async pedal(options: LooperRecordOptions = {}): Promise<"recorded" | "finished" | "cancelled" | "overdubbed"> {
+      check();
+      const status = state.status;
+      if (status === "waiting") {
+        await send({ action: "undo" });
+        return "cancelled";
+      }
+      if (status === "recording" || status === "overdubbing") {
+        await send({ action: "finish" });
+        return "finished";
+      }
+      if (status === "empty") {
+        await looper.record(options);
+        return "recorded";
+      }
+      if (status === "stopped") await send({ action: "play" });
+      await looper.record({ ...(options.passes === undefined ? {} : { passes: options.passes }), ...(options.at === "loop" || options.at === "bar" ? { at: options.at } : {}) });
+      return "overdubbed";
+    },
     async mute(layer: LayerRef, muted = true): Promise<void> {
       await send({ action: "layer", id: idOf(layer), muted });
     },
@@ -208,14 +233,26 @@ export function createLooper(
     async sources(options: { ask?: boolean } = {}): Promise<LooperSources> {
       return (await send({ action: "sources", ...(options.ask ? { ask: true } : {}) })) as LooperSources;
     },
-    /** The input the next recording uses. Leave `deviceId` out, or pass "", for the default microphone. */
-    async setInput(options: { source: "microphone" | "midi"; deviceId?: string; label?: string }): Promise<void> {
+    /**
+     * The input the next recording uses. Leave `deviceId` out, or pass "", for the default microphone.
+     * `channel`: 0 (default) mixes all the input's channels, so a guitar on any input of an audio
+     * interface is heard; 1–8 records only that input.
+     */
+    async setInput(options: { source: "microphone" | "midi"; deviceId?: string; label?: string; channel?: number }): Promise<void> {
       await send({
         action: "input",
         source: options.source,
         ...(options.deviceId !== undefined ? { deviceId: options.deviceId } : {}),
         ...(options.label !== undefined ? { label: options.label } : {}),
+        ...(options.channel !== undefined ? { channel: options.channel } : {}),
       });
+    },
+    /**
+     * Check the input: the app opens it and reports its level in `state.level` (with
+     * `state.monitoring`), until `monitor(false)`, a recording, or a minute. Call it from a press.
+     */
+    async monitor(on = true): Promise<void> {
+      await send({ action: "monitor", on });
     },
     /**
      * Add an audio file the musician picks as a layer (the loop, if there isn't one yet).
@@ -236,7 +273,7 @@ export function createLooper(
       const wall = nextStartWall(deps.toWall(deps.now()));
       return wall === null ? null : deps.fromWall(wall);
     },
-    /** { status, length, bars, bpm, layers, redo, position, pass, speed, reverse, volume, recording, level }. */
+    /** { status, length, bars, bpm, layers, redo, position, pass, speed, reverse, volume, recording, level, monitoring, input }. */
     get state(): LooperState { return state; },
     /** Hear every change, and about 20 times a second while the loop plays or records. */
     onChange(listener: (state: LooperState) => void): () => void {
