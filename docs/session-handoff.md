@@ -63,6 +63,7 @@ _Last updated: 4 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- Bryan / Mac, Codex (unused bindings cleanup): remove unused bindings from `LessonsPage.tsx`, `RoutinesSection.tsx`, and the SDK `ui/elements/lanes.ts`.
 - Bryan / Mac, Codex desktop: move Admin into the lower sidebar section in `Sidebar.tsx`.
 - Bryan / Mac, Codex (exposure pilot): silent-bar template and public practice page, existing Analytics wiring, privacy copy, tests and exposure preflight.
 - **Bryan / Mac, Codex desktop (issue #15)**, `main`: YouTube library, saved-lesson attachments, account storage and export. Firestore changes are confined to saved lessons and the new video collection.
