@@ -25,7 +25,8 @@ Noteflight all let the musician write an answer. The staff and score components 
   Must work by keyboard and screen reader (announce "E4, quarter note").
 - **Shipped 3 December** (`baa4687`, deployed in `81e8de8`; VoiceOver and touch on a real phone unverified): `<lab-staff-input>` with tap and keyboard entry, lengths and
   dots, rests, bar lines, accidentals drawn against the key, chords, a `rhythm` mode, and spoken
-  changes. `<lab-staff notes>` takes lengths (`E4:2`) too. Still open: a key-signature mode.
+  changes. `<lab-staff notes>` takes lengths (`E4:2`) too. The `key-signature` mode was added 4 December
+  (local, not deployed): sharps or flats tapped or typed in order, read back as the key they make.
 - **Unlocks:** staff construction (the community starters already planned), melodic and rhythmic
   dictation, writing exercises for theory classes.
 - **Layer:** SDK/UI only.
@@ -42,9 +43,10 @@ Songsterr, Guitar Pro, Soundslice, Yousician, Rocksmith+, Fender Play and Simply
 - **Shipped 3 December** (`11f5552`, deployed in `81e8de8`): abcjs's tab was enough for open-position tab, so `tab="guitar"`
   | `"bass"` with `tuning` and `capo` on `<lab-staff>` and `<lab-score>`, and `tab` in
   `lab.notation.staff`. In `<lab-score>` the fret numbers take the marks, playhead and `hide` of their
-  notes. **Still open:** choosing the string and fret (abcjs always takes the highest string that
-  can play a note, and can't take string and fret pairs), bends, slides and hammer-ons, and tab
-  without the staff above it; those need a renderer of our own.
+  notes. **Added 4 December** (local, not deployed): `<lab-tab>`, a renderer of our own for tab
+  without the staff, taking string and fret pairs (`3@6`) or a pitch on a chosen string (`G3@4`).
+  **Still open:** bends, slides and hammer-ons; choosing the string under a staff (abcjs always takes
+  the highest string that can play a note); a playhead and `mark(result)` on `<lab-tab>`.
 - **Layer:** SDK/UI only.
 
 ### 3. A falling-note view (Synthesia, Playground Sessions, Rocksmith+)

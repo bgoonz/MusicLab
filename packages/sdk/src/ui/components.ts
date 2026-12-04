@@ -10,6 +10,7 @@ import { staff } from "./elements/staff";
 import { score } from "./elements/score";
 import { pitchTrace } from "./elements/pitch-trace";
 import { staffInput } from "./elements/staff-input";
+import { tab } from "./elements/tab";
 import { noteHighway } from "./elements/note-highway";
 import { lanes } from "./elements/lanes";
 import type { Deps } from "./elements/shared";
@@ -31,6 +32,7 @@ export function defineComponents(deps: Deps) {
     ["lab-tuner", tuner(deps)],
     ["lab-pitch-trace", pitchTrace(deps)],
     ["lab-staff-input", staffInput(deps)],
+    ["lab-tab", tab()],
     ["lab-note-highway", noteHighway(deps)],
     ["lab-lanes", lanes(deps)],
   ];

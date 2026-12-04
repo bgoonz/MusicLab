@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  describeToken, formatStaffValue, keySignature, letterNear, moveByStep, parseStaffValue, pitchAtStep, staffInputAbc, staffStep, topLine, withAccidental,
+  describeSignature, describeToken, formatStaffValue, parseSignatureValue, readSignature, signatureAbc, signatureForKey, keySignature, letterNear, moveByStep, parseStaffValue, pitchAtStep, staffInputAbc, staffStep, topLine, withAccidental,
 } from "./staff-input-model";
 
 describe("staff input model", () => {
@@ -50,5 +50,36 @@ describe("staff input model", () => {
     expect(staffInputAbc(parseStaffValue("Bb3 B3"), { key: "C", clef: "bass" }).split("\n").at(-1)).toBe("_B, =B, x2");
     expect(staffInputAbc([], {}).split("\n").at(-1)).toBe("x4");
     expect(staffInputAbc(parseStaffValue("E4:2 z D5:1/2"), { rhythm: true })).toContain("K:C clef=perc stafflines=1\nB2 z B/2 x2");
+  });
+});
+
+describe("key-signature mode", () => {
+  it("reads signs in the order written, once per letter", () => {
+    expect(parseSignatureValue("F# c# x G# F# Bb2")).toEqual(["F#", "C#", "G#"]);
+  });
+
+  it("names the key a signature is, and only a proper one", () => {
+    expect(readSignature([])).toMatchObject({ key: "C", minor: "Am", inOrder: true, sharps: 0, flats: 0 });
+    expect(readSignature(["F#", "C#", "G#"])).toMatchObject({ key: "A", minor: "F#m", sharps: 3, inOrder: true });
+    expect(readSignature(["Bb", "Eb", "Ab", "Db", "Gb", "Cb", "Fb"])).toMatchObject({ key: "Cb", minor: "Abm", flats: 7 });
+    // Out of order, or sharps with flats: not a key.
+    expect(readSignature(["C#", "F#"])).toMatchObject({ key: null, minor: null, inOrder: false });
+    expect(readSignature(["F#", "Bb"])).toMatchObject({ key: null, inOrder: false });
+  });
+
+  it("gives the signature for a key, major or minor", () => {
+    expect(signatureForKey("A")).toEqual(["F#", "C#", "G#"]);
+    expect(signatureForKey("Dm")).toEqual(["Bb"]);
+    expect(signatureForKey("Eb")).toEqual(["Bb", "Eb", "Ab"]);
+    expect(signatureForKey("C")).toEqual([]);
+    for (const key of ["G", "D", "E", "B", "F#", "C#", "F", "Bb", "Ab", "Db", "Gb", "Cb"]) {
+      expect(readSignature(signatureForKey(key)).key).toBe(key);
+    }
+  });
+
+  it("says it aloud and draws it in the order written", () => {
+    expect(describeSignature(["F#", "Bb"])).toBe("F sharp, B flat");
+    expect(describeSignature([])).toBe("no sharps or flats");
+    expect(signatureAbc(["Bb", "Eb"], "bass")).toContain("K:C exp _b _e clef=bass\nx4");
   });
 });

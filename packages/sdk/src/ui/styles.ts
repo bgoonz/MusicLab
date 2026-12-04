@@ -207,9 +207,23 @@ lab-staff-input .lab-staff-input-tools { display: flex; flex-wrap: wrap; gap: 6p
 lab-staff-input .lab-staff-input-tools button { padding: 0.3em 0.8em; font-size: 0.9rem; }
 lab-staff-input .lab-staff-input-tools button[aria-pressed="true"] { background: var(--lab-accent); color: var(--lab-accent-ink); border-color: transparent; }
 lab-staff-input[rhythm] .lab-staff-input-pitched { display: none; }
+lab-staff-input:not([key-signature]) .lab-staff-input-signature { display: none; }
+lab-staff-input[key-signature] .lab-staff-input-tools button:not(.lab-staff-input-signature):not([data-action="delete"]) { display: none; }
 lab-staff-input .lab-staff-input-staff { border: 1px solid var(--lab-line); border-radius: 10px; background: var(--lab-surface); cursor: crosshair; touch-action: manipulation; min-height: 90px; }
 lab-staff-input .lab-staff-input-selected, lab-staff-input .lab-staff-input-selected * { fill: var(--lab-accent); stroke: var(--lab-accent); }
 lab-staff-input .lab-staff-input-help { font-size: 0.8rem; color: var(--lab-muted); margin: 4px 0 0; }
+
+/* lab-tab: tab on its own. Each number sits on a patch of the surface colour that breaks its string. */
+lab-tab { display: block; background: var(--lab-surface); border-radius: 10px; padding: 4px 0; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; }
+lab-tab svg { display: block; max-width: none; }
+lab-tab .lab-tab-strings line, lab-tab .lab-tab-bar { stroke: currentColor; stroke-width: 0.8; opacity: 0.6; }
+lab-tab text { fill: currentColor; font: 600 10px system-ui, sans-serif; text-anchor: middle; dominant-baseline: central; }
+lab-tab .lab-tab-sign { font-size: 10px; font-weight: 700; stroke: var(--lab-surface); stroke-width: 4px; paint-order: stroke; }
+lab-tab .lab-tab-note rect { fill: var(--lab-surface); }
+lab-tab .lab-tab-active text { fill: var(--lab-accent); }
+lab-tab .lab-tab-good text { fill: var(--lab-good); }
+lab-tab .lab-tab-bad text { fill: var(--lab-bad); }
+lab-tab .lab-tab-hint text { fill: var(--lab-muted); }
 
 /* lab-note-highway: notes fall onto the line, lined up with a <lab-keyboard> below. */
 lab-note-highway { display: block; position: relative; height: 200px; overflow: hidden; background: var(--lab-surface-2); border-radius: 10px 10px 0 0; }

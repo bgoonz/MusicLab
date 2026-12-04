@@ -89,6 +89,67 @@ test("<lab-staff-input> writes notes by keyboard and by tapping, and says what i
   expect(await sandbox.evaluate(valueOf("entry"))).toBe("F#5 B4 E4");
 });
 
+test("<lab-staff-input key-signature> writes a key signature and says which key it is", async ({ page }) => {
+  await runTool(page, toolFile("key-signature-input", `<lab-staff-input id="entry" key-signature clef="treble"></lab-staff-input>`));
+  const frame = toolFrame(page);
+  const sandbox = page.frames().find((f) => f.url().includes("/run"))!;
+  const staff = frame.locator("lab-staff-input .lab-staff-input-staff");
+  const signature = () => sandbox.evaluate(`JSON.stringify((({ key, minor, inOrder }) => [key, minor, inOrder])(document.getElementById("entry").signature))`);
+  await expect(staff.locator("svg")).toBeVisible();
+  // Only the sharp, flat and delete buttons.
+  await expect(frame.locator("lab-staff-input button", { hasText: "Quarter" })).toBeHidden();
+  await expect(frame.locator("lab-staff-input button", { hasText: "Sharps" })).toBeVisible();
+
+  // Sharps by keyboard, in order: A major. Each one is drawn.
+  await staff.focus();
+  await page.keyboard.type("fcg");
+  await expect.poll(() => sandbox.evaluate(valueOf("entry"))).toBe("F# C# G#");
+  await expect(frame.locator(".lab-announcer")).toHaveText("Added G sharp: F sharp, C sharp, G sharp");
+  await expect(staff.locator(".abcjs-key-signature path, .abcjs-key-signature use")).toHaveCount(3);
+  expect(await signature()).toBe(JSON.stringify(["A", "F#m", true]));
+
+  // Out of order is no key; Backspace takes the last one off.
+  await page.keyboard.type("a");
+  await page.keyboard.press("Backspace");
+  await page.keyboard.press("Backspace");
+  await page.keyboard.type("d");
+  expect(await signature()).toBe(JSON.stringify([null, null, false]));
+
+  // Flats by tapping: the middle line in treble is B.
+  await sandbox.evaluate(`document.getElementById("entry").value = ""`);
+  await frame.locator("lab-staff-input button", { hasText: "Flats" }).click();
+  const box = await sandbox.evaluate(`(() => {
+    const ys = [...document.querySelectorAll("lab-staff-input .abcjs-staff > path")].map((l) => l.getBoundingClientRect()).filter((b) => b.height < 4 && b.width > 20).map((b) => b.top + b.height / 2);
+    const s = document.querySelector("lab-staff-input .lab-staff-input-staff").getBoundingClientRect();
+    return { y: (Math.min(...ys) + Math.max(...ys)) / 2 - s.top, x: s.width * 0.6 };
+  })()`) as { x: number; y: number };
+  await staff.click({ position: box, force: true });
+  await expect.poll(() => sandbox.evaluate(valueOf("entry"))).toBe("Bb");
+  expect(await signature()).toBe(JSON.stringify(["F", "Dm", true]));
+  await expect(staff).toHaveAttribute("aria-label", "Key signature: B flat");
+});
+
+test("<lab-tab> draws tab on its own, on the strings it's given", async ({ page }) => {
+  await runTool(page, toolFile("tab", `<lab-tab id="tab" notes="3@6 G3@4 | C3@5+E3+G3+C4+E4:2 z"></lab-tab>
+    <lab-tab id="bass" tab="bass" notes="E1 G2"></lab-tab>`));
+  const frame = toolFrame(page);
+  const sandbox = page.frames().find((f) => f.url().includes("/run"))!;
+  const tab = frame.locator("#tab");
+  await expect(tab.locator("svg")).toBeVisible();
+  // Six strings, a bar line, and the frets as numbers.
+  await expect(tab.locator(".lab-tab-strings line")).toHaveCount(8);
+  await expect(tab.locator(".lab-tab-bar")).toHaveCount(1);
+  await expect(tab.locator(".lab-tab-note text")).toHaveText(["3", "5", "0", "1", "0", "2", "3"]);
+  await expect(tab.locator("svg")).toHaveAttribute("aria-label", /^Tab, 6 strings: string 6 fret 3; string 4 fret 5; bar line; string 1 open, string 2 fret 1/);
+  expect(await sandbox.evaluate(`JSON.stringify(document.getElementById("tab").notes.map((n) => [n.midi.join("+"), n.beats, n.rest]))`))
+    .toBe(JSON.stringify([["43", 1, false], ["55", 1, false], ["64+60+55+52+48", 2, false], ["", 1, true]]));
+  // A note can be marked, and the bass has four strings.
+  await sandbox.evaluate(`document.getElementById("tab").highlight(1)`);
+  await expect(tab.locator(".lab-tab-active")).toHaveCount(1);
+  await expect(frame.locator("#bass .lab-tab-strings line")).toHaveCount(6);
+  await expect(frame.locator("#bass .lab-tab-note text")).toHaveText(["0", "0"]);
+});
+
 test("<lab-staff-input rhythm> writes rhythms on one line", async ({ page }) => {
   await runTool(page, toolFile("rhythm-input", `<lab-staff-input id="entry" rhythm meter="4/4"></lab-staff-input>`));
   const frame = toolFrame(page);

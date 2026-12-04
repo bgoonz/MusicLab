@@ -158,10 +158,6 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
   `apps/web/public/social/{slug}.jpg` (1200×630). The templates list and the practice page show that
   file, and it is the page’s `og:image`. `npm run social-images` draws icons and `social/home.png` only;
   running it must not replace those jpg files.
-- **Admin chat docs budget (4 December):** the uncommitted architecture chapters
-  (`docs/code-architecture/12-authentication-and-authorization.md` and `13-integrated-services.md`, plus the
-  README refresh) push the admin-chat bundle over its character budget, so `admin-chat.test.ts` stops
-  including `apps/worker/wrangler.toml`. Trim those chapters or raise the budget before they land.
 - **T3 delegation (4 December):** the coordinator assigns the work. Codex takes research, browser or application control, and small simple coding. Claude takes complex coding. Nothing is pushed or deployed unless the person asks.
 - **Stripe API version:** the account is on **2020-08-27**. Don't use fields that only exist in newer API
   versions (e.g. a payment intent's `latest_charge`); read charges with `GET /v1/charges?payment_intent=…`.
@@ -222,6 +218,18 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 - Payments, refunds and purchases on the live site happen only when the person clearly says so.
 
 ## Log
+
+### 4 December 2026 · Bryan / Mac, desktop app (tab and key signatures)
+
+- **`<lab-tab>`**: guitar or bass tab without a staff, drawn as its own SVG. Takes `3@6` (fret on a
+  string), `G3@4` (a pitch on a chosen string) or a plain pitch (highest string that can play it),
+  chords, rests, bar lines and lengths; `tab`, `tuning`, `capo`, `written`. Parsing in
+  `ui/tab-model.ts`. **`<lab-staff-input key-signature>`**: the musician writes sharps or flats in
+  order; `.signature` gives `{ key, minor, inOrder, … }`. Documented in `packages/sdk/REFERENCE.md`.
+- Removed the stale admin-chat budget gotcha (`admin-chat.test.ts` passes). The 14 moderate advisories
+  are still there, all in `firebase-tools`; production dependencies have none.
+- Checked: typecheck, all unit tests, Worker tests, `notation.spec.ts` (9 passed). Committed, not
+  pushed or deployed. Nobody has tried either on a phone or with VoiceOver.
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
 

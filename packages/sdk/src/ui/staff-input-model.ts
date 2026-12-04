@@ -157,3 +157,74 @@ export function staffInputAbc(tokens: readonly StaffToken[], options: { clef?: C
   // (and an empty staff still has something to draw).
   return `X:1\n%%stretchlast true\nM:${options.meter ?? "none"}\nL:1/4\nK:${options.rhythm ? "C" : key} clef=${clef}\n${[...body, body.length ? "x2" : "x4"].join(" ")}`;
 }
+
+// ---------- key-signature mode ----------
+
+/** The order sharps and flats are written in a key signature. */
+export const SHARP_ORDER = "FCGDAEB";
+export const FLAT_ORDER = "BEADGCF";
+const SHARP_KEYS = ["C", "G", "D", "A", "E", "B", "F#", "C#"];
+const FLAT_KEYS = ["C", "F", "Bb", "Eb", "Ab", "Db", "Gb", "Cb"];
+const RELATIVE_MINOR: Record<string, string> = {
+  C: "Am", G: "Em", D: "Bm", A: "F#m", E: "C#m", B: "G#m", "F#": "D#m", "C#": "A#m",
+  F: "Dm", Bb: "Gm", Eb: "Cm", Ab: "Fm", Db: "Bbm", Gb: "Ebm", Cb: "Abm",
+};
+
+/** A key signature as written: letters with their sign, in the order written ("F#", "C#"). */
+export type SignatureAccidental = `${"A" | "B" | "C" | "D" | "E" | "F" | "G"}${"#" | "b"}`;
+
+/** Read a key-signature value ("F# C# G#"); anything else, and a letter written twice, is skipped. */
+export function parseSignatureValue(text: string | null | undefined): SignatureAccidental[] {
+  const seen = new Set<string>();
+  const result: SignatureAccidental[] = [];
+  for (const word of (text ?? "").split(/\s+/).filter(Boolean)) {
+    const match = /^([A-Ga-g])([#b])$/.exec(word);
+    if (!match) continue;
+    const letter = match[1]!.toUpperCase();
+    if (seen.has(letter)) continue;
+    seen.add(letter);
+    result.push(`${letter}${match[2]}` as SignatureAccidental);
+  }
+  return result;
+}
+
+/**
+ * What a written key signature means: the major and minor key it is, or null for both when it
+ * isn't one (signs out of order, sharps mixed with flats). An empty signature is C major.
+ */
+export function readSignature(accidentals: readonly string[]) {
+  const sign = accidentals[0]?.[1] ?? "";
+  const order = sign === "b" ? FLAT_ORDER : SHARP_ORDER;
+  const inOrder = accidentals.length <= 7 && accidentals.every((a, i) => a === `${order[i]}${sign}`);
+  const major = inOrder ? (sign === "b" ? FLAT_KEYS : SHARP_KEYS)[accidentals.length]! : null;
+  return {
+    accidentals: [...accidentals],
+    sharps: sign === "#" ? accidentals.length : 0,
+    flats: sign === "b" ? accidentals.length : 0,
+    /** Signs of one kind, in the usual order. */
+    inOrder,
+    key: major,
+    minor: major ? RELATIVE_MINOR[major]! : null,
+  };
+}
+
+/** The key signature to write for a key ("A" → F# C# G#; "Dm" → Bb). */
+export function signatureForKey(key: string) {
+  const signature = keySignature(key);
+  const altered = Object.entries(signature).filter(([, acc]) => acc === "#" || acc === "b");
+  const sign = altered[0]?.[1] ?? "";
+  const order = sign === "b" ? FLAT_ORDER : SHARP_ORDER;
+  return [...order].filter((letter) => signature[letter] === sign && sign).map((letter) => `${letter}${sign}` as SignatureAccidental);
+}
+
+/** "F sharp, C sharp": a signature said aloud. */
+export function describeSignature(accidentals: readonly string[]) {
+  if (!accidentals.length) return "no sharps or flats";
+  return accidentals.map((a) => `${a[0]}${SPOKEN[a[1]!]}`).join(", ");
+}
+
+/** An empty staff showing the signature, signs in the order written, each in its usual place for the clef. */
+export function signatureAbc(accidentals: readonly string[], clef?: Clef) {
+  const signs = accidentals.map((a) => `${a[1] === "#" ? "^" : "_"}${a[0]!.toLowerCase()}`).join(" ");
+  return `X:1\n%%stretchlast true\nM:none\nL:1/4\nK:C exp ${signs} clef=${abcClef(clef)}\nx4`;
+}

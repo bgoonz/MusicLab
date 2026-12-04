@@ -183,7 +183,7 @@ calls them and registers each tag:
 
 `<lab-play-button>` · `<lab-tempo>` · `<lab-slider>` · `<lab-beats>` · `<lab-pads>` ·
 `<lab-keyboard>` · `<lab-fretboard>` · `<lab-staff>` · `<lab-staff-input>` · `<lab-score>` ·
-`<lab-tuner>` · `<lab-pitch-trace>` · `<lab-note-highway>` · `<lab-lanes>`
+`<lab-tuner>` · `<lab-pitch-trace>` · `<lab-note-highway>` · `<lab-lanes>` · `<lab-tab>`
 
 They exist so every tool — hand-written, templated or AI-generated — looks like one product and
 behaves accessibly **without the author thinking about it**. Accessibility is built into the
@@ -206,7 +206,8 @@ The other elements built for listening and playing along:
 |---|---|
 | `<lab-tuner>` | Note and cents from the mic; `history` (4 s, or `history="8"`) adds a strip of recent cents with a screen-reader summary |
 | `<lab-pitch-trace>` | Pitch over time against target notes with a tolerance band; `live` follows `lab.mic` |
-| `<lab-staff-input>` | Takes an answer: notes written by tap or keyboard, with lengths, rests, chords or a `rhythm` mode, announced as they change |
+| `<lab-staff-input>` | Takes an answer: notes written by tap or keyboard, with lengths, rests, chords, a `rhythm` mode or a `key-signature` mode, announced as they change |
+| `<lab-tab notes="3@6 G3@4">` | Tab without a staff, drawn as its own SVG (abcjs can't choose strings or leave out the staff); the parsing is in `ui/tab-model.ts` |
 | `<lab-note-highway for="…">` | Notes fall onto a `<lab-keyboard>`, measuring its keys, coloured by `mark(result)` |
 | `<lab-lanes source="media"\|"video"\|"clock">` | Timed chords and lyrics past a playhead; tap to seek, `editable` for placing them |
 

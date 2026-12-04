@@ -660,8 +660,8 @@ const bar = Array.from({ length: 4 }, () => rng.pick(cells));   // same passage 
   `<lab-fretboard tuning>` takes it; the music is written an octave above where it sounds, as guitar
   and bass music is (guitar's open low E is written `E3`, bass's `E2`). Each note goes on the highest
   string that can play it (open position), and in `<lab-score>` the fret numbers take the same
-  marks, playhead and `hide` as their notes. Choosing the string, bends, slides and hammer-ons
-  aren't drawn yet. `lab.notation.tablature(tab, { tuning, capo })` gives the raw abcjs option for
+  marks, playhead and `hide` as their notes. To choose the string and fret, or show tab without
+  the staff, use `<lab-tab>` (below). Bends, slides and hammer-ons aren't drawn yet. `lab.notation.tablature(tab, { tuning, capo })` gives the raw abcjs option for
   `lab.notation.render`.
 - **MIDI files:** `lab.notation.toMidi(notes, { bpm, meter, instrument, title })` gives the bytes of
   a Standard MIDI File to save with `lab.export`. See [`lab.export`](#labexport-saving-files).
@@ -1058,6 +1058,8 @@ light/dark mode.
 | `<lab-fretboard tuning="E2 A2 D3 G3 B3 E4" frets="12" sound labels>` | string 0 = lowest (players call the highest string 1; the board's labels do). Inlays, fret numbers and arrow-key play are built in | `.mark({ string, fret } \| "A" \| "A3", mark)`, `.clear(mark?)`; `note` → `{ string, fret, note, midi, pitchClass }` |
 | `<lab-staff notes="C4 E4+G4 \| z" clef key meter scale tab tuning capo>` | `+` joins a chord, `z` is a rest, `:2` after one makes it two beats long | `.show(notes)`; or set `abc` for raw ABC |
 | `<lab-staff-input value="E4 G4:2" clef key meter rhythm>` | The musician writes notes (below) | `.value` (text as `<lab-staff notes>` takes), `.notes` → `[{ pitches, midi, beats, rest }]`, `.clear()`; `change` → `{ value, notes }` |
+| `<lab-staff-input key-signature value="F# C#" clef>` | The musician writes a key signature (below) | `.value` (`"F# C# G#"`, in the order written), `.signature` → `{ accidentals, sharps, flats, inOrder, key, minor }`, `.clear()`; `change` → `{ value, signature }` |
+| `<lab-tab notes="3@6 G3@4 \| C3@5+E3+G3:2 z" tab="guitar" tuning capo written scale>` | Guitar or bass tab on its own, each note on the string given (below) | `.show(notes)`, `.notes` → `[{ positions: [{ string, fret, midi }], midi, beats, rest }]`, `.highlight(i, mark)`, `.clear()` |
 | `<lab-score abc="…" clock start-bar="0" selectable hide="current" layout="line" tab="guitar">` (or `notes`, `clef`, `key`, `meter`, `length`, `tuning`, `capo` like `<lab-staff>`) | Interactive score (below) | `.notes`, `.expected()`, `.mark(result)`, `.highlight()`, `.clear()`, `.select()`, `.selection`, `.measureBox(m)`; `select` → `{ from, to }`, `render` |
 | `<lab-lanes source="media" seconds="8" editable>` (`source` is `media`, `video` or `clock`; without one, set `.time`) | Timed chords, lyrics or cues in named lanes, sliding past a playhead a quarter of the way in; what's sounding is highlighted (`aria-current`). Tapping an item seeks the player there. With `editable`, a focused item moves with ← → (Shift: a second) and Delete removes it | `.show([{ name, items: [{ time, end?, text, words? }] }])` (seconds; an item lasts until the next unless it has `end`; a lyric line can add `words: [{ time, text }]`, each word's start in seconds, and the word being sung lights up karaoke-style, `.lab-lane-word-current`, with those already sung `.lab-lane-word-sung`; screen readers hear the line, not each word), `.place(lane, text, time = now)` to tap chords in while listening, `.seek(s)`, `.time`, `.lanes`; `seek` → `{ time }`, `change` → `{ lanes }` (save them with `lab.save`) |
 | `<lab-note-highway for="keys" lead="3">` (or `from`/`to` like `<lab-keyboard>`) | Notes fall onto a line and land when they should be played, Synthesia-style. Put it right above a `<lab-keyboard id="keys">`: with `for`, each note falls over its own key (and follows the keyboard's octave window on a phone). Moves while `lab.clock` runs; screen readers hear the next note | `.show([{ time, pitch, duration?, id? }])` (audio-clock times, as `score.expected()` and clock callbacks give), `.mark(result)` colours by `lab.score.match` id, `.clear()`, `.notes` |
@@ -1089,6 +1091,44 @@ entry.addEventListener("change", ({ detail }) => {
 check.onclick = () => {
   const right = entry.notes.every((n, i) => n.midi[0] === answer[i].midi && n.beats === answer[i].beats);
 };
+```
+
+`key-signature` asks for a key signature instead of notes. The musician taps a line or space to put
+a sharp or flat there (♯ Sharps and ♭ Flats choose which), or types its letter (`#` sharps, `-`
+flats, Backspace takes the last off). Signs are drawn in the order written, each in its usual place
+for the clef. `.signature.key` is the major key (`"A"`) and `.minor` the relative minor (`"F#m"`),
+or both are null when the signs are out of order or mix sharps and flats. Nothing is announced
+about the key, only the signs, so it doesn't give the answer away.
+
+```js
+const entry = document.querySelector("lab-staff-input[key-signature]");
+check.onclick = () => {
+  const right = entry.signature.key === asked; // asked = "Eb"
+};
+```
+
+### `<lab-tab>`: tab on its own
+
+Guitar or bass tab without a staff, for riffs, fingerings and scale positions. Strings are numbered
+as players number them: 1 is the highest. Each word of `notes` is one of:
+
+- `3@6`: fret 3 on string 6.
+- `G3@4`: G3 on string 4 (here fret 5).
+- `G3`: G3 on the highest string that can play it, as `<lab-staff tab>` places notes.
+- `+` joins a chord (`3@5+2@4+0@3`), `z` is a rest, `|` a bar line, and `:2` after any of them
+  makes it two beats long (lengths only space the numbers out; tab has no rhythm).
+
+Pitches are in sounding pitch, as `<lab-fretboard>` takes them (guitar's open low E is `E2`); add
+`written` to give them as guitar music is written, an octave higher, as `<lab-staff tab>` takes them.
+`tab="bass"` gives four bass strings; `tuning="D2 A2 D3 G3 B3 E4"` any tuning, lowest string first.
+Frets count from `capo`. A word that can't be played on these strings is left out. Screen readers
+hear each note as "string 6 fret 3".
+
+```js
+const riff = document.querySelector("lab-tab");
+riff.show("0@6 3@6 5@6 | 0@6 3@6 6@6 5@6:2");
+riff.notes.forEach((note, i) => lab.sound.play(note.midi[0], { at: i * 0.5 }));
+riff.highlight(2); // "active"; or riff.highlight(2, "good")
 ```
 
 ### `<lab-score>`: interactive score

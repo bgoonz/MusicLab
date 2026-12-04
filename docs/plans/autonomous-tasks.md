@@ -130,13 +130,15 @@ Tasks 26 and 27 were restarted from their partial work. Each task below ran in i
 
 Done doesn't mean the whole proposal is finished. What the tasks left behind:
 
-- **Staff input** (10): a key-signature mode. **Tab** (11): choosing string and fret, bends, slides,
-  hammer-ons, tab without the staff. **Falling notes** (14): fretboard strings.
+- **Staff input** (10): the key-signature mode is done (4 December, local). **Tab** (11): `<lab-tab>`
+  now takes string and fret and draws tab without the staff (4 December, local); bends, slides and
+  hammer-ons remain. **Falling notes** (14): fretboard strings.
   See [notation](../proposals/sdk-notation-and-scores.md).
 - **Backing styles** (26): guitar-style comping voicings, fills and endings, more styles.
 - **Export** (27): PDF and printing.
 - **CSP** (24): watch the live console for reports, then enforce it.
-- **Advisories** (25): 14 moderate ones remained in `firebase-tools` on 3 December.
+- **Advisories** (25): 14 moderate ones remain in `firebase-tools` (checked 4 December), a dev tool;
+  the production dependencies have none. Clearing them needs firebase-tools 13, a major downgrade.
 - **Markers** (30): carry them into the saved audio library once it exists.
 - **TURN** (32): tie issuance to an active lesson.
 - **Page help** (33): the person's approval of the privacy sentence, a staff trial on the live site, the
