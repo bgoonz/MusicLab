@@ -57,13 +57,13 @@ _Last updated: 4 December 2026._
 - **Paid AI** may use the 13 recommended models (`PAID_MODELS` in `apps/worker/wrangler.toml`), each request
   capped by a $1 hold (`PAID_HOLD_USD`).
 - **Exposure:** the [90-day plan](plans/exposure-plan.md) and its [78 sources](plans/exposure-research.md)
-  are in the docs. The first proposed campaign is a $150 Google Search pilot for the silent-bar metronome.
+  are in the docs. A local implementation adds the silent-bar drill funnel and teacher exercise.
+  The first proposed campaign remains a $150 Google Search pilot.
 
 ## In flight
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Bryan / Mac, Codex (exposure pilot): silent-bar template and public practice page, existing Analytics wiring, privacy copy, tests and exposure preflight.
 - **Bryan / Mac, Codex desktop (issue #15)**, `main`: YouTube library, saved-lesson attachments, account storage and export. Firestore changes are confined to saved lessons and the new video collection.
 - **Bryan / Mac, desktop app (live-lessons fix)**, branch `claude/live-lessons-fix-5dcfd8`: why `/live` calls fail on the live site; `apps/web/src/live/`, `services/live.ts`, possibly `firestore.rules`/`firebase.json`, new `e2e/live*.spec.ts`. Open task 1.
 - **Bryan / Mac, desktop app (take recording)**, branch `claude/take-recording-d2fb0f`: `lab.takes` and a `"record"` permission (proposal 1 in `proposals/sdk-media-and-recording.md`). New files `protocol/src/takes.ts`, `sdk/src/takes.ts`, `web/src/sandbox/Takes*.tsx`, `services/tool-takes.ts`; small additions to `controller.ts`, `ToolFrame.tsx`, `protocol/src/messages.ts`, `manifest.ts`, `PermissionBadges.tsx`, `ToolIntro.tsx`, `sandbox/src/run.ts`; templates `rhythm-reading`, `sing-back`.
@@ -92,8 +92,9 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 7. **Search discoverability:** phase 22 code is deployed and the live markup was verified. Submit to
    Google Search Console and Bing Webmaster Tools with approval, then monitor indexing and search mentions.
    Outside links still need owner action (`www` now redirects to the bare domain). See [phase 22](roadmap.md#phase-22--search-discoverability).
-   For the [exposure pilot](plans/exposure-plan.md), verify first-practice attribution and audio on real phones,
-   pull Keyword Planner forecasts, and confirm the spend limit with the owner before running ads.
+   For the [exposure pilot](plans/exposure-plan.md#pilot-preflight-status), release the local funnel when requested,
+   then verify GA4 attribution and real-phone audio. Run the organic baseline, pull Keyword Planner forecasts,
+   and confirm the spend limit with the owner before running ads.
 8. **Media SDK on phones** (deployed 2 December): try a TikTok, a Facebook video and an Instagram reel on a
    phone, and listen to transpose and the focus filters.
 9. **PR #13 is closed** (checked 4 December). Its fixes are on `main` as `7f6ab35` and live.
@@ -181,6 +182,17 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 4 December 2026 · Bryan / Mac, Codex (exposure pilot implementation)
+
+- This commit adds `practice_start` and `practice_activated` to the existing GA4 connection for direct
+  landings on the public silent-bar tool. A full cycle with a returning click qualifies. It adds
+  a two-minute lesson, a privacy disclosure and the tagged links and preflight steps in the plan.
+- Checked typecheck, production web build, 615 root Vitest and 96 Worker tests, plus the narrow-screen
+  exposure and Gap Click template browser checks in a clean snapshot. The shared checkout had a
+  transient sidebar test failure while the YouTube library was in flight. The live tagged links and
+  guide return 200. App changes are local. GA4 reporting, real-device audio, organic baseline and the
+  ad forecast and approval are pending. No ad was enabled.
 
 ### 4 December 2026 · Bryan / Mac, Codex desktop (Admin sidebar placement)
 

@@ -89,7 +89,7 @@ export const PRACTICE_PAGES: PracticePage[] = [
     searchTitle: "Metronome with Silent Bars",
     description: "A free online metronome that goes silent for a few bars to test your inner pulse, then speeds up after every cycle. No sign-up needed.",
     trains: "Steady internal time. When the click drops out you find out whether you're keeping the pulse yourself or leaning on the metronome, and the gradual tempo ramp builds speed without losing control.",
-    example: "Set 80 BPM with two bars of click and two silent. Play a scale in eighth notes and check that you land with the click when it comes back. After each cycle the tempo nudges up.",
+    example: "Set 80 BPM, two bars of click, two silent bars and Speed up by 0 BPM. Keep tapping quarter notes through the silence and listen for where you land when the click returns. Once you can land on it three times, try adding a silent bar or speeding up.",
     guide: { slug: "practice-with-a-gap-click", label: "How to practice with a metronome that drops out" },
     skills: ["timing", "rhythm"],
   },

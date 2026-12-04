@@ -2,6 +2,7 @@ import { initializeApp, type FirebaseApp, type FirebaseOptions } from "firebase/
 import { setAppCheckApp } from "./app-check";
 import { browserLocalPersistence, browserSessionPersistence, indexedDBLocalPersistence, initializeAuth, type Auth } from "firebase/auth";
 import type { Firestore } from "firebase/firestore";
+import { createGapClickMeasurement } from "./gap-click-measurement";
 
 /**
  * Firebase is used only when its web config is present (apps/web/.env.local). Without it the
@@ -57,20 +58,43 @@ export function connectFirebase(config: FirebaseOptions): FirebaseHandles {
   return handles;
 }
 
-/** Start measurement on the live web app when a measurement ID is configured. */
-export async function startGoogleAnalytics(app: FirebaseApp): Promise<void> {
-  if (!app.options.measurementId) return;
+const liveMeasurement = import.meta.env.PROD && typeof location !== "undefined" && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+
+/** Initialize once, either after startup or when a fast first interaction arrives before idle. */
+async function loadGoogleAnalytics(app: FirebaseApp) {
+  if (!liveMeasurement || !app.options.measurementId) return;
   try {
-    const { initializeAnalytics, isSupported } = await import("firebase/analytics");
+    const { initializeAnalytics, isSupported, logEvent } = await import("firebase/analytics");
     if (await isSupported()) {
-      initializeAnalytics(app, {
+      const analytics = initializeAnalytics(app, {
         config: {
           allow_google_signals: false,
           allow_ad_personalization_signals: false,
         },
       });
+      return { analytics, logEvent };
     }
   } catch {
     // Analytics must never block practice, including when browser settings block it.
   }
+}
+
+let googleAnalytics: ReturnType<typeof loadGoogleAnalytics> | undefined;
+export function startGoogleAnalytics(app: FirebaseApp) {
+  return googleAnalytics ??= loadGoogleAnalytics(app);
+}
+
+const measureGapClick = createGapClickMeasurement(
+  liveMeasurement ? location.pathname : "",
+  () => window.sessionStorage,
+  (event, params) => {
+    if (!handles) return;
+    void startGoogleAnalytics(handles.app).then((google) => {
+      if (google) google.logEvent(google.analytics, event, params);
+    }).catch(() => { /* measurement is best effort */ });
+  },
+);
+
+export function reportGapClickPractice(completed: 0 | 1) {
+  if (handles?.app.options.measurementId) measureGapClick(completed);
 }

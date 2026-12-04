@@ -2,11 +2,13 @@ import { useEffect } from "react";
 import { useAiOff } from "../app/settings";
 import { Link, useParams } from "react-router";
 import { rememberOpened } from "../services/recent";
+import { reportGapClickPractice } from "../services/firebase";
 import { useServices } from "../app/services";
 import { Ratings } from "../community/Ratings";
 import { templateKey } from "../services/community";
 import { useTheme } from "../app/theme";
 import { ToolFrame } from "../sandbox/ToolFrame";
+import type { SandboxEvent } from "../sandbox/controller";
 import { ToolIntro } from "../tool/ToolIntro";
 import { PermissionBadges } from "../tool/PermissionBadges";
 import { useCountOpened } from "../tool/useCountOpened";
@@ -18,6 +20,13 @@ import { classes } from "../app/classes";
 import styles from "./PracticePage.module.css";
 
 const c = classes(styles);
+
+/** Only the shipped silent-bar exercise on its public route may report pilot milestones. */
+function onGapClickResult(event: SandboxEvent) {
+  if (event.kind !== "result") return;
+  const completed = event.result.measurements?.["silent-bar cycle"];
+  if (completed === 0 || completed === 1) reportGapClickPractice(completed);
+}
 
 /**
  * A built-in tool's public page (/practice/:slug): what it trains, an example and the tool itself,
@@ -62,7 +71,7 @@ export function PracticePage() {
       </div>
       <ToolIntro permissions={manifest.permissions} instructions={manifest.instructions} />
       <div className={c("tool-stage")}>
-        {tool ? <ToolFrame tool={tool} theme={theme} progress={progress} /> : <p className={c("muted")} role="status">Loading the tool…</p>}
+        {tool ? <ToolFrame tool={tool} theme={theme} progress={progress} onEvent={page.file === "gap-click-ramp" ? onGapClickResult : undefined} /> : <p className={c("muted")} role="status">Loading the tool…</p>}
       </div>
       <div className={c("practice-copy")}>
         <section>

@@ -61,6 +61,20 @@
   let best = 0;
   // This session, across every time play is pressed: for the practice recap.
   let cycles = 0, sessionStart = null, sessionTop = 0;
+  let gapCycle = null;
+  let heardStart = false, heardGap = false;
+
+  const report = () => {
+    lab.result({
+      summary: `${cycles} ${cycles === 1 ? "cycle" : "cycles"}, from ${sessionStart} up to ${sessionTop} BPM`,
+      reps: cycles,
+      measurements: {
+        "start BPM": sessionStart ?? startBpm,
+        "top BPM": sessionTop,
+        ...(heardStart ? { "silent-bar cycle": heardGap ? 1 : 0 } : {}),
+      },
+    });
+  };
 
   const clickSound = document.getElementById("clickSound");
   // The sampled clicks come from the drum kit; load it when one is chosen.
@@ -87,6 +101,8 @@
     startBpm = lab.clock.bpm;
     reached = startBpm;
     sessionStart ??= startBpm;
+    gapCycle = null;
+    heardStart = heardGap = false;
   });
 
   lab.clock.onBeat(({ time, bar, beat, bpm, countingIn, ui }) => {
@@ -94,24 +110,37 @@
       ui(() => { beats.highlight(beat); state.textContent = "Count-in…"; });
       return;
     }
-    const cycle = on.value + off.value;
+    const clicksOn = on.value;
+    const silentBars = off.value;
+    const cycle = clicksOn + silentBars;
     const barInCycle = bar % cycle;
-    const silent = barInCycle >= on.value;
+    const silent = barInCycle >= clicksOn;
+    const newCycle = beat === 0 && barInCycle === 0;
+    // A gap is complete only if both parts played under the same settings before the click returned.
+    if (gapCycle && (gapCycle.clicksOn !== clicksOn || gapCycle.silentBars !== silentBars)) gapCycle = null;
+    const gapFinished = newCycle && gapCycle !== null && bar === gapCycle.start + cycle;
+    if (newCycle) gapCycle = silentBars > 0 ? { start: bar, clicksOn, silentBars } : null;
 
     // Each new cycle after the first starts a little faster, exactly on its downbeat.
-    if (beat === 0 && barInCycle === 0 && bar > 0) {
-      cycles += 1;
-      if (step.value > 0) {
-        reached = Math.round(bpm + step.value);
-        lab.clock.setBpm(reached, time);
-      }
+    if (newCycle && bar > 0 && step.value > 0) {
+      reached = Math.round(bpm + step.value);
+      lab.clock.setBpm(reached, time);
     }
     if (!silent) lab.sound.click(time, { accent: beat === 0, sound: clickSound.value });
 
     ui(() => {
       beats.highlight(beat, { dim: silent });
       state.classList.toggle("silent", silent);
-      state.textContent = silent ? "Silent: keep the pulse going" : `Bar ${barInCycle + 1} of ${on.value}`;
+      state.textContent = silent ? "Silent: keep the pulse going" : `Bar ${barInCycle + 1} of ${clicksOn}`;
+      // The scheduler looks ahead. Report the milestones when the beat is due, not when queued.
+      if (!newCycle) return;
+      if (bar > 0) cycles += 1;
+      if (bar === 0 || (gapFinished && !heardGap)) {
+        heardStart = true;
+        heardGap ||= gapFinished;
+        sessionTop = Math.max(sessionTop, reached);
+        report();
+      }
     });
   });
 
@@ -126,10 +155,6 @@
     sessionTop = Math.max(sessionTop, reached);
     lab.clock.bpm = startBpm;
     lab.save(preferences());
-    lab.result({
-      summary: `${cycles} ${cycles === 1 ? "cycle" : "cycles"}, from ${sessionStart} up to ${sessionTop} BPM`,
-      reps: cycles,
-      measurements: { "start BPM": sessionStart, "top BPM": sessionTop },
-    });
+    report();
   });
 </script>
