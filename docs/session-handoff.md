@@ -33,17 +33,17 @@ _Last updated: 4 December 2026._
   on one counter. Paid AI runs on `OPENROUTER_PAID_KEY`. ⚠️ the paid key "MusicLabPaidAutoTopUp" has a **$300 total**
   limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
-- **Git:** work happens on `main`. GitHub `origin/main` includes the earlier site deploy `2312287`.
-  **`main` is ahead of GitHub**, including the live site `3b9bde8` (YouTube stills) and `46d5c7f`
-  (pasted pictures on tool builds). Push only when the person asks.
-- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` read **`3b9bde8`** on
-  4 December (18:37 UTC). Saved YouTube videos show a still. It also includes `46d5c7f` (a tool build can
-  include up to three pasted pictures), `2312287` (exported tools with the site styles and a player),
-  `3332e55` (calendar menu), the Reddit Ads link, YouTube playlists, the visitor trial, takes, the looper,
-  and the earlier 4 December release.
-- **Worker** (`practice-lab-free`, Cloudflare): version **`4387eae9-4f3e-40c2-b7e5-cccf3e02417a`**, deployed
-  4 December from `46d5c7f` (generate requests may be 2 MB, so a build can include pictures). Before it
-  `6d333b70` from `b0f26df` (staff `/free/admin/chat`, $15 caps), `b7d91e3b` ($15 caps),
+- **Git:** work happens on `main`. GitHub `origin/main` includes `9487fde` (architecture chapters and the
+  change log starting closed). **`main` is ahead of GitHub.** The site is running `f02237c`.
+  Push only when the person asks.
+- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` read **`f02237c`** on
+  4 December (18:46 UTC). The admin change log starts closed. It also includes `3b9bde8` (YouTube stills),
+  `46d5c7f` (a tool build can include up to three pasted pictures), `2312287` (exported tools), and
+  `3332e55` (calendar menu).
+- **Worker** (`practice-lab-free`, Cloudflare): version **`96b96ef6-5ee3-47de-bd20-49053a997c8d`**, deployed
+  4 December from `f02237c` (admin chat includes the architecture chapters; doc budget 320k characters).
+  Before it `4387eae9` from `46d5c7f` (picture uploads, 2 MB generate body), `6d333b70` from `b0f26df`,
+  `b7d91e3b` ($15 caps),
   `71aa8ef4` (visitor trial), `07ec8641` from `b75907e`, and `bb139b6b` from `f82dc53`. D1 migrations applied
   through **`0011_turn_requests.sql`** (none new this deploy). **`BILLING_LIVE = "true"`**
   with live Stripe keys. New checkout totals include applicable tax. `APP_CHECK = "true"`. Admin chat spends
@@ -72,11 +72,13 @@ _Last updated: 4 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Bryan / Mac, Cursor: finishing the architecture chapters (authentication, integrated services,
-  and the picture and YouTube-still notes) and deploying the Worker so the admin chat includes them.
 - Bryan / Mac, Cursor (abort and start): when free AI says a request is already running, a small
   Abort and start button cancels that run and starts the one just asked for (worker slot, workshop,
-  lesson cleanup, planner).
+  lesson cleanup, planner). An earlier copy of the Worker slot edits is in git stash
+  `abort-and-start during architecture deploy`, set aside so the architecture deploy did not ship it.
+- Bryan / Mac, T3 (AI options): an Options button on tool builds, lesson cleanup and the planner
+  to pick an OpenRouter key, the one-time free allowance, or paid credits, plus model and effort
+  (`apps/web/src/app/AiOptions.tsx`, `apps/web/src/app/ai.tsx`, worker `payWith`).
 
 ## Open tasks
 
@@ -210,7 +212,8 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
 ### 4 December 2026 · Bryan / Mac, Cursor (architecture chapters)
 
 - Finished the code-architecture notes Cline had in progress: chapters on authentication and on integrated services, refreshes of the overview, map, web app, data model and AI chapters, and notes for pasted pictures and YouTube stills. The admin-chat doc budget is 320k characters so those chapters no longer push the services list off the end.
-- YouTube stills were already deployed as `3b9bde8`. This commit does not change the site. The Worker deploy that follows puts the chapters in the admin chat. Not pushed.
+- Checks before the notes commit: typecheck, 708 unit, 111 Worker. YouTube stills were already on the site as `3b9bde8`.
+- **Deployed** the site from `f02237c` (live `/deploy-meta.json` at 18:46 UTC) and the Worker `96b96ef6-5ee3-47de-bd20-49053a997c8d`. No new D1 migrations. Sandbox unchanged. Not pushed. The admin change log now starts closed.
 
 ### 4 December 2026 · Bryan / Mac, T3 (YouTube stills)
 
