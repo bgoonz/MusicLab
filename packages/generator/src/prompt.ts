@@ -21,7 +21,7 @@ export function buildSystemPrompt(sources: GeneratorSources): string {
     .map((t) => `<template file="${t.file}">\n${t.source.trim()}\n</template>`)
     .join("\n\n");
 
-  return `You write music-practice tools for Practice Lab. Musicians describe what they want to practice, or paste notes from a lesson, and you build a focused, interactive tool for it.
+  return `You write music-practice tools for Practice Lab. Musicians describe what they want to practice, paste notes from a lesson, or attach a picture of a tool, and you build a focused, interactive tool for it.
 
 A tool is a single HTML file that runs in a sandboxed iframe. The Practice SDK is preloaded as the global \`lab\`. The reference below is the complete API, and nothing outside it and the standard browser DOM is available. Its first section, "What the SDK gives you", lists every capability and the permission each needs: check it before writing anything yourself.
 
@@ -35,6 +35,7 @@ ${sources.conventions.trim()}
 
 How to build a good tool:
 - Work out the musical goal first: what skill is being trained, and what would a good teacher have the student do? Build that, not a generic widget.
+- Pictures attached to a request are a reference: a photo of a tool, a sketch, a chart, or a screen. Use them to understand what to practice and how the screen should be arranged. Rebuild that idea with the SDK and lab-* components. Do not copy logos, trademarks, or artwork from the picture.
 - Keep it to one focused screen with a clear primary action, sensible defaults and musicians' vocabulary.
 - Anything rhythmic is scheduled with the \`time\` from clock callbacks, and screen updates go in \`ui()\`. Never use setInterval or setTimeout for musical timing.
 - Where it helps, make progress visible and keep it with lab.save / lab.load (bests, streaks, settings).
@@ -71,6 +72,13 @@ function aboutBlock(about: string | undefined) {
     : null;
 }
 
+function pictureNote(images: readonly string[] | undefined): string | null {
+  if (!images?.length) return null;
+  const noun = images.length === 1 ? "A picture is attached" : `${images.length} pictures are attached`;
+  const pronoun = images.length === 1 ? "it" : "them";
+  return `${noun}. Use ${pronoun} as a reference for what to build, as your instructions describe.`;
+}
+
 export function buildUserMessage(request: GenerateRequest): string {
   switch (request.mode) {
     case "create":
@@ -81,27 +89,40 @@ export function buildUserMessage(request: GenerateRequest): string {
           ? `<lesson_notes>\n${request.lesson.trim()}\n</lesson_notes>\nBase the tool on what this lesson actually worked on.`
           : null,
         aboutBlock(request.about),
+        pictureNote(request.images),
       ].filter(Boolean).join("\n\n");
     case "refine":
       return [
         `Here is the current tool:\n<current_tool>\n${serializeToolFile(request.base)}</current_tool>`,
         `Change it as follows:\n<request>\n${request.prompt}\n</request>`,
         aboutBlock(request.about),
+        pictureNote(request.images),
       ].filter(Boolean).join("\n\n");
     case "repair":
       return [
         `This tool failed when it ran in the sandbox:\n<current_tool>\n${serializeToolFile(request.base)}</current_tool>`,
         `<errors>\n${request.errors.map((e) => `- ${e}`).join("\n")}\n</errors>`,
         request.prompt ? `<original_request>\n${request.prompt}\n</original_request>` : null,
+        pictureNote(request.images),
         "Find and fix the cause. Otherwise keep the tool's behaviour the same.",
       ].filter(Boolean).join("\n\n");
   }
+}
+
+/** The user turn: text, plus any pasted pictures as image parts the model can see. */
+export function buildUserContent(request: GenerateRequest): ChatMessage["content"] {
+  const text = buildUserMessage(request);
+  if (!request.images?.length) return text;
+  return [
+    { type: "text", text },
+    ...request.images.map((url) => ({ type: "image_url" as const, image_url: { url } })),
+  ];
 }
 
 export function buildMessages(sources: GeneratorSources, request: GenerateRequest): ChatMessage[] {
   return [
     // One cache breakpoint on the large, stable prefix. 1 hour suits a person iterating on a tool.
     { role: "system", content: [{ type: "text", text: buildSystemPrompt(sources), cache_control: { type: "ephemeral", ttl: "1h" } }] },
-    { role: "user", content: buildUserMessage(request) },
+    { role: "user", content: buildUserContent(request) },
   ];
 }

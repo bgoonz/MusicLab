@@ -1,0 +1,122 @@
+import { PROMPT_IMAGE_LIMITS } from "@practice-lab/protocol";
+import { useCallback, useRef, useState, type ClipboardEvent, type DragEvent } from "react";
+import { Icon } from "../app/icons";
+import { classes } from "../app/classes";
+import { addPromptImages, imageFilesFromTransfer, transferHasFiles, usablePromptImages } from "./prompt-images";
+import styles from "./PromptPictures.module.css";
+
+const c = classes(styles);
+
+export interface PromptImageControls {
+  images: string[];
+  error: string;
+  busy: boolean;
+  add: (files: File[]) => void;
+  remove: (index: number) => void;
+  onPaste: (event: ClipboardEvent) => void;
+  onDragOver: (event: DragEvent) => void;
+  onDrop: (event: DragEvent) => void;
+}
+
+/** Pictures attached to the build box. `initial` is checked; anything the schema rejects is dropped. */
+export function usePromptImages(initial?: string[]): PromptImageControls {
+  const [images, setImages] = useState(() => usablePromptImages(initial));
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const imagesRef = useRef(images);
+  const chain = useRef(Promise.resolve());
+  const pending = useRef(0);
+
+  const add = useCallback((files: File[]) => {
+    if (!files.length) return;
+    pending.current += 1;
+    setBusy(true);
+    setError("");
+    chain.current = chain.current.then(async () => {
+      try {
+        const result = await addPromptImages(imagesRef.current, files);
+        imagesRef.current = result.images;
+        setImages(result.images);
+        setError(result.error ?? "");
+      } finally {
+        pending.current -= 1;
+        if (pending.current === 0) setBusy(false);
+      }
+    });
+  }, []);
+
+  const remove = useCallback((index: number) => {
+    setImages((current) => {
+      const next = current.filter((_, i) => i !== index);
+      imagesRef.current = next;
+      return next;
+    });
+    setError("");
+  }, []);
+
+  const onPaste = useCallback((event: ClipboardEvent) => {
+    const files = imageFilesFromTransfer(event.clipboardData);
+    if (!files.length) return;
+    if (!event.clipboardData.getData("text/plain")) event.preventDefault();
+    add(files);
+  }, [add]);
+
+  const onDragOver = useCallback((event: DragEvent) => {
+    if (transferHasFiles(event.dataTransfer)) event.preventDefault();
+  }, []);
+
+  const onDrop = useCallback((event: DragEvent) => {
+    if (!transferHasFiles(event.dataTransfer)) return;
+    event.preventDefault();
+    const files = imageFilesFromTransfer(event.dataTransfer);
+    if (!files.length) {
+      setError("That isn't a picture.");
+      return;
+    }
+    add(files);
+  }, [add]);
+
+  return { images, error, busy, add, remove, onPaste, onDragOver, onDrop };
+}
+
+/** Thumbnails for pictures the build will send, plus a button for people who can't paste. */
+export function PromptPictures(props: Pick<PromptImageControls, "images" | "error" | "busy" | "add" | "remove">) {
+  const input = useRef<HTMLInputElement>(null);
+  const full = props.images.length >= PROMPT_IMAGE_LIMITS.maxCount;
+  return (
+    <div className={c("pictures")}>
+      {props.images.length > 0 && (
+        <ul className={c("picture-list")}>
+          {props.images.map((src, index) => (
+            <li key={`${index}-${src.length}`}>
+              <img src={src} alt={`Picture ${index + 1} for the AI`} />
+              <button type="button" aria-label={`Remove picture ${index + 1}`} onClick={() => props.remove(index)}>
+                <Icon name="close" size={14} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className={c("picture-row")}>
+        <button type="button" className="link" data-testid="add-picture" disabled={props.busy || full} onClick={() => input.current?.click()}>
+          {props.busy ? "Reading picture…" : props.images.length ? "Add another picture" : "Add a picture"}
+        </button>
+        <span className="muted small">Paste a picture of a tool into the box. The AI can see it.</span>
+      </div>
+      {props.error && <p className="small error" role="alert">{props.error}</p>}
+      <input
+        ref={input}
+        type="file"
+        accept="image/jpeg,image/png,image/webp,image/gif"
+        multiple
+        hidden
+        data-testid="picture-file"
+        onChange={(event) => {
+          const files = [...(event.target.files ?? [])];
+          event.target.value = "";
+          if (files.length) props.add(files);
+        }}
+      />
+    </div>
+  );
+}

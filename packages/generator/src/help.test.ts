@@ -52,7 +52,7 @@ describe("buildHelpMessages", () => {
     const messages = buildHelpMessages(request, "GUIDE");
     const system = messages[0]!;
     expect(system.role).toBe("system");
-    expect(Array.isArray(system.content) && system.content[0]?.cache_control).toBeTruthy();
+    expect(Array.isArray(system.content) && system.content[0]?.type === "text" && system.content[0].cache_control).toBeTruthy();
     expect(JSON.stringify(system.content)).toContain("GUIDE");
     expect(messages).toHaveLength(4);
     const last = messages.at(-1)!.content as string;

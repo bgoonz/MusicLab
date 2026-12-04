@@ -670,7 +670,8 @@ export function createFreeApp(deps: FreeAppDeps) {
     return parsed.success ? { data: parsed.data } : { response: c.json({ error: describeIssues(parsed.error) }, 400) };
   }
 
-  app.post("/free/generate", bodyLimit({ maxSize: 512 * 1024 }), async (c) => {
+  // A build can include the current tool plus up to three shrunk pictures (see PROMPT_IMAGE_LIMITS).
+  app.post("/free/generate", bodyLimit({ maxSize: 2 * 1024 * 1024 }), async (c) => {
     const read = await body(c, GenerateRequestSchema);
     if ("response" in read) return read.response;
     if (c.get("visitor") && read.data.mode !== "create") {

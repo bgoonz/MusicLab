@@ -50,7 +50,7 @@ const TIPS: [pattern: string, tip: PageTip][] = [
     bodyNoAi: "Tools are small interactive exercises (metronomes, ear training, chord and scale drills). Start from a template, or install one someone shared in the Community.",
     steps: [
       { text: "Open a template to try it, or press Customize on it to make your own copy." },
-      { text: "Type what you want to practice in the box at the top to build your own tool.", ai: true },
+      { text: "Type what you want to practice in the box at the top to build your own tool. You can paste a picture of one.", ai: true },
       { text: "Your tools are listed below the box. Browse all templates opens the full list." },
     ],
     pairs: [
@@ -63,9 +63,10 @@ const TIPS: [pattern: string, tip: PageTip][] = [
     id: "workshop",
     collapsed: true,
     title: "The workshop: describe a tool and AI builds it",
-    body: "Say what you want to practice, in your own words. The tool appears on the right as it's built; ask for changes in the chat until it's right, then save it to your library.",
+    body: "Say what you want to practice, in your own words. Paste a picture of a tool if that's easier. The tool appears on the right as it's built; ask for changes in the chat until it's right, then save it to your library.",
     steps: [
       { text: "Be specific: the instrument, the skill, the tempo range, how you want to be tested." },
+      { text: "Paste a picture of a tool, a sketch, or a chart into the box when showing it is easier than describing it." },
       { text: "Ask for changes in plain language (\"make it slower\", \"add a bass clef option\")." },
       { text: "Set your instrument and extra instructions once in Settings, and every build uses them." },
     ],

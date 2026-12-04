@@ -102,7 +102,8 @@ export function createApp(deps: AppDeps) {
     };
   }
 
-  app.post("/api/generate", bodyLimit({ maxSize: 512 * 1024 }), streamRun<typeof GenerateRequestSchema, GenerateEvent>(
+  // A build can include the current tool plus up to three shrunk pictures (see PROMPT_IMAGE_LIMITS).
+  app.post("/api/generate", bodyLimit({ maxSize: 2 * 1024 * 1024 }), streamRun<typeof GenerateRequestSchema, GenerateEvent>(
     GenerateRequestSchema,
     "Generation failed",
     async (request, chat, signal, send) => {

@@ -20,6 +20,8 @@ import { matchTemplate } from "./template-match";
 import { ToolCard, tagFor, type ToolSource } from "./ToolCard";
 import { Icon } from "../app/icons";
 import { classes } from "../app/classes";
+import { PromptPictures, usePromptImages } from "../workshop/PromptPictures";
+import { promptWithPictures } from "../workshop/prompt-images";
 import styles from "./LibraryPage.module.css";
 
 const c = classes(styles);
@@ -49,6 +51,7 @@ export function LibraryPage() {
   const navigate = useNavigate();
   const [mine, setMine] = useState<ToolRecord[] | null>(null);
   const [prompt, setPrompt] = useState("");
+  const pictures = usePromptImages();
   const [importError, setImportError] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
@@ -102,8 +105,9 @@ export function LibraryPage() {
   }
 
   function build(text = prompt) {
-    if (!text.trim()) return;
-    navigate("/new", { state: { prompt: text.trim() } });
+    const request = promptWithPictures(text, pictures.images.length);
+    if (!request || pictures.busy) return;
+    navigate("/new", { state: { prompt: request, ...(pictures.images.length ? { images: pictures.images } : {}) } });
   }
 
   async function onImport(file: File | undefined) {
@@ -165,7 +169,7 @@ export function LibraryPage() {
                 here? <Link to="/guides" data-testid="hero-start">See how it all fits together</Link>.
               </p>
             </div>
-            <form className={c("hero-form")} onSubmit={(event) => { event.preventDefault(); build(); }}>
+            <form className={c("hero-form")} onSubmit={(event) => { event.preventDefault(); build(); }} onDragOver={pictures.onDragOver} onDrop={pictures.onDrop}>
               <label htmlFor="hero-prompt" id="hero-title">What do you want to practice?</label>
               <textarea
                 id="hero-prompt"
@@ -173,8 +177,9 @@ export function LibraryPage() {
                 aria-describedby="hero-help"
                 rows={4}
                 value={prompt}
-                placeholder={`e.g. ${IDEAS[0]}`}
+                placeholder={`e.g. ${IDEAS[0]} Or paste a picture of a tool.`}
                 onChange={(event) => setPrompt(event.target.value)}
+                onPaste={pictures.onPaste}
                 onKeyDown={(event) => {
                   if (event.key === "Enter" && !event.shiftKey) {
                     event.preventDefault();
@@ -182,9 +187,10 @@ export function LibraryPage() {
                   }
                 }}
               />
+              <PromptPictures images={pictures.images} error={pictures.error} busy={pictures.busy} add={pictures.add} remove={pictures.remove} />
               <div className={c("hero-actions")}>
                 <Link to="/lessons/new" className={c("button")}><Icon name="lessons" size={18} /> Paste lesson notes</Link>
-                <button type="submit" className={c("primary")} data-testid="hero-build" disabled={!prompt.trim()}>
+                <button type="submit" className={c("primary")} data-testid="hero-build" disabled={pictures.busy || !promptWithPictures(prompt, pictures.images.length)}>
                   Build tool <Icon name="arrow" size={18} />
                 </button>
               </div>

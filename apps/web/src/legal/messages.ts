@@ -159,7 +159,7 @@ export const PRIVACY: LegalDocument = {
     {
       heading: "AI requests",
       body: [
-        "When you ask the AI to build a tool, clean up a lesson, or plan your practice, the text it needs is sent to OpenRouter, which passes it on to the model provider you chose. That can include your prompt, lesson text, the code of a tool, and a summary of your routines, sessions and calendar.",
+        "When you ask the AI to build a tool, clean up a lesson, or plan your practice, what it needs is sent to OpenRouter, which passes it on to the model provider you chose. That can include your prompt, pictures you attach, lesson text, the code of a tool, and a summary of your routines, sessions and calendar.",
         {
           ul: [
             "If you add your own OpenRouter key, your browser sends requests straight to OpenRouter. The key is encrypted in your browser and is sent only to OpenRouter.",

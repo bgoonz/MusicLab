@@ -13,9 +13,17 @@ export interface TextPart {
   cache_control?: { type: "ephemeral"; ttl?: "5m" | "1h" };
 }
 
+/** A picture the model can see. `url` is an https URL or a data URL. */
+export interface ImagePart {
+  type: "image_url";
+  image_url: { url: string };
+}
+
+export type ContentPart = TextPart | ImagePart;
+
 export interface ChatMessage {
   role: "system" | "user" | "assistant";
-  content: string | TextPart[];
+  content: string | ContentPart[];
 }
 
 export interface CompletionRequest {

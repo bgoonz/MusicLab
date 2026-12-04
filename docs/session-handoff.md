@@ -73,6 +73,11 @@ _Who is changing what right now. One line per session; remove yours when you've 
 - Bryan / Mac, Cline (docs only): reviewing the codebase and updating `docs/code-architecture/**`
   (new chapters on authentication/authorization and integrated services; refreshing the SDK, data
   model, worker and web-app chapters). No code or config changes.
+- Bryan / Mac, T3 (YouTube thumbnails): saved-video thumbnails on the YouTube library
+  (`apps/web/src/library/YouTubeLibraryPage.tsx`, `apps/web/src/services/youtube-library.ts`,
+  `apps/web/src/videos/`). Then deploy the site.
+- Bryan / Mac, Cursor: pasted pictures on tool builds (workshop prompt, library hero, generate
+  request, Worker and server body limit). Deploying the app and Worker when it works.
 
 ## Open tasks
 
@@ -198,6 +203,11 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 4 December 2026 · Bryan / Mac, Cursor (pasted pictures on tool builds)
+
+- The library box and the workshop box take up to three pictures of a tool (paste, drop, or choose a file). They are shrunk to JPEG and sent with the build. The model is told to use them as a reference and not to copy logos or artwork. The privacy note mentions pictures. Generate requests may be up to 2 MB.
+- Checks: typecheck, 708 unit, 111 Worker, and 29 e2e (library, generate, resume, settings), including a picture sent with the build. App and Worker deploy follows this commit. Not pushed.
 
 ### 4 December 2026 · T3 coordinator, exported tool player
 

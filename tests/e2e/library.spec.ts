@@ -20,6 +20,33 @@ async function mockGeneration(page: Page) {
   });
 }
 
+const ONE_PIXEL_PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+  "base64",
+);
+
+test("a picture of a tool is sent with the build", async ({ page }) => {
+  let images: unknown;
+  await mockGeneration(page);
+  await page.route("**/api/generate", async (route) => {
+    const body = route.request().postDataJSON() as { images?: unknown; prompt?: string };
+    images = body.images;
+    expect(body.prompt).toBe("Build a practice tool like the attached picture.");
+    const tool = {
+      manifest: { id: "from-picture-1a2b3c", version: 1, sdkVersion: "0", title: "From a picture", description: "Built from a picture.", category: "Metronome", instructions: "Play.", permissions: [] },
+      html: `<p id="ok">From a picture</p><script>lab.clock.bpm = 90;</script>`,
+    };
+    await route.fulfill({ contentType: "application/x-ndjson", body: `${JSON.stringify({ type: "tool", tool, summary: "Done." })}\n` });
+  });
+  await page.goto("/");
+  await expect(page.getByTestId("add-picture")).toBeVisible();
+  await page.getByTestId("picture-file").setInputFiles({ name: "tool.png", mimeType: "image/png", buffer: ONE_PIXEL_PNG });
+  await expect(page.getByRole("img", { name: "Picture 1 for the AI" })).toBeVisible();
+  await page.getByTestId("hero-build").click();
+  await expect(page).toHaveURL(/\/t\/from-picture-1a2b3c\/edit$/);
+  expect(images).toEqual([expect.stringMatching(/^data:image\/jpeg;base64,/)]);
+});
+
 test("a tool built from the library is saved, with its versions, across reloads", async ({ page }) => {
   await mockGeneration(page);
   await page.goto("/");

@@ -12,6 +12,7 @@ import { ToolFrame } from "../sandbox/ToolFrame";
 import { ExcerptPicker } from "../excerpts/ExcerptPicker";
 import { PermissionBadges } from "../tool/PermissionBadges";
 import { AiBar } from "./AiBar";
+import { usePromptImages } from "./PromptPictures";
 import { useGeneration } from "./useGeneration";
 import { useLessonLink } from "./useLessonLink";
 import { useToolRun } from "./useToolRun";
@@ -58,9 +59,12 @@ export function WorkshopPage() {
     setShowCodeState(open);
   };
 
-  const handoff = location.state as { prompt?: string; lesson?: string; lessonLink?: LessonLink } | null;
+  const handoff = location.state as { prompt?: string; lesson?: string; lessonLink?: LessonLink; images?: string[] } | null;
   const pendingPrompt = useRef<string | null>(handoff?.prompt ?? null);
   const pendingLesson = useRef<string | null>(handoff?.lesson ?? null);
+  const pictures = usePromptImages(handoff?.images);
+  const imagesNow = useRef(pictures.images);
+  imagesNow.current = pictures.images;
   /** Building for a lesson's plan item: the first tool built is linked to it. */
   const [lessonLink] = useState<LessonLink | null>(handoff?.lessonLink ?? null);
   const keyAsked = useRef(false);
@@ -131,8 +135,9 @@ export function WorkshopPage() {
     }
     pendingPrompt.current = null;
     const lesson = pendingLesson.current ?? undefined;
+    const images = imagesNow.current;
     navigate(".", { replace: true, state: null });
-    generation.create(prompt, lesson);
+    generation.create(prompt, lesson, images.length ? images : undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ai.ready, ai.toolSource, subject.kind]);
 
@@ -169,10 +174,11 @@ export function WorkshopPage() {
           onOpenKey={ai.openKeySettings}
           onNeedAi={ai.askForAi}
           quality={ai.quality}
-          onCreate={(prompt, lesson) => generation.create(prompt, lesson.trim() || undefined)}
-          onRefine={(prompt) => {
+          pictures={pictures}
+          onCreate={(prompt, lesson, images) => generation.create(prompt, lesson.trim() || undefined, images)}
+          onRefine={(prompt, images) => {
             const target = editable(tool);
-            if (target) generation.refine(prompt, target);
+            if (target) generation.refine(prompt, target, images);
           }}
           onCancel={generation.cancel}
         />

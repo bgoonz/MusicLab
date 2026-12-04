@@ -1,4 +1,4 @@
-import { ModelIdSchema, type GenerateRequest, type GenerateUsage, type Tool } from "@practice-lab/protocol";
+import { ModelIdSchema, PromptImagesSchema, type GenerateRequest, type GenerateUsage, type Tool } from "@practice-lab/protocol";
 import { useRef, useState } from "react";
 import { useAi } from "../app/ai";
 import { useServices } from "../app/services";
@@ -42,6 +42,10 @@ export function useGeneration(deps: GenerationDeps) {
       setState({ busy: false, error: `"${ai.model}" isn't a valid OpenRouter model id (like anthropic/claude-opus-5.5).` });
       return;
     }
+    if (request.images?.length && !PromptImagesSchema.safeParse(request.images).success) {
+      setState({ busy: false, error: "One of the pictures can't be sent. Remove it and try a smaller JPEG or PNG." });
+      return;
+    }
     abort.current?.abort();
     const controller = new AbortController();
     abort.current = controller;
@@ -71,7 +75,8 @@ export function useGeneration(deps: GenerationDeps) {
       finishBuild(owner, history.id, { status: "done", toolId: saved.manifest.id, title: saved.manifest.title });
       deps.show(saved);
       const prompt = "prompt" in request ? request.prompt : undefined;
-      deps.watch((errors) => latest.current.autoFix(errors, prompt, attempt, saved));
+      const images = request.images;
+      deps.watch((errors) => latest.current.autoFix(errors, prompt, images, attempt, saved));
     } catch (error) {
       if (!controller.signal.aborted) analytics.count("gen_failed");
       finishBuild(owner, history.id, controller.signal.aborted ? { status: "cancelled" } : { status: "failed", error: (error as Error).message });
@@ -82,18 +87,24 @@ export function useGeneration(deps: GenerationDeps) {
     }
   }
 
-  function repair(errors: string[], prompt: string | undefined, attempt: number, { base, basedOn }: Editable) {
-    void generate({ mode: "repair", base, errors: errors.slice(0, 20), prompt }, attempt > 1 ? `Automatic fix ${attempt}` : "Fixed errors", attempt, basedOn);
+  function repair(errors: string[], prompt: string | undefined, images: string[] | undefined, attempt: number, { base, basedOn }: Editable) {
+    void generate({
+      mode: "repair",
+      base,
+      errors: errors.slice(0, 20),
+      prompt,
+      ...(images?.length ? { images } : {}),
+    }, attempt > 1 ? `Automatic fix ${attempt}` : "Fixed errors", attempt, basedOn);
   }
 
   /** A generated tool reported errors as it started: send them back, or give up after MAX_REPAIRS. */
-  function autoFix(errors: string[], prompt: string | undefined, attempt: number, tool: Tool) {
+  function autoFix(errors: string[], prompt: string | undefined, images: string[] | undefined, attempt: number, tool: Tool) {
     if (attempt >= MAX_REPAIRS) {
       setState((s) => ({ ...s, error: `The tool still has errors after ${MAX_REPAIRS} automatic fixes. Use "Fix with AI" to try again, or change your request.` }));
       return;
     }
     setState((s) => ({ ...s, summary: undefined }));
-    repair(errors, prompt, attempt + 1, { base: tool });
+    repair(errors, prompt, images, attempt + 1, { base: tool });
   }
 
   // The run is checked a few seconds after generation finished: use that render's AI settings.
@@ -103,10 +114,10 @@ export function useGeneration(deps: GenerationDeps) {
   return {
     state,
     setState,
-    create: (prompt: string, lesson?: string) => void generate({ mode: "create", prompt, lesson }, `Built: ${prompt}`, 0),
-    refine: (prompt: string, { base, basedOn }: Editable) => void generate({ mode: "refine", prompt, base }, `Changed: ${prompt}`, 0, basedOn),
+    create: (prompt: string, lesson?: string, images?: string[]) => void generate({ mode: "create", prompt, lesson, ...(images?.length ? { images } : {}) }, `Built: ${prompt}`, 0),
+    refine: (prompt: string, { base, basedOn }: Editable, images?: string[]) => void generate({ mode: "refine", prompt, base, ...(images?.length ? { images } : {}) }, `Changed: ${prompt}`, 0, basedOn),
     /** "Fix with AI": send these errors back for a fix. */
-    fix: (errors: string[], editable: Editable) => repair(errors, undefined, 1, editable),
+    fix: (errors: string[], editable: Editable) => repair(errors, undefined, undefined, 1, editable),
     cancel: () => abort.current?.abort(),
   };
 }

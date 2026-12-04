@@ -6,6 +6,8 @@ import type { KeySource, ToolSource } from "../app/ai";
 import type { LessonRecord } from "../services/lessons";
 import { AiUsage, modelName } from "../app/free-ai";
 import { ModelGuide, ModelSelect } from "./ModelGuide";
+import { PromptPictures, type PromptImageControls } from "./PromptPictures";
+import { promptWithPictures } from "./prompt-images";
 import { classes } from "../app/classes";
 import styles from "./AiBar.module.css";
 
@@ -41,8 +43,10 @@ interface AiBarProps {
   onNeedAi?: () => void;
   /** Credits users pick a quality, not a model: "standard" or "best" (null hides the choice). */
   quality?: { value: Quality | null; onChange: (quality: Quality) => void } | null;
-  onCreate: (prompt: string, lesson: string) => void;
-  onRefine: (prompt: string) => void;
+  /** Pictures pasted or added for this build. */
+  pictures: PromptImageControls;
+  onCreate: (prompt: string, lesson: string, images: string[]) => void;
+  onRefine: (prompt: string, images: string[]) => void;
   onCancel: () => void;
 }
 
@@ -69,22 +73,25 @@ export function AiBar(props: AiBarProps) {
   const [showLesson, setShowLesson] = useState(Boolean(props.initialLesson));
   const saved = props.savedLessons ?? [];
   const selected = props.models.find((m) => m.id === props.model);
+  const { pictures } = props;
+  const requestText = promptWithPictures(prompt, pictures.images.length);
   // With no AI yet, Build stays pressable: it asks for AI (sign in or a key) and keeps the prompt.
   const ownKey = keySource === "browser" || keySource === "server";
-  const canGenerate = !state.busy && prompt.trim().length > 0 && (keySource !== "none" || Boolean(props.onNeedAi));
+  const canGenerate = !state.busy && !pictures.busy && requestText.length > 0 && (keySource !== "none" || Boolean(props.onNeedAi));
   const needAi = keySource === "none" ? props.onNeedAi : undefined;
-  const create = () => (needAi ? needAi() : props.onCreate(prompt.trim(), lesson));
-  const refine = () => (needAi ? needAi() : props.onRefine(prompt.trim()));
+  const create = () => (needAi ? needAi() : props.onCreate(requestText, lesson, pictures.images));
+  const refine = () => (needAi ? needAi() : props.onRefine(requestText, pictures.images));
 
   return (
     <section className={c("ai-bar")} aria-label="Build with AI" data-ai-bar>
-      <div className={c("ai-input")}>
+      <div className={c("ai-input")} onDragOver={pictures.onDragOver} onDrop={pictures.onDrop}>
         <textarea
           data-testid="ai-prompt"
           rows={2}
           value={prompt}
-          placeholder={props.hasTool ? "Describe a new tool, or how to change this one…" : "Describe a practice tool to build…"}
+          placeholder={props.hasTool ? "Describe a change, or paste a picture of what you want…" : "Describe a practice tool to build, or paste a picture of one…"}
           onChange={(event) => setPrompt(event.target.value)}
+          onPaste={pictures.onPaste}
           onKeyDown={(event) => {
             if (event.key === "Enter" && (event.metaKey || event.ctrlKey) && canGenerate) {
               if (props.hasTool) refine();
@@ -92,6 +99,7 @@ export function AiBar(props: AiBarProps) {
             }
           }}
         />
+        <PromptPictures images={pictures.images} error={pictures.error} busy={pictures.busy} add={pictures.add} remove={pictures.remove} />
         {showLesson && (
           <div className={c("row ai-lesson-pick")}>
             {saved.length > 0 ? (

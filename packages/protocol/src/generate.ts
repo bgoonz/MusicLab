@@ -10,12 +10,33 @@ export type Effort = (typeof EFFORTS)[number];
 /** An OpenRouter model id such as "anthropic/claude-opus-5.5". */
 export const ModelIdSchema = z.string().regex(/^~?[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._:-]*$/i, "Not a valid model id").max(120);
 
+/**
+ * Pictures pasted with a build. The browser shrinks them to JPEG data URLs first, so a request
+ * stays within the generate endpoint's body limit (tool file plus these pictures).
+ */
+export const PROMPT_IMAGE_LIMITS = {
+  maxCount: 3,
+  /** Characters in one data URL, including the prefix. About 160 KB of JPEG. */
+  maxDataUrlChars: 220_000,
+} as const;
+
+const PromptImageSchema = z
+  .string()
+  .max(PROMPT_IMAGE_LIMITS.maxDataUrlChars)
+  .regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/, "A picture must be a JPEG data URL.");
+
+export const PromptImagesSchema = z.array(PromptImageSchema).max(PROMPT_IMAGE_LIMITS.maxCount);
+
+/** JPEG pictures of a tool, sketch, or screen, for the model to look at. */
+const images = PromptImagesSchema.optional();
+
 export const GenerateRequestSchema = z.discriminatedUnion("mode", [
   z.object({
     mode: z.literal("create"),
     prompt: z.string().trim().min(1).max(4_000),
     /** Lesson notes or a transcript to build from. */
     lesson: z.string().max(30_000).optional(),
+    images,
     model: ModelIdSchema.optional(),
     effort: z.enum(EFFORTS).optional(),
     /** About the musician (instrument, level, preferences), from their settings. */
@@ -25,6 +46,7 @@ export const GenerateRequestSchema = z.discriminatedUnion("mode", [
     mode: z.literal("refine"),
     prompt: z.string().trim().min(1).max(4_000),
     base: ToolSchema,
+    images,
     model: ModelIdSchema.optional(),
     effort: z.enum(EFFORTS).optional(),
     /** About the musician (instrument, level, preferences), from their settings. */
@@ -36,6 +58,7 @@ export const GenerateRequestSchema = z.discriminatedUnion("mode", [
     errors: z.array(z.string().max(4_000)).min(1).max(20),
     /** What the user originally asked for, so the fix keeps the intent. */
     prompt: z.string().max(4_000).optional(),
+    images,
     model: ModelIdSchema.optional(),
     effort: z.enum(EFFORTS).optional(),
     /** About the musician (instrument, level, preferences), from their settings. */

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  GenerateRequestSchema,
   LIMITS,
+  PROMPT_IMAGE_LIMITS,
   SandboxToHostSchema,
   ToolFileError,
   embedToolSource,
@@ -96,6 +98,17 @@ describe("YouTube player requests", () => {
     expect(offer({ videoId, start: 28, end: 12 }).success).toBe(false);
     expect(offer({ videoId, start: 2.5, end: 12, loop: true, rate: 1.22 }).success).toBe(true);
     expect(offer({ videoId, rate: 0 }).success).toBe(false);
+  });
+});
+
+describe("build pictures", () => {
+  it("accepts a few JPEG pictures on a build and rejects anything else", () => {
+    const jpeg = "data:image/jpeg;base64,/9j/4AAQ";
+    expect(GenerateRequestSchema.safeParse({ mode: "create", prompt: "like this", images: [jpeg] }).success).toBe(true);
+    expect(GenerateRequestSchema.safeParse({ mode: "create", prompt: "x" }).success).toBe(true);
+    expect(GenerateRequestSchema.safeParse({ mode: "create", prompt: "x", images: Array(PROMPT_IMAGE_LIMITS.maxCount + 1).fill(jpeg) }).success).toBe(false);
+    expect(GenerateRequestSchema.safeParse({ mode: "create", prompt: "x", images: ["data:image/svg+xml;base64,PHN2Zy8+"] }).success).toBe(false);
+    expect(GenerateRequestSchema.safeParse({ mode: "create", prompt: "x", images: ["x".repeat(PROMPT_IMAGE_LIMITS.maxDataUrlChars + 1)] }).success).toBe(false);
   });
 });
 

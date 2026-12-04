@@ -33,6 +33,21 @@ describe("prompt", () => {
     expect(buildSystemPrompt({ ...SOURCES, templates: [...SOURCES.templates].reverse() })).toBe(system);
     const [first] = buildMessages(SOURCES, { mode: "create", prompt: "x" });
     expect(first).toMatchObject({ role: "system", content: [{ cache_control: { type: "ephemeral", ttl: "1h" } }] });
+    expect(system).toContain("Pictures attached to a request");
+  });
+
+  it("sends pasted pictures as image parts the model can see", () => {
+    const url = "data:image/jpeg;base64,/9j/4AAQ";
+    const [, user] = buildMessages(SOURCES, { mode: "create", prompt: "like this", images: [url] });
+    expect(user).toMatchObject({
+      role: "user",
+      content: [
+        { type: "text", text: expect.stringContaining("like this") },
+        { type: "image_url", image_url: { url } },
+      ],
+    });
+    const text = (user!.content as { text?: string }[])[0]?.text ?? "";
+    expect(text).toContain("A picture is attached");
   });
 });
 
