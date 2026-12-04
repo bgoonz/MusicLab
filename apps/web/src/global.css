@@ -220,7 +220,11 @@ a.button.disabled { opacity: 0.5; pointer-events: none; }
 
 /* Page tips (app/PageTip.tsx) and the "How it fits together" page (app/StartPage.tsx). */
 /* The page tip: a "?" in the page's top-right corner, outside the layout, that opens a card below it. */
-.page-tip { position: absolute; top: 12px; right: var(--gutter); z-index: 15; font-size: 14px; }
+.page-actions { display: flex; align-items: flex-start; gap: 6px; position: absolute; top: 12px; right: var(--gutter); z-index: 15; font-size: 14px; }
+.page-tip { position: relative; }
+.page-share { position: relative; }
+.page-share button { padding: 3px 10px; min-height: 26px; border-radius: 20px; background: var(--surface); border: 1px solid var(--line); color: var(--ink); font-size: 13px; }
+.page-share [role="status"]:not(:empty) { position: absolute; top: 100%; right: 0; white-space: nowrap; padding: 4px 8px; background: var(--surface); color: var(--ink); border-radius: 6px; }
 .page-tip-mark {
   display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border-radius: 50%;
   border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 13px; font-weight: 700; line-height: 1;
@@ -243,7 +247,7 @@ a.button.disabled { opacity: 0.5; pointer-events: none; }
 .page-tip-pairs ul { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 2px; }
 .page-tip-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 @media (max-width: 640px) {
-  .page-tip { right: 12px; }
+  .page-actions { right: 12px; }
 }
 
 

@@ -1,8 +1,33 @@
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { useLocation } from "react-router";
 import { HOME_DESCRIPTION, HOME_TITLE, SITE_NAME } from "../library/seo";
 
 const canonicalOrigin = import.meta.env.VITE_SITE_URL?.replace(/\/$/, "");
+
+export function canonicalPageUrl(pathname: string, pageOrigin: string, siteUrl = canonicalOrigin) {
+  const origin = siteUrl ? new URL(siteUrl).origin : pageOrigin;
+  return origin + (pathname.replace(/\/+$/, "") || "/");
+}
+
+type PublicPage = { title: string; url: string };
+let publicPage: PublicPage | null = null;
+const listeners = new Set<() => void>();
+
+function publishPage(page: PublicPage | null) {
+  publicPage = page;
+  listeners.forEach(listener => listener());
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+}
+
+export function usePublicPage() {
+  const { pathname } = useLocation();
+  const page = useSyncExternalStore(subscribe, () => publicPage);
+  return page?.url === canonicalPageUrl(pathname, location.origin) ? page : null;
+}
 
 /** Set a head tag's attribute, creating the tag if the page doesn't have it (the dev server's page). */
 function setHead(selector: string, create: () => HTMLElement, attribute: string, value: string) {
@@ -42,9 +67,12 @@ function applyPageMeta(title: string, description: string, url: string, index: b
 export function usePageMeta(title: string, description: string, { index = true }: { index?: boolean } = {}) {
   const { pathname } = useLocation();
   useEffect(() => {
-    const origin = canonicalOrigin || location.origin;
-    const path = pathname.replace(/\/+$/, "") || "/";
-    applyPageMeta(title, description, `${origin}${path}`, index);
-    return () => applyPageMeta(HOME_TITLE, HOME_DESCRIPTION, `${origin}/`, true);
+    const url = canonicalPageUrl(pathname, location.origin);
+    applyPageMeta(title, description, url, index);
+    publishPage(index ? { title, url } : null);
+    return () => {
+      publishPage(null);
+      applyPageMeta(HOME_TITLE, HOME_DESCRIPTION, canonicalPageUrl("/", location.origin), true);
+    };
   }, [title, description, index, pathname]);
 }

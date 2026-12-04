@@ -21,6 +21,7 @@ import { PaidLimitNotice } from "./PaidLimitNotice";
 import { AiOffRibbon } from "./AiOffRibbon";
 import { AnnouncementBanner } from "./AnnouncementBanner";
 import { PageTip } from "./PageTip";
+import { PageShare } from "./PageShare";
 import { useHelp } from "../help/store";
 
 const c = classes(styles);
@@ -184,7 +185,7 @@ export function App({ platform }: { platform: Platform }) {
               <UpdateBanner />
               <AnnouncementBanner />
               <BuildNotice />
-              <PageTip />
+              <div className="page-actions"><PageShare /><PageTip /></div>
               <Suspense fallback={<main className="page" aria-busy="true" />}>
               <Routes>
                 <Route path="/" element={<LibraryPage />} />
