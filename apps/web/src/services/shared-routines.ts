@@ -52,7 +52,7 @@ export interface SharedRecap {
   seconds: number;
   drills: { title: string; seconds: number; skipped: boolean; summary: string }[];
   pickUp: string;
-  /** A completion code from the Worker proving the time spent (decision 8), when it's set up. */
+  /** A Worker-signed completion code: a signed time report of time with the routine open (decision 8), when it's set up. */
   proof?: string;
 }
 

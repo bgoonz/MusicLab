@@ -6,7 +6,9 @@ describe("describeCode", () => {
   it("confirms a matching code with its minutes", () => {
     const result = describeCode(good, "s1", "u1");
     expect(result.ok).toBe(true);
+    expect(result.text).toContain("Signed time report");
     expect(result.text).toContain("at least 27 min");
+    expect(result.text).toContain("not whether anyone practiced");
   });
   it("refuses tampered codes, other routines and other students", () => {
     expect(describeCode({ valid: false }, "s1").ok).toBe(false);

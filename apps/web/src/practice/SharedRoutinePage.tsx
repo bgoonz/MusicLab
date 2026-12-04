@@ -102,7 +102,10 @@ export function SharedRoutinePage() {
       {mine ? (
         <section aria-labelledby="recaps-title">
           <h2 id="recaps-title">Recaps from students</h2>
-          <p className={c("muted small")}>Students send these when they finish this routine and choose to share. You see titles, time and each drill's result, never their saved progress.</p>
+          <p className={c("muted small")}>
+            Students send these when they finish this routine and choose to share. You see titles, time and each drill's result, never their saved progress.
+            A completion code is a signed time report of time with the routine open—not proof they practiced.
+          </p>
           {recaps === null ? null : recaps.length === 0 ? <p className={c("muted")}>None yet.</p> : (
             <ul data-testid="shared-recaps">
               {recaps.map((recap) => (
@@ -123,7 +126,7 @@ export function SharedRoutinePage() {
           )}
           <form className={c("row wrap")} onSubmit={(event) => { event.preventDefault(); void checkPasted(); }}>
             <label className={c("small")} style={{ flex: 1 }}>
-              <span>Check a completion code a student sent you</span>
+              <span>Check a completion code (signed time report) a student sent you</span>
               <input value={pasted} onChange={(event) => { setPasted(event.target.value); setPastedResult(null); }} placeholder="Paste the code" data-testid="check-code-input" />
             </label>
             <button type="submit" disabled={!pasted.trim()}>Check</button>
