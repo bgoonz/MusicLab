@@ -35,10 +35,10 @@ _Last updated: 4 December 2026._
   limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
 - **Git:** work happens on `main`. GitHub `origin/main` includes `9487fde` (architecture chapters and the
-  change log starting closed). **`main` is ahead of GitHub** by `af22f58` (workshop layout), `c818437`
-  (the AI options deploy note) and `0dd7875` (AI options). The site is running `af22f58`. Push only when the person asks.
-- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` read **`af22f58`** on
-  4 December (19:35 UTC). The workshop title row no longer sits under the side panel, and Options stays inside its card. It also includes `0dd7875` (AI options), `9487fde`
+  change log starting closed). **`main` is ahead of GitHub** by `0c61c44` (Options button), `af22f58` (workshop layout), `c818437`
+  (the AI options deploy note) and `0dd7875` (AI options). The site is running `0c61c44`. Push only when the person asks.
+- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` read **`0c61c44`** on
+  4 December (19:42 UTC). Options matches the buttons beside it. It also includes `af22f58` (workshop layout), `0dd7875` (AI options), `9487fde`
   (the admin change log starts closed), `3b9bde8` (YouTube stills),
   `46d5c7f` (a tool build can include up to three pasted pictures), `2312287` (exported tools), and
   `3332e55` (calendar menu).
@@ -81,6 +81,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 - Bryan / Mac, Cursor (template art): practice-desk illustrations for every template, shown on the
   templates page and as each practice page’s search image. Touching `TemplatesPage`, `PracticePage`,
   `seo.ts`, `prerender.ts`, `scripts/social-images.ts`, and `apps/web/public/social`.
+
 ## Open tasks
 
 In rough order. Mark one as yours in **In flight** before starting it. Work a session can do without the
@@ -209,6 +210,12 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 4 December 2026 · Bryan / Mac, T3 (options button)
+
+- Options, beside Edit, Clean up with AI, and Delete, was a smaller pill with grey payer text. It now uses the same size, type, and corners as those buttons. The payer (Your key, Free, or Credits) stays on the button.
+- Checked in the browser on a lesson page: Edit, Clean up with AI, Options, and Delete share height, padding, and corner radius. Typecheck and 711 unit tests passed. Worker tests and Playwright were not re-run; the change is this stylesheet.
+- **Deployed the site** from `0c61c44`. Live `/deploy-meta.json` reads **`0c61c44`** (19:42 UTC). Worker unchanged. Not pushed. Not checked on the live site while signed in.
 
 ### 4 December 2026 · Bryan / Mac, Cursor (workshop layout)
 
