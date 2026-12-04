@@ -36,8 +36,8 @@ _Last updated: 4 December 2026._
 - **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from **`e817feb`** on 4 December
   (17:10 UTC) by the Claude coordinator from branch `claude/live-fix-release`: the previous release `b75907e`
   (`claude/release-dec4`), plus Codex's visitor trial `46a71d6`, plus the **live lessons fix** `8b8f139`.
-  Hosting only; Firestore rules unchanged. **None of `b75907e`, `46a71d6` or `8b8f139` is on `main` yet**, so a
-  deploy from plain `main` would remove them: merge `refs/heads/claude/live-fix-release` into `main` first.
+  Hosting only; Firestore rules unchanged. All of it is on `main` since `6bf64bc` (4 December), but `main` also
+  has Codex's YouTube playlists (`f677a95`, needs a Firestore rules release), which isn't live.
   `/deploy-meta.json` shows the commit.
 - **Worker** (`practice-lab-free`, Cloudflare): version **`bb139b6b`, deployed 3 December from `f82dc53`**
   (tax-inclusive pack prices, itemized Stripe invoices, export in the builder prompt). D1 migrations applied
@@ -67,8 +67,9 @@ _Last updated: 4 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- **Claude coordinator (4 Dec, resume)**: released the live lessons fix (see the log). Still to do: merge
-  `claude/live-fix-release`, the looper and `claude/release-dec4` into `main` (the person hasn't asked yet).
+- **Claude coordinator (4 Dec, resume)**: released the live lessons fix and merged it into `main` (see the log).
+  The looper (`claude/take-recording-looper-26919d`) is still unmerged; the looper chat was told not to deploy
+  anything that doesn't contain `e817feb`.
 - **Bryan / Mac, desktop app (take recording + looper)**, branch `claude/take-recording-d2fb0f`, worktree `.claude/worktrees/take-recording-d2fb0f` (run `npm ci` there first). **Checkpoint 4 Dec:** done and committed: `4b6bafe` `lab.takes` behind a `"record"` permission (protocol `takes.ts`, SDK `takes.ts`, host `sandbox/takes.ts` + `TakesPanel.tsx`, IndexedDB `services/tool-takes.ts`, small additions to `controller.ts`/`ToolFrame.tsx`/`messages.ts`/`run.ts`), `4b22bee` Sing-Back records answers + REFERENCE.md/prompt.ts/architecture docs/proposal 1 status + `tests/e2e/takes.spec.ts`, `95b3aa1` phone layout and test fixes. Typecheck, 636 unit, 96 Worker, takes e2e and sandbox/input/templates e2e pass. **Looper (the person asked for it 4 Dec):** a subagent is building `lab.looper` (`"record"` permission; layers mixed with Web Audio in the app, overdub, mute/volume/delete per layer, undo/redo, bars or free length, count-in; `templates/looper.html`); its unfinished work is snapshot-committed as `8fcbe9d` (typecheck and 661 unit tests pass), and it may leave more uncommitted edits in the worktree. **Left:** finish and review the looper (run `tests/e2e/looper.spec.ts` on spare ports `E2E_APP_PORT=5383 E2E_SANDBOX_PORT=5384`, its REFERENCE.md/prompt.ts/`05-practice-sdk.md` sections, screenshots at 1280 and 390), rerun typecheck, unit, Worker and `takes`/`looper`/`sandbox`/`templates` specs, then remove this line and add a log entry. **By ear/phone/Safari:** take and loop alignment with the click, mic latency offset, Safari's focus-in-iframe for the record gate, `audio/mp4` takes on iPhone. Not merged, pushed or deployed.
 
 
@@ -187,6 +188,16 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 4 December 2026 · Bryan / Mac, desktop app (Claude coordinator: live release merged into main)
+
+- Merged `refs/heads/claude/live-fix-release` (`e817feb`, what's live) into `main` as **`6bf64bc`**, with the
+  person's OK. This brings `b75907e` (`claude/release-dec4`: backing-styles extras `9acaf1c` and the social links
+  `dbd0978`), Codex's visitor trial `46a71d6` and the live lessons fix `8b8f139` onto `main`. Handoff conflict:
+  kept `main`'s. Codex's uncommitted copies of those files in the main checkout were identical to the merge, so
+  they're now committed; its `wrangler.toml` cap change and handoff lines stay uncommitted, untouched.
+- Checks on the merge: typecheck, 628 unit, 97 Worker, 5 live-lesson e2e, page-share e2e. Not pushed, not
+  deployed (nothing new to deploy: `main` = live + YouTube playlists).
 
 ### 4 December 2026 · Bryan / Mac, desktop app (Claude coordinator: live lessons fix released)
 
