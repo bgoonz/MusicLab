@@ -26,6 +26,8 @@ Keep it short: replace stale lines instead of adding to them, and trim log entri
 
 ## Current state
 
+- **Mobile worktree, 4 December:** local follow-up `516e431` measured 321.3 KiB first-visit JS including idle work. See task 12.
+
 _Last updated: 3 December 2026._
 
 - **Free AI is capped at $10/month** (owner's money, decided 2 December) on its own OpenRouter key ("MusicLab",
@@ -63,7 +65,6 @@ _Last updated: 3 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Codex mobile worktree: cold homepage budget and validation.
 - Bryan / Mac, T3 Codex coordinator (4 December): triage and delegation; owns this handoff. Delegated isolated worktrees: planning-status reconciliation (Claude), mobile-performance follow-through (Codex), completion-code wording (Cursor). No pushes or deploys.
 
 
@@ -107,7 +108,7 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
     pane blocks popups it didn't see a person click, and has no iOS profile), paid AI, publishing; Lighthouse
     (PageSpeed's shared API quota was used up). The popup-blocked message uses plain words
     (`app/sign-in-error.ts`). The homepage font and deferred Firestore follow-up is verified locally.
-    After it ships, recheck the live PageSpeed and mobile audio results and the full first-visit JS budget.
+    Local follow-up `516e431` reduced cold homepage JS including idle work from 325.7 to 321.3 KiB. The 300 KiB budget, live PageSpeed and real-device audio checks remain open.
 13. **Mobile apps (planned, nothing built):** the person decides the open questions in the
     [mobile app plan](plans/mobile-app.md#decisions-to-make) (Capacitor or React Native, individual or company
     accounts, purchases at launch, age rating), installs Xcode and Android Studio, opens the Apple and Google
@@ -176,6 +177,10 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 4 December 2026 · Codex mobile-performance worktree
+
+- `516e431` moved detailed practice copy off the homepage and added a reproducible cold JS measurement. Typecheck and root/Worker suites passed. Three Playwright failures persisted on retry and reproduced on the parent. See the [mobile plan](plans/mobile-performance.md) for release limits. Local only.
 
 ### 3 December 2026 · Bryan / Mac, Codex desktop (issue #12 release)
 
