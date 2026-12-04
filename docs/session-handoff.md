@@ -34,7 +34,7 @@ _Last updated: 4 December 2026._
   on one counter. Paid AI runs on `OPENROUTER_PAID_KEY`. ⚠️ the paid key "MusicLabPaidAutoTopUp" has a **$300 total**
   limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
-- **Git:** local `main` is ahead of origin and was not pushed. The site is **`0f1526b`**. The sandbox is still
+- **Git:** local `main` is ahead of origin and was not pushed. The site is **`62178a8`** (the `0f1526b` code rebuilt with the Firebase config, so sign-in works again). The sandbox is still
   `65f3a8c`. The Worker is from `fa59b15`.
 - **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` reads **`0f1526b`**
   (4 December, 21:05 UTC): Send feedback files the GitHub issue even when the email does not send. Before it `65f3a8c`
@@ -174,6 +174,10 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 
 ## Decisions and gotchas
 
+- **Build the live site with `apps/web/.env.local` present (4 December):** the `0f1526b` deploy was built from a folder
+  without it, so the live site shipped with accounts off ("Accounts aren't set up on this copy") and nobody could sign in.
+  `scripts/build-prod.mjs` now refuses to build without the Firebase names (`62178a8`). In a worktree, copy the file
+  in (`cp apps/web/.env.local <worktree>/apps/web/`) without opening it.
 - **Template illustrations (4 December):** each practice page has a painted picture at
   `apps/web/public/social/{slug}.jpg` (1200×630). The templates list and the practice page show that
   file, and it is the page’s `og:image`. `npm run social-images` draws icons and `social/home.png` only;
@@ -245,6 +249,13 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 - Payments, refunds and purchases on the live site happen only when the person clearly says so.
 
 ## Log
+
+### 4 December 2026 · Bryan / Mac, desktop app (sign-in outage)
+
+- Sign-in was broken on the live site after the `0f1526b` deploy: the bundle had no Firebase config. Rebuilt and
+  deployed **`62178a8`** (the same code plus a build guard) from a clean worktree with `.env.local` copied in, 21:10 UTC.
+  Checked live: Settings shows Sign in with Google and the button opens the Google popup. A full sign-in by a person
+  was not done.
 
 ### 4 December 2026 · Bryan / Mac, desktop app (audio interface input, looper rework)
 
