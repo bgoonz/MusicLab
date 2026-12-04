@@ -71,10 +71,6 @@ _Who is changing what right now. One line per session; remove yours when you've 
   YouTube playlists work stays with Codex.
 - **Bryan / Mac, desktop app (live-lessons fix)**, branch `claude/live-lessons-fix-5dcfd8`: why `/live` calls fail on the live site; `apps/web/src/live/`, `services/live.ts`, possibly `firestore.rules`/`firebase.json`, new `e2e/live*.spec.ts`. Open task 1.
 - **Bryan / Mac, desktop app (take recording + looper)**, branch `claude/take-recording-d2fb0f`, worktree `.claude/worktrees/take-recording-d2fb0f` (run `npm ci` there first). **Checkpoint 4 Dec:** done and committed: `4b6bafe` `lab.takes` behind a `"record"` permission (protocol `takes.ts`, SDK `takes.ts`, host `sandbox/takes.ts` + `TakesPanel.tsx`, IndexedDB `services/tool-takes.ts`, small additions to `controller.ts`/`ToolFrame.tsx`/`messages.ts`/`run.ts`), `4b22bee` Sing-Back records answers + REFERENCE.md/prompt.ts/architecture docs/proposal 1 status + `tests/e2e/takes.spec.ts`, `95b3aa1` phone layout and test fixes. Typecheck, 636 unit, 96 Worker, takes e2e and sandbox/input/templates e2e pass. **Looper (the person asked for it 4 Dec):** a subagent is building `lab.looper` (`"record"` permission; layers mixed with Web Audio in the app, overdub, mute/volume/delete per layer, undo/redo, bars or free length, count-in; `templates/looper.html`); its unfinished work is snapshot-committed as `8fcbe9d` (typecheck and 661 unit tests pass), and it may leave more uncommitted edits in the worktree. **Left:** finish and review the looper (run `tests/e2e/looper.spec.ts` on spare ports `E2E_APP_PORT=5383 E2E_SANDBOX_PORT=5384`, its REFERENCE.md/prompt.ts/`05-practice-sdk.md` sections, screenshots at 1280 and 390), rerun typecheck, unit, Worker and `takes`/`looper`/`sandbox`/`templates` specs, then remove this line and add a log entry. **By ear/phone/Safari:** take and loop alignment with the click, mic latency offset, Safari's focus-in-iframe for the record gate, `audio/mp4` takes on iPhone. Not merged, pushed or deployed.
-- **Bryan / Mac, desktop app (admin AI chat)**, branch `claude/practical-tereshkova-9b509f`: an admin-only chat on
-  the admin page that knows the codebase docs. New `apps/worker/src/admin-chat*.ts`, a staff-only route in
-  `apps/worker/src/app.ts` + `index.ts`, `apps/worker/wrangler.toml` vars, new `apps/web/src/admin/AdminChat*`,
-  `services/admin-chat.ts`, a line in `AdminPage.tsx` and `protected-requests.test.ts`.
 
 ## Open tasks
 
@@ -126,6 +122,10 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
     (the $5 pack charging $5.33) is the tax-inclusive price already live since `f82dc53`; the GitHub issue is still open.
 15. **Backing styles extras** (`claude/backing-styles-extras`, `9acaf1c`): listen (see its log entry), then merge
     and deploy (sandbox, Worker, app). `claude/backing-styles-c44f29` is superseded; delete it.
+16. **Admin chat and change log** (`claude/practical-tereshkova-9b509f`, not merged or deployed): merge, then
+    deploy the Worker (`node scripts/deploy.mjs worker`; no migration) and the app. The chat spends
+    `OPENROUTER_PAID_KEY` up to `ADMIN_CHAT_MONTHLY_USD` ($10) a month; only `STAFF_UIDS` accounts can use it.
+    Not yet tried against real OpenRouter.
 
 ## Decisions and gotchas
 
@@ -191,6 +191,23 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 4 December 2026 · Bryan / Mac, desktop app (admin AI chat and change log)
+
+- **Branch `claude/practical-tereshkova-9b509f`, not merged, pushed or deployed.** The admin page gains two sections:
+  **Ask AI** (`admin/AdminChat.tsx`), a chat for staff about the website, its code and integrations, with a model
+  picker and each answer's cost; and a collapsible **Change log** (`admin/Changelog.tsx`) of the build's commits by
+  day, marking those since your last visit as New and outlining the last 7 days.
+- Worker: staff-only `GET`/`POST /free/admin/chat` (`admin-chat.ts`), App Check on POST. Its system prompt is a
+  ~58k-token docs bundle (`admin-docs.ts`, `admin-context.ts`: architecture, features, handoff current state,
+  services, `wrangler.toml`, ...), scrubbed of keys, tokens and emails, rebuilt with each Worker deploy. It spends
+  **`OPENROUTER_PAID_KEY`** (the person's choice), capped by `ADMIN_CHAT_MONTHLY_USD = "10"` and counted in
+  `free_budget` as `admin-chat:YYYY-MM` (no migration). New `[vars]`: `ADMIN_CHAT_MODELS`, `_EFFORT`, `_MAX_TOKENS`,
+  `_MONTHLY_USD`.
+- Web: the change log comes from `git log` at build time (`apps/web/changelog-plugin.ts`, a lazy chunk).
+- Checks: typecheck, 637 unit, 110 Worker (14 new), Worker and web production builds. Both sections were
+  checked in the browser on a scratch page with stubbed answers. **Not checked:** a real OpenRouter answer, and the
+  live admin page (needs a staff sign-in). No Playwright test: e2e can't sign in as an admin.
 
 ### 4 December 2026 · Bryan / Mac, Codex desktop (YouTube playlists and playback)
 

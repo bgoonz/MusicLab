@@ -65,6 +65,14 @@ HELP_EFFORT = "low"
 HELP_HOLD_USD = "0.0715"
 HELP_DAILY_MAX = "60"
 HELP_MAX_TOKENS = "1500"
+# The admin chat (staff only, on the admin page): questions about the site, answered from the repo's docs
+# bundled at build time (src/admin-docs.ts), so they refresh on every Worker deploy. It spends
+# the paid key, OPENROUTER_PAID_KEY (the owner's choice, 4 December), at most ADMIN_CHAT_MONTHLY_USD a month
+# so it can't use up the paid key's $300 by accident. Models the picker offers, the first being the default.
+ADMIN_CHAT_MODELS = "anthropic/claude-sonnet-5.5,anthropic/claude-haiku-5.5,anthropic/claude-opus-5.5,openai/gpt-6.2-sol,google/gemini-4-carbon"
+ADMIN_CHAT_EFFORT = "low"
+ADMIN_CHAT_MAX_TOKENS = "4000"
+ADMIN_CHAT_MONTHLY_USD = "10"
 # Sales tax and VAT by Stripe Tax (decision 15). Turn Stripe Tax on and add your registrations in
 # the Stripe dashboard first, or checkout fails.
 STRIPE_TAX = "true"

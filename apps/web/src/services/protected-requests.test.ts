@@ -93,6 +93,13 @@ describe("requests the Worker checks with App Check", () => {
     expectAppCheck("/free/help");
   });
 
+  it("the admin chat", async () => {
+    const { askAdminChat } = await import("./admin-chat");
+    reply = stream({ type: "answer", text: "In apps/worker.", model: "m", monthSpentUsd: 0 });
+    expect(await askAdminChat({ messages: [{ role: "user", text: "Where?" }] }, "id-token", signal, () => {})).toMatchObject({ text: "In apps/worker." });
+    expectAppCheck("/free/admin/chat");
+  });
+
   it("completion codes for shared routines", async () => {
     const { finishPractice, startPractice, verifyCode } = await import("./completion-codes");
     reply = () => Response.json({ token: "t", code: "c", seconds: 60 });

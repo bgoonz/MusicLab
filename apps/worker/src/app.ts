@@ -41,6 +41,8 @@ import type { UpstreamCredit } from "./upstream";
 import { PACK_PRICE_IS_TOTAL, createCheckoutSession, createRefund, paymentCharge, verifyStripeSignature } from "./stripe";
 import { MAX_SESSION_MS, creditedSeconds, open, sign, type CompletionCode, type StartToken } from "./codes";
 import { MODERATION_LIMITS, moderationPrompt, parseVerdict } from "./moderation";
+import { AdminChatRequestSchema, adminChatMessages, adminChatPeriod, type AdminChatEvent } from "./admin-chat";
+import type { AdminContext } from "./admin-context";
 
 export interface FreeAppDeps {
   config: FreeConfig;
@@ -77,6 +79,11 @@ export interface FreeAppDeps {
   newId?: () => string;
   /** Keeps the Worker alive until settling finishes after the response has ended. */
   waitUntil?: (promise: Promise<unknown>) => void;
+  /**
+   * The admin chat (staff only): OpenRouter with the paid key (OPENROUTER_PAID_KEY), and the docs
+   * bundle it answers from. Absent without the paid key.
+   */
+  adminChat?: { chat: ChatModel; context: AdminContext };
 }
 
 type Env = { Variables: { uid: string } };
@@ -726,6 +733,84 @@ export function createFreeApp(deps: FreeAppDeps) {
       return { period, days, questions: totals.count, answered: totals.answered, people: totals.people, credits: Math.round((totals.chargedMicro / 1_000_000) * creditsPerUsd) };
     }));
     return c.json({ enabled: true, periods });
+  });
+
+  // The admin chat (admin-chat.ts): staff ask questions about the site, its code and integrations,
+  // with the docs bundle (admin-context.ts) as the system prompt. It spends the paid key within
+  // ADMIN_CHAT_MONTHLY_USD a month, counted in free_budget under
+  // "admin-chat:YYYY-MM", apart from the free AI's budget.
+  const staffOnly = (c: Context<Env>) => (deps.staff?.includes(c.get("uid")) ? null : c.json({ error: "Staff only.", code: "staff_only" }, 403));
+
+  app.get("/free/admin/chat", async (c) => {
+    c.header("Cache-Control", "no-store");
+    const refused = staffOnly(c);
+    if (refused) return refused;
+    if (!deps.adminChat) return c.json({ enabled: false });
+    const { context } = deps.adminChat;
+    const settings = config.adminChat;
+    const { spentMicro } = await store.budget(adminChatPeriod(now()));
+    return c.json({
+      enabled: true,
+      models: settings.models,
+      effort: settings.effort,
+      monthSpentUsd: spentMicro / 1_000_000,
+      monthlyCapUsd: settings.monthlyCapUsd,
+      context: { chars: context.chars, approxTokens: context.approxTokens, included: context.included, skipped: context.skipped },
+    });
+  });
+
+  app.post("/free/admin/chat", bodyLimit({ maxSize: 512 * 1024 }), async (c) => {
+    const refused = staffOnly(c);
+    if (refused) return refused;
+    if (!(await appChecked(c))) return c.json({ error: APP_CHECK_FAILED, code: "app_check" }, 403);
+    const admin = deps.adminChat;
+    if (!admin) return c.json({ error: "The admin chat isn't set up on the Worker.", code: "not_configured" }, 503);
+    const read = await body(c, AdminChatRequestSchema);
+    if ("response" in read) return read.response;
+    const settings = config.adminChat;
+    const period = adminChatPeriod(now());
+    if (!(await store.hasBudget(period, toMicro(settings.monthlyCapUsd)))) {
+      return c.json({ error: `The admin chat has used this month's $${settings.monthlyCapUsd} (ADMIN_CHAT_MONTHLY_USD). It starts again next month, or raise the cap in wrangler.toml.`, code: "admin_chat_cap" }, 429);
+    }
+    const model = read.data.model && settings.models.includes(read.data.model) ? read.data.model : settings.models[0]!;
+    c.header("Content-Type", "application/x-ndjson; charset=utf-8");
+    c.header("Cache-Control", "no-store");
+    return stream(c, async (out) => {
+      const controller = new AbortController();
+      out.onAbort(() => controller.abort());
+      const send = (event: AdminChatEvent) => out.write(`${JSON.stringify(event)}\n`);
+      let shown = 0;
+      try {
+        const result = await admin.chat.complete({
+          model,
+          effort: settings.effort,
+          maxTokens: settings.maxTokens,
+          messages: adminChatMessages(admin.context.text, read.data),
+          signal: controller.signal,
+          onText: (chars) => {
+            if (chars - shown < 200) return;
+            shown = chars;
+            void send({ type: "progress", chars });
+          },
+        });
+        // What OpenRouter says it cost; a rough figure for a question when it doesn't say.
+        await store.charge(period, toMicro(result.usage?.cost ?? 0.05));
+        const { spentMicro } = await store.budget(period);
+        await send({
+          type: "answer",
+          text: result.text.trim(),
+          model,
+          ...(result.usage ? { usage: { promptTokens: result.usage.promptTokens, completionTokens: result.usage.completionTokens, cachedTokens: result.usage.cachedTokens, ...(result.usage.cost !== undefined ? { cost: result.usage.cost } : {}) } } : {}),
+          monthSpentUsd: spentMicro / 1_000_000,
+        });
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        const message = isSpendingLimit(error)
+          ? "The paid OpenRouter key (OPENROUTER_PAID_KEY) is out of credit or at its limit. Top up OpenRouter, or raise the key's limit."
+          : failureMessage(error, "The admin chat couldn't answer");
+        await send({ type: "error", message });
+      }
+    });
   });
 
   // The publish-time check (decision 7): a low-cost model reads a tool before it's published. Paid

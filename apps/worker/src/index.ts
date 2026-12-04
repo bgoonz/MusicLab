@@ -8,6 +8,11 @@ import { FreeStore, type D1Database } from "./store";
 import { CreditLedger } from "./ledger";
 import { PaymentRecords } from "./payments";
 import { upstreamCredit } from "./upstream";
+import { buildAdminContext, type AdminContext } from "./admin-context";
+import { adminDocs } from "./admin-docs";
+
+/** The admin chat's docs bundle, built once per Worker instance from the docs bundled at build time. */
+let adminContext: AdminContext | undefined;
 
 interface Env {
   DB: D1Database;
@@ -62,6 +67,10 @@ export default {
       sources,
       ...(env.TURN_KEY_ID && env.TURN_KEY_API_TOKEN ? { turn: { keyId: env.TURN_KEY_ID, apiToken: env.TURN_KEY_API_TOKEN } } : {}),
       waitUntil: (promise) => context.waitUntil(promise),
+      // The admin chat spends the paid key (the owner's choice, 4 December), never the free one.
+      ...(env.OPENROUTER_PAID_KEY
+        ? { adminChat: { chat: createOpenRouterModel({ apiKey: env.OPENROUTER_PAID_KEY, appTitle: "Practice Lab admin chat", referer: config.appOrigins[0] }), context: (adminContext ??= buildAdminContext(adminDocs)) } }
+        : {}),
     });
     return app.fetch(request);
   },
