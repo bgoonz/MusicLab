@@ -21,11 +21,33 @@ export default defineConfig({
   use: {
     baseURL: ORIGIN,
     trace: "retain-on-failure",
-    ...devices["Desktop Chrome"],
-    launchOptions: {
-      args: ["--autoplay-policy=no-user-gesture-required", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"],
-    },
   },
+  // Each browser with a fake camera and microphone and no permission prompt. Firefox and WebKit
+  // (Safari's engine) are installed with `npx playwright install firefox webkit`.
+  projects: [
+    {
+      name: "chromium",
+      use: {
+        ...devices["Desktop Chrome"],
+        launchOptions: { args: ["--autoplay-policy=no-user-gesture-required", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] },
+      },
+    },
+    {
+      name: "firefox",
+      use: {
+        ...devices["Desktop Firefox"],
+        launchOptions: {
+          firefoxUserPrefs: {
+            "media.navigator.streams.fake": true,
+            "media.navigator.permission.disabled": true,
+            "media.autoplay.default": 0,
+            "media.autoplay.blocking_policy": 0,
+          },
+        },
+      },
+    },
+    { name: "webkit", use: { ...devices["Desktop Safari"] } },
+  ],
   webServer: [
     {
       command: `npx firebase emulators:start --config firebase.emulators.json --only auth,firestore --project ${PROJECT}`,

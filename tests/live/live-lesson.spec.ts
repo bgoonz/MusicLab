@@ -1,15 +1,30 @@
-import { expect, test, type Browser, type Locator, type Page, type Route } from "@playwright/test";
+import { chromium, expect, firefox, test, webkit, type Browser, type BrowserContext, type Locator, type Page, type Route } from "@playwright/test";
 
 /**
  * A live lesson between two people, end to end: two browser contexts (two accounts), the Firebase
- * emulators with the real security rules, and Chromium's fake camera and microphone. Run with
+ * emulators with the real security rules, and each browser's fake camera and microphone (Chromium, Firefox
+ * and WebKit, plus mixed pairs). Run with
  * `npm run test:e2e:live` (playwright.live.config.ts).
  */
 
+/** Camera and microphone permission where the browser takes it (Firefox's is a preference instead). */
+const mediaPermissions = (browser: Browser) => (browser.browserType().name() === "firefox" ? [] : ["camera", "microphone"]);
+
+/** The app's address (as in playwright.live.config.ts), for browsers a test launches itself. */
+const ORIGIN = `http://localhost:${process.env.E2E_LIVE_PORT ?? 5363}`;
+
+/** Each test's people, closed when it ends: open calls left behind slow the next tests (WebKit most). */
+const contexts: BrowserContext[] = [];
+test.afterEach(async () => {
+  await Promise.all(contexts.splice(0).map((context) => context.close().catch(() => {})));
+});
+
 async function person(browser: Browser, email: string): Promise<Page> {
-  const context = await browser.newContext({ permissions: ["camera", "microphone"] });
+  const context = await browser.newContext({ baseURL: ORIGIN, permissions: mediaPermissions(browser) });
+  contexts.push(context);
   const page = await context.newPage();
   page.on("pageerror", (error) => console.log(`[${email}] page error: ${error.message}`));
+  page.on("console", (message) => { if (message.type() === "error") console.log(`[${email}] console: ${message.text()}`); });
   return page;
 }
 
@@ -176,9 +191,12 @@ test("the same account can move the lesson to another device on purpose", async 
 
 /** A phone whose browser can only make a video full screen, as iPhone Safari is. */
 async function phone(browser: Browser, email: string): Promise<Page> {
+  // Firefox has no phone emulation in Playwright; a narrow window that can't go full screen still checks the fill.
+  const mobile = browser.browserType().name() !== "firefox";
   const context = await browser.newContext({
-    permissions: ["camera", "microphone"], viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2,
+    baseURL: ORIGIN, permissions: mediaPermissions(browser), viewport: { width: 390, height: 844 }, isMobile: mobile, hasTouch: mobile, deviceScaleFactor: 2,
   });
+  contexts.push(context);
   await context.addInitScript(() => {
     for (const name of ["fullscreenEnabled", "webkitFullscreenEnabled"]) Object.defineProperty(Document.prototype, name, { get: () => false, configurable: true });
   });
@@ -190,7 +208,8 @@ async function phone(browser: Browser, email: string): Promise<Page> {
 /** Whether an element is wholly on screen. */
 async function onScreen(page: Page, locator: Locator) {
   const box = await locator.boundingBox();
-  const size = page.viewportSize()!;
+  // The window's own size: Firefox's full screen resizes it to its screen, whatever the viewport was set to.
+  const size = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
   return Boolean(box && box.x >= 0 && box.y >= 0 && box.x + box.width <= size.width + 1 && box.y + box.height <= size.height + 1);
 }
 
@@ -260,3 +279,36 @@ test("a third person can't take a full lesson", async ({ browser }) => {
   await other.goto(path);
   await expect(other.getByRole("alert")).toContainText("already has two people");
 });
+
+/** The same fake camera and microphone set-up as playwright.live.config.ts, for a second kind of browser. */
+const engines = {
+  chromium: () => chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] }),
+  firefox: () => firefox.launch({
+    firefoxUserPrefs: { "media.navigator.streams.fake": true, "media.navigator.permission.disabled": true, "media.autoplay.default": 0, "media.autoplay.blocking_policy": 0 },
+  }),
+  webkit: () => webkit.launch(),
+};
+
+for (const [hostEngine, guestEngine] of [["chromium", "webkit"], ["webkit", "firefox"], ["firefox", "chromium"]] as const) {
+  test(`a lesson connects between ${hostEngine} (host) and ${guestEngine} (guest)`, async ({ browserName }) => {
+    test.skip(browserName !== "chromium", "Mixed pairs launch their own browsers; once is enough.");
+    const run = Date.now();
+    const [hostBrowser, guestBrowser] = await Promise.all([engines[hostEngine](), engines[guestEngine]()]);
+    try {
+      const host = await signedIn(hostBrowser, `${hostEngine}-host-${run}@example.com`);
+      await host.getByTestId("live-start").click();
+      await expect(host).toHaveURL(/\/live\/[A-Za-z0-9]{20}$/);
+      const guest = await person(guestBrowser, `${guestEngine}-guest-${run}@example.com`);
+      await guest.goto(host.url());
+      await signIn(guest, `${guestEngine}-guest-${run}@example.com`);
+      for (const page of [host, guest]) {
+        await expect(page.getByTestId("live-status")).toContainText("Connected", { timeout: 30_000 });
+        await expect.poll(() => remotePlaying(page), { timeout: 15_000 }).toBe(true);
+      }
+      // Sound both ways too: the other person's audio arrives with music-mode bitrate.
+      for (const page of [host, guest]) await expect(page.getByTestId("live-status")).toContainText(/audio \d+ kbps/, { timeout: 15_000 });
+    } finally {
+      await Promise.all([hostBrowser.close(), guestBrowser.close()]);
+    }
+  });
+}
