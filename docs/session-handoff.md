@@ -34,12 +34,9 @@ _Last updated: 4 December 2026._
   on one counter. Paid AI runs on `OPENROUTER_PAID_KEY`. ⚠️ the paid key "MusicLabPaidAutoTopUp" has a **$300 total**
   limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
-- **Git:** work happens on `main`. GitHub `origin/main` includes `9487fde` (architecture chapters and the
-  change log starting closed) and has diverged: local is ahead by `afa9d55` (template pictures) plus the
-  earlier unpushed deploys (`0c61c44`, `af22f58`, `0dd7875`), and behind by `e6a8f4b` (ImgBot image optimize,
-  merge of #14). That ImgBot commit edits the old title-card pngs, which `afa9d55` replaced, so it was not
-  merged. Local is also ahead by `5829971` (library tools page) and `a141bb3` (search pictures for home,
-  About, guides, templates and Community). The site is running `5829971`. Push only when the person asks.
+- **Git:** `main` was pushed to GitHub after merging `e6a8f4b` (ImgBot, #14) as `0eb5d2b`. The old
+  title-card pngs stay deleted, because the jpg pictures replaced them. ImgBot's smaller app icons,
+  favicon, and `social/home.png` are kept. The site is running `5829971`.
 - **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` read **`5829971`** on
   4 December (20:07 UTC). That commit includes the search pictures (`a141bb3`) and the library tools page.
   Checked live: home, About, Guides, a guide, Templates and Community HTML point at their jpg. It also
@@ -79,8 +76,6 @@ _Last updated: 4 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Bryan / Mac, T3 (publish from workshop): Publish to community sits under Build a new tool instead
-  (`AiBar.tsx`, `PublishPanel.tsx`, `useToolVersions.ts`, `WorkshopPage.tsx`).
 - Bryan / Mac, Cursor (abort and start): when free AI says a request is already running, a small
   Abort and start button cancels that run and starts the one just asked for (worker slot, workshop,
   lesson cleanup, planner). An earlier copy of the Worker slot edits is in git stash
@@ -94,6 +89,9 @@ _Who is changing what right now. One line per session; remove yours when you've 
 - Bryan / Mac, T3 (looper input): the Looper Pedal asks for the microphone, lists audio inputs so a
   guitar can use an interface, and can record from MIDI or an audio file (`templates/looper.html`,
   `lab.looper`, `apps/web/src/sandbox/looper.ts`).
+- Bryan / Mac, T3 (practice header): the Customize with AI button on a practice page sits in the
+  vertical center of the title block (`PracticePage.tsx`, `PracticePage.module.css`).
+
 ## Open tasks
 
 In rough order. Mark one as yours in **In flight** before starting it. Work a session can do without the
@@ -226,6 +224,27 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 4 December 2026 · Bryan / Mac, T3 (publish from workshop)
+
+- A saved tool in the workshop has **Publish to community** on its own line under **Build a new tool instead**.
+  It opens the same publish form (name, category, instrument, level). An empty workshop and a template
+  edit do not show it. Uncommitted. Not deployed. Playwright: the new workshop test, plus
+  `community.spec.ts` and `resume.spec.ts`. Two community tests failed once under parallel load (Run
+  clicked before the editor had the tool file) and passed on a second run.
+
+### 4 December 2026 · Bryan / Mac, Cursor (merge origin)
+
+- Merged and pushed `origin/main`. ImgBot (`e6a8f4b`, #14) had compressed the old title-card pngs.
+  Those files stay deleted; the jpg pictures stay. The smaller app icons, favicon, and `social/home.png`
+  are kept. Uncommitted work from the other sessions was set aside for the merge and put back.
+  Nothing else was deployed.
+
+### 4 December 2026 · Bryan / Mac, T3 (practice header)
+
+- On a practice page, Customize with AI sits in the vertical center of the title block beside it,
+  instead of pinned to the top. Uncommitted. Not deployed. Checked in the browser at a wide window
+  (centers line up) and on a phone (the button still follows the exercise).
 
 ### 4 December 2026 · Bryan / Mac, T3 (your tools)
 
