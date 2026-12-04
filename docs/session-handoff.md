@@ -37,16 +37,18 @@ _Last updated: 4 December 2026._
 - **Git:** local `main` is ahead of origin and was not pushed. The site and Worker deployed below are
   `5823a1f`. `fa59b15` (falling notes on fretboard strings, the relay only for an open lesson, two templates)
   is on `main` after that and is not deployed.
-- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` read **`5823a1f`** on
-  4 December (20:50 UTC). That deploy is the security hardening on top of `e0c6e12` (which added `<lab-tab>` and the `<lab-staff-input>` key-signature mode, `fb6f933`, to `8260f99`). Looper Pedal asks for the microphone and can record from an audio interface,
+- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` read **`fa59b15`** on
+  4 December (20:53 UTC): the fretboard highway, the relay's `roomId`, and the Key Signature Writer and Tab Riff
+  Trainer pages (`/practice/key-signature-practice`, `/practice/guitar-tab-riff-trainer`). Before it `5823a1f`, which is the security hardening on top of `e0c6e12` (which added `<lab-tab>` and the `<lab-staff-input>` key-signature mode, `fb6f933`, to `8260f99`). Looper Pedal asks for the microphone and can record from an audio interface,
   MIDI, or a file. That commit also includes the search pictures (`a141bb3`) and the library tools page.
   Checked live: home, About, Guides, a guide, Templates and Community HTML point at their jpg. It also
   includes `05ad109` (feature flags), `afa9d55` (template pictures), `0c61c44` (Options button), `af22f58` (workshop
   layout), `0dd7875` (AI options), `9487fde` (the admin change log starts closed), `3b9bde8` (YouTube stills),
   `46d5c7f` (a tool build can include up to three pasted pictures), `2312287` (exported tools), and
   `3332e55` (calendar menu).
-- **Worker** (`practice-lab-free`, Cloudflare): version **`92d1cab5-b53f-4b23-a4f1-31fbe6309383`**, deployed
-  4 December from `5823a1f` (public feedback refuses a message that looks like a key, and leaves private page paths off the issue). No new D1 migration.
+- **Worker** (`practice-lab-free`, Cloudflare): version **`f93f0bbd-7dd5-4116-9cf1-38357edbe057`**, deployed
+  4 December from `fa59b15` (the TURN relay only for the host or guest of an open lesson). No new D1 migration.
+  Before it `92d1cab5` from `5823a1f` (public feedback refuses a message that looks like a key, and leaves private page paths off the issue). No new D1 migration.
   Before it `7ad7b76e` from `0dd7875` (a request can ask for free AI or paid credits; a person's free allowance does not reset),
   `96b96ef6` from `f02237c` (admin chat includes the architecture chapters), `4387eae9` from `46d5c7f`, `6d333b70` from `b0f26df`,
   `b7d91e3b` ($15 caps),
@@ -55,7 +57,8 @@ _Last updated: 4 December 2026._
   deploy: a new public profile link has to be an https URL. **`BILLING_LIVE = "true"`**
   with live Stripe keys. New checkout totals include applicable tax. `APP_CHECK = "true"`. Admin chat spends
   `OPENROUTER_PAID_KEY` up to `ADMIN_CHAT_MONTHLY_USD` ($10) a month.
-- **Sandbox** (https://practice-lab-sandbox.pages.dev, Cloudflare Pages): redeployed 4 December (20:35 UTC)
+- **Sandbox** (https://practice-lab-sandbox.pages.dev, Cloudflare Pages): redeployed 4 December (20:52 UTC) from
+  `fa59b15`, preview `d0dd99fa.practice-lab-sandbox.pages.dev` (the fretboard highway). Before that, 20:35 UTC
   from `e0c6e12`, preview `8e879399.practice-lab-sandbox.pages.dev` (adds `<lab-tab>`). The looper can list audio inputs,
   record MIDI into a layer, and add an audio file. That tree still has backing styles extras,
   `lab.export`, markers, `lab.takes` and `lab.looper`.
@@ -266,6 +269,9 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
   `guitar-tab-riff-trainer`. Both pages borrow an existing picture (`socialImage`); painted ones are wanted.
 - Checked: typecheck, 753 unit and 120 Worker tests, `notation.spec.ts` and `templates.spec.ts` (92 passed; "the
   sing-back check" failed once under four workers and passed 6 of 6 alone). Nobody has played along or listened.
+- **Deployed** (the person asked) from a clean worktree of `fa59b15`: sandbox, site, then Worker `f93f0bbd`. Live
+  `/deploy-meta.json` reads `fa59b15`; both new pages return 200 and run (the riff trainer's notes fall live).
+  Not pushed to GitHub.
 
 ### 4 December 2026 · Bryan / Mac, T3 (browser DAW research)
 
