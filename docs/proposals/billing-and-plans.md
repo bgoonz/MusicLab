@@ -2,18 +2,27 @@
 
 Proposals for what people pay for and how. Shipped so far: the credit ledger, credit packs through
 Stripe Checkout with tax, paid AI on credit with a hold, automatic refunds of unused credit, the paid
-TURN relay for live lessons, and Settings › Plan & billing. Payments are in test mode and switched off
-for everyone except staff.
+TURN relay for live lessons, and Settings › Plan & billing. **Payments have been live for everyone since
+2 December**; listed pack prices include applicable tax since 3 December (`f82dc53`, deployed; the
+invoice PDF and refund for that change weren't verified in Stripe's sandbox).
 
 Sources: [competition and monetization](../plans/competition-and-monetization.md) (M),
 [credits](../features/credits.md) (CR), [session handoff](../session-handoff.md) (H),
 [pending work](../plans/pending-work-branches.md) (D, decisions). Status: **Open** unless marked.
 
-## Going live (H, open task 6)
+## After going live (H, open tasks)
 
-The person's steps, in order: Stripe identity document (payouts paused), Stripe Tax live activation and
-registrations, the OpenRouter key limit and auto top-up, the management key, then the live
-`STRIPE_SECRET_KEY` and webhook secret, `BILLING_LIVE = "true"`, and one real $5 purchase and refund.
+Done 2 December: the live Stripe account, Stripe Tax with a New Jersey registration, App Check, live keys
+and webhook, `BILLING_LIVE = "true"`, and one real $5 purchase with its automatic refund.
+
+Still open, all the person's:
+
+- Watch the first real purchases (payments, webhook deliveries, `refund_requests`, `credit_shortfalls`).
+- Confirm OpenRouter auto top-up is on, and create the `OPENROUTER_MANAGEMENT_KEY` secret.
+- Renew or raise the paid OpenRouter key before it expires on **31 May 2027** ($300 total limit;
+  [details](../features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026)).
+- File New Jersey sales tax returns each quarter, even with no sales.
+- The TURN relay secrets, without which the paid relay isn't available.
 
 ## Plans (M)
 

@@ -3,8 +3,8 @@
 Proposals for what passes between a tool and the app around it: saved data, settings, results,
 progress, files the musician takes away, and signals the app uses. Today a tool has `lab.save` /
 `lab.load` (100 KB of private JSON), `lab.settings` (presets from routines), `lab.result` (this
-session's report), `lab.review` (recent misses), and `lab.announce`. It has no network and can't
-download files.
+session's report), `lab.review` (what's due for review), and `lab.announce`. It has no network, and
+since 3 December can hand the musician a file only through the confirmed `lab.export`.
 
 Sources: [practice tools survey](../ideation/reports/Music%20practice%20tools%20survey.md) (S),
 [SDK expansion](../ideation/sdk-expansion.md) (X),
@@ -16,7 +16,7 @@ Status: **Open** unless marked.
 ### 1. Saving and exporting files (9 surveyed tools)
 
 Groove Scribe exports MIDI and PDF, Hookpad exports MIDI, audio and stems, iReal Pro and Guitar Pro
-export charts and audio, Andante exports its practice log. The sandbox can't hand a file to the
+export charts and audio, Andante exports its practice log. When this was proposed, the sandbox couldn't hand a file to the
 musician.
 
 - **Proposal:** `await lab.export({ name, type, data })` for a small set of types (MIDI, MusicXML,
@@ -25,9 +25,10 @@ musician.
   `lab.notation.toMidi(...)` and an offline render of a clock passage to WAV so tools have
   something to export. Printing (worksheets, staff paper) goes through the same path as PDF.
 - **Layer:** host plus SDK.
-- **Status: built** (task 27, 3 December): `lab.export` with the `"export"` permission and the app's
-  own "Save …?" dialog, `lab.notation.toMidi`, `lab.render.wav`; Groove Pads saves MIDI and audio.
-  PDF and printing are not built.
+- **Status: shipped** (task 27, 3 December, `1400052`, deployed in `7196b9b`; saving on a real phone and
+  in Firefox unverified): `lab.export` with the `"export"` permission and the app's own "Save …?" dialog,
+  `lab.notation.toMidi`, `lab.render.wav`; Groove Pads saves MIDI and audio. **Still open:** PDF and
+  printing.
 
 ### 2. Sharing a tool's state by link (Groove Scribe, Note Rush, iReal Pro charts)
 
@@ -52,14 +53,14 @@ today, and saved data is private to each tool.
 ### 4. Spaced repetition on top of `lab.review` (an opening)
 
 No surveyed ear-training or theory app claims spaced repetition: they use levels, stars and weak-area
-lists. `lab.review` returns recent misses, most missed first.
+lists. When this was proposed, `lab.review` returned recent misses, most missed first.
 
 - **Proposal:** let `lab.review` return items with a due date and box (Leitner), and accept
   `lab.result({ correctItems: [...] })` so items move up a box when answered correctly. Quizzes then
   get real spaced repetition with no extra tool code.
 - **Layer:** host plus SDK.
-- **Status: built** (task 29, 3 December): boxes worked out from the session history
-  (`services/review.ts`), `lab.review.items`, `lab.result({ correctItems })`; Interval Ear and the
+- **Status: shipped** (task 29, 3 December, `0aef79f`, deployed in `7196b9b`): boxes worked out from the
+  session history (`services/review.ts`), `lab.review.items`, `lab.result({ correctItems })`; Interval Ear and the
   Spaced-Repetition Quiz report `correctItems`.
 
 ### 5. Leaderboards and scores between people (20 tools share something between users)
@@ -72,7 +73,7 @@ and accounts, so it belongs to the host and the community, not tools. A seeded e
 
 - **Session results** (X11): **shipped** (`lab.result`).
 - **Configurable tool presets** (X12): **shipped** (`lab.settings`, manifest `settings`).
-- **Tell the app when practice starts** (A, fix 6): **shipped 3 December**. The SDK sends
+- **Tell the app when practice starts** (A, fix 6): **shipped 3 December** (`d139444`, first deployed in `3d6c85a`). The SDK sends
   `{ type: "activity", source: "clock" | "sound", active }` when `lab.clock` starts or stops (a stop after
   a 0.75 s grace) and at most once a second when `lab.sound` plays. The host adds what it already knows:
   the mic or MIDI it listens to and the media or video player. A routine drill shows "Ready" and waits;

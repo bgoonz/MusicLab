@@ -25,7 +25,7 @@ Accompanist apps listen and speed up or slow down with the soloist. The clock ca
 
 ### 2. Richer backing styles (iReal Pro, Band-in-a-Box)
 
-**Shipped (SDK, 3 December; not deployed, and nobody has listened to the new grooves yet):** grooves
+**Shipped (SDK, 3 December; the first set deployed in `7b035f1`, the rest, `5fc03fa`, in `a2f6250`; nobody has listened to the new grooves, comping or bass):** grooves
 `hip-hop`, `samba`, `reggae`, `train`, `shuffle`, `afro 6/8`, `waltz`, then `gospel`, `12/8 blues`,
 `motown`, `disco`, `cha-cha`, `jazz waltz`; comping `skank`, `bossa`, `shuffle`, `waltz`, then
 `gospel`, `12/8 blues`, `offbeats`, `cha-cha`, `jazz waltz`; ghost notes (`g`) in rhythm grids; 19
@@ -35,7 +35,7 @@ sections, repeats and endings, played by `lab.band({ chart })`, with per-section
 the chord's scale and chromatic steps, approaching the next chord from a half step or its fifth.
 Still open: guitar-style comping voicings, fills and endings, and more of iReal Pro's ~50 styles.
 
-`lab.band` covers six grooves and a few comping rhythms. iReal Pro has about 50 styles, with walking
+When this was proposed, `lab.band` covered six grooves and a few comping rhythms. iReal Pro has about 50 styles, with walking
 bass, piano and guitar comping and style changes per section.
 
 - **Proposal:** more `lab.patterns.grooves` and comping (waltz, 12/8 blues, shuffle, samba, reggae,
@@ -82,6 +82,6 @@ Drummers and players in loud rooms feel or see the beat.
 - **Backing tracks with independent parts** (X2): **shipped** (`lab.parts`, `lab.band`).
 - **Reusable musical patterns** (X6): **shipped** (`lab.patterns`).
 - **Tempo maps with a practice-speed multiplier** (X, Aria): **shipped** (`setTempoMap`, `speed`).
-- **Meter changes inside an excerpt:** **shipped** (3 December, SDK): tempo-map marks take a `meter`,
+- **Meter changes inside an excerpt:** **shipped** (3 December, SDK, deployed in `a2f6250`): tempo-map marks take a `meter`,
   and every beat and bar callback, range, count-in and `lab.band` follows it; `lab.excerpt.tempoMap()`
   carries the excerpt's changes.

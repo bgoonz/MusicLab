@@ -65,11 +65,12 @@ Singers want their own voice in their headphones, sometimes with reverb.
 
 **Shipped 3 December:** `lab.tuning` and tuning options on `lab.score.pitch`/`cents` and
 `<lab-tuner>` (reference, equal/just/Pythagorean or 12 offsets, key, transpose, letter/solfège/movable
-do). **Built 3 December, not deployed** (branch `claude/tuner-leftovers-a84df4`): the pitch-history strip
-(`<lab-tuner history>`, used by Tuner & Long Tones) and `lab.tuning.set(options)`, which `lab.mic`
-readings, pitch traces and `<lab-tuner>` follow; unset, everything stays A440 equal. Nothing open.
+do). Those were deployed in `7b035f1`. **Also shipped 3 December** (`e5e5693`, deployed in `8f13bbb`): the
+pitch-history strip (`<lab-tuner history>`, used by Tuner & Long Tones) and `lab.tuning.set(options)`,
+which `lab.mic` readings, pitch traces and `<lab-tuner>` follow; unset, everything stays A440 equal.
+Nothing open to build; the strip hasn't been checked on the live site or a phone.
 
-`<lab-tuner>` takes a target note and tolerance only.
+Original proposal, from when `<lab-tuner>` took a target note and tolerance only:
 
 - **Proposal:** add `reference` (A4 in Hz, 400–499, default 440, also on `lab.score.pitch` and
   `lab.mic` note naming), `temperament` (equal, just in a key, Pythagorean, or a 12-value cent-offset
@@ -79,8 +80,8 @@ readings, pitch traces and `<lab-tuner>` follow; unset, everything stays A440 eq
 
 ### 6. Vibrato, stability and pitch-trace helpers (singing and long-tone apps)
 
-**Shipped 3 December:** `lab.analysis.pitchTrace`, `stability`, `vibrato`, `range`. **Built 3
-December, not deployed:** the `<lab-pitch-trace>` component (`live` follows the microphone, or a tool
+**Shipped 3 December:** `lab.analysis.pitchTrace`, `stability`, `vibrato`, `range` (deployed in
+`7b035f1`), then (`e4db215`, deployed in `81e8de8`, unverified with a real voice) the `<lab-pitch-trace>` component (`live` follows the microphone, or a tool
 passes readings to `add()`/`show()`; target notes with a shaded tolerance band; the line breaks at
 gaps and turns green on a target; a screen-reader label with the note and cents).
 

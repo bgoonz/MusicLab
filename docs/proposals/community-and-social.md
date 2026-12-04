@@ -2,9 +2,9 @@
 
 Proposals for publishing and finding tools, musician profiles, posts, and anything shared between
 people. Shipped so far: publishing a tool version, the community catalog with search, categories,
-instrument and level filters and 10-point ratings, reporting and takedown, an AI publish-time check,
-profiles at `/u/:username` with a 30-day username cooldown, posts with comments and ratings, and
-Discover.
+instrument and level filters and 10-point ratings, reporting and takedown, and an advisory AI
+publish-time check. Built but hidden behind the `profiles` flag: profiles at `/u/:username` with a
+30-day username cooldown, posts with comments and ratings, and Discover.
 
 Sources: [custom tool ideas](../ideation/custom-tool-ideas.md) (C), [roadmap](../roadmap.md) (R),
 [practice tools survey](../ideation/reports/Music%20practice%20tools%20survey.md) (S),
@@ -38,8 +38,9 @@ Sources: [custom tool ideas](../ideation/custom-tool-ideas.md) (C), [roadmap](..
   decay. Waiting for traffic (decision 5).
 - **Pre-rendered profile and post pages** with `Person` and `BlogPosting` structured data (R15).
 - **Practice-plan blocks in posts** (R15): a block readers can open as a drill or copy into a routine.
-- **Security fixes before profiles are shown widely** (R21): check the parent post is public on
-  comments and likes, and take author names from the profile. Profiles are hidden until this is fixed.
+- **Security fixes before profiles are shown widely** (R21): take author names from the profile. (The
+  repository's rules already require a published parent post for new comments and likes.) Profiles stay
+  hidden until this is fixed.
   See [security and privacy](security-and-privacy.md).
 
 ## Shared practice

@@ -30,8 +30,9 @@ private teacher is the proposed first paying customer (M), and these are the Tea
 
 ## Checking work
 
-- **Completion codes** (C, R14): **shipped** as Worker-signed codes capped at real elapsed time
-  (decision 8). Still open: describe them as a signed time report everywhere (security hardening, R21).
+- **Completion codes** (C, R14): **built and merged** as Worker-signed codes capped at real elapsed time
+  (decision 8). They need the `PRACTICE_CODE_SECRET` Worker secret; whether it's set isn't recorded, so
+  they're unverified live ([setup](../plans/pending-work-branches.md#setup-these-need-by-hand)). Still open: describe them as a signed time report everywhere (security hardening, R21).
 - **Configured drill links** (C): **shipped** (sharing one drill from the share panel).
 
 ## Live lessons

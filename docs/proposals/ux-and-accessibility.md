@@ -21,7 +21,7 @@ Fixes 1, 2 and 4 are in [Workshop and AI generation](workshop-and-ai-generation.
 - **Ask for the mic and calibrate only when it matters** (A, fix 8): **built 3 December**: the
   calibration tip shows only in timing tools, once the mic opens, under the tool; while the browser asks
   for the microphone (and only if it wasn't already allowed), the app says why above the tool
-  (`MIC_PURPOSE` in `sandbox/ToolFrame.tsx`). The purpose line isn't deployed yet.
+  (`MIC_PURPOSE` in `sandbox/ToolFrame.tsx`; `5b5d7e7`, deployed in `d7b9909`).
 - **Escape closes the OpenRouter key guide** (H): **shipped 3 December**: a signed-out Build now opens the
   "Build your first tool" sign-in card, which Escape, ✕ and a click outside close.
 
@@ -50,3 +50,5 @@ checklist).
 
 - **Embedded product demo on About** (R18): **shipped** as a live Interval Ear Trainer (decision 2).
 - **A first-visit path** (R, `feature/guided-experience`): **shipped** as Guides and page tips.
+- **Ask about this page** (a chat behind each "?", paid with credits): built and deployed, switched off
+  behind the `help` flag. Open items are in the [page help plan](../plans/page-help-chat.md).

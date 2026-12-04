@@ -3,7 +3,7 @@
 Proposals for recordings, videos and the musician's own takes. Today `lab.video` shows YouTube,
 TikTok, Facebook and Instagram videos with passage looping where the site allows it, and `lab.media`
 plays the musician's own audio or video in a host player with pitch-kept speed, transpose, a low, mid
-or high band focus, one A–B loop, a gap, a speed trainer, mirroring and waveform peaks. The host's
+or high band focus, one A–B loop, markers and named loops, a gap, a speed trainer, mirroring and waveform peaks. The host's
 hidden `/audio` page (roadmap phase 16) already records takes and saves named sections, but tools
 can't use either yet.
 
@@ -38,12 +38,12 @@ back. This is also X10 and C11, and phase 16's host page already does it.
 
 ### 2. Markers and named loops (Transcribe!, Amazing Slow Downer; Apple report bet 3)
 
-`lab.media` has one A–B loop. Slow-downer users mark the intro, verse and solo and jump between them.
+When this was proposed, `lab.media` had one A–B loop only. Slow-downer users mark the intro, verse and solo and jump between them.
 
 - **Proposal:** `lab.media.markers` (`[{ id, time, name }]`), `addMarker`, `removeMarker`,
   `loopBetween(markerA, markerB)`, and named sections that are saved **with the recording**, as phase
   16 decided, so they follow it into any tool. The same for `lab.video` (saved per video).
-- **Built 3 December (`ec388cc`, not deployed):** `markers`, `addMarker`, `removeMarker`, `renameMarker`,
+- **Shipped 3 December** (`ec388cc`, deployed in `a2f6250`; real video embeds and phones unverified): `markers`, `addMarker`, `removeMarker`, `renameMarker`,
   `loopBetween(a, b?)` and `set({ markers })` on both. Saved on the device: a file by its name, size and
   length, a video by its site and id. The app's media panel shows them on the waveform and the video panel
   lists them, with add, jump and loop buttons. Transcribe by Ear uses them for its phrases. **Still open:**
@@ -68,9 +68,9 @@ Simply Sing scroll lyrics karaoke-style.
   lanes of timed items (`{ time, end?, text }`) with a playhead, click-to-seek and editing (tap to
   place a chord at the current time). Data comes from the musician (typed in, or tapped while
   listening) and is saved by the tool. No detection needed.
-- **Built 3 December, not deployed:** `<lab-lanes source="media" | "video" | "clock">` with named lanes,
+- **Shipped 3 December** (`815636c`, deployed in `f63e6ab`): `<lab-lanes source="media" | "video" | "clock">` with named lanes,
   a playhead, tap to seek, `place()` to tap items in at the current time, and keyboard editing (move,
-  delete) with a `change` event. **Word-by-word highlighting built 3 December (task 31), not deployed:** a
+  delete) with a `change` event. **Word-by-word highlighting shipped 3 December** (task 31, `b154e99`, deployed in `a2f6250`; unverified with a real song): a
   lyric item can carry `words: [{ time, text }]`; the word being sung is lit and those sung are bold, by
   class only (no per-word announcement; the line is the item's label), with no transition under reduced
   motion. Moving a line moves its words, and `.lanes` returns them for saving.
