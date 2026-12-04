@@ -106,4 +106,9 @@ describe("page help's hidden pages", () => {
     const { UNFINISHED } = await import("./features");
     expect([...HELP_HIDDEN_PATHS].sort()).toEqual(Object.values(UNFINISHED).flat().sort());
   });
+
+  it("lists every unfinished feature as a flag the admin page can toggle", async () => {
+    const { FEATURE_FLAGS, UNFINISHED } = await import("./features");
+    expect(FEATURE_FLAGS.map((flag) => flag.name).sort()).toEqual(Object.keys(UNFINISHED).sort());
+  });
 });

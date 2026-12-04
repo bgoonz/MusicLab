@@ -19,6 +19,16 @@ export const UNFINISHED = {
 
 export type UnfinishedFeature = keyof typeof UNFINISHED;
 
+/**
+ * The flags the admin page lists. Each one is a key of `UNFINISHED`; the page turns it on for
+ * everyone with a checkbox, and a browser can preview it alone with `practice-lab:features`.
+ */
+export const FEATURE_FLAGS = [
+  { name: "profiles", summary: "Public profiles, Discover, and posts." },
+  { name: "audio", summary: "Your audio. Leave this off until a saved audio library exists." },
+  { name: "help", summary: "The ? chat on each page, paid with credits." },
+] as const satisfies readonly { name: UnfinishedFeature; summary: string }[];
+
 const PREVIEW_KEY = "practice-lab:features";
 
 function previewed(name: string): boolean {

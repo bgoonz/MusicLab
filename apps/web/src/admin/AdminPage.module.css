@@ -8,6 +8,10 @@
 .user-detail td { background: var(--surface-2); }
 .admin-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .admin-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.flag-list li { align-items: flex-start; }
+.flag-label { display: flex; align-items: flex-start; gap: 10px; min-width: 0; flex: 1; cursor: pointer; }
+.flag-label input { margin-top: 2px; flex: none; }
+.flag-copy { display: grid; gap: 2px; min-width: 0; }
 .admin-links { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; }
 .quiet-danger { background: transparent; border-color: var(--line); color: var(--bad); }
 .quiet-danger:hover { border-color: var(--bad); }
