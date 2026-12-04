@@ -26,12 +26,12 @@ Keep it short: replace stale lines instead of adding to them, and trim log entri
 
 ## Current state
 
-_Last updated: 3 December 2026._
+_Last updated: 4 December 2026._
 
 - **Free AI is capped at $10/month** (owner's money, decided 2 December) on its own OpenRouter key ("MusicLab",
   $15/month limit); paid AI runs on a separate key (`OPENROUTER_PAID_KEY`). ⚠️ the paid key "MusicLabPaidAutoTopUp" (`OPENROUTER_PAID_KEY`) has a **$300 total** limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
-- **Git:** work happens on `main`, pushed to GitHub on 3 December up to `cc7ec96`; **`main` is ahead of GitHub** (everything since, including what's deployed). Push only when the person asks.
+- **Git:** work happens on `main`, GitHub `origin/main` is at `83ead6a` (checked 4 December); **`main` is ahead of GitHub** (everything since, including what's deployed). Push only when the person asks.
 - **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from `f82dc53` on 3 December
   (all of group G: backing styles, media markers, file export with `lab.export`, spaced repetition, staff spelling,
   karaoke lanes, page help leftovers behind the `help` flag; the report-only CSP; tax-inclusive pack prices).
@@ -63,7 +63,7 @@ _Last updated: 3 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- T3 delegated work (4 December, running in isolated worktrees): Claude Sonnet 5.5 — planning/proposal status reconciliation; Codex GPT-6.2 Astra — mobile-performance follow-through and its plan. Cursor completion-code copy finished on `t3/completion-code-copy` (`6a4b082`), awaiting integration. Coordinator collects results here; no pushes or deploys.
+- T3 delegated work (4 December, running in isolated worktrees): Codex GPT-6.2 Astra — mobile-performance follow-through and its plan. Cursor completion-code copy finished on `t3/completion-code-copy` (`6a4b082`), awaiting integration. Claude planning reconciliation finished on `t3/reconcile-planning-status` (`66a1634`, `41cdd40`), awaiting integration. Coordinator collects results here; no pushes or deploys.
 
 
 ## Open tasks
@@ -105,8 +105,8 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
     open. Still to check: Google sign-in completing on a real iPhone (Safari) and Android phone (the browser
     pane blocks popups it didn't see a person click, and has no iOS profile), paid AI, publishing; Lighthouse
     (PageSpeed's shared API quota was used up). The popup-blocked message uses plain words
-    (`app/sign-in-error.ts`). The homepage font and deferred Firestore follow-up is verified locally.
-    After it ships, recheck the live PageSpeed and mobile audio results and the full first-visit JS budget.
+    (`app/sign-in-error.ts`). The homepage font and deferred Firestore follow-up (`a38dfcc`) shipped in `a2f6250`.
+    Recheck the live PageSpeed and mobile audio results and the full first-visit JS budget.
 13. **Mobile apps (planned, nothing built):** the person decides the open questions in the
     [mobile app plan](plans/mobile-app.md#decisions-to-make) (Capacitor or React Native, individual or company
     accounts, purchases at launch, age rating), installs Xcode and Android Studio, opens the Apple and Google
@@ -175,6 +175,11 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 4 December 2026 · T3 coordinator, planning delegate result
+
+- Claude finished planning reconciliation: `66a1634`, `41cdd40` on `t3/reconcile-planning-status`, 21 docs, no code. Not merged, pushed or deployed. Links/anchors and cited commit ancestry checked; no app tests needed.
+- Confirmed all 33 autonomous tasks are implemented and merged; remaining product, owner and device-validation work separated. Corrected origin/main and mobile follow-up release status here. Codex mobile work still pending.
 
 ### 4 December 2026 · T3 coordinator, first delegate result
 
