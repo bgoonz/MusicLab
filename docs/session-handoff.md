@@ -219,6 +219,18 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 
 ## Log
 
+### 4 December 2026 · Bryan / Mac, desktop app (deploy mistake, undone)
+
+- Asked to "deploy anything that is done", this session deployed the Worker and the site from an old
+  release branch (`b75907e`) over the newer live `8260f99` without re-checking main. Live was behind for
+  about 20:24–20:28 UTC. Undone: Worker rolled back to `7ad7b76e` (100%), sandbox and site redeployed
+  from `8260f99` (sandbox serves the same bundle as before; `/deploy-meta.json` says `8260f99`).
+  Checked `/`, `/videos`, `/about` and a practice page return 200. Nothing new from this session is live;
+  the backing-styles extras were already in `8260f99`.
+- Rule this taught: right before any deploy, fetch main, read Current state and the live
+  `/deploy-meta.json`, and never deploy a commit older than what is live.
+- `claude/backing-styles-c44f29` and `claude/release-dec4` are obsolete and can be deleted.
+
 ### 4 December 2026 · Bryan / Mac, desktop app (tab and key signatures)
 
 - **`<lab-tab>`**: guitar or bass tab without a staff, drawn as its own SVG. Takes `3@6` (fret on a
