@@ -86,9 +86,9 @@ function LessonDetail({ lessonId }: { lessonId: string }) {
    * Apply a change to the lesson and save it. Changes run one at a time, each on top of the latest
    * saved lesson, so a check-off made while "Redo with AI" is running isn't lost.
    */
-  function persist(change: (current: LessonRecord) => LessonRecord): Promise<LessonRecord | null> {
+  function persist(change: (current: LessonRecord) => LessonRecord, { optimistic = true } = {}): Promise<LessonRecord | null> {
     setError("");
-    setLesson((current) => (current ? change(current) : current)); // show it right away
+    if (optimistic) setLesson((current) => (current ? change(current) : current));
     pending.current += 1;
     const run = queue.current.then(async () => {
       try {
@@ -316,7 +316,7 @@ function LessonDetail({ lessonId }: { lessonId: string }) {
       </section>
 
       {!editing && <LessonVideos attached={lesson.videos ?? []} onChange={async (change) =>
-        Boolean(await persist((current) => ({ ...current, videos: change(current.videos ?? []) })))} />}
+        Boolean(await persist((current) => ({ ...current, videos: change(current.videos ?? []) }), { optimistic: false }))} />}
 
       {lesson.transcript && lesson.transcript !== lesson.notes && (
         <details className={c("lesson-section transcript")}>
