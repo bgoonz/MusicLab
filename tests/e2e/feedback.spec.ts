@@ -30,4 +30,22 @@ test("feedback can be sent again and again, and each message is also filed as an
   expect(emailed).toMatchObject([{ message: "First idea", email: "me@example.com" }, { message: "Second idea", email: "me@example.com" }]);
   // The issue copy never carries the email.
   for (const body of filed) expect(JSON.stringify(body)).not.toContain("me@example.com");
+  await expect(page.getByTestId("feedback-issue")).toBeVisible();
+});
+
+test("a GitHub issue is filed even when the email service refuses", async ({ page }) => {
+  await page.route("https://formspree.io/**", (route) => route.fulfill({ status: 422, json: { errors: [{ message: "over quota" }] } }));
+  await page.route("**/feedback", async (route) => {
+    if (route.request().method() !== "POST" || route.request().url().startsWith(APP_ORIGIN)) return route.fallback();
+    await route.fulfill({ json: { ok: true, issue: 42 } });
+  });
+  await page.goto("/feedback");
+  const message = page.getByTestId("feedback-message");
+  test.skip(!(await message.isVisible().catch(() => false)), "No Formspree form configured for this build");
+
+  await message.fill("Please track this");
+  await page.getByTestId("feedback-send").click();
+  await expect(page.getByTestId("feedback-issue")).toContainText("GitHub issue #42");
+  await expect(page.getByTestId("feedback-issue")).toContainText("over quota");
+  await expect(page.getByTestId("feedback-sent")).toHaveCount(0);
 });
