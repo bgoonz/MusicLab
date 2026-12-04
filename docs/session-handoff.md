@@ -65,6 +65,7 @@ _Last updated: 4 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- **Bryan / Mac, Codex desktop (YouTube release)**: Firebase Hosting and Firestore rules for issue #15 from isolated release branch `codex/release-youtube-library`.
 - **Bryan / Mac, desktop app (live-lessons fix)**, branch `claude/live-lessons-fix-5dcfd8`: why `/live` calls fail on the live site; `apps/web/src/live/`, `services/live.ts`, possibly `firestore.rules`/`firebase.json`, new `e2e/live*.spec.ts`. Open task 1.
 - **Bryan / Mac, desktop app (take recording)**, branch `claude/take-recording-d2fb0f`: `lab.takes` and a `"record"` permission (proposal 1 in `proposals/sdk-media-and-recording.md`). New files `protocol/src/takes.ts`, `sdk/src/takes.ts`, `web/src/sandbox/Takes*.tsx`, `services/tool-takes.ts`; small additions to `controller.ts`, `ToolFrame.tsx`, `protocol/src/messages.ts`, `manifest.ts`, `PermissionBadges.tsx`, `ToolIntro.tsx`, `sandbox/src/run.ts`; templates `rhythm-reading`, `sing-back`.
 
