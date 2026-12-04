@@ -35,11 +35,14 @@ _Last updated: 4 December 2026._
   limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
 - **Git:** work happens on `main`. GitHub `origin/main` includes `9487fde` (architecture chapters and the
-  change log starting closed). **`main` is ahead of GitHub** by `0c61c44` (Options button), `af22f58` (workshop layout), `c818437`
-  (the AI options deploy note) and `0dd7875` (AI options). The site is running `0c61c44`. Push only when the person asks.
-- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` read **`0c61c44`** on
-  4 December (19:42 UTC). Options matches the buttons beside it. It also includes `af22f58` (workshop layout), `0dd7875` (AI options), `9487fde`
-  (the admin change log starts closed), `3b9bde8` (YouTube stills),
+  change log starting closed) and has diverged: local is ahead by `afa9d55` (template pictures) plus the
+  earlier unpushed deploys (`0c61c44`, `af22f58`, `0dd7875`), and behind by `e6a8f4b` (ImgBot image optimize,
+  merge of #14). That ImgBot commit edits the old title-card pngs, which `afa9d55` replaced, so it was not
+  merged. The site is running `afa9d55`. Push only when the person asks.
+- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` read **`afa9d55`** on
+  4 December (19:50 UTC). Template cards and practice pages show the practice-desk pictures, and each
+  practice page’s share image is that jpg. It also includes `0c61c44` (Options button), `af22f58` (workshop
+  layout), `0dd7875` (AI options), `9487fde` (the admin change log starts closed), `3b9bde8` (YouTube stills),
   `46d5c7f` (a tool build can include up to three pasted pictures), `2312287` (exported tools), and
   `3332e55` (calendar menu).
 - **Worker** (`practice-lab-free`, Cloudflare): version **`7ad7b76e-6f04-49c5-a3f4-033bc246f0b7`**, deployed
@@ -78,6 +81,9 @@ _Who is changing what right now. One line per session; remove yours when you've 
   Abort and start button cancels that run and starts the one just asked for (worker slot, workshop,
   lesson cleanup, planner). An earlier copy of the Worker slot edits is in git stash
   `abort-and-start during architecture deploy`, set aside so the architecture deploy did not ship it.
+- Bryan / Mac, Cursor (version dropdown): the workshop version menu should start at the tool card's
+  left edge and grow across the free space, stopping before the status and buttons
+  (`WorkshopPage.module.css`, `WorkshopPage.tsx`).
 
 ## Open tasks
 
@@ -218,8 +224,10 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
   templates card and on the practice page. Search markup points at the jpg (`og:image`, Twitter card,
   `ImageObject`). The old title-card pngs for those pages are removed. `social/home.png` stays.
 - Checked locally at 1100 and 390 px: 35 cards, every image returns 200, no sideways scroll, the
-  practice image sits under the title. Deploying the site from this commit. Google shows the new
-  pictures after it recrawls. Not pushed.
+  practice image sits under the title.
+- **Deployed the site** from `afa9d55`. Live `/deploy-meta.json` reads **`afa9d55`** (19:50 UTC). Worker
+  unchanged. Not pushed. Checked live: the metronome page includes the jpg, `og:image` and `ImageObject`;
+  `/templates` includes 35 jpgs; the image URL returns 200. Google shows them after it recrawls.
 
 ### 4 December 2026 · Bryan / Mac, T3 (options button)
 
