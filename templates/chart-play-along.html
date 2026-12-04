@@ -6,7 +6,7 @@
   "title": "Chord Chart Play-Along",
   "description": "Paste a chord chart with bars, sections, repeats and endings, and a band plays it with a walking bass. Drop out the bass or the chords to play that part yourself.",
   "category": "Play-along",
-  "instructions": "Write the chart the way musicians do: bars between |, two chords in a bar to split it, / to hold a chord, % to repeat a bar, [A] for a section, |: :| for repeats with 1. and 2. endings. Pick a groove and press play. Turn off the part you play (bass or chords) and follow the highlighted bar. Practice speed plays it slower (50% to 100%) without changing the written tempo.",
+  "instructions": "Write the chart the way musicians do: bars between |, two chords in a bar to split it, / to hold a chord, % to repeat a bar, [A] for a section ([B: bossa] to change the style there), |: :| for repeats with 1. and 2. endings, 3/4 at the start of a bar to change the meter. Pick a groove and press play. Turn off the part you play (bass or chords) and follow the highlighted bar. Practice speed plays it slower (50% to 100%) without changing the written tempo.",
   "settings": [
     { "key": "chart", "label": "Chord chart", "type": "text", "default": "[A] |: Dm7 | G7 | Cmaj7 | A7 :| [B] Fmaj7 | Bb7 | Em7 A7 | Dm7 G7 |", "maxLength": 200, "help": "Bars between |, e.g. | Dm7 | G7 | Cmaj7 / / A7 |" },
     { "key": "bpm", "label": "Tempo", "type": "number", "default": 120, "min": 40, "max": 280, "unit": "BPM" },
@@ -76,6 +76,9 @@
           <option value="[A] |: Bb G7 | Cm7 F7 | Dm7 G7 | Cm7 F7 | 1. Fm7 Bb7 | Eb Ebm6 | Dm7 G7 | Cm7 F7 :| 2. Fm7 Bb7 | Eb Ebm6 | Cm7 F7 | Bb |">Rhythm changes, A sections</option>
           <option value="Em7b5 | A7 | Dm7 | % | Gm7 | C7 | Fmaj7 | E7 |">Minor ii–V into Dm</option>
           <option value="Dm7 | G7 | Cmaj7 | Fmaj7 | Bm7b5 | E7 | Am7 | % |">Cycle of fifths waltz (3/4)</option>
+          <option value="[A: bossa] | Cmaj7 | A7 | Dm7 | G7 | [B: medium swing] | Em7 | A7 | Dm7 | G7 |">Bossa A section, swing bridge</option>
+          <option value="[Verse: gospel] | C | F | C | G7 | [Chorus: slow blues] | F7 | % | C7 | G7 |">Gospel verse, slow blues chorus</option>
+          <option value="| Cmaj7 | Am7 | 3/4 Dm7 | G7 | 4/4 Cmaj7 | % |">Changing meter: fours and threes</option>
         </select>
       </label>
       <label><span class="lab-label">Groove</span>
@@ -135,14 +138,17 @@
       $("error").textContent = error.message.replace(/^chart: /, "Can't read the chart: ");
       return;
     }
+    // Time signatures in the chart (| 3/4 Dm7 |) go to the clock, so bars and the band follow them.
+    lab.clock.setTempoMap(chart.meterMap.length ? chart.meterMap : null);
     band.set({ chart });
     $("grid").replaceChildren(...chart.bars.map((bar) => {
       const cell = document.createElement("div");
       cell.className = "cell";
-      if (bar.section) {
+      if (bar.section || bar.meter) {
         const tag = document.createElement("span");
         tag.className = "section";
-        tag.textContent = bar.section;
+        const style = bar.style ? ` · ${bar.style.style ?? bar.style.groove ?? ""}` : "";
+        tag.textContent = [bar.section ? `${bar.section}${style}` : "", bar.meter ? `${bar.meter.beats}/${bar.meter.unit}` : ""].filter(Boolean).join(" ");
         cell.append(tag);
       }
       for (const chord of bar.chords) {
@@ -215,10 +221,12 @@
     const now = chart.chordAt(bar, beat);
     // The next different chord, looking ahead up to two bars.
     let upcoming = "";
-    for (let b = 0; b <= 2 * chart.beatsPerBar && !upcoming; b++) {
-      const total = bar * chart.beatsPerBar + beat + b;
-      const symbol = chart.chordAt(Math.floor(total / chart.beatsPerBar), total % chart.beatsPerBar);
-      if (symbol !== now) upcoming = symbol || "N.C.";
+    // Bars can change meter (| 3/4 … |), so step through each bar's own beats.
+    for (let b = bar, at = beat; b <= bar + 2 && !upcoming; b++, at = 0) {
+      for (; at < chart.meterAt(b).beats && !upcoming; at++) {
+        const symbol = chart.chordAt(b, at);
+        if (symbol !== now) upcoming = symbol || "N.C.";
+      }
     }
     const section = [...chart.sections].reverse().find((s) => s.bar <= index);
     ui(() => {

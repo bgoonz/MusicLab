@@ -183,6 +183,22 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
 
+### 4 December 2026 · Bryan / Mac, desktop app (backing-styles extras)
+
+- Branch **`claude/backing-styles-extras`** off `main`, **not merged, pushed or deployed**. Ports what the duplicate
+  task 26 branch (`claude/backing-styles-c44f29`, `f491f7f`, don't merge that one) had beyond `main`: styles written in
+  charts (`[B: bossa]`, `[B: medium swing, comping=pulse]`; every `[B]` plays it; the tool's `sections` win;
+  `lab.patterns.readStyle`), chart time signatures (`| 3/4 C |`, `chart.meterAt`, `chart.meterMap` for
+  `setTempoMap`), `bass: "two-beat"` (now used by the `bossa`, `country` and new `train` styles), a `country` groove
+  and comping, `funk` comping (the `funk` style uses it), and a part turned off on the band staying off in every
+  section. Templates: Improv Jam Tracks gets a Feel menu; Chord Chart Play-Along shows section styles and meters
+  and has three new examples. SDK only.
+- **Changes for existing tools:** the `bossa` style's bass is now root–fifth instead of roots; the `country`
+  style is now the country two-beat (the old train feel is the `train` style).
+- Checks: typecheck, 625 unit, 96 Worker, templates Playwright 76/78 on 5333/5334 with the 2 failures (rhythm
+  reading, chord-change minute) passing on rerun. **Not listened to:** country, funk comping, two-beat bass,
+  and the new chart play-along examples (bossa A / swing bridge, gospel / slow blues, changing meter).
+
 ### 4 December 2026 · Bryan / Mac, Codex desktop (YouTube library)
 
 - Implemented issue #15 in the accompanying commit. More → YouTube library saves links with a title and category. From a saved lesson, attach a video from the library. The lesson keeps its own title and link if the library entry is edited or removed. Included in device-to-account moves, export, restore and account deletion.

@@ -658,6 +658,14 @@ test("the chart play-along reads sections and repeats, walks the bass, and lets 
   await frame.locator("#speed").selectOption("70");
   await expect(frame.locator("#speed-info")).toHaveText("Playing at 140 BPM (70% of 200)");
   expect(await sandbox.evaluate("[lab.clock.bpm, lab.clock.speed]")).toEqual([200, 0.7]);
+  // A section can name its style; a part the player took stays off in it.
+  await frame.locator("#chart").fill("[A: bossa] | C | [B: medium swing] | F |");
+  await expect(frame.locator("#grid .cell")).toHaveText(["A · bossaC", "B · medium swingF"]);
+  expect(await sandbox.evaluate("[band.styleAt(0).groove, band.styleAt(1).groove, band.styleAt(1).bass]")).toEqual(["bossa", "swing", false]);
+  // A time signature in the chart goes to the clock (the waltz groove made bar 1 three beats).
+  await frame.locator("#chart").fill("| C | 4/4 F | G |");
+  await expect(frame.locator("#grid .cell")).toHaveText(["C", "4/4F", "G"]);
+  expect(await sandbox.evaluate("[lab.clock.meterAt(0).beats, lab.clock.meterAt(1).beats, lab.clock.meterAt(2).beats]")).toEqual([3, 4, 4]);
 });
 
 test("long tones over a drone map how sharp or flat each note sits, named for the instrument", async ({ page }) => {
@@ -822,6 +830,11 @@ test("the jam tracks move through the keys on the bar and show each key's scale"
   // The whole jam is one chord list: two bars of i7–IV7 in each key, spelled in that key.
   expect(await sandbox.evaluate("band.options.chords.slice(0, 6)")).toEqual(["Cm7", "F7", "Fm7", "Bb7", "Bbm7", "Eb7"]);
   expect(await sandbox.evaluate("band.options.chords.length")).toBe(24);
+  // A feel from lab.patterns.styles replaces the vamp's own groove, comping and bass.
+  await frame.locator("#feel").selectOption("gospel");
+  expect(await sandbox.evaluate("[band.options.groove, band.options.comping, band.options.bass]")).toEqual(["gospel", "gospel", "roots"]);
+  await frame.locator("#feel").selectOption("vamp");
+  expect(await sandbox.evaluate("[band.options.groove, band.options.comping]")).toEqual(["funk", "pulse"]);
   await expect(frame.locator("lab-keyboard .lab-key.active")).not.toHaveCount(0);
   expect(await frame.locator("lab-keyboard .lab-key.hint").count()).toBeGreaterThanOrEqual(7);
   await frame.locator("lab-tempo input[type=range]").fill("240");
