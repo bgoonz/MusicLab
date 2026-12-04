@@ -3,6 +3,7 @@ import { loadTemplate } from "../library/templates";
 import type { LessonRecord } from "./lessons";
 import type { OwnedRecord } from "./records";
 import type { ToolRepository } from "./tools";
+import type { VideoResources } from "./youtube-library";
 
 /**
  * Routines (Today's Practice): an ordered list of drills, each a tool opened with saved settings
@@ -25,7 +26,7 @@ export interface Drill {
   review?: boolean;
 }
 
-export interface RoutineRecord extends OwnedRecord {
+export interface RoutineRecord extends OwnedRecord, VideoResources {
   title: string;
   drills: Drill[];
   /** The lesson this routine was made from, if any. */
@@ -100,7 +101,11 @@ export function routineFromLesson(ownerId: string, lesson: LessonRecord): Routin
     const source: DrillSource | null = item.toolId ? { kind: "tool", id: item.toolId } : item.template ? { kind: "template", file: item.template } : null;
     return source ? [newDrill(source, item.title, item.minutes ?? 5, null, [item.title, item.details].filter(Boolean).join(". ").slice(0, 300))] : [];
   });
-  return newRoutine(ownerId, `Practice: ${lesson.title}`.slice(0, 120), drills.slice(0, MAX_DRILLS), lesson.id);
+  return {
+    ...newRoutine(ownerId, `Practice: ${lesson.title}`.slice(0, 120), drills.slice(0, MAX_DRILLS), lesson.id),
+    ...(lesson.videos && { videos: lesson.videos }),
+    ...(lesson.playlistIds && { playlistIds: lesson.playlistIds }),
+  };
 }
 
 /** How many recent sessions of a drill's tool to look at when picking what to review. */

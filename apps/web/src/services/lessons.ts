@@ -1,6 +1,6 @@
 import { LESSON_LIMITS, type GenerateUsage, type LessonDigest } from "@practice-lab/protocol";
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
-import type { LessonVideo } from "./youtube-library";
+import type { VideoResources } from "./youtube-library";
 
 /**
  * Lessons the user saved: what they pasted (a transcript or notes), the cleaned-up notes and a
@@ -22,7 +22,7 @@ export interface PlanItem {
   done: boolean;
 }
 
-export interface LessonRecord {
+export interface LessonRecord extends VideoResources {
   id: string;
   ownerId: string;
   title: string;
@@ -35,8 +35,6 @@ export interface LessonRecord {
   /** What the user pasted, kept so the notes can be redone. */
   transcript: string;
   plan: PlanItem[];
-  /** YouTube links saved with the lesson. Older lessons may omit this field. */
-  videos?: LessonVideo[];
   /** Whether the notes were written by AI from the transcript. */
   cleaned: boolean;
   usage: GenerateUsage | null;

@@ -7,6 +7,7 @@ import {
   getDocs,
   orderBy,
   query,
+  runTransaction,
   serverTimestamp,
   setDoc,
   updateDoc,
@@ -16,11 +17,11 @@ import {
 import type { AppUser } from "./auth";
 import type { CalendarWeek } from "./calendar";
 import type { ExcerptRecord } from "./excerpts";
-import type { SavedVideo } from "./youtube-library";
+import type { SavedVideo, VideoPlaylist } from "./youtube-library";
 import type { RoutineRecord, SessionRecord } from "./routines";
 import type { Profile, ProfileRepository } from "./profiles";
 import { sortLessons, type LessonRecord, type LessonRepository } from "./lessons";
-import type { OwnedRecord, RecordRepository } from "./records";
+import type { EditableRecords, OwnedRecord } from "./records";
 import type { SettingsRepository } from "./user-settings";
 import type { ProgressRepository } from "./progress";
 import type { NewVersion, ToolRecord, ToolRepository, ToolVersionRecord } from "./tools";
@@ -195,7 +196,7 @@ export class FirestoreLessonRepository implements LessonRepository {
   }
 }
 
-export class FirestoreRecords<T extends OwnedRecord> implements RecordRepository<T> {
+export class FirestoreRecords<T extends OwnedRecord> implements EditableRecords<T> {
   constructor(private readonly db: Firestore, private readonly uid: string, private readonly name: string) {}
 
   #collection() {
@@ -215,6 +216,21 @@ export class FirestoreRecords<T extends OwnedRecord> implements RecordRepository
     const saved = { ...record, ownerId: this.uid, updatedAt: Date.now() };
     await setDoc(doc(this.#collection(), record.id), saved);
     return saved;
+  }
+
+  async update(id: string, change: (record: T) => T) {
+    const ref = doc(this.#collection(), id);
+    return runTransaction(this.db, async (tx) => {
+      const snapshot = await tx.get(ref);
+      if (!snapshot.exists()) throw new Error("This item is no longer available.");
+      const saved = { ...change(snapshot.data() as T), id, ownerId: this.uid, updatedAt: Date.now() };
+      tx.set(ref, saved);
+      return saved;
+    });
+  }
+
+  async patch(id: string, fields: Partial<Omit<T, keyof OwnedRecord>>) {
+    await updateDoc(doc(this.#collection(), id), { ...fields, updatedAt: Date.now() });
   }
 
   async remove(id: string) {
@@ -292,6 +308,7 @@ export function createAccountStorage(db: Firestore) {
         calendar: new FirestoreRecords<CalendarWeek>(db, uid, "calendar"),
         excerpts: new FirestoreRecords<ExcerptRecord>(db, uid, "excerpts"),
         videos: new FirestoreRecords<SavedVideo>(db, uid, "videos"),
+        playlists: new FirestoreRecords<VideoPlaylist>(db, uid, "playlists"),
         settings: new FirestoreSettingsRepository(db, uid),
       };
     },

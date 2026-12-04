@@ -21,20 +21,23 @@ function playerUrl(video: Video, theme: "light" | "dark") {
  * from the tool go to the player page; its state comes back through `onState`. Markers stay here,
  * saved on this device per video, and are added to the state the tool hears.
  */
-export function VideoPanel({ video, theme, commands, onState, onClose }: {
+export function VideoPanel({ video, theme, commands, onState, onClose, loadImmediately = false }: {
   video: Video;
   theme: "light" | "dark";
   /** Commands from the tool, newest last; each is applied once. */
-  commands: { id: number; command: VideoControl }[];
-  onState: (state: VideoState) => void;
+  commands: readonly { id: number; command: VideoControl }[];
+  onState?: (state: VideoState) => void;
   onClose: () => void;
+  /** True when the musician has just chosen to open a saved video. */
+  loadImmediately?: boolean;
 }) {
   const name = VIDEO_PROVIDER_NAMES[video.source.provider];
   const portrait = video.source.provider !== "youtube" && video.source.provider !== "facebook";
-  const [player, setPlayer] = useState<string | null>(null);
+  const [player, setPlayer] = useState<string | null>(() => loadImmediately ? playerUrl(video, theme) : null);
   const [size, setSize] = useState(50);
   const frame = useRef<HTMLIFrameElement>(null);
   const applied = useRef(0);
+  const requestedPlay = useRef(false);
   const can = VIDEO_CAPABILITIES[video.source.provider];
   const markerKey = videoMarkerKey(video.source);
   const [markers, setMarkers] = useState<readonly Marker[]>(() => loadMarkers(markerKey));
@@ -47,7 +50,7 @@ export function VideoPanel({ video, theme, commands, onState, onClose }: {
   });
   const marks = useRef(markers);
   marks.current = markers;
-  const tell = () => latest.current({ ...playback.current, markers: [...marks.current] });
+  const tell = () => latest.current?.({ ...playback.current, markers: [...marks.current] });
 
   function changeMarkers(next: readonly Marker[]) {
     setMarkers(next);
@@ -65,11 +68,15 @@ export function VideoPanel({ video, theme, commands, onState, onClose }: {
       if (parsed.success && parsed.data.state.provider === video.source.provider) {
         playback.current = parsed.data.state;
         tell();
+        if (loadImmediately && parsed.data.state.loaded && !requestedPlay.current) {
+          requestedPlay.current = true;
+          send({ action: "play" });
+        }
       }
     }
     window.addEventListener("message", listen);
     return () => window.removeEventListener("message", listen);
-  }, [player, video.source.provider]);
+  }, [player, video.source.provider, loadImmediately]);
 
   const send = (command: { action: "hello" } | VideoPlayerControl) =>
     frame.current?.contentWindow?.postMessage({ type: "lab-video-command", command }, SANDBOX_ORIGIN);
@@ -132,7 +139,7 @@ export function VideoPanel({ video, theme, commands, onState, onClose }: {
               onChange={(event) => setSize(event.currentTarget.valueAsNumber)} />
           </label>
         )}
-        <button type="button" onClick={onClose}>Dismiss video</button>
+        <button type="button" autoFocus={loadImmediately} onClick={onClose}>Dismiss video</button>
       </div>
       {player && (
         <iframe

@@ -61,7 +61,7 @@ export function LibraryPage() {
     // Signed in: tools still on this device from guest use can be moved into the account.
     if (!user.isGuest) {
       let active = true;
-      void Promise.all([device.tools.list(), device.lessons.list(), device.routines.list(), device.videos.list()])
+      void Promise.all([device.tools.list(), device.lessons.list(), device.routines.list(), device.videos.list(), device.playlists.list()])
         .then((lists) => { if (active) setDeviceCount(lists.reduce((count, list) => count + list.length, 0)); });
       return () => { active = false; };
     }
@@ -78,6 +78,10 @@ export function LibraryPage() {
       const remember = () => localStorage.setItem(key, JSON.stringify(Object.fromEntries(renamed)));
       await moveDeviceTools(device, { tools, progress: services.progress }, (done, total) => { remember(); setMoving(`Moving tool ${done} of ${total}…`); }, renamed);
       remember();
+      for (const playlist of await device.playlists.list()) {
+        if (!(await services.playlists.get(playlist.id))) await services.playlists.save(playlist);
+        await device.playlists.remove(playlist.id);
+      }
       await moveDeviceLessons(device.lessons, services.lessons, renamed);
       const follow = (source: DrillSource): DrillSource => (source.kind === "tool" && renamed.has(source.id) ? { kind: "tool", id: renamed.get(source.id)! } : source);
       await moveRecords(device.routines, services.routines, (r) => ({ ...r, drills: r.drills.map((d) => ({ ...d, source: follow(d.source) })) }));

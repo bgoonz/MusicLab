@@ -1,0 +1,16 @@
+.section, .form, .video-list, .playlist-body { display: grid; gap: 12px; min-width: 0; }
+.section { padding-top: 8px; }
+.section h2, .playlist-head h3 { margin: 0; font-size: 18px; overflow-wrap: anywhere; }
+.playlist-head h3 { font-size: 16px; }
+.video-list { padding: 0; margin: 0; list-style: none; }
+.card { display: grid; gap: 12px; min-width: 0; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.video-link { text-align: left; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 12px; }
+.form label, .picker label { display: grid; gap: 4px; min-width: 0; font-size: 13px; font-weight: 500; }
+.form input, .form select, .picker select { width: 100%; min-width: 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: inherit; font: inherit; font-size: 16px; }
+.picker { align-items: end; }
+.picker label { flex: 1 1 220px; }
+.practice-player { width: min(850px, calc(100% - 24px)); max-height: 92dvh; padding: clamp(12px, 3vw, 24px); overflow: auto; border: 1px solid var(--line); border-radius: 16px; color: var(--ink); background: var(--surface); }
+.practice-player h2 { margin: 0 0 8px; overflow-wrap: anywhere; }
+.practice-player > :global(.row) { margin-top: 12px; }
+.practice-player::backdrop { background: rgb(0 0 0 / .65); }

@@ -11,14 +11,22 @@ import { classes } from "../app/classes";
 import styles from "./RoutinePage.module.css";
 import { SharePanel } from "./SharePanel";
 import { useConfirm } from "../app/ConfirmDialog";
+import { VideoResources } from "../videos/VideoResources";
+import { hasVideoResources } from "../services/youtube-library";
 
 const c = classes(styles);
 
 /** Edit a routine: its drills, their minutes, goals and preset settings. Changes save as you go. */
 export function RoutinePage() {
+  const { routineId } = useParams();
+  const { user } = useServices();
+  if (!routineId) return null;
+  return <RoutineDetail key={`${user.id}:${routineId}`} routineId={routineId} />;
+}
+
+function RoutineDetail({ routineId }: { routineId: string }) {
   const { confirm, dialog } = useConfirm();
   usePageMeta("Routine | Practice Lab", "Edit a practice routine.", { index: false });
-  const { routineId } = useParams();
   const { routines, tools } = useServices();
   const navigate = useNavigate();
   const [routine, setRoutine] = useState<RoutineRecord | null | undefined>(undefined);
@@ -27,9 +35,10 @@ export function RoutinePage() {
   const [saveState, setSaveState] = useState<"saved" | "saving" | "error">("saved");
   const timer = useRef<number | null>(null);
   const latest = useRef<RoutineRecord | null>(null);
+  const writes = useRef(Promise.resolve());
 
   useEffect(() => {
-    if (routineId) void routines.get(routineId).then(setRoutine);
+    void routines.get(routineId).then(setRoutine);
     void tools.list().then(setMyTools);
   }, [routineId, routines, tools]);
 
@@ -47,15 +56,19 @@ export function RoutinePage() {
   async function flush() {
     if (timer.current) window.clearTimeout(timer.current);
     timer.current = null;
-    if (!latest.current) return;
+    if (!latest.current) return writes.current;
     const toSave = latest.current;
     latest.current = null;
-    try {
-      await routines.save(toSave);
-      setSaveState("saved");
-    } catch {
-      setSaveState("error");
-    }
+    const write = writes.current.then(async () => {
+      try {
+        await routines.patch(toSave.id, { title: toSave.title, drills: toSave.drills });
+        if (writes.current === write && !latest.current) setSaveState("saved");
+      } catch {
+        if (writes.current === write && !latest.current) setSaveState("error");
+      }
+    });
+    writes.current = write;
+    return write;
   }
   useEffect(() => () => { void flush(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -89,6 +102,7 @@ export function RoutinePage() {
   async function remove() {
     if (!routine || !(await confirm({ title: `Delete the routine "${routine.title}"?`, body: <p>Your practice history stays.</p>, action: "Delete routine" }))) return;
     latest.current = null;
+    await flush();
     await routines.remove(routine.id);
     navigate("/calendar");
   }
@@ -117,7 +131,7 @@ export function RoutinePage() {
           </p>
         </div>
         <div className={c("row")}>
-          <button type="button" className={c("primary")} data-testid="play-routine" disabled={!routine.drills.length}
+          <button type="button" className={c("primary")} data-testid="play-routine" disabled={!routine.drills.length && !hasVideoResources(routine)}
             onClick={() => void flush().then(() => navigate(`/routines/${routine.id}/play`))}>
             Start
           </button>
@@ -185,6 +199,11 @@ export function RoutinePage() {
           )}
         </select>
       </label>
+      <VideoResources resources={routine} kind="routine" onChange={async (change) => {
+        const saved = await routines.update(routine.id, (current) => ({ ...current, ...change(current) }));
+        setRoutine((current) => current && ({ ...current, videos: saved.videos, playlistIds: saved.playlistIds }));
+        return true;
+      }} />
     </main>
   );
 }

@@ -18,7 +18,13 @@ export interface RecordRepository<T extends OwnedRecord> {
   remove(id: string): Promise<void>;
 }
 
-export class IndexedDbRecords<T extends OwnedRecord> implements RecordRepository<T> {
+export interface EditableRecords<T extends OwnedRecord> extends RecordRepository<T> {
+  /** Apply a change to the current record. A deleted record stays deleted. */
+  update(id: string, change: (record: T) => T): Promise<T>;
+  patch(id: string, fields: Partial<Omit<T, keyof OwnedRecord>>): Promise<void>;
+}
+
+export class IndexedDbRecords<T extends OwnedRecord> implements EditableRecords<T> {
   #db: Promise<IDBPDatabase>;
 
   constructor(private readonly ownerId: string, private readonly store: string, name = `practice-lab-${store}`) {
@@ -42,6 +48,20 @@ export class IndexedDbRecords<T extends OwnedRecord> implements RecordRepository
     const saved = { ...record, ownerId: this.ownerId, updatedAt: Date.now() };
     await (await this.#db).put(this.store, saved);
     return saved;
+  }
+
+  async update(id: string, change: (record: T) => T) {
+    const tx = (await this.#db).transaction(this.store, "readwrite");
+    const current = (await tx.store.get(id)) as T | undefined;
+    if (!current || current.ownerId !== this.ownerId) throw new Error("This item is no longer available.");
+    const saved = { ...change(current), id, ownerId: this.ownerId, updatedAt: Date.now() };
+    await tx.store.put(saved);
+    await tx.done;
+    return saved;
+  }
+
+  async patch(id: string, fields: Partial<Omit<T, keyof OwnedRecord>>) {
+    await this.update(id, (record) => ({ ...record, ...fields }));
   }
 
   async remove(id: string) {

@@ -6,6 +6,7 @@ import { newRoutine, starterRoutine, totalMinutes, type RoutineRecord, type Sess
 import { classes } from "../app/classes";
 import styles from "./RoutinesSection.module.css";
 import { ROUTINE_TYPE } from "../calendar/drag";
+import { hasVideoResources } from "../services/youtube-library";
 
 const c = classes(styles);
 
@@ -99,23 +100,26 @@ export function RoutinesSection({ refreshKey = 0, draggable = false, starter = t
         </div>
       ) : (
         <div className={c("cards")} data-testid="routines">
-          {list.map((routine) => (
-            <div key={routine.id} className={c(`card routine-card${draggable ? " draggable" : ""}`)} data-testid="routine-card" draggable={draggable}
-              title={draggable ? `Drag "${routine.title}" onto a day to plan it` : undefined}
-              onDragStart={(event) => { event.dataTransfer.setData(ROUTINE_TYPE, routine.id); event.dataTransfer.effectAllowed = "copy"; }}>
-              <span className={c("card-category")}>{totalMinutes(routine)} min · {routine.drills.length} {routine.drills.length === 1 ? "drill" : "drills"}</span>
-              <strong>{routine.title}</strong>
-              <span className={c("card-description")}>{routine.drills.map((d) => d.title).join(" → ") || "No drills yet"}</span>
-              <span className={c("card-meta")}>{routine.lastPracticedAt ? `Practiced ${timeAgo(routine.lastPracticedAt)}` : "Not practiced yet"}</span>
-              <div className={c("row")}>
-                <Link to={`/routines/${routine.id}/play`} className={c(`button primary${routine.drills.length ? "" : " disabled"}`)} aria-disabled={!routine.drills.length}
-                  onClick={(event) => { if (!routine.drills.length) event.preventDefault(); }}>
-                  Start
-                </Link>
-                <Link to={`/routines/${routine.id}`} className={c("button")}>Edit</Link>
+          {list.map((routine) => {
+            const canStart = routine.drills.length > 0 || hasVideoResources(routine);
+            return (
+              <div key={routine.id} className={c(`card routine-card${draggable ? " draggable" : ""}`)} data-testid="routine-card" draggable={draggable}
+                title={draggable ? `Drag "${routine.title}" onto a day to plan it` : undefined}
+                onDragStart={(event) => { event.dataTransfer.setData(ROUTINE_TYPE, routine.id); event.dataTransfer.effectAllowed = "copy"; }}>
+                <span className={c("card-category")}>{totalMinutes(routine)} min · {routine.drills.length} {routine.drills.length === 1 ? "drill" : "drills"}</span>
+                <strong>{routine.title}</strong>
+                <span className={c("card-description")}>{routine.drills.map((d) => d.title).join(" → ") || (canStart ? "YouTube practice" : "No drills yet")}</span>
+                <span className={c("card-meta")}>{routine.lastPracticedAt ? `Practiced ${timeAgo(routine.lastPracticedAt)}` : "Not practiced yet"}</span>
+                <div className={c("row")}>
+                  <Link to={`/routines/${routine.id}/play`} className={c(`button primary${canStart ? "" : " disabled"}`)} aria-disabled={!canStart}
+                    onClick={(event) => { if (!canStart) event.preventDefault(); }}>
+                    Start
+                  </Link>
+                  <Link to={`/routines/${routine.id}`} className={c("button")}>Edit</Link>
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 

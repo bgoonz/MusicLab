@@ -7,7 +7,7 @@ import { applyDigest, newPlanItemId, type LessonRecord, type PlanItem } from "..
 import { routineFromLesson } from "../services/routines";
 import { formatLessonDate } from "./LessonsPage";
 import { Notes } from "./Notes";
-import { LessonVideos } from "./LessonVideos";
+import { VideoResources } from "../videos/VideoResources";
 import { CleanupStatus, useLessonCleanup } from "./useCleanup";
 import { usePageMeta } from "../app/page-meta";
 import { AiUsage } from "../app/free-ai";
@@ -315,8 +315,8 @@ function LessonDetail({ lessonId }: { lessonId: string }) {
         )}
       </section>
 
-      {!editing && <LessonVideos attached={lesson.videos ?? []} onChange={async (change) =>
-        Boolean(await persist((current) => ({ ...current, videos: change(current.videos ?? []) }), { optimistic: false }))} />}
+      {!editing && <VideoResources resources={lesson} kind="lesson" onChange={async (change) =>
+        Boolean(await persist((current) => ({ ...current, ...change(current) }), { optimistic: false }))} />}
 
       {lesson.transcript && lesson.transcript !== lesson.notes && (
         <details className={c("lesson-section transcript")}>

@@ -7,11 +7,11 @@ import { afterStartup } from "../services/after-startup";
 import type { createAccountStorage } from "../services/firestore";
 import { connectFirebase, firebaseConfig, startGoogleAnalytics } from "../services/firebase";
 import { IndexedDbLessonRepository, type LessonRepository } from "../services/lessons";
-import { IndexedDbRecords, type RecordRepository } from "../services/records";
+import { IndexedDbRecords, type EditableRecords, type RecordRepository } from "../services/records";
 import type { RoutineRecord, SessionRecord } from "../services/routines";
 import type { CalendarWeek } from "../services/calendar";
 import type { ExcerptRecord } from "../services/excerpts";
-import type { SavedVideo } from "../services/youtube-library";
+import type { SavedVideo, VideoPlaylist } from "../services/youtube-library";
 import { LocalSettingsRepository, type SettingsRepository } from "../services/user-settings";
 import { LocalProgressRepository, type ProgressRepository } from "../services/progress";
 import { BrowserSecretStore, type SecretStore } from "../services/secrets";
@@ -29,13 +29,14 @@ export interface Services {
   tools: ToolRepository;
   progress: ProgressRepository;
   lessons: LessonRepository;
-  routines: RecordRepository<RoutineRecord>;
+  routines: EditableRecords<RoutineRecord>;
   sessions: RecordRepository<SessionRecord>;
   /** The practice calendar, one record per week. */
   calendar: RecordRepository<CalendarWeek>;
   /** Passages of music the musician imported (MusicXML), for tools that use them. */
   excerpts: RecordRepository<ExcerptRecord>;
   videos: RecordRepository<SavedVideo>;
+  playlists: EditableRecords<VideoPlaylist>;
   settings: SettingsRepository;
   /** Published tools and ratings, shared with everyone (or on this device without accounts). */
   community: CommunityRepository;
@@ -52,11 +53,12 @@ export interface Services {
     tools: ToolRepository;
     progress: ProgressRepository;
     lessons: LessonRepository;
-    routines: RecordRepository<RoutineRecord>;
+    routines: EditableRecords<RoutineRecord>;
     sessions: RecordRepository<SessionRecord>;
     calendar: RecordRepository<CalendarWeek>;
     excerpts: RecordRepository<ExcerptRecord>;
     videos: RecordRepository<SavedVideo>;
+    playlists: EditableRecords<VideoPlaylist>;
     settings: SettingsRepository;
   };
 }
@@ -153,11 +155,12 @@ export function ServicesProvider({ platform, children }: { platform: Platform; c
       tools: new IndexedDbToolRepository(guest.id) as ToolRepository,
       progress: new LocalProgressRepository() as ProgressRepository,
       lessons: new IndexedDbLessonRepository(guest.id) as LessonRepository,
-      routines: new IndexedDbRecords<RoutineRecord>(guest.id, "routines") as RecordRepository<RoutineRecord>,
+      routines: new IndexedDbRecords<RoutineRecord>(guest.id, "routines"),
       sessions: new IndexedDbRecords<SessionRecord>(guest.id, "sessions") as RecordRepository<SessionRecord>,
       calendar: new IndexedDbRecords<CalendarWeek>(guest.id, "calendar") as RecordRepository<CalendarWeek>,
       excerpts: new IndexedDbRecords<ExcerptRecord>(guest.id, "excerpts") as RecordRepository<ExcerptRecord>,
       videos: new IndexedDbRecords<SavedVideo>(guest.id, "videos"),
+      playlists: new IndexedDbRecords<VideoPlaylist>(guest.id, "playlists"),
       settings: new LocalSettingsRepository() as SettingsRepository,
     };
   }, []);
