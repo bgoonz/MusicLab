@@ -115,6 +115,8 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
     developer accounts and finds 12+ Android testers. Then the plan's spike, before any app code.
 14. **GitHub feedback:** [issue #15](https://github.com/bgoonz/MusicLab/issues/15) is live. Issue #12
     (the $5 pack charging $5.33) is the tax-inclusive price already live since `f82dc53`; the GitHub issue is still open.
+15. **Backing styles extras** (`claude/backing-styles-extras`, `9acaf1c`): listen (see its log entry), then merge
+    and deploy (sandbox, Worker, app). `claude/backing-styles-c44f29` is superseded; delete it.
 
 ## Decisions and gotchas
 
@@ -180,6 +182,31 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 4 December 2026 · Bryan / Mac, desktop app (backing-styles extras, checkpoint)
+
+- **`claude/backing-styles-extras` (`9acaf1c`)**, built on `main` at `a1da826`: **not merged, pushed or deployed.**
+  On top of task 26 (already on `main` via `5fc03fa`) it adds: styles written in charts (`[B: bossa]`,
+  `[B: medium swing, comping=pulse]`; every `[B]` plays it; the tool's `sections` win; `lab.patterns.readStyle`);
+  chart time signatures (`| 3/4 C |`, `chart.meterAt`, `chart.meterMap` for `lab.clock.setTempoMap`);
+  `bass: "two-beat"` (root, then the fifth below), now used by the `bossa`, `country` and new `train` styles; a
+  `country` groove and comping and `funk` comping (the `funk` style uses it); and a part turned off on the band
+  (comping `"off"`, `bass: false`) staying off in every section. Templates: Improv Jam Tracks gets a Feel menu;
+  Chord Chart Play-Along shows section styles and meters, sends `chart.meterMap` to the clock, and has three new
+  examples. SDK, templates and docs only. Changes for existing tools: `bossa` bass is now root–fifth, and `country`
+  is the new two-beat (the old train feel is the `train` style).
+- **`claude/backing-styles-c44f29` (`f491f7f`) is superseded:** a duplicate task 26 written before the resume
+  session's version was merged. Don't merge it; it can be deleted.
+- Checks on `9acaf1c`: typecheck, 625 unit, 96 Worker; templates Playwright 76/78 on ports 5333/5334. The 2
+  failures (rhythm reading's one-take mode, chord-change minute) were load flakes that passed when rerun alone.
+- **Not listened to.** Listen to: the country groove and comping, funk comping, the two-beat bass under bossa,
+  Jam Tracks' Feel menu, and Chart Play-Along's new examples (bossa A section into a swing bridge, with the crash;
+  gospel verse into a slow-blues chorus; "Changing meter": does the 3/4 bar land right).
+- In progress when written: the person asked to deploy everything finished. Release branch
+  **`claude/release-dec4`** (`b75907e`) = `main` at `dc8a1b3` + `9acaf1c` + the live social-links commit
+  `dbd0978` (live since Codex's release but never on `main`, so a deploy from plain `main` would remove it). Typecheck,
+  625 unit and 96 Worker pass; full Playwright running. If this entry isn't followed by a deploy entry, nothing was
+  deployed from it.
 
 ### 4 December 2026 · Bryan / Mac, desktop app (Claude coordinator, stopping: account out of usage)
 
