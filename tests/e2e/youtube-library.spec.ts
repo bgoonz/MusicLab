@@ -17,14 +17,18 @@ test("save and categorize YouTube videos, then attach them to a lesson", async (
 
   await add.getByLabel("YouTube link").fill("https://tiktok.com/video/123456789");
   await add.getByLabel("Title").fill("Barre chords");
+  await expect(add.locator("img")).toHaveCount(0);
   await add.getByRole("button", { name: "Save video" }).click();
   await expect(add.getByRole("alert")).toHaveText("Paste a valid YouTube video link.");
   await add.getByLabel("YouTube link").fill("https://youtu.be/M7lc1UVf-VE?t=10");
+  await expect(add.locator("img")).toHaveAttribute("src", "https://i.ytimg.com/vi/M7lc1UVf-VE/mqdefault.jpg");
   await add.getByLabel("Category (optional)").fill("Guitar");
   await add.getByRole("button", { name: "Save video" }).click();
   const guitar = saved.getByRole("listitem").filter({ hasText: "Barre chords" });
   const watchUrl = "https://www.youtube.com/watch?v=M7lc1UVf-VE";
+  const still = "https://i.ytimg.com/vi/M7lc1UVf-VE/mqdefault.jpg";
   await expect(guitar.getByRole("button", { name: "Barre chords" })).toBeVisible();
+  await expect(guitar.locator("img")).toHaveAttribute("src", still);
   await guitar.getByRole("button", { name: "Barre chords" }).click();
   await expect(page.getByRole("dialog", { name: "Barre chords" }).getByRole("link", { name: "Watch on YouTube" })).toHaveAttribute("href", watchUrl);
   await page.getByRole("button", { name: "Dismiss video" }).click();

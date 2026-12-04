@@ -6,6 +6,7 @@ import {
   type SavedVideo, type VideoPlaylist, type VideoReference, type VideoResources as Resources,
 } from "../services/youtube-library";
 import { SavedVideoPicker, VideoLinkForm } from "./VideoForms";
+import { VideoThumbnail } from "./VideoThumbnail";
 import { YouTubePlayer, type VideoQueue } from "./YouTubePlayer";
 import styles from "./VideoResources.module.css";
 
@@ -151,7 +152,10 @@ export function VideoResources({ resources, kind, onChange }: {
       {attached.length > 0 && <ul className={styles["video-list"]} aria-label="Individual videos">
         {attached.map((entry, index) => <li className={styles.card} key={entry.videoId}>
           <div className="row wrap spread">
-            <button type="button" className={`link ${styles["video-link"]}`} onClick={() => setQueue({ videos: attached, index })} data-help-private>{entry.title}</button>
+            <button type="button" className={`link ${styles["video-link"]} ${styles["with-thumb"]}`} onClick={() => setQueue({ videos: attached, index })} data-help-private>
+              <VideoThumbnail videoId={entry.videoId} compact />
+              <span>{entry.title}</span>
+            </button>
             {onChange && <button type="button" disabled={busy} onClick={() => void run(
               () => save((current) => ({ ...current, videos: (current.videos ?? []).filter((video) => video.videoId !== entry.videoId) })),
               `Video removed from the ${kind}.`,
@@ -186,7 +190,10 @@ export function PlaylistTracks({ playlist, onPlay }: { playlist: VideoPlaylist; 
     <div><button type="button" onClick={() => play(0)}>Play playlist</button></div>
     <ol aria-label="Playlist videos">
       {playlist.videos.map((entry, index) => <li key={entry.videoId}>
-        <button type="button" className={`link ${styles["video-link"]}`} onClick={() => play(index)} data-help-private>{entry.title}</button>
+        <button type="button" className={`link ${styles["video-link"]} ${styles["with-thumb"]}`} onClick={() => play(index)} data-help-private>
+          <VideoThumbnail videoId={entry.videoId} compact />
+          <span>{entry.title}</span>
+        </button>
       </li>)}
     </ol>
   </div>;

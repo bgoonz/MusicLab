@@ -5,6 +5,8 @@
 .video-list { padding: 0; margin: 0; list-style: none; }
 .card { display: grid; gap: 12px; min-width: 0; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
 .video-link { text-align: left; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+button.with-thumb { display: inline-flex; align-items: center; gap: 10px; max-width: 100%; text-decoration: none; }
+button.with-thumb span { text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
 .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 12px; }
 .form label, .picker label { display: grid; gap: 4px; min-width: 0; font-size: 13px; font-weight: 500; }
 .form input, .form select, .picker select { width: 100%; min-width: 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: inherit; font: inherit; font-size: 16px; }

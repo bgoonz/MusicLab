@@ -1,0 +1,10 @@
+.thumb, .compact {
+  display: block;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  flex: none;
+}
+.thumb { width: 120px; height: 68px; }
+.compact { width: 96px; height: 54px; }

@@ -32,6 +32,13 @@ export const hasVideoResources = ({ videos, playlistIds }: VideoResources) => Bo
 
 export const savedVideoId = (videoId: string) => `youtube-${videoId}`;
 export const youtubeWatchUrl = (videoId: string) => `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`;
+
+/** A still from YouTube's public image host. No lookup; only a bare video id is accepted. */
+export function youtubeThumbnailUrl(videoId: string): string | null {
+  if (youtubeVideoId(videoId) !== videoId) return null;
+  return `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`;
+}
+
 export const isPlaylistId = (value: unknown): value is string => typeof value === "string" && /^playlist-[0-9a-f]{32}$/.test(value);
 
 export function newVideoPlaylist(ownerId: string, title: string): VideoPlaylist {

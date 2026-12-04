@@ -7,6 +7,7 @@ import { usePageMeta } from "../app/page-meta";
 import { useServices } from "../app/services";
 import { savedVideoId, VIDEO_CATEGORY_MAX, VIDEO_TITLE_MAX, type SavedVideo } from "../services/youtube-library";
 import { PlaylistLibrary } from "../videos/PlaylistLibrary";
+import { VideoThumbnail } from "../videos/VideoThumbnail";
 import { YouTubePlayer, type VideoQueue } from "../videos/YouTubePlayer";
 import styles from "./YouTubeLibraryPage.module.css";
 
@@ -134,11 +135,14 @@ function YouTubeLibrary() {
                       {editing === video.id ? (
                         <VideoForm video={video} categoriesId={categoriesId} onSave={save} onCancel={() => setEditing(null)} />
                       ) : (
-                        <div className={c("row wrap spread")}>
-                          <div className={c("video-title")} data-help-private>
-                            <button type="button" className={c("link")} onClick={() => setQueue({ videos: [video], index: 0 })}>{video.title}</button>
-                            <p className={c("muted small")}>{video.category || "Uncategorized"}</p>
-                          </div>
+                        <div className={c("saved-row")}>
+                          <button type="button" className={c("video-open")} aria-label={video.title} onClick={() => setQueue({ videos: [video], index: 0 })}>
+                            <VideoThumbnail videoId={video.videoId} />
+                            <span className={c("video-copy")} data-help-private>
+                              <span className={c("video-name")}>{video.title}</span>
+                              <span className={c("muted small")}>{video.category || "Uncategorized"}</span>
+                            </span>
+                          </button>
                           <div className={c("row wrap")}>
                             <button type="button" disabled={deleting !== null} onClick={() => setEditing(video.id)}>Edit</button>
                             <button type="button" className={c("danger")} disabled={deleting !== null} onClick={() => void remove(video)}>Remove</button>
@@ -167,6 +171,7 @@ function VideoForm({ video, categoriesId, onSave, onCancel }: {
   const [category, setCategory] = useState(video?.category ?? "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const previewId = video?.videoId ?? youtubeVideoId(url);
 
   async function submit() {
     setError("");
@@ -189,6 +194,7 @@ function VideoForm({ video, categoriesId, onSave, onCancel }: {
   return (
     <form className={c("video-form")} onSubmit={(event) => { event.preventDefault(); void submit(); }}>
       {!video && <label><span>YouTube link</span><input value={url} onChange={(event) => setUrl(event.target.value)} required maxLength={2048} inputMode="url" disabled={saving} data-help-private /></label>}
+      {previewId && <VideoThumbnail videoId={previewId} />}
       <div className={c("video-fields")}>
         <label><span>Title</span><input value={title} onChange={(event) => setTitle(event.target.value)} required maxLength={VIDEO_TITLE_MAX} disabled={saving} data-help-private /></label>
         <label><span>Category (optional)</span><input value={category} onChange={(event) => setCategory(event.target.value)} list={categoriesId} maxLength={VIDEO_CATEGORY_MAX} disabled={saving} data-help-private /></label>

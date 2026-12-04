@@ -3,6 +3,7 @@ import { useConfirm } from "../app/ConfirmDialog";
 import { useServices } from "../app/services";
 import { appendVideo, isVideoPlaylist, newVideoPlaylist, PLAYLIST_VIDEO_MAX, VIDEO_TITLE_MAX, type SavedVideo, type VideoPlaylist, type VideoReference } from "../services/youtube-library";
 import { SavedVideoPicker, VideoLinkForm } from "./VideoForms";
+import { VideoThumbnail } from "./VideoThumbnail";
 import { PlaylistTracks } from "./VideoResources";
 import type { VideoQueue } from "./YouTubePlayer";
 import styles from "./VideoResources.module.css";
@@ -144,7 +145,10 @@ function PlaylistEditor({ playlist, savedVideos, busy, onChange, onPlay }: {
       <ol className={styles["video-list"]} aria-label="Playlist videos">
         {playlist.videos.map((entry, index) => <li key={entry.videoId}>
           <div className="row wrap spread">
-            <button type="button" className={`link ${styles["video-link"]}`} onClick={() => play(index)} data-help-private>{entry.title}</button>
+            <button type="button" className={`link ${styles["video-link"]} ${styles["with-thumb"]}`} onClick={() => play(index)} data-help-private>
+              <VideoThumbnail videoId={entry.videoId} compact />
+              <span>{entry.title}</span>
+            </button>
             <div className="row wrap">
               <button type="button" aria-label={`Move ${entry.title} up`} disabled={busy || index === 0} onClick={() => void move(entry.videoId, -1)}>↑</button>
               <button type="button" aria-label={`Move ${entry.title} down`} disabled={busy || index === playlist.videos.length - 1} onClick={() => void move(entry.videoId, 1)}>↓</button>
