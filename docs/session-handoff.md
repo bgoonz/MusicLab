@@ -33,12 +33,13 @@ _Last updated: 4 December 2026._
   on one counter. Paid AI runs on `OPENROUTER_PAID_KEY`. ⚠️ the paid key "MusicLabPaidAutoTopUp" has a **$300 total**
   limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
-- **Git:** work happens on `main`. GitHub `origin/main` includes the site deploy `8959ba7` (4 December).
+- **Git:** work happens on `main`. GitHub `origin/main` includes the site deploy `3332e55` (4 December).
   Push only when the person asks.
-- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` read **`8959ba7`** on
-  4 December (18:03 UTC). That commit is `main`. It includes the previous release `b0f26df` (YouTube playlists,
+- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` read **`3332e55`** on
+  4 December (18:10 UTC). It includes `8959ba7` (YouTube playlists,
   the visitor trial, the live-lessons recovery, takes, the looper, the $15 cap, and the admin chat), plus the
-  same-account lesson prompt, call full screen, and the Reddit Ads dashboard link. Playlist Firestore rules were
+  same-account lesson prompt, call full screen, the Reddit Ads dashboard link, and the calendar menu
+  stacking fix. Playlist Firestore rules were
   re-released earlier the same day and already matched.
 - **Worker** (`practice-lab-free`, Cloudflare): the release notes record version **`6d333b70`**, deployed
   4 December 17:23 UTC from `b0f26df` (staff `/free/admin/chat`, $15 caps). Before it `b7d91e3b` ($15 caps),
@@ -70,7 +71,9 @@ _Last updated: 4 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-None.
+- Bryan / Mac, Cline (docs only): reviewing the codebase and updating `docs/code-architecture/**`
+  (new chapters on authentication/authorization and integrated services; refreshing the SDK, data
+  model, worker and web-app chapters). No code or config changes.
 
 ## Open tasks
 
@@ -203,7 +206,7 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
   body its own layer, so the next day covered the menu. While a menu is open the day is lifted and not
   faded (`CalendarPage.module.css`).
 - Check: the calendar Playwright test that opens "More for 10-minute warm-up" confirms a point in the
-  menu hits the menu. It passed. App deploy follows. Worker and sandbox are unchanged.
+  menu hits the menu. It passed. **Deployed** the app from `3332e55` at 18:10 UTC. Worker and sandbox unchanged.
 
 ### 4 December 2026 · T3 coordinator, tool download stopped
 
