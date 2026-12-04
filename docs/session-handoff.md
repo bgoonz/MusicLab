@@ -64,7 +64,6 @@ _Last updated: 4 December 2026._
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
 - T3 delegated work (4 December, isolated worktrees, all three finished, awaiting integration): Cursor completion-code copy on `t3/completion-code-copy` (`6a4b082`); Claude planning reconciliation on `t3/reconcile-planning-status` (`66a1634`, `41cdd40`); Codex mobile-performance follow-through on `t3/mobile-first-visit-budget` (`516e431`, `288b309`). Coordinator collects results here; no pushes or deploys.
-- Codex (4 December, isolated worktree): a Share control on public pages. Coordinator assigns; no push or deploy.
 
 
 ## Open tasks
@@ -175,6 +174,8 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 - Payments, refunds and purchases on the live site happen only when the person clearly says so.
 
 ## Log
+
+- 4 December — Added Share beside the page tip for indexed pages in the isolated Share worktree. Typecheck, 613 unit tests and the 390 px Playwright visibility check passed. Awaiting integration and a real-phone share-sheet check. No deployment.
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
 
