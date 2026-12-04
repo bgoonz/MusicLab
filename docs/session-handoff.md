@@ -91,10 +91,6 @@ _Who is changing what right now. One line per session; remove yours when you've 
 - Bryan / Mac, T3 (looper input): the Looper Pedal asks for the microphone, lists audio inputs so a
   guitar can use an interface, and can record from MIDI or an audio file (`templates/looper.html`,
   `lab.looper`, `apps/web/src/sandbox/looper.ts`).
-- Bryan / Mac, T3 (your tools): the Library preview lists the five tools you use most, then the five
-  newest, and Show more opens `/tools` with every tool you've made (`LibraryPage.tsx`, `YourToolsPage.tsx`,
-  `shelf.ts`, `recent.ts`, `App.tsx`).
-
 ## Open tasks
 
 In rough order. Mark one as yours in **In flight** before starting it. Work a session can do without the

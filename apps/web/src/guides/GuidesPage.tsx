@@ -5,7 +5,7 @@ import { Icon } from "../app/icons";
 import { GoodToKnow, HowItFits } from "../app/StartPage";
 import { useAiOff } from "../app/settings";
 import { GUIDES_FAQ } from "../app/public-faq";
-import { SITE_NAME } from "../library/site-meta";
+import { PAGE_ART, SITE_NAME, guideArt } from "../library/site-meta";
 import { GLOSSARY } from "./glossary";
 import { RichText, Text } from "../app/RichText";
 import { GUIDES_PAGE as T } from "./messages";
@@ -20,6 +20,7 @@ function GuideCards({ audience }: { audience: Guide["audience"] }) {
       {GUIDES.filter((g) => g.audience === audience).map((guide) => (
         <li key={guide.slug}>
           <Link to={`/guides/${guide.slug}`} className={c("guide-card")}>
+            <img className={c("guide-art")} src={guideArt(guide.slug)} alt="" width={1200} height={630} loading="lazy" decoding="async" />
             <strong>{guide.title}</strong>
             <span>{guide.summary}</span>
             <Icon name="arrow" size={18} />
@@ -42,6 +43,7 @@ export function GuidesPage() {
       <header className={c("head")}>
         <p className={c("eyebrow")}>{T.eyebrow}</p>
         <h1>{T.title}</h1>
+        <img className="search-art" src={PAGE_ART.guides} alt="An open practice notebook beside a metronome" width={1200} height={630} decoding="async" />
         <p className={c("lede")}>
           <Text>{T.lede}</Text>
           {aiOff ? T.ledeEnd.aiOff : T.ledeEnd.aiOn}
@@ -104,6 +106,7 @@ export function GuidePage() {
     <main className={c("page narrow guide")} data-testid="guide">
       <p className={c("crumbs")}><Link to="/guides">Guides</Link></p>
       <h1>{guide.title}</h1>
+      <img className="search-art" src={guideArt(guide.slug)} alt={guide.title} width={1200} height={630} decoding="async" />
       <p className={c("muted")}>{guide.summary}</p>
       <RichText blocks={guide.body} />
       {others.length > 0 && (

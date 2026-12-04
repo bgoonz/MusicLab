@@ -52,8 +52,11 @@ Everything else is kept out of results:
 
 Practice pages use a painted illustration, `apps/web/public/social/{slug}.jpg` (1200×630). The same
 file is shown on the templates page and on the practice page, and it is the `og:image` and structured-data
-image for that page. `npm run social-images` draws the site icons and `social/home.png` only, and leaves
-the practice illustrations in place.
+image for that page. The home page, About, Guides, the templates list and Community each have their own
+picture in that folder too (`home.jpg`, `about.jpg`, `guides.jpg`, `guide-{slug}.jpg`, `templates.jpg`,
+`community.jpg`), shown on the page and used as that page’s share image. Terms, privacy and the app
+shell still use `social/home.png`. `npm run social-images` draws the site icons and `social/home.png`
+only, and leaves the painted pictures in place.
 
 ## Checking after a deploy
 

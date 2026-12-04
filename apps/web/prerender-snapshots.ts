@@ -21,7 +21,7 @@ import { GUIDE_SLUGS } from "./src/guides/slugs";
 import { chromium } from "@playwright/test";
 import { headTags, homeJsonLd, practiceJsonLd, sitemapEntry, sitemapUrl } from "./prerender.ts";
 import { ABOUT_FAQ, GUIDES_FAQ } from "./src/app/public-faq.ts";
-import { HOME_DESCRIPTION, HOME_TITLE, PRACTICE_PAGES, practiceImageFile } from "./src/library/seo.ts";
+import { HOME_DESCRIPTION, HOME_TITLE, PAGE_ART, PRACTICE_PAGES, guideArt, practiceImageFile } from "./src/library/seo.ts";
 
 const [distArg, siteArg] = process.argv.slice(2);
 if (!distArg || !siteArg) {
@@ -35,13 +35,14 @@ const PAGE_META = /<!-- page-meta -->[\s\S]*?<!-- \/page-meta -->/;
 
 type PageMeta = { title: string; description: string; url: string };
 
-function faqJsonLd(meta: PageMeta, type: "AboutPage" | "CollectionPage", entries: { question: string; answer: string }[]) {
+function faqJsonLd(meta: PageMeta, type: "AboutPage" | "CollectionPage", entries: { question: string; answer: string }[], image?: string) {
   return {
     "@context": "https://schema.org",
     "@type": [type, "FAQPage"],
     name: meta.title,
     description: meta.description,
     url: meta.url,
+    ...(image ? { image } : {}),
     mainEntity: entries.map(({ question, answer }) => ({
       "@type": "Question",
       name: question,
@@ -52,17 +53,18 @@ function faqJsonLd(meta: PageMeta, type: "AboutPage" | "CollectionPage", entries
 
 /** Public pages rendered from the app, with the structured data each one describes. */
 const PAGES: { path: string; image?: string; jsonLd?: (meta: PageMeta) => object }[] = [
-  { path: "/", jsonLd: () => homeJsonLd(site) },
-  { path: "/about", jsonLd: (meta) => faqJsonLd(meta, "AboutPage", Object.values(ABOUT_FAQ)) },
-  { path: "/guides", jsonLd: (meta) => faqJsonLd(meta, "CollectionPage", GUIDES_FAQ) },
+  { path: "/", image: `${site}${PAGE_ART.home}`, jsonLd: () => homeJsonLd(site) },
+  { path: "/about", image: `${site}${PAGE_ART.about}`, jsonLd: (meta) => faqJsonLd(meta, "AboutPage", Object.values(ABOUT_FAQ), `${site}${PAGE_ART.about}`) },
+  { path: "/guides", image: `${site}${PAGE_ART.guides}`, jsonLd: (meta) => faqJsonLd(meta, "CollectionPage", GUIDES_FAQ, `${site}${PAGE_ART.guides}`) },
   ...GUIDE_SLUGS.map((slug) => ({
     path: `/guides/${slug}`,
-    jsonLd: ({ title, description, url }: PageMeta) => ({ "@context": "https://schema.org", "@type": "TechArticle", headline: title.split(" · ")[0], description, url }),
+    image: `${site}${guideArt(slug)}`,
+    jsonLd: ({ title, description, url }: PageMeta) => ({ "@context": "https://schema.org", "@type": "TechArticle", headline: title.split(" · ")[0], description, url, image: `${site}${guideArt(slug)}` }),
   })),
   { path: "/terms" },
   { path: "/privacy" },
-  { path: "/community", jsonLd: ({ title, description, url }) => ({ "@context": "https://schema.org", "@type": "CollectionPage", name: title, description, url }) },
-  { path: "/templates", jsonLd: ({ title, description, url }) => ({ "@context": "https://schema.org", "@type": "CollectionPage", name: title, description, url }) },
+  { path: "/community", image: `${site}${PAGE_ART.community}`, jsonLd: ({ title, description, url }) => ({ "@context": "https://schema.org", "@type": "CollectionPage", name: title, description, url, image: `${site}${PAGE_ART.community}` }) },
+  { path: "/templates", image: `${site}${PAGE_ART.templates}`, jsonLd: ({ title, description, url }) => ({ "@context": "https://schema.org", "@type": "CollectionPage", name: title, description, url, image: `${site}${PAGE_ART.templates}` }) },
   // One page per built-in tool, with its own share image.
   ...PRACTICE_PAGES.map((p) => ({ path: `/practice/${p.slug}`, image: `${site}/social/${practiceImageFile(p)}`, jsonLd: () => practiceJsonLd(p, site) })),
 ];

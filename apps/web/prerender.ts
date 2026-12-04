@@ -80,6 +80,7 @@ export function homeJsonLd(site?: string) {
         name: SITE_NAME,
         url,
         description: HOME_DESCRIPTION,
+        image: `${url}social/home.jpg`,
         applicationCategory: "EducationalApplication",
         operatingSystem: "Any (web browser)",
         isAccessibleForFree: true,

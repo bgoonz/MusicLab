@@ -4,11 +4,11 @@
  *   npm run social-images
  *
  * - favicon.svg, favicon.ico (48 px), apple-touch-icon.png (180), icon-192.png, icon-512.png
- * - social/home.png (the home page share image)
+ * - social/home.png (the fallback share image for terms, privacy and the app shell)
  *
- * Practice pages do not use these title cards. Each one has a painted illustration at
- * social/{slug}.jpg, shown on the templates page and on the practice page, and that file is the
- * image search engines and link previews use. This script leaves those files alone.
+ * Painted pictures are committed as jpg files and this script leaves them alone: social/home.jpg
+ * for the home page, and one file each for About, Guides, Templates, Community and every practice
+ * page. Those are the images search engines and link previews use.
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

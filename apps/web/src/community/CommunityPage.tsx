@@ -9,6 +9,7 @@ import { INSTRUMENTS, LEVELS, RATING_MAX, communityKey, formatRating, rankScore,
 import { asNewTool, type ToolRecord, type ToolVersionRecord } from "../services/tools";
 import { PublishPanel } from "./PublishPanel";
 import { RatingBadge } from "./Ratings";
+import { PAGE_ART } from "../library/site-meta";
 import { classes } from "../app/classes";
 import styles from "./CommunityPage.module.css";
 import { useConfirm } from "../app/ConfirmDialog";
@@ -110,6 +111,7 @@ export function CommunityPage() {
         <div className={c("intro-text")}>
           <p className={c("eyebrow")}>Community</p>
           <h1 id="community-title">Practice tools other musicians built and shared.</h1>
+          <img className="search-art" src={PAGE_ART.community} alt="Instruments set down together by different musicians" width={1200} height={630} decoding="async" />
           <p className={c("lede")}>
             Open one and practice right away, rate it out of 10, or add your own copy to your library and make it yours.
             {community.scope === "device" && " Accounts aren't set up here, so this catalog lives on this device."}

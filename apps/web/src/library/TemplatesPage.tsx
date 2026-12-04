@@ -7,7 +7,7 @@ import { lastOpened } from "../services/recent";
 import { timeAgo } from "./files";
 import { practiceSlug } from "./practice-routes";
 import { templateImageSrc } from "./seo";
-import { TEMPLATES_DESCRIPTION, TEMPLATES_TITLE } from "./site-meta";
+import { PAGE_ART, TEMPLATES_DESCRIPTION, TEMPLATES_TITLE } from "./site-meta";
 import { TEMPLATES, groupByCategory } from "./templates";
 import { tagFor } from "./ToolCard";
 import { classes } from "../app/classes";
@@ -62,6 +62,7 @@ export function TemplatesPage() {
         <div className={c("intro")}>
           <p className={c("crumbs")}><Link to="/">Library</Link> / Templates</p>
           <h1>Templates</h1>
+          <img className="search-art" src={PAGE_ART.templates} alt="A desk laid out with several practice tools to choose from" width={1200} height={630} decoding="async" />
           <p className={c("lede")}>Ready-made practice tools. Use one as it is, or customize it for what you’re working on.</p>
         </div>
         <div className={c("search")} role="search">
