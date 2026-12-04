@@ -48,7 +48,9 @@ export function Changelog() {
 
   return (
     <section id="changes" className={c("admin-section")} aria-labelledby="changes-title" data-testid="changelog">
-      <details className={c("changelog")} open>
+      {/* Closed to start with: it's long, and the admin page's own sections come first. The count
+          of new changes is in the summary, so you can see there's something new without opening it. */}
+      <details className={c("changelog")}>
         <summary>
           <h2 id="changes-title">Change log</h2>
           {newCount > 0 && <span className={c("badge")} data-testid="changelog-new-count">{newCount} new since your last visit</span>}

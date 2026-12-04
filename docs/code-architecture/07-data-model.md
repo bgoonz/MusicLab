@@ -14,6 +14,8 @@ routines     IndexedDbRecords<Routine>        FirestoreRecords<Routine>
 sessions     IndexedDbRecords<Session>        FirestoreRecords<Session>
 calendar     IndexedDbRecords<CalendarWeek>   FirestoreRecords<CalendarWeek>
 excerpts     IndexedDbRecords<Excerpt>        FirestoreRecords<Excerpt>
+videos       IndexedDbRecords<SavedVideo>     FirestoreRecords<SavedVideo>
+playlists    IndexedDbRecords<VideoPlaylist>  FirestoreRecords<VideoPlaylist>
 settings     LocalSettingsRepository          FirestoreSettingsRepository
 community    DeviceCommunity                  FirestoreCommunity   (platform-level, not per user)
 analytics    NoAnalytics                      FirestoreAnalytics   (live site only)
@@ -33,6 +35,11 @@ can find and migrate leftover guest data.
 | Sessions | IndexedDB `practice-lab-sessions` | `users/{uid}/sessions/{id}` | |
 | Calendar weeks | IndexedDB `practice-lab-calendar` | `users/{uid}/calendar/{2026-W49}` | Includes that week's planner chat |
 | Score excerpts | IndexedDB `practice-lab-excerpts` | `users/{uid}/excerpts/{id}` | |
+| Saved YouTube videos | IndexedDB `practice-lab-videos` | `users/{uid}/videos/{youtube-id}` | Id is `youtube-{videoId}`, so saving twice is one record |
+| Video playlists | IndexedDB `practice-lab-playlists` | `users/{uid}/playlists/{id}` | Ordered; ≤ 100 videos each |
+| Tool takes (`lab.takes`) | IndexedDB `practice-lab-tool-takes` | — | The audio never leaves the device, signed in or not |
+| Recording markers | `localStorage["practice-lab:markers"]` | — | Keyed by the file (name·size·length) or the video, not by the tool; last 200 recordings |
+| Looper layers | memory only | — | They go when the tool closes |
 | User settings | `localStorage["practice-lab:settings"]` | `users/{uid}/settings/prefs` | First account read falls back to the device's |
 | Account profile | — | `users/{uid}` | Name + timestamps only, for the admin dashboard |
 | Published tools | IndexedDB `practice-lab-community` | `community/{id}` | Anyone can read |
@@ -51,10 +58,11 @@ can find and migrate leftover guest data.
 
 `practice-lab:` + `guest-id` · `settings` · `theme` (legacy) · `ai-settings` (legacy) ·
 `progress:{toolId}` · `secret:{name}` · `mic-latency` · `community` · `workshop-code` ·
-`excerpt-for:{toolKey}` · `move-renames:{uid}` · `profile-touched` · `recent:{userId}` ·
+`excerpt-for:{toolKey}` · `move-renames:{uid}` · `profile-touched:{uid}` · `recent:{userId}` ·
 `bench-setups` · `features` · `help` · `build-history` · `announcement-dismissed` · `sidebar-more` ·
-`sign-in-nudge` · `mic-timing-later` · `live-lesson` · `relay` · `paid-limit`, plus `visit-counted` and
-`reloaded-for-chunk` in sessionStorage.
+`sign-in-nudge` · `mic-timing-later` · `live-lesson` · `relay` · `relay-request` · `paid-limit` ·
+`markers` · `admin-chat` · `admin-chat-model` · `changelog-seen` · `gap-click-measurement`, plus
+`visit-counted`, `live-session` and `reloaded-for-chunk` in sessionStorage.
 
 To find them all: `grep -rhno 'practice-lab:[a-z-]*' apps/web/src | sort -u`.
 
@@ -163,7 +171,9 @@ setting, without either side knowing about the other.
 
 ## Firestore security rules
 
-`firestore.rules` is the real access-control boundary. Summary:
+`firestore.rules` is the real access-control boundary, and
+[12 — Authentication and authorization](12-authentication-and-authorization.md#2-authorization-in-firestore)
+walks through it in full, including live lessons, shared routines and usernames. Summary:
 
 | Path | Read | Write |
 |---|---|---|
@@ -210,9 +220,9 @@ The same technique reserves budget (`WHERE spent + reserved + ? <= cap`). Runs t
 (the Worker was stopped mid-stream) are reclaimed by `reclaimStale()` after 15 minutes and charged
 their full reservation.
 
-Paid credits (phases 17 and 19, migrations `0005`–`0010`) add `credit_accounts`, `credit_entries`
+Paid credits (phases 17 and 19, migrations `0005`–`0011`) add `credit_accounts`, `credit_entries`
 (the ledger), `credit_holds`, `refund_requests`, `credit_shortfalls`, `stripe_checkouts`,
-`stripe_events` and `payment_locks`. The rules are in the header of `apps/worker/src/ledger.ts`:
+`stripe_events`, `payment_locks` and `turn_requests`. The rules are in the header of `apps/worker/src/ledger.ts`:
 holds, settles and refunds are single D1 batches with conditional writes, so reserved credit never
 exceeds the balance. Credits are shown to people as credits (1 per cent a pack costs), never as
 dollars; see [credits.md](../features/credits.md).
@@ -229,7 +239,7 @@ dollars; see [credits.md](../features/credits.md).
   tools: [{ record, versions[] }],
   progress: [{ toolId, data }],
   lessons[], routines[], sessions[],
-  calendar?[], excerpts?[],        // optional: older exports lack them
+  calendar?[], excerpts?[], videos?[], playlists?[],   // optional: older exports lack them
   settings: UserSettings | null,
 }
 ```

@@ -29,8 +29,14 @@ export interface AdminContext {
   skipped: string[];
 }
 
-/** About 60k tokens: big enough for the architecture docs, small enough to stay cheap with caching. */
-export const ADMIN_CONTEXT_BUDGET_CHARS = 240_000;
+/**
+ * About 80k tokens: enough for every doc in `adminDocs` to fit with room to grow, and still cheap
+ * because the bundle is sent as one cached prefix (a cache read costs a fraction of the input).
+ * Raised from 240k on 4 December 2026, when the architecture docs gained the authentication and
+ * integrated-services chapters and `apps/web/src/admin/services.ts` started falling off the end.
+ * If the docs grow much further, outline the long ones rather than raising this again.
+ */
+export const ADMIN_CONTEXT_BUDGET_CHARS = 320_000;
 
 const REDACTED = "[redacted]";
 

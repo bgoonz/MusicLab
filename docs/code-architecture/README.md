@@ -1,8 +1,9 @@
 # Practice Lab — code architecture
 
 A complete, code-derived description of this repository: what it is, how the pieces fit, where
-state lives, and what rules the code holds itself to. First written on 30 November 2026; last checked
-against commit `a5b015a` on `main` (3 December 2026).
+state lives, and what rules the code holds itself to. First written on 30 November 2026; last
+checked against commit `2312287` on `main` (4 December 2026), with `npm run typecheck`, 699 unit
+tests and 111 Worker tests passing.
 
 These documents describe **what the code does today**. The [roadmap](../roadmap.md) describes what
 is planned. Where the two disagree, the code wins and this folder should be corrected.
@@ -22,6 +23,11 @@ is planned. Where the two disagree, the code wins and this folder should be corr
 | 9 | [Build, deploy and config](09-build-deploy-and-config.md) | Build scripts, environment variables, pre-rendering, SEO, deployment targets |
 | 10 | [Testing](10-testing.md) | Unit tests, browser tests, the template contract test |
 | 11 | [Conventions and invariants](11-conventions-and-invariants.md) | The rules that must not be broken, and where to make common changes |
+| 12 | [Authentication and authorization](12-authentication-and-authorization.md) | Identity, Firestore rules, the Worker's token/App Check/role checks, signed codes, key storage |
+| 13 | [Integrated services](13-integrated-services.md) | Every outside system — Firebase, Cloudflare, OpenRouter, Stripe, GitHub, the embeds — and what each secret switches on |
+
+Chapters 12 and 13 cut across the others: 12 is the security view of chapters 6, 7 and 8, and 13
+is the "what does this talk to" view of chapters 3 and 9.
 
 ## Related existing docs
 

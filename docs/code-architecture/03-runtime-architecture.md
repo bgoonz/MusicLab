@@ -97,7 +97,7 @@ WorkshopPage.generate(request)                                 │
   └─ generator.generate(request, onEvent, signal)              │
         └─ generateTool()  [packages/generator]                │
               ├─ buildMessages(sources, request)
-              │    system = SDK reference + conventions + all 34 templates  (cached 1 h)
+              │    system = SDK reference + conventions + all 35 templates  (cached 1 h)
               │    user   = the request, lesson notes, "about the musician"
               ├─ chat.complete({ model, effort, stream })  → "progress" events
               ├─ extractToolFile(text)  → the first ```html block

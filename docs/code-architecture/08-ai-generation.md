@@ -63,7 +63,7 @@ How to build a good tool:  (musical goal first, one focused screen,
                             schedule with `time`, keep progress, theme variables,
                             readable code, keep the manifest id when changing)
 Output format: at most two sentences, then the whole file in one ```html block
-<examples>           ← all 34 templates, sorted by file name
+<examples>           ← all 35 templates, sorted by file name
 ```
 
 **Nothing request-specific may go in the system prompt** — that would break caching for everyone.
@@ -140,14 +140,25 @@ Configured in `wrangler.toml`:
 FREE_TIERS   = "anthropic/claude-opus-5.5:low:2,openai/gpt-6.2-sol:medium:10"
 FREE_ASSISTS = "deepseek/deepseek-v4.1-flash:medium:10"
 FREE_REPAIRS_PER_BUILD = "2"
-LAUNCH_CAP_USD = "10"   LAUNCH_ENDS = "2026-12-31"   MONTHLY_CAP_USD = "10"
+LAUNCH_CAP_USD = "15"   LAUNCH_ENDS = "2026-12-31"   MONTHLY_CAP_USD = "15"
 RESERVE_USD = "1"       ASSIST_RESERVE_USD = "0.05"
 ```
 
 So every signed-in account gets 2 builds on the best model, then 10 on a cheaper one, 2 repairs
 per build, and 10 "assist" requests (lesson notes, planner) — all inside a shared budget that is
-$10 for the launch period and $10 per calendar month after it (the owner's money, decided 2 December),
-on its own OpenRouter key.
+$15 for the launch period and $15 per calendar month after it (the owner's money, raised from $10
+on 4 December), on its own OpenRouter key.
+
+`budgetPeriod()` decides which counter a moment falls in: everything up to the end of `LAUNCH_ENDS`
+shares one `"launch"` row, and each UTC calendar month after that has its own `"YYYY-MM"`. Keeping
+both at $15 through December means spending already recorded this month stays on one counter.
+
+### The visitor trial
+
+A request with **no `Authorization` header** but a valid App Check token may run one
+`POST /free/generate` with `mode: "create"`, keyed `visitor:{sha256(ip)}`. It gets
+`{ ...limits, builds: 1, failures: 1 }`, always the assist model, and the assist reservation.
+Changing or fixing a tool answers `signed_out`. It spends the same shared free budget.
 
 ### Two keys, two kinds of cap
 
@@ -174,7 +185,9 @@ about the website from a **docs bundle** sent as a cached system prompt. `admin-
 docs with `?raw` (the session handoff's current sections, this folder, the feature and security docs,
 `apps/web/src/admin/services.ts`, `wrangler.toml`, `firebase.json`, outlines of `REFERENCE.md` and the
 roadmap, the README, `firestore.rules`) and `admin-context.ts` puts them together within
-`ADMIN_CONTEXT_BUDGET_CHARS` (about 60k tokens; the docs that don't fit are left out and listed) and
+`ADMIN_CONTEXT_BUDGET_CHARS` (320,000 characters, about 80k tokens; the docs that don't fit are
+left out and listed, so **adding a long doc can silently push the last one off the end** —
+`admin-chat.test.ts` asserts which must always fit) and
 removes anything that looks like a key, token or email address. The bundle is part of the Worker
 build, so **it refreshes with every Worker deploy**. Never add `.env` files or secrets to it.
 

@@ -13,8 +13,9 @@ Music Tool/
 │   ├── protocol/         zod schemas + types shared by everything
 │   ├── sdk/              the Practice SDK (window.lab)
 │   └── generator/        OpenRouter client, prompts, validation loop
-├── templates/            34 starter tools; also the AI's examples
+├── templates/            35 starter tools; also the AI's examples
 ├── tests/e2e/            Playwright browser tests
+├── tests/live/           the two-browser live-lesson test (Firebase emulators)
 ├── scripts/              build, deploy, sound rendering, benchmarks, social images
 ├── infra/www-redirect/   a tiny Worker: www.practicelabmusic.com → the bare domain
 ├── docs/                 roadmap, security model, this folder, ideation
@@ -24,6 +25,8 @@ Music Tool/
 ├── firestore.indexes.json
 ├── deploy.json           public addresses of the live deployment
 ├── playwright.config.ts  e2e config, incl. a synthesised fake microphone
+├── playwright.live.config.ts  the live-lesson config (two browsers, emulators)
+├── firebase.emulators.json    Auth :9099 and Firestore :8080 for that test
 ├── vitest.config.ts
 ├── tsconfig.json         one config for the whole monorepo
 └── package.json          workspace root + all scripts
@@ -56,7 +59,9 @@ apps/web/
     │                          template manifests and on-demand HTML, SEO copy, file import/export
     ├── tool/                  /t/:id run page, tool intro, permission badges, open counter
     ├── workshop/              /new and /t/:id/edit: AI bar (Quality), model guide, editor, console
-    ├── sandbox/               ToolFrame, controller, input broker, video and media panels, mic timing
+    ├── sandbox/               ToolFrame, controller, input broker, video/media/takes/looper panels,
+    │                          markers, mic timing, the save-file gate
+    ├── videos/                the YouTube library's forms, playlists and practice player
     ├── practice/              routines: edit, play with the drill timer, recap, shared routines
     ├── calendar/              week/month calendar, drag-and-drop, planner chat
     ├── lessons/               lesson list/detail/new, transcript parsing, AI cleanup hook
@@ -112,6 +117,16 @@ apps/web/
 | `moderation.ts`, `publish-check.ts` | Publisher warnings and bans, announcements; the publish-time AI check |
 | `app-check.ts` | Firebase App Check token for Worker requests that spend money; starts on demand, not at startup |
 | `paid-limit.ts` | The `paid_limit` answer and `notifyPaidLimit` for `PaidLimitNotice` |
+| `youtube-library.ts` | Saved videos and ordered playlists, and the `VideoResources` a lesson or routine links to |
+| `tool-takes.ts` | Takes recorded for tools (`lab.takes`), in their own IndexedDB database, apart from `/audio`'s |
+| `admin-chat.ts` | The admin page's calls to the Worker's staff-only `/free/admin/chat` |
+| `announcement.ts` | The one site-wide banner (`announcements/current`) |
+| `review.ts` | Leitner boxes derived from the session history; what `lab.review` gets |
+| `gap-click-measurement.ts` | The exposure funnel's `practice_start` / `practice_activated` GA4 events |
+
+Every `services/*.ts` file is either an interface with two implementations (guest and account), a
+pure module with a Vitest suite beside it, or a thin wrapper over one Worker route. Nothing in
+`services/` imports a component.
 
 ## `apps/sandbox` — the tool runtime
 
@@ -164,9 +179,16 @@ apps/worker/
 ├── src/auth.ts      verifies Firebase ID tokens (and App Check tokens) against Google's JWKS with `jose`
 ├── src/feedback.ts  POST /feedback → a GitHub issue, rate-limited
 ├── src/sources.ts   templates + reference bundled at build time (no filesystem on Workers)
-├── migrations/      ten D1 migrations (0001–0010)
+├── src/admin-chat.ts    staff-only GET/POST /free/admin/chat: its schema, messages and budget period
+├── src/admin-context.ts assembles the docs bundle within a character budget and scrubs secrets
+├── src/admin-docs.ts    which docs go in, in priority order (`?raw` imports, so they refresh per deploy)
+├── migrations/      eleven D1 migrations (0001–0011)
 └── wrangler.toml    vars, D1 binding, build command
 ```
+
+`index.ts` is the only file that reads secrets, and it **omits a capability entirely** when its
+secret is missing (no Stripe keys ⇒ no `stripe` dependency ⇒ checkout answers "not open yet").
+See [13 — Integrated services](13-integrated-services.md).
 
 ## `packages/protocol` — the shared contract
 
@@ -190,7 +212,12 @@ Every schema both sides of a boundary agree on.
 | `issues.ts` | A schema failure as readable lines |
 | `user-settings.ts` | `UserSettings` with `.catch()` defaults on every field |
 | `lint.ts` | Six static rules checked on generated tool code before it ever runs |
+| `export.ts` | `lab.export`: the 8 allowed file types with their extensions and media types, the 24 MB cap, `prepareExport` |
+| `takes.ts`, `looper.ts` | The `takes` and `looper` request methods, their actions and the state sent back |
 | `zod-config.ts` | `z.config({ jitless: true })` — imported first by every schema module |
+
+Markers (`MARKERS_MAX`, `MarkerControlSchema`, `tidyMarkers`) live in `media.ts`, because they
+belong to a recording rather than to a tool.
 
 ## `packages/sdk` — the `lab` object
 
@@ -226,6 +253,10 @@ Every schema both sides of a boundary agree on.
 | `ui/*-layout.ts`, `ui/staff-input-model.ts` | The elements' pure arithmetic (score, pitch trace and tuner strip, note highway, lanes, staff input) |
 | `ui/styles.ts` | The base stylesheet and theme variables injected into every tool |
 | `ui/announce.ts` | `lab.announce()` — a polite screen-reader status line |
+| `takes.ts`, `looper.ts` | `lab.takes` and `lab.looper`: the tool's side of recording, both behind `"record"` |
+| `markers.ts` | Shared marker handling for `lab.media` and `lab.video` (refs by object, id or name; frozen copies) |
+| `midi-file.ts` | `lab.notation.toMidi` — Standard MIDI Files from patterns, events or staff items |
+| `render.ts` | `lab.render.wav` — an offline render with the SDK's own instruments, for `lab.export` |
 
 ## `packages/generator` — AI
 
@@ -244,17 +275,17 @@ Runs **unchanged in three environments**: the browser (user's key), Node (`apps/
 Cloudflare Workers (`apps/worker`). That is why it only uses `fetch` and takes its documents as
 arguments rather than reading them from disk.
 
-## `templates/` — 34 starter tools
+## `templates/` — 35 starter tools
 
 Each is a complete tool file. They are simultaneously library starters, AI few-shot examples and
 integration tests for the SDK. `templates.test.ts` enforces the manifest, the sandbox lint rules,
 presettable settings, result reporting and review support. [`templates/README.md`](../../templates/README.md)
-says what each one shows.
+says what each one shows, and `templates.spec.ts` loads every one in a real browser.
 
 | Category | Templates |
 |---|---|
 | Metronome | `gap-click-ramp` |
-| Play-along | `chord-play-along`, `chart-play-along`, `groove-pads`, `improv-jam-tracks`, `video-loop-practice`, `wait-mode-play-along`, `youtube-practice` |
+| Play-along | `chord-play-along`, `chart-play-along`, `groove-pads`, `improv-jam-tracks`, `looper`, `video-loop-practice`, `wait-mode-play-along`, `youtube-practice` |
 | Rhythm | `rhythm-reading`, `silent-bar-drift`, `trade-fours`, `polyrhythm-trainer` |
 | Ear training | `interval-ear`, `chord-quality-ear`, `scale-ear`, `functional-ear`, `pitch-match`, `sing-back`, `transcribe-helper` |
 | Technique | `practice-timer`, `intonation-drone`, `intonation-long-tones`, `tuner-long-tones`, `vibrato-range-coach`, `media-speed-trainer`, `chord-change-minute` |

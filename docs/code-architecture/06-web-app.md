@@ -138,6 +138,7 @@ and flushes on `pagehide` so a half-typed value is never lost.
 | `/live` · `/live/:roomId` | `LivePage` / `LiveRoomPage` | no | Live lessons |
 | `/audio` | `AudioPracticePage` | no | Behind the `audio` feature flag |
 | `/lessons` · `/lessons/new` · `/lessons/:id` | lesson pages | no | |
+| `/videos` | `YouTubeLibraryPage` | no | Saved YouTube links and ordered playlists; lessons and routines attach from here |
 | `/community` · `/community/:publishedId` | community pages | **yes** | |
 | `/settings` | `SettingsPage` | no | `#billing` opens Plan & billing (`Credits.tsx`) |
 | `/guides` · `/guides/:slug` | `GuidesPage` / `GuidePage` | **yes** | `/start` redirects here |
@@ -245,7 +246,8 @@ Shows daily counters, an account browser, moderation reports, deployment health
 Two more sections, at the top:
 
 - **Change log** (`admin/Changelog.tsx`): the commits this build was made from, by day, in collapsible
-  groups. Commits since you last opened the page (in this browser, `localStorage`) are marked New, and
+  groups. The section itself starts **closed** (it is long), with the number of new changes shown in its
+  summary. Commits since you last opened the page (in this browser, `localStorage`) are marked New, and
   the last 7 days are outlined. The list comes from `git log` at build time through a Vite plugin
   (`apps/web/changelog-plugin.ts`, `virtual:practice-lab-changelog`, its own lazy chunk), with commit
   trailers and email addresses removed (`admin/change-log.ts`). Handoff-note commits are hidden by default.
