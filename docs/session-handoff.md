@@ -32,7 +32,7 @@ _Last updated: 4 December 2026._
   $15/month limit); paid AI runs on a separate key (`OPENROUTER_PAID_KEY`). ⚠️ the paid key "MusicLabPaidAutoTopUp" (`OPENROUTER_PAID_KEY`) has a **$300 total** limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
 - **Git:** work happens on `main`. GitHub `origin/main` is at `0a69c39` (checked 4 December); **`main` is ahead of GitHub**, including deployed `ea98730`. Push only when the person asks.
-- **YouTube playlists follow-up** is on local `main`. Hosting and Firestore rules release pending.
+- **YouTube playlists** (`f677a95`) are live: the site since the `8cfad8d` deploy, and the Firestore rules (re-released 4 December by the sidebar session; Firebase said the live rules already matched).
 - **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from **`e817feb`** on 4 December
   (17:10 UTC) by the Claude coordinator from branch `claude/live-fix-release`: the previous release `b75907e`
   (`claude/release-dec4`), plus Codex's visitor trial `46a71d6`, plus the **live lessons fix** `8b8f139`.
