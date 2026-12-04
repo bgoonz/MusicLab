@@ -34,8 +34,8 @@ _Last updated: 4 December 2026._
 - **Git:** work happens on `main`. GitHub `origin/main` is at `0a69c39` (checked 4 December); **`main` is ahead of GitHub**, including deployed `ea98730`. Push only when the person asks.
 - **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from **`b75907e`** (branch
   `claude/release-dec4`) on 4 December: `main` at `dc8a1b3`, the backing styles extras and the social-links
-  commit (a copy of `dbd0978`, which is live but **not on `main`**). Firestore rules unchanged from the YouTube
-  library release. `/deploy-meta.json` shows the commit.
+  commit (a copy of `dbd0978`). **Not on `main` yet:** `claude/release-dec4-resume-a64cdd` has it merged with
+  `main` and is ready to merge (see the Log). Firestore rules unchanged from the YouTube library release. `/deploy-meta.json` shows the commit.
 - **Worker** (`practice-lab-free`, Cloudflare): version **`07ec8641`, deployed 4 December from `b75907e`**
   (only the builder prompt changed: SDK reference, templates list, page help). Before that `bb139b6b` from `f82dc53`
   (tax-inclusive pack prices, itemized Stripe invoices, export in the builder prompt). D1 migrations applied
@@ -65,8 +65,13 @@ _Last updated: 4 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- **Claude coordinator (4 Dec, resume)**: restarted the three unfinished Claude tasks in new chats, each in a new
+  worktree cut from its branch: live lessons fix, take recording + looper, and the `claude/release-dec4` release
+  (done: deployed 4 December, see the Log). The
+  YouTube playlists work stays with Codex.
+- **Bryan / Mac, Codex desktop (YouTube playlists)**, `main`: personal video library, lesson and routine video resources, existing YouTube practice player integration, and related private storage and rules.
 - **Bryan / Mac, desktop app (live-lessons fix)**, branch `claude/live-lessons-fix-5dcfd8`: why `/live` calls fail on the live site; `apps/web/src/live/`, `services/live.ts`, possibly `firestore.rules`/`firebase.json`, new `e2e/live*.spec.ts`. Open task 1.
-- **Bryan / Mac, desktop app (take recording)**, branch `claude/take-recording-d2fb0f`: `lab.takes` and a `"record"` permission (proposal 1 in `proposals/sdk-media-and-recording.md`). New files `protocol/src/takes.ts`, `sdk/src/takes.ts`, `web/src/sandbox/Takes*.tsx`, `services/tool-takes.ts`; small additions to `controller.ts`, `ToolFrame.tsx`, `protocol/src/messages.ts`, `manifest.ts`, `PermissionBadges.tsx`, `ToolIntro.tsx`, `sandbox/src/run.ts`; templates `rhythm-reading`, `sing-back`.
+- **Bryan / Mac, desktop app (take recording + looper)**, branch `claude/take-recording-d2fb0f`, worktree `.claude/worktrees/take-recording-d2fb0f` (run `npm ci` there first). **Checkpoint 4 Dec:** done and committed: `4b6bafe` `lab.takes` behind a `"record"` permission (protocol `takes.ts`, SDK `takes.ts`, host `sandbox/takes.ts` + `TakesPanel.tsx`, IndexedDB `services/tool-takes.ts`, small additions to `controller.ts`/`ToolFrame.tsx`/`messages.ts`/`run.ts`), `4b22bee` Sing-Back records answers + REFERENCE.md/prompt.ts/architecture docs/proposal 1 status + `tests/e2e/takes.spec.ts`, `95b3aa1` phone layout and test fixes. Typecheck, 636 unit, 96 Worker, takes e2e and sandbox/input/templates e2e pass. **Looper (the person asked for it 4 Dec):** a subagent is building `lab.looper` (`"record"` permission; layers mixed with Web Audio in the app, overdub, mute/volume/delete per layer, undo/redo, bars or free length, count-in; `templates/looper.html`); its unfinished work is snapshot-committed as `8fcbe9d` (typecheck and 661 unit tests pass), and it may leave more uncommitted edits in the worktree. **Left:** finish and review the looper (run `tests/e2e/looper.spec.ts` on spare ports `E2E_APP_PORT=5383 E2E_SANDBOX_PORT=5384`, its REFERENCE.md/prompt.ts/`05-practice-sdk.md` sections, screenshots at 1280 and 390), rerun typecheck, unit, Worker and `takes`/`looper`/`sandbox`/`templates` specs, then remove this line and add a log entry. **By ear/phone/Safari:** take and loop alignment with the click, mic latency offset, Safari's focus-in-iframe for the record gate, `audio/mp4` takes on iPhone. Not merged, pushed or deployed.
 
 
 ## Open tasks
@@ -116,6 +121,8 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
     developer accounts and finds 12+ Android testers. Then the plan's spike, before any app code.
 14. **GitHub feedback:** [issue #15](https://github.com/bgoonz/MusicLab/issues/15) is live. Issue #12
     (the $5 pack charging $5.33) is the tax-inclusive price already live since `f82dc53`; the GitHub issue is still open.
+15. **Backing styles extras** (`claude/backing-styles-extras`, `9acaf1c`): listen (see its log entry), then merge
+    and deploy (sandbox, Worker, app). `claude/backing-styles-c44f29` is superseded; delete it.
 
 ## Decisions and gotchas
 
@@ -195,30 +202,59 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
   `dbd0978`** (existing; the drop never registers in headless Chromium, cause not found).
 - Checked live: `/deploy-meta.json`, `/`, `/about`, `/videos`, `/templates`, `/calendar`, `/lessons`, the silent-bar
   page all 200; the Worker's `/free/offer` answers; Chord Chart Play-Along runs in the sandbox with no console errors.
-- **`main` still needs** the social-links commit (`dbd0978` / `b75907e`) and the backing styles merge. Not pushed
-  or merged. **Not listened to:** see the backing-styles extras entry below.
+- Then merged `main` into this branch (`claude/release-dec4-resume-a64cdd`) so `main` can take the release in one
+  merge: the social-links commit, the backing styles extras and this entry. **`main` doesn't have it yet**: the main
+  checkout had Codex's uncommitted edits (the same social-links change, byte-identical, plus this file), so nothing
+  was merged there. Not pushed. **Not listened to:** see the backing-styles extras entry below.
 
-### 4 December 2026 · Bryan / Mac, desktop app (backing-styles extras)
+### 4 December 2026 · Bryan / Mac, desktop app (backing-styles extras, checkpoint)
 
-- Branch **`claude/backing-styles-extras`** off `main`, **not merged, pushed or deployed**. Ports what the duplicate
-  task 26 branch (`claude/backing-styles-c44f29`, `f491f7f`, don't merge that one) had beyond `main`: styles written in
-  charts (`[B: bossa]`, `[B: medium swing, comping=pulse]`; every `[B]` plays it; the tool's `sections` win;
-  `lab.patterns.readStyle`), chart time signatures (`| 3/4 C |`, `chart.meterAt`, `chart.meterMap` for
-  `setTempoMap`), `bass: "two-beat"` (now used by the `bossa`, `country` and new `train` styles), a `country` groove
-  and comping, `funk` comping (the `funk` style uses it), and a part turned off on the band staying off in every
-  section. Templates: Improv Jam Tracks gets a Feel menu; Chord Chart Play-Along shows section styles and meters
-  and has three new examples. SDK only.
-- **Changes for existing tools:** the `bossa` style's bass is now root–fifth instead of roots; the `country`
-  style is now the country two-beat (the old train feel is the `train` style).
-- Checks: typecheck, 625 unit, 96 Worker, templates Playwright 76/78 on 5333/5334 with the 2 failures (rhythm
-  reading, chord-change minute) passing on rerun. **Not listened to:** country, funk comping, two-beat bass,
-  and the new chart play-along examples (bossa A / swing bridge, gospel / slow blues, changing meter).
+- **`claude/backing-styles-extras` (`9acaf1c`)**, built on `main` at `a1da826`: **not merged, pushed or deployed.**
+  On top of task 26 (already on `main` via `5fc03fa`) it adds: styles written in charts (`[B: bossa]`,
+  `[B: medium swing, comping=pulse]`; every `[B]` plays it; the tool's `sections` win; `lab.patterns.readStyle`);
+  chart time signatures (`| 3/4 C |`, `chart.meterAt`, `chart.meterMap` for `lab.clock.setTempoMap`);
+  `bass: "two-beat"` (root, then the fifth below), now used by the `bossa`, `country` and new `train` styles; a
+  `country` groove and comping and `funk` comping (the `funk` style uses it); and a part turned off on the band
+  (comping `"off"`, `bass: false`) staying off in every section. Templates: Improv Jam Tracks gets a Feel menu;
+  Chord Chart Play-Along shows section styles and meters, sends `chart.meterMap` to the clock, and has three new
+  examples. SDK, templates and docs only. Changes for existing tools: `bossa` bass is now root–fifth, and `country`
+  is the new two-beat (the old train feel is the `train` style).
+- **`claude/backing-styles-c44f29` (`f491f7f`) is superseded:** a duplicate task 26 written before the resume
+  session's version was merged. Don't merge it; it can be deleted.
+- Checks on `9acaf1c`: typecheck, 625 unit, 96 Worker; templates Playwright 76/78 on ports 5333/5334. The 2
+  failures (rhythm reading's one-take mode, chord-change minute) were load flakes that passed when rerun alone.
+- **Not listened to.** Listen to: the country groove and comping, funk comping, the two-beat bass under bossa,
+  Jam Tracks' Feel menu, and Chart Play-Along's new examples (bossa A section into a swing bridge, with the crash;
+  gospel verse into a slow-blues chorus; "Changing meter": does the 3/4 bar land right).
+- In progress when written: the person asked to deploy everything finished. Release branch
+  **`claude/release-dec4`** (`b75907e`) = `main` at `dc8a1b3` + `9acaf1c` + the live social-links commit
+  `dbd0978` (live since Codex's release but never on `main`, so a deploy from plain `main` would remove it). Typecheck,
+  625 unit and 96 Worker pass; full Playwright running. If this entry isn't followed by a deploy entry, nothing was
+  deployed from it.
+
+### 4 December 2026 · Bryan / Mac, desktop app (Claude coordinator, stopping: account out of usage)
+
+- Running when this account stopped (each was asked to write its own checkpoint here and keep going):
+  **live lessons fix** (`claude/live-lessons-fix-5dcfd8`; the person reported lessons don't work live: the host
+  never sees the guest; waiting on the person's OK to read the room records in Firestore), **take recording**
+  (`claude/take-recording-d2fb0f`: `lab.takes` + `record` permission built in `4b6bafe`, `4b22bee`, `95b3aa1`;
+  a looper was still being built), **backing styles extras** (`claude/backing-styles-extras`, `9acaf1c`, not
+  listened to). None merged, pushed or deployed.
+- The **YouTube library** (issue #15) is Codex's; Claude sessions shouldn't take it.
+- `main` was 13+ commits ahead of GitHub (another coordinator's merges, already deployed); push only with the
+  person's OK. To resume: read each branch's In flight line and log entry, then continue or merge with the OK.
 
 ### 4 December 2026 · Bryan / Mac, Codex desktop (YouTube library release)
 
 - Released the YouTube library from `dbd0978` on `codex/release-youtube-library`. The isolated checkout starts at `ea98730` and adds the library, the fix to wait for attachment writes before updating the lesson, and the Hosting rewrite for direct links. The final Hosting release preserves the social-sharing release `d1afbf3`. Fixes on `main` are `a1da826` and `38dd469`.
 - Firebase Hosting and the updated Firestore rules are live. The Worker and sandbox were not redeployed. No GitHub push or issue update.
 - Verified release typecheck, 614 unit tests, 19 browser tests and Firestore rules compilation. On production, the rules matched the release, `/videos` returned HTTP 200 and a fresh mobile Chromium session saved, categorized, attached and removed a video across reloads. Production sign-in and cross-device sync were not exercised.
+
+### 4 December 2026 · Bryan / Mac, Codex desktop (social sharing)
+
+- Public-page Share now offers direct links for X, Facebook, Reddit, Bluesky, and LinkedIn. It keeps copy and native sharing, and uses the canonical URL without query strings or fragments. Private pages still have no public share control.
+- Typecheck, three unit tests, and two targeted browser tests passed, including the menu at 320 px without native sharing.
+- Deployed Hosting only from isolated commit `d1afbf3` after confirming its parent `8fc7484` was live. Verified the new live deployment marker and all five generated social links at 320 px, clean canonical URLs, Escape dismissal, and no Share button in Settings. No social posts were submitted. The source changes in the main checkout were left for a separate commit and push.
 
 ### 4 December 2026 · Bryan / Mac, Codex desktop (YouTube library)
 
