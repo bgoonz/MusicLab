@@ -63,7 +63,7 @@ _Last updated: 3 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- T3 delegated work (4 December, running in isolated worktrees): Claude Sonnet 5.5 — planning/proposal status reconciliation; Codex GPT-6.2 Astra — mobile-performance follow-through and its plan; Cursor Composer 2.5 — completion-code wording in app/guides. Coordinator collects results here; no pushes or deploys.
+- T3 delegated work (4 December, running in isolated worktrees): Claude Sonnet 5.5 — planning/proposal status reconciliation; Codex GPT-6.2 Astra — mobile-performance follow-through and its plan. Cursor completion-code copy finished on `t3/completion-code-copy` (`6a4b082`), awaiting integration. Coordinator collects results here; no pushes or deploys.
 
 
 ## Open tasks
@@ -175,6 +175,11 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 4 December 2026 · T3 coordinator, first delegate result
+
+- Cursor completed completion-code copy in `6a4b082` on `t3/completion-code-copy`: app and Guides describe signed time reports rather than proof of practicing. Not merged, pushed or deployed.
+- Delegate reports typecheck, 610 unit tests, 96 Worker tests and 8 browser tests passed (1 skipped). No live Worker start/finish/verify check. Claude planning reconciliation and Codex mobile work remain pending.
 
 ### 4 December 2026 · Bryan / Mac, T3 delegation coordinator
 
