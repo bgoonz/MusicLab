@@ -13,7 +13,7 @@ import { lastOpened } from "../services/recent";
 import type { ToolRecord } from "../services/tools";
 import { suggestPublished, type PublishedTool } from "../services/community";
 import { importToolFile } from "./files";
-import { HOME_DESCRIPTION, HOME_TITLE } from "./seo";
+import { HOME_DESCRIPTION, HOME_TITLE } from "./site-meta";
 import { TEMPLATES } from "./templates";
 import { matchesQuery as matches, searchTemplates, templatePath } from "./TemplatesPage";
 import { matchTemplate } from "./template-match";

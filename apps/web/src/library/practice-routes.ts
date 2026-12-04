@@ -1,0 +1,46 @@
+/** Public practice URLs shared by the router, template cards and pre-rendered pages. */
+const slugs = {
+  "youtube-practice": "youtube-passage-practice",
+  "video-loop-practice": "loop-tiktok-instagram-video",
+  "media-speed-trainer": "slow-down-music-speed-trainer",
+  "transcribe-helper": "transcribe-music-by-ear",
+  "gap-click-ramp": "metronome-with-silent-bars",
+  "silent-bar-drift": "rushing-dragging-timing-test",
+  "chord-play-along": "chord-progression-play-along",
+  "chart-play-along": "jazz-chord-chart-play-along",
+  "groove-pads": "online-drum-machine",
+  "rhythm-reading": "rhythm-reading-practice",
+  "interval-ear": "interval-ear-training",
+  "chord-quality-ear": "chord-ear-training",
+  "roman-numeral-decoder": "roman-numeral-practice",
+  "scale-ear": "scale-and-mode-ear-training",
+  "pitch-match": "pitch-matching-practice",
+  "vibrato-range-coach": "vibrato-and-vocal-range-test",
+  "tuner-long-tones": "online-tuner-long-tones",
+  "intonation-drone": "tuning-drone-intonation",
+  "intonation-long-tones": "long-tones-intonation-tendencies",
+  "note-reader": "note-reading-practice",
+  "keyboard-note-finder": "piano-keyboard-notes",
+  "fretboard-finder": "guitar-fretboard-notes",
+  "trade-fours": "trade-fours-rhythm-call-and-response",
+  "chord-voicing-lab": "chord-voicings-guitar-ukulele-piano",
+  "practice-timer": "music-practice-timer",
+  "polyrhythm-trainer": "polyrhythm-trainer",
+  "functional-ear": "functional-ear-training",
+  "note-reading-race": "note-reading-race",
+  "chord-change-minute": "one-minute-chord-changes",
+  "improv-jam-tracks": "jam-tracks-all-12-keys",
+  "sight-reading-placement": "sight-reading-level-test",
+  "spaced-repetition-quiz": "music-theory-flashcards",
+  "wait-mode-play-along": "piano-wait-mode-play-along",
+  "sing-back": "sing-back-intervals-melodies",
+} as const;
+
+export function practiceRoute(file: keyof typeof slugs) {
+  return { file, slug: slugs[file] };
+}
+
+const routes = Object.entries(slugs);
+export const practiceFile = (slug: string) => routes.find(([, value]) => value === slug)?.[0];
+const byFile = new Map<string, string>(routes);
+export const practiceSlug = (file: string) => byFile.get(file);

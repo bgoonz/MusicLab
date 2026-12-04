@@ -3,7 +3,7 @@ import { useFeature, type UnfinishedFeature } from "./features";
 import { BrowserRouter, Link, Navigate, Route, Routes, matchPath, useLocation, useNavigationType } from "react-router";
 import { LibraryPage } from "../library/LibraryPage";
 import { TemplatesPage } from "../library/TemplatesPage";
-import { pageBySlug } from "../library/seo";
+import { practiceFile } from "../library/practice-routes";
 import { loadTemplate } from "../library/templates";
 import { FEEDBACK_FORM } from "./ContactForm";
 import { lazyRoute, type LazyRoute } from "./lazy-route";
@@ -96,7 +96,7 @@ const LAZY_PAGES: [string, LazyRoute][] = [
 /** The template a page runs, if it runs one, so its HTML can load with the page. */
 function templateOf(pathname: string): string | null {
   const practice = matchPath("/practice/:slug", pathname);
-  if (practice) return pageBySlug(practice.params.slug ?? "")?.file ?? null;
+  if (practice) return practiceFile(practice.params.slug ?? "") ?? null;
   const template = matchPath("/templates/:file", pathname) ?? matchPath("/templates/:file/edit", pathname);
   if (template) return template.params.file ?? null;
   return pathname === "/about" ? "interval-ear" : null;

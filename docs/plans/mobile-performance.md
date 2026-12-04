@@ -121,6 +121,34 @@ The separate Firestore SDK chunk is 142.5 KiB Brotli. The entry is below 300 KiB
 entry and the idle SDK download exceeds the original full first-visit budget. Confirm the live transfer
 window, LCP and TBT after deployment, and finish real-device audio and sign-in checks.
 
+## 4 December local cold-visit measurement
+
+A fresh signed-out visit to `/` fetched four first-party JavaScript files through eight seconds after load, including idle callbacks. The homepage needs the practice URL for each template card. The revised entry ships that lookup and loads the full descriptions, examples and related-tool copy with the practice page. The same route table supplies the pre-renderer.
+
+| Requested JavaScript (Brotli bytes) | Parent build (`de93f39`) | Revised build |
+|---|---:|---:|
+| Entry | 180,795 | 176,247 |
+| Firebase Analytics | 6,247 | 6,242 |
+| Moderation | 635 | 633 |
+| Full Firestore SDK | 145,850 | 145,903 |
+| **Total** | **333,527 (325.7 KiB)** | **329,025 (321.3 KiB)** |
+
+The reduction was **4.4 KiB**, leaving **21.3 KiB** above the 300 KiB budget. The flags and announcement listeners and the visit-counter flush independently need Firestore on an idle homepage. Moving only the counter would still load the SDK. These measurements include the optional Analytics module with a measurement ID configured.
+
+To reproduce in a clean checkout with Playwright Chromium available, run from the project root:
+
+```sh
+npm ci
+VITE_FIREBASE_API_KEY=fake VITE_FIREBASE_PROJECT_ID=demo-test VITE_FIREBASE_APP_ID=fake VITE_FIREBASE_MEASUREMENT_ID=G-TEST VITE_SITE_URL=https://test.invalid npm run build -w @practice-lab/web -- --manifest
+node scripts/measure-home-js.mjs
+```
+
+The harness serves the production assets from disk at a synthetic HTTPS origin, rejects external requests, and adds Node's default Brotli-compressed size for each distinct requested script. This estimates the hosted body bytes. It excludes HTTP headers, third-party payloads and real Firebase responses. Localhost alone disables production counters and would miss part of the idle path.
+
+Cold Chromium traces of the client-rendered builds at 390 × 844 and 4× CPU slowdown showed the same final text LCP candidates before and after: the homepage hero description, the Templates introduction and a muted paragraph on the silent-bar page. Local request interception prevents interpreting those timings as hosted network results. Lighthouse was unavailable; three-run medians, release-snapshot paint timing, TBT, real-device audio, account restoration/sign-in and hosted first-practice attribution remain open. No deployment or live-account validation was performed.
+
+On the three routes, the client-rendered headings, titles, descriptions, canonical URLs and all main-content links matched the parent build (13, 42 and 7 links respectively). Typecheck passed, as did 610 root tests and 96 Worker tests. The public, Library, templates, mobile, generation and Settings Playwright files passed 107 of 112 on the first run. Two rhythm checks passed on serial retry. The remaining guest review-button label, YouTube fractional start time and rhythm one-take passage-number failures also reproduced on the parent checkout.
+
 ## 1. Move account and AI work off the public startup path
 
 - **Initialize App Check when a protected feature needs it.** reCAPTCHA transferred about 704 KiB of JavaScript and used about 1.0–1.4 seconds of CPU in each run. `connectFirebase()` starts it for every visitor today. Make the existing `appCheckHeaders()` path initialize it once on demand, with a shared promise for concurrent callers and a retry path for transient failures. Request or warm the token when someone enters a protected flow and await it before calling the Worker. Keep Worker verification in place. Confirm the Firebase enforcement settings before changing initialization order and verify valid requests on a production-like build, since the lab run got a 403. [Firebase initialization](../../apps/web/src/services/firebase.ts) · [App Check client](../../apps/web/src/services/app-check.ts) · [Project App Check setup](../features/credits.md#decided-1-december-2026)

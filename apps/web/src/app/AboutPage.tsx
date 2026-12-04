@@ -5,7 +5,7 @@ import { useServices } from "./services";
 import { useTheme } from "./theme";
 import { ToolFrame } from "../sandbox/ToolFrame";
 import { useTemplateTool } from "../library/useTemplate";
-import { SITE_NAME } from "../library/seo";
+import { SITE_NAME } from "../library/site-meta";
 import { ABOUT_FAQ } from "./public-faq";
 import { classes } from "./classes";
 import styles from "./AboutPage.module.css";
