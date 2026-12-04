@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useLocation } from "react-router";
-import { HOME_DESCRIPTION, HOME_TITLE, SITE_NAME } from "../library/seo";
+import { HOME_DESCRIPTION, HOME_TITLE, SITE_NAME } from "../library/site-meta";
 
 const canonicalOrigin = import.meta.env.VITE_SITE_URL?.replace(/\/$/, "");
 

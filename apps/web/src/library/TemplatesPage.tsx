@@ -5,7 +5,8 @@ import { useServices } from "../app/services";
 import { useUserSettings } from "../app/settings";
 import { lastOpened } from "../services/recent";
 import { timeAgo } from "./files";
-import { pageByFile, TEMPLATES_DESCRIPTION, TEMPLATES_TITLE } from "./seo";
+import { practiceSlug } from "./practice-routes";
+import { TEMPLATES_DESCRIPTION, TEMPLATES_TITLE } from "./site-meta";
 import { TEMPLATES, groupByCategory } from "./templates";
 import { tagFor } from "./ToolCard";
 import { classes } from "../app/classes";
@@ -23,7 +24,10 @@ export const matchesQuery = (query: string, ...texts: (string | undefined)[]) =>
 };
 
 /** Where a template opens: its practice page when it has one, otherwise the template page. */
-export const templatePath = (file: string) => (pageByFile(file) ? `/practice/${pageByFile(file)!.slug}` : `/templates/${file}`);
+export const templatePath = (file: string) => {
+  const slug = practiceSlug(file);
+  return slug ? `/practice/${slug}` : `/templates/${file}`;
+};
 
 /** Templates matching a search, with their category, in category order. */
 export function searchTemplates(query: string) {

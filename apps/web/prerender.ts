@@ -159,7 +159,7 @@ export function publicPages(options: { templatesDir: string; siteUrl?: string; a
         const appChanged = lastChanged(["apps/web/src"]);
         const entries = [
           ...["/", "/about", "/community", "/templates"].map((path) => sitemapEntry(site, path, appChanged)),
-          ...PRACTICE_PAGES.map((page) => sitemapEntry(site, `/practice/${page.slug}`, lastChanged([`templates/${page.file}.html`, "apps/web/src/library/seo.ts"]))),
+          ...PRACTICE_PAGES.map((page) => sitemapEntry(site, `/practice/${page.slug}`, lastChanged([`templates/${page.file}.html`, "apps/web/src/library/seo.ts", "apps/web/src/library/practice-routes.ts"]))),
           ...["/guides", ...GUIDE_SLUGS.map((slug) => `/guides/${slug}`)].map((path) => sitemapEntry(site, path, lastChanged(["apps/web/src/guides"]))),
           ...["/terms", "/privacy"].map((path) => sitemapEntry(site, path, appChanged)),
         ];

@@ -1,17 +1,13 @@
+import { practiceRoute } from "./practice-routes";
+
 /**
  * Public, search-indexable pages for the built-in tools (/practice/:slug). The same copy is used
  * by the app and by the build, which pre-renders each page to static HTML (see apps/web/prerender.ts)
  * so search engines and link previews see real text before any JavaScript runs.
  */
 
-export const SITE_NAME = "Practice Lab Music";
-export const HOME_TITLE = `${SITE_NAME} · AI Builds Your Practice Tool`;
-export const HOME_DESCRIPTION =
-  "AI builds a custom music practice tool from a sentence. Turn lesson notes into a routine, or play free metronomes, ear trainers and rhythm drills.";
-
-export const TEMPLATES_TITLE = `Free Music Practice Templates · ${SITE_NAME}`;
-export const TEMPLATES_DESCRIPTION =
-  "Browse free metronomes, ear trainers, rhythm and sight-reading drills, tuners and play-alongs. Open any tool in your browser without an account.";
+import { SITE_NAME } from "./site-meta";
+export * from "./site-meta";
 
 export type Skill = "timing" | "rhythm" | "ear" | "pitch" | "harmony" | "reading" | "guitar" | "piano" | "intonation" | "focus";
 
@@ -52,8 +48,7 @@ export interface PracticePage {
 
 export const PRACTICE_PAGES: PracticePage[] = [
   {
-    slug: "youtube-passage-practice",
-    file: "youtube-practice",
+    ...practiceRoute("youtube-practice"),
     title: "YouTube Passage Practice",
     description: "Play along with a YouTube video, set start and end times for a passage, and count each finished repetition.",
     socialImage: "home.png",
@@ -62,8 +57,7 @@ export const PRACTICE_PAGES: PracticePage[] = [
     skills: ["focus", "timing"],
   },
   {
-    slug: "loop-tiktok-instagram-video",
-    file: "video-loop-practice",
+    ...practiceRoute("video-loop-practice"),
     title: "Loop a Video Lick – YouTube, TikTok, Facebook",
     searchTitle: "Loop YouTube, TikTok and Facebook Clips",
     description: "Paste a YouTube, TikTok or Facebook video link, loop the lick you want to learn with a pause between repeats, and count clean reps.",
@@ -72,8 +66,7 @@ export const PRACTICE_PAGES: PracticePage[] = [
     skills: ["focus", "timing"],
   },
   {
-    slug: "slow-down-music-speed-trainer",
-    file: "media-speed-trainer",
+    ...practiceRoute("media-speed-trainer"),
     title: "Slow Down Music – Speed Trainer for Your Files",
     searchTitle: "Slow Down Music for Practice",
     description: "Open a song or video from your device, loop the hard part and speed up a little each pass. Transpose and hear just the bass. Files stay on your device.",
@@ -82,8 +75,7 @@ export const PRACTICE_PAGES: PracticePage[] = [
     skills: ["timing", "focus"],
   },
   {
-    slug: "transcribe-music-by-ear",
-    file: "transcribe-helper",
+    ...practiceRoute("transcribe-helper"),
     title: "Transcribe Music by Ear – Loop, Slow Down, Mark",
     searchTitle: "Transcribe Music by Ear",
     description: "Work out songs and solos from your own recordings: mark phrases, loop them slowed down, hear just the bass, and find the notes on a keyboard.",
@@ -92,8 +84,7 @@ export const PRACTICE_PAGES: PracticePage[] = [
     skills: ["ear", "pitch"],
   },
   {
-    slug: "metronome-with-silent-bars",
-    file: "gap-click-ramp",
+    ...practiceRoute("gap-click-ramp"),
     title: "Metronome with Silent Bars – Gap Click Trainer",
     searchTitle: "Metronome with Silent Bars",
     description: "A free online metronome that goes silent for a few bars to test your inner pulse, then speeds up after every cycle. No sign-up needed.",
@@ -103,8 +94,7 @@ export const PRACTICE_PAGES: PracticePage[] = [
     skills: ["timing", "rhythm"],
   },
   {
-    slug: "rushing-dragging-timing-test",
-    file: "silent-bar-drift",
+    ...practiceRoute("silent-bar-drift"),
     title: "Rushing or Dragging? Silent-Bar Timing Test",
     searchTitle: "Rushing or Dragging Timing Test",
     description: "The click drops out while you keep playing, then shows whether you rushed or dragged and how far off you were when it came back.",
@@ -113,8 +103,7 @@ export const PRACTICE_PAGES: PracticePage[] = [
     skills: ["timing", "rhythm"],
   },
   {
-    slug: "chord-progression-play-along",
-    file: "chord-play-along",
+    ...practiceRoute("chord-play-along"),
     title: "Chord Progression Play-Along with Bass and Drums",
     searchTitle: "Chord Progression Play-Along",
     description: "Type any chord progression and play along with a band: chords, bass and drums in rock, pop, ballad, swing or bossa grooves, at your tempo.",
@@ -123,8 +112,7 @@ export const PRACTICE_PAGES: PracticePage[] = [
     skills: ["harmony", "timing", "guitar", "piano"],
   },
   {
-    slug: "jazz-chord-chart-play-along",
-    file: "chart-play-along",
+    ...practiceRoute("chart-play-along"),
     title: "Chord Chart Play-Along with Walking Bass",
     searchTitle: "Chord Chart Play-Along, Walking Bass",
     description: "Paste a chord chart with sections, repeats and endings and a band plays it: walking bass, swing, bossa or waltz. Drop the bass or chords to play them yourself.",
@@ -133,8 +121,7 @@ export const PRACTICE_PAGES: PracticePage[] = [
     skills: ["harmony", "timing", "guitar", "piano"],
   },
   {
-    slug: "online-drum-machine",
-    file: "groove-pads",
+    ...practiceRoute("groove-pads"),
     title: "Online Drum Machine for Practice – 16-Step Grooves",
     searchTitle: "Online Drum Machine for Practice",
     description: "A free 16-step drum machine to practice along with. Start from a preset groove, edit the steps, add swing and accents.",
@@ -143,8 +130,7 @@ export const PRACTICE_PAGES: PracticePage[] = [
     skills: ["rhythm", "timing"],
   },
   {
-    slug: "rhythm-reading-practice",
-    file: "rhythm-reading",
+    ...practiceRoute("rhythm-reading"),
     title: "Rhythm Reading Practice with Timing Feedback",
     searchTitle: "Rhythm Reading with Timing Feedback",
     description: "Read a one-bar rhythm, hear it once, then tap, clap or play it with the click. Every note is scored in milliseconds, early or late.",
@@ -153,8 +139,7 @@ export const PRACTICE_PAGES: PracticePage[] = [
     skills: ["rhythm", "reading", "timing"],
   },
   {
-    slug: "interval-ear-training",
-    file: "interval-ear",
+    ...practiceRoute("interval-ear"),
     title: "Interval Ear Training – Name the Distance Between Notes",
     searchTitle: "Interval Ear Training",
     description: "Free interval ear training: hear two notes, ascending, descending or together, and name the interval. Track your best streak.",
@@ -163,8 +148,7 @@ export const PRACTICE_PAGES: PracticePage[] = [
     skills: ["ear", "pitch"],
   },
   {
-    slug: "chord-ear-training",
-    file: "chord-quality-ear",
+    ...practiceRoute("chord-quality-ear"),
     title: "Chord Ear Training – Major, Minor, Diminished, Sevenths",
     searchTitle: "Chord Quality Ear Training",
     description: "Hear a chord and name its quality: major, minor, diminished, augmented and the common seventh chords. Broken mode plays notes one by one.",
@@ -173,8 +157,7 @@ export const PRACTICE_PAGES: PracticePage[] = [
     skills: ["ear", "harmony"],
   },
   {
-    slug: "roman-numeral-practice",
-    file: "roman-numeral-decoder",
+    ...practiceRoute("roman-numeral-decoder"),
     title: "Roman Numeral Practice – Chords in Any Key",
     searchTitle: "Roman Numeral Chord Practice",
     description: "Turn Roman numerals into chords in any key, or name the numeral for a chord, with triads or sevenths. Free, in your browser.",
@@ -183,8 +166,7 @@ export const PRACTICE_PAGES: PracticePage[] = [
     skills: ["harmony", "reading"],
   },
   {
-    slug: "scale-and-mode-ear-training",
-    file: "scale-ear",
+    ...practiceRoute("scale-ear"),
     title: "Scale and Mode Ear Training – Hear Major, Minor, Modes",
     searchTitle: "Scale and Mode Ear Training",
     description: "Hear a scale from a random root and name it: major, minor, the modes, pentatonics and the blues scale, with an optional drone.",
@@ -193,8 +175,7 @@ export const PRACTICE_PAGES: PracticePage[] = [
     skills: ["ear", "harmony"],
   },
   {
-    slug: "pitch-matching-practice",
-    file: "pitch-match",
+    ...practiceRoute("pitch-match"),
     title: "Pitch Matching Practice – Sing or Play It Back",
     searchTitle: "Pitch Matching Practice",
     description: "Hear a note, then sing or play it back. Your microphone shows how close you got, in cents. Free and private: audio never leaves your device.",
@@ -203,8 +184,7 @@ export const PRACTICE_PAGES: PracticePage[] = [
     skills: ["pitch", "ear", "intonation"],
   },
   {
-    slug: "vibrato-and-vocal-range-test",
-    file: "vibrato-range-coach",
+    ...practiceRoute("vibrato-range-coach"),
     title: "Vibrato Trainer and Vocal Range Test for Singers",
     searchTitle: "Vibrato Trainer and Vocal Range Test",
     description: "Sing into your microphone to see your pitch as a line, measure vibrato speed and width on every held note, and find your lowest and highest notes.",
@@ -213,8 +193,7 @@ export const PRACTICE_PAGES: PracticePage[] = [
     skills: ["pitch", "intonation"],
   },
   {
-    slug: "online-tuner-long-tones",
-    file: "tuner-long-tones",
+    ...practiceRoute("tuner-long-tones"),
     title: "Online Tuner and Long Tone Practice",
     description: "A free online tuner that listens to you play or sing, with a long-tone challenge: hold a note in tune for as long as you can.",
     trains: "Steady pitch and breath control. Holding a note inside the in-tune zone trains the small adjustments that make long tones sound centered.",
@@ -222,8 +201,7 @@ export const PRACTICE_PAGES: PracticePage[] = [
     skills: ["intonation", "pitch"],
   },
   {
-    slug: "tuning-drone-intonation",
-    file: "intonation-drone",
+    ...practiceRoute("intonation-drone"),
     title: "Tuning Drone for Intonation Practice and Long Tones",
     searchTitle: "Tuning Drone for Intonation Practice",
     description: "A steady reference drone, optionally with a fifth, third or octave, for practicing intonation, long tones and scales against a pitch.",
@@ -232,8 +210,7 @@ export const PRACTICE_PAGES: PracticePage[] = [
     skills: ["intonation", "pitch"],
   },
   {
-    slug: "long-tones-intonation-tendencies",
-    file: "intonation-long-tones",
+    ...practiceRoute("intonation-long-tones"),
     title: "Long Tones Over a Drone: Map Your Intonation",
     searchTitle: "Long Tones Intonation Map",
     description: "Hold long tones over a drone in just or equal temperament. Each note shows how sharp or flat you sit and how steady you are, for C, B♭, E♭ and F instruments.",
@@ -242,8 +219,7 @@ export const PRACTICE_PAGES: PracticePage[] = [
     skills: ["intonation", "pitch"],
   },
   {
-    slug: "note-reading-practice",
-    file: "note-reader",
+    ...practiceRoute("note-reader"),
     title: "Note Reading Practice – Treble and Bass Clef",
     searchTitle: "Treble and Bass Clef Note Reading",
     description: "A note appears on the staff and you find it on the keyboard. Treble or bass clef, sharps and flats, and MIDI keyboard support.",
@@ -252,8 +228,7 @@ export const PRACTICE_PAGES: PracticePage[] = [
     skills: ["reading", "piano"],
   },
   {
-    slug: "piano-keyboard-notes",
-    file: "keyboard-note-finder",
+    ...practiceRoute("keyboard-note-finder"),
     title: "Learn the Piano Keyboard Notes – Note Finder Game",
     searchTitle: "Piano Keyboard Note Finder",
     description: "Find named notes on an unlabeled piano keyboard, untimed or as a 60-second sprint. Free and no sign-up.",
@@ -262,8 +237,7 @@ export const PRACTICE_PAGES: PracticePage[] = [
     skills: ["piano", "reading"],
   },
   {
-    slug: "guitar-fretboard-notes",
-    file: "fretboard-finder",
+    ...practiceRoute("fretboard-finder"),
     title: "Learn the Guitar Fretboard Notes – Fretboard Trainer",
     searchTitle: "Guitar Fretboard Note Trainer",
     description: "Name the marked note on the guitar neck, then see every place that note appears. Focus on a range of frets.",
@@ -272,8 +246,7 @@ export const PRACTICE_PAGES: PracticePage[] = [
     skills: ["guitar", "reading"],
   },
   {
-    slug: "trade-fours-rhythm-call-and-response",
-    file: "trade-fours",
+    ...practiceRoute("trade-fours"),
     title: "Trade Fours – Rhythm Call and Response Trainer",
     searchTitle: "Trade Fours Rhythm Trainer",
     description: "Trade phrases with a virtual bandmate over a backing band. Echo its rhythm back or answer with your own, and see how each trade lines up with the beat.",
@@ -282,8 +255,7 @@ export const PRACTICE_PAGES: PracticePage[] = [
     skills: ["rhythm", "timing", "ear"],
   },
   {
-    slug: "chord-voicings-guitar-ukulele-piano",
-    file: "chord-voicing-lab",
+    ...practiceRoute("chord-voicing-lab"),
     title: "Chord Voicing Lab – Shapes for Guitar, Ukulele and Piano",
     searchTitle: "Guitar, Ukulele & Piano Chord Voicings",
     description: "See and hear any chord progression voiced on guitar, ukulele or keyboard, with shapes chosen so your fingers move as little as possible.",
@@ -292,8 +264,7 @@ export const PRACTICE_PAGES: PracticePage[] = [
     skills: ["harmony", "guitar", "piano"],
   },
   {
-    slug: "music-practice-timer",
-    file: "practice-timer",
+    ...practiceRoute("practice-timer"),
     title: "Music Practice Timer with Goals and Rep Counter",
     searchTitle: "Music Practice Timer and Rep Counter",
     description: "Timed practice blocks with a goal, a rep counter and check-in chimes. Keeps a log of your practice sessions.",
@@ -302,8 +273,7 @@ export const PRACTICE_PAGES: PracticePage[] = [
     skills: ["focus"],
   },
   {
-    slug: "polyrhythm-trainer",
-    file: "polyrhythm-trainer",
+    ...practiceRoute("polyrhythm-trainer"),
     title: "Polyrhythm Trainer – 3 Against 2, 4 Against 3",
     searchTitle: "Polyrhythm Trainer: 3:2, 4:3, 5:4",
     description: "Hear two voices play 3 against 2, 4 against 3 or 5 against 4, then play one voice or both hands yourself. Every note is scored early or late.",
@@ -312,8 +282,7 @@ export const PRACTICE_PAGES: PracticePage[] = [
     skills: ["rhythm", "timing"],
   },
   {
-    slug: "functional-ear-training",
-    file: "functional-ear",
+    ...practiceRoute("functional-ear"),
     title: "Functional Ear Training – Hear Scale Degrees in a Key",
     searchTitle: "Functional Ear Training",
     description: "Chords set the key, then one note plays: name its scale degree and hear it resolve to the tonic. Major or minor, diatonic or chromatic, in any key.",
@@ -322,8 +291,7 @@ export const PRACTICE_PAGES: PracticePage[] = [
     skills: ["ear", "harmony"],
   },
   {
-    slug: "note-reading-race",
-    file: "note-reading-race",
+    ...practiceRoute("note-reading-race"),
     title: "Note-Reading Race – Play the Notes Against the Clock",
     searchTitle: "Note-Reading Race Game",
     description: "Notes appear on the staff and you play them on your instrument, a MIDI keyboard or the screen. Race 20 notes or 60 seconds for stars and a best time.",
@@ -332,8 +300,7 @@ export const PRACTICE_PAGES: PracticePage[] = [
     skills: ["reading", "piano"],
   },
   {
-    slug: "one-minute-chord-changes",
-    file: "chord-change-minute",
+    ...practiceRoute("chord-change-minute"),
     title: "One-Minute Chord Changes – Count Your Switches",
     searchTitle: "One-Minute Chord Changes Trainer",
     description: "Count how many clean changes you make between two chords in a minute, with the shapes shown for guitar, ukulele or keyboard. Your best for each pair is kept.",
@@ -342,8 +309,7 @@ export const PRACTICE_PAGES: PracticePage[] = [
     skills: ["guitar", "harmony", "focus"],
   },
   {
-    slug: "jam-tracks-all-12-keys",
-    file: "improv-jam-tracks",
+    ...practiceRoute("improv-jam-tracks"),
     title: "Jam Tracks in All 12 Keys with the Scale Shown",
     searchTitle: "Jam Tracks in All 12 Keys",
     description: "Improvise over a blues, ii–V–I, Dorian or rock vamp that moves through all twelve keys, with the scale shown on a keyboard or guitar fretboard.",
@@ -352,8 +318,7 @@ export const PRACTICE_PAGES: PracticePage[] = [
     skills: ["harmony", "ear", "guitar", "piano"],
   },
   {
-    slug: "sight-reading-level-test",
-    file: "sight-reading-placement",
+    ...practiceRoute("sight-reading-placement"),
     title: "Sight-Reading Level Test – Find Your Reading Level",
     searchTitle: "Sight-Reading Level Test",
     description: "Play short passages at sight that get harder level by level. The test stops when your accuracy drops and tells you your sight-reading level.",
@@ -362,8 +327,7 @@ export const PRACTICE_PAGES: PracticePage[] = [
     skills: ["reading", "rhythm", "piano"],
   },
   {
-    slug: "music-theory-flashcards",
-    file: "spaced-repetition-quiz",
+    ...practiceRoute("spaced-repetition-quiz"),
     title: "Music Theory Flashcards with Spaced Repetition",
     searchTitle: "Spaced-Repetition Theory Flashcards",
     description: "Flashcards for key signatures, intervals, chord spelling and scale degrees. Missed cards come back the same day, known cards wait days or weeks.",
@@ -372,8 +336,7 @@ export const PRACTICE_PAGES: PracticePage[] = [
     skills: ["harmony", "reading"],
   },
   {
-    slug: "piano-wait-mode-play-along",
-    file: "wait-mode-play-along",
+    ...practiceRoute("wait-mode-play-along"),
     title: "Wait-Mode Piano Play-Along – Learn Note by Note",
     searchTitle: "Wait-Mode Piano Play-Along",
     description: "The music waits until you play the right note or chord on a MIDI keyboard or the keys on screen. Learn each hand, then both, then play in time for a score.",
@@ -382,8 +345,7 @@ export const PRACTICE_PAGES: PracticePage[] = [
     skills: ["piano", "reading"],
   },
   {
-    slug: "sing-back-intervals-melodies",
-    file: "sing-back",
+    ...practiceRoute("sing-back"),
     title: "Sing-Back Ear Training – Intervals and Melodies",
     searchTitle: "Sing-Back Intervals and Melodies",
     description: "Hear an interval or a short melody and sing it back. The microphone checks every note in cents, and the level moves up or down with you.",
@@ -394,7 +356,6 @@ export const PRACTICE_PAGES: PracticePage[] = [
 ];
 
 export const pageBySlug = (slug: string) => PRACTICE_PAGES.find((page) => page.slug === slug);
-export const pageByFile = (file: string) => PRACTICE_PAGES.find((page) => page.file === file);
 export const practicePageTitle = (page: PracticePage) => `${page.searchTitle ?? page.title} · ${SITE_NAME}`;
 
 /** Other pages that share a skill, most shared skills first, topped up with the first pages listed. */

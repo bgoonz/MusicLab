@@ -5,7 +5,7 @@ import { Icon } from "../app/icons";
 import { GoodToKnow, HowItFits } from "../app/StartPage";
 import { useAiOff } from "../app/settings";
 import { GUIDES_FAQ } from "../app/public-faq";
-import { SITE_NAME } from "../library/seo";
+import { SITE_NAME } from "../library/site-meta";
 import { GLOSSARY } from "./glossary";
 import { RichText, Text } from "../app/RichText";
 import { GUIDES_PAGE as T } from "./messages";
