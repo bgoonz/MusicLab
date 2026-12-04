@@ -42,8 +42,18 @@ interface ToolFrameProps {
    * a clock, listening or player that was running.
    */
   onActivity?: (change: "start" | "stop") => void;
+  /**
+   * Given, the frame asks the tool for a picture of its page a moment after it starts (the card image
+   * of a tool built with AI) and hands it over as a JPEG data: URL. Nothing happens if it can't be drawn.
+   */
+  onSnapshot?: (image: string) => void;
   className?: string;
 }
+
+/** The card picture's size: the share-image shape (1200 × 630), small enough to keep with the tool. */
+export const SNAPSHOT_SIZE = { width: 800, height: 420 } as const;
+/** How long a tool runs before its picture is taken, so it has drawn itself. */
+const SNAPSHOT_DELAY_MS = 2_500;
 
 /** What is making music for the tool right now; any one of them means it's playing. */
 type Playing = Record<"clock" | "microphone" | "midi" | "media" | "video", boolean>;
@@ -61,7 +71,7 @@ const MIC_PURPOSE =
   "This tool needs the microphone to hear the notes and beats you play. The sound stays on this device; the tool gets only the notes and beats, never the sound itself.";
 
 /** Runs a tool in an isolated iframe and shows a recovery screen if it has to be stopped. */
-export function ToolFrame({ tool, theme, progress, storageKey, settings, review, excerpt, onEvent, onActivity, className }: ToolFrameProps) {
+export function ToolFrame({ tool, theme, progress, storageKey, settings, review, excerpt, onEvent, onActivity, onSnapshot, className }: ToolFrameProps) {
   const settingsKey = settings ? JSON.stringify(settings) : "";
   const reviewKey = review?.length ? JSON.stringify(review) : "";
   const excerptKey = excerpt ? JSON.stringify(excerpt) : "";
@@ -71,8 +81,8 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
   const container = useRef<HTMLDivElement>(null);
   const controller = useRef<SandboxController | null>(null);
   const getController = useCallback(() => controller.current, []);
-  const latest = useRef({ theme, onEvent, onActivity });
-  latest.current = { theme, onEvent, onActivity };
+  const latest = useRef({ theme, onEvent, onActivity, onSnapshot });
+  latest.current = { theme, onEvent, onActivity, onSnapshot };
   const playing = useRef<Playing>({ ...NOTHING_PLAYING });
   /** Record whether one source is playing, and report when the tool as a whole starts or stops. */
   const setPlaying = useCallback((source: keyof Playing, active: boolean) => {
@@ -221,6 +231,14 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
       onEvent: (event) => {
         if (helpId.current && (event.kind === "error" || (event.kind === "console" && event.level === "error"))) noteToolError(helpId.current, event.message);
         if (event.kind === "status" && FAILURE_TITLES[event.status]) setFailure({ status: event.status, reason: event.reason });
+        if (event.kind === "status" && event.status === "running" && latest.current.onSnapshot) {
+          window.setTimeout(() => {
+            if (controller.current !== instance || !latest.current.onSnapshot) return;
+            instance.snapshot(SNAPSHOT_SIZE.width, SNAPSHOT_SIZE.height)
+              .then((image) => { if (controller.current === instance) latest.current.onSnapshot?.(image); })
+              .catch(() => { /* no picture: the card keeps its label */ });
+          }, SNAPSHOT_DELAY_MS);
+        }
         if (event.kind === "input") setListening((current) => ({ ...current, [event.source]: event.active }));
         if (event.kind === "input-asking" && event.source === "microphone") setAskingMic(event.asking);
         if (event.kind === "status" && FAILURE_TITLES[event.status]) {

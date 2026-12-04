@@ -3,6 +3,7 @@ import { createFreeApp } from "./app";
 import { createFeedbackApp } from "./feedback";
 import { appCheckVerifier, firebaseVerifier } from "./auth";
 import { firestoreLessonRooms } from "./lesson-room";
+import { communityImage, isCommunityImagePath } from "./community-image";
 import { readConfig } from "./config";
 import { sources } from "./sources";
 import { FreeStore, type D1Database } from "./store";
@@ -41,7 +42,17 @@ interface ExecutionContext {
 /** Cloudflare Workers entry point: the free-builds API (see app.ts) and feedback issues (feedback.ts). */
 export default {
   async fetch(request: Request, env: Env, context: ExecutionContext): Promise<Response> {
-    if (new URL(request.url).pathname === "/feedback") {
+    const { pathname } = new URL(request.url);
+    // Public pictures of published community tools, for search results and link previews.
+    if (isCommunityImagePath(pathname)) {
+      const cache = (globalThis as unknown as { caches?: { default?: Parameters<typeof communityImage>[1]["cache"] } }).caches?.default;
+      return communityImage(request, {
+        projectId: String(env.FIREBASE_PROJECT_ID ?? ""),
+        ...(cache ? { cache } : {}),
+        waitUntil: (promise) => context.waitUntil(promise),
+      });
+    }
+    if (pathname === "/feedback") {
       return createFeedbackApp({
         appOrigins: String(env.APP_ORIGINS ?? "").split(",").map((o) => o.trim()).filter(Boolean),
         repo: String(env.FEEDBACK_REPO ?? ""),

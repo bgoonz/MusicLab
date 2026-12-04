@@ -4,8 +4,8 @@ import { useServices } from "../app/services";
 import { useTheme } from "../app/theme";
 import { usePageMeta } from "../app/page-meta";
 import { ToolFrame } from "../sandbox/ToolFrame";
-import { communityKey, type PublishedTool } from "../services/community";
-import { asNewTool } from "../services/tools";
+import { communityImageUrl, communityKey, type PublishedTool } from "../services/community";
+import { asNewTool, showableImage } from "../services/tools";
 import { ToolIntro } from "../tool/ToolIntro";
 import { PermissionBadges } from "../tool/PermissionBadges";
 import { useCountOpened } from "../tool/useCountOpened";
@@ -30,7 +30,9 @@ export function CommunityToolPage() {
   const [copied, setCopied] = useState(false);
   // Your own copy of this tool, if you added one before.
   const [copy, setCopy] = useState<ToolRecord | null>(null);
-  usePageMeta(entry ? `${entry.title} | Practice Lab community` : "Practice Lab community", entry?.description ?? "", { index: entry !== null });
+  // A tool with a picture gives search results and link previews that picture, served by the Worker as a .jpg.
+  const image = entry && showableImage(entry.image) ? communityImageUrl(entry.id) : undefined;
+  usePageMeta(entry ? `${entry.title} | Practice Lab community` : "Practice Lab community", entry?.description ?? "", { index: entry !== null, ...(image ? { image } : {}) });
   useCountOpened(Boolean(entry), analytics);
 
   useEffect(() => {

@@ -8,6 +8,7 @@ import { useTheme } from "../app/theme";
 import { downloadTool, timeAgo } from "../library/files";
 import { loadTemplate, loadedTemplate } from "../library/templates";
 import { ToolFrame } from "../sandbox/ToolFrame";
+import { useThumbnailCapture } from "./useThumbnailCapture";
 import type { ToolRecord, ToolVersionRecord } from "../services/tools";
 import { PublishPanel } from "../community/PublishPanel";
 import { Ratings } from "../community/Ratings";
@@ -63,6 +64,9 @@ export function ToolPage() {
     });
     return () => { live = false; };
   }, [id, file, tools]);
+
+  // A tool built with AI that has no picture of this version yet gets one while it runs.
+  const snapshot = useThumbnailCapture(loaded.kind === "saved" ? loaded.record : null, loaded.kind === "saved" ? loaded.tool : null);
 
   // Remember it for the Library's Continue and "last practiced".
   useEffect(() => {
@@ -126,7 +130,7 @@ export function ToolPage() {
       <ToolIntro permissions={tool.manifest.permissions} instructions={tool.manifest.instructions} />
       {tool.manifest.excerpt && <div className="tool-before"><ExcerptPicker toolKey={loaded.kind === "saved" ? `tool:${loaded.record.id}` : `template:${loaded.file}`} onChange={setExcerpt} /></div>}
       <div className="tool-stage">
-        {(!tool.manifest.excerpt || excerpt !== undefined) && <ToolFrame tool={tool} theme={theme} progress={progress} excerpt={excerpt ?? null} />}
+        {(!tool.manifest.excerpt || excerpt !== undefined) && <ToolFrame tool={tool} theme={theme} progress={progress} excerpt={excerpt ?? null} onSnapshot={snapshot} />}
       </div>
       {loaded.kind === "template" && <Ratings toolKey={templateKey(loaded.file)} />}
     </main>

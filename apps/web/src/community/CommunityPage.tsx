@@ -6,7 +6,7 @@ import { usePageMeta } from "../app/page-meta";
 import { Icon } from "../app/icons";
 import { timeAgo } from "../library/files";
 import { INSTRUMENTS, LEVELS, RATING_MAX, communityKey, formatRating, rankScore, type PublishedTool, type RatingSummary } from "../services/community";
-import { asNewTool, type ToolRecord, type ToolVersionRecord } from "../services/tools";
+import { asNewTool, showableImage, type ToolRecord, type ToolVersionRecord } from "../services/tools";
 import { PublishPanel } from "./PublishPanel";
 import { RatingBadge } from "./Ratings";
 import { PAGE_ART } from "../library/site-meta";
@@ -192,6 +192,11 @@ function CommunityCard({ tool, summary, mine, removing, onAdd, onUnpublish }: {
   const fit = fitOf(tool);
   return (
     <li className={c(`tool${mine ? " mine" : ""}`)} data-testid="community-card">
+      {showableImage(tool.image) && (
+        <Link to={`/community/${tool.id}`} className={c("picture")} tabIndex={-1} aria-hidden="true">
+          <img src={tool.image} alt="" width={800} height={420} loading="lazy" decoding="async" data-testid="community-picture" />
+        </Link>
+      )}
       <div className={c("tool-top")}>
         <div className={c("pills")}>
           <span className={c("pill dark")}>{tool.category}</span>

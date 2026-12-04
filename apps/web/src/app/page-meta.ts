@@ -64,15 +64,44 @@ function applyPageMeta(title: string, description: string, url: string, index: b
  * puts the home page's back when leaving, so moving around the app never leaves another page's tags.
  * Pages that are personal or only make sense inside the app pass `{ index: false }`.
  */
-export function usePageMeta(title: string, description: string, { index = true }: { index?: boolean } = {}) {
+export function usePageMeta(title: string, description: string, { index = true, image }: { index?: boolean; image?: string } = {}) {
   const { pathname } = useLocation();
   useEffect(() => {
     const url = canonicalPageUrl(pathname, location.origin);
     applyPageMeta(title, description, url, index);
+    const restoreImage = image ? applyPageImage(image) : null;
     publishPage(index ? { title, url } : null);
     return () => {
       publishPage(null);
+      restoreImage?.();
       applyPageMeta(HOME_TITLE, HOME_DESCRIPTION, canonicalPageUrl("/", location.origin), true);
     };
-  }, [title, description, index, pathname]);
+  }, [title, description, index, image, pathname]);
+}
+
+const IMAGE_TAGS = [
+  ['meta[property="og:image"]', meta("property", "og:image")],
+  ['meta[name="twitter:image"]', meta("name", "twitter:image")],
+] as const;
+
+/**
+ * The page's own share and search picture (og:image, twitter:image), in place of the site's. Returns
+ * a function that puts the previous ones back. Pictures of another size drop the 1200 × 630 size tags.
+ */
+function applyPageImage(image: string) {
+  const sizes = ['meta[property="og:image:width"]', 'meta[property="og:image:height"]'].map((selector) => document.head.querySelector(selector));
+  const before = IMAGE_TAGS.map(([selector]) => document.head.querySelector(selector)?.getAttribute("content") ?? null);
+  const card = document.head.querySelector('meta[name="twitter:card"]')?.getAttribute("content") ?? null;
+  for (const [selector, create] of IMAGE_TAGS) setHead(selector, create, "content", image);
+  setHead('meta[name="twitter:card"]', meta("name", "twitter:card"), "content", "summary_large_image");
+  for (const tag of sizes) tag?.remove();
+  return () => {
+    IMAGE_TAGS.forEach(([selector], i) => {
+      const value = before[i];
+      if (value) document.head.querySelector(selector)?.setAttribute("content", value);
+      else document.head.querySelector(selector)?.remove();
+    });
+    if (card) document.head.querySelector('meta[name="twitter:card"]')?.setAttribute("content", card);
+    for (const tag of sizes) if (tag) document.head.append(tag);
+  };
 }

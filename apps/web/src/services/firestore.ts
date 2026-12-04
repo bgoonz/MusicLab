@@ -24,7 +24,7 @@ import { sortLessons, type LessonRecord, type LessonRepository } from "./lessons
 import type { EditableRecords, OwnedRecord } from "./records";
 import type { SettingsRepository } from "./user-settings";
 import type { ProgressRepository } from "./progress";
-import type { NewVersion, ToolRecord, ToolRepository, ToolVersionRecord } from "./tools";
+import type { NewVersion, ToolRecord, ToolRepository, ToolThumbnail, ToolVersionRecord } from "./tools";
 
 /**
  * The account's tools in Firestore, mirroring IndexedDbToolRepository:
@@ -91,6 +91,8 @@ export class FirestoreToolRepository implements ToolRepository {
       currentVersionId: version.id,
       versionCount: number,
       ...(basedOn ? { basedOn } : {}),
+      // The last picture stays until the new version has its own.
+      ...(existing?.thumbnail ? { thumbnail: existing.thumbnail } : {}),
     };
     const batch = writeBatch(this.db);
     batch.set(versionRef, version);
@@ -106,6 +108,10 @@ export class FirestoreToolRepository implements ToolRepository {
     const updated: ToolRecord = { ...record, currentVersionId: versionId, title: manifest.title, description: manifest.description, category: manifest.category, updatedAt: Date.now() };
     await updateDoc(this.#tool(toolId), { currentVersionId: versionId, title: manifest.title, description: manifest.description, category: manifest.category, updatedAt: updated.updatedAt });
     return updated;
+  }
+
+  async setThumbnail(toolId: string, thumbnail: ToolThumbnail) {
+    await updateDoc(this.#tool(toolId), { thumbnail });
   }
 
   async remove(toolId: string) {

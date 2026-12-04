@@ -142,10 +142,11 @@ messages with the app, defined in `protocol/src/video.ts`). Each site file adapt
 Both directions are discriminated unions in `packages/protocol/src/messages.ts`, and **both sides
 `safeParse` before acting**.
 
-- Host → sandbox: `init`, `ping`, `response`, `theme`, `input`
+- Host → sandbox: `init`, `ping`, `response`, `theme`, `input`, `snapshot` (`id`, `width`, `height`)
 - Sandbox → host: `ready`, `loaded`, `pong`, `error`, `console`, `request`, `result`, `size`,
   `activity` (`source: "clock" | "sound"`, `active`; see
-  [tool activity](03-runtime-architecture.md#flow-1-running-a-tool))
+  [tool activity](03-runtime-architecture.md#flow-1-running-a-tool)), `snapshot` (`id`, and a JPEG
+  `image` data: URL up to `SNAPSHOT_MAX_CHARS`, or an `error`; see [tool pictures](#tool-pictures))
 
 Requests a tool may make (`REQUEST_METHODS`): `storage.load`, `storage.save`, `input.start`,
 `input.stop`, `latency.calibrate`, `video.player`, `video.control`, `media.player`, `media.control`,
@@ -243,6 +244,24 @@ Object.defineProperty(window, "lab", { value: Object.freeze(lab), writable: fals
 
 Nothing in the sandbox is a secret from the tool — they share a realm. The boundary is the iframe,
 the CSP and the host's validation, not JavaScript-level hiding.
+
+## Tool pictures
+
+A tool built with AI gets a picture of itself for its card (December 2026). The host can't see inside
+the frame, so the sandbox draws its own page: `ToolFrame`'s `onSnapshot` asks 2.5 s after the tool
+starts (`SandboxController.snapshot(800, 420)`), and `run.ts` lazily loads `apps/sandbox/src/snapshot.ts`,
+which copies the top of the page (as tall as the 800 × 420 shape allows at the frame's width) with
+each element's computed style inline, turns canvases, pictures and video frames into `<img>`s and
+`::before`/`::after` into spans, puts it in an SVG `<foreignObject>` and draws that on a canvas
+(`img-src data:` allows it). Web fonts fall back to system fonts; a tainted canvas (a browser that
+taints `foreignObject`, or a tool canvas with outside pixels) just means no picture. The host only
+accepts an answer to an `id` it asked for. A tool could send any picture of itself this way, which is
+no more than it can already draw on its own page.
+
+`tool/useThumbnailCapture.ts` decides when (Workshop and tool page): the saved tool's current version,
+built with AI (`created`, `changed`, `repaired`), with no picture of that version yet. The picture is kept
+on the `ToolRecord` and, for a published tool of that version, on its community entry; see
+[data model](07-data-model.md#tools).
 
 ## Height reporting
 

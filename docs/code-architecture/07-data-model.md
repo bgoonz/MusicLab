@@ -79,6 +79,8 @@ interface ToolRecord {
   currentVersionId: string;
   versionCount: number;
   basedOn?: string;        // the template or tool this was copied from
+  thumbnail?: { image: string; versionId: string; takenAt: number };
+                           // card picture of an AI-built version: JPEG data: URL, 800 × 420, ≤ 400,000 chars
 }
 
 interface ToolVersionRecord {
@@ -101,6 +103,15 @@ Rules both implementations enforce identically:
 - IndexedDB uses a real transaction; Firestore uses a **batch**, not a transaction, so writes still
   work offline and sync later.
 - Firestore deletes versions in chunks of 450 (the batch limit is 500).
+- `addVersion` keeps the existing `thumbnail` (a newer version shows the last picture until it gets
+  its own); `setThumbnail` writes only that field. Pictures are taken only of AI versions
+  (`wantsThumbnail`), so template copies and hand edits keep the category label on their card.
+- A published tool's `community/{id}` entry carries `image` (the same data: URL) when the publisher's
+  picture is of the published version; republishing that version without one keeps it. The Worker serves
+  it as a real file at `/community-image/{id}.jpg` (`apps/worker/src/community-image.ts`, reading only the
+  `image` field through Firestore's REST API, cached a day), which the community page uses as its
+  `og:image` and the pre-rendered page also puts in its structured data. The rules cap both fields at
+  400,000 characters.
 
 ### Routines and sessions
 

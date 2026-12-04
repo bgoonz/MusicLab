@@ -118,8 +118,21 @@ export const InputMessage = z.object({
   event: InputEventSchema,
 });
 
+/**
+ * Ask the sandbox for a picture of the tool's page as it looks now (the card image for a tool built
+ * with AI). The sandbox draws its own page; the host never sees inside the frame.
+ */
+export const SnapshotRequestMessage = z.object({
+  type: z.literal("snapshot"),
+  id: z.number().int(),
+  /** Size of the picture in pixels; the page is drawn at its own width and scaled to fit. */
+  width: z.number().int().min(64).max(1600),
+  height: z.number().int().min(64).max(1600),
+});
+
 export const HostToSandboxSchema = z.discriminatedUnion("type", [
   InitMessage,
+  SnapshotRequestMessage,
   PingMessage,
   ResponseMessage,
   ThemeMessage,
@@ -193,8 +206,20 @@ export const ActivityMessage = z.object({
   active: z.boolean(),
 });
 
+/** The longest picture a sandbox may send back, as a data: URL. */
+export const SNAPSHOT_MAX_CHARS = 600_000;
+
+/** The picture the host asked for, as a JPEG or PNG data: URL, or why there isn't one. */
+export const SnapshotMessage = z.object({
+  type: z.literal("snapshot"),
+  id: z.number().int(),
+  image: z.string().max(SNAPSHOT_MAX_CHARS).regex(/^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/).optional(),
+  error: z.string().max(400).optional(),
+});
+
 export const SandboxToHostSchema = z.discriminatedUnion("type", [
   ActivityMessage,
+  SnapshotMessage,
   ResultMessage,
   SizeMessage,
   ReadyMessage,

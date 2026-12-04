@@ -32,6 +32,9 @@
   min-width: 0; display: flex; flex-direction: column; gap: 14px; padding: 22px; border-radius: 18px;
   background: var(--surface); border: 1px solid var(--line);
 }
+/* A tool built with AI: a picture of it across the top of its card. */
+.picture { display: block; margin: -22px -22px 0; border-radius: 18px 18px 0 0; overflow: hidden; border-bottom: 1px solid var(--line); background: var(--surface-2); }
+.picture img { display: block; width: 100%; height: auto; aspect-ratio: 40 / 21; object-fit: cover; object-position: top left; }
 .tool.mine { border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); }
 .tool-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .pills { display: flex; gap: 6px; flex-wrap: wrap; min-width: 0; }

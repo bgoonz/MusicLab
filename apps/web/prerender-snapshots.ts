@@ -99,6 +99,8 @@ function serve(): Promise<{ origin: string; close: () => void }> {
 interface Snapshot {
   title: string;
   description: string;
+  /** The page's own og:image when it sets one (a community tool with a picture), else empty. */
+  image: string;
   html: string;
   links: string[];
 }
@@ -130,6 +132,7 @@ async function snapshot(browser: import("@playwright/test").Browser, url: string
       return {
         title: document.title,
         description: document.querySelector('meta[name="description"]')?.getAttribute("content") ?? "",
+        image: document.querySelector('meta[property="og:image"]')?.getAttribute("content") ?? "",
         html: root.innerHTML,
         links: [...document.querySelectorAll("#root a[href]")].map((a) => a.getAttribute("href")),
       };
@@ -169,6 +172,8 @@ try {
   for (const path of community) {
     const snap = await snapshot(browser, `${origin}${path}`);
     if (snap.title === "Practice Lab community") continue; // not found any more
+    // A tool built with AI has a picture of itself (served by the Worker); others keep the site's.
+    const picture = /\/community-image\/[\w-]+\.jpg$/.test(snap.image) ? snap.image : undefined;
     write(path, page(snap, path, ({ title, description, url }) => ({
       "@context": "https://schema.org",
       "@type": "WebApplication",
@@ -179,7 +184,8 @@ try {
       operatingSystem: "Any (web browser)",
       isAccessibleForFree: true,
       offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
-    })));
+      ...(picture ? { image: picture, screenshot: picture } : {}),
+    }), picture));
     console.log(`Pre-rendered ${path}: ${snap.title}`);
   }
 

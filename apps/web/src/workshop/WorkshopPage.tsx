@@ -9,6 +9,7 @@ import type { LessonLink } from "../lessons/LessonPage";
 import { downloadTool } from "../library/files";
 import type { LessonRecord } from "../services/lessons";
 import { ToolFrame } from "../sandbox/ToolFrame";
+import { useThumbnailCapture } from "../tool/useThumbnailCapture";
 import { ExcerptPicker } from "../excerpts/ExcerptPicker";
 import { PermissionBadges } from "../tool/PermissionBadges";
 import { AiBar } from "./AiBar";
@@ -99,6 +100,8 @@ export function WorkshopPage() {
   const { failure: linkFailure, link: linkToLesson } = useLessonLink(lessonLink);
   const generation = useGeneration({ save, show, watch: run.watch, linkCreated: linkToLesson });
   const { state: gen, setState: setGen } = generation;
+  // A tool built with AI gets its card picture the first time each new version runs here.
+  const snapshot = useThumbnailCapture(subject.kind === "saved" ? subject.record : null, tool);
 
   /** Run what's in the editor, saving it as a version if it changed. */
   async function runSource(text = source) {
@@ -245,7 +248,7 @@ export function WorkshopPage() {
       {tool?.manifest.excerpt && <ExcerptPicker toolKey={`workshop:${tool.manifest.id}`} onChange={setExcerpt} />}
       <div className={c("tool-stage", "pg-stage", !previewing && "idle", !previewing && !showCode && "tall")}>
         {previewing ? (
-          <ToolFrame key={runKey} tool={tool} theme={theme} progress={progress} onEvent={onEvent} excerpt={tool.manifest.excerpt ? excerpt : null} />
+          <ToolFrame key={runKey} tool={tool} theme={theme} progress={progress} onEvent={onEvent} onSnapshot={snapshot} excerpt={tool.manifest.excerpt ? excerpt : null} />
         ) : (
           <div className={c("pg-stopped")}>
             {tool ? (

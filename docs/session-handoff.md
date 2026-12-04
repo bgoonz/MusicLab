@@ -250,6 +250,24 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 
 ## Log
 
+### 4 December 2026 · Bryan / Mac, desktop app (tool pictures)
+
+- **Tool pictures, committed, not deployed:** a tool built with AI (versions `created`, `changed`, `repaired`) gets a
+  picture of itself 2.5 s after it first runs in the Workshop or on its tool page. The sandbox draws its own page
+  (`apps/sandbox/src/snapshot.ts`, new `snapshot` messages); the picture is kept on the `ToolRecord` (`thumbnail`) and
+  shown on the library card in place of the label square. Template copies and hand edits keep the label. Published
+  tools carry it as `community/{id}.image` (community card picture), and the Worker serves it at
+  `/community-image/{id}.jpg` for the page's `og:image` and structured data (Google results, link previews).
+  See [04 sandbox and protocol](code-architecture/04-sandbox-and-protocol.md#tool-pictures).
+- **To ship, in this order (ask the person first):** sandbox (`node scripts/deploy.mjs sandbox`; without it no
+  picture is taken), Worker (`worker`; no migration), rules (`rules`; caps the new fields at 400,000 chars; the live
+  rules already accept them), then the app. Pictures only exist for tools run after the deploy; pre-rendered
+  community pages pick theirs up at the next site build.
+- Verified: unit tests (web 771, Worker 126), `tests/e2e/tool-picture.spec.ts` in Chromium (the picture shows
+  styles, a `::before` and a canvas), community, generate, library, sandbox, public and templates e2e (three
+  timing failures under a full parallel run passed on rerun). Not checked: Safari and Firefox (if they taint the
+  canvas there is simply no picture), a real Google crawl.
+
 ### 4 December 2026 · Bryan / Mac, desktop app (sign-in outage)
 
 - Sign-in was broken on the live site after the `0f1526b` deploy: the bundle had no Firebase config. Rebuilt and

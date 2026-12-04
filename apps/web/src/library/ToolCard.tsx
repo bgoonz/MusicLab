@@ -5,7 +5,7 @@ import { useServices } from "../app/services";
 import { Menu, MenuItem } from "../calendar/Menu";
 import { RatingBadge } from "../community/RatingBadge";
 import { communityKey, publishVersion, publishedId, type RatingSummary } from "../services/community";
-import type { ToolRecord } from "../services/tools";
+import { showableImage, type ToolRecord } from "../services/tools";
 import { downloadTool, timeAgo } from "./files";
 import { classes } from "../app/classes";
 import styles from "./ToolCard.module.css";
@@ -95,11 +95,16 @@ export function ToolCard({ tool, source = "yours", lastPracticed }: { tool: Tool
 
   const practiced = lastPracticed ? `Practiced ${timeAgo(lastPracticed)}` : "Not practiced on this device yet";
 
+  const image = tool.thumbnail?.image;
+  const picture = showableImage(image) ? image : null;
+
   return (
-    <div className={c("tool-card")} data-testid="tool-card">
+    <div className={c("tool-card", picture && "with-picture")} data-testid="tool-card">
       {dialog}
       <Link to={`/t/${tool.id}`} className={c("card-link")} title={`${tool.title}\n${practiced} · ${meta}`}>
-        <span className={c("tool-tag")} aria-hidden="true">{tagFor(tool.category)}</span>
+        {picture
+          ? <img className={c("tool-picture")} src={picture} alt="" width={84} height={44} decoding="async" data-testid="card-picture" />
+          : <span className={c("tool-tag")} aria-hidden="true">{tagFor(tool.category)}</span>}
         <span className={c("tool-text")}>
           <strong>{tool.title}</strong>
           <span className={c("tool-line")}>

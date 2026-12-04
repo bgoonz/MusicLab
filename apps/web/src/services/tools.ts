@@ -21,6 +21,39 @@ export interface ToolRecord {
   versionCount: number;
   /** The template or tool this one was copied from, if any. */
   basedOn?: string;
+  /** A picture of the tool, taken when a version built with AI first ran: its card image. */
+  thumbnail?: ToolThumbnail;
+}
+
+export interface ToolThumbnail {
+  /** A JPEG data: URL, SNAPSHOT_SIZE (800 × 420). */
+  image: string;
+  /** The version it shows, so a newer version gets a new picture. */
+  versionId: string;
+  takenAt: number;
+}
+
+/** The longest thumbnail kept (Firestore documents hold 1 MiB; the rules allow the same). */
+export const THUMBNAIL_MAX_CHARS = 400_000;
+
+/** Versions made with AI; a tool's picture is taken only for these, not for template copies or hand edits. */
+const AI_KINDS: readonly VersionKind[] = ["created", "changed", "repaired"];
+
+/**
+ * Whether this version should get a new picture: it was built with AI, and the tool has no picture
+ * of it yet. A template copy keeps the template's look (and its label) until AI changes it.
+ */
+export const wantsThumbnail = (record: ToolRecord, version: Pick<ToolVersionRecord, "id" | "kind">) =>
+  AI_KINDS.includes(version.kind) && record.thumbnail?.versionId !== version.id;
+
+/** Whether a stored picture is one the app shows (a JPEG data: URL of a sane size); anything else is ignored. */
+export const showableImage = (image: unknown): image is string =>
+  typeof image === "string" && image.length <= THUMBNAIL_MAX_CHARS && image.startsWith("data:image/jpeg;base64,");
+
+/** The thumbnail to keep, or null when the picture isn't one we accept (wrong type or too big). */
+export function checkedThumbnail(image: string, versionId: string, now = Date.now()): ToolThumbnail | null {
+  if (image.length > THUMBNAIL_MAX_CHARS || !/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(image)) return null;
+  return { image, versionId, takenAt: now };
 }
 
 export interface ToolVersionRecord {
@@ -55,6 +88,8 @@ export interface ToolRepository {
   addVersion(input: NewVersion): Promise<{ record: ToolRecord; version: ToolVersionRecord }>;
   /** Switch which version a tool shows. */
   setCurrent(toolId: string, versionId: string): Promise<ToolRecord>;
+  /** Keep a picture of the tool (its card image). */
+  setThumbnail(toolId: string, thumbnail: ToolThumbnail): Promise<void>;
   /** Delete a tool and all its versions. */
   remove(toolId: string): Promise<void>;
 }
@@ -125,6 +160,8 @@ export class IndexedDbToolRepository implements ToolRepository {
       currentVersionId: version.id,
       versionCount: number,
       ...((existing?.basedOn ?? input.basedOn) ? { basedOn: existing?.basedOn ?? input.basedOn } : {}),
+      // The last picture stays until the new version has its own.
+      ...(existing?.thumbnail ? { thumbnail: existing.thumbnail } : {}),
     };
     await tx.objectStore("versions").put(version);
     await tx.objectStore("tools").put(record);
@@ -150,6 +187,15 @@ export class IndexedDbToolRepository implements ToolRepository {
     await tx.objectStore("tools").put(updated);
     await tx.done;
     return updated;
+  }
+
+  async setThumbnail(toolId: string, thumbnail: ToolThumbnail) {
+    const db = await this.#db;
+    const tx = db.transaction("tools", "readwrite");
+    const record = await tx.store.get(toolId);
+    if (!record || record.ownerId !== this.ownerId) return;
+    await tx.store.put({ ...record, thumbnail });
+    await tx.done;
   }
 
   async remove(toolId: string) {

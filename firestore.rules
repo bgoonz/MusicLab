@@ -111,7 +111,10 @@ service cloud.firestore {
         && request.resource.data.ownerId == uid
         && request.resource.data.title is string
         && request.resource.data.title.size() <= 80
-        && request.resource.data.versionCount is int;
+        && request.resource.data.versionCount is int
+        // The card picture (a JPEG data: URL), when there is one.
+        && (!('thumbnail' in request.resource.data)
+          || (request.resource.data.thumbnail.image is string && request.resource.data.thumbnail.image.size() <= 400000));
 
       match /versions/{versionId} {
         allow read, delete: if isOwner(uid);
@@ -512,7 +515,9 @@ service cloud.firestore {
         && data.description is string && data.description.size() <= 300
         && data.ownerName is string && data.ownerName.size() <= 40
         && data.tool.html is string && data.tool.html.size() <= 256000
-        && data.version is int;
+        && data.version is int
+        // The card and search picture (a JPEG data: URL), when the tool has one.
+        && (!('image' in data) || (data.image is string && data.image.size() <= 400000));
     }
 
     // Ratings out of 10 and short reviews, one per person per tool. Anyone can read them.

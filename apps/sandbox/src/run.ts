@@ -5,6 +5,7 @@ import {
   HostToSandboxSchema,
   LIMITS,
   SDK_VERSION,
+  SNAPSHOT_MAX_CHARS,
   type SandboxToHost,
   type InputEvent,
   type RequestMethod,
@@ -284,6 +285,15 @@ window.addEventListener("message", (event: MessageEvent<unknown>) => {
     case "ping":
       send({ type: "pong", id: message.id });
       break;
+    case "snapshot": {
+      const { id, width, height } = message;
+      // Loaded when asked: most tool runs never need it.
+      void import("./snapshot")
+        .then(({ snapshotPage }) => snapshotPage(width, height))
+        .then((image) => send(image.length <= SNAPSHOT_MAX_CHARS ? { type: "snapshot", id, image } : { type: "snapshot", id, error: "The picture was too big." }))
+        .catch((error: unknown) => send({ type: "snapshot", id, error: clip(describe(error)).slice(0, 400) }));
+      break;
+    }
     case "theme":
       applyTheme(message.theme);
       break;

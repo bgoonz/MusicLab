@@ -2,7 +2,7 @@ import type { Category, Tool } from "@practice-lab/protocol";
 import type { Firestore } from "firebase/firestore";
 import { openDB, type IDBPDatabase } from "idb";
 import type { AppUser } from "./auth";
-import type { ToolRecord, ToolVersionRecord } from "./tools";
+import { showableImage, type ToolRecord, type ToolVersionRecord } from "./tools";
 
 /**
  * The community: tools people chose to publish, and ratings out of 10 with short reviews for every
@@ -26,6 +26,12 @@ export interface PublishedTool {
   instrument?: string;
   level?: string;
   tool: Tool;
+  /**
+   * A picture of the tool (JPEG data: URL), from the publisher's card picture of this version: the
+   * community card image, and the page's image in search results (served by the Worker at
+   * /community-image/{id}.jpg). Tools from templates and older tools have none.
+   */
+  image?: string;
   publishedAt: number;
   updatedAt: number;
 }
@@ -87,6 +93,19 @@ function summarize(reviews: Review[]): RatingSummary {
   return { average: reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length, count: reviews.length };
 }
 
+/**
+ * Where a published tool's picture is served as a real .jpg (the Worker reads it from the entry), for
+ * og:image and structured data; undefined when this build has no Worker.
+ */
+export function communityImageUrl(id: string, api: string = (import.meta.env.VITE_FREE_API ?? "").replace(/\/$/, "")) {
+  return api ? `${api}/community-image/${encodeURIComponent(id)}.jpg` : undefined;
+}
+
+/** Publishing the same version again without a picture keeps the one it had. */
+function keepImage<T extends { version: number; image?: string }>(entry: T, existing: PublishedTool | null): T {
+  return !entry.image && existing?.image && existing.version === entry.version ? { ...entry, image: existing.image } : entry;
+}
+
 // ---------- Firestore: shared with everyone ----------
 
 export class FirestoreCommunity implements CommunityRepository {
@@ -113,7 +132,7 @@ export class FirestoreCommunity implements CommunityRepository {
     const [db, { setDoc, doc }] = await Promise.all([this.loadDb(), import("firebase/firestore")]);
     const existing = await this.get(entry.id);
     const now = Date.now();
-    const saved: PublishedTool = { ...entry, publishedAt: existing?.publishedAt ?? now, updatedAt: now };
+    const saved: PublishedTool = { ...keepImage(entry, existing), publishedAt: existing?.publishedAt ?? now, updatedAt: now };
     await setDoc(doc(db, "community", entry.id), saved);
     return saved;
   }
@@ -201,7 +220,7 @@ export class DeviceCommunity implements CommunityRepository {
   async publish(entry: Omit<PublishedTool, "publishedAt" | "updatedAt">) {
     const existing = await this.get(entry.id);
     const now = Date.now();
-    const saved: PublishedTool = { ...entry, publishedAt: existing?.publishedAt ?? now, updatedAt: now };
+    const saved: PublishedTool = { ...keepImage(entry, existing), publishedAt: existing?.publishedAt ?? now, updatedAt: now };
     await (await this.#db).put("community", saved);
     return saved;
   }
@@ -285,8 +304,22 @@ export function publishVersion(community: CommunityRepository, user: AppUser, re
     category: tags.category ?? version.tool.manifest.category,
     ...(tags.instrument ? { instrument: tags.instrument } : {}),
     ...(tags.level ? { level: tags.level } : {}),
+    // The card picture, if the tool has one of this very version.
+    ...(record.thumbnail?.versionId === version.id && showableImage(record.thumbnail.image) ? { image: record.thumbnail.image } : {}),
     tool: version.tool,
   });
+}
+
+/**
+ * A picture just taken of your tool also goes to its community entry, if that entry is the same
+ * version and has none yet (it was published before the picture was taken).
+ */
+export async function addPublishedImage(community: CommunityRepository, user: AppUser, toolId: string, versionNumber: number, image: string) {
+  if (!community.canWrite(user) || !showableImage(image)) return;
+  const entry = await community.get(publishedId(user.id, toolId));
+  if (!entry || entry.ownerId !== user.id || entry.version !== versionNumber || entry.image) return;
+  const { publishedAt: _publishedAt, updatedAt: _updatedAt, ...rest } = entry;
+  await community.publish({ ...rest, image });
 }
 
 /**

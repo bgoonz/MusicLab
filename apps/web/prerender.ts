@@ -40,6 +40,8 @@ export const sitemapEntry = (site: string, path: string, lastmod?: string) =>
 
 /** The page's title, description, canonical link, share-preview tags and structured data. */
 export function headTags(meta: { title: string; description: string; url?: string; image?: string; jsonLd?: object; noindex?: boolean }) {
+  // The site's own share images are 1200 × 630; a community tool's picture is 800 × 420.
+  const [width, height] = meta.image && /\/community-image\//.test(meta.image) ? [800, 420] : [1200, 630];
   return [
     "<!-- page-meta -->",
     `<title>${escape(meta.title)}</title>`,
@@ -53,8 +55,8 @@ export function headTags(meta: { title: string; description: string; url?: strin
     `<meta property="og:description" content="${escape(meta.description)}" />`,
     meta.url ? `<meta property="og:url" content="${escape(meta.url)}" />` : "",
     meta.image ? `<meta property="og:image" content="${escape(meta.image)}" />` : "",
-    meta.image ? `<meta property="og:image:width" content="1200" />` : "",
-    meta.image ? `<meta property="og:image:height" content="630" />` : "",
+    meta.image ? `<meta property="og:image:width" content="${width}" />` : "",
+    meta.image ? `<meta property="og:image:height" content="${height}" />` : "",
     meta.image ? `<meta property="og:image:alt" content="${escape(meta.title)}" />` : "",
     `<meta name="twitter:card" content="${meta.image ? "summary_large_image" : "summary"}" />`,
     meta.image ? `<meta name="twitter:image" content="${escape(meta.image)}" />` : "",

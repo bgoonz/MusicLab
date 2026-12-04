@@ -232,6 +232,30 @@ export class SandboxController {
     this.#input?.stop(source, "Stopped by you.");
   }
 
+  #snapshotId = 0;
+  #snapshots = new Map<number, { resolve: (image: string) => void; reject: (error: Error) => void }>();
+
+  /**
+   * A picture of the running tool's page as a JPEG data: URL (the card image of a tool built with AI),
+   * drawn by the sandbox itself. Rejects if the tool isn't running, the sandbox can't draw it, or it
+   * takes too long (a sandbox from before this asks for nothing back).
+   */
+  snapshot(width: number, height: number, timeoutMs = 10_000): Promise<string> {
+    if (!this.#ready || this.#status !== "running") return Promise.reject(new Error("The tool isn't running."));
+    const id = ++this.#snapshotId;
+    return new Promise((resolve, reject) => {
+      const timer = window.setTimeout(() => {
+        this.#snapshots.delete(id);
+        reject(new Error("The picture took too long."));
+      }, timeoutMs);
+      this.#snapshots.set(id, {
+        resolve: (image) => { window.clearTimeout(timer); resolve(image); },
+        reject: (error) => { window.clearTimeout(timer); reject(error); },
+      });
+      this.#post({ type: "snapshot", id, width, height });
+    });
+  }
+
   /** Stop the tool. Initiated by the app, so it emits no status event. */
   dispose() {
     this.#teardown();
@@ -252,6 +276,8 @@ export class SandboxController {
     this.#stopLatencyWatch();
     this.#input?.dispose();
     this.#input = null;
+    for (const waiting of this.#snapshots.values()) waiting.reject(new Error("The tool closed."));
+    this.#snapshots.clear();
     window.removeEventListener("message", this.#onMessage);
     this.#iframe.removeEventListener("load", this.#onLoad);
     for (const timer of this.#timers) {
@@ -398,6 +424,15 @@ export class SandboxController {
       case "result":
         this.#emit({ kind: "result", result: message.result });
         break;
+      case "snapshot": {
+        // Only an answer to a picture we asked for counts.
+        const waiting = this.#snapshots.get(message.id);
+        if (!waiting) return;
+        this.#snapshots.delete(message.id);
+        if (message.image) waiting.resolve(message.image);
+        else waiting.reject(new Error(message.error ?? "No picture."));
+        break;
+      }
       case "activity":
         // Not tool output (the SDK sends these on changes only); the overall message budget limits them.
         this.#options.onEvent({ kind: "activity", source: message.source, active: message.active });
