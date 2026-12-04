@@ -15,9 +15,8 @@ const c = classes(styles);
 const MORE_KEY = "practice-lab:sidebar-more";
 
 /**
- * The app's navigation: the pages people use most are always shown, the rest sit under More (open
- * or closed, remembered on this device, and opened by itself on one of its pages). On wide screens
- * it's a sidebar; on phones a slim bar whose menu button opens the same list as a drawer.
+ * Frequently used pages stay visible. More remembers its state on this device and opens when you
+ * visit one of its pages. On phones, the same navigation appears in a drawer.
  */
 export function Sidebar() {
   const { mode, cycle } = useTheme();
@@ -33,8 +32,7 @@ export function Sidebar() {
     return () => document.removeEventListener("keydown", onKey);
   }, [menuOpen]);
 
-  const more = MORE_NAV.concat(isAdmin ? [{ to: "/admin", label: "Admin", icon: "admin", testId: "nav-admin" }] : [])
-    .filter((item) => !isHiddenPath(item.to, hidden));
+  const more = MORE_NAV.filter((item) => !isHiddenPath(item.to, hidden));
 
   const onMorePage = more.some((item) => location.pathname === item.to || location.pathname.startsWith(`${item.to}/`));
   const [moreOpen, setMoreOpen] = useState(() => onMorePage || localStorage.getItem(MORE_KEY) === "open");
@@ -103,6 +101,7 @@ export function Sidebar() {
             <Icon name="settings" />
             <span>Settings</span>
           </NavLink>
+          {isAdmin && link({ to: "/admin", label: "Admin", icon: "admin", testId: "nav-admin" })}
           <div className={c("account")}><AccountButton /></div>
         </div>
       </div>
