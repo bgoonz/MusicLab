@@ -22,13 +22,15 @@ FREE_TIERS = "anthropic/claude-opus-5.5:low:2,openai/gpt-6.2-sol:medium:10"
 FREE_REPAIRS_PER_BUILD = "2"
 # Free requests for everything else (lesson notes, the planner), as model:effort:count.
 FREE_ASSISTS = "deepseek/deepseek-v4.1-flash:medium:10"
-# Free AI is the owner's own money (decided 2 December): $10 for the launch period (until the end of
-# LAUNCH_ENDS, UTC), then $10 each calendar month, shared by every free account. Keep these below the
-# free key's (OPENROUTER_API_KEY, "MusicLab") monthly limit in OpenRouter, now $15, so people see the
-# "budget used up" message before OpenRouter refuses. Paid AI uses OPENROUTER_PAID_KEY and isn't affected.
-LAUNCH_CAP_USD = "10"
+# Free AI is the owner's own money: $15 a month (raised from $10 on 4 December), shared by every free
+# account and by visitor trial builds. The launch period (until the end of LAUNCH_ENDS, UTC) keeps
+# December's spending so far on one counter, so December is $15 in all; each UTC calendar month after
+# that has its own $15. Keep these below the free key's (OPENROUTER_API_KEY, "MusicLab") monthly limit in
+# OpenRouter, now $20, so people see "budget used up" before OpenRouter refuses. Paid AI uses
+# OPENROUTER_PAID_KEY and isn't affected.
+LAUNCH_CAP_USD = "15"
 LAUNCH_ENDS = "2026-12-31"
-MONTHLY_CAP_USD = "10"
+MONTHLY_CAP_USD = "15"
 # The publish-time check's low-cost model, as model:effort (decision 7: the cheapest that does
 # the job). Unset, it uses the FREE_ASSISTS model on low effort. Charged to the budget above.
 # MODERATION_MODEL = "deepseek/deepseek-v4.1-flash:low"

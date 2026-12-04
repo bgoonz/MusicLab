@@ -64,13 +64,14 @@ Amounts are integers in millionths of a US dollar of **model cost** (what OpenRo
 The owner doesn't want free AI to cost more than a little each month, and paid AI must never stop for
 paying customers. So:
 
-- **Two OpenRouter keys.** `OPENROUTER_API_KEY` ("MusicLab", **$15/month** limit in OpenRouter) pays for free
+- **Two OpenRouter keys.** `OPENROUTER_API_KEY` ("MusicLab", **$20/month** limit in OpenRouter) pays for free
   AI and the publish-time check. `OPENROUTER_PAID_KEY` ("MusicLabPaidAutoTopUp") pays for requests paid with
   credits (`paidChat` in `app.ts`), so the free key's tight limit can't stop paid AI. The credit check
   (`/free/upstream`) reads the paid key when there's no management key.
-- **Free caps: $10** for the launch period and **$10 every month** after (`LAUNCH_CAP_USD`, `MONTHLY_CAP_USD`),
-  below the free key's $15 so people see "budget used up" before OpenRouter refuses. (30 November said $10;
-  1 December's "decision 16" had raised it to $100.)
+- **Free caps: $15** for the launch period (to 31 December) and **$15 every month** after (`LAUNCH_CAP_USD`,
+  `MONTHLY_CAP_USD`; raised from $10 on 4 December), below the free key's $20 so people see "budget used up"
+  before OpenRouter refuses. Visitor trial builds (one per network, signed out) share it. (30 November said
+  $10; 1 December's "decision 16" had raised it to $100.)
 - **Paid AI is prepaid:** credit is held before each request and packs are cost + 40%, so it can't lose money;
   the one exposure is a dispute after the credit was spent.
 - ⚠️ **REMINDER: paid key limits.** the paid key "MusicLabPaidAutoTopUp" (`OPENROUTER_PAID_KEY`) has a **$300 total** limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. Before then: raise or renew it (or make it monthly) and
