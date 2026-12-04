@@ -9,7 +9,7 @@ import { useAiOff } from "../app/settings";
 import { moveDeviceLessons, moveDeviceTools } from "../services/move";
 import { moveRecords } from "../services/records";
 import type { DrillSource } from "../services/routines";
-import { lastOpened } from "../services/recent";
+import { lastOpened, openCounts } from "../services/recent";
 import type { ToolRecord } from "../services/tools";
 import { suggestPublished, type PublishedTool } from "../services/community";
 import { importToolFile } from "./files";
@@ -17,6 +17,7 @@ import { HOME_DESCRIPTION, HOME_TITLE } from "./site-meta";
 import { TEMPLATES } from "./templates";
 import { matchesQuery as matches, searchTemplates, templatePath } from "./TemplatesPage";
 import { matchTemplate } from "./template-match";
+import { shelfPreview, toolSource } from "./shelf";
 import { ToolCard, tagFor, type ToolSource } from "./ToolCard";
 import { Icon } from "../app/icons";
 import { classes } from "../app/classes";
@@ -34,8 +35,6 @@ const IDEAS = [
   "Strumming patterns that get busier each round, with a four-beat count-in",
 ];
 
-/** How many of your tools show before "Show more". */
-const SHELF_LIMIT = 4;
 /** How many matching templates a search shows beside your tools; the Templates page has the rest. */
 const TEMPLATE_MATCHES = 5;
 
@@ -55,8 +54,8 @@ export function LibraryPage() {
   const [importError, setImportError] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
-  const [showAll, setShowAll] = useState(false);
   const opened = useMemo(() => lastOpened(user.id), [user.id]);
+  const opens = useMemo(() => openCounts(user.id), [user.id]);
 
   useEffect(() => {
     setMine(null);
@@ -123,11 +122,13 @@ export function LibraryPage() {
     }
   }
 
-  const sourceOf = (tool: ToolRecord): ToolSource => (!tool.basedOn ? "yours" : TEMPLATE_IDS.has(tool.basedOn) ? "template" : "community");
+  const sourceOf = (tool: ToolRecord): ToolSource => toolSource(tool.basedOn, TEMPLATE_IDS);
   const shownMine = (mine ?? []).filter((tool) => matches(query, tool.title, tool.description, tool.category));
-  // Searching shows every match; otherwise the first few, with a button for the rest.
-  const listedMine = query || showAll ? shownMine : shownMine.slice(0, SHELF_LIMIT);
-  const hiddenCount = shownMine.length - listedMine.length;
+  const useOf = (tool: ToolRecord) => ({ opens: opens.get(`/t/${tool.id}`) ?? 0, lastAt: opened.get(`/t/${tool.id}`) ?? 0 });
+  // The preview is the five you use most, then the five newest. A search shows every match.
+  const preview = shelfPreview(shownMine, useOf);
+  const listedMine = query ? shownMine : preview;
+  const hiddenCount = shownMine.length - preview.length;
   const templateMatches = query ? searchTemplates(query) : [];
 
   const searchBox = (
@@ -237,10 +238,10 @@ export function LibraryPage() {
               ))}
             </div>
           )}
-          {!query && (hiddenCount > 0 || showAll) && shownMine.length > SHELF_LIMIT && (
-            <button type="button" className={c("show-more")} aria-expanded={showAll} aria-controls="my-tools" data-testid="show-more-tools" onClick={() => setShowAll(!showAll)}>
-              {showAll ? "Show fewer" : `Show ${hiddenCount} more`} <Icon name="more" size={16} />
-            </button>
+          {!query && hiddenCount > 0 && (
+            <Link to="/tools" className={c("show-more", "button")} data-testid="show-more-tools">
+              Show {hiddenCount} more <Icon name="arrow" size={16} />
+            </Link>
           )}
           {query && (
             <div className={c("template-matches")} data-testid="template-matches">

@@ -23,6 +23,7 @@ import { classes } from "../app/classes";
 import styles from "./PlayRoutinePage.module.css";
 import { recapFrom, sendRecap } from "../services/shared-routines";
 import { finishPractice, startPractice } from "../services/completion-codes";
+import { rememberOpened } from "../services/recent";
 import { FREE_API } from "../services/generation";
 
 const c = classes(styles);
@@ -96,6 +97,13 @@ export function PlayRoutinePage() {
       setDrillTools(loadedTools);
     });
   }, [routineId, routines, tools, sessions]);
+
+  // Practicing one of your tools counts as using it, the same as opening its page.
+  useEffect(() => {
+    if (phase !== "practice" || !routine) return;
+    const drill = routine.drills[index];
+    if (drill?.source.kind === "tool") rememberOpened(user.id, `/t/${drill.source.id}`, drill.title);
+  }, [phase, routine, index, user.id]);
 
   // Count practice time for the current drill while its timer runs, never on the recap.
   useEffect(() => {

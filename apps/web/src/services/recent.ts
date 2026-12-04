@@ -1,6 +1,7 @@
 /**
  * Which tools this person opened last, kept on this device (per account), so the Library can offer
- * Continue and show when each tool was last practiced. Nothing here leaves the browser.
+ * Continue and show when each tool was last practiced. Open counts live beside that list so the
+ * Library can put the tools you use most first. Nothing here leaves the browser.
  */
 
 export interface RecentTool {
@@ -11,7 +12,11 @@ export interface RecentTool {
 }
 
 const MAX = 30;
+/** A tool page's effect runs twice in the same moment in development; that must not count as two practices. */
+const BUMP_GAP_MS = 300;
 const key = (userId: string) => `practice-lab:recent:${userId}`;
+const countsKey = (userId: string) => `practice-lab:opens:${userId}`;
+const lastBump = new Map<string, number>();
 
 export function recentTools(userId: string): RecentTool[] {
   try {
@@ -22,7 +27,55 @@ export function recentTools(userId: string): RecentTool[] {
   }
 }
 
+function writeCounts(userId: string, counts: Record<string, number>) {
+  try {
+    localStorage.setItem(countsKey(userId), JSON.stringify(counts));
+  } catch {
+    // Storage full or blocked: the shelf falls back to last-opened order.
+  }
+}
+
+/**
+ * How many times each path was opened. The first time this is read, each tool already in the
+ * recent list counts as one open, because older visits were not counted.
+ */
+function readCounts(userId: string): Record<string, number> {
+  try {
+    const raw = localStorage.getItem(countsKey(userId));
+    if (raw !== null) {
+      const parsed = JSON.parse(raw) as unknown;
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        const counts: Record<string, number> = {};
+        for (const [path, n] of Object.entries(parsed)) {
+          if (typeof n === "number" && Number.isFinite(n) && n > 0) counts[path] = Math.floor(n);
+        }
+        return counts;
+      }
+      return {};
+    }
+  } catch {
+    return {};
+  }
+  const seeded: Record<string, number> = {};
+  for (const recent of recentTools(userId)) seeded[recent.path] = 1;
+  if (Object.keys(seeded).length) writeCounts(userId, seeded);
+  return seeded;
+}
+
+/** How many times each path was opened on this device. */
+export function openCounts(userId: string): Map<string, number> {
+  return new Map(Object.entries(readCounts(userId)));
+}
+
 export function rememberOpened(userId: string, path: string, title: string, at = Date.now()) {
+  const counts = readCounts(userId);
+  const bump = `${userId}\0${path}`;
+  const previous = lastBump.get(bump) ?? 0;
+  if (at - previous >= BUMP_GAP_MS) {
+    counts[path] = (counts[path] ?? 0) + 1;
+    lastBump.set(bump, at);
+    writeCounts(userId, counts);
+  }
   const list = [{ path, title, at }, ...recentTools(userId).filter((r) => r.path !== path)].slice(0, MAX);
   try {
     localStorage.setItem(key(userId), JSON.stringify(list));
@@ -35,5 +88,10 @@ export function rememberOpened(userId: string, path: string, title: string, at =
 export const lastOpened = (userId: string) => new Map(recentTools(userId).map((r) => [r.path, r.at]));
 
 export function forgetOpened(userId: string, path: string) {
+  const counts = readCounts(userId);
+  if (counts[path]) {
+    delete counts[path];
+    writeCounts(userId, counts);
+  }
   localStorage.setItem(key(userId), JSON.stringify(recentTools(userId).filter((r) => r.path !== path)));
 }

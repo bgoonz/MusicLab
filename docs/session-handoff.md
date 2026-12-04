@@ -224,6 +224,16 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
 
+### 4 December 2026 · Bryan / Mac, T3 (your tools)
+
+- The Library preview lists the five tools you open most, then the five you created most recently.
+  Show more opens `/tools`, which lists every tool you've made, newest first. Opening a tool, or
+  playing it in a routine, counts as a use on this device. Tools opened before this change count as one.
+- Unit tests: 719 passed. Worker tests: 114 passed. Playwright `resume.spec.ts`: 6 passed.
+  Typecheck of the whole folder fails in the in-flight looper change (`input` is required and
+  `sandbox/looper.ts` does not set it yet). That file was not part of this change.
+- Site deploy follows this commit. Worker unchanged. Not pushed.
+
 ### 4 December 2026 · Bryan / Mac, Cursor (search images)
 
 - Painted pictures for the public pages that still shared the dark title card: home, About, the guides

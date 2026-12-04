@@ -36,6 +36,7 @@ const PlayRoutinePage = lazyRoute(() => import("../practice/PlayRoutinePage").th
 const SharedRoutinePage = lazyRoute(() => import("../practice/SharedRoutinePage").then((m) => m.SharedRoutinePage));
 const LessonsPage = lazyRoute(() => import("../lessons/LessonsPage").then((m) => m.LessonsPage));
 const YouTubeLibraryPage = lazyRoute(() => import("../library/YouTubeLibraryPage").then((m) => m.YouTubeLibraryPage));
+const YourToolsPage = lazyRoute(() => import("../library/YourToolsPage").then((m) => m.YourToolsPage));
 const NewLessonPage = lazyRoute(() => import("../lessons/NewLessonPage").then((m) => m.NewLessonPage));
 const LessonPage = lazyRoute(() => import("../lessons/LessonPage").then((m) => m.LessonPage));
 const LivePage = lazyRoute(() => import("../live/LivePage").then((m) => m.LivePage));
@@ -68,6 +69,7 @@ const LAZY_PAGES: [string, LazyRoute][] = [
   ["/shared/:shareId", SharedRoutinePage],
   ["/lessons", LessonsPage],
   ["/videos", YouTubeLibraryPage],
+  ["/tools", YourToolsPage],
   ["/lessons/new", NewLessonPage],
   ["/lessons/:lessonId", LessonPage],
   ["/live", LivePage],
@@ -191,6 +193,7 @@ export function App({ platform }: { platform: Platform }) {
               <Suspense fallback={<main className="page" aria-busy="true" />}>
               <Routes>
                 <Route path="/" element={<LibraryPage />} />
+                <Route path="/tools" element={<YourToolsPage />} />
                 <Route path="/new" element={<WorkshopPage />} />
                 <Route path="/history" element={<Navigate to="/" replace />} />
                 <Route path="/calendar" element={<CalendarPage />} />

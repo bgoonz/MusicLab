@@ -124,7 +124,8 @@ and flushes on `pagehide` so a half-typed value is never lost.
 
 | Path | Component | Indexed? | Notes |
 |---|---|---|---|
-| `/` | `LibraryPage` | yes | Prompt (with template match), your tools, three featured templates |
+| `/` | `LibraryPage` | yes | Prompt (with template match), a preview of your tools, three featured templates |
+| `/tools` | `YourToolsPage` | no | Every tool you've made, newest first |
 | `/templates` | `TemplatesPage` | **yes** | Every template, search and categories; pre-rendered |
 | `/new` | `WorkshopPage` | no | Accepts `{ prompt, lesson, lessonLink, images }` in router state |
 | `/t/:id` | `ToolPage` | no | Run full size, export, delete, publish, ratings |
@@ -162,7 +163,9 @@ The prompt box (Enter submits, Shift+Enter newlines) navigates to `/new` with th
 state. A picture of a tool can be pasted, dropped, or chosen (up to three; the browser shrinks
 them to JPEG). With no typed text the prompt is "Build a practice tool like the attached picture."
 Shows your tools as `ToolCard`s, the guest→account move banner when relevant, tool-file
-import, and three featured templates. While the musician types, `template-match.ts` offers a
+import, and three featured templates. The preview is the five tools you open most, then the five
+you created most recently (`shelf.ts`); Show more opens `/tools`, which lists every tool, newest
+first. While the musician types, `template-match.ts` offers a
 template that already does what's asked (a local keyword match, no AI). Every template is on
 `/templates`, each linking to its public `/practice/:slug` page where one exists.
 

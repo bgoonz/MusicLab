@@ -51,12 +51,25 @@ const TIPS: [pattern: string, tip: PageTip][] = [
     steps: [
       { text: "Open a template to try it, or press Customize on it to make your own copy." },
       { text: "Type what you want to practice in the box at the top to build your own tool. You can paste a picture of one.", ai: true },
-      { text: "Your tools are listed below the box. Browse all templates opens the full list." },
+      { text: "Your tools sit beside the box: the five you use most, then the five newest. Show more opens every tool you've made." },
     ],
     pairs: [
       { to: "/calendar", label: "Calendar", why: "put tools into a routine and plan your week" },
       { to: "/lessons", label: "Lessons", why: "turn a lesson into a plan with tools for each item" },
       { to: "/community", label: "Community", why: "tools other musicians made" },
+    ],
+  }],
+  ["/tools", {
+    id: "your-tools",
+    title: "Your tools: everything you've made",
+    body: "Every tool you've built, customized or imported, newest first. Open one to practice, or use its menu to change, publish or export it.",
+    steps: [
+      { text: "Search by name when the list is long." },
+      { text: "The Library shows the five you use most and the five newest. This page has every tool." },
+    ],
+    pairs: [
+      { to: "/", label: "Library", why: "build a new tool or start from a template" },
+      { to: "/calendar", label: "Calendar", why: "put a tool into a routine" },
     ],
   }],
   ["/new", {

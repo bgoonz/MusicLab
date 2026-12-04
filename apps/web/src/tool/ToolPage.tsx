@@ -104,7 +104,7 @@ export function ToolPage() {
       {dialog}
       <div className="tool-head">
         <div>
-          <p className="crumbs"><Link to="/">Library</Link> / {loaded.kind === "template" ? "Templates" : "Your tools"}</p>
+          <p className="crumbs"><Link to="/">Library</Link> / {loaded.kind === "template" ? "Templates" : <Link to="/tools">Your tools</Link>}</p>
           <h1 data-testid="tool-title">{tool.manifest.title}</h1>
           <p className="muted">{tool.manifest.description}</p>
           <p className="muted small">

@@ -23,24 +23,60 @@ test("a first visit offers templates, and the Templates page says when each was 
   await expect(page.getByTestId("all-templates")).toContainText("Chord Quality Ear Trainer");
 });
 
-test("the Library lists four of your tools and shows the rest on request", async ({ page }) => {
-  for (const n of [1, 2, 3, 4, 5, 6]) {
+test("the Library previews the five you use most and the five newest, and Show more opens every tool", async ({ page }) => {
+  test.setTimeout(180_000);
+  for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]) {
     await runTool(page, toolFile(`shelf-drill-${n}abc123`, `<p>${n}</p>`, { title: `Shelf Drill ${n}`, category: "Rhythm" }));
   }
+  // Opening a tool counts as using it. Drill 1 twice, drill 2 once, so they lead even though they're the oldest.
+  const opens = (id: string) => page.evaluate((toolId) => {
+    const key = Object.keys(localStorage).find((name) => name.startsWith("practice-lab:opens:"));
+    if (!key) return 0;
+    const counts = JSON.parse(localStorage.getItem(key) ?? "{}") as Record<string, number>;
+    return counts[`/t/${toolId}`] ?? 0;
+  }, id);
+  await page.goto("/t/shelf-drill-1abc123");
+  await expect(page.getByTestId("tool-title")).toHaveText("Shelf Drill 1");
+  await expect.poll(() => opens("shelf-drill-1abc123")).toBeGreaterThanOrEqual(1);
   await page.goto("/");
+  await page.goto("/t/shelf-drill-1abc123");
+  await expect(page.getByTestId("tool-title")).toHaveText("Shelf Drill 1");
+  await expect.poll(() => opens("shelf-drill-1abc123")).toBeGreaterThanOrEqual(2);
+  await page.goto("/t/shelf-drill-2abc123");
+  await expect(page.getByTestId("tool-title")).toHaveText("Shelf Drill 2");
+  await expect.poll(() => opens("shelf-drill-2abc123")).toBeGreaterThanOrEqual(1);
+  await page.goto("/");
+
   const shelf = page.getByTestId("my-tools");
-  await expect(shelf.getByTestId("tool-card")).toHaveCount(4);
+  const titles = shelf.locator("[data-testid=tool-card] strong");
+  await expect(titles).toHaveText([
+    "Shelf Drill 1",
+    "Shelf Drill 2",
+    "Shelf Drill 11",
+    "Shelf Drill 10",
+    "Shelf Drill 9",
+    "Shelf Drill 8",
+    "Shelf Drill 7",
+    "Shelf Drill 6",
+    "Shelf Drill 5",
+    "Shelf Drill 4",
+  ]);
   const more = page.getByTestId("show-more-tools");
-  await expect(more).toHaveText(/Show 2 more/);
-  await more.click();
-  await expect(shelf.getByTestId("tool-card")).toHaveCount(6);
-  await expect(more).toHaveAttribute("aria-expanded", "true");
-  await more.click();
-  await expect(shelf.getByTestId("tool-card")).toHaveCount(4);
-  // A search shows every match.
+  await expect(more).toHaveText(/Show 1 more/);
+  // A search shows every match and hides the link.
   await page.getByTestId("library-search").fill("shelf");
-  await expect(shelf.getByTestId("tool-card")).toHaveCount(6);
+  await expect(shelf.getByTestId("tool-card")).toHaveCount(11);
   await expect(more).toHaveCount(0);
+  await page.getByTestId("library-search").fill("");
+  await expect(titles).toHaveCount(10);
+
+  await more.click();
+  await expect(page).toHaveURL(/\/tools$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your tools");
+  const all = page.getByTestId("all-tools");
+  await expect(all.getByTestId("tool-card")).toHaveCount(11);
+  await expect(all.locator("[data-testid=tool-card] strong").first()).toHaveText("Shelf Drill 11");
+  await expect(all).toContainText("Shelf Drill 3");
 });
 
 test("search filters your tools and templates; cards show source, practice and a ⋯ menu", async ({ page }) => {
