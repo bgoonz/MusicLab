@@ -34,11 +34,11 @@ _Last updated: 4 December 2026._
   on one counter. Paid AI runs on `OPENROUTER_PAID_KEY`. ⚠️ the paid key "MusicLabPaidAutoTopUp" has a **$300 total**
   limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
-- **Git:** local `main` is ahead of origin and was not pushed. The site and Worker deployed below are
-  `5823a1f`. `fa59b15` (falling notes on fretboard strings, the relay only for an open lesson, two templates)
-  is on `main` after that and is not deployed.
-- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` read **`fa59b15`** on
-  4 December (20:53 UTC): the fretboard highway, the relay's `roomId`, and the Key Signature Writer and Tab Riff
+- **Git:** local `main` is ahead of origin and was not pushed. The site and sandbox are **`65f3a8c`** (the tip of
+  `main` on 4 December, 21:00 UTC); the Worker is from `fa59b15`.
+- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` reads **`65f3a8c`**
+  (4 December, 20:59 UTC): audio interface input for the looper and takes, and the reworked Looper Pedal (see the
+  log). Before it `fa59b15` (20:53 UTC): the fretboard highway, the relay's `roomId`, and the Key Signature Writer and Tab Riff
   Trainer pages (`/practice/key-signature-practice`, `/practice/guitar-tab-riff-trainer`). Before it `5823a1f`, which is the security hardening on top of `e0c6e12` (which added `<lab-tab>` and the `<lab-staff-input>` key-signature mode, `fb6f933`, to `8260f99`). Looper Pedal asks for the microphone and can record from an audio interface,
   MIDI, or a file. That commit also includes the search pictures (`a141bb3`) and the library tools page.
   Checked live: home, About, Guides, a guide, Templates and Community HTML point at their jpg. It also
@@ -57,8 +57,9 @@ _Last updated: 4 December 2026._
   deploy: a new public profile link has to be an https URL. **`BILLING_LIVE = "true"`**
   with live Stripe keys. New checkout totals include applicable tax. `APP_CHECK = "true"`. Admin chat spends
   `OPENROUTER_PAID_KEY` up to `ADMIN_CHAT_MONTHLY_USD` ($10) a month.
-- **Sandbox** (https://practice-lab-sandbox.pages.dev, Cloudflare Pages): redeployed 4 December (20:52 UTC) from
-  `fa59b15`, preview `d0dd99fa.practice-lab-sandbox.pages.dev` (the fretboard highway). Before that, 20:35 UTC
+- **Sandbox** (https://practice-lab-sandbox.pages.dev, Cloudflare Pages): redeployed 4 December (20:58 UTC) from
+  `65f3a8c`, preview `17fe4490.practice-lab-sandbox.pages.dev` (`lab.looper` channel, `monitor()`, `pedal()`).
+  Before that 20:52 UTC from `fa59b15`, preview `d0dd99fa.practice-lab-sandbox.pages.dev` (the fretboard highway). Before that, 20:35 UTC
   from `e0c6e12`, preview `8e879399.practice-lab-sandbox.pages.dev` (adds `<lab-tab>`). The looper can list audio inputs,
   record MIDI into a layer, and add an audio file. That tree still has backing styles extras,
   `lab.export`, markers, `lab.takes` and `lab.looper`.
@@ -83,7 +84,6 @@ _Last updated: 4 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- **Bryan / Mac, desktop app (interface input)**, branch `claude/interface-input` in `.claude/worktrees/take-recording-d2fb0f`: the looper records the chosen input channel of an audio interface (with a level meter), and takes get an input and channel picker. Touches `apps/web/src/sandbox/looper.ts`, `takes.ts`, `TakesPanel.tsx`, `protocol/src/looper.ts`, `sdk/src/looper.ts`, `templates/looper.html`. The person asked to deploy the site and sandbox.
 
 - Bryan / Mac, Cursor (abort and start): when free AI says a request is already running, a small
   Abort and start button cancels that run and starts the one just asked for (worker slot, workshop,
@@ -168,7 +168,8 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 19. **Reddit draft** is [reddit-post.md](reddit-post.md). Not posted. Check the target subreddit's rules first.
 20. **Reusability follow-ups** are written in [plans/reusability-audit.md](plans/reusability-audit.md).
     Do not start them while the looper, takes, fretboard, Worker, workshop, or practice page are in flight.
-    Recheck the microphone section after the interface-input work lands.
+    Recheck the microphone section now that the interface-input work has landed (`65f3a8c`): `services/record-input.ts`
+    and the looper's `openMic` share `inputConstraints`, but each opens and mixes channels its own way.
 
 ## Decisions and gotchas
 
@@ -243,6 +244,31 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 - Payments, refunds and purchases on the live site happen only when the person clearly says so.
 
 ## Log
+
+### 4 December 2026 · Bryan / Mac, desktop app (audio interface input, looper rework)
+
+- **`65f3a8c`** on `main`, deployed (the person asked) to the sandbox and then the site from a clean worktree.
+  Live `/deploy-meta.json` reads `65f3a8c`; the served looper and ToolFrame chunks and the sandbox runtime carry
+  the new code. Not pushed. The branch `claude/interface-input` can be deleted.
+- **Looper:** `lab.looper.setInput({ channel })`, 0 mixes every input of an interface (the average), 1–8 records
+  one input; `state.input.channel`/`channels`; a channel the device doesn't have is mixed. `lab.looper.monitor(on)`
+  checks the level before recording (from a press; the app shows "Looper checking the input" with Stop; it stops on
+  a recording, an input change, or after 60 s). `lab.looper.pedal()` is the one-footswitch logic for tools built on it.
+- **Looper Pedal template:** separate Play and Stop (Stop cancels a count-in, keeps a recording without playing),
+  a hint line saying what the next press does, beat marks on the bar, tap tempo, keys (Space, Enter, Z, Shift+Z, T;
+  hidden on touch screens), tempo and length locked once a loop exists, an Input channel select and Check input meter.
+- **Takes:** under tools that call `lab.takes.record` (Sing-Back), a "Recording from …" picker: device, input
+  channel, Check input. Kept on this device (`practice-lab:record-input`). Multi-channel inputs go through an
+  AudioContext to a mono stream; a one-channel mic is recorded as before.
+- Checks: typecheck, 755 unit tests, looper and takes e2e, `templates.spec.ts` and `sandbox.spec.ts` (failures
+  under four workers passed on rerun). **Gotcha:** "Looper Pedal records a loop in bars…" flakes on unchanged
+  `main` too (2 of 6 runs alone, at the Record step); this change made it no worse (1 of 6).
+- **Not tried:** a real audio interface (input 2 alone, all inputs mixed), Safari or an iPhone (a suspended
+  AudioContext would record silence on a multi-channel input), and nobody has listened.
+
+### 4 December 2026 · Bryan / Mac, T3 (feedback issue)
+
+- Send feedback files the public GitHub issue on its own. If Formspree refuses the email, the issue is still created, and the page says so. A key is still emailed only, not posted. Not committed. Not deployed. Checked with the feedback unit tests and the feedback Playwright tests.
 
 ### 4 December 2026 · Bryan / Mac, T3 (security audit)
 
