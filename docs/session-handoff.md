@@ -34,7 +34,7 @@ _Last updated: 4 December 2026._
   on one counter. Paid AI runs on `OPENROUTER_PAID_KEY`. ⚠️ the paid key "MusicLabPaidAutoTopUp" has a **$300 total**
   limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
-- **Git:** local `main` is ahead of origin and was not pushed. The site is **`62178a8`** (the `0f1526b` code rebuilt with the Firebase config, so sign-in works again). The sandbox is still
+- **Git:** local `main` is ahead of origin and was not pushed. The site, sandbox and Worker are **`4dade13`** (tool pictures), deployed 4 December 21:20–21:29 UTC from a clean worktree; Firestore rules released with it. The sandbox is still
   `65f3a8c`. The Worker is from `fa59b15`.
 - **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` reads **`0f1526b`**
   (4 December, 21:05 UTC): Send feedback files the GitHub issue even when the email does not send. Before it `65f3a8c`
@@ -252,17 +252,15 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 
 ### 4 December 2026 · Bryan / Mac, desktop app (tool pictures)
 
-- **Tool pictures, committed, not deployed:** a tool built with AI (versions `created`, `changed`, `repaired`) gets a
+- **Tool pictures, deployed (`4dade13`, the person asked):** sandbox preview `ca1c46ab.practice-lab-sandbox.pages.dev`, Worker version `cecfcf42-3455-4aa0-9551-68f0795730ad` (no migration), rules, then the site (`/deploy-meta.json` reads `4dade13`; Sign in with Google checked live). a tool built with AI (versions `created`, `changed`, `repaired`) gets a
   picture of itself 2.5 s after it first runs in the Workshop or on its tool page. The sandbox draws its own page
   (`apps/sandbox/src/snapshot.ts`, new `snapshot` messages); the picture is kept on the `ToolRecord` (`thumbnail`) and
   shown on the library card in place of the label square. Template copies and hand edits keep the label. Published
   tools carry it as `community/{id}.image` (community card picture), and the Worker serves it at
   `/community-image/{id}.jpg` for the page's `og:image` and structured data (Google results, link previews).
   See [04 sandbox and protocol](code-architecture/04-sandbox-and-protocol.md#tool-pictures).
-- **To ship, in this order (ask the person first):** sandbox (`node scripts/deploy.mjs sandbox`; without it no
-  picture is taken), Worker (`worker`; no migration), rules (`rules`; caps the new fields at 400,000 chars; the live
-  rules already accept them), then the app. Pictures only exist for tools run after the deploy; pre-rendered
-  community pages pick theirs up at the next site build.
+- Pictures exist only for AI tools run after the deploy, so no community tool has one yet; pre-rendered
+  community pages pick theirs up at the next site build. Not yet seen live: a real picture taken on the live site.
 - Verified: unit tests (web 771, Worker 126), `tests/e2e/tool-picture.spec.ts` in Chromium (the picture shows
   styles, a `::before` and a canvas), community, generate, library, sandbox, public and templates e2e (three
   timing failures under a full parallel run passed on rerun). Not checked: Safari and Firefox (if they taint the
