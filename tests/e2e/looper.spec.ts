@@ -107,7 +107,17 @@ test("Looper Pedal records a loop in bars, overdubs, mutes, undoes, saves a WAV 
 
   await frame.getByRole("button", { name: "Delete Layer 1" }).click();
   await expect(frame.getByRole("listitem")).toHaveCount(1);
-  await frame.getByRole("button", { name: "Clear" }).click();
+  // The frame shrinks as the row goes, so press Clear from the keyboard rather than at a position.
+  await frame.getByRole("button", { name: "Clear" }).press("Enter");
   await expect(frame.locator("#status")).toHaveText("Ready to record");
   await expect(page.getByTestId("looper-panel")).toHaveCount(0);
+});
+
+test("Looper Pedal fits a 390 px phone without sideways scrolling", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/templates/looper/edit");
+  await expect(status(page)).toHaveText("running");
+  await expect(toolFrame(page).getByRole("button", { name: "Record" })).toBeVisible();
+  const overflow = await toolRealm(page).evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
 });

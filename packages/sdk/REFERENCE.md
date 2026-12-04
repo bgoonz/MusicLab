@@ -24,6 +24,7 @@ own: the SDK pieces share one clock, one audio engine and one look, and they wor
 | **A YouTube, TikTok, Facebook or Instagram video** to watch and loop | `lab.video` | `"video"` |
 | **The musician's own audio or video file** (MP3, M4A, WAV, MP4, MOV…) to slow down, loop, transpose | `lab.media` | `"media"` |
 | **Recording the musician** and playing the take back, lined up with the click or a recording | `lab.takes` | `"record"` |
+| **A looper pedal**: record a loop, overdub layers, mute, undo, half speed, reverse, save a WAV | `lab.looper` | `"record"` |
 | Presets from a routine, results, bringing back missed items | `lab.settings`, `lab.result`, `lab.review` | — |
 | Saving progress | `lab.save`, `lab.load` | — |
 | **Giving the musician a file**: MIDI, WAV audio of a passage, MusicXML, ABC, SVG, PNG, CSV, text | `lab.export`, `lab.notation.toMidi`, `lab.render.wav` | `"export"` |
@@ -242,6 +243,63 @@ await lab.takes.play(take, { at: t + 1.5 });
 
 Limits: 60 takes and 300 MB on the device, 10 minutes and 25 MB each; one recording at a time, at
 least a second apart. Takes aren't uploaded or synced.
+
+## `lab.looper`: a looper pedal
+
+Needs `"record"` in the manifest `permissions`, like `lab.takes`. The app records each layer from the
+microphone and plays every layer looped on its own audio clock, so layers stay sample-aligned and
+never drift. It shows a red "Looper recording" sign with a Stop button over the tool while the
+microphone is open, and a Loop strip under the tool (length, layers, Stop loop, Clear loop) while a
+loop exists. The tool presses the pedal and gets the state and waveforms, never the sound. Ask the
+musician to wear headphones, or each overdub records the loop again.
+
+```js
+// The first layer: from a press, 4 clicks of count-in, then 2 bars of 4 at 90 BPM.
+recordButton.onclick = async () => {
+  const { id, at } = await lab.looper.record({ bars: 2, bpm: 90, beatsPerBar: 4, countIn: 4 });
+};
+// Later presses: an overdub over the playing loop (one pass, or `passes`), or finish() for a free loop.
+overdubButton.onclick = () => lab.looper.record({ passes: 1 });
+lab.looper.onChange((state) => {
+  if (state.finished) lab.announce(`Layer ${state.finished.number} recorded.`);
+  drawLayers(state.layers);          // [{ id, number, muted, volume, peak }]
+});
+```
+
+- `record(options)` → `{ id, at }` (the layer's id and the `lab.clock` time it begins). **Call it in a
+  click or key handler** (the app refuses otherwise). The first layer sets the loop: `bars` (1–32) at
+  `bpm` and `beatsPerBar` (default `lab.clock`'s tempo and meter), or leave `bars` out for a free loop
+  that `finish()` closes, rounded to whole beats (`quantize: "beat"`, the default), `"bar"` or `"none"`.
+  Later calls overdub while the loop plays (starting it from the top if it was stopped) and stop by
+  themselves after `passes` (1–8, default 1). `at` is a clock time, `"bar"` (the clock's next
+  downbeat), `"loop"` (the loop's next start) or `"now"`; without `at`, `countIn` (0–8) clicks first.
+  This device's measured microphone delay is taken off, so a layer lands where it was played. To keep
+  a click going with the loop, start `lab.clock` and pass bar 1's downbeat time as `at`, as
+  `templates/looper.html` does.
+- `finish()` ends the recording now and keeps playing (closes a free loop). `stop()` stops playing; a
+  recording in progress is kept. `play({ at })` plays from the loop's start (`at`: a clock time or
+  `"bar"`).
+- `mute(layer, muted = true)`, `volume(layer, 0–1)`, `remove(layer)` (gone for good); `layer` is a
+  layer or its id.
+- `undo()` takes away the last layer (or throws away the one being recorded); `redo()` brings it back.
+  A new layer empties the redo list. `clear()` removes every layer.
+- `setSpeed(0.5 | 1)` (half speed is an octave down), `setReverse(boolean)`, `setVolume(0–1)` for the
+  whole loop. Overdubs only record at normal speed, forwards.
+- `peaks(layer)` → 120 levels 0–1 across the loop, for drawing it (kept per layer).
+- `save({ name, passes })` → `{ saved, name }`: the mix as heard (mutes, volumes, speed, direction) as
+  a WAV, `passes` times through (1–8); the app asks the musician first.
+- `keep({ name, layers })` → `{ ids }`: keeps the mix, and with `layers: true` each layer, as takes on
+  this device (they appear in `lab.takes.list()` and the takes list under the tool). From a press.
+- `position()` → seconds into the loop as heard; `nextLoopStart()` → the clock time of its next start
+  (to line `lab.sound` up with it), or `null`.
+- `state` and `onChange(listener)`: `{ status: "empty" | "waiting" | "recording" | "overdubbing" |
+  "playing" | "stopped", length, bars, bpm, beatsPerBar, layers, redo, position, pass, speed, reverse,
+  volume, recording: { id, endsAt } | null, level }`, about 20 times a second while it plays or records.
+  `finished` carries a layer that just finished recording; `stopped` says why something stopped by
+  itself.
+
+Limits: 8 layers (undone ones count), loops of 0.25–60 seconds (32 bars at most), 30 recordings a
+minute. A loop lives only while the tool is open; `keep()` or `save()` it to hold on to it.
 
 ## `lab.youtube` (older: use `lab.video`)
 

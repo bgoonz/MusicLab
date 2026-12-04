@@ -29,8 +29,9 @@ export function LooperPanel({ state, onStop, onClear }: { state: LooperState; on
     <div className={c("looper-strip")} data-testid="looper-panel">
       <strong>Loop</strong>
       <span className={c("muted")}>
-        {formatTime(state.length)} · {layers} {layers === 1 ? "layer" : "layers"}
-        {state.speed !== 1 ? " · half speed" : ""}{state.reverse ? " · reversed" : ""} · {state.status === "playing" ? "playing" : state.status === "stopped" ? "stopped" : state.status}
+        {layers
+          ? `${formatTime(state.length)} · ${layers} ${layers === 1 ? "layer" : "layers"}${state.speed !== 1 ? " · half speed" : ""}${state.reverse ? " · reversed" : ""} · ${state.status}`
+          : state.status === "waiting" ? "first layer in a moment" : "recording the first layer"}
       </span>
       <span className={c("actions")}>
         {state.status !== "stopped" && <button type="button" onClick={onStop}>Stop loop</button>}

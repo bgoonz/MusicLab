@@ -86,7 +86,7 @@ export const LooperLayerSchema = z.object({
 });
 export type LooperLayer = z.infer<typeof LooperLayerSchema>;
 
-/** The app's looper, sent to the tool as it changes and about ten times a second while it runs. */
+/** The app's looper, sent to the tool as it changes and about 20 times a second while it plays or records. */
 export const LooperStateSchema = z.object({
   /**
    * "empty": no loop yet. "waiting": the microphone is open and recording begins at its start time

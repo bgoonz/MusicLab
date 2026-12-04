@@ -114,6 +114,11 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 14. **YouTube library** ([issue #15](https://github.com/bgoonz/MusicLab/issues/15)): save YouTube videos, file
     them by category, and add them to a lesson. Suggested 4 December. Not started. Issue #12 (the $5 pack
     charging $5.33) is the tax-inclusive price already live since `f82dc53`; the GitHub issue is still open.
+15. **Takes and the looper need a person** (branch `claude/take-recording-looper-26919d`, not merged): with
+    headphones, record takes (Sing-Back) and a loop with overdubs (Looper Pedal) and listen whether they sit on
+    the click; check that the measured mic latency (Settings, Microphone timing) lines layers up (the looper
+    adds it to the browser's reported output and input latency); on iPhone Safari, check the record gate (a press inside the tool must count, focus inside
+    the iframe) and that takes record and play back as `audio/mp4`.
 
 ## Decisions and gotchas
 
@@ -179,6 +184,24 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 4 December 2026 · Bryan / Mac, desktop app (take recording and looper)
+
+- Branch `claude/take-recording-looper-26919d` (cut from `claude/take-recording-d2fb0f`; not merged, pushed or deployed). `lab.takes` behind a `"record"`
+  permission (`4b6bafe`); Sing-Back records its answers, docs and an e2e test with the fake mic (`4b22bee`);
+  the recording sign under the listening sign on phones (`95b3aa1`); `lab.looper` (`8fcbe9d` WIP and the
+  commit with this entry): a looper pedal mixed with Web Audio in the app (an `AudioWorklet` writes each
+  layer at its heard frame; layers loop as buffer sources started together), overdubs of 1–8 passes,
+  per-layer mute, volume and delete, undo/redo, bars or free length, count-in, half speed, reverse, save as
+  WAV (asked) and keep as takes; `templates/looper.html` (public page `online-looper-pedal`, share image).
+  Docs: REFERENCE.md, the builder prompt, `05-practice-sdk.md`, templates README.
+- This commit: the looper sign sits under the listening sign (and under the takes sign on phones), the Loop
+  strip says "recording the first layer" instead of "0 layers", a 390 px no-sideways-scroll test.
+- Checks: typecheck; 661 unit and 96 Worker tests; Playwright on 5383/5384 for takes, looper, sandbox and
+  templates: 96 passed, 1 failed (wait-mode play-along timing, load average ~50; passed 3/3 alone); looper
+  spec 16/16 over four repeats. Screenshots at 1280 and 390 px looked right.
+- Needs a person (open task 15): loops and takes against the click by ear, the mic latency offset, Safari's
+  focus inside the iframe for the record gate, `audio/mp4` takes on iPhone. Nobody has listened to a loop.
 
 ### 4 December 2026 · T3 coordinator, site deploy and issue review
 
