@@ -12,8 +12,6 @@ import styles from "./Sidebar.module.css";
 
 const c = classes(styles);
 
-type Item = NavItem;
-
 const MORE_KEY = "practice-lab:sidebar-more";
 
 /**
@@ -35,24 +33,20 @@ export function Sidebar() {
     return () => document.removeEventListener("keydown", onKey);
   }, [menuOpen]);
 
-  const main: readonly Item[] = MAIN_NAV;
-  const more: Item[] = ([
-    ...MORE_NAV,
-    ...(isAdmin ? [{ to: "/admin", label: "Admin", icon: "admin", testId: "nav-admin" } as Item] : []),
-  ] as Item[]).filter((item) => !isHiddenPath(item.to, hidden));
+  const more = MORE_NAV.concat(isAdmin ? [{ to: "/admin", label: "Admin", icon: "admin", testId: "nav-admin" }] : [])
+    .filter((item) => !isHiddenPath(item.to, hidden));
 
   const onMorePage = more.some((item) => location.pathname === item.to || location.pathname.startsWith(`${item.to}/`));
   const [moreOpen, setMoreOpen] = useState(() => onMorePage || localStorage.getItem(MORE_KEY) === "open");
   // Arriving on one of More's pages opens it; the button can still close it there.
   useEffect(() => { if (onMorePage) setMoreOpen(true); }, [location.pathname]); // eslint-disable-line react-hooks/exhaustive-deps
-  const showMore = moreOpen;
   const toggleMore = () => {
-    const next = !showMore;
+    const next = !moreOpen;
     setMoreOpen(next);
     try { localStorage.setItem(MORE_KEY, next ? "open" : "closed"); } catch { /* fine */ }
   };
 
-  const link = (item: Item) => (
+  const link = (item: NavItem) => (
     <NavLink key={item.to} to={item.to} end={item.end} className={c("nav-link")} data-testid={item.testId}>
       <Icon name={item.icon} />
       <span>{item.label}</span>
@@ -85,12 +79,12 @@ export function Sidebar() {
       </div>
       <div className={c("menu")} id="main-menu">
         <nav className={c("nav")} aria-label="Main">
-          {main.map(link)}
-          <button type="button" className={c(`more-button${showMore ? " open" : ""}`)} aria-expanded={showMore} aria-controls="more-pages" data-testid="all-pages-button" onClick={toggleMore}>
+          {MAIN_NAV.map(link)}
+          <button type="button" className={c(`more-button${moreOpen ? " open" : ""}`)} aria-expanded={moreOpen} aria-controls="more-pages" data-testid="all-pages-button" onClick={toggleMore}>
             <Icon name="more" />
             <span>More</span>
           </button>
-          <div id="more-pages" className={c("more")} hidden={!showMore} data-testid="all-pages">
+          <div id="more-pages" className={c("more")} hidden={!moreOpen} data-testid="all-pages">
             {more.map(link)}
           </div>
         </nav>

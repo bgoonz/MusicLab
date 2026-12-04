@@ -63,7 +63,6 @@ _Last updated: 4 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Bryan / Mac, Codex (sidebar cleanup): verify numbered source copies are gone and simplify `Sidebar.tsx` without changing behavior.
 - Bryan / Mac, Codex (exposure pilot): silent-bar template and public practice page, existing Analytics wiring, privacy copy, tests and exposure preflight.
 - **Bryan / Mac, Codex desktop (issue #15)**, `main`: YouTube library, saved-lesson attachments, account storage and export. Firestore changes are confined to saved lessons and the new video collection.
 - **Bryan / Mac, desktop app (live-lessons fix)**, branch `claude/live-lessons-fix-5dcfd8`: why `/live` calls fail on the live site; `apps/web/src/live/`, `services/live.ts`, possibly `firestore.rules`/`firebase.json`, new `e2e/live*.spec.ts`. Open task 1.
@@ -182,6 +181,11 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 4 December 2026 · Bryan / Mac, Codex (sidebar cleanup)
+
+- Confirmed all 32 numbered source copies and four temporary scripts removed by `3fb11b9` are absent from the current checkout. The accompanying commit removes redundant aliases and type assertions from `Sidebar.tsx`.
+- Typecheck, 613 root unit tests, 96 Worker tests and 11 mobile and guidance browser tests passed. Checks ran locally. No push or deploy.
 
 ### 4 December 2026 · T3 coordinator, site deploy and issue review
 
