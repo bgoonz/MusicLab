@@ -32,6 +32,8 @@ Starter tools written against the [Practice SDK](../packages/sdk/REFERENCE.md). 
 | `vibrato-range-coach` | Technique | `lab.analysis.vibrato` and `range` for singers, a live pitch line in SVG, straight-tone vs vibrato goals, a best range kept in saved data |
 | `pitch-match` | Ear training | `lab.mic.onPitch`, waiting for a steady pitch, octave-independent cents scoring, not listening while the reference plays |
 | `fretboard-finder` | Theory | `<lab-fretboard>` marks, showing every position of a note |
+| `key-signature-writer` | Theory | `<lab-staff-input key-signature>` with its `.signature` (`key`, `minor`, `inOrder`), the answer shown by setting `.value`, feedback that names the key written instead, `lab.review` of missed keys |
+| `tab-riff-trainer` | Technique | `<lab-tab>` riffs (string and fret pairs, chords, bass), `<lab-note-highway for>` a `<lab-fretboard>` so notes fall onto their frets, a loop by `setRange({ beats })` with each pass's sound and notes scheduled on `passStart`, a tempo change held for the next pass with `setBpm(bpm, time)`, the playing note lit from `inputTime()` |
 | `keyboard-note-finder` | Theory | Rebuilding a component when an option changes, a timed sprint mode |
 | `roman-numeral-decoder` | Theory | `lab.theory.Key` for diatonic chords in major and (harmonic) minor, both quiz directions, presettable options, `lab.review` of missed numerals |
 | `polyrhythm-trainer` | Rhythm | A polyrhythm as one clock bar (`setMeter(b)`) with the other voice scheduled at its downbeat, muting the voice the player takes, two-handed tapping scored per voice with `lab.score.match` and its per-pass tally, a `requestAnimationFrame` cursor driven by `inputTime()` |

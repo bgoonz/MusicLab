@@ -208,7 +208,7 @@ The other elements built for listening and playing along:
 | `<lab-pitch-trace>` | Pitch over time against target notes with a tolerance band; `live` follows `lab.mic` |
 | `<lab-staff-input>` | Takes an answer: notes written by tap or keyboard, with lengths, rests, chords, a `rhythm` mode or a `key-signature` mode, announced as they change |
 | `<lab-tab notes="3@6 G3@4">` | Tab without a staff, drawn as its own SVG (abcjs can't choose strings or leave out the staff); the parsing is in `ui/tab-model.ts` |
-| `<lab-note-highway for="…">` | Notes fall onto a `<lab-keyboard>`, measuring its keys, coloured by `mark(result)` |
+| `<lab-note-highway for="…">` | Notes fall onto a `<lab-keyboard>`'s keys or a `<lab-fretboard>`'s frets (fret number, a colour per string), measuring the target, coloured by `mark(result)` |
 | `<lab-lanes source="media"\|"video"\|"clock">` | Timed chords and lyrics past a playhead; tap to seek, `editable` for placing them |
 
 Their arithmetic is in DOM-free modules (`ui/score-layout.ts`, `trace-layout.ts`, `highway-layout.ts`,

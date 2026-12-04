@@ -245,6 +245,15 @@ export const PRACTICE_PAGES: PracticePage[] = [
     skills: ["guitar", "reading"],
   },
   {
+    ...practiceRoute("tab-riff-trainer"),
+    title: "Guitar and Bass Tab Riff Trainer",
+    description: "Learn a riff from tab: each note falls onto its string and fret while it loops with a click. Raise the tempo as it gets clean.",
+    socialImage: "guitar-fretboard-notes.jpg",
+    trains: "Reading tab and getting a riff under your fingers. Seeing the next note land on the neck, at a tempo you can play cleanly, builds accuracy before speed.",
+    example: "Take the pentatonic box at 70 BPM. When three loops in a row feel even, go up 5 BPM; stop for the day when it starts to feel rushed.",
+    skills: ["guitar", "timing"],
+  },
+  {
     ...practiceRoute("trade-fours"),
     title: "Trade Fours – Rhythm Call and Response Trainer",
     searchTitle: "Trade Fours Rhythm Trainer",
@@ -332,6 +341,16 @@ export const PRACTICE_PAGES: PracticePage[] = [
     description: "Flashcards for key signatures, intervals, chord spelling and scale degrees. Missed cards come back the same day, known cards wait days or weeks.",
     trains: "Theory facts you can recall instantly. Spacing the reviews out means you spend time on the cards you don't know yet, not the ones you do.",
     example: "Do the key signature deck for five minutes a day with five new cards each time. In a couple of weeks most cards sit in box 4 or 5.",
+    skills: ["harmony", "reading"],
+  },
+  {
+    ...practiceRoute("key-signature-writer"),
+    title: "Key Signature Practice – Write Sharps and Flats",
+    searchTitle: "Key Signature Writing Practice",
+    description: "Write the key signature for a major or minor key on the staff, sharps and flats in order, in treble, bass, alto or tenor clef.",
+    socialImage: "music-theory-flashcards.jpg",
+    trains: "Knowing every key signature cold: which sharps or flats, in what order, and where they sit on the staff in your clef.",
+    example: "Start with sharp keys up to four sharps in treble clef. When you get ten in a row, add the flat keys, then the minor keys.",
     skills: ["harmony", "reading"],
   },
   {

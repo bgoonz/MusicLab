@@ -43,6 +43,7 @@ import { MAX_SESSION_MS, creditedSeconds, open, sign, type CompletionCode, type 
 import { MODERATION_LIMITS, moderationPrompt, parseVerdict } from "./moderation";
 import { AdminChatRequestSchema, adminChatMessages, adminChatPeriod, type AdminChatEvent } from "./admin-chat";
 import type { AdminContext } from "./admin-context";
+import { ROOM_ID, inActiveLesson, type ReadLessonRoom } from "./lesson-room";
 
 export interface FreeAppDeps {
   config: FreeConfig;
@@ -57,7 +58,16 @@ export interface FreeAppDeps {
   paidChat?: ChatModel;
   sources: GeneratorSources;
   /** Cloudflare Realtime TURN, for live lessons on networks that block peer-to-peer calls. */
-  turn?: { keyId: string; apiToken: string; fetch?: typeof fetch };
+  turn?: {
+    keyId: string;
+    apiToken: string;
+    fetch?: typeof fetch;
+    /**
+     * Reads a live-lesson room as the caller (security audit: the relay only for someone in an open
+     * lesson). When set, POST /free/turn needs { roomId } for a room the caller holds a seat in.
+     */
+    lessonRooms?: ReadLessonRoom;
+  };
   /** Paid generation credits (phase 17); absent until billing is set up. */
   ledger?: CreditLedger;
   /**
@@ -327,10 +337,19 @@ export function createFreeApp(deps: FreeAppDeps) {
     const ledger = deps.ledger;
     const uid = c.get("uid");
     const at = now().getTime();
-    const input = (await c.req.json().catch(() => ({}))) as { requestId?: unknown } | null;
+    const input = (await c.req.json().catch(() => ({}))) as { requestId?: unknown; roomId?: unknown } | null;
     const requestId = input?.requestId;
     if (requestId !== undefined && (typeof requestId !== "string" || !RELAY_REQUEST_ID.test(requestId))) {
       return c.json({ error: "requestId is 8 to 64 letters, digits, '-' or '_'." }, 400);
+    }
+    // Only for someone with a seat in an open lesson, read as them (their token, Firestore's rules).
+    if (turn.lessonRooms) {
+      const roomId = input?.roomId;
+      if (typeof roomId !== "string" || !ROOM_ID.test(roomId)) return c.json({ error: "The relay is for a live lesson: send its roomId.", code: "not_in_lesson" }, 400);
+      const token = /^Bearer (.+)$/.exec(c.req.header("authorization") ?? "")?.[1] ?? "";
+      const room = await turn.lessonRooms(roomId, token);
+      if (room === "unreachable") return c.json({ error: "Couldn't check the lesson just now. You weren't charged; try again." }, 503);
+      if (!inActiveLesson(room, uid, at)) return c.json({ error: "The relay is only for someone in an open live lesson.", code: "not_in_lesson" }, 403);
     }
     const busy = () => c.json({ error: "Your relay hour is still being set up. Try again in a moment.", code: "turn_in_progress" }, 409);
 

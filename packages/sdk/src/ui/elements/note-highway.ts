@@ -1,6 +1,6 @@
 import { Note } from "tonal";
 import type { MatchResult } from "../../input/match";
-import { laneFor, noteBox, readNotes, type HighwayNote } from "../highway-layout";
+import { laneFor, noteBox, readNotes, type HighwayNote, type ShowNote } from "../highway-layout";
 import { LabElement, numberAttr, toMidi, type Deps } from "./shared";
 
 type Rating = "good" | "ok" | "bad";
@@ -8,6 +8,7 @@ type Rating = "good" | "ok" | "bad";
 /** The <lab-note-highway> element, given the SDK services it uses. */
 export function noteHighway({ clock }: Pick<Deps, "clock">) {
   // ---------- <lab-note-highway for="keys" from="C4" to="B5" lead="3"> ----------
+  // ---------- <lab-note-highway for="neck"> above a <lab-fretboard id="neck">: notes fall onto frets ----------
   class NoteHighway extends LabElement {
     static observedAttributes = ["from", "to", "lead", "for"];
     #notes: HighwayNote[] = [];
@@ -62,13 +63,27 @@ export function noteHighway({ clock }: Pick<Deps, "clock">) {
       const id = this.getAttribute("for");
       return id ? (this.ownerDocument.getElementById(id) as HTMLElement | null) : null;
     }
+    /** The <lab-fretboard> it's lined up with, or null. */
+    #fretboard(): HTMLElement | null {
+      const target = this.#keyboard();
+      return target?.localName === "lab-fretboard" ? target : null;
+    }
+    /** The fretboard's open strings (lowest first) and frets, read as <lab-fretboard> reads them. */
+    #neck() {
+      const board = this.#fretboard();
+      if (!board) return undefined;
+      const tuning = (board.getAttribute("tuning") ?? "E2 A2 D3 G3 B3 E4").split(/\s+/).map((n) => toMidi(n)).filter((m): m is number => m !== null);
+      return { tuning, frets: Math.max(1, Math.min(24, Math.floor(numberAttr(board, "frets", 12)))) };
+    }
 
     /**
      * Notes to fall: { time, pitch, duration?, id? }, with time on the audio clock (as score.expected()
      * and lab.clock's callbacks give) and pitch as a MIDI number or a name. Replaces what was there.
+     * Over a fretboard, a note may give { string, fret } (string 0 is the lowest) instead of or as
+     * well as its pitch; without them it falls on the highest string that reaches it.
      */
-    show(notes: readonly { time: number; pitch: number | string; duration?: number; id?: string | number }[]) {
-      this.#notes = readNotes(notes, (pitch) => toMidi(pitch));
+    show(notes: readonly ShowNote[]) {
+      this.#notes = readNotes(notes, (pitch) => toMidi(pitch), this.#neck());
       this.#ratings.clear();
       this.#draw();
     }
@@ -102,7 +117,18 @@ export function noteHighway({ clock }: Pick<Deps, "clock">) {
     }
 
     /** Lane positions in pixels: from the keyboard's own keys when lined up with one, else computed. */
-    #lane(midi: number, width: number, host: DOMRect) {
+    #lane(note: HighwayNote, width: number, host: DOMRect) {
+      const midi = note.pitch;
+      const board = this.#fretboard();
+      if (board) {
+        const cell = board.querySelector(`.lab-fret[data-string="${note.string}"][data-fret="${note.fret}"]`);
+        if (!cell) return null;
+        const box = cell.getBoundingClientRect();
+        // A fret scrolled out of the neck's view has no lane.
+        const view = board.getBoundingClientRect();
+        if (box.right <= view.left + 1 || box.left >= view.right - 1) return null;
+        return { left: box.left - host.left, width: box.width, black: false };
+      }
       const keyboard = this.#keyboard();
       if (keyboard) {
         const key = keyboard.querySelector(`.lab-key[data-midi="${midi}"]`);
@@ -128,8 +154,9 @@ export function noteHighway({ clock }: Pick<Deps, "clock">) {
       let next: HighwayNote | null = null;
       for (const note of this.#notes) {
         if (!next && note.time + note.duration >= now) next = note;
-        const box = width && height ? noteBox(note, now, this.lead, height) : null;
-        const lane = box && this.#lane(note.pitch, width, host);
+        const onNeck = note.string !== undefined;
+        const box = width && height ? noteBox(note, now, this.lead, height, onNeck ? 18 : 4) : null;
+        const lane = box && this.#lane(note, width, host);
         if (!box || !lane) continue;
         seen.add(note.id);
         let element = this.#drawn.get(note.id);
@@ -138,6 +165,12 @@ export function noteHighway({ clock }: Pick<Deps, "clock">) {
           element.className = "lab-highway-note";
           element.dataset.id = String(note.id);
           element.dataset.midi = String(note.pitch);
+          if (onNeck) {
+            // The fret to play, coloured by string (numbered as players do: 1 is the highest).
+            const strings = this.#neck()!.tuning.length;
+            element.dataset.string = String(strings - note.string!);
+            element.textContent = String(note.fret);
+          }
           this.#drawn.set(note.id, element);
           lanes.append(element);
         }
@@ -158,7 +191,8 @@ export function noteHighway({ clock }: Pick<Deps, "clock">) {
     }
     /** The accessible name: what's coming next (changes once per note, not per frame). */
     #describe(next: HighwayNote | null = null) {
-      this.setAttribute("aria-label", next ? `Falling notes. Next: ${Note.fromMidiSharps(next.pitch)}` : "Falling notes: none coming");
+      const where = next?.string !== undefined ? `, string ${this.#neck()!.tuning.length - next.string} ${next.fret ? `fret ${next.fret}` : "open"}` : "";
+      this.setAttribute("aria-label", next ? `Falling notes. Next: ${Note.fromMidiSharps(next.pitch)}${where}` : "Falling notes: none coming");
     }
   }
   return NoteHighway;

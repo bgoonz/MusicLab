@@ -1,0 +1,217 @@
+<script type="application/lab-manifest">
+{
+  "id": "tab-riff-trainer",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Tab Riff Trainer",
+  "description": "Learn a guitar or bass riff from tab: the notes fall onto the fretboard as it plays, looped at a tempo you raise as it gets clean.",
+  "category": "Technique",
+  "instructions": "Pick a riff or write your own in tab. Press Start: after a bar of count-in, each note falls onto its string and fret while the tab lights up, and the riff loops. Play along. When three loops in a row feel clean, raise the tempo by 5 BPM.",
+  "settings": [
+    { "key": "riff", "label": "Riff", "type": "select", "default": "pentatonic",
+      "options": [{ "value": "pentatonic", "label": "A minor pentatonic, box 1" }, { "value": "chromatic", "label": "Chromatic 1-2-3-4" }, { "value": "powerchords", "label": "Power-chord eighths" }, { "value": "openstrings", "label": "Open-string bass line in E" }, { "value": "basswalk", "label": "Bass: root, fifth, octave" }, { "value": "custom", "label": "My own tab" }] },
+    { "key": "custom", "label": "My own tab", "type": "text", "default": "0@6:1/2 3@6:1/2 5@6:1/2 3@6:1/2 | 0@5:1/2 2@5:1/2 3@5:1/2 2@5:1/2", "maxLength": 200, "help": "fret@string (string 1 is the highest), :1/2 for an eighth note, | between bars" },
+    { "key": "bpm", "label": "Tempo", "type": "number", "default": 70, "min": 40, "max": 200, "unit": "BPM" },
+    { "key": "sound", "label": "Play the riff", "type": "boolean", "default": true, "help": "Turn off to play it alone over the click" }
+  ]
+}
+</script>
+
+<style>
+  .riff { display: grid; gap: 12px; }
+  .options { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  #custom { width: 100%; font-family: ui-monospace, monospace; }
+  lab-note-highway { height: 160px; }
+  .status { min-height: 1.5em; font-weight: 600; }
+</style>
+
+<div class="riff">
+  <div class="options">
+    <label>Riff <select id="riff"></select></label>
+    <lab-tempo id="tempo" value="70" min="40" max="200"></lab-tempo>
+    <label class="lab-row" style="gap: 6px"><input type="checkbox" id="sound" checked /> Play the riff</label>
+  </div>
+  <div id="customRow" hidden>
+    <label class="lab-label" for="custom">Your tab: fret@string (string 1 is the highest), :1/2 for an eighth, | between bars</label>
+    <input id="custom" type="text" maxlength="200" spellcheck="false" />
+  </div>
+  <lab-tab id="tab"></lab-tab>
+  <div>
+    <lab-note-highway id="highway" for="neck" lead="2.5"></lab-note-highway>
+    <lab-fretboard id="neck" frets="12" tuning="E2 A2 D3 G3 B3 E4"></lab-fretboard>
+  </div>
+  <div class="lab-row">
+    <button class="lab-primary" id="start">Start</button>
+    <button id="stop" disabled>Stop</button>
+    <span class="status" id="status" role="status"></span>
+  </div>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const tab = $("tab"), highway = $("highway");
+  let neck = $("neck");
+  // Original practice riffs: tab text as <lab-tab notes> takes it.
+  const RIFFS = {
+    pentatonic: { name: "A minor pentatonic, box 1", tuning: "guitar", tab: "5@6:1/2 8@6:1/2 5@5:1/2 7@5:1/2 5@4:1/2 7@4:1/2 5@3:1/2 7@3:1/2 | 5@2:1/2 8@2:1/2 5@1:1/2 8@1:1/2 5@1:1/2 8@2:1/2 5@2:1/2 7@3:1/2" },
+    chromatic: { name: "Chromatic 1-2-3-4", tuning: "guitar", tab: "1@6:1/2 2@6:1/2 3@6:1/2 4@6:1/2 1@5:1/2 2@5:1/2 3@5:1/2 4@5:1/2 | 1@4:1/2 2@4:1/2 3@4:1/2 4@4:1/2 1@3:1/2 2@3:1/2 3@3:1/2 4@3:1/2" },
+    powerchords: { name: "Power-chord eighths", tuning: "guitar", tab: "0@6+2@5:1/2 0@6+2@5:1/2 0@6+2@5:1/2 0@6+2@5:1/2 3@6+5@5:1/2 3@6+5@5:1/2 5@6+7@5:1/2 5@6+7@5:1/2 | 0@6+2@5:1/2 0@6+2@5:1/2 0@6+2@5:1/2 0@6+2@5:1/2 5@6+7@5:1/2 3@6+5@5:1/2 z:1" },
+    openstrings: { name: "Open-string bass line in E", tuning: "bass", tab: "0@4:1/2 0@4:1/2 2@4:1/2 0@4:1/2 3@4:1/2 0@4:1/2 2@4:1/2 0@3:1/2 | 0@4:1/2 0@4:1/2 2@4:1/2 0@4:1/2 0@3:1/2 2@3:1/2 0@3:1/2 3@4:1/2" },
+    basswalk: { name: "Bass: root, fifth, octave", tuning: "bass", tab: "3@3 5@2 5@1 5@2 | 5@4 7@3 7@2 7@3" },
+  };
+  const TUNINGS = { guitar: "E2 A2 D3 G3 B3 E4", bass: "E1 A1 D2 G2" };
+  for (const [value, { name }] of [...Object.entries(RIFFS), ["custom", { name: "My own tab" }]]) {
+    $("riff").append(new Option(name, value));
+  }
+
+  // The riff as notes: start beat, pitches, strings and frets, from what <lab-tab> read.
+  let notes = [], beats = 4, instrument = "nylon-guitar";
+  function load() {
+    const riff = RIFFS[$("riff").value];
+    const kind = riff?.tuning ?? "guitar";
+    instrument = kind === "bass" ? "electric-bass" : "nylon-guitar";
+    $("customRow").hidden = Boolean(riff);
+    tab.setAttribute("tab", kind);
+    // A fretboard draws its strings once, so a new tuning needs a new one (same id, so the highway finds it).
+    if (neck.getAttribute("tuning") !== TUNINGS[kind]) {
+      const fresh = document.createElement("lab-fretboard");
+      fresh.id = "neck";
+      fresh.setAttribute("frets", "12");
+      fresh.setAttribute("tuning", TUNINGS[kind]);
+      neck.replaceWith(fresh);
+      neck = fresh;
+    }
+    tab.show(riff ? riff.tab : $("custom").value);
+    let beat = 0;
+    notes = tab.notes.map((note, index) => {
+      const at = beat;
+      beat += note.beats;
+      return { ...note, beat: at, index };
+    });
+    // Whole bars of 4/4, so the loop lands on a downbeat.
+    beats = Math.max(4, Math.ceil(beat / 4) * 4);
+    highway.clear();
+    neck.clear();
+    $("status").textContent = notes.length ? "" : "No notes to play: write fret@string, e.g. 3@6.";
+    $("start").disabled = !notes.length;
+  }
+
+  // This session, for the practice recap.
+  let loops = 0, bestBpm = 0, sessionBest = 0;
+  function report() {
+    if (!loops) return;
+    lab.result({
+      summary: `${loops} loop${loops === 1 ? "" : "s"} of ${$("riff").selectedOptions[0].text}, up to ${sessionBest} BPM`,
+      reps: loops,
+      measurements: { "fastest BPM": sessionBest, "loops": loops },
+    });
+  }
+  const persist = () => lab.save({ riff: $("riff").value, custom: $("custom").value, bpm: Number($("tempo").value), sound: $("sound").checked, bestBpm });
+
+  // Each loop: schedule the riff's sound and hand its notes to the highway as the loop starts.
+  // A tempo change waits for the next loop, so a loop's notes, sound and highlight stay together.
+  let shown = [], passes = [], pendingBpm = null;
+  lab.clock.onBeat(({ time, beat, bpm, countingIn, passStart, pass, ui }) => {
+    if (countingIn) return ui(() => { $("status").textContent = `Count-in: ${beat + 1}`; });
+    if (!passStart) return;
+    if (pendingBpm !== null) {
+      lab.clock.setBpm(pendingBpm, time);
+      bpm = pendingBpm * lab.clock.speed;
+      pendingBpm = null;
+    }
+    const perBeat = 60 / bpm;
+    passes.push({ time, perBeat });
+    const falling = [];
+    for (const note of notes) {
+      if (note.rest) continue;
+      const at = time + note.beat * perBeat;
+      if ($("sound").checked) lab.sound.notes(note.midi, Math.max(0.15, note.beats * perBeat * 0.9), at, { instrument });
+      for (const p of note.positions) {
+        // <lab-tab> numbers strings from the top (1), the fretboard from the bottom (0).
+        falling.push({ time: at, string: strings() - p.string, fret: p.fret, duration: note.beats * perBeat * 0.9, id: `${pass}:${note.index}:${p.string}` });
+      }
+    }
+    const effective = Math.round(bpm);
+    ui(() => {
+      // Keep the end of the last pass falling while the next one comes in.
+      const now = lab.clock.inputTime();
+      shown = [...shown.filter((n) => n.time > now - 1), ...falling];
+      highway.show(shown);
+      if (pass > 0) {
+        loops += 1;
+        sessionBest = Math.max(sessionBest, effective);
+        if (effective > bestBpm) { bestBpm = effective; persist(); }
+        report();
+      }
+      $("status").textContent = `Loop ${pass + 1} at ${effective} BPM${bestBpm ? ` · best ${bestBpm}` : ""}`;
+    });
+  });
+  const strings = () => TUNINGS[RIFFS[$("riff").value]?.tuning ?? "guitar"].split(" ").length;
+
+  // The note sounding now lights up on the tab and the neck, from the time the listener hears.
+  let frame = 0, lit = -1;
+  function follow() {
+    frame = requestAnimationFrame(follow);
+    const now = lab.clock.inputTime();
+    const current = passes.findLast((p) => p.time <= now);
+    if (!current || !lab.clock.running) return;
+    const at = (now - current.time) / current.perBeat;
+    const note = notes.find((n) => !n.rest && at >= n.beat && at < n.beat + n.beats);
+    const index = note ? note.index : -1;
+    if (index === lit) return;
+    lit = index;
+    tab.clear("active");
+    neck.clear("active");
+    if (note) {
+      tab.highlight(index);
+      neck.mark(note.positions.map((p) => ({ string: strings() - p.string, fret: p.fret })), "active");
+    }
+  }
+  $("start").addEventListener("click", async () => {
+    if (lab.clock.running || !notes.length) return;
+    lab.clock.bpm = Number($("tempo").value);
+    lab.clock.setRange({ from: 0, beats });
+    await lab.sound.load(instrument);
+    shown = [];
+    passes = [];
+    pendingBpm = null;
+    lit = -1;
+    $("start").disabled = true;
+    $("stop").disabled = false;
+    await lab.clock.start({ countIn: 1 });
+    cancelAnimationFrame(frame);
+    follow();
+  });
+  $("stop").addEventListener("click", () => lab.clock.stop());
+  lab.clock.on("stop", () => {
+    cancelAnimationFrame(frame);
+    passes = [];
+    $("start").disabled = !notes.length;
+    $("stop").disabled = true;
+    tab.clear();
+    neck.clear();
+    highway.clear();
+    $("status").textContent = loops ? `${loops} loop${loops === 1 ? "" : "s"}, best ${bestBpm} BPM` : "";
+  });
+  lab.clock.onBeat(({ time, beat }) => lab.sound.click(time, { accent: beat === 0 }), { duringCountIn: true });
+
+  $("riff").addEventListener("change", () => { lab.clock.stop(); load(); persist(); });
+  $("custom").addEventListener("change", () => { lab.clock.stop(); load(); persist(); });
+  $("tempo").addEventListener("change", () => {
+    if (lab.clock.running) pendingBpm = Number($("tempo").value);
+    else lab.clock.bpm = Number($("tempo").value);
+    persist();
+  });
+  $("sound").addEventListener("change", persist);
+
+  // A routine opens it with its own riff and tempo; otherwise use the player's last ones.
+  lab.load().then((saved) => {
+    bestBpm = saved?.bestBpm ?? 0;
+    const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
+    $("riff").value = start.riff in RIFFS || start.riff === "custom" ? start.riff : "pentatonic";
+    $("custom").value = start.custom;
+    $("tempo").value = Number(start.bpm);
+    $("sound").checked = Boolean(start.sound);
+    load();
+  });
+</script>

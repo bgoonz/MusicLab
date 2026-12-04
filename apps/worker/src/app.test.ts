@@ -6,6 +6,7 @@ import { createFreeApp, validIceServers } from "./app";
 import { budgetPeriod, parseTiers, readConfig, tierFor, type FreeConfig } from "./config";
 import { FreeStore, RUN_TIMEOUT_MS } from "./store";
 import { CreditLedger } from "./ledger";
+import type { LessonRoom, ReadLessonRoom } from "./lesson-room";
 import { PaymentRecords } from "./payments";
 import { stripeSignature } from "./stripe";
 import { d1 } from "./test-d1";
@@ -26,7 +27,7 @@ const fix = (base: unknown) => ({ mode: "repair", base, errors: ["Oops"] });
 const LESSON_REPLY = "```json\n" + JSON.stringify({ title: "Ear training", summary: "We worked on fifths.", topics: ["intervals"], notes: "## Fifths", plan: [] }) + "\n```";
 const PLAN_REPLY = '```json\n{"reply":"Rest tomorrow.","actions":[]}\n```';
 
-function setup(options: { config?: Partial<FreeConfig>; reply?: string | ((request: CompletionRequest) => string); cost?: number; now?: Date; ledger?: CreditLedger; payments?: PaymentRecords; stripe?: { secretKey: string; webhookSecret: string; fetch?: typeof fetch }; codeSecret?: string; staff?: string[]; turn?: { keyId: string; apiToken: string; fetch?: typeof fetch }; paidChat?: ChatModel } = {}) {
+function setup(options: { config?: Partial<FreeConfig>; reply?: string | ((request: CompletionRequest) => string); cost?: number; now?: Date; ledger?: CreditLedger; payments?: PaymentRecords; stripe?: { secretKey: string; webhookSecret: string; fetch?: typeof fetch }; codeSecret?: string; staff?: string[]; turn?: { keyId: string; apiToken: string; fetch?: typeof fetch; lessonRooms?: ReadLessonRoom }; paidChat?: ChatModel } = {}) {
   const config: FreeConfig = {
     ...readConfig({ FIREBASE_PROJECT_ID: "p", APP_ORIGINS: APP, LAUNCH_ENDS: "2026-12-31" }),
     ...options.config,
@@ -442,6 +443,40 @@ describe("the paid TURN relay", () => {
     const working = setup({ ledger, turn: turn().config });
     expect((await working.request("/free/turn", { user: "a", body: { requestId: "retry-me-123" } })).status).toBe(200);
     expect((await ledger.balance("a")).balanceMicro).toBe(9_000_000);
+  });
+
+  it("sells the relay only to someone with a seat in an open lesson, read with their own token", async () => {
+    const open = Date.parse("2026-12-05T13:00:00Z");
+    const rooms: Record<string, LessonRoom> = {
+      lesson: { hostId: "a", guestId: "b", status: "open", expiresAt: open },
+      ended: { hostId: "a", guestId: "b", status: "ended", expiresAt: open },
+      expired: { hostId: "a", guestId: null, status: "open", expiresAt: Date.parse("2026-12-05T11:00:00Z") },
+    };
+    const tokens: string[] = [];
+    const lessonRooms: ReadLessonRoom = async (roomId, token) => {
+      tokens.push(token);
+      return roomId === "down" ? "unreachable" : rooms[roomId] ?? null;
+    };
+    const ledger = await funded();
+    await ledger.credit({ uid: "b", kind: "purchase", amountMicro: 10_000_000, ref: "p2", now: 1 });
+    const app = setup({ ledger, turn: { ...turn().config, lessonRooms } });
+    const send = (user: string, body: object) => app.request("/free/turn", { user, body });
+
+    expect((await send("a", {})).status).toBe(400);
+    expect(await (await send("a", { roomId: "../x" })).json()).toMatchObject({ code: "not_in_lesson" });
+    for (const [user, roomId] of [["c", "lesson"], ["a", "ended"], ["a", "expired"], ["a", "missing"]]) {
+      const refused = await send(user!, { roomId });
+      expect(refused.status).toBe(403);
+      expect(await refused.json()).toMatchObject({ code: "not_in_lesson" });
+    }
+    expect((await send("a", { roomId: "down" })).status).toBe(503);
+    // Nothing was charged for any of those.
+    expect((await ledger.balance("a")).balanceMicro).toBe(10_000_000);
+
+    // The host and the guest can.
+    expect((await send("a", { roomId: "lesson" })).status).toBe(200);
+    expect((await send("b", { roomId: "lesson", requestId: "guest-hour-1" })).status).toBe(200);
+    expect(tokens.at(-1)).toBe("good-b");
   });
 
   it("refuses a malformed requestId", async () => {

@@ -28,6 +28,9 @@ export interface HighwayNote {
   /** Seconds it lasts. */
   duration: number;
   id: string | number;
+  /** On a fretboard: the string (0 is the lowest, as <lab-fretboard> numbers them) and fret. */
+  string?: number;
+  fret?: number;
 }
 
 /**
@@ -35,25 +38,66 @@ export interface HighwayNote {
  * seconds: it lands on the bottom edge at its time and then passes below it. Null when it's out of
  * view (not yet in, or gone).
  */
-export function noteBox(note: Pick<HighwayNote, "time" | "duration">, now: number, lead: number, height: number) {
+export function noteBox(note: Pick<HighwayNote, "time" | "duration">, now: number, lead: number, height: number, shortest = 4) {
   const perSecond = height / lead;
   const bottom = height - (note.time - now) * perSecond;
-  const length = Math.max(4, note.duration * perSecond);
+  const length = Math.max(shortest, note.duration * perSecond);
   const top = bottom - length;
   if (top > height || bottom < 0) return null;
   return { top, height: length };
 }
 
-/** Read notes given to show(): MIDI numbers or note names, a short default length, ids by position. */
+/**
+ * Where a note goes on a neck when no string is given: the highest string (open strings lowest
+ * first, MIDI) that reaches it within `frets`. Null when none does.
+ */
+export function placeOnNeck(midi: number, tuning: readonly number[], frets: number) {
+  for (let string = tuning.length - 1; string >= 0; string--) {
+    const fret = midi - tuning[string]!;
+    if (fret >= 0 && fret <= frets) return { string, fret };
+  }
+  return null;
+}
+
+export interface ShowNote {
+  time: number;
+  /** MIDI number or name; on a fretboard it may be left out when string and fret are given. */
+  pitch?: number | string;
+  duration?: number;
+  id?: string | number;
+  string?: number;
+  fret?: number;
+}
+
+/**
+ * Read notes given to show(): MIDI numbers or note names, a short default length, ids by position.
+ * With a `neck` (a fretboard's tuning and frets), each note gets a string and fret: the ones given,
+ * or placed by placeOnNeck; a note that doesn't fit the neck is left out.
+ */
 export function readNotes(
-  notes: readonly { time: number; pitch: number | string; duration?: number; id?: string | number }[],
+  notes: readonly ShowNote[],
   toMidi: (pitch: number | string) => number | null,
+  neck?: { tuning: readonly number[]; frets: number },
 ): HighwayNote[] {
   const read: HighwayNote[] = [];
   notes.forEach((note, i) => {
-    const pitch = toMidi(note.pitch);
-    if (pitch === null || !Number.isFinite(note.time)) return;
-    read.push({ time: note.time, pitch, duration: Math.max(0, note.duration ?? 0.2), id: note.id ?? i });
+    if (!Number.isFinite(note.time)) return;
+    const given = Number.isInteger(note.string) && Number.isInteger(note.fret) ? { string: note.string!, fret: note.fret! } : null;
+    let pitch = note.pitch === undefined ? null : toMidi(note.pitch);
+    let place: { string: number; fret: number } | null = null;
+    if (neck) {
+      if (given) {
+        const open = neck.tuning[given.string];
+        if (open === undefined || given.fret < 0 || given.fret > neck.frets) return;
+        place = given;
+        pitch ??= open + given.fret;
+      } else if (pitch !== null) {
+        place = placeOnNeck(pitch, neck.tuning, neck.frets);
+      }
+      if (!place) return;
+    }
+    if (pitch === null) return;
+    read.push({ time: note.time, pitch, duration: Math.max(0, note.duration ?? 0.2), id: note.id ?? i, ...(place ?? {}) });
   });
   return read.sort((a, b) => a.time - b.time);
 }

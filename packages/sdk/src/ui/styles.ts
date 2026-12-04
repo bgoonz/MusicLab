@@ -236,6 +236,18 @@ lab-note-highway .lab-highway-note.ok { background: #d08a1c; }
 lab-note-highway .lab-highway-note.bad { background: var(--lab-bad); }
 lab-note-highway .lab-highway-line { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--lab-accent); }
 @media (prefers-reduced-motion: reduce) { lab-note-highway .lab-highway-note { transition: none; } }
+/* Over a <lab-fretboard>: the fret number on each note, a colour per string (1 is the highest). */
+lab-note-highway .lab-highway-note[data-string] { display: flex; align-items: flex-end; justify-content: center; padding-bottom: 2px; color: #fff; font: 700 12px/1 system-ui, sans-serif; }
+lab-note-highway .lab-highway-note[data-string="1"] { background: #c2410c; }
+lab-note-highway .lab-highway-note[data-string="2"] { background: #b45309; }
+lab-note-highway .lab-highway-note[data-string="3"] { background: #4d7c0f; }
+lab-note-highway .lab-highway-note[data-string="4"] { background: #0e7490; }
+lab-note-highway .lab-highway-note[data-string="5"] { background: #4338ca; }
+lab-note-highway .lab-highway-note[data-string="6"] { background: #7e22ce; }
+lab-note-highway .lab-highway-note[data-string="7"] { background: #be185d; }
+lab-note-highway .lab-highway-note[data-string].good { background: var(--lab-good); }
+lab-note-highway .lab-highway-note[data-string].ok { background: #d08a1c; }
+lab-note-highway .lab-highway-note[data-string].bad { background: var(--lab-bad); }
 
 /* lab-lanes: timed chords and lyrics sliding past a playhead a quarter of the way in. */
 lab-lanes { display: block; }

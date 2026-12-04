@@ -53,14 +53,15 @@ function bought(roomId: string): Bought | null {
 /**
  * Pay for an hour of the TURN relay (POST /free/turn, checked with App Check): its servers and when
  * they stop. With a `requestId`, sending the same purchase again (after an error) returns the hour
- * already paid for instead of buying another.
+ * already paid for instead of buying another. The Worker sells it only to someone with a seat in
+ * the open lesson `roomId`.
  */
-export async function buyRelayHour(idToken: string | null, requestId?: string): Promise<{ iceServers: RTCIceServer[]; expiresAt: number }> {
+export async function buyRelayHour(idToken: string | null, requestId?: string, roomId?: string): Promise<{ iceServers: RTCIceServer[]; expiresAt: number }> {
   if (!idToken) throw new Error("Sign in to use the relay.");
   const response = await fetch(`${FREE_API}/free/turn`, {
     method: "POST",
     headers: { Authorization: `Bearer ${idToken}`, "Content-Type": "application/json", ...(await appCheckHeaders()) },
-    body: JSON.stringify(requestId ? { requestId } : {}),
+    body: JSON.stringify({ ...(requestId ? { requestId } : {}), ...(roomId ? { roomId } : {}) }),
   });
   const json = (await response.json()) as { iceServers?: RTCIceServer | RTCIceServer[]; expiresAt?: number; error?: string };
   if (!response.ok || !json.iceServers || !json.expiresAt) throw new Error(json.error ?? "Couldn't get the relay.");
@@ -88,7 +89,7 @@ export function useIceServers(roomId: string) {
   const buyRelay = useCallback(async () => {
     setState({ kind: "buying" });
     try {
-      const hour = await buyRelayHour(await auth.idToken(), purchaseId(roomId));
+      const hour = await buyRelayHour(await auth.idToken(), purchaseId(roomId), roomId);
       sessionStorage.setItem(key(roomId), JSON.stringify(hour satisfies Bought));
       sessionStorage.removeItem(requestKey(roomId));
       location.reload();

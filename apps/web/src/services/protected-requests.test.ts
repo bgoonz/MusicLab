@@ -118,7 +118,8 @@ describe("requests the Worker checks with App Check", () => {
     expectAppCheck("/free/turn");
     // A purchase id, so a retry returns the hour already paid for (security audit, task 32).
     fetchMock.mockClear();
-    await buyRelayHour("id-token", "purchase-123");
-    expect(JSON.parse(String(sentTo("/free/turn").body))).toEqual({ requestId: "purchase-123" });
+    await buyRelayHour("id-token", "purchase-123", "room-1");
+    // And the lesson it's for: the Worker sells the relay only to someone in it.
+    expect(JSON.parse(String(sentTo("/free/turn").body))).toEqual({ requestId: "purchase-123", roomId: "room-1" });
   });
 });

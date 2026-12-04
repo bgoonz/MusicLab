@@ -253,6 +253,39 @@ test("<lab-note-highway> drops notes onto the keys of a keyboard, coloured by re
   await sandbox.evaluate("lab.clock.stop()");
 });
 
+test("<lab-note-highway> drops notes onto the frets of a fretboard, with the fret and a colour per string", async ({ page }) => {
+  await runTool(page, toolFile("fret-highway", `
+    <lab-note-highway id="hw" for="neck" lead="2"></lab-note-highway>
+    <lab-fretboard id="neck" frets="5"></lab-fretboard>`));
+  const frame = toolFrame(page);
+  const sandbox = page.frames().find((f) => f.url().includes("/run"))!;
+  await expect(frame.locator("lab-fretboard .lab-fret").first()).toBeVisible();
+  await sandbox.evaluate(`(() => {
+    lab.clock.start();
+    const t = lab.clock.inputTime();
+    document.getElementById("hw").show([
+      { time: t + 1, string: 0, fret: 3, id: "low" },
+      { time: t + 1.4, pitch: "E4", id: "high" },
+      { time: t + 1.6, pitch: "B5", id: "off" },
+    ]);
+  })()`);
+  const notes = frame.locator("lab-note-highway .lab-highway-note");
+  // B5 isn't on a five-fret neck, so it's left out.
+  await expect(notes).toHaveCount(2);
+  expect(await sandbox.evaluate(`JSON.stringify(document.getElementById("hw").notes.map((n) => [n.id, n.pitch, n.string, n.fret]))`))
+    .toBe(JSON.stringify([["low", 43, 0, 3], ["high", 64, 5, 0]]));
+  await expect(frame.locator("#hw")).toHaveAttribute("aria-label", "Falling notes. Next: G2, string 6 fret 3");
+  // Each falls over its fret, showing the fret, coloured by its string (1 is the highest).
+  const low = frame.locator('.lab-highway-note[data-id="low"]');
+  await expect(low).toHaveText("3");
+  await expect(low).toHaveAttribute("data-string", "6");
+  await expect(frame.locator('.lab-highway-note[data-id="high"]')).toHaveAttribute("data-string", "1");
+  const centre = (selector: string) => sandbox.evaluate(`(() => { const b = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return b.left + b.width / 2; })()`) as Promise<number>;
+  expect(Math.abs((await centre('.lab-highway-note[data-id="low"]')) - (await centre('.lab-fret[data-string="0"][data-fret="3"]')))).toBeLessThan(2);
+  expect(Math.abs((await centre('.lab-highway-note[data-id="high"]')) - (await centre('.lab-fret[data-string="5"][data-fret="0"]')))).toBeLessThan(2);
+  await sandbox.evaluate("lab.clock.stop()");
+});
+
 test("<lab-lanes> shows timed chords and lyrics at a playhead, seeks on a tap and can be edited", async ({ page }) => {
   await runTool(page, toolFile("lanes", `
     <lab-lanes id="ln" seconds="8" editable style="width: 560px"></lab-lanes>

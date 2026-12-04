@@ -986,3 +986,62 @@ test("the sing-back check judges each sung note in cents and moves the level", a
   await expect(frame.locator("#verdict")).toHaveText("In tune: that melody, every note within 25 cents.", { timeout: 6_000 });
   await expect(frame.locator("#notes li.good")).toHaveCount(notes.length);
 });
+
+test("the key signature writer checks the signature written, names the key written instead, and shows the answer", async ({ page }) => {
+  const frame = await openTemplate(page, "Key Signature Writer");
+  const sandbox = page.frames().find((f) => f.url().startsWith(SANDBOX_ORIGIN))!;
+  // Wait for the first key (saved settings load first).
+  await expect(frame.locator("#prompt")).not.toHaveText("…");
+  // Sharp major keys only, up to three sharps: G, D or A major.
+  await frame.locator("#kinds").selectOption("sharps");
+  await frame.locator("#modes").selectOption("major");
+  await sandbox.evaluate(`(() => { const most = document.getElementById("most"); most.value = 3; most.dispatchEvent(new Event("change")); })()`);
+  const prompt = (await frame.locator("#prompt").textContent())!;
+  const answers: Record<string, string> = { "G major": "F# ", "D major": "F# C#", "A major": "F# C# G#" };
+  expect(Object.keys(answers)).toContain(prompt);
+  const entry = frame.locator("lab-staff-input .lab-staff-input-staff");
+  await entry.focus();
+  await page.keyboard.type(answers[prompt]!.replace(/#/g, "").replace(/\s/g, "").toLowerCase());
+  await expect(entry).toHaveAttribute("aria-label", /^Key signature: F sharp/);
+  // By keyboard: the frame resizes as the staff redraws, which can move a mouse click off the button.
+  await frame.getByRole("button", { name: "Check" }).press("Enter");
+  await expect(frame.locator("#feedback")).toContainText(`Right: ${prompt}`);
+  await expect(frame.locator("#streak")).toHaveText("1");
+
+  // A wrong one: the four sharps of E major are named, and the right signature is shown.
+  await frame.getByRole("button", { name: "Next key" }).press("Enter");
+  await entry.focus();
+  await page.keyboard.type("fcgd");
+  await expect(entry).toHaveAttribute("aria-label", "Key signature: F sharp, C sharp, G sharp, D sharp");
+  await frame.getByRole("button", { name: "Check" }).press("Enter");
+  await expect(frame.locator("#feedback")).toContainText("That's the signature of E major (C♯ minor).");
+  const next = (await frame.locator("#prompt").textContent())!;
+  expect(await sandbox.evaluate(`document.getElementById("entry").value`)).toBe(answers[next]!.trim());
+  await expect(frame.locator("#streak")).toHaveText("0");
+});
+
+test("the tab riff trainer drops each riff note onto its fret and lights the tab as it loops", async ({ page }) => {
+  const frame = await openTemplate(page, "Tab Riff Trainer");
+  const sandbox = page.frames().find((f) => f.url().startsWith(SANDBOX_ORIGIN))!;
+  // The pentatonic box: sixteen notes of tab on six strings.
+  await expect(frame.locator("lab-tab .lab-tab-note text")).toHaveCount(16);
+  await expect(frame.locator("lab-fretboard .lab-fret[data-string='5']")).toHaveCount(13);
+  await frame.locator("#sound").uncheck();
+  await frame.getByRole("button", { name: "Start" }).click();
+  await expect(frame.locator("#status")).toContainText("Loop 1 at 70 BPM", { timeout: 6_000 });
+  // Notes fall over the neck, showing frets; the first one, fret 5 on the low E, lands and lights up.
+  await expect(frame.locator("lab-note-highway .lab-highway-note").first()).toBeVisible();
+  expect(await sandbox.evaluate(`document.getElementById("highway").notes[0]`)).toMatchObject({ string: 0, fret: 5, pitch: 45 });
+  await expect(frame.locator("lab-tab .lab-tab-active")).toHaveCount(1, { timeout: 3_000 });
+  await expect(frame.locator("lab-fretboard .lab-fret.active")).toHaveCount(1);
+  // My own tab on bass: switching the riff stops play and redraws.
+  await frame.locator("#riff").selectOption("basswalk");
+  await expect(frame.getByRole("button", { name: "Start" })).toBeEnabled();
+  await expect(frame.locator("lab-fretboard .lab-fret[data-string='3']")).toHaveCount(13);
+  await expect(frame.locator("lab-fretboard .lab-fret[data-string='4']")).toHaveCount(0);
+  await frame.locator("#riff").selectOption("custom");
+  await frame.locator("#custom").fill("nonsense");
+  await frame.locator("#custom").dispatchEvent("change");
+  await expect(frame.locator("#status")).toContainText("No notes to play");
+  await expect(frame.getByRole("button", { name: "Start" })).toBeDisabled();
+});

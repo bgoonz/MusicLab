@@ -82,8 +82,6 @@ _Who is changing what right now. One line per session; remove yours when you've 
 - Bryan / Mac, T3 (security audit): easy hardening that does not change practice, billing or AI. Feedback refuses keys and drops private page paths; `security.txt` and the About form are the private report path; HSTS; camera only on `/live`; profile links must be https; page-text links only for http(s) and in-app paths. Docs: `docs/security/remaining.md`, roadmap phase 21, `docs/proposals/security-and-privacy.md`.
 
 - **Bryan / Mac, desktop app (interface input)**, branch `claude/interface-input` in `.claude/worktrees/take-recording-d2fb0f`: the looper records the chosen input channel of an audio interface (with a level meter), and takes get an input and channel picker. Touches `apps/web/src/sandbox/looper.ts`, `takes.ts`, `TakesPanel.tsx`, `protocol/src/looper.ts`, `sdk/src/looper.ts`, `templates/looper.html`. The person asked to deploy the site and sandbox.
-- Bryan / Mac, desktop app (small tasks): falling notes onto `<lab-fretboard>` strings
-  (`packages/sdk/src/ui`); the TURN relay only for an active lesson (`apps/worker/src` TURN files).
 
 - Bryan / Mac, Cursor (abort and start): when free AI says a request is already running, a small
   Abort and start button cancels that run and starts the one just asked for (worker slot, workshop,
@@ -173,6 +171,13 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
   `apps/web/public/social/{slug}.jpg` (1200×630). The templates list and the practice page show that
   file, and it is the page’s `og:image`. `npm run social-images` draws icons and `social/home.png` only;
   running it must not replace those jpg files.
+- **The TURN relay reads the lesson room as the caller (4 December):** `POST /free/turn` needs `{ roomId }`,
+  and the Worker reads `liveLessons/{roomId}` through Firestore's REST API with the caller's own ID token
+  (`apps/worker/src/lesson-room.ts`), so Firestore's rules decide. It works because Firestore does **not**
+  enforce App Check; turning that enforcement on would stop anyone buying the relay.
+- **Clicking in a tool right after it redraws (e2e):** the tool frame resizes to its content, so a Playwright
+  click aimed just after a component redraws can miss. Press Enter on the button instead (see the key
+  signature writer test).
 - **T3 delegation (4 December):** the coordinator assigns the work. Codex takes research, browser or application control, and small simple coding. Claude takes complex coding. Nothing is pushed or deployed unless the person asks.
 - **Stripe API version:** the account is on **2020-08-27**. Don't use fields that only exist in newer API
   versions (e.g. a payment intent's `latest_charge`); read charges with `GET /v1/charges?payment_intent=…`.
@@ -233,6 +238,19 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 - Payments, refunds and purchases on the live site happen only when the person clearly says so.
 
 ## Log
+
+### 4 December 2026 · Bryan / Mac, desktop app (fretboard highway, relay tie, two templates)
+
+- **`<lab-note-highway for>` a `<lab-fretboard>`**: notes fall onto their fret, show the fret number and are
+  coloured by string; `show()` takes `{ string, fret }` (0 is the lowest string) or a pitch.
+- **TURN relay tied to an active lesson** (security audit, the last open part of task 32): the host or guest of
+  an open, unexpired room only; the live page sends `roomId`. Not deployable in effect until the relay
+  secrets are set (open task 4).
+- **Templates:** `key-signature-writer` (Theory, `<lab-staff-input key-signature>`) and `tab-riff-trainer`
+  (Technique, `<lab-tab>` with the fretboard highway), with practice pages `key-signature-practice` and
+  `guitar-tab-riff-trainer`. Both pages borrow an existing picture (`socialImage`); painted ones are wanted.
+- Checked: typecheck, 753 unit and 120 Worker tests, `notation.spec.ts` and `templates.spec.ts` (92 passed; "the
+  sing-back check" failed once under four workers and passed 6 of 6 alone). Nobody has played along or listened.
 
 ### 4 December 2026 · Bryan / Mac, T3 (browser DAW research)
 

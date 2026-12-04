@@ -2,6 +2,7 @@ import { createOpenRouterModel } from "@practice-lab/generator";
 import { createFreeApp } from "./app";
 import { createFeedbackApp } from "./feedback";
 import { appCheckVerifier, firebaseVerifier } from "./auth";
+import { firestoreLessonRooms } from "./lesson-room";
 import { readConfig } from "./config";
 import { sources } from "./sources";
 import { FreeStore, type D1Database } from "./store";
@@ -65,7 +66,7 @@ export default {
       chat: createOpenRouterModel({ apiKey: env.OPENROUTER_API_KEY, referer: config.appOrigins[0] }),
       ...(env.OPENROUTER_PAID_KEY ? { paidChat: createOpenRouterModel({ apiKey: env.OPENROUTER_PAID_KEY, referer: config.appOrigins[0] }) } : {}),
       sources,
-      ...(env.TURN_KEY_ID && env.TURN_KEY_API_TOKEN ? { turn: { keyId: env.TURN_KEY_ID, apiToken: env.TURN_KEY_API_TOKEN } } : {}),
+      ...(env.TURN_KEY_ID && env.TURN_KEY_API_TOKEN ? { turn: { keyId: env.TURN_KEY_ID, apiToken: env.TURN_KEY_API_TOKEN, lessonRooms: firestoreLessonRooms(config.firebaseProjectId) } } : {}),
       waitUntil: (promise) => context.waitUntil(promise),
       // The admin chat spends the paid key (the owner's choice, 4 December), never the free one.
       ...(env.OPENROUTER_PAID_KEY

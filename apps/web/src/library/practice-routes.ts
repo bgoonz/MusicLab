@@ -35,6 +35,8 @@ const slugs = {
   "wait-mode-play-along": "piano-wait-mode-play-along",
   "sing-back": "sing-back-intervals-melodies",
   "looper": "online-looper-pedal",
+  "key-signature-writer": "key-signature-practice",
+  "tab-riff-trainer": "guitar-tab-riff-trainer",
 } as const;
 
 export function practiceRoute(file: keyof typeof slugs) {
