@@ -33,9 +33,11 @@ _Last updated: 4 December 2026._
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
 - **Git:** work happens on `main`. GitHub `origin/main` is at `0a69c39` (checked 4 December); **`main` is ahead of GitHub**, including deployed `ea98730`. Push only when the person asks.
 - **YouTube playlists follow-up** is on local `main`. Hosting and Firestore rules release pending.
-- **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from `dbd0978` on 4 December
-  (the YouTube library, lesson attachments, the `/videos` Hosting rewrite and the live social sharing changes).
-  The corresponding Firestore rules are live. Worker and sandbox were not redeployed.
+- **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from **`e817feb`** on 4 December
+  (17:10 UTC) by the Claude coordinator from branch `claude/live-fix-release`: the previous release `b75907e`
+  (`claude/release-dec4`), plus Codex's visitor trial `46a71d6`, plus the **live lessons fix** `8b8f139`.
+  Hosting only; Firestore rules unchanged. **None of `b75907e`, `46a71d6` or `8b8f139` is on `main` yet**, so a
+  deploy from plain `main` would remove them: merge `refs/heads/claude/live-fix-release` into `main` first.
   `/deploy-meta.json` shows the commit.
 - **Worker** (`practice-lab-free`, Cloudflare): version **`bb139b6b`, deployed 3 December from `f82dc53`**
   (tax-inclusive pack prices, itemized Stripe invoices, export in the builder prompt). D1 migrations applied
@@ -65,11 +67,8 @@ _Last updated: 4 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- **Claude coordinator (4 Dec, resume)**: restarted the three unfinished Claude tasks in new chats, each in a new
-  worktree cut from its branch: live lessons fix, take recording + looper, and the `claude/release-dec4` release
-  (not deployed: live is still `dbd0978`; the release chat confirms with the person before deploying). The
-  YouTube playlists work stays with Codex.
-- **Bryan / Mac, desktop app (live-lessons fix)**, branch `claude/live-lessons-fix-5dcfd8`: why `/live` calls fail on the live site; `apps/web/src/live/`, `services/live.ts`, possibly `firestore.rules`/`firebase.json`, new `e2e/live*.spec.ts`. Open task 1.
+- **Claude coordinator (4 Dec, resume)**: released the live lessons fix (see the log). Still to do: merge
+  `claude/live-fix-release`, the looper and `claude/release-dec4` into `main` (the person hasn't asked yet).
 - **Bryan / Mac, desktop app (take recording + looper)**, branch `claude/take-recording-d2fb0f`, worktree `.claude/worktrees/take-recording-d2fb0f` (run `npm ci` there first). **Checkpoint 4 Dec:** done and committed: `4b6bafe` `lab.takes` behind a `"record"` permission (protocol `takes.ts`, SDK `takes.ts`, host `sandbox/takes.ts` + `TakesPanel.tsx`, IndexedDB `services/tool-takes.ts`, small additions to `controller.ts`/`ToolFrame.tsx`/`messages.ts`/`run.ts`), `4b22bee` Sing-Back records answers + REFERENCE.md/prompt.ts/architecture docs/proposal 1 status + `tests/e2e/takes.spec.ts`, `95b3aa1` phone layout and test fixes. Typecheck, 636 unit, 96 Worker, takes e2e and sandbox/input/templates e2e pass. **Looper (the person asked for it 4 Dec):** a subagent is building `lab.looper` (`"record"` permission; layers mixed with Web Audio in the app, overdub, mute/volume/delete per layer, undo/redo, bars or free length, count-in; `templates/looper.html`); its unfinished work is snapshot-committed as `8fcbe9d` (typecheck and 661 unit tests pass), and it may leave more uncommitted edits in the worktree. **Left:** finish and review the looper (run `tests/e2e/looper.spec.ts` on spare ports `E2E_APP_PORT=5383 E2E_SANDBOX_PORT=5384`, its REFERENCE.md/prompt.ts/`05-practice-sdk.md` sections, screenshots at 1280 and 390), rerun typecheck, unit, Worker and `takes`/`looper`/`sandbox`/`templates` specs, then remove this line and add a log entry. **By ear/phone/Safari:** take and loop alignment with the click, mic latency offset, Safari's focus-in-iframe for the record gate, `audio/mp4` takes on iPhone. Not merged, pushed or deployed.
 
 
@@ -188,6 +187,22 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 4 December 2026 · Bryan / Mac, desktop app (Claude coordinator: live lessons fix released)
+
+- **Live lessons fix** (`8b8f139`, branch `claude/live-lessons-fix-resume-85c09c`): after a phone pauses the
+  page, Firestore restarts its connection when the page is visible or back online; until the call connects,
+  the room is re-read from the server every 4 s and the connection restarts if the local copy is stale. Likely
+  cause from production data (read only): guests joined, but the host never saw them or the offer came 22
+  minutes late. Not proven; TURN secrets are still unset, so strict networks still can't connect.
+- **Released to the site only** from a clean worktree, branch `claude/live-fix-release`: first `326fd85`
+  (`b75907e` + the fix, 17:07 UTC), which by mistake replaced Codex's visitor trial `46a71d6` (deployed 17:00 UTC
+  from the same base). Redeployed at 17:10 UTC as **`e817feb`** = `326fd85` + `46a71d6`. The served `LiveRoomPage`
+  and AI files match the build byte for byte; `/live` returns 200. Worker and sandbox not touched.
+- Checks: typecheck, 627 unit, 97 Worker, 5 live-lesson e2e (`npm run test:e2e:live`, Java on PATH).
+- **Not verified:** a real lesson between two people (computer + phone, two Google accounts). Not on `main`,
+  not pushed. Lesson for coordinators: check `/deploy-meta.json` right before deploying, not only when
+  starting the release.
 
 ### 4 December 2026 · Bryan / Mac, Codex desktop (YouTube playlists and playback)
 
