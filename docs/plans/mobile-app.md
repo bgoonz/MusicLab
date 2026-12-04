@@ -201,7 +201,7 @@ What option C changes in the money rules ([credits.md](../features/credits.md)):
 - **Agreements.** Apple's Paid Apps Agreement, bank and tax forms; Google's payments profile.
 
 > ⚠️ Paid AI runs on its own OpenRouter key: $300 total limit, expires 31 May 2027. More paying customers
-> from the apps spend it faster. Free AI is capped at $10 a month, and new app sign-ups share that cap.
+> from the apps spend it faster. Free AI is capped at $15 a month (and $15 for the December launch window), and new app sign-ups share that cap.
 
 ## How the app and the website connect
 

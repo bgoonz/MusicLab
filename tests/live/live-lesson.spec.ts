@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page, type Route } from "@playwright/test";
+import { expect, test, type Browser, type Locator, type Page, type Route } from "@playwright/test";
 
 /**
  * A live lesson between two people, end to end: two browser contexts (two accounts), the Firebase
@@ -133,17 +133,117 @@ test("coming back to the page reconnects straight away", async ({ browser }) => 
   for (const page of [host, guest]) await expect(page.getByTestId("live-status")).toContainText("Connected", { timeout: 5_000 });
 });
 
-test("the same account in a second browser takes over and says how to join as the other person", async ({ browser }) => {
+test("the same account on a second device asks before taking over, and can sign out to join as the guest", async ({ browser }) => {
+  // How it went wrong live: the phone opening the link was signed in to the host's account, so it quietly
+  // became the host and both screens waited for the other person.
   const run = Date.now();
   const email = `solo-${run}@example.com`;
+  const first = await signedIn(browser, email);
+  await first.getByTestId("live-start").click();
+  await expect(first).toHaveURL(/\/live\/[A-Za-z0-9]{20}$/);
+  await expect(first.getByTestId("live-account")).toHaveText(email);
+  const second = await person(browser, email);
+  await second.goto(new URL(first.url()).pathname);
+  await signIn(second, email);
+  await expect(second.getByTestId("live-elsewhere")).toContainText("already open with your account");
+  // Asking takes nothing from the first page.
+  await expect(first.getByTestId("live-superseded")).toHaveCount(0);
+  await expect(first.getByTestId("live-status")).toContainText("Waiting for the other person");
+
+  // Signing out there and in with another account joins as the guest, and the call connects.
+  await second.getByTestId("live-elsewhere-sign-out").click();
+  await signIn(second, `other-${run}@example.com`);
+  for (const page of [first, second]) await expect(page.getByTestId("live-status")).toContainText("Connected", { timeout: 30_000 });
+});
+
+test("the same account can move the lesson to another device on purpose", async ({ browser }) => {
+  const run = Date.now();
+  const email = `mover-${run}@example.com`;
   const first = await signedIn(browser, email);
   await first.getByTestId("live-start").click();
   await expect(first).toHaveURL(/\/live\/[A-Za-z0-9]{20}$/);
   const second = await person(browser, email);
   await second.goto(new URL(first.url()).pathname);
   await signIn(second, email);
+  await second.getByTestId("live-elsewhere-take-over").click();
+  await expect(second.getByTestId("live-status")).toContainText("Waiting for the other person");
   await expect(first.getByTestId("live-superseded")).toContainText("sign in with a different Google account");
-  await expect(second.getByTestId("live-superseded")).toHaveCount(0);
+  // A reload of the page that holds the lesson doesn't ask again.
+  await second.reload();
+  await expect(second.getByTestId("live-status")).toContainText("Waiting for the other person");
+  await expect(second.getByTestId("live-elsewhere")).toHaveCount(0);
+});
+
+/** A phone whose browser can only make a video full screen, as iPhone Safari is. */
+async function phone(browser: Browser, email: string): Promise<Page> {
+  const context = await browser.newContext({
+    permissions: ["camera", "microphone"], viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2,
+  });
+  await context.addInitScript(() => {
+    for (const name of ["fullscreenEnabled", "webkitFullscreenEnabled"]) Object.defineProperty(Document.prototype, name, { get: () => false, configurable: true });
+  });
+  const page = await context.newPage();
+  page.on("pageerror", (error) => console.log(`[${email}] page error: ${error.message}`));
+  return page;
+}
+
+/** Whether an element is wholly on screen. */
+async function onScreen(page: Page, locator: Locator) {
+  const box = await locator.boundingBox();
+  const size = page.viewportSize()!;
+  return Boolean(box && box.x >= 0 && box.y >= 0 && box.x + box.width <= size.width + 1 && box.y + box.height <= size.height + 1);
+}
+
+test("full screen keeps the call and its controls in reach, on a computer and on a phone", async ({ browser }, testInfo) => {
+  const run = Date.now();
+  const teacher = await signedIn(browser, `fs-teacher-${run}@example.com`);
+  await teacher.setViewportSize({ width: 1280, height: 800 });
+  await teacher.getByTestId("live-start").click();
+  await expect(teacher).toHaveURL(/\/live\/[A-Za-z0-9]{20}$/);
+  const student = await phone(browser, `fs-student-${run}@example.com`);
+  await student.goto(new URL(teacher.url()).pathname);
+  await signIn(student, `fs-student-${run}@example.com`);
+  for (const page of [teacher, student]) await expect(page.getByTestId("live-status")).toContainText("Connected", { timeout: 30_000 });
+
+  // A computer: the browser's own full screen, on the call (video and controls) only.
+  const button = teacher.getByTestId("live-full-screen");
+  await expect(button).toHaveAttribute("aria-pressed", "false");
+  await button.click();
+  await expect(teacher.getByTestId("live-call")).toHaveAttribute("data-full-screen", "native");
+  expect(await teacher.evaluate(() => document.fullscreenElement?.getAttribute("data-testid"))).toBe("live-call");
+  await expect(button).toHaveAttribute("aria-pressed", "true");
+  for (const name of ["Mute", "Camera off", "End lesson", "Exit full screen"]) {
+    expect(await onScreen(teacher, teacher.getByRole("button", { name, exact: true })), name).toBe(true);
+  }
+  await expect.poll(() => remotePlaying(teacher)).toBe(true);
+  await teacher.screenshot({ path: testInfo.outputPath("full-screen-1280.png") });
+  await teacher.getByTestId("live-exit-full-screen").click();
+  await expect(teacher.getByTestId("live-call")).toHaveAttribute("data-full-screen", "off");
+  expect(await teacher.evaluate(() => document.fullscreenElement)).toBeNull();
+  await expect(button).toHaveAttribute("aria-pressed", "false");
+
+  // A phone that can't make the page full screen: the call fills the window instead, controls included.
+  await student.getByTestId("live-full-screen").click();
+  const call = student.getByTestId("live-call");
+  await expect(call).toHaveAttribute("data-full-screen", "fill");
+  expect(await call.boundingBox()).toEqual({ x: 0, y: 0, width: 390, height: 844 });
+  for (const name of ["Mute", "Camera off", "Leave", "Exit full screen"]) {
+    expect(await onScreen(student, student.getByRole("button", { name, exact: true })), name).toBe(true);
+  }
+  await expect.poll(() => remotePlaying(student)).toBe(true);
+  await student.screenshot({ path: testInfo.outputPath("full-screen-390.png") });
+  await student.keyboard.press("Escape");
+  await expect(call).toHaveAttribute("data-full-screen", "off");
+  await student.getByTestId("live-full-screen").click();
+  await student.getByTestId("live-exit-full-screen").click();
+  await expect(call).toHaveAttribute("data-full-screen", "off");
+
+  // Ending the lesson from full screen leaves it.
+  await teacher.getByTestId("live-full-screen").click();
+  await expect(teacher.getByTestId("live-call")).toHaveAttribute("data-full-screen", "native");
+  await teacher.getByTestId("live-end").click();
+  await expect(teacher.getByText("This lesson has ended.")).toBeVisible();
+  expect(await teacher.evaluate(() => document.fullscreenElement)).toBeNull();
 });
 
 test("a third person can't take a full lesson", async ({ browser }) => {

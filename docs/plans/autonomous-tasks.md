@@ -34,9 +34,9 @@ Four different things, kept apart:
 | `f82dc53` | site, Worker (not one of these tasks) | — |
 
 Tasks 1–4 and 28 are docs, and 8 is test-only, so a release doesn't apply to them. On 4 December the live
-site's `/deploy-meta.json` read `f82dc53`, which contains all 33. The sandbox and Worker versions are taken
-from the log and weren't re-checked. GitHub's `main` was at `83ead6a`, so tasks 27 and 29 are deployed but
-not pushed.
+site's `/deploy-meta.json` read `b0f26df`, which contains all 33. The sandbox was still `b75907e` (that
+contains tasks 27 and 29). The Worker release recorded with the site deploy is `6d333b70`. GitHub's `main`
+was at `0a69c39`, so local `main` is ahead of GitHub.
 
 ## A. Out-of-date docs
 

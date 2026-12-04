@@ -22,6 +22,7 @@ import { useTranscriber } from "./useTranscriber";
 import { useIceServers, type RelayOffer } from "./useIceServers";
 import { toCredits } from "../app/Credits";
 import { useSharedMetronome } from "./useSharedMetronome";
+import { useFullScreen } from "./useFullScreen";
 import { canRecord, canSaveToFolder, useRecorder } from "./useRecorder";
 import styles from "./Live.module.css";
 
@@ -34,6 +35,23 @@ export function LiveRoomPage() {
 }
 
 /** The day a lesson happened, in the user's time zone, as YYYY-MM-DD. */
+/** This tab's last session id for a room (kept across reloads), so a reload isn't mistaken for another device. */
+const sessionKey = (roomId: string, userId: string) => `practice-lab:live-session:${roomId}:${userId}`;
+function lastSession(roomId: string, userId: string) {
+  try {
+    return sessionStorage.getItem(sessionKey(roomId, userId));
+  } catch {
+    return null;
+  }
+}
+function rememberSession(roomId: string, userId: string, session: string) {
+  try {
+    sessionStorage.setItem(sessionKey(roomId, userId), session);
+  } catch {
+    // Without storage a reload asks once before taking over; nothing else changes.
+  }
+}
+
 function localDate(ms: number) {
   return new Date(ms - new Date(ms).getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
 }
@@ -41,7 +59,7 @@ function localDate(ms: number) {
 function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUser }) {
   const { confirm, dialog } = useConfirm();
   const navigate = useNavigate();
-  const { lessons } = useServices();
+  const { lessons, auth } = useServices();
   const cleanup = useLessonCleanup();
   const aiOff = useAiOff();
   const [role, setRole] = useState<Role | null>(null);
@@ -49,6 +67,13 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
   const [problem, setProblem] = useState("");
   const [session, setSession] = useState(newSessionId);
   const [claimed, setClaimed] = useState(false);
+  /**
+   * Set when this account's side of the room is already open on another page (another device or tab):
+   * usually someone opened the link signed in to the other person's account. This page asks before
+   * taking over, instead of quietly becoming that side and leaving both pages waiting.
+   */
+  const [elsewhere, setElsewhere] = useState<Role | null>(null);
+  const [takeOver, setTakeOver] = useState(false);
   const [left, setLeft] = useState(false);
   const [music, setMusic] = useState(true);
   // Off until someone turns it on: in Chrome it sends microphone audio to Google's speech service.
@@ -66,14 +91,23 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
           setProblem(result.error === "full" ? "You can't join this lesson: it already has two people, it has ended, or the link has expired. Ask for a new link." : "This live lesson doesn't exist. Check the link.");
           return;
         }
+        const current = result.role === "host" ? result.room.hostSession : result.room.guestSession;
+        if (result.room.status === "open" && current && current !== lastSession(roomId, user.id) && !takeOver) {
+          setElsewhere(result.role);
+          return;
+        }
+        setElsewhere(null);
         setRole(result.role);
         setRoom(result.room);
-        if (result.room.status === "open") await claimSession(db, roomId, result.role, session);
+        if (result.room.status === "open") {
+          await claimSession(db, roomId, result.role, session);
+          rememberSession(roomId, user.id, session);
+        }
         if (live) setClaimed(true);
       })
       .catch((e: unknown) => live && setProblem(`Couldn't open the lesson: ${(e as Error).message}`));
     return () => { live = false; };
-  }, [db, roomId, user, session]);
+  }, [db, roomId, user, session, takeOver]);
 
   useEffect(() => {
     if (!role) return;
@@ -98,6 +132,8 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
   const onPhrase = useCallback((text: string) => void addSegment(db, roomId, user, text).catch(() => {}), [db, roomId, user]);
   const transcriber = useTranscriber(active && transcribe && call.micOn, onPhrase);
   const recorder = useRecorder({ local: call.local, remote: call.remote, title: room?.title ?? "Lesson", roomId });
+  const callRef = useRef<HTMLDivElement>(null);
+  const fullScreen = useFullScreen(callRef);
 
   // Recording starts only once the other person has been told: the notice is written first, and if
   // it can't be, nothing is recorded. When recording stops, the notice is cleared.
@@ -123,6 +159,12 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
     if (wasRecording.current && !recorder.recording) void setRecordingBy(db, roomId, null).catch(() => {});
     wasRecording.current = recorder.recording;
   }, [recorder.recording, db, roomId]);
+
+  // Full screen ends with the call, so the lesson's end isn't hidden behind it.
+  const exitFullScreen = fullScreen.exit;
+  useEffect(() => {
+    if (!active) void exitFullScreen();
+  }, [active, exitFullScreen]);
 
   // The recording stops with the call.
   useEffect(() => {
@@ -167,6 +209,7 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
   /** Take the call back in this tab: a new session id makes the other side reconnect to it. */
   function rejoin() {
     setLeft(false);
+    setTakeOver(true);
     setSession(newSessionId());
   }
 
@@ -192,6 +235,31 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
       </main>
     );
   }
+  if (elsewhere) {
+    const side = elsewhere === "host" ? "the host" : "the guest";
+    return (
+      <main className={c("page narrow")} data-testid="live-elsewhere">
+        <p className={c("crumbs")}><Link to="/live">Live lessons</Link></p>
+        <h1>This lesson is already open with your account</h1>
+        <p>
+          You're signed in as <strong data-help-private>{user.email ?? user.name}</strong>, {side} of this lesson, and it's open
+          on another device or tab with this account.
+        </p>
+        <p>
+          Joining as the other person? Each person needs their own account: sign out here, then sign in with yours. If you
+          just moved to this device, use it here instead.
+        </p>
+        <p className={c("row")}>
+          <button type="button" className={c("primary")} data-testid="live-elsewhere-sign-out" onClick={() => void auth.signOut()}>
+            Sign out to join as someone else
+          </button>
+          <button type="button" data-testid="live-elsewhere-take-over" onClick={() => setTakeOver(true)}>
+            Use this device instead
+          </button>
+        </p>
+      </main>
+    );
+  }
   if (!room || !role) {
     return (
       <main className={c("page narrow")}>
@@ -210,7 +278,7 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
         <div>
           <p className={c("crumbs")}><Link to="/live">Live lessons</Link></p>
           <h1 data-help-private>{room.title}</h1>
-          <p className={c("muted small")} data-help-private>{other ? `With ${other}` : role === "host" ? "Waiting for the other person to join" : ""}</p>
+          <p className={c("muted small")} data-help-private>{other ? `With ${other}` : role === "host" ? <>Waiting for the other person to join, signed in with their own account (not <span data-testid="live-account">{user.email ?? user.name}</span>).</> : ""}</p>
         </div>
         {!ended && <StatusLine status={call.status} stats={call.stats} />}
       </div>
@@ -249,40 +317,62 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
         <div className={c("side")}>
           {!ended ? (
             <>
-              <Stage remote={call.remote} local={call.local} cameraOn={call.cameraOn} status={call.status} other={other} />
-              <div className={c("controls")}>
-                <button type="button" aria-pressed={call.micOn} onClick={call.toggleMic}>{call.micOn ? "Mute" : "Unmute"}</button>
-                <button type="button" aria-pressed={call.cameraOn} onClick={call.toggleCamera}>{call.cameraOn ? "Camera off" : "Camera on"}</button>
-                <button
-                  type="button"
-                  className={c(music && "on")}
-                  aria-pressed={music}
-                  title="Music mode sends full-range stereo without the speech filters that mute sustained notes. Both people need headphones."
-                  onClick={() => setMusic(!music)}
-                >
-                  {music ? "Music mode: on" : "Music mode: off"}
-                </button>
-                <button type="button" aria-pressed={transcribe} onClick={() => setTranscribe(!transcribe)} disabled={!transcriber.supported}>
-                  {transcribe ? "Transcript: on" : "Transcript: off"}
-                </button>
-                <span className={c("grow")} />
-                <button type="button" className={c("danger")} data-testid="live-end" onClick={() => void end()}>
-                  {role === "host" ? "End lesson" : "Leave"}
-                </button>
-              </div>
-              <div className={c("controls")} data-testid="shared-metronome">
-                <span className={c("small")}>Shared metronome</span>
-                <input type="number" min={30} max={260} value={metroBpm} aria-label="Metronome tempo in BPM" style={{ width: 70 }}
-                  onChange={(event) => setMetroBpm(Math.max(30, Math.min(260, Number(event.target.value) || 80)))} />
-                <span className={c("small")}>BPM</span>
-                {metronome.running ? (
-                  <button type="button" onClick={metronome.stop}>Stop click</button>
-                ) : (
-                  <button type="button" disabled={!metronome.available || !metronome.synced} onClick={() => metronome.start(metroBpm)}>Start click for both</button>
+              <div ref={callRef} className={c("call", fullScreen.on && "full")} data-testid="live-call" data-full-screen={fullScreen.mode}>
+                {fullScreen.on && (
+                  <button type="button" className={c("exit-full")} data-testid="live-exit-full-screen" title="Or press Esc" onClick={() => void fullScreen.exit()}>
+                    Exit full screen
+                  </button>
                 )}
-                <span className={c("muted small")}>
-                  {!metronome.available ? "Available once connected" : !metronome.synced ? "Lining up clocks…" : "Each side plays its own click at the same moment"}
-                </span>
+                {fullScreen.on && room.recordingBy && !recorder.recording && (
+                  <div className={c("banner recording full-notice")} role="status">
+                    <span className={c("rec-dot")} aria-hidden="true" /> <span data-help-private>{room.recordingBy}</span> is recording this lesson.
+                  </div>
+                )}
+                <Stage remote={call.remote} local={call.local} cameraOn={call.cameraOn} status={call.status} other={other} />
+                <div className={c("controls")}>
+                  <button type="button" aria-pressed={call.micOn} onClick={call.toggleMic}>{call.micOn ? "Mute" : "Unmute"}</button>
+                  <button type="button" aria-pressed={call.cameraOn} onClick={call.toggleCamera}>{call.cameraOn ? "Camera off" : "Camera on"}</button>
+                  <button
+                    type="button"
+                    className={c(music && "on")}
+                    aria-pressed={music}
+                    title="Music mode sends full-range stereo without the speech filters that mute sustained notes. Both people need headphones."
+                    onClick={() => setMusic(!music)}
+                  >
+                    {music ? "Music mode: on" : "Music mode: off"}
+                  </button>
+                  <button type="button" aria-pressed={transcribe} onClick={() => setTranscribe(!transcribe)} disabled={!transcriber.supported}>
+                    {transcribe ? "Transcript: on" : "Transcript: off"}
+                  </button>
+                  <span className={c("grow")} />
+                  <button
+                    type="button"
+                    className={c(fullScreen.on && "on")}
+                    aria-pressed={fullScreen.on}
+                    data-testid="live-full-screen"
+                    title={fullScreen.on ? "Leave full screen (Esc)" : "Show the call and its controls on the whole screen"}
+                    onClick={() => void fullScreen.toggle()}
+                  >
+                    Full screen
+                  </button>
+                  <button type="button" className={c("danger")} data-testid="live-end" onClick={() => void end()}>
+                    {role === "host" ? "End lesson" : "Leave"}
+                  </button>
+                </div>
+                <div className={c("controls")} data-testid="shared-metronome">
+                  <span className={c("small")}>Shared metronome</span>
+                  <input type="number" min={30} max={260} value={metroBpm} aria-label="Metronome tempo in BPM" style={{ width: 70 }}
+                    onChange={(event) => setMetroBpm(Math.max(30, Math.min(260, Number(event.target.value) || 80)))} />
+                  <span className={c("small")}>BPM</span>
+                  {metronome.running ? (
+                    <button type="button" onClick={metronome.stop}>Stop click</button>
+                  ) : (
+                    <button type="button" disabled={!metronome.available || !metronome.synced} onClick={() => metronome.start(metroBpm)}>Start click for both</button>
+                  )}
+                  <span className={c("muted small")}>
+                    {!metronome.available ? "Available once connected" : !metronome.synced ? "Lining up clocks…" : "Each side plays its own click at the same moment"}
+                  </span>
+                </div>
               </div>
               {music && <p className={c("muted small")}>Music mode is on: wear headphones so your speakers don't echo back into the call.</p>}
               <p className={c("muted small")}>
