@@ -64,6 +64,7 @@ _Last updated: 4 December 2026._
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
 - T3 delegated work (4 December, isolated worktrees, finished, awaiting integration): Cursor completion-code copy on `t3/completion-code-copy` (`6a4b082`); Claude planning reconciliation on `t3/reconcile-planning-status` (`66a1634`, `41cdd40`); Codex mobile-performance follow-through on `t3/mobile-first-visit-budget` (`516e431`, `288b309`); Codex page share on `t3/public-page-share-control` (`62295dc`). Coordinator collects results here; no pushes or deploys.
+- Codex (4 December): reading GitHub issues for a suggestion to act on. Research only; no code, comments, push, or deploy. The site deploy is waiting on that read.
 
 
 ## Open tasks
