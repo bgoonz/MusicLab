@@ -8,6 +8,7 @@ import { useUserSettings } from "../app/settings";
 import { MAX_CHAT, addDays, emptyWeek, weekId, type CalendarWeek, type PlannerChatMessage } from "../services/calendar";
 import { applyPlannerAction, buildPlannerContext, describeAction } from "../services/planner";
 import type { RoutineRecord } from "../services/routines";
+import { AiOptions } from "../app/AiOptions";
 import { AiUsage } from "../app/free-ai";
 import { classes } from "../app/classes";
 import styles from "./PlannerChat.module.css";
@@ -59,7 +60,7 @@ export function PlannerChat({ today, week, onWeekChange, onDataChange, routines 
     const question = message.trim();
     if (!question || !week || busy) return;
     const generator = ai.assistGenerator();
-    if (!generator) return ai.openKeySettings();
+    if (!generator) return ai.askForAi();
     const model = settings.plannerModel ?? DEFAULT_PLANNER_MODEL;
     if (!ModelIdSchema.safeParse(model).success) return setError(`"${model}" isn't a valid OpenRouter model id. Change the planner model in Settings.`);
     setText("");
@@ -87,7 +88,7 @@ export function PlannerChat({ today, week, onWeekChange, onDataChange, routines 
         weeks: weeks.filter((w): w is CalendarWeek => w !== null),
       });
       const { plan } = await generator.plan(
-        { messages: history.slice(-20).map((m) => ({ role: m.role, text: m.text })), context, model, effort: "low" },
+        { messages: history.slice(-20).map((m) => ({ role: m.role, text: m.text })), context, model, effort: ai.effort },
         (event) => { if (event.type === "status") setBusy(event.message); },
         controller.signal,
       );
@@ -141,6 +142,7 @@ export function PlannerChat({ today, week, onWeekChange, onDataChange, routines 
     <aside className={c("planner")} aria-labelledby="planner-title" data-testid="planner">
       <div className={c("planner-head")}>
         <h2 id="planner-title"><Icon name="planner" size={22} /> Practice planner</h2>
+        <AiOptions kind="assist" model="planner" />
       </div>
       <ol className={c("planner-messages")} ref={list}>
         {chat.length === 0 && (

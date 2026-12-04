@@ -52,6 +52,10 @@ export const RUN_TIMEOUT_MS = 15 * 60_000;
 export class FreeStore {
   constructor(private readonly db: D1Database) {}
 
+  /**
+   * Lifetime counts for this account. They are not tied to a budget period: a new month does not
+   * give the free allowance back.
+   */
   async usage(uid: string): Promise<UserUsage> {
     const row = await this.db.prepare("SELECT builds, repairs, assists, failures FROM free_users WHERE uid = ?").bind(uid).first<UserUsage>();
     return row ?? { builds: 0, repairs: 0, assists: 0, failures: 0 };

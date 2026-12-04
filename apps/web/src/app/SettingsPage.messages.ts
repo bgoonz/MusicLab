@@ -52,7 +52,7 @@ export const SETTINGS = {
     title: "AI",
     noAi: "**No AI.** Hide every AI feature: building and changing tools with AI, lesson cleanup and the practice planner. Templates, your tools, routines, the calendar, lessons and the community all keep working, and you can still edit a tool's code by hand. Nothing is sent to an AI provider while this is on.",
     applies: "Applies to your next build, change or AI request. Nothing already built changes.",
-    freeModels: "Free AI always uses its own models, so the model, planner model and effort below apply only once you add your own key.",
+    freeModels: "Free AI is once per account and uses its own models. It does not reset each month. The model, planner model and effort below apply when Options is set to your key or paid credits.",
     instrument: "Your instrument",
     instrumentPlaceholder: "e.g. guitar, alto sax, voice",
     model: "Model",

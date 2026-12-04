@@ -35,7 +35,7 @@ export function useGeneration(deps: GenerationDeps) {
   async function generate(request: GenerateRequest, label: string, attempt: number, basedOn?: string) {
     const generator = ai.toolGenerator();
     if (!generator) {
-      ai.openKeySettings();
+      ai.askForAi();
       return;
     }
     if (!ModelIdSchema.safeParse(ai.model).success) {

@@ -34,6 +34,11 @@ export const UserSettingsSchema = z.object({
   /** The calendar planner's model; a lower-cost one by default (DEFAULT_PLANNER_MODEL). */
   plannerModel: ModelIdSchema.nullable().catch(null),
   effort: z.enum(EFFORTS).nullable().catch(null),
+  /**
+   * Who pays for the next AI request: the musician's OpenRouter key, the one-time free allowance,
+   * or paid credits. Null picks the first of those that can run.
+   */
+  aiPayer: z.enum(["key", "free", "credits"]).nullable().catch(null),
   /** Added to every generation, e.g. "Intermediate guitarist; I prefer tab". */
   generationInstructions: z.string().max(500).catch(""),
 

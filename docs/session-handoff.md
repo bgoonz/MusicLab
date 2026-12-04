@@ -29,15 +29,16 @@ Keep it short: replace stale lines instead of adding to them, and trim log entri
 _Last updated: 4 December 2026._
 
 - **Free AI is capped at $15** for the launch period through 31 December 2026, then **$15 each month**, on its own
-  OpenRouter key ("MusicLab", $20/month limit). Keep `LAUNCH_CAP_USD` through that date so December's spend stays
+  OpenRouter key ("MusicLab", $20/month limit). That monthly cap is the shared pool only. Each account's free
+  builds and requests are once and do not come back. Keep `LAUNCH_CAP_USD` through 31 December so December's spend stays
   on one counter. Paid AI runs on `OPENROUTER_PAID_KEY`. ⚠️ the paid key "MusicLabPaidAutoTopUp" has a **$300 total**
   limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
 - **Git:** work happens on `main`. GitHub `origin/main` includes `9487fde` (architecture chapters and the
-  change log starting closed). **`main` is ahead of GitHub.** The site is running `f02237c`.
+  change log starting closed). **`main` is ahead of GitHub.** The site is running `9487fde`.
   Push only when the person asks.
-- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` read **`f02237c`** on
-  4 December (18:46 UTC). The admin change log starts closed. It also includes `3b9bde8` (YouTube stills),
+- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` read **`9487fde`** on
+  4 December (18:47 UTC). The admin change log starts closed. It also includes `3b9bde8` (YouTube stills),
   `46d5c7f` (a tool build can include up to three pasted pictures), `2312287` (exported tools), and
   `3332e55` (calendar menu).
 - **Worker** (`practice-lab-free`, Cloudflare): version **`96b96ef6-5ee3-47de-bd20-49053a997c8d`**, deployed
@@ -76,9 +77,6 @@ _Who is changing what right now. One line per session; remove yours when you've 
   Abort and start button cancels that run and starts the one just asked for (worker slot, workshop,
   lesson cleanup, planner). An earlier copy of the Worker slot edits is in git stash
   `abort-and-start during architecture deploy`, set aside so the architecture deploy did not ship it.
-- Bryan / Mac, T3 (AI options): an Options button on tool builds, lesson cleanup and the planner
-  to pick an OpenRouter key, the one-time free allowance, or paid credits, plus model and effort
-  (`apps/web/src/app/AiOptions.tsx`, `apps/web/src/app/ai.tsx`, worker `payWith`).
 
 ## Open tasks
 
@@ -208,6 +206,19 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 4 December 2026 · Bryan / Mac, T3 (AI options)
+
+- Options, beside Build, lesson cleanup and the planner, chooses an OpenRouter key, the one-time free allowance, or paid credits, plus model and effort for a key or credits. Nothing saved still prefers a key, then free, then credits.
+- A person's free builds and requests stay used up when the shared monthly budget starts again. The monthly cap is only the shared pool.
+- Checked: Worker tests (including the new month and pay-with cases), typecheck, and the Workshop Playwright tests for the key, model and effort. Deploy follows this commit.
+
+### 4 December 2026 · Cline (admin change log collapsed)
+
+- The admin page's Change log section starts closed (`apps/web/src/admin/Changelog.tsx` in `9487fde`). The "N new since your last visit" badge stays in the summary. That commit also adds the authentication and integrated-services architecture chapters and raises the admin-chat doc budget to 320k characters.
+- Checks in a clean worktree at `9487fde`: typecheck, 708 unit tests, 111 Worker tests. The Cline in-flight line was already gone from this file.
+- **Deployed the app only** from that worktree. Before the deploy, `/deploy-meta.json` read `3b9bde8`. After it, the file reads **`9487fde`** (18:47 UTC). Worker and sandbox were not redeployed. Not pushed. `f02237c` is a docs-only commit on top of this one; it is not the hosting commit.
+- **Not verified:** the collapsed Change log on the live admin page (needs a staff sign-in).
 
 ### 4 December 2026 · Bryan / Mac, Cursor (architecture chapters)
 

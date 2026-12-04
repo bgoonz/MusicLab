@@ -6,6 +6,7 @@ import { newLesson, today } from "../services/lessons";
 import { tidyTranscript } from "./transcript";
 import { CleanupStatus, useLessonCleanup } from "./useCleanup";
 import { usePageMeta } from "../app/page-meta";
+import { AiOptions } from "../app/AiOptions";
 import { AiUsage } from "../app/free-ai";
 import { useAiOff } from "../app/settings";
 import { classes } from "../app/classes";
@@ -122,6 +123,7 @@ export function NewLessonPage() {
                 Clean up with AI
               </button>
             )}
+            {!aiOff && <AiOptions kind="assist" />}
             <button type="button" className={c(aiOff ? "primary" : "")} data-testid="lesson-save-raw" disabled={!canSave} onClick={() => void save(false)}>{aiOff ? "Save lesson" : "Save without AI"}</button>
           </>
         )}

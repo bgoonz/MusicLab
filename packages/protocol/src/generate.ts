@@ -7,6 +7,10 @@ import { ToolSchema } from "./manifest";
 export const EFFORTS = ["low", "medium", "high"] as const;
 export type Effort = (typeof EFFORTS)[number];
 
+/** Who pays for a Worker request: the one-time free allowance, or purchased credits. */
+export const PAY_WITH = ["free", "credits"] as const;
+export type PayWith = (typeof PAY_WITH)[number];
+
 /** An OpenRouter model id such as "anthropic/claude-opus-5.5". */
 export const ModelIdSchema = z.string().regex(/^~?[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._:-]*$/i, "Not a valid model id").max(120);
 
@@ -41,6 +45,8 @@ export const GenerateRequestSchema = z.discriminatedUnion("mode", [
     effort: z.enum(EFFORTS).optional(),
     /** About the musician (instrument, level, preferences), from their settings. */
     about: z.string().max(600).optional(),
+    /** Free allowance or paid credits. Omitted, free is used first. */
+    payWith: z.enum(["free", "credits"]).optional(),
   }),
   z.object({
     mode: z.literal("refine"),
@@ -51,6 +57,7 @@ export const GenerateRequestSchema = z.discriminatedUnion("mode", [
     effort: z.enum(EFFORTS).optional(),
     /** About the musician (instrument, level, preferences), from their settings. */
     about: z.string().max(600).optional(),
+    payWith: z.enum(["free", "credits"]).optional(),
   }),
   z.object({
     mode: z.literal("repair"),
@@ -63,6 +70,7 @@ export const GenerateRequestSchema = z.discriminatedUnion("mode", [
     effort: z.enum(EFFORTS).optional(),
     /** About the musician (instrument, level, preferences), from their settings. */
     about: z.string().max(600).optional(),
+    payWith: z.enum(["free", "credits"]).optional(),
   }),
 ]);
 export type GenerateRequest = z.infer<typeof GenerateRequestSchema>;

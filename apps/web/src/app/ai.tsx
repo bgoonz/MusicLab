@@ -1,5 +1,5 @@
 import { DEFAULT_EFFORT, DEFAULT_MODEL } from "@practice-lab/generator";
-import { EFFORTS, ModelIdSchema, aboutTheMusician, type Effort, type FreeOffer, type FreeStatus, type ModelInfo, type ServerStatus } from "@practice-lab/protocol";
+import { EFFORTS, ModelIdSchema, aboutTheMusician, type Effort, type FreeOffer, type FreeStatus, type ModelInfo, type PayWith, type ServerStatus } from "@practice-lab/protocol";
 import { Suspense, createContext, lazy, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { afterStartup } from "../services/after-startup";
 import { FREE_API, browserGenerator, fetchFreeOffer, fetchFreeStatus, fetchModels, fetchServerStatus, freeGenerator, serverGenerator, type ToolGenerator } from "../services/generation";
@@ -12,8 +12,16 @@ import { useServices } from "./services";
 import { useUserSettings } from "./settings";
 
 export type KeySource = "browser" | "server" | "none";
-/** How tools get built right now: a key, the free builds on the app's key, or not at all. */
-export type ToolSource = KeySource | "free";
+/** How an AI request is paid for: the musician's key, the one-time free allowance, or paid credits. */
+export type AiPayer = "key" | "free" | "credits";
+/** How a request runs right now, or "none" when the chosen way to pay can't. */
+export type ToolSource = KeySource | "free" | "credits";
+
+interface PayAvailability {
+  key: boolean;
+  free: boolean;
+  credits: boolean;
+}
 
 interface AiContextValue {
   /** True once the saved key and server status have been checked. */
@@ -27,17 +35,21 @@ interface AiContextValue {
   needModels: () => void;
   setModel: (model: string) => void;
   setEffort: (effort: Effort) => void;
+  /** Who pays for the next request. A saved choice, or the first way that can run. */
+  payer: AiPayer;
+  setPayer: (payer: AiPayer) => void;
+  /** Which ways of paying can run a tool build, and a lesson or planner request. */
+  canPay: { build: PayAvailability; assist: PayAvailability };
+  /** The Options panel asked to open (Build was pressed with nothing that can run). */
+  optionsOpen: boolean;
+  openOptions: () => void;
+  closeOptions: () => void;
   openKeySettings: () => void;
   /**
-   * Something needs AI and nothing can run it. Signed out, with free builds on offer, this opens the
-   * short "Build your first tool" sign-in card; otherwise the key dialog.
+   * Something needs AI and nothing can run it. Signed out, this opens the sign-in card.
+   * Signed in, it opens Options so they can pick a key, free AI or credits.
    */
   askForAi: () => void;
-  /**
-   * For people building on their credits: a Standard / Best choice in place of model names (null
-   * when it doesn't apply: free builds use fixed models, and your own key shows the full model list).
-   */
-  quality: { value: "standard" | "best" | null; onChange: (quality: "standard" | "best") => void } | null;
   /** The generator to use right now, or null when there's no key anywhere. */
   generator: () => ToolGenerator | null;
   /** How tool builds run: like keySource, plus "free" when a signed-in user has free builds left. */
@@ -70,9 +82,17 @@ interface AiContextValue {
 }
 
 const KEY_NAME = "openrouter";
-/** The models behind Quality for credits users: the free builds' second model, and the best one. */
-export const QUALITY_MODELS = { standard: "openai/gpt-6.2-sol", best: "anthropic/claude-opus-5.5" } as const;
 const AiContext = createContext<AiContextValue | null>(null);
+
+/** Send free or paid requests through the Worker, and tell it which purse to use. */
+function paying(base: ToolGenerator, payWith: PayWith): ToolGenerator {
+  return {
+    kind: "free",
+    generate: (request, onEvent, signal) => base.generate({ ...request, payWith }, onEvent, signal),
+    digestLesson: (request, onEvent, signal) => base.digestLesson({ ...request, payWith }, onEvent, signal),
+    plan: (request, onEvent, signal) => base.plan({ ...request, payWith }, onEvent, signal),
+  };
+}
 
 
 /** AI settings shared by every page: the key (yours or the server's), model and effort. */
@@ -86,6 +106,7 @@ export function AiProvider({ children }: { children: ReactNode }) {
   // The model box can hold a half-typed id; only valid ids are saved to settings.
   const [modelDraft, setModelDraft] = useState<string | null>(null);
   const [keyOpen, setKeyOpen] = useState<false | "key" | "sign-in">(false);
+  const [optionsOpen, setOptionsOpen] = useState(false);
   const [free, setFree] = useState<FreeStatus | null>(null);
   // Until a signed-in user's free builds are known, the app doesn't decide they need a key.
   const [freeLoaded, setFreeLoaded] = useState(user.isGuest || !FREE_API);
@@ -159,40 +180,61 @@ export function AiProvider({ children }: { children: ReactNode }) {
   };
 
   const keySource: KeySource = apiKey ? "browser" : server?.configured ? "server" : "none";
-  // Tool builds carry on with the DeepSeek requests once the builds are used up (the service decides).
-  // Once the free allowance is used up, the same service runs requests on the account's credits.
-  const paidReady = Boolean(free?.credits?.ready && !free.paused);
-  const freeUsable = Boolean(FREE_API && user.isGuest && auth.canSignIn) || Boolean(free && free.budgetOpen && !free.paused && (free.remaining > 0 || free.assists.remaining > 0)) || paidReady;
+  // The free allowance is once per account. Credits are a separate choice, not an automatic fallback
+  // once the musician has picked which purse to use.
+  const allowanceOpen = Boolean(free && free.budgetOpen && !free.paused);
+  const canPay = {
+    build: {
+      key: keySource !== "none",
+      free: Boolean(FREE_API && user.isGuest && auth.canSignIn) || Boolean(allowanceOpen && free && (free.remaining > 0 || free.assists.remaining > 0)),
+      credits: Boolean(!user.isGuest && free?.credits?.ready && !free.paused),
+    },
+    assist: {
+      key: keySource !== "none",
+      free: Boolean(allowanceOpen && free && free.assists.remaining > 0),
+      credits: Boolean(!user.isGuest && free?.credits?.ready && !free.paused),
+    },
+  };
+  const payer: AiPayer = settings.aiPayer ?? (canPay.build.key ? "key" : canPay.build.free ? "free" : canPay.build.credits ? "credits" : "key");
+  const sourceFor = (kind: "build" | "assist"): ToolSource => {
+    const can = canPay[kind];
+    if (payer === "key" && can.key) return keySource;
+    if (payer === "free" && can.free) return "free";
+    if (payer === "credits" && can.credits) return "credits";
+    return "none";
+  };
+  const toolSource = sourceFor("build");
+  const assistSource = sourceFor("assist");
   const buyOrKey = free?.credits ? "Buy credits in Settings › Plan & billing, or add your own OpenRouter key" : "Add your own OpenRouter key";
-  const toolSource: ToolSource = keySource !== "none" ? keySource : freeUsable ? "free" : "none";
   const budgetBack = free ? new Date(free.resetsAt).toLocaleDateString(undefined, { month: "long", day: "numeric", timeZone: "UTC" }) : "";
   const builds = freeOffer ? freeOffer.tiers.reduce((total, tier) => total + tier.builds, 0) : 0;
-  /** Why a kind of free AI can't be used, when that's why nothing can run it (null otherwise). */
-  const whyNot = (usable: boolean, usedUp: string, signedOut: string) =>
-    keySource !== "none" || !FREE_API || usable ? null
-      : user.isGuest ? (auth.canSignIn && freeOffer ? signedOut : null)
-      : !free ? null
-      : free.paused ? "Free AI is paused for your account because several of your free requests ended without a result. Add your own OpenRouter key to keep going, or send feedback if something's wrong."
-      : !free.budgetOpen ? `Other new users have used up this month's free AI budget. It comes back on ${budgetBack}; until then you can add your own OpenRouter key.`
-      : usedUp;
-  const freeMessage = whyNot(freeUsable,
-    `You've used all your free AI: your ${free?.limit ?? builds} tool builds and their fixes, and your ${free?.assists.limit ?? 0} requests on ${free ? modelName(free.assists.model) : "the backup model"}. ${buyOrKey} to keep building.`,
+  const blocked = (kind: "build" | "assist", usedUp: string, signedOut: string) => {
+    if (sourceFor(kind) !== "none") return null;
+    if (payer === "key") return user.isGuest && auth.canSignIn && freeOffer ? signedOut : "Add your OpenRouter key in Options.";
+    if (payer === "credits") return `Paid credits can't cover a request right now. ${buyOrKey}.`;
+    if (!FREE_API) return null;
+    if (user.isGuest) return auth.canSignIn && freeOffer ? signedOut : null;
+    if (!free) return null;
+    if (free.paused) return "Free AI is paused for your account because several of your free requests ended without a result. Add your own OpenRouter key to keep going, or send feedback if something's wrong.";
+    if (!free.budgetOpen) return `Other people have used up this month's shared free-AI budget. It comes back on ${budgetBack}. Your own free allowance does not reset. Until then, use your key or paid credits.`;
+    return usedUp;
+  };
+  const freeMessage = blocked("build",
+    `You've used all your free AI: your ${free?.limit ?? builds} tool builds and their fixes, and your ${free?.assists.limit ?? 0} requests on ${free ? modelName(free.assists.model) : "the backup model"}. It's once per account and doesn't come back. ${buyOrKey} to keep building.`,
     `Sign in to get ${builds} free AI tool builds, or add your own OpenRouter key.`);
-  const assistUsable = Boolean(free && free.assists.remaining > 0 && free.budgetOpen && !free.paused) || paidReady;
-  const assistSource: ToolSource = keySource !== "none" ? keySource : assistUsable ? "free" : "none";
-  const assistMessage = whyNot(assistUsable,
-    `You've used your ${free?.assists.limit ?? 0} free AI requests for lesson notes and the planner. ${buyOrKey} to keep using them.`,
+  const assistMessage = blocked("assist",
+    `You've used your ${free?.assists.limit ?? 0} free AI requests for lesson notes and the planner. They're once per account and don't come back. ${buyOrKey} to keep using them.`,
     `Sign in to get ${freeOffer?.assists.builds ?? 0} free AI requests for lesson notes and the planner, or add your own OpenRouter key.`);
 
-  const quality: AiContextValue["quality"] = keySource === "none" && paidReady && free && free.remaining === 0
-    ? {
-      value: model === QUALITY_MODELS.best ? "best" : model === QUALITY_MODELS.standard ? "standard" : null,
-      onChange: (next) => setModel(QUALITY_MODELS[next]),
-    }
-    : null;
+  const service = () => paying(freeGenerator(() => auth.idToken()), payer === "credits" ? "credits" : "free");
+  const forKind = (kind: "build" | "assist") => {
+    const can = canPay[kind];
+    if (payer === "key" && can.key) return apiKey ? browserGenerator(apiKey) : serverGenerator();
+    if ((payer === "free" && can.free) || (payer === "credits" && can.credits)) return service();
+    return null;
+  };
 
   const value = useMemo<AiContextValue>(() => ({
-    quality,
     ready: ready && loaded && freeLoaded,
     keySource,
     model,
@@ -201,23 +243,33 @@ export function AiProvider({ children }: { children: ReactNode }) {
     needModels,
     setModel,
     setEffort: (next) => { if (EFFORTS.includes(next)) update({ effort: next }); },
+    payer,
+    setPayer: (next) => update({ aiPayer: next }),
+    canPay,
+    optionsOpen,
+    openOptions: () => setOptionsOpen(true),
+    closeOptions: () => setOptionsOpen(false),
     openKeySettings: () => setKeyOpen("key"),
-    askForAi: () => setKeyOpen(keySource === "none" && user.isGuest && auth.canSignIn && FREE_API ? "sign-in" : "key"),
+    askForAi: () => {
+      if (user.isGuest && auth.canSignIn && FREE_API && payer !== "key") setKeyOpen("sign-in");
+      else if (!user.isGuest) setOptionsOpen(true);
+      else setKeyOpen("key");
+    },
     generator: () => (apiKey ? browserGenerator(apiKey) : server?.configured ? serverGenerator() : null),
     toolSource,
-    toolGenerator: () => (apiKey ? browserGenerator(apiKey) : server?.configured ? serverGenerator() : freeUsable ? freeGenerator(() => auth.idToken()) : null),
+    toolGenerator: () => forKind("build"),
     free,
     freeOffer,
     needFreeOffer,
     freeMessage,
     refreshFree,
     assistSource,
-    assistGenerator: () => (apiKey ? browserGenerator(apiKey) : server?.configured ? serverGenerator() : assistUsable ? freeGenerator(() => auth.idToken()) : null),
+    assistGenerator: () => forKind("assist"),
     assistMessage,
     about: aboutTheMusician(settings),
     key: { saved: apiKey, server, save: saveKey, remove: removeKey },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [user.isGuest, auth, ready, loaded, freeLoaded, keySource, toolSource, assistSource, free, freeOffer, freeMessage, assistMessage, model, effort, models, apiKey, server, settings]);
+  }), [user.isGuest, auth, ready, loaded, freeLoaded, keySource, toolSource, assistSource, free, freeOffer, freeMessage, assistMessage, model, effort, models, apiKey, server, settings, payer, optionsOpen, canPay]);
 
   return (
     <AiContext.Provider value={value}>

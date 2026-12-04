@@ -132,6 +132,18 @@ describe("free builds", () => {
     expect(await t.status("bob")).toMatchObject({ remaining: 12 });
   });
 
+  it("does not give a user's free builds back when the shared budget starts a new month", async () => {
+    const t = setup();
+    await t.build("ann");
+    expect(await t.status("ann")).toMatchObject({ used: 1, remaining: 11 });
+    t.setClock(new Date("2027-03-15T00:00:00Z"));
+    const later = await t.status("ann");
+    expect(later).toMatchObject({ used: 1, remaining: 11 });
+    expect(later.resetsAt.startsWith("2027-04")).toBe(true);
+    expect((await t.build("ann")).events?.at(-1)).toMatchObject({ type: "tool" });
+    expect(await t.status("ann")).toMatchObject({ used: 2, remaining: 10 });
+  });
+
   it("fixes a tool with the model that built it, without using a build", async () => {
     const t = setup({ reply: numberedTools() });
     const first = toolOf(await t.build("ann"));
@@ -612,6 +624,31 @@ describe("buying and spending credits", () => {
     const paid = await s.build("a");
     expect(paid.status).toBe(200);
     expect((await ledger.balance("a")).balanceMicro).toBe(2_000_000 - 100_000);
+  });
+
+  it("charges credits when asked, and leaves the free allowance unused", async () => {
+    const ledger = new CreditLedger(d1());
+    await ledger.credit({ uid: "ann", kind: "grant", amountMicro: 2_000_000, now: 1 });
+    const t = setup({
+      ledger,
+      config: { billing: { live: true, holdUsd: 1, automaticTax: false, appCheck: false, turnHourUsd: 1, turnDailyHours: 4, turnServiceDailyHours: 100, paidModels: ["anthropic/claude-opus-5.5", "openai/gpt-6.2-sol"], paidMaxTokens: 32_000, upstreamLowUsd: 20, upstreamStopUsd: 5, packs: [{ id: "small", priceCents: 500, creditMicro: 2_500_000 }], creditsPerUsd: 200 } },
+    });
+    const paid = await t.build("ann", { mode: "create", prompt: "a drone", model: "anthropic/claude-opus-5.5", effort: "high", payWith: "credits" });
+    expect(paid.status).toBe(200);
+    expect(t.calls.at(-1)).toMatchObject({ model: "anthropic/claude-opus-5.5", effort: "high" });
+    expect(await t.status("ann")).toMatchObject({ used: 0, remaining: 12 });
+    expect((await ledger.balance("ann")).balanceMicro).toBe(2_000_000 - 100_000);
+  });
+
+  it("does not spend credits when the musician asked to use free AI and it is used up", async () => {
+    const ledger = new CreditLedger(d1());
+    await ledger.credit({ uid: "a", kind: "grant", amountMicro: 2_000_000, now: 1 });
+    const t = live(ledger);
+    Object.assign(t.store, { begin: async () => ({ ok: false as const, reason: "used_up" as const }) });
+    const refused = await t.build("a", { mode: "create", prompt: "a drone", payWith: "free" });
+    expect(refused.status).toBe(403);
+    expect(refused.json).toMatchObject({ code: "used_up" });
+    expect((await ledger.balance("a")).balanceMicro).toBe(2_000_000);
   });
 });
 

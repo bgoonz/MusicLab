@@ -10,6 +10,7 @@ import { Notes } from "./Notes";
 import { VideoResources } from "../videos/VideoResources";
 import { CleanupStatus, useLessonCleanup } from "./useCleanup";
 import { usePageMeta } from "../app/page-meta";
+import { AiOptions } from "../app/AiOptions";
 import { AiUsage } from "../app/free-ai";
 import { useAiOff } from "../app/settings";
 import { classes } from "../app/classes";
@@ -210,6 +211,7 @@ function LessonDetail({ lessonId }: { lessonId: string }) {
               {lesson.transcript && !cleanup.state.busy && !aiOff && (
                 <button type="button" data-testid="redo-lesson" onClick={() => void redo()}>{lesson.cleaned ? "Redo with AI" : "Clean up with AI"}</button>
               )}
+              {lesson.transcript && !aiOff && <AiOptions kind="assist" />}
               {cleanup.state.busy && <button type="button" onClick={cleanup.cancel}>Cancel</button>}
               <button type="button" className={c("danger")} onClick={() => void remove()}>Delete</button>
             </>

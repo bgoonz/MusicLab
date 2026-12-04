@@ -114,6 +114,7 @@ test("the key dialog explains how to get an OpenRouter key", async ({ page }) =>
   await page.route("**/api/status", (route) => route.fulfill({ json: { configured: false, defaultModel: "anthropic/claude-opus-5.5", defaultEffort: "high" } }));
   await page.route("**/api/models", (route) => route.fulfill({ json: [] }));
   await page.goto("/new");
+  await page.getByTestId("ai-options").click();
   await page.getByTestId("ai-key").click();
   const guide = page.getByTestId("key-guide");
   await expect(guide).toHaveAttribute("open", "");

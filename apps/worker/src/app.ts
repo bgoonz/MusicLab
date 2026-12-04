@@ -210,8 +210,8 @@ async function relayCredential(turn: NonNullable<FreeAppDeps["turn"]>, seconds: 
 }
 
 /**
- * The free AI API. Each signed-in user gets, on the app's OpenRouter key and inside a monthly
- * budget shared by everyone:
+ * The free AI API. Each signed-in user gets, once, on the app's OpenRouter key and inside a
+ * budget shared by everyone (the shared pool is capped per month; a person's own allowance is not):
  * - a set number of tool builds, the first few on the best model and the rest on a cheaper one
  *   (FREE_TIERS), plus a couple of error fixes per build;
  * - a set number of requests for everything else, lesson notes and the planner (FREE_ASSISTS), which
@@ -545,8 +545,8 @@ export function createFreeApp(deps: FreeAppDeps) {
     failure: string,
     /** For a fix: the tier of the model that made the tool being fixed. */
     repairTier?: FreeTier,
-    /** The model and effort the musician chose, used only for paid runs. */
-    chosen?: { model?: string; effort?: Effort },
+    /** The model and effort the musician chose, used for paid runs. `payWith` skips the other purse. */
+    chosen?: { model?: string; effort?: Effort; payWith?: "free" | "credits" },
   ) {
     const uid = c.get("uid");
     let kind = requested;
@@ -555,6 +555,11 @@ export function createFreeApp(deps: FreeAppDeps) {
     const asked = kind;
     const visitor = c.get("visitor");
     const limits = visitor ? { ...config.limits, builds: 1, failures: 1 } : config.limits;
+    // Paid credits, chosen in the app: don't touch the one-time free allowance.
+    if (!visitor && chosen?.payWith === "credits") {
+      if (billingFor(uid) && deps.ledger) return paidRun(c, work, failure, chosen);
+      return c.json({ error: "Paid credits aren't available for this account. Buy credits in Settings, or choose free AI or your own key.", code: "no_credits" }, 402);
+    }
     let reserveMicro = toMicro(visitor || kind === "assist" ? config.assistReserveUsd : config.reserveUsd);
     const id = newId();
     const begin = () => store.begin({ id, uid, kind, period, capMicro, reserveMicro, limits, now: at.getTime() });
@@ -569,7 +574,8 @@ export function createFreeApp(deps: FreeAppDeps) {
       reserveMicro = toMicro(config.assistReserveUsd);
       begun = await begin();
     }
-    if (!begun.ok && begun.reason === "used_up" && billingFor(uid) && deps.ledger) return paidRun(c, work, failure, chosen);
+    // Choosing free AI never falls through onto paid credits. Omitting payWith keeps the old order.
+    if (!begun.ok && begun.reason === "used_up" && chosen?.payWith !== "free" && billingFor(uid) && deps.ledger) return paidRun(c, work, failure, chosen);
     if (!begun.ok) {
       const refusal = REFUSALS[begun.reason];
       return c.json({ error: refusal.message({ kind: asked, limit: config.limits.assists, model: config.assists.model.replace(/^.*\//, ""), resetsAt }), code: begun.reason }, refusal.status);
@@ -693,7 +699,7 @@ export function createFreeApp(deps: FreeAppDeps) {
       const result = await generateTool(request, { chat, sources: deps.sources, signal, onEvent: (event) => void send(event) });
       await send({ type: "tool", tool: result.tool, summary: result.summary, usage: result.usage });
       return { title: result.tool.manifest.title, outputHash: await fingerprint(result.tool.html) };
-    }, "Generation failed", repairTier, { model: read.data.model, effort: read.data.effort });
+    }, "Generation failed", repairTier, { model: read.data.model, effort: read.data.effort, payWith: read.data.payWith });
   });
 
   app.post("/free/lesson", bodyLimit({ maxSize: 512 * 1024 }), async (c) => {
@@ -704,7 +710,7 @@ export function createFreeApp(deps: FreeAppDeps) {
       const { digest, usage } = await digestLesson(request, { chat, templates, signal, onEvent: (event) => void send(event) });
       await send({ type: "lesson", digest, usage });
       return { title: `Lesson: ${digest.title}` };
-    }, "Cleanup failed", undefined, { model: read.data.model, effort: read.data.effort });
+    }, "Cleanup failed", undefined, { model: read.data.model, effort: read.data.effort, payWith: read.data.payWith });
   });
 
   app.post("/free/plan", bodyLimit({ maxSize: 512 * 1024 }), async (c) => {
@@ -715,7 +721,7 @@ export function createFreeApp(deps: FreeAppDeps) {
       const { plan, usage } = await planPractice(request, { chat, signal, onEvent: (event) => void send(event) });
       await send({ type: "plan", plan, usage });
       return { title: "Planner" };
-    }, "Planning failed", undefined, { model: read.data.model, effort: read.data.effort });
+    }, "Planning failed", undefined, { model: read.data.model, effort: read.data.effort, payWith: read.data.payWith });
   });
 
   // Page help (docs/plans/page-help-chat.md): the "?" chat. Paid with credits only, never the free

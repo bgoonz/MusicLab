@@ -35,7 +35,8 @@ export function explainFree(offer: FreeOffer & { repairsPerBuild?: number }) {
     `Fixing errors in a tool the free AI made for you is free: ${fixes} fixes per build, on the model that built it. Fixing any other tool (a template, or one you've edited) counts as a build.`,
     `You also get ${offer.assists.builds} free AI requests on ${backup} for lesson notes and the practice planner. Once your tool builds, or a tool's free fixes, run out, building and fixing carry on with these.`,
     "Requests that fail don't use up anything, but after several, free AI pauses for your account.",
-    "Free AI always uses these models, whatever you pick. It's paid for by Practice Lab from a monthly budget shared by everyone. To use more, or choose the model yourself, buy credits or add your own OpenRouter key.",
+    "Your free builds and requests are once per account. They do not come back next month, or ever.",
+    "Free AI always uses these models, whatever you pick. Practice Lab pays for them from a monthly budget shared by everyone. That shared budget can come back next month for people who still have their own allowance. To choose the model yourself, use Options and pick your key or paid credits.",
   ];
 }
 
@@ -88,6 +89,7 @@ export function AiUsage({ kind, explain = true, compact = false, children }: { k
   let line: ReactNode;
   if (source === "browser") line = <>Uses your OpenRouter key: you pay OpenRouter for each request, at the model you choose. {children}</>;
   else if (source === "server") line = <>Uses this server's OpenRouter key. {children}</>;
+  else if (source === "credits") line = <>Uses your paid credits, at the model and effort in Options. <Link to="/settings#billing">Plan &amp; billing</Link> shows what's left. {children}</>;
   else if (source === "free" && ai.free && (kind === "build" ? ai.free.remaining + ai.free.assists.remaining : ai.free.assists.remaining) === 0) {
     // The free allowance is used up and the account has credits: the same service now charges them.
     line = <>Your free AI is used up, so this uses your credits. <Link to="/settings#billing">Plan &amp; billing</Link> shows what's left. {children}</>;
@@ -111,7 +113,9 @@ export function AiUsage({ kind, explain = true, compact = false, children }: { k
     const builds = freeOffer ? freeOffer.tiers.reduce((total, tier) => total + tier.builds, 0) : 0;
     const billing = <Link to="/settings#billing">Plan &amp; billing</Link>;
     let short: ReactNode;
-    if (source === "free" && ai.free) {
+    if (source === "credits") {
+      short = <>Uses your paid credits · {billing}</>;
+    } else if (source === "free" && ai.free) {
       short = kind === "build" && ai.free.remaining > 0
         ? <>{ai.free.remaining} of {ai.free.limit} free tool builds left · {billing}</>
         : ai.free.assists.remaining > 0
@@ -131,7 +135,7 @@ export function AiUsage({ kind, explain = true, compact = false, children }: { k
   return (
     <div className={c("ai-usage muted small")} data-testid={`ai-usage-${kind}`} data-source={source}>
       <p>{line}</p>
-      {source !== "browser" && source !== "server" && note}
+      {source === "free" && note}
     </div>
   );
 }

@@ -166,14 +166,9 @@ export function WorkshopPage() {
           hasTool={tool !== null}
           state={gen}
           model={ai.model}
-          effort={ai.effort}
           models={models}
           keySource={ai.toolSource}
-          onModelChange={ai.setModel}
-          onEffortChange={ai.setEffort}
-          onOpenKey={ai.openKeySettings}
           onNeedAi={ai.askForAi}
-          quality={ai.quality}
           pictures={pictures}
           onCreate={(prompt, lesson, images) => generation.create(prompt, lesson.trim() || undefined, images)}
           onRefine={(prompt, images) => {

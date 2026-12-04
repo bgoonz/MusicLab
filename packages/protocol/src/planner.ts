@@ -61,6 +61,8 @@ export const PlannerRequestSchema = z.object({
   context: z.string().max(80_000),
   model: ModelIdSchema.optional(),
   effort: z.enum(EFFORTS).optional(),
+  /** Free allowance or paid credits. Omitted, free is used first. */
+  payWith: z.enum(["free", "credits"]).optional(),
 });
 export type PlannerRequest = z.infer<typeof PlannerRequestSchema>;
 

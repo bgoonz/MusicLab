@@ -43,6 +43,8 @@ export const DigestLessonRequestSchema = z.object({
   effort: z.enum(EFFORTS).optional(),
   /** About the musician (instrument, level), from their settings. */
   about: z.string().max(600).optional(),
+  /** Free allowance or paid credits. Omitted, free is used first. */
+  payWith: z.enum(["free", "credits"]).optional(),
 });
 export type DigestLessonRequest = z.infer<typeof DigestLessonRequestSchema>;
 

@@ -22,7 +22,7 @@ export function useLessonCleanup() {
   async function run(transcript: string): Promise<{ digest: LessonDigest; usage?: GenerateUsage } | null> {
     const generator = ai.assistGenerator();
     if (!generator) {
-      ai.openKeySettings();
+      ai.askForAi();
       return null;
     }
     if (!ModelIdSchema.safeParse(ai.model).success) {
@@ -34,7 +34,7 @@ export function useLessonCleanup() {
     abort.current = controller;
     setState({ busy: true, message: "Starting…" });
     try {
-      const result = await generator.digestLesson({ transcript, model: ai.model, effort: "medium", ...(ai.about ? { about: ai.about } : {}) }, (event) => {
+      const result = await generator.digestLesson({ transcript, model: ai.model, effort: ai.effort, ...(ai.about ? { about: ai.about } : {}) }, (event) => {
         if (event.type === "status") setState((s) => ({ ...s, message: event.message }));
         if (event.type === "progress") setState((s) => ({ ...s, chars: event.chars }));
       }, controller.signal);

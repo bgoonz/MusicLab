@@ -99,8 +99,8 @@ test("the Workshop's main action is Build when empty and Change when there is a 
   await page.goto("/new");
   await expect(page.getByTestId("ai-create")).toHaveText("Build tool");
   await expect(page.getByTestId("ai-refine")).toHaveCount(0);
-  // No key here: no model names or effort in the Workshop (they're in Settings › AI).
-  await expect(page.getByTestId("ai-advanced")).toHaveCount(0);
+  await expect(page.getByTestId("ai-options")).toBeVisible();
+  await expect(page.getByTestId("ai-model")).toHaveCount(0);
 
   await page.goto("/templates/gap-click-ramp/edit");
   await expect(page.getByTestId("ai-refine")).toHaveText("Change this tool");

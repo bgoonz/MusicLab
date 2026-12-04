@@ -1,0 +1,159 @@
+import { EFFORTS, type Effort } from "@practice-lab/protocol";
+import { useEffect, useId, useRef, useState } from "react";
+import { Link } from "react-router";
+import { ModelGuide, ModelSelect } from "../workshop/ModelGuide";
+import { MODEL_GUIDE } from "../workshop/model-guide";
+import { useUserSettings } from "./settings";
+import { useAi, useModels, type AiPayer } from "./ai";
+import { modelName } from "./free-ai";
+import { classes } from "./classes";
+import styles from "./AiOptions.module.css";
+
+const c = classes(styles);
+
+const PAID_MODELS = new Set(MODEL_GUIDE.map((entry) => entry.id));
+
+const PAYER_LABEL: Record<AiPayer, string> = {
+  key: "Your key",
+  free: "Free",
+  credits: "Credits",
+};
+
+/**
+ * A small Options button beside an AI action. The panel chooses who pays (your OpenRouter key,
+ * the one-time free allowance, or paid credits) and, for a key or credits, the model and effort.
+ */
+export function AiOptions({ kind, model = "tool" }: { kind: "build" | "assist"; model?: "tool" | "planner" }) {
+  const ai = useAi();
+  const models = useModels();
+  const { settings, update } = useUserSettings();
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  const can = ai.canPay[kind];
+  const choosing = ai.payer === "key" || ai.payer === "credits";
+  const shown = ai.payer === "credits" ? models.filter((item) => PAID_MODELS.has(item.id)) : models;
+  const currentModel = model === "planner" ? (settings.plannerModel ?? "") : ai.model;
+  const setCurrentModel = (id: string) => {
+    if (ai.payer === "credits" && !PAID_MODELS.has(id)) return;
+    if (model === "planner") update({ plannerModel: id || null });
+    else ai.setModel(id);
+  };
+
+  useEffect(() => {
+    if (ai.optionsOpen) setOpen(true);
+  }, [ai.optionsOpen]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") close();
+    };
+    const onDown = (event: PointerEvent) => {
+      if (!root.current?.contains(event.target as Node)) close();
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onDown);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onDown);
+    };
+  }, [open]);
+
+  function close() {
+    setOpen(false);
+    ai.closeOptions();
+  }
+
+  function choose(next: AiPayer) {
+    ai.setPayer(next);
+    if (next === "credits") {
+      const toolModel = settings.preferredModel;
+      if (toolModel && !PAID_MODELS.has(toolModel)) ai.setModel("anthropic/claude-opus-5.5");
+      if (settings.plannerModel && !PAID_MODELS.has(settings.plannerModel)) update({ plannerModel: "anthropic/claude-haiku-5.5" });
+    }
+  }
+
+  const freeLeft = kind === "build"
+    ? ai.free ? `${ai.free.remaining} builds left, once` : "Once per account"
+    : ai.free ? `${ai.free.assists.remaining} requests left, once` : "Once per account";
+  const assigned = ai.free
+    ? kind === "build"
+      ? `${modelName(ai.free.model)} at ${ai.free.effort} effort`
+      : `${modelName(ai.free.assists.model)} at ${ai.free.assists.effort} effort`
+    : "Practice Lab's model";
+
+  return (
+    <div className={c("options")} ref={root}>
+      <button
+        type="button"
+        className={c("options-button")}
+        data-testid="ai-options"
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        onClick={() => (open ? close() : setOpen(true))}
+      >
+        Options
+        <span className={c("options-current")}>{PAYER_LABEL[ai.payer]}</span>
+      </button>
+      {open && (
+        <div className={c("panel")} role="dialog" aria-labelledby={titleId} data-testid="ai-options-panel">
+          <p id={titleId} className={c("panel-title")}>How this request runs</p>
+          <div className={c("choices")} role="radiogroup" aria-label="Who pays">
+            <label className={c("choice")}>
+              <input type="radio" name="ai-payer" data-testid="ai-payer-key" checked={ai.payer === "key"} onChange={() => choose("key")} />
+              <span>
+                <strong>Your OpenRouter key</strong>
+                <span className={c("hint")}>{ai.keySource === "browser" ? "Saved on this device." : ai.keySource === "server" ? "This computer's key." : "Not added yet."}</span>
+              </span>
+            </label>
+            <label className={c(`choice ${can.free || ai.payer === "free" ? "" : "disabled"}`)}>
+              <input type="radio" name="ai-payer" data-testid="ai-payer-free" checked={ai.payer === "free"} disabled={!can.free && ai.payer !== "free"} onChange={() => choose("free")} />
+              <span>
+                <strong>Free allowance</strong>
+                <span className={c("hint")}>{freeLeft}. It does not reset.</span>
+              </span>
+            </label>
+            <label className={c(`choice ${can.credits || ai.payer === "credits" ? "" : "disabled"}`)}>
+              <input type="radio" name="ai-payer" data-testid="ai-payer-credits" checked={ai.payer === "credits"} disabled={!can.credits && ai.payer !== "credits"} onChange={() => choose("credits")} />
+              <span>
+                <strong>Paid credits</strong>
+                <span className={c("hint")}>{can.credits ? "Enough for a request." : "Not enough for a request."} <Link to="/settings#billing">Plan &amp; billing</Link></span>
+              </span>
+            </label>
+          </div>
+          {ai.payer === "key" && (
+            <button type="button" className={c("key-link")} data-testid="ai-key" onClick={ai.openKeySettings}>
+              {ai.keySource === "browser" ? "Your key" : ai.keySource === "server" ? "Server key" : "Add API key"}
+            </button>
+          )}
+          {ai.payer === "free" && (
+            <p className={c("hint")}>Free AI uses {assigned}. The allowance is once per account. Model and effort apply when you use your key or credits.</p>
+          )}
+          {choosing && (
+            <div className={c("fields")}>
+              <div className={c("model-row")}>
+                <ModelSelect
+                  models={shown}
+                  value={currentModel}
+                  onChange={setCurrentModel}
+                  label={model === "planner" ? "Planner model" : "Model"}
+                  testId="ai-model"
+                  defaultLabel={model === "planner" ? "Default (Claude Haiku 5.5)" : undefined}
+                />
+                <ModelGuide models={shown} current={currentModel || ai.model} onPick={setCurrentModel} />
+              </div>
+              <label className={c("effort")}>
+                <span>Effort</span>
+                <select aria-label="Effort" data-testid="ai-effort" value={ai.effort} onChange={(event) => ai.setEffort(event.target.value as Effort)}>
+                  {EFFORTS.map((effort) => <option key={effort} value={effort}>{effort[0]!.toUpperCase() + effort.slice(1)} effort</option>)}
+                </select>
+              </label>
+              {ai.payer === "credits" && <p className={c("hint")}>Credits can use the recommended models.</p>}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
