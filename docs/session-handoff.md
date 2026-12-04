@@ -34,24 +34,25 @@ _Last updated: 4 December 2026._
   on one counter. Paid AI runs on `OPENROUTER_PAID_KEY`. ⚠️ the paid key "MusicLabPaidAutoTopUp" has a **$300 total**
   limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
-- **Git:** `main` was pushed to GitHub after merging `e6a8f4b` (ImgBot, #14) as `0eb5d2b`. The old
-  title-card pngs stay deleted, because the jpg pictures replaced them. ImgBot's smaller app icons,
-  favicon, and `social/home.png` are kept. Local `main` is ahead of origin with the looper inputs
-  (`8260f99`), not pushed. The site is running `e0c6e12`.
-- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` read **`e0c6e12`** on
-  4 December (20:35 UTC); that adds `<lab-tab>` and the `<lab-staff-input>` key-signature mode (`fb6f933`) to `8260f99`. Looper Pedal asks for the microphone and can record from an audio interface,
+- **Git:** local `main` is ahead of origin and was not pushed. The site and Worker deployed below are
+  `5823a1f`. `fa59b15` (falling notes on fretboard strings, the relay only for an open lesson, two templates)
+  is on `main` after that and is not deployed.
+- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` read **`5823a1f`** on
+  4 December (20:50 UTC). That deploy is the security hardening on top of `e0c6e12` (which added `<lab-tab>` and the `<lab-staff-input>` key-signature mode, `fb6f933`, to `8260f99`). Looper Pedal asks for the microphone and can record from an audio interface,
   MIDI, or a file. That commit also includes the search pictures (`a141bb3`) and the library tools page.
   Checked live: home, About, Guides, a guide, Templates and Community HTML point at their jpg. It also
   includes `05ad109` (feature flags), `afa9d55` (template pictures), `0c61c44` (Options button), `af22f58` (workshop
   layout), `0dd7875` (AI options), `9487fde` (the admin change log starts closed), `3b9bde8` (YouTube stills),
   `46d5c7f` (a tool build can include up to three pasted pictures), `2312287` (exported tools), and
   `3332e55` (calendar menu).
-- **Worker** (`practice-lab-free`, Cloudflare): version **`7ad7b76e-6f04-49c5-a3f4-033bc246f0b7`**, deployed
-  4 December from `0dd7875` (a request can ask for free AI or paid credits; a person's free allowance does not reset).
-  Before it `96b96ef6` from `f02237c` (admin chat includes the architecture chapters), `4387eae9` from `46d5c7f`, `6d333b70` from `b0f26df`,
+- **Worker** (`practice-lab-free`, Cloudflare): version **`92d1cab5-b53f-4b23-a4f1-31fbe6309383`**, deployed
+  4 December from `5823a1f` (public feedback refuses a message that looks like a key, and leaves private page paths off the issue). No new D1 migration.
+  Before it `7ad7b76e` from `0dd7875` (a request can ask for free AI or paid credits; a person's free allowance does not reset),
+  `96b96ef6` from `f02237c` (admin chat includes the architecture chapters), `4387eae9` from `46d5c7f`, `6d333b70` from `b0f26df`,
   `b7d91e3b` ($15 caps),
   `71aa8ef4` (visitor trial), `07ec8641` from `b75907e`, and `bb139b6b` from `f82dc53`. D1 migrations applied
-  through **`0011_turn_requests.sql`** (none new this deploy). **`BILLING_LIVE = "true"`**
+  through **`0011_turn_requests.sql`** (none new this deploy). Firestore rules were released with this
+  deploy: a new public profile link has to be an https URL. **`BILLING_LIVE = "true"`**
   with live Stripe keys. New checkout totals include applicable tax. `APP_CHECK = "true"`. Admin chat spends
   `OPENROUTER_PAID_KEY` up to `ADMIN_CHAT_MONTHLY_USD` ($10) a month.
 - **Sandbox** (https://practice-lab-sandbox.pages.dev, Cloudflare Pages): redeployed 4 December (20:35 UTC)
@@ -78,8 +79,6 @@ _Last updated: 4 December 2026._
 ## In flight
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
-
-- Bryan / Mac, T3 (security audit): easy hardening that does not change practice, billing or AI. Feedback refuses keys and drops private page paths; `security.txt` and the About form are the private report path; HSTS; camera only on `/live`; profile links must be https; page-text links only for http(s) and in-app paths. Docs: `docs/security/remaining.md`, roadmap phase 21, `docs/proposals/security-and-privacy.md`.
 
 - **Bryan / Mac, desktop app (interface input)**, branch `claude/interface-input` in `.claude/worktrees/take-recording-d2fb0f`: the looper records the chosen input channel of an audio interface (with a level meter), and takes get an input and channel picker. Touches `apps/web/src/sandbox/looper.ts`, `takes.ts`, `TakesPanel.tsx`, `protocol/src/looper.ts`, `sdk/src/looper.ts`, `templates/looper.html`. The person asked to deploy the site and sandbox.
 
@@ -164,6 +163,9 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 18. **Live-lesson follow-ups** (same-account prompt and full screen) are in the site deploy `8959ba7`. Full screen
     was not tried on a real iPhone or iPad. The two-account live test is task 1.
 19. **Reddit draft** is [reddit-post.md](reddit-post.md). Not posted. Check the target subreddit's rules first.
+20. **Reusability follow-ups** are written in [plans/reusability-audit.md](plans/reusability-audit.md).
+    Do not start them while the looper, takes, fretboard, Worker, workshop, or practice page are in flight.
+    Recheck the microphone section after the interface-input work lands.
 
 ## Decisions and gotchas
 
@@ -238,6 +240,19 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 - Payments, refunds and purchases on the live site happen only when the person clearly says so.
 
 ## Log
+
+### 4 December 2026 · Bryan / Mac, T3 (security audit)
+
+- Combined [GitHub issue 18](https://github.com/bgoonz/MusicLab/issues/18), the 1 December audit, and a source pass. Easy fixes are in `5823a1f`. What is left is [security work still open](security/remaining.md).
+- **Deployed** the site (`/deploy-meta.json` is **`5823a1f`**, 20:50 UTC), the Worker **`92d1cab5-b53f-4b23-a4f1-31fbe6309383`** (no new migration), and the Firestore rules (https-only profile links). Sandbox was not redeployed. Not pushed.
+- Checked live: HSTS, camera off on `/` and on for `/live`, `/security.txt`, the `/.well-known/security.txt` redirect, and the About page's private-report line. Worker unit tests for feedback passed before the commit. Not tried: filing a real feedback issue, or a profile save.
+- `fa59b15` landed on `main` after this deploy (fretboard, relay lesson check, two templates). It is not live. The lesson check is not in Worker `92d1cab5`.
+
+### 4 December 2026 · Bryan / Mac, T3 (reusability audit)
+
+- Read-only pass. Wrote [plans/reusability-audit.md](plans/reusability-audit.md) and linked it from
+  the docs index, the architecture index, and open task 20. No code changes: the looper, takes,
+  fretboard, Worker, workshop, and practice page were already being edited. Nothing deployed.
 
 ### 4 December 2026 · Bryan / Mac, desktop app (fretboard highway, relay tie, two templates)
 

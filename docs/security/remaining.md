@@ -26,7 +26,7 @@ These were left because they need a product decision, the person's account, a mi
 
 - **Turn on 30-day deletion** for live lessons (Firestore TTL on `liveLessons`, `transcript`, and `signals`). TTL does not cascade. The command is open task 2 in the [session handoff](../session-handoff.md). The rules already require an expiry no more than 31 days out.
 - **OpenRouter:** auto top-up, a spending limit on the key, and `OPENROUTER_MANAGEMENT_KEY` so the admin page can show the balance.
-- **TURN secrets** (`TURN_KEY_ID`, `TURN_KEY_API_TOKEN`) are unset, so the paid relay is not in use. Issuance is still not tied to an active lesson: the Worker cannot read Firestore rooms without a service account.
+- **TURN secrets** (`TURN_KEY_ID`, `TURN_KEY_API_TOKEN`) are unset, so the paid relay is not in use. The lesson check is written in `fa59b15` (the Worker reads the room with the caller's own token, and Firestore's rules decide if they can see it) and is not in the Worker deployed from `5823a1f`.
 - **Watch the live console** for Content-Security-Policy reports, then enforce the policy. It is report-only on purpose. Enforcing it now can break sign-in, the sandbox frame, or analytics.
 - **GitHub token scope** for feedback should be issue creation on this repository only. That is a dashboard setting, not a code change.
 - **Rules authorization tests** need the Firestore emulator, which needs Java. The matrix in issue 18 (guest, owner, other account, admin role, credits, another person's publication) is the right list.

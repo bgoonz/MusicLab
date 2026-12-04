@@ -15,9 +15,9 @@ Sources: [roadmap](../roadmap.md) (R), [security audit](../security/audit-2026-1
 
 - **Publishing goes through a trusted path** with atomic rate and cost reservations, if moderation is
   mandatory (the check is advisory today).
-- **TURN relay:** tie issuance to an active lesson. (Done, task 32, deployed in `a2f6250` with
-  migration `0011`: slot and credit reserved in one step, credential checked before charging, retry keys,
-  a service-wide daily cap. No real relay call has been checked.)
+- **TURN relay:** slot, credit, credential check, retry key, and the service-wide cap are done
+  (task 32, deployed in `a2f6250`). Tying issuance to an open lesson is coded in `fa59b15` and is not
+  in the Worker deployed from `5823a1f`. No real relay call has been checked. The secrets are unset.
 - **30-day live-lesson retention:** the repository's rules require a bounded expiry on rooms,
   transcript lines and signals (released rules not checked here). Open: the person turns on Firestore
   TTL (H, open task 2); TTL doesn't cascade.
