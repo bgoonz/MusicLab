@@ -79,6 +79,10 @@ _Last updated: 4 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- Bryan / Mac, desktop app (live lessons in Safari and Firefox): branch `claude/live-lessons-browsers` in `.claude/worktrees/live-lessons-fix-5dcfd8`; the two-browser live test in Firefox and WebKit, fixes in `apps/web/src/live/`, `playwright.live.config.ts`, `tests/live/`.
+- Bryan / Mac, desktop app (small tasks): falling notes onto `<lab-fretboard>` strings
+  (`packages/sdk/src/ui`); the TURN relay only for an active lesson (`apps/worker/src` TURN files).
+
 - Bryan / Mac, Cursor (abort and start): when free AI says a request is already running, a small
   Abort and start button cancels that run and starts the one just asked for (worker slot, workshop,
   lesson cleanup, planner). An earlier copy of the Worker slot edits is in git stash
