@@ -32,18 +32,19 @@ _Last updated: 4 December 2026._
   $15/month limit); paid AI runs on a separate key (`OPENROUTER_PAID_KEY`). ⚠️ the paid key "MusicLabPaidAutoTopUp" (`OPENROUTER_PAID_KEY`) has a **$300 total** limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
 - **Git:** work happens on `main`. GitHub `origin/main` is at `0a69c39` (checked 4 December); **`main` is ahead of GitHub**, including deployed `ea98730`. Push only when the person asks.
-- **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from `dbd0978` on 4 December
-  (the YouTube library, lesson attachments, the `/videos` Hosting rewrite and the live social sharing changes).
-  The corresponding Firestore rules are live. Worker and sandbox were not redeployed.
-  `/deploy-meta.json` shows the commit.
-- **Worker** (`practice-lab-free`, Cloudflare): version **`bb139b6b`, deployed 3 December from `f82dc53`**
+- **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from **`b75907e`** (branch
+  `claude/release-dec4`) on 4 December: `main` at `dc8a1b3`, the backing styles extras and the social-links
+  commit (a copy of `dbd0978`, which is live but **not on `main`**). Firestore rules unchanged from the YouTube
+  library release. `/deploy-meta.json` shows the commit.
+- **Worker** (`practice-lab-free`, Cloudflare): version **`07ec8641`, deployed 4 December from `b75907e`**
+  (only the builder prompt changed: SDK reference, templates list, page help). Before that `bb139b6b` from `f82dc53`
   (tax-inclusive pack prices, itemized Stripe invoices, export in the builder prompt). D1 migrations applied
   through **`0011_turn_requests.sql`** (atomic TURN
   issuance, retry keys, a service-wide daily cap; atomic feedback limits; the page help counter).
   **`BILLING_LIVE = "true"`** with live Stripe keys. New checkout totals include applicable tax.
   `APP_CHECK = "true"`, free caps **$10** (launch and monthly), paid AI on its own key `OPENROUTER_PAID_KEY`.
-- **Sandbox** (https://practice-lab-sandbox.pages.dev, Cloudflare Pages): deployed from `7196b9b` on 3 December
-  (`lab.export`, `notation.toMidi`, `render.wav`, Leitner `lab.review`, markers, meter changes, new grooves).
+- **Sandbox** (https://practice-lab-sandbox.pages.dev, Cloudflare Pages): deployed from **`b75907e`** on 4 December
+  (by the earlier release chat, before its account ran out): backing styles extras on top of `7196b9b`.
 - **Payments are LIVE for everyone** (2 December): live Stripe account "Practice Lab", secret key "Practice Lab
   Worker" (full access except sensitive operations), webhook "Practice Lab Worker (live)" `we_1UiO9tIz…` with 5
   events. Stripe Tax live with a **New Jersey** registration (6.625%); the person files NJ returns (ST-50)
@@ -180,6 +181,22 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 4 December 2026 · Bryan / Mac, desktop app (December 4 release, resumed)
+
+- Deployed **`b75907e`** (`claude/release-dec4`): `main` at `dc8a1b3`, backing styles extras `9acaf1c`, and the
+  social-links commit (copy of the live `dbd0978`). **Site** deploy-meta reads `b75907e`; **Worker** version
+  `07ec8641` (builder prompt text only, no D1 migration; `0011` was already the latest); the **sandbox** was
+  already live from `b75907e` (the earlier chat deployed it at 16:42 UTC). The site now ships the silent-bar
+  exposure pilot events (`practice_start`, `practice_activated`) and Admin below Settings.
+- Checked before: typecheck, 625 unit, 96 Worker; Playwright 209/217 on 5403/5404. Failures: `models` and
+  `public` (no Firebase in a worktree), `help` and rhythm reading passed alone, note-reading race flaky (passed
+  on second rerun), and calendar "routines dragged from the tray onto a day" fails every time **also on
+  `dbd0978`** (existing; the drop never registers in headless Chromium, cause not found).
+- Checked live: `/deploy-meta.json`, `/`, `/about`, `/videos`, `/templates`, `/calendar`, `/lessons`, the silent-bar
+  page all 200; the Worker's `/free/offer` answers; Chord Chart Play-Along runs in the sandbox with no console errors.
+- **`main` still needs** the social-links commit (`dbd0978` / `b75907e`) and the backing styles merge. Not pushed
+  or merged. **Not listened to:** see the backing-styles extras entry below.
 
 ### 4 December 2026 · Bryan / Mac, desktop app (backing-styles extras)
 
