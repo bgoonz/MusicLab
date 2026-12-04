@@ -38,10 +38,11 @@ _Last updated: 4 December 2026._
   change log starting closed) and has diverged: local is ahead by `afa9d55` (template pictures) plus the
   earlier unpushed deploys (`0c61c44`, `af22f58`, `0dd7875`), and behind by `e6a8f4b` (ImgBot image optimize,
   merge of #14). That ImgBot commit edits the old title-card pngs, which `afa9d55` replaced, so it was not
-  merged. The site is running `afa9d55`. Push only when the person asks.
-- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` read **`afa9d55`** on
-  4 December (19:50 UTC). Template cards and practice pages show the practice-desk pictures, and each
-  practice page’s share image is that jpg. It also includes `0c61c44` (Options button), `af22f58` (workshop
+  merged. Local is also ahead by `05ad109` (feature flags). The site is running `05ad109`, and that
+  bundle includes the uncommitted workshop version menu. Push only when the person asks.
+- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` read **`05ad109`** on
+  4 December (20:03 UTC). The admin Feature flags section lists profiles, audio, and help. The same bundle
+  includes the uncommitted workshop version menu, plus `afa9d55` (template pictures), `0c61c44` (Options button), `af22f58` (workshop
   layout), `0dd7875` (AI options), `9487fde` (the admin change log starts closed), `3b9bde8` (YouTube stills),
   `46d5c7f` (a tool build can include up to three pasted pictures), `2312287` (exported tools), and
   `3332e55` (calendar menu).
@@ -83,7 +84,16 @@ _Who is changing what right now. One line per session; remove yours when you've 
   `abort-and-start during architecture deploy`, set aside so the architecture deploy did not ship it.
 - Bryan / Mac, Cursor (version dropdown): the workshop version menu should start at the tool card's
   left edge and grow across the free space, stopping before the status and buttons
-  (`WorkshopPage.module.css`, `WorkshopPage.tsx`).
+  (`WorkshopPage.module.css`, `WorkshopPage.tsx`). The menu is in the `05ad109` site bundle and is not committed.
+- Bryan / Mac, Cursor (search images): painted pictures for the home page, guides, About, Templates
+  and Community, so those search results are not the shared title card. Touching those pages,
+  `prerender.ts`, `prerender-snapshots.ts`, and `apps/web/public/social`.
+- Bryan / Mac, T3 (looper input): the Looper Pedal asks for the microphone, lists audio inputs so a
+  guitar can use an interface, and can record from MIDI or an audio file (`templates/looper.html`,
+  `lab.looper`, `apps/web/src/sandbox/looper.ts`).
+- Bryan / Mac, T3 (your tools): the Library preview lists the five tools you use most, then the five
+  newest, and Show more opens `/tools` with every tool you've made (`LibraryPage.tsx`, `YourToolsPage.tsx`,
+  `shelf.ts`, `recent.ts`, `App.tsx`).
 
 ## Open tasks
 
@@ -217,6 +227,25 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 4 December 2026 · Bryan / Mac, Cursor (search images)
+
+- Painted pictures for the public pages that still shared the dark title card: home, About, the guides
+  list and each guide, the templates list, and Community. Each picture is on that page, except the home
+  page, whose picture is the share image and structured data. The Library layout is being edited in
+  another session, so that picture is not placed in the layout. Terms and privacy still use the title
+  card. Deploying the site from this commit, without the other sessions’ uncommitted files.
+
+### 4 December 2026 · Bryan / Mac, Cursor (feature flags)
+
+- The admin Feature flags section lists the switches the app already reads: profiles, audio, and help.
+  Each row says what the flag does and whether it is on for everyone. Checking the box turns it on;
+  unchecking hides it again. Under the list, a console line previews one flag in this browser only.
+- Typecheck passed, and 712 unit tests passed. Worker tests and Playwright were not re-run. Not checked
+  while signed in on the live admin page.
+- **Deployed the site** from `05ad109`. Live `/deploy-meta.json` reads **`05ad109`** (20:03 UTC). The
+  bundle also includes the uncommitted workshop version menu, so that menu stays on the site. Other
+  in-flight work was left out. Worker unchanged. Not pushed.
 
 ### 4 December 2026 · Bryan / Mac, Cursor (template art)
 
