@@ -62,6 +62,11 @@ export interface FreeConfig {
    * chosen here, a small hold per question, and a daily limit per account.
    */
   help: { model: string; effort: FreeTier["effort"]; holdUsd: number; dailyMax: number; maxTokens: number };
+  /**
+   * The admin chat (staff only): models the picker offers (ADMIN_CHAT_MODELS, the first is the
+   * default), its effort, output tokens per answer, and a monthly spending cap in US dollars.
+   */
+  adminChat: { models: string[]; effort: FreeTier["effort"]; maxTokens: number; monthlyCapUsd: number };
 }
 
 export function readConfig(env: Record<string, unknown>): FreeConfig {
@@ -110,7 +115,22 @@ export function readConfig(env: Record<string, unknown>): FreeConfig {
       dailyMax: number("HELP_DAILY_MAX", 60),
       maxTokens: number("HELP_MAX_TOKENS", 1500),
     },
+    adminChat: {
+      models: listOr(String(env.ADMIN_CHAT_MODELS ?? ""), ADMIN_CHAT_DEFAULT_MODELS),
+      effort: helpEffort(String(env.ADMIN_CHAT_EFFORT ?? "low")),
+      maxTokens: number("ADMIN_CHAT_MAX_TOKENS", 4000),
+      monthlyCapUsd: number("ADMIN_CHAT_MONTHLY_USD", 10),
+    },
   };
+}
+
+/** The admin chat's models when ADMIN_CHAT_MODELS is unset: a good default first, then a cheaper and a stronger one. */
+export const ADMIN_CHAT_DEFAULT_MODELS = ["anthropic/claude-sonnet-5.5", "anthropic/claude-haiku-5.5", "anthropic/claude-opus-5.5", "openai/gpt-6.2-sol", "google/gemini-4-carbon"];
+
+/** A comma-separated list, or the fallback when it's empty. */
+function listOr(text: string, fallback: string[]): string[] {
+  const list = text.split(",").map((item) => item.trim()).filter(Boolean);
+  return list.length ? [...new Set(list)] : [...fallback];
 }
 
 function helpEffort(text: string): FreeTier["effort"] {

@@ -34,6 +34,8 @@ import { announcementLive, type Announcement } from "../services/announcement";
 import { liftModeration, listModeration, MODERATION_LIMITS, setAnnouncement, setModeration, watchAnnouncement, type ModerationRecord, type ModerationStatus } from "../services/moderation";
 import { useIsAdmin } from "./access";
 import { ModelLab } from "./ModelLab";
+import { AdminChat } from "./AdminChat";
+import { Changelog } from "./Changelog";
 import { SERVICE_GROUPS, servicesFor, type Service } from "./services";
 import { FEEDBACK_FORM } from "../app/ContactForm";
 import { classes } from "../app/classes";
@@ -47,7 +49,7 @@ const since = (days: number) => Date.now() - days * DAY;
 
 /** Owner-only dashboard: usage, product analytics, accounts, moderation and deployment health. */
 const SECTIONS = [
-  ["admins", "Admins"], ["usage", "Usage"], ["analytics", "Analytics"], ["users", "Accounts"], ["models", "Model comparison"],
+  ["changes", "Change log"], ["admins", "Admins"], ["chat", "Ask AI"], ["usage", "Usage"], ["analytics", "Analytics"], ["users", "Accounts"], ["models", "Model comparison"],
   ["moderation", "Moderation"], ["announcements", "Announcement"], ["flags", "Flags"], ["health", "Deployments"], ["services", "Services"],
 ] as const;
 
@@ -74,7 +76,9 @@ export function AdminPage() {
       <nav className={c("admin-nav")} aria-label="Admin sections">
         {SECTIONS.map(([id, label]) => <a key={id} href={`#${id}`}>{label}</a>)}
       </nav>
+      <Changelog />
       <Admins db={db} />
+      <AdminChat />
       <Usage db={db} />
       <Analytics db={db} />
       <Users db={db} />

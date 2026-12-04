@@ -1,5 +1,5 @@
 import { LESSON_LIMITS } from "@practice-lab/protocol";
-import { Timestamp, addDoc, collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, query, setDoc, updateDoc, where, type Firestore } from "firebase/firestore";
+import { Timestamp, addDoc, collection, deleteDoc, disableNetwork, doc, enableNetwork, getDoc, getDocFromServer, getDocs, onSnapshot, query, setDoc, updateDoc, where, type Firestore } from "firebase/firestore";
 import type { AppUser } from "./auth";
 
 /**
@@ -119,6 +119,26 @@ export async function joinRoom(db: Firestore, roomId: string, user: AppUser): Pr
 
 export function watchRoom(db: Firestore, roomId: string, onRoom: (room: LiveRoom | null) => void, onError: (error: Error) => void) {
   return onSnapshot(roomDoc(db, roomId), (snapshot) => onRoom(snapshot.exists() ? toRoom(snapshot.id, snapshot.data()) : null), onError);
+}
+
+/** The room as the server has it now, bypassing the live listener (null if it's gone). */
+export async function fetchRoom(db: Firestore, roomId: string): Promise<LiveRoom | null> {
+  const snapshot = await getDocFromServer(roomDoc(db, roomId));
+  return snapshot.exists() ? toRoom(snapshot.id, snapshot.data()) : null;
+}
+
+/** The parts of a room that move a call along; when two copies differ here, one of them is stale. */
+export const handshakeState = (room: LiveRoom) =>
+  [room.status, room.guestId, room.hostSession, room.guestSession, room.offer?.key, room.answer?.key].join("|");
+
+/**
+ * Restart Firestore's connection. A phone that put the page in the background can come back with a
+ * live connection that looks open but delivers nothing, so the other person's changes never arrive;
+ * restarting makes every listener catch up.
+ */
+export async function restartSync(db: Firestore) {
+  await disableNetwork(db);
+  await enableNetwork(db);
 }
 
 /** Claim this side of the call for this page; the other side reconnects to it. */

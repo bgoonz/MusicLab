@@ -242,6 +242,17 @@ Shows daily counters, an account browser, moderation reports, deployment health
 (questions, answered, people and credits used over a day, 7 and 30 days) from the Worker's staff-only
 `GET /free/help/stats`, which totals the ledger's `help:` holds; non-staff admins see a note instead.
 
+Two more sections, at the top:
+
+- **Change log** (`admin/Changelog.tsx`): the commits this build was made from, by day, in collapsible
+  groups. Commits since you last opened the page (in this browser, `localStorage`) are marked New, and
+  the last 7 days are outlined. The list comes from `git log` at build time through a Vite plugin
+  (`apps/web/changelog-plugin.ts`, `virtual:practice-lab-changelog`, its own lazy chunk), with commit
+  trailers and email addresses removed (`admin/change-log.ts`). Handoff-note commits are hidden by default.
+- **Ask AI** (`admin/AdminChat.tsx`): a chat about the website for staff, with a model picker and the
+  cost of each answer. It calls the Worker's staff-only `/free/admin/chat` (see
+  [AI generation](08-ai-generation.md#admin-chat)); the conversation stays in `sessionStorage`.
+
 ## Conventions in this app
 
 - **CSS Modules** everywhere (`Component.module.css`), with scoped names like `day-card_x7f2a`.

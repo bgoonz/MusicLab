@@ -28,24 +28,27 @@ Keep it short: replace stale lines instead of adding to them, and trim log entri
 
 _Last updated: 4 December 2026._
 
-- **Free AI is capped at $15/month** (owner's money; $10 decided 2 December, raised to $15 on 4 December) on its
-  own OpenRouter key ("MusicLab", $20/month limit), shared with signed-out visitor trial builds; paid AI runs on a separate key (`OPENROUTER_PAID_KEY`). ⚠️ the paid key "MusicLabPaidAutoTopUp" (`OPENROUTER_PAID_KEY`) has a **$300 total** limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
+- **Free AI is capped at $10/month** (owner's money, decided 2 December) on its own OpenRouter key ("MusicLab",
+  $15/month limit); paid AI runs on a separate key (`OPENROUTER_PAID_KEY`). ⚠️ the paid key "MusicLabPaidAutoTopUp" (`OPENROUTER_PAID_KEY`) has a **$300 total** limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
 - **Git:** work happens on `main`. GitHub `origin/main` is at `0a69c39` (checked 4 December); **`main` is ahead of GitHub**, including deployed `ea98730`. Push only when the person asks.
 - **YouTube playlists follow-up** is on local `main`. Hosting and Firestore rules release pending.
-- **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from **`b75907e`** (branch
-  `claude/release-dec4`) on 4 December: `main` at `dc8a1b3`, the backing styles extras and the social-links
-  commit (a copy of `dbd0978`). On `main` through the merge of
-  `claude/release-dec4-resume-a64cdd`. Firestore rules unchanged from the YouTube library release. `/deploy-meta.json` shows the commit.
-- **Worker** (`practice-lab-free`, Cloudflare): version **`07ec8641`, deployed 4 December from `b75907e`**
-  (only the builder prompt changed: SDK reference, templates list, page help). Before that `bb139b6b` from `f82dc53`
+- **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from **`e817feb`** on 4 December
+  (17:10 UTC) by the Claude coordinator from branch `claude/live-fix-release`: the previous release `b75907e`
+  (`claude/release-dec4`), plus Codex's visitor trial `46a71d6`, plus the **live lessons fix** `8b8f139`.
+  Hosting only; Firestore rules unchanged. All of it is on `main` since `6bf64bc` (4 December), but `main` also
+  has Codex's YouTube playlists (`f677a95`, needs a Firestore rules release), which isn't live.
+  `/deploy-meta.json` shows the commit.
+- **Worker** (`practice-lab-free`, Cloudflare): version **`71aa8ef4`**, deployed 4 December by Codex (visitor trial,
+  on top of `b75907e`); before it `07ec8641` from `b75907e` (builder prompt only) and `bb139b6b` from `f82dc53`
   (tax-inclusive pack prices, itemized Stripe invoices, export in the builder prompt). D1 migrations applied
   through **`0011_turn_requests.sql`** (atomic TURN
   issuance, retry keys, a service-wide daily cap; atomic feedback limits; the page help counter).
   **`BILLING_LIVE = "true"`** with live Stripe keys. New checkout totals include applicable tax.
-  `APP_CHECK = "true"`, free caps **$15** (launch to 31 December, then monthly), paid AI on its own key `OPENROUTER_PAID_KEY`.
+  `APP_CHECK = "true"`, free caps **$10** (launch and monthly), paid AI on its own key `OPENROUTER_PAID_KEY`.
 - **Sandbox** (https://practice-lab-sandbox.pages.dev, Cloudflare Pages): deployed from **`b75907e`** on 4 December
-  (by the earlier release chat, before its account ran out): backing styles extras on top of `7196b9b`.
+  (backing styles extras on top of `7196b9b`: `lab.export`, `notation.toMidi`, `render.wav`, Leitner `lab.review`,
+  markers, meter changes, new grooves).
 - **Payments are LIVE for everyone** (2 December): live Stripe account "Practice Lab", secret key "Practice Lab
   Worker" (full access except sensitive operations), webhook "Practice Lab Worker (live)" `we_1UiO9tIz…` with 5
   events. Stripe Tax live with a **New Jersey** registration (6.625%); the person files NJ returns (ST-50)
@@ -66,12 +69,10 @@ _Last updated: 4 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- **Claude coordinator (4 Dec, resume)**: restarted the three unfinished Claude tasks in new chats, each in a new
-  worktree cut from its branch: live lessons fix, take recording + looper, and the `claude/release-dec4` release
-  (done: deployed 4 December, see the Log). The
-  YouTube playlists work stays with Codex.
-- **Bryan / Mac, desktop app (live-lessons fix)**, branch `claude/live-lessons-fix-5dcfd8`: why `/live` calls fail on the live site; `apps/web/src/live/`, `services/live.ts`, possibly `firestore.rules`/`firebase.json`, new `e2e/live*.spec.ts`. Open task 1.
-
+- **Claude coordinator (4 Dec, resume)**: released the live lessons fix and merged it into `main` (see the log).
+  The looper (`claude/take-recording-looper-26919d`) is still unmerged; the looper chat was told not to deploy
+  anything that doesn't contain `e817feb`.
+- **Bryan / Mac, desktop app (take recording + looper)**, branch `claude/take-recording-d2fb0f`, worktree `.claude/worktrees/take-recording-d2fb0f` (run `npm ci` there first). **Checkpoint 4 Dec:** done and committed: `4b6bafe` `lab.takes` behind a `"record"` permission (protocol `takes.ts`, SDK `takes.ts`, host `sandbox/takes.ts` + `TakesPanel.tsx`, IndexedDB `services/tool-takes.ts`, small additions to `controller.ts`/`ToolFrame.tsx`/`messages.ts`/`run.ts`), `4b22bee` Sing-Back records answers + REFERENCE.md/prompt.ts/architecture docs/proposal 1 status + `tests/e2e/takes.spec.ts`, `95b3aa1` phone layout and test fixes. Typecheck, 636 unit, 96 Worker, takes e2e and sandbox/input/templates e2e pass. **Looper (the person asked for it 4 Dec):** a subagent is building `lab.looper` (`"record"` permission; layers mixed with Web Audio in the app, overdub, mute/volume/delete per layer, undo/redo, bars or free length, count-in; `templates/looper.html`); its unfinished work is snapshot-committed as `8fcbe9d` (typecheck and 661 unit tests pass), and it may leave more uncommitted edits in the worktree. **Left:** finish and review the looper (run `tests/e2e/looper.spec.ts` on spare ports `E2E_APP_PORT=5383 E2E_SANDBOX_PORT=5384`, its REFERENCE.md/prompt.ts/`05-practice-sdk.md` sections, screenshots at 1280 and 390), rerun typecheck, unit, Worker and `takes`/`looper`/`sandbox`/`templates` specs, then remove this line and add a log entry. **By ear/phone/Safari:** take and loop alignment with the click, mic latency offset, Safari's focus-in-iframe for the record gate, `audio/mp4` takes on iPhone. Not merged, pushed or deployed.
 
 ## Open tasks
 
@@ -123,11 +124,10 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
     (the $5 pack charging $5.33) is the tax-inclusive price already live since `f82dc53`; the GitHub issue is still open.
 15. **Backing styles extras** (`claude/backing-styles-extras`, `9acaf1c`): listen (see its log entry), then merge
     and deploy (sandbox, Worker, app). `claude/backing-styles-c44f29` is superseded; delete it.
-16. **Takes and the looper need a person** (branch `claude/take-recording-looper-26919d`, not merged): with
-    headphones, record takes (Sing-Back) and a loop with overdubs (Looper Pedal) and listen whether they sit on
-    the click; check that the measured mic latency (Settings, Microphone timing) lines layers up (the looper
-    adds it to the browser's reported output and input latency); on iPhone Safari, check the record gate (a press inside the tool must count, focus inside
-    the iframe) and that takes record and play back as `audio/mp4`.
+16. **Admin chat and change log** (`claude/practical-tereshkova-9b509f`, not merged or deployed): merge, then
+    deploy the Worker (`node scripts/deploy.mjs worker`; no migration) and the app. The chat spends
+    `OPENROUTER_PAID_KEY` up to `ADMIN_CHAT_MONTHLY_USD` ($10) a month; only `STAFF_UIDS` accounts can use it.
+    Not yet tried against real OpenRouter.
 
 ## Decisions and gotchas
 
@@ -194,23 +194,48 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
 
-### 4 December 2026 · Bryan / Mac, desktop app (take recording and looper)
+### 4 December 2026 · Bryan / Mac, desktop app (admin AI chat and change log)
 
-- Branch `claude/take-recording-looper-26919d` (cut from `claude/take-recording-d2fb0f`; not merged, pushed or deployed). `lab.takes` behind a `"record"`
-  permission (`4b6bafe`); Sing-Back records its answers, docs and an e2e test with the fake mic (`4b22bee`);
-  the recording sign under the listening sign on phones (`95b3aa1`); `lab.looper` (`8fcbe9d` WIP and the
-  commit with this entry): a looper pedal mixed with Web Audio in the app (an `AudioWorklet` writes each
-  layer at its heard frame; layers loop as buffer sources started together), overdubs of 1–8 passes,
-  per-layer mute, volume and delete, undo/redo, bars or free length, count-in, half speed, reverse, save as
-  WAV (asked) and keep as takes; `templates/looper.html` (public page `online-looper-pedal`, share image).
-  Docs: REFERENCE.md, the builder prompt, `05-practice-sdk.md`, templates README.
-- This commit: the looper sign sits under the listening sign (and under the takes sign on phones), the Loop
-  strip says "recording the first layer" instead of "0 layers", a 390 px no-sideways-scroll test.
-- Checks: typecheck; 661 unit and 96 Worker tests; Playwright on 5383/5384 for takes, looper, sandbox and
-  templates: 96 passed, 1 failed (wait-mode play-along timing, load average ~50; passed 3/3 alone); looper
-  spec 16/16 over four repeats. Screenshots at 1280 and 390 px looked right.
-- Needs a person (open task 15): loops and takes against the click by ear, the mic latency offset, Safari's
-  focus inside the iframe for the record gate, `audio/mp4` takes on iPhone. Nobody has listened to a loop.
+- **Branch `claude/practical-tereshkova-9b509f`, not merged, pushed or deployed.** The admin page gains two sections:
+  **Ask AI** (`admin/AdminChat.tsx`), a chat for staff about the website, its code and integrations, with a model
+  picker and each answer's cost; and a collapsible **Change log** (`admin/Changelog.tsx`) of the build's commits by
+  day, marking those since your last visit as New and outlining the last 7 days.
+- Worker: staff-only `GET`/`POST /free/admin/chat` (`admin-chat.ts`), App Check on POST. Its system prompt is a
+  ~58k-token docs bundle (`admin-docs.ts`, `admin-context.ts`: architecture, features, handoff current state,
+  services, `wrangler.toml`, ...), scrubbed of keys, tokens and emails, rebuilt with each Worker deploy. It spends
+  **`OPENROUTER_PAID_KEY`** (the person's choice), capped by `ADMIN_CHAT_MONTHLY_USD = "10"` and counted in
+  `free_budget` as `admin-chat:YYYY-MM` (no migration). New `[vars]`: `ADMIN_CHAT_MODELS`, `_EFFORT`, `_MAX_TOKENS`,
+  `_MONTHLY_USD`.
+- Web: the change log comes from `git log` at build time (`apps/web/changelog-plugin.ts`, a lazy chunk).
+- Checks: typecheck, 637 unit, 110 Worker (14 new), Worker and web production builds. Both sections were
+  checked in the browser on a scratch page with stubbed answers. **Not checked:** a real OpenRouter answer, and the
+  live admin page (needs a staff sign-in). No Playwright test: e2e can't sign in as an admin.
+
+### 4 December 2026 · Bryan / Mac, desktop app (Claude coordinator: live release merged into main)
+
+- Merged `refs/heads/claude/live-fix-release` (`e817feb`, what's live) into `main` as **`6bf64bc`**, with the
+  person's OK. This brings `b75907e` (`claude/release-dec4`: backing-styles extras `9acaf1c` and the social links
+  `dbd0978`), Codex's visitor trial `46a71d6` and the live lessons fix `8b8f139` onto `main`. Handoff conflict:
+  kept `main`'s. Codex's uncommitted copies of those files in the main checkout were identical to the merge, so
+  they're now committed; its `wrangler.toml` cap change and handoff lines stay uncommitted, untouched.
+- Checks on the merge: typecheck, 628 unit, 97 Worker, 5 live-lesson e2e, page-share e2e. Not pushed, not
+  deployed (nothing new to deploy: `main` = live + YouTube playlists).
+
+### 4 December 2026 · Bryan / Mac, desktop app (Claude coordinator: live lessons fix released)
+
+- **Live lessons fix** (`8b8f139`, branch `claude/live-lessons-fix-resume-85c09c`): after a phone pauses the
+  page, Firestore restarts its connection when the page is visible or back online; until the call connects,
+  the room is re-read from the server every 4 s and the connection restarts if the local copy is stale. Likely
+  cause from production data (read only): guests joined, but the host never saw them or the offer came 22
+  minutes late. Not proven; TURN secrets are still unset, so strict networks still can't connect.
+- **Released to the site only** from a clean worktree, branch `claude/live-fix-release`: first `326fd85`
+  (`b75907e` + the fix, 17:07 UTC), which by mistake replaced Codex's visitor trial `46a71d6` (deployed 17:00 UTC
+  from the same base). Redeployed at 17:10 UTC as **`e817feb`** = `326fd85` + `46a71d6`. The served `LiveRoomPage`
+  and AI files match the build byte for byte; `/live` returns 200. Worker and sandbox not touched.
+- Checks: typecheck, 627 unit, 97 Worker, 5 live-lesson e2e (`npm run test:e2e:live`, Java on PATH).
+- **Not verified:** a real lesson between two people (computer + phone, two Google accounts). Not on `main`,
+  not pushed. Lesson for coordinators: check `/deploy-meta.json` right before deploying, not only when
+  starting the release.
 
 ### 4 December 2026 · Bryan / Mac, Codex desktop (YouTube playlists and playback)
 
@@ -221,20 +246,16 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
 
 ### 4 December 2026 · Bryan / Mac, desktop app (December 4 release, resumed)
 
-- Deployed **`b75907e`** (`claude/release-dec4`): `main` at `dc8a1b3`, backing styles extras `9acaf1c`, and the
-  social-links commit (copy of the live `dbd0978`). **Site** deploy-meta reads `b75907e`; **Worker** version
-  `07ec8641` (builder prompt text only, no D1 migration; `0011` was already the latest); the **sandbox** was
-  already live from `b75907e` (the earlier chat deployed it at 16:42 UTC). The site now ships the silent-bar
-  exposure pilot events (`practice_start`, `practice_activated`) and Admin below Settings.
+- Deployed **`b75907e`** (`claude/release-dec4`: `main` at `dc8a1b3`, backing styles extras `9acaf1c`, a copy of
+  the social-links commit `dbd0978`) at 16:56 UTC: **site** (later replaced by `46a71d6` and `e817feb`, which
+  contain it) and **Worker** `07ec8641` (builder prompt text only; no D1 migration). The **sandbox** was already
+  live from `b75907e` (the earlier release chat deployed it at 16:42 UTC before its account ran out).
 - Checked before: typecheck, 625 unit, 96 Worker; Playwright 209/217 on 5403/5404. Failures: `models` and
-  `public` (no Firebase in a worktree), `help` and rhythm reading passed alone, note-reading race flaky (passed
-  on second rerun), and calendar "routines dragged from the tray onto a day" fails every time **also on
-  `dbd0978`** (existing; the drop never registers in headless Chromium, cause not found).
-- Checked live: `/deploy-meta.json`, `/`, `/about`, `/videos`, `/templates`, `/calendar`, `/lessons`, the silent-bar
-  page all 200; the Worker's `/free/offer` answers; Chord Chart Play-Along runs in the sandbox with no console errors.
-- Brought to `main` by merging `claude/release-dec4-resume-a64cdd` (the release with `main` merged in, handoff
-  conflicts resolved): the social-links commit, the backing styles extras and this entry. Not pushed. **Not
-  listened to:** see the backing-styles extras entry below.
+  `public` (no Firebase in a worktree), `help` and rhythm reading passed alone, the note-reading race is flaky,
+  and calendar "routines dragged from the tray onto a day" fails every time, **also on `dbd0978`** (existing;
+  the drop never registers in headless Chromium).
+- Checked live after: `/deploy-meta.json`, main pages 200, the Worker's `/free/offer`, Chord Chart Play-Along
+  running in the sandbox with no console errors. **Not listened to:** see the backing-styles extras entry below.
 
 ### 4 December 2026 · Bryan / Mac, desktop app (backing-styles extras, checkpoint)
 

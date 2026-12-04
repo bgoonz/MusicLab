@@ -167,6 +167,22 @@ the expiry and what to do about them are in
 `help:` prefix, so a question never blocks, or waits for, a running build (`ledger.ts`). The app side
 is [flow 9](03-runtime-architecture.md#flow-9-page-help).
 
+### Admin chat
+
+`GET` / `POST /free/admin/chat` (`apps/worker/src/admin-chat.ts`) answer staff (`STAFF_UIDS`) questions
+about the website from a **docs bundle** sent as a cached system prompt. `admin-docs.ts` imports the
+docs with `?raw` (the session handoff's current sections, this folder, the feature and security docs,
+`apps/web/src/admin/services.ts`, `wrangler.toml`, `firebase.json`, outlines of `REFERENCE.md` and the
+roadmap, the README, `firestore.rules`) and `admin-context.ts` puts them together within
+`ADMIN_CONTEXT_BUDGET_CHARS` (about 60k tokens; the docs that don't fit are left out and listed) and
+removes anything that looks like a key, token or email address. The bundle is part of the Worker
+build, so **it refreshes with every Worker deploy**. Never add `.env` files or secrets to it.
+
+It spends `OPENROUTER_PAID_KEY` (the owner's choice, 4 December), never the free key, within
+`ADMIN_CHAT_MONTHLY_USD` a month, counted in `free_budget` under `admin-chat:YYYY-MM` (no migration).
+`ADMIN_CHAT_MODELS` is the picker's list (the first is the default), plus `ADMIN_CHAT_EFFORT` and
+`ADMIN_CHAT_MAX_TOKENS`. POST needs App Check like other paid requests.
+
 The run lifecycle:
 
 1. **Begin** — reclaim stale runs, then one conditional `UPDATE` takes the user's slot (also
