@@ -63,8 +63,7 @@ _Last updated: 4 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- T3 delegated work (4 December, isolated worktrees, all three finished, awaiting integration): Cursor completion-code copy on `t3/completion-code-copy` (`6a4b082`); Claude planning reconciliation on `t3/reconcile-planning-status` (`66a1634`, `41cdd40`); Codex mobile-performance follow-through on `t3/mobile-first-visit-budget` (`516e431`, `288b309`). Coordinator collects results here; no pushes or deploys.
-- Codex (4 December, isolated worktree): a Share control on public pages. Coordinator assigns; no push or deploy.
+- T3 delegated work (4 December, isolated worktrees, finished, awaiting integration): Cursor completion-code copy on `t3/completion-code-copy` (`6a4b082`); Claude planning reconciliation on `t3/reconcile-planning-status` (`66a1634`, `41cdd40`); Codex mobile-performance follow-through on `t3/mobile-first-visit-budget` (`516e431`, `288b309`); Codex page share on `t3/public-page-share-control` (`62295dc`). Coordinator collects results here; no pushes or deploys.
 
 
 ## Open tasks
@@ -177,6 +176,11 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 4 December 2026 · T3 coordinator, page share result
+
+- Codex finished the public-page Share control on `t3/public-page-share-control` (`62295dc`). Share sits beside the page tip on indexable pages, opens the system share sheet with the title and canonical URL, and copies the link when the sheet is unavailable. Not merged, pushed or deployed.
+- Typecheck and 613 unit tests passed. Playwright at 390 px: Share is on `/about` and absent on `/settings`. A real-phone share sheet was not checked.
 
 ### 4 December 2026 · T3 coordinator, page share assigned
 
