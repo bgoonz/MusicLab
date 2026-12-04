@@ -74,6 +74,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 - Bryan / Mac, Cline (docs only): reviewing the codebase and updating `docs/code-architecture/**`
   (new chapters on authentication/authorization and integrated services; refreshing the SDK, data
   model, worker and web-app chapters). No code or config changes.
+- Cursor coordinator (4 December): exported tools include the site and SDK styles and run on their own. No push or deploy.
 
 ## Open tasks
 
