@@ -35,10 +35,10 @@ _Last updated: 4 December 2026._
   limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
 - **Git:** work happens on `main`. GitHub `origin/main` includes `9487fde` (architecture chapters and the
-  change log starting closed). **`main` is ahead of GitHub** by `c818437` (this deploy note) and `0dd7875`
-  (AI options). The site is running `0dd7875`. Push only when the person asks.
-- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` read **`0dd7875`** on
-  4 December (18:54 UTC). Options on AI actions chooses a key, free AI or credits. It also includes `9487fde`
+  change log starting closed). **`main` is ahead of GitHub** by `af22f58` (workshop layout), `c818437`
+  (the AI options deploy note) and `0dd7875` (AI options). The site is running `af22f58`. Push only when the person asks.
+- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` read **`af22f58`** on
+  4 December (19:35 UTC). The workshop title row no longer sits under the side panel, and Options stays inside its card. It also includes `0dd7875` (AI options), `9487fde`
   (the admin change log starts closed), `3b9bde8` (YouTube stills),
   `46d5c7f` (a tool build can include up to three pasted pictures), `2312287` (exported tools), and
   `3332e55` (calendar menu).
@@ -78,6 +78,9 @@ _Who is changing what right now. One line per session; remove yours when you've 
   Abort and start button cancels that run and starts the one just asked for (worker slot, workshop,
   lesson cleanup, planner). An earlier copy of the Worker slot edits is in git stash
   `abort-and-start during architecture deploy`, set aside so the architecture deploy did not ship it.
+- Bryan / Mac, Cursor (template art): practice-desk illustrations for every template, shown on the
+  templates page and as each practice page’s search image. Touching `TemplatesPage`, `PracticePage`,
+  `seo.ts`, `prerender.ts`, `scripts/social-images.ts`, and `apps/web/public/social`.
 ## Open tasks
 
 In rough order. Mark one as yours in **In flight** before starting it. Work a session can do without the
@@ -212,7 +215,7 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
 - On a wide workshop page the title row was sliding under the side panel, so Stop (and Export and Show code) sat behind it. The row wraps, and it paints above that panel.
 - Options was wider than the side column, so the model menu and its ? spilled out of the card. The card now matches the column, the menu shrinks to fit, and it scrolls instead of running off the window.
 - Checks: typecheck, 711 unit tests. In the browser at 1200×900, 1440×1000 and 390×844, Stop and Change this tool stay clickable, and the model menu and its ? sit inside the card.
-- **Deploying the site.** Worker unchanged. Not pushed.
+- **Deployed the site** from `af22f58`. Live `/deploy-meta.json` reads **`af22f58`** (19:35 UTC). Worker unchanged. Not pushed. Not checked on the live site while signed in.
 
 ### 4 December 2026 · Bryan / Mac, T3 (AI options)
 
