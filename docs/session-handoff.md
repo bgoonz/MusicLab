@@ -34,10 +34,11 @@ _Last updated: 4 December 2026._
   on one counter. Paid AI runs on `OPENROUTER_PAID_KEY`. ⚠️ the paid key "MusicLabPaidAutoTopUp" has a **$300 total**
   limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
-- **Git:** local `main` is ahead of origin and was not pushed. The site and sandbox are **`65f3a8c`** (the tip of
-  `main` on 4 December, 21:00 UTC); the Worker is from `fa59b15`.
-- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` reads **`65f3a8c`**
-  (4 December, 20:59 UTC): audio interface input for the looper and takes, and the reworked Looper Pedal (see the
+- **Git:** local `main` is ahead of origin and was not pushed. The site is **`0f1526b`**. The sandbox is still
+  `65f3a8c`. The Worker is from `fa59b15`.
+- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` reads **`0f1526b`**
+  (4 December, 21:05 UTC): Send feedback files the GitHub issue even when the email does not send. Before it `65f3a8c`
+  (20:59 UTC): audio interface input for the looper and takes, and the reworked Looper Pedal (see the
   log). Before it `fa59b15` (20:53 UTC): the fretboard highway, the relay's `roomId`, and the Key Signature Writer and Tab Riff
   Trainer pages (`/practice/key-signature-practice`, `/practice/guitar-tab-riff-trainer`). Before it `5823a1f`, which is the security hardening on top of `e0c6e12` (which added `<lab-tab>` and the `<lab-staff-input>` key-signature mode, `fb6f933`, to `8260f99`). Looper Pedal asks for the microphone and can record from an audio interface,
   MIDI, or a file. That commit also includes the search pictures (`a141bb3`) and the library tools page.
@@ -268,7 +269,8 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 
 ### 4 December 2026 · Bryan / Mac, T3 (feedback issue)
 
-- Send feedback files the public GitHub issue on its own. If Formspree refuses the email, the issue is still created, and the page says so. A key is still emailed only, not posted. Not committed. Not deployed. Checked with the feedback unit tests and the feedback Playwright tests.
+- Send feedback files the public GitHub issue on its own. If Formspree refuses the email, the issue is still created, and the page says so. A key is still emailed only, not posted.
+- **Deployed** the site from `0f1526b`. `/deploy-meta.json` reads **`0f1526b`** (21:05 UTC). The live page says the email and the issue are sent separately. Worker and sandbox were not redeployed. Not pushed. Not tried: a real feedback message on the live site.
 
 ### 4 December 2026 · Bryan / Mac, T3 (security audit)
 
