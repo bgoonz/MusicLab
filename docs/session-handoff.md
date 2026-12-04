@@ -63,7 +63,7 @@ _Last updated: 4 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Bryan / Mac, desktop app (live-lessons fix, branch `claude/live-lessons-fix-resume-85c09c`): `apps/web/src/live/LiveRoomPage.tsx`, `apps/web/src/services/live.ts`, `tests/live/`, `docs/features/live-lessons.md`. First fix (`8b8f139`) is live in `e817feb`; the same-account prompt is committed on the branch, waiting for the person's OK to merge and deploy.
+- Bryan / Mac, desktop app (live-lessons fix, branch `claude/live-lessons-fix-resume-85c09c`): `apps/web/src/live/LiveRoomPage.tsx`, `apps/web/src/services/live.ts`, `tests/live/`, `docs/features/live-lessons.md`. First fix (`8b8f139`) is live in `e817feb`; the same-account prompt (`97f912d`) and full screen are committed on the branch, waiting for the person's OK to merge and deploy.
 
 
 ## Open tasks
@@ -180,6 +180,17 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 4 December 2026 · Bryan / Mac, desktop app (live lessons: full screen)
+
+- The two-account lesson worked live. Added **Full screen** (the person asked): the call's video and controls on
+  the whole screen, through the Fullscreen API (webkit prefix too) where an element can go full screen; on iPhone
+  Safari, which can only make a video full screen in its own player (hiding mute, camera, leave and the recording
+  notice), the call fills the window with CSS instead. Exit button, Esc, and the lesson ending all leave it;
+  `aria-pressed` on the button. The fill layout sits above the AI-off ribbon (z-index 2000).
+- Test: computer (native, 1280) and a 390-pixel phone without element full screen (fill), controls on screen in
+  both, Esc and the exit button, ending from full screen. 7 live specs, typecheck, 614 unit tests pass. Screenshots
+  were checked at 1280 and 390. Not tried on a real iPhone or iPad. Not merged or deployed.
 
 ### 4 December 2026 · Bryan / Mac, desktop app (live lessons, second test: the phone used the host's account)
 

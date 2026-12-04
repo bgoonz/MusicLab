@@ -22,6 +22,7 @@ import { useTranscriber } from "./useTranscriber";
 import { useIceServers, type RelayOffer } from "./useIceServers";
 import { toCredits } from "../app/Credits";
 import { useSharedMetronome } from "./useSharedMetronome";
+import { useFullScreen } from "./useFullScreen";
 import { canRecord, canSaveToFolder, useRecorder } from "./useRecorder";
 import styles from "./Live.module.css";
 
@@ -131,6 +132,8 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
   const onPhrase = useCallback((text: string) => void addSegment(db, roomId, user, text).catch(() => {}), [db, roomId, user]);
   const transcriber = useTranscriber(active && transcribe && call.micOn, onPhrase);
   const recorder = useRecorder({ local: call.local, remote: call.remote, title: room?.title ?? "Lesson", roomId });
+  const callRef = useRef<HTMLDivElement>(null);
+  const fullScreen = useFullScreen(callRef);
 
   // Recording starts only once the other person has been told: the notice is written first, and if
   // it can't be, nothing is recorded. When recording stops, the notice is cleared.
@@ -156,6 +159,12 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
     if (wasRecording.current && !recorder.recording) void setRecordingBy(db, roomId, null).catch(() => {});
     wasRecording.current = recorder.recording;
   }, [recorder.recording, db, roomId]);
+
+  // Full screen ends with the call, so the lesson's end isn't hidden behind it.
+  const exitFullScreen = fullScreen.exit;
+  useEffect(() => {
+    if (!active) void exitFullScreen();
+  }, [active, exitFullScreen]);
 
   // The recording stops with the call.
   useEffect(() => {
@@ -308,40 +317,62 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
         <div className={c("side")}>
           {!ended ? (
             <>
-              <Stage remote={call.remote} local={call.local} cameraOn={call.cameraOn} status={call.status} other={other} />
-              <div className={c("controls")}>
-                <button type="button" aria-pressed={call.micOn} onClick={call.toggleMic}>{call.micOn ? "Mute" : "Unmute"}</button>
-                <button type="button" aria-pressed={call.cameraOn} onClick={call.toggleCamera}>{call.cameraOn ? "Camera off" : "Camera on"}</button>
-                <button
-                  type="button"
-                  className={c(music && "on")}
-                  aria-pressed={music}
-                  title="Music mode sends full-range stereo without the speech filters that mute sustained notes. Both people need headphones."
-                  onClick={() => setMusic(!music)}
-                >
-                  {music ? "Music mode: on" : "Music mode: off"}
-                </button>
-                <button type="button" aria-pressed={transcribe} onClick={() => setTranscribe(!transcribe)} disabled={!transcriber.supported}>
-                  {transcribe ? "Transcript: on" : "Transcript: off"}
-                </button>
-                <span className={c("grow")} />
-                <button type="button" className={c("danger")} data-testid="live-end" onClick={() => void end()}>
-                  {role === "host" ? "End lesson" : "Leave"}
-                </button>
-              </div>
-              <div className={c("controls")} data-testid="shared-metronome">
-                <span className={c("small")}>Shared metronome</span>
-                <input type="number" min={30} max={260} value={metroBpm} aria-label="Metronome tempo in BPM" style={{ width: 70 }}
-                  onChange={(event) => setMetroBpm(Math.max(30, Math.min(260, Number(event.target.value) || 80)))} />
-                <span className={c("small")}>BPM</span>
-                {metronome.running ? (
-                  <button type="button" onClick={metronome.stop}>Stop click</button>
-                ) : (
-                  <button type="button" disabled={!metronome.available || !metronome.synced} onClick={() => metronome.start(metroBpm)}>Start click for both</button>
+              <div ref={callRef} className={c("call", fullScreen.on && "full")} data-testid="live-call" data-full-screen={fullScreen.mode}>
+                {fullScreen.on && (
+                  <button type="button" className={c("exit-full")} data-testid="live-exit-full-screen" title="Or press Esc" onClick={() => void fullScreen.exit()}>
+                    Exit full screen
+                  </button>
                 )}
-                <span className={c("muted small")}>
-                  {!metronome.available ? "Available once connected" : !metronome.synced ? "Lining up clocks…" : "Each side plays its own click at the same moment"}
-                </span>
+                {fullScreen.on && room.recordingBy && !recorder.recording && (
+                  <div className={c("banner recording full-notice")} role="status">
+                    <span className={c("rec-dot")} aria-hidden="true" /> <span data-help-private>{room.recordingBy}</span> is recording this lesson.
+                  </div>
+                )}
+                <Stage remote={call.remote} local={call.local} cameraOn={call.cameraOn} status={call.status} other={other} />
+                <div className={c("controls")}>
+                  <button type="button" aria-pressed={call.micOn} onClick={call.toggleMic}>{call.micOn ? "Mute" : "Unmute"}</button>
+                  <button type="button" aria-pressed={call.cameraOn} onClick={call.toggleCamera}>{call.cameraOn ? "Camera off" : "Camera on"}</button>
+                  <button
+                    type="button"
+                    className={c(music && "on")}
+                    aria-pressed={music}
+                    title="Music mode sends full-range stereo without the speech filters that mute sustained notes. Both people need headphones."
+                    onClick={() => setMusic(!music)}
+                  >
+                    {music ? "Music mode: on" : "Music mode: off"}
+                  </button>
+                  <button type="button" aria-pressed={transcribe} onClick={() => setTranscribe(!transcribe)} disabled={!transcriber.supported}>
+                    {transcribe ? "Transcript: on" : "Transcript: off"}
+                  </button>
+                  <span className={c("grow")} />
+                  <button
+                    type="button"
+                    className={c(fullScreen.on && "on")}
+                    aria-pressed={fullScreen.on}
+                    data-testid="live-full-screen"
+                    title={fullScreen.on ? "Leave full screen (Esc)" : "Show the call and its controls on the whole screen"}
+                    onClick={() => void fullScreen.toggle()}
+                  >
+                    Full screen
+                  </button>
+                  <button type="button" className={c("danger")} data-testid="live-end" onClick={() => void end()}>
+                    {role === "host" ? "End lesson" : "Leave"}
+                  </button>
+                </div>
+                <div className={c("controls")} data-testid="shared-metronome">
+                  <span className={c("small")}>Shared metronome</span>
+                  <input type="number" min={30} max={260} value={metroBpm} aria-label="Metronome tempo in BPM" style={{ width: 70 }}
+                    onChange={(event) => setMetroBpm(Math.max(30, Math.min(260, Number(event.target.value) || 80)))} />
+                  <span className={c("small")}>BPM</span>
+                  {metronome.running ? (
+                    <button type="button" onClick={metronome.stop}>Stop click</button>
+                  ) : (
+                    <button type="button" disabled={!metronome.available || !metronome.synced} onClick={() => metronome.start(metroBpm)}>Start click for both</button>
+                  )}
+                  <span className={c("muted small")}>
+                    {!metronome.available ? "Available once connected" : !metronome.synced ? "Lining up clocks…" : "Each side plays its own click at the same moment"}
+                  </span>
+                </div>
               </div>
               {music && <p className={c("muted small")}>Music mode is on: wear headphones so your speakers don't echo back into the call.</p>}
               <p className={c("muted small")}>

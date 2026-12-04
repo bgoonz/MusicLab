@@ -14,6 +14,14 @@ A one-to-one video lesson inside Practice Lab, on the `feature/live-lessons` bra
 
 - **Anyone can run a lesson.** Any signed-in account can start one (and is its host in the code) or join one from a link. Teacher and student are equals: either can start, either can pay for the relay, and only one of them needs to. Keep it that way when plans arrive ([monetization plan](../plans/competition-and-monetization.md)).
 
+- **Full screen.** **Full screen** under the video shows the call (video, your picture and the call's controls:
+  mute, camera, music mode, transcript, full screen, leave or end, and the shared metronome) on the whole screen.
+  **Exit full screen** at the top left or Esc leaves it, and so does the lesson ending. The button announces its
+  state (`aria-pressed`). Computers and iPad use the browser's Fullscreen API (with the webkit prefix). iPhone Safari
+  can only make a single video full screen, in its own player, which would hide the controls, your picture and the
+  recording notice, so there the call fills the window with CSS instead (the address bar may stay). The other
+  person's recording notice is shown in full screen too. `live/useFullScreen.ts`.
+
 ## Where things live
 
 | Path | What |
@@ -71,7 +79,8 @@ signed in as two made-up accounts on the Firebase emulators (Auth and Firestore 
 Chromium's fake camera and microphone: start, join from the link signed out and sign in there, *Connected* on both
 sides with the other person's video playing, the shared metronome's clocks lined up, reconnecting after a reload, a host whose Firestore connection went silent while the guest joined (and coming back to the page), and
 ending for both. It also checks that a third account is turned away, that the same account in a second browser is asked
-before taking over (and can sign out and join as the guest), and that moving the lesson on purpose works. It needs Java (`brew install openjdk@21`, then put
+before taking over (and can sign out and join as the guest), that moving the lesson on purpose works, and full screen on a computer (Fullscreen API) and on a
+390-pixel phone without element full screen (fills the window), with the controls on screen. It needs Java (`brew install openjdk@21`, then put
 `/opt/homebrew/opt/openjdk@21/bin` on `PATH`) and ports 8080, 9099 and 5363 (`E2E_LIVE_PORT`).
 
 The emulators are used only when the build has `VITE_FIREBASE_EMULATORS` *and* the page is on `localhost` or
