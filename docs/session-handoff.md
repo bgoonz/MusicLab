@@ -63,7 +63,7 @@ _Last updated: 4 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-_Nothing in flight._
+- Bryan / Mac, desktop app (live-lessons fix, branch `claude/live-lessons-fix-resume-85c09c`): `apps/web/src/live/LiveRoomPage.tsx`, `apps/web/src/services/live.ts`, `tests/live/`, `docs/features/live-lessons.md`. Committed; waiting for the person's OK to merge and deploy.
 
 
 ## Open tasks
@@ -73,8 +73,10 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 
 0. ⚠️ **Paid OpenRouter key: renew before 31 May 2027** (the person asked for reminders): the paid key "MusicLabPaidAutoTopUp" (`OPENROUTER_PAID_KEY`) has a **$300 total** limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. Raise
    or renew it before then, and keep OpenRouter auto top-up on.
-1. **Test live lessons** on the live site: two browsers signed in with two Google accounts at `/live`;
-   check camera, microphone, the transcript opt-in and the recording notice. See [live-lessons.md](features/live-lessons.md).
+1. **Live lessons don't connect on the live site** (the host never sees the guest). Likely cause found and fixed on
+   branch `claude/live-lessons-fix-resume-85c09c` (not merged or deployed; see the 4 December log entry). After the
+   deploy, test with two people, a computer and a phone, two Google accounts: switch apps on the phone while waiting,
+   and check camera, microphone, the transcript opt-in and the recording notice. See [live-lessons.md](features/live-lessons.md).
 2. **Turn on 30-day deletion** (Firestore TTL); the person runs this in Google Cloud Shell:
    `for g in liveLessons transcript signals; do gcloud firestore fields ttls update expiresAt --collection-group=$g --enable-ttl --async --project=practice-lab-dev-9d0aa3; done`
 3. **OpenRouter safeguards:** auto top-up on, a spending limit on the API key, and an
@@ -178,6 +180,31 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 4 December 2026 · Bryan / Mac, desktop app (live lessons: host never sees the guest)
+
+- **What production shows** (read only, with the person's OK, in the Firebase console; nothing changed). Four rooms.
+  In both rooms a guest joined, the guest's writes (seat, name, session) reached the database, so the rules, Auth
+  and App Check let the guest in. The handshake then stalled at a page not acting on the other side's change:
+  on 1 December the host never wrote an offer in the 73 seconds before ending the room. Today the host's first offer
+  for the guest's session came about 22 minutes after the room opened, and the guest never answered or sent a single
+  network candidate. ICE never started, so the missing TURN secrets weren't the blocker (yet). The host's offer had
+  audio, video and data, so the camera Permissions-Policy is fine; the CSP is report-only. The test was a computer
+  and a phone.
+- **Cause (most likely):** a phone pauses the page in the background (sending the link, or the Google sign-in tab),
+  and the page comes back with a Firestore connection that looks open but delivers nothing, so it never hears that
+  the guest arrived or that the offer was made. Ruled out on the emulators: a second Practice Lab tab holding
+  Firestore's shared connection (even frozen, the host connected in 0.3 s).
+- **Fix** (the earlier chat's uncommitted edits, brought over from `claude/live-lessons-fix-5dcfd8`): `useStaleSync`
+  restarts Firestore's connection when the page comes back into view or the network returns, and until the call
+  connects checks the room on the server every 4 seconds. Two new emulator tests (a host whose listen channel goes
+  silent while the guest joins; coming back to the page) fail without it and pass with it.
+- Checks: typecheck, 614 unit tests, all 5 live-lesson specs (`E2E_LIVE_PORT=5393`; Java from
+  `/opt/homebrew/opt/openjdk@21/bin`, which isn't on `PATH` by default).
+- **Only a two-person live test can prove** it: that a phone that switched apps now connects; Safari's camera,
+  microphone and answer on a real iPhone; and whether the two networks connect directly. Without the TURN secrets,
+  a pair behind strict NATs still can't connect (open task 4).
+- Not pushed, merged or deployed. The `firestore.rules` file wasn't changed.
 
 ### 4 December 2026 · T3 coordinator, site deploy and issue review
 

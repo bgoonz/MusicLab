@@ -32,6 +32,14 @@ A one-to-one video lesson inside Practice Lab, on the `feature/live-lessons` bra
 
 Each open page writes a random session id for its side of the room. A connection is identified by `hostSession:guestSession`. The host offers whenever a guest session is present, and the guest answers the offer made for its own session. Reloading either page, or **Use it here instead** from another tab, writes a new session id, and the other side reconnects on its own.
 
+**When the room listener goes quiet.** A phone pauses a page in the background (to send the link from another app,
+say), and the page can come back with a Firestore connection that looks open but delivers nothing: the host never
+sees the guest arrive, or the guest never sees the offer. `useStaleSync` in `LiveRoomPage.tsx` restarts Firestore's
+connection (`restartSync`: disable, then enable the network) when the page comes back into view, is restored from the
+back-forward cache or goes back online. Until the call connects it also reads the room from the server every 4 seconds
+(`fetchRoom`); a read that takes over 6 seconds, or a server copy whose handshake (`handshakeState`) differs from the
+page's twice running, restarts the connection, and the server copy is used straight away.
+
 ## Trying it
 
 1. Deploy the rules: `npx firebase deploy --only firestore:rules --project practice-lab-dev-9d0aa3`. Without them, starting a lesson fails with a permissions error.
@@ -54,7 +62,7 @@ This was written in a workspace without the project's dependencies installed, so
 `npm run test:e2e:live` (`playwright.live.config.ts`, `tests/live/`) runs a real call between two browser contexts,
 signed in as two made-up accounts on the Firebase emulators (Auth and Firestore with the real `firestore.rules`), with
 Chromium's fake camera and microphone: start, join from the link signed out and sign in there, *Connected* on both
-sides with the other person's video playing, the shared metronome's clocks lined up, reconnecting after a reload, and
+sides with the other person's video playing, the shared metronome's clocks lined up, reconnecting after a reload, a host whose Firestore connection went silent while the guest joined (and coming back to the page), and
 ending for both. It also checks that a third account is turned away and that the same account in a second browser
 is told to use a different account. It needs Java (`brew install openjdk@21`, then put
 `/opt/homebrew/opt/openjdk@21/bin` on `PATH`) and ports 8080, 9099 and 5363 (`E2E_LIVE_PORT`).

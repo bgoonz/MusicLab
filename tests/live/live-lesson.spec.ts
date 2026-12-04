@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, test, type Browser, type Page, type Route } from "@playwright/test";
 
 /**
  * A live lesson between two people, end to end: two browser contexts (two accounts), the Firebase
@@ -72,6 +72,65 @@ test("two people start, join and connect a live lesson", async ({ browser }) => 
   await teacher.getByTestId("live-end").click();
   await expect(teacher.getByText("This lesson has ended.")).toBeVisible();
   await expect(student.getByText("This lesson has ended.")).toBeVisible();
+});
+
+/**
+ * The host's Firestore connection goes silent, as a phone's can after the page was in the background
+ * (sending the link from another app): it stays open but delivers nothing, so without help the host
+ * never sees the guest arrive. Requests on the listen channel are held unanswered while the guest joins.
+ */
+async function silenceHost(host: Page) {
+  const held: Route[] = [];
+  let silent = true;
+  await host.route(/Firestore\/Listen\/channel/, (route) => (silent ? held.push(route) : void route.continue()));
+  // Drop the open stream, so its replacement is one of the held requests.
+  await host.context().setOffline(true);
+  await host.waitForTimeout(1500);
+  await host.context().setOffline(false);
+  await expect.poll(() => held.length).toBeGreaterThan(0);
+  return () => { silent = false; };
+}
+
+async function hostWaiting(browser: Browser, run: number) {
+  const host = await signedIn(browser, `quiet-host-${run}@example.com`);
+  await host.getByTestId("live-start").click();
+  await expect(host.getByTestId("live-status")).toContainText("Waiting for the other person");
+  return host;
+}
+
+async function guestJoins(browser: Browser, host: Page, run: number) {
+  const guest = await person(browser, `quiet-guest-${run}@example.com`);
+  await guest.goto(new URL(host.url()).pathname);
+  await signIn(guest, `quiet-guest-${run}@example.com`);
+  await expect(guest.getByTestId("live-status")).toContainText("Connecting");
+  return guest;
+}
+
+test("a host whose connection went silent still sees the guest join", async ({ browser }) => {
+  const run = Date.now();
+  const host = await hostWaiting(browser, run);
+  const speak = await silenceHost(host);
+  const guest = await guestJoins(browser, host, run);
+  speak();
+  // Before the fix the host waited 40 seconds or more; the server check notices within about ten.
+  for (const page of [host, guest]) await expect(page.getByTestId("live-status")).toContainText("Connected", { timeout: 20_000 });
+});
+
+test("coming back to the page reconnects straight away", async ({ browser }) => {
+  const run = Date.now();
+  const host = await hostWaiting(browser, run);
+  const setVisibility = (state: "hidden" | "visible") => host.evaluate((value) => {
+    Object.defineProperty(document, "visibilityState", { value, configurable: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+  }, state);
+  await setVisibility("hidden");
+  const speak = await silenceHost(host);
+  const guest = await guestJoins(browser, host, run);
+  speak();
+  await host.waitForTimeout(1000);
+  await setVisibility("visible");
+  // Faster than the periodic server check could manage.
+  for (const page of [host, guest]) await expect(page.getByTestId("live-status")).toContainText("Connected", { timeout: 5_000 });
 });
 
 test("the same account in a second browser takes over and says how to join as the other person", async ({ browser }) => {
