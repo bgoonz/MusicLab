@@ -218,8 +218,11 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
       {call.mediaError && <p className={c("error")} role="alert">{call.mediaError}</p>}
 
       {superseded && (
-        <div className={c("banner")}>
-          This lesson is open in another tab or device.
+        <div className={c("banner")} data-testid="live-superseded">
+          <span>
+            This lesson is open in another tab or device with your account. To join as the other person, sign in with a
+            different Google account there; two people can't share one account in a lesson.
+          </span>
           <button type="button" onClick={rejoin}>Use it here instead</button>
         </div>
       )}

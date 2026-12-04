@@ -47,7 +47,21 @@ This was written in a workspace without the project's dependencies installed, so
 - [ ] Reload each side mid-call; open the room in a second tab
 - [ ] Transcript in Chrome and Safari; save to Lessons with and without an AI key
 - [ ] Record to a folder (Chrome), record in the browser (Safari), stop, and recover after closing the tab mid-recording
-- [ ] Add Playwright coverage for `/live` (two browser contexts with fake media: `--use-fake-device-for-media-stream`)
+- [x] Add Playwright coverage for `/live` (see **Automated test** below)
+
+## Automated test
+
+`npm run test:e2e:live` (`playwright.live.config.ts`, `tests/live/`) runs a real call between two browser contexts,
+signed in as two made-up accounts on the Firebase emulators (Auth and Firestore with the real `firestore.rules`), with
+Chromium's fake camera and microphone: start, join from the link signed out and sign in there, *Connected* on both
+sides with the other person's video playing, the shared metronome's clocks lined up, reconnecting after a reload, and
+ending for both. It also checks that a third account is turned away and that the same account in a second browser
+is told to use a different account. It needs Java (`brew install openjdk@21`, then put
+`/opt/homebrew/opt/openjdk@21/bin` on `PATH`) and ports 8080, 9099 and 5363 (`E2E_LIVE_PORT`).
+
+The emulators are used only when the build has `VITE_FIREBASE_EMULATORS` *and* the page is on `localhost` or
+`127.0.0.1` (`emulatorHost()` in `services/firebase.ts`); the test signs in with `window.__testSignIn(email)`, which
+exists only then. Chromium only: Safari and Firefox, and calls across two real networks, still need a person.
 
 ## Added in the follow-up
 

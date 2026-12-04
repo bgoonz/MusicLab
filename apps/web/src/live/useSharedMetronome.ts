@@ -23,6 +23,7 @@ export interface MetronomeState {
   beatsPerBar: number;
   /** Estimated host clock minus this clock, in ms (0 on the host). */
   offsetMs: number;
+  /** Whether the guest has lined its clock up with the host's (the host's clock is the reference). */
   synced: boolean;
 }
 
@@ -41,7 +42,8 @@ export function bestOffset(samples: { offset: number; rtt: number }[]) {
 }
 
 export function useSharedMetronome(channel: RTCDataChannel | null, role: Role | null) {
-  const [state, setState] = useState<MetronomeState>({ running: false, bpm: 80, beatsPerBar: 4, offsetMs: 0, synced: role === "host" });
+  // `role` is still null when the room page first renders, so the host's "synced" is worked out below.
+  const [state, setState] = useState<MetronomeState>({ running: false, bpm: 80, beatsPerBar: 4, offsetMs: 0, synced: false });
   const audio = useRef<AudioContext | null>(null);
   const timer = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
   const samples = useRef<{ offset: number; rtt: number }[]>([]);
@@ -126,5 +128,5 @@ export function useSharedMetronome(channel: RTCDataChannel | null, role: Role | 
     if (channel?.readyState === "open") channel.send(JSON.stringify({ t: "stop" } satisfies Message));
   }, [channel, stopLocal]);
 
-  return { ...state, available: Boolean(channel), start, stop };
+  return { ...state, synced: role === "host" || state.synced, available: Boolean(channel), start, stop };
 }
