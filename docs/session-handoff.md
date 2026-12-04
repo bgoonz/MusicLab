@@ -35,15 +35,16 @@ _Last updated: 4 December 2026._
   limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
 - **Git:** work happens on `main`. GitHub `origin/main` includes `9487fde` (architecture chapters and the
-  change log starting closed). **`main` is ahead of GitHub.** The site is running `9487fde`.
-  Push only when the person asks.
-- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` read **`9487fde`** on
-  4 December (18:47 UTC). The admin change log starts closed. It also includes `3b9bde8` (YouTube stills),
+  change log starting closed). **`main` is ahead of GitHub** by `0dd7875` (AI options). The site is running
+  `0dd7875`. Push only when the person asks.
+- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` read **`0dd7875`** on
+  4 December (18:54 UTC). Options on AI actions chooses a key, free AI or credits. It also includes `9487fde`
+  (the admin change log starts closed), `3b9bde8` (YouTube stills),
   `46d5c7f` (a tool build can include up to three pasted pictures), `2312287` (exported tools), and
   `3332e55` (calendar menu).
-- **Worker** (`practice-lab-free`, Cloudflare): version **`96b96ef6-5ee3-47de-bd20-49053a997c8d`**, deployed
-  4 December from `f02237c` (admin chat includes the architecture chapters; doc budget 320k characters).
-  Before it `4387eae9` from `46d5c7f` (picture uploads, 2 MB generate body), `6d333b70` from `b0f26df`,
+- **Worker** (`practice-lab-free`, Cloudflare): version **`7ad7b76e-6f04-49c5-a3f4-033bc246f0b7`**, deployed
+  4 December from `0dd7875` (a request can ask for free AI or paid credits; a person's free allowance does not reset).
+  Before it `96b96ef6` from `f02237c` (admin chat includes the architecture chapters), `4387eae9` from `46d5c7f`, `6d333b70` from `b0f26df`,
   `b7d91e3b` ($15 caps),
   `71aa8ef4` (visitor trial), `07ec8641` from `b75907e`, and `bb139b6b` from `f82dc53`. D1 migrations applied
   through **`0011_turn_requests.sql`** (none new this deploy). **`BILLING_LIVE = "true"`**
@@ -211,7 +212,8 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
 
 - Options, beside Build, lesson cleanup and the planner, chooses an OpenRouter key, the one-time free allowance, or paid credits, plus model and effort for a key or credits. Nothing saved still prefers a key, then free, then credits.
 - A person's free builds and requests stay used up when the shared monthly budget starts again. The monthly cap is only the shared pool.
-- Checked: Worker tests (including the new month and pay-with cases), typecheck, and the Workshop Playwright tests for the key, model and effort. Deploy follows this commit.
+- Checked: 711 unit tests, typecheck, and the Workshop Playwright tests for the key, model and effort.
+- **Deployed** the Worker (`7ad7b76e-6f04-49c5-a3f4-033bc246f0b7`) and the site. `/deploy-meta.json` reads **`0dd7875`** (18:54 UTC). Not pushed. Not checked with a signed-in account on the live site.
 
 ### 4 December 2026 · Cline (admin change log collapsed)
 
