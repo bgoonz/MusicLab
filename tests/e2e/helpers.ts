@@ -45,3 +45,44 @@ export async function openFromSidebar(page: Page, name: string) {
   if ((await more.getAttribute("aria-expanded")) !== "true") await more.click();
   await page.getByRole("link", { name, exact: true }).first().click();
 }
+
+/** Stub the YouTube provider while exercising the real sandbox player and its controls. */
+export async function mockYouTubePlayer(page: Page) {
+  const requests: string[] = [];
+  await page.route("https://www.youtube.com/iframe_api", async (route) => {
+    await route.fulfill({ contentType: "application/javascript", body: `
+      window.playerCalls = [];
+      window.YT = { Player: class {
+        constructor(iframe, { events }) {
+          this.events = events;
+          this.time = 0;
+          this.rate = 1;
+          window.mockPlayer = this;
+          queueMicrotask(() => events.onReady({ target: this }));
+        }
+        cueVideoById(video) {
+          this.time = video.startSeconds;
+          window.playerCalls.push(["cue", video]);
+          this.events.onStateChange({ target: this, data: 5 });
+        }
+        getCurrentTime() { return this.time; }
+        getDuration() { return 180; }
+        getAvailablePlaybackRates() { return [0.75, 1, 1.25]; }
+        getPlaybackRate() { return this.rate; }
+        setPlaybackRate(rate) {
+          this.rate = rate;
+          this.events.onPlaybackRateChange({ target: this, data: rate });
+        }
+        seekTo(seconds) { this.time = seconds; window.playerCalls.push(["seek", seconds]); }
+        playVideo() { this.events.onStateChange({ target: this, data: 1 }); }
+        pauseVideo() { this.events.onStateChange({ target: this, data: 2 }); }
+      } };
+      window.onYouTubeIframeAPIReady();
+    ` });
+  });
+  await page.route("https://www.youtube-nocookie.com/**", async (route) => {
+    requests.push(route.request().url());
+    await route.fulfill({ contentType: "text/html", body: "<p>Mock YouTube player</p>" });
+  });
+  return requests;
+}

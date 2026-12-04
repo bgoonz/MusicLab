@@ -5,6 +5,8 @@ import { Link, useNavigate, useParams } from "react-router";
 import { useServices } from "../app/services";
 import { useUserSettings } from "../app/settings";
 import { useTheme } from "../app/theme";
+import { VideoResources } from "../videos/VideoResources";
+import { hasVideoResources } from "../services/youtube-library";
 import { ToolFrame } from "../sandbox/ToolFrame";
 import {
   formatSeconds,
@@ -71,6 +73,7 @@ export function PlayRoutinePage() {
   const [skipped, setSkipped] = useState<Set<string>>(new Set());
   const [pickUp, setPickUp] = useState("");
   const [saving, setSaving] = useState(false);
+  const [referencesOpen, setReferencesOpen] = useState(false);
   const startedAt = useRef(Date.now());
   // A shared routine: the Worker's start token, and the signed code once it's finished (decision 8).
   const proofStart = useRef<Promise<string | null> | null>(null);
@@ -120,6 +123,15 @@ export function PlayRoutinePage() {
   }, [timeUp, index, phase]);
 
   if (routine === undefined) return <main className={c("page")} />;
+  if (routine && routine.drills.length === 0 && hasVideoResources(routine)) {
+    return <main className={c("page play-routine")}>
+      <div>
+        <p className={c("crumbs")}><Link to={`/routines/${routine.id}`}>Edit routine</Link></p>
+        <h1>{routine.title}</h1>
+      </div>
+      <VideoResources resources={routine} kind="routine" />
+    </main>;
+  }
   if (routine === null || routine.drills.length === 0) {
     return (
       <main className={c("page narrow")}>
@@ -167,7 +179,7 @@ export function PlayRoutinePage() {
     setSaving(true);
     const session = { ...newSession(user.id, routine), startedAt: startedAt.current, endedAt: Date.now(), drills: outcomes(), pickUp: pickUp.trim().slice(0, 2000) };
     await sessions.save(session);
-    await routines.save({ ...routine, lastPracticedAt: session.endedAt });
+    await routines.patch(routine.id, { lastPracticedAt: session.endedAt });
     if (sendToTeacher && routine.sharedFrom && db && !user.isGuest) {
       await sendRecap(db, routine.sharedFrom.id, { ...recapFrom(session, user, user.name), ...(proof ? { proof: proof.code } : {}) }).catch(() => {});
     }
@@ -295,6 +307,10 @@ export function PlayRoutinePage() {
           Time's up for this drill. Finish your phrase, then go to the {index + 1 < routine.drills.length ? "next drill" : "recap"}.
         </p>
       )}
+      {hasVideoResources(routine) && <details className={c("routine-references")} onToggle={(event) => setReferencesOpen(event.currentTarget.open)}>
+        <summary>Routine videos and playlists</summary>
+        {referencesOpen && <VideoResources resources={routine} kind="routine" />}
+      </details>}
       <div className={c("tool-stage")}>
         {tool ? (
           <ToolFrame key={drill!.id} tool={tool} theme={theme} progress={progress} settings={drill!.settings} review={reviews[index]}

@@ -184,6 +184,7 @@ const TIPS: [pattern: string, tip: PageTip][] = [
     steps: [
       { text: "Keep a routine to one focus and 20–40 minutes; make several and spread them over the week." },
       { text: "Press Play to practice it start to finish." },
+      { text: "Use YouTube videos to paste a reference link or link a playlist for practice." },
     ],
     pairs: [
       { to: "/calendar", label: "Calendar", why: "drag this routine onto a day" },
@@ -244,10 +245,14 @@ const TIPS: [pattern: string, tip: PageTip][] = [
   ["/videos", {
     id: "youtube-library",
     title: "YouTube library",
-    body: "Save a YouTube link with a title and an optional category.",
-    steps: [{ text: "In a lesson, choose Add a saved video under YouTube videos." }],
+    body: "Save individual videos by category, or build an ordered playlist for a lesson or routine.",
+    steps: [
+      { text: "Open a video to change speed, mark a start and end, and repeat the passage in the practice player." },
+      { text: "In a lesson or routine, paste a YouTube link or choose a saved video or playlist." },
+    ],
     pairs: [
-      { to: "/lessons", label: "Lessons", why: "attach saved videos to your notes" },
+      { to: "/lessons", label: "Lessons", why: "attach videos and playlists to your notes" },
+      { to: "/calendar", label: "Calendar", why: "open routines that use your playlists" },
     ],
   }],
   ["/live/:roomId", {

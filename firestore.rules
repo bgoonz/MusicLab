@@ -136,8 +136,12 @@ service cloud.firestore {
         && request.resource.data.transcript.size() <= 120000
         && request.resource.data.plan is list
         && request.resource.data.plan.size() <= 20
-        && request.resource.data.get('videos', []) is list
-        && request.resource.data.get('videos', []).size() <= 50;
+        && videoResourcesOk(request.resource.data);
+    }
+
+    function videoResourcesOk(data) {
+      return data.get('videos', []) is list && data.get('videos', []).size() <= 50
+        && data.get('playlistIds', []) is list && data.get('playlistIds', []).size() <= 25;
     }
 
     // Personal YouTube library entries.
@@ -153,6 +157,18 @@ service cloud.firestore {
         && request.resource.data.title is string
         && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 120
         && request.resource.data.category is string && request.resource.data.category.size() <= 60
+        && request.resource.data.updatedAt is int;
+    }
+
+    match /users/{uid}/playlists/{id} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['id', 'ownerId', 'title', 'videos', 'updatedAt'])
+        && id.matches('^playlist-[0-9a-f]{32}$') && request.resource.data.id == id
+        && request.resource.data.ownerId == uid
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 120
+        && request.resource.data.videos is list && request.resource.data.videos.size() <= 100
         && request.resource.data.updatedAt is int;
     }
 
@@ -375,7 +391,8 @@ service cloud.firestore {
         && request.resource.data.title is string
         && request.resource.data.title.size() <= 120
         && request.resource.data.drills is list
-        && request.resource.data.drills.size() <= 30;
+        && request.resource.data.drills.size() <= 30
+        && videoResourcesOk(request.resource.data);
     }
 
     // The practice calendar: one document per ISO week, with that week's planner chat.

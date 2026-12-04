@@ -24,3 +24,4 @@
   .play-timer :global(.row) button { padding: 8px 12px; }
 }
 .review-note { color: var(--accent); margin-top: 2px; }
+.routine-references > summary { cursor: pointer; font-weight: 600; }

@@ -79,7 +79,7 @@ export const SETTINGS = {
   data: {
     title: "Your data",
     exportTitle: "Export everything",
-    exportBody: "One JSON file with every tool and version, saved progress, lessons, YouTube videos, routines, practice history and settings.",
+    exportBody: "One JSON file with every tool and version, saved progress, lessons, YouTube videos and playlists, routines, practice history and settings.",
     exportButton: "Export",
     exporting: "Exporting…",
     exported: "Your export is downloading.",
@@ -87,15 +87,15 @@ export const SETTINGS = {
     importBody: "Adds what's in the file. Tools whose id you already use come in as copies; lessons and routines you already have are skipped.",
     importButton: "Import file",
     reading: "Reading the file…",
-    imported: (n: { tools: number; lessons: number; routines: number; sessions: number; weeks: number; videos: number; skipped: number }) =>
-      `Imported ${n.tools} tools, ${n.lessons} lessons, ${n.routines} routines, ${n.sessions} sessions, ${n.weeks} planned weeks and ${n.videos} YouTube videos${n.skipped ? ` (${n.skipped} already here, skipped)` : ""}.`,
+    imported: (n: { tools: number; lessons: number; routines: number; sessions: number; weeks: number; videos: number; playlists: number; skipped: number }) =>
+      `Imported ${n.tools} tools, ${n.lessons} lessons, ${n.routines} routines, ${n.sessions} sessions, ${n.weeks} planned weeks, ${n.videos} YouTube videos and ${n.playlists} playlists${n.skipped ? ` (${n.skipped} already here, skipped)` : ""}.`,
     clearTitle: "Clear this device",
     clearBody: "Removes what this browser kept from before you signed in (after moving it into your account, you won't need it).",
     clearButton: "Clear device data",
     clearConfirm: {
       title: "Clear this device's guest data?",
-      body: (n: { tools: number; lessons: number; routines: number; videos: number }) =>
-        `This removes ${n.tools} tools, ${n.lessons} lessons, ${n.routines} routines and ${n.videos} YouTube videos that this browser kept before you signed in.`,
+      body: (n: { tools: number; lessons: number; routines: number; videos: number; playlists: number }) =>
+        `This removes ${n.tools} tools, ${n.lessons} lessons, ${n.routines} routines, ${n.videos} YouTube videos and ${n.playlists} playlists that this browser kept before you signed in.`,
       action: "Clear device data",
     },
     clearing: "Clearing…",
@@ -122,10 +122,10 @@ export const SETTINGS = {
     accountConfirm: {
       title: "Delete your account?",
       intro: "This deletes your account and everything in it:",
-      items: (n: { tools: number; lessons: number; routines: number; sessions: number; videos: number }) => [
+      items: (n: { tools: number; lessons: number; routines: number; sessions: number; videos: number; playlists: number }) => [
         `${n.tools} tools with all their versions and saved progress`,
         `${n.lessons} lessons, ${n.routines} routines and ${n.sessions} practice sessions`,
-        `${n.videos} saved YouTube videos`,
+        `${n.videos} saved YouTube videos and ${n.playlists} playlists`,
         "Your settings, and anything you published or reviewed in the community",
       ],
       after: [

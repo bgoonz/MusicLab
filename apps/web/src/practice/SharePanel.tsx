@@ -4,6 +4,7 @@ import { useServices } from "../app/services";
 import type { RoutineRecord } from "../services/routines";
 import { shareOf, shareRoutine, SHARE_LIMITS, type SharedRoutine } from "../services/shared-routines";
 import { classes } from "../app/classes";
+import { hasVideoResources } from "../services/youtube-library";
 
 const c = classes();
 
@@ -73,6 +74,7 @@ export function SharePanel({ routine, flush }: { routine: RoutineRecord; flush: 
         Anyone with the link can add a copy of this routine, with each drill's settings, minutes and goal. Drills on your own tools
         need the tool published to the community. Students choose whether to send you their recap; when they finish, they can include a completion code—a signed time report of time with the routine open, not proof they practiced.
       </p>
+      {hasVideoResources(routine) && <p className={c("small muted")}>Your video links and playlists stay private when you share this routine.</p>}
       {routine.drills.length > 1 && (
         <label>
           <span className={c("small")}>Share</span>{" "}

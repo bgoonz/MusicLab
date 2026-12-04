@@ -5,7 +5,9 @@ import { classes } from "../app/classes";
 import { useConfirm } from "../app/ConfirmDialog";
 import { usePageMeta } from "../app/page-meta";
 import { useServices } from "../app/services";
-import { savedVideoId, VIDEO_CATEGORY_MAX, VIDEO_TITLE_MAX, youtubeWatchUrl, type SavedVideo } from "../services/youtube-library";
+import { savedVideoId, VIDEO_CATEGORY_MAX, VIDEO_TITLE_MAX, type SavedVideo } from "../services/youtube-library";
+import { PlaylistLibrary } from "../videos/PlaylistLibrary";
+import { YouTubePlayer, type VideoQueue } from "../videos/YouTubePlayer";
 import styles from "./YouTubeLibraryPage.module.css";
 
 const c = classes(styles);
@@ -24,9 +26,11 @@ function YouTubeLibrary() {
   const [loadError, setLoadError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [categoryFilter, setCategoryFilter] = useState("");
+  const [query, setQuery] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [removeError, setRemoveError] = useState("");
+  const [queue, setQueue] = useState<VideoQueue | null>(null);
   const categoriesId = useId();
 
   useEffect(() => {
@@ -41,7 +45,9 @@ function YouTubeLibrary() {
 
   const categories = [...new Map((items ?? []).filter((v) => v.category).map((v) => [v.category.toLowerCase(), v.category])).values()]
     .sort((a, b) => a.localeCompare(b));
-  const shown = (items ?? []).filter((video) => !categoryFilter || video.category.toLowerCase() === categoryFilter);
+  const search = query.trim().toLowerCase();
+  const shown = (items ?? []).filter((video) => (!categoryFilter || video.category.toLowerCase() === categoryFilter)
+    && `${video.title} ${video.category}`.toLowerCase().includes(search));
 
   async function save(videoId: string, title: string, category: string, existing?: SavedVideo) {
     const id = savedVideoId(videoId);
@@ -52,13 +58,14 @@ function YouTubeLibrary() {
     const next = await videos.save({ id, videoId, title, category: label, ownerId: user.id, updatedAt: 0 });
     setItems((list) => [...(list ?? []).filter((video) => video.id !== id), next].sort(byTitle));
     if (!existing || (categoryFilter && label.toLowerCase() !== categoryFilter)) setCategoryFilter("");
+    if (!existing || (search && !`${title} ${label}`.toLowerCase().includes(search))) setQuery("");
     if (existing) setEditing((current) => current === id ? null : current);
   }
 
   async function remove(video: SavedVideo) {
     if (!await confirm({
       title: "Remove saved video?",
-      body: <p>Remove <strong>{video.title}</strong> from your library. Lessons keep their copies of the link.</p>,
+      body: <p>Remove <strong>{video.title}</strong> from your library. Playlists, lessons and routines keep their copies of the link.</p>,
       action: "Remove video",
     })) return;
     setDeleting(video.id);
@@ -77,14 +84,17 @@ function YouTubeLibrary() {
   return (
     <main className={c("page video-library")}>
       {dialog}
+      {queue && <YouTubePlayer queue={queue} onClose={() => setQueue(null)} />}
       <div>
         <p className={c("crumbs")}><Link to="/">Library</Link></p>
         <h1>YouTube library</h1>
         <p className={c("muted")}>
-          Save videos by category and add them to your <Link to="/lessons">lessons</Link>.
+          Organize videos into playlists for your <Link to="/lessons">lessons</Link> and <Link to="/calendar">routines</Link>.
           {user.isGuest && " Your library is saved on this device."}
         </p>
       </div>
+
+      <PlaylistLibrary savedVideos={items ?? []} onPlay={setQueue} />
 
       {loadError ? <p role="alert" className={c("error")}>{loadError} <button onClick={() => setAttempt((value) => value + 1)}>Try again</button></p>
         : items === null ? <p role="status" className={c("muted")}>Loading your videos…</p>
@@ -111,8 +121,13 @@ function YouTubeLibrary() {
                   </label>
                 )}
               </div>
+              {items.length > 0 && <label className={c("category-filter")}>
+                <span>Find a saved video</span>
+                <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} data-help-private />
+              </label>}
               {removeError && <p role="alert" className={c("error")}>{removeError}</p>}
-              {items.length === 0 ? <p className={c("muted")}>No saved videos yet.</p> : (
+              {items.length === 0 ? <p className={c("muted")}>No saved videos yet.</p>
+                : shown.length === 0 ? <p className={c("muted")}>No saved videos match.</p> : (
                 <ul className={c("video-list")}>
                   {shown.map((video) => (
                     <li key={video.id} className={c("video-card")}>
@@ -121,7 +136,7 @@ function YouTubeLibrary() {
                       ) : (
                         <div className={c("row wrap spread")}>
                           <div className={c("video-title")} data-help-private>
-                            <a href={youtubeWatchUrl(video.videoId)} target="_blank" rel="noreferrer">{video.title}</a>
+                            <button type="button" className={c("link")} onClick={() => setQueue({ videos: [video], index: 0 })}>{video.title}</button>
                             <p className={c("muted small")}>{video.category || "Uncategorized"}</p>
                           </div>
                           <div className={c("row wrap")}>

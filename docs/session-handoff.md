@@ -32,6 +32,7 @@ _Last updated: 4 December 2026._
   $15/month limit); paid AI runs on a separate key (`OPENROUTER_PAID_KEY`). ⚠️ the paid key "MusicLabPaidAutoTopUp" (`OPENROUTER_PAID_KEY`) has a **$300 total** limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
 - **Git:** work happens on `main`. GitHub `origin/main` is at `0a69c39` (checked 4 December); **`main` is ahead of GitHub**, including deployed `ea98730`. Push only when the person asks.
+- **YouTube playlists follow-up** is on local `main`. Hosting and Firestore rules release pending.
 - **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from `dbd0978` on 4 December
   (the YouTube library, lesson attachments, the `/videos` Hosting rewrite and the live social sharing changes).
   The corresponding Firestore rules are live. Worker and sandbox were not redeployed.
@@ -68,7 +69,6 @@ _Who is changing what right now. One line per session; remove yours when you've 
   worktree cut from its branch: live lessons fix, take recording + looper, and the `claude/release-dec4` release
   (not deployed: live is still `dbd0978`; the release chat confirms with the person before deploying). The
   YouTube playlists work stays with Codex.
-- **Bryan / Mac, Codex desktop (YouTube playlists)**, `main`: personal video library, lesson and routine video resources, existing YouTube practice player integration, and related private storage and rules.
 - **Bryan / Mac, desktop app (live-lessons fix)**, branch `claude/live-lessons-fix-5dcfd8`: why `/live` calls fail on the live site; `apps/web/src/live/`, `services/live.ts`, possibly `firestore.rules`/`firebase.json`, new `e2e/live*.spec.ts`. Open task 1.
 - **Bryan / Mac, desktop app (take recording + looper)**, branch `claude/take-recording-d2fb0f`, worktree `.claude/worktrees/take-recording-d2fb0f` (run `npm ci` there first). **Checkpoint 4 Dec:** done and committed: `4b6bafe` `lab.takes` behind a `"record"` permission (protocol `takes.ts`, SDK `takes.ts`, host `sandbox/takes.ts` + `TakesPanel.tsx`, IndexedDB `services/tool-takes.ts`, small additions to `controller.ts`/`ToolFrame.tsx`/`messages.ts`/`run.ts`), `4b22bee` Sing-Back records answers + REFERENCE.md/prompt.ts/architecture docs/proposal 1 status + `tests/e2e/takes.spec.ts`, `95b3aa1` phone layout and test fixes. Typecheck, 636 unit, 96 Worker, takes e2e and sandbox/input/templates e2e pass. **Looper (the person asked for it 4 Dec):** a subagent is building `lab.looper` (`"record"` permission; layers mixed with Web Audio in the app, overdub, mute/volume/delete per layer, undo/redo, bars or free length, count-in; `templates/looper.html`); its unfinished work is snapshot-committed as `8fcbe9d` (typecheck and 661 unit tests pass), and it may leave more uncommitted edits in the worktree. **Left:** finish and review the looper (run `tests/e2e/looper.spec.ts` on spare ports `E2E_APP_PORT=5383 E2E_SANDBOX_PORT=5384`, its REFERENCE.md/prompt.ts/`05-practice-sdk.md` sections, screenshots at 1280 and 390), rerun typecheck, unit, Worker and `takes`/`looper`/`sandbox`/`templates` specs, then remove this line and add a log entry. **By ear/phone/Safari:** take and loop alignment with the click, mic latency offset, Safari's focus-in-iframe for the record gate, `audio/mp4` takes on iPhone. Not merged, pushed or deployed.
 
@@ -118,7 +118,8 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
     [mobile app plan](plans/mobile-app.md#decisions-to-make) (Capacitor or React Native, individual or company
     accounts, purchases at launch, age rating), installs Xcode and Android Studio, opens the Apple and Google
     developer accounts and finds 12+ Android testers. Then the plan's spike, before any app code.
-14. **GitHub feedback:** [issue #15](https://github.com/bgoonz/MusicLab/issues/15) is live. Issue #12
+14. **GitHub feedback:** the original [issue #15](https://github.com/bgoonz/MusicLab/issues/15) release is live.
+    The playlist and in-app playback follow-up awaits release. Issue #12
     (the $5 pack charging $5.33) is the tax-inclusive price already live since `f82dc53`; the GitHub issue is still open.
 15. **Backing styles extras** (`claude/backing-styles-extras`, `9acaf1c`): listen (see its log entry), then merge
     and deploy (sandbox, Worker, app). `claude/backing-styles-c44f29` is superseded; delete it.
@@ -187,6 +188,13 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 4 December 2026 · Bryan / Mac, Codex desktop (YouTube playlists and playback)
+
+- Added private, ordered playlists with rename, reorder, and removal, plus search in the saved video library. Lessons and routines link to the same playlist and can save pasted links directly or into a playlist. A routine made from a lesson keeps its video links and playlists. Routine sharing keeps these resources private.
+- Saved videos and playlist tracks open the existing sandbox YouTube practice player. It handles speed, decimal-second passage markers and repeat. Playlist playback can advance after a full video ends, with manual previous and next controls.
+- Guest-to-account moves and backup, restore and account deletion include playlists. Release requires the web app and Firestore rules. The player uses the existing sandbox.
+- Checks: typecheck, root and Worker unit tests, Firestore emulator owner isolation and transactions, mobile browser playlist flows and YouTube template playback with a stubbed provider. The isolated routine review test passed on rerun. The calendar tray drag test also failed in a clean baseline at the same step. Production account sync and playback with real YouTube media remain to be checked.
 
 ### 4 December 2026 · Bryan / Mac, desktop app (backing-styles extras, checkpoint)
 

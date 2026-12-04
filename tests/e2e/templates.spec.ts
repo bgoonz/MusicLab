@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { parseToolFile } from "../../packages/protocol/src/index";
 import type {} from "../../packages/sdk/src/index"; // window.lab typing
 import { SANDBOX_ORIGIN } from "./origins";
-import { consolePanel, openCode, status, toolFrame } from "./helpers";
+import { consolePanel, mockYouTubePlayer, openCode, status, toolFrame } from "./helpers";
 
 const TEMPLATE_DIR = join(import.meta.dirname, "..", "..", "templates");
 const TEMPLATES = readdirSync(TEMPLATE_DIR)
@@ -30,42 +30,7 @@ for (const title of TITLES) {
 }
 
 test("YouTube practice loads a bounded video only after the musician clicks", async ({ page }) => {
-  const requests: string[] = [];
-  await page.route("https://www.youtube.com/iframe_api", async (route) => {
-    await route.fulfill({ contentType: "application/javascript", body: `
-      window.playerCalls = [];
-      window.YT = { Player: class {
-        constructor(iframe, { events }) {
-          this.events = events;
-          this.time = 0;
-          this.rate = 1;
-          window.mockPlayer = this;
-          queueMicrotask(() => events.onReady({ target: this }));
-        }
-        cueVideoById(video) {
-          this.time = video.startSeconds;
-          window.playerCalls.push(["cue", video]);
-          this.events.onStateChange({ target: this, data: 5 });
-        }
-        getCurrentTime() { return this.time; }
-        getDuration() { return 180; }
-        getAvailablePlaybackRates() { return [0.75, 1, 1.25]; }
-        getPlaybackRate() { return this.rate; }
-        setPlaybackRate(rate) {
-          this.rate = rate;
-          this.events.onPlaybackRateChange({ target: this, data: rate });
-        }
-        seekTo(seconds) { this.time = seconds; window.playerCalls.push(["seek", seconds]); }
-        playVideo() { this.events.onStateChange({ target: this, data: 1 }); }
-        pauseVideo() { this.events.onStateChange({ target: this, data: 2 }); }
-      } };
-      window.onYouTubeIframeAPIReady();
-    ` });
-  });
-  await page.route("https://www.youtube-nocookie.com/**", async (route) => {
-    requests.push(route.request().url());
-    await route.fulfill({ contentType: "text/html", body: "<p>Mock YouTube player</p>" });
-  });
+  const requests = await mockYouTubePlayer(page);
   const frame = await openTemplate(page, "YouTube Passage Practice");
   await frame.getByLabel("YouTube link or video ID").fill("https://youtube.com.example/watch?v=M7lc1UVf-VE");
   await frame.getByRole("button", { name: "Prepare video" }).click();
@@ -98,10 +63,11 @@ test("YouTube practice loads a bounded video only after the musician clicks", as
   await expect.poll(async () => (await videoScreen.boundingBox())?.height ?? 0).toBeGreaterThan(beforeResize.height);
   await expect(controls.getByLabel("Speed")).toHaveValue("0.75");
   await playerFrame.evaluate("window.mockPlayer.time = 12.5");
-  await controls.getByRole("button", { name: "Mark start" }).click();
+  await controls.getByRole("button", { name: "Mark start" }).press("Enter");
   await expect(controls.getByLabel("Start (s)")).toHaveValue("12.5");
-  await controls.getByLabel("Repeat").check();
-  await controls.getByRole("button", { name: "Play passage" }).click();
+  await controls.getByLabel("Repeat").press("Space");
+  await expect(controls.getByLabel("Repeat")).toBeChecked();
+  await controls.getByRole("button", { name: "Play passage" }).press("Enter");
   await playerFrame.evaluate("window.mockPlayer.time = 28");
   await expect.poll(() => playerFrame.evaluate("window.playerCalls.filter(([name]) => name === 'seek')")).toEqual([
     ["seek", 12.5], ["seek", 12.5],

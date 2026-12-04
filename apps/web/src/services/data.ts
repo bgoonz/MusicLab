@@ -8,7 +8,7 @@ import type { RecordRepository } from "./records";
 import type { RoutineRecord, SessionRecord } from "./routines";
 import { newToolId, type ToolRecord, type ToolRepository, type ToolVersionRecord } from "./tools";
 import type { SettingsRepository } from "./user-settings";
-import { isLessonVideo, isSavedVideo, LESSON_VIDEO_MAX, type SavedVideo } from "./youtube-library";
+import { isPlaylistId, isSavedVideo, isVideoList, isVideoPlaylist, LINKED_PLAYLIST_MAX, RESOURCE_VIDEO_MAX, toVideoReference, type SavedVideo, type VideoPlaylist, type VideoResources } from "./youtube-library";
 
 /**
  * Your data in one file, and bulk changes: export everything, import an export (tools are added as
@@ -26,6 +26,7 @@ export interface DataStores {
   calendar?: RecordRepository<CalendarWeek>;
   excerpts?: RecordRepository<ExcerptRecord>;
   videos?: RecordRepository<SavedVideo>;
+  playlists?: RecordRepository<VideoPlaylist>;
 }
 
 export const EXPORT_FORMAT = "practice-lab-export";
@@ -45,12 +46,13 @@ export interface DataExport {
   excerpts?: ExcerptRecord[];
   /** Saved YouTube videos (older exports don't have them). */
   videos?: SavedVideo[];
+  playlists?: VideoPlaylist[];
   settings: UserSettings | null;
 }
 
 export async function exportAll(stores: DataStores): Promise<DataExport> {
   const records = await stores.tools.list();
-  const [tools, progress, lessons, routines, sessions, calendar, excerpts, videos, settings] = await Promise.all([
+  const [tools, progress, lessons, routines, sessions, calendar, excerpts, videos, playlists, settings] = await Promise.all([
     Promise.all(records.map(async (record) => ({ record, versions: await stores.tools.versions(record.id) }))),
     stores.progress.list(),
     stores.lessons.list(),
@@ -59,9 +61,10 @@ export async function exportAll(stores: DataStores): Promise<DataExport> {
     stores.calendar?.list() ?? Promise.resolve([]),
     stores.excerpts?.list() ?? Promise.resolve([]),
     stores.videos?.list() ?? Promise.resolve([]),
+    stores.playlists?.list() ?? Promise.resolve([]),
     stores.settings.load(),
   ]);
-  return { format: EXPORT_FORMAT, version: 1, exportedAt: new Date().toISOString(), tools, progress, lessons, routines, sessions, calendar, excerpts, videos, settings };
+  return { format: EXPORT_FORMAT, version: 1, exportedAt: new Date().toISOString(), tools, progress, lessons, routines, sessions, calendar, excerpts, videos, playlists, settings };
 }
 
 export function downloadExport(data: DataExport) {
@@ -81,13 +84,14 @@ export interface ImportCounts {
   sessions: number;
   weeks: number;
   videos: number;
+  playlists: number;
   skipped: number;
 }
 
 /** The most an account restore accepts, so a damaged or hostile file can't stall the browser. */
 export const RESTORE_LIMITS = {
   textChars: 60 * 1024 * 1024,
-  tools: 1_000, versionsPerTool: 300, lessons: 3_000, routines: 2_000, sessions: 50_000, weeks: 1_000, excerpts: 1_000, videos: 10_000, progress: 2_000,
+  tools: 1_000, versionsPerTool: 300, lessons: 3_000, routines: 2_000, sessions: 50_000, weeks: 1_000, excerpts: 1_000, videos: 10_000, playlists: 1_000, progress: 2_000,
 };
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -104,6 +108,12 @@ function validateExport(data: DataExport) {
     if ((value as unknown[]).length > max) fail(`it has more ${name} than a restore accepts (${max})`);
     return value as unknown[];
   };
+  function checkResources(item: Record<string, unknown>, kind: string) {
+    if (item.videos !== undefined && !isVideoList(item.videos, RESOURCE_VIDEO_MAX)) fail(`a ${kind} has invalid video links`);
+    if (item.playlistIds === undefined) return;
+    const ids = list(item.playlistIds, "linked playlists", LINKED_PLAYLIST_MAX);
+    if (!ids.every(isPlaylistId) || new Set(ids).size !== ids.length) fail(`a ${kind} has invalid playlists`);
+  }
   for (const [i, entry] of list(data.tools, "tools", RESTORE_LIMITS.tools).entries()) {
     if (!isObject(entry) || !isObject(entry.record) || !isId(entry.record.id)) fail(`tool ${i + 1} has no id`);
     const versions = list((entry as { versions?: unknown }).versions ?? [], "versions of a tool", RESTORE_LIMITS.versionsPerTool);
@@ -119,11 +129,11 @@ function validateExport(data: DataExport) {
   }
   for (const lesson of list(data.lessons, "lessons", RESTORE_LIMITS.lessons)) {
     if (!isObject(lesson) || !isId(lesson.id) || !Array.isArray(lesson.plan)) return fail("a lesson is incomplete");
-    const videos = list(lesson.videos === undefined ? [] : lesson.videos, "videos on a lesson", LESSON_VIDEO_MAX);
-    if (!videos.every(isLessonVideo) || new Set(videos.map((video) => video.videoId)).size !== videos.length) fail("a lesson has invalid video links");
+    checkResources(lesson, "lesson");
   }
   for (const routine of list(data.routines, "routines", RESTORE_LIMITS.routines)) {
-    if (!isObject(routine) || !isId(routine.id) || !Array.isArray(routine.drills) || !routine.drills.every((d) => isObject(d) && isObject(d.source))) fail("a routine is incomplete");
+    if (!isObject(routine) || !isId(routine.id) || !Array.isArray(routine.drills) || !routine.drills.every((d) => isObject(d) && isObject(d.source))) return fail("a routine is incomplete");
+    checkResources(routine, "routine");
   }
   for (const session of list(data.sessions, "practice sessions", RESTORE_LIMITS.sessions)) {
     if (!isObject(session) || !isId(session.id) || !Array.isArray(session.drills)) fail("a practice session is incomplete");
@@ -135,6 +145,7 @@ function validateExport(data: DataExport) {
     if (!isObject(excerpt) || !isId(excerpt.id)) fail("a score excerpt has no id");
   }
   if (!list(data.videos ?? [], "saved videos", RESTORE_LIMITS.videos).every(isSavedVideo)) fail("a saved video is incomplete");
+  if (!list(data.playlists ?? [], "video playlists", RESTORE_LIMITS.playlists).every(isVideoPlaylist)) fail("a video playlist is incomplete");
 }
 
 export function parseExport(text: string): DataExport {
@@ -158,6 +169,7 @@ export function parseExport(text: string): DataExport {
     calendar: Array.isArray(data.calendar) ? data.calendar : [],
     excerpts: Array.isArray(data.excerpts) ? data.excerpts : [],
     videos: data.videos ?? [],
+    playlists: data.playlists ?? [],
     settings: data.settings ? parseUserSettings(data.settings) : null,
   };
   validateExport(parsed);
@@ -165,7 +177,7 @@ export function parseExport(text: string): DataExport {
 }
 
 export async function importAll(stores: DataStores, data: DataExport, onProgress?: (message: string) => void): Promise<ImportCounts> {
-  const counts: ImportCounts = { tools: 0, lessons: 0, routines: 0, sessions: 0, weeks: 0, videos: 0, skipped: 0 };
+  const counts: ImportCounts = { tools: 0, lessons: 0, routines: 0, sessions: 0, weeks: 0, videos: 0, playlists: 0, skipped: 0 };
   const renamed = new Map<string, string>();
 
   for (const [index, { record, versions }] of data.tools.entries()) {
@@ -192,15 +204,22 @@ export async function importAll(stores: DataStores, data: DataExport, onProgress
   }
 
   const follow = (toolId: string | null) => (toolId && renamed.has(toolId) ? renamed.get(toolId)! : toolId);
+  const cleanVideos = ({ videos }: VideoResources) => videos ? { videos: videos.map(toVideoReference) } : {};
+  if (stores.playlists) {
+    for (const { id, ownerId, updatedAt, title, videos } of data.playlists ?? []) {
+      if (await stores.playlists.get(id)) { counts.skipped += 1; continue; }
+      await stores.playlists.save({ id, ownerId, updatedAt, title, videos: videos.map(toVideoReference) });
+      counts.playlists += 1;
+    }
+  }
   for (const lesson of data.lessons) {
     if (await stores.lessons.get(lesson.id)) { counts.skipped += 1; continue; }
-    const videos = lesson.videos?.map(({ videoId, title }) => ({ videoId, title }));
-    await stores.lessons.save({ ...lesson, plan: lesson.plan.map((item) => ({ ...item, toolId: follow(item.toolId) })), ...(videos && { videos }) });
+    await stores.lessons.save({ ...lesson, ...cleanVideos(lesson), plan: lesson.plan.map((item) => ({ ...item, toolId: follow(item.toolId) })) });
     counts.lessons += 1;
   }
   for (const routine of data.routines) {
     if (await stores.routines.get(routine.id)) { counts.skipped += 1; continue; }
-    await stores.routines.save({ ...routine, drills: routine.drills.map((d) => (d.source.kind === "tool" ? { ...d, source: { kind: "tool", id: follow(d.source.id)! } } : d)) });
+    await stores.routines.save({ ...routine, ...cleanVideos(routine), drills: routine.drills.map((d) => (d.source.kind === "tool" ? { ...d, source: { kind: "tool", id: follow(d.source.id)! } } : d)) });
     counts.routines += 1;
   }
   for (const session of data.sessions) {
@@ -239,9 +258,9 @@ export async function deleteAllLessons(stores: Pick<DataStores, "lessons">) {
   for (const lesson of await stores.lessons.list()) await stores.lessons.remove(lesson.id);
 }
 
-export async function deleteAllVideos({ videos }: Pick<DataStores, "videos">) {
-  if (!videos) return;
-  for (const video of await videos.list()) await videos.remove(video.id);
+export async function deleteAllVideos({ videos, playlists }: Pick<DataStores, "videos" | "playlists">) {
+  if (videos) for (const video of await videos.list()) await videos.remove(video.id);
+  if (playlists) for (const playlist of await playlists.list()) await playlists.remove(playlist.id);
 }
 
 export async function deleteAllRoutines(stores: Pick<DataStores, "routines" | "sessions" | "calendar">) {
@@ -263,8 +282,8 @@ export async function deleteEverything(stores: DataStores, community?: { reposit
 
 /** How much there is, for confirmation messages. */
 export async function countAll(stores: DataStores) {
-  const [tools, lessons, routines, sessions, videos] = await Promise.all([
-    stores.tools.list(), stores.lessons.list(), stores.routines.list(), stores.sessions.list(), stores.videos?.list(),
+  const [tools, lessons, routines, sessions, videos, playlists] = await Promise.all([
+    stores.tools.list(), stores.lessons.list(), stores.routines.list(), stores.sessions.list(), stores.videos?.list(), stores.playlists?.list(),
   ]);
-  return { tools: tools.length, lessons: lessons.length, routines: routines.length, sessions: sessions.length, videos: videos?.length ?? 0 };
+  return { tools: tools.length, lessons: lessons.length, routines: routines.length, sessions: sessions.length, videos: videos?.length ?? 0, playlists: playlists?.length ?? 0 };
 }
