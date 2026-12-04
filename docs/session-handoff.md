@@ -31,10 +31,10 @@ _Last updated: 4 December 2026._
 - **Free AI is capped at $10/month** (owner's money, decided 2 December) on its own OpenRouter key ("MusicLab",
   $15/month limit); paid AI runs on a separate key (`OPENROUTER_PAID_KEY`). ⚠️ the paid key "MusicLabPaidAutoTopUp" (`OPENROUTER_PAID_KEY`) has a **$300 total** limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
-- **Git:** work happens on `main`, GitHub `origin/main` is at `83ead6a` (checked 4 December); **`main` is ahead of GitHub** (everything since, including what's deployed). Push only when the person asks.
-- **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from `f82dc53` on 3 December
-  (all of group G: backing styles, media markers, file export with `lab.export`, spaced repetition, staff spelling,
-  karaoke lanes, page help leftovers behind the `help` flag; the report-only CSP; tax-inclusive pack prices).
+- **Git:** work happens on `main`. GitHub `origin/main` is at `0a69c39` (checked 4 December); **`main` is ahead of GitHub**, including deployed `ea98730`. Push only when the person asks.
+- **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from `ea98730` on 4 December
+  (public-page Share, completion codes described as signed time reports, practice-page copy loaded with the page).
+  Group G and tax-inclusive pack prices remain included. Worker and sandbox were not redeployed.
   `/deploy-meta.json` shows the commit.
 - **Worker** (`practice-lab-free`, Cloudflare): version **`bb139b6b`, deployed 3 December from `f82dc53`**
   (tax-inclusive pack prices, itemized Stripe invoices, export in the builder prompt). D1 migrations applied
@@ -63,8 +63,7 @@ _Last updated: 4 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- T3 delegated work (4 December, isolated worktrees, finished, awaiting integration): Cursor completion-code copy on `t3/completion-code-copy` (`6a4b082`); Claude planning reconciliation on `t3/reconcile-planning-status` (`66a1634`, `41cdd40`); Codex mobile-performance follow-through on `t3/mobile-first-visit-budget` (`516e431`, `288b309`); Codex page share on `t3/public-page-share-control` (`62295dc`). Coordinator collects results here; no pushes or deploys.
-- Codex (4 December): reading GitHub issues for a suggestion to act on. Research only; no code, comments, push, or deploy. The site deploy is waiting on that read.
+_Nothing in flight._
 
 
 ## Open tasks
@@ -94,8 +93,7 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
    pull Keyword Planner forecasts, and confirm the spend limit with the owner before running ads.
 8. **Media SDK on phones** (deployed 2 December): try a TikTok, a Facebook video and an Instagram reel on a
    phone, and listen to transpose and the focus filters.
-9. **Close PR #13 on GitHub** (https://github.com/bgoonz/MusicLab/pull/13) as superseded: its fixes are on
-   `main` as `7f6ab35` and live (`gh` isn't signed in on this Mac).
+9. **PR #13 is closed** (checked 4 December). Its fixes are on `main` as `7f6ab35` and live.
 10. **Drill timer and the group D templates on a real phone:** checked live at 375 px in the browser pane (read
     fine, no sideways scroll); not yet on a device, and nobody has played into the group D templates.
 11. **Apple report fixes:** all eight are live (3 December), and fix 8's mic purpose line (`5b5d7e7`) went
@@ -107,11 +105,14 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
     pane blocks popups it didn't see a person click, and has no iOS profile), paid AI, publishing; Lighthouse
     (PageSpeed's shared API quota was used up). The popup-blocked message uses plain words
     (`app/sign-in-error.ts`). The homepage font and deferred Firestore follow-up (`a38dfcc`) shipped in `a2f6250`.
-    Local follow-up `516e431` on `t3/mobile-first-visit-budget` cut cold homepage JS, including idle downloads, from 325.7 to 321.3 KiB Brotli (21.3 KiB over the 300 KiB budget; Firestore is still 142.5 KiB). Not merged. Recheck live PageSpeed, hosted transfer size, real-device audio, live sign-in and first-practice attribution.
+    Local follow-up `516e431` is deployed in `ea98730`. Cold homepage JS was 321.3 KiB Brotli locally, including idle downloads (21.3 KiB over the 300 KiB budget; Firestore is still 142.5 KiB). Recheck live PageSpeed, hosted transfer size, real-device audio, live sign-in and first-practice attribution. A real-phone Share sheet was not checked.
 13. **Mobile apps (planned, nothing built):** the person decides the open questions in the
     [mobile app plan](plans/mobile-app.md#decisions-to-make) (Capacitor or React Native, individual or company
     accounts, purchases at launch, age rating), installs Xcode and Android Studio, opens the Apple and Google
     developer accounts and finds 12+ Android testers. Then the plan's spike, before any app code.
+14. **YouTube library** ([issue #15](https://github.com/bgoonz/MusicLab/issues/15)): save YouTube videos, file
+    them by category, and add them to a lesson. Suggested 4 December. Not started. Issue #12 (the $5 pack
+    charging $5.33) is the tax-inclusive price already live since `f82dc53`; the GitHub issue is still open.
 
 ## Decisions and gotchas
 
@@ -178,9 +179,15 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
 
+### 4 December 2026 · T3 coordinator, site deploy and issue review
+
+- Merged the four finished branches and deployed the site from `ea98730`. Live `/deploy-meta.json` reads `ea98730`. About's HTML includes Share. Typecheck and 613 unit tests passed before the deploy. Worker and sandbox were not redeployed. Not pushed.
+- Not checked: the share sheet on a real phone, live PageSpeed, and hosted transfer size.
+- Codex read the two open GitHub issues. Build [issue #15](https://github.com/bgoonz/MusicLab/issues/15) next: a personal YouTube library, organized by category, that can be added to a lesson. [Issue #12](https://github.com/bgoonz/MusicLab/issues/12) is the tax-inclusive pack price already live. [PR #13](https://github.com/bgoonz/MusicLab/pull/13) is closed.
+
 ### 4 December 2026 · T3 coordinator, page share result
 
-- Codex finished the public-page Share control on `t3/public-page-share-control` (`62295dc`). Share sits beside the page tip on indexable pages, opens the system share sheet with the title and canonical URL, and copies the link when the sheet is unavailable. Not merged, pushed or deployed.
+- Codex finished the public-page Share control on `t3/public-page-share-control` (`62295dc`). Share sits beside the page tip on indexable pages, opens the system share sheet with the title and canonical URL, and copies the link when the sheet is unavailable. Merged and deployed in `ea98730`.
 - Typecheck and 613 unit tests passed. Playwright at 390 px: Share is on `/about` and absent on `/settings`. A real-phone share sheet was not checked.
 
 ### 4 December 2026 · T3 coordinator, page share assigned
