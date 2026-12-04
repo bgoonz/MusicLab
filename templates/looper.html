@@ -1,0 +1,419 @@
+<script type="application/lab-manifest">
+{
+  "id": "looper",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Looper Pedal",
+  "description": "A looper like a pedal on the floor: record a loop in bars at your tempo (or free), stack overdubs on it, mute, undo and redo layers, play it at half speed or backwards, and save the mix as a WAV.",
+  "category": "Play-along",
+  "permissions": ["record"],
+  "instructions": "Set the tempo and the loop's length in bars, then press Record (or the space bar): after a bar of count-in the first layer records for exactly that many bars and starts looping. Press Overdub to add a layer while the loop plays; it records one pass (or as many as you choose) and joins the loop. Choose Free length to end the first layer yourself with Finish loop, like a pedal. Mute, turn down or delete any layer; Undo takes away the last one and Redo brings it back. Half speed and Reverse change how the loop plays. Wear headphones, or the microphone will record the loop again in each overdub. Measure this device's microphone delay once (Settings, Microphone timing) so layers land on the beat.",
+  "settings": [
+    { "key": "bpm", "label": "Tempo", "type": "number", "default": 90, "min": 40, "max": 240, "unit": "BPM" },
+    { "key": "bars", "label": "Loop length", "type": "select", "default": "2",
+      "options": [{ "value": "1", "label": "1 bar" }, { "value": "2", "label": "2 bars" }, { "value": "4", "label": "4 bars" }, { "value": "8", "label": "8 bars" }, { "value": "free", "label": "Free length (I end it)" }] },
+    { "key": "beats", "label": "Beats in a bar", "type": "number", "default": 4, "min": 2, "max": 7 },
+    { "key": "passes", "label": "Passes per overdub", "type": "number", "default": 1, "min": 1, "max": 8 },
+    { "key": "countIn", "label": "Count in one bar", "type": "boolean", "default": true },
+    { "key": "click", "label": "Click while looping", "type": "boolean", "default": true }
+  ]
+}
+</script>
+
+<style>
+  [hidden] { display: none !important; }
+  .looper { display: grid; gap: 16px; max-width: 760px; margin: 0 auto; }
+  .looper > * { min-width: 0; }
+  .display { display: grid; gap: 10px; }
+  .status-line { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .status-line strong { font-size: 1.3rem; }
+  .bar { position: relative; height: 14px; border-radius: 7px; background: var(--lab-surface-2); overflow: hidden; }
+  .bar span { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--lab-accent); }
+  .bar.recording span { background: var(--lab-bad); }
+  .numbers { font-variant-numeric: tabular-nums; }
+  meter { width: 100%; height: 10px; }
+  .pedal { min-width: 180px; min-height: 64px; font-size: 1.2rem; }
+  .pedal.recording { background: var(--lab-bad); color: #fff; border-color: transparent; }
+  .controls { justify-content: center; }
+  .controls button[aria-pressed="true"] { background: var(--lab-accent); color: var(--lab-accent-ink); border-color: transparent; }
+  .layers { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .layers li { display: grid; grid-template-columns: auto 1fr auto; gap: 6px 10px; align-items: center; padding: 8px 10px; border-radius: 10px; background: var(--lab-surface-2); }
+  .layers li.muted canvas { opacity: 0.35; }
+  .layers canvas { width: 100%; height: 36px; display: block; }
+  .layers .layer-tools { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .layers .layer-tools label { display: flex; align-items: center; gap: 6px; flex: 1 1 140px; }
+  .layers input[type="range"] { flex: 1; min-width: 80px; }
+  .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; align-items: end; }
+  .options > label { display: grid; gap: 6px; }
+  .options input[type="number"], .options select { width: 100%; }
+  .check { display: flex !important; align-items: center; gap: 8px; }
+  .message { min-height: 1.4em; text-align: center; }
+  @media (max-width: 480px) {
+    .pedal { width: 100%; }
+    .layers li { grid-template-columns: 1fr; }
+  }
+</style>
+
+<div class="looper">
+  <div class="lab-card display">
+    <div class="status-line">
+      <strong id="status">Ready to record</strong>
+      <span class="lab-muted numbers" id="numbers">–</span>
+    </div>
+    <div class="bar" id="bar" aria-hidden="true"><span id="progress"></span></div>
+    <label id="level-row" hidden><span class="lab-label">Microphone</span> <meter id="level" min="0" max="1" value="0"></meter></label>
+  </div>
+
+  <div class="lab-row controls">
+    <button class="lab-primary pedal" id="pedal">Record</button>
+  </div>
+  <div class="lab-row controls">
+    <button id="play" disabled>Play</button>
+    <button id="undo" disabled>Undo</button>
+    <button id="redo" disabled>Redo</button>
+    <button id="clear" disabled>Clear</button>
+    <button id="half" aria-pressed="false" disabled>Half speed</button>
+    <button id="reverse" aria-pressed="false" disabled>Reverse</button>
+  </div>
+  <p class="message" id="message" role="status"></p>
+
+  <section aria-labelledby="layers-heading">
+    <h2 class="lab-label" id="layers-heading">Layers</h2>
+    <p class="lab-muted" id="no-layers">No layers yet.</p>
+    <ol class="layers" id="layers"></ol>
+  </section>
+
+  <div class="lab-row controls">
+    <label class="check">Loop volume <input type="range" id="volume" min="0" max="1" step="0.05" value="1" aria-label="Loop volume" /></label>
+    <button id="save" disabled>Save as WAV</button>
+    <button id="keep" disabled>Keep as takes</button>
+  </div>
+
+  <div class="lab-card options">
+    <label><span class="lab-label">Tempo (BPM)</span><input type="number" id="bpm" min="40" max="240" step="1" /></label>
+    <label><span class="lab-label">Loop length</span>
+      <select id="bars">
+        <option value="1">1 bar</option><option value="2">2 bars</option><option value="4">4 bars</option><option value="8">8 bars</option>
+        <option value="free">Free length (I end it)</option>
+      </select>
+    </label>
+    <label><span class="lab-label">Beats in a bar</span><input type="number" id="beats" min="2" max="7" step="1" /></label>
+    <label><span class="lab-label">Passes per overdub</span><input type="number" id="passes" min="1" max="8" step="1" /></label>
+    <label class="check"><input type="checkbox" id="countIn" /> Count in one bar</label>
+    <label class="check"><input type="checkbox" id="click" /> Click while looping</label>
+  </div>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const inputs = { bpm: $("bpm"), bars: $("bars"), beats: $("beats"), passes: $("passes"), countIn: $("countIn"), click: $("click") };
+  let recorded = 0;
+  let best = 0;
+  // "on": click every beat; "countIn": only the count-in bar; "off".
+  let clickMode = "off";
+  let busy = false;
+
+  // ---------- settings ----------
+
+  function apply(values) {
+    inputs.bpm.value = values.bpm;
+    inputs.bars.value = String(values.bars);
+    inputs.beats.value = values.beats;
+    inputs.passes.value = values.passes;
+    inputs.countIn.checked = Boolean(values.countIn);
+    inputs.click.checked = Boolean(values.click);
+  }
+  const number = (input, min, max, fallback) => {
+    const value = Math.round(Number(input.value));
+    return Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
+  };
+  const options = () => ({
+    bpm: number(inputs.bpm, 40, 240, 90),
+    bars: inputs.bars.value,
+    beats: number(inputs.beats, 2, 7, 4),
+    passes: number(inputs.passes, 1, 8, 1),
+    countIn: inputs.countIn.checked,
+    click: inputs.click.checked,
+  });
+  const preferences = () => ({ ...options(), best });
+
+  let touched = false;
+  apply(lab.settings.values);
+  lab.load().then((saved) => {
+    if (saved && typeof saved.best === "number") best = Math.max(best, saved.best);
+    // A change made before the saved values arrived wins.
+    if (!lab.settings.preset && saved && !touched) apply({ ...lab.settings.values, ...saved });
+  });
+  for (const input of Object.values(inputs)) input.addEventListener("change", () => {
+    touched = true;
+    // The loop's length and tempo are set by its first layer: changing them starts a new loop next time.
+    lab.save(preferences());
+    render(lab.looper.state);
+  });
+
+  // ---------- the click, on lab.clock, lined up with the loop ----------
+
+  lab.clock.onBeat(({ time, bar, beat }) => {
+    if (clickMode === "on" || (clickMode === "countIn" && bar < 0)) lab.sound.click(time, { accent: beat === 0 });
+  }, { duringCountIn: true });
+
+  /** Start the clock (with a bar of count-in when asked) and resolve to the audio time of bar 1's downbeat. */
+  function startClock(countIn) {
+    return new Promise((resolve) => {
+      let done = false;
+      const stop = lab.clock.onBeat(({ time, bar, beat, bpm }) => {
+        if (done) return;
+        done = true;
+        stop();
+        // Callbacks come a little ahead of time; bar is negative during the count-in.
+        resolve(time + (-bar * lab.clock.meter.beats - beat) * (60 / bpm));
+      }, { duringCountIn: true });
+      lab.clock.start({ countIn: countIn ? 1 : 0 });
+    });
+  }
+
+  function stopClock() {
+    clickMode = "off";
+    if (lab.clock.running) lab.clock.stop();
+  }
+
+  // ---------- the pedal ----------
+
+  async function pedal() {
+    if (busy) return;
+    const state = lab.looper.state;
+    message("");
+    try {
+      busy = true;
+      if (state.status === "waiting") return await lab.looper.undo();
+      if (state.status === "recording" || state.status === "overdubbing") return await lab.looper.finish();
+      if (state.status === "empty") return await recordFirst();
+      if (state.status === "stopped") await play();
+      await lab.looper.record({ passes: options().passes });
+    } catch (error) {
+      message(error.message);
+    } finally {
+      busy = false;
+    }
+  }
+
+  async function recordFirst() {
+    const o = options();
+    lab.clock.bpm = o.bpm;
+    lab.clock.setMeter(o.beats);
+    const bars = o.bars === "free" ? null : Number(o.bars);
+    stopClock();
+    if (o.click || o.countIn) {
+      // The loop starts on bar 1 of the clock, so the click and the loop share one downbeat.
+      clickMode = o.click ? "on" : "countIn";
+      const at = await startClock(o.countIn);
+      await lab.looper.record({ bars, at, bpm: o.bpm, beatsPerBar: o.beats, quantize: "beat" });
+    } else {
+      await lab.looper.record({ bars, bpm: o.bpm, beatsPerBar: o.beats, quantize: "beat" });
+    }
+  }
+
+  async function play() {
+    const state = lab.looper.state;
+    if (state.status === "playing") {
+      await lab.looper.stop();
+      stopClock();
+      return;
+    }
+    lab.clock.bpm = state.bpm ?? options().bpm;
+    if (state.beatsPerBar) lab.clock.setMeter(state.beatsPerBar);
+    if (options().click && state.speed === 1 && !state.reverse) {
+      clickMode = "on";
+      await lab.looper.play({ at: await startClock(false) });
+    } else {
+      await lab.looper.play();
+    }
+  }
+
+  async function press(action) {
+    message("");
+    try {
+      await action();
+    } catch (error) {
+      message(error.message);
+    }
+  }
+
+  $("pedal").addEventListener("click", pedal);
+  $("play").addEventListener("click", () => press(play));
+  $("undo").addEventListener("click", () => press(() => lab.looper.undo()));
+  $("redo").addEventListener("click", () => press(() => lab.looper.redo()));
+  $("clear").addEventListener("click", () => press(async () => { await lab.looper.clear(); stopClock(); }));
+  $("half").addEventListener("click", () => press(async () => {
+    await lab.looper.setSpeed(lab.looper.state.speed === 1 ? 0.5 : 1);
+    syncClick();
+  }));
+  $("reverse").addEventListener("click", () => press(async () => {
+    await lab.looper.setReverse(!lab.looper.state.reverse);
+    syncClick();
+  }));
+  $("volume").addEventListener("input", () => press(() => lab.looper.setVolume(Number($("volume").value))));
+  $("save").addEventListener("click", () => press(async () => {
+    const { saved, name } = await lab.looper.save({ name: `Loop at ${lab.looper.state.bpm ? Math.round(lab.looper.state.bpm) + " BPM" : "free tempo"}`, passes: 4 });
+    message(saved ? `Saved ${name}.` : "Not saved.");
+  }));
+  $("keep").addEventListener("click", () => press(async () => {
+    const { ids } = await lab.looper.keep({ layers: true });
+    message(`Kept the mix and ${ids.length - 1} ${ids.length === 2 ? "layer" : "layers"} as takes, listed under the tool.`);
+  }));
+  // The space bar is the pedal, except while typing in a field.
+  document.addEventListener("keydown", (event) => {
+    if (event.code !== "Space" || event.repeat) return;
+    if (event.target.closest && event.target.closest("input, select, textarea, button")) return;
+    event.preventDefault();
+    pedal();
+  });
+
+  /** The click stays only while the loop plays at its own tempo, forwards. */
+  function syncClick() {
+    const state = lab.looper.state;
+    clickMode = options().click && state.speed === 1 && !state.reverse && lab.clock.running ? "on" : "off";
+  }
+
+  // ---------- the layers ----------
+
+  const rows = new Map();
+
+  function layerRow(layer) {
+    let row = rows.get(layer.id);
+    if (row) return row;
+    const li = document.createElement("li");
+    li.innerHTML = `<strong></strong><canvas width="480" height="72" role="img"></canvas><button class="mute" aria-pressed="false">Mute</button>
+      <div class="layer-tools"><label>Volume <input type="range" min="0" max="1" step="0.05" /></label><button class="delete">Delete</button></div>`;
+    const name = `Layer ${layer.number}`;
+    li.querySelector("strong").textContent = name;
+    li.querySelector("canvas").setAttribute("aria-label", `${name} waveform`);
+    li.querySelector(".mute").setAttribute("aria-label", `Mute ${name}`);
+    li.querySelector("input").setAttribute("aria-label", `${name} volume`);
+    li.querySelector(".delete").setAttribute("aria-label", `Delete ${name}`);
+    li.querySelector(".mute").addEventListener("click", () => press(() => lab.looper.mute(layer.id, !lab.looper.state.layers.find((l) => l.id === layer.id).muted)));
+    li.querySelector("input").addEventListener("input", (event) => press(() => lab.looper.volume(layer.id, Number(event.target.value))));
+    li.querySelector(".delete").addEventListener("click", () => press(() => lab.looper.remove(layer.id)));
+    lab.looper.peaks(layer.id).then((peaks) => draw(li.querySelector("canvas"), peaks), () => {});
+    row = li;
+    rows.set(layer.id, row);
+    return row;
+  }
+
+  function draw(canvas, peaks) {
+    const context = canvas.getContext("2d");
+    const { width, height } = canvas;
+    context.clearRect(0, 0, width, height);
+    context.fillStyle = getComputedStyle(document.body).getPropertyValue("--lab-accent") || "#3b82f6";
+    const step = width / Math.max(1, peaks.length);
+    peaks.forEach((peak, i) => {
+      const h = Math.max(2, peak * height);
+      context.fillRect(i * step, (height - h) / 2, Math.max(1, step - 1), h);
+    });
+  }
+
+  // ---------- the display ----------
+
+  const STATUS = {
+    empty: "Ready to record",
+    waiting: "Get ready…",
+    recording: "Recording the loop",
+    overdubbing: "Overdubbing",
+    playing: "Playing",
+    stopped: "Stopped",
+  };
+
+  function message(text) {
+    $("message").textContent = text;
+  }
+
+  function render(state) {
+    const o = options();
+    const recording = state.status === "recording" || state.status === "overdubbing";
+    $("status").textContent = STATUS[state.status];
+    const free = o.bars === "free" && state.status === "recording";
+    $("pedal").textContent = state.status === "waiting" ? "Cancel"
+      : free ? "Finish loop"
+      : state.status === "recording" ? "Stop early"
+      : state.status === "overdubbing" ? "Finish overdub"
+      : state.status === "empty" ? "Record" : "Overdub";
+    $("pedal").classList.toggle("recording", recording || state.status === "waiting");
+    $("bar").classList.toggle("recording", recording);
+    $("level-row").hidden = !recording;
+    $("level").value = state.level;
+    const has = state.layers.length > 0;
+    $("play").disabled = !has || recording;
+    $("play").textContent = state.status === "playing" ? "Stop" : "Play";
+    $("undo").disabled = !has && state.status !== "waiting" && !recording;
+    $("redo").disabled = !state.redo || recording;
+    $("clear").disabled = state.status === "empty" && !state.redo;
+    for (const id of ["half", "reverse", "save", "keep"]) $(id).disabled = !has || recording;
+    $("half").setAttribute("aria-pressed", String(state.speed === 0.5));
+    $("reverse").setAttribute("aria-pressed", String(state.reverse));
+    $("volume").value = state.volume;
+    if (state.status === "empty" && state.length === 0 && !state.redo) {
+      $("numbers").textContent = o.bars === "free" ? `Free length · ${o.bpm} BPM` : `${o.bars} ${o.bars === "1" ? "bar" : "bars"} of ${o.beats} · ${o.bpm} BPM`;
+    }
+    // Layers, in recording order.
+    const list = $("layers");
+    const ids = new Set(state.layers.map((layer) => layer.id));
+    for (const [id, row] of rows) if (!ids.has(id)) { row.remove(); rows.delete(id); }
+    for (const layer of state.layers) {
+      const row = layerRow(layer);
+      row.classList.toggle("muted", layer.muted);
+      const mute = row.querySelector(".mute");
+      mute.setAttribute("aria-pressed", String(layer.muted));
+      mute.textContent = layer.muted ? "Unmute" : "Mute";
+      const volume = row.querySelector("input");
+      if (document.activeElement !== volume) volume.value = layer.volume;
+      list.appendChild(row);
+    }
+    $("no-layers").hidden = state.layers.length > 0;
+    // Nothing to keep time with: the click stops with the loop.
+    if ((state.status === "stopped" || state.status === "empty") && lab.clock.running && !busy) stopClock();
+  }
+
+  function tick() {
+    const state = lab.looper.state;
+    const recording = state.status === "recording" || state.status === "overdubbing";
+    if (state.length && state.status === "playing" || (recording && state.length)) {
+      const position = lab.looper.position();
+      $("progress").style.width = `${(position / state.length) * 100}%`;
+      const bars = state.bars ? `${state.bars} ${state.bars === 1 ? "bar" : "bars"} · ` : "";
+      $("numbers").textContent = `${bars}${position.toFixed(1)} / ${state.length.toFixed(1)} s · pass ${state.pass + 1}${state.bpm ? ` · ${Math.round(state.bpm * state.speed)} BPM` : ""}`;
+    } else if (state.status === "recording" && state.recording) {
+      $("progress").style.width = "100%";
+      $("numbers").textContent = "Recording…";
+    } else {
+      $("progress").style.width = "0";
+      if (state.length) $("numbers").textContent = `${state.bars ? `${state.bars} ${state.bars === 1 ? "bar" : "bars"} · ` : ""}${state.length.toFixed(1)} s${state.bpm ? ` · ${Math.round(state.bpm)} BPM` : ""}`;
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  // ---------- what happened ----------
+
+  lab.looper.onChange((state) => {
+    render(state);
+    if (state.stopped) message(state.stopped);
+    if (state.finished) {
+      recorded += 1;
+      best = Math.max(best, state.layers.length);
+      lab.save(preferences());
+      lab.announce(`Layer ${state.finished.number} recorded. ${state.layers.length} ${state.layers.length === 1 ? "layer" : "layers"} playing.`);
+      report(state);
+    }
+  });
+
+  function report(state) {
+    const loop = state.bars ? `${state.bars}-bar loop` : `${state.length.toFixed(1)}-second loop`;
+    lab.result({
+      summary: `${state.layers.length} ${state.layers.length === 1 ? "layer" : "layers"} in a ${loop}${state.bpm ? ` at ${Math.round(state.bpm)} BPM` : ""}, ${recorded} recorded`,
+      attempts: recorded,
+      measurements: { "layers": state.layers.length, "loop seconds": Math.round(state.length * 10) / 10, "most layers": best },
+    });
+  }
+
+  render(lab.looper.state);
+</script>

@@ -41,7 +41,7 @@ community publishing. There is no second representation.
   category: "Metronome" | "Play-along" | "Rhythm" | "Ear training"
           | "Technique" | "Sight-reading" | "Theory",
   instructions?: <= 1000 chars,          // how to practice, not how the code works
-  permissions: ("microphone" | "midi" | "video" | "media" | "youtube" | "audio")[],
+  permissions: ("microphone" | "midi" | "video" | "media" | "export" | "record" | "youtube" | "audio")[],
                                          // youtube/audio: older names, still accepted
   settings?: SettingField[],             // what a routine may preset (max 16)
   review?: boolean,                      // can bring back items it reported as missed
@@ -148,10 +148,12 @@ Both directions are discriminated unions in `packages/protocol/src/messages.ts`,
   [tool activity](03-runtime-architecture.md#flow-1-running-a-tool))
 
 Requests a tool may make (`REQUEST_METHODS`): `storage.load`, `storage.save`, `input.start`,
-`input.stop`, `latency.calibrate`, `video.player`, `video.control`, `media.player`, `media.control`, and
-the older `youtube.player`, `audio.player`, `audio.control`. Nothing else exists. The video and media
-methods need the matching permission; their state comes back as `input` events of kind `video` or
-`media`.
+`input.stop`, `latency.calibrate`, `video.player`, `video.control`, `media.player`, `media.control`,
+`file.export`, `takes`, and the older `youtube.player`, `audio.player`, `audio.control`. Nothing else
+exists. The video, media, export and takes methods need the matching permission (`takes` needs
+`"record"`); player and recorder state comes back as `input` events of kind `video`, `media` or
+`takes`. Starting a take also needs a press inside the tool (transient user activation with focus in
+its frame), and only one recording runs at a time, at least a second apart.
 
 Host-side guards in `SandboxController`:
 

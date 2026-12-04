@@ -1,0 +1,509 @@
+import {
+  TAKES_IDLE,
+  TAKES_LIMITS,
+  nextTakeName,
+  takeExtension,
+  takesRoom,
+  type TakeSummary,
+  type TakesRequest,
+  type TakesState,
+} from "@practice-lab/protocol";
+import { summarizeTake, type StoredTake, type TakeStore } from "../services/tool-takes";
+
+/**
+ * lab.takes on the app's side. The app opens the microphone, records with MediaRecorder, keeps
+ * the take on this device and plays it back in its own audio element. The tool only starts and
+ * stops things and hears the state (TakesState); the audio never reaches the sandbox.
+ */
+
+/** The reference recording (lab.media's player), when the tool has one open. */
+export interface TakeReference {
+  /** Start playing at wall-clock `at`; from `time`, or else its loop start (or where it is). Null when nothing is open. */
+  start(at: number, time?: number, rate?: number): { time: number; rate: number } | null;
+  stop(): void;
+}
+
+/** Browser pieces, injected so the recorder can be tested without a microphone. */
+export interface TakeEnv {
+  now(): number;
+  getUserMedia(): Promise<MediaStream>;
+  createRecorder(stream: MediaStream): MediaRecorderLike;
+  createAudio(): AudioLike;
+  objectUrl(blob: Blob): string;
+  revokeUrl(url: string): void;
+  peaks(blob: Blob): Promise<number[]>;
+  /** This device's microphone latency in ms. */
+  latencyMs(): number;
+  setTimeout(fn: () => void, ms: number): number;
+  clearTimeout(id: number): void;
+  setInterval(fn: () => void, ms: number): number;
+  clearInterval(id: number): void;
+}
+
+export interface MediaRecorderLike {
+  mimeType: string;
+  state: string;
+  ondataavailable: ((event: { data: Blob }) => void) | null;
+  onstop: (() => void) | null;
+  start(timeslice?: number): void;
+  stop(): void;
+}
+
+export interface AudioLike {
+  src: string;
+  currentTime: number;
+  volume: number;
+  paused: boolean;
+  onended: (() => void) | null;
+  play(): Promise<void>;
+  pause(): void;
+}
+
+export interface TakeHostOptions {
+  /** The tool's storage key: takes are its own by this. */
+  owner: string;
+  toolTitle: string;
+  store: TakeStore;
+  env: TakeEnv;
+  /** Ask the musician (the app's own dialog). */
+  confirm(prompt: { title: string; body: string; action: string; tone: "primary" | "danger" }): Promise<boolean>;
+  download(name: string, blob: Blob): void;
+  reference?: TakeReference;
+  onChange?(): void;
+  /** Send the state to the tool. */
+  onState?(state: TakesState): void;
+}
+
+/** Minimum time between two recordings starting, and after the microphone was refused. */
+const START_GAP_MS = 1_000;
+const REFUSED_PAUSE_MS = 10_000;
+/** A Cancel on "Save …?" or "Delete …?" stops a tool asking again for this long (doubling, up to a minute). */
+const ASK_COOLDOWN_MS = 2_000;
+
+interface Recording {
+  id: string;
+  name: string;
+  stream: MediaStream;
+  recorder: MediaRecorderLike;
+  chunks: Blob[];
+  bytes: number;
+  recordedFrom: number;
+  startAt: number;
+  maxSeconds: number;
+  startBar: number | null;
+  bpm: number | null;
+  reference: { time: number; rate: number } | null;
+  done: Promise<TakeSummary | null>;
+  finish: (summary: TakeSummary | null) => void;
+  reason?: string;
+}
+
+interface Playing {
+  take: StoredTake;
+  audio: AudioLike;
+  url: string;
+  startAt: number;
+  timer: number | null;
+  reference: boolean;
+}
+
+const newTakeId = () => `take-${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
+
+export class TakeHost {
+  readonly #o: TakeHostOptions;
+  #recording: Recording | null = null;
+  #playing: Playing | null = null;
+  #ticker: number | null = null;
+  #count = 0;
+  #lastStart = -Infinity;
+  #refusedAt = -Infinity;
+  #asking = false;
+  #declinedAt = -Infinity;
+  #declines = 0;
+  #disposed = false;
+  #state: TakesState = TAKES_IDLE;
+
+  constructor(options: TakeHostOptions) {
+    this.#o = options;
+    void this.#refreshCount();
+  }
+
+  get state(): TakesState {
+    return this.#state;
+  }
+
+  get community() {
+    return this.#o.owner.startsWith("community:");
+  }
+
+  /** Handle a validated request from the tool. `activated`: the musician pressed something just now. */
+  async handle(request: TakesRequest, activated: boolean): Promise<unknown> {
+    switch (request.action) {
+      case "record": {
+        if (!activated) throw new Error("Start a take from a button the musician presses.");
+        const { id, startAt } = await this.record(request);
+        return { id, startAt };
+      }
+      case "stop":
+        return this.stop();
+      case "play":
+        await this.play(await this.#visible(request.id), request);
+        return null;
+      case "list":
+        return this.list(request.all === true);
+      case "get": {
+        const take = await this.#visible(request.id);
+        return { ...summarizeTake(take, this.#o.owner), data: take.data ?? null };
+      }
+      case "peaks":
+        return [...(await this.#visible(request.id)).peaks];
+      case "rename":
+        await this.#update(await this.#own(request.id), { name: request.name });
+        return null;
+      case "note":
+        await this.#update(await this.#own(request.id), { note: request.note });
+        return null;
+      case "data":
+        await this.#update(await this.#own(request.id), { data: request.data ?? null });
+        return null;
+      case "remove": {
+        const take = await this.#own(request.id);
+        const ok = await this.#ask({ title: `Delete “${take.name}”?`, body: `“${this.#o.toolTitle}” wants to delete this take from your device. This can't be undone.`, action: "Delete", tone: "danger" });
+        if (ok) await this.remove(take.id);
+        return ok;
+      }
+      case "save": {
+        const take = await this.#visible(request.id);
+        const name = this.fileName(take);
+        const ok = await this.#ask({ title: `Save ${name}?`, body: `“${this.#o.toolTitle}” wants to save your take (${Math.round(take.bytes / 1_000) || 1} KB) to your device.`, action: "Save", tone: "primary" });
+        if (ok) this.#o.download(name, take.blob);
+        return { saved: ok, name };
+      }
+    }
+  }
+
+  // ---------- recording ----------
+
+  async record(options: { startAt?: number; name?: string; startBar?: number; bpm?: number; maxSeconds?: number; withReference?: boolean }) {
+    const { env } = this.#o;
+    if (this.#recording) throw new Error("Already recording a take. Stop it first.");
+    const now = env.now();
+    if (now - this.#lastStart < START_GAP_MS) throw new Error("Wait a moment before starting another take.");
+    if (now - this.#refusedAt < REFUSED_PAUSE_MS) throw new Error("The microphone was refused. Allow it in the browser, then try again.");
+    const startAt = options.startAt ?? now;
+    if (startAt < now - 1_000 || startAt > now + TAKES_LIMITS.maxLeadMs) throw new Error(`A take must begin within ${TAKES_LIMITS.maxLeadMs / 1000} seconds.`);
+    const all = await this.#o.store.all();
+    const room = takesRoom(all);
+    if (!room.ok) throw new Error(room.error);
+    this.#lastStart = now;
+    this.#stopPlaying();
+
+    let stream: MediaStream;
+    try {
+      stream = await env.getUserMedia();
+    } catch (error) {
+      this.#refusedAt = env.now();
+      throw new Error(`Couldn't open the microphone: ${error instanceof Error ? error.message : "refused"}.`);
+    }
+    if (this.#disposed) {
+      for (const track of stream.getTracks()) track.stop();
+      throw new Error("The tool was closed.");
+    }
+    const recorder = env.createRecorder(stream);
+    let finish: (summary: TakeSummary | null) => void = () => {};
+    const done = new Promise<TakeSummary | null>((resolve) => { finish = resolve; });
+    const recording: Recording = {
+      id: newTakeId(),
+      name: options.name ?? nextTakeName(all.filter((take) => take.owner === this.#o.owner)),
+      stream, recorder, chunks: [], bytes: 0,
+      recordedFrom: env.now(),
+      startAt: Math.max(startAt, env.now()),
+      maxSeconds: Math.min(TAKES_LIMITS.maxSeconds, options.maxSeconds ?? TAKES_LIMITS.defaultSeconds),
+      startBar: options.startBar ?? null,
+      bpm: options.bpm ?? null,
+      reference: null,
+      done, finish,
+    };
+    // The take begins at the time asked for; recording starts now, so a count-in is in the audio and skipped on replay.
+    recording.startAt = startAt < recording.recordedFrom ? recording.recordedFrom : startAt;
+    recorder.ondataavailable = (event) => {
+      if (!event.data.size) return;
+      recording.chunks.push(event.data);
+      recording.bytes += event.data.size;
+      if (recording.bytes >= TAKES_LIMITS.maxBytes) void this.stop("The take got too large and stopped.");
+    };
+    recorder.onstop = () => void this.#save(recording);
+    recorder.start(1_000);
+    this.#recording = recording;
+    if (options.withReference && this.#o.reference) recording.reference = this.#o.reference.start(recording.startAt);
+    this.#tick();
+    return { id: recording.id, startAt: recording.startAt };
+  }
+
+  /** Stop recording (resolves to the new take) or playing. */
+  async stop(reason?: string): Promise<TakeSummary | null> {
+    const recording = this.#recording;
+    if (recording) {
+      if (reason) recording.reason = reason;
+      if (recording.recorder.state !== "inactive") recording.recorder.stop();
+      if (recording.reference) this.#o.reference?.stop();
+      return recording.done;
+    }
+    this.#stopPlaying();
+    this.#emit();
+    return null;
+  }
+
+  async #save(recording: Recording) {
+    const { env } = this.#o;
+    for (const track of recording.stream.getTracks()) track.stop();
+    const stoppedAt = env.now();
+    this.#recording = null;
+    const duration = Math.max(0, Math.min(recording.maxSeconds, (stoppedAt - recording.startAt) / 1000));
+    if (!recording.chunks.length || duration < 0.2) {
+      recording.finish(null);
+      this.#emit({ stopped: recording.reason ?? "The take was too short to keep." });
+      return;
+    }
+    const mime = recording.recorder.mimeType || recording.chunks[0]?.type || "audio/webm";
+    const blob = new Blob(recording.chunks, { type: mime });
+    const offset = Math.max(0, (recording.startAt - recording.recordedFrom) / 1000 + env.latencyMs() / 1000);
+    let peaks: number[] = [];
+    try {
+      peaks = await env.peaks(blob);
+    } catch {
+      peaks = [];
+    }
+    const take: StoredTake = {
+      id: recording.id, owner: this.#o.owner, tool: this.#o.toolTitle, name: recording.name, note: "",
+      createdAt: Date.now(), duration, startBar: recording.startBar, bpm: recording.bpm,
+      rate: recording.reference?.rate ?? 1, refStart: recording.reference?.time ?? null,
+      offset, mime, bytes: blob.size, blob, peaks: trimPeaks(peaks, offset, duration), data: null,
+    };
+    try {
+      await this.#o.store.put(take);
+    } catch {
+      recording.finish(null);
+      this.#emit({ stopped: "This browser couldn't keep the take (storage is full or blocked)." });
+      return;
+    }
+    await this.#refreshCount();
+    const summary = summarizeTake(take, this.#o.owner);
+    recording.finish(summary);
+    this.#emit({ finished: summary, ...(recording.reason ? { stopped: recording.reason } : {}) });
+    this.#o.onChange?.();
+  }
+
+  // ---------- playing ----------
+
+  async play(take: StoredTake, options: { from?: number; startAt?: number; withReference?: boolean; volume?: number } = {}) {
+    const { env } = this.#o;
+    if (this.#recording) throw new Error("Stop recording before playing a take.");
+    this.#stopPlaying();
+    const from = Math.min(options.from ?? 0, take.duration);
+    const now = env.now();
+    const startAt = Math.min(now + TAKES_LIMITS.maxLeadMs, Math.max(now, options.startAt ?? now));
+    const audio = env.createAudio();
+    const url = env.objectUrl(take.blob);
+    audio.src = url;
+    audio.volume = options.volume ?? 1;
+    const playing: Playing = { take, audio, url, startAt, timer: null, reference: false };
+    this.#playing = playing;
+    audio.onended = () => { if (this.#playing === playing) { this.#stopPlaying(); this.#emit(); } };
+    if (options.withReference && take.refStart !== null && this.#o.reference) {
+      playing.reference = this.#o.reference.start(startAt, take.refStart + from * take.rate, take.rate) !== null;
+    }
+    const begin = () => {
+      if (this.#playing !== playing) return;
+      playing.timer = null;
+      audio.currentTime = take.offset + from + Math.max(0, (env.now() - startAt) / 1000);
+      audio.play().catch(() => { if (this.#playing === playing) { this.#stopPlaying(); this.#emit({ stopped: "The browser wouldn't play the take." }); } });
+    };
+    const wait = startAt - now;
+    if (wait > 5) playing.timer = env.setTimeout(begin, wait);
+    else begin();
+    this.#tick();
+  }
+
+  #stopPlaying() {
+    const playing = this.#playing;
+    if (!playing) return;
+    this.#playing = null;
+    if (playing.timer !== null) this.#o.env.clearTimeout(playing.timer);
+    playing.audio.pause();
+    playing.audio.onended = null;
+    this.#o.env.revokeUrl(playing.url);
+    if (playing.reference) this.#o.reference?.stop();
+  }
+
+  // ---------- the list ----------
+
+  /** This tool's takes, or every take on the device (community tools only ever see their own). */
+  async list(all = false): Promise<TakeSummary[]> {
+    const takes = await this.#o.store.all();
+    return takes.filter((take) => take.owner === this.#o.owner || (all && !this.community)).map((take) => summarizeTake(take, this.#o.owner));
+  }
+
+  async remove(id: string) {
+    if (this.#playing?.take.id === id) this.#stopPlaying();
+    await this.#o.store.delete(id);
+    await this.#refreshCount();
+    this.#emit();
+    this.#o.onChange?.();
+  }
+
+  async rename(id: string, name: string) {
+    await this.#update(await this.#own(id), { name: name.trim().slice(0, 60) || "Take" });
+  }
+
+  /** Download a take: the musician pressed Save in the app's own list, so no question. */
+  async download(id: string) {
+    const take = await this.#own(id);
+    this.#o.download(this.fileName(take), take.blob);
+  }
+
+  async playFromApp(id: string) {
+    await this.play(await this.#own(id));
+  }
+
+  fileName(take: Pick<StoredTake, "name" | "mime">) {
+    const base = take.name.replace(/[<>:"/\\|?*\u0000-\u001f]+/g, "-").replace(/^[.\s-]+/, "").trim().slice(0, 60) || "Take";
+    return `${base}.${takeExtension(take.mime)}`;
+  }
+
+  dispose() {
+    this.#disposed = true;
+    // A take in progress is kept: it's the musician's playing.
+    if (this.#recording?.recorder.state === "recording") this.#recording.recorder.stop();
+    if (this.#recording?.reference) this.#o.reference?.stop();
+    this.#stopPlaying();
+    if (this.#ticker !== null) this.#o.env.clearInterval(this.#ticker);
+    this.#ticker = null;
+  }
+
+  // ---------- internals ----------
+
+  async #visible(id: string) {
+    const take = await this.#o.store.get(id);
+    if (!take || (take.owner !== this.#o.owner && this.community)) throw new Error("There's no take with that id.");
+    return take;
+  }
+
+  async #own(id: string) {
+    const take = await this.#o.store.get(id);
+    if (!take || take.owner !== this.#o.owner) throw new Error("There's no take of this tool with that id.");
+    return take;
+  }
+
+  async #update(take: StoredTake, change: Partial<Pick<StoredTake, "name" | "note" | "data">>) {
+    await this.#o.store.put({ ...take, ...change });
+    this.#o.onChange?.();
+  }
+
+  /** One question at a time, and a pause after each Cancel so a tool can't nag. */
+  async #ask(prompt: { title: string; body: string; action: string; tone: "primary" | "danger" }) {
+    if (this.#asking) throw new Error("Already asking the musician. Wait for an answer.");
+    const wait = Math.min(60_000, ASK_COOLDOWN_MS * 2 ** Math.max(0, this.#declines - 1));
+    if (this.#o.env.now() - this.#declinedAt < wait) return false;
+    this.#asking = true;
+    try {
+      const ok = await this.#o.confirm(prompt);
+      if (this.#disposed) return false;
+      if (ok) this.#declines = 0;
+      else {
+        this.#declines += 1;
+        this.#declinedAt = this.#o.env.now();
+      }
+      return ok;
+    } finally {
+      this.#asking = false;
+    }
+  }
+
+  async #refreshCount() {
+    try {
+      this.#count = (await this.#o.store.all()).filter((take) => take.owner === this.#o.owner).length;
+    } catch {
+      this.#count = 0;
+    }
+    this.#emit();
+  }
+
+  #tick() {
+    this.#emit();
+    if (this.#ticker !== null) return;
+    this.#ticker = this.#o.env.setInterval(() => {
+      if (!this.#recording && !this.#playing) {
+        if (this.#ticker !== null) this.#o.env.clearInterval(this.#ticker);
+        this.#ticker = null;
+        return;
+      }
+      const recording = this.#recording;
+      if (recording && (this.#o.env.now() - recording.startAt) / 1000 >= recording.maxSeconds) void this.stop("The take reached its time limit and stopped.");
+      this.#emit();
+    }, 100);
+  }
+
+  #emit(extra: Pick<TakesState, "finished" | "stopped"> = {}) {
+    if (this.#disposed && !extra.finished) return;
+    const now = this.#o.env.now();
+    const recording = this.#recording;
+    const playing = this.#playing;
+    const clamp = (time: number) => Math.round(Math.max(-60, Math.min(86_400, time)) * 1000) / 1000;
+    let state: TakesState;
+    if (recording) {
+      state = { status: now < recording.startAt ? "waiting" : "recording", take: recording.id, time: clamp((now - recording.startAt) / 1000), count: this.#count };
+    } else if (playing) {
+      const time = playing.audio.paused && now < playing.startAt ? 0 : playing.audio.currentTime - playing.take.offset;
+      state = { status: "playing", take: playing.take.id, time: clamp(Math.max(0, time)), count: this.#count };
+    } else {
+      state = { status: "idle", take: null, time: 0, count: this.#count };
+    }
+    this.#state = state;
+    this.#o.onState?.({ ...state, ...extra });
+    this.#o.onChange?.();
+  }
+}
+
+/** The peaks of the take's music only: skip the count-in at the start. */
+export function trimPeaks(peaks: readonly number[], offset: number, duration: number): number[] {
+  if (!peaks.length) return [];
+  const total = offset + duration;
+  const from = total > 0 ? Math.floor((offset / total) * peaks.length) : 0;
+  const music = peaks.slice(from);
+  if (music.length <= TAKES_LIMITS.peaks) return music.map((p) => Math.round(Math.min(1, Math.max(0, p)) * 1000) / 1000);
+  const out: number[] = [];
+  const size = music.length / TAKES_LIMITS.peaks;
+  for (let i = 0; i < TAKES_LIMITS.peaks; i++) {
+    let peak = 0;
+    for (let j = Math.floor(i * size); j < Math.floor((i + 1) * size); j++) peak = Math.max(peak, music[j] ?? 0);
+    out.push(Math.round(Math.min(1, peak) * 1000) / 1000);
+  }
+  return out;
+}
+
+/** The real browser: the microphone without voice processing, MediaRecorder, an audio element. */
+export function browserTakeEnv(latencyMs: () => number, waveform: (channels: Float32Array[], buckets: number) => number[]): TakeEnv {
+  return {
+    now: () => performance.timeOrigin + performance.now(),
+    getUserMedia: () => navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }),
+    createRecorder(stream) {
+      const types = ["audio/webm;codecs=opus", "audio/mp4", "audio/webm"];
+      const mimeType = types.find((type) => typeof MediaRecorder.isTypeSupported === "function" && MediaRecorder.isTypeSupported(type));
+      return new MediaRecorder(stream, mimeType ? { mimeType } : undefined) as unknown as MediaRecorderLike;
+    },
+    createAudio: () => new Audio() as unknown as AudioLike,
+    objectUrl: (blob) => URL.createObjectURL(blob),
+    revokeUrl: (url) => URL.revokeObjectURL(url),
+    async peaks(blob) {
+      const context = new OfflineAudioContext(1, 1, 44_100);
+      const buffer = await context.decodeAudioData(await blob.arrayBuffer());
+      return waveform(Array.from({ length: buffer.numberOfChannels }, (_, i) => buffer.getChannelData(i)), TAKES_LIMITS.peaks * 4);
+    },
+    latencyMs,
+    setTimeout: (fn, ms) => window.setTimeout(fn, ms),
+    clearTimeout: (id) => window.clearTimeout(id),
+    setInterval: (fn, ms) => window.setInterval(fn, ms),
+    clearInterval: (id) => window.clearInterval(id),
+  };
+}

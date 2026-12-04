@@ -1,0 +1,105 @@
+import { describe, expect, it } from "vitest";
+import { LOOPER_EMPTY, type InputEvent, type LooperState } from "@practice-lab/protocol";
+import { createLooper } from "./looper";
+
+function setup(options: { allowed?: boolean; downbeat?: number | null; answer?: (params: { action: string }) => unknown } = {}) {
+  const requests: [string, { action: string } & Record<string, unknown>][] = [];
+  const clicks: [number, boolean][] = [];
+  let listener: (event: InputEvent) => void = () => {};
+  let wall = 1_010_000;
+  const looper = createLooper(options.allowed ?? true, async (method, params) => {
+    requests.push([method, params as { action: string }]);
+    return options.answer?.(params as { action: string }) ?? null;
+  }, (l) => { listener = l; }, {
+    now: () => 10,
+    // Audio time t is heard at wall-clock 1_000_000 + t * 1000 ms.
+    toWall: (time) => 1_000_000 + time * 1000,
+    fromWall: (ms) => (ms - 1_000_000) / 1000,
+    wallNow: () => wall,
+    bpm: () => 120,
+    beatsPerBar: () => 4,
+    nextDownbeat: () => (options.downbeat === undefined ? 12 : options.downbeat),
+    click: (time, accent) => clicks.push([time, accent]),
+  });
+  const emit = (state: Partial<LooperState>) => listener({ kind: "looper", state: { ...LOOPER_EMPTY, ...state } });
+  return { looper, requests, clicks, emit, setWall: (ms: number) => { wall = ms; } };
+}
+
+describe("lab.looper", () => {
+  it("needs the record permission", async () => {
+    const { looper } = setup({ allowed: false });
+    await expect(looper.record()).rejects.toThrow(/"record"/);
+    expect(() => looper.onChange(() => {})).toThrow(/"record"/);
+  });
+
+  it("sets the first layer's loop in bars at the clock's tempo, starting on the next downbeat", async () => {
+    const { looper, requests } = setup({ answer: () => ({ id: "layer-abcd1234", startAt: 1_012_000 }) });
+    const started = await looper.record({ bars: 2, at: "bar" });
+    expect(started).toEqual({ id: "layer-abcd1234", at: 12 });
+    expect(requests[0]![0]).toBe("looper");
+    expect(requests[0]![1]).toMatchObject({ action: "record", bars: 2, bpm: 120, beatsPerBar: 4, startAt: 1_012_000 });
+  });
+
+  it("counts in when asked, and leaves loop settings out of overdubs", async () => {
+    const { looper, requests, clicks, emit } = setup({ answer: () => ({ id: "layer-abcd1234", startAt: 1_012_100 }) });
+    await looper.record({ countIn: 4 });
+    expect(clicks.map(([, accent]) => accent)).toEqual([true, false, false, false]);
+    expect((requests[0]![1].startAt as number)).toBeCloseTo(1_012_100);
+    expect(requests[0]![1]).toMatchObject({ bars: null });
+    emit({ status: "playing", length: 4, start: 1_008_000, layers: [{ id: "layer-abcd1234", number: 1, muted: false, volume: 1, peak: 0.5 }] });
+    await looper.record({ at: "loop", passes: 2 });
+    // The loop started at 1_008_000 and is 4 s long: the next start is at 1_012_000 (audio time 12).
+    expect(requests[1]![1]).toEqual({ action: "record", startAt: 1_012_000, passes: 2 });
+  });
+
+  it("checks options before asking the app", async () => {
+    const { looper, requests } = setup();
+    await expect(looper.volume("layer-abcd1234", 3)).rejects.toThrow(RangeError);
+    await expect(looper.record({ passes: 20 })).rejects.toThrow(/passes/);
+    await expect(looper.mute({} as { id: string })).rejects.toThrow(TypeError);
+    expect(requests).toHaveLength(0);
+  });
+
+  it("sends pedal presses as requests", async () => {
+    const { looper, requests } = setup();
+    await looper.mute("layer-abcd1234");
+    await looper.mute({ id: "layer-abcd1234" }, false);
+    await looper.undo();
+    await looper.redo();
+    await looper.setSpeed(0.5);
+    await looper.setReverse(true);
+    await looper.clear();
+    expect(requests.map(([, params]) => params)).toEqual([
+      { action: "layer", id: "layer-abcd1234", muted: true },
+      { action: "layer", id: "layer-abcd1234", muted: false },
+      { action: "undo" }, { action: "redo" },
+      { action: "playback", speed: 0.5 }, { action: "playback", reverse: true },
+      { action: "clear" },
+    ]);
+  });
+
+  it("follows the app's state, and knows where the loop is", () => {
+    const { looper, emit, setWall } = setup();
+    const seen: string[] = [];
+    looper.onChange((state) => seen.push(state.status));
+    emit({ status: "playing", length: 4, start: 1_008_000 });
+    expect(seen).toEqual(["playing"]);
+    expect(looper.position()).toBeCloseTo(2);
+    setWall(1_013_000);
+    expect(looper.position()).toBeCloseTo(1);
+    expect(looper.nextLoopStart()).toBeCloseTo(12);
+    emit({ status: "playing", length: 4, start: 1_008_000, speed: 0.5, reverse: true });
+    // Half speed: 5 s after the start is 2.5 s of loop, reversed from the end.
+    expect(looper.position()).toBeCloseTo(1.5);
+    emit({ status: "stopped", length: 4 });
+    expect(looper.position()).toBe(0);
+    expect(looper.nextLoopStart()).toBeNull();
+  });
+
+  it("asks for a layer's waveform once", async () => {
+    const { looper, requests } = setup({ answer: () => [0.1, 0.2] });
+    expect(await looper.peaks("layer-abcd1234")).toEqual([0.1, 0.2]);
+    expect(await looper.peaks("layer-abcd1234")).toEqual([0.1, 0.2]);
+    expect(requests).toHaveLength(1);
+  });
+});
