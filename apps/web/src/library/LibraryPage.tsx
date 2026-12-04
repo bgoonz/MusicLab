@@ -60,7 +60,10 @@ export function LibraryPage() {
     void tools.list().then(setMine);
     // Signed in: tools still on this device from guest use can be moved into the account.
     if (!user.isGuest) {
-      void Promise.all([device.tools.list(), device.lessons.list(), device.routines.list()]).then(([t, l, r]) => setDeviceCount(t.length + l.length + r.length));
+      let active = true;
+      void Promise.all([device.tools.list(), device.lessons.list(), device.routines.list(), device.videos.list()])
+        .then((lists) => { if (active) setDeviceCount(lists.reduce((count, list) => count + list.length, 0)); });
+      return () => { active = false; };
     }
     else setDeviceCount(0);
   }, [tools, user.isGuest, device]);
@@ -81,6 +84,10 @@ export function LibraryPage() {
       await moveRecords(device.sessions, services.sessions, (s) => ({ ...s, drills: s.drills.map((d) => ({ ...d, source: follow(d.source) })) }));
       await moveRecords(device.calendar, services.calendar);
       await moveRecords(device.excerpts, services.excerpts);
+      for (const video of await device.videos.list()) {
+        if (!(await services.videos.get(video.id))) await services.videos.save(video);
+        await device.videos.remove(video.id);
+      }
       localStorage.removeItem(key);
       setDeviceCount(0);
       setMine(await tools.list());
@@ -262,7 +269,7 @@ export function LibraryPage() {
       {deviceCount > 0 && (
         <div className={c("banner row")} data-testid="move-banner">
           <span>
-            {deviceCount === 1 ? "1 item is" : `${deviceCount} tools, lessons and routines are`} saved only on this device from before you signed in.
+            {deviceCount === 1 ? "1 item is" : `${deviceCount} items are`} saved only on this device from before you signed in.
           </span>
           <button type="button" className={c("primary")} disabled={moving !== null && !moving.startsWith("Couldn't")} onClick={() => void moveToAccount()}>
             Move to my account

@@ -7,6 +7,7 @@ import { applyDigest, newPlanItemId, type LessonRecord, type PlanItem } from "..
 import { routineFromLesson } from "../services/routines";
 import { formatLessonDate } from "./LessonsPage";
 import { Notes } from "./Notes";
+import { LessonVideos } from "./LessonVideos";
 import { CleanupStatus, useLessonCleanup } from "./useCleanup";
 import { usePageMeta } from "../app/page-meta";
 import { AiUsage } from "../app/free-ai";
@@ -38,10 +39,16 @@ function blankItem(): PlanItem {
 
 /** One lesson: notes, the practice plan (with tools for its items) and the original transcript. */
 export function LessonPage() {
+  const { lessonId } = useParams();
+  const { user } = useServices();
+  if (!lessonId) return null;
+  return <LessonDetail key={`${user.id}:${lessonId}`} lessonId={lessonId} />;
+}
+
+function LessonDetail({ lessonId }: { lessonId: string }) {
   const { confirm, dialog } = useConfirm();
   const aiOff = useAiOff();
   usePageMeta("Lesson | Practice Lab", "Your lesson notes and practice plan.", { index: false });
-  const { lessonId } = useParams();
   const { lessons, tools, routines, user } = useServices();
   const navigate = useNavigate();
   const cleanup = useLessonCleanup();
@@ -57,7 +64,6 @@ export function LessonPage() {
   const pending = useRef(0);
 
   useEffect(() => {
-    if (!lessonId) return;
     // A different lesson or account: forget the old one, and ignore a slow answer for it.
     let live = true;
     setLesson(undefined);
@@ -85,9 +91,9 @@ export function LessonPage() {
     setLesson((current) => (current ? change(current) : current)); // show it right away
     pending.current += 1;
     const run = queue.current.then(async () => {
-      const base = saved.current;
-      if (!base) return null;
       try {
+        const base = saved.current;
+        if (!base) return null;
         const next = await lessons.save(change(base));
         saved.current = next;
         return next;
@@ -308,6 +314,9 @@ export function LessonPage() {
           <p className={c("muted")}>No notes yet.</p>
         )}
       </section>
+
+      {!editing && <LessonVideos attached={lesson.videos ?? []} onChange={async (change) =>
+        Boolean(await persist((current) => ({ ...current, videos: change(current.videos ?? []) })))} />}
 
       {lesson.transcript && lesson.transcript !== lesson.notes && (
         <details className={c("lesson-section transcript")}>

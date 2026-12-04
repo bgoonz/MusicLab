@@ -16,6 +16,7 @@ import {
 import type { AppUser } from "./auth";
 import type { CalendarWeek } from "./calendar";
 import type { ExcerptRecord } from "./excerpts";
+import type { SavedVideo } from "./youtube-library";
 import type { RoutineRecord, SessionRecord } from "./routines";
 import type { Profile, ProfileRepository } from "./profiles";
 import { sortLessons, type LessonRecord, type LessonRepository } from "./lessons";
@@ -290,6 +291,7 @@ export function createAccountStorage(db: Firestore) {
         sessions: new FirestoreRecords<SessionRecord>(db, uid, "sessions"),
         calendar: new FirestoreRecords<CalendarWeek>(db, uid, "calendar"),
         excerpts: new FirestoreRecords<ExcerptRecord>(db, uid, "excerpts"),
+        videos: new FirestoreRecords<SavedVideo>(db, uid, "videos"),
         settings: new FirestoreSettingsRepository(db, uid),
       };
     },

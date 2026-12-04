@@ -1,0 +1,17 @@
+.video-library { max-width: 880px; }
+.video-library h1 { margin-bottom: 6px; }
+.video-card { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.video-card h2, .saved-videos h2 { margin: 0; font-size: 18px; }
+.video-form, .saved-videos, .video-list { display: grid; gap: 12px; }
+.video-list { margin: 0; padding: 0; list-style: none; }
+.video-fields { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 12px; }
+.video-form label, .category-filter { display: grid; gap: 4px; font-size: 13px; font-weight: 500; }
+.video-form input, .category-filter select { width: 100%; min-width: 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: inherit; font: inherit; font-size: 16px; }
+.category-filter { min-width: 0; max-width: 100%; }
+.video-title { min-width: 0; overflow-wrap: anywhere; }
+.video-title a { font-weight: 600; }
+.video-title p { margin: 2px 0 0; }
+
+@media (max-width: 560px) {
+  .video-fields { grid-template-columns: minmax(0, 1fr); }
+}

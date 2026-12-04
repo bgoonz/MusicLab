@@ -8,6 +8,7 @@ import type { RecordRepository } from "./records";
 import type { RoutineRecord, SessionRecord } from "./routines";
 import { newToolId, type ToolRecord, type ToolRepository, type ToolVersionRecord } from "./tools";
 import type { SettingsRepository } from "./user-settings";
+import { isLessonVideo, isSavedVideo, LESSON_VIDEO_MAX, type SavedVideo } from "./youtube-library";
 
 /**
  * Your data in one file, and bulk changes: export everything, import an export (tools are added as
@@ -24,6 +25,7 @@ export interface DataStores {
   settings: SettingsRepository;
   calendar?: RecordRepository<CalendarWeek>;
   excerpts?: RecordRepository<ExcerptRecord>;
+  videos?: RecordRepository<SavedVideo>;
 }
 
 export const EXPORT_FORMAT = "practice-lab-export";
@@ -41,12 +43,14 @@ export interface DataExport {
   calendar?: CalendarWeek[];
   /** Imported passages of music (older exports don't have them). */
   excerpts?: ExcerptRecord[];
+  /** Saved YouTube videos (older exports don't have them). */
+  videos?: SavedVideo[];
   settings: UserSettings | null;
 }
 
 export async function exportAll(stores: DataStores): Promise<DataExport> {
   const records = await stores.tools.list();
-  const [tools, progress, lessons, routines, sessions, calendar, excerpts, settings] = await Promise.all([
+  const [tools, progress, lessons, routines, sessions, calendar, excerpts, videos, settings] = await Promise.all([
     Promise.all(records.map(async (record) => ({ record, versions: await stores.tools.versions(record.id) }))),
     stores.progress.list(),
     stores.lessons.list(),
@@ -54,9 +58,10 @@ export async function exportAll(stores: DataStores): Promise<DataExport> {
     stores.sessions.list(),
     stores.calendar?.list() ?? Promise.resolve([]),
     stores.excerpts?.list() ?? Promise.resolve([]),
+    stores.videos?.list() ?? Promise.resolve([]),
     stores.settings.load(),
   ]);
-  return { format: EXPORT_FORMAT, version: 1, exportedAt: new Date().toISOString(), tools, progress, lessons, routines, sessions, calendar, excerpts, settings };
+  return { format: EXPORT_FORMAT, version: 1, exportedAt: new Date().toISOString(), tools, progress, lessons, routines, sessions, calendar, excerpts, videos, settings };
 }
 
 export function downloadExport(data: DataExport) {
@@ -75,13 +80,14 @@ export interface ImportCounts {
   routines: number;
   sessions: number;
   weeks: number;
+  videos: number;
   skipped: number;
 }
 
 /** The most an account restore accepts, so a damaged or hostile file can't stall the browser. */
 export const RESTORE_LIMITS = {
   textChars: 60 * 1024 * 1024,
-  tools: 1_000, versionsPerTool: 300, lessons: 3_000, routines: 2_000, sessions: 50_000, weeks: 1_000, excerpts: 1_000, progress: 2_000,
+  tools: 1_000, versionsPerTool: 300, lessons: 3_000, routines: 2_000, sessions: 50_000, weeks: 1_000, excerpts: 1_000, videos: 10_000, progress: 2_000,
 };
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -112,7 +118,9 @@ function validateExport(data: DataExport) {
     if (JSON.stringify((entry as { data?: unknown }).data ?? null).length > LIMITS.stateBytes) fail("a tool's saved progress is too large");
   }
   for (const lesson of list(data.lessons, "lessons", RESTORE_LIMITS.lessons)) {
-    if (!isObject(lesson) || !isId(lesson.id) || !Array.isArray(lesson.plan)) fail("a lesson is incomplete");
+    if (!isObject(lesson) || !isId(lesson.id) || !Array.isArray(lesson.plan)) return fail("a lesson is incomplete");
+    const videos = list(lesson.videos === undefined ? [] : lesson.videos, "videos on a lesson", LESSON_VIDEO_MAX);
+    if (!videos.every(isLessonVideo) || new Set(videos.map((video) => video.videoId)).size !== videos.length) fail("a lesson has invalid video links");
   }
   for (const routine of list(data.routines, "routines", RESTORE_LIMITS.routines)) {
     if (!isObject(routine) || !isId(routine.id) || !Array.isArray(routine.drills) || !routine.drills.every((d) => isObject(d) && isObject(d.source))) fail("a routine is incomplete");
@@ -126,6 +134,7 @@ function validateExport(data: DataExport) {
   for (const excerpt of list(data.excerpts ?? [], "score excerpts", RESTORE_LIMITS.excerpts)) {
     if (!isObject(excerpt) || !isId(excerpt.id)) fail("a score excerpt has no id");
   }
+  if (!list(data.videos ?? [], "saved videos", RESTORE_LIMITS.videos).every(isSavedVideo)) fail("a saved video is incomplete");
 }
 
 export function parseExport(text: string): DataExport {
@@ -148,6 +157,7 @@ export function parseExport(text: string): DataExport {
     sessions: data.sessions ?? [],
     calendar: Array.isArray(data.calendar) ? data.calendar : [],
     excerpts: Array.isArray(data.excerpts) ? data.excerpts : [],
+    videos: data.videos ?? [],
     settings: data.settings ? parseUserSettings(data.settings) : null,
   };
   validateExport(parsed);
@@ -155,7 +165,7 @@ export function parseExport(text: string): DataExport {
 }
 
 export async function importAll(stores: DataStores, data: DataExport, onProgress?: (message: string) => void): Promise<ImportCounts> {
-  const counts: ImportCounts = { tools: 0, lessons: 0, routines: 0, sessions: 0, weeks: 0, skipped: 0 };
+  const counts: ImportCounts = { tools: 0, lessons: 0, routines: 0, sessions: 0, weeks: 0, videos: 0, skipped: 0 };
   const renamed = new Map<string, string>();
 
   for (const [index, { record, versions }] of data.tools.entries()) {
@@ -184,7 +194,8 @@ export async function importAll(stores: DataStores, data: DataExport, onProgress
   const follow = (toolId: string | null) => (toolId && renamed.has(toolId) ? renamed.get(toolId)! : toolId);
   for (const lesson of data.lessons) {
     if (await stores.lessons.get(lesson.id)) { counts.skipped += 1; continue; }
-    await stores.lessons.save({ ...lesson, plan: lesson.plan.map((item) => ({ ...item, toolId: follow(item.toolId) })) });
+    const videos = lesson.videos?.map(({ videoId, title }) => ({ videoId, title }));
+    await stores.lessons.save({ ...lesson, plan: lesson.plan.map((item) => ({ ...item, toolId: follow(item.toolId) })), ...(videos && { videos }) });
     counts.lessons += 1;
   }
   for (const routine of data.routines) {
@@ -209,6 +220,13 @@ export async function importAll(stores: DataStores, data: DataExport, onProgress
     if (await stores.excerpts.get(excerpt.id)) { counts.skipped += 1; continue; }
     await stores.excerpts.save(excerpt);
   }
+  if (stores.videos) {
+    for (const { id, ownerId, videoId, title, category, updatedAt } of data.videos ?? []) {
+      if (await stores.videos.get(id)) { counts.skipped += 1; continue; }
+      await stores.videos.save({ id, ownerId, videoId, title, category, updatedAt });
+      counts.videos += 1;
+    }
+  }
   return counts;
 }
 
@@ -219,6 +237,11 @@ export async function deleteAllTools(stores: Pick<DataStores, "tools" | "progres
 
 export async function deleteAllLessons(stores: Pick<DataStores, "lessons">) {
   for (const lesson of await stores.lessons.list()) await stores.lessons.remove(lesson.id);
+}
+
+export async function deleteAllVideos({ videos }: Pick<DataStores, "videos">) {
+  if (!videos) return;
+  for (const video of await videos.list()) await videos.remove(video.id);
 }
 
 export async function deleteAllRoutines(stores: Pick<DataStores, "routines" | "sessions" | "calendar">) {
@@ -233,12 +256,15 @@ export async function deleteEverything(stores: DataStores, community?: { reposit
   await deleteAllTools(stores);
   await deleteAllLessons(stores);
   await deleteAllRoutines(stores);
+  await deleteAllVideos(stores);
   for (const excerpt of (await stores.excerpts?.list()) ?? []) await stores.excerpts!.remove(excerpt.id);
   await stores.settings.clear();
 }
 
 /** How much there is, for confirmation messages. */
 export async function countAll(stores: DataStores) {
-  const [tools, lessons, routines, sessions] = await Promise.all([stores.tools.list(), stores.lessons.list(), stores.routines.list(), stores.sessions.list()]);
-  return { tools: tools.length, lessons: lessons.length, routines: routines.length, sessions: sessions.length };
+  const [tools, lessons, routines, sessions, videos] = await Promise.all([
+    stores.tools.list(), stores.lessons.list(), stores.routines.list(), stores.sessions.list(), stores.videos?.list(),
+  ]);
+  return { tools: tools.length, lessons: lessons.length, routines: routines.length, sessions: sessions.length, videos: videos?.length ?? 0 };
 }

@@ -10,6 +10,7 @@ import { starterRoutine, type RoutineRecord, type SessionRecord } from "./routin
 import { IndexedDbToolRepository } from "./tools";
 import type { SettingsRepository } from "./user-settings";
 import type { UserSettings } from "@practice-lab/protocol";
+import { savedVideoId, type SavedVideo } from "./youtube-library";
 
 class MemoryProgress implements ProgressRepository {
   data = new Map<string, unknown>();
@@ -37,6 +38,7 @@ const stores = (owner: string) => {
     sessions: new IndexedDbRecords<SessionRecord>(owner, "sessions", `data-sessions-${n}`),
     settings: new MemorySettings(),
     calendar: new IndexedDbRecords<CalendarWeek>(owner, "calendar", `data-calendar-${n}`),
+    videos: new IndexedDbRecords<SavedVideo>(owner, "videos", `data-videos-${n}`),
   };
 };
 const tool = (id: string, body: string) => parseToolFile(`<script type="application/lab-manifest">{"id":"${id}","version":1,"sdkVersion":"0","title":"Drill","category":"Rhythm"}</script><p>${body}</p>`);
@@ -71,6 +73,24 @@ describe("export and import", () => {
     expect(() => parseExport("{}")).toThrow(/isn't a Practice Lab export/);
   });
 
+  it("exports, restores and deletes saved videos and lesson attachments", async () => {
+    const reference = { videoId: "M7lc1UVf-VE", title: "Guitar lesson" };
+    const id = savedVideoId(reference.videoId);
+    await source.videos.save({ ...reference, id, category: "Guitar", ownerId: "a", updatedAt: 0 });
+    const [lesson] = await source.lessons.list();
+    await source.lessons.save({ ...lesson!, videos: [reference] });
+
+    const data = parseExport(JSON.stringify(await exportAll(source)));
+    const target = stores("b");
+    expect(await importAll(target, data)).toMatchObject({ videos: 1 });
+    expect(await target.videos.get(id)).toMatchObject({ ...reference, category: "Guitar", ownerId: "b" });
+    expect((await target.lessons.get(lesson!.id))?.videos).toEqual([reference]);
+    expect(await importAll(target, data)).toMatchObject({ videos: 0 });
+    await deleteEverything(target);
+    expect(await target.videos.list()).toEqual([]);
+    expect(await target.lessons.list()).toEqual([]);
+  });
+
   it("refuses a damaged or oversized export whole, before writing anything", async () => {
     const good = JSON.parse(JSON.stringify(await exportAll(source))) as Record<string, unknown[]>;
     const damaged = { ...good, routines: [{ id: "r1", drills: [{ minutes: 5 }] }] };
@@ -79,6 +99,8 @@ describe("export and import", () => {
     expect(() => parseExport(JSON.stringify(huge))).toThrow(/more lessons than a restore accepts/);
     const badTool = { ...good, tools: [{ record: { id: "t" }, versions: [{ tool: { html: "x".repeat(300_000), manifest: {} } }] }] };
     expect(() => parseExport(JSON.stringify(badTool))).toThrow(/larger than a tool may be/);
+    const badVideo = { ...good, lessons: [{ id: "l1", plan: [], videos: [{ videoId: "https://example.com", title: "Video" }] }] };
+    expect(() => parseExport(JSON.stringify(badVideo))).toThrow(/invalid video links/);
   });
 
   it("deletes everything", async () => {

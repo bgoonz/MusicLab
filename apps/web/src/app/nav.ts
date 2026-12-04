@@ -16,6 +16,7 @@ export const MORE_NAV: readonly NavItem[] = [
   { to: "/templates", label: "Templates", icon: "templates" },
   { to: "/calendar", label: "Calendar", icon: "calendar" },
   { to: "/lessons", label: "Lessons", icon: "lessons" },
+  { to: "/videos", label: "YouTube library", icon: "video" },
   { to: "/live", label: "Live lessons", icon: "live" },
   { to: "/audio", label: "Your audio", icon: "audio" },
   { to: "/discover", label: "Discover", icon: "discover" },

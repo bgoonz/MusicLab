@@ -225,6 +225,7 @@ const TIPS: [pattern: string, tip: PageTip][] = [
     ],
     pairs: [
       { to: "/calendar", label: "Calendar", why: "plan the routine on your week" },
+      { to: "/videos", label: "YouTube library", why: "save videos to attach to this lesson" },
     ],
   }],
   ["/lessons", {
@@ -238,6 +239,15 @@ const TIPS: [pattern: string, tip: PageTip][] = [
     pairs: [
       { to: "/live", label: "Live lessons", why: "video lessons with a transcript and recording", account: true },
       { to: "/calendar", label: "Calendar", why: "practice each lesson's plan" },
+    ],
+  }],
+  ["/videos", {
+    id: "youtube-library",
+    title: "YouTube library",
+    body: "Save a YouTube link with a title and an optional category.",
+    steps: [{ text: "In a lesson, choose Add a saved video under YouTube videos." }],
+    pairs: [
+      { to: "/lessons", label: "Lessons", why: "attach saved videos to your notes" },
     ],
   }],
   ["/live/:roomId", {
@@ -451,6 +461,7 @@ export const SIDEBAR: { main: readonly { to: string; label: string }[]; more: re
     { to: "/templates", label: "Templates" },
     { to: "/calendar", label: "Calendar" },
     { to: "/lessons", label: "Lessons" },
+    { to: "/videos", label: "YouTube library" },
     { to: "/live", label: "Live lessons" },
     { to: "/audio", label: "Your audio" },
     { to: "/discover", label: "Discover" },

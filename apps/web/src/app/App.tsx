@@ -35,6 +35,7 @@ const RoutinePage = lazyRoute(() => import("../practice/RoutinePage").then((m) =
 const PlayRoutinePage = lazyRoute(() => import("../practice/PlayRoutinePage").then((m) => m.PlayRoutinePage));
 const SharedRoutinePage = lazyRoute(() => import("../practice/SharedRoutinePage").then((m) => m.SharedRoutinePage));
 const LessonsPage = lazyRoute(() => import("../lessons/LessonsPage").then((m) => m.LessonsPage));
+const YouTubeLibraryPage = lazyRoute(() => import("../library/YouTubeLibraryPage").then((m) => m.YouTubeLibraryPage));
 const NewLessonPage = lazyRoute(() => import("../lessons/NewLessonPage").then((m) => m.NewLessonPage));
 const LessonPage = lazyRoute(() => import("../lessons/LessonPage").then((m) => m.LessonPage));
 const LivePage = lazyRoute(() => import("../live/LivePage").then((m) => m.LivePage));
@@ -66,6 +67,7 @@ const LAZY_PAGES: [string, LazyRoute][] = [
   ["/routines/:routineId/play", PlayRoutinePage],
   ["/shared/:shareId", SharedRoutinePage],
   ["/lessons", LessonsPage],
+  ["/videos", YouTubeLibraryPage],
   ["/lessons/new", NewLessonPage],
   ["/lessons/:lessonId", LessonPage],
   ["/live", LivePage],
@@ -198,6 +200,7 @@ export function App({ platform }: { platform: Platform }) {
                 <Route path="/routines/:routineId/play" element={<PlayRoutinePage />} />
                 <Route path="/shared/:shareId" element={<DatabaseRoute><SharedRoutinePage /></DatabaseRoute>} />
                 <Route path="/lessons" element={<LessonsPage />} />
+                <Route path="/videos" element={<YouTubeLibraryPage />} />
                 <Route path="/lessons/new" element={<NewLessonPage />} />
                 <Route path="/lessons/:lessonId" element={<LessonPage />} />
                 <Route path="/live" element={<DatabaseRoute><LivePage /></DatabaseRoute>} />

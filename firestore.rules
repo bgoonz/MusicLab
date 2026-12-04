@@ -135,7 +135,25 @@ service cloud.firestore {
         && request.resource.data.transcript is string
         && request.resource.data.transcript.size() <= 120000
         && request.resource.data.plan is list
-        && request.resource.data.plan.size() <= 20;
+        && request.resource.data.plan.size() <= 20
+        && request.resource.data.get('videos', []) is list
+        && request.resource.data.get('videos', []).size() <= 50;
+    }
+
+    // Personal YouTube library entries.
+    match /users/{uid}/videos/{id} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['id', 'ownerId', 'videoId', 'title', 'category', 'updatedAt'])
+        && request.resource.data.id == id
+        && request.resource.data.ownerId == uid
+        && request.resource.data.videoId is string
+        && request.resource.data.videoId.matches('^[A-Za-z0-9_-]{11}$')
+        && id == 'youtube-' + request.resource.data.videoId
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 120
+        && request.resource.data.category is string && request.resource.data.category.size() <= 60
+        && request.resource.data.updatedAt is int;
     }
 
     // Live lessons (prototype): a one-to-one call between a host and one guest. Anyone signed in

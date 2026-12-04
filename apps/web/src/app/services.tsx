@@ -11,6 +11,7 @@ import { IndexedDbRecords, type RecordRepository } from "../services/records";
 import type { RoutineRecord, SessionRecord } from "../services/routines";
 import type { CalendarWeek } from "../services/calendar";
 import type { ExcerptRecord } from "../services/excerpts";
+import type { SavedVideo } from "../services/youtube-library";
 import { LocalSettingsRepository, type SettingsRepository } from "../services/user-settings";
 import { LocalProgressRepository, type ProgressRepository } from "../services/progress";
 import { BrowserSecretStore, type SecretStore } from "../services/secrets";
@@ -34,6 +35,7 @@ export interface Services {
   calendar: RecordRepository<CalendarWeek>;
   /** Passages of music the musician imported (MusicXML), for tools that use them. */
   excerpts: RecordRepository<ExcerptRecord>;
+  videos: RecordRepository<SavedVideo>;
   settings: SettingsRepository;
   /** Published tools and ratings, shared with everyone (or on this device without accounts). */
   community: CommunityRepository;
@@ -54,6 +56,7 @@ export interface Services {
     sessions: RecordRepository<SessionRecord>;
     calendar: RecordRepository<CalendarWeek>;
     excerpts: RecordRepository<ExcerptRecord>;
+    videos: RecordRepository<SavedVideo>;
     settings: SettingsRepository;
   };
 }
@@ -154,6 +157,7 @@ export function ServicesProvider({ platform, children }: { platform: Platform; c
       sessions: new IndexedDbRecords<SessionRecord>(guest.id, "sessions") as RecordRepository<SessionRecord>,
       calendar: new IndexedDbRecords<CalendarWeek>(guest.id, "calendar") as RecordRepository<CalendarWeek>,
       excerpts: new IndexedDbRecords<ExcerptRecord>(guest.id, "excerpts") as RecordRepository<ExcerptRecord>,
+      videos: new IndexedDbRecords<SavedVideo>(guest.id, "videos"),
       settings: new LocalSettingsRepository() as SettingsRepository,
     };
   }, []);

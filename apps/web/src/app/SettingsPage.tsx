@@ -2,7 +2,7 @@ import { DEFAULT_PLANNER_MODEL, EFFORTS, PREFERRED_SOUNDS, THEME_MODES, type Use
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { usePageMeta } from "./page-meta";
-import { countAll, deleteAllLessons, deleteAllRoutines, deleteAllTools, deleteEverything, downloadExport, exportAll, importAll, parseExport } from "../services/data";
+import { countAll, deleteAllLessons, deleteAllRoutines, deleteAllTools, deleteAllVideos, deleteEverything, downloadExport, exportAll, importAll, parseExport } from "../services/data";
 import { useAi, useFreeOffer, useModels } from "./ai";
 import { AiUsage } from "./free-ai";
 import { BillingPanel, requestCreditRefund } from "./Credits";
@@ -41,7 +41,7 @@ export function SettingsPage() {
   const { confirm, dialog } = useConfirm();
   usePageMeta(T.meta.title, T.meta.description, { index: false });
 
-  const stores = { tools: services.tools, progress: services.progress, lessons: services.lessons, routines: services.routines, sessions: services.sessions, settings: services.settings, calendar: services.calendar, excerpts: services.excerpts };
+  const stores = services;
   const set = <K extends keyof UserSettings>(key: K) => (value: UserSettings[K]) => update({ [key]: value } as Partial<UserSettings>);
 
   async function run(message: string, task: () => Promise<string>) {
@@ -104,6 +104,7 @@ export function SettingsPage() {
       await deleteAllTools(device);
       await deleteAllLessons(device);
       await deleteAllRoutines(device);
+      await deleteAllVideos(device);
       return T.data.cleared;
     });
   }
