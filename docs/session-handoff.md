@@ -79,6 +79,7 @@ _Last updated: 4 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- **Bryan / Mac, desktop app (interface input)**, branch `claude/interface-input` in `.claude/worktrees/take-recording-d2fb0f`: the looper records the chosen input channel of an audio interface (with a level meter), and takes get an input and channel picker. Touches `apps/web/src/sandbox/looper.ts`, `takes.ts`, `TakesPanel.tsx`, `protocol/src/looper.ts`, `sdk/src/looper.ts`, `templates/looper.html`. The person asked to deploy the site and sandbox.
 - Bryan / Mac, desktop app (live lessons in Safari and Firefox): branch `claude/live-lessons-browsers` in `.claude/worktrees/live-lessons-fix-5dcfd8`; the two-browser live test in Firefox and WebKit, fixes in `apps/web/src/live/`, `playwright.live.config.ts`, `tests/live/`.
 - Bryan / Mac, desktop app (small tasks): falling notes onto `<lab-fretboard>` strings
   (`packages/sdk/src/ui`); the TURN relay only for an active lesson (`apps/worker/src` TURN files).
