@@ -2,8 +2,8 @@
 
 Proposals for how musicians plan practice and see progress in the app: routines, the calendar and
 planner, recaps, streaks, statistics and reminders. Shipped so far: routines with preset settings and
-time targets, recaps, `lab.review` of misses, the calendar (week, month and agenda views, rest days),
-and the AI planner. Repertoire pages were built and then removed (1 December).
+time targets, recaps, `lab.review` of misses with Leitner boxes and due dates (3 December, deployed in
+`7196b9b`), the calendar (week, month and agenda views, rest days), and the AI planner. Repertoire pages were built and then removed (1 December).
 
 Sources: [platform ideas](../ideation/ideas.md) (P), [roadmap](../roadmap.md) (R),
 [Apple design report](../ideation/reports/Apple%20intuitive%20design%20principles.md) (A),

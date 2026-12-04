@@ -3,7 +3,8 @@
 Proposals for running the service: the owner's admin page, product analytics, outside services,
 deploys and costs. Shipped so far: `/admin` with inventory counts, daily usage counters, a read-only
 user browser, moderation (warnings, bans, unpublish), an announcement banner, feature flags, the
-free-AI budget line, model comparisons, deployment health, and the Services list.
+free-AI budget line, model comparisons, deployment health, the Services list, and a staff-only Page help
+usage table (deployed in `a2f6250`; unverified in a browser).
 
 Sources: [admin and settings](../ideation/admin-and-settings.md) (AS), [roadmap](../roadmap.md) (R),
 [session handoff](../session-handoff.md) (H), [competition and monetization](../plans/competition-and-monetization.md) (M).
@@ -29,7 +30,9 @@ question to the feedback flow. Never record prompts, lesson text or keys in anal
 
 ## Operations (H)
 
-- **OpenRouter safeguards:** auto top-up, a spending limit on the key, and raising the Worker key's
-  $35 a month limit, which would block paid AI.
+- **OpenRouter safeguards:** confirm auto top-up is on and create the management key. (Paid AI moved to
+  its own key on 2 December, so the free key's monthly limit no longer blocks it; renew the paid key
+  before 31 May 2027.)
 - **Benchmark the new models** with `npm run bench` (spends money; ask first).
-- **Delete the leftover "… 2.tsx" and "… 3.css" copies** and temporary scripts from the UI redesign.
+- **Leftover "… 2.tsx" and "… 3.css" copies** and temporary scripts from the UI redesign: **removed from the
+  repository** in `7f6ab35` (3 December).

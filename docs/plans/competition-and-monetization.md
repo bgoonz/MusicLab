@@ -4,6 +4,11 @@ Research and a proposed plan for earning money from Practice Lab, as of 1 Decemb
 
 This document extends [phase 17 (billing groundwork)](../roadmap.md#phase-17--billing-groundwork) and [phase 19 (generation credits and payments)](../roadmap.md#phase-19--generation-credits-and-payments). The ledger, reservation, and Stripe webhook rules described there still apply.
 
+> **Status, 4 December 2026:** this is the proposal as written. Credit packs (rollout step 2) have been
+> live since 2 December, with changes decided since ([credits](../features/credits.md)). The phase 14
+> sharing, recaps and completion codes that step 4 waits on are built. Pro and Teacher plans aren't.
+> Current status is in the [billing proposals](../proposals/billing-and-plans.md).
+
 ## Summary
 
 - **No competitor generates new interactive practice tools.** Every product we found ships a fixed catalog of exercises, works on audio the musician supplies, or produces text such as notes and plans. Practice Lab is the only one that turns a lesson or an idea into a working tool, then runs it with microphone and MIDI input inside routines, recaps, and a calendar.

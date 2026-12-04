@@ -3,7 +3,9 @@
 Proposals for showing and entering music, and for bringing in music from outside. Today the SDK
 renders ABC notation (`lab.notation`, `<lab-staff>`), has an interactive `<lab-score>` (playhead,
 measure selection, notes coloured by timing result, measure anchors), shows shapes on `<lab-fretboard>`
-and `<lab-keyboard>`, and gives tools one part of an imported MusicXML file as `lab.excerpt`.
+and `<lab-keyboard>`, and gives tools one part of an imported MusicXML file as `lab.excerpt`. Since
+3 December it also has staff note entry, open-position tab and a falling-note view (below), and spells
+staff and score notes against the key signature (`d2f25d2`, deployed in `a2f6250`).
 
 Sources: [practice tools survey](../ideation/reports/Music%20practice%20tools%20survey.md) (S),
 [SDK expansion](../ideation/sdk-expansion.md) (X), [custom tool ideas](../ideation/custom-tool-ideas.md) (C).
@@ -21,7 +23,7 @@ Noteflight all let the musician write an answer. The staff and score components 
   keys for accidentals and durations, a chord mode, a key-signature mode, and a rhythm-only mode on
   one line. Value as note names and durations (the same format `<lab-staff>` takes). Fires `change`.
   Must work by keyboard and screen reader (announce "E4, quarter note").
-- **Built 3 December, not deployed:** `<lab-staff-input>` with tap and keyboard entry, lengths and
+- **Shipped 3 December** (`baa4687`, deployed in `81e8de8`; VoiceOver and touch on a real phone unverified): `<lab-staff-input>` with tap and keyboard entry, lengths and
   dots, rests, bar lines, accidentals drawn against the key, chords, a `rhythm` mode, and spoken
   changes. `<lab-staff notes>` takes lengths (`E4:2`) too. Still open: a key-signature mode.
 - **Unlocks:** staff construction (the community starters already planned), melodic and rhythmic
@@ -37,7 +39,7 @@ Songsterr, Guitar Pro, Soundslice, Yousician, Rocksmith+, Fender Play and Simply
   `lab.voicings.guitar` shapes or from string and fret pairs, bends, slides and hammer-ons as symbols,
   and the same playhead and colouring as `<lab-score>`. abcjs already draws tab for some instruments;
   check whether it is enough before writing a renderer.
-- **Built 3 December, not deployed:** abcjs's tab was enough for open-position tab, so `tab="guitar"`
+- **Shipped 3 December** (`11f5552`, deployed in `81e8de8`): abcjs's tab was enough for open-position tab, so `tab="guitar"`
   | `"bass"` with `tuning` and `capo` on `<lab-staff>` and `<lab-score>`, and `tab` in
   `lab.notation.staff`. In `<lab-score>` the fret numbers take the marks, playhead and `hide` of their
   notes. **Still open:** choosing the string and fret (abcjs always takes the highest string that
@@ -49,7 +51,7 @@ Songsterr, Guitar Pro, Soundslice, Yousician, Rocksmith+, Fender Play and Simply
 
 - **Proposal:** `<lab-note-highway>` bound to the clock and a list of expected notes, drawing notes
   falling onto `<lab-keyboard>` (or along fretboard strings), coloured by `lab.score.match` results.
-- **Built 3 December, not deployed:** `<lab-note-highway for="keys">` falls onto a `<lab-keyboard>`
+- **Shipped 3 December** (`98d5630`, deployed in `f63e6ab`): `<lab-note-highway for="keys">` falls onto a `<lab-keyboard>`
   (measuring its keys, so it follows the octave window on a phone), timed on `lab.clock.inputTime()`,
   coloured by `mark(result)`. **Still open:** falling along fretboard strings.
 - **Layer:** SDK/UI only.
@@ -68,15 +70,15 @@ Guitar Pro files; MuseScore and Hookpad play every part.
 ### 5. Score display options (5 surveyed tools)
 
 - **Hide the bar being played:** Read Ahead hides the current bar so the reader looks ahead.
-  `<lab-score hide="current" | "played">`. **Built 3 December, not deployed.**
+  `<lab-score hide="current" | "played">`. **Shipped 3 December** (`1df7710`, deployed in `81e8de8`).
 - **Finger numbers and hands:** Flowkey and Synthesia show fingering and mute one hand.
   Fingerings from MusicXML into `lab.excerpt.notes[].finger`; per-hand parts from proposal 4.
 - **One-line view:** MuseScore's horizontal scroll for small screens. `<lab-score layout="line">`.
-  **Built 3 December, not deployed** (scrolls with the playhead; scores with several voices keep
+  **Shipped 3 December** (`1df7710`, deployed in `81e8de8`; scrolls with the playhead; scores with several voices keep
   their lines).
 - **Irrational meters** such as 4/5 (PolyNome): the clock and notation take whole-number denominators
   of 2. Low demand; keep open.
-- **Alto and tenor clefs:** **shipped 3 December**: tenor, percussion and `treble-8` (guitar)
+- **Alto and tenor clefs:** **shipped 3 December** (deployed in `7b035f1`): tenor, percussion and `treble-8` (guitar)
   in `lab.notation`, `<lab-staff>` and `<lab-score>`.
 - **Layer:** SDK/UI.
 

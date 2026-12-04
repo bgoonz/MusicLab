@@ -8,7 +8,7 @@ The [exposure plan](../plans/exposure-plan.md) covers the next 90 days of distri
 
 - Keep **Practice Lab Music** consistent in public titles, share data, structured data and profiles. The homepage already uses that name, and individual practice pages carry the brand in the title. The pre-rendered Templates page is in the sitemap. [Google Search Central — Site names](https://developers.google.com/search/docs/appearance/site-names)
 - With owner approval, resubmit the sitemap in Search Console and Bing Webmaster Tools. Inspect the homepage, silent-bar metronome, gap-click guide and next campaign page. Review impressions, clicks and queries by page every week while the baseline develops. Compare branded and non-branded traffic. [Search Console — URL Inspection](https://support.google.com/webmasters/answer/9012289) · [Search Console — Performance report](https://support.google.com/webmasters/answer/7576553)
-- Add `www.practicelabmusic.com` in Firebase Hosting as a redirect to the canonical host, then add the required DNS record at the registrar. Pre-render profile and post pages when those public community routes are ready. [Community proposal](community-and-social.md)
+- **Done 3 December:** `www.practicelabmusic.com` redirects to the canonical host through its own small Cloudflare Worker ([details](../../infra/www-redirect/README.md)); checked again on 4 December. Pre-render profile and post pages when those public community routes are ready. [Community proposal](community-and-social.md)
 
 ## Content and links
 

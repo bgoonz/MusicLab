@@ -64,7 +64,6 @@ _Last updated: 3 December 2026._
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
 - Bryan / Mac, T3 Codex coordinator (4 December): triage and delegation; owns this handoff. Delegated isolated worktrees: planning-status reconciliation (Claude), mobile-performance follow-through (Codex), completion-code wording (Cursor). No pushes or deploys.
-- Bryan / Mac, T3 delegate (Claude, 4 December): planning status reconciliation on `t3/reconcile-planning-status`: `roadmap.md`, `plans/autonomous-tasks.md`, `plans/pending-work-branches.md`, `plans/page-help-chat.md`, `proposals/*`. Not `plans/mobile-performance.md`.
 
 
 ## Open tasks
@@ -176,6 +175,21 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 4 December 2026 · Bryan / Mac, T3 delegate (Claude: planning status reconciliation)
+
+- Docs only, on `t3/reconcile-planning-status`. [Autonomous tasks](plans/autonomous-tasks.md#where-each-task-stands)
+  now separates implemented, merged, deployed (first release containing each, by git ancestry and this log)
+  and unverified, and lists what's still open after the 33 tasks. Brought the roadmap, proposals (including the
+  survey gap table), pending-work notes, page help plan and a status note on the monetization plan up to date.
+- Read-only checks on 4 December: live `/deploy-meta.json` reads `f82dc53`; the CSP report-only header is
+  sent; `www` returns 301; three template practice pages return 200. `git ls-remote` shows GitHub's `main` at
+  `83ead6a`. Sandbox and Worker versions, live Firestore rules and D1 were not checked.
+- For this file's owner, not changed here: **Current state** says GitHub is at `cc7ec96` (it's `83ead6a`), and
+  open task 12 says the Firestore and font follow-up (`a38dfcc`) hasn't shipped (it's in `a2f6250` and later).
+  The security audit's 3 December status notes still say "not deployed" (outside this scope).
+- Changed-file links and anchors checked; app tests not run. Nothing pushed or deployed.
+  `plans/mobile-performance.md` untouched.
 
 ### 3 December 2026 · Bryan / Mac, Codex desktop (issue #12 release)
 

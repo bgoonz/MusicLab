@@ -2,14 +2,22 @@
 
 _Written 3 December 2026; the five decisions below were accepted the same day._
 
-**Status (3 December 2026):** steps 1–4 are built on branch `page-help`, behind the `help` feature flag
-(off). Not deployed. The admin page's Page help counter and the `data-help-private` markers are built
-(task 33), and the privacy policy sentence is drafted as `PAGE_HELP_PRIVACY_DRAFT` in
-`apps/web/src/legal/messages.ts`, **waiting for the person's approval** (it isn't in the policy yet). Still
-to do: step 5 (try with staff accounts on the live site, measure the cost per question, set the "few
-credits" wording, put the approved privacy sentence in the policy), and part E (Show me already works for
-`[[show:N]]` in answers; it hasn't been tried against real answers). The 10-credit hold is
-`HELP_HOLD_USD = "0.0715"` because credits are 140 per dollar of model cost.
+**Status (checked 4 December 2026):**
+
+- **Implemented and merged:** steps 1–4 (`59bda80`, merged in `4a45e06`); the admin page's Page help
+  counter and the `data-help-private` markers (`50ee760`, merged in `83ead6a`).
+- **Deployed, switched off:** steps 1–4 went out in `4a45e06`, the counter and markers in `a2f6250`
+  ([handoff log](../session-handoff.md#log)). The feature is behind the `help` feature flag, off by
+  default.
+- **Waiting for the person:** the privacy policy sentence, drafted as `PAGE_HELP_PRIVACY_DRAFT` in
+  `apps/web/src/legal/messages.ts`; it isn't in the policy yet.
+- **Still to do:** step 5 (try with staff accounts on the live site, measure the cost per question, set the
+  "few credits" wording, put the approved privacy sentence in the policy), then step 6 (switch the flag
+  on). Part E's Show me works for `[[show:N]]` in answers.
+- **Unverified:** no real answer has been seen, Show me hasn't been tried against real answers, and the
+  admin table hasn't been seen in a browser.
+
+The 10-credit hold is `HELP_HOLD_USD = "0.0715"` because credits are 140 per dollar of model cost.
 
 Every page's **?** in the top-right corner gets a chat. A musician types a question ("how do I put this
 routine on Thursday?", "why is the tuner not hearing me?") and gets an answer about **this page, as it looks

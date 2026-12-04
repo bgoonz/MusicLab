@@ -4,7 +4,9 @@
 > ("Merge branch 'land-put-together'"), so the branches and the landing steps are only a record now.
 > Still current: the [numbered decisions](#decisions-answered-1-december), which other docs cite, with
 > later changes noted in the table, and the [setup by hand](#setup-these-need-by-hand), with what's done
-> marked. Where things stand now is in the [session handoff](../session-handoff.md).
+> marked. The "Still open", "Blocked on", "Deploy" and "Not attempted" notes under each branch are as of
+> 1 December, and many have since been done. Where things stand now is in the
+> [roadmap](../roadmap.md) and the [session handoff](../session-handoff.md).
 
 **Read this first when picking the roadmap back up.** On 1 December 2026 every unfinished item in the [roadmap](../roadmap.md) was attempted, one branch per phase (plus the live-lessons prototype and two backlog items). A second pass the same day built every follow-up that didn't need a product decision. **`put-together` merges all of it into one branch.** Nothing is merged into `main`. This page covers:
 
@@ -224,14 +226,14 @@ Answered by Bryan on 1 December and built on `decisions-1-dec` (now in `put-toge
 
 ### Setup these need (by hand)
 
-Status as of 3 December, from the session handoff. Ask the person before marking any of the unknowns done.
+Status as of 4 December, from the session handoff. Ask the person before marking any of the unknowns done.
 
 - **Open. TURN key (18):** Cloudflare dashboard → Realtime → TURN → Create key. Then `npx wrangler@4 secret put TURN_KEY_ID` and `npx wrangler@4 secret put TURN_KEY_API_TOKEN` in `apps/worker`.
 - **Not recorded whether it's set. Completion codes (8):** `npx wrangler@4 secret put PRACTICE_CODE_SECRET` with a long random string (`openssl rand -base64 32`).
 - **Open. Transcript expiry (9):** turn on Firestore TTL. The handoff's open task 2 has the current command, which also covers `signals`:
   `gcloud firestore fields ttls update expiresAt --collection-group=liveLessons --enable-ttl --project=practice-lab-dev-9d0aa3`
   `gcloud firestore fields ttls update expiresAt --collection-group=transcript --enable-ttl --project=practice-lab-dev-9d0aa3`
-- **Done** (migrations applied through 0010). **D1 migration 0006 (13):** `npx wrangler@4 d1 migrations apply practice-lab-free --remote`.
+- **Done** (migrations applied through `0011`). **D1 migration 0006 (13):** `npx wrangler@4 d1 migrations apply practice-lab-free --remote`.
 - **Done 2 December** (Stripe Tax with a New Jersey registration, App Check on, `BILLING_LIVE` on). **Before `BILLING_LIVE` (15):** turn on Stripe Tax and add registrations; set up App Check ([credits.md](../features/credits.md)) and switch `APP_CHECK` on.
 - **Not set:** `MODERATION_MODEL` is commented out in `apps/worker/wrangler.toml`, so the default (the assists model on low effort) is used. **Moderation model (7):** pick the cheapest suitable model on OpenRouter's price-sorted list and set `MODERATION_MODEL`.
 
