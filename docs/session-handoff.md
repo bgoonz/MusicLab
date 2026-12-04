@@ -28,8 +28,8 @@ Keep it short: replace stale lines instead of adding to them, and trim log entri
 
 _Last updated: 4 December 2026._
 
-- **Free AI is capped at $10/month** (owner's money, decided 2 December) on its own OpenRouter key ("MusicLab",
-  $15/month limit); paid AI runs on a separate key (`OPENROUTER_PAID_KEY`). ⚠️ the paid key "MusicLabPaidAutoTopUp" (`OPENROUTER_PAID_KEY`) has a **$300 total** limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
+- **Free AI is capped at $15/month** (owner's money; $10 decided 2 December, raised to $15 on 4 December) on its
+  own OpenRouter key ("MusicLab", $20/month limit), shared with signed-out visitor trial builds; paid AI runs on a separate key (`OPENROUTER_PAID_KEY`). ⚠️ the paid key "MusicLabPaidAutoTopUp" (`OPENROUTER_PAID_KEY`) has a **$300 total** limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
 - **Git:** work happens on `main`. GitHub `origin/main` is at `0a69c39` (checked 4 December); **`main` is ahead of GitHub**, including deployed `ea98730`. Push only when the person asks.
 - **YouTube playlists follow-up** is on local `main`. Hosting and Firestore rules release pending.
@@ -43,7 +43,7 @@ _Last updated: 4 December 2026._
   through **`0011_turn_requests.sql`** (atomic TURN
   issuance, retry keys, a service-wide daily cap; atomic feedback limits; the page help counter).
   **`BILLING_LIVE = "true"`** with live Stripe keys. New checkout totals include applicable tax.
-  `APP_CHECK = "true"`, free caps **$10** (launch and monthly), paid AI on its own key `OPENROUTER_PAID_KEY`.
+  `APP_CHECK = "true"`, free caps **$15** (launch to 31 December, then monthly), paid AI on its own key `OPENROUTER_PAID_KEY`.
 - **Sandbox** (https://practice-lab-sandbox.pages.dev, Cloudflare Pages): deployed from **`b75907e`** on 4 December
   (by the earlier release chat, before its account ran out): backing styles extras on top of `7196b9b`.
 - **Payments are LIVE for everyone** (2 December): live Stripe account "Practice Lab", secret key "Practice Lab

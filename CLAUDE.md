@@ -9,5 +9,5 @@ Setting up a computer: [docs/handoff.md](docs/handoff.md). How the code fits tog
 [docs/code-architecture](docs/code-architecture/README.md).
 
 **⚠️ Paid AI key.** Paid AI runs on its own OpenRouter key ($300 total limit, expires 31 May 2027); free AI is
-capped at $10/month. Remind the person before either runs out, at the start of any payments or Worker work. See
+capped at $15/month. Remind the person before either runs out, at the start of any payments or Worker work. See
 [credits.md](docs/features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
