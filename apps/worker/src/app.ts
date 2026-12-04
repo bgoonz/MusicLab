@@ -79,7 +79,7 @@ export interface FreeAppDeps {
   waitUntil?: (promise: Promise<unknown>) => void;
 }
 
-type Env = { Variables: { uid: string } };
+type Env = { Variables: { uid: string; visitor: boolean } };
 
 const REFUSALS: Record<FreeRefusal, { status: 401 | 403 | 409 | 503; message: (d: { kind: RunKind; limit: number; model: string; resetsAt: string }) => string }> = {
   signed_out: { status: 401, message: () => "Sign in to use your free AI requests." },
@@ -247,6 +247,16 @@ export function createFreeApp(deps: FreeAppDeps) {
     const origin = c.req.header("origin");
     if (!origin || !config.appOrigins.includes(origin)) return c.json({ error: "Requests from other sites aren't allowed." }, 403);
     const token = /^Bearer (.+)$/.exec(c.req.header("authorization") ?? "")?.[1];
+    const ip = c.req.header("cf-connecting-ip");
+    if (ip && !c.req.header("authorization") && c.req.method === "POST" && c.req.path === "/free/generate") {
+      const appToken = c.req.header("x-firebase-appcheck");
+      if (!appToken || !deps.verifyAppCheck || !(await deps.verifyAppCheck(appToken))) {
+        return c.json({ error: APP_CHECK_FAILED, code: "app_check" }, 403);
+      }
+      c.set("uid", `visitor:${await fingerprint(ip)}`);
+      c.set("visitor", true);
+      return next();
+    }
     const user = token ? await deps.verify(token) : null;
     if (!user) return c.json({ error: REFUSALS.signed_out.message({ kind: "build", limit: 0, model: "", resetsAt: "" }), code: "signed_out" }, 401);
     c.set("uid", user.uid);
@@ -536,10 +546,15 @@ export function createFreeApp(deps: FreeAppDeps) {
     const at = now();
     const { period, capMicro, resetsAt } = budgetPeriod(config, at);
     const asked = kind;
-    let reserveMicro = toMicro(kind === "assist" ? config.assistReserveUsd : config.reserveUsd);
+    const visitor = c.get("visitor");
+    const limits = visitor ? { ...config.limits, builds: 1, failures: 1 } : config.limits;
+    let reserveMicro = toMicro(visitor || kind === "assist" ? config.assistReserveUsd : config.reserveUsd);
     const id = newId();
-    const begin = () => store.begin({ id, uid, kind, period, capMicro, reserveMicro, limits: config.limits, now: at.getTime() });
+    const begin = () => store.begin({ id, uid, kind, period, capMicro, reserveMicro, limits, now: at.getTime() });
     let begun = await begin();
+    if (visitor && !begun.ok && (begun.reason === "used_up" || begun.reason === "failing")) {
+      return c.json({ error: "This network’s visitor trial has been used. Sign in for more free builds.", code: "signed_out" }, 401);
+    }
     // Out of tool builds, or of fixes for this build: carry on with the free requests on the backup
     // model (FREE_ASSISTS) before saying everything's used up.
     if (!begun.ok && begun.reason === "used_up" && kind !== "assist") {
@@ -557,7 +572,7 @@ export function createFreeApp(deps: FreeAppDeps) {
     // (their 3rd build, the 3rd slot), a fix the model that made the tool, and anything on the
     // fallback the backup model. The user's slot is held now, so their counts can't change.
     const { builds } = await store.usage(uid);
-    const tier = kind === "assist" ? config.assists : kind === "repair" ? repairTier! : tierFor(config.tiers, builds);
+    const tier = visitor || kind === "assist" ? config.assists : kind === "repair" ? repairTier! : tierFor(config.tiers, builds);
     return respond(c, tier, work, failure, reserveMicro, (outcome, costMicro) =>
       store.finish({ id, uid, kind, period, reserveMicro, costMicro, ...outcome, model: tier.model, now: now().getTime() }));
   }
@@ -651,6 +666,9 @@ export function createFreeApp(deps: FreeAppDeps) {
   app.post("/free/generate", bodyLimit({ maxSize: 512 * 1024 }), async (c) => {
     const read = await body(c, GenerateRequestSchema);
     if ("response" in read) return read.response;
+    if (c.get("visitor") && read.data.mode !== "create") {
+      return c.json({ error: "Sign in to change or fix a tool with AI.", code: "signed_out" }, 401);
+    }
     // A fix is free only for a tool the free AI made for this user, and uses the model that made it.
     // Fixing anything else (a template, your own edits, a tool from your own key) is a build.
     let kind: RunKind = "build";

@@ -157,16 +157,16 @@ export async function fetchFreeOffer(): Promise<FreeOffer | null> {
 
 /** Uses the free AI API: tool builds, lesson notes and the planner, each on the model the API picks. */
 export function freeGenerator(idToken: () => Promise<string | null>): ToolGenerator {
-  const auth = async () => {
+  const auth = async (visitorAllowed = false): Promise<Record<string, string>> => {
     const token = await idToken();
-    if (!token) throw new Error("Sign in to use your free AI requests.");
-    return { Authorization: `Bearer ${token}`, ...(await appCheckHeaders()) };
+    if (!token && !visitorAllowed) throw new Error("Sign in to use your free AI requests.");
+    return { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(await appCheckHeaders()) };
   };
   return {
     kind: "free",
     generate: async (request, onEvent, signal) =>
       postStream<GenerateEvent, GenerateResult>(`${FREE_API}/free/generate`, request, signal, onEvent, (event) =>
-        event.type === "tool" ? { tool: event.tool, summary: event.summary, usage: event.usage } : undefined, await auth()),
+        event.type === "tool" ? { tool: event.tool, summary: event.summary, usage: event.usage } : undefined, await auth(request.mode === "create")),
     digestLesson: async (request, onEvent, signal) =>
       postStream<DigestLessonEvent, { digest: LessonDigest; usage?: GenerateUsage }>(`${FREE_API}/free/lesson`, request, signal, onEvent, (event) =>
         event.type === "lesson" ? { digest: event.digest, usage: event.usage } : undefined, await auth()),
