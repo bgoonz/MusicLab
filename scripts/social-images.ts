@@ -1,15 +1,19 @@
 /**
- * Draws the site icons and the share-preview images (1200×630) into apps/web/public, where the build
- * copies them to the site root. Run it again after changing a practice page's title or skills:
+ * Draws the site icons and the home-page share image into apps/web/public, where the build copies
+ * them to the site root. Run it again after changing the home page title or the icon:
  *   npm run social-images
  *
  * - favicon.svg, favicon.ico (48 px), apple-touch-icon.png (180), icon-192.png, icon-512.png
- * - social/home.png and social/{slug}.png for each practice page (og:image / twitter:image)
+ * - social/home.png (the home page share image)
+ *
+ * Practice pages do not use these title cards. Each one has a painted illustration at
+ * social/{slug}.jpg, shown on the templates page and on the practice page, and that file is the
+ * image search engines and link previews use. This script leaves those files alone.
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { chromium } from "@playwright/test";
-import { HOME_TITLE, PRACTICE_PAGES, SKILL_NAMES } from "../apps/web/src/library/seo.ts";
+import { HOME_TITLE } from "../apps/web/src/library/seo.ts";
 
 const PUBLIC = join(import.meta.dirname, "..", "apps", "web", "public");
 /** The marigold highlight from global.css (--highlight). */
@@ -77,7 +81,6 @@ try {
   await page.setViewportSize({ width: 1200, height: 630 });
   const cards = [
     { file: "home", title: HOME_TITLE.replace(/^Practice Lab – /, ""), kicker: "Ear training · rhythm · timing · reading" },
-    ...PRACTICE_PAGES.map((p) => ({ file: p.slug, title: p.title, kicker: p.skills.map((s) => SKILL_NAMES[s]).join(" · ") })),
   ];
   for (const c of cards) {
     await page.setContent(card(c.title, c.kicker));

@@ -13,7 +13,7 @@ import { ToolIntro } from "../tool/ToolIntro";
 import { PermissionBadges } from "../tool/PermissionBadges";
 import { useCountOpened } from "../tool/useCountOpened";
 import { usePageMeta } from "../app/page-meta";
-import { SKILL_NAMES, pageBySlug, practicePageTitle, relatedPages } from "./seo";
+import { SKILL_NAMES, pageBySlug, practiceImageSrc, practicePageTitle, relatedPages } from "./seo";
 import { TEMPLATES } from "./templates";
 import { useTemplateTool } from "./useTemplate";
 import { classes } from "../app/classes";
@@ -69,6 +69,7 @@ export function PracticePage() {
           <Link to={`/templates/${page.file}/edit`} className={c("button primary")}>{aiOff ? "Customize" : "Customize with AI"}</Link>
         </div>
       </div>
+      <img className={c("practice-art")} src={practiceImageSrc(page)} alt={page.title} width={1200} height={630} decoding="async" />
       <ToolIntro permissions={manifest.permissions} instructions={manifest.instructions} />
       <div className={c("tool-stage")}>
         {tool ? <ToolFrame tool={tool} theme={theme} progress={progress} onEvent={page.file === "gap-click-ramp" ? onGapClickResult : undefined} /> : <p className={c("muted")} role="status">Loading the tool…</p>}

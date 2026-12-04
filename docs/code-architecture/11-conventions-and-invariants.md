@@ -114,7 +114,7 @@ or `<Text>` from `app/RichText.tsx`. A block is a paragraph string, `{ h2 }`, `{
 | Add a `<lab-*>` component | a new `ui/elements/<name>.ts` factory, register it in `defineComponents` (`ui/components.ts`), style in `ui/styles.ts`, document in REFERENCE.md |
 | Add a tool permission | `PERMISSIONS` in `manifest.ts` → `REQUEST_METHODS` + schema in `messages.ts` → handler in `controller.ts` → SDK wrapper → badge in `PermissionBadges.tsx` |
 | Add a template | `templates/<id>.html` (id must match the filename); `npm test` and `npm run test:e2e` check it; add a row to `templates/README.md` |
-| Add a public SEO page | `apps/web/src/library/seo.ts`, a `firebase.json` rewrite, then `npm run social-images` |
+| Add a public SEO page | `apps/web/src/library/seo.ts`, a `firebase.json` rewrite, and a painted `apps/web/public/social/{slug}.jpg`. `npm run social-images` refreshes icons and the home image only |
 | Add a setting field type | `SettingFieldSchema` + `resolveSetting` in `protocol/src/settings.ts`, then `practice/SettingsForm.tsx` |
 | Add a stored record type | an interface extending `OwnedRecord` in `services/`, wire it into `services.tsx` (**both** guest and cloud), then `data.ts` export/import and `move.ts` migration |
 | Add an analytics counter | `COUNTERS` in `analytics.ts` **and** `firestore.rules` |

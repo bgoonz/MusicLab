@@ -6,6 +6,7 @@ import { useUserSettings } from "../app/settings";
 import { lastOpened } from "../services/recent";
 import { timeAgo } from "./files";
 import { practiceSlug } from "./practice-routes";
+import { templateImageSrc } from "./seo";
 import { TEMPLATES_DESCRIPTION, TEMPLATES_TITLE } from "./site-meta";
 import { TEMPLATES, groupByCategory } from "./templates";
 import { tagFor } from "./ToolCard";
@@ -94,9 +95,12 @@ export function TemplatesPage() {
             <div className={c(cardsClass)}>
               {group.templates.map((template) => {
                 const at = Math.max(opened.get(templatePath(template.file)) ?? 0, opened.get(`/templates/${template.file}`) ?? 0);
+                const title = template.tool?.manifest.title ?? template.file;
+                const image = templateImageSrc(template.file);
                 return (
                   <Link key={template.file} to={templatePath(template.file)} className={c("card template")}>
-                    <strong>{template.tool?.manifest.title ?? template.file}</strong>
+                    {image ? <img className="card-art" src={image} alt="" width={1200} height={630} loading="lazy" decoding="async" /> : null}
+                    <strong>{title}</strong>
                     <span className={c("card-description")}>{template.tool?.manifest.description}</span>
                     {at ? <span className={c("card-meta")}>Practiced {timeAgo(at)}</span> : null}
                   </Link>

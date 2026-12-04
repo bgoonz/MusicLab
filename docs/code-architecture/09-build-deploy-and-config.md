@@ -135,7 +135,8 @@ app is the only way static HTML can match the app's styles. It is static pre-ren
 search benefit of server rendering, without a server.
 
 Practice-page copy lives in one place, `apps/web/src/library/seo.ts`, and is used by the live app,
-the pre-renderer, the sitemap and `npm run social-images`.
+the pre-renderer and the sitemap. Each practice page’s search image is the painted file
+`apps/web/public/social/{slug}.jpg`. `npm run social-images` draws the icons and the home image only.
 
 See [`docs/features/search-and-indexing.md`](../features/search-and-indexing.md) for the Search Console runbook.
 

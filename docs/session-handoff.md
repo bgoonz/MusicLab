@@ -78,9 +78,6 @@ _Who is changing what right now. One line per session; remove yours when you've 
   Abort and start button cancels that run and starts the one just asked for (worker slot, workshop,
   lesson cleanup, planner). An earlier copy of the Worker slot edits is in git stash
   `abort-and-start during architecture deploy`, set aside so the architecture deploy did not ship it.
-- Bryan / Mac, Cursor (template art): practice-desk illustrations for every template, shown on the
-  templates page and as each practice page’s search image. Touching `TemplatesPage`, `PracticePage`,
-  `seo.ts`, `prerender.ts`, `scripts/social-images.ts`, and `apps/web/public/social`.
 
 ## Open tasks
 
@@ -144,6 +141,10 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 
 ## Decisions and gotchas
 
+- **Template illustrations (4 December):** each practice page has a painted picture at
+  `apps/web/public/social/{slug}.jpg` (1200×630). The templates list and the practice page show that
+  file, and it is the page’s `og:image`. `npm run social-images` draws icons and `social/home.png` only;
+  running it must not replace those jpg files.
 - **Admin chat docs budget (4 December):** the uncommitted architecture chapters
   (`docs/code-architecture/12-authentication-and-authorization.md` and `13-integrated-services.md`, plus the
   README refresh) push the admin-chat bundle over its character budget, so `admin-chat.test.ts` stops
@@ -210,6 +211,15 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 4 December 2026 · Bryan / Mac, Cursor (template art)
+
+- Practice-desk illustrations for all 35 templates, `apps/web/public/social/{slug}.jpg`. Shown on each
+  templates card and on the practice page. Search markup points at the jpg (`og:image`, Twitter card,
+  `ImageObject`). The old title-card pngs for those pages are removed. `social/home.png` stays.
+- Checked locally at 1100 and 390 px: 35 cards, every image returns 200, no sideways scroll, the
+  practice image sits under the title. Deploying the site from this commit. Google shows the new
+  pictures after it recrawls. Not pushed.
 
 ### 4 December 2026 · Bryan / Mac, T3 (options button)
 

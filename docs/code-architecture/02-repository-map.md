@@ -300,5 +300,5 @@ says what each one shows, and `templates.spec.ts` loads every one in a real brow
 | `deploy.mjs` | `deploy:app`, `deploy:sandbox` (+ `worker`, `rules`) | Build then publish to Firebase / Cloudflare Pages / Workers |
 | `render-sounds.ts` | `sounds` | Renders MP3s from MuseScore's MS Basic SoundFont |
 | `benchmark.ts` | `bench` | Runs the same prompts through several models, writes `bench/results/*.json` |
-| `social-images.ts` | `social-images` | Draws icons and 1200×630 share images with Playwright |
+| `social-images.ts` | `social-images` | Draws icons and the home share image. Practice pages use painted `social/{slug}.jpg` files instead |
 | `grant-credits.mjs` | (none) | Grants credits to an account by hand, e.g. for a reported paid-AI limit |

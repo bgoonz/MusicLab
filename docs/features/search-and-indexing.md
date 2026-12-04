@@ -50,8 +50,10 @@ Everything else is kept out of results:
 - Community tools published after the last deploy are served from `shell.html` (indexable); the app
   sets their title and canonical link.
 
-Share images (1200×630) and the site icons live in `apps/web/public` and are drawn by
-`npm run social-images`; run it again after changing a practice page's title or skills.
+Practice pages use a painted illustration, `apps/web/public/social/{slug}.jpg` (1200×630). The same
+file is shown on the templates page and on the practice page, and it is the `og:image` and structured-data
+image for that page. `npm run social-images` draws the site icons and `social/home.png` only, and leaves
+the practice illustrations in place.
 
 ## Checking after a deploy
 

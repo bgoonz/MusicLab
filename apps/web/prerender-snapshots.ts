@@ -21,7 +21,7 @@ import { GUIDE_SLUGS } from "./src/guides/slugs";
 import { chromium } from "@playwright/test";
 import { headTags, homeJsonLd, practiceJsonLd, sitemapEntry, sitemapUrl } from "./prerender.ts";
 import { ABOUT_FAQ, GUIDES_FAQ } from "./src/app/public-faq.ts";
-import { HOME_DESCRIPTION, HOME_TITLE, PRACTICE_PAGES } from "./src/library/seo.ts";
+import { HOME_DESCRIPTION, HOME_TITLE, PRACTICE_PAGES, practiceImageFile } from "./src/library/seo.ts";
 
 const [distArg, siteArg] = process.argv.slice(2);
 if (!distArg || !siteArg) {
@@ -64,12 +64,12 @@ const PAGES: { path: string; image?: string; jsonLd?: (meta: PageMeta) => object
   { path: "/community", jsonLd: ({ title, description, url }) => ({ "@context": "https://schema.org", "@type": "CollectionPage", name: title, description, url }) },
   { path: "/templates", jsonLd: ({ title, description, url }) => ({ "@context": "https://schema.org", "@type": "CollectionPage", name: title, description, url }) },
   // One page per built-in tool, with its own share image.
-  ...PRACTICE_PAGES.map((p) => ({ path: `/practice/${p.slug}`, image: `${site}/social/${p.socialImage ?? `${p.slug}.png`}`, jsonLd: () => practiceJsonLd(p, site) })),
+  ...PRACTICE_PAGES.map((p) => ({ path: `/practice/${p.slug}`, image: `${site}/social/${practiceImageFile(p)}`, jsonLd: () => practiceJsonLd(p, site) })),
 ];
 
 const TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json",
-  ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon", ".webmanifest": "application/manifest+json",
+  ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".ico": "image/x-icon", ".webmanifest": "application/manifest+json",
   ".xml": "application/xml", ".txt": "text/plain", ".woff2": "font/woff2",
 };
 

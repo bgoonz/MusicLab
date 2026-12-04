@@ -35,7 +35,7 @@ export interface PracticePage {
   searchTitle?: string;
   /** Meta description, under 160 characters. */
   description: string;
-  /** Existing share image filename, when a tool has no dedicated image. */
+  /** Share-image filename in /social, when a page does not use {slug}.jpg. */
   socialImage?: string;
   /** What it trains and why it helps. */
   trains: string;
@@ -51,7 +51,6 @@ export const PRACTICE_PAGES: PracticePage[] = [
     ...practiceRoute("youtube-practice"),
     title: "YouTube Passage Practice",
     description: "Play along with a YouTube video, set start and end times for a passage, and count each finished repetition.",
-    socialImage: "home.png",
     trains: "Focused repetition with a recording. Isolate a short passage to work on its rhythm, phrasing, or articulation.",
     example: "Paste a backing track, set the start and end of the chorus, and turn on Repeat to play it through several times at a slower speed.",
     skills: ["focus", "timing"],
@@ -363,6 +362,22 @@ export const PRACTICE_PAGES: PracticePage[] = [
     skills: ["timing", "rhythm"],
   },
 ];
+
+/** Filename of the 1200×630 illustration shown on the page and in search previews. */
+export function practiceImageFile(page: Pick<PracticePage, "slug" | "socialImage">) {
+  return page.socialImage ?? `${page.slug}.jpg`;
+}
+
+/** Address of that illustration, served from apps/web/public/social. */
+export function practiceImageSrc(page: Pick<PracticePage, "slug" | "socialImage">) {
+  return `/social/${practiceImageFile(page)}`;
+}
+
+/** The practice-page illustration for a template file, or null when the template has no public page. */
+export function templateImageSrc(file: string) {
+  const page = PRACTICE_PAGES.find((item) => item.file === file);
+  return page ? practiceImageSrc(page) : null;
+}
 
 export const pageBySlug = (slug: string) => PRACTICE_PAGES.find((page) => page.slug === slug);
 export const practicePageTitle = (page: PracticePage) => `${page.searchTitle ?? page.title} · ${SITE_NAME}`;
