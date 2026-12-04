@@ -70,7 +70,7 @@ _Last updated: 4 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-None.
+- Claude (4 December, isolated worktree): exported tool files should include the page and SDK styles and run like the in-app tool. No push or deploy.
 
 ## Open tasks
 
@@ -196,6 +196,10 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 4 December 2026 · T3 coordinator, tool download assigned
+
+- Assigned Claude to make an exported tool file look and run like the tool inside the site, including the SDK styles. Export today is only the manifest plus the tool HTML (`serializeToolFile`). No push or deploy.
 
 ### 4 December 2026 · Bryan / Mac, Cursor (Reddit Ads on the admin page)
 
