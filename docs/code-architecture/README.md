@@ -2,8 +2,9 @@
 
 A complete, code-derived description of this repository: what it is, how the pieces fit, where
 state lives, and what rules the code holds itself to. First written on 30 November 2026; last
-checked against commit `2312287` on `main` (4 December 2026), with `npm run typecheck`, 699 unit
-tests and 111 Worker tests passing.
+checked against commit `3b9bde8` on `main` (4 December 2026), which includes pasted pictures on
+tool builds and YouTube stills. `npm run typecheck`, the unit tests and the Worker tests passed
+on that check.
 
 These documents describe **what the code does today**. The [roadmap](../roadmap.md) describes what
 is planned. Where the two disagree, the code wins and this folder should be corrected.
@@ -12,7 +13,7 @@ is planned. Where the two disagree, the code wins and this folder should be corr
 
 | # | Document | Read it when you want to know… |
 |---|---|---|
-| 1 | [Overview](01-overview.md) | What the product is, the four deployable pieces, the three ideas that drive every design decision |
+| 1 | [Overview](01-overview.md) | What the product is, the four deployable pieces, the four ideas that drive every design decision |
 | 2 | [Repository map](02-repository-map.md) | Where any given file lives and why |
 | 3 | [Runtime architecture](03-runtime-architecture.md) | What processes/origins exist and how a request flows end to end |
 | 4 | [Sandbox and protocol](04-sandbox-and-protocol.md) | The tool file format, the manifest, the host ↔ sandbox message protocol, the five security layers |

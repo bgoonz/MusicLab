@@ -126,7 +126,7 @@ and flushes on `pagehide` so a half-typed value is never lost.
 |---|---|---|---|
 | `/` | `LibraryPage` | yes | Prompt (with template match), your tools, three featured templates |
 | `/templates` | `TemplatesPage` | **yes** | Every template, search and categories; pre-rendered |
-| `/new` | `WorkshopPage` | no | Accepts `{ prompt, lesson, lessonLink }` in router state |
+| `/new` | `WorkshopPage` | no | Accepts `{ prompt, lesson, lessonLink, images }` in router state |
 | `/t/:id` | `ToolPage` | no | Run full size, export, delete, publish, ratings |
 | `/t/:id/edit` | `WorkshopPage` | no | |
 | `/templates/:file` · `…/edit` | `ToolPage` / `WorkshopPage` | no | Editing saves your own copy |
@@ -159,7 +159,9 @@ restores the home page's tags, so navigating never leaves stale metadata behind.
 ### `LibraryPage`
 
 The prompt box (Enter submits, Shift+Enter newlines) navigates to `/new` with the prompt in router
-state. Shows your tools as `ToolCard`s, the guest→account move banner when relevant, tool-file
+state. A picture of a tool can be pasted, dropped, or chosen (up to three; the browser shrinks
+them to JPEG). With no typed text the prompt is "Build a practice tool like the attached picture."
+Shows your tools as `ToolCard`s, the guest→account move banner when relevant, tool-file
 import, and three featured templates. While the musician types, `template-match.ts` offers a
 template that already does what's asked (a local keyword match, no AI). Every template is on
 `/templates`, each linking to its public `/practice/:slug` page where one exists.
@@ -174,6 +176,8 @@ and `useLessonLink`. A running preview is as tall as the tool, like the tool pag
   tool (`asNewTool` gives it a fresh id; `basedOn` records the ancestry).
 - `save()` adds a version and, if the tool is new, navigates to `/t/:id/edit` while setting
   `selfNavigated` so the route change doesn't reload what it just saved.
+- Pasted pictures travel with create, with a change, and with the automatic repair that follows
+  that build. "Fix with AI" later does not resend them.
 - The **automatic repair loop**: after a generated tool has run for 2 s, collected errors (runtime
   errors, unhandled rejections, `console.error`, and CSP "Blocked by the sandbox" warnings) are
   sent back as a `repair` request, up to twice. "Fix with AI" in the console does the same on

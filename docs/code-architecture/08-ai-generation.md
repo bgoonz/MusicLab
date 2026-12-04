@@ -72,9 +72,16 @@ Output format: at most two sentences, then the whole file in one ```html block
 
 | Mode | Contains |
 |---|---|
-| `create` | `<request>`, optional `<lesson_notes>`, optional `<about_the_musician>` |
-| `refine` | `<current_tool>` (serialised tool file), `<request>`, optional about |
-| `repair` | `<current_tool>`, `<errors>`, optional `<original_request>`, "find and fix the cause" |
+| `create` | `<request>`, optional `<lesson_notes>`, optional `<about_the_musician>`, optional pictures |
+| `refine` | `<current_tool>` (serialised tool file), `<request>`, optional about, optional pictures |
+| `repair` | `<current_tool>`, `<errors>`, optional `<original_request>`, optional pictures, "find and fix the cause" |
+
+Pictures are up to three JPEG data URLs (`PROMPT_IMAGE_LIMITS` in `packages/protocol`). The
+browser shrinks a paste, a drop, or a chosen file before sending. `buildUserContent` puts them on
+the user message as `image_url` parts after the text. The system prompt, which stays the same for
+every request, tells the model to treat a picture as a reference (a tool, a sketch, a chart, or a
+screen) and not to copy logos, trademarks, or artwork. `/free/generate` and the local
+`/api/generate` accept a body of up to 2 MB so the current tool plus the pictures fits.
 
 `<about_the_musician>` comes from `aboutTheMusician(settings)` — the instrument and the free-text
 "about me" from Settings → AI.

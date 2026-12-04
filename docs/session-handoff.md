@@ -72,9 +72,11 @@ _Last updated: 4 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Bryan / Mac, Cline (docs only): reviewing the codebase and updating `docs/code-architecture/**`
-  (new chapters on authentication/authorization and integrated services; refreshing the SDK, data
-  model, worker and web-app chapters). No code or config changes.
+- Bryan / Mac, Cursor: finishing the architecture chapters (authentication, integrated services,
+  and the picture and YouTube-still notes) and deploying the Worker so the admin chat includes them.
+- Bryan / Mac, Cursor (abort and start): when free AI says a request is already running, a small
+  Abort and start button cancels that run and starts the one just asked for (worker slot, workshop,
+  lesson cleanup, planner).
 
 ## Open tasks
 
@@ -204,6 +206,11 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 4 December 2026 · Bryan / Mac, Cursor (architecture chapters)
+
+- Finished the code-architecture notes Cline had in progress: chapters on authentication and on integrated services, refreshes of the overview, map, web app, data model and AI chapters, and notes for pasted pictures and YouTube stills. The admin-chat doc budget is 320k characters so those chapters no longer push the services list off the end.
+- YouTube stills were already deployed as `3b9bde8`. This commit does not change the site. The Worker deploy that follows puts the chapters in the admin chat. Not pushed.
 
 ### 4 December 2026 · Bryan / Mac, T3 (YouTube stills)
 

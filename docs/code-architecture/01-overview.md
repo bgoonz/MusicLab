@@ -15,7 +15,7 @@ Around that core sit the things that make it a product:
 
 | Area | What it does |
 |---|---|
-| **Library** (`/`) | Describe a tool and build it (or open a template that already does it), open your tools, three featured templates |
+| **Library** (`/`) | Describe a tool, or paste a picture of one, and build it (or open a template that already does it), open your tools, three featured templates |
 | **Templates** (`/templates`) | All 35 built-in templates, with search and categories; each has a public `/practice/:slug` page |
 | **Workshop** (`/new`, `/t/:id/edit`) | Build/change tools with AI or by hand, live sandbox, version history, console, automatic error repair |
 | **Tool page** (`/t/:id`) | Run a tool full-size, export, delete, publish |
@@ -23,7 +23,7 @@ Around that core sit the things that make it a product:
 | **Routines** (`/routines/:id`) | An ordered list of timed drills, each a tool opened with preset settings and a goal; the drill timer starts when the tool plays. Teachers share them by link (`/shared/:id`) |
 | **Lessons** (`/lessons`) | Paste a lesson transcript → AI cleans it into notes + a practice plan → each plan item can become a tool |
 | **Live lessons** (`/live`) | A one-to-one video call with an opt-in transcript that can become a lesson |
-| **YouTube library** (`/videos`) | Saved links by category and private ordered playlists; lessons and routines attach them and play them in the sandbox's practice player |
+| **YouTube library** (`/videos`) | Saved links by category, each with YouTube's public still, and private ordered playlists; lessons and routines attach them and play them in the sandbox's practice player |
 | **Community** (`/community`) | Publish a tool version, rate/review any public tool out of 10, add someone's tool to your library |
 | **Guides** (`/guides`) | How the pieces fit, guides for each workflow, a glossary. Every page's **?** has a short tip; page help (a credits-only chat under the tip) is behind the `help` flag, off by default |
 | **Settings** (`/settings`) | Practice defaults, AI model/key, appearance, full data export/import/delete; **Plan & billing** (`/settings#billing`) for credits |
