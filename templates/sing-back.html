@@ -6,9 +6,9 @@
   "title": "Sing-Back Intervals and Melodies",
   "description": "Hear an interval or a short melody, then sing it back. The microphone checks every note within the tolerance you choose, shows how many cents off each one was, and the level moves up or down with you.",
   "category": "Ear training",
-  "permissions": ["microphone"],
+  "permissions": ["microphone", "record"],
   "review": true,
-  "instructions": "Choose intervals or melodies and a range that suits your voice, then press Next. Listen, then sing the notes back one at a time on a clear vowel (\"la\" or \"doo\"), holding each for about half a second with a short break or a clean change between them. Any octave counts, as long as the whole phrase stays in it. Three right in a row moves you up a level; two misses in a row moves you down. Wear headphones so the microphone hears only you.",
+  "instructions": "Choose intervals or melodies and a range that suits your voice, then press Next. Listen, then sing the notes back one at a time on a clear vowel (\"la\" or \"doo\"), holding each for about half a second with a short break or a clean change between them. Any octave counts, as long as the whole phrase stays in it. Three right in a row moves you up a level; two misses in a row moves you down. Wear headphones so the microphone hears only you. Tick Record my singing to keep each answer as a take: Hear me plays it back, and Melody, then me plays the melody and your answer one after the other. Takes stay on this device, listed under the tool.",
   "settings": [
     { "key": "mode", "label": "Sing back", "type": "select", "default": "interval",
       "options": [{ "value": "interval", "label": "Intervals (two notes)" }, { "value": "melody", "label": "Short melodies" }] },
@@ -61,6 +61,11 @@
     <button class="lab-primary" id="next">Next</button>
     <button id="replay" disabled>Hear it again</button>
     <button id="done" disabled>That's all I sang</button>
+  </div>
+  <div class="lab-row takes-row" style="justify-content: center">
+    <label class="check"><input type="checkbox" id="record" /> Record my singing</label>
+    <button id="hear-me" hidden>Hear me</button>
+    <button id="compare" hidden>Melody, then me</button>
   </div>
   <div class="prompt" id="prompt">Press Next to hear the first one.</div>
   <ol class="notes" id="notes" aria-label="Notes"></ol>
@@ -129,7 +134,41 @@
   const missed = new Map();
 
   const level = () => levels[select.mode.value];
-  const preferences = () => ({ mode: select.mode.value, range: select.range.value, tolerance: select.tolerance.value, adapt: $("adapt").checked, levels, bests });
+  const preferences = () => ({ mode: select.mode.value, range: select.range.value, tolerance: select.tolerance.value, adapt: $("adapt").checked, record: $("record").checked, levels, bests });
+
+  // ---- Takes: the app records each answer, so the singer can hear themselves -----------------------
+  let lastTake = null, recordingTake = false;
+  async function endTake(results) {
+    if (!recordingTake) return;
+    recordingTake = false;
+    try {
+      lastTake = await lab.takes.stop();
+      if (lastTake && results) await lab.takes.setData(lastTake, { targets: current.notes, results });
+      if (lastTake) lab.takes.note(lastTake, $("verdict").textContent.slice(0, 300)).catch(() => {});
+    } catch (error) {
+      lastTake = null;
+    }
+    $("hear-me").hidden = $("compare").hidden = !lastTake;
+  }
+  async function startTake(at) {
+    if (!$("record").checked) return;
+    await endTake(null);
+    try {
+      await lab.takes.record({ at, name: current.label.replace(/^./, (c) => c.toUpperCase()).slice(0, 60), maxSeconds: 30 });
+      recordingTake = true;
+    } catch (error) {
+      $("verdict").textContent = `Not recording: ${error.message}`;
+    }
+  }
+  $("record").addEventListener("change", () => lab.save(preferences()));
+  $("hear-me").addEventListener("click", () => lastTake && lab.takes.play(lastTake).catch((error) => lab.announce(error.message)));
+  $("compare").addEventListener("click", () => {
+    if (!lastTake || !current) return;
+    const gap = current.mode === "interval" ? 0.9 : 0.6;
+    const start = lab.clock.now() + 0.1;
+    const end = lab.sound.sequence(current.notes, { gap, duration: gap * 0.9, time: start, instrument: "piano" }) ?? start + gap * current.notes.length;
+    lab.takes.play(lastTake, { at: end + 0.4 }).catch((error) => lab.announce(error.message));
+  });
 
   lab.sound.load("piano");
   lab.load().then((saved) => {
@@ -137,6 +176,7 @@
     const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
     for (const key of ["mode", "range", "tolerance"]) select[key].value = String(start[key] ?? lab.settings.values[key]);
     $("adapt").checked = start.adapt ?? true;
+    $("record").checked = saved?.record ?? false;
     // A routine's start level wins; otherwise pick up where each mode was left.
     levels = lab.settings.preset || !saved?.levels
       ? { interval: lab.settings.values.level, melody: lab.settings.values.level }
@@ -255,6 +295,8 @@
     }
     // Listen only once the piano has died away, so the microphone doesn't take it for you.
     const wait = Math.max(0, (end ?? start + gap * current.notes.length) - lab.clock.now()) * 1000 + 900;
+    // The take begins when listening does (asked for now, while the press is fresh).
+    startTake(lab.clock.now() + wait / 1000);
     setTimeout(() => {
       if (!current || listening) return;
       listening = true;
@@ -323,6 +365,7 @@
 
   function finish() {
     listening = false;
+    const recorded = recordingTake;
     segment = [];
     $("done").disabled = true;
     $("next").disabled = false;
@@ -366,6 +409,7 @@
     render();
     report();
     lab.save(preferences());
+    if (recorded) endTake(results);
   }
 
   function render() {

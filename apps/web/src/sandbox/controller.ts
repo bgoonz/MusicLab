@@ -532,9 +532,11 @@ export class SandboxController {
         const parsed = TakesRequestSchema.safeParse(params);
         if (!parsed.success) return respond(false, undefined, "Invalid lab.takes request.");
         if (!this.#options.takes) return respond(false, undefined, "Recording takes isn't available here.");
-        // A click or key press inside the tool activates this page too (user activation v2).
+        // A press inside the tool activates this page too (user activation v2) and leaves focus in the
+        // tool's frame; a press on the app itself (opening the tool) doesn't count.
         const activation = (navigator as Navigator & { userActivation?: { isActive: boolean } }).userActivation;
-        const result = await this.#options.takes.handle(parsed.data, activation ? activation.isActive : true);
+        const pressed = (activation ? activation.isActive : true) && document.activeElement === this.#iframe;
+        const result = await this.#options.takes.handle(parsed.data, pressed);
         return respond(true, result ?? null);
       }
       if (method === "input.start" || method === "input.stop") {

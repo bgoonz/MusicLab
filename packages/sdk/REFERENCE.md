@@ -23,6 +23,7 @@ own: the SDK pieces share one clock, one audio engine and one look, and they wor
 | A passage of real music the musician imported | `lab.excerpt` | `"excerpt": true` |
 | **A YouTube, TikTok, Facebook or Instagram video** to watch and loop | `lab.video` | `"video"` |
 | **The musician's own audio or video file** (MP3, M4A, WAV, MP4, MOV…) to slow down, loop, transpose | `lab.media` | `"media"` |
+| **Recording the musician** and playing the take back, lined up with the click or a recording | `lab.takes` | `"record"` |
 | Presets from a routine, results, bringing back missed items | `lab.settings`, `lab.result`, `lab.review` | — |
 | Saving progress | `lab.save`, `lab.load` | — |
 | **Giving the musician a file**: MIDI, WAV audio of a passage, MusicXML, ABC, SVG, PNG, CSV, text | `lab.export`, `lab.notation.toMidi`, `lab.render.wav` | `"export"` |
@@ -45,7 +46,7 @@ older, smaller versions of these two; they still work, but new tools use `lab.vi
   "description": "One or two sentences.",
   "category": "Metronome",          // Metronome | Play-along | Rhythm | Ear training | Technique | Sight-reading | Theory
   "instructions": "Optional: how to practice with it.",
-  "permissions": [],                // optional: "microphone", "midi", "video", "media", "export"
+  "permissions": [],                // optional: "microphone", "midi", "video", "media", "export", "record"
   "excerpt": true,                  // optional: the tool can use a passage of real music (lab.excerpt)
   "settings": [                     // optional: what a routine can preset (see lab.settings)
     { "key": "bpm", "label": "Tempo", "type": "number", "default": 80, "min": 40, "max": 200, "unit": "BPM" }
@@ -192,6 +193,55 @@ lab.media.onChange((s) => {
   }));
 });
 ```
+
+## `lab.takes`: recording takes and listening back
+
+Needs `"record"` in the manifest `permissions`. The app records the musician (the browser asks for
+the microphone the first time), keeps each take **on this device**, shows a red "Recording a take"
+sign with a Stop button over the tool while it records, and lists the tool's takes underneath, where
+the musician can play, rename, save or delete them. The tool never gets the sound: it gets each
+take's details, a rough waveform and the player's position.
+
+```js
+// From a button the musician presses (the app refuses to start a take otherwise).
+recordButton.onclick = async () => {
+  const { id, at } = await lab.takes.record({ countIn: 4, bpm: 90 }); // 4 clicks, then the take begins at `at`
+};
+stopButton.onclick = async () => {
+  const take = await lab.takes.stop();          // the new take: { id, name, duration, … }, or null if too short
+  await lab.takes.setData(take, { scores });    // keep your own results with it (JSON, ≤ 50 KB)
+};
+// Hear it back: from 2 s into the take, starting with a phrase the tool plays itself.
+const t = lab.clock.now() + 0.1;
+lab.sound.sequence(["C4", "E4", "G4"], { time: t, gap: 0.5 });
+await lab.takes.play(take, { at: t + 1.5 });
+```
+
+- `record(options)` → `{ id, at }`. Options: `countIn` (0–8 clicks at `bpm`, default `lab.clock.bpm`),
+  `at` (a `lab.clock`/`lab.sound` time when the take's music begins, e.g. a downbeat from `onBeat`;
+  at most 30 s ahead), `name`, `startBar`, `bpm` (kept with the take), `maxSeconds` (default 300, at most
+  600), `withReference: true` (also starts `lab.media`'s recording from its loop start, so the take is
+  lined up with it). The count-in is in the audio but skipped on replay; so is this device's measured
+  microphone delay. **Call it in a click or key handler**: use `at` to begin later.
+- `stop()` stops recording (→ the new take) or playing (→ `null`).
+- `play(take, { from, at, withReference, volume })`: `from` is seconds into the take's music, `at` a clock
+  time to start, `withReference` plays `lab.media`'s recording along from the same point at the speed
+  it was recorded with. For A/B, play the reference (or another take) and then this one from the same
+  `from`.
+- `list()` → this tool's takes, oldest first: `{ id, name, note, createdAt, duration, startBar, bpm,
+  rate, refStart, tool, mine }`. `list({ all: true })` adds the musician's takes from other tools
+  (`mine: false`; not for community tools, which only ever see their own).
+- `get(take)` → the summary with `data`; `peaks(take)` → 200 levels 0–1 for drawing it.
+- `rename(take, name)`, `note(take, text)`, `setData(take, data)`: this tool's own takes only.
+- `remove(take)` → `true` if deleted, and `save(take)` → `{ saved, name }` (a `.webm` or `.m4a`
+  file): the app asks the musician first, one question at a time, and pauses after a Cancel.
+- `state` and `onChange(listener)`: `{ status: "idle" | "waiting" | "recording" | "playing", take, time,
+  count }`; `time` is seconds into the take (negative while counting in); `finished` carries a take that
+  just ended (including one the musician stopped with the app's Stop), `stopped` says why it stopped by
+  itself (time limit, size limit).
+
+Limits: 60 takes and 300 MB on the device, 10 minutes and 25 MB each; one recording at a time, at
+least a second apart. Takes aren't uploaded or synced.
 
 ## `lab.youtube` (older: use `lab.video`)
 
