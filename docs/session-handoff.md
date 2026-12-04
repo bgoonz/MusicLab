@@ -63,7 +63,7 @@ _Last updated: 4 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- T3 delegated work (4 December, running in isolated worktrees): Codex GPT-6.2 Astra — mobile-performance follow-through and its plan. Cursor completion-code copy finished on `t3/completion-code-copy` (`6a4b082`), awaiting integration. Claude planning reconciliation finished on `t3/reconcile-planning-status` (`66a1634`, `41cdd40`), awaiting integration. Coordinator collects results here; no pushes or deploys.
+- T3 delegated work (4 December, isolated worktrees, all three finished, awaiting integration): Cursor completion-code copy on `t3/completion-code-copy` (`6a4b082`); Claude planning reconciliation on `t3/reconcile-planning-status` (`66a1634`, `41cdd40`); Codex mobile-performance follow-through on `t3/mobile-first-visit-budget` (`516e431`, `288b309`). Coordinator collects results here; no pushes or deploys.
 
 
 ## Open tasks
@@ -106,7 +106,7 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
     pane blocks popups it didn't see a person click, and has no iOS profile), paid AI, publishing; Lighthouse
     (PageSpeed's shared API quota was used up). The popup-blocked message uses plain words
     (`app/sign-in-error.ts`). The homepage font and deferred Firestore follow-up (`a38dfcc`) shipped in `a2f6250`.
-    Recheck the live PageSpeed and mobile audio results and the full first-visit JS budget.
+    Local follow-up `516e431` on `t3/mobile-first-visit-budget` cut cold homepage JS, including idle downloads, from 325.7 to 321.3 KiB Brotli (21.3 KiB over the 300 KiB budget; Firestore is still 142.5 KiB). Not merged. Recheck live PageSpeed, hosted transfer size, real-device audio, live sign-in and first-practice attribution.
 13. **Mobile apps (planned, nothing built):** the person decides the open questions in the
     [mobile app plan](plans/mobile-app.md#decisions-to-make) (Capacitor or React Native, individual or company
     accounts, purchases at launch, age rating), installs Xcode and Android Studio, opens the Apple and Google
@@ -114,6 +114,7 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 
 ## Decisions and gotchas
 
+- **T3 delegation (4 December):** the coordinator assigns the work. Codex takes research, browser or application control, and small simple coding. Claude takes complex coding. Nothing is pushed or deployed unless the person asks.
 - **Stripe API version:** the account is on **2020-08-27**. Don't use fields that only exist in newer API
   versions (e.g. a payment intent's `latest_charge`); read charges with `GET /v1/charges?payment_intent=…`.
 - **Workers and `fetch`:** call an injected `fetch` on its own (`const send = options.fetch; send(…)`), never
@@ -176,10 +177,15 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
 
+### 4 December 2026 · T3 coordinator, mobile delegate result
+
+- Codex finished mobile-performance follow-through on `t3/mobile-first-visit-budget`: `516e431` loads detailed practice-page copy with the practice page and measures idle JS; `288b309` records the budget and release limits. Cold homepage JS 325.7 → 321.3 KiB Brotli including idle downloads. Not merged, pushed or deployed.
+- Production build and typecheck passed, with 610 root and 96 Worker tests. Public headings, metadata and links matched the parent on three routes. Playwright: 107 passed, 2 passed on retry, 3 failed and reproduced on the parent. Lighthouse was unavailable. Local production assets and synthetic Firebase config only. All three delegates are finished and awaiting integration.
+
 ### 4 December 2026 · T3 coordinator, planning delegate result
 
 - Claude finished planning reconciliation: `66a1634`, `41cdd40` on `t3/reconcile-planning-status`, 21 docs, no code. Not merged, pushed or deployed. Links/anchors and cited commit ancestry checked; no app tests needed.
-- Confirmed all 33 autonomous tasks are implemented and merged; remaining product, owner and device-validation work separated. Corrected origin/main and mobile follow-up release status here. Codex mobile work still pending.
+- Confirmed all 33 autonomous tasks are implemented and merged; remaining product, owner and device-validation work separated. Corrected origin/main and mobile follow-up release status here.
 
 ### 4 December 2026 · T3 coordinator, first delegate result
 
