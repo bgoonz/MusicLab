@@ -38,11 +38,12 @@ _Last updated: 4 December 2026._
   change log starting closed) and has diverged: local is ahead by `afa9d55` (template pictures) plus the
   earlier unpushed deploys (`0c61c44`, `af22f58`, `0dd7875`), and behind by `e6a8f4b` (ImgBot image optimize,
   merge of #14). That ImgBot commit edits the old title-card pngs, which `afa9d55` replaced, so it was not
-  merged. Local is also ahead by `05ad109` (feature flags). The site is running `05ad109`, and that
-  bundle includes the uncommitted workshop version menu. Push only when the person asks.
-- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` read **`05ad109`** on
-  4 December (20:03 UTC). The admin Feature flags section lists profiles, audio, and help. The same bundle
-  includes the uncommitted workshop version menu, plus `afa9d55` (template pictures), `0c61c44` (Options button), `af22f58` (workshop
+  merged. Local is also ahead by `5829971` (library tools page) and `a141bb3` (search pictures for home,
+  About, guides, templates and Community). The site is running `5829971`. Push only when the person asks.
+- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` read **`5829971`** on
+  4 December (20:07 UTC). That commit includes the search pictures (`a141bb3`) and the library tools page.
+  Checked live: home, About, Guides, a guide, Templates and Community HTML point at their jpg. It also
+  includes `05ad109` (feature flags), `afa9d55` (template pictures), `0c61c44` (Options button), `af22f58` (workshop
   layout), `0dd7875` (AI options), `9487fde` (the admin change log starts closed), `3b9bde8` (YouTube stills),
   `46d5c7f` (a tool build can include up to three pasted pictures), `2312287` (exported tools), and
   `3332e55` (calendar menu).
@@ -78,6 +79,8 @@ _Last updated: 4 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- Bryan / Mac, T3 (publish from workshop): Publish to community sits under Build a new tool instead
+  (`AiBar.tsx`, `PublishPanel.tsx`, `useToolVersions.ts`, `WorkshopPage.tsx`).
 - Bryan / Mac, Cursor (abort and start): when free AI says a request is already running, a small
   Abort and start button cancels that run and starts the one just asked for (worker slot, workshop,
   lesson cleanup, planner). An earlier copy of the Worker slot edits is in git stash
@@ -232,7 +235,9 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
 - Unit tests: 719 passed. Worker tests: 114 passed. Playwright `resume.spec.ts`: 6 passed.
   Typecheck of the whole folder fails in the in-flight looper change (`input` is required and
   `sandbox/looper.ts` does not set it yet). That file was not part of this change.
-- Site deploy follows this commit. Worker unchanged. Not pushed.
+- **Deployed the site** from `5829971`. Live `/deploy-meta.json` reads **`5829971`** (20:07 UTC). The
+  built CSS includes the uncommitted workshop version menu, so that menu stayed in the bundle. Looper
+  and abort-and-start were left out. Worker unchanged. Not pushed. Not checked on the live site while signed in.
 
 ### 4 December 2026 · Bryan / Mac, Cursor (search images)
 
@@ -240,7 +245,10 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
   list and each guide, the templates list, and Community. Each picture is on that page, except the home
   page, whose picture is the share image and structured data. The Library layout is being edited in
   another session, so that picture is not placed in the layout. Terms and privacy still use the title
-  card. Deploying the site from this commit, without the other sessions’ uncommitted files.
+  card.
+- **Deployed.** Live `/deploy-meta.json` reads **`5829971`** (20:07 UTC), which includes `a141bb3`.
+  Checked live: home, About, Guides, Templates and Community point at their jpg. Worker unchanged. Not pushed.
+  Google shows the new pictures after it recrawls.
 
 ### 4 December 2026 · Bryan / Mac, Cursor (feature flags)
 
