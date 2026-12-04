@@ -4,12 +4,14 @@
   "version": 1,
   "sdkVersion": "0",
   "title": "Improv Jam Tracks in 12 Keys",
-  "description": "A band plays a vamp (blues, ii–V–I, a Dorian or rock groove) and moves through all twelve keys on a schedule, with the scale to improvise with shown on a keyboard or fretboard.",
+  "description": "A band plays a vamp (blues, ii–V–I, a Dorian or rock groove, in its own feel or swing, bossa, funk, gospel, 12/8 blues, country and more) and moves through all twelve keys on a schedule, with the scale to improvise with shown on a keyboard or fretboard.",
   "category": "Play-along",
   "instructions": "Pick a vamp and how long to stay in each key, press play and improvise over the band using the highlighted scale (the root is marked). Watch the countdown to the next key and aim the first note of the new key at its root or third. Start with a key order you know, such as the cycle of fourths, then try random keys.",
   "settings": [
     { "key": "vamp", "label": "Vamp", "type": "select", "default": "ii-V-I",
       "options": [{ "value": "blues", "label": "12-bar blues" }, { "value": "ii-V-I", "label": "ii–V–I" }, { "value": "dorian", "label": "Dorian vamp (i7–IV7)" }, { "value": "rock", "label": "Rock (I–♭VII–IV–I)" }, { "value": "pop", "label": "Pop (I–V–vi–IV)" }, { "value": "minor", "label": "Minor (i–♭VI–♭VII–i)" }] },
+    { "key": "feel", "label": "Feel", "type": "select", "default": "vamp",
+      "options": [{ "value": "vamp", "label": "The vamp's own" }, { "value": "medium swing", "label": "Swing" }, { "value": "bossa", "label": "Bossa nova" }, { "value": "funk", "label": "Funk" }, { "value": "gospel", "label": "Gospel" }, { "value": "slow blues", "label": "12/8 slow blues" }, { "value": "country", "label": "Country two-beat" }, { "value": "shuffle", "label": "Shuffle" }, { "value": "reggae", "label": "Reggae" }, { "value": "rock", "label": "Rock" }, { "value": "cha-cha", "label": "Cha-cha" }, { "value": "motown", "label": "Motown" }] },
     { "key": "bpm", "label": "Tempo", "type": "number", "default": 100, "min": 50, "max": 240, "unit": "BPM" },
     { "key": "order", "label": "Key order", "type": "select", "default": "fourths",
       "options": [{ "value": "fourths", "label": "Cycle of fourths (C F B♭…)" }, { "value": "fifths", "label": "Cycle of fifths (C G D…)" }, { "value": "chromatic", "label": "Up in half steps" }, { "value": "random", "label": "Random order" }, { "value": "stay", "label": "Stay in one key" }] },
@@ -70,6 +72,22 @@
         <option value="minor">Minor (i–♭VI–♭VII–i)</option>
       </select>
     </label>
+    <label><span class="lab-label">Feel</span>
+      <select id="feel">
+        <option value="vamp">The vamp's own</option>
+        <option value="medium swing">Swing</option>
+        <option value="bossa">Bossa nova</option>
+        <option value="funk">Funk</option>
+        <option value="gospel">Gospel</option>
+        <option value="slow blues">12/8 slow blues</option>
+        <option value="country">Country two-beat</option>
+        <option value="shuffle">Shuffle</option>
+        <option value="reggae">Reggae</option>
+        <option value="rock">Rock</option>
+        <option value="cha-cha">Cha-cha</option>
+        <option value="motown">Motown</option>
+      </select>
+    </label>
     <label><span class="lab-label">Key order</span>
       <select id="order">
         <option value="fourths">Cycle of fourths</option>
@@ -113,7 +131,7 @@
   // Minor keys are named the way musicians write them (C♯ minor, not D♭ minor).
   const MINOR_KEYS = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "G#", "A", "Bb", "B"];
   const SHOW = (name) => name.replace(/b/g, "♭").replace(/#/g, "♯");
-  const select = { vamp: $("vamp"), order: $("order"), times: $("times"), start: $("start"), show: $("show") };
+  const select = { vamp: $("vamp"), feel: $("feel"), order: $("order"), times: $("times"), start: $("start"), show: $("show") };
 
   let keys = ["C"]; // the keys in playing order, from the starting key
   let band = null, view = null;
@@ -162,7 +180,11 @@
 
   function build() {
     keys = keyOrder();
-    const options = { chords: chordList(), barsPerChord: 1, groove: vamp().groove, comping: vamp().comping, bass: vamp().bass, instrument: "electric-piano" };
+    // The vamp's own groove, or a style from lab.patterns.styles (groove, comping and bass together).
+    const feel = select.feel.value === "vamp"
+      ? { groove: vamp().groove, comping: vamp().comping, bass: vamp().bass }
+      : { style: select.feel.value };
+    const options = { chords: chordList(), barsPerChord: 1, ...feel, instrument: "electric-piano" };
     try {
       if (band) band.set(options);
       else band = lab.band(options);

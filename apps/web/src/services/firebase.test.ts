@@ -58,4 +58,16 @@ describe("Firebase startup", () => {
     await expect(platform.loadDb()).resolves.toBeDefined();
     expect(sdk.initializeFirestore).toHaveBeenCalledTimes(2);
   });
+
+  it("uses the emulators only on a page served from this computer", async () => {
+    vi.stubEnv("VITE_FIREBASE_EMULATORS", "127.0.0.1");
+    const { emulatorHost } = await import("./firebase");
+    vi.stubGlobal("location", { hostname: "practicelabmusic.com" });
+    expect(emulatorHost()).toBeNull();
+    vi.stubGlobal("location", { hostname: "localhost" });
+    expect(emulatorHost()).toBe("127.0.0.1");
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+    expect(emulatorHost()).toBeNull();
+  });
 });

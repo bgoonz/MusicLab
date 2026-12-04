@@ -33,18 +33,22 @@ _Last updated: 4 December 2026._
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
 - **Git:** work happens on `main`. GitHub `origin/main` is at `0a69c39` (checked 4 December); **`main` is ahead of GitHub**, including deployed `ea98730`. Push only when the person asks.
 - **YouTube playlists follow-up** is on local `main`. Hosting and Firestore rules release pending.
-- **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from `dbd0978` on 4 December
-  (the YouTube library, lesson attachments, the `/videos` Hosting rewrite and the live social sharing changes).
-  The corresponding Firestore rules are live. Worker and sandbox were not redeployed.
+- **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from **`e817feb`** on 4 December
+  (17:10 UTC) by the Claude coordinator from branch `claude/live-fix-release`: the previous release `b75907e`
+  (`claude/release-dec4`), plus Codex's visitor trial `46a71d6`, plus the **live lessons fix** `8b8f139`.
+  Hosting only; Firestore rules unchanged. All of it is on `main` since `6bf64bc` (4 December), but `main` also
+  has Codex's YouTube playlists (`f677a95`, needs a Firestore rules release), which isn't live.
   `/deploy-meta.json` shows the commit.
-- **Worker** (`practice-lab-free`, Cloudflare): version **`bb139b6b`, deployed 3 December from `f82dc53`**
+- **Worker** (`practice-lab-free`, Cloudflare): version **`71aa8ef4`**, deployed 4 December by Codex (visitor trial,
+  on top of `b75907e`); before it `07ec8641` from `b75907e` (builder prompt only) and `bb139b6b` from `f82dc53`
   (tax-inclusive pack prices, itemized Stripe invoices, export in the builder prompt). D1 migrations applied
   through **`0011_turn_requests.sql`** (atomic TURN
   issuance, retry keys, a service-wide daily cap; atomic feedback limits; the page help counter).
   **`BILLING_LIVE = "true"`** with live Stripe keys. New checkout totals include applicable tax.
   `APP_CHECK = "true"`, free caps **$10** (launch and monthly), paid AI on its own key `OPENROUTER_PAID_KEY`.
-- **Sandbox** (https://practice-lab-sandbox.pages.dev, Cloudflare Pages): deployed from `7196b9b` on 3 December
-  (`lab.export`, `notation.toMidi`, `render.wav`, Leitner `lab.review`, markers, meter changes, new grooves).
+- **Sandbox** (https://practice-lab-sandbox.pages.dev, Cloudflare Pages): deployed from **`b75907e`** on 4 December
+  (backing styles extras on top of `7196b9b`: `lab.export`, `notation.toMidi`, `render.wav`, Leitner `lab.review`,
+  markers, meter changes, new grooves).
 - **Payments are LIVE for everyone** (2 December): live Stripe account "Practice Lab", secret key "Practice Lab
   Worker" (full access except sensitive operations), webhook "Practice Lab Worker (live)" `we_1UiO9tIz…` with 5
   events. Stripe Tax live with a **New Jersey** registration (6.625%); the person files NJ returns (ST-50)
@@ -65,11 +69,9 @@ _Last updated: 4 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- **Claude coordinator (4 Dec, resume)**: restarted the three unfinished Claude tasks in new chats, each in a new
-  worktree cut from its branch: live lessons fix, take recording + looper, and the `claude/release-dec4` release
-  (not deployed: live is still `dbd0978`; the release chat confirms with the person before deploying). The
-  YouTube playlists work stays with Codex.
-- **Bryan / Mac, desktop app (live-lessons fix)**, branch `claude/live-lessons-fix-5dcfd8`: why `/live` calls fail on the live site; `apps/web/src/live/`, `services/live.ts`, possibly `firestore.rules`/`firebase.json`, new `e2e/live*.spec.ts`. Open task 1.
+- **Claude coordinator (4 Dec, resume)**: released the live lessons fix and merged it into `main` (see the log).
+  The looper (`claude/take-recording-looper-26919d`) is still unmerged; the looper chat was told not to deploy
+  anything that doesn't contain `e817feb`.
 - **Bryan / Mac, desktop app (take recording + looper)**, branch `claude/take-recording-d2fb0f`, worktree `.claude/worktrees/take-recording-d2fb0f` (run `npm ci` there first). **Checkpoint 4 Dec:** done and committed: `4b6bafe` `lab.takes` behind a `"record"` permission (protocol `takes.ts`, SDK `takes.ts`, host `sandbox/takes.ts` + `TakesPanel.tsx`, IndexedDB `services/tool-takes.ts`, small additions to `controller.ts`/`ToolFrame.tsx`/`messages.ts`/`run.ts`), `4b22bee` Sing-Back records answers + REFERENCE.md/prompt.ts/architecture docs/proposal 1 status + `tests/e2e/takes.spec.ts`, `95b3aa1` phone layout and test fixes. Typecheck, 636 unit, 96 Worker, takes e2e and sandbox/input/templates e2e pass. **Looper (the person asked for it 4 Dec):** a subagent is building `lab.looper` (`"record"` permission; layers mixed with Web Audio in the app, overdub, mute/volume/delete per layer, undo/redo, bars or free length, count-in; `templates/looper.html`); its unfinished work is snapshot-committed as `8fcbe9d` (typecheck and 661 unit tests pass), and it may leave more uncommitted edits in the worktree. **Left:** finish and review the looper (run `tests/e2e/looper.spec.ts` on spare ports `E2E_APP_PORT=5383 E2E_SANDBOX_PORT=5384`, its REFERENCE.md/prompt.ts/`05-practice-sdk.md` sections, screenshots at 1280 and 390), rerun typecheck, unit, Worker and `takes`/`looper`/`sandbox`/`templates` specs, then remove this line and add a log entry. **By ear/phone/Safari:** take and loop alignment with the click, mic latency offset, Safari's focus-in-iframe for the record gate, `audio/mp4` takes on iPhone. Not merged, pushed or deployed.
 
 ## Open tasks
@@ -209,12 +211,51 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
   checked in the browser on a scratch page with stubbed answers. **Not checked:** a real OpenRouter answer, and the
   live admin page (needs a staff sign-in). No Playwright test: e2e can't sign in as an admin.
 
+### 4 December 2026 · Bryan / Mac, desktop app (Claude coordinator: live release merged into main)
+
+- Merged `refs/heads/claude/live-fix-release` (`e817feb`, what's live) into `main` as **`6bf64bc`**, with the
+  person's OK. This brings `b75907e` (`claude/release-dec4`: backing-styles extras `9acaf1c` and the social links
+  `dbd0978`), Codex's visitor trial `46a71d6` and the live lessons fix `8b8f139` onto `main`. Handoff conflict:
+  kept `main`'s. Codex's uncommitted copies of those files in the main checkout were identical to the merge, so
+  they're now committed; its `wrangler.toml` cap change and handoff lines stay uncommitted, untouched.
+- Checks on the merge: typecheck, 628 unit, 97 Worker, 5 live-lesson e2e, page-share e2e. Not pushed, not
+  deployed (nothing new to deploy: `main` = live + YouTube playlists).
+
+### 4 December 2026 · Bryan / Mac, desktop app (Claude coordinator: live lessons fix released)
+
+- **Live lessons fix** (`8b8f139`, branch `claude/live-lessons-fix-resume-85c09c`): after a phone pauses the
+  page, Firestore restarts its connection when the page is visible or back online; until the call connects,
+  the room is re-read from the server every 4 s and the connection restarts if the local copy is stale. Likely
+  cause from production data (read only): guests joined, but the host never saw them or the offer came 22
+  minutes late. Not proven; TURN secrets are still unset, so strict networks still can't connect.
+- **Released to the site only** from a clean worktree, branch `claude/live-fix-release`: first `326fd85`
+  (`b75907e` + the fix, 17:07 UTC), which by mistake replaced Codex's visitor trial `46a71d6` (deployed 17:00 UTC
+  from the same base). Redeployed at 17:10 UTC as **`e817feb`** = `326fd85` + `46a71d6`. The served `LiveRoomPage`
+  and AI files match the build byte for byte; `/live` returns 200. Worker and sandbox not touched.
+- Checks: typecheck, 627 unit, 97 Worker, 5 live-lesson e2e (`npm run test:e2e:live`, Java on PATH).
+- **Not verified:** a real lesson between two people (computer + phone, two Google accounts). Not on `main`,
+  not pushed. Lesson for coordinators: check `/deploy-meta.json` right before deploying, not only when
+  starting the release.
+
 ### 4 December 2026 · Bryan / Mac, Codex desktop (YouTube playlists and playback)
 
 - Added private, ordered playlists with rename, reorder, and removal, plus search in the saved video library. Lessons and routines link to the same playlist and can save pasted links directly or into a playlist. A routine made from a lesson keeps its video links and playlists. Routine sharing keeps these resources private.
 - Saved videos and playlist tracks open the existing sandbox YouTube practice player. It handles speed, decimal-second passage markers and repeat. Playlist playback can advance after a full video ends, with manual previous and next controls.
 - Guest-to-account moves and backup, restore and account deletion include playlists. Release requires the web app and Firestore rules. The player uses the existing sandbox.
 - Checks: typecheck, root and Worker unit tests, Firestore emulator owner isolation and transactions, mobile browser playlist flows and YouTube template playback with a stubbed provider. The isolated routine review test passed on rerun. The calendar tray drag test also failed in a clean baseline at the same step. Production account sync and playback with real YouTube media remain to be checked.
+
+### 4 December 2026 · Bryan / Mac, desktop app (December 4 release, resumed)
+
+- Deployed **`b75907e`** (`claude/release-dec4`: `main` at `dc8a1b3`, backing styles extras `9acaf1c`, a copy of
+  the social-links commit `dbd0978`) at 16:56 UTC: **site** (later replaced by `46a71d6` and `e817feb`, which
+  contain it) and **Worker** `07ec8641` (builder prompt text only; no D1 migration). The **sandbox** was already
+  live from `b75907e` (the earlier release chat deployed it at 16:42 UTC before its account ran out).
+- Checked before: typecheck, 625 unit, 96 Worker; Playwright 209/217 on 5403/5404. Failures: `models` and
+  `public` (no Firebase in a worktree), `help` and rhythm reading passed alone, the note-reading race is flaky,
+  and calendar "routines dragged from the tray onto a day" fails every time, **also on `dbd0978`** (existing;
+  the drop never registers in headless Chromium).
+- Checked live after: `/deploy-meta.json`, main pages 200, the Worker's `/free/offer`, Chord Chart Play-Along
+  running in the sandbox with no console errors. **Not listened to:** see the backing-styles extras entry below.
 
 ### 4 December 2026 · Bryan / Mac, desktop app (backing-styles extras, checkpoint)
 

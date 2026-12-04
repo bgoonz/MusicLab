@@ -1,0 +1,162 @@
+import { expect, test, type Browser, type Page, type Route } from "@playwright/test";
+
+/**
+ * A live lesson between two people, end to end: two browser contexts (two accounts), the Firebase
+ * emulators with the real security rules, and Chromium's fake camera and microphone. Run with
+ * `npm run test:e2e:live` (playwright.live.config.ts).
+ */
+
+async function person(browser: Browser, email: string): Promise<Page> {
+  const context = await browser.newContext({ permissions: ["camera", "microphone"] });
+  const page = await context.newPage();
+  page.on("pageerror", (error) => console.log(`[${email}] page error: ${error.message}`));
+  return page;
+}
+
+/** Sign in on the live-lesson gate, as the Google button would (the emulators have no Google). */
+async function signIn(page: Page, email: string) {
+  await expect(page.getByTestId("live-sign-in")).toBeVisible();
+  await page.waitForFunction(() => "__testSignIn" in window);
+  await page.evaluate((address) => (window as unknown as { __testSignIn: (e: string) => Promise<void> }).__testSignIn(address), email);
+}
+
+async function signedIn(browser: Browser, email: string): Promise<Page> {
+  const page = await person(browser, email);
+  await page.goto("/live");
+  await signIn(page, email);
+  await expect(page.getByTestId("live-start")).toBeVisible();
+  return page;
+}
+
+/** Whether the remote video is actually playing frames from the other side. */
+const remotePlaying = (page: Page) =>
+  page.getByTestId("remote-video").evaluate((video: HTMLVideoElement) => video.srcObject !== null && video.videoWidth > 0 && !video.paused);
+
+test("two people start, join and connect a live lesson", async ({ browser }) => {
+  const run = Date.now();
+  const teacher = await signedIn(browser, `teacher-${run}@example.com`);
+  const student = await person(browser, `student-${run}@example.com`);
+
+  await teacher.getByTestId("live-title").fill("Barre chords");
+  await teacher.getByTestId("live-start").click();
+  await expect(teacher).toHaveURL(/\/live\/[A-Za-z0-9]{20}$/);
+  await expect(teacher.getByTestId("live-status")).toContainText("Waiting for the other person");
+  const link = await teacher.getByLabel("Lesson link").inputValue();
+  expect(link).toBe(teacher.url());
+
+  // The student opens the link the teacher sent, signed out, and signs in there.
+  await student.goto(new URL(link).pathname);
+  await signIn(student, `student-${run}@example.com`);
+  await expect(student.getByRole("heading", { name: "Barre chords" })).toBeVisible();
+
+  for (const page of [teacher, student]) {
+    await expect(page.getByTestId("live-status")).toContainText("Connected", { timeout: 30_000 });
+    await expect.poll(() => remotePlaying(page), { timeout: 15_000 }).toBe(true);
+  }
+  await expect(teacher.getByText(`With student-${run}`)).toBeVisible();
+  await expect(student.getByText(`With teacher-${run}`)).toBeVisible();
+
+  // The shared metronome's data channel opens and the clocks line up once the call is connected.
+  for (const page of [teacher, student]) {
+    await expect(page.getByText("Each side plays its own click at the same moment")).toBeVisible();
+  }
+  await expect(teacher.getByRole("button", { name: "Start click for both" })).toBeEnabled();
+
+  // Reloading one side reconnects without anyone pressing anything.
+  await student.reload();
+  for (const page of [teacher, student]) {
+    await expect(page.getByTestId("live-status")).toContainText("Connected", { timeout: 30_000 });
+  }
+
+  // The host ends the lesson for both.
+  await teacher.getByTestId("live-end").click();
+  await expect(teacher.getByText("This lesson has ended.")).toBeVisible();
+  await expect(student.getByText("This lesson has ended.")).toBeVisible();
+});
+
+/**
+ * The host's Firestore connection goes silent, as a phone's can after the page was in the background
+ * (sending the link from another app): it stays open but delivers nothing, so without help the host
+ * never sees the guest arrive. Requests on the listen channel are held unanswered while the guest joins.
+ */
+async function silenceHost(host: Page) {
+  const held: Route[] = [];
+  let silent = true;
+  await host.route(/Firestore\/Listen\/channel/, (route) => (silent ? held.push(route) : void route.continue()));
+  // Drop the open stream, so its replacement is one of the held requests.
+  await host.context().setOffline(true);
+  await host.waitForTimeout(1500);
+  await host.context().setOffline(false);
+  await expect.poll(() => held.length).toBeGreaterThan(0);
+  return () => { silent = false; };
+}
+
+async function hostWaiting(browser: Browser, run: number) {
+  const host = await signedIn(browser, `quiet-host-${run}@example.com`);
+  await host.getByTestId("live-start").click();
+  await expect(host.getByTestId("live-status")).toContainText("Waiting for the other person");
+  return host;
+}
+
+async function guestJoins(browser: Browser, host: Page, run: number) {
+  const guest = await person(browser, `quiet-guest-${run}@example.com`);
+  await guest.goto(new URL(host.url()).pathname);
+  await signIn(guest, `quiet-guest-${run}@example.com`);
+  await expect(guest.getByTestId("live-status")).toContainText("Connecting");
+  return guest;
+}
+
+test("a host whose connection went silent still sees the guest join", async ({ browser }) => {
+  const run = Date.now();
+  const host = await hostWaiting(browser, run);
+  const speak = await silenceHost(host);
+  const guest = await guestJoins(browser, host, run);
+  speak();
+  // Before the fix the host waited 40 seconds or more; the server check notices within about ten.
+  for (const page of [host, guest]) await expect(page.getByTestId("live-status")).toContainText("Connected", { timeout: 20_000 });
+});
+
+test("coming back to the page reconnects straight away", async ({ browser }) => {
+  const run = Date.now();
+  const host = await hostWaiting(browser, run);
+  const setVisibility = (state: "hidden" | "visible") => host.evaluate((value) => {
+    Object.defineProperty(document, "visibilityState", { value, configurable: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+  }, state);
+  await setVisibility("hidden");
+  const speak = await silenceHost(host);
+  const guest = await guestJoins(browser, host, run);
+  speak();
+  await host.waitForTimeout(1000);
+  await setVisibility("visible");
+  // Faster than the periodic server check could manage.
+  for (const page of [host, guest]) await expect(page.getByTestId("live-status")).toContainText("Connected", { timeout: 5_000 });
+});
+
+test("the same account in a second browser takes over and says how to join as the other person", async ({ browser }) => {
+  const run = Date.now();
+  const email = `solo-${run}@example.com`;
+  const first = await signedIn(browser, email);
+  await first.getByTestId("live-start").click();
+  await expect(first).toHaveURL(/\/live\/[A-Za-z0-9]{20}$/);
+  const second = await person(browser, email);
+  await second.goto(new URL(first.url()).pathname);
+  await signIn(second, email);
+  await expect(first.getByTestId("live-superseded")).toContainText("sign in with a different Google account");
+  await expect(second.getByTestId("live-superseded")).toHaveCount(0);
+});
+
+test("a third person can't take a full lesson", async ({ browser }) => {
+  const run = Date.now();
+  const teacher = await signedIn(browser, `host-${run}@example.com`);
+  const student = await signedIn(browser, `guest-${run}@example.com`);
+  const other = await signedIn(browser, `other-${run}@example.com`);
+
+  await teacher.getByTestId("live-start").click();
+  await expect(teacher).toHaveURL(/\/live\/[A-Za-z0-9]{20}$/);
+  const path = new URL(teacher.url()).pathname;
+  await student.goto(path);
+  await expect(student.getByTestId("live-status")).toBeVisible();
+  await other.goto(path);
+  await expect(other.getByRole("alert")).toContainText("already has two people");
+});

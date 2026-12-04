@@ -387,9 +387,10 @@ and score. Events are `{ beat, duration?, velocity?, pitch?, drum?, chord? }` (b
 | `drums({ kick: "x...x...", snare: "..x...x." }, { step: 0.5 })` | A groove, one grid per drum. |
 | `melody(["C4", "E4", null, "G4"], { step: 0.5 })` | Notes in a row; `null` is a rest. |
 | `pattern(events, { beats })` | Anything else. `chord: true` means "the current chord" (comping). |
-| `grooves.rock` … `pop`, `ballad`, `swing`, `bossa`, `funk`, `"hip-hop"`, `samba`, `reggae`, `train`, `shuffle`, `"afro 6/8"`, `waltz`, `gospel`, `"12/8 blues"`, `motown`, `disco`, `"cha-cha"`, `"jazz waltz"` | One bar of drums: 4/4, except `waltz` and `"jazz waltz"` (3 beats, for `setMeter(3)`); `shuffle`, `"afro 6/8"`, `gospel` and `"12/8 blues"` are in triplets. |
-| `comping.sustain` … `pulse`, `charleston`, `"half notes"`, `anticipation`, `skank`, `bossa`, `shuffle`, `waltz`, `gospel`, `"12/8 blues"`, `offbeats`, `"cha-cha"`, `"jazz waltz"` | One bar of chord rhythm (`skank`: 2 and 4; `waltz`: beats 2 and 3, 3/4; `"jazz waltz"`: 1 and the off-beat of 2). |
-| `styles["medium swing"]` … `"jazz waltz"`, `bossa`, `samba`, `"cha-cha"`, `"afro 6/8"`, `gospel`, `"slow blues"`, `shuffle`, `rock`, `pop`, `ballad`, `funk`, `"hip-hop"`, `motown`, `disco`, `reggae`, `country`, `waltz` | `{ groove, comping, bass, beats }` that go together, for `lab.band({ style })`. |
+| `grooves.rock` … `pop`, `ballad`, `swing`, `bossa`, `funk`, `"hip-hop"`, `samba`, `reggae`, `train`, `shuffle`, `"afro 6/8"`, `waltz`, `gospel`, `"12/8 blues"`, `motown`, `disco`, `"cha-cha"`, `"jazz waltz"`, `country` | One bar of drums: 4/4, except `waltz` and `"jazz waltz"` (3 beats, for `setMeter(3)`); `shuffle`, `"afro 6/8"`, `gospel` and `"12/8 blues"` are in triplets. |
+| `comping.sustain` … `pulse`, `charleston`, `"half notes"`, `anticipation`, `skank`, `bossa`, `shuffle`, `waltz`, `gospel`, `"12/8 blues"`, `offbeats`, `"cha-cha"`, `"jazz waltz"`, `country`, `funk` | One bar of chord rhythm (`skank`: 2 and 4; `country`: 2, 4 and a push; `funk`: sixteenth stabs; `waltz`: beats 2 and 3, 3/4; `"jazz waltz"`: 1 and the off-beat of 2). |
+| `styles["medium swing"]` … `"jazz waltz"`, `bossa`, `samba`, `"cha-cha"`, `"afro 6/8"`, `gospel`, `"slow blues"`, `shuffle`, `rock`, `pop`, `ballad`, `funk`, `"hip-hop"`, `motown`, `disco`, `reggae`, `country`, `train`, `waltz` | `{ groove, comping, bass, beats }` that go together, for `lab.band({ style })`. |
+| `readStyle("medium swing, comping=pulse")` | A style as text, as in a chart's `[B: …]`: a style name, then `groove=`, `comping=`, `bass=` (`roots`, `walking`, `two-beat`, `off`) changes. Returns `{ style?, groove?, comping?, bass? }`; throws for unknown names. |
 | `rhythms.tresillo` … `quarters`, `eighths`, `"son clave"`, `"rumba clave"`, `backbeat`, `offbeats` | Rhythm cells. |
 | `transposeChord("Dm7", 2)` | `"Em7"` (keeps quality and slash bass). |
 
@@ -443,7 +444,7 @@ band.remove();                            // take the band off the clock
 `bass: "walking"` plays a walking line, one note a beat: the root, then a way through the chord's
 tones, its scale (Dorian on minor chords, Mixolydian on dominants, …) or chromatic steps, and an
 approach into the next chord from a half step below or above, or from its fifth (`true` or `"roots"`
-plays roots on 1 and 3). The line changes shape from bar to bar. Instead of
+plays roots on 1 and 3; `"two-beat"` plays the root on 1 and the fifth below on 3, as in bossa and country). The line changes shape from bar to bar. Instead of
 `chords`, give a **chord chart** with several chords in a bar, repeats and endings, and change the
 style per **section** (by the chart's `[A]` names):
 
@@ -455,20 +456,29 @@ lab.band({
 });
 ```
 
-A section's settings (`style`, `groove`, `comping`, `bass`, `instrument`, `bassInstrument`) apply from
-its first bar until the next `[mark]`, with a crash where the style changes. A section name the chart
+The chart can name a section's style itself: `"[A: bossa] | Cmaj7 | A7 | [B: medium swing] | Em7 | A7 |"`
+(every `[A]` then plays bossa). The tool's `sections` win over the chart's, setting by setting. A
+section's settings (`style`, `groove`, `comping`, `bass`, `instrument`, `bassInstrument`) apply from
+its first bar until the next `[mark]`, with a crash where the style changes. A part turned off on the
+band (`groove` or `comping: "off"`, `bass: false`) stays off in every section, so a player can take it over. A section name the chart
 doesn't have throws a RangeError naming the ones it has; `set({ chart })` checks them again (pass
 `sections: null` to drop them). With meter changes in the tempo map, the band plays each bar in its
-meter and fits a chart bar's chords to it.
+meter and fits a chart bar's chords to it; a chart with time signatures gives those changes as
+`chart.meterMap`: `lab.clock.setTempoMap([...chart.meterMap, { bar: 0, bpm: 120 }])`.
 
 ## `lab.charts`: chord charts
 
 `lab.charts.parse(text, { beatsPerBar = 4 })` reads a chart as musicians write it. `|` separates
 bars; chords in a bar share it evenly (`| C G |`); `/` holds the previous chord one more share
-(`| C / / G7 |` is three beats of C); `%` repeats the bar; `N.C.` is no chord; `[A]` names a section;
-`|: … :|` plays the bars twice; `1.` and `2.` start first and second endings. It returns
-`{ bars: [{ chords: [{ symbol, beat, beats }], section? }], beatsPerBar, sections: [{ name, bar }],
-chordAt(bar, beat) }` with repeats written out (bars in playing order; `chordAt` loops). Anything it
+(`| C / / G7 |` is three beats of C); `%` repeats the bar; `N.C.` is no chord; `[A]` names a section
+and `[B: bossa]` (or `[B: medium swing, comping=pulse]`, as `lab.patterns.readStyle` reads) gives it a
+style; `|: … :|` plays the bars twice; `1.` and `2.` start first and second endings; a time signature at
+the start of a bar (`| 3/4 Am / G |`, `| 6/8 C |`) changes the meter from there. It returns
+`{ bars: [{ chords: [{ symbol, beat, beats }], section?, style?, meter? }], beatsPerBar,
+sections: [{ name, bar, style? }], chordAt(bar, beat), styleAt(bar), meterAt(bar), meterMap }` with
+repeats written out (bars in playing order; `chordAt` loops). `styleAt` is the style written for the
+bar's section (or null); `meterMap` is the time-signature changes as `lab.clock.setTempoMap` marks
+(empty when the meter never changes). Anything it
 can't read throws a RangeError naming the bar, e.g. `bar 2: "Q7" isn't a chord symbol`: show it.
 
 ## `lab.theory`: music theory
