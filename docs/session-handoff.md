@@ -32,10 +32,9 @@ _Last updated: 4 December 2026._
   $15/month limit); paid AI runs on a separate key (`OPENROUTER_PAID_KEY`). ⚠️ the paid key "MusicLabPaidAutoTopUp" (`OPENROUTER_PAID_KEY`) has a **$300 total** limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
 - **Git:** work happens on `main`. GitHub `origin/main` is at `0a69c39` (checked 4 December); **`main` is ahead of GitHub**, including deployed `ea98730`. Push only when the person asks.
-- **YouTube library** is on local `main`. Release requires the updated Firestore rules and Hosting app.
-- **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from `ea98730` on 4 December
-  (public-page Share, completion codes described as signed time reports, practice-page copy loaded with the page).
-  Group G and tax-inclusive pack prices remain included. Worker and sandbox were not redeployed.
+- **Live site** (https://practicelabmusic.com, Firebase Hosting): deployed from `dbd0978` on 4 December
+  (the YouTube library, lesson attachments, the `/videos` Hosting rewrite and the live social sharing changes).
+  The corresponding Firestore rules are live. Worker and sandbox were not redeployed.
   `/deploy-meta.json` shows the commit.
 - **Worker** (`practice-lab-free`, Cloudflare): version **`bb139b6b`, deployed 3 December from `f82dc53`**
   (tax-inclusive pack prices, itemized Stripe invoices, export in the builder prompt). D1 migrations applied
@@ -65,7 +64,6 @@ _Last updated: 4 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- **Bryan / Mac, Codex desktop (YouTube release)**: Firebase Hosting and Firestore rules for issue #15 from isolated release branch `codex/release-youtube-library`.
 - **Bryan / Mac, desktop app (live-lessons fix)**, branch `claude/live-lessons-fix-5dcfd8`: why `/live` calls fail on the live site; `apps/web/src/live/`, `services/live.ts`, possibly `firestore.rules`/`firebase.json`, new `e2e/live*.spec.ts`. Open task 1.
 - **Bryan / Mac, desktop app (take recording)**, branch `claude/take-recording-d2fb0f`: `lab.takes` and a `"record"` permission (proposal 1 in `proposals/sdk-media-and-recording.md`). New files `protocol/src/takes.ts`, `sdk/src/takes.ts`, `web/src/sandbox/Takes*.tsx`, `services/tool-takes.ts`; small additions to `controller.ts`, `ToolFrame.tsx`, `protocol/src/messages.ts`, `manifest.ts`, `PermissionBadges.tsx`, `ToolIntro.tsx`, `sandbox/src/run.ts`; templates `rhythm-reading`, `sing-back`.
 
@@ -115,7 +113,7 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
     [mobile app plan](plans/mobile-app.md#decisions-to-make) (Capacitor or React Native, individual or company
     accounts, purchases at launch, age rating), installs Xcode and Android Studio, opens the Apple and Google
     developer accounts and finds 12+ Android testers. Then the plan's spike, before any app code.
-14. **GitHub feedback:** [issue #15](https://github.com/bgoonz/MusicLab/issues/15) awaits release. Issue #12
+14. **GitHub feedback:** [issue #15](https://github.com/bgoonz/MusicLab/issues/15) is live. Issue #12
     (the $5 pack charging $5.33) is the tax-inclusive price already live since `f82dc53`; the GitHub issue is still open.
 
 ## Decisions and gotchas
@@ -182,6 +180,12 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 4 December 2026 · Bryan / Mac, Codex desktop (YouTube library release)
+
+- Released the YouTube library from `dbd0978` on `codex/release-youtube-library`. The isolated checkout starts at `ea98730` and adds the library, the fix to wait for attachment writes before updating the lesson, and the Hosting rewrite for direct links. The final Hosting release preserves the social-sharing release `d1afbf3`. Fixes on `main` are `a1da826` and `38dd469`.
+- Firebase Hosting and the updated Firestore rules are live. The Worker and sandbox were not redeployed. No GitHub push or issue update.
+- Verified release typecheck, 614 unit tests, 19 browser tests and Firestore rules compilation. On production, the rules matched the release, `/videos` returned HTTP 200 and a fresh mobile Chromium session saved, categorized, attached and removed a video across reloads. Production sign-in and cross-device sync were not exercised.
 
 ### 4 December 2026 · Bryan / Mac, Codex desktop (YouTube library)
 
