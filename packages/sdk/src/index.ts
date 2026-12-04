@@ -32,7 +32,7 @@ import { notation } from "./notation";
 import { toMidi } from "./midi-file";
 import { createRender } from "./render";
 import { createBand, createParts } from "./parts";
-import { COMPING, GROOVES, RHYTHMS, STYLES, drums, melody, pattern, rhythm, transposeChord } from "./patterns";
+import { COMPING, GROOVES, RHYTHMS, STYLES, drums, melody, pattern, readStyle, rhythm, transposeChord } from "./patterns";
 import { random } from "./random";
 import { STANDARD_TUNING, chordParts, guitar, keyboard, keyboardVoicings, movement, nearest, voiceLead } from "./voicings";
 import { createSound } from "./sound";
@@ -52,7 +52,7 @@ export { SAMPLED_INSTRUMENTS, DRUM_KIT } from "./sound-catalog";
 export { positionAt } from "./position";
 export type { Mic, TimedPitch } from "./input/mic";
 export type { Band, BandOptions, Part, Parts } from "./parts";
-export type { Pattern, PatternEvent, Style, TimedEvent } from "./patterns";
+export type { Pattern, PatternEvent, SectionStyle, Style, TimedEvent } from "./patterns";
 export type { GuitarOptions, GuitarShape, KeyboardOptions } from "./voicings";
 export type { Midi, TimedMidiNote } from "./input/midi";
 export type { Onset, PitchReading, TimingResult } from "./input/analysis";
@@ -166,7 +166,7 @@ function createLab(host: LabHost) {
      */
     patterns: Object.freeze({
       pattern, rhythm, drums, melody, transposeChord,
-      grooves: GROOVES, comping: COMPING, rhythms: RHYTHMS, styles: STYLES,
+      grooves: GROOVES, comping: COMPING, rhythms: RHYTHMS, styles: STYLES, readStyle,
     }),
     /** Instrument voicings: keyboard inversions, guitar shapes, smooth voice leading. See REFERENCE.md. */
     voicings: Object.freeze({ keyboard, keyboardVoicings, guitar, voiceLead, nearest, movement, chordParts, STANDARD_TUNING }),
@@ -188,7 +188,8 @@ function createLab(host: LabHost) {
     media: createMedia(host.manifest.permissions.includes("media"), host.request, host.onInput),
     /**
      * Chord charts as musicians write them: lab.charts.parse("| Dm7 | G7 | C / / A7 |") with %, /,
-     * N.C., [A] sections, |: :| repeats and 1./2. endings. Play one with lab.band({ chart }).
+     * N.C., [A] sections (with a style: [B: bossa]), |: :| repeats, 1./2. endings and time signatures
+     * (| 3/4 C |). Play one with lab.band({ chart }); lab.clock.setTempoMap(chart.meterMap) for its meters.
      */
     charts: Object.freeze({ parse: parseChart }),
     /**

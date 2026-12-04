@@ -223,8 +223,21 @@ a.button.disabled { opacity: 0.5; pointer-events: none; }
 .page-actions { display: flex; align-items: flex-start; gap: 6px; position: absolute; top: 12px; right: var(--gutter); z-index: 15; font-size: 14px; }
 .page-tip { position: relative; }
 .page-share { position: relative; }
-.page-share button { padding: 3px 10px; min-height: 26px; border-radius: 20px; background: var(--surface); border: 1px solid var(--line); color: var(--ink); font-size: 13px; }
-.page-share [role="status"]:not(:empty) { position: absolute; top: 100%; right: 0; white-space: nowrap; padding: 4px 8px; background: var(--surface); color: var(--ink); border-radius: 6px; }
+.page-share-toggle { padding: 3px 10px; min-height: 26px; border-radius: 20px; background: var(--surface); border: 1px solid var(--line); color: var(--ink); font-size: 13px; }
+.page-share-panel {
+  position: absolute; top: calc(100% + 6px); right: 0; width: min(220px, calc(100vw - 56px));
+  display: grid; gap: 2px; padding: 6px; background: var(--surface); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 6px 24px #0002;
+}
+.page-share-panel a, .page-share-panel button {
+  display: flex; align-items: center; width: 100%; min-height: 40px;
+  padding: 8px 10px; border: 0; border-radius: 6px; background: transparent;
+  color: var(--ink); font: inherit; text-align: left; text-decoration: none;
+}
+.page-share-panel a:hover, .page-share-panel button:hover { background: var(--surface-2); }
+.page-share-actions { padding-top: 4px; border-top: 1px solid var(--line); }
+.page-share-panel [role="status"]:not(:empty) { padding: 4px 10px; color: var(--muted); }
+.page-share-panel input { width: 100%; min-width: 0; }
 .page-tip-mark {
   display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border-radius: 50%;
   border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 13px; font-weight: 700; line-height: 1;

@@ -162,7 +162,7 @@ export function AiProvider({ children }: { children: ReactNode }) {
   // Tool builds carry on with the DeepSeek requests once the builds are used up (the service decides).
   // Once the free allowance is used up, the same service runs requests on the account's credits.
   const paidReady = Boolean(free?.credits?.ready && !free.paused);
-  const freeUsable = Boolean(free && free.budgetOpen && !free.paused && (free.remaining > 0 || free.assists.remaining > 0)) || paidReady;
+  const freeUsable = Boolean(FREE_API && user.isGuest && auth.canSignIn) || Boolean(free && free.budgetOpen && !free.paused && (free.remaining > 0 || free.assists.remaining > 0)) || paidReady;
   const buyOrKey = free?.credits ? "Buy credits in Settings › Plan & billing, or add your own OpenRouter key" : "Add your own OpenRouter key";
   const toolSource: ToolSource = keySource !== "none" ? keySource : freeUsable ? "free" : "none";
   const budgetBack = free ? new Date(free.resetsAt).toLocaleDateString(undefined, { month: "long", day: "numeric", timeZone: "UTC" }) : "";
