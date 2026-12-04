@@ -27,7 +27,29 @@ if (which === "all" || which === "sandbox") {
   console.log(`Sandbox built for ${origins.sandboxOrigin}, embeddable by ${origins.appOrigins.join(", ")}`);
 }
 
+/**
+ * The live site needs the Firebase web config (apps/web/.env.local, or the environment), or it is
+ * built with accounts switched off and nobody can sign in (this shipped once, 4 December 2026, from
+ * a folder without the file). Only the names are checked; the values are never printed.
+ */
+function requireFirebaseConfig() {
+  const names = ["VITE_FIREBASE_API_KEY", "VITE_FIREBASE_PROJECT_ID", "VITE_FIREBASE_APP_ID"];
+  let file = "";
+  try {
+    file = readFileSync(join(root, "apps/web/.env.local"), "utf8");
+  } catch {
+    // no file: the environment may still carry them
+  }
+  const defined = (name) => Boolean(process.env[name]) || new RegExp(`^\\s*${name}\\s*=\\s*\\S`, "m").test(file);
+  const missing = names.filter((name) => !defined(name));
+  if (missing.length) {
+    console.error(`\nRefusing to build the live site: ${missing.join(", ")} not set. Copy apps/web/.env.local into this folder (a worktree has none), then build again.`);
+    process.exit(1);
+  }
+}
+
 if (which === "all" || which === "app") {
+  requireFirebaseConfig();
   run("npm run build -w @practice-lab/web", {
     VITE_SANDBOX_ORIGIN: config.sandboxOrigin,
     VITE_SITE_URL: config.siteUrl,
