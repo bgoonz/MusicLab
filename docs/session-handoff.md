@@ -34,12 +34,11 @@ _Last updated: 4 December 2026._
   limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
 - **Git:** work happens on `main`. GitHub `origin/main` includes the site deploy `3332e55` (4 December).
-  Push only when the person asks.
-- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` read **`3332e55`** on
-  4 December (18:10 UTC). It includes `8959ba7` (YouTube playlists,
-  the visitor trial, the live-lessons recovery, takes, the looper, the $15 cap, and the admin chat), plus the
-  same-account lesson prompt, call full screen, the Reddit Ads dashboard link, and the calendar menu
-  stacking fix. Playlist Firestore rules were
+  **`main` is ahead of GitHub**, including the live site `2312287`. Push only when the person asks.
+- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` read **`2312287`** on
+  4 December (18:19 UTC). Exported tools now include the site styles, the SDK styles, and a player.
+  It also includes `3332e55` (calendar menu), the Reddit Ads link, YouTube playlists, the visitor trial,
+  takes, the looper, and the earlier 4 December release. Playlist Firestore rules were
   re-released earlier the same day and already matched.
 - **Worker** (`practice-lab-free`, Cloudflare): the release notes record version **`6d333b70`**, deployed
   4 December 17:23 UTC from `b0f26df` (staff `/free/admin/chat`, $15 caps). Before it `b7d91e3b` ($15 caps),
@@ -203,7 +202,8 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
 ### 4 December 2026 · T3 coordinator, exported tool player
 
 - Export now writes one HTML file with the site page styles, the SDK styles, and a player that runs the tool. Importing that file returns the original tool. Microphone, video, takes and the looper still need the app. Sampled instruments load from the public sandbox when the file is online.
-- Typecheck and 699 unit tests passed. A browser check opened an exported file: the button used the SDK's pill shape, the page used the site background, and `lab` set the button label. Not pushed or deployed.
+- Typecheck and 699 unit tests passed. A browser check opened an exported file: the button used the SDK's pill shape, the page used the site background, and `lab` set the button label.
+- **Deployed the site** from `2312287`. Live `/deploy-meta.json` reads `2312287`, and `/lab-standalone.js` returns the player (about 1.1 MB). Worker and sandbox were not redeployed. Not pushed. Not checked: exporting a real tool from the live site and opening that file.
 
 ### 4 December 2026 · Bryan / Mac, Cursor (calendar menu stacking)
 
