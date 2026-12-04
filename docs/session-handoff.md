@@ -63,6 +63,8 @@ _Last updated: 3 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- Bryan / Mac, T3 Codex coordinator (4 December): triage and delegation; owns this handoff. Delegated isolated worktrees: planning-status reconciliation (Claude), mobile-performance follow-through (Codex), completion-code wording (Cursor). No pushes or deploys.
+
 
 ## Open tasks
 
