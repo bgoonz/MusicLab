@@ -63,7 +63,7 @@ _Last updated: 3 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Bryan / Mac, T3 Codex coordinator (4 December): triage and delegation; owns this handoff. Delegated isolated worktrees: planning-status reconciliation (Claude), mobile-performance follow-through (Codex), completion-code wording (Cursor). No pushes or deploys.
+- T3 delegated work (4 December, running in isolated worktrees): Claude Sonnet 5.5 — planning/proposal status reconciliation; Codex GPT-6.2 Astra — mobile-performance follow-through and its plan; Cursor Composer 2.5 — completion-code wording in app/guides. Coordinator collects results here; no pushes or deploys.
 
 
 ## Open tasks
@@ -175,6 +175,13 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 4 December 2026 · Bryan / Mac, T3 delegation coordinator
+
+- Reviewed roadmap, proposals, autonomous tasks and mobile-performance plan against the handoff and Git history. No existing In flight claims; all 33 autonomous tasks are marked done, with stale merge/deploy labels.
+- Started three isolated T3 delegates: Claude Sonnet 5.5 to reconcile planning status; Codex GPT-6.2 Astra to measure and finish bounded mobile-performance work; Cursor Composer 2.5 to clarify signed completion-time reports. Results pending; no implementation merged.
+- Owner-dependent account setup, live payments, paid benchmarks, physical-phone checks and mobile-app decisions remain pending. No push or deploy. Coordinator claim recorded in `de93f39`; only handoff documentation changed locally.
+
 
 ### 3 December 2026 · Bryan / Mac, Codex desktop (issue #12 release)
 
