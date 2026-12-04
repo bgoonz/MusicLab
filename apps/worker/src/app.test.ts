@@ -46,6 +46,7 @@ function setup(options: { config?: Partial<FreeConfig>; reply?: string | ((reque
     config,
     store,
     verify: async (token) => (token.startsWith("good-") ? { uid: token.slice(5) } : null),
+    verifyAppCheck: async (token) => token === "visitor-check",
     chat,
     sources: { reference: "ref", conventions: "conv", templates: [] },
     ...(options.ledger ? { ledger: options.ledger } : {}),
@@ -86,6 +87,21 @@ function setup(options: { config?: Partial<FreeConfig>; reply?: string | ((reque
 }
 
 describe("free builds", () => {
+  it("gives a verified visitor one build without using their account allowance", async () => {
+    const t = setup();
+    const visit = (token: string) => t.app.request("/free/generate", {
+      method: "POST",
+      headers: { Origin: APP, "Content-Type": "application/json", "CF-Connecting-IP": "192.0.2.1", "X-Firebase-AppCheck": token },
+      body: JSON.stringify({ mode: "create", prompt: "a drone", model: "openai/gpt-6.2-sol" }),
+    });
+    expect((await visit("invalid")).status).toBe(403);
+    const first = await visit("visitor-check");
+    expect(first.status).toBe(200);
+    expect(await first.text()).toContain('"type":"tool"');
+    expect((await visit("visitor-check")).status).toBe(401);
+    expect(t.calls).toHaveLength(1);
+    expect((await t.status("ann")).remaining).toBe(12);
+  });
   it("gives a signed-in user 2 builds on Opus, then 10 on GPT, whatever model they asked for", async () => {
     const t = setup();
     expect(await t.status("ann")).toMatchObject({
