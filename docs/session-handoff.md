@@ -245,6 +245,16 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
 
+### 4 December 2026 · Bryan / Mac, desktop app (take recording, wrap-up)
+
+- Branch `claude/take-recording-d2fb0f` is **done and superseded**: its takes commits and the looper
+  snapshot `8fcbe9d` are on `main` (via `claude/take-recording-looper-26919d`, `2ab1ff4`). Its last commit
+  `d53e8af` repeats `2ab1ff4` with older text, so **don't merge it**; the branch can be deleted.
+- Before finishing, rechecked on that branch: typecheck, 661 unit and 96 Worker tests; `looper`, `takes`,
+  `sandbox`, `input` and `templates` specs pass, except two that **fail on `009f167` too**: "YouTube practice
+  loads a bounded video" (Start reads 12, not 12.5) and "rhythm reading's one-take mode" (flaky, 2 of 4 fail
+  on the base). By ear, phone and Safari checks for takes and the looper are open task 17.
+
 ### 4 December 2026 · Bryan / Mac, T3 (looper input)
 
 - Looper Pedal asks for the microphone before recording, lists audio inputs so a guitar can use an
