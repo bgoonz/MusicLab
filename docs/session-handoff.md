@@ -64,6 +64,7 @@ _Last updated: 3 December 2026._
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
 - Bryan / Mac, T3 Codex coordinator (4 December): triage and delegation; owns this handoff. Delegated isolated worktrees: planning-status reconciliation (Claude), mobile-performance follow-through (Codex), completion-code wording (Cursor). No pushes or deploys.
+- Bryan / Mac, T3 delegate (Claude, 4 December): planning status reconciliation on `t3/reconcile-planning-status`: `roadmap.md`, `plans/autonomous-tasks.md`, `plans/pending-work-branches.md`, `plans/page-help-chat.md`, `proposals/*`. Not `plans/mobile-performance.md`.
 
 
 ## Open tasks
