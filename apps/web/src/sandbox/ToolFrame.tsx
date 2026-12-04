@@ -107,6 +107,7 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
   // lab.looper: the app's looper for this tool and its state.
   const [looper, setLooper] = useState<LooperHost | null>(null);
   const [looperState, setLooperState] = useState<LooperState>(LOOPER_EMPTY);
+  const [askingRecord, setAskingRecord] = useState(false);
   // lab.export: the app's own "Save Groove 3.mid?" before any file reaches the musician's device.
   const { confirm, dialog: saveDialog } = useConfirm();
   // What page help knows about this tool (its frame can't be read): manifest, presets, errors.
@@ -177,11 +178,13 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
       : null;
     setTakeHost(takes);
     setLooperState(LOOPER_EMPTY);
+    setAskingRecord(false);
     const loop = tool.manifest.permissions.includes("record")
       ? new LooperHost({
         owner: storageKey ?? tool.manifest.id,
         toolTitle: tool.manifest.title,
         env: browserLooperEnv(() => loadLatency()?.latencyMs ?? 0),
+        onAsking: (asking) => setAskingRecord(asking),
         takes: deviceTakeStore,
         saveFile: createExportGate({
           confirm: (file) => confirm({ ...exportPrompt(file, tool.manifest.title), tone: "primary" }),
@@ -292,6 +295,11 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
         // Beside the browser's own prompt, which only says "use your microphone": why, and what's kept.
         <p className={c("mic-purpose")} role="status" data-testid="mic-purpose">
           {MIC_PURPOSE}
+        </p>
+      )}
+      {askingRecord && !failure && (
+        <p className={c("mic-purpose")} role="status" data-testid="looper-mic-purpose">
+          Allow the microphone to record this loop. The sound stays on this device. Choose an audio interface if your guitar is plugged into one.
         </p>
       )}
       {(listening.microphone || listening.midi) && !failure && (

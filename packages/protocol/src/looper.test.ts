@@ -24,6 +24,11 @@ describe("lab.looper protocol", () => {
       { action: "peaks", id: "layer-abcd1234" },
       { action: "save", name: "Loop", passes: 4 },
       { action: "keep", layers: true },
+      { action: "sources" },
+      { action: "sources", ask: true },
+      { action: "input", source: "microphone", deviceId: "iface-1", label: "Guitar interface" },
+      { action: "input", source: "midi" },
+      { action: "file" },
     ];
     for (const request of ok) expect(LooperRequestSchema.safeParse(request).success, JSON.stringify(request)).toBe(true);
   });
@@ -39,6 +44,8 @@ describe("lab.looper protocol", () => {
       { action: "playback", speed: 2 },
       { action: "save", passes: 100 },
       { action: "save", name: "" },
+      { action: "input", source: "file" },
+      { action: "input", source: "microphone", deviceId: "x".repeat(201) },
       { action: "eval" },
     ];
     for (const request of bad) expect(LooperRequestSchema.safeParse(request).success, JSON.stringify(request)).toBe(false);

@@ -246,12 +246,13 @@ least a second apart. Takes aren't uploaded or synced.
 
 ## `lab.looper`: a looper pedal
 
-Needs `"record"` in the manifest `permissions`, like `lab.takes`. The app records each layer from the
-microphone and plays every layer looped on its own audio clock, so layers stay sample-aligned and
-never drift. It shows a red "Looper recording" sign with a Stop button over the tool while the
-microphone is open, and a Loop strip under the tool (length, layers, Stop loop, Clear loop) while a
-loop exists. The tool presses the pedal and gets the state and waveforms, never the sound. Ask the
-musician to wear headphones, or each overdub records the loop again.
+Needs `"record"` in the manifest `permissions`, like `lab.takes`. The app records each layer from a
+microphone (a chosen audio input, such as an interface), a MIDI keyboard, or an audio file, and plays
+every layer looped on its own audio clock, so layers stay sample-aligned and never drift. It shows a
+red "Looper recording" sign with a Stop button over the tool while a layer is recording, and a Loop
+strip under the tool (length, layers, Stop loop, Clear loop) while a loop exists. The tool presses
+the pedal and gets the state and waveforms, never the sound. Ask the musician to wear headphones, or
+each overdub records the loop again.
 
 ```js
 // The first layer: from a press, 4 clicks of count-in, then 2 bars of 4 at 90 BPM.
@@ -290,6 +291,14 @@ lab.looper.onChange((state) => {
   a WAV, `passes` times through (1–8); the app asks the musician first.
 - `keep({ name, layers })` → `{ ids }`: keeps the mix, and with `layers: true` each layer, as takes on
   this device (they appear in `lab.takes.list()` and the takes list under the tool). From a press.
+- `sources({ ask })` → `{ permission, devices: [{ id, label }], midi, source, deviceId }`. `permission`
+  is `"granted"`, `"prompt"`, `"denied"` or `"unknown"`. `ask: true` (from a press) opens the browser's
+  microphone prompt so the input names can be shown. `devices` are the microphones and audio interfaces.
+- `setInput({ source, deviceId, label })` chooses the next recording: `"microphone"` (leave `deviceId`
+  out, or `""`, for the browser's default) or `"midi"` (notes are rendered into the layer).
+- `loadFile()` (from a press) asks for an audio file and adds it as a layer. The first file sets the
+  loop; a later one is mixed in for one pass. Resolves to `null` if they cancel, or `{ id, trimmed }`
+  (`trimmed` when only the first minute was kept).
 - `position()` → seconds into the loop as heard; `nextLoopStart()` → the clock time of its next start
   (to line `lab.sound` up with it), or `null`.
 - `state` and `onChange(listener)`: `{ status: "empty" | "waiting" | "recording" | "overdubbing" |

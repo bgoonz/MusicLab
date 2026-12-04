@@ -4,10 +4,10 @@
   "version": 1,
   "sdkVersion": "0",
   "title": "Looper Pedal",
-  "description": "A looper like a pedal on the floor: record a loop in bars at your tempo (or free), stack overdubs on it, mute, undo and redo layers, play it at half speed or backwards, and save the mix as a WAV.",
+  "description": "A looper like a pedal on the floor: record from a microphone, an audio interface, a MIDI keyboard or an audio file, stack overdubs, and save the mix as a WAV.",
   "category": "Play-along",
   "permissions": ["record"],
-  "instructions": "Set the tempo and the loop's length in bars, then press Record (or the space bar): after a bar of count-in the first layer records for exactly that many bars and starts looping. Press Overdub to add a layer while the loop plays; it records one pass (or as many as you choose) and joins the loop. Choose Free length to end the first layer yourself with Finish loop, like a pedal. Mute, turn down or delete any layer; Undo takes away the last one and Redo brings it back. Half speed and Reverse change how the loop plays. Wear headphones, or the microphone will record the loop again in each overdub. Measure this device's microphone delay once (Settings, Microphone timing) so layers land on the beat.",
+  "instructions": "Allow the microphone and choose the input your instrument is plugged into (an audio interface, for a guitar), or record a MIDI keyboard, or add an audio file. Then set the tempo and the loop's length and press Record (or the space bar): after a bar of count-in the first layer records for that many bars and starts looping. Press Overdub to add a layer; it records one pass (or as many as you choose). Choose Free length to end the first layer with Finish loop. Mute, turn down or delete any layer; Undo and Redo step through them. Half speed and Reverse change how the loop plays. Wear headphones, or the microphone records the loop again in each overdub. Measure this device's microphone delay once (Settings, Microphone timing) so layers land on the beat.",
   "settings": [
     { "key": "bpm", "label": "Tempo", "type": "number", "default": 90, "min": 40, "max": 240, "unit": "BPM" },
     { "key": "bars", "label": "Loop length", "type": "select", "default": "2",
@@ -48,6 +48,12 @@
   .options input[type="number"], .options select { width: 100%; }
   .check { display: flex !important; align-items: center; gap: 8px; }
   .message { min-height: 1.4em; text-align: center; }
+  .input-card { display: grid; gap: 10px; }
+  .source { display: flex; flex-wrap: wrap; gap: 8px; }
+  .source button[aria-pressed="true"] { background: var(--lab-accent); color: var(--lab-accent-ink); border-color: transparent; }
+  .device-row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: end; }
+  .device-row label { display: grid; gap: 6px; flex: 1 1 180px; }
+  .device-row select { width: 100%; }
   @media (max-width: 480px) {
     .pedal { width: 100%; }
     .layers li { grid-template-columns: 1fr; }
@@ -61,7 +67,28 @@
       <span class="lab-muted numbers" id="numbers">–</span>
     </div>
     <div class="bar" id="bar" aria-hidden="true"><span id="progress"></span></div>
-    <label id="level-row" hidden><span class="lab-label">Microphone</span> <meter id="level" min="0" max="1" value="0"></meter></label>
+    <label id="level-row" hidden><span class="lab-label" id="level-name">Microphone</span> <meter id="level" min="0" max="1" value="0"></meter></label>
+  </div>
+
+  <div class="lab-card input-card">
+    <span class="lab-label">Input</span>
+    <div class="source" role="group" aria-label="Input source">
+      <button type="button" id="src-mic" aria-pressed="true">Microphone</button>
+      <button type="button" id="src-midi" aria-pressed="false">MIDI</button>
+      <button type="button" id="src-file" aria-pressed="false">Audio file</button>
+    </div>
+    <div id="mic-setup">
+      <p class="lab-muted" id="mic-help">Allow the microphone so this page can record you. The sound stays on this device. If your guitar is plugged into an audio interface, choose that input.</p>
+      <div class="device-row">
+        <button type="button" id="allow-mic">Allow microphone</button>
+        <label id="device-label" hidden><span class="lab-label">Audio input</span><select id="device" aria-label="Audio input"></select></label>
+      </div>
+    </div>
+    <p class="lab-muted" id="midi-help" hidden>Notes you play on a MIDI keyboard are recorded into the loop. Press Record, then play.</p>
+    <div id="file-setup" hidden>
+      <p class="lab-muted">Add a recording you already have as the next layer. The first file sets the loop; later ones join it.</p>
+      <button type="button" id="pick-file">Choose audio file</button>
+    </div>
   </div>
 
   <div class="lab-row controls">
@@ -137,6 +164,92 @@
   });
   const preferences = () => ({ ...options(), best });
 
+  // ---------- where the sound comes from ----------
+
+  let mode = "microphone";
+  let devices = [];
+  let refreshing = false;
+
+  function showMode() {
+    $("src-mic").setAttribute("aria-pressed", String(mode === "microphone"));
+    $("src-midi").setAttribute("aria-pressed", String(mode === "midi"));
+    $("src-file").setAttribute("aria-pressed", String(mode === "file"));
+    $("mic-setup").hidden = mode !== "microphone";
+    $("midi-help").hidden = mode !== "midi";
+    $("file-setup").hidden = mode !== "file";
+  }
+
+  function fillDevices(selected) {
+    const select = $("device");
+    const current = selected ?? select.value;
+    select.replaceChildren();
+    const fallback = document.createElement("option");
+    fallback.value = "";
+    fallback.textContent = "Default microphone";
+    select.appendChild(fallback);
+    for (const device of devices) {
+      const option = document.createElement("option");
+      option.value = device.id;
+      option.textContent = device.label;
+      select.appendChild(option);
+    }
+    select.value = [...select.options].some((option) => option.value === current) ? current : "";
+  }
+
+  function showInputs(info) {
+    devices = info.devices || [];
+    const granted = info.permission === "granted";
+    $("allow-mic").hidden = granted;
+    $("device-label").hidden = !granted;
+    $("mic-help").textContent = granted
+      ? (devices.length
+        ? "Choose the input your instrument is plugged into. Default is the one the browser picks."
+        : "No input was found. Plug in an audio interface, then open this menu again. Or use MIDI or an audio file.")
+      : "Allow the microphone so this page can record you. The sound stays on this device. If your guitar is plugged into an audio interface, choose that input.";
+    if (granted) fillDevices(info.deviceId || "");
+    if (info.source === "midi") mode = "midi";
+    showMode();
+    render(lab.looper.state);
+  }
+
+  function loadSources(ask) {
+    return lab.looper.sources({ ask: Boolean(ask) }).then((info) => {
+      showInputs(info);
+      return info;
+    });
+  }
+
+  async function useMic() {
+    mode = "microphone";
+    showMode();
+    const select = $("device");
+    const label = select.selectedOptions[0] ? select.selectedOptions[0].textContent : "Microphone";
+    await lab.looper.setInput({ source: "microphone", deviceId: select.value, label });
+    render(lab.looper.state);
+  }
+
+  async function addFile() {
+    const added = await lab.looper.loadFile();
+    message(added ? (added.trimmed ? "Added the first minute of the file as a layer." : "Added the audio file as a layer.") : "No file chosen.");
+  }
+
+  $("src-mic").addEventListener("click", () => press(useMic));
+  $("src-midi").addEventListener("click", () => press(async () => {
+    mode = "midi";
+    showMode();
+    await lab.looper.setInput({ source: "midi", label: "MIDI keyboard" });
+    render(lab.looper.state);
+  }));
+  $("src-file").addEventListener("click", () => { mode = "file"; showMode(); render(lab.looper.state); });
+  $("allow-mic").addEventListener("click", () => press(async () => {
+    await loadSources(true);
+    message($("device-label").hidden ? "" : "Microphone allowed. Choose the input your instrument is plugged into.");
+  }));
+  $("device").addEventListener("change", () => press(useMic));
+  $("device").addEventListener("focus", () => { loadSources(false).catch(() => {}); });
+  $("pick-file").addEventListener("click", () => press(addFile));
+  loadSources(false).catch(() => {});
+
   let touched = false;
   apply(lab.settings.values);
   lab.load().then((saved) => {
@@ -187,6 +300,7 @@
       busy = true;
       if (state.status === "waiting") return await lab.looper.undo();
       if (state.status === "recording" || state.status === "overdubbing") return await lab.looper.finish();
+      if (mode === "file") return await addFile();
       if (state.status === "empty") return await recordFirst();
       if (state.status === "stopped") await play();
       await lab.looper.record({ passes: options().passes });
@@ -331,8 +445,13 @@
     const o = options();
     const recording = state.status === "recording" || state.status === "overdubbing";
     $("status").textContent = STATUS[state.status];
+    const input = state.input || { source: "microphone", permission: "unknown" };
+    if (state.status === "empty" && mode === "microphone" && input.permission !== "granted") $("status").textContent = "Allow the microphone";
+    $("level-name").textContent = input.source === "midi" ? "MIDI" : "Microphone";
     const free = o.bars === "free" && state.status === "recording";
+    const addingFile = mode === "file" && !recording && state.status !== "waiting";
     $("pedal").textContent = state.status === "waiting" ? "Cancel"
+      : addingFile ? "Add audio file"
       : free ? "Finish loop"
       : state.status === "recording" ? "Stop early"
       : state.status === "overdubbing" ? "Finish overdub"
@@ -396,6 +515,10 @@
 
   lab.looper.onChange((state) => {
     render(state);
+    if (state.input && state.input.permission === "granted" && $("device-label").hidden && !refreshing) {
+      refreshing = true;
+      loadSources(false).then(() => { refreshing = false; }, () => { refreshing = false; });
+    }
     if (state.stopped) message(state.stopped);
     if (state.finished) {
       recorded += 1;

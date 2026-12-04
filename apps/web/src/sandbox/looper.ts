@@ -9,8 +9,10 @@ import {
   type ExportFile,
   type LooperLayer,
   type LooperRequest,
+  type LooperSources,
   type LooperState,
 } from "@practice-lab/protocol";
+import { parseMidiMessage } from "@practice-lab/sdk/analysis";
 import type { StoredTake, TakeStore } from "../services/tool-takes";
 
 /**
@@ -73,7 +75,13 @@ export interface LooperEnv {
   /** The other way: wall-clock ms at which sound scheduled for `time` is heard. */
   wallTime(context: LooperContext, time: number): number;
   /** Open the microphone into this context; `onSamples` gets each block with its first frame. */
-  openMic(context: LooperContext, onSamples: (frame: number, samples: Float32Array) => void): Promise<MicCapture>;
+  openMic(context: LooperContext, onSamples: (frame: number, samples: Float32Array) => void, options?: { deviceId?: string }): Promise<MicCapture>;
+  /** Audio inputs. `ask` opens the browser's microphone prompt so the names can be shown. */
+  listInputs(ask: boolean): Promise<Pick<LooperSources, "permission" | "devices" | "midi">>;
+  /** MIDI notes, rendered as audio into the loop. */
+  openMidi(context: LooperContext, onSamples: (frame: number, samples: Float32Array) => void): Promise<MicCapture>;
+  /** The musician's audio file, or null if they cancelled. Mono samples at `sampleRate`. */
+  pickFile(): Promise<{ samples: Float32Array; sampleRate: number } | null>;
   setInterval(fn: () => void, ms: number): number;
   clearInterval(id: number): void;
 }
@@ -91,6 +99,8 @@ export interface LooperHostOptions {
   onState?(state: LooperState): void;
   /** Takes were added (refresh the takes list). */
   onTakes?(): void;
+  /** The browser is asking for the microphone (and it wasn't already allowed). */
+  onAsking?(asking: boolean): void;
 }
 
 // ---------- the looper ----------
@@ -145,6 +155,104 @@ const TICK_MS = 50;
 const newLayerId = () => `layer-${crypto.randomUUID().replace(/-/g, "").slice(0, 12)}`;
 const mod = (value: number, n: number) => ((value % n) + n) % n;
 
+/** Plain words for a failed microphone open. `refused` is a permission block, which pauses retries. */
+function micProblem(error: unknown): { text: string; refused: boolean } {
+  const name = (error as { name?: string })?.name ?? "";
+  const raw = error instanceof Error ? error.message : "refused";
+  if (name === "NotAllowedError" || name === "SecurityError") {
+    return { text: "Allow the microphone for this site in the browser, then try again. Or use a MIDI keyboard or an audio file.", refused: true };
+  }
+  if (name === "NotFoundError") {
+    return { text: "No microphone was found. Connect one, choose an audio interface, or use a MIDI keyboard or an audio file.", refused: false };
+  }
+  if (name === "NotReadableError") {
+    return { text: "That input is in use by another app. Choose a different input.", refused: false };
+  }
+  if (name === "OverconstrainedError") {
+    return { text: "That input isn't available. Choose another one.", refused: false };
+  }
+  return { text: `Couldn't open the microphone: ${raw}.`, refused: false };
+}
+
+function microphoneGranted(): Promise<boolean> {
+  const permissions = globalThis.navigator?.permissions;
+  if (!permissions?.query) return Promise.resolve(false);
+  return permissions.query({ name: "microphone" as PermissionName }).then(
+    (status) => status.state === "granted",
+    () => false,
+  );
+}
+
+/** Linear resample to `toRate`, no longer than `maxFrames`. */
+export function resampleMono(samples: Float32Array, fromRate: number, toRate: number, maxFrames: number): Float32Array {
+  const frames = Math.min(maxFrames, Math.max(1, Math.round(samples.length * toRate / fromRate)));
+  if (fromRate === toRate) return samples.slice(0, frames);
+  const out = new Float32Array(frames);
+  const step = fromRate / toRate;
+  const last = samples.length - 1;
+  for (let i = 0; i < frames; i++) {
+    const pos = Math.min(last, i * step);
+    const i0 = Math.floor(pos);
+    const i1 = Math.min(last, i0 + 1);
+    const frac = pos - i0;
+    out[i] = samples[i0]! + (samples[i1]! - samples[i0]!) * frac;
+  }
+  return out;
+}
+
+/** The start of `samples`, padded with silence out to one loop. */
+export function fitToLoop(samples: Float32Array, frames: number): Float32Array {
+  const out = new Float32Array(frames);
+  out.set(samples.subarray(0, frames));
+  return out;
+}
+
+export interface MidiVoice {
+  midi: number;
+  phase: number;
+  amp: number;
+  /** 0–1. */
+  velocity: number;
+  release: boolean;
+}
+
+/** Start, restart or release one note in `voices`. */
+export function applyMidi(voices: MidiVoice[], type: "note-on" | "note-off", midi: number, velocity: number) {
+  if (type === "note-on" && velocity > 0) {
+    const existing = voices.find((voice) => voice.midi === midi);
+    if (existing) {
+      existing.amp = 1;
+      existing.velocity = velocity;
+      existing.release = false;
+      return;
+    }
+    voices.push({ midi, phase: 0, amp: 1, velocity, release: false });
+    return;
+  }
+  for (const voice of voices) if (voice.midi === midi) voice.release = true;
+}
+
+/** A short plucked tone for each sounding note. Advances and drops voices that have faded. */
+export function renderMidiVoices(voices: MidiVoice[], sampleRate: number, frames: number): Float32Array {
+  const out = new Float32Array(frames);
+  const held = Math.exp(-0.4 / sampleRate);
+  const released = Math.exp(-8 / sampleRate);
+  for (let i = 0; i < frames; i++) {
+    let sample = 0;
+    for (const voice of voices) {
+      const freq = 440 * 2 ** ((voice.midi - 69) / 12);
+      voice.phase += (2 * Math.PI * freq) / sampleRate;
+      if (voice.phase > Math.PI * 2) voice.phase -= Math.PI * 2;
+      const amp = voice.amp * Math.max(0.15, voice.velocity);
+      sample += Math.sin(voice.phase) * amp + Math.sin(voice.phase * 2) * amp * 0.3;
+      voice.amp *= voice.release ? released : held;
+    }
+    out[i] = Math.max(-1, Math.min(1, sample * 0.4));
+  }
+  for (let i = voices.length - 1; i >= 0; i--) if (voices[i]!.amp < 0.001) voices.splice(i, 1);
+  return out;
+}
+
 export class LooperHost {
   readonly #o: LooperHostOptions;
   #ctx: LooperContext | null = null;
@@ -169,6 +277,12 @@ export class LooperHost {
   #busy = false;
   #disposed = false;
   #state: LooperState = LOOPER_EMPTY;
+  #source: "microphone" | "midi" = "microphone";
+  #deviceId = "";
+  #deviceLabel = "Microphone";
+  #permission: LooperSources["permission"] = "unknown";
+  /** True until the microphone prompt this call opened has finished. */
+  #asking = false;
 
   constructor(options: LooperHostOptions) {
     this.#o = options;
@@ -222,6 +336,15 @@ export class LooperHost {
       case "keep":
         if (!activated) throw new Error("Keep the loop from a button the musician presses.");
         return this.keep(request.name, request.layers === true);
+      case "sources":
+        if (request.ask && !activated) throw new Error("Allow the microphone from a button the musician presses.");
+        return this.sources(request.ask === true);
+      case "input":
+        this.setInput(request);
+        return null;
+      case "file":
+        if (!activated) throw new Error("Choose a file from a button the musician presses.");
+        return this.loadFile();
     }
   }
 
@@ -273,13 +396,32 @@ export class LooperHost {
     }
     this.#recording = recording;
     let mic: MicCapture;
+    const hear = (frame: number, samples: Float32Array) => this.#capture(recording, frame, samples);
     try {
-      mic = await env.openMic(ctx, (frame, samples) => this.#capture(recording, frame, samples));
+      if (this.#source === "midi") {
+        mic = await env.openMidi(ctx, hear);
+      } else {
+        this.#armAsking();
+        try {
+          mic = await env.openMic(ctx, hear, { deviceId: this.#deviceId || undefined });
+          this.#permission = "granted";
+        } finally {
+          this.#clearAsking();
+        }
+      }
     } catch (error) {
       this.#recording = null;
-      this.#refusedAt = env.now();
+      if (this.#source === "midi") {
+        this.#emit();
+        throw error instanceof Error ? error : new Error("MIDI couldn't be opened.");
+      }
+      const problem = micProblem(error);
+      if (problem.refused) {
+        this.#refusedAt = env.now();
+        this.#permission = "denied";
+      }
       this.#emit();
-      throw new Error(`Couldn't open the microphone: ${error instanceof Error ? error.message : "refused"}.`);
+      throw new Error(problem.text);
     }
     if (this.#disposed || this.#recording !== recording) {
       mic.stop();
@@ -289,6 +431,81 @@ export class LooperHost {
     recording.delayFrames = Math.round(mic.delay * rate);
     this.#tick();
     return { id: layer.id, startAt: env.wallTime(ctx, startTime) };
+  }
+
+  /** Show the reason under the browser's prompt, only when the microphone isn't already allowed. */
+  #armAsking() {
+    this.#asking = true;
+    void microphoneGranted().then((granted) => {
+      if (this.#asking && !granted) this.#o.onAsking?.(true);
+    });
+  }
+
+  #clearAsking() {
+    this.#asking = false;
+    this.#o.onAsking?.(false);
+  }
+
+  async sources(ask: boolean): Promise<LooperSources> {
+    if (ask) this.#armAsking();
+    try {
+      const listed = await this.#o.env.listInputs(ask);
+      // A prompt that already succeeded stays granted: the permission query can lag behind the open.
+      if (listed.permission === "denied") this.#permission = "denied";
+      else if (ask || listed.permission === "granted" || this.#permission === "granted") this.#permission = "granted";
+      else this.#permission = listed.permission;
+      this.#emit();
+      return { permission: this.#permission, devices: listed.devices, midi: listed.midi, source: this.#source, deviceId: this.#deviceId };
+    } catch (error) {
+      const problem = micProblem(error);
+      if (problem.refused) this.#permission = "denied";
+      this.#emit();
+      throw new Error(problem.text);
+    } finally {
+      if (ask) this.#clearAsking();
+    }
+  }
+
+  setInput(request: { source: "microphone" | "midi"; deviceId?: string; label?: string }) {
+    if (this.#recording) throw new Error("Finish recording before changing the input.");
+    this.#source = request.source;
+    if (request.source === "microphone") {
+      if (request.deviceId !== undefined) this.#deviceId = request.deviceId.slice(0, 200);
+      this.#deviceLabel = (request.label?.trim() || (this.#deviceId ? "Audio input" : "Microphone")).slice(0, 120);
+    } else {
+      this.#deviceId = "";
+      this.#deviceLabel = (request.label?.trim() || "MIDI keyboard").slice(0, 120);
+    }
+    this.#emit();
+  }
+
+  /** Add an audio file as a layer. Null when the musician cancels the picker. */
+  async loadFile(): Promise<{ id: string; trimmed: boolean } | null> {
+    if (this.#recording) throw new Error("Finish the recording before adding a file.");
+    if (this.#layers.length >= LOOPER_LIMITS.maxLayers) throw new Error(`A loop holds ${LOOPER_LIMITS.maxLayers} layers. Undo or delete one first.`);
+    if (this.#frames && (this.#speed !== 1 || this.#reverse)) throw new Error("Add a file at normal speed, forwards.");
+    const picked = await this.#o.env.pickFile();
+    if (!picked) return null;
+    if (!Number.isFinite(picked.sampleRate) || picked.sampleRate <= 0 || !picked.samples.length) {
+      throw new Error("That file couldn't be read as audio. Try WAV, MP3, M4A or OGG.");
+    }
+    const ctx = await this.#context();
+    const maxFrames = Math.round(LOOPER_LIMITS.maxSeconds * ctx.sampleRate);
+    const samples = resampleMono(picked.samples, picked.sampleRate, ctx.sampleRate, maxFrames);
+    if (samples.length / ctx.sampleRate < LOOPER_LIMITS.minSeconds) throw new Error("That file is too short to loop.");
+    const trimmed = picked.samples.length / picked.sampleRate > LOOPER_LIMITS.maxSeconds + 0.05;
+    const data = this.#frames ? fitToLoop(samples, this.#frames) : samples;
+    const layer = this.#newLayer(0);
+    layer.data = data;
+    layer.peak = data.reduce((peak, sample) => Math.max(peak, Math.abs(sample)), 0);
+    if (!this.#frames) this.#setLength(data.length, null, null, null);
+    this.#layers.push(layer);
+    for (const undone of this.#redo) this.#release(undone);
+    this.#redo = [];
+    if (!this.#play) this.#startPlaying(ctx.currentTime + LEAD, 0);
+    else this.#startSource(layer, ctx.currentTime + LEAD);
+    this.#emit({ finished: this.#summary(layer) });
+    return { id: layer.id, trimmed };
   }
 
   /** End the recording now (as heard) and keep playing: closes a free loop. */
@@ -797,6 +1014,7 @@ export class LooperHost {
       redo: this.#redo.length,
       recording: recording && ctx ? { id: recording.layer.id, endsAt: recording.endFrame === null ? null : Math.round(this.#o.env.wallTime(ctx, recording.endFrame / rate)) } : null,
       level: round(recording?.level ?? 0),
+      input: { source: this.#source, deviceId: this.#deviceId, label: this.#deviceLabel, permission: this.#permission },
       ...extra,
     };
     this.#state = state;
@@ -892,10 +1110,42 @@ export function browserLooperEnv(latencyMs: () => number): LooperEnv {
       if (stamp) return performance.timeOrigin + stamp.performanceTime! + (time - stamp.contextTime!) * 1000;
       return wallClock() + (time - raw.currentTime + (raw.outputLatency || 0)) * 1000;
     },
-    async openMic(context, onSamples) {
+    async listInputs(ask) {
+      const midi = typeof navigator.requestMIDIAccess === "function";
+      if (ask) {
+        if (!navigator.mediaDevices?.getUserMedia) throw new Error("This browser can't use the microphone here.");
+        // Ask immediately: an await first would drop the click, and the browser wouldn't prompt.
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+        for (const track of stream.getTracks()) track.stop();
+      }
+      let permission: LooperSources["permission"] = ask ? "granted" : "unknown";
+      try {
+        const status = await navigator.permissions?.query({ name: "microphone" as PermissionName });
+        if (status?.state === "granted" || status?.state === "prompt" || status?.state === "denied") {
+          permission = ask && status.state !== "denied" ? "granted" : status.state;
+        }
+      } catch {
+        /* Safari doesn't answer a microphone permission query. */
+      }
+      const devices: LooperSources["devices"] = [];
+      if (navigator.mediaDevices?.enumerateDevices) {
+        const all = await navigator.mediaDevices.enumerateDevices();
+        let count = 0;
+        for (const device of all) {
+          if (device.kind !== "audioinput" || !device.deviceId) continue;
+          count += 1;
+          devices.push({ id: device.deviceId.slice(0, 200), label: (device.label || `Input ${count}`).slice(0, 120) });
+          if (devices.length >= 32) break;
+        }
+      }
+      return { permission, devices, midi };
+    },
+    async openMic(context, onSamples, options) {
       const raw = context as unknown as AudioContext;
       if (!navigator.mediaDevices?.getUserMedia) throw new Error("this browser can't use the microphone here");
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      const audio: MediaTrackConstraints = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+      if (options?.deviceId) audio.deviceId = { exact: options.deviceId };
+      const stream = await navigator.mediaDevices.getUserMedia({ audio });
       try {
         if (!loaded.has(raw)) {
           const url = URL.createObjectURL(new Blob([WORKLET], { type: "application/javascript" }));
@@ -930,6 +1180,85 @@ export function browserLooperEnv(latencyMs: () => number): LooperEnv {
           for (const t of stream.getTracks()) t.stop();
         },
       };
+    },
+    async openMidi(context, onSamples) {
+      if (!navigator.requestMIDIAccess) throw new Error("This browser doesn't support MIDI keyboards. Try Chrome or Edge, or use the microphone or an audio file.");
+      let access: MIDIAccess;
+      try {
+        access = await navigator.requestMIDIAccess();
+      } catch {
+        throw new Error("MIDI access was blocked. Allow MIDI devices for this site, or use the microphone or an audio file.");
+      }
+      const raw = context as unknown as AudioContext;
+      const voices: MidiVoice[] = [];
+      let frame = Math.round(raw.currentTime * raw.sampleRate);
+      let stopped = false;
+      const attach = (input: MIDIInput) => {
+        input.onmidimessage = (event) => {
+          if (stopped || !event.data) return;
+          const note = parseMidiMessage(event.data);
+          if (note) applyMidi(voices, note.type, note.midi, note.velocity);
+        };
+      };
+      for (const input of access.inputs.values()) attach(input);
+      access.onstatechange = (event) => {
+        const port = (event as MIDIConnectionEvent).port;
+        if (!stopped && port?.type === "input" && port.state === "connected") attach(port as MIDIInput);
+      };
+      const timer = window.setInterval(() => {
+        if (stopped) return;
+        const now = Math.round(raw.currentTime * raw.sampleRate);
+        const count = Math.min(raw.sampleRate, now - frame);
+        if (count <= 0) return;
+        onSamples(frame, renderMidiVoices(voices, raw.sampleRate, count));
+        frame += count;
+      }, 20);
+      return {
+        delay: 0,
+        stop() {
+          stopped = true;
+          window.clearInterval(timer);
+          access.onstatechange = null;
+          for (const input of access.inputs.values()) input.onmidimessage = null;
+        },
+      };
+    },
+    pickFile() {
+      const input = document.createElement("input");
+      input.type = "file";
+      input.accept = "audio/*,.wav,.mp3,.m4a,.aac,.ogg,.flac,.aiff,.aif";
+      let settled = false;
+      const chosen = new Promise<File | null>((resolve) => {
+        const finish = (file: File | null) => {
+          if (settled) return;
+          settled = true;
+          resolve(file);
+        };
+        input.addEventListener("change", () => finish(input.files?.[0] ?? null));
+        input.addEventListener("cancel", () => finish(null));
+        // A dismissed dialog often fires neither event. The next click on the page means they cancelled.
+        setTimeout(() => window.addEventListener("pointerdown", () => finish(null), { once: true }), 0);
+      });
+      input.click();
+      return chosen.then(async (file) => {
+        if (!file) return null;
+        if (file.size > 40_000_000) throw new Error("That file is too large. Use one under 40 MB.");
+        const context = new AudioContext();
+        try {
+          const buffer = await context.decodeAudioData(await file.arrayBuffer());
+          const mono = new Float32Array(buffer.length);
+          const channels = buffer.numberOfChannels;
+          for (let channel = 0; channel < channels; channel++) {
+            const data = buffer.getChannelData(channel);
+            for (let i = 0; i < mono.length; i++) mono[i] = (mono[i] ?? 0) + data[i]! / channels;
+          }
+          return { samples: mono, sampleRate: buffer.sampleRate };
+        } catch {
+          throw new Error("That file couldn't be read as audio. Try WAV, MP3, M4A or OGG.");
+        } finally {
+          void context.close();
+        }
+      });
     },
     setInterval: (fn, ms) => window.setInterval(fn, ms),
     clearInterval: (id) => window.clearInterval(id),

@@ -69,12 +69,22 @@ describe("lab.looper", () => {
     await looper.setSpeed(0.5);
     await looper.setReverse(true);
     await looper.clear();
+    await looper.sources();
+    await looper.sources({ ask: true });
+    await looper.setInput({ source: "microphone", deviceId: "iface", label: "Guitar interface" });
+    await looper.setInput({ source: "midi" });
+    await looper.loadFile();
     expect(requests.map(([, params]) => params)).toEqual([
       { action: "layer", id: "layer-abcd1234", muted: true },
       { action: "layer", id: "layer-abcd1234", muted: false },
       { action: "undo" }, { action: "redo" },
       { action: "playback", speed: 0.5 }, { action: "playback", reverse: true },
       { action: "clear" },
+      { action: "sources" },
+      { action: "sources", ask: true },
+      { action: "input", source: "microphone", deviceId: "iface", label: "Guitar interface" },
+      { action: "input", source: "midi" },
+      { action: "file" },
     ]);
   });
 

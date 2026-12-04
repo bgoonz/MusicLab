@@ -2,10 +2,11 @@ import "./zod-config";
 import { z } from "zod";
 
 /**
- * lab.looper: a looper pedal in the app. The app records each layer from the microphone, keeps the
- * layers sample-aligned on its own audio clock and plays them looped; the tool presses the pedal
+ * lab.looper: a looper pedal in the app. The app records each layer from the microphone (a chosen
+ * audio input, such as an interface), a MIDI keyboard, or an audio file the musician picks. It keeps
+ * the layers sample-aligned on its own audio clock and plays them looped; the tool presses the pedal
  * (record, overdub, undo, mute…) and hears the state, never the audio. Needs "record" in the
- * manifest, like lab.takes: the app shows a red sign it can't hide while the microphone is open.
+ * manifest, like lab.takes: the app shows a red sign it can't hide while a layer is recording.
  */
 
 export const LOOPER_LIMITS = {
@@ -71,6 +72,20 @@ export const LooperRequestSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("save"), name: name.optional(), passes: z.number().int().min(1).max(LOOPER_LIMITS.maxSavePasses).optional() }),
   /** Keep the mixed loop (and with `layers`, each layer) as takes on this device (lab.takes). */
   z.object({ action: z.literal("keep"), name: name.optional(), layers: z.boolean().optional() }),
+  /**
+   * Audio inputs and whether the microphone is allowed. `ask` opens the browser's permission prompt
+   * (from a press) so device names appear.
+   */
+  z.object({ action: z.literal("sources"), ask: z.boolean().optional() }),
+  /** Which input the next recording uses. `deviceId` left out or "" is the browser's default microphone. */
+  z.object({
+    action: z.literal("input"),
+    source: z.enum(["microphone", "midi"]),
+    deviceId: z.string().max(200).optional(),
+    label: z.string().max(120).optional(),
+  }),
+  /** Open an audio file and add it as a layer. From a press. The app shows the file picker. */
+  z.object({ action: z.literal("file") }),
 ]);
 export type LooperRequest = z.infer<typeof LooperRequestSchema>;
 export type LooperAction = LooperRequest["action"];
@@ -116,6 +131,16 @@ export const LooperStateSchema = z.object({
   recording: z.object({ id: LayerIdSchema, endsAt: z.number().nullable() }).nullable(),
   /** The microphone's level while recording, 0–1. */
   level: z.number().min(0).max(1),
+  /**
+   * Where the next layer is recorded from. `permission` is the microphone's, so a tool can ask
+   * before the browser does. Missing on older hosts; treated as the default microphone.
+   */
+  input: z.object({
+    source: z.enum(["microphone", "midi"]),
+    deviceId: z.string().max(200),
+    label: z.string().max(120),
+    permission: z.enum(["granted", "prompt", "denied", "unknown"]),
+  }).default({ source: "microphone", deviceId: "", label: "Microphone", permission: "unknown" }),
   /** A layer that just finished recording (sent once). */
   finished: LooperLayerSchema.optional(),
   /** Why something stopped by itself, in plain words. */
@@ -126,7 +151,18 @@ export type LooperState = z.infer<typeof LooperStateSchema>;
 export const LOOPER_EMPTY: LooperState = {
   status: "empty", length: 0, bars: null, beatsPerBar: null, bpm: null, start: null, position: 0, pass: 0,
   speed: 1, reverse: false, volume: 1, layers: [], redo: 0, recording: null, level: 0,
+  input: { source: "microphone", deviceId: "", label: "Microphone", permission: "unknown" },
 };
+
+/** What `sources` tells the tool: whether the microphone is allowed, and the inputs it can use. */
+export interface LooperSources {
+  permission: "granted" | "prompt" | "denied" | "unknown";
+  devices: { id: string; label: string }[];
+  /** This browser can open MIDI keyboards. */
+  midi: boolean;
+  source: "microphone" | "midi";
+  deviceId: string;
+}
 
 /**
  * A free loop's length rounded to the tempo: whole beats or bars (at least one), or as played.

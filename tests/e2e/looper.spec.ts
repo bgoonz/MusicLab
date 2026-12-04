@@ -48,6 +48,14 @@ test("Looper Pedal records a loop in bars, overdubs, mutes, undoes, saves a WAV 
   await page.goto("/templates/looper/edit");
   await expect(status(page)).toHaveText("running");
   const frame = toolFrame(page);
+  await expect(frame.getByRole("group", { name: "Input source" })).toBeVisible();
+  await frame.getByRole("button", { name: "MIDI" }).click();
+  await expect(frame.getByRole("button", { name: "MIDI" })).toHaveAttribute("aria-pressed", "true");
+  await expect(frame.getByText("Notes you play on a MIDI keyboard")).toBeVisible();
+  await frame.getByRole("button", { name: "Microphone", exact: true }).click();
+  const allow = frame.getByRole("button", { name: "Allow microphone" });
+  if (await allow.isVisible()) await allow.click();
+  await expect(frame.getByLabel("Audio input")).toBeVisible();
   // One bar of 4 at 120 BPM: a two-second loop, with no count-in to keep the test short.
   await frame.getByLabel("Tempo (BPM)").fill("120");
   await frame.getByLabel("Loop length").selectOption("1");

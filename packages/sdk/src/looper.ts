@@ -4,11 +4,12 @@ import {
   type InputEvent,
   type LooperLayer,
   type LooperRequest,
+  type LooperSources,
   type LooperState,
   type RequestMethod,
 } from "@practice-lab/protocol";
 
-export type { LooperLayer, LooperState } from "@practice-lab/protocol";
+export type { LooperLayer, LooperSources, LooperState } from "@practice-lab/protocol";
 
 export interface LooperRecordOptions {
   /**
@@ -199,6 +200,29 @@ export function createLooper(
     /** Keep the mixed loop as a take on this device (lab.takes), and with `layers: true` each layer too. Call it from a press. */
     async keep(options: { name?: string; layers?: boolean } = {}): Promise<{ ids: string[] }> {
       return (await send({ action: "keep", ...options })) as { ids: string[] };
+    },
+    /**
+     * Microphones and audio interfaces on this device, and whether MIDI keyboards work here.
+     * `ask: true` (from a press) opens the browser's microphone prompt so the input names can be shown.
+     */
+    async sources(options: { ask?: boolean } = {}): Promise<LooperSources> {
+      return (await send({ action: "sources", ...(options.ask ? { ask: true } : {}) })) as LooperSources;
+    },
+    /** The input the next recording uses. Leave `deviceId` out, or pass "", for the default microphone. */
+    async setInput(options: { source: "microphone" | "midi"; deviceId?: string; label?: string }): Promise<void> {
+      await send({
+        action: "input",
+        source: options.source,
+        ...(options.deviceId !== undefined ? { deviceId: options.deviceId } : {}),
+        ...(options.label !== undefined ? { label: options.label } : {}),
+      });
+    },
+    /**
+     * Add an audio file the musician picks as a layer (the loop, if there isn't one yet).
+     * Call it from a press. Resolves to null if they cancel, or `{ id, trimmed }` (`trimmed` when only the first minute was kept).
+     */
+    async loadFile(): Promise<{ id: string; trimmed: boolean } | null> {
+      return (await send({ action: "file" })) as { id: string; trimmed: boolean } | null;
     },
     /** Seconds into the loop now, as heard (0 when it isn't playing). */
     position(): number {

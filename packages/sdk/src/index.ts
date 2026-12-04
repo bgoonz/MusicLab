@@ -70,7 +70,7 @@ export type { VideoLinkInfo, VideoOptions } from "./video";
 export type { MidiNotes, MidiOptions, MidiTrack, NotationItem } from "./midi-file";
 export type { Passage, Render, RenderOptions } from "./render";
 export type { PlayOptions, RecordOptions, TakeSummary, TakesState } from "./takes";
-export type { LooperLayer, LooperRecordOptions, LooperState } from "./looper";
+export type { LooperLayer, LooperRecordOptions, LooperSources, LooperState } from "./looper";
 export type { BarSummary, ExpectedNote, ExtraNote, MatchOptions, MatchResult, NoteRating, NoteResult, PassSummary, PlayedInput } from "./input/match";
 export { matchPerformance } from "./input/match";
 

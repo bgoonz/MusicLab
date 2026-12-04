@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ExportFile, LooperState } from "@practice-lab/protocol";
 import { memoryTakeStore } from "../services/tool-takes";
-import { LooperHost, encodeWav, layerPeaks, type BufferLike, type GainLike, type LooperContext, type LooperEnv, type SourceLike } from "./looper";
+import { LooperHost, applyMidi, encodeWav, fitToLoop, layerPeaks, renderMidiVoices, resampleMono, type BufferLike, type GainLike, type LooperContext, type LooperEnv, type MidiVoice, type SourceLike } from "./looper";
 
 /** 1,000 frames a second keeps the arrays small; the loop maths is the same at 48,000. */
 const RATE = 1_000;
@@ -32,6 +32,13 @@ function fakeEnv(signal: (heardFrame: number) => number = () => 0.25) {
   let nextTimer = 1;
   let mic: { onSamples: (frame: number, samples: Float32Array) => void; fed: number; open: boolean } | null = null;
   const mics: { open: boolean }[] = [];
+  const chosen = { deviceId: "", kind: "mic" as "mic" | "midi", file: null as { samples: Float32Array; sampleRate: number } | null };
+  const openCapture = (onSamples: (frame: number, samples: Float32Array) => void) => {
+    const state = { onSamples, fed: Math.round(context.currentTime * RATE), open: true };
+    mic = state;
+    mics.push(state);
+    return { delay: DELAY, stop() { state.open = false; } };
+  };
   const context: LooperContext = {
     get currentTime() { return (now - BASE) / 1000; },
     sampleRate: RATE,
@@ -66,11 +73,20 @@ function fakeEnv(signal: (heardFrame: number) => number = () => 0.25) {
     context: async () => context,
     contextTime: (_context, ms) => (ms - BASE) / 1000,
     wallTime: (_context, time) => BASE + time * 1000,
-    async openMic(_context, onSamples) {
-      const state = { onSamples, fed: Math.round(context.currentTime * RATE), open: true };
-      mic = state;
-      mics.push(state);
-      return { delay: DELAY, stop() { state.open = false; } };
+    async openMic(_context, onSamples, options) {
+      chosen.kind = "mic";
+      chosen.deviceId = options?.deviceId ?? "";
+      return openCapture(onSamples);
+    },
+    async listInputs() {
+      return { permission: "granted" as const, devices: [{ id: "mic-1", label: "Test mic" }, { id: "iface", label: "Guitar interface" }], midi: true };
+    },
+    async openMidi(_context, onSamples) {
+      chosen.kind = "midi";
+      return openCapture(onSamples);
+    },
+    async pickFile() {
+      return chosen.file;
     },
     setInterval: (fn, ms) => { const id = nextTimer++; timers.set(id, { at: now + ms, fn, every: ms }); return id; },
     clearInterval: (id) => { timers.delete(id); },
@@ -94,7 +110,7 @@ function fakeEnv(signal: (heardFrame: number) => number = () => 0.25) {
       }
     }
   };
-  return { env, context, advance, sources, gains, mics, now: () => now };
+  return { env, context, advance, sources, gains, mics, chosen, now: () => now };
 }
 
 function setup(options: { signal?: (heardFrame: number) => number; save?: boolean } = {}) {
@@ -276,6 +292,61 @@ describe("the app's looper", () => {
     expect(takesChanged()).toBe(1);
   });
 
+  it("records the chosen audio input, and a MIDI keyboard the same way", async () => {
+    const { host, advance, chosen } = setup({ signal: () => 0.2 });
+    const listed = await host.handle({ action: "sources" }, false);
+    expect(listed).toMatchObject({ permission: "granted", midi: true });
+    expect((listed as { devices: { id: string }[] }).devices.map((device) => device.id)).toContain("iface");
+    await expect(host.handle({ action: "sources", ask: true }, false)).rejects.toThrow(/button/);
+    await host.handle({ action: "input", source: "microphone", deviceId: "iface", label: "Guitar interface" }, false);
+    expect(host.state.input).toEqual({ source: "microphone", deviceId: "iface", label: "Guitar interface", permission: "granted" });
+    await host.handle({ action: "record", bars: 1, bpm: 240 }, true);
+    expect(chosen).toMatchObject({ kind: "mic", deviceId: "iface" });
+    advance(1_400);
+    await host.handle({ action: "input", source: "midi" }, false);
+    await host.handle({ action: "record" }, true);
+    expect(chosen.kind).toBe("midi");
+    advance(1_300);
+    expect(host.state.layers).toHaveLength(2);
+    expect(host.state.input.source).toBe("midi");
+  });
+
+  it("explains a missing microphone, and pauses only after the musician refuses it", async () => {
+    const { host, env, advance } = setup();
+    const record = () => host.handle({ action: "record", bars: 1, bpm: 240 }, true);
+    env.openMic = async () => { throw Object.assign(new Error("Requested device not found"), { name: "NotFoundError" }); };
+    await expect(record()).rejects.toThrow(/No microphone was found/);
+    advance(300);
+    await expect(record()).rejects.toThrow(/No microphone was found/);
+    env.openMic = async () => { throw Object.assign(new Error("Permission denied"), { name: "NotAllowedError" }); };
+    advance(300);
+    await expect(record()).rejects.toThrow(/Allow the microphone/);
+    advance(300);
+    await expect(record()).rejects.toThrow(/was refused/);
+  });
+
+  it("adds an audio file as the loop, then a shorter file as another layer", async () => {
+    const { host, chosen, sources } = setup();
+    await expect(host.handle({ action: "file" }, false)).rejects.toThrow(/button/);
+    const tone = new Float32Array(RATE);
+    tone.fill(0.4);
+    chosen.file = { samples: tone, sampleRate: RATE };
+    const added = (await host.handle({ action: "file" }, true)) as { id: string; trimmed: boolean };
+    expect(added).toMatchObject({ trimmed: false });
+    expect(host.state).toMatchObject({ status: "playing", length: 1, layers: [{ id: added.id }] });
+    expect(playing(sources)[0]!.data()[0]).toBeCloseTo(0.4, 5);
+    const short = new Float32Array(RATE / 2);
+    short.fill(0.2);
+    chosen.file = { samples: short, sampleRate: RATE };
+    await host.handle({ action: "file" }, true);
+    const overdub = playing(sources).at(-1)!.data();
+    expect(overdub).toHaveLength(RATE);
+    expect(overdub[0]).toBeCloseTo(0.2, 5);
+    expect(overdub[RATE - 1]).toBe(0);
+    chosen.file = null;
+    expect(await host.handle({ action: "file" }, true)).toBeNull();
+  });
+
   it("lets go of the microphone and the sound when the tool closes", async () => {
     const { host, advance, mics, sources } = setup();
     await host.handle({ action: "record", bars: 1, bpm: 120 }, true);
@@ -288,6 +359,19 @@ describe("the app's looper", () => {
 });
 
 describe("looper helpers", () => {
+  it("resamples, fits a file to a loop, and renders a MIDI note", () => {
+    expect(resampleMono(new Float32Array([0, 1]), 1, 2, 10)).toHaveLength(4);
+    expect(resampleMono(new Float32Array(61), 1, 1, 60)).toHaveLength(60);
+    expect(Array.from(fitToLoop(new Float32Array([1, 2]), 4))).toEqual([1, 2, 0, 0]);
+    const voices: MidiVoice[] = [];
+    applyMidi(voices, "note-on", 69, 1);
+    const sounded = renderMidiVoices(voices, 8_000, 200);
+    expect(sounded.some((sample) => Math.abs(sample) > 0.05)).toBe(true);
+    applyMidi(voices, "note-off", 69, 0);
+    renderMidiVoices(voices, 1_000, 5_000);
+    expect(voices).toHaveLength(0);
+  });
+
   it("draws peaks and writes 16-bit WAV", () => {
     expect(layerPeaks(new Float32Array([0, -0.5, 0.25, 1]), 2)).toEqual([0.5, 1]);
     const wav = encodeWav(new Float32Array([0, 1, -1]), 8_000);

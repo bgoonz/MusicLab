@@ -86,9 +86,6 @@ _Who is changing what right now. One line per session; remove yours when you've 
 - Bryan / Mac, Cursor (search images): painted pictures for the home page, guides, About, Templates
   and Community, so those search results are not the shared title card. Touching those pages,
   `prerender.ts`, `prerender-snapshots.ts`, and `apps/web/public/social`.
-- Bryan / Mac, T3 (looper input): the Looper Pedal asks for the microphone, lists audio inputs so a
-  guitar can use an interface, and can record from MIDI or an audio file (`templates/looper.html`,
-  `lab.looper`, `apps/web/src/sandbox/looper.ts`).
 - Bryan / Mac, T3 (practice header): the Customize with AI button on a practice page sits in the
   vertical center of the title block (`PracticePage.tsx`, `PracticePage.module.css`).
 
@@ -224,6 +221,15 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 4 December 2026 · Bryan / Mac, T3 (looper input)
+
+- Looper Pedal asks for the microphone before recording, lists audio inputs so a guitar can use an
+  interface, and can record from a MIDI keyboard or add an audio file as a layer. The app opens the
+  devices; the tool never gets the sound.
+- Checked: looper unit tests, and Playwright `looper.spec.ts` (allow microphone, pick MIDI, record,
+  overdub, save, and 390 px with no sideways scroll). Not listened to on a real interface.
+- Deploy follows this commit. Worker unchanged.
 
 ### 4 December 2026 · Bryan / Mac, T3 (publish from workshop)
 

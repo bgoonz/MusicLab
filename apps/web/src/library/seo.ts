@@ -356,7 +356,7 @@ export const PRACTICE_PAGES: PracticePage[] = [
     ...practiceRoute("looper"),
     title: "Online Looper Pedal – Record and Overdub Loops",
     searchTitle: "Online Looper Pedal",
-    description: "A looper pedal in the browser: record a loop in bars at your tempo, stack overdubs, mute or undo layers, play it at half speed or reversed, and save a WAV.",
+    description: "A looper pedal in the browser: record from a microphone or audio interface, a MIDI keyboard, or an audio file. Stack overdubs, undo layers, and save a WAV.",
     trains: "Keeping time with yourself: a loop never drifts, so every rushed or dragged bar is heard on the next pass, and building parts over it trains steady rhythm and listening.",
     example: "Record a two-bar chord vamp at 80 BPM, overdub a bass line, then improvise over both. Mute the chords and keep the groove with only the bass.",
     skills: ["timing", "rhythm"],
