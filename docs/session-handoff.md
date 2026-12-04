@@ -78,7 +78,6 @@ _Who is changing what right now. One line per session; remove yours when you've 
   Abort and start button cancels that run and starts the one just asked for (worker slot, workshop,
   lesson cleanup, planner). An earlier copy of the Worker slot edits is in git stash
   `abort-and-start during architecture deploy`, set aside so the architecture deploy did not ship it.
-
 ## Open tasks
 
 In rough order. Mark one as yours in **In flight** before starting it. Work a session can do without the
@@ -207,6 +206,13 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 4 December 2026 · Bryan / Mac, Cursor (workshop layout)
+
+- On a wide workshop page the title row was sliding under the side panel, so Stop (and Export and Show code) sat behind it. The row wraps, and it paints above that panel.
+- Options was wider than the side column, so the model menu and its ? spilled out of the card. The card now matches the column, the menu shrinks to fit, and it scrolls instead of running off the window.
+- Checks: typecheck, 711 unit tests. In the browser at 1200×900, 1440×1000 and 390×844, Stop and Change this tool stay clickable, and the model menu and its ? sit inside the card.
+- **Deploying the site.** Worker unchanged. Not pushed.
 
 ### 4 December 2026 · Bryan / Mac, T3 (AI options)
 

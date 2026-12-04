@@ -24,6 +24,5 @@
 .model-guide-effort div { display: grid; grid-template-columns: 70px 1fr; gap: 8px; }
 .model-guide-effort dt { font-weight: 600; }
 .model-guide-effort dd { margin: 0; }
-.model-select { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; flex: 1; }
-.model-select select { flex: 1 1 220px; min-width: 0; max-width: 100%; }
-.model-select input { flex: 1 1 220px; min-width: 0; }
+.model-select { display: grid; gap: 6px; min-width: 0; width: 100%; max-width: 100%; }
+.model-select select, .model-select input { width: 100%; min-width: 0; max-width: 100%; }

@@ -1,5 +1,5 @@
 import { EFFORTS, type Effort } from "@practice-lab/protocol";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { ModelGuide, ModelSelect } from "../workshop/ModelGuide";
 import { MODEL_GUIDE } from "../workshop/model-guide";
@@ -29,6 +29,7 @@ export function AiOptions({ kind, model = "tool" }: { kind: "build" | "assist"; 
   const { settings, update } = useUserSettings();
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const can = ai.canPay[kind];
   const choosing = ai.payer === "key" || ai.payer === "credits";
@@ -43,6 +44,41 @@ export function AiOptions({ kind, model = "tool" }: { kind: "build" | "assist"; 
   useEffect(() => {
     if (ai.optionsOpen) setOpen(true);
   }, [ai.optionsOpen]);
+
+  // Keep the card on screen. It opens under the button and scrolls when the window is short.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const panel = panelRef.current;
+    const anchor = root.current;
+    if (!panel || !anchor) return;
+    const place = () => {
+      const margin = 12;
+      const button = anchor.getBoundingClientRect();
+      const below = window.innerHeight - button.bottom - margin - 6;
+      const above = button.top - margin - 6;
+      // Stay under the button so it does not cover Change or Build. Flip up only when the
+      // space below is too short to use, and there is more room above.
+      const up = below < 160 && above > below;
+      panel.style.top = up ? "auto" : "";
+      panel.style.bottom = up ? "calc(100% + 6px)" : "";
+      const room = Math.max(80, up ? above : below);
+      panel.style.maxHeight = `${Math.min(room, window.innerHeight - margin * 2)}px`;
+      panel.style.width = "";
+      const placed = panel.getBoundingClientRect();
+      if (placed.right > window.innerWidth - margin) {
+        panel.style.width = `${Math.max(200, Math.floor(window.innerWidth - placed.left - margin))}px`;
+      }
+    };
+    place();
+    window.addEventListener("resize", place);
+    return () => {
+      window.removeEventListener("resize", place);
+      panel.style.top = "";
+      panel.style.bottom = "";
+      panel.style.maxHeight = "";
+      panel.style.width = "";
+    };
+  }, [open, ai.payer]);
 
   useEffect(() => {
     if (!open) return;
@@ -84,7 +120,7 @@ export function AiOptions({ kind, model = "tool" }: { kind: "build" | "assist"; 
     : "Practice Lab's model";
 
   return (
-    <div className={c("options")} ref={root}>
+    <div className={c("options")} ref={root} data-ai-options>
       <button
         type="button"
         className={c("options-button")}
@@ -97,7 +133,7 @@ export function AiOptions({ kind, model = "tool" }: { kind: "build" | "assist"; 
         <span className={c("options-current")}>{PAYER_LABEL[ai.payer]}</span>
       </button>
       {open && (
-        <div className={c("panel")} role="dialog" aria-labelledby={titleId} data-testid="ai-options-panel">
+        <div className={c("panel")} ref={panelRef} role="dialog" aria-labelledby={titleId} data-testid="ai-options-panel" data-ai-options-panel>
           <p id={titleId} className={c("panel-title")}>How this request runs</p>
           <div className={c("choices")} role="radiogroup" aria-label="Who pays">
             <label className={c("choice")}>
