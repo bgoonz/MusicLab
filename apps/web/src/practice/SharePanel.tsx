@@ -71,7 +71,7 @@ export function SharePanel({ routine, flush }: { routine: RoutineRecord; flush: 
     <section className={c("banner")} data-testid="share-panel" aria-label="Share this routine">
       <p className={c("small")}>
         Anyone with the link can add a copy of this routine, with each drill's settings, minutes and goal. Drills on your own tools
-        need the tool published to the community. Students choose whether to send you their recap.
+        need the tool published to the community. Students choose whether to send you their recap; when they finish, they can include a completion code—a signed time report of time with the routine open, not proof they practiced.
       </p>
       {routine.drills.length > 1 && (
         <label>

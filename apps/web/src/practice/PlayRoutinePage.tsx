@@ -234,7 +234,8 @@ export function PlayRoutinePage() {
         {routine.sharedFrom && proof && (
           <div className={c("small")} data-testid="completion-code">
             <p>
-              Completion code for {routine.sharedFrom.ownerName}: {Math.floor(proof.seconds / 60)} min practiced. It goes with your recap if
+              Completion code for {routine.sharedFrom.ownerName} (a signed time report): Practice Lab signed at least{" "}
+              {Math.floor(proof.seconds / 60)} min with this routine open—not proof you practiced or how you played. It goes with your recap if
               you send it, or copy it to send another way.
             </p>
             <div className={c("row")}>

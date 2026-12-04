@@ -1,10 +1,11 @@
 import { appCheckHeaders } from "./app-check";
 
 /**
- * Completion codes (decision 8): proof for a teacher that a student practiced a routine they shared,
- * and for how long. The Worker signs a start token when the routine begins and a code at the end
- * for the time practiced, capped at the real time between the two. Recaps carry the code; the
- * teacher's page checks it. Everything here quietly returns null when the Worker isn't set up.
+ * Completion codes (decision 8): a signed time report for a teacher—a student's reported time with
+ * a shared routine open, capped at the real elapsed time between start and finish. The Worker signs
+ * a start token when play begins and a code at the end. Recaps may carry the code; the teacher's page
+ * checks the signature. This is not proof the student practiced or how they played. Everything here
+ * quietly returns null when the Worker isn't set up.
  */
 
 export interface VerifiedCode {
@@ -51,5 +52,8 @@ export function describeCode(result: VerifiedCode | null, shareId: string, expec
   if (expectedUid && result.uid !== expectedUid) return { ok: false, text: "This code belongs to a different student." };
   const minutes = Math.floor((result.seconds ?? 0) / 60);
   const when = result.at ? new Date(result.at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "";
-  return { ok: true, text: `Verified: at least ${minutes} min with “${result.title ?? "this routine"}” open${when ? `, finished ${when}` : ""}.` };
+  return {
+    ok: true,
+    text: `Signed time report: at least ${minutes} min with “${result.title ?? "this routine"}” open${when ? `, finished ${when}` : ""}. Practice Lab signed this; it reports elapsed time only, not whether anyone practiced.`,
+  };
 }

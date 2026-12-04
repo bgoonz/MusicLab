@@ -63,7 +63,7 @@ _Last updated: 3 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Bryan / Mac, T3 Codex coordinator (4 December): triage and delegation; owns this handoff. Delegated isolated worktrees: planning-status reconciliation (Claude), mobile-performance follow-through (Codex), completion-code wording (Cursor). No pushes or deploys.
+- Bryan / Mac, T3 Codex coordinator (4 December): triage and delegation; owns this handoff. Delegated isolated worktrees: planning-status reconciliation (Claude), mobile-performance follow-through (Codex). No pushes or deploys.
 
 
 ## Open tasks
@@ -175,6 +175,12 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 4 December 2026 · Bryan / Mac, T3 Cursor (completion-code wording)
+
+- User-facing copy now describes completion codes as **signed time reports** (time with a shared routine open, not proof of practicing): recap finish UI, teacher shared-page recaps and paste check, share panel, `describeCode`, and Guides tour/workflow text in `packages/protocol/src/guide.ts`. Signing behavior and API unchanged. Worker `codes.ts` comments left as-is (not user-facing).
+- Branch `t3/completion-code-copy`. Not pushed or deployed.
+- Checks: typecheck; 610 unit; 96 Worker; Playwright `guidance.spec.ts` and `today.spec.ts` on 5473/5474 (8 passed, 1 skipped). No dedicated e2e for shared-routine completion codes.
 
 ### 3 December 2026 · Bryan / Mac, Codex desktop (issue #12 release)
 

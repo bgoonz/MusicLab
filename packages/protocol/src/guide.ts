@@ -193,7 +193,7 @@ const TIPS: [pattern: string, tip: PageTip][] = [
   ["/shared/:shareId", {
     id: "shared-routine",
     title: "A routine someone shared with you",
-    body: "Copy it to your own routines to practice it, change it and plan it on your calendar.",
+    body: "Copy it to your own routines to practice it, change it and plan it on your calendar. If you shared this link, recaps may include a completion code—a signed time report of time with the routine open, not proof anyone practiced.",
     steps: [{ text: "The copy is yours; changing it doesn't change the original." }],
     pairs: [
       { to: "/calendar", label: "Calendar", why: "plan it on your week" },
@@ -418,7 +418,7 @@ const WORKFLOWS: Workflow[] = [
     account: true,
     steps: [
       { to: "/live", label: "Live lessons", text: "Teach by video; you both get the transcript, and the shared metronome keeps you in time." },
-      { to: "/calendar", label: "Share a routine", text: "Make a routine for a student and send them its share link; they copy it into their own calendar." },
+      { to: "/calendar", label: "Share a routine", text: "Make a routine for a student and send them its share link; they copy it into their own calendar. When they finish, they can send a recap with a completion code—a signed time report of time with the routine open, not proof they practiced." },
       { to: "/community", label: "Publish tools", text: "Publish the tools you use so students can add them." },
       { to: "/profile", label: "Your profile", text: "A public page with your tools and posts, so students can find you." },
     ],
