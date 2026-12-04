@@ -176,7 +176,7 @@
     const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
     for (const key of ["mode", "range", "tolerance"]) select[key].value = String(start[key] ?? lab.settings.values[key]);
     $("adapt").checked = start.adapt ?? true;
-    $("record").checked = saved?.record ?? false;
+    if (saved?.record) $("record").checked = true;
     // A routine's start level wins; otherwise pick up where each mode was left.
     levels = lab.settings.preset || !saved?.levels
       ? { interval: lab.settings.values.level, melody: lab.settings.values.level }

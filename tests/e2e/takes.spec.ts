@@ -93,7 +93,8 @@ test("the app records a take on a press, shows it's recording, keeps it and play
   await expect(dialog.getByRole("heading")).toHaveText(/^Save Scale run, slower\.(webm|m4a)\?$/);
   await page.getByTestId("confirm-cancel").click();
   await expect(out).toContainText('"saved":false');
-  await page.waitForTimeout(2_100);
+  // After a Cancel the app won't ask again for 2 s.
+  await page.waitForTimeout(3_000);
   await frame.getByRole("button", { name: "Delete last" }).click();
   await expect(dialog.getByRole("heading")).toHaveText("Delete “Scale run, slower”?");
   await page.getByTestId("confirm-ok").click();
@@ -120,12 +121,11 @@ test("Sing-Back records each answer, then plays it back after the melody", async
   const frame = toolFrame(page);
   await frame.getByLabel("Record my singing").check();
   await frame.getByRole("button", { name: "Next" }).click();
-  await expect(frame.locator("#prompt")).toHaveText(/^Now sing it/, { timeout: 8_000 });
-  await expect(page.getByTestId("recording")).toContainText("Recording a take");
-  await page.waitForTimeout(1_000);
-  await frame.getByRole("button", { name: "That's all I sang" }).click();
+  // The take begins when listening does. The fake microphone "sings" A4, so the answer ends by itself.
+  await expect(page.getByTestId("recording")).toContainText("Recording a take", { timeout: 8_000 });
+  await expect(frame.locator("#prompt")).toHaveText(/^Now sing it/);
+  await expect(frame.getByRole("button", { name: "Hear me" })).toBeVisible({ timeout: 15_000 });
   await expect(page.getByTestId("recording")).toHaveCount(0);
-  await expect(frame.getByRole("button", { name: "Hear me" })).toBeVisible();
   await expect(page.getByTestId("takes-panel").getByTestId("take-row")).toHaveCount(1);
   await frame.getByRole("button", { name: "Hear me" }).click();
   await expect(page.getByTestId("takes-panel").getByRole("button", { name: "Stop" })).toBeVisible();
