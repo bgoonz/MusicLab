@@ -1,5 +1,5 @@
 import { announce } from "../announce";
-import { copyItem, currentIndex, currentWord, formatTime, itemEnd, moveItem, readLanes, timeNow, type Lane, type LaneItem } from "../lanes-layout";
+import { copyItem, currentIndex, currentWord, formatTime, itemEnd, moveItem, readLanes, timeNow, type Lane } from "../lanes-layout";
 import { LabElement, escapeHtml, numberAttr, type Deps } from "./shared";
 
 type Source = "media" | "video" | "clock" | null;

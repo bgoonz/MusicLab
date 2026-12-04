@@ -17,7 +17,7 @@ export function formatLessonDate(date: string) {
 /** Saved lessons, newest first. */
 export function LessonsPage() {
   usePageMeta("Lessons | Practice Lab", "Your lesson notes and practice plans.", { index: false });
-  const { lessons, user, auth } = useServices();
+  const { lessons } = useServices();
   const [list, setList] = useState<LessonRecord[] | null>(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);

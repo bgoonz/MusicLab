@@ -20,7 +20,7 @@ export function RoutinesSection({ refreshKey = 0, draggable = false, starter = t
   /** Offer the starter warm-up when there are no routines (off when the page already leads with it). */
   starter?: boolean;
 }) {
-  const { routines, sessions, user, auth } = useServices();
+  const { routines, sessions, user } = useServices();
   const navigate = useNavigate();
   const [list, setList] = useState<RoutineRecord[] | null>(null);
   // The latest session, for "Last time" (practiced days show on the calendar itself).

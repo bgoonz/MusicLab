@@ -63,7 +63,6 @@ _Last updated: 4 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Bryan / Mac, Codex (unused bindings cleanup): remove unused bindings from `LessonsPage.tsx`, `RoutinesSection.tsx`, and the SDK `ui/elements/lanes.ts`.
 - Bryan / Mac, Codex desktop: move Admin into the lower sidebar section in `Sidebar.tsx`.
 - Bryan / Mac, Codex (exposure pilot): silent-bar template and public practice page, existing Analytics wiring, privacy copy, tests and exposure preflight.
 - **Bryan / Mac, Codex desktop (issue #15)**, `main`: YouTube library, saved-lesson attachments, account storage and export. Firestore changes are confined to saved lessons and the new video collection.
@@ -183,6 +182,11 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 4 December 2026 · Bryan / Mac, Codex (unused bindings cleanup)
+
+- The accompanying commit removes unused context bindings from Lessons and Routines and an unused type import from the SDK timeline lanes. The service hooks still run as before.
+- Typecheck, 613 root unit tests and 96 Worker tests passed in an isolated copy of `main` plus this change. All 12 targeted Playwright tests passed in the shared checkout. The shared unit run had one failure because the in-progress YouTube library sidebar link was absent from the page-help navigation. No push or deploy.
 
 ### 4 December 2026 · Bryan / Mac, Codex (sidebar cleanup)
 
