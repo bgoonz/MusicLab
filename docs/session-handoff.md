@@ -79,6 +79,8 @@ _Last updated: 4 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- Bryan / Mac, T3 (security audit): easy hardening that does not change practice, billing or AI. Feedback refuses keys and drops private page paths; `security.txt` and the About form are the private report path; HSTS; camera only on `/live`; profile links must be https; page-text links only for http(s) and in-app paths. Docs: `docs/security/remaining.md`, roadmap phase 21, `docs/proposals/security-and-privacy.md`.
+
 - **Bryan / Mac, desktop app (interface input)**, branch `claude/interface-input` in `.claude/worktrees/take-recording-d2fb0f`: the looper records the chosen input channel of an audio interface (with a level meter), and takes get an input and channel picker. Touches `apps/web/src/sandbox/looper.ts`, `takes.ts`, `TakesPanel.tsx`, `protocol/src/looper.ts`, `sdk/src/looper.ts`, `templates/looper.html`. The person asked to deploy the site and sandbox.
 - Bryan / Mac, desktop app (small tasks): falling notes onto `<lab-fretboard>` strings
   (`packages/sdk/src/ui`); the TURN relay only for an active lesson (`apps/worker/src` TURN files).
@@ -231,6 +233,13 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 - Payments, refunds and purchases on the live site happen only when the person clearly says so.
 
 ## Log
+
+### 4 December 2026 · Bryan / Mac, T3 (browser DAW research)
+
+- Wrote [docs/proposals/browser-daw.md](proposals/browser-daw.md): open-source browser DAWs, which
+  licences allow commercial use, and a recommendation to keep a host timeline on the saved audio
+  library instead of embedding openDAW or any other DAW. Linked from the proposals index and from
+  media item 3. Nothing built, committed, or deployed.
 
 ### 4 December 2026 · Bryan / Mac, desktop app (live lessons in Safari and Firefox, parked)
 

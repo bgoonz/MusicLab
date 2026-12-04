@@ -25,6 +25,7 @@ Start with the **[roadmap](roadmap.md)**: what's shipped, what's open, and what 
 | Doc | What it's for |
 |---|---|
 | [Security audit, 1 December 2026](security/audit-2026-12-01.md) | Findings by priority and the order to verify fixes (tracked as roadmap phase 21). |
+| [Security work still open](security/remaining.md) | The 1 December audit, GitHub issue 18, and the 4 December source pass, combined: what was fixed and what is left. |
 | [Sandbox security model](security/sandbox-security.md) | How tools are isolated, input permissions, known gaps, and production header checks. |
 
 ## Code and setup

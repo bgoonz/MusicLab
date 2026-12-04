@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createFeedbackApp, FEEDBACK_LIMITS, issueBody, issueTitle } from "./feedback";
+import { createFeedbackApp, FEEDBACK_LIMITS, issueBody, issueTitle, messageHasSecret, publicIssuePage } from "./feedback";
 import { d1 } from "./test-d1";
 
 function setup(token = "t0ken") {
@@ -62,5 +62,23 @@ describe("feedback issues", () => {
   it("shortens long titles", () => {
     expect(issueTitle("x".repeat(200))).toHaveLength("Feedback: ".length + 70);
     expect(issueBody("a", "", new Date("2026-12-01"))).toContain("Sent from the feedback form on 2026-12-01");
+    expect(issueBody("a", null, new Date("2026-12-01"))).toContain("Sent from a private page");
+  });
+
+  it("does not publish a key, a token, or a private page path", async () => {
+    const { calls, post } = setup();
+    const secret = await post({ message: "my key is sk-or-v1-abc1234567890 please look", page: "/practice/tuner" });
+    expect(secret.status).toBe(400);
+    expect(calls).toHaveLength(0);
+    const filed = await post({ message: "The room page froze", page: "/live/room-9f3a" });
+    expect(filed.status).toBe(200);
+    const sent = JSON.parse(String(calls[0]!.init.body));
+    expect(sent.body).toContain("Sent from a private page");
+    expect(sent.body).not.toContain("room-9f3a");
+    expect(messageHasSecret("ordinary tuner bug")).toBe(false);
+    expect(publicIssuePage("/practice/online-tuner-long-tones")).toBe("/practice/online-tuner-long-tones");
+    expect(publicIssuePage("/lessons/new")).toBe("/lessons/new");
+    expect(publicIssuePage("/settings")).toBeNull();
+    expect(publicIssuePage("/t/abc")).toBeNull();
   });
 });

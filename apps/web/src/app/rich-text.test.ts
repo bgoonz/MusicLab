@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseInline } from "./rich-text";
+import { openableHref, parseInline } from "./rich-text";
 import { GUIDES } from "../guides/messages";
 import { PRIVACY, TERMS } from "../legal/messages";
 
@@ -24,6 +24,13 @@ describe("parseInline", () => {
 
   it("keeps braces inside code", () => {
     expect(parseInline("`users/{uid}`")).toEqual([{ kind: "code", text: "users/{uid}" }]);
+  });
+
+  it("opens only in-app paths and ordinary web links", () => {
+    expect(openableHref("/settings#billing")).toBe("app");
+    expect(openableHref("https://example.com/a")).toBe("web");
+    expect(openableHref("javascript:alert(1)")).toBeNull();
+    expect(openableHref("//evil.example")).toBeNull();
   });
 });
 

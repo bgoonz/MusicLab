@@ -2,7 +2,7 @@
 
 Practice Lab turns a lesson or an idea into a custom music practice tool. The tool is a small web app built against the Practice SDK and run in an isolated sandbox. Musicians can practice as guests, then sign in to sync their work when they want it on another device.
 
-**Phase 21 (security audit): the release blocker and every high-priority finding are fixed as of 1 December; some medium-priority items are fixed and the rest are open.**
+**Phase 21 (security audit): the release blocker and every high-priority finding are fixed as of 1 December; some medium-priority items are fixed and the rest are open. The easy leftovers from a 4 December pass are in the repo; [what's still open](security/remaining.md) lists the rest.**
 
 **The branches from 1 December are merged into `main`; [pending work branches](plans/pending-work-branches.md) records what each one did and the decisions made.**
 
@@ -34,7 +34,7 @@ This roadmap covers the original rewrite and the work that followed. Phase numbe
 | 18 | [About and guides](#phase-18--about-and-guides) | Shipped | Expand the public About page into a demo and a guide for users and developers. |
 | 19 | [Generation credits and payments](#phase-19--generation-credits-and-payments) | Live 2 December; memberships open | Build on sponsored usage with purchasable OpenRouter generation credits. |
 | 20 | [Practice-first polish and accessibility](#phase-20--practice-first-polish-and-accessibility) | Done | Fix what the 30 November hands-on audit found: resume practice fast, and make every tool work by keyboard, screen reader, and phone. |
-| 21 | [Security audit fixes](#phase-21--security-audit-fixes) | Blocker and high-priority done; medium partly done | Fix what the 1 December security audit found, starting with the Firestore rules that block a release. |
+| 21 | [Security audit fixes](#phase-21--security-audit-fixes) | Blocker and high-priority done; medium partly done | Fix what the 1 December security audit found. What's left is [security work still open](security/remaining.md). |
 | 22 | [Search discoverability](#phase-22--search-discoverability) | Code deployed; indexing and outreach pending | Make the site findable by its name and by what its tools do, now that Google has indexed it. |
 | 23 | [Mobile apps](#phase-23--mobile-apps) | Planned (3 December); nothing built | iOS and Android apps from the same code, built to pass App Review's rules for AI-made mini apps. |
 
@@ -206,7 +206,7 @@ An AI-driven hands-on audit (30 November 2026) checked all 17 templates, the cus
 
 ### Phase 21 — Security audit fixes
 
-The [1 December security audit](security/audit-2026-12-01.md) reviewed the repository at `30bb90e` (source and configuration, not the deployed services). Work through it in this order; each item links to the audit's finding, which names the files and how to verify the fix.
+The [1 December security audit](security/audit-2026-12-01.md) reviewed the repository at `30bb90e` (source and configuration, not the deployed services). Work through it in this order; each item links to the audit's finding, which names the files and how to verify the fix. What is still open, including the 4 December public review (GitHub issue 18) and the source pass that day, is [security work still open](security/remaining.md).
 
 **1. Release blocker (before any deploy)**
 - [x] **Firestore rules don't compile.** Fixed and compiled with `firebase deploy --only firestore:rules --dry-run`.
@@ -228,17 +228,20 @@ The [1 December security audit](security/audit-2026-12-01.md) reviewed the repos
 - [ ] TURN relay: tie issuance to an active lesson. Open: the Worker can't read Firestore lesson rooms without a service account, so it isn't cheap; issuance is per account, with the per-account and service-wide caps.
 - [ ] 30-day live-lesson retention. In the repository's rules since `ca89c2e` (1 December): rooms, transcript lines and signals must carry an expiry no more than 31 days past the server's time (which rules version is released wasn't checked). Open: turning on TTL (the person; [session handoff](session-handoff.md#open-tasks)), including for subcollections because TTL doesn't cascade, and cleaning up what TTL doesn't reach.
 - [ ] Account deletion: reauthenticate first, then a durable job covering live rooms, shared routines, recaps, comments and likes.
-- [ ] Posts, comments and likes. The repository's rules now allow new comments and likes only on a published post (`ca89c2e`). Open: take author names from the profile (profiles stay hidden until this is fixed).
+- [ ] Posts, comments and likes. The repository's rules now allow new comments and likes only on a published post (`ca89c2e`). Profile links must be https (4 December). Open: take author names from the profile (profiles stay hidden until this is fixed).
 - [x] Feedback endpoint: atomic rate limits (one statement checks and records; task 32, deployed in `a2f6250`).
-- [ ] Feedback endpoint: separate private feedback from public GitHub issues, and review before publishing. The person's decision.
+- [x] Feedback: a message that looks like a key or token is not posted, and private page paths are left off the issue (4 December). Security reports use the About form (`security.txt`), which is not published.
+- [ ] Feedback: review an ordinary message before it becomes a public issue. The person's decision. Send feedback still publishes those messages.
 - [x] Tool microphone and MIDI start: require a user action for first use, dedupe starts, release devices that arrive after the tool closes.
 - [x] Sandbox: a host-side message budget for every message type; share private data with public tools only by choice.
 - [ ] Admin access: separate roles, audit logs, fresh sign-in for sensitive actions; enforce App Check where abuse spends money.
 - [x] Imports: size, entry and depth limits for MusicXML and ZIP; validate a whole account restore before writing anything.
 
 **4. Hardening**
-- [x] A report-only CSP for the app in `firebase.json` (camera stays allowed for `/live`), checked by `apps/web/hosting-csp.test.ts`; `wrangler` pinned at 4.170.0 in `apps/worker`. Deployed with the site on 3 December (`46fd41e`); the header was on the live site on 4 December. Enforce the CSP once the live console shows no reports.
-- [ ] Analytics counters, completion codes described as a signed time report, keeping the local API server off tunnels.
+- [x] A report-only CSP for the app in `firebase.json`, checked by `apps/web/hosting-csp.test.ts`; `wrangler` pinned at 4.170.0 in `apps/worker`. Deployed with the site on 3 December (`46fd41e`); the header was on the live site on 4 December. Enforce the CSP once the live console shows no reports.
+- [x] HSTS (180 days, no preload) and the camera allowed only on `/live`, in `firebase.json` as of 4 December.
+- [x] Completion codes are described as a signed time report (the practice page, the share panel, Guides, and the code map), not as proof someone practiced.
+- [ ] Analytics counters can still be incremented by anyone, within the per-write caps. Keep the local API on loopback and off public tunnels (it already binds to `127.0.0.1`).
 - [x] Dependency advisories: no high ones left (3 December). `overrides` lift `@grpc/grpc-js` to 1.14.7, `tar` to 8 and miniflare's `ws` to 8.23. 14 moderate remain inside `firebase-tools` (the deploy CLI), where npm's only fix is a downgrade.
 
 Follow the audit's [verification order](security/audit-2026-12-01.md#verification-order) when signing these off.

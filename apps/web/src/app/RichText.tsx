@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import { parseInline, type Block, type Inline } from "./rich-text";
+import { openableHref, parseInline, type Block, type Inline } from "./rich-text";
 
 function renderInline(nodes: Inline[]): ReactNode[] {
   return nodes.map((node, i) => {
@@ -13,10 +13,12 @@ function renderInline(nodes: Inline[]): ReactNode[] {
         return <strong key={i}>{renderInline(node.children)}</strong>;
       case "em":
         return <em key={i}>{renderInline(node.children)}</em>;
-      case "link":
-        return node.href.startsWith("/")
-          ? <Link key={i} to={node.href}>{renderInline(node.children)}</Link>
-          : <a key={i} href={node.href} target="_blank" rel="noreferrer">{renderInline(node.children)}</a>;
+      case "link": {
+        const where = openableHref(node.href);
+        if (where === "app") return <Link key={i} to={node.href}>{renderInline(node.children)}</Link>;
+        if (where === "web") return <a key={i} href={node.href} target="_blank" rel="noreferrer">{renderInline(node.children)}</a>;
+        return <span key={i}>{renderInline(node.children)}</span>;
+      }
     }
   });
 }

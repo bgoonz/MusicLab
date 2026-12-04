@@ -91,7 +91,12 @@ export function AboutPage() {
         <ContactForm
           subject="Practice Lab: message from the About page"
           page="/about"
-          intro={<p className={c("muted")}>Questions, ideas, bugs, or a tool you wish existed: it goes straight to the person who builds Practice Lab.</p>}
+          intro={
+            <>
+              <p className={c("muted")}>Questions, ideas, bugs, or a tool you wish existed: it goes straight to the person who builds Practice Lab.</p>
+              <p className={c("muted")}>This form is also the private place to report a security problem. It is emailed and is not posted on GitHub. Don't include a live key or password.</p>
+            </>
+          }
           sent={<p data-testid="feedback-sent">Thanks! Your message was sent. You can send another below.</p>}
         />
       </section>

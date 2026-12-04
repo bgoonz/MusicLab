@@ -46,7 +46,12 @@ export function FeedbackPage() {
         subject="Practice Lab feedback"
         page={from}
         fileIssue
-        intro={<p className="muted">Ideas, bugs, a tool you wish existed: it all goes straight to the person who builds Practice Lab.</p>}
+        intro={
+          <>
+            <p className="muted">Ideas, bugs, a tool you wish existed: it all goes straight to the person who builds Practice Lab.</p>
+            <p className="muted">Reporting a security problem? Use the <Link to="/about#contact">About page form</Link> instead. That message is emailed privately and is not posted on GitHub.</p>
+          </>
+        }
         sent={
           <>
             <p data-testid="feedback-sent">Thanks! Your message was sent. Got another? Write it below.</p>

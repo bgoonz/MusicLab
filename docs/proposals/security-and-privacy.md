@@ -1,9 +1,11 @@
 # Security and privacy
 
-Open security work and privacy decisions. The [1 December audit](../security/audit-2026-12-01.md) is
-the source of truth for findings and how to verify each fix; [roadmap phase 21](../roadmap.md#phase-21--security-audit-fixes)
-tracks status. The release blocker and every high-priority item are fixed. (The audit's own 3 December
-status notes predate the release of that work.)
+Open security work and privacy decisions. Findings and how to verify each fix stay in the
+[1 December audit](../security/audit-2026-12-01.md). What is still open, including GitHub issue 18 and
+the 4 December source pass, is [security work still open](../security/remaining.md).
+[Roadmap phase 21](../roadmap.md#phase-21--security-audit-fixes) tracks the same list. The release
+blocker and every high-priority item are fixed. (The audit's own 3 December status notes predate the
+release of that work.)
 
 Sources: [roadmap](../roadmap.md) (R), [security audit](../security/audit-2026-12-01.md) (SA),
 [sandbox security](../security/sandbox-security.md) (SB), [session handoff](../session-handoff.md) (H),
@@ -22,20 +24,24 @@ Sources: [roadmap](../roadmap.md) (R), [security audit](../security/audit-2026-1
 - **Account deletion:** sign in again first, then a durable job that covers live rooms, shared routines,
   recaps, comments and likes.
 - **Posts, comments and likes:** take author names from the profile (the rules already require a
-  published parent for new comments and likes). Profiles stay hidden until this is fixed.
-- **Feedback endpoint:** keep private feedback apart from public GitHub issues, with review before
-  publishing (the person's decision). Atomic rate limits are done (deployed in `a2f6250`).
+  published parent for new comments and likes, and https links as of 4 December). Profiles stay
+  hidden until the names are fixed.
+- **Feedback:** keys and private page paths are not posted, and security reports use the About form
+  (4 December). Still open: review an ordinary message before it becomes a public issue (the person's
+  decision). Atomic rate limits are done (deployed in `a2f6250`).
 - **Admin access:** roles, audit logs, fresh sign-in (also in [admin and operations](admin-and-operations.md)).
 - **App Check:** **done** for checkout, paid AI and the relay (H).
 
 ## Hardening (R21)
 
-- Analytics counters; completion codes described as a signed time report; keep the local API server
-  off tunnels.
-- **Done 3 December** (`39605fc`): a report-only CSP for the app (`firebase.json`, camera still allowed
-  on `/live`; deployed in `46fd41e`, header present on the live site on 4 December); `wrangler` pinned at
-  4.170.0; no high dependency advisories left (`overrides` for `@grpc/grpc-js`, `tar`, `ws`). Open:
-  enforcing the CSP after watching the live console.
+- Analytics counters can still be incremented by anyone, within the per-write caps. Keep the local
+  API on loopback and off public tunnels.
+- **Done:** completion codes are described as a signed time report, not as proof of practice.
+- **Done 3 December** (`39605fc`): a report-only CSP for the app (`firebase.json`; deployed in
+  `46fd41e`, header present on the live site on 4 December); `wrangler` pinned at 4.170.0; no high
+  dependency advisories left (`overrides` for `@grpc/grpc-js`, `tar`, `ws`). **4 December:** HSTS
+  (180 days, no preload) and the camera allowed only on `/live`. Open: enforcing the CSP after
+  watching the live console.
 - **Firestore rules tests** (R21 item 1): who can read and write what; needs the emulator, which needs Java.
 - **Live lesson housekeeping** (LL): old `signals` documents aren't deleted and rooms stay listed forever.
 

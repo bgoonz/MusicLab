@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { FREE_API } from "../services/generation";
 import { classes } from "./classes";
+import { messageHasSecret } from "./public-feedback";
 import styles from "./ContactForm.module.css";
 
 const c = classes(styles);
@@ -49,7 +50,8 @@ export function ContactForm({ subject, page = "", intro, messageLabel = "Message
         throw new Error(body?.errors?.map((e) => e.message).join(" ") || `The form service answered ${response.status}.`);
       }
       // The issue is a copy for the work queue: the email is what counts, so a failure here is ignored.
-      if (fileIssue && FREE_API) {
+      // A message that looks like a key is emailed only. The Worker refuses it too.
+      if (fileIssue && FREE_API && !messageHasSecret(message.trim())) {
         void fetch(`${FREE_API}/feedback`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -87,9 +89,12 @@ export function ContactForm({ subject, page = "", intro, messageLabel = "Message
         </button>
         {state.kind === "error" && <span className={c("error")} role="alert">Couldn't send: {state.message}</span>}
       </div>
+      {fileIssue && messageHasSecret(message) && (
+        <p className={c("error small")} role="status">This looks like a key or token. It will be emailed privately and will not be posted on GitHub. Take it out if you didn't mean to include it.</p>
+      )}
       <p className={c("muted small")}>
         Sent with Formspree. Your message and email (if you give one) are only used to read and answer it.
-        {fileIssue && FREE_API && " Your message (never your email) is also posted as an issue on Practice Lab's public GitHub page, so requests can be tracked: leave out anything private."}
+        {fileIssue && FREE_API && " Your message (never your email) is also posted as an issue on Practice Lab's public GitHub page, so requests can be tracked: leave out anything private, including keys."}
       </p>
     </form>
   );

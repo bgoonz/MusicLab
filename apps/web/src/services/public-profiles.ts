@@ -54,6 +54,17 @@ export function usernameProblem(name: string): string | null {
   return null;
 }
 
+/** A hostname safe to show for a public profile link, or null when the value is not an https URL. */
+export function publicLinkHost(link: string): string | null {
+  try {
+    const url = new URL(link);
+    if (url.protocol !== "https:" || url.username || url.password || !url.hostname) return null;
+    return url.hostname.replace(/^www\./, "");
+  } catch {
+    return null;
+  }
+}
+
 /** Tidy what the musician typed into a profile that fits the limits. */
 export function cleanProfile(input: Omit<PublicProfile, "createdAt" | "updatedAt">): Omit<PublicProfile, "createdAt" | "updatedAt"> {
   const trim = (text: string, max: number) => text.trim().slice(0, max);

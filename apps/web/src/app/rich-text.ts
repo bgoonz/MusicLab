@@ -15,6 +15,21 @@ export type Inline =
 
 const TOKEN = /\*\*(.+?)\*\*|\*(.+?)\*|`([^`]+)`|\[([^\]]+)\]\(([^)\s]+)\)/g;
 
+/**
+ * Where a page-text link may open. `javascript:` and other schemes are dropped by the renderer.
+ * In-app paths stay inside the app; http(s) opens as a normal link.
+ */
+export function openableHref(href: string): "app" | "web" | null {
+  if (href.startsWith("/") && !href.startsWith("//") && !href.includes("\\")) return "app";
+  try {
+    const url = new URL(href);
+    if (url.protocol === "https:" || url.protocol === "http:") return "web";
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 /** Splits one string of page text into plain text, bold, emphasis, code and links. */
 export function parseInline(source: string): Inline[] {
   const out: Inline[] = [];

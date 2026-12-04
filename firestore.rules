@@ -21,6 +21,18 @@ service cloud.firestore {
         && request.auth.token.email in get(/databases/$(database)/documents/admin/config).data.get('adminEmails', []);
     }
 
+    // Public profile links are https URLs only. Rules can't loop, so each of the four slots is checked.
+    function httpsLink(link) {
+      return link is string && link.size() <= 200 && link.matches('^https://[^\\s]+$');
+    }
+    function httpsLinkList(links) {
+      return links is list && links.size() <= 4
+        && (links.size() < 1 || httpsLink(links[0]))
+        && (links.size() < 2 || httpsLink(links[1]))
+        && (links.size() < 3 || httpsLink(links[2]))
+        && (links.size() < 4 || httpsLink(links[3]));
+    }
+
     // A small profile per account (name, first seen, last active, last practiced) for the admin
     // dashboard. No email and no content.
     match /users/{uid} {
@@ -295,7 +307,7 @@ service cloud.firestore {
         && request.resource.data.bio is string && request.resource.data.bio.size() <= 600
         && request.resource.data.instruments is list && request.resource.data.instruments.size() <= 6
         && request.resource.data.city is string && request.resource.data.city.size() <= 60
-        && request.resource.data.links is list && request.resource.data.links.size() <= 4;
+        && httpsLinkList(request.resource.data.links);
     }
 
     // Posts on profiles: drafts only for their author; likes one per person; comments one level

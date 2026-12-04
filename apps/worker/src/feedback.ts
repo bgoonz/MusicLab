@@ -19,6 +19,40 @@ export const FEEDBACK_LIMITS = { perSenderPerHour: 5, perSenderPerDay: 20, allPe
 
 const MAX_MESSAGE = 5000;
 
+/**
+ * A message that looks like a credential. Kept specific so ordinary feedback still files.
+ * The same patterns are checked in the browser (`apps/web/src/app/public-feedback.ts`).
+ */
+const SECRET_PATTERNS = [
+  /\bsk_(?:live|test)_[A-Za-z0-9]{8,}/,
+  /\brk_(?:live|test)_[A-Za-z0-9]{8,}/,
+  /\bsk-or-v1-[A-Za-z0-9]{8,}/,
+  /\bsk-ant-[A-Za-z0-9_-]{8,}/,
+  /\bghp_[A-Za-z0-9]{20,}/,
+  /\bgithub_pat_[A-Za-z0-9_]{16,}/,
+  /\bAKIA[0-9A-Z]{16}\b/,
+  /\bxox[baprs]-[A-Za-z0-9-]{10,}/,
+  /-----BEGIN [A-Z ]{0,40}PRIVATE KEY-----/,
+  /\beyJ[A-Za-z0-9_-]{12,}\.[A-Za-z0-9_-]{12,}\.[A-Za-z0-9_-]{8,}/,
+];
+
+export function messageHasSecret(message: string): boolean {
+  return SECRET_PATTERNS.some((pattern) => pattern.test(message));
+}
+
+/**
+ * A page path safe to print on a public issue. `null` means the path is private (a room, a tool
+ * record, a lesson) and must not be printed. `""` means there is no usable path.
+ */
+const PRIVATE_PAGE = /^\/(?:live\/.+|t\/.+|routines\/.+|shared\/.+|lessons\/(?!new$).+|settings(?:\/.*)?|admin(?:\/.*)?|calendar(?:\/.*)?|profile(?:\/.*)?|posts\/.+|dev\/.+|audio(?:\/.*)?)$/;
+
+export function publicIssuePage(page: string): string | null {
+  if (!page) return "";
+  if (!/^\/[\w\-/.]{0,200}$/.test(page)) return "";
+  if (PRIVATE_PAGE.test(page)) return null;
+  return page;
+}
+
 /** The issue title: the message's first line, shortened. */
 export function issueTitle(message: string) {
   const line = message.trim().split(/\r?\n/)[0]!.replace(/\s+/g, " ").trim();
@@ -29,9 +63,9 @@ export function issueTitle(message: string) {
  * The issue body. The message is quoted as written, except that @mentions are broken (so a message
  * can't notify GitHub users) and nothing about the sender is included: no email, no account.
  */
-export function issueBody(message: string, page: string, date: Date) {
+export function issueBody(message: string, page: string | null, date: Date) {
   const quoted = message.trim().replace(/@(?=\w)/g, "@​").split(/\r?\n/).map((line) => `> ${line}`).join("\n");
-  const where = page ? `Sent from \`${page.replace(/`/g, "")}\`` : "Sent from the feedback form";
+  const where = page === null ? "Sent from a private page" : page ? `Sent from \`${page.replace(/`/g, "")}\`` : "Sent from the feedback form";
   return `${quoted}\n\n---\n${where} on ${date.toISOString().slice(0, 10)}. Filed automatically from Practice Lab's feedback form.`;
 }
 
@@ -57,9 +91,13 @@ export function createFeedbackApp(deps: FeedbackDeps) {
     if (!deps.token) return c.json({ error: "Feedback issues aren't set up (no GITHUB_TOKEN secret)." }, 503);
     const body = (await c.req.json().catch(() => null)) as { message?: unknown; page?: unknown } | null;
     const message = typeof body?.message === "string" ? body.message.trim() : "";
-    const page = typeof body?.page === "string" && /^\/[\w\-/.]{0,200}$/.test(body.page) ? body.page : "";
+    const page = publicIssuePage(typeof body?.page === "string" ? body.page : "");
     if (!message) return c.json({ error: "Write a message first." }, 400);
     if (message.length > MAX_MESSAGE) return c.json({ error: `Keep it under ${MAX_MESSAGE} characters.` }, 400);
+    // Before the rate-limit write, so a refused key doesn't use up the sender's issue quota.
+    if (messageHasSecret(message)) {
+      return c.json({ error: "That message looks like it includes a key or token. Remove it and send again. Nothing was posted. To report a security problem, use the contact form on the About page, which is not published." }, 400);
+    }
 
     const at = now();
     const sender = await senderKey(c.req.header("CF-Connecting-IP") ?? "unknown");

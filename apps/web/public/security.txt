@@ -1,0 +1,7 @@
+# Practice Lab security contact (RFC 9116).
+# Vulnerability reports stay private. The Send feedback page posts messages on public GitHub; do not use it for security reports.
+Contact: https://practicelabmusic.com/about#contact
+Expires: 2027-12-04T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://practicelabmusic.com/security.txt
+Policy: https://practicelabmusic.com/about#contact

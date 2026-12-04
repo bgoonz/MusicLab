@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanProfile, matchesProfile, renameProblem, threadComments, usernameProblem, youtubeId, type PublicProfile } from "./public-profiles";
+import { cleanProfile, matchesProfile, publicLinkHost, renameProblem, threadComments, usernameProblem, youtubeId, type PublicProfile } from "./public-profiles";
 
 describe("usernameProblem", () => {
   it("accepts simple names and rejects bad shapes and reserved words", () => {
@@ -19,6 +19,13 @@ describe("cleanProfile", () => {
     expect(clean.instruments).toEqual(["bass", "guitar"]);
     expect(clean.level).toBeNull();
     expect(clean.links).toEqual(["https://a.example/x"]);
+  });
+
+  it("shows a hostname only for https links", () => {
+    expect(publicLinkHost("https://www.example.com/a")).toBe("example.com");
+    expect(publicLinkHost("javascript:alert(1)")).toBeNull();
+    expect(publicLinkHost("https://user:secret@example.com")).toBeNull();
+    expect(publicLinkHost("not a url")).toBeNull();
   });
 });
 

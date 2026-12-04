@@ -108,7 +108,7 @@ apps/web/
 | `recent.ts` | Which tools this person opened last, per account, on this device only |
 | `drill-timer.ts` | When a routine drill's timer runs: waits until the tool makes music, holds while it stops |
 | `shared-routines.ts` | Teacher sharing: a routine shared by link; recaps sent back |
-| `completion-codes.ts` | Worker-signed proof of practice time for shared routines |
+| `completion-codes.ts` | Worker-signed time report for a shared routine (time with it open, not proof of practice) |
 | `build-history.ts` | This device's record of AI builds, changes and fixes, per account |
 | `live.ts` | Live lessons: WebRTC handshake and transcript under `liveLessons/{roomId}` |
 | `recordings.ts` | Lesson recordings kept in the browser when a folder can't be written |

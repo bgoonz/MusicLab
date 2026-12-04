@@ -12,6 +12,7 @@ const read = (path: string) => readFileSync(new URL(path, root), "utf8");
 
 const hosting = JSON.parse(read("firebase.json")).hosting as {
   headers: { source: string; headers: { key: string; value: string }[] }[];
+  redirects: { source: string; destination: string; type: number }[];
 };
 const deploy = JSON.parse(read("deploy.json")) as {
   firebaseProject: string;
@@ -63,9 +64,20 @@ describe("the app's Content-Security-Policy", () => {
     expect(sources("base-uri")).toEqual(["'self'"]);
   });
 
-  it("still allows the camera, which live lessons use", () => {
-    const permissions = headers.find((header) => header.key === "Permissions-Policy")?.value ?? "";
-    expect(permissions).toMatch(/camera=\(self\)/);
-    expect(permissions).toMatch(/microphone=\(self\)/);
+  it("allows the camera only on live lessons, and the microphone on the app", () => {
+    const policyFor = (source: string) => headers.find((header) => header.key === "Permissions-Policy" && header.source === source)?.value ?? "";
+    expect(policyFor("**")).toMatch(/camera=\(\)/);
+    expect(policyFor("**")).not.toMatch(/camera=\(self\)/);
+    expect(policyFor("**")).toMatch(/microphone=\(self\)/);
+    expect(policyFor("/live")).toMatch(/camera=\(self\)/);
+    expect(policyFor("/live/**")).toMatch(/camera=\(self\)/);
+  });
+
+  it("sends HSTS and a private security contact", () => {
+    const hsts = headers.find((header) => header.key === "Strict-Transport-Security" && header.source === "**");
+    expect(hsts?.value).toMatch(/max-age=\d+/);
+    expect(hsts?.value).not.toMatch(/preload/);
+    expect(read("apps/web/public/security.txt")).toContain("Contact: https://practicelabmusic.com/about#contact");
+    expect(hosting.redirects).toContainEqual({ source: "/.well-known/security.txt", destination: "/security.txt", type: 301 });
   });
 });

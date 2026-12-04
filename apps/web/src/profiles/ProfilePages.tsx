@@ -4,7 +4,7 @@ import { useServices } from "../app/services";
 import { usePageMeta } from "../app/page-meta";
 import type { PublishedTool } from "../services/community";
 import {
-  LEVELS, PROFILE_LIMITS, getProfileByUid, getProfileByUsername, matchesProfile, postsBy, publishedBy, recentPosts, recentProfiles, saveProfile, usernameProblem, renameProblem,
+  LEVELS, PROFILE_LIMITS, getProfileByUid, getProfileByUsername, matchesProfile, postsBy, publicLinkHost, publishedBy, recentPosts, recentProfiles, saveProfile, usernameProblem, renameProblem,
   type Level, type Post, type PublicProfile,
 } from "../services/public-profiles";
 import { classes } from "../app/classes";
@@ -62,9 +62,13 @@ export function ProfilePage() {
         </p>
       </div>
       {profile.bio && <p style={{ whiteSpace: "pre-line" }}>{profile.bio}</p>}
-      {profile.links.length > 0 && (
+      {profile.links.some((link) => publicLinkHost(link)) && (
         <ul className={c("row")} aria-label="Links">
-          {profile.links.map((link) => <li key={link} style={{ listStyle: "none" }}><a href={link} rel="nofollow noopener noreferrer ugc" target="_blank">{new URL(link).hostname.replace(/^www\./, "")}</a></li>)}
+          {profile.links.map((link) => {
+            const host = publicLinkHost(link);
+            if (!host) return null;
+            return <li key={link} style={{ listStyle: "none" }}><a href={link} rel="nofollow noopener noreferrer ugc" target="_blank">{host}</a></li>;
+          })}
         </ul>
       )}
       {profile.uid === user.id && (
