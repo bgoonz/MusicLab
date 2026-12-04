@@ -33,17 +33,18 @@ _Last updated: 4 December 2026._
   on one counter. Paid AI runs on `OPENROUTER_PAID_KEY`. ⚠️ the paid key "MusicLabPaidAutoTopUp" has a **$300 total**
   limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
-- **Git:** work happens on `main`. GitHub `origin/main` includes the site deploy `3332e55` (4 December).
-  **`main` is ahead of GitHub**, including the live site `2312287`. Push only when the person asks.
-- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` read **`2312287`** on
-  4 December (18:19 UTC). Exported tools now include the site styles, the SDK styles, and a player.
-  It also includes `3332e55` (calendar menu), the Reddit Ads link, YouTube playlists, the visitor trial,
-  takes, the looper, and the earlier 4 December release. Playlist Firestore rules were
-  re-released earlier the same day and already matched.
-- **Worker** (`practice-lab-free`, Cloudflare): the release notes record version **`6d333b70`**, deployed
-  4 December 17:23 UTC from `b0f26df` (staff `/free/admin/chat`, $15 caps). Before it `b7d91e3b` ($15 caps),
-  `71aa8ef4` (visitor trial), `07ec8641` from `b75907e`, and `bb139b6b` from `f82dc53`. This checkout did not
-  re-query the Worker. D1 migrations applied through **`0011_turn_requests.sql`**. **`BILLING_LIVE = "true"`**
+- **Git:** work happens on `main`. GitHub `origin/main` includes the earlier site deploy `2312287`.
+  **`main` is ahead of GitHub** by `46d5c7f` (pasted pictures on tool builds), which is what the site is running.
+  Push only when the person asks.
+- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` read **`46d5c7f`** on
+  4 December (18:31 UTC). A tool build can include up to three pasted pictures. It also includes `2312287`
+  (exported tools with the site styles and a player), `3332e55` (calendar menu), the Reddit Ads link,
+  YouTube playlists, the visitor trial, takes, the looper, and the earlier 4 December release.
+- **Worker** (`practice-lab-free`, Cloudflare): version **`4387eae9-4f3e-40c2-b7e5-cccf3e02417a`**, deployed
+  4 December from `46d5c7f` (generate requests may be 2 MB, so a build can include pictures). Before it
+  `6d333b70` from `b0f26df` (staff `/free/admin/chat`, $15 caps), `b7d91e3b` ($15 caps),
+  `71aa8ef4` (visitor trial), `07ec8641` from `b75907e`, and `bb139b6b` from `f82dc53`. D1 migrations applied
+  through **`0011_turn_requests.sql`** (none new this deploy). **`BILLING_LIVE = "true"`**
   with live Stripe keys. New checkout totals include applicable tax. `APP_CHECK = "true"`. Admin chat spends
   `OPENROUTER_PAID_KEY` up to `ADMIN_CHAT_MONTHLY_USD` ($10) a month.
 - **Sandbox** (https://practice-lab-sandbox.pages.dev, Cloudflare Pages): redeployed 4 December (18:03 UTC)
@@ -75,9 +76,8 @@ _Who is changing what right now. One line per session; remove yours when you've 
   model, worker and web-app chapters). No code or config changes.
 - Bryan / Mac, T3 (YouTube thumbnails): saved-video thumbnails on the YouTube library
   (`apps/web/src/library/YouTubeLibraryPage.tsx`, `apps/web/src/services/youtube-library.ts`,
-  `apps/web/src/videos/`). Then deploy the site.
-- Bryan / Mac, Cursor: pasted pictures on tool builds (workshop prompt, library hero, generate
-  request, Worker and server body limit). Deploying the app and Worker when it works.
+  `apps/web/src/videos/`). Then deploy the site. Those edits were set aside and restored around the
+  picture-paste deploy, so they are not in `46d5c7f`.
 
 ## Open tasks
 
@@ -207,7 +207,8 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
 ### 4 December 2026 · Bryan / Mac, Cursor (pasted pictures on tool builds)
 
 - The library box and the workshop box take up to three pictures of a tool (paste, drop, or choose a file). They are shrunk to JPEG and sent with the build. The model is told to use them as a reference and not to copy logos or artwork. The privacy note mentions pictures. Generate requests may be up to 2 MB.
-- Checks: typecheck, 708 unit, 111 Worker, and 29 e2e (library, generate, resume, settings), including a picture sent with the build. App and Worker deploy follows this commit. Not pushed.
+- Checks: typecheck, 708 unit, 111 Worker, and 29 e2e (library, generate, resume, settings), including a picture sent with the build.
+- **Deployed** the app from `46d5c7f` (live `/deploy-meta.json` reads `46d5c7f` at 18:31 UTC) and the Worker `4387eae9-4f3e-40c2-b7e5-cccf3e02417a`. No new D1 migrations. Sandbox unchanged. Not pushed. Not tried on the live site with a real screenshot.
 
 ### 4 December 2026 · T3 coordinator, exported tool player
 
