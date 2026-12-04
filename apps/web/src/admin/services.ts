@@ -170,6 +170,14 @@ export function servicesFor(config: ServiceConfig): Service[] {
       links: [{ label: "Web Analytics", url: cf("web-analytics") }],
       configured: config.cloudflareAnalytics,
     },
+    {
+      name: "Reddit Ads",
+      group: "Analytics and search",
+      usedFor: "The owner's Reddit Ads account for Practice Lab campaigns. Opening it is not approval to spend.",
+      links: [{ label: "Campaigns", url: "https://ads.reddit.com/account/k4qec00ld4x1/dashboard?context_business_id=7c8a9d42-e4a4-4dbe-9a4f-db95a4361544" }],
+      details: ["Account: k4qec00ld4x1", "Business: 7c8a9d42-e4a4-4dbe-9a4f-db95a4361544"],
+      configured: true,
+    },
 
     // ---------- messages and code ----------
     {

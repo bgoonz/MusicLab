@@ -106,12 +106,23 @@ For community outreach, a draft opening is “At 80 BPM, play through two bars o
 
 **Copyable teacher assignment.** Open the [silent-bar metronome](https://practicelabmusic.com/practice/metronome-with-silent-bars?utm_source=teacher_pilot&utm_medium=referral&utm_campaign=gap_click&utm_content=two_minute_assignment). Set 80 BPM, two bars of clicks, two silent bars, and no speed-up. Tap quarter notes through the silence. When the click returns, notice whether you land early, late or in time. Repeat three times, then try a two-bar phrase from the piece you're practicing. At the next lesson, ask which pass came closest and what helped. The public guide has the same exercise and links to the optional timing test.
 
+## Reddit Ads account
+
+Added 4 December 2026. The owner's Reddit Ads dashboard for this project:
+
+[Reddit Ads campaigns](https://ads.reddit.com/account/k4qec00ld4x1/dashboard?context_business_id=7c8a9d42-e4a4-4dbe-9a4f-db95a4361544)
+
+- Account id: `k4qec00ld4x1`
+- Business id: `7c8a9d42-e4a4-4dbe-9a4f-db95a4361544`
+- The admin page lists it under Services and tools, and again under Deployment health.
+- The link records where the account is. It does not approve spend. The Google Search pilot's $150 cap and the preflight checks still govern paid traffic until the owner says otherwise.
+
 ## Second-channel decisions
 
 | Channel | When to try it | Test |
 | --- | --- | --- |
 | Microsoft Search | After finding a useful Google query and landing combination | Import the winning group, recheck settings and measurement, and compare a separately capped test on cost per practice and usable volume. |
-| Reddit Ads | If an instrument community affirms the drill and the owner approves a narrow paid test | Compare one community or interest audience and one honest practice challenge with tagged clicks and observed first practices. |
+| Reddit Ads | The [account dashboard](https://ads.reddit.com/account/k4qec00ld4x1/dashboard?context_business_id=7c8a9d42-e4a4-4dbe-9a4f-db95a4361544) is linked from the admin page. A narrow paid test still waits until an instrument community affirms the drill and the owner approves spend. | Compare one community or interest audience and one honest practice challenge with tagged clicks and observed first practices. |
 | Instagram/Facebook or YouTube Shorts ads | After an organic vertical clip drives practice sessions and the relevant tag/consent setup is ready | Test a single proven clip versus one hook variation on one network at a time. Compare first practice and return, with views and clicks as diagnostics. |
 | TikTok Spark Ads | After a suitable post or creator demonstrates organic demand and approves paid use | Confirm platform minimums and rights, then test that post only. A paid budget should buy enough sessions to interpret the outcome. |
 | Music educator newsletter or podcast | After several teachers assign the same drill twice | Request a current quote for an issue or episode, use a lesson-specific URL, and compare first practices and follow-up teacher interest. |

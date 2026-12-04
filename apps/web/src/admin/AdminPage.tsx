@@ -766,6 +766,7 @@ function Health() {
         {project && <li><a href={`https://console.firebase.google.com/project/${project}/firestore/databases/-default-/usage`} target="_blank" rel="noreferrer">Firestore usage (free plan limits)</a></li>}
         <li><a href="https://dash.cloudflare.com/?to=/:account/pages" target="_blank" rel="noreferrer">Cloudflare Pages (sandbox)</a></li>
         <li><a href="https://search.google.com/search-console" target="_blank" rel="noreferrer">Google Search Console</a></li>
+        <li><a href="https://ads.reddit.com/account/k4qec00ld4x1/dashboard?context_business_id=7c8a9d42-e4a4-4dbe-9a4f-db95a4361544" target="_blank" rel="noreferrer">Reddit Ads</a></li>
       </ul>
     </section>
   );

@@ -33,8 +33,8 @@ _Last updated: 4 December 2026._
   on one counter. Paid AI runs on `OPENROUTER_PAID_KEY`. ⚠️ the paid key "MusicLabPaidAutoTopUp" has a **$300 total**
   limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
-- **Git:** work happens on `main`. GitHub `origin/main` was at `0a69c39` (checked 4 December). Local `main` is ahead
-  of GitHub and **has not been pushed**. Push only when the person asks.
+- **Git:** work happens on `main`. GitHub `origin/main` is `8c5ccd6` (4 December), the lesson follow-up merge.
+  Push only when the person asks.
 - **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` read **`b0f26df`** on
   4 December (17:24 UTC), branch `claude/release-admin-chat`. That commit is on `main` (`2f954d2`). It includes
   YouTube playlists, the visitor trial, the live-lessons recovery, takes, the looper, the $15 cap, and the admin
@@ -63,7 +63,8 @@ _Last updated: 4 December 2026._
   capped by a $1 hold (`PAID_HOLD_USD`).
 - **Exposure:** the [90-day plan](plans/exposure-plan.md) and its [78 sources](plans/exposure-research.md)
   are in the docs. A local implementation adds the silent-bar drill funnel and teacher exercise.
-  The first proposed campaign remains a $150 Google Search pilot.
+  The first proposed campaign remains a $150 Google Search pilot. The owner's Reddit Ads dashboard
+  (account `k4qec00ld4x1`) is linked from the admin page and from the exposure plan. That link does not approve spend.
 
 ## In flight
 
@@ -196,6 +197,16 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 4 December 2026 · Bryan / Mac, Cursor (Reddit Ads on the admin page)
+
+- Added the owner's Reddit Ads dashboard to Services and tools and to Deployment health
+  (`apps/web/src/admin/services.ts`, `AdminPage.tsx`). Account `k4qec00ld4x1`, business
+  `7c8a9d42-e4a4-4dbe-9a4f-db95a4361544`. The same link is in the [exposure plan](plans/exposure-plan.md#reddit-ads-account)
+  and the roadmap's services note. The link does not approve spend.
+- Checks: `services.test.ts` passed (2 tests). The admin page was not opened in a browser (it needs a staff
+  sign-in). Deploying the app and the sandbox from this commit. The Worker is unchanged since `b0f26df`, so
+  it is not redeployed.
 
 ### 4 December 2026 · Bryan / Mac, Cursor (land the live release and the lesson follow-ups)
 
