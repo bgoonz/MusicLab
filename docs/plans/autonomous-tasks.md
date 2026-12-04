@@ -33,10 +33,10 @@ Four different things, kept apart:
 | `7196b9b` | Worker, sandbox, site | 27, 29 |
 | `f82dc53` | site, Worker (not one of these tasks) | — |
 
-Tasks 1–4 and 28 are docs, and 8 is test-only, so a release doesn't apply to them. On 4 December the live
-site's `/deploy-meta.json` read `b0f26df`, which contains all 33. The sandbox was still `b75907e` (that
-contains tasks 27 and 29). The Worker release recorded with the site deploy is `6d333b70`. GitHub's `main`
-was at `0a69c39`, so local `main` is ahead of GitHub.
+Tasks 1–4 and 28 are docs, and 8 is test-only, so a release doesn't apply to them. On 4 December at 18:03 UTC
+the live site's `/deploy-meta.json` read `8959ba7`, which contains all 33. The sandbox was redeployed from
+that commit. The Worker release recorded with the earlier site deploy `b0f26df` is `6d333b70`; the Worker
+was not redeployed with `8959ba7` because its code had not changed. GitHub `origin/main` includes `8959ba7`.
 
 ## A. Out-of-date docs
 

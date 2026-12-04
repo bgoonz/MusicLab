@@ -33,22 +33,22 @@ _Last updated: 4 December 2026._
   on one counter. Paid AI runs on `OPENROUTER_PAID_KEY`. ⚠️ the paid key "MusicLabPaidAutoTopUp" has a **$300 total**
   limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
-- **Git:** work happens on `main`. GitHub `origin/main` is `8c5ccd6` (4 December), the lesson follow-up merge.
+- **Git:** work happens on `main`. GitHub `origin/main` includes the site deploy `8959ba7` (4 December).
   Push only when the person asks.
-- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` read **`b0f26df`** on
-  4 December (17:24 UTC), branch `claude/release-admin-chat`. That commit is on `main` (`2f954d2`). It includes
-  YouTube playlists, the visitor trial, the live-lessons recovery, takes, the looper, the $15 cap, and the admin
-  Ask AI chat and change log. Playlist Firestore rules were re-released the same day and already matched.
+- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` read **`8959ba7`** on
+  4 December (18:03 UTC). That commit is `main`. It includes the previous release `b0f26df` (YouTube playlists,
+  the visitor trial, the live-lessons recovery, takes, the looper, the $15 cap, and the admin chat), plus the
+  same-account lesson prompt, call full screen, and the Reddit Ads dashboard link. Playlist Firestore rules were
+  re-released earlier the same day and already matched.
 - **Worker** (`practice-lab-free`, Cloudflare): the release notes record version **`6d333b70`**, deployed
   4 December 17:23 UTC from `b0f26df` (staff `/free/admin/chat`, $15 caps). Before it `b7d91e3b` ($15 caps),
   `71aa8ef4` (visitor trial), `07ec8641` from `b75907e`, and `bb139b6b` from `f82dc53`. This checkout did not
   re-query the Worker. D1 migrations applied through **`0011_turn_requests.sql`**. **`BILLING_LIVE = "true"`**
   with live Stripe keys. New checkout totals include applicable tax. `APP_CHECK = "true"`. Admin chat spends
   `OPENROUTER_PAID_KEY` up to `ADMIN_CHAT_MONTHLY_USD` ($10) a month.
-- **Sandbox** (https://practice-lab-sandbox.pages.dev, Cloudflare Pages): still **`b75907e`** (4 December):
-  backing styles extras, `lab.export`, `notation.toMidi`, `render.wav`, Leitner `lab.review`, markers, meter
-  changes, new grooves. It does not have `lab.takes` or `lab.looper`.
-- **On `main`, not deployed:** the live-lesson same-account prompt (`97f912d`) and call full screen (`647e365`).
+- **Sandbox** (https://practice-lab-sandbox.pages.dev, Cloudflare Pages): redeployed 4 December (18:03 UTC)
+  from `8959ba7`, preview `c2bb1ad2.practice-lab-sandbox.pages.dev`. That tree has backing styles extras,
+  `lab.export`, markers, `lab.takes` and `lab.looper`.
 - **Payments are LIVE for everyone** (2 December): live Stripe account "Practice Lab", secret key "Practice Lab
   Worker" (full access except sensitive operations), webhook "Practice Lab Worker (live)" `we_1UiO9tIz…` with 5
   events. Stripe Tax live with a **New Jersey** registration (6.625%); the person files NJ returns (ST-50)
@@ -125,12 +125,11 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 16. **Admin chat and change log** are on `main` and were deployed with `b0f26df` (Worker `6d333b70`). Ask a real
     question on the live admin page with a staff account. Only stubbed answers have been checked. It spends
     `OPENROUTER_PAID_KEY` up to `ADMIN_CHAT_MONTHLY_USD` ($10) a month.
-17. **Takes and the looper** are on `main` and in the site deploy `b0f26df`. The sandbox is still `b75907e`, so
-    `lab.takes` and `lab.looper` are not in the live tool runtime until a sandbox deploy (ask first). A person
+17. **Takes and the looper** are in the site deploy `8959ba7` and the sandbox redeploy from that commit. A person
     still needs to listen with headphones: takes (Sing-Back) and loops (Looper Pedal) against the click, mic
     latency from Settings, and on iPhone Safari the record gate plus `audio/mp4` playback.
-18. **Live-lesson follow-ups, not deployed:** the same-account prompt and full screen are on `main`. Deploy only
-    when asked. Full screen was not tried on a real iPhone or iPad. The two-account live test is task 1.
+18. **Live-lesson follow-ups** (same-account prompt and full screen) are in the site deploy `8959ba7`. Full screen
+    was not tried on a real iPhone or iPad. The two-account live test is task 1.
 19. **Reddit draft** is [reddit-post.md](reddit-post.md). Not posted. Check the target subreddit's rules first.
 
 ## Decisions and gotchas
@@ -205,8 +204,10 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
   `7c8a9d42-e4a4-4dbe-9a4f-db95a4361544`. The same link is in the [exposure plan](plans/exposure-plan.md#reddit-ads-account)
   and the roadmap's services note. The link does not approve spend.
 - Checks: `services.test.ts` passed (2 tests). The admin page was not opened in a browser (it needs a staff
-  sign-in). Deploying the app and the sandbox from this commit. The Worker is unchanged since `b0f26df`, so
-  it is not redeployed.
+  sign-in).
+- **Deployed** the app from `8959ba7` at 18:03 UTC (`/deploy-meta.json` matches; the looper practice page returns
+  200). **Deployed** the sandbox from the same commit (Cloudflare Pages deployment `c2bb1ad2`). The Worker is
+  unchanged since `b0f26df`, so it was not redeployed. Not listened to on a phone.
 
 ### 4 December 2026 · Bryan / Mac, Cursor (land the live release and the lesson follow-ups)
 

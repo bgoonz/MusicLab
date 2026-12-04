@@ -8,7 +8,7 @@ Practice Lab turns a lesson or an idea into a custom music practice tool. The to
 
 This roadmap covers the original rewrite and the work that followed. Phase numbers are stable references. A phase can have shipped features and open work at the same time. Status reflects the repository and the [session handoff](session-handoff.md) as of 4 December 2026. Paragraphs that start "Merged 1 December (`branch`)" describe work built on that branch and landed on `main` through `put-together`.
 
-**Merged is not deployed, and deployed is not tried.** Which release first carried each piece of 3 December work, and what nobody has checked yet, is in [autonomous tasks](plans/autonomous-tasks.md#where-each-task-stands). On 4 December the live site's `/deploy-meta.json` read `b0f26df`, and that commit is on local `main`. Local `main` also has the live-lesson same-account prompt and full screen, which are not deployed. GitHub `origin/main` was at `0a69c39`.
+**Merged is not deployed, and deployed is not tried.** Which release first carried each piece of 3 December work, and what nobody has checked yet, is in [autonomous tasks](plans/autonomous-tasks.md#where-each-task-stands). On 4 December at 18:03 UTC the live site's `/deploy-meta.json` read `8959ba7`, which includes the lesson follow-ups and the Reddit Ads link. The sandbox was redeployed from that commit. GitHub `origin/main` includes it.
 
 ## Phases
 
