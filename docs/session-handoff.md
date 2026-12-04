@@ -35,8 +35,8 @@ _Last updated: 4 December 2026._
   limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
 - **Git:** work happens on `main`. GitHub `origin/main` includes `9487fde` (architecture chapters and the
-  change log starting closed). **`main` is ahead of GitHub** by `0dd7875` (AI options). The site is running
-  `0dd7875`. Push only when the person asks.
+  change log starting closed). **`main` is ahead of GitHub** by `c818437` (this deploy note) and `0dd7875`
+  (AI options). The site is running `0dd7875`. Push only when the person asks.
 - **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` read **`0dd7875`** on
   4 December (18:54 UTC). Options on AI actions chooses a key, free AI or credits. It also includes `9487fde`
   (the admin change log starts closed), `3b9bde8` (YouTube stills),
