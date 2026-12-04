@@ -39,14 +39,16 @@ _Last updated: 4 December 2026._
   Hosting only; Firestore rules unchanged. All of it is on `main` since `6bf64bc` (4 December), but `main` also
   has Codex's YouTube playlists (`f677a95`, needs a Firestore rules release), which isn't live.
   `/deploy-meta.json` shows the commit.
-- **Worker** (`practice-lab-free`, Cloudflare): version **`bb139b6b`, deployed 3 December from `f82dc53`**
+- **Worker** (`practice-lab-free`, Cloudflare): version **`71aa8ef4`**, deployed 4 December by Codex (visitor trial,
+  on top of `b75907e`); before it `07ec8641` from `b75907e` (builder prompt only) and `bb139b6b` from `f82dc53`
   (tax-inclusive pack prices, itemized Stripe invoices, export in the builder prompt). D1 migrations applied
   through **`0011_turn_requests.sql`** (atomic TURN
   issuance, retry keys, a service-wide daily cap; atomic feedback limits; the page help counter).
   **`BILLING_LIVE = "true"`** with live Stripe keys. New checkout totals include applicable tax.
   `APP_CHECK = "true"`, free caps **$10** (launch and monthly), paid AI on its own key `OPENROUTER_PAID_KEY`.
-- **Sandbox** (https://practice-lab-sandbox.pages.dev, Cloudflare Pages): deployed from `7196b9b` on 3 December
-  (`lab.export`, `notation.toMidi`, `render.wav`, Leitner `lab.review`, markers, meter changes, new grooves).
+- **Sandbox** (https://practice-lab-sandbox.pages.dev, Cloudflare Pages): deployed from **`b75907e`** on 4 December
+  (backing styles extras on top of `7196b9b`: `lab.export`, `notation.toMidi`, `render.wav`, Leitner `lab.review`,
+  markers, meter changes, new grooves).
 - **Payments are LIVE for everyone** (2 December): live Stripe account "Practice Lab", secret key "Practice Lab
   Worker" (full access except sensitive operations), webhook "Practice Lab Worker (live)" `we_1UiO9tIz…` with 5
   events. Stripe Tax live with a **New Jersey** registration (6.625%); the person files NJ returns (ST-50)
@@ -221,6 +223,19 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
 - Saved videos and playlist tracks open the existing sandbox YouTube practice player. It handles speed, decimal-second passage markers and repeat. Playlist playback can advance after a full video ends, with manual previous and next controls.
 - Guest-to-account moves and backup, restore and account deletion include playlists. Release requires the web app and Firestore rules. The player uses the existing sandbox.
 - Checks: typecheck, root and Worker unit tests, Firestore emulator owner isolation and transactions, mobile browser playlist flows and YouTube template playback with a stubbed provider. The isolated routine review test passed on rerun. The calendar tray drag test also failed in a clean baseline at the same step. Production account sync and playback with real YouTube media remain to be checked.
+
+### 4 December 2026 · Bryan / Mac, desktop app (December 4 release, resumed)
+
+- Deployed **`b75907e`** (`claude/release-dec4`: `main` at `dc8a1b3`, backing styles extras `9acaf1c`, a copy of
+  the social-links commit `dbd0978`) at 16:56 UTC: **site** (later replaced by `46a71d6` and `e817feb`, which
+  contain it) and **Worker** `07ec8641` (builder prompt text only; no D1 migration). The **sandbox** was already
+  live from `b75907e` (the earlier release chat deployed it at 16:42 UTC before its account ran out).
+- Checked before: typecheck, 625 unit, 96 Worker; Playwright 209/217 on 5403/5404. Failures: `models` and
+  `public` (no Firebase in a worktree), `help` and rhythm reading passed alone, the note-reading race is flaky,
+  and calendar "routines dragged from the tray onto a day" fails every time, **also on `dbd0978`** (existing;
+  the drop never registers in headless Chromium).
+- Checked live after: `/deploy-meta.json`, main pages 200, the Worker's `/free/offer`, Chord Chart Play-Along
+  running in the sandbox with no console errors. **Not listened to:** see the backing-styles extras entry below.
 
 ### 4 December 2026 · Bryan / Mac, desktop app (backing-styles extras, checkpoint)
 
