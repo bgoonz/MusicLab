@@ -59,6 +59,11 @@
   padding: 18px 20px; border-top: 1px solid var(--line); background: var(--surface);
 }
 .day-card.past .day-body, .day-card.past .day-head { opacity: 0.65; }
+/* A past day's faded body is its own layer, so a menu that drops into the next day was painted
+   underneath that day. Lift the whole day while a menu is open, and don't fade it then. */
+.day-card:has([aria-expanded="true"]) { position: relative; z-index: 4; }
+.day-card.past:has([aria-expanded="true"]) .day-body,
+.day-card.past:has([aria-expanded="true"]) .day-head { opacity: 1; }
 .day-card.drop { outline: 2px dashed var(--accent); outline-offset: -4px; background: color-mix(in srgb, var(--accent) 5%, var(--surface)); }
 .week-grid.dragging .day-card.past { opacity: 0.45; cursor: not-allowed; }
 .week-grid.dragging .day-card:not(.past) .day-empty { border-color: var(--accent); color: var(--ink); }

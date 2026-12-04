@@ -197,6 +197,14 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
 
+### 4 December 2026 · Bryan / Mac, Cursor (calendar menu stacking)
+
+- A day's Move-to menu was painted under the rows below it. A past day fades its body, which made that
+  body its own layer, so the next day covered the menu. While a menu is open the day is lifted and not
+  faded (`CalendarPage.module.css`).
+- Check: the calendar Playwright test that opens "More for 10-minute warm-up" confirms a point in the
+  menu hits the menu. It passed. App deploy follows. Worker and sandbox are unchanged.
+
 ### 4 December 2026 · T3 coordinator, tool download stopped
 
 - Claude Opus hit its 5-hour limit before editing (resets 3:10pm America/New_York). The worktree `t3/b3ce06d4` is clean at `d1e2637`. Exported tools are unchanged. Not started again.

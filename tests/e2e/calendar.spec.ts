@@ -59,6 +59,15 @@ test("routines can be planned on days, moved, removed, and days marked as rest",
   const target = page.getByTestId("week").locator('section[data-testid^="day-"]').filter({ hasNot: page.getByText("Today") }).last();
   const targetLabel = (await target.getAttribute("aria-label"))!.split(",")[0]!;
   await card.getByRole("button", { name: "More for 10-minute warm-up" }).click();
+  const menu = card.getByRole("menu");
+  await expect(menu).toBeVisible();
+  // The list drops over the days below. A point in the menu must hit the menu, not the next row.
+  await expect.poll(async () => menu.evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    const x = Math.min(Math.max(box.left + box.width / 2, 0), window.innerWidth - 1);
+    const y = Math.min(Math.max(box.top + Math.min(box.height * 0.75, box.height - 4), 0), window.innerHeight - 1);
+    return el.contains(document.elementFromPoint(x, y));
+  })).toBe(true);
   await card.getByRole("menuitem", { name: targetLabel }).click();
   await expect(page.getByTestId(`day-${day}`).getByTestId("slot")).toHaveCount(0);
   await expect(target.getByTestId("slot")).toContainText("10-minute warm-up");
