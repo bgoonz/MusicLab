@@ -37,9 +37,9 @@ _Last updated: 4 December 2026._
 - **Git:** `main` was pushed to GitHub after merging `e6a8f4b` (ImgBot, #14) as `0eb5d2b`. The old
   title-card pngs stay deleted, because the jpg pictures replaced them. ImgBot's smaller app icons,
   favicon, and `social/home.png` are kept. Local `main` is ahead of origin with the looper inputs
-  (`8260f99`), not pushed. The site is running `8260f99`.
-- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` read **`8260f99`** on
-  4 December (20:15 UTC). Looper Pedal asks for the microphone and can record from an audio interface,
+  (`8260f99`), not pushed. The site is running `e0c6e12`.
+- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` read **`e0c6e12`** on
+  4 December (20:35 UTC); that adds `<lab-tab>` and the `<lab-staff-input>` key-signature mode (`fb6f933`) to `8260f99`. Looper Pedal asks for the microphone and can record from an audio interface,
   MIDI, or a file. That commit also includes the search pictures (`a141bb3`) and the library tools page.
   Checked live: home, About, Guides, a guide, Templates and Community HTML point at their jpg. It also
   includes `05ad109` (feature flags), `afa9d55` (template pictures), `0c61c44` (Options button), `af22f58` (workshop
@@ -54,8 +54,8 @@ _Last updated: 4 December 2026._
   through **`0011_turn_requests.sql`** (none new this deploy). **`BILLING_LIVE = "true"`**
   with live Stripe keys. New checkout totals include applicable tax. `APP_CHECK = "true"`. Admin chat spends
   `OPENROUTER_PAID_KEY` up to `ADMIN_CHAT_MONTHLY_USD` ($10) a month.
-- **Sandbox** (https://practice-lab-sandbox.pages.dev, Cloudflare Pages): redeployed 4 December (20:14 UTC)
-  from `8260f99`, preview `befe030b.practice-lab-sandbox.pages.dev`. The looper can list audio inputs,
+- **Sandbox** (https://practice-lab-sandbox.pages.dev, Cloudflare Pages): redeployed 4 December (20:35 UTC)
+  from `e0c6e12`, preview `8e879399.practice-lab-sandbox.pages.dev` (adds `<lab-tab>`). The looper can list audio inputs,
   record MIDI into a layer, and add an audio file. That tree still has backing styles extras,
   `lab.export`, markers, `lab.takes` and `lab.looper`.
 - **Payments are LIVE for everyone** (2 December): live Stripe account "Practice Lab", secret key "Practice Lab
@@ -234,6 +234,8 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 - Rule this taught: right before any deploy, fetch main, read Current state and the live
   `/deploy-meta.json`, and never deploy a commit older than what is live.
 - `claude/backing-styles-c44f29` and `claude/release-dec4` are obsolete and can be deleted.
+- Then deployed latest main `e0c6e12` (site and sandbox; the Worker is unchanged since `0dd7875`, so it
+  stays `7ad7b76e`). Typecheck and SDK unit tests passed; `<lab-tab>` is in the sandbox `run` bundle.
 
 ### 4 December 2026 · Bryan / Mac, desktop app (tab and key signatures)
 
