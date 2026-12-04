@@ -70,7 +70,7 @@ _Last updated: 4 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Claude (4 December, isolated worktree): exported tool files should include the page and SDK styles and run like the in-app tool. No push or deploy.
+None.
 
 ## Open tasks
 
@@ -196,6 +196,10 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 ## Log
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 4 December 2026 · T3 coordinator, tool download stopped
+
+- Claude Opus hit its 5-hour limit before editing (resets 3:10pm America/New_York). The worktree `t3/b3ce06d4` is clean at `d1e2637`. Exported tools are unchanged. Not started again.
 
 ### 4 December 2026 · T3 coordinator, tool download assigned
 
