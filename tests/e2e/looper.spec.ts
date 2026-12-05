@@ -118,6 +118,7 @@ test("Looper Pedal records a loop in bars, overdubs, mutes, undoes, saves a WAV 
   await frame.getByRole("button", { name: "Half speed" }).click();
   await frame.getByRole("button", { name: "Reverse" }).click();
 
+  await expect.poll(async () => { const now = await looperState(page); return `${now.speed} ${now.reverse}`; }).toBe("1 false");
   // The app answers at most 10 requests a second; let the presses above clear first.
   await page.waitForTimeout(1_100);
   // Saving goes through the app's own question.
