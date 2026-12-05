@@ -11,6 +11,7 @@ Start with the **[roadmap](roadmap.md)**: what's shipped, what's open, and what 
 | [Competition and monetization](plans/competition-and-monetization.md) | Similar products, plans and prices, margins, and who pays for what. |
 | [Exposure plan](plans/exposure-plan.md) | A 90-day acquisition plan, Google Search pilot, budget and measurement, creator and teacher outreach, and the [research sources](plans/exposure-research.md). |
 | [Mobile app plan](plans/mobile-app.md) | iOS and Android apps: Capacitor or React Native, App Store and Google Play rules for AI-made tools, buying credits in the apps, how app and site connect, adoption, phases, and the [research notes](plans/mobile-app-research.md). |
+| [Codebase survey](plans/codebase-survey.md) | 5 December: what was cleaned up, what was left, with plans for [faster loading](plans/performance-next.md), [shared code](plans/reuse-next.md) and [splitting large modules](plans/large-modules.md). |
 
 ## How features work
 

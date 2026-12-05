@@ -204,4 +204,4 @@ checked the bounds.
 Workspace packages resolve through npm workspace symlinks and each `package.json`'s `exports`
 field, which points straight at **`src/*.ts`**. There is no build step for `packages/*` — Vite and
 `tsx` compile them as part of whatever consumes them. That is also why the SDK can export
-`./analysis` and `./calibration` as separate entry points for the web app to import directly.
+`./analysis`, `./calibration` and `./wav` as separate entry points for the web app to import directly.
