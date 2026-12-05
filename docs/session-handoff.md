@@ -36,10 +36,11 @@ _Last updated: 5 December 2026. Firebase Hosting was last checked on 5 December.
   on one counter. Paid AI runs on `OPENROUTER_PAID_KEY`. ⚠️ the paid key "MusicLabPaidAutoTopUp" has a **$300 total**
   limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
-- **Git:** the adoption release was built from a detached checkout of `8c31953`. The sandbox is on `06538f1`
+- **Git:** local `main` is `56fc47c` and was not pushed. The sandbox is on `06538f1`
   (cleanup pass; preview `d84ef9be.practice-lab-sandbox.pages.dev`). The Worker is from `fa59b15`.
-- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` reads **`8c31953`**
-  (5 December, 20:48 UTC), the two-minute timing drill entry and first-visit improvements. Before it `06538f1`
+- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` reads **`56fc47c`**
+  (5 December, 21:09 UTC): Guides is in the footer only, not under More. Before it `8c31953`
+  (5 December, 20:48 UTC), the two-minute timing drill entry and first-visit improvements. Before that `06538f1`
   (cleanup pass) and `4dade13` (tool pictures). `0f1526b` added the Send feedback fallback to file the GitHub
   issue even when the email does not send. Before it `65f3a8c`
   (20:59 UTC): audio interface input for the looper and takes, and the reworked Looper Pedal (see the
@@ -104,9 +105,6 @@ _Who is changing what right now. One line per session; remove yours when you've 
   `prerender.ts`, `prerender-snapshots.ts`, and `apps/web/public/social`.
 - Bryan / Mac, T3 (practice header): the Customize with AI button on a practice page sits in the
   vertical center of the title block (`PracticePage.tsx`, `PracticePage.module.css`).
-- Bryan / Mac, T3 (easy tools): Keyboard Note Finder's name-the-key direction, plus the accidental
-  helper and echo-a-phrase templates (`templates/keyboard-note-finder.html`, `templates/accidental-helper.html`,
-  `templates/echo-phrase.html`, `practice-routes.ts`, `seo.ts`). Not touching `public/social` or the practice page.
 
 - Bryan / Mac, desktop app (reuse-next, branch `claude/reuse-next-52ea08`, own worktree): items from
   [reuse-next.md](plans/reuse-next.md). Touching `sandbox/input.ts`, `sandbox/looper.ts`, `sandbox/takes.ts`,
@@ -187,10 +185,10 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
     Do not start them while the looper, takes, fretboard, Worker, workshop, or practice page are in flight.
     Recheck the microphone section now that the interface-input work has landed (`65f3a8c`): `services/record-input.ts`
     and the looper's `openMic` share `inputConstraints`, but each opens and mixes channels its own way.
-21. **Easy leftovers from ideation** are in [plans/easy-wins.md](plans/easy-wins.md): a generator prompt so new
-    tools start easy, an `.ics` download of the practice calendar, the other direction on Keyboard Note Finder,
-    an accidental-helper quiz, and a short echo-a-phrase drill. No new SDK. Items 4 and 5 add public practice
-    pages, so wait until the search-images session is out of `seo.ts`, `practice-routes.ts`, and `public/social`.
+21. **Easy leftovers from ideation** are in [plans/easy-wins.md](plans/easy-wins.md). Written, not committed:
+    Keyboard Note Finder's "Name the key" direction, Accidental Helper (`/practice/accidental-practice`), and
+    Echo a Phrase (`/practice/echo-a-phrase-by-ear`). The new pages borrow an existing share picture. Still open
+    on that plan: the generator prompt (new tools start easy) and the `.ics` download of the practice calendar.
 
 ## Decisions and gotchas
 
@@ -270,6 +268,14 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 
 ## Log
 
+### 5 December 2026 · Bryan / Mac, T3 (sidebar)
+
+- **Deployed `56fc47c`** to Firebase Hosting from a clean checkout. `/deploy-meta.json` reads that commit
+  (21:09 UTC). Guides is gone from the side menu under More; the footer still links to it, and the homepage
+  "See how it all fits together" link does too. Firestore rules dry run compiled. Hosting only: no Worker,
+  no sandbox. Not pushed. The commit also includes doc-folder moves that were already staged (history,
+  maintenance, plans, reference). The new practice tools and other sessions' uncommitted files were not shipped.
+
 ### 5 December 2026 · Bryan / Mac, desktop app (easy wins 1–2)
 
 - **On branch `claude/easy-wins-1-2-16ee2a` as `165a495`**, not merged, pushed or deployed. Items 1 and 2 of
@@ -307,6 +313,16 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
   drill indexing in Google Search Console. GA4 reporting, Bing and real-phone audio remain open.
 - Clean snapshot checks included typecheck, web build, 772 unit tests and the focused browser suites.
   Worker tests passed. The adoption changes are local. No outreach, spend, push or deploy from this session.
+
+### 5 December 2026 · Bryan / Mac, T3 (easy tools)
+
+- Wrote the three practice tools from [easy leftovers](plans/easy-wins.md): Keyboard Note Finder can name the
+  lit key, Accidental Helper (`/practice/accidental-practice`) asks which sign a note takes in a key, and
+  Echo a Phrase (`/practice/echo-a-phrase-by-ear`) plays a short phrase, scores the tapped rhythm, then asks
+  for the notes on the keyboard. No SDK change. The new pages borrow an existing share picture, so
+  `public/social` stayed untouched. Checked: template lint, the SEO page list, and the Playwright tests for
+  these three tools (load, both keyboard directions, the accidental staff, pitches, and the rhythm score).
+  Not committed. Not deployed. The generator prompt and the calendar file are still open on that plan.
 
 ### 5 December 2026 · Bryan / Mac, desktop app (task 1a: live lessons in Safari and Firefox)
 
