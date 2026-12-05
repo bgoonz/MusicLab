@@ -251,6 +251,14 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 
 ## Log
 
+### 5 December 2026 · Bryan / Mac, desktop app (looper leftover)
+
+- `d53e8af` (branch `claude/take-recording-d2fb0f`) is settled: its looper docs, the phone position of the looper's
+  recording sign and the 390 px test were already on `main` (via `2ab1ff4` and later, newer wording) and live since
+  `4dade13`. The one missing piece, an e2e wait for normal speed and forwards before saving, is **`69960c4`** on `main`.
+  It is a test only, so nothing waits on a deploy. Checks: typecheck, 771 unit, looper and takes e2e (8 passed).
+  Both branches `claude/take-recording-d2fb0f` and `claude/looper-leftover` can be deleted. Not pushed.
+
 ### 4 December 2026 · Bryan / Mac, desktop app (tool pictures)
 
 - **Tool pictures, deployed (`4dade13`, the person asked):** sandbox preview `ca1c46ab.practice-lab-sandbox.pages.dev`, Worker version `cecfcf42-3455-4aa0-9551-68f0795730ad` (no migration), rules, then the site (`/deploy-meta.json` reads `4dade13`; Sign in with Google checked live). a tool built with AI (versions `created`, `changed`, `repaired`) gets a
