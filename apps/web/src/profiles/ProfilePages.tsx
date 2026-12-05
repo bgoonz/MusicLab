@@ -8,6 +8,7 @@ import {
   type Level, type Post, type PublicProfile,
 } from "../services/public-profiles";
 import { classes } from "../app/classes";
+import { CommunityToolCards } from "./CommunityToolCards";
 
 const c = classes();
 
@@ -93,15 +94,7 @@ export function ProfilePage() {
       <section aria-labelledby="shelf-title">
         <h2 id="shelf-title">Published tools</h2>
         {shelf.length === 0 ? <p className={c("muted")}>Nothing published yet.</p> : (
-          <div className={c("cards")} data-testid="profile-shelf">
-            {shelf.map((tool) => (
-              <Link key={tool.id} to={`/community/${tool.id}`} className={c("card")}>
-                <span className={c("card-category")}>{tool.category}</span>
-                <strong>{tool.title}</strong>
-                <span className={c("card-description")}>{tool.description}</span>
-              </Link>
-            ))}
-          </div>
+          <CommunityToolCards tools={shelf} testId="profile-shelf" />
         )}
       </section>
     </main>

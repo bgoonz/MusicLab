@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useServices } from "../app/services";
 import { Ratings } from "../community/Ratings";
+import { CommunityToolCards } from "./CommunityToolCards";
 import { postKey } from "../services/community";
 import { usePageMeta } from "../app/page-meta";
 import type { PublishedTool } from "../services/community";
@@ -81,17 +82,7 @@ export function PostPage() {
       {video && (
         <p><a href={`https://www.youtube.com/watch?v=${video}`} target="_blank" rel="noopener noreferrer nofollow">Watch on YouTube</a></p>
       )}
-      {tools.length > 0 && (
-        <div className={c("cards")}>
-          {tools.map((tool) => (
-            <Link key={tool.id} to={`/community/${tool.id}`} className={c("card")}>
-              <span className={c("card-category")}>{tool.category}</span>
-              <strong>{tool.title}</strong>
-              <span className={c("card-description")}>{tool.description}</span>
-            </Link>
-          ))}
-        </div>
-      )}
+      {tools.length > 0 && <CommunityToolCards tools={tools} />}
       {post.status === "published" && <Ratings toolKey={postKey(post.id)} ownerId={post.uid} subject="post" />}
 
       <section aria-labelledby="comments-title">
