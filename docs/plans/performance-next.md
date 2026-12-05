@@ -99,3 +99,12 @@ Firestore 145.9 KiB, moderation 0.6 KiB).
 - Checked: templates list at 375 px and desktop, light and dark, no broken pictures, no sideways scroll;
   `templates.spec.ts` and `public.spec.ts` pass apart from `public.spec.ts:28` (signed-out review button),
   which fails the same way on `2678b9f`. Homepage JavaScript is unchanged (no code on `/`).
+
+### 2. Cache the pictures: done on the branch, the owner decides at deploy
+
+- `firebase.json` gives `/social/**` (the jpgs and the thumbnails) the icons' rule:
+  `public, max-age=86400, stale-while-revalidate=604800`. Everything else under `**` stays `no-cache`.
+- The trade-off from above stands: a repainted picture can show the old one for up to a day, then be served
+  stale for up to a week while it refreshes. To keep `no-cache`, drop this commit before deploying.
+- Not checked live (nothing deployed). After a deploy: `curl -sI https://practicelabmusic.com/social/home.jpg`
+  and `…/social/thumbs/home.webp` should both read that `cache-control`.
