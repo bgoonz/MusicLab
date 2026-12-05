@@ -29,7 +29,7 @@ Keep it short: replace stale lines instead of adding to them, and trim log entri
 ## Current state
 
 - **Polyrhythm Trainer:** template v2 is live in Hosting release `3235b33`. After a voice or input change, focus moves to the pad, and F/J work for a single selected voice. Existing saved copies keep their old code until someone updates them.
-- **Chromatic tuner:** template `chromatic-tuner` (`/practice/chromatic-tuner`), tenths-of-a-cent pitch, and an Open tuner popup on tools that hear an instrument. Deploy of this work is in progress with the rest of local `main`.
+- **Chromatic tuner:** live in `e350be3`. Page `/practice/chromatic-tuner`. Tools that hear an instrument have Open tuner, a popup that closes when you click outside. Pitch reads to a tenth of a cent.
 
 _Last updated: 5 December 2026. Firebase Hosting was last checked on 5 December._
 
@@ -39,9 +39,12 @@ _Last updated: 5 December 2026. Firebase Hosting was last checked on 5 December.
   on one counter. Paid AI runs on `OPENROUTER_PAID_KEY`. ⚠️ the paid key "MusicLabPaidAutoTopUp" has a **$300 total**
   limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
-- **Git:** local `main` is `7fe1fca` (Admin Advertising), 6 commits ahead of origin `532173a`. Live Hosting is `d5592f0`, the previous release `d4b085b` plus that section. Not pushed. The Worker is still `e49a408e` from `0bf9196`. The sandbox is on `4cd2d3f`.
-- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` reads **`d5592f0`**
-  (5 December, 23:42 UTC). Admin has an Advertising section: the December 5 Google Ads snapshot, not a live feed. It keeps Export all, the YouTube library release `68be136`, and the Polyrhythm keyboard fix. Hosting only.
+- **Git:** `main` is `e350be3` (chromatic tuner) and matches origin. Live Hosting, Worker, and sandbox are that commit. Uncommitted YouTube library and dialog edits are still in the working tree and were not in this deploy.
+- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` reads **`e350be3`**
+  (5 December, 23:48 UTC). Chromatic tuner is at `/practice/chromatic-tuner`, and instrument tools have Open tuner. This release includes Admin Advertising (`7fe1fca`), Export all, and the Polyrhythm keyboard fix.
+  **Worker** version **`77e35cf1-eb61-4a68-a19f-969ef3569bb3`** from `e350be3`. No new D1 migration.
+  **Sandbox** production deploy from `e350be3`, preview `213dd6d2.practice-lab-sandbox.pages.dev`.
+  Before it the notes recorded Hosting `d5592f0` (23:42 UTC) for the Advertising section.
   Before it `68be136`: library videos can be attached to a lesson or routine, lesson video plays inline, and dialogs dismiss from the backdrop.
   Before it `0bf9196` (22:49 UTC). Home, About, Guides and Community use their own jpg; Templates uses `template-catalog.jpg`; Terms stays on `home.png`.
   Before it `532173a` (22:46 UTC). Same site as `43f3521`, including the versioned template screenshots and `BingSiteAuth.xml`. Home, Templates, and the Bing file returned 200.
@@ -63,7 +66,7 @@ _Last updated: 5 December 2026. Firebase Hosting was last checked on 5 December.
   layout), `0dd7875` (AI options), `9487fde` (the admin change log starts closed), `3b9bde8` (YouTube stills),
   `46d5c7f` (a tool build can include up to three pasted pictures), `2312287` (exported tools), and
   `3332e55` (calendar menu).
-- **Worker** (`practice-lab-free`, Cloudflare): version **`e49a408e`** from `0bf9196` on 5 December. D1 migration **`0012_busy_run.sql`** is applied. A new free request can take the account's slot. Before it `a0a8552b` from `4cd2d3f`, with no
+- **Worker** (`practice-lab-free`, Cloudflare): version **`77e35cf1-eb61-4a68-a19f-969ef3569bb3`** from `e350be3` on 5 December. No new D1 migration. Before it `e49a408e` from `0bf9196`. D1 migration **`0012_busy_run.sql`** is applied. A new free request can take the account's slot. Before it `a0a8552b` from `4cd2d3f`, with no
   new D1 migration. Before it `f93f0bbd-7dd5-4116-9cf1-38357edbe057` from `fa59b15` (the TURN relay only for
   the host or guest of an open lesson).
   Before it `92d1cab5` from `5823a1f` (public feedback refuses a message that looks like a key, and leaves private page paths off the issue). No new D1 migration.
@@ -75,7 +78,7 @@ _Last updated: 5 December 2026. Firebase Hosting was last checked on 5 December.
   deploy: a new public profile link has to be an https URL. **`BILLING_LIVE = "true"`**
   with live Stripe keys. New checkout totals include applicable tax. `APP_CHECK = "true"`. Admin chat spends
   `OPENROUTER_PAID_KEY` up to `ADMIN_CHAT_MONTHLY_USD` ($10) a month.
-- **Sandbox** (https://practice-lab-sandbox.pages.dev, Cloudflare Pages): deployed 5 December from `4cd2d3f`.
+- **Sandbox** (https://practice-lab-sandbox.pages.dev, Cloudflare Pages): deployed 5 December from `e350be3` (preview `213dd6d2.practice-lab-sandbox.pages.dev`). Before it `4cd2d3f`.
   On 4 December (20:58 UTC) it was deployed from
   `65f3a8c`, preview `17fe4490.practice-lab-sandbox.pages.dev` (`lab.looper` channel, `monitor()`, `pedal()`).
   Before that 20:52 UTC from `fa59b15`, preview `d0dd99fa.practice-lab-sandbox.pages.dev` (the fretboard highway). Before that, 20:35 UTC
@@ -110,7 +113,6 @@ _Last updated: 5 December 2026. Firebase Hosting was last checked on 5 December.
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Bryan / Mac, Cursor (chromatic tuner): tuner popup on tools that hear an instrument, then commit, push and deploy main.
 
 ## Open tasks
 
@@ -273,6 +275,7 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 - Added a chromatic tuner for any instrument: `templates/chromatic-tuner.html`, practice page `/practice/chromatic-tuner`, and `lab.tuning.instruments` (guitars, basses, ukuleles, orchestral strings, banjo, and B♭, E♭ and F winds). `<lab-tuner instrument>` shows the nearest string and cents to a tenth. The needle eases over about a quarter of a second and jumps when the note changes.
 - Tools that hear an instrument (microphone, MIDI, or a recorded input) get an Open tuner link. It opens the chromatic tuner in a popup; clicking outside the popup closes it and stops that microphone.
 - Pitch detection is YIN (FFT, as in aubio) refined on the spectrum, on an 8192-sample window. Steady tones from the guitar's low E up read within a tenth of a cent; the lowest bass notes within about a third of a cent. In the browser, the popup heard A4 a little flat and read in tune, and a click outside closed it.
+- Pushed `e350be3` and deployed it. Hosting `/deploy-meta.json` reads `e350be3` (23:48 UTC). Worker `77e35cf1-eb61-4a68-a19f-969ef3569bb3`. Sandbox preview `213dd6d2.practice-lab-sandbox.pages.dev`. `/practice/chromatic-tuner` returned 200, and the pitch-matching page includes Open tuner. Uncommitted YouTube and dialog edits were left out.
 
 ### 5 December 2026 · Bryan / Mac, T3 (export all deploy)
 
