@@ -258,6 +258,22 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 
 ## Log
 
+### 5 December 2026 · Bryan / Mac, desktop app (Claude coordinator: release `4cd2d3f`)
+
+- **Live from `4cd2d3f`** (pushed to GitHub): site, sandbox and Worker (`a0a8552b`; no D1 migrations pending).
+  Integrated on `claude/release-dec5` in a scratch worktree (the main checkout had staged files then): easy wins 1–2
+  (`165a495`), the three e2e fixes (`e7a5fb1`: planner effort low by default, drops under the toast, looper test),
+  reuse-next items 1–6 (`claude/reuse-next-52ea08`) and performance-next 1–5 (`claude/perf-next-54434d`, with
+  `994e139` mounting the media and video panels statically again). Local `main` fast-forwarded to it.
+- Checks: typecheck, 811 unit, 126 Worker; full Playwright 235 passed, 2 skipped; the live-lesson suite (Chromium,
+  Firefox, WebKit, mixed pairs) 24 passed, 6 skipped. Live `/deploy-meta.json` reads `4cd2d3f`; `/`, `/templates`,
+  `/calendar`, `/live` return 200; the sandbox's `run.html` matches the build.
+- **Gotcha:** `media.spec.ts` "<lab-lanes source="media"> follows the musician's file" fails whenever `.env.local`
+  (real Firebase config) is present, on unchanged `main` too; it passes without it. Test-environment issue, not
+  investigated further.
+- Not checked: Google sign-in on real phones (Auth now loads at startup only on a device that was signed in), the
+  shared microphone code with headphones on a real device, the `.ics` import on a phone, lessons by hand signed in.
+
 ### 5 December 2026 · Bryan / Mac, desktop app (reuse-next)
 
 - Branch **`claude/reuse-next-52ea08`** (own worktree, not merged, pushed or deployed), one commit per item of
