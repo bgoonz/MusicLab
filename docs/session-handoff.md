@@ -93,6 +93,7 @@ _Last updated: 5 December 2026. Firebase Hosting was last checked on 5 December.
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- Bryan / Mac, Codex (template screenshots): replace individual template JPGs and WebP cards with readable captures of the actual tools. Touching practice image routes and a capture script.
 - Bryan / Mac, Codex desktop (preview artwork): remove inline artwork from public practice pages in `codex/practice-preview-art`, preserving the header edit.
 
 - Bryan / Mac, Codex desktop (pending changes release): collecting the current complete web, template and docs edits in a clean checkout, then testing, pushing and deploying them at the owner's request. The stashed abort-and-start feature and its two working-tree files remain with that session.
