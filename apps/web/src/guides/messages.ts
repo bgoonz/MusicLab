@@ -75,7 +75,7 @@ export const GUIDES: readonly Guide[] = [
     audience: "musicians",
     body: [
       { h2: "How do I set up a gap click?" },
-      "Open the [Metronome with Silent Bars](/practice/metronome-with-silent-bars). Set **Clicks on** to four bars, **Silent** to one bar, and **Speed up by** to 0 BPM. Pick a comfortable tempo and repeat a short phrase or tap quarter notes through the silence.",
+      "Open the [Metronome with Silent Bars](/practice/metronome-with-silent-bars). Begin with two bars of clicks followed by two bars of silence. If the gap feels too long, set **Clicks on** to four bars and **Silent** to one bar. Pick a comfortable tempo and repeat a short phrase or tap quarter notes through the silence.",
       { h2: "How can I tell if I rushed or slowed down?" },
       "Listen for the first click after the gap. If you expected the downbeat before it sounded, you rushed. If it sounded before you expected it, you slowed down. Keep counting through the gap and try again with the same settings.",
       { h2: "Can I do this in two minutes?" },

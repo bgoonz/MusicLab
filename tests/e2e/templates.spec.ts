@@ -86,7 +86,7 @@ test("the metronome clock runs and counts in", async ({ page }) => {
   await play.click();
   await expect(play).toHaveAttribute("aria-pressed", "true");
   await expect(frame.locator("#state")).toHaveText(/Count-in|Bar \d/);
-  await expect(frame.locator("#state")).toHaveText(/Bar \d of 4/, { timeout: 6_000 });
+  await expect(frame.locator("#state")).toHaveText(/Bar \d of 2/, { timeout: 6_000 });
   await expect(frame.locator("lab-beats .lab-beat.on")).toHaveCount(1);
   await play.click();
   await expect(play).toHaveAttribute("aria-pressed", "false");

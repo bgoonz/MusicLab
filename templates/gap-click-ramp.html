@@ -4,14 +4,14 @@
   "version": 1,
   "sdkVersion": "0",
   "title": "Gap Click Ramp",
-  "description": "A metronome that drops out for a few bars to test your inner pulse, then speeds up a little after every cycle.",
+  "description": "Play through two bars of clicks and two silent bars. Listen for whether you're still in time when the click comes back.",
   "category": "Metronome",
-  "instructions": "Play along while the clicks sound and keep the same pulse through the silent bars. After each full cycle the tempo goes up.",
+  "instructions": "Press Play and count in. Tap or play quarter notes through the clicks and the silence. Listen for where you land when the click comes back.",
   "settings": [
     { "key": "bpm", "label": "Starting tempo", "type": "number", "default": 80, "min": 40, "max": 220, "unit": "BPM" },
-    { "key": "on", "label": "Bars with clicks", "type": "number", "default": 4, "min": 1, "max": 8, "unit": "bars" },
+    { "key": "on", "label": "Bars with clicks", "type": "number", "default": 2, "min": 1, "max": 8, "unit": "bars" },
     { "key": "off", "label": "Silent bars", "type": "number", "default": 2, "min": 0, "max": 8, "unit": "bars" },
-    { "key": "step", "label": "Speed up each cycle by", "type": "number", "default": 2, "min": 0, "max": 10, "unit": "BPM" },
+    { "key": "step", "label": "Speed up each cycle by", "type": "number", "default": 0, "min": 0, "max": 10, "unit": "BPM" },
     { "key": "clickSound", "label": "Click sound", "type": "select", "default": "beep",
       "options": [{ "value": "beep", "label": "Beep" }, { "value": "woodblock", "label": "Woodblock" }, { "value": "claves", "label": "Claves" }, { "value": "rim", "label": "Rim click" }] }
   ]
@@ -33,9 +33,9 @@
     <lab-tempo clock min="40" max="220" value="80"></lab-tempo>
   </div>
   <div class="lab-card settings">
-    <lab-slider id="on" label="Clicks on" min="1" max="8" value="4" unit="bars"></lab-slider>
+    <lab-slider id="on" label="Clicks on" min="1" max="8" value="2" unit="bars"></lab-slider>
     <lab-slider id="off" label="Silent" min="0" max="8" value="2" unit="bars"></lab-slider>
-    <lab-slider id="step" label="Speed up by" min="0" max="10" value="2" unit="BPM"></lab-slider>
+    <lab-slider id="step" label="Speed up by" min="0" max="10" value="0" unit="BPM"></lab-slider>
     <label class="lab-stack" style="gap: 6px"><span class="lab-label">Click sound</span>
       <select id="clickSound">
         <option value="beep">Beep</option>
@@ -151,6 +151,8 @@
     if (reached > startBpm) {
       best = Math.max(best, reached);
       summary.textContent = `You went from ${startBpm} to ${reached} BPM. Best: ${best} BPM.`;
+    } else if (heardGap) {
+      summary.textContent = "Did you land with the returning click? Try again with a short phrase from a song, or add one silent bar if it felt steady.";
     }
     sessionTop = Math.max(sessionTop, reached);
     lab.clock.bpm = startBpm;

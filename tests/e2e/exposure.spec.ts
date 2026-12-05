@@ -17,7 +17,10 @@ test("the public gap click reports practice only after playback and a complete s
   const frame = toolFrame(page);
   const state = frame.locator("#state");
   const play = frame.locator("lab-play-button button");
-  await expect(play).toBeVisible();
+  await expect(play).toBeInViewport({ ratio: 1 });
+  await expect(frame.locator("#on input")).toHaveValue("2");
+  await expect(frame.locator("#off input")).toHaveValue("2");
+  await expect(frame.locator("#step input")).toHaveValue("0");
   await expect(root).not.toHaveAttribute("data-gap-milestone-0", "seen");
 
   await frame.locator("lab-tempo input[type=range]").fill("210");
@@ -52,4 +55,15 @@ test("the public gap click reports practice only after playback and a complete s
   await expect(root).toHaveAttribute("data-gap-milestone-1", "seen");
   await expect(state).toHaveText("Bar 1 of 1");
   await play.click();
+  await expect(frame.locator("#summary")).toContainText("Try again with a short phrase");
+});
+
+test("a signed-out visitor can find the timing drill from the Library", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const drill = page.getByRole("link", { name: "Try a two-minute timing drill" });
+  await expect(drill).toBeInViewport({ ratio: 1 });
+  await drill.click();
+  await expect(page).toHaveURL(/\/practice\/metronome-with-silent-bars$/);
+  await expect(toolFrame(page).locator("lab-play-button button")).toBeInViewport({ ratio: 1 });
 });

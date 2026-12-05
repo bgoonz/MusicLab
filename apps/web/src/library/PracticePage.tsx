@@ -56,6 +56,13 @@ export function PracticePage() {
     );
   }
 
+  const isGapClick = page.file === "gap-click-ramp";
+  const artwork = (
+    <img className={c(isGapClick ? "practice-art practice-art-after" : "practice-art")}
+      src={practiceImageSrc(page)} alt={page.title} width={1200} height={630}
+      loading={isGapClick ? "lazy" : undefined} decoding="async" />
+  );
+
   return (
     <main className={c("page tool-page practice-page")}>
       <div className={c("tool-head")}>
@@ -69,10 +76,10 @@ export function PracticePage() {
           <Link to={`/templates/${page.file}/edit`} className={c("button primary")}>{aiOff ? "Customize" : "Customize with AI"}</Link>
         </div>
       </div>
-      <img className={c("practice-art")} src={practiceImageSrc(page)} alt={page.title} width={1200} height={630} decoding="async" />
+      {!isGapClick && artwork}
       <ToolIntro permissions={manifest.permissions} instructions={manifest.instructions} />
       <div className={c("tool-stage")}>
-        {tool ? <ToolFrame tool={tool} theme={theme} progress={progress} onEvent={page.file === "gap-click-ramp" ? onGapClickResult : undefined} /> : <p className={c("muted")} role="status">Loading the tool…</p>}
+        {tool ? <ToolFrame tool={tool} theme={theme} progress={progress} onEvent={isGapClick ? onGapClickResult : undefined} /> : <p className={c("muted")} role="status">Loading the tool…</p>}
       </div>
       <div className={c("practice-copy")}>
         <section>
@@ -100,6 +107,7 @@ export function PracticePage() {
           </p>
         </section>}
       </div>
+      {isGapClick && artwork}
       <Ratings toolKey={templateKey(page.file)} />
     </main>
   );

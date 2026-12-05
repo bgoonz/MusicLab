@@ -142,6 +142,11 @@ export function LibraryPage() {
     </div>
   );
   const browse = (text: string) => <Link to="/templates" className={c("button browse")} data-testid="browse-templates">{text}</Link>;
+  const firstDrill = user.isGuest && (
+    <Link to={templatePath("gap-click-ramp")} className={c("button primary browse")}>
+      <Icon name="play" size={16} /> Try a two-minute timing drill
+    </Link>
+  );
 
   return (
     <main className={c("page library")}>
@@ -157,6 +162,7 @@ export function LibraryPage() {
                 <Link to="/guides" data-testid="hero-start">See how it all fits together</Link>.
               </p>
             </div>
+            {firstDrill}
             {browse("Browse ready-made tools")}
           </div>
         ) : (
@@ -170,6 +176,7 @@ export function LibraryPage() {
                 here? <Link to="/guides" data-testid="hero-start">See how it all fits together</Link>.
               </p>
             </div>
+            {firstDrill}
             <form className={c("hero-form")} onSubmit={(event) => { event.preventDefault(); build(); }} onDragOver={pictures.onDragOver} onDrop={pictures.onDrop}>
               <label htmlFor="hero-prompt" id="hero-title">What do you want to practice?</label>
               <textarea
@@ -305,6 +312,7 @@ export function LibraryPage() {
 }
 
 const FEATURED_BARS = [1, 2, 3, 4, 5, 6, 7, 8];
+const SILENT_BARS = new Set([3, 4, 7, 8]);
 const titleOf = (file: string) => TEMPLATES.find((t) => t.file === file)?.tool?.manifest;
 
 /** Three ready-made tools up front: the gap-click metronome, an ear trainer, and lesson notes. */
@@ -324,9 +332,9 @@ function FeaturedTemplates({ path, aiOff }: { path: (file: string) => string; ai
           <h3 id="featured-title">{gap?.title ?? "Gap Click Ramp"}</h3>
           <p>A metronome that drops out for a few bars, so you can check whether you’re keeping time on your own.</p>
         </div>
-        <div className={c("bars")} role="img" aria-label="Eight bars: clicks for bars 1 to 4, silent for bars 5 and 6, clicks again for bars 7 and 8">
+        <div className={c("bars")} role="img" aria-label="Two bars of clicks followed by two silent bars, repeated twice">
           {FEATURED_BARS.map((n) => (
-            <div key={n} className={c(`bar${n === 5 || n === 6 ? " off" : ""}`)}>
+            <div key={n} className={c(`bar${SILENT_BARS.has(n) ? " off" : ""}`)}>
               <span className={c("beats")}><i /><i /><i /><i /></span>
               {n}
             </div>

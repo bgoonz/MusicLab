@@ -80,8 +80,9 @@ _Last updated: 5 December 2026. The deploy lines below were last checked on 4 De
 - **Paid AI** may use the 13 recommended models (`PAID_MODELS` in `apps/worker/wrangler.toml`), each request
   capped by a $1 hold (`PAID_HOLD_USD`).
 - **Docs:** the index is [docs/README.md](README.md). Finished records (the 1 December branches and the 33 autonomous tasks) are in [history](history/README.md). This file, [setup](handoff.md), and the [roadmap](roadmap.md) stay separate.
-- **Exposure:** the [90-day plan](plans/exposure-plan.md) and its [78 sources](plans/exposure-research.md)
-  are in the docs. A local implementation adds the silent-bar drill funnel and teacher exercise.
+- **Exposure:** the [90-day plan](plans/exposure-plan.md) now includes first-week outreach and teacher drafts.
+  The silent-bar funnel is live, and Google Search Console shows the drill indexed and sitemap accepted.
+  The Library's two-minute drill link, mobile artwork placement and simpler click defaults are local.
   **Budget (owner, 5 December 2026): about $50 for adoption over the next month**, so the $150 Google Search
   pilot is not funded for now; spend nothing without the owner's OK each time. The owner's Reddit Ads dashboard
   (account `k4qec00ld4x1`) is linked from the admin page and from the exposure plan. That link does not approve spend.
@@ -89,8 +90,6 @@ _Last updated: 5 December 2026. The deploy lines below were last checked on 4 De
 ## In flight
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
-
-- Bryan / Mac, Codex desktop (adoption): live silent-bar funnel, Library entry, Gap Click defaults and exposure materials. In PracticePage, only the silent-bar artwork placement and its copy, preserving the practice header session's changes. No spend, posts, push or deploy.
 
 - Bryan / Mac, Cursor (abort and start): when free AI says a request is already running, a small
   Abort and start button cancels that run and starts the one just asked for (worker slot, workshop,
@@ -131,12 +130,10 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 6. **Payments: after going live.** Watch the first real purchases (Stripe → Payments, webhook deliveries,
    `refund_requests`, `credit_shortfalls`). OpenRouter: check auto top-up is on (below $25, add $50) and create
    the management key (task 3). NJ sales tax returns are due quarterly even with no sales.
-7. **Search discoverability:** phase 22 code is deployed and the live markup was verified. Submit to
-   Google Search Console and Bing Webmaster Tools with approval, then monitor indexing and search mentions.
-   Outside links still need owner action (`www` now redirects to the bare domain). See [phase 22](roadmap.md#phase-22--search-discoverability).
-   For the [exposure pilot](plans/exposure-plan.md#pilot-preflight-status), the funnel (`7f1fe0e`) is already live in `4dade13`;
-   verify GA4 attribution and real-phone audio. Run the organic baseline, pull Keyword Planner forecasts,
-   and confirm the spend limit with the owner before running ads.
+7. **Search discoverability and adoption:** Google Search Console marked the sitemap successful and the silent-bar drill indexed on 5 December. Bing verification remains open. See [phase 22](roadmap.md#phase-22--search-discoverability).
+   The [exposure funnel](plans/exposure-plan.md#pilot-preflight-status) sends both events with the tagged
+   landing session in `06538f1`. Reconcile them in GA4 reporting and listen on real phones. Release the
+   first-visit improvements with approval, then run the first organic week and review completed drills and repeat teacher assignments.
 8. **Media SDK on phones** (deployed 2 December): try a TikTok, a Facebook video and an Instagram reel on a
    phone, and listen to transpose and the focus filters.
 10. **Drill timer and the group D templates on a real phone:** checked live at 375 px in the browser pane (read
@@ -258,6 +255,18 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 - Payments, refunds and purchases on the live site happen only when the person clearly says so.
 
 ## Log
+
+### 5 December 2026 · Bryan / Mac, Codex desktop (adoption)
+
+- Added a signed-out Library link to the two-minute timing drill, moved the drill ahead of its artwork,
+  and set two bars of clicks, two silent bars and a fixed tempo as the new Gap Click defaults. The drill
+  suggests a next exercise on stop after a full cycle. Added tagged links, outreach drafts and a seven-day
+  check to the exposure plan. Prepared a 20-second vertical clip with the actual click pattern.
+- Verified the live funnel in signed-out Chromium, with analytics blocked and with collection on. On
+  `06538f1`, the tagged page view and both practice events shared a session. Verified the sitemap and
+  drill indexing in Google Search Console. GA4 reporting, Bing and real-phone audio remain open.
+- Clean snapshot checks included typecheck, web build, 772 unit tests and the focused browser suites.
+  Worker tests passed. The adoption changes are local. No outreach, spend, push or deploy from this session.
 
 ### 5 December 2026 · Bryan / Mac, desktop app (task 1a: live lessons in Safari and Firefox)
 
