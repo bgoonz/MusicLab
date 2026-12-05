@@ -15,11 +15,14 @@ export type Inline =
 
 const TOKEN = /\*\*(.+?)\*\*|\*(.+?)\*|`([^`]+)`|\[([^\]]+)\]\(([^)\s]+)\)/g;
 
+/** Where a link may open: inside the app, as an ordinary web link, or nowhere (shown as text). */
+export type LinkPolicy = (href: string) => "app" | "web" | null;
+
 /**
  * Where a page-text link may open. `javascript:` and other schemes are dropped by the renderer.
  * In-app paths stay inside the app; http(s) opens as a normal link.
  */
-export function openableHref(href: string): "app" | "web" | null {
+export const openableHref: LinkPolicy = (href) => {
   if (href.startsWith("/") && !href.startsWith("//") && !href.includes("\\")) return "app";
   try {
     const url = new URL(href);
@@ -28,7 +31,18 @@ export function openableHref(href: string): "app" | "web" | null {
     return null;
   }
   return null;
+};
+
+/** A path on this site: one leading slash, not "//host" or "/\host". */
+export function isSitePath(href: string): boolean {
+  return /^\/(?![/\\])\S*$/.test(href.trim());
 }
+
+/**
+ * Page help's rule: only this site's own paths become links. Anything else stays text, because a
+ * community tool can plant text that ends up in an answer.
+ */
+export const sitePathOnly: LinkPolicy = (href) => (isSitePath(href) ? "app" : null);
 
 /** Splits one string of page text into plain text, bold, emphasis, code and links. */
 export function parseInline(source: string): Inline[] {

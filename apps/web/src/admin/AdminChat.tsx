@@ -3,7 +3,7 @@ import { useServices } from "../app/services";
 import { Text } from "../app/RichText";
 import { classes } from "../app/classes";
 import { adminChatInfo, askAdminChat, type AdminChatInfo, type AdminChatUsage } from "../services/admin-chat";
-import { answerBlocks } from "./answer-blocks";
+import { markdownBlocks } from "../app/markdown";
 import styles from "./AdminChat.module.css";
 
 const c = classes(styles);
@@ -171,7 +171,7 @@ export function AdminChat() {
 function Answer({ text }: { text: string }) {
   return (
     <>
-      {answerBlocks(text).map((block, i) => {
+      {markdownBlocks(text).map((block, i) => {
         switch (block.kind) {
           case "h": return <h4 key={i}><Text>{block.text}</Text></h4>;
           case "p": return <p key={i}><Text>{block.text}</Text></p>;
