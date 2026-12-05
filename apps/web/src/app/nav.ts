@@ -20,7 +20,6 @@ export const MORE_NAV: readonly NavItem[] = [
   { to: "/live", label: "Live lessons", icon: "live" },
   { to: "/audio", label: "Your audio", icon: "audio" },
   { to: "/discover", label: "Discover", icon: "discover" },
-  { to: "/guides", label: "Guides", icon: "guides" },
 ];
 
 /** Pages linked at the foot of the sidebar. */

@@ -36,10 +36,11 @@ _Last updated: 5 December 2026. Firebase Hosting was last checked on 5 December.
   on one counter. Paid AI runs on `OPENROUTER_PAID_KEY`. ⚠️ the paid key "MusicLabPaidAutoTopUp" has a **$300 total**
   limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
-- **Git:** the adoption release was built from a detached checkout of `8c31953`. The sandbox is on `06538f1`
+- **Git:** local `main` is `56fc47c` and was not pushed. The sandbox is on `06538f1`
   (cleanup pass; preview `d84ef9be.practice-lab-sandbox.pages.dev`). The Worker is from `fa59b15`.
-- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` reads **`8c31953`**
-  (5 December, 20:48 UTC), the two-minute timing drill entry and first-visit improvements. Before it `06538f1`
+- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` reads **`56fc47c`**
+  (5 December, 21:09 UTC): Guides is in the footer only, not under More. Before it `8c31953`
+  (5 December, 20:48 UTC), the two-minute timing drill entry and first-visit improvements. Before that `06538f1`
   (cleanup pass) and `4dade13` (tool pictures). `0f1526b` added the Send feedback fallback to file the GitHub
   issue even when the email does not send. Before it `65f3a8c`
   (20:59 UTC): audio interface input for the looper and takes, and the reworked Looper Pedal (see the
@@ -104,22 +105,6 @@ _Who is changing what right now. One line per session; remove yours when you've 
   `prerender.ts`, `prerender-snapshots.ts`, and `apps/web/public/social`.
 - Bryan / Mac, T3 (practice header): the Customize with AI button on a practice page sits in the
   vertical center of the title block (`PracticePage.tsx`, `PracticePage.module.css`).
-- Bryan / Mac, T3 (easy tools): Keyboard Note Finder's name-the-key direction, plus the accidental
-  helper and echo-a-phrase templates (`templates/keyboard-note-finder.html`, `templates/accidental-helper.html`,
-  `templates/echo-phrase.html`, `practice-routes.ts`, `seo.ts`). Not touching `public/social` or the practice page.
-
-- Bryan / Mac, desktop app (reuse-next, branch `claude/reuse-next-52ea08`, own worktree): items from
-  [reuse-next.md](plans/reuse-next.md). Touching `sandbox/input.ts`, `sandbox/looper.ts`, `sandbox/takes.ts`,
-  `audio/AudioPracticePage.tsx`, `services/record-input.ts`, `live/useCall.ts`, `services/takes.ts`,
-  `services/lessons.ts`, `services/firestore.ts`, `app/rich-text.ts`, `help/Answer.tsx`, `admin/answer-blocks.ts`,
-  `app/public-feedback.ts`, `apps/worker/src/feedback.ts`, `packages/protocol`, and (last, not the workshop)
-  the hand-built Worker JSON calls in `services/`, `app/Credits.tsx`, `admin/AdminPage.tsx`, `live/useIceServers.ts`.
-- Bryan / Mac, desktop app (perf-next, branch `claude/perf-next-54434d`, own worktree): items 1–5 of
-  [performance-next.md](plans/performance-next.md). Touching `apps/web/src/library/TemplatesPage.tsx`,
-  `practice-art.test.ts`, a new `scripts/card-thumbs.ts`, a new `apps/web/public/social/thumbs/` (only adds
-  files; the jpgs stay), `firebase.json`, `sandbox/ToolFrame.tsx`, `sandbox/controller.ts`, `services/firebase.ts`,
-  `services/auth.ts`, `app/services.tsx`, `main.tsx`, and the plan. Not touching `practice-routes.ts`, `seo.ts`,
-  `prerender*.ts`, `looper.ts`, `takes.ts`, `services/firestore.ts` or `packages/protocol` (other sessions have them).
 
 ## Open tasks
 
@@ -187,13 +172,16 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
     Do not start them while the looper, takes, fretboard, Worker, workshop, or practice page are in flight.
     Recheck the microphone section now that the interface-input work has landed (`65f3a8c`): `services/record-input.ts`
     and the looper's `openMic` share `inputConstraints`, but each opens and mixes channels its own way.
-21. **Easy leftovers from ideation** are in [plans/easy-wins.md](plans/easy-wins.md): a generator prompt so new
-    tools start easy, an `.ics` download of the practice calendar, the other direction on Keyboard Note Finder,
-    an accidental-helper quiz, and a short echo-a-phrase drill. No new SDK. Items 4 and 5 add public practice
-    pages, so wait until the search-images session is out of `seo.ts`, `practice-routes.ts`, and `public/social`.
+21. **Easy leftovers from ideation** are in [plans/easy-wins.md](plans/easy-wins.md). Written, not committed:
+    Keyboard Note Finder's "Name the key" direction, Accidental Helper (`/practice/accidental-practice`), and
+    Echo a Phrase (`/practice/echo-a-phrase-by-ear`). The new pages borrow an existing share picture. Still open
+    on that plan: the generator prompt (new tools start easy) and the `.ics` download of the practice calendar.
 
 ## Decisions and gotchas
 
+- **Card thumbnails (5 December, branch `claude/perf-next-54434d`):** once merged, every
+  `apps/web/public/social/*.jpg` needs a WebP copy in `social/thumbs/`. Run `npm run card-thumbs` after adding
+  or repainting one; `practice-art.test.ts` fails otherwise.
 - **Build the live site with `apps/web/.env.local` present (4 December):** the `0f1526b` deploy was built from a folder
   without it, so the live site shipped with accounts off ("Accounts aren't set up on this copy") and nobody could sign in.
   `scripts/build-prod.mjs` now refuses to build without the Firebase names (`62178a8`). In a worktree, copy the file
@@ -270,6 +258,64 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 
 ## Log
 
+### 5 December 2026 · Bryan / Mac, desktop app (reuse-next)
+
+- Branch **`claude/reuse-next-52ea08`** (own worktree, not merged, pushed or deployed), one commit per item of
+  [reuse-next.md](plans/reuse-next.md), behaviour unchanged except where noted:
+  1. `866f484` one raw microphone (`services/raw-mic.ts`: constraints, the missing-microphone sentence,
+     stopping tracks, `addWorklet`) for tool input, the looper, takes, `/audio` and live lessons. Visible: the
+     looper and takes now show "This browser can't use the microphone here." on its own (it was a lower-case
+     copy after "Couldn't open the microphone:").
+  2. `2989269` one peak loop (`services/peaks.ts`); edges and rounding are arguments; outputs pinned in a test.
+  3. `b2b1eaf` lessons on `IndexedDbRecords` / `FirestoreRecords` at the same database, store and Firestore
+     path. Not checked by hand while signed in (the e2e suite runs as a guest).
+  4. `4e23d8d` one Markdown splitter (`app/markdown.ts`) and `parseInline` for page copy, admin chat and page
+     help, with the link rule passed in; help still links only this site's paths. Visible in help only:
+     emphasis, inline code, headings and code fences render instead of showing their marks.
+  5. `de2d7d7` `SECRET_PATTERNS` in `packages/protocol` (`secrets.ts`). **Deploy the Worker and the app from
+     the same commit.**
+  6. `5728e1d`…`b97755f` `workerFetch` (`services/worker-request.ts`, explicit `appCheck`), one caller per
+     commit: completion codes, billing, help credits, admin chat status, Credits page, admin page, TURN relay.
+     `protected-requests.test.ts` is unchanged and passes.
+- **Skipped:** item 6's `services/publish-check.ts` (the publish panel is in flight); item 7, template pieces
+  (several days, changes the AI's prompt, needs a sandbox deploy first, `npm run bench` spends money, and
+  templates have uncommitted work in the main checkout).
+- Checked: typecheck, 795 unit tests (Worker included), live lessons 24/24, and Playwright input, looper, takes,
+  timing, templates, lessons, media, help, public, about, guidance, generate, models, settings, today and
+  community on ports 5393/5394. With other sessions loading the machine (load average about 40), some timing
+  tests failed and then passed alone; the looper's "checking the input" step also fails now and then on the
+  base commit. `media.spec.ts:299` (lanes follow the file) fails on the base commit too. `feedback.spec.ts`
+  skips itself (no Formspree form in this build). Not done: headphones on a real device for item 1.
+
+### 5 December 2026 · Bryan / Mac, desktop app (perf-next)
+
+- Branch **`claude/perf-next-54434d`** (own worktree, not merged, pushed or deployed), one commit per item of
+  [performance-next.md](plans/performance-next.md); numbers are in its Results section.
+- 1: the templates list shows 640 px WebP copies (`public/social/thumbs/`, `npm run card-thumbs`); all 47
+  pictures 9.5 MB → 1.3 MB. 2: `firebase.json` caches `/social/**` for a day (drop that commit to keep
+  `no-cache`). 3: `ToolFrame` loads the recorder, looper and media panels only for tools that ask
+  (`ToolFrame` chunk 25.4 → 9.8 KB Brotli). 4: Firebase Auth loads at startup only on a device that was signed
+  in (flag `practice-lab:signed-in`); otherwise at the first tap or sign-in. Homepage JS **327.0 → 308.5 KiB**
+  Brotli for new and signed-out visitors (entry 188.3 → 169.4). 5: measured only: zod is 91 KB raw in the
+  entry and `zod/mini` cut a prototype from 22.1 to 6.4 KB Brotli; Tone and its shim are ~44% of the sandbox's
+  `run-*.js`.
+- Checked: typecheck, 780 unit, 126 Worker, full Playwright (232 passed; 4 failures that also fail on
+  `2678b9f`: `public.spec.ts:28`, `calendar.spec.ts:102`/`:172`, `models.spec.ts:34`). Auth paths checked on a
+  dev server with stand-in Firebase and a stored user (signed-in devices never show the guest view). Not run:
+  the emulator live-lesson suite (no Java on this Mac).
+- **Before release, on real devices and live:** Google sign-in on an iPhone (Safari) and Android, including as
+  the very first tap of a fresh visit; a returning signed-in cold load; checkout with App Check; free and paid
+  AI; publishing; live lessons; Safari takes/looper straight after opening a tool; live PageSpeed; and
+  `curl -sI` a `/social/` picture for the cache header after deploy.
+
+### 5 December 2026 · Bryan / Mac, T3 (sidebar)
+
+- **Deployed `56fc47c`** to Firebase Hosting from a clean checkout. `/deploy-meta.json` reads that commit
+  (21:09 UTC). Guides is gone from the side menu under More; the footer still links to it, and the homepage
+  "See how it all fits together" link does too. Firestore rules dry run compiled. Hosting only: no Worker,
+  no sandbox. Not pushed. The commit also includes doc-folder moves that were already staged (history,
+  maintenance, plans, reference). The new practice tools and other sessions' uncommitted files were not shipped.
+
 ### 5 December 2026 · Bryan / Mac, desktop app (easy wins 1–2)
 
 - **On branch `claude/easy-wins-1-2-16ee2a` as `165a495`**, not merged, pushed or deployed. Items 1 and 2 of
@@ -307,6 +353,16 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
   drill indexing in Google Search Console. GA4 reporting, Bing and real-phone audio remain open.
 - Clean snapshot checks included typecheck, web build, 772 unit tests and the focused browser suites.
   Worker tests passed. The adoption changes are local. No outreach, spend, push or deploy from this session.
+
+### 5 December 2026 · Bryan / Mac, T3 (easy tools)
+
+- Wrote the three practice tools from [easy leftovers](plans/easy-wins.md): Keyboard Note Finder can name the
+  lit key, Accidental Helper (`/practice/accidental-practice`) asks which sign a note takes in a key, and
+  Echo a Phrase (`/practice/echo-a-phrase-by-ear`) plays a short phrase, scores the tapped rhythm, then asks
+  for the notes on the keyboard. No SDK change. The new pages borrow an existing share picture, so
+  `public/social` stayed untouched. Checked: template lint, the SEO page list, and the Playwright tests for
+  these three tools (load, both keyboard directions, the accidental staff, pitches, and the rhythm score).
+  Not committed. Not deployed. The generator prompt and the calendar file are still open on that plan.
 
 ### 5 December 2026 · Bryan / Mac, desktop app (task 1a: live lessons in Safari and Firefox)
 

@@ -43,7 +43,7 @@ export function buildSiteGuide(templates: TemplateSummary[], options: { hidden?:
 
   lines.push("", "## The sidebar", "");
   lines.push(`Always shown: ${SIDEBAR.main.map(link).join(", ")}. Under **More**: ${SIDEBAR.more.filter((p) => !hiddenPath(p.to, options.hidden)).map(link).join(", ")}. At the bottom: the theme switch (light, dark or your system's), ${SIDEBAR.foot.map(link).join(", ")}, and Sign in (or your account once signed in).`);
-  lines.push("Every page has a **?** in its top-right corner with a short tip, and this help under it. Send feedback is at the bottom of every page.");
+  lines.push("Every page has a **?** in its top-right corner with a short tip, and this help under it. The footer at the bottom of every page links to Guides, About, Terms of use, Privacy policy and Send feedback.");
 
   lines.push("", "## How the features fit together", "");
   for (const workflow of workflowsFor(context)) {
