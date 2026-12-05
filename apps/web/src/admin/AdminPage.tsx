@@ -37,6 +37,7 @@ import { FEATURE_FLAGS, UNFINISHED } from "../app/features";
 import { useIsAdmin } from "./access";
 import { ModelLab } from "./ModelLab";
 import { AdminChat } from "./AdminChat";
+import { Advertising } from "./AdvertisingPanel";
 import { Changelog } from "./Changelog";
 import { SERVICE_GROUPS, servicesFor, type Service } from "./services";
 import { FEEDBACK_FORM } from "../app/ContactForm";
@@ -52,7 +53,7 @@ const since = (days: number) => Date.now() - days * DAY;
 /** Owner-only dashboard: usage, product analytics, accounts, moderation and deployment health. */
 const SECTIONS = [
   ["changes", "Change log"], ["admins", "Admins"], ["chat", "Ask AI"], ["usage", "Usage"], ["analytics", "Analytics"], ["users", "Accounts"], ["models", "Model comparison"],
-  ["moderation", "Moderation"], ["announcements", "Announcement"], ["flags", "Flags"], ["health", "Deployments"], ["services", "Services"],
+  ["moderation", "Moderation"], ["announcements", "Announcement"], ["flags", "Flags"], ["health", "Deployments"], ["advertising", "Advertising"], ["services", "Services"],
 ] as const;
 
 export function AdminPage() {
@@ -89,6 +90,7 @@ export function AdminPage() {
       <Announcements db={db} />
       <FlagsSection db={db} />
       <Health />
+      <Advertising />
       <Services />
     </main>
   );

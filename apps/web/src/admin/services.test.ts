@@ -32,5 +32,8 @@ describe("servicesFor", () => {
     expect(find("Cloudflare Web Analytics").configured).toBe(false);
     expect(find("Reddit Ads").links[0]!.url).toBe("https://ads.reddit.com/account/k4qec00ld4x1/dashboard?context_business_id=7c8a9d42-e4a4-4dbe-9a4f-db95a4361544");
     expect(find("Reddit Ads").details).toContain("Account: k4qec00ld4x1");
+    expect(find("Google Ads").links[0]!.url).toBe("https://ads.google.com/aw/campaigns?ocid=667684736");
+    expect(find("Google Ads").links.some((link) => link.label.includes("Billing"))).toBe(true);
+
   });
 });

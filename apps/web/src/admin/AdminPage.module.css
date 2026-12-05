@@ -13,6 +13,8 @@
 .flag-label input { margin-top: 2px; flex: none; }
 .flag-copy { display: grid; gap: 2px; min-width: 0; }
 .admin-links { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; }
+.issue-copy { display: grid; gap: 2px; min-width: 0; }
+.issue-copy p { margin: 0; color: var(--muted); }
 .quiet-danger { background: transparent; border-color: var(--line); color: var(--bad); }
 .quiet-danger:hover { border-color: var(--bad); }
 .admin-field { display: grid; gap: 4px; font-size: 13px; font-weight: 500; }

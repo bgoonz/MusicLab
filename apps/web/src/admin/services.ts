@@ -1,3 +1,5 @@
+import { ADS_LINKS } from "./advertising";
+
 /**
  * Every outside service, tool and library Practice Lab is built and run with, for the admin
  * dashboard's Services section: what each is for, where its dashboards are, and whether this
@@ -194,6 +196,13 @@ export function servicesFor(config: ServiceConfig): Service[] {
       links: [{ label: "Campaigns", url: "https://ads.reddit.com/account/k4qec00ld4x1/dashboard?context_business_id=7c8a9d42-e4a4-4dbe-9a4f-db95a4361544" }],
       details: ["Account: k4qec00ld4x1", "Business: 7c8a9d42-e4a4-4dbe-9a4f-db95a4361544"],
       configured: true,
+    },
+    {
+      name: "Google Ads",
+      group: "Analytics and search",
+      usedFor: "Whole-site Practice Lab Campaign: published and enabled, $50 campaign total for Dec 5–30, 2026. Billing blocker cleared on recheck; ad review still pending. See Advertising for the dated manual review and management steps.",
+      links: ADS_LINKS,
+      details: ["Account: 541-016-8637", "Checked Dec 5, 2026; not live API data", "Postpay; $10 manual payment Dec 5; $0 balance; no upcoming payment at recheck", "Search partners, Display and AI Max on; Target ROAS 200%; Page views goal", "Linked Cloud balance and payments profile isolation unverified"],
     },
 
     // ---------- messages and code ----------

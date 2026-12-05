@@ -14,6 +14,7 @@ Work that is still a proposal or still has steps left. Finished batches are unde
 
 | Doc | What it's for |
 |---|---|
+| [Google Ads management](features/google-ads.md) | Dated notes for the $50 Practice Lab Campaign: status, billing, and what to check before it spends. The Admin Advertising section shows the same snapshot. |
 | [Exposure plan](plans/exposure-plan.md) | A 90-day acquisition plan, the Google Search pilot, budget and measurement, creator and teacher outreach. [Research sources](plans/exposure-research.md). Draft post: [Reddit](plans/reddit-post.md). |
 | [Mobile apps](plans/mobile-app.md) | iOS and Android from the same code: Capacitor or React Native, store rules, credits, and how the app and the site connect. Nothing is built. [Research notes](plans/mobile-app-research.md). |
 | [Mobile performance](plans/mobile-performance.md) | Homepage weight and the visitor path. The code is live; real-phone and PageSpeed checks are still open. |
