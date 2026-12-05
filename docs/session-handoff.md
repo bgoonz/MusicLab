@@ -104,9 +104,6 @@ _Who is changing what right now. One line per session; remove yours when you've 
   `prerender.ts`, `prerender-snapshots.ts`, and `apps/web/public/social`.
 - Bryan / Mac, T3 (practice header): the Customize with AI button on a practice page sits in the
   vertical center of the title block (`PracticePage.tsx`, `PracticePage.module.css`).
-- Bryan / Mac, desktop app (easy wins 1–2, branch `claude/easy-wins-1-2-16ee2a`): the "start easy" lines in
-  `packages/generator/src/prompt.ts` and its test, and an Add to my calendar `.ics` download on the Calendar page
-  (`apps/web/src/services/calendar-ics.ts`, the calendar page, a new e2e spec). Not touching the workshop or practice page.
 - Bryan / Mac, T3 (easy tools): Keyboard Note Finder's name-the-key direction, plus the accidental
   helper and echo-a-phrase templates (`templates/keyboard-note-finder.html`, `templates/accidental-helper.html`,
   `templates/echo-phrase.html`, `practice-routes.ts`, `seo.ts`). Not touching `public/social` or the practice page.
@@ -272,6 +269,24 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 - Payments, refunds and purchases on the live site happen only when the person clearly says so.
 
 ## Log
+
+### 5 December 2026 · Bryan / Mac, desktop app (easy wins 1–2)
+
+- **On branch `claude/easy-wins-1-2-16ee2a` as `165a495`**, not merged, pushed or deployed. Items 1 and 2 of
+  [easy leftovers](plans/easy-wins.md) are done there (the plan doc is untracked, so its status line was not
+  edited: items 1–2 can be marked done when it is committed).
+- Item 1: the generator prompt's "How to build a good tool" says new tools start easy (playable from the first
+  press, slow tempo with the click on and only the notes the exercise is about, one guided-to-free setting);
+  `generator.test.ts` asserts the three sentences. No live generation.
+- Item 2: **Add to my calendar** on the Calendar page asks for a start time (default 9:00) and downloads
+  `practice-lab.ics` for the week on screen and the next three (`calendar/AddToCalendar.tsx`, pure builder
+  `services/calendar-ics.ts` with unit tests for escaping and 75-octet folding). Floating local time,
+  `DURATION` from `totalMinutes`, uid `practice-lab-{date}-{routine ids}@practicelabmusic.com`. With nothing
+  planned it says so instead of downloading. Not tried on a real phone's calendar import.
+- Checked: typecheck, 780 unit tests, 126 Worker tests, `generate.spec.ts`, and the new calendar e2e test
+  (ports 5383/5384). ⚠️ Two older calendar tests fail on this branch **and without the change** today
+  (Saturday 5 December): "the planner proposes changes…" and "routines dragged from the tray…" (3 slots
+  expected). Likely date-dependent; not investigated.
 
 ### 5 December 2026 · Bryan / Mac, Codex desktop (adoption deploy)
 
