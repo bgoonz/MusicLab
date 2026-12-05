@@ -106,12 +106,6 @@ _Who is changing what right now. One line per session; remove yours when you've 
 - Bryan / Mac, T3 (practice header): the Customize with AI button on a practice page sits in the
   vertical center of the title block (`PracticePage.tsx`, `PracticePage.module.css`).
 
-- Bryan / Mac, desktop app (reuse-next, branch `claude/reuse-next-52ea08`, own worktree): items from
-  [reuse-next.md](plans/reuse-next.md). Touching `sandbox/input.ts`, `sandbox/looper.ts`, `sandbox/takes.ts`,
-  `audio/AudioPracticePage.tsx`, `services/record-input.ts`, `live/useCall.ts`, `services/takes.ts`,
-  `services/lessons.ts`, `services/firestore.ts`, `app/rich-text.ts`, `help/Answer.tsx`, `admin/answer-blocks.ts`,
-  `app/public-feedback.ts`, `apps/worker/src/feedback.ts`, `packages/protocol`, and (last, not the workshop)
-  the hand-built Worker JSON calls in `services/`, `app/Credits.tsx`, `admin/AdminPage.tsx`, `live/useIceServers.ts`.
 ## Open tasks
 
 In rough order. Mark one as yours in **In flight** before starting it. The earlier list of work a session
@@ -263,6 +257,35 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 - Payments, refunds and purchases on the live site happen only when the person clearly says so.
 
 ## Log
+
+### 5 December 2026 · Bryan / Mac, desktop app (reuse-next)
+
+- Branch **`claude/reuse-next-52ea08`** (own worktree, not merged, pushed or deployed), one commit per item of
+  [reuse-next.md](plans/reuse-next.md), behaviour unchanged except where noted:
+  1. `866f484` one raw microphone (`services/raw-mic.ts`: constraints, the missing-microphone sentence,
+     stopping tracks, `addWorklet`) for tool input, the looper, takes, `/audio` and live lessons. Visible: the
+     looper and takes now show "This browser can't use the microphone here." on its own (it was a lower-case
+     copy after "Couldn't open the microphone:").
+  2. `2989269` one peak loop (`services/peaks.ts`); edges and rounding are arguments; outputs pinned in a test.
+  3. `b2b1eaf` lessons on `IndexedDbRecords` / `FirestoreRecords` at the same database, store and Firestore
+     path. Not checked by hand while signed in (the e2e suite runs as a guest).
+  4. `4e23d8d` one Markdown splitter (`app/markdown.ts`) and `parseInline` for page copy, admin chat and page
+     help, with the link rule passed in; help still links only this site's paths. Visible in help only:
+     emphasis, inline code, headings and code fences render instead of showing their marks.
+  5. `de2d7d7` `SECRET_PATTERNS` in `packages/protocol` (`secrets.ts`). **Deploy the Worker and the app from
+     the same commit.**
+  6. `5728e1d`…`b97755f` `workerFetch` (`services/worker-request.ts`, explicit `appCheck`), one caller per
+     commit: completion codes, billing, help credits, admin chat status, Credits page, admin page, TURN relay.
+     `protected-requests.test.ts` is unchanged and passes.
+- **Skipped:** item 6's `services/publish-check.ts` (the publish panel is in flight); item 7, template pieces
+  (several days, changes the AI's prompt, needs a sandbox deploy first, `npm run bench` spends money, and
+  templates have uncommitted work in the main checkout).
+- Checked: typecheck, 795 unit tests (Worker included), live lessons 24/24, and Playwright input, looper, takes,
+  timing, templates, lessons, media, help, public, about, guidance, generate, models, settings, today and
+  community on ports 5393/5394. With other sessions loading the machine (load average about 40), some timing
+  tests failed and then passed alone; the looper's "checking the input" step also fails now and then on the
+  base commit. `media.spec.ts:299` (lanes follow the file) fails on the base commit too. `feedback.spec.ts`
+  skips itself (no Formspree form in this build). Not done: headphones on a real device for item 1.
 
 ### 5 December 2026 · Bryan / Mac, desktop app (perf-next)
 
