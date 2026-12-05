@@ -36,7 +36,8 @@ _Last updated: 5 December 2026. The deploy lines below were last checked on 4 De
   on one counter. Paid AI runs on `OPENROUTER_PAID_KEY`. ⚠️ the paid key "MusicLabPaidAutoTopUp" has a **$300 total**
   limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
-- **Git:** local `main` is ahead of origin and was not pushed. The site, sandbox and Worker are **`4dade13`** (tool pictures), deployed 4 December 21:20–21:29 UTC from a clean worktree; Firestore rules released with it. The sandbox is still
+- **Git:** local `main` is ahead of origin and was not pushed. **5 December: the site and sandbox are `06538f1`** (the
+  cleanup pass; sandbox preview `d84ef9be.practice-lab-sandbox.pages.dev`; Worker and rules not redeployed). Before that, the site, sandbox and Worker were **`4dade13`** (tool pictures), deployed 4 December 21:20–21:29 UTC from a clean worktree; Firestore rules released with it. The sandbox is still
   `65f3a8c`. The Worker is from `fa59b15`.
 - **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` reads **`0f1526b`**
   (4 December, 21:05 UTC): Send feedback files the GitHub issue even when the email does not send. Before it `65f3a8c`
@@ -89,7 +90,7 @@ _Last updated: 5 December 2026. The deploy lines below were last checked on 4 De
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Bryan / Mac, Codex desktop (adoption): verify the live silent-bar funnel and improve the path from public entry to first and repeat practice. Touching the public start page, gap-click template and exposure materials as needed. No spend, posts, push or deploy.
+- Bryan / Mac, Codex desktop (adoption): live silent-bar funnel, Library entry, Gap Click defaults and exposure materials. In PracticePage, only the silent-bar artwork placement and its copy, preserving the practice header session's changes. No spend, posts, push or deploy.
 
 - Bryan / Mac, Cursor (abort and start): when free AI says a request is already running, a small
   Abort and start button cancels that run and starts the one just asked for (worker slot, workshop,
@@ -103,6 +104,9 @@ _Who is changing what right now. One line per session; remove yours when you've 
   `prerender.ts`, `prerender-snapshots.ts`, and `apps/web/public/social`.
 - Bryan / Mac, T3 (practice header): the Customize with AI button on a practice page sits in the
   vertical center of the title block (`PracticePage.tsx`, `PracticePage.module.css`).
+- Bryan / Mac, T3 (easy tools): Keyboard Note Finder's name-the-key direction, plus the accidental
+  helper and echo-a-phrase templates (`templates/keyboard-note-finder.html`, `templates/accidental-helper.html`,
+  `templates/echo-phrase.html`, `practice-routes.ts`, `seo.ts`). Not touching `public/social` or the practice page.
 
 ## Open tasks
 
@@ -426,6 +430,21 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
   pushed or deployed. Nobody has tried either on a phone or with VoiceOver.
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 5 December 2026 · Bryan / Mac, desktop app (merge and deploy the cleanup pass)
+
+- At the person's request merged `claude/keen-wilbur-ba956d` into `main` (`06538f1`, which includes `fd67c83`) and
+  deployed the **sandbox** and then the **site** from a clean worktree. `/deploy-meta.json` reads `06538f1`
+  (20:35 UTC). **Worker and Firestore rules not redeployed** (no Worker or rules changes; the shared protocol only
+  gained `newMarkerId`). Not pushed.
+- Checks on the merged tree: typecheck, 772 unit and 126 Worker tests; browser tests for public, library, looper,
+  takes, media, sandbox, community and mobile: 54 passed, 3 failed, of which two passed on rerun and
+  `public.spec.ts` posting fails without `.env.local`. The full browser suite was not rerun after the merge; the
+  cleanup pass reported 5 failures that also happen without its changes (see its entry), still open.
+- Live: a practice page, Templates and Gap Click Ramp load with no console errors and the tool draws in the sandbox.
+  Not checked: sign-in, looper recording and WAV download, live-lesson downloads, real devices.
+- Other sessions' uncommitted files in the main folder were left as they were and are **not** in this deploy. In
+  `docs/README.md` the uncommitted docs reorganisation now also carries the new Codebase survey row.
 
 ### 4 December 2026 · Bryan / Mac, desktop app (take recording, wrap-up)
 
