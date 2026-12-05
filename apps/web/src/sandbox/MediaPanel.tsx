@@ -1,10 +1,10 @@
-import { AUDIO_PEAKS, MEDIA_ACCEPT, MEDIA_TRANSPOSE, applyMarkerControl, markerLoop, tidyMarkers, type Marker, type MediaControl, type MediaFocus, type MediaOffer, type MediaState, type MediaTrainer } from "@practice-lab/protocol";
+import { AUDIO_PEAKS, MEDIA_ACCEPT, MEDIA_TRANSPOSE, applyMarkerControl, markerLoop, newMarkerId, tidyMarkers, type Marker, type MediaControl, type MediaFocus, type MediaOffer, type MediaState, type MediaTrainer } from "@practice-lab/protocol";
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { clampLoop, formatTime, waveformPeaks } from "../services/takes";
 import { classes } from "../app/classes";
 import { createMediaGraph, type MediaGraph } from "./mediaGraph";
 import { MarkerList, MarkerTicks } from "./MarkerList";
-import { loadMarkers, mediaMarkerKey, newMarkerId, saveMarkers } from "./markerStore";
+import { loadMarkers, mediaMarkerKey, saveMarkers } from "./markerStore";
 import styles from "./ToolFrame.module.css";
 
 const c = classes(styles);

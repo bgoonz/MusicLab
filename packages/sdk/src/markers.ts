@@ -1,4 +1,4 @@
-import { MARKERS_MAX, MarkerControlSchema, MarkerSchema, type Marker, type MarkerControl } from "@practice-lab/protocol";
+import { MARKERS_MAX, MarkerControlSchema, MarkerSchema, newMarkerId, type Marker, type MarkerControl } from "@practice-lab/protocol";
 
 /** A marker for remove and rename: the marker itself, its id or its name. */
 export type MarkerRef = Marker | string;
@@ -8,11 +8,6 @@ export type LoopPoint = Marker | string | number;
 export type MarkerInput = { id?: string; time: number; name: string };
 
 const TIMES = "Times are seconds from 0 to 86400 and names 1 to 60 characters.";
-
-export function newMarkerId(): string {
-  const random = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID().replace(/-/g, "").slice(0, 10) : Math.random().toString(36).slice(2, 12);
-  return `m${random}`;
-}
 
 function refOf(marker: MarkerRef): string {
   const ref = typeof marker === "string" ? marker : marker?.id;

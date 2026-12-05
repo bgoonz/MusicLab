@@ -81,6 +81,12 @@ export const MARKER_CONTROLS = [
 export const MarkerControlSchema = z.discriminatedUnion("action", [...MARKER_CONTROLS]);
 export type MarkerControl = z.infer<typeof MarkerControlSchema>;
 
+/** An id for a marker added by a tool or by hand: "m" and ten characters, as MarkerIdSchema allows. */
+export function newMarkerId(): string {
+  const random = typeof globalThis.crypto?.randomUUID === "function" ? globalThis.crypto.randomUUID().replace(/-/g, "").slice(0, 10) : Math.random().toString(36).slice(2, 12);
+  return `m${random}`;
+}
+
 /** Find a marker by id, then by name (ignoring case). */
 export function findMarker(markers: readonly Marker[], ref: string): Marker | undefined {
   const lower = ref.trim().toLowerCase();
