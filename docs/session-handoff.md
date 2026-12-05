@@ -5,7 +5,9 @@ sessions may work at once, in the same folder or on different computers, and non
 others' conversations. This file is how they know where things stand.
 
 **Read it first. Update it last.** Setting up a computer is in [handoff.md](handoff.md); how the code fits
-together is in [code-architecture](code-architecture/README.md).
+together is in [code-architecture](code-architecture/README.md). The [docs index](README.md) says which
+other file to open. This file, the setup guide, and the [roadmap](roadmap.md) stay separate: this one
+changes every session, the roadmap keeps phase status, and setup is only how to get a machine running.
 
 ## How to use this file
 
@@ -26,7 +28,7 @@ Keep it short: replace stale lines instead of adding to them, and trim log entri
 
 ## Current state
 
-_Last updated: 4 December 2026._
+_Last updated: 5 December 2026. The deploy lines below were last checked on 4 December._
 
 - **Free AI is capped at $15** for the launch period through 31 December 2026, then **$15 each month**, on its own
   OpenRouter key ("MusicLab", $20/month limit). That monthly cap is the shared pool only. Each account's free
@@ -76,6 +78,7 @@ _Last updated: 4 December 2026._
   cancel any time, no refund for the period already paid. See [credits.md](features/credits.md).
 - **Paid AI** may use the 13 recommended models (`PAID_MODELS` in `apps/worker/wrangler.toml`), each request
   capped by a $1 hold (`PAID_HOLD_USD`).
+- **Docs:** the index is [docs/README.md](README.md). Finished records (the 1 December branches and the 33 autonomous tasks) are in [history](history/README.md). This file, [setup](handoff.md), and the [roadmap](roadmap.md) stay separate.
 - **Exposure:** the [90-day plan](plans/exposure-plan.md) and its [78 sources](plans/exposure-research.md)
   are in the docs. A local implementation adds the silent-bar drill funnel and teacher exercise.
   **Budget (owner, 5 December 2026): about $50 for adoption over the next month**, so the $150 Google Search
@@ -86,6 +89,7 @@ _Last updated: 4 December 2026._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- Bryan / Mac, desktop app (task 1a, live lessons in Safari and Firefox): branch `claude/live-lessons-browsers`, worktree `.claude/worktrees/live-lessons-fix-5dcfd8`; `playwright.live.config.ts`, `tests/live/` only.
 
 - Bryan / Mac, Cursor (abort and start): when free AI says a request is already running, a small
   Abort and start button cancels that run and starts the one just asked for (worker slot, workshop,
@@ -102,8 +106,8 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 ## Open tasks
 
-In rough order. Mark one as yours in **In flight** before starting it. Work a session can do without the
-person is listed in [autonomous tasks](plans/autonomous-tasks.md).
+In rough order. Mark one as yours in **In flight** before starting it. The earlier list of work a session
+could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 
 0. ⚠️ **Paid OpenRouter key: renew before 31 May 2027** (the person asked for reminders): the paid key "MusicLabPaidAutoTopUp" (`OPENROUTER_PAID_KEY`) has a **$300 total** limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. Raise
    or renew it before then, and keep OpenRouter auto top-up on.
@@ -167,11 +171,15 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
     latency from Settings, and on iPhone Safari the record gate plus `audio/mp4` playback.
 18. **Live-lesson follow-ups** (same-account prompt and full screen) are in the site deploy `8959ba7`. Full screen
     was not tried on a real iPhone or iPad. The two-account live test is task 1.
-19. **Reddit draft** is [reddit-post.md](reddit-post.md). Not posted. Check the target subreddit's rules first.
+19. **Reddit draft** is [reddit-post.md](plans/reddit-post.md). Not posted. Check the target subreddit's rules first.
 20. **Reusability follow-ups** are written in [plans/reusability-audit.md](plans/reusability-audit.md).
     Do not start them while the looper, takes, fretboard, Worker, workshop, or practice page are in flight.
     Recheck the microphone section now that the interface-input work has landed (`65f3a8c`): `services/record-input.ts`
     and the looper's `openMic` share `inputConstraints`, but each opens and mixes channels its own way.
+21. **Easy leftovers from ideation** are in [plans/easy-wins.md](plans/easy-wins.md): a generator prompt so new
+    tools start easy, an `.ics` download of the practice calendar, the other direction on Keyboard Note Finder,
+    an accidental-helper quiz, and a short echo-a-phrase drill. No new SDK. Items 4 and 5 add public practice
+    pages, so wait until the search-images session is out of `seo.ts`, `practice-routes.ts`, and `public/social`.
 
 ## Decisions and gotchas
 
@@ -251,6 +259,14 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 
 ## Log
 
+### 5 December 2026 · Bryan / Mac, T3 (easy plan from ideation)
+
+- Read the ideation folder against the templates and the proposals. The eight cheap Apple fixes and the
+  mobile layout notes are already shipped. Rhythm Reading already has one-take sight-reading and Hear your
+  timing. Chord Play-Along already moves a progression through the keys. Tap tempo is already on `<lab-tempo>`.
+- Chose five small items and wrote them up as [plans/easy-wins.md](plans/easy-wins.md), linked from the docs
+  index and open task 21. The proposal lines for those three drills now say shipped. Nothing built, nothing deployed.
+
 ### 5 December 2026 · Bryan / Mac, desktop app (looper leftover)
 
 - `d53e8af` (branch `claude/take-recording-d2fb0f`) is settled: its looper docs, the phone position of the looper's
@@ -258,6 +274,14 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
   `4dade13`. The one missing piece, an e2e wait for normal speed and forwards before saving, is **`69960c4`** on `main`.
   It is a test only, so nothing waits on a deploy. Checks: typecheck, 771 unit, looper and takes e2e (8 passed).
   Both branches `claude/take-recording-d2fb0f` and `claude/looper-leftover` can be deleted. Not pushed.
+
+### 5 December 2026 · Bryan / Mac, Cursor (docs layout)
+
+- Reorganized `docs/` without folding the session handoff, the setup guide, and the roadmap into one file. The [index](README.md) now says which is which.
+- Moved the finished 1 December branch record and the finished autonomous-task list to [history](history/README.md). Moved the Reddit draft next to the exposure plan, the interview guide to `reference/`, and Bryan's notes from the misspelled `maintainance/` folder to `maintenance/`.
+- Setup (`handoff.md`) is only how to get a machine running and publish. The November "where things stand" section was stale and is gone; deploy state stays in this file.
+- The security proposal no longer repeats the open-findings list. That list stays in [security work still open](security/remaining.md), and phase 21 stays the checklist. The proposal keeps the privacy rules for new SDK capabilities.
+- Ideas stay in [ideation](ideation/README.md) as written. Proposals stay the status list. No code, deploy, or product change.
 
 ### 4 December 2026 · Bryan / Mac, desktop app (tool pictures)
 
@@ -938,7 +962,7 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
 - Found unfinished: file export (task 27) and backing styles (task 26) had stopped with uncommitted work in their
   worktrees and no commits; the architecture docs (task 28) were done but unmerged. Merged task 28 (`d71af5b`,
   docs only; it predates `a38dfcc`, so deferred Firestore is handed to the page-help session to add).
-- Added group G (tasks 29–33) to [autonomous tasks](plans/autonomous-tasks.md) and started one session per
+- Added group G (tasks 29–33) to [autonomous tasks](history/autonomous-tasks.md) and started one session per
   concern (see In flight). `main` is ahead of GitHub (including `a38dfcc`, not deployed); push and deploy wait
   for the person.
 
@@ -1179,7 +1203,7 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
 
 ### 3 December 2026 · Bryan / Mac, desktop app (autonomous tasks)
 
-- New [autonomous tasks](plans/autonomous-tasks.md): 25 tasks a session can do without the person, by risk.
+- New [autonomous tasks](history/autonomous-tasks.md): 25 tasks a session can do without the person, by risk.
   Groups A and B are done; C (SDK-only features), D (templates) and E (hardening) are open.
 - **A, docs** (`d71abd1`, `72295da`, `8f73ed6`, `3c8f06b`): proposals mark the Apple fixes and 3 December SDK
   work as shipped; pending-work-branches is marked as history with superseded decisions noted; architecture
@@ -1200,7 +1224,7 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
 
 ### 3 December 2026 · Bryan / Mac, Codex desktop (interview guide)
 
-- Added the [Practice Lab Music interview guide](practice-lab-music-interview-guide.pdf) and linked it from
+- Added the [Practice Lab Music interview guide](reference/practice-lab-music-interview-guide.pdf) and linked it from
   the docs index. It traces the app, sandbox, AI, data, live lessons, services, payments and policies, with
   interview questions and a hands-on study plan.
 - Confirmed the public Terms, Privacy and app deploy metadata. Rendered and inspected all 22 PDF pages and
@@ -1218,7 +1242,7 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
 - **Page help** (the credits-only "Ask about this page" chat behind each ?) built per
   [page-help-chat.md](plans/page-help-chat.md) (decisions accepted by the person): commit `59bda80`,
   **merged into `main` at `4a45e06`**, then **pushed and deployed** at the person's request: Worker first
-  (version `9cff228f`; see the Worker line in Where things stand about `e111f211`), then the site
+  (version `9cff228f`; the Worker line in current state then recorded `e111f211`), then the site
   (`/deploy-meta.json` reads `4a45e06`, its bundle calls `/free/help`). Pushed only up to `4a45e06`; group C's
   commits were pushed by their own session. Behind the `help` feature flag (off); preview with
   `localStorage.setItem("practice-lab:features", "help")`.
