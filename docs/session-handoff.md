@@ -99,6 +99,8 @@ _Last updated: 5 December 2026. Firebase Hosting was last checked on 5 December.
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- Bryan / Mac, Codex — Bing Webmaster Tools checks, search runbook, and an independent Bing entry in Admin Services.
+- Bryan / Mac, T3 (push and hosting deploy): push local `main` and deploy Firebase Hosting from a clean checkout of `532173a`. Hosting only. Uncommitted Abort and start, search images, and the Admin Advertising section stay local.
 - Bryan / Mac, Cursor (abort and start): when free AI says a request is already running, a small
   Abort and start button cancels that run and starts the one just asked for (worker slot, workshop,
   lesson cleanup, planner). An earlier copy of the Worker slot edits is in git stash
