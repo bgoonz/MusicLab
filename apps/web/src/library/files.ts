@@ -1,4 +1,5 @@
 import { parseToolFile, type Tool } from "@practice-lab/protocol";
+import { downloadBlob } from "../services/download";
 import { asNewTool, type ToolRecord, type ToolRepository } from "../services/tools";
 
 /** A plain tool file stays small. An exported player also carries the site styles, the SDK and its player. */
@@ -15,12 +16,7 @@ export async function downloadTool(tool: Tool) {
     if (!runtime.ok) throw new Error("The tool player didn't load. Try the export again.");
     const { exportedToolDocument } = await import("./standalone-file");
     const html = exportedToolDocument(tool, await runtime.text());
-    const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `${tool.manifest.id}.html`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1_000);
+    downloadBlob(`${tool.manifest.id}.html`, new Blob([html], { type: "text/html" }));
   } catch (error) {
     window.alert(error instanceof Error ? error.message : "The export didn't finish.");
   }

@@ -1,4 +1,4 @@
-import { collection, deleteDoc, doc, getCountFromServer, getDoc, getDocs, limit, orderBy, query, runTransaction, setDoc, where, type Firestore } from "firebase/firestore";
+import { collection, deleteDoc, doc, getDoc, getDocs, limit, orderBy, query, runTransaction, setDoc, where, type Firestore } from "firebase/firestore";
 import type { PublishedTool } from "./community";
 
 /**
@@ -216,20 +216,6 @@ export async function postsBy(db: Firestore, uid: string, includeDrafts: boolean
 export async function recentPosts(db: Firestore, count = 24): Promise<Post[]> {
   const snapshot = await getDocs(query(postsCol(db), where("status", "==", "published"), orderBy("createdAt", "desc"), limit(count)));
   return snapshot.docs.map((d) => d.data() as Post);
-}
-
-export async function likeCount(db: Firestore, postId: string): Promise<number> {
-  return (await getCountFromServer(collection(db, "posts", postId, "likes"))).data().count;
-}
-
-export async function hasLiked(db: Firestore, postId: string, uid: string) {
-  return (await getDoc(doc(db, "posts", postId, "likes", uid))).exists();
-}
-
-export async function setLiked(db: Firestore, postId: string, uid: string, liked: boolean) {
-  const ref = doc(db, "posts", postId, "likes", uid);
-  if (liked) await setDoc(ref, { uid, at: Date.now() });
-  else await deleteDoc(ref);
 }
 
 export async function listComments(db: Firestore, postId: string): Promise<PostComment[]> {

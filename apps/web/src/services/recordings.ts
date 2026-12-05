@@ -83,18 +83,6 @@ export function extensionFor(mimeType: string) {
   return mimeType.includes("mp4") ? "mp4" : "webm";
 }
 
-/** Save a blob through the browser's download prompt. */
-export function downloadBlob(blob: Blob, fileName: string) {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = fileName;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
-}
-
 /** A name that's safe as a file or folder name on Windows, macOS and Linux. */
 export function safeFileName(text: string) {
   return text.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 80) || "Lesson";

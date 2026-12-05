@@ -2,12 +2,12 @@ import {
   LOOPER_EMPTY,
   LooperRequestSchema,
   type InputEvent,
-  type LooperLayer,
   type LooperRequest,
   type LooperSources,
   type LooperState,
   type RequestMethod,
 } from "@practice-lab/protocol";
+import { clickCountIn, countInBeats } from "./count-in";
 
 export type { LooperLayer, LooperSources, LooperState } from "@practice-lab/protocol";
 
@@ -114,13 +114,8 @@ export function createLooper(
         const wall = nextStartWall(deps.wallNow() + 50);
         if (wall !== null) at = deps.fromWall(wall);
       } else if (options.at !== undefined && options.at !== "now") throw new RangeError('lab.looper.record: at is a time, "now", "bar" or "loop".');
-      const beats = Math.max(0, Math.min(8, Math.floor(options.countIn ?? 0)));
-      if (at === undefined && beats > 0) {
-        const start = deps.now() + 0.1;
-        const beat = 60 / bpm;
-        for (let i = 0; i < beats; i++) deps.click(start + i * beat, i === 0);
-        at = start + beats * beat;
-      }
+      const beats = countInBeats(options.countIn);
+      if (at === undefined && beats > 0) at = clickCountIn(deps, beats, bpm);
       const result = (await send({
         action: "record",
         ...(at === undefined ? {} : { startAt: deps.toWall(at) }),

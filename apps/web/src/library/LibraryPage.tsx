@@ -43,7 +43,7 @@ export function LibraryPage() {
   usePageMeta(HOME_TITLE, HOME_DESCRIPTION);
   const aiOff = useAiOff();
   const services = useServices();
-  const { tools, user, auth, device } = services;
+  const { tools, user, device } = services;
   const [deviceCount, setDeviceCount] = useState(0);
   const [moving, setMoving] = useState<string | null>(null);
   const ai = useAi();

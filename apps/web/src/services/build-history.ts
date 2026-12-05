@@ -33,7 +33,6 @@ export const MAX_ENTRIES = 50;
 export const PROMPT_CHARS = 500;
 /** A "running" entry older than this was cut off (the tab closed); show it as failed. */
 export const STALE_MS = 15 * 60_000;
-const EVENT = "practice-lab:build-history";
 
 const key = (owner: string) => `practice-lab:build-history:${owner}`;
 
@@ -52,7 +51,6 @@ function write(owner: string, entries: BuildEntry[]) {
   } catch {
     // Storage full or blocked: history is a convenience, so building carries on without it.
   }
-  window.dispatchEvent(new CustomEvent(EVENT, { detail: { owner } }));
 }
 
 /** Newest first, capped, with cut-off runs marked failed (pure). */
@@ -66,10 +64,6 @@ export function normalize(entries: BuildEntry[], now: number): BuildEntry[] {
 /** Apply a change to one entry (pure). */
 export function update(entries: BuildEntry[], id: string, change: Partial<BuildEntry>): BuildEntry[] {
   return entries.map((entry) => (entry.id === id ? { ...entry, ...change } : entry));
-}
-
-export function listBuilds(owner: string, now = Date.now()): BuildEntry[] {
-  return normalize(read(owner), now);
 }
 
 export function startBuild(owner: string, input: { mode: BuildEntry["mode"]; prompt?: string; model: string; baseToolId?: string }, now = Date.now()): BuildEntry {
@@ -97,21 +91,6 @@ export function finishBuild(owner: string, id: string, result: { status: Exclude
     const entry = entries.find((e) => e.id === id);
     if (entry) for (const listener of finishedListeners) listener(entry);
   }
-}
-
-export function removeBuild(owner: string, id: string) {
-  write(owner, read(owner).filter((entry) => entry.id !== id));
-}
-
-export function clearFinished(owner: string) {
-  write(owner, read(owner).filter((entry) => entry.status === "running"));
-}
-
-/** Call `listener` when this owner's history changes (in this tab). */
-export function onBuildsChange(owner: string, listener: () => void) {
-  const handler = (event: Event) => { if ((event as CustomEvent<{ owner: string }>).detail?.owner === owner) listener(); };
-  window.addEventListener(EVENT, handler);
-  return () => window.removeEventListener(EVENT, handler);
 }
 
 // ---------- builds that finish away from the Workshop ----------

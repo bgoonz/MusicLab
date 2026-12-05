@@ -40,17 +40,6 @@ export function explainFree(offer: FreeOffer & { repairsPerBuild?: number }) {
   ];
 }
 
-/** How many free builds are left on each model, e.g. "1 on Claude Opus 5.5, then 10 on GPT-6.2 Sol". */
-export function buildsLeft(status: FreeStatus) {
-  let start = 0;
-  const left = status.tiers.map((tier) => {
-    const remaining = Math.max(0, Math.min(tier.builds, start + tier.builds - Math.max(status.used, start)));
-    start += tier.builds;
-    return { model: tier.model, builds: remaining };
-  }).filter((tier) => tier.builds > 0);
-  return left.map((tier, i) => `${i ? "then " : ""}${tier.builds} on ${modelName(tier.model)}`).join(", ");
-}
-
 /** A short line with what's left and a "How free AI works" explanation underneath. */
 export function FreeAiNote({ status, offer }: { status: FreeStatus | null; offer: FreeOffer | null }) {
   const about = status ?? offer;

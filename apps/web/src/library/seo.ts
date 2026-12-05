@@ -7,6 +7,7 @@ import { practiceRoute } from "./practice-routes";
  */
 
 import { SITE_NAME } from "./site-meta";
+export { practiceImageFile, practiceImageSrc } from "./practice-routes";
 export * from "./site-meta";
 
 export type Skill = "timing" | "rhythm" | "ear" | "pitch" | "harmony" | "reading" | "guitar" | "piano" | "intonation" | "focus";
@@ -248,7 +249,6 @@ export const PRACTICE_PAGES: PracticePage[] = [
     ...practiceRoute("tab-riff-trainer"),
     title: "Guitar and Bass Tab Riff Trainer",
     description: "Learn a riff from tab: each note falls onto its string and fret while it loops with a click. Raise the tempo as it gets clean.",
-    socialImage: "guitar-fretboard-notes.jpg",
     trains: "Reading tab and getting a riff under your fingers. Seeing the next note land on the neck, at a tempo you can play cleanly, builds accuracy before speed.",
     example: "Take the pentatonic box at 70 BPM. When three loops in a row feel even, go up 5 BPM; stop for the day when it starts to feel rushed.",
     skills: ["guitar", "timing"],
@@ -348,7 +348,6 @@ export const PRACTICE_PAGES: PracticePage[] = [
     title: "Key Signature Practice – Write Sharps and Flats",
     searchTitle: "Key Signature Writing Practice",
     description: "Write the key signature for a major or minor key on the staff, sharps and flats in order, in treble, bass, alto or tenor clef.",
-    socialImage: "music-theory-flashcards.jpg",
     trains: "Knowing every key signature cold: which sharps or flats, in what order, and where they sit on the staff in your clef.",
     example: "Start with sharp keys up to four sharps in treble clef. When you get ten in a row, add the flat keys, then the minor keys.",
     skills: ["harmony", "reading"],
@@ -381,22 +380,6 @@ export const PRACTICE_PAGES: PracticePage[] = [
     skills: ["timing", "rhythm"],
   },
 ];
-
-/** Filename of the 1200×630 illustration shown on the page and in search previews. */
-export function practiceImageFile(page: Pick<PracticePage, "slug" | "socialImage">) {
-  return page.socialImage ?? `${page.slug}.jpg`;
-}
-
-/** Address of that illustration, served from apps/web/public/social. */
-export function practiceImageSrc(page: Pick<PracticePage, "slug" | "socialImage">) {
-  return `/social/${practiceImageFile(page)}`;
-}
-
-/** The practice-page illustration for a template file, or null when the template has no public page. */
-export function templateImageSrc(file: string) {
-  const page = PRACTICE_PAGES.find((item) => item.file === file);
-  return page ? practiceImageSrc(page) : null;
-}
 
 export const pageBySlug = (slug: string) => PRACTICE_PAGES.find((page) => page.slug === slug);
 export const practicePageTitle = (page: PracticePage) => `${page.searchTitle ?? page.title} · ${SITE_NAME}`;

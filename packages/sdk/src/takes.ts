@@ -10,6 +10,7 @@ import {
   type TakesRequest,
   type TakesState,
 } from "@practice-lab/protocol";
+import { clickCountIn, countInBeats } from "./count-in";
 
 export type { TakeSummary, TakesState } from "@practice-lab/protocol";
 
@@ -101,13 +102,8 @@ export function createTakes(
       check();
       const bpm = options.bpm ?? deps.bpm();
       let at = options.at;
-      const beats = Math.max(0, Math.min(8, Math.floor(options.countIn ?? 0)));
-      if (at === undefined && beats > 0) {
-        const start = deps.now() + 0.1;
-        const beat = 60 / bpm;
-        for (let i = 0; i < beats; i++) deps.click(start + i * beat, i === 0);
-        at = start + beats * beat;
-      }
+      const beats = countInBeats(options.countIn);
+      if (at === undefined && beats > 0) at = clickCountIn(deps, beats, bpm);
       if (options.name !== undefined && !TakeNameSchema.safeParse(options.name).success) throw new RangeError("A take's name is 1 to 60 characters.");
       const result = (await send({
         action: "record",

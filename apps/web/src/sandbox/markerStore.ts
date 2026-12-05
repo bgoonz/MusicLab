@@ -42,5 +42,3 @@ export function saveMarkers(key: string, markers: readonly Marker[]): void {
     // Storage full or blocked: the markers still work until the page closes.
   }
 }
-
-export const newMarkerId = () => `m${crypto.randomUUID().replace(/-/g, "").slice(0, 10)}`;

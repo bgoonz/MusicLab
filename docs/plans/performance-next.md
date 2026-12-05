@@ -1,0 +1,83 @@
+# Faster loading: next steps
+
+Written 5 December 2026. Continues the [mobile performance plan](mobile-performance.md), which owns the
+open fallback-font LCP on `/` and loading Firestore on demand. Sizes below are from local builds with a
+stand-in Firebase config; re-measure before and after each step with:
+
+```bash
+VITE_FIREBASE_API_KEY=x VITE_FIREBASE_PROJECT_ID=x VITE_FIREBASE_APP_ID=x npm run build -w @practice-lab/web
+```
+
+```bash
+node scripts/measure-home-js.mjs
+```
+
+Homepage JavaScript after this pass: **327 KiB Brotli**, including what loads when idle. The budget is
+300 KiB. The two large pieces are the entry chunk (about 188 KiB) and Firestore (about 142 KiB).
+
+Suggested order: 1, 2, 3, then 4.
+
+## 1. Small card pictures on the templates list
+
+- **What:** serve a small copy of each `apps/web/public/social/*.jpg` to the templates list.
+- **Why:** 47 pictures, 9.8 MB, about 200 KiB each at 1200×630. `TemplatesPage.tsx` shows them as cards
+  roughly 300 px wide, and 84×56 in the compact view. They load lazily, but scrolling the page still fetches
+  megabytes on a phone. This is likely the largest saving available.
+- **Files:** `scripts/social-images.ts` or a new script, `apps/web/public/social/thumbs/`,
+  `library/practice-routes.ts` (`templateImageSrc`), `library/TemplatesPage.tsx`.
+- **Steps:** make 640 px WebP copies; point `templateImageSrc` at them; leave `og:image` and the practice page
+  on the full jpg; add a test that every page has both files (extend `practice-art.test.ts`).
+- **Risk:** low. Needs an image tool as a dev dependency, or a documented manual step; a new picture without
+  a thumbnail must fail the test, not ship blank.
+- **Verify:** templates page at 375 px and desktop in light and dark; network panel total; `public.spec.ts`,
+  `templates.spec.ts`.
+- **Size:** half a day.
+
+## 2. Cache the pictures
+
+- **What:** give `/social/**` the same cache rule as the PNG icons in `firebase.json`.
+- **Why:** the long-cache rule covers `png|ico|svg|webmanifest` only, so every jpg is `no-cache` and is
+  revalidated on each view.
+- **Files:** `firebase.json`.
+- **Risk:** a repainted picture can stay old for up to a day (then served stale for up to a week while it
+  refreshes). That is a choice for the owner, which is why it was not made in this pass.
+- **Verify:** after a deploy, `curl -sI` one picture and read `cache-control`.
+- **Size:** minutes.
+
+## 3. Load tool-frame features when a tool asks for them
+
+- **What:** import the looper, takes and the media and video panels only for tools that declare the matching
+  permission.
+- **Why:** the `ToolFrame` chunk is about 88 KB raw; `looper.ts` is 24 KB of it, `MediaPanel` 11 KB and
+  `takes.ts` 9 KB. Most tools, including a plain metronome, use none of them.
+- **Files:** `sandbox/ToolFrame.tsx`, `sandbox/controller.ts`, `sandbox/looper.ts`, `sandbox/takes.ts`.
+- **Risk:** medium. Browsers allow the microphone and audio only soon after a click, so the module must be
+  loaded when the frame starts (from the manifest), never inside the click. The permission checks in
+  `controller.ts` must not move.
+- **Steps:** add a loader keyed on manifest permissions; create hosts once loaded; keep requests that arrive
+  early queued, not refused.
+- **Verify:** `looper.spec.ts`, `takes.spec.ts`, `media.spec.ts`, `sandbox.spec.ts`; Safari on a real iPhone.
+- **Size:** one to two days.
+
+## 4. Account code on demand, together with Firestore
+
+- **What:** plan Firebase Auth's loading with the Firestore step in the mobile plan.
+- **Why:** in the entry chunk, `@firebase/auth` is about 79 KB raw, plus about 25 KB of `@firebase/app` and
+  `util`, for visitors who never sign in. React (about 207 KB) and zod (about 91 KB) are the other large parts.
+- **Files:** `services/firebase.ts`, `services/auth.ts`, `app/services.tsx`, `main.tsx`.
+- **Risk:** high. `main.tsx` waits for Auth before replacing the pre-rendered page, and sign-in on phones has
+  broken before (see the mobile plan). A returning signed-in person must not flash the guest view.
+- **Steps:** measure first. A possible shape: keep a "was signed in" flag on the device, and import Auth
+  before first render only when it is set.
+- **Verify:** guest and signed-in cold loads; Google sign-in on a real iPhone and Android phone.
+- **Size:** several days. Do it after Firestore is deferred.
+
+## 5. Measure before changing: zod, and the sandbox bundle
+
+- **zod** (`packages/protocol`, about 91 KB raw in the entry): `zod/mini` is smaller but changes the schema
+  API in every protocol file. Prototype two schemas and measure before deciding. Every message crossing the
+  iframe must stay validated. Size: a day to measure, about a week to convert.
+- **Sandbox runtime:** `run-*.js` is about 543 KB (160 KB gzip) before a tool starts; `abcjs` (509 KB) already
+  loads separately. A source-map report of `run-*.js` should come first: see what Tone and the `lab-*` elements
+  cost, and whether elements can register lazily without changing what a tool can call synchronously.
+  `lab-standalone.js` (1.18 MB) is fetched only on export and can stay.

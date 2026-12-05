@@ -1,4 +1,5 @@
 import {
+  newMarkerId,
   VIDEO_CAPABILITIES, VIDEO_PROVIDER_NAMES, VideoPlayerStateSchema, applyMarkerControl, markerLoop, tidyMarkers, videoMarkerKey,
   type Marker, type Video, type VideoControl, type VideoPlayback, type VideoPlayerControl, type VideoState,
 } from "@practice-lab/protocol";
@@ -6,7 +7,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { SANDBOX_ORIGIN } from "../config";
 import styles from "./ToolFrame.module.css";
 import { MarkerList } from "./MarkerList";
-import { loadMarkers, newMarkerId, saveMarkers } from "./markerStore";
+import { loadMarkers, saveMarkers } from "./markerStore";
 
 function playerUrl(video: Video, theme: "light" | "dark") {
   const url = new URL(`/${video.source.provider}.html`, SANDBOX_ORIGIN);

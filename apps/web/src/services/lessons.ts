@@ -1,5 +1,6 @@
 import { LESSON_LIMITS, type GenerateUsage, type LessonDigest } from "@practice-lab/protocol";
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
+import { toDateKey } from "./calendar";
 import type { VideoResources } from "./youtube-library";
 
 /**
@@ -56,8 +57,7 @@ export const newPlanItemId = () => crypto.randomUUID().slice(0, 8);
 
 /** Today in the user's time zone, as YYYY-MM-DD. */
 export function today(): string {
-  const now = new Date();
-  return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+  return toDateKey(new Date());
 }
 
 export function sortLessons(lessons: LessonRecord[]): LessonRecord[] {

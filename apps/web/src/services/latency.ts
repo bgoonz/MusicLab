@@ -40,11 +40,6 @@ export function saveLatency(latency: Omit<DeviceLatency, "at" | "latencyMs"> & {
   return stored;
 }
 
-export function clearLatency() {
-  localStorage.removeItem(KEY);
-  for (const listener of listeners) listener(null);
-}
-
 /** Called when this page changes the stored latency. Returns an unsubscribe function. */
 export function onLatencyChange(listener: (latency: DeviceLatency | null) => void) {
   listeners.add(listener);

@@ -39,11 +39,27 @@ const slugs = {
   "tab-riff-trainer": "guitar-tab-riff-trainer",
 } as const;
 
+/** Pages with no painted picture of their own borrow another page's. */
+const borrowedArt: Partial<Record<string, string>> = {
+  "key-signature-writer": "music-theory-flashcards.jpg",
+  "tab-riff-trainer": "guitar-fretboard-notes.jpg",
+};
+
 export function practiceRoute(file: keyof typeof slugs) {
-  return { file, slug: slugs[file] };
+  return { file, slug: slugs[file], socialImage: borrowedArt[file] };
 }
 
 const routes = Object.entries(slugs);
 export const practiceFile = (slug: string) => routes.find(([, value]) => value === slug)?.[0];
 const byFile = new Map<string, string>(routes);
 export const practiceSlug = (file: string) => byFile.get(file);
+
+/** A practice page's illustration under apps/web/public/social, painted for search and the templates list. */
+export const practiceImageFile = (page: { slug: string; socialImage?: string }) => page.socialImage ?? `${page.slug}.jpg`;
+export const practiceImageSrc = (page: { slug: string; socialImage?: string }) => `/social/${practiceImageFile(page)}`;
+
+/** The practice-page illustration for a template file, or null when the template has no public page. */
+export function templateImageSrc(file: string) {
+  const slug = practiceSlug(file);
+  return slug ? practiceImageSrc({ slug, socialImage: borrowedArt[file] }) : null;
+}

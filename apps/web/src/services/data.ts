@@ -1,6 +1,7 @@
 import { LIMITS, parseUserSettings, type UserSettings } from "@practice-lab/protocol";
 import type { CalendarWeek } from "./calendar";
 import type { CommunityRepository } from "./community";
+import { downloadBlob } from "./download";
 import type { ExcerptRecord } from "./excerpts";
 import type { LessonRecord, LessonRepository } from "./lessons";
 import type { ProgressRepository } from "./progress";
@@ -69,12 +70,7 @@ export async function exportAll(stores: DataStores): Promise<DataExport> {
 
 export function downloadExport(data: DataExport) {
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `practice-lab-${data.exportedAt.slice(0, 10)}.json`;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  downloadBlob(`practice-lab-${data.exportedAt.slice(0, 10)}.json`, blob);
 }
 
 export interface ImportCounts {

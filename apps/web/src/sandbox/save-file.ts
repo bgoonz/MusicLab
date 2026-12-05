@@ -1,4 +1,5 @@
 import { EXPORT_TYPES, formatFileSize, type ExportFile } from "@practice-lab/protocol";
+import { downloadBlob } from "../services/download";
 
 /**
  * lab.export on the app's side: the confirmation a musician sees before a tool's file is saved, and
@@ -57,18 +58,4 @@ export function createExportGate(options: {
 export function downloadFile(file: ExportFile, doc: Document = document, release: (url: string) => void = (url) => window.setTimeout(() => URL.revokeObjectURL(url), 60_000)) {
   // A copy, so the Blob owns plain memory (the bytes may be a view on a larger buffer).
   downloadBlob(file.name, new Blob([file.bytes.slice()], { type: file.mime }), doc, release);
-}
-
-/** Download a Blob the app holds (a take) under a name the app chose. */
-export function downloadBlob(name: string, blob: Blob, doc: Document = document, release: (url: string) => void = (url) => window.setTimeout(() => URL.revokeObjectURL(url), 60_000)) {
-  const url = URL.createObjectURL(blob);
-  const link = doc.createElement("a");
-  link.href = url;
-  link.download = name;
-  link.rel = "noopener";
-  link.style.display = "none";
-  doc.body.appendChild(link);
-  link.click();
-  link.remove();
-  release(url);
 }

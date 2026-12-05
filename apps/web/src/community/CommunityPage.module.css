@@ -93,7 +93,6 @@
 .report-form h2 { font-size: 17px; }
 .report-details { display: grid; gap: 4px; font-size: 13px; font-weight: 500; }
 .report-details textarea { padding: 8px 10px; font-size: 14px; }
-.copy-note { margin: 0; }
 
 @media (max-width: 720px) {
   .community { gap: 24px; }
