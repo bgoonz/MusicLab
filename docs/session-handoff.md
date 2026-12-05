@@ -88,6 +88,9 @@ _Last updated: 5 December 2026. Firebase Hosting was last checked on 5 December.
 - **Paid AI** may use the 13 recommended models (`PAID_MODELS` in `apps/worker/wrangler.toml`), each request
   capped by a $1 hold (`PAID_HOLD_USD`).
 - **Docs:** the index is [docs/README.md](README.md). Finished records (the 1 December branches and the 33 autonomous tasks) are in [history](history/README.md). This file, [setup](handoff.md), and the [roadmap](roadmap.md) stay separate.
+- **Bing Webmaster Tools:** signed-in access to the canonical property worked on 5 December. Sitemaps showed one
+  successful import with 70 URLs discovered. The [Bing runbook](features/search-and-indexing.md#bing-webmaster-tools)
+  records the reports and public crawl checks; IndexNow is pending.
 - **Exposure:** the [90-day plan](plans/exposure-plan.md) now includes first-week outreach and teacher drafts.
   The silent-bar funnel is live, and Google Search Console shows the drill indexed and sitemap accepted.
   The Library's two-minute drill link, mobile artwork placement and simpler click defaults are live in `8c31953`.
@@ -99,7 +102,6 @@ _Last updated: 5 December 2026. Firebase Hosting was last checked on 5 December.
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Bryan / Mac, Codex — Bing Webmaster Tools checks, search runbook, and an independent Bing entry in Admin Services.
 - Bryan / Mac, T3 (push and hosting deploy): push local `main` and deploy Firebase Hosting from a clean checkout of `532173a`. Hosting only. Uncommitted Abort and start, search images, and the Admin Advertising section stay local.
 - Bryan / Mac, Cursor (abort and start): when free AI says a request is already running, a small
   Abort and start button cancels that run and starts the one just asked for (worker slot, workshop,
@@ -133,7 +135,7 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 6. **Payments: after going live.** Watch the first real purchases (Stripe → Payments, webhook deliveries,
    `refund_requests`, `credit_shortfalls`). OpenRouter: check auto top-up is on (below $25, add $50) and create
    the management key (task 3). NJ sales tax returns are due quarterly even with no sales.
-7. **Search discoverability and adoption:** Google Search Console marked the sitemap successful and the silent-bar drill indexed on 5 December. Bing verification remains open. See [phase 22](roadmap.md#phase-22--search-discoverability).
+7. **Search discoverability and adoption:** Google Search Console marked the sitemap successful and the silent-bar drill indexed on 5 December. Bing's imported sitemap showed Success with 70 URLs discovered. Recheck Bing indexing after it crawls the live 72-URL sitemap, review the same-titled community entries and set up IndexNow. The Admin entry is committed locally and awaits a Hosting release. See the [Bing runbook](features/search-and-indexing.md#bing-webmaster-tools).
    The [exposure funnel](plans/exposure-plan.md#pilot-preflight-status) sends both events with the tagged
    landing session in `8c31953`. Reconcile them in GA4 reporting and listen on real phones. Run the first
    organic week and review completed drills and repeat teacher assignments.
@@ -258,6 +260,17 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 - Payments, refunds and purchases on the live site happen only when the person clearly says so.
 
 ## Log
+
+### 5 December 2026 · Bryan / Mac, Codex (Bing Webmaster Tools)
+
+- Confirmed Bing's canonical property and successful imported sitemap; 70 discovered URLs, no warnings
+  or errors. URL Inspection showed Community discovered but not crawled. Recommendations had no data.
+- On build `43f3521`, all 72 live sitemap URLs passed HTTP, canonical and initial HTML checks. Three
+  Fretboard Intervals community pages share a title and description. Documented the duplicate review,
+  IndexNow setup and reporting steps. No live submissions or account changes.
+- Added Bing shortcuts under Admin → Services and tools → Analytics and search. Typecheck, 820 unit
+  tests, 129 Worker tests and 6 public-route Playwright tests passed. Browser coverage includes the
+  guest admin gate; the Bing entries were checked in unit tests. No push or deploy.
 
 ### 5 December 2026 · Bryan / Mac, Codex (template image cache fix)
 

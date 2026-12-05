@@ -5,6 +5,16 @@ const config = { firebaseProject: "practice-lab-dev-9d0aa3", measurementId: "G-T
 
 describe("servicesFor", () => {
   const services = servicesFor(config);
+  it("links Bing reports to the canonical property", () => {
+    const service = servicesFor({ ...config, siteUrl: `${config.siteUrl}/` }).find((s) => s.name === "Bing Webmaster Tools")!;
+    const links = new Map(service.links.map(({ label, url }) => [label, url]));
+    expect(service.group).toBe("Analytics and search");
+    expect(links.get("Bing Sitemaps")).toBe(`https://www.bing.com/webmasters/sitemaps?siteUrl=${encodeURIComponent(config.siteUrl)}`);
+    expect(links.get("AI Performance")).toContain("/webmasters/aiperformance?");
+    expect(links.get("Verification file")).toBe(`${config.siteUrl}/BingSiteAuth.xml`);
+    expect(links.get("Bing runbook")).toMatch(/search-and-indexing\.md#bing-webmaster-tools$/);
+  });
+
   it("lists each service once, in a known group, with at least one https link", () => {
     expect(new Set(services.map((s) => s.name)).size).toBe(services.length);
     for (const s of services) {

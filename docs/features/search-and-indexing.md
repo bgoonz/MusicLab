@@ -28,13 +28,63 @@ The site is verified in Google Search Console with the HTML-file method (verifie
 
 ## Bing Webmaster Tools
 
-Bing verifies the site with the XML-file method. The owner confirms the file in Bing Webmaster Tools once it is live.
+**Checked 5 December 2026.** The `https://practicelabmusic.com` property opens in Bing Webmaster
+Tools. The [Sitemaps report](https://www.bing.com/webmasters/sitemaps?siteUrl=https%3A%2F%2Fpracticelabmusic.com)
+shows the canonical sitemap as **Imported**, **Success**, with **70 URLs discovered** and zero errors or
+warnings. The current public sitemap serves 72 unique URLs. Discovery is the count Bing reported at
+its last read. Use URL Inspection to check the index status of a specific page.
 
-- The file is `apps/web/public/BingSiteAuth.xml`; Vite copies it to the root of the built site.
-  **Keep it**: Bing re-checks it, and removing it un-verifies the site.
-- It must be served exactly at `https://practicelabmusic.com/BingSiteAuth.xml`, without a redirect.
-- After the file is live, submit `https://practicelabmusic.com/sitemap.xml` under **Sitemaps** in
-  Bing Webmaster Tools.
+Open **Admin → Services and tools → Analytics and search → Bing Webmaster Tools** for shortcuts, or
+open [Bing Webmaster Tools](https://www.bing.com/webmasters) and select `practicelabmusic.com`.
+Sign in with the account that has access to the property. If the property is missing for a new
+maintainer, ask the existing owner to add that account through Bing's User management. For manual
+verification, use Bing's XML file method with the file supplied for that property. The existing
+`apps/web/public/BingSiteAuth.xml` is served from the exact root URL with HTTP 200 and an XML content
+type. Keep it in the Hosting build. When a property has no sitemap listed, submit the full canonical
+sitemap URL under **Sitemaps**. [Add and verify a site](https://www.bing.com/webmasters/help/add-and-verify-site-12184f8b) ·
+[Sitemap help](https://www.bing.com/webmasters/help/sitemaps-3b5cf6ed)
+
+### What to review in Bing
+
+| Report | What to check |
+|---|---|
+| [Sitemaps](https://www.bing.com/webmasters/sitemaps?siteUrl=https%3A%2F%2Fpracticelabmusic.com) | Last read, processing status, discovered URLs and errors. Check for a newer read after a release that adds or removes pages. |
+| [URL Inspection](https://www.bing.com/webmasters/urlinspection?siteUrl=https%3A%2F%2Fpracticelabmusic.com) | Start with `/`, `/templates` and `/practice/metronome-with-silent-bars`. Use **Live URL** for the current Bingbot fetch and **Bing Index** for what Bing has indexed. On 5 December, `/community` showed **Discovered but not crawled**. Recheck that URL after Bing has had time to crawl it. |
+| [Search Performance](https://www.bing.com/webmasters/searchperf?siteUrl=https%3A%2F%2Fpracticelabmusic.com) | Review impressions and clicks by page and query once a week. Track the date range and the pages receiving impressions. |
+| [AI Performance](https://www.bing.com/webmasters/aiperformance?siteUrl=https%3A%2F%2Fpracticelabmusic.com) | Review cited pages, citation trends and sampled grounding queries from Copilot and supported partners. The checked date range showed zero citations through 3 December. |
+| [Recommendations](https://www.bing.com/webmasters/seoreports?siteUrl=https%3A%2F%2Fpracticelabmusic.com) | Review reported issues and confirm each against the live canonical page. The report showed no data on 5 December. |
+
+See [URL Inspection help](https://www.bing.com/webmasters/help/url-inspection-55a30305) and
+[AI Performance metrics](https://blogs.bing.com/webmaster/2026/2/Introducing-AI-Performance-in-Bing-Webmaster-Tools-Public-Preview/).
+
+### Bing guideline checks
+
+The 5 December audit of live build `43f3521` fetched all 72 sitemap URLs. Each returned HTTP 200
+with its own canonical URL, a title, description and H1 in the initial HTML, and an ETag. Each URL
+was linked from a page in the audited set. The sitemap had 53 `lastmod` dates. Individual community
+tool entries omit `lastmod` until the build can use a reliable publication or update date.
+
+- The sitemap lists canonical URLs on `practicelabmusic.com`. `robots.txt` points to it and permits
+  Bingbot. The Firebase alias points to the canonical host. The `www` redirect preserves the path
+  and query, and `/start` redirects to `/guides` with HTTP 301. An unknown route returned HTTP 404.
+- `/admin`, `/calendar`, `/settings` and `/lessons/new` serve `noindex`. Keep private and app-only
+  routes out of the sitemap and preserve the `noindex` directive in their initial response so Bing
+  can see it. Use Bing's removal tool only when an outdated result needs attention after a change.
+- Three public community entries named **Fretboard Intervals** share the same title and description.
+  Review the exercises and ask the publishers to distinguish variants or consolidate genuine
+  duplicates before changing URLs. Keep titles, descriptions, headings and structured data aligned
+  with what users can see. Keep important instructions in HTML and give informative images meaningful
+  alt text. Use `lastmod` for material content changes.
+- **IndexNow setup is pending.** It is separate from the working sitemap. Use the
+  [IndexNow report](https://www.bing.com/webmasters/indexnow?siteUrl=https%3A%2F%2Fpracticelabmusic.com)
+  to start setup. Publish the IndexNow ownership file at the canonical host and check that it serves
+  the expected plain text. Keep submission configuration out of the client and repository. After
+  deployment, notify IndexNow only about public canonical pages that were added, materially changed,
+  or removed. Check Bing's IndexNow report after the first submission. An accepted notification
+  means the URL was received. Use URL Inspection for indexing status.
+  [IndexNow protocol](https://www.indexnow.org/documentation)
+
+[Bing Webmaster Guidelines](https://www.bing.com/webmasters/help/webmaster-guidelines-30fba23a)
 
 ## What gets indexed
 
@@ -62,13 +112,10 @@ Everything else is kept out of results:
 - Community tools published after the last deploy are served from `shell.html` (indexable); the app
   sets their title and canonical link.
 
-Practice pages use a painted illustration, `apps/web/public/social/{slug}.jpg` (1200×630). The same
-file is shown on the templates page and on the practice page, and it is the `og:image` and structured-data
-image for that page. The home page, About, Guides, the templates list and Community each have their own
-picture in that folder too (`home.jpg`, `about.jpg`, `guides.jpg`, `guide-{slug}.jpg`, `templates.jpg`,
-`community.jpg`), shown on the page and used as that page’s share image. Terms, privacy and the app
-shell still use `social/home.png`. `npm run social-images` draws the site icons and `social/home.png`
-only, and leaves the painted pictures in place.
+The Templates catalog and practice-page share previews use screenshots of the built-in tools. The
+templates themselves appear on the practice pages alongside crawlable descriptions and instructions.
+The home page, About, Guides and Community have their own share images. `npm run card-thumbs` updates
+the screenshots, and `npm run social-images` draws the site icons and the fallback `social/home.png`.
 
 ## Checking after a deploy
 
@@ -82,5 +129,6 @@ curl -sI https://practicelabmusic.com/no-such-page
 Expect `200` for both verification files and Templates, and `404` for the made-up page. The Bing
 file's body is the XML Bing provided, served as XML. Inspect the
 HTML source for the page's own title and canonical link on `practicelabmusic.com`. Check public
-structured data with the [Schema.org validator](https://validator.schema.org/). When the owner
-approves search submissions, resubmit the sitemap in Search Console and Bing Webmaster Tools.
+structured data with the [Schema.org validator](https://validator.schema.org/). Check that both search
+consoles can read the sitemap. If either console lists a sitemap error, fix the deploy and resubmit
+that sitemap when the owner approves.

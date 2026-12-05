@@ -47,6 +47,7 @@ export function servicesFor(config: ServiceConfig): Service[] {
   const cf = (path: string) => `https://dash.cloudflare.com/?to=/:account/${path}`;
   const site = config.siteUrl.replace(/\/$/, "");
   const gh = `https://github.com/${config.repo}`;
+  const bing = (report: string) => `https://www.bing.com/webmasters/${report}?siteUrl=${enc(site)}`;
   const npm = (name: string, usedFor: string): Service => ({ name, group: "Libraries", usedFor, links: [{ label: "npm", url: `https://www.npmjs.com/package/${name}` }] });
 
   return [
@@ -153,6 +154,22 @@ export function servicesFor(config: ServiceConfig): Service[] {
       ],
       details: [`Property: ${site}/`],
       configured: true,
+    },
+    {
+      name: "Bing Webmaster Tools",
+      group: "Analytics and search",
+      usedFor: "Check Bing crawl and indexing status, search performance, and citations across Microsoft Copilot and supported partners.",
+      links: [
+        { label: "Bing Sitemaps", url: bing("sitemaps") },
+        { label: "URL Inspection", url: bing("urlinspection") },
+        { label: "Search Performance", url: bing("searchperf") },
+        { label: "AI Performance", url: bing("aiperformance") },
+        { label: "Recommendations", url: bing("seoreports") },
+        { label: "IndexNow", url: bing("indexnow") },
+        { label: "Verification file", url: `${site}/BingSiteAuth.xml` },
+        { label: "Bing runbook", url: `${gh}/blob/main/docs/features/search-and-indexing.md#bing-webmaster-tools` },
+      ],
+      details: [`Property: ${site}/`, "Open the Bing reports for current status"],
     },
     {
       name: "Rich Results Test and PageSpeed Insights",
