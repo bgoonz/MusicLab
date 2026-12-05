@@ -45,6 +45,9 @@ test("the looper records only from a press inside the tool", async ({ page }) =>
 
 test("Looper Pedal records a loop in bars, overdubs, mutes, undoes, saves a WAV and keeps takes", async ({ page }) => {
   test.setTimeout(60_000);
+  // Tall enough that the page never scrolls to reach a control: a press sent into the tool's frame
+  // (another process) just after the page moved is sometimes lost.
+  await page.setViewportSize({ width: 1280, height: 2400 });
   await page.goto("/templates/looper/edit");
   await expect(status(page)).toHaveText("running");
   const frame = toolFrame(page);
@@ -69,6 +72,9 @@ test("Looper Pedal records a loop in bars, overdubs, mutes, undoes, saves a WAV 
   await frame.getByRole("button", { name: "Stop checking" }).click();
   await expect(page.getByTestId("looper-recording")).toHaveCount(0);
   expect((await looperState(page)).input).toMatchObject({ channel: 1 });
+  // The app answers a tool at most 10 requests a second. Setting up the input took most of them, faster
+  // than a person could, and the settings below each save: let those clear, or Record is refused.
+  await page.waitForTimeout(1_100);
   // One bar of 4 at 120 BPM: a two-second loop, with no count-in to keep the test short.
   await frame.getByLabel("Tempo (BPM)").fill("120");
   await frame.getByLabel("Loop length").selectOption("1");
@@ -131,13 +137,16 @@ test("Looper Pedal records a loop in bars, overdubs, mutes, undoes, saves a WAV 
   await expect(frame.locator("#message")).toHaveText("Saved Loop at 120 BPM.wav.");
 
   // Keeping the loop puts the mix and each layer in the takes list under the tool.
-  await frame.getByRole("button", { name: "Keep as takes" }).click();
+  // From the keyboard too: a press just as the app's question closes can miss the frame.
+  await expect(dialog).toHaveCount(0);
+  await frame.getByRole("button", { name: "Keep as takes" }).press("Enter");
   await expect(frame.locator("#message")).toContainText("Kept the mix and 2 layers");
   await expect(page.getByTestId("takes-panel").getByTestId("take-row")).toHaveCount(3);
 
-  await frame.getByRole("button", { name: "Delete Layer 1" }).click();
+  // The takes list is still arriving under the tool, and the frame shrinks as the row goes, so press
+  // these two from the keyboard rather than at a position.
+  await frame.getByRole("button", { name: "Delete Layer 1" }).press("Enter");
   await expect(frame.getByRole("listitem")).toHaveCount(1);
-  // The frame shrinks as the row goes, so press Clear from the keyboard rather than at a position.
   await frame.getByRole("button", { name: "Clear" }).press("Enter");
   await expect(frame.locator("#status")).toHaveText("Ready to record");
   await expect(page.getByTestId("looper-panel")).toHaveCount(0);

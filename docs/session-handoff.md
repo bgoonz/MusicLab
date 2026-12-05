@@ -336,6 +336,20 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
   browser did not reach that test's WAV save; the new writer was compared byte for byte with the old one instead.
 - Not checked: live-lesson downloads (needs the live suite), sign-in, real devices.
 
+### 5 December 2026 · Bryan / Mac, desktop app (three e2e failures on `main`)
+
+- Branch `claude/frosty-franklin-7c9a64`, not merged, pushed or deployed.
+- **Planner effort (app):** `0dd7875` made the planner send the shared effort, so with nothing saved it ran at
+  medium instead of low. It now sends low until the musician picks an effort, and its Options panel shows Low.
+- **Routine drag (app):** dragging across past days raises the "Past days can't be planned" toast mid-drag, and
+  it swallowed a drop near the bottom of the window (seen on a Saturday). The toast now lets the drop through.
+- **Looper Pedal e2e (test):** Record was refused with "Too many requests" (a tool gets 10 requests a second;
+  the test set up faster than a person can). It waits first, uses a tall window, and presses Keep and Delete
+  from the keyboard, because a press into the tool's frame is sometimes lost just after the page moves.
+- Checks: typecheck, 771 unit, both spec files (13 passed). The looper test alone, 80 runs on 4 workers: 79
+  passed; the miss was the input check reading no level from the fake microphone for 5 s.
+- `PlannerChat.tsx` is also in the `abort-and-start` stash: expect a one-line merge there.
+
 ### 5 December 2026 · Bryan / Mac, T3 (easy plan from ideation)
 
 - Read the ideation folder against the templates and the proposals. The eight cheap Apple fixes and the

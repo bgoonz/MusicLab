@@ -1,4 +1,4 @@
-import { EFFORTS, type Effort } from "@practice-lab/protocol";
+import { DEFAULT_PLANNER_EFFORT, EFFORTS, type Effort } from "@practice-lab/protocol";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { ModelGuide, ModelSelect } from "../workshop/ModelGuide";
@@ -35,6 +35,8 @@ export function AiOptions({ kind, model = "tool" }: { kind: "build" | "assist"; 
   const choosing = ai.payer === "key" || ai.payer === "credits";
   const shown = ai.payer === "credits" ? models.filter((item) => PAID_MODELS.has(item.id)) : models;
   const currentModel = model === "planner" ? (settings.plannerModel ?? "") : ai.model;
+  // With no saved choice the planner runs at its own lower effort, so show that one.
+  const currentEffort = model === "planner" ? (settings.effort ?? DEFAULT_PLANNER_EFFORT) : ai.effort;
   const setCurrentModel = (id: string) => {
     if (ai.payer === "credits" && !PAID_MODELS.has(id)) return;
     if (model === "planner") update({ plannerModel: id || null });
@@ -181,7 +183,7 @@ export function AiOptions({ kind, model = "tool" }: { kind: "build" | "assist"; 
               </div>
               <label className={c("effort")}>
                 <span>Effort</span>
-                <select aria-label="Effort" data-testid="ai-effort" value={ai.effort} onChange={(event) => ai.setEffort(event.target.value as Effort)}>
+                <select aria-label="Effort" data-testid="ai-effort" value={currentEffort} onChange={(event) => ai.setEffort(event.target.value as Effort)}>
                   {EFFORTS.map((effort) => <option key={effort} value={effort}>{effort[0]!.toUpperCase() + effort.slice(1)} effort</option>)}
                 </select>
               </label>

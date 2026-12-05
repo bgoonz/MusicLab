@@ -1,4 +1,5 @@
 import {
+  DEFAULT_PLANNER_EFFORT,
   DEFAULT_PLANNER_MODEL,
   PlannerReplySchema,
   type Effort,
@@ -71,7 +72,7 @@ export async function planPractice(request: PlannerRequest, options: PlanOptions
     emit({ type: "status", message: attempt === 1 ? "Thinking about your practice…" : "Tidying up the plan…" });
     const result = await options.chat.complete({
       model: request.model ?? options.defaultModel ?? DEFAULT_PLANNER_MODEL,
-      effort: request.effort ?? options.defaultEffort ?? "low",
+      effort: request.effort ?? options.defaultEffort ?? DEFAULT_PLANNER_EFFORT,
       messages,
       maxTokens: 8_000,
       signal: options.signal,
