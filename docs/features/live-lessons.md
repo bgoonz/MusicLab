@@ -76,16 +76,20 @@ This was written in a workspace without the project's dependencies installed, so
 
 `npm run test:e2e:live` (`playwright.live.config.ts`, `tests/live/`) runs a real call between two browser contexts,
 signed in as two made-up accounts on the Firebase emulators (Auth and Firestore with the real `firestore.rules`), with
-Chromium's fake camera and microphone: start, join from the link signed out and sign in there, *Connected* on both
+each browser's fake camera and microphone, in Chromium, Firefox and WebKit (Safari's engine): start, join from the link signed out and sign in there, *Connected* on both
 sides with the other person's video playing, the shared metronome's clocks lined up, reconnecting after a reload, a host whose Firestore connection went silent while the guest joined (and coming back to the page), and
 ending for both. It also checks that a third account is turned away, that the same account in a second browser is asked
 before taking over (and can sign out and join as the guest), that moving the lesson on purpose works, and full screen on a computer (Fullscreen API) and on a
 390-pixel phone without element full screen (fills the window), with the controls on screen. It needs Java (`brew install openjdk@21`, then put
-`/opt/homebrew/opt/openjdk@21/bin` on `PATH`) and ports 8080, 9099 and 5363 (`E2E_LIVE_PORT`).
+`/opt/homebrew/opt/openjdk@21/bin` on `PATH`), the three browsers (`npx playwright install chromium firefox webkit`),
+and ports 8080, 9099 and 5363 (`E2E_LIVE_PORT`). Three mixed pairs (Chromium→WebKit, WebKit→Firefox,
+Firefox→Chromium) check that video and music-mode audio cross between browsers; they run once, under the Chromium
+project. `--project chromium` runs one browser only.
 
 The emulators are used only when the build has `VITE_FIREBASE_EMULATORS` *and* the page is on `localhost` or
 `127.0.0.1` (`emulatorHost()` in `services/firebase.ts`); the test signs in with `window.__testSignIn(email)`, which
-exists only then. Chromium only: Safari and Firefox, and calls across two real networks, still need a person.
+exists only then. Still for a person: a real iPhone or iPad, desktop Safari with a real camera, and calls across two
+real networks (which may need the relay).
 
 ## Added in the follow-up
 
