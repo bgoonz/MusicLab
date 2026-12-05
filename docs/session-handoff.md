@@ -36,10 +36,10 @@ _Last updated: 5 December 2026. Firebase Hosting was last checked on 5 December.
   on one counter. Paid AI runs on `OPENROUTER_PAID_KEY`. ⚠️ the paid key "MusicLabPaidAutoTopUp" has a **$300 total**
   limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
-- **Git:** local `main` is `56fc47c` and was not pushed. The sandbox is on `06538f1`
-  (cleanup pass; preview `d84ef9be.practice-lab-sandbox.pages.dev`). The Worker is from `fa59b15`.
-- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` reads **`56fc47c`**
-  (5 December, 21:09 UTC): Guides is in the footer only, not under More. Before it `8c31953`
+- **Git:** release code `641e2c0` was pushed to `main` on 5 December. The sandbox and Worker are on `4cd2d3f`.
+- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` reads **`641e2c0`**
+  (5 December, 21:49 UTC), with Workshop publishing and version layout, new practice tools, and the keyboard quiz mode.
+  Before it `4cd2d3f` (reuse and performance), `56fc47c` (Guides in the footer), and `8c31953`
   (5 December, 20:48 UTC), the two-minute timing drill entry and first-visit improvements. Before that `06538f1`
   (cleanup pass) and `4dade13` (tool pictures). `0f1526b` added the Send feedback fallback to file the GitHub
   issue even when the email does not send. Before it `65f3a8c`
@@ -52,8 +52,9 @@ _Last updated: 5 December 2026. Firebase Hosting was last checked on 5 December.
   layout), `0dd7875` (AI options), `9487fde` (the admin change log starts closed), `3b9bde8` (YouTube stills),
   `46d5c7f` (a tool build can include up to three pasted pictures), `2312287` (exported tools), and
   `3332e55` (calendar menu).
-- **Worker** (`practice-lab-free`, Cloudflare): version **`f93f0bbd-7dd5-4116-9cf1-38357edbe057`**, deployed
-  4 December from `fa59b15` (the TURN relay only for the host or guest of an open lesson). No new D1 migration.
+- **Worker** (`practice-lab-free`, Cloudflare): version **`a0a8552b`** from `4cd2d3f` on 5 December, with no
+  new D1 migration. Before it `f93f0bbd-7dd5-4116-9cf1-38357edbe057` from `fa59b15` (the TURN relay only for
+  the host or guest of an open lesson).
   Before it `92d1cab5` from `5823a1f` (public feedback refuses a message that looks like a key, and leaves private page paths off the issue). No new D1 migration.
   Before it `7ad7b76e` from `0dd7875` (a request can ask for free AI or paid credits; a person's free allowance does not reset),
   `96b96ef6` from `f02237c` (admin chat includes the architecture chapters), `4387eae9` from `46d5c7f`, `6d333b70` from `b0f26df`,
@@ -63,7 +64,8 @@ _Last updated: 5 December 2026. Firebase Hosting was last checked on 5 December.
   deploy: a new public profile link has to be an https URL. **`BILLING_LIVE = "true"`**
   with live Stripe keys. New checkout totals include applicable tax. `APP_CHECK = "true"`. Admin chat spends
   `OPENROUTER_PAID_KEY` up to `ADMIN_CHAT_MONTHLY_USD` ($10) a month.
-- **Sandbox** (https://practice-lab-sandbox.pages.dev, Cloudflare Pages): redeployed 4 December (20:58 UTC) from
+- **Sandbox** (https://practice-lab-sandbox.pages.dev, Cloudflare Pages): deployed 5 December from `4cd2d3f`.
+  On 4 December (20:58 UTC) it was deployed from
   `65f3a8c`, preview `17fe4490.practice-lab-sandbox.pages.dev` (`lab.looper` channel, `monitor()`, `pedal()`).
   Before that 20:52 UTC from `fa59b15`, preview `d0dd99fa.practice-lab-sandbox.pages.dev` (the fretboard highway). Before that, 20:35 UTC
   from `e0c6e12`, preview `8e879399.practice-lab-sandbox.pages.dev` (adds `<lab-tab>`). The looper can list audio inputs,
@@ -94,20 +96,13 @@ _Last updated: 5 December 2026. Firebase Hosting was last checked on 5 December.
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
 - Bryan / Mac, Codex (template screenshots): replace individual template JPGs and WebP cards with readable captures of the actual tools. Touching practice image routes and a capture script.
-- Bryan / Mac, Codex desktop (pending changes release): collecting the current complete web, template and docs edits in a clean checkout, then testing, pushing and deploying them at the owner's request. The stashed abort-and-start feature and its two working-tree files remain with that session.
-
 - Bryan / Mac, Cursor (abort and start): when free AI says a request is already running, a small
   Abort and start button cancels that run and starts the one just asked for (worker slot, workshop,
   lesson cleanup, planner). An earlier copy of the Worker slot edits is in git stash
   `abort-and-start during architecture deploy`, set aside so the architecture deploy did not ship it.
-- Bryan / Mac, Cursor (version dropdown): the workshop version menu should start at the tool card's
-  left edge and grow across the free space, stopping before the status and buttons
-  (`WorkshopPage.module.css`, `WorkshopPage.tsx`). The menu is in the `05ad109` site bundle and is not committed.
 - Bryan / Mac, Cursor (search images): painted pictures for the home page, guides, About, Templates
   and Community, so those search results are not the shared title card. Touching those pages,
   `prerender.ts`, `prerender-snapshots.ts`, and `apps/web/public/social`.
-- Bryan / Mac, T3 (practice header): the Customize with AI button on a practice page sits in the
-  vertical center of the title block (`PracticePage.tsx`, `PracticePage.module.css`).
 
 ## Open tasks
 
@@ -175,10 +170,9 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
     Do not start them while the looper, takes, fretboard, Worker, workshop, or practice page are in flight.
     Recheck the microphone section now that the interface-input work has landed (`65f3a8c`): `services/record-input.ts`
     and the looper's `openMic` share `inputConstraints`, but each opens and mixes channels its own way.
-21. **Easy leftovers from ideation** are in [plans/easy-wins.md](plans/easy-wins.md). Written, not committed:
-    Keyboard Note Finder's "Name the key" direction, Accidental Helper (`/practice/accidental-practice`), and
-    Echo a Phrase (`/practice/echo-a-phrase-by-ear`). The new pages borrow an existing share picture. Still open
-    on that plan: the generator prompt (new tools start easy) and the `.ics` download of the practice calendar.
+21. **Easy leftovers from ideation** are complete. The generator prompt and calendar download shipped in
+    `4cd2d3f`. The new Keyboard Note Finder mode, Accidental Helper and Echo a Phrase shipped in `641e2c0`.
+    See [plans/easy-wins.md](plans/easy-wins.md).
 
 ## Decisions and gotchas
 
@@ -260,6 +254,16 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 - Payments, refunds and purchases on the live site happen only when the person clearly says so.
 
 ## Log
+
+### 5 December 2026 · Bryan / Mac, Codex desktop (pending changes release)
+
+- Pushed and deployed `641e2c0` from a clean checkout. It includes Workshop publishing, the version dropdown,
+  practice title alignment, three template updates and the docs reorganization. Firebase Hosting was the
+  only release target. The unfinished Abort and start component and migration `0012_busy_run.sql` remain local
+  with their implementation in a stash.
+- Typecheck, 815 unit and 126 Worker tests passed. In browser checks, 115 passed on the first run, two on
+  retry, and the sign-in prompt passed with Firebase configured. Production smoke checked the public
+  URLs, canonicals and sitemap and exercised all three changed practice tools in phone-sized Chromium.
 
 ### 5 December 2026 · Bryan / Mac, desktop app (Claude coordinator: release `4cd2d3f`)
 
