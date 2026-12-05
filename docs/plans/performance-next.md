@@ -116,11 +116,15 @@ Firestore 145.9 KiB, moderation 0.6 KiB).
   The controller gets small stand-ins whose `handle` waits for that load, so a `lab.takes` or `lab.looper`
   request that arrives early is queued, not refused. The press check (`activated`) is still read in
   `controller.ts` at the moment the request arrives; `controller.ts`, `looper.ts` and `takes.ts` are unchanged.
-- `MediaPanel` and `VideoPanel` are `React.lazy`, and start loading as the frame starts when the manifest has
-  `media`/`audio` or `video`/`youtube`.
-- Sizes (raw / Brotli): `ToolFrame` chunk **89,881 / 25,427 → 31,881 / 9,818 bytes**. A record tool also loads
-  `record-kit` (46,621 / 13,803); a media tool `MediaPanel` (13,317 / 4,599). A plain metronome now loads about
-  15.6 KB Brotli less. The homepage is unchanged (326.9 KiB; `ToolFrame` isn't on `/`).
+- `MediaPanel` and `VideoPanel` stay static. They were `React.lazy` at first, which saved about 3.8 KB Brotli
+  more, but mounting them late meant a tool could drive its player before the panel existed. `media.spec.ts`
+  then failed on the release branch, so they went back to static imports (`ToolFrame` renders them exactly as
+  on `main`).
+- Sizes (raw / Brotli): `ToolFrame` chunk **89,881 / 25,427 → 44,329 / 13,604 bytes**. A record tool also loads
+  `record-kit` (46,621 / 13,810). A plain metronome now loads about 11.8 KB Brotli less. The homepage is
+  unchanged (`ToolFrame` isn't on `/`).
+- `media.spec.ts` is timing-sensitive under machine load: at a load average of about 50, `main` failed it in
+  3 of 5 runs and this branch in 2 of 5, with different tests each time. At normal load both pass.
 - Checked: `looper.spec.ts`, `takes.spec.ts`, `media.spec.ts`, `sandbox.spec.ts` (26 passed). Not checked:
   Safari on a real iPhone (record gate, first take straight after opening a tool on a slow connection).
 

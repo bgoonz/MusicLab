@@ -1,11 +1,13 @@
 import { LOOPER_EMPTY, TAKES_IDLE, settingDefaultsFromPreferences, type LooperState, type Excerpt, type ReviewItem, type InputSource, type MediaControl, type MediaOffer, type MediaState, type SettingValues, type TakesState, type Theme, type Tool, type Video, type VideoControl } from "@practice-lab/protocol";
 import { useUserSettings } from "../app/settings";
-import { Suspense, lazy, useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { SANDBOX_ORIGIN } from "../config";
 import type { ProgressRepository } from "../services/progress";
 import { SandboxController, type SandboxEvent, type SandboxStatus } from "./controller";
 import { classes } from "../app/classes";
 import styles from "./ToolFrame.module.css";
+import { VideoPanel } from "./VideoPanel";
+import { MediaPanel } from "./MediaPanel";
 import { MicTiming, judgesTiming } from "./MicTiming";
 import { addToolForHelp, noteToolError, removeToolForHelp, updateToolForHelp } from "../help/context";
 import { useConfirm } from "../app/ConfirmDialog";
@@ -15,21 +17,12 @@ import type { TakeHost, TakeReference } from "./takes";
 import type { LooperHost } from "./looper";
 import { loadLatency } from "../services/latency";
 
-// Loaded only for tools whose manifest asks for them, as the frame starts (see startFeatures).
+// Loaded only for tools with the "record" permission, as the frame starts. The media and video panels
+// stay in this chunk: mounting them late let a tool drive its player before the panel was there.
 const loadRecordKit = () => import("./record-kit");
 type RecordKit = Awaited<ReturnType<typeof loadRecordKit>>;
-const loadMediaPanel = () => import("./MediaPanel");
-const loadVideoPanel = () => import("./VideoPanel");
-const MediaPanel = lazy(() => loadMediaPanel().then((module) => ({ default: module.MediaPanel })));
-const VideoPanel = lazy(() => loadVideoPanel().then((module) => ({ default: module.VideoPanel })));
 
 const c = classes(styles);
-
-/** Start loading the panels a tool's permissions can open, so they are ready before it offers one. */
-function startFeatures(permissions: readonly string[]) {
-  if (permissions.includes("media") || permissions.includes("audio")) void loadMediaPanel().catch(() => {});
-  if (permissions.includes("video") || permissions.includes("youtube")) void loadVideoPanel().catch(() => {});
-}
 
 interface ToolFrameProps {
   tool: Tool;
@@ -180,7 +173,6 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
       },
       stop: () => pushMedia({ action: "pause" }),
     };
-    startFeatures(tool.manifest.permissions);
     setTakeHost(null);
     setLooper(null);
     setLooperState(LOOPER_EMPTY);
@@ -327,7 +319,6 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
       data-testid="tool-frame"
       style={contentHeight ? ({ "--content-height": `${contentHeight}px` } as CSSProperties) : undefined}
     >
-      <Suspense fallback={null}>
       {mediaOffer && !failure && (
         <MediaPanel offer={mediaOffer.offer} mode={mediaOffer.mode} commands={mediaCommands}
           onState={(state) => { mediaState.current = state; setPlaying("media", state.playing); controller.current?.sendMediaState(state); }}
@@ -338,7 +329,6 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
           onState={(state) => { setPlaying("video", state.playing); controller.current?.sendVideoState(state); }}
           onClose={() => { setVideo(null); setPlaying("video", false); }} />
       )}
-      </Suspense>
       <div ref={container} className={c("tool-frame-host")} />
       {/* Under the tool, so the tip appearing (once the mic opens) never moves what's being clicked. */}
       {tool.manifest.permissions.includes("microphone") && !failure && <MicTiming controller={getController} timing={judgesTiming(tool.html)} listening={listening.microphone} />}
