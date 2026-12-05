@@ -89,7 +89,6 @@ _Last updated: 5 December 2026. The deploy lines below were last checked on 4 De
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Bryan / Mac, desktop app (task 1a, live lessons in Safari and Firefox): branch `claude/live-lessons-browsers`, worktree `.claude/worktrees/live-lessons-fix-5dcfd8`; `playwright.live.config.ts`, `tests/live/` only.
 
 - Bryan / Mac, Cursor (abort and start): when free AI says a request is already running, a small
   Abort and start button cancels that run and starts the one just asked for (worker slot, workshop,
@@ -113,15 +112,9 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
    or renew it before then, and keep OpenRouter auto top-up on.
 1. **Test live lessons** on the live site: two browsers signed in with two Google accounts at `/live`;
    check camera, microphone, the transcript opt-in and the recording notice. See [live-lessons.md](features/live-lessons.md).
-1a. **Live lessons in Safari and Firefox (parked 4 December, pick up later):** branch `claude/live-lessons-browsers`
-    (`c675f65`, worktree `.claude/worktrees/live-lessons-fix-5dcfd8`, on top of `main` `e0c6e12`; not merged). It adds
-    Firefox and WebKit projects to `playwright.live.config.ts` and three mixed-browser pairs (Chrome→Safari,
-    Safari→Firefox, Firefox→Chrome) to `tests/live/live-lesson.spec.ts`. **Every pair connected with video and audio
-    both ways**, so no Safari or Firefox bug has been found in the app. To finish: rerun `npm run test:e2e:live` with Java on
-    PATH (`npx playwright install firefox webkit` first). The two failures in the last run were test-side: the Firefox
-    full-screen test asked for a camera permission Firefox doesn't take, and WebKit slowed down from contexts left open;
-    both have fixes in `c675f65`, not yet rerun. Then merge. Real iPhone Safari and desktop Safari with real cameras are
-    still untested by a person.
+1a. **Live lessons on a real iPhone and in desktop Safari:** the automated suite now runs in Chromium, Firefox and
+    WebKit plus mixed pairs and passes (`fd67c83`), so what's left is a person: an iPhone or iPad call (camera, mic,
+    full screen fill) and desktop Safari with a real camera, ideally across two networks.
 2. **Turn on 30-day deletion** (Firestore TTL); the person runs this in Google Cloud Shell:
    `for g in liveLessons transcript signals; do gcloud firestore fields ttls update expiresAt --collection-group=$g --enable-ttl --async --project=practice-lab-dev-9d0aa3; done`
 3. **OpenRouter safeguards:** auto top-up on, a spending limit on the API key, and an
@@ -258,6 +251,18 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 - Payments, refunds and purchases on the live site happen only when the person clearly says so.
 
 ## Log
+
+### 5 December 2026 · Bryan / Mac, desktop app (task 1a: live lessons in Safari and Firefox)
+
+- **On `main` as `fd67c83`** (test-only: `playwright.live.config.ts`, `tests/live/live-lesson.spec.ts`), from
+  `claude/live-lessons-browsers` rebased on `main`. The live suite runs in Chromium, Firefox and WebKit, plus three
+  mixed pairs (Chromium→WebKit, WebKit→Firefox, Firefox→Chromium) checking video and music-mode audio both ways.
+  **No Safari or Firefox app bug found.** Test-side fixes: contexts closed after each test (WebKit slowed down from
+  leftover calls), Firefox's media permission is a preference and it has no phone emulation, and Firefox's full
+  screen resizes the window, so on-screen checks use the window's own size. 24 passed, 6 skipped, twice in a row.
+- `cf27eef` (on `claude/live-lessons-fix-5dcfd8`) is superseded: `8b8f139` on `main` has identical live-lesson code.
+- Not pushed, not deployed (nothing to deploy). Not checked: a real iPhone or desktop Safari with a real camera
+  (task 1a now covers that).
 
 ### 5 December 2026 · Bryan / Mac, T3 (easy plan from ideation)
 
