@@ -36,10 +36,11 @@ _Last updated: 5 December 2026. Firebase Hosting was last checked on 5 December.
   on one counter. Paid AI runs on `OPENROUTER_PAID_KEY`. ⚠️ the paid key "MusicLabPaidAutoTopUp" has a **$300 total**
   limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
-- **Git:** release code `641e2c0` was pushed to `main` on 5 December. The sandbox and Worker are on `4cd2d3f`.
-- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` reads **`641e2c0`**
-  (5 December, 21:49 UTC), with Workshop publishing and version layout, new practice tools, and the keyboard quiz mode.
-  Before it `4cd2d3f` (reuse and performance), `56fc47c` (Guides in the footer), and `8c31953`
+- **Git:** the artwork commits through `8702001` are on local `main`, on top of the pushed `641e2c0` release. This note is not pushed. The sandbox and Worker are on `4cd2d3f`.
+- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` reads **`8702001`**
+  (5 December, 21:53 UTC): practice pages no longer show the large illustration; cards and link previews still do.
+  Before it `641e2c0` (21:49 UTC), Workshop publishing and version layout, new practice tools, and the keyboard quiz mode.
+  Before that `4cd2d3f` (reuse and performance), `56fc47c` (Guides in the footer), and `8c31953`
   (5 December, 20:48 UTC), the two-minute timing drill entry and first-visit improvements. Before that `06538f1`
   (cleanup pass) and `4dade13` (tool pictures). `0f1526b` added the Send feedback fallback to file the GitHub
   issue even when the email does not send. Before it `65f3a8c`
@@ -254,6 +255,17 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 - Payments, refunds and purchases on the live site happen only when the person clearly says so.
 
 ## Log
+
+### 5 December 2026 · Bryan / Mac, T3 (deploy finished artwork)
+
+- Deployed `8702001` to Firebase Hosting from the clean pending-release checkout. `/deploy-meta.json` reads that
+  commit (21:53 UTC). Practice pages no longer include the large illustration; the Polyrhythm page's `og:image`
+  is still the jpg, and Accidental Practice and Echo a Phrase return 200. Hosting only. Not pushed.
+- The unit test for practice artwork passed before the deploy. The author of `44dc5e8` had already run typecheck,
+  815 unit tests, 126 Worker tests, and 14 browser tests.
+- Left unfinished, so not deployed: Abort and start (the button component and migration `0012` are untracked; the
+  Worker and page wiring is still in the stash), and the template-screenshot capture (an uncommitted script and
+  route edits, still in flight).
 
 ### 5 December 2026 · Bryan / Mac, Codex desktop (pending changes release)
 
@@ -579,7 +591,7 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
   previews still use the artwork. Verified the Polyrhythm card and immediately visible Play button in
   Chromium, and checked both share-image tags in the local build. The aligned practice header is included.
 - Typecheck, 815 unit tests, 126 Worker tests, and 14 public, mobile and exposure browser tests passed.
-  The account-dependent rating test was excluded in the isolated copy. Not pushed or deployed.
+  The account-dependent rating test was excluded in the isolated copy. Deployed later as `8702001`. Not pushed.
 
 ### 5 December 2026 · Bryan / Mac, desktop app (merge and deploy the cleanup pass)
 
