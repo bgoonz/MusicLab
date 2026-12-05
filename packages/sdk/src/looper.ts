@@ -2,7 +2,6 @@ import {
   LOOPER_EMPTY,
   LooperRequestSchema,
   type InputEvent,
-  type LooperLayer,
   type LooperRequest,
   type LooperSources,
   type LooperState,
