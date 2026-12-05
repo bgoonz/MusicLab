@@ -183,3 +183,10 @@ Largest elements: `staff-input` 8.5 KB, `score` 6.6, `lanes` 5.3, `tuner` 4.1, `
 `lab-*` elements lazily saves at most about 50 KB raw and risks a tool reading an element's properties before
 it upgrades; not worth it alone. The cheapest real saving for the sandbox is the zod conversion above (about
 68 KB raw from `src-*.js`). `lab-standalone.js` stays as it is.
+
+### Checks on the whole branch
+
+Typecheck; 780 unit tests; 126 Worker tests; full Playwright on ports 5403/5404: 232 passed, 3 skipped,
+4 failed. All four fail the same way alone and on the starting commit `2678b9f`, so they predate this branch:
+`public.spec.ts:28` (signed-out review button), `calendar.spec.ts:102` and `:172` (planner, tray drag), and
+`models.spec.ts:34` (model comparison select times out).
