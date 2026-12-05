@@ -7,7 +7,7 @@ export interface PcmSource {
 }
 
 /** A 16-bit PCM WAV file from rendered audio; samples outside -1…1 are clipped. */
-export function encodeWav(audio: PcmSource): Uint8Array {
+export function encodeWav(audio: PcmSource): Uint8Array<ArrayBuffer> {
   const channels = audio.numberOfChannels;
   const frames = audio.length;
   const dataBytes = frames * channels * 2;
