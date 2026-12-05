@@ -111,6 +111,12 @@ _Who is changing what right now. One line per session; remove yours when you've 
   helper and echo-a-phrase templates (`templates/keyboard-note-finder.html`, `templates/accidental-helper.html`,
   `templates/echo-phrase.html`, `practice-routes.ts`, `seo.ts`). Not touching `public/social` or the practice page.
 
+- Bryan / Mac, desktop app (reuse-next, branch `claude/reuse-next-52ea08`, own worktree): items from
+  [reuse-next.md](plans/reuse-next.md). Touching `sandbox/input.ts`, `sandbox/looper.ts`, `sandbox/takes.ts`,
+  `audio/AudioPracticePage.tsx`, `services/record-input.ts`, `live/useCall.ts`, `services/takes.ts`,
+  `services/lessons.ts`, `services/firestore.ts`, `app/rich-text.ts`, `help/Answer.tsx`, `admin/answer-blocks.ts`,
+  `app/public-feedback.ts`, `apps/worker/src/feedback.ts`, `packages/protocol`, and (last, not the workshop)
+  the hand-built Worker JSON calls in `services/`, `app/Credits.tsx`, `admin/AdminPage.tsx`, `live/useIceServers.ts`.
 ## Open tasks
 
 In rough order. Mark one as yours in **In flight** before starting it. The earlier list of work a session
