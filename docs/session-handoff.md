@@ -89,6 +89,7 @@ _Last updated: 5 December 2026. The deploy lines below were last checked on 4 De
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- Bryan / Mac, Codex desktop (adoption): verify the live silent-bar funnel and improve the path from public entry to first and repeat practice. Touching the public start page, gap-click template and exposure materials as needed. No spend, posts, push or deploy.
 
 - Bryan / Mac, Cursor (abort and start): when free AI says a request is already running, a small
   Abort and start button cancels that run and starts the one just asked for (worker slot, workshop,
