@@ -1,4 +1,4 @@
-import { appCheckHeaders } from "./app-check";
+import { workerFetch } from "./worker-request";
 
 /**
  * Completion codes (decision 8): a signed time report for a teacher—a student's reported time with
@@ -20,11 +20,7 @@ export interface VerifiedCode {
 async function post<T>(api: string, path: string, idToken: string | null, body: unknown): Promise<T | null> {
   if (!api || !idToken) return null;
   try {
-    const response = await fetch(`${api}${path}`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${idToken}`, "Content-Type": "application/json", ...(await appCheckHeaders()) },
-      body: JSON.stringify(body),
-    });
+    const response = await workerFetch(path, { api, idToken, body, appCheck: true });
     return response.ok ? ((await response.json()) as T) : null;
   } catch {
     return null;
