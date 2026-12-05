@@ -1,7 +1,7 @@
 /**
  * Makes the small card pictures the templates list shows: one 640 px WebP in apps/web/public/social/thumbs
- * for each painted jpg in apps/web/public/social. The jpgs (1200×630) stay as they are for search and link
- * previews and the practice page. Run it after adding or repainting a picture:
+ * for each jpg in apps/web/public/social. The jpgs (1200×630) stay as they are for search and link
+ * previews. Run it after adding or replacing a picture:
  *   npm run card-thumbs
  *
  * A thumbnail is redrawn only when it is missing or older than its jpg. practice-art.test.ts fails when a

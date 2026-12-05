@@ -41,16 +41,8 @@ const slugs = {
   "echo-phrase": "echo-a-phrase-by-ear",
 } as const;
 
-/** Pages with no painted picture of their own borrow another page's. */
-const borrowedArt: Partial<Record<string, string>> = {
-  "key-signature-writer": "music-theory-flashcards.jpg",
-  "tab-riff-trainer": "guitar-fretboard-notes.jpg",
-  "accidental-helper": "music-theory-flashcards.jpg",
-  "echo-phrase": "interval-ear-training.jpg",
-};
-
 export function practiceRoute(file: keyof typeof slugs) {
-  return { file, slug: slugs[file], socialImage: borrowedArt[file] };
+  return { file, slug: slugs[file] };
 }
 
 const routes = Object.entries(slugs);
@@ -58,12 +50,12 @@ export const practiceFile = (slug: string) => routes.find(([, value]) => value =
 const byFile = new Map<string, string>(routes);
 export const practiceSlug = (file: string) => byFile.get(file);
 
-/** A practice page's illustration under apps/web/public/social, painted for search and the templates list. */
-export const practiceImageFile = (page: { slug: string; socialImage?: string }) => page.socialImage ?? `${page.slug}.jpg`;
-export const practiceImageSrc = (page: { slug: string; socialImage?: string }) => `/social/${practiceImageFile(page)}`;
+/** A practice page's screenshot under apps/web/public/social, for sharing and the templates list. */
+export const practiceImageFile = (page: { slug: string }) => `${page.slug}.jpg`;
+export const practiceImageSrc = (page: { slug: string }) => `/social/${practiceImageFile(page)}`;
 
 /** The practice-page illustration for a template file, or null when the template has no public page. */
 export function templateImageSrc(file: string) {
   const slug = practiceSlug(file);
-  return slug ? practiceImageSrc({ slug, socialImage: borrowedArt[file] }) : null;
+  return slug ? practiceImageSrc({ slug }) : null;
 }

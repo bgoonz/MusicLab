@@ -4,9 +4,10 @@ import { cardImageSrc } from "./card-art";
 import { templateImageSrc } from "./practice-routes";
 import { PRACTICE_PAGES, practiceImageSrc } from "./seo";
 
-describe("practice page illustrations", () => {
+describe("practice page previews", () => {
   // The templates list finds a picture without loading the pages' copy (practice-routes.ts).
   it("gives the templates list the same artwork as the share preview", () => {
+    expect(new Set(PRACTICE_PAGES.map((page) => practiceImageSrc(page))).size).toBe(PRACTICE_PAGES.length);
     for (const page of PRACTICE_PAGES) {
       expect(templateImageSrc(page.file), page.slug).toBe(practiceImageSrc(page));
       expect(existsSync(`apps/web/public${practiceImageSrc(page)}`), page.slug).toBe(true);

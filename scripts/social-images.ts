@@ -6,9 +6,9 @@
  * - favicon.svg, favicon.ico (48 px), apple-touch-icon.png (180), icon-192.png, icon-512.png
  * - social/home.png (the fallback share image for terms, privacy and the app shell)
  *
- * Painted pictures are committed as jpg files and this script leaves them alone: social/home.jpg
- * for the home page, and one file each for About, Guides, Templates, Community and every practice
- * page. Those are the images search engines and link previews use.
+ * Public-page JPGs are committed separately. `template-images.ts` captures each practice tool for
+ * its card and share image. The illustrated JPGs for home, About, Guides, Templates, and Community
+ * use their own assets.
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

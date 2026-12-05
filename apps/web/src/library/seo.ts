@@ -36,8 +36,6 @@ export interface PracticePage {
   searchTitle?: string;
   /** Meta description, under 160 characters. */
   description: string;
-  /** Share-image filename in /social, when a page does not use {slug}.jpg. */
-  socialImage?: string;
   /** What it trains and why it helps. */
   trains: string;
   /** A short example session. */
