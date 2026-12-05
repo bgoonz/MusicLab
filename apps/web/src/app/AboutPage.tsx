@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { usePageMeta } from "./page-meta";
+import { shareImage, usePageMeta } from "./page-meta";
 import { ContactForm } from "./ContactForm";
 import { useServices } from "./services";
 import { useTheme } from "./theme";
@@ -18,7 +18,7 @@ const DESCRIPTION =
 
 /** A short public About page: what Practice Lab is, how data is handled, and a contact form. */
 export function AboutPage() {
-  usePageMeta(`About ${SITE_NAME}`, DESCRIPTION);
+  usePageMeta(`About ${SITE_NAME}`, DESCRIPTION, { image: shareImage(PAGE_ART.about) });
   const { progress } = useServices();
   const { theme } = useTheme();
   // The demo is a real tool, live: it shows what Practice Lab makes better than a video, and never goes stale.

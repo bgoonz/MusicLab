@@ -150,7 +150,7 @@ export function publicPages(options: { templatesDir: string; siteUrl?: string; a
         title: HOME_TITLE,
         description: HOME_DESCRIPTION,
         url: site ? `${site}/` : undefined,
-        image: site ? `${site}/social/home.png` : undefined,
+        image: site ? `${site}/social/home.jpg` : undefined,
         jsonLd: homeJsonLd(site),
       }));
       if (options.analyticsToken) {

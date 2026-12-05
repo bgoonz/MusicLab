@@ -1,4 +1,4 @@
-import { usePageMeta } from "../app/page-meta";
+import { shareImage, usePageMeta } from "../app/page-meta";
 import { RichText, Text } from "../app/RichText";
 import { LEGAL_INTRO, PRIVACY, TERMS, type LegalDocument } from "./messages";
 
@@ -6,7 +6,7 @@ export { LEGAL_UPDATED } from "./messages";
 
 /** A legal page drawn from its text in messages.ts. */
 function Legal({ doc }: { doc: LegalDocument }) {
-  usePageMeta(doc.meta.title, doc.meta.description);
+  usePageMeta(doc.meta.title, doc.meta.description, { image: shareImage("/social/home.png") });
   return (
     <main className="page narrow legal">
       <h1>{doc.title}</h1>

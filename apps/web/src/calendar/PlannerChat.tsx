@@ -10,6 +10,8 @@ import { applyPlannerAction, buildPlannerContext, describeAction } from "../serv
 import type { RoutineRecord } from "../services/routines";
 import { AiOptions } from "../app/AiOptions";
 import { AiUsage } from "../app/free-ai";
+import { RequestError } from "../app/RequestError";
+import { ServerError } from "../services/paid-limit";
 import { classes } from "../app/classes";
 import styles from "./PlannerChat.module.css";
 
@@ -40,7 +42,9 @@ export function PlannerChat({ today, week, onWeekChange, onDataChange, routines 
   const [text, setText] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [replaceable, setReplaceable] = useState(false);
   const abort = useRef<AbortController | null>(null);
+  const lastHistory = useRef<PlannerChatMessage[] | null>(null);
   const list = useRef<HTMLOListElement>(null);
   const chat = week?.chat ?? [];
 
@@ -56,18 +60,19 @@ export function PlannerChat({ today, week, onWeekChange, onDataChange, routines 
     return saved;
   }
 
-  async function send(message = text) {
-    const question = message.trim();
-    if (!question || !week || busy) return;
+  async function ask(history: PlannerChatMessage[], replace = false) {
+    if (!week) return;
     const generator = ai.assistGenerator();
     if (!generator) return ai.askForAi();
     const model = settings.plannerModel ?? DEFAULT_PLANNER_MODEL;
-    if (!ModelIdSchema.safeParse(model).success) return setError(`"${model}" isn't a valid OpenRouter model id. Change the planner model in Settings.`);
-    setText("");
+    if (!ModelIdSchema.safeParse(model).success) {
+      setReplaceable(false);
+      setError(`"${model}" isn't a valid OpenRouter model id. Change the planner model in Settings.`);
+      return;
+    }
+    lastHistory.current = history;
     setError("");
-    const asked: PlannerChatMessage = { role: "user", text: question.slice(0, 4000), at: Date.now() };
-    const history = [...chat, asked];
-    await saveChat(() => history);
+    setReplaceable(false);
     setBusy("Reading your practice…");
     const controller = new AbortController();
     abort.current = controller;
@@ -91,6 +96,7 @@ export function PlannerChat({ today, week, onWeekChange, onDataChange, routines 
         { messages: history.slice(-20).map((m) => ({ role: m.role, text: m.text })), context, model, effort: settings.effort ?? DEFAULT_PLANNER_EFFORT },
         (event) => { if (event.type === "status") setBusy(event.message); },
         controller.signal,
+        replace ? { replace: true } : undefined,
       );
       await saveChat((current) => [...current, {
         role: "assistant",
@@ -99,12 +105,29 @@ export function PlannerChat({ today, week, onWeekChange, onDataChange, routines 
         ...(plan.actions.length ? { actions: plan.actions.map((action) => ({ action, status: "proposed" as const })) } : {}),
       }]);
     } catch (e) {
+      setReplaceable(!controller.signal.aborted && e instanceof ServerError && e.replaceable);
       setError(controller.signal.aborted ? "Cancelled." : (e as Error).message);
     } finally {
       setBusy(null);
       abort.current = null;
       if (generator.kind === "free") ai.refreshFree();
     }
+  }
+
+  async function send(message = text) {
+    const question = message.trim();
+    if (!question || !week || busy) return;
+    const generator = ai.assistGenerator();
+    if (!generator) return ai.askForAi();
+    const model = settings.plannerModel ?? DEFAULT_PLANNER_MODEL;
+    if (!ModelIdSchema.safeParse(model).success) return setError(`"${model}" isn't a valid OpenRouter model id. Change the planner model in Settings.`);
+    setText("");
+    setError("");
+    setReplaceable(false);
+    const asked: PlannerChatMessage = { role: "user", text: question.slice(0, 4000), at: Date.now() };
+    const history = [...chat, asked];
+    await saveChat(() => history);
+    await ask(history);
   }
 
   /** Accept or skip one proposal (or every open one in a message). */
@@ -183,7 +206,11 @@ export function PlannerChat({ today, week, onWeekChange, onDataChange, routines 
         ))}
         {busy && <li className={c("busy small")}><span className={c("spinner")} aria-hidden="true" /> {busy}</li>}
       </ol>
-      {error && <p className={c("error small")} role="alert">{error}</p>}
+      {error && (
+        <p className={c("error small")} role="alert">
+          <RequestError message={error} replaceable={replaceable} onReplace={() => { const history = lastHistory.current; if (history) void ask(history, true); }} />
+        </p>
+      )}
       <AiUsage kind="assist" />
       {ai.ready && ai.assistSource === "none" ? null : (
         <>

@@ -31,5 +31,19 @@ describe("free runs are counted once", () => {
     const result = await store.begin({ id: "big", uid: "u", kind: "build", period: "p", capMicro: 500_000, reserveMicro: 1_000_000, limits, now: 1 });
     expect(result).toEqual({ ok: false, reason: "budget" });
     expect(await store.budget("p")).toEqual({ spentMicro: 0, reservedMicro: 0 });
+    expect(await store.owns("u", "big")).toBe(false);
+  });
+
+  it("a newer run keeps the slot when the one it replaced finishes", async () => {
+    const store = new FreeStore(d1());
+    expect(await begin(store, "r1", 1)).toEqual({ ok: true });
+    expect(await begin(store, "r2", 2)).toEqual({ ok: false, reason: "busy" });
+    expect(await store.begin({ id: "r2", uid: "u", kind: "build", period: "p", capMicro: 10_000_000, reserveMicro: 1_000_000, limits, now: 2, replace: true })).toEqual({ ok: true });
+    expect(await store.owns("u", "r2")).toBe(true);
+    await store.finish({ id: "r1", uid: "u", kind: "build", period: "p", reserveMicro: 1_000_000, costMicro: 200_000, ok: false, error: "Cancelled", now: 3 });
+    expect(await store.owns("u", "r2")).toBe(true);
+    expect(await begin(store, "r3", 4)).toEqual({ ok: false, reason: "busy" });
+    expect((await store.usage("u")).builds).toBe(0);
+    expect((await store.usage("u")).failures).toBe(1);
   });
 });

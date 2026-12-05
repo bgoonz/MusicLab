@@ -115,6 +115,8 @@ button.danger { color: var(--bad); }
 button.danger:hover { border-color: var(--bad); }
 .small { font-size: 13px; }
 .error { color: var(--bad); }
+.request-error { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.request-error .small-button { color: var(--ink); }
 .page { max-width: 1240px; margin: 0 auto; padding: 40px var(--gutter) 56px; display: flex; flex-direction: column; gap: 20px; }
 .page.narrow { max-width: 640px; padding-top: 64px; }
 .page h1 { font-size: clamp(34px, 4vw, 48px); }

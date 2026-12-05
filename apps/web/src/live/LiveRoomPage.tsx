@@ -443,7 +443,7 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
                 The transcript here is deleted after {LIVE_KEEP_DAYS} days. <strong>Save it to Lessons</strong> to keep it, with notes and a practice plan you can turn into a routine.
               </p>
             )}
-            <CleanupStatus state={cleanup.state} />
+            <CleanupStatus state={cleanup.state} onReplace={cleanup.replaceRunning} />
             {saveError && <p className={c("error")} role="alert">{saveError}</p>}
             {text.length >= LESSON_LIMITS.transcript && <p className={c("muted small")}>The transcript is longer than one lesson holds; the start is kept.</p>}
           </section>

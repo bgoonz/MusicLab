@@ -90,15 +90,19 @@ export class FreeStore {
     return spentMicro + reservedMicro < capMicro;
   }
 
-  /** Take the user's slot and reserve budget for one run, or say why not. */
-  async begin(run: { id: string; uid: string; kind: RunKind; period: string; capMicro: number; reserveMicro: number; limits: Limits; now: number }): Promise<BeginResult> {
+  /**
+   * Take the user's slot and reserve budget for one run, or say why not.
+   * With `replace`, take the slot even when another of this user's runs still holds it. That run
+   * keeps its row until it finishes; it no longer owns the slot, so its finish won't clear the new one.
+   */
+  async begin(run: { id: string; uid: string; kind: RunKind; period: string; capMicro: number; reserveMicro: number; limits: Limits; now: number; replace?: boolean }): Promise<BeginResult> {
     await this.reclaimStale(run.now);
     await this.db.prepare("INSERT OR IGNORE INTO free_users (uid, created_at) VALUES (?, ?)").bind(run.uid, run.now).run();
     const allowed = { build: "builds < ?", repair: "repairs < builds * ?", assist: "assists < ?" }[run.kind];
     const limit = { build: run.limits.builds, repair: run.limits.repairsPerBuild, assist: run.limits.assists }[run.kind];
     const took = await this.db
-      .prepare(`UPDATE free_users SET busy_until = ? WHERE uid = ? AND busy_until < ? AND failures < ? AND ${allowed}`)
-      .bind(run.now + RUN_TIMEOUT_MS, run.uid, run.now, run.limits.failures, limit)
+      .prepare(`UPDATE free_users SET busy_until = ?, busy_run = ? WHERE uid = ? AND (? = 1 OR busy_until < ?) AND failures < ? AND ${allowed}`)
+      .bind(run.now + RUN_TIMEOUT_MS, run.id, run.uid, run.replace ? 1 : 0, run.now, run.limits.failures, limit)
       .run();
     if (took.meta.changes !== 1) {
       const row = (await this.db.prepare("SELECT builds, repairs, assists, failures FROM free_users WHERE uid = ?").bind(run.uid).first<UserUsage>())!;
@@ -126,10 +130,17 @@ export class FreeStore {
         .bind(run.reserveMicro, run.period, run.id),
     ]);
     if (made?.meta.changes !== 1) {
-      await this.db.prepare("UPDATE free_users SET busy_until = 0 WHERE uid = ?").bind(run.uid).run();
+      // Only drop the slot if this run still holds it. A newer request may have taken it already.
+      await this.db.prepare("UPDATE free_users SET busy_until = 0, busy_run = NULL WHERE uid = ? AND busy_run = ?").bind(run.uid, run.id).run();
       return { ok: false, reason: "budget" };
     }
     return { ok: true };
+  }
+
+  /** Whether this run still holds the user's slot. A newer request can take it. */
+  async owns(uid: string, runId: string): Promise<boolean> {
+    const row = await this.db.prepare("SELECT busy_run AS busyRun FROM free_users WHERE uid = ?").bind(uid).first<{ busyRun: string | null }>();
+    return row?.busyRun === runId;
   }
 
   /** Settle a run: charge what it cost, free the reservation and the user's slot, and count it if it worked. */
@@ -147,8 +158,14 @@ export class FreeStore {
         .prepare(`UPDATE free_budget SET reserved_micro = MAX(0, reserved_micro - ?), spent_micro = spent_micro + ? WHERE period = ? AND ${claimedHere}`)
         .bind(run.reserveMicro, run.costMicro, run.period, run.id, token),
       this.db
-        .prepare(`UPDATE free_users SET busy_until = CASE WHEN ? THEN 0 ELSE busy_until END, ${counter} = ${counter} + ?, failures = failures + ? WHERE uid = ? AND ${claimedHere}`)
-        .bind(run.releaseUser === false ? 0 : 1, run.ok ? 1 : 0, run.ok ? 0 : 1, run.uid, run.id, token),
+        .prepare(
+          `UPDATE free_users SET
+             busy_until = CASE WHEN ? = 0 THEN busy_until WHEN busy_run IS NULL OR busy_run = ? THEN 0 ELSE busy_until END,
+             busy_run = CASE WHEN ? = 0 THEN busy_run WHEN busy_run = ? THEN NULL ELSE busy_run END,
+             ${counter} = ${counter} + ?, failures = failures + ?
+           WHERE uid = ? AND ${claimedHere}`,
+        )
+        .bind(run.releaseUser === false ? 0 : 1, run.id, run.releaseUser === false ? 0 : 1, run.id, run.ok ? 1 : 0, run.ok ? 0 : 1, run.uid, run.id, token),
     ]);
   }
 

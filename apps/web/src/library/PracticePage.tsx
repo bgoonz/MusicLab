@@ -12,8 +12,8 @@ import type { SandboxEvent } from "../sandbox/controller";
 import { ToolIntro } from "../tool/ToolIntro";
 import { PermissionBadges } from "../tool/PermissionBadges";
 import { useCountOpened } from "../tool/useCountOpened";
-import { usePageMeta } from "../app/page-meta";
-import { SKILL_NAMES, pageBySlug, practicePageTitle, relatedPages } from "./seo";
+import { shareImage, usePageMeta } from "../app/page-meta";
+import { SKILL_NAMES, pageBySlug, practiceImageSrc, practicePageTitle, relatedPages } from "./seo";
 import { TEMPLATES } from "./templates";
 import { useTemplateTool } from "./useTemplate";
 import { classes } from "../app/classes";
@@ -41,7 +41,7 @@ export function PracticePage() {
   const tool = useTemplateTool(page && manifest ? page.file : null);
   const { progress, analytics, user } = useServices();
   const { theme } = useTheme();
-  usePageMeta(page ? practicePageTitle(page) : "Not found | Practice Lab", page?.description ?? "", { index: Boolean(page) });
+  usePageMeta(page ? practicePageTitle(page) : "Not found | Practice Lab", page?.description ?? "", { index: Boolean(page), ...(page ? { image: shareImage(practiceImageSrc(page)) } : {}) });
   useCountOpened(Boolean(tool), analytics);
   useEffect(() => {
     if (page && manifest) rememberOpened(user.id, `/practice/${page.slug}`, manifest.title);

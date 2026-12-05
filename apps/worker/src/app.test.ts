@@ -27,13 +27,13 @@ const fix = (base: unknown) => ({ mode: "repair", base, errors: ["Oops"] });
 const LESSON_REPLY = "```json\n" + JSON.stringify({ title: "Ear training", summary: "We worked on fifths.", topics: ["intervals"], notes: "## Fifths", plan: [] }) + "\n```";
 const PLAN_REPLY = '```json\n{"reply":"Rest tomorrow.","actions":[]}\n```';
 
-function setup(options: { config?: Partial<FreeConfig>; reply?: string | ((request: CompletionRequest) => string); cost?: number; now?: Date; ledger?: CreditLedger; payments?: PaymentRecords; stripe?: { secretKey: string; webhookSecret: string; fetch?: typeof fetch }; codeSecret?: string; staff?: string[]; turn?: { keyId: string; apiToken: string; fetch?: typeof fetch; lessonRooms?: ReadLessonRoom }; paidChat?: ChatModel } = {}) {
+function setup(options: { config?: Partial<FreeConfig>; reply?: string | ((request: CompletionRequest) => string); cost?: number; now?: Date; ledger?: CreditLedger; payments?: PaymentRecords; stripe?: { secretKey: string; webhookSecret: string; fetch?: typeof fetch }; codeSecret?: string; staff?: string[]; turn?: { keyId: string; apiToken: string; fetch?: typeof fetch; lessonRooms?: ReadLessonRoom }; paidChat?: ChatModel; chat?: ChatModel } = {}) {
   const config: FreeConfig = {
     ...readConfig({ FIREBASE_PROJECT_ID: "p", APP_ORIGINS: APP, LAUNCH_ENDS: "2026-12-31" }),
     ...options.config,
   };
   const calls: CompletionRequest[] = [];
-  const chat: ChatModel = {
+  const chat: ChatModel = options.chat ?? {
     complete: async (request) => {
       calls.push(request);
       const text = typeof options.reply === "function" ? options.reply(request) : options.reply ?? TOOL_REPLY;
@@ -59,19 +59,20 @@ function setup(options: { config?: Partial<FreeConfig>; reply?: string | ((reque
     ...(options.paidChat ? { paidChat: options.paidChat } : {}),
     now: () => clock,
   });
-  const request = (path: string, init: { user?: string; body?: unknown; origin?: string } = {}) =>
+  const request = (path: string, init: { user?: string; body?: unknown; origin?: string; replace?: boolean } = {}) =>
     app.request(path, {
       method: init.body ? "POST" : "GET",
       headers: {
         Origin: init.origin ?? APP,
         ...(init.user ? { Authorization: `Bearer good-${init.user}` } : {}),
         ...(init.body ? { "Content-Type": "application/json" } : {}),
+        ...(init.replace ? { "X-Replace-Running": "1" } : {}),
       },
       body: init.body ? JSON.stringify(init.body) : undefined,
     });
   const status = async (user: string) => (await (await request("/free/status", { user })).json()) as FreeStatus;
-  const build = async (user: string, body: unknown = { mode: "create", prompt: "a drone", model: "openai/gpt-6.2-sol", effort: "high" }) => {
-    const response = await request("/free/generate", { user, body });
+  const build = async (user: string, body: unknown = { mode: "create", prompt: "a drone", model: "openai/gpt-6.2-sol", effort: "high" }, replace = false) => {
+    const response = await request("/free/generate", { user, body, replace });
     if (!response.headers.get("content-type")?.includes("ndjson")) return { status: response.status, json: (await response.json()) as { error: string; code: string } };
     const events = (await response.text()).trim().split("\n").map((line) => JSON.parse(line) as GenerateEvent);
     return { status: response.status, events };
@@ -249,7 +250,43 @@ describe("free builds", () => {
     const t = setup();
     const store = t.store;
     await store.begin({ id: "r1", uid: "ann", kind: "build", period: "launch", capMicro: 50_000_000, reserveMicro: 500_000, limits: { builds: 12, repairsPerBuild: 2, assists: 10, failures: 6 }, now: Date.parse("2026-12-05T12:00:00Z") });
-    expect((await t.build("ann")).json).toMatchObject({ code: "busy" });
+    expect((await t.build("ann")).json).toMatchObject({ code: "busy", replaceable: true });
+  });
+
+  it("starts this build in place of the one already running when asked", async () => {
+    const t = setup();
+    await t.store.begin({ id: "r1", uid: "ann", kind: "build", period: "launch", capMicro: 50_000_000, reserveMicro: 500_000, limits: { builds: 12, repairsPerBuild: 2, assists: 10, failures: 6 }, now: Date.parse("2026-12-05T12:00:00Z") });
+    const replaced = await t.build("ann", { mode: "create", prompt: "a drone", model: "openai/gpt-6.2-sol", effort: "high" }, true);
+    expect(replaced.events?.at(-1)).toMatchObject({ type: "tool" });
+    expect(await t.status("ann")).toMatchObject({ used: 1 });
+  });
+
+  it("stops the free run that's streaming and starts the new one", async () => {
+    let calls = 0;
+    const chat: ChatModel = {
+      async complete(request) {
+        calls += 1;
+        if (calls === 1) {
+          return new Promise((_resolve, reject) => {
+            const fail = () => reject(new Error("aborted"));
+            if (request.signal?.aborted) fail();
+            else request.signal?.addEventListener("abort", fail, { once: true });
+          });
+        }
+        return { text: TOOL_REPLY, finishReason: "stop", usage: { model: request.model, promptTokens: 10, completionTokens: 20, cachedTokens: 0, cost: 0.1 } };
+      },
+    };
+    const t = setup({ chat });
+    let firstSettled = false;
+    const first = t.build("ann").finally(() => { firstSettled = true; });
+    for (let i = 0; i < 50 && calls === 0; i++) await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(calls).toBe(1);
+    expect(firstSettled).toBe(false);
+    const second = await t.build("ann", { mode: "create", prompt: "a drone", model: "openai/gpt-6.2-sol", effort: "high" }, true);
+    expect(second.events?.at(-1)).toMatchObject({ type: "tool" });
+    const stopped = await first;
+    expect(stopped.events).toEqual(expect.arrayContaining([expect.objectContaining({ type: "error", message: "Stopped because a newer request started." })]));
+    expect(await t.store.usage("ann")).toMatchObject({ builds: 1, failures: 1 });
   });
 
   it("releases a run that never finished after the timeout, charging its reservation", async () => {

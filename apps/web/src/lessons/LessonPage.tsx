@@ -218,7 +218,7 @@ function LessonDetail({ lessonId }: { lessonId: string }) {
           )}
         </div>
       </div>
-      <CleanupStatus state={cleanup.state} />
+      <CleanupStatus state={cleanup.state} onReplace={cleanup.replaceRunning} />
       {lesson.transcript && !draft && !aiOff && <AiUsage kind="assist" />}
       {error && <p className={c("error")} role="alert">{error}</p>}
 

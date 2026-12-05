@@ -2,7 +2,7 @@ import { CATEGORIES } from "@practice-lab/protocol";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { useServices } from "../app/services";
-import { usePageMeta } from "../app/page-meta";
+import { shareImage, usePageMeta } from "../app/page-meta";
 import { Icon } from "../app/icons";
 import { timeAgo } from "../library/files";
 import { INSTRUMENTS, LEVELS, RATING_MAX, communityKey, formatRating, rankScore, type PublishedTool, type RatingSummary } from "../services/community";
@@ -48,7 +48,7 @@ export function CommunityPage() {
   const setSearch = (value: string) => setParam("q", value);
   const setCategory = (value: string) => setParam("category", value);
   const setSort = (value: Sort) => setParam("sort", value === "new" ? "" : value);
-  usePageMeta("Community tools | Practice Lab", "Practice tools other musicians built and shared, rated out of 10.");
+  usePageMeta("Community tools | Practice Lab", "Practice tools other musicians built and shared, rated out of 10.", { image: shareImage(PAGE_ART.community) });
 
   useEffect(() => {
     let live = true;

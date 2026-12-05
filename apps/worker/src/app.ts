@@ -133,6 +133,12 @@ function isSpendingLimit(error: unknown) {
 
 const APP_CHECK_FAILED = "This request couldn't be confirmed as coming from the Practice Lab app. Reload the page and try again.";
 
+/** How often a free run checks that it still holds the user's slot. A newer request can take it. */
+const SLOT_CHECK_MS = 1_000;
+
+/** Sent to the request that lost its slot because a newer one started. */
+const REPLACED_MESSAGE = "Stopped because a newer request started.";
+
 /** Credit to take back when `refundedCents` of a `paidCents` payment has been refunded. */
 export function refundCredit(creditMicro: number, paidCents: number, refundedCents: number) {
   if (paidCents <= 0) return 0;
@@ -581,7 +587,8 @@ export function createFreeApp(deps: FreeAppDeps) {
     }
     let reserveMicro = toMicro(visitor || kind === "assist" ? config.assistReserveUsd : config.reserveUsd);
     const id = newId();
-    const begin = () => store.begin({ id, uid, kind, period, capMicro, reserveMicro, limits, now: at.getTime() });
+    const wantsReplace = c.req.header("X-Replace-Running") === "1";
+    const begin = (replace = false) => store.begin({ id, uid, kind, period, capMicro, reserveMicro, limits, now: at.getTime(), replace });
     let begun = await begin();
     if (visitor && !begun.ok && (begun.reason === "used_up" || begun.reason === "failing")) {
       return c.json({ error: "This network’s visitor trial has been used. Sign in for more free builds.", code: "signed_out" }, 401);
@@ -595,9 +602,16 @@ export function createFreeApp(deps: FreeAppDeps) {
     }
     // Choosing free AI never falls through onto paid credits. Omitting payWith keeps the old order.
     if (!begun.ok && begun.reason === "used_up" && chosen?.payWith !== "free" && billingFor(uid) && deps.ledger) return paidRun(c, work, failure, chosen);
+    // The person asked to stop the run that's going and start this one. The slot is taken here;
+    // the run that had it notices and stops.
+    if (!begun.ok && begun.reason === "busy" && wantsReplace) begun = await begin(true);
     if (!begun.ok) {
       const refusal = REFUSALS[begun.reason];
-      return c.json({ error: refusal.message({ kind: asked, limit: config.limits.assists, model: config.assists.model.replace(/^.*\//, ""), resetsAt }), code: begun.reason }, refusal.status);
+      return c.json({
+        error: refusal.message({ kind: asked, limit: config.limits.assists, model: config.assists.model.replace(/^.*\//, ""), resetsAt }),
+        code: begun.reason,
+        ...(begun.reason === "busy" ? { replaceable: true } : {}),
+      }, refusal.status);
     }
 
     // The model comes from here, never from the request: a build uses the tier of the build it is
@@ -606,7 +620,7 @@ export function createFreeApp(deps: FreeAppDeps) {
     const { builds } = await store.usage(uid);
     const tier = visitor || kind === "assist" ? config.assists : kind === "repair" ? repairTier! : tierFor(config.tiers, builds);
     return respond(c, tier, work, failure, reserveMicro, (outcome, costMicro) =>
-      store.finish({ id, uid, kind, period, reserveMicro, costMicro, ...outcome, model: tier.model, now: now().getTime() }));
+      store.finish({ id, uid, kind, period, reserveMicro, costMicro, ...outcome, model: tier.model, now: now().getTime() }), undefined, deps.chat, false, { uid, runId: id });
   }
 
   /**
@@ -660,6 +674,8 @@ export function createFreeApp(deps: FreeAppDeps) {
     limits?: { stopAtUsd: number; maxTokens: number },
     upstreamChat: ChatModel = deps.chat,
     paid = false,
+    /** Set for a free run, so a newer request can take the slot and this one stops. */
+    slot?: { uid: string; runId: string },
   ) {
     c.header("X-Free-Model", tier.model);
     const { model: chat, totals } = metered(upstreamChat, limits);
@@ -667,18 +683,58 @@ export function createFreeApp(deps: FreeAppDeps) {
     c.header("Cache-Control", "no-store");
     return stream(c, async (out) => {
       const controller = new AbortController();
+      const watchAbort = new AbortController();
       out.onAbort(() => controller.abort());
       const send = (event: E) => out.write(`${JSON.stringify(event)}\n`);
       let outcome: { ok: boolean; title?: string; error?: string; outputHash?: string } = { ok: false, error: "Cancelled" };
+      let replaced = false;
+      const lostSlot = async () => {
+        if (!slot || replaced || watchAbort.signal.aborted) return replaced;
+        let mine = true;
+        try {
+          mine = await store.owns(slot.uid, slot.runId);
+        } catch {
+          mine = true;
+        }
+        if (mine || watchAbort.signal.aborted) return false;
+        replaced = true;
+        controller.abort();
+        return true;
+      };
+      const watch = slot
+        ? (async () => {
+            while (!watchAbort.signal.aborted && !controller.signal.aborted) {
+              if (await lostSlot()) return;
+              await new Promise<void>((resolve) => {
+                const timer = setTimeout(resolve, SLOT_CHECK_MS);
+                watchAbort.signal.addEventListener("abort", () => { clearTimeout(timer); resolve(); }, { once: true });
+              });
+            }
+          })()
+        : null;
+      const tellReplaced = async () => {
+        outcome = { ok: false, error: REPLACED_MESSAGE };
+        try {
+          await send({ type: "error", message: REPLACED_MESSAGE } as unknown as E);
+        } catch {
+          // The client already closed the stream.
+        }
+      };
       try {
         const { title, outputHash } = await work(tier, chat, controller.signal, send);
-        outcome = { ok: true, title, outputHash };
+        if (await lostSlot()) await tellReplaced();
+        else outcome = { ok: true, title, outputHash };
       } catch (error) {
-        const limited = paid && isSpendingLimit(error);
-        const message = limited ? PAID_LIMIT : failureMessage(error, failure);
-        outcome = { ok: false, error: message };
-        if (!controller.signal.aborted) await send({ type: "error", message, ...(limited ? { code: "paid_limit" } : {}) } as unknown as E);
+        if (replaced || await lostSlot()) await tellReplaced();
+        else {
+          const limited = paid && isSpendingLimit(error);
+          const message = limited ? PAID_LIMIT : failureMessage(error, failure);
+          outcome = { ok: false, error: message };
+          if (!controller.signal.aborted) await send({ type: "error", message, ...(limited ? { code: "paid_limit" } : {}) } as unknown as E);
+        }
       } finally {
+        watchAbort.abort();
+        await watch?.catch(() => {});
         // Charge what OpenRouter reported; if a call's cost is unknown, charge the whole reservation.
         const costMicro = totals.unknown ? Math.max(reserveMicro, toMicro(totals.costUsd)) : toMicro(totals.costUsd);
         const settled = settle(outcome, costMicro);

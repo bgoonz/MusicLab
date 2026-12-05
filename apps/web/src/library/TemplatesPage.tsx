@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { usePageMeta } from "../app/page-meta";
+import { shareImage, usePageMeta } from "../app/page-meta";
 import { useServices } from "../app/services";
 import { useUserSettings } from "../app/settings";
 import { lastOpened } from "../services/recent";
@@ -38,7 +38,7 @@ export function searchTemplates(query: string) {
 
 /** Every template, grouped by category, with a search. The Library shows only a few. */
 export function TemplatesPage() {
-  usePageMeta(TEMPLATES_TITLE, TEMPLATES_DESCRIPTION);
+  usePageMeta(TEMPLATES_TITLE, TEMPLATES_DESCRIPTION, { image: shareImage(PAGE_ART.templates) });
   const { user } = useServices();
   const { settings } = useUserSettings();
   const [params, setParams] = useSearchParams();

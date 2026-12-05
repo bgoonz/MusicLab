@@ -1,5 +1,5 @@
 import { Link, useParams } from "react-router";
-import { usePageMeta } from "../app/page-meta";
+import { shareImage, usePageMeta } from "../app/page-meta";
 import { classes } from "../app/classes";
 import { Icon } from "../app/icons";
 import { GoodToKnow, HowItFits } from "../app/StartPage";
@@ -37,6 +37,7 @@ export function GuidesPage() {
   usePageMeta(
     `${T.eyebrow} · ${SITE_NAME}`,
     T.metaDescription,
+    { image: shareImage(PAGE_ART.guides) },
   );
   return (
     <main className={c("page guides")}>
@@ -92,7 +93,7 @@ export function GuidesPage() {
 export function GuidePage() {
   const { slug = "" } = useParams();
   const guide = guideBySlug(slug);
-  usePageMeta(guide ? `${guide.title} · ${SITE_NAME}` : T.notFound.metaTitle, guide?.summary ?? "", { index: Boolean(guide) });
+  usePageMeta(guide ? `${guide.title} · ${SITE_NAME}` : T.notFound.metaTitle, guide?.summary ?? "", { index: Boolean(guide), ...(guide ? { image: shareImage(guideArt(guide.slug)) } : {}) });
   if (!guide) {
     return (
       <main className={c("page narrow")}>

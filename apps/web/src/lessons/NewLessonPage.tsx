@@ -127,7 +127,7 @@ export function NewLessonPage() {
             <button type="button" className={c(aiOff ? "primary" : "")} data-testid="lesson-save-raw" disabled={!canSave} onClick={() => void save(false)}>{aiOff ? "Save lesson" : "Save without AI"}</button>
           </>
         )}
-        <CleanupStatus state={cleanup.state} />
+        <CleanupStatus state={cleanup.state} onReplace={cleanup.replaceRunning} />
       </div>
       {saveError && <p className={c("error")} role="alert">{saveError}</p>}
       <AiUsage kind="assist" />

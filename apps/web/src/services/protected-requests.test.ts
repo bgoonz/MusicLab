@@ -60,6 +60,10 @@ describe("requests the Worker checks with App Check", () => {
     reply = stream({ type: "plan", plan: {} });
     await generator.plan({ messages: [] } as never, () => {}, signal);
     expectAppCheck("/free/plan");
+    fetchMock.mockClear();
+    reply = stream({ type: "tool", tool, summary: "" });
+    await generator.generate({ prompt: "x", mode: "create" } as never, () => {}, signal, { replace: true });
+    expect(sentTo("/free/generate").headers).toMatchObject({ "X-Replace-Running": "1", Authorization: "Bearer id-token" });
   });
 
   it("checkout and refunds", async () => {

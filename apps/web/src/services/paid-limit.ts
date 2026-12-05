@@ -8,7 +8,7 @@ const EVENT = "practice-lab:paid-limit";
 
 /** An error from the Worker that keeps its machine-readable code. */
 export class ServerError extends Error {
-  constructor(message: string, readonly code?: string) {
+  constructor(message: string, readonly code?: string, readonly replaceable = false) {
     super(message);
   }
 }
@@ -24,7 +24,7 @@ export function onPaidLimit(listener: (message: string) => void) {
 }
 
 /** Throw the Worker's error, telling the app first when it's a paid spending limit. */
-export function serverError(message: string, code?: string): ServerError {
+export function serverError(message: string, code?: string, replaceable = false): ServerError {
   if (code === PAID_LIMIT_CODE) notifyPaidLimit(message);
-  return new ServerError(message, code);
+  return new ServerError(message, code, replaceable);
 }

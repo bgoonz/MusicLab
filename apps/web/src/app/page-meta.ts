@@ -4,6 +4,11 @@ import { HOME_DESCRIPTION, HOME_TITLE, SITE_NAME } from "../library/site-meta";
 
 const canonicalOrigin = import.meta.env.VITE_SITE_URL?.replace(/\/$/, "");
 
+/** An absolute share-image URL when the site address is known, otherwise the path. */
+export function shareImage(path: string) {
+  return canonicalOrigin ? `${canonicalOrigin}${path}` : path;
+}
+
 export function canonicalPageUrl(pathname: string, pageOrigin: string, siteUrl = canonicalOrigin) {
   const origin = siteUrl ? new URL(siteUrl).origin : pageOrigin;
   return origin + (pathname.replace(/\/+$/, "") || "/");
@@ -89,12 +94,19 @@ const IMAGE_TAGS = [
  * a function that puts the previous ones back. Pictures of another size drop the 1200 × 630 size tags.
  */
 function applyPageImage(image: string) {
-  const sizes = ['meta[property="og:image:width"]', 'meta[property="og:image:height"]'].map((selector) => document.head.querySelector(selector));
+  const community = /\/community-image\//.test(image);
+  const sizeSelectors = ['meta[property="og:image:width"]', 'meta[property="og:image:height"]'] as const;
+  const sizeBefore = sizeSelectors.map((selector) => document.head.querySelector(selector)?.getAttribute("content") ?? null);
   const before = IMAGE_TAGS.map(([selector]) => document.head.querySelector(selector)?.getAttribute("content") ?? null);
   const card = document.head.querySelector('meta[name="twitter:card"]')?.getAttribute("content") ?? null;
   for (const [selector, create] of IMAGE_TAGS) setHead(selector, create, "content", image);
   setHead('meta[name="twitter:card"]', meta("name", "twitter:card"), "content", "summary_large_image");
-  for (const tag of sizes) tag?.remove();
+  if (community) {
+    for (const selector of sizeSelectors) document.head.querySelector(selector)?.remove();
+  } else {
+    setHead(sizeSelectors[0], meta("property", "og:image:width"), "content", "1200");
+    setHead(sizeSelectors[1], meta("property", "og:image:height"), "content", "630");
+  }
   return () => {
     IMAGE_TAGS.forEach(([selector], i) => {
       const value = before[i];
@@ -102,6 +114,10 @@ function applyPageImage(image: string) {
       else document.head.querySelector(selector)?.remove();
     });
     if (card) document.head.querySelector('meta[name="twitter:card"]')?.setAttribute("content", card);
-    for (const tag of sizes) if (tag) document.head.append(tag);
+    sizeSelectors.forEach((selector, i) => {
+      const value = sizeBefore[i];
+      if (value) setHead(selector, meta("property", selector.includes("width") ? "og:image:width" : "og:image:height"), "content", value);
+      else document.head.querySelector(selector)?.remove();
+    });
   };
 }

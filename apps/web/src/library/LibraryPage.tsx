@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { useAi } from "../app/ai";
 import { AiUsage } from "../app/free-ai";
-import { usePageMeta } from "../app/page-meta";
+import { shareImage, usePageMeta } from "../app/page-meta";
 import { useServices } from "../app/services";
 import { useAiOff } from "../app/settings";
 import { moveDeviceLessons, moveDeviceTools } from "../services/move";
@@ -13,7 +13,7 @@ import { lastOpened, openCounts } from "../services/recent";
 import type { ToolRecord } from "../services/tools";
 import { suggestPublished, type PublishedTool } from "../services/community";
 import { importToolFile } from "./files";
-import { HOME_DESCRIPTION, HOME_TITLE } from "./site-meta";
+import { HOME_DESCRIPTION, HOME_TITLE, PAGE_ART } from "./site-meta";
 import { TEMPLATES } from "./templates";
 import { matchesQuery as matches, searchTemplates, templatePath } from "./TemplatesPage";
 import { matchTemplate } from "./template-match";
@@ -40,7 +40,7 @@ const TEMPLATE_MATCHES = 5;
 
 /** Home: start a new tool, open one of yours, or start from a featured template. */
 export function LibraryPage() {
-  usePageMeta(HOME_TITLE, HOME_DESCRIPTION);
+  usePageMeta(HOME_TITLE, HOME_DESCRIPTION, { image: shareImage(PAGE_ART.home) });
   const aiOff = useAiOff();
   const services = useServices();
   const { tools, user, device } = services;

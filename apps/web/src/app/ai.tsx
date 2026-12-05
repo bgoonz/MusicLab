@@ -88,9 +88,9 @@ const AiContext = createContext<AiContextValue | null>(null);
 function paying(base: ToolGenerator, payWith: PayWith): ToolGenerator {
   return {
     kind: "free",
-    generate: (request, onEvent, signal) => base.generate({ ...request, payWith }, onEvent, signal),
-    digestLesson: (request, onEvent, signal) => base.digestLesson({ ...request, payWith }, onEvent, signal),
-    plan: (request, onEvent, signal) => base.plan({ ...request, payWith }, onEvent, signal),
+    generate: (request, onEvent, signal, options) => base.generate({ ...request, payWith }, onEvent, signal, options),
+    digestLesson: (request, onEvent, signal, options) => base.digestLesson({ ...request, payWith }, onEvent, signal, options),
+    plan: (request, onEvent, signal, options) => base.plan({ ...request, payWith }, onEvent, signal, options),
   };
 }
 

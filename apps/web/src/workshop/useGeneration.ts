@@ -2,6 +2,7 @@ import { ModelIdSchema, PromptImagesSchema, type GenerateRequest, type GenerateU
 import { useRef, useState } from "react";
 import { useAi } from "../app/ai";
 import { useServices } from "../app/services";
+import { ServerError } from "../services/paid-limit";
 import type { VersionKind } from "../services/tools";
 import { finishBuild, startBuild } from "../services/build-history";
 import type { GenerationState } from "./AiBar";
@@ -31,8 +32,10 @@ export function useGeneration(deps: GenerationDeps) {
   const { analytics, user } = useServices();
   const [state, setState] = useState<GenerationState>({ busy: false });
   const abort = useRef<AbortController | null>(null);
+  const last = useRef<{ request: GenerateRequest; label: string; attempt: number; basedOn?: string } | null>(null);
 
-  async function generate(request: GenerateRequest, label: string, attempt: number, basedOn?: string) {
+  async function generate(request: GenerateRequest, label: string, attempt: number, basedOn?: string, replace = false) {
+    last.current = { request, label, attempt, basedOn };
     const generator = ai.toolGenerator();
     if (!generator) {
       ai.askForAi();
@@ -64,7 +67,7 @@ export function useGeneration(deps: GenerationDeps) {
       const result = await generator.generate({ ...request, model: ai.model, effort: ai.effort, ...(ai.about ? { about: ai.about } : {}) }, (event) => {
         if (event.type === "status") setState((s) => ({ ...s, message: event.message }));
         if (event.type === "progress") setState((s) => ({ ...s, chars: event.chars }));
-      }, controller.signal);
+      }, controller.signal, replace ? { replace: true } : undefined);
       analytics.count("gen_completed");
       analytics.count("gen_ms", performance.now() - started);
       if (result.usage?.cost) analytics.count("gen_cost_micro_usd", result.usage.cost * 1e6);
@@ -80,7 +83,11 @@ export function useGeneration(deps: GenerationDeps) {
     } catch (error) {
       if (!controller.signal.aborted) analytics.count("gen_failed");
       finishBuild(owner, history.id, controller.signal.aborted ? { status: "cancelled" } : { status: "failed", error: (error as Error).message });
-      setState({ busy: false, error: controller.signal.aborted ? "Cancelled." : (error as Error).message });
+      setState({
+        busy: false,
+        error: controller.signal.aborted ? "Cancelled." : (error as Error).message,
+        replaceable: !controller.signal.aborted && error instanceof ServerError && error.replaceable,
+      });
     } finally {
       if (abort.current === controller) abort.current = null;
       if (generator.kind === "free") ai.refreshFree();
@@ -119,5 +126,10 @@ export function useGeneration(deps: GenerationDeps) {
     /** "Fix with AI": send these errors back for a fix. */
     fix: (errors: string[], editable: Editable) => repair(errors, undefined, undefined, 1, editable),
     cancel: () => abort.current?.abort(),
+    /** Stop the free run that's already going and start the request that was just refused. */
+    replaceRunning: () => {
+      const saved = last.current;
+      if (saved) void generate(saved.request, saved.label, saved.attempt, saved.basedOn, true);
+    },
   };
 }

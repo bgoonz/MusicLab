@@ -179,6 +179,7 @@ export function WorkshopPage() {
             if (target) generation.refine(prompt, target, images);
           }}
           onCancel={generation.cancel}
+          onReplace={generation.replaceRunning}
           publish={subject.kind === "saved" && version ? { record: subject.record, version } : null}
         />
       )}

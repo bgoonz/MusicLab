@@ -8,6 +8,7 @@ import type { LessonRecord } from "../services/lessons";
 import type { ToolRecord, ToolVersionRecord } from "../services/tools";
 import { PublishPanel } from "../community/PublishPanel";
 import { AiUsage } from "../app/free-ai";
+import { RequestError } from "../app/RequestError";
 import { PromptPictures, type PromptImageControls } from "./PromptPictures";
 import { promptWithPictures } from "./prompt-images";
 import { classes } from "../app/classes";
@@ -21,6 +22,8 @@ export interface GenerationState {
   message?: string;
   chars?: number;
   error?: string;
+  /** The Worker can stop the free run that's already going and start this one. */
+  replaceable?: boolean;
   summary?: string;
   usage?: GenerateUsage;
 }
@@ -44,6 +47,8 @@ interface AiBarProps {
   onCreate: (prompt: string, lesson: string, images: string[]) => void;
   onRefine: (prompt: string, images: string[]) => void;
   onCancel: () => void;
+  /** Stop the free run that's already going and start this request. */
+  onReplace?: () => void;
   /** The saved tool open in the workshop, so it can be published from this bar. */
   publish?: { record: ToolRecord; version: ToolVersionRecord } | null;
 }
@@ -168,7 +173,7 @@ export function AiBar(props: AiBarProps) {
             {state.chars ? ` · ${(state.chars / 1000).toFixed(1)}k characters written` : ""}
           </span>
         )}
-        {!state.busy && state.error && <span className={c("error")}>{state.error}</span>}
+        {!state.busy && state.error && <RequestError message={state.error} replaceable={state.replaceable} onReplace={props.onReplace} />}
         {!state.busy && !state.error && state.summary && <span>{state.summary}</span>}
 
         {!state.busy && state.usage && ownKey && <span className={c("muted usage")}>{describeUsage(state.usage)}</span>}
