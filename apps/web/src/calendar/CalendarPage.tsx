@@ -26,6 +26,7 @@ import {
   type CalendarWeek,
 } from "../services/calendar";
 import { starterRoutine, type RoutineRecord, type SessionRecord } from "../services/routines";
+import { AddToCalendar } from "./AddToCalendar";
 import { ROUTINE_TYPE, SLOT_TYPE } from "./drag";
 import { Menu, MenuHeading, MenuItem } from "./Menu";
 import { PlannerChat } from "./PlannerChat";
@@ -207,6 +208,7 @@ export function CalendarPage() {
             <button type="button" aria-pressed={view === "month"} data-testid="month-view" onClick={() => setView("month")}>Month</button>
             <button type="button" aria-pressed={view === "agenda"} data-testid="agenda-view" onClick={() => setView("agenda")}>Agenda</button>
           </div>
+          <AddToCalendar start={start} visibleWeek={week} loadWeek={(wid) => calendar.get(wid)} routineById={routineById} />
         </div>
       </div>
 

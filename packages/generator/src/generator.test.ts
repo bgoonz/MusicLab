@@ -36,6 +36,14 @@ describe("prompt", () => {
     expect(system).toContain("Pictures attached to a request");
   });
 
+  it("tells the model that new tools start easy", () => {
+    const system = buildSystemPrompt(SOURCES);
+    const guidance = system.slice(system.indexOf("How to build a good tool:"), system.indexOf("Output format:"));
+    expect(guidance).toContain("The tool is playable from the first button press. No setup screen.");
+    expect(guidance).toContain("The default is a slow tempo, the click on when the exercise has a beat, and only the notes the exercise is about.");
+    expect(guidance).toContain("One setting moves from a guided version (fewer choices, hints on) to a free one.");
+  });
+
   it("sends pasted pictures as image parts the model can see", () => {
     const url = "data:image/jpeg;base64,/9j/4AAQ";
     const [, user] = buildMessages(SOURCES, { mode: "create", prompt: "like this", images: [url] });
