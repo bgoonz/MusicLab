@@ -1,13 +1,13 @@
 <script type="application/lab-manifest">
 {
   "id": "polyrhythm-trainer",
-  "version": 1,
+  "version": 2,
   "sdkVersion": "0",
   "title": "Polyrhythm Trainer",
   "description": "Two voices play a polyrhythm such as 3 against 2 or 4 against 3. Mute one and play it yourself, or play both with two hands, and every note is scored early or late.",
   "category": "Rhythm",
   "permissions": ["microphone"],
-  "instructions": "Pick a polyrhythm and listen to both voices first. Then choose a voice to play yourself: tap the pad or Space, or clap into the microphone. For both voices, tap F with your left hand for the high voice and J with your right for the low one. The grid shows where each voice falls on the shared pulse. Score 90 or more for a few cycles, then raise the tempo.",
+  "instructions": "Pick a polyrhythm and listen to both voices first. Then choose a voice to play yourself: tap the pad or Space (F for high, J for low), or clap into the microphone. For both voices, tap F with your left hand for the high voice and J with your right for the low one. The grid shows where each voice falls on the shared pulse. Score 90 or more for a few cycles, then raise the tempo.",
   "settings": [
     { "key": "ratio", "label": "Polyrhythm", "type": "select", "default": "3:2",
       "options": [{ "value": "3:2", "label": "3 against 2" }, { "value": "2:3", "label": "2 against 3" }, { "value": "4:3", "label": "4 against 3" }, { "value": "3:4", "label": "3 against 4" }, { "value": "5:4", "label": "5 against 4" }, { "value": "5:3", "label": "5 against 3" }, { "value": "7:4", "label": "7 against 4" }] },
@@ -181,8 +181,8 @@
     $("pads").hidden = mine.length === 0 || inputSelect.value === "mic";
     $("pad-a").hidden = !mine.includes("a");
     $("pad-b").hidden = !mine.includes("b");
-    $("pad-a").textContent = mine.length === 2 ? "High voice (F)" : "High voice (Space)";
-    $("pad-b").textContent = mine.length === 2 ? "Low voice (J)" : "Low voice (Space)";
+    $("pad-a").textContent = mine.length === 2 ? "High voice (F)" : "High voice (Space or F)";
+    $("pad-b").textContent = mine.length === 2 ? "Low voice (J)" : "Low voice (Space or J)";
   }
 
   async function useInput() {
@@ -208,8 +208,16 @@
     applyRatio();
     lab.save(preferences());
   });
-  playSelect.addEventListener("change", () => { useInput(); lab.save(preferences()); });
-  inputSelect.addEventListener("change", () => { useInput(); lab.save(preferences()); });
+  async function changeInput() {
+    await useInput();
+    lab.save(preferences());
+    // A native select keeps keyboard focus after a choice. Move to the playing surface so
+    // Space/F/J reach the trainer, rather than being swallowed by the select below.
+    const mine = yours();
+    if (inputSelect.value === "tap" && mine.length) $(`pad-${mine[0]}`).focus({ preventScroll: true });
+  }
+  playSelect.addEventListener("change", changeInput);
+  inputSelect.addEventListener("change", changeInput);
   guide.addEventListener("change", () => lab.save(preferences()));
 
   const signed = (ms) => (ms > 0 ? `${ms} ms late` : ms < 0 ? `${-ms} ms early` : "dead on");
@@ -232,9 +240,10 @@
   document.addEventListener("keydown", (event) => {
     if (event.repeat || event.target instanceof HTMLSelectElement || event.target instanceof HTMLInputElement) return;
     const mine = yours();
-    if (mine.length === 2 && (event.code === "KeyF" || event.code === "KeyJ")) {
+    const keyedVoice = event.code === "KeyF" ? "a" : event.code === "KeyJ" ? "b" : null;
+    if (keyedVoice && mine.includes(keyedVoice)) {
       event.preventDefault();
-      tap(undefined, event.code === "KeyF" ? "a" : "b");
+      tap(undefined, keyedVoice);
     } else if (mine.length === 1 && event.code === "Space") {
       event.preventDefault();
       tap();

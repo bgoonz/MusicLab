@@ -742,6 +742,46 @@ test("the polyrhythm trainer lays out 3 against 2 and scores the voice you play"
   await frame.locator("lab-play-button button").click();
 });
 
+test("polyrhythm keyboard hits work immediately after choosing a voice", async ({ page }) => {
+  const frame = await openTemplate(page, "Polyrhythm Trainer");
+  const sandbox = sandboxFrame(page);
+  await frame.locator("lab-play-button button").click();
+  // Choosing a dropdown in the browser leaves it focused. Send actual keyboard events,
+  // rather than calling tap() directly as the scoring test does.
+  await frame.locator("#play").focus();
+  await frame.locator("#play").selectOption("both");
+  await page.keyboard.press("KeyF");
+  await page.keyboard.press("KeyJ");
+  expect(await sandbox.evaluate("played.a.length")).toBe(1);
+  expect(await sandbox.evaluate("played.b.length")).toBe(1);
+  await frame.locator("#play").focus();
+  await frame.locator("#play").selectOption("a");
+  await page.keyboard.press("Space");
+  expect(await sandbox.evaluate("played.a.length")).toBe(2);
+  await page.keyboard.press("KeyF");
+  expect(await sandbox.evaluate("played.a.length")).toBe(3);
+  await page.keyboard.press("KeyJ");
+  expect(await sandbox.evaluate("played.b.length")).toBe(1);
+  expect(await sandbox.evaluate("lab.clock.running")).toBe(true);
+});
+
+test("polyrhythm Space presses receive timing scores without stopping playback", async ({ page }) => {
+  const frame = await openTemplate(page, "Polyrhythm Trainer");
+  const sandbox = sandboxFrame(page);
+  await frame.locator("#play").selectOption("a");
+  await frame.locator("lab-tempo input[type=range]").fill("120");
+  await frame.locator("lab-play-button button").click();
+  await expect.poll(() => sandbox.evaluate("expected.a.length"), { intervals: [10] }).toBeGreaterThanOrEqual(3);
+  const targets = await sandbox.evaluate("expected.a.slice(0, 3).map(e => e.time)") as number[];
+  for (const target of targets) {
+    await sandbox.waitForFunction((time) => window.lab.clock.inputTime() >= time, target, { polling: "raf" });
+    await page.keyboard.press("Space");
+  }
+  await expect(frame.locator("#last")).toHaveText(/ms (early|late)|dead on/);
+  await expect(frame.locator("#cycle")).toHaveText(/Cycle 1: score [1-9]\d* \(3 of 3,/, { timeout: 6_000 });
+  expect(await sandbox.evaluate("lab.clock.running")).toBe(true);
+});
+
 test("the functional ear trainer sets the key, asks a degree and resolves it to the tonic", async ({ page }) => {
   const frame = await openTemplate(page, "Functional Ear Trainer");
   const sandbox = sandboxFrame(page);

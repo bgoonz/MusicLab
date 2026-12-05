@@ -28,6 +28,8 @@ Keep it short: replace stale lines instead of adding to them, and trim log entri
 
 ## Current state
 
+- **Polyrhythm Trainer:** local template v2 fixes keyboard focus after voice/input dropdown changes and accepts F/J for a single selected voice. Regression reproduced zero registered keys before the fix; focused browser tests pass afterward. Not deployed; existing saved copies retain their old code.
+
 _Last updated: 5 December 2026. Firebase Hosting was last checked on 5 December._
 
 - **Free AI is capped at $15** for the launch period through 31 December 2026, then **$15 each month**, on its own
@@ -113,6 +115,8 @@ _Who is changing what right now. One line per session; remove yours when you've 
 - Bryan / Mac, Codex (Google Ads campaign draft): update `docs/plans/exposure-plan.md` and the Admin Services entry/tests for a paused, zero-spend Practice Lab Music search campaign. No account billing changes or campaign activation.
 
 ## Open tasks
+
+- **Polyrhythm release:** deploy the template v2 keyboard fix when requested; verify Space and F/J on the live template. Existing saved copies need an explicit update rather than being overwritten.
 
 In rough order. Mark one as yours in **In flight** before starting it. The earlier list of work a session
 could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
@@ -260,6 +264,12 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 - Payments, refunds and purchases on the live site happen only when the person clearly says so.
 
 ## Log
+
+### 5 December 2026 · Bryan / Mac, Codex (polyrhythm keyboard fix)
+
+- Reproduced the reported zero-hit behavior with native F/J key events: selecting a voice leaves focus on a select, and the trainer ignores all keys from selects. Focus now moves to the active pad after voice/input selection. F/J also work for the corresponding single voice; labels and instructions updated, template v2.
+- Added real keyboard regression coverage and audio-clock-timed Space inputs: all three hits score without stopping playback. Existing test had called tap() directly and missed the input issue. Four focused browser tests passed; single-voice F/J assertions subsequently passed. Typecheck, 820 unit and 129 Worker tests pass. Initial real-time test sampled too slowly and missed its targets; corrected polling to 10 ms, no scoring/tolerance changes.
+- No push or deploy. Existing saved/customized copies are not rewritten. Pending Ads/Admin and other sessions' YouTube changes stay outside this fix. No microphone claim: user confirmed keyboard input.
 
 ### 5 December 2026 · Bryan / Mac, Codex (Bing Webmaster Tools)
 
