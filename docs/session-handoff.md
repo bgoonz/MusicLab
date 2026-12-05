@@ -112,13 +112,6 @@ _Who is changing what right now. One line per session; remove yours when you've 
   `services/lessons.ts`, `services/firestore.ts`, `app/rich-text.ts`, `help/Answer.tsx`, `admin/answer-blocks.ts`,
   `app/public-feedback.ts`, `apps/worker/src/feedback.ts`, `packages/protocol`, and (last, not the workshop)
   the hand-built Worker JSON calls in `services/`, `app/Credits.tsx`, `admin/AdminPage.tsx`, `live/useIceServers.ts`.
-- Bryan / Mac, desktop app (perf-next, branch `claude/perf-next-54434d`, own worktree): items 1–5 of
-  [performance-next.md](plans/performance-next.md). Touching `apps/web/src/library/TemplatesPage.tsx`,
-  `practice-art.test.ts`, a new `scripts/card-thumbs.ts`, a new `apps/web/public/social/thumbs/` (only adds
-  files; the jpgs stay), `firebase.json`, `sandbox/ToolFrame.tsx`, `sandbox/controller.ts`, `services/firebase.ts`,
-  `services/auth.ts`, `app/services.tsx`, `main.tsx`, and the plan. Not touching `practice-routes.ts`, `seo.ts`,
-  `prerender*.ts`, `looper.ts`, `takes.ts`, `services/firestore.ts` or `packages/protocol` (other sessions have them).
-
 ## Open tasks
 
 In rough order. Mark one as yours in **In flight** before starting it. The earlier list of work a session
@@ -192,6 +185,9 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 
 ## Decisions and gotchas
 
+- **Card thumbnails (5 December, branch `claude/perf-next-54434d`):** once merged, every
+  `apps/web/public/social/*.jpg` needs a WebP copy in `social/thumbs/`. Run `npm run card-thumbs` after adding
+  or repainting one; `practice-art.test.ts` fails otherwise.
 - **Build the live site with `apps/web/.env.local` present (4 December):** the `0f1526b` deploy was built from a folder
   without it, so the live site shipped with accounts off ("Accounts aren't set up on this copy") and nobody could sign in.
   `scripts/build-prod.mjs` now refuses to build without the Firebase names (`62178a8`). In a worktree, copy the file
@@ -267,6 +263,27 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 - Payments, refunds and purchases on the live site happen only when the person clearly says so.
 
 ## Log
+
+### 5 December 2026 · Bryan / Mac, desktop app (perf-next)
+
+- Branch **`claude/perf-next-54434d`** (own worktree, not merged, pushed or deployed), one commit per item of
+  [performance-next.md](plans/performance-next.md); numbers are in its Results section.
+- 1: the templates list shows 640 px WebP copies (`public/social/thumbs/`, `npm run card-thumbs`); all 47
+  pictures 9.5 MB → 1.3 MB. 2: `firebase.json` caches `/social/**` for a day (drop that commit to keep
+  `no-cache`). 3: `ToolFrame` loads the recorder, looper and media panels only for tools that ask
+  (`ToolFrame` chunk 25.4 → 9.8 KB Brotli). 4: Firebase Auth loads at startup only on a device that was signed
+  in (flag `practice-lab:signed-in`); otherwise at the first tap or sign-in. Homepage JS **327.0 → 308.5 KiB**
+  Brotli for new and signed-out visitors (entry 188.3 → 169.4). 5: measured only: zod is 91 KB raw in the
+  entry and `zod/mini` cut a prototype from 22.1 to 6.4 KB Brotli; Tone and its shim are ~44% of the sandbox's
+  `run-*.js`.
+- Checked: typecheck, 780 unit, 126 Worker, full Playwright (232 passed; 4 failures that also fail on
+  `2678b9f`: `public.spec.ts:28`, `calendar.spec.ts:102`/`:172`, `models.spec.ts:34`). Auth paths checked on a
+  dev server with stand-in Firebase and a stored user (signed-in devices never show the guest view). Not run:
+  the emulator live-lesson suite (no Java on this Mac).
+- **Before release, on real devices and live:** Google sign-in on an iPhone (Safari) and Android, including as
+  the very first tap of a fresh visit; a returning signed-in cold load; checkout with App Check; free and paid
+  AI; publishing; live lessons; Safari takes/looper straight after opening a tool; live PageSpeed; and
+  `curl -sI` a `/social/` picture for the cache header after deploy.
 
 ### 5 December 2026 · Bryan / Mac, T3 (sidebar)
 
