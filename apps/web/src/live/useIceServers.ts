@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useServices } from "../app/services";
-import { appCheckHeaders } from "../services/app-check";
 import { FREE_API } from "../services/generation";
+import { workerFetch } from "../services/worker-request";
 import { STUN } from "./useCall";
 
 /**
@@ -58,10 +58,10 @@ function bought(roomId: string): Bought | null {
  */
 export async function buyRelayHour(idToken: string | null, requestId?: string, roomId?: string): Promise<{ iceServers: RTCIceServer[]; expiresAt: number }> {
   if (!idToken) throw new Error("Sign in to use the relay.");
-  const response = await fetch(`${FREE_API}/free/turn`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${idToken}`, "Content-Type": "application/json", ...(await appCheckHeaders()) },
-    body: JSON.stringify({ ...(requestId ? { requestId } : {}), ...(roomId ? { roomId } : {}) }),
+  const response = await workerFetch("/free/turn", {
+    idToken,
+    body: { ...(requestId ? { requestId } : {}), ...(roomId ? { roomId } : {}) },
+    appCheck: true,
   });
   const json = (await response.json()) as { iceServers?: RTCIceServer | RTCIceServer[]; expiresAt?: number; error?: string };
   if (!response.ok || !json.iceServers || !json.expiresAt) throw new Error(json.error ?? "Couldn't get the relay.");
@@ -79,7 +79,7 @@ export function useIceServers(roomId: string) {
     let live = true;
     void auth.idToken().then(async (token) => {
       if (!token) return;
-      const response = await fetch(`${FREE_API}/free/turn`, { headers: { Authorization: `Bearer ${token}` } });
+      const response = await workerFetch("/free/turn", { idToken: token, appCheck: false });
       if (live && response.ok) setOffer((await response.json()) as RelayOffer);
     }).catch(() => {});
     return () => { live = false; };
