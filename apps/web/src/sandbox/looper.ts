@@ -14,6 +14,8 @@ import {
 } from "@practice-lab/protocol";
 import { parseMidiMessage } from "@practice-lab/sdk/analysis";
 import { encodeWav as encodePcmWav } from "@practice-lab/sdk/wav";
+import { bucketPeaks } from "../services/peaks";
+import { addWorklet, isNoMicrophone, mediaDevicesOrThrow, rawAudio, stopTracks } from "../services/raw-mic";
 import { inputConstraints } from "../services/record-input";
 import type { StoredTake, TakeStore } from "../services/tool-takes";
 
@@ -177,6 +179,7 @@ function micProblem(error: unknown): { text: string; refused: boolean } {
   if (name === "OverconstrainedError") {
     return { text: "That input isn't available. Choose another one.", refused: false };
   }
+  if (isNoMicrophone(error)) return { text: raw, refused: false };
   return { text: `Couldn't open the microphone: ${raw}.`, refused: false };
 }
 
@@ -1108,16 +1111,7 @@ export class LooperHost {
 
 /** The loudest sample in each of `buckets` slices, 0–1. */
 export function layerPeaks(data: Float32Array, buckets: number): number[] {
-  if (!data.length) return [];
-  const count = Math.min(buckets, data.length);
-  const size = data.length / count;
-  const peaks: number[] = [];
-  for (let b = 0; b < count; b++) {
-    let peak = 0;
-    for (let i = Math.floor(b * size); i < Math.floor((b + 1) * size); i++) peak = Math.max(peak, Math.abs(data[i]!));
-    peaks.push(Math.round(Math.min(1, peak) * 1000) / 1000);
-  }
-  return peaks;
+  return bucketPeaks([data], buckets, { edges: "fractional", round: true });
 }
 
 /** 16-bit mono PCM WAV. */
@@ -1196,10 +1190,8 @@ export function browserLooperEnv(latencyMs: () => number): LooperEnv {
     async listInputs(ask) {
       const midi = typeof navigator.requestMIDIAccess === "function";
       if (ask) {
-        if (!navigator.mediaDevices?.getUserMedia) throw new Error("This browser can't use the microphone here.");
         // Ask immediately: an await first would drop the click, and the browser wouldn't prompt.
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
-        for (const track of stream.getTracks()) track.stop();
+        stopTracks(await mediaDevicesOrThrow().getUserMedia({ audio: rawAudio() }));
       }
       let permission: LooperSources["permission"] = ask ? "granted" : "unknown";
       try {
@@ -1225,21 +1217,14 @@ export function browserLooperEnv(latencyMs: () => number): LooperEnv {
     },
     async openMic(context, onSamples, options) {
       const raw = context as unknown as AudioContext;
-      if (!navigator.mediaDevices?.getUserMedia) throw new Error("this browser can't use the microphone here");
-      const audio = inputConstraints(options?.deviceId, options?.channel ?? 0);
-      const stream = await navigator.mediaDevices.getUserMedia({ audio });
+      const stream = await mediaDevicesOrThrow().getUserMedia({ audio: inputConstraints(options?.deviceId, options?.channel ?? 0) });
       try {
         if (!loaded.has(raw)) {
-          const url = URL.createObjectURL(new Blob([WORKLET], { type: "application/javascript" }));
-          try {
-            await raw.audioWorklet.addModule(url);
-          } finally {
-            URL.revokeObjectURL(url);
-          }
+          await addWorklet(raw, WORKLET);
           loaded.add(raw);
         }
       } catch (error) {
-        for (const track of stream.getTracks()) track.stop();
+        stopTracks(stream);
         throw error;
       }
       const source = raw.createMediaStreamSource(stream);
@@ -1266,7 +1251,7 @@ export function browserLooperEnv(latencyMs: () => number): LooperEnv {
           source.disconnect();
           node.disconnect();
           sink.disconnect();
-          for (const t of stream.getTracks()) t.stop();
+          stopTracks(stream);
         },
       };
     },

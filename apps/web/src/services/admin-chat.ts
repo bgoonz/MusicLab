@@ -1,5 +1,6 @@
 import { appCheckHeaders } from "./app-check";
 import { FREE_API, postStream } from "./generation";
+import { workerFetch } from "./worker-request";
 
 /** The admin chat's side of the Worker (GET and POST /free/admin/chat): staff accounts only. */
 
@@ -36,7 +37,7 @@ export type AdminChatInfo =
 export async function adminChatInfo(idToken: string): Promise<AdminChatInfo> {
   if (!FREE_API) return { enabled: false, reason: "no_worker" };
   try {
-    const response = await fetch(`${FREE_API}/free/admin/chat`, { headers: { Authorization: `Bearer ${idToken}` } });
+    const response = await workerFetch("/free/admin/chat", { idToken, appCheck: false });
     if (response.status === 403) return { enabled: false, reason: "staff_only" };
     const json = (await response.json().catch(() => null)) as (AdminChatInfo & { error?: string }) | null;
     if (!response.ok || !json) return { enabled: false, reason: "error", message: json?.error ?? `The Worker answered ${response.status}.` };

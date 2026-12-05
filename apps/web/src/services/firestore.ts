@@ -174,34 +174,6 @@ export class FirestoreProgressRepository implements ProgressRepository {
   }
 }
 
-/** The account's lessons: users/{uid}/lessons/{lessonId}. */
-export class FirestoreLessonRepository implements LessonRepository {
-  constructor(private readonly db: Firestore, private readonly uid: string) {}
-
-  #lessons() {
-    return collection(this.db, "users", this.uid, "lessons");
-  }
-
-  async list() {
-    return sortLessons((await getDocs(this.#lessons())).docs.map((d) => d.data() as LessonRecord));
-  }
-
-  async get(id: string) {
-    const snapshot = await getDoc(doc(this.#lessons(), id));
-    return snapshot.exists() ? (snapshot.data() as LessonRecord) : null;
-  }
-
-  async save(lesson: LessonRecord) {
-    const saved = { ...lesson, ownerId: this.uid, updatedAt: Date.now() };
-    await setDoc(doc(this.#lessons(), lesson.id), saved);
-    return saved;
-  }
-
-  async remove(id: string) {
-    await deleteDoc(doc(this.#lessons(), id));
-  }
-}
-
 export class FirestoreRecords<T extends OwnedRecord> implements EditableRecords<T> {
   constructor(private readonly db: Firestore, private readonly uid: string, private readonly name: string) {}
 
@@ -241,6 +213,17 @@ export class FirestoreRecords<T extends OwnedRecord> implements EditableRecords<
 
   async remove(id: string) {
     await deleteDoc(doc(this.#collection(), id));
+  }
+}
+
+/** The account's lessons: users/{uid}/lessons/{lessonId}, newest lesson date first. */
+export class FirestoreLessonRepository extends FirestoreRecords<LessonRecord> implements LessonRepository {
+  constructor(db: Firestore, uid: string) {
+    super(db, uid, "lessons");
+  }
+
+  override async list() {
+    return sortLessons(await super.list());
   }
 }
 

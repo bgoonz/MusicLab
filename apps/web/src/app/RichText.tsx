@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import { openableHref, parseInline, type Block, type Inline } from "./rich-text";
+import { openableHref, parseInline, type Block, type Inline, type LinkPolicy } from "./rich-text";
 
-function renderInline(nodes: Inline[]): ReactNode[] {
+function renderInline(nodes: Inline[], links: LinkPolicy): ReactNode[] {
   return nodes.map((node, i) => {
     switch (node.kind) {
       case "text":
@@ -10,22 +10,25 @@ function renderInline(nodes: Inline[]): ReactNode[] {
       case "code":
         return <code key={i}>{node.text}</code>;
       case "strong":
-        return <strong key={i}>{renderInline(node.children)}</strong>;
+        return <strong key={i}>{renderInline(node.children, links)}</strong>;
       case "em":
-        return <em key={i}>{renderInline(node.children)}</em>;
+        return <em key={i}>{renderInline(node.children, links)}</em>;
       case "link": {
-        const where = openableHref(node.href);
-        if (where === "app") return <Link key={i} to={node.href}>{renderInline(node.children)}</Link>;
-        if (where === "web") return <a key={i} href={node.href} target="_blank" rel="noreferrer">{renderInline(node.children)}</a>;
-        return <span key={i}>{renderInline(node.children)}</span>;
+        const where = links(node.href);
+        if (where === "app") return <Link key={i} to={node.href}>{renderInline(node.children, links)}</Link>;
+        if (where === "web") return <a key={i} href={node.href} target="_blank" rel="noreferrer">{renderInline(node.children, links)}</a>;
+        return <span key={i}>{renderInline(node.children, links)}</span>;
       }
     }
   });
 }
 
-/** One string of page text, with its bold, emphasis, code and links. */
-export function Text({ children }: { children: string }) {
-  return <>{renderInline(parseInline(children))}</>;
+/**
+ * One string of text, with its bold, emphasis, code and links. `links` decides where a link may
+ * open; the default is page copy's rule (in-app paths and http/https).
+ */
+export function Text({ children, links = openableHref }: { children: string; links?: LinkPolicy }) {
+  return <>{renderInline(parseInline(children), links)}</>;
 }
 
 /** Page text from a `messages.ts`: paragraphs, headings and lists (see rich-text.ts). */

@@ -19,3 +19,4 @@ export * from "./help";
 export * from "./export";
 export * from "./takes";
 export * from "./looper";
+export * from "./secrets";

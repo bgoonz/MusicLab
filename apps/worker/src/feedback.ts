@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
+import { messageHasSecret } from "@practice-lab/protocol";
 import type { D1Database } from "./store";
 
 export interface FeedbackDeps {
@@ -20,25 +21,10 @@ export const FEEDBACK_LIMITS = { perSenderPerHour: 5, perSenderPerDay: 20, allPe
 const MAX_MESSAGE = 5000;
 
 /**
- * A message that looks like a credential. Kept specific so ordinary feedback still files.
- * The same patterns are checked in the browser (`apps/web/src/app/public-feedback.ts`).
+ * A message that looks like a credential. One list with the browser's check, in
+ * packages/protocol (secrets.ts); the Worker's check is the real gate.
  */
-const SECRET_PATTERNS = [
-  /\bsk_(?:live|test)_[A-Za-z0-9]{8,}/,
-  /\brk_(?:live|test)_[A-Za-z0-9]{8,}/,
-  /\bsk-or-v1-[A-Za-z0-9]{8,}/,
-  /\bsk-ant-[A-Za-z0-9_-]{8,}/,
-  /\bghp_[A-Za-z0-9]{20,}/,
-  /\bgithub_pat_[A-Za-z0-9_]{16,}/,
-  /\bAKIA[0-9A-Z]{16}\b/,
-  /\bxox[baprs]-[A-Za-z0-9-]{10,}/,
-  /-----BEGIN [A-Z ]{0,40}PRIVATE KEY-----/,
-  /\beyJ[A-Za-z0-9_-]{12,}\.[A-Za-z0-9_-]{12,}\.[A-Za-z0-9_-]{8,}/,
-];
-
-export function messageHasSecret(message: string): boolean {
-  return SECRET_PATTERNS.some((pattern) => pattern.test(message));
-}
+export { messageHasSecret };
 
 /**
  * A page path safe to print on a public issue. `null` means the path is private (a room, a tool

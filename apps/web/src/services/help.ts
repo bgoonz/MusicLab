@@ -1,6 +1,7 @@
 import type { HelpEvent, HelpRequest } from "@practice-lab/protocol";
 import { appCheckHeaders } from "./app-check";
 import { FREE_API, postStream } from "./generation";
+import { workerFetch } from "./worker-request";
 
 /** Page help's side of the Worker (POST /free/help): paid with credits only. */
 
@@ -22,7 +23,7 @@ export async function askHelp(request: HelpRequest, idToken: string, signal: Abo
 export async function fetchCredits(idToken: string): Promise<{ available: number; perUsd: number } | null> {
   if (!FREE_API) return null;
   try {
-    const response = await fetch(`${FREE_API}/free/credits`, { headers: { Authorization: `Bearer ${idToken}` } });
+    const response = await workerFetch("/free/credits", { idToken, appCheck: false });
     if (!response.ok) return null;
     const state = (await response.json()) as { enabled?: boolean; availableMicro?: number; creditsPerUsd?: number };
     if (!state.enabled) return null;

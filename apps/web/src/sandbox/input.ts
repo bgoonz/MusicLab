@@ -1,5 +1,6 @@
 import { OnsetDetector, detectPitch, parseMidiMessage, rms } from "@practice-lab/sdk/analysis";
 import type { InputEvent, InputSource } from "@practice-lab/protocol";
+import { addWorklet, mediaDevicesOrThrow, rawAudio, stopTracks } from "../services/raw-mic";
 
 /**
  * Listens to the microphone and MIDI keyboards on behalf of one running tool. Sandboxed tools
@@ -104,7 +105,7 @@ export class InputBroker {
   stop(source: InputSource, reason?: string) {
     this.#generation[source] += 1;
     if (source === "microphone" && this.#mic) {
-      for (const track of this.#mic.stream.getTracks()) track.stop();
+      stopTracks(this.#mic.stream);
       void this.#mic.context.close();
       this.#mic = null;
     } else if (source === "midi" && this.#midi) {
@@ -127,14 +128,13 @@ export class InputBroker {
     if (this.#mic) return;
     const generation = this.#generation.microphone;
     const cancelled = () => this.#generation.microphone !== generation;
-    if (!navigator.mediaDevices?.getUserMedia) throw new Error("This browser can't use the microphone here.");
+    const devices = mediaDevicesOrThrow();
     let stream: MediaStream;
     // Ask at once (no await first); the reason shows only if the browser is really asking.
     let asking = true;
     void microphoneAllowed().then((allowed) => { if (asking && !allowed) this.#onAsking("microphone", true); });
     try {
-      // Raw sound: echo cancellation and noise suppression would eat the notes we want to hear.
-      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      stream = await devices.getUserMedia({ audio: rawAudio() });
     } catch (error) {
       throw explain(error);
     } finally {
@@ -143,25 +143,20 @@ export class InputBroker {
     }
     // Stopped (or the tool closed) while the browser was asking: let go of the microphone at once.
     if (cancelled()) {
-      for (const track of stream.getTracks()) track.stop();
+      stopTracks(stream);
       throw new Error("Listening was stopped.");
     }
     const context = new AudioContext({ latencyHint: "interactive" });
     try {
-      const url = URL.createObjectURL(new Blob([workletSource()], { type: "application/javascript" }));
-      try {
-        await context.audioWorklet.addModule(url);
-      } finally {
-        URL.revokeObjectURL(url);
-      }
+      await addWorklet(context, workletSource());
       await context.resume();
     } catch (error) {
-      for (const track of stream.getTracks()) track.stop();
+      stopTracks(stream);
       void context.close();
       throw error;
     }
     if (cancelled()) {
-      for (const track of stream.getTracks()) track.stop();
+      stopTracks(stream);
       void context.close();
       throw new Error("Listening was stopped.");
     }

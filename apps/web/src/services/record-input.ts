@@ -1,4 +1,5 @@
 import { INPUT_CHANNELS_MAX } from "@practice-lab/protocol";
+import { mediaDevicesOrThrow, rawAudio, stopTracks } from "./raw-mic";
 
 /**
  * The input takes are recorded from: a microphone or an audio interface, and which of its inputs.
@@ -43,7 +44,7 @@ export function saveRecordInput(input: RecordInput, storage: Pick<Storage, "setI
  * as two channels in the browser).
  */
 export function inputConstraints(deviceId: string | undefined, channel: number): MediaTrackConstraints {
-  const audio: MediaTrackConstraints = { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: { ideal: Math.max(2, channel) } };
+  const audio = rawAudio({ channelCount: { ideal: Math.max(2, channel) } });
   if (deviceId) audio.deviceId = { exact: deviceId };
   return audio;
 }
@@ -64,11 +65,10 @@ export interface OpenInput {
  * (a chosen input the device doesn't have is mixed too).
  */
 export async function openRecordInput(input: RecordInput, options: { meter?: boolean } = {}): Promise<OpenInput> {
-  if (!navigator.mediaDevices?.getUserMedia) throw new Error("this browser can't use the microphone here");
-  const raw = await navigator.mediaDevices.getUserMedia({ audio: inputConstraints(input.deviceId || undefined, input.channel) });
+  const raw = await mediaDevicesOrThrow().getUserMedia({ audio: inputConstraints(input.deviceId || undefined, input.channel) });
   const track = raw.getAudioTracks()[0];
   const channels = Math.max(1, track?.getSettings().channelCount ?? 1);
-  const stopRaw = () => { for (const t of raw.getTracks()) t.stop(); };
+  const stopRaw = () => stopTracks(raw);
   if (channels <= 1 && !options.meter) return { stream: raw, channels, level: () => 0, stop: stopRaw };
 
   let context: AudioContext;
@@ -125,7 +125,7 @@ export async function openRecordInput(input: RecordInput, options: { meter?: boo
       return Math.min(1, Math.sqrt(sum / buffer.length) * 4);
     },
     stop() {
-      for (const t of destination.stream.getTracks()) t.stop();
+      stopTracks(destination.stream);
       stopRaw();
       void context.close().catch(() => {});
     },
@@ -135,9 +135,7 @@ export async function openRecordInput(input: RecordInput, options: { meter?: boo
 /** Audio inputs on this device. `ask` opens the browser's microphone prompt first, so they have names. */
 export async function listRecordInputs(ask: boolean): Promise<{ id: string; label: string }[]> {
   if (ask) {
-    if (!navigator.mediaDevices?.getUserMedia) throw new Error("This browser can't use the microphone here.");
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: inputConstraints(undefined, 0) });
-    for (const t of stream.getTracks()) t.stop();
+    stopTracks(await mediaDevicesOrThrow().getUserMedia({ audio: inputConstraints(undefined, 0) }));
   }
   if (!navigator.mediaDevices?.enumerateDevices) return [];
   const devices: { id: string; label: string }[] = [];

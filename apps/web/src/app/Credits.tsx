@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { FREE_API } from "../services/generation";
+import { workerFetch } from "../services/worker-request";
 import { useAi, useFreeOffer } from "./ai";
 import { useConfirm } from "./ConfirmDialog";
 import { explainFree } from "./free-ai";
@@ -84,7 +85,7 @@ export function BillingPanel() {
     let live = true;
     void auth.idToken().then(async (token) => {
       if (!token) return;
-      const response = await fetch(`${FREE_API}/free/credits`, { headers: { Authorization: `Bearer ${token}` } });
+      const response = await workerFetch("/free/credits", { idToken: token, appCheck: false });
       if (live && response.ok) setState((await response.json()) as CreditsState);
     }).catch(() => {}).finally(() => { if (live) setLoaded(true); });
     return () => { live = false; };
