@@ -50,9 +50,12 @@ export const practiceFile = (slug: string) => routes.find(([, value]) => value =
 const byFile = new Map<string, string>(routes);
 export const practiceSlug = (file: string) => byFile.get(file);
 
+/** Bump when replacing screenshots so a browser with fresh cached artwork requests the new files. */
+const PREVIEW_REVISION = 2;
+export const templatePreviewSrc = (file: string) => `/social/${file}?v=${PREVIEW_REVISION}`;
+
 /** A practice page's screenshot under apps/web/public/social, for sharing and the templates list. */
-export const practiceImageFile = (page: { slug: string }) => `${page.slug}.jpg`;
-export const practiceImageSrc = (page: { slug: string }) => `/social/${practiceImageFile(page)}`;
+export const practiceImageSrc = (page: { slug: string }) => templatePreviewSrc(`${page.slug}.jpg`);
 
 /** The practice-page illustration for a template file, or null when the template has no public page. */
 export function templateImageSrc(file: string) {

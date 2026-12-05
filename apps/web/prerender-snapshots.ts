@@ -21,7 +21,7 @@ import { GUIDE_SLUGS } from "./src/guides/slugs";
 import { chromium } from "@playwright/test";
 import { headTags, homeJsonLd, practiceJsonLd, sitemapEntry, sitemapUrl } from "./prerender.ts";
 import { ABOUT_FAQ, GUIDES_FAQ } from "./src/app/public-faq.ts";
-import { HOME_DESCRIPTION, HOME_TITLE, PAGE_ART, PRACTICE_PAGES, guideArt, practiceImageFile } from "./src/library/seo.ts";
+import { HOME_DESCRIPTION, HOME_TITLE, PAGE_ART, PRACTICE_PAGES, guideArt, practiceImageSrc } from "./src/library/seo.ts";
 
 const [distArg, siteArg] = process.argv.slice(2);
 if (!distArg || !siteArg) {
@@ -66,7 +66,7 @@ const PAGES: { path: string; image?: string; jsonLd?: (meta: PageMeta) => object
   { path: "/community", image: `${site}${PAGE_ART.community}`, jsonLd: ({ title, description, url }) => ({ "@context": "https://schema.org", "@type": "CollectionPage", name: title, description, url, image: `${site}${PAGE_ART.community}` }) },
   { path: "/templates", image: `${site}${PAGE_ART.templates}`, jsonLd: ({ title, description, url }) => ({ "@context": "https://schema.org", "@type": "CollectionPage", name: title, description, url, image: `${site}${PAGE_ART.templates}` }) },
   // One page per built-in tool, with its own share image.
-  ...PRACTICE_PAGES.map((p) => ({ path: `/practice/${p.slug}`, image: `${site}/social/${practiceImageFile(p)}`, jsonLd: () => practiceJsonLd(p, site) })),
+  ...PRACTICE_PAGES.map((p) => ({ path: `/practice/${p.slug}`, image: `${site}${practiceImageSrc(p)}`, jsonLd: () => practiceJsonLd(p, site) })),
 ];
 
 const TYPES: Record<string, string> = {

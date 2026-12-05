@@ -4,7 +4,7 @@ import { GUIDE_SLUGS } from "./src/guides/slugs.ts";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
-import { HOME_DESCRIPTION, HOME_TITLE, PRACTICE_PAGES, SITE_NAME, practiceImageFile, type PracticePage } from "./src/library/seo.ts";
+import { HOME_DESCRIPTION, HOME_TITLE, PRACTICE_PAGES, SITE_NAME, practiceImageSrc, type PracticePage } from "./src/library/seo.ts";
 
 /**
  * Build step for search engines and link previews. It puts the home page's tags in the app shell and,
@@ -119,7 +119,7 @@ export function practiceJsonLd(page: PracticePage, site: string) {
         url,
         image: {
           "@type": "ImageObject",
-          url: `${site}/social/${practiceImageFile(page)}`,
+          url: `${site}${practiceImageSrc(page)}`,
           width: 1200,
           height: 630,
           caption: page.title,

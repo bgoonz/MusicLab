@@ -7,7 +7,7 @@ import { practiceRoute } from "./practice-routes";
  */
 
 import { SITE_NAME } from "./site-meta";
-export { practiceImageFile, practiceImageSrc } from "./practice-routes";
+export { practiceImageSrc } from "./practice-routes";
 export * from "./site-meta";
 
 export type Skill = "timing" | "rhythm" | "ear" | "pitch" | "harmony" | "reading" | "guitar" | "piano" | "intonation" | "focus";

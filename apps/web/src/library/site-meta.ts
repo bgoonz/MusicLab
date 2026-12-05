@@ -3,12 +3,12 @@ export const HOME_TITLE = `${SITE_NAME} · AI Builds Your Practice Tool`;
 export const HOME_DESCRIPTION =
   "AI builds a custom music practice tool from a sentence. Turn lesson notes into a routine, or play free metronomes, ear trainers and rhythm drills.";
 
-/** Painted pictures for the public pages that are not a single practice tool. */
+/** Share images for the public pages that are not a single practice tool. */
 export const PAGE_ART = {
   home: "/social/home.jpg",
   about: "/social/about.jpg",
   guides: "/social/guides.jpg",
-  templates: "/social/templates.jpg",
+  templates: "/social/template-catalog.jpg",
   community: "/social/community.jpg",
 } as const;
 

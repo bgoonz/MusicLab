@@ -62,7 +62,7 @@ export function TemplatesPage() {
         <div className={c("intro")}>
           <p className={c("crumbs")}><Link to="/">Library</Link> / Templates</p>
           <h1>Templates</h1>
-          <img className="search-art" src={PAGE_ART.templates} alt="A desk laid out with several practice tools to choose from" width={1200} height={630} decoding="async" />
+          <img className="search-art" src={PAGE_ART.templates} alt="Screenshots of a drum machine, a guitar tab trainer, a timing test, and a looper" width={1200} height={630} decoding="async" />
           <p className={c("lede")}>Ready-made practice tools. Use one as it is, or customize it for what you’re working on.</p>
         </div>
         <div className={c("search")} role="search">
