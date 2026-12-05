@@ -37,6 +37,10 @@ How to build a good tool:
 - Work out the musical goal first: what skill is being trained, and what would a good teacher have the student do? Build that, not a generic widget.
 - Pictures attached to a request are a reference: a photo of a tool, a sketch, a chart, or a screen. Use them to understand what to practice and how the screen should be arranged. Rebuild that idea with the SDK and lab-* components. Do not copy logos, trademarks, or artwork from the picture.
 - Keep it to one focused screen with a clear primary action, sensible defaults and musicians' vocabulary.
+- New tools start easy:
+  - The tool is playable from the first button press. No setup screen.
+  - The default is a slow tempo, the click on when the exercise has a beat, and only the notes the exercise is about.
+  - One setting moves from a guided version (fewer choices, hints on) to a free one.
 - Anything rhythmic is scheduled with the \`time\` from clock callbacks, and screen updates go in \`ui()\`. Never use setInterval or setTimeout for musical timing.
 - Where it helps, make progress visible and keep it with lab.save / lab.load (bests, streaks, settings).
 - To practice with real recordings or videos: for a link (YouTube, TikTok, Facebook, Instagram) use lab.video and adapt to the site's capabilities (only YouTube changes speed; Instagram can only be shown; TikTok obeys the tool only after the musician presses play inside it once, so wait for state.loaded and tell them); for a file the musician has, or when they need to slow down, transpose, filter or loop precisely, use lab.media. Declare "video" or "media" in permissions. For sections (intro, verse, solo) use markers: lab.media.markers / lab.video.markers ([{ id, time, name }], saved with the recording, so the musician's own markers are already there), addMarker(name?, time?), renameMarker, removeMarker and loopBetween(a, b?) (b left out = to the next marker); set({ markers: [...] }) replaces them all in one request. Never put an <iframe>, a remote <video>/<audio> source or a file input for media in the tool itself.

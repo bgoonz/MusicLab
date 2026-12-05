@@ -262,3 +262,50 @@ test("routines can be dragged onto the month view too, including days in other w
     await expect(page.getByTestId(`month-day-${yesterday}`)).not.toContainText("10-minute warm-up");
   }
 });
+
+test("Add to my calendar downloads the planned days as practice-lab.ics", async ({ page }) => {
+  await withStarterRoutine(page);
+  const day = today();
+  const nextMonday = addDays(day, 7 - ((new Date().getDay() + 6) % 7));
+
+  // With nothing planned, it says so instead of downloading an empty file.
+  await page.getByTestId("add-to-calendar").click();
+  await page.getByTestId("ics-download").click();
+  await expect(page.getByTestId("ics-message")).toContainText("Nothing is planned");
+  await page.getByTestId("ics-dialog").getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByTestId("ics-dialog")).toHaveCount(0);
+
+  // Today: the warm-up with a note. Next Monday: the warm-up as well.
+  await page.getByTestId(`add-${day}`).click();
+  await page.getByRole("menuitem", { name: "10-minute warm-up · 10 min" }).click();
+  await page.getByTestId(`day-${day}`).getByRole("button", { name: /^Options for/ }).click();
+  await page.getByRole("menuitem", { name: "Add a note" }).click();
+  await page.getByTestId(`day-${day}`).getByTestId("day-note").fill("Slow, then fast");
+  await page.getByRole("heading", { name: "Calendar", level: 1 }).click();
+  await expect(page.getByTestId("calendar-save")).toHaveText("Saved");
+  await page.getByRole("button", { name: "Next week", exact: true }).click();
+  await page.getByTestId(`add-${nextMonday}`).click();
+  await page.getByRole("menuitem", { name: "10-minute warm-up · 10 min" }).click();
+  await expect(page.getByTestId("calendar-save")).toHaveText("Saved");
+  await page.getByRole("button", { name: "This week" }).click();
+
+  await page.getByTestId("add-to-calendar").click();
+  const dialog = page.getByTestId("ics-dialog");
+  await expect(dialog.getByTestId("ics-time")).toHaveValue("09:00");
+  await dialog.getByTestId("ics-time").fill("07:30");
+  const [download] = await Promise.all([page.waitForEvent("download"), dialog.getByTestId("ics-download").click()]);
+  expect(download.suggestedFilename()).toBe("practice-lab.ics");
+  await expect(dialog).toHaveCount(0);
+
+  const stream = await download.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(chunk as Buffer);
+  const text = Buffer.concat(chunks).toString("utf8");
+  const unfolded = text.replace(/\r\n /g, "");
+  const compact = (key: string) => key.replace(/-/g, "");
+  expect(text.startsWith("BEGIN:VCALENDAR\r\nVERSION:2.0\r\n")).toBe(true);
+  expect(unfolded.match(/BEGIN:VEVENT/g)).toHaveLength(2);
+  expect(unfolded).toMatch(new RegExp(`UID:practice-lab-${day}-[^@\\r]+@practicelabmusic\\.com\\r\\nDTSTAMP:\\d{8}T\\d{6}Z\\r\\nDTSTART:${compact(day)}T073000\\r\\nDURATION:PT10M\\r\\nSUMMARY:10-minute warm-up\\r\\nDESCRIPTION:Slow\\\\, then fast\\r\\nEND:VEVENT`));
+  expect(unfolded).toContain(`DTSTART:${compact(nextMonday)}T073000\r\nDURATION:PT10M\r\nSUMMARY:10-minute warm-up\r\nEND:VEVENT`);
+  expect(text.trimEnd().endsWith("END:VCALENDAR")).toBe(true);
+});
