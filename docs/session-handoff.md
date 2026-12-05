@@ -103,6 +103,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 - Bryan / Mac, Cursor (search images): painted pictures for the home page, guides, About, Templates
   and Community, so those search results are not the shared title card. Touching those pages,
   `prerender.ts`, `prerender-snapshots.ts`, and `apps/web/public/social`.
+- Bryan / Mac, Codex (Google Ads campaign draft): update `docs/plans/exposure-plan.md` and the Admin Services entry/tests for a paused, zero-spend Practice Lab Music search campaign. No account billing changes or campaign activation.
 
 ## Open tasks
 
