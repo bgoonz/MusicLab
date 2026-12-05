@@ -55,7 +55,7 @@ got. See [07 — Data model](07-data-model.md).
 ### 3. The SDK reference is also the prompt
 
 `packages/sdk/REFERENCE.md` and `templates/README.md` are fed verbatim into the AI system prompt,
-along with all 35 template files. The documentation *is* the training material. This is why the
+along with all 40 template files. The documentation *is* the training material. This is why the
 reference is unusually precise, and why templates are held to a contract enforced by
 `templates/templates.test.ts`.
 
@@ -115,7 +115,7 @@ bundle. Every outside system those pieces talk to, and the secret that switches 
 ## Scale
 
 On 4 December 2026: 98 unit test files (699 tests) plus the Worker's own 9 files (111 tests),
-28 Playwright spec files in `tests/e2e/` and one in `tests/live/`, and 35 templates.
+28 Playwright spec files in `tests/e2e/` and one in `tests/live/`, and 40 templates.
 
 Counts and file lists in these documents are a snapshot (last checked 4 December 2026); treat them
 as orientation, not as a contract.

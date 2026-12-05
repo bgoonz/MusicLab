@@ -9,6 +9,7 @@ describe("matchTemplate", () => {
     expect(match("A metronome that drops out every four bars so I can check my timing")).toBe("gap-click-ramp");
     expect(match("Ear training for hearing the difference between major 7 and dominant 7 chords")).toBe("chord-quality-ear");
     expect(match("a tuner with long tones for my trumpet")).toBe("tuner-long-tones");
+    expect(match("a chromatic tuner for my guitar")).toBe("chromatic-tuner");
     expect(match("sight reading flashcards in bass clef")).toBe("note-reader");
   });
 

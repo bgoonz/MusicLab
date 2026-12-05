@@ -13,8 +13,10 @@ import { addWorklet, mediaDevicesOrThrow, rawAudio, stopTracks } from "../servic
 const wallClock = () => performance.timeOrigin + performance.now();
 
 /**
- * Runs on the audio thread: finds attacks with sample-level timing and hands 2048-sample frames
- * to the page for pitch detection. Embeds the tested OnsetDetector's own source.
+ * Runs on the audio thread: finds attacks with sample-level timing and hands 8192-sample frames
+ * to the page for pitch detection. That window is about 170 ms at 48 kHz, long enough for a
+ * 5-string bass low B to show several periods, which is what makes a tenth-of-a-cent reading
+ * meaningful. Pitch is still reported about 40 times a second. Embeds the tested OnsetDetector.
  */
 function workletSource() {
   return `
@@ -23,7 +25,7 @@ class LabInput extends AudioWorkletProcessor {
   constructor() {
     super();
     this.detector = new OnsetDetector({ sampleRate });
-    this.frame = new Float32Array(2048);
+    this.frame = new Float32Array(8192);
     this.since = 0;
   }
   process(inputs) {

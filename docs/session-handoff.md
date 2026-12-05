@@ -28,7 +28,8 @@ Keep it short: replace stale lines instead of adding to them, and trim log entri
 
 ## Current state
 
-- **Polyrhythm Trainer:** local template v2 fixes keyboard focus after voice/input dropdown changes and accepts F/J for a single selected voice. Regression reproduced zero registered keys before the fix; focused browser tests pass afterward. Not deployed; existing saved copies retain their old code.
+- **Polyrhythm Trainer:** template v2 is live in Hosting release `3235b33`. After a voice or input change, focus moves to the pad, and F/J work for a single selected voice. Existing saved copies keep their old code until someone updates them.
+- **Chromatic tuner:** template `chromatic-tuner` (`/practice/chromatic-tuner`), tenths-of-a-cent pitch, and an Open tuner popup on tools that hear an instrument. Deploy of this work is in progress with the rest of local `main`.
 
 _Last updated: 5 December 2026. Firebase Hosting was last checked on 5 December._
 
@@ -38,9 +39,13 @@ _Last updated: 5 December 2026. Firebase Hosting was last checked on 5 December.
   on one counter. Paid AI runs on `OPENROUTER_PAID_KEY`. ⚠️ the paid key "MusicLabPaidAutoTopUp" has a **$300 total**
   limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
-- **Git:** local `main` includes the template screenshot refresh, on top of the practice-page artwork removal through `8702001` and the pushed `641e2c0` release. The sandbox and Worker are on `4cd2d3f`.
-- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` reads **`43f3521`**
-  (5 December, 22:33 UTC). Versioned all template images so browsers load the screenshots even with the old artwork cached. The Templates banner now shows tool screenshots.
+- **Git:** local `main` is `7fe1fca` (Admin Advertising), 6 commits ahead of origin `532173a`. Live Hosting is `d5592f0`, the previous release `d4b085b` plus that section. Not pushed. The Worker is still `e49a408e` from `0bf9196`. The sandbox is on `4cd2d3f`.
+- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` reads **`d5592f0`**
+  (5 December, 23:42 UTC). Admin has an Advertising section: the December 5 Google Ads snapshot, not a live feed. It keeps Export all, the YouTube library release `68be136`, and the Polyrhythm keyboard fix. Hosting only.
+  Before it `68be136`: library videos can be attached to a lesson or routine, lesson video plays inline, and dialogs dismiss from the backdrop.
+  Before it `0bf9196` (22:49 UTC). Home, About, Guides and Community use their own jpg; Templates uses `template-catalog.jpg`; Terms stays on `home.png`.
+  Before it `532173a` (22:46 UTC). Same site as `43f3521`, including the versioned template screenshots and `BingSiteAuth.xml`. Home, Templates, and the Bing file returned 200.
+  Before it `43f3521` (22:33 UTC): versioned template images so browsers load the screenshots even with the old artwork cached. The Templates banner shows tool screenshots.
   Before it `d77cb2f` (22:23 UTC) shipped the template screenshot refresh and `BingSiteAuth.xml`
   at https://practicelabmusic.com/BingSiteAuth.xml (HTTP 200, `application/xml`, the file Bing provided).
   Before it `8702001` (21:53 UTC): practice pages no longer show the large illustration; cards and link previews still do.
@@ -58,7 +63,7 @@ _Last updated: 5 December 2026. Firebase Hosting was last checked on 5 December.
   layout), `0dd7875` (AI options), `9487fde` (the admin change log starts closed), `3b9bde8` (YouTube stills),
   `46d5c7f` (a tool build can include up to three pasted pictures), `2312287` (exported tools), and
   `3332e55` (calendar menu).
-- **Worker** (`practice-lab-free`, Cloudflare): version **`a0a8552b`** from `4cd2d3f` on 5 December, with no
+- **Worker** (`practice-lab-free`, Cloudflare): version **`e49a408e`** from `0bf9196` on 5 December. D1 migration **`0012_busy_run.sql`** is applied. A new free request can take the account's slot. Before it `a0a8552b` from `4cd2d3f`, with no
   new D1 migration. Before it `f93f0bbd-7dd5-4116-9cf1-38357edbe057` from `fa59b15` (the TURN relay only for
   the host or guest of an open lesson).
   Before it `92d1cab5` from `5823a1f` (public feedback refuses a message that looks like a key, and leaves private page paths off the issue). No new D1 migration.
@@ -66,7 +71,7 @@ _Last updated: 5 December 2026. Firebase Hosting was last checked on 5 December.
   `96b96ef6` from `f02237c` (admin chat includes the architecture chapters), `4387eae9` from `46d5c7f`, `6d333b70` from `b0f26df`,
   `b7d91e3b` ($15 caps),
   `71aa8ef4` (visitor trial), `07ec8641` from `b75907e`, and `bb139b6b` from `f82dc53`. D1 migrations applied
-  through **`0011_turn_requests.sql`** (none new this deploy). Firestore rules were released with this
+  through **`0012_busy_run.sql`**. Firestore rules were released with this
   deploy: a new public profile link has to be an https URL. **`BILLING_LIVE = "true"`**
   with live Stripe keys. New checkout totals include applicable tax. `APP_CHECK = "true"`. Admin chat spends
   `OPENROUTER_PAID_KEY` up to `ADMIN_CHAT_MONTHLY_USD` ($10) a month.
@@ -90,6 +95,7 @@ _Last updated: 5 December 2026. Firebase Hosting was last checked on 5 December.
 - **Paid AI** may use the 13 recommended models (`PAID_MODELS` in `apps/worker/wrangler.toml`), each request
   capped by a $1 hold (`PAID_HOLD_USD`).
 - **Docs:** the index is [docs/README.md](README.md). Finished records (the 1 December branches and the 33 autonomous tasks) are in [history](history/README.md). This file, [setup](handoff.md), and the [roadmap](roadmap.md) stay separate.
+- **Google Ads, checked Dec 5:** `Practice Lab Campaign` in account `541-016-8637` is published/enabled, Search, **$50 campaign total Dec 5–30 (GMT)**. After the owner payment update the billing blocker cleared on recheck; ad review is pending. Billing lists a $10 manual payment, $0 balance, no upcoming payments; backup assignment remains unconfirmed. Search partners, Display and AI Max are on; Target ROAS 200% uses Page views. Earlier draft/save-error status is superseded. [Runbook](features/google-ads.md). The Admin Advertising section is live in `d5592f0`. It is a manual snapshot, not API monitoring.
 - **Bing Webmaster Tools:** signed-in access to the canonical property worked on 5 December. Sitemaps showed one
   successful import with 70 URLs discovered. The [Bing runbook](features/search-and-indexing.md#bing-webmaster-tools)
   records the reports and public crawl checks; IndexNow is pending.
@@ -104,23 +110,16 @@ _Last updated: 5 December 2026. Firebase Hosting was last checked on 5 December.
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Bryan / Mac, T3 (push and hosting deploy): push local `main` and deploy Firebase Hosting from a clean checkout of `532173a`. Hosting only. Uncommitted Abort and start, search images, and the Admin Advertising section stay local.
-- Bryan / Mac, Cursor (abort and start): when free AI says a request is already running, a small
-  Abort and start button cancels that run and starts the one just asked for (worker slot, workshop,
-  lesson cleanup, planner). An earlier copy of the Worker slot edits is in git stash
-  `abort-and-start during architecture deploy`, set aside so the architecture deploy did not ship it.
-- Bryan / Mac, Cursor (search images): painted pictures for the home page, guides, About, Templates
-  and Community, so those search results are not the shared title card. Touching those pages,
-  `prerender.ts`, `prerender-snapshots.ts`, and `apps/web/public/social`.
-- Bryan / Mac, Codex (Google Ads campaign draft): update `docs/plans/exposure-plan.md` and the Admin Services entry/tests for a paused, zero-spend Practice Lab Music search campaign. No account billing changes or campaign activation.
+- Bryan / Mac, Cursor (chromatic tuner): tuner popup on tools that hear an instrument, then commit, push and deploy main.
 
 ## Open tasks
 
-- **Polyrhythm release:** deploy the template v2 keyboard fix when requested; verify Space and F/J on the live template. Existing saved copies need an explicit update rather than being overwritten.
+- **Polyrhythm release:** the template v2 keyboard fix stayed in the hosting release `d4b085b` (it was in `3235b33`). Existing saved copies still need an explicit update rather than being overwritten. Space and F/J were verified in the release tests, and the live script matches that build; they were not replayed in a browser on the production page.
 
 In rough order. Mark one as yours in **In flight** before starting it. The earlier list of work a session
 could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 
+- **Google Ads follow-up:** confirm final backup assignment if desired (billing blocker cleared after owner update), check ad approval, review expanded networks/AI Max and Page views/ROAS measurement before spending. Enabled campaign can spend when blockers clear. Confirm Cloud payments-profile association separately. Deploy the Admin Advertising section only when requested; no Ads API connection exists. See [runbook](features/google-ads.md).
 0. ⚠️ **Paid OpenRouter key: renew before 31 May 2027** (the person asked for reminders): the paid key "MusicLabPaidAutoTopUp" (`OPENROUTER_PAID_KEY`) has a **$300 total** limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. Raise
    or renew it before then, and keep OpenRouter auto top-up on.
 1. **Test live lessons** on the live site: two browsers signed in with two Google accounts at `/live`;
@@ -265,6 +264,32 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 
 ## Log
 
+### 5 December 2026 · Bryan / Mac, T3 (admin advertising deploy)
+
+- Finished the Admin Advertising section and deployed it. The panel matches the December 5 recheck: billing blocker cleared, ad still under review, campaign enabled and not serving. `/deploy-meta.json` reads `d5592f0` (23:42 UTC), on top of `d4b085b`. The live admin script contains Advertising, Practice Lab Campaign, and "not serving yet". Export all is still in the Your tools script. Hosting only. Not pushed. The chromatic tuner stayed local.
+
+### 5 December 2026 · Bryan / Mac, Cursor (chromatic tuner)
+
+- Added a chromatic tuner for any instrument: `templates/chromatic-tuner.html`, practice page `/practice/chromatic-tuner`, and `lab.tuning.instruments` (guitars, basses, ukuleles, orchestral strings, banjo, and B♭, E♭ and F winds). `<lab-tuner instrument>` shows the nearest string and cents to a tenth. The needle eases over about a quarter of a second and jumps when the note changes.
+- Tools that hear an instrument (microphone, MIDI, or a recorded input) get an Open tuner link. It opens the chromatic tuner in a popup; clicking outside the popup closes it and stops that microphone.
+- Pitch detection is YIN (FFT, as in aubio) refined on the spectrum, on an 8192-sample window. Steady tones from the guitar's low E up read within a tenth of a cent; the lowest bass notes within about a third of a cent. In the browser, the popup heard A4 a little flat and read in tune, and a click outside closed it.
+
+### 5 December 2026 · Bryan / Mac, T3 (export all deploy)
+
+- Deployed Your tools Export all. `/deploy-meta.json` reads `d4b085b` (23:24 UTC). The release is the live YouTube commit `68be136`, the Polyrhythm keyboard fix, and `8fae49d`. The live Your tools script contains "Export all". Home and the Bing verification file returned 200. Hosting only. Not pushed. Worker and sandbox were not redeployed.
+
+### 5 December 2026 · Bryan / Mac, T3 (Polyrhythm hosting deploy)
+
+- Finished the hosting release that stopped while the public pages were being generated. Clean checkout `/tmp/practice-poly-release-3561c71` is `3235b33`: YouTube release `68be136` plus the keyboard fix from `3561c71`. Firebase Hosting `/deploy-meta.json` reads `3235b33` (23:05 UTC). The live Polyrhythm script, YouTube library script, practice page, and main bundle match that build byte for byte. The script includes the focus move after a voice or input change. Hosting only. Not pushed. Worker and sandbox were not redeployed. Saved copies of the trainer keep their old code.
+
+### 5 December 2026 · Bryan / Mac, T3 (export all tools)
+
+- Your tools (`/tools`) has Export all. It downloads `practice-lab-tools.zip`, one HTML file per current tool, the same file a single export saves. Search does not limit it. Duplicate titles are numbered. Empty libraries hide the button. Unit tests and the browser test passed. Not committed or deployed.
+
+### 5 December 2026 · Codex / YouTube attachments and dialogs
+
+- Firebase Hosting live at `68be136`, verified via deploy metadata. Library-to-lesson/routine attachment, inline lesson video, and native modal backdrop dismissal. Isolated release checkout `/tmp/practice-youtube.bWrW6o` contains `747181f`, `5d789ce`, and `68be136`; carry these changes into the next release. No push. Typecheck, 819 root tests, 129 Worker tests, and both YouTube browser tests passed. Real YouTube playback and signed-in production writes were not tested.
+
 ### 5 December 2026 · Bryan / Mac, Codex (polyrhythm keyboard fix)
 
 - Reproduced the reported zero-hit behavior with native F/J key events: selecting a voice leaves focus on a select, and the trainer ignores all keys from selects. Focus now moves to the active pad after voice/input selection. F/J also work for the corresponding single voice; labels and instructions updated, template v2.
@@ -282,6 +307,22 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
   tests, 129 Worker tests and 6 public-route Playwright tests passed. Browser coverage includes the
   guest admin gate; the Bing entries were checked in unit tests. No push or deploy.
 
+### 5 December 2026 · Bryan / Mac, T3 (push and hosting deploy)
+
+- Pushed `main` to origin at `532173a` (`d2de210..532173a`). Deployed Firebase Hosting from a clean checkout of that commit. `/deploy-meta.json` reads `532173a` (22:46 UTC). Home, Templates, and https://practicelabmusic.com/BingSiteAuth.xml returned 200 (`application/xml`, 85 bytes). Hosting only. The Worker and sandbox were not redeployed. Uncommitted Abort and start, search images, and the Admin Advertising section stayed local.
+
+### 5 December 2026 · Bryan / Mac, Codex (payment update recheck)
+
+- Fresh Billing summary no longer shows account billing-information blocker after owner payment update. Last payment now $10 manual on Dec 5; balance $0, no upcoming payments. Current-month payments card still $0: reconciliation not confirmed. No agent payment or method changes. Settings still showed no backup; owner then said it was added, final assignment unconfirmed. Fresh Ads page still Pending / Under review. Enabled campaign can spend once approved.
+- Updated Admin snapshot, Services, runbook and exposure summary. Typecheck checked for this update; prior targeted service tests passed. Not deployed or committed; other sessions' changes untouched.
+
+### 5 December 2026 · Bryan / Mac, Codex (Ads billing and management audit)
+
+- Read-only Ads review: published **Practice Lab Campaign**, enabled, Search, $50 total Dec 5–30 (GMT), Eligible (Learning). An unfinished Performance Max draft remains. Billing balance/current-month net cost $0, no upcoming payment, Postpay and a primary method present. No backup method is a separate warning; it does not establish why the billing-information blocker remains. Ad Pending / Under review, strength Poor. No live campaign, card, billing or agreement changes made.
+- Networks include Search partners and Display; AI Max on; Target ROAS 200%, account-default Page views. Recorded these differences from the plan. Published ad copy differs from the earlier draft; ad-table link uses HTTP www homepage. Geographic/language settings, final URL redirects, keyword match types, conversion implementation and linked Cloud balance/profile isolation not verified. Old performance ranges excluded launch day; no claim of zero launch-day traffic.
+- Added `docs/features/google-ads.md` (evidence, open issues, operation/pause steps, reporting caveats). Updated exposure plan/docs index. Added Admin Advertising navigation/section, dated snapshot, issues and dashboard links; Services entry uses the same link source. It cannot read live spend or pause ads. No private payer/card data stored.
+- Typecheck and targeted admin Services tests (2) pass; diff whitespace check passed. Not browser-tested locally, not pushed, committed or deployed. Other sessions' work is untouched. Local changes remain for review/release; runbook GitHub links become usable once pushed.
+
 ### 5 December 2026 · Bryan / Mac, Codex (template image cache fix)
 
 - Deployed `43f3521` to Firebase Hosting. The first screenshot release reused the 35 existing thumbnail URLs, which browsers could cache for 24 hours. All 39 cards and share previews now use a revision parameter, and the catalog banner is a collage of real tools.
@@ -291,6 +332,23 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 
 - Deployed `d77cb2f` to Firebase Hosting from a clean detached worktree. The Firestore rules dry run passed. A concurrent session added the Bing verification file from `1591346` to the build. Hosting only.
 - Verified the live deploy marker, all 39 catalog thumbnail references, the Open Graph and Twitter images on all 39 practice pages, and the bytes of all 78 live assets. Typecheck, 815 root and 126 Worker tests passed in the deploy worktree. No push.
+
+### 5 December 2026 · Bryan / Mac, T3 (Bing verification)
+
+- Added `apps/web/public/BingSiteAuth.xml` (`1591346`) and noted it in the search docs and roadmap. It went out with the hosting release whose `/deploy-meta.json` reads `d77cb2f` (22:23 UTC). Live check: https://practicelabmusic.com/BingSiteAuth.xml and the web.app copy return 200, `application/xml`, 85 bytes, the file Bing provided, with no redirect. The Google verification file still returns 200. Not pushed. The owner still clicks Verify in Bing Webmaster Tools and submits `https://practicelabmusic.com/sitemap.xml`.
+- This folder's unfinished Abort and start and search-image edits were not part of the build. Hosting only.
+
+### 5 December 2026 · Bryan / Mac, Codex (Google Ads campaign draft)
+
+- The user clarified the campaign should introduce Practice Lab Music as a whole. Alternate Ads account `541-016-8637` lists `Search-1` under Draft campaigns with seven broad-site keywords, seven headlines and two descriptions; other assets remain incomplete. An earlier Performance Max draft is also listed. Neither is published or enabled. Search-1 budget screen shows $50 campaign total (Dec 5–30) but also reports a save error and flags Budget/Review; confirm successful saving before resuming. This is not a launch authorization. No payment method or billing setup was added. The alternate account's linked Cloud balance remains unverified.
+- The user completed the Enhanced Conversions consent step during browser takeover. Confirm account-level data settings before launch.
+- Updated `docs/plans/exposure-plan.md` and the Admin Services entry/tests to match draft status, budget and billing uncertainty. Google Ads overview visibly lists Search-1 under Draft campaigns, and the account still shows zero campaigns. No tests were run; nothing was deployed or committed.
+
+### 5 December 2026 · Bryan / Mac, Cursor (abort and start, search pictures)
+
+- Committed `0bf9196` and deployed it from a clean checkout. The Worker is `e49a408e`; migration `0012_busy_run.sql` applied first. Firebase Hosting `/deploy-meta.json` reads `0bf9196` (22:49 UTC). Firestore rules dry run passed. Not pushed.
+- When free AI says a request is already running, the Workshop, lesson cleanup and the planner show Abort and start. That sends `X-Replace-Running` and the new request takes the account's slot. Checked before the commit: typecheck, 819 unit tests, 129 Worker tests.
+- Live HTML: home, About, Guides and Community point at their own jpg. Templates points at `template-catalog.jpg`. Terms stays on `home.png`. The Google Ads admin files in this folder were not in the commit or the build.
 
 ### 5 December 2026 · Bryan / Mac, T3 (deploy finished artwork)
 

@@ -13,7 +13,7 @@ Music Tool/
 │   ├── protocol/         zod schemas + types shared by everything
 │   ├── sdk/              the Practice SDK (window.lab)
 │   └── generator/        OpenRouter client, prompts, validation loop
-├── templates/            35 starter tools; also the AI's examples
+├── templates/            40 starter tools; also the AI's examples
 ├── tests/e2e/            Playwright browser tests
 ├── tests/live/           the two-browser live-lesson test (Firebase emulators)
 ├── scripts/              build, deploy, sound rendering, benchmarks, social images
@@ -275,7 +275,7 @@ Runs **unchanged in three environments**: the browser (user's key), Node (`apps/
 Cloudflare Workers (`apps/worker`). That is why it only uses `fetch` and takes its documents as
 arguments rather than reading them from disk.
 
-## `templates/` — 35 starter tools
+## `templates/` — 40 starter tools
 
 Each is a complete tool file. They are simultaneously library starters, AI few-shot examples and
 integration tests for the SDK. `templates.test.ts` enforces the manifest, the sandbox lint rules,
@@ -288,7 +288,7 @@ says what each one shows, and `templates.spec.ts` loads every one in a real brow
 | Play-along | `chord-play-along`, `chart-play-along`, `groove-pads`, `improv-jam-tracks`, `looper`, `video-loop-practice`, `wait-mode-play-along`, `youtube-practice` |
 | Rhythm | `rhythm-reading`, `silent-bar-drift`, `trade-fours`, `polyrhythm-trainer` |
 | Ear training | `interval-ear`, `chord-quality-ear`, `scale-ear`, `functional-ear`, `pitch-match`, `sing-back`, `transcribe-helper` |
-| Technique | `practice-timer`, `intonation-drone`, `intonation-long-tones`, `tuner-long-tones`, `vibrato-range-coach`, `media-speed-trainer`, `chord-change-minute` |
+| Technique | `practice-timer`, `intonation-drone`, `intonation-long-tones`, `tuner-long-tones`, `chromatic-tuner`, `vibrato-range-coach`, `media-speed-trainer`, `chord-change-minute` |
 | Sight-reading | `note-reader`, `note-reading-race`, `sight-reading-placement` |
 | Theory | `fretboard-finder`, `keyboard-note-finder`, `chord-voicing-lab`, `roman-numeral-decoder`, `spaced-repetition-quiz` |
 

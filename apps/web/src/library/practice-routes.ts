@@ -17,6 +17,7 @@ const slugs = {
   "pitch-match": "pitch-matching-practice",
   "vibrato-range-coach": "vibrato-and-vocal-range-test",
   "tuner-long-tones": "online-tuner-long-tones",
+  "chromatic-tuner": "chromatic-tuner",
   "intonation-drone": "tuning-drone-intonation",
   "intonation-long-tones": "long-tones-intonation-tendencies",
   "note-reader": "note-reading-practice",

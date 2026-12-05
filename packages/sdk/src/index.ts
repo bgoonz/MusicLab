@@ -22,6 +22,7 @@ import { parseChart } from "./charts";
 import { createClock } from "./clock";
 import { drift } from "./input/drift";
 import { createTrace, range, stability, vibrato } from "./input/trace";
+import { nearestCourse, TUNER_INSTRUMENTS, tunerInstrument } from "./tuner-instruments";
 import { TEMPERAMENTS, centsFromNote, createToolTuning, exactPitch, frequencyOf, noteName, tune, type TuningOptions } from "./tuning";
 import { createExcerpt } from "./excerpt";
 import { centsFrom, describePitch, scoreTiming } from "./input/analysis";
@@ -66,6 +67,7 @@ export type { Chart, ChartBar, ChartChord } from "./charts";
 export type { DriftBeat, DriftResult } from "./input/drift";
 export type { Stability, TracePoint, Vibrato } from "./input/trace";
 export type { NoteNames, TemperamentName, TunedReading, TuningOptions } from "./tuning";
+export type { TunerCourse, TunerInstrument } from "./tuner-instruments";
 export type { VideoLinkInfo, VideoOptions } from "./video";
 export type { MidiNotes, MidiOptions, MidiTrack, NotationItem } from "./midi-file";
 export type { Passage, Render, RenderOptions } from "./render";
@@ -139,13 +141,37 @@ function createLab(host: LabHost) {
     sound,
     theory: createTheory(),
     /**
-     * Reference pitch, temperaments (equal, just, pythagorean or 12 offsets), transposing instruments
-     * and solfège: frequency(midi, options), name(midi, options). lab.score.pitch and <lab-tuner> take
-     * the same options. set(options) makes them the tool's own: lab.mic readings, pitch traces,
-     * <lab-tuner> and frequency/name without options follow them; set(null) goes back to A440.
+     * Reference pitch, temperaments (equal, just, pythagorean or 12 offsets), transposing instruments,
+     * solfège and instrument tunings: frequency(midi, options), name(midi, options), instruments,
+     * instrument(id), course(hz, id). lab.score.pitch and <lab-tuner> take the same options.
+     * set(options) makes them the tool's own: lab.mic readings, pitch traces, <lab-tuner> and
+     * frequency/name without options follow them; set(null) goes back to A440.
      */
     tuning: Object.freeze({
       temperaments: TEMPERAMENTS,
+      /** Built-in instrument tunings for a chromatic tuner. See REFERENCE.md. */
+      instruments: TUNER_INSTRUMENTS,
+      /** One tuning by id, or null. */
+      instrument: (id: string) => tunerInstrument(id) ?? null,
+      /**
+       * The open string closest to `hz` for that instrument, or null when it is chromatic
+       * (or unknown). `held` is a course name to keep until another string is clearly closer.
+       * Cents are to the nearest tenth.
+       */
+      course(hz: number, instrumentId: string, held?: string | null) {
+        const instrument = tunerInstrument(instrumentId);
+        if (!instrument) return null;
+        const options = toolTuning.current ?? undefined;
+        const current = held ? instrument.courses.find((course) => course.name === held) ?? null : null;
+        const found = nearestCourse(hz, instrument, options, current);
+        if (!found) return null;
+        return {
+          name: found.course.name,
+          midi: found.course.midi,
+          note: noteName(found.course.midi, options),
+          cents: Math.round(found.cents * 10) / 10,
+        };
+      },
       frequency: (midi: number, options?: TuningOptions) => frequencyOf(midi, options ?? toolTuning.current ?? undefined),
       name: (midi: number, options?: TuningOptions) => noteName(midi, options ?? toolTuning.current ?? undefined),
       set: toolTuning.set,

@@ -1,0 +1,183 @@
+<script type="application/lab-manifest">
+{
+  "id": "chromatic-tuner",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Chromatic Tuner",
+  "description": "Tune any instrument. Pick a guitar, bass, ukulele, orchestral strings or a transposing wind, set concert pitch, and read each note to a tenth of a cent.",
+  "category": "Technique",
+  "instructions": "Press Start listening and play one note. Choose your instrument so the tuner locks to the nearest string, or leave it on Any note. Set A4 if you do not tune to 440. The number is in tenths of a cent, and the needle settles on purpose so a note can ring in before you chase it. Green means you are inside the zone you chose.",
+  "permissions": ["microphone"],
+  "settings": [
+    { "key": "instrument", "label": "Instrument", "type": "select", "default": "chromatic", "options": [
+      { "value": "chromatic", "label": "Chromatic, any note" },
+      { "value": "guitar", "label": "Guitar, standard" },
+      { "value": "guitar-flat", "label": "Guitar, half step down" },
+      { "value": "guitar-down", "label": "Guitar, whole step down" },
+      { "value": "guitar-drop-d", "label": "Guitar, drop D" },
+      { "value": "guitar-drop-c", "label": "Guitar, drop C" },
+      { "value": "guitar-dadgad", "label": "Guitar, DADGAD" },
+      { "value": "guitar-open-g", "label": "Guitar, open G" },
+      { "value": "guitar-open-d", "label": "Guitar, open D" },
+      { "value": "bass", "label": "Bass, 4-string" },
+      { "value": "bass-5", "label": "Bass, 5-string" },
+      { "value": "bass-drop-d", "label": "Bass, drop D" },
+      { "value": "ukulele", "label": "Ukulele, standard" },
+      { "value": "ukulele-low-g", "label": "Ukulele, low G" },
+      { "value": "ukulele-baritone", "label": "Ukulele, baritone" },
+      { "value": "violin", "label": "Violin" },
+      { "value": "viola", "label": "Viola" },
+      { "value": "cello", "label": "Cello" },
+      { "value": "double-bass", "label": "Double bass" },
+      { "value": "mandolin", "label": "Mandolin" },
+      { "value": "banjo", "label": "Banjo, open G" },
+      { "value": "bb-wind", "label": "B♭ trumpet, clarinet, sax" },
+      { "value": "eb-wind", "label": "E♭ alto or bari sax" },
+      { "value": "f-horn", "label": "Horn in F" }
+    ] },
+    { "key": "reference", "label": "A4", "type": "number", "default": 440, "min": 415, "max": 466, "unit": "Hz" },
+    { "key": "tolerance", "label": "In tune within", "type": "number", "default": 5, "min": 1, "max": 15, "unit": "cents" }
+  ]
+}
+</script>
+
+<style>
+  .tuner-tool { display: grid; gap: 22px; }
+  .settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; align-items: end; }
+  .settings label { display: grid; gap: 6px; }
+  .settings select { width: 100%; }
+  .tuning { margin: 0; }
+  .session { display: grid; justify-items: center; gap: 4px; }
+  .session strong { font-size: 2rem; line-height: 1; font-variant-numeric: tabular-nums; }
+</style>
+
+<div class="tuner-tool">
+  <lab-tuner id="tuner" tolerance="5" history="8" instrument="chromatic"></lab-tuner>
+  <p class="lab-muted tuning" id="tuning">Chromatic: the nearest note, for any instrument.</p>
+
+  <div class="lab-card settings">
+    <label><span class="lab-label">Instrument</span>
+      <select id="instrument"></select>
+    </label>
+    <lab-slider id="reference" label="A4" min="415" max="466" value="440" unit="Hz"></lab-slider>
+    <lab-slider id="tolerance" label="In tune within" min="1" max="15" value="5" unit="¢"></lab-slider>
+    <button id="play" type="button">Play reference</button>
+  </div>
+
+  <div class="session">
+    <span class="lab-label">In tune this session</span>
+    <strong id="seconds">0.0 s</strong>
+  </div>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const tuner = $("tuner");
+  let group = "";
+  let parent = $("instrument");
+  for (const instrument of lab.tuning.instruments) {
+    if (instrument.group !== group) {
+      group = instrument.group;
+      parent = document.createElement("optgroup");
+      parent.label = group;
+      $("instrument").append(parent);
+    }
+    parent.append(new Option(instrument.label, instrument.id));
+  }
+
+  let inTuneMs = 0;
+  let lastAt = 0;
+  let lastReport = 0;
+  let closest = null;
+
+  function chosen() {
+    return lab.tuning.instrument($("instrument").value);
+  }
+
+  function options() {
+    const instrument = chosen();
+    return { reference: Number($("reference").value), transpose: instrument && instrument.transpose ? instrument.transpose : "C" };
+  }
+
+  function describe(instrument) {
+    if (!instrument || !instrument.courses.length) {
+      if (instrument && instrument.transpose === "Bb") return "Chromatic, written pitch for B♭ instruments: trumpet, clarinet, tenor and soprano sax.";
+      if (instrument && instrument.transpose === "Eb") return "Chromatic, written pitch for E♭ instruments: alto and baritone sax.";
+      if (instrument && instrument.transpose === "F") return "Chromatic, written pitch for horn in F.";
+      return "Chromatic: the nearest note, for any instrument.";
+    }
+    return instrument.courses.map((course) => lab.tuning.name(course.midi)).join(" · ");
+  }
+
+  function apply() {
+    const tuning = options();
+    lab.tuning.set(tuning);
+    tuner.setAttribute("instrument", $("instrument").value);
+    tuner.setAttribute("reference", String(tuning.reference));
+    tuner.setAttribute("tolerance", $("tolerance").value);
+    if (tuning.transpose !== "C") tuner.setAttribute("transpose", tuning.transpose);
+    else tuner.removeAttribute("transpose");
+    $("tuning").textContent = describe(chosen());
+    $("play").textContent = chosen() && chosen().courses.length ? "Play open strings" : "Play A4";
+  }
+
+  function saved() {
+    return { instrument: $("instrument").value, reference: Number($("reference").value), tolerance: Number($("tolerance").value) };
+  }
+
+  function report() {
+    const seconds = Math.round(inTuneMs / 100) / 10;
+    const instrument = chosen();
+    const where = instrument ? instrument.group + ", " + instrument.label : "Chromatic";
+    lab.result({
+      summary: where + " at A4 " + $("reference").value + " Hz, " + seconds.toFixed(1) + " s in tune",
+      reps: Math.round(seconds),
+      measurements: { "seconds in tune": seconds, ...(closest === null ? {} : { "closest cents": Math.round(closest * 10) / 10 }) },
+    });
+  }
+
+  tuner.addEventListener("pitch", (event) => {
+    const now = performance.now();
+    if (lastAt) {
+      const dt = Math.min(500, now - lastAt);
+      if (event.detail.inTune) inTuneMs += dt;
+    }
+    lastAt = now;
+    const cents = Math.abs(event.detail.cents);
+    if (closest === null || cents < closest) closest = cents;
+    $("seconds").textContent = (inTuneMs / 1000).toFixed(1) + " s";
+    if (now - lastReport > 1000) { lastReport = now; report(); }
+  });
+
+  $("play").addEventListener("click", () => {
+    const tuning = options();
+    lab.tuning.set(tuning);
+    const start = lab.clock.now();
+    const instrument = chosen();
+    if (!instrument || !instrument.courses.length) {
+      lab.sound.note(lab.tuning.frequency(69, tuning) + "Hz", 1.4, start, { instrument: "strings" });
+      return;
+    }
+    instrument.courses.forEach((course, i) => {
+      lab.sound.note(lab.tuning.frequency(course.midi, tuning) + "Hz", 0.4, start + i * 0.36, { instrument: "strings" });
+    });
+  });
+
+  function changed() {
+    apply();
+    lab.save(saved());
+  }
+  $("instrument").addEventListener("change", changed);
+  $("reference").addEventListener("input", changed);
+  $("tolerance").addEventListener("input", changed);
+
+  lab.sound.load("strings");
+  lab.load().then((saved) => {
+    const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
+    if ([...$("instrument").options].some((option) => option.value === start.instrument)) $("instrument").value = start.instrument;
+    $("reference").value = Number(start.reference);
+    $("tolerance").value = Number(start.tolerance);
+    apply();
+  });
+  apply();
+</script>

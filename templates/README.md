@@ -28,6 +28,7 @@ Starter tools written against the [Practice SDK](../packages/sdk/REFERENCE.md). 
 | `intonation-drone` | Technique | `drone` handles, retuning live, an animation loop with `requestAnimationFrame` |
 | `note-reader` | Sight-reading | `<lab-staff>`, `<lab-keyboard midi>` with `lab.midi`, pitch-class answers, response times |
 | `tuner-long-tones` | Technique | `lab.mic` via `<lab-tuner>`, its `pitch` events, a hold timer with a grace period |
+| `chromatic-tuner` | Technique | `<lab-tuner instrument>` with `lab.tuning.instruments` (guitars, basses, ukuleles, strings, winds), reference pitch, cents to a tenth, a reference tone at `lab.tuning.frequency` played as `"82.4Hz"` |
 | `intonation-long-tones` | Technique | `lab.tuning` options (temperament, reference, transposing instruments, solfège) shared by `<lab-tuner>`, a drone at `lab.tuning.frequency`, held tones measured with `lab.analysis.pitchTrace` and `stability`, a per-note sharp/flat map |
 | `vibrato-range-coach` | Technique | `lab.analysis.vibrato` and `range` for singers, a live pitch line in SVG, straight-tone vs vibrato goals, a best range kept in saved data |
 | `pitch-match` | Ear training | `lab.mic.onPitch`, waiting for a steady pitch, octave-independent cents scoring, not listening while the reference plays |

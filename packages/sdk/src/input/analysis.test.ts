@@ -28,6 +28,7 @@ describe("pitch", () => {
       const result = detectPitch(tone(hz, 0.06), RATE);
       expect(result).not.toBeNull();
       expect(Math.abs(centsFrom(result!.hz, describePitch(hz).midi))).toBeLessThanOrEqual(3);
+      expect(result!.clarity).toBeGreaterThanOrEqual(0.85);
     });
   }
 
@@ -35,6 +36,61 @@ describe("pitch", () => {
     // Like a low brass or voice note: harmonics stronger than the fundamental.
     const result = detectPitch(tone(110, 0.06, [0.3, 1, 0.8, 0.6, 0.4]), RATE);
     expect(describePitch(result!.hz).note).toBe("A2");
+  });
+
+  it("reads a steady tone to a fraction of a cent, including bass and high notes", () => {
+    // The microphone hands the tuner a window this long. Harmonics included, as on a real string.
+    const seconds = 8192 / RATE;
+    for (const hz of [32.7, 41.2, 82.41, 110, 196, 261.63, 440, 880, 1760, 2637]) {
+      const result = detectPitch(tone(hz, seconds, [1, 0.55, 0.3, 0.18, 0.1]), RATE);
+      expect(result, String(hz)).not.toBeNull();
+      const cents = Math.abs(1200 * Math.log2(result!.hz / hz));
+      // Lowest bass notes share a window with their second harmonic, so the peak
+      // moves by a few tenths. From the guitar's A string up, a tenth of a cent.
+      expect(cents, `${hz} Hz was ${cents.toFixed(3)} cents off`).toBeLessThan(hz < 80 ? 0.35 : 0.1);
+    }
+    const sharp = 440 * 2 ** (0.4 / 1200);
+    const result = detectPitch(tone(sharp, seconds, [1, 0.4, 0.2]), RATE)!;
+    const read = 1200 * Math.log2(result.hz / 440);
+    expect(Math.abs(read - 0.4)).toBeLessThan(0.15);
+  });
+
+  it("tunes the fundamental of an inharmonic string, not the stretched harmonics", () => {
+    const f0 = 82.41;
+    const B = 0.0004;
+    const seconds = 8192 / RATE;
+    const samples = new Float32Array(Math.round(seconds * RATE));
+    for (let i = 0; i < samples.length; i++) {
+      let v = 0;
+      for (let k = 1; k <= 8; k++) v += (1 / k) * Math.sin((2 * Math.PI * k * f0 * Math.sqrt(1 + B * k * k) * i) / RATE);
+      samples[i] = 0.15 * v;
+    }
+    const result = detectPitch(samples, RATE);
+    expect(result).not.toBeNull();
+    expect(Math.abs(1200 * Math.log2(result!.hz / f0))).toBeLessThan(1);
+  });
+
+  it("keeps hearing a note through the short gaps of a plucked tone", () => {
+    // The fake microphone, and a lot of real playing, is sound then a short rest.
+    // The tuner's hold logic allows a gap of about 0.3 s; detection has to come back sooner.
+    const on = Math.round(0.3 * RATE);
+    const off = Math.round(0.2 * RATE);
+    const cycle = on + off;
+    const total = cycle * 3;
+    const signal = new Float32Array(total);
+    for (let i = 0; i < total; i++) {
+      if (i % cycle < on) signal[i] = 0.25 * Math.sin((2 * Math.PI * 440 * i) / RATE);
+    }
+    const window = 8192;
+    const times: number[] = [];
+    for (let end = window; end <= total; end += 1024) {
+      const result = detectPitch(signal.subarray(end - window, end), RATE);
+      if (result && result.clarity >= 0.85 && Math.abs(1200 * Math.log2(result.hz / 440)) < 5) times.push(end / RATE);
+    }
+    expect(times.length).toBeGreaterThan(10);
+    let gap = 0;
+    for (let i = 1; i < times.length; i++) gap = Math.max(gap, times[i]! - times[i - 1]!);
+    expect(gap).toBeLessThan(0.28);
   });
 
   it("returns nothing for silence or noise", () => {

@@ -1,4 +1,19 @@
 .tool-frame { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; }
+.tuner-launch { margin: 0 0 8px; }
+.tuner-link {
+  padding: 0; border: 0; background: none; color: var(--accent);
+  font: inherit; font-weight: 650; text-decoration: underline; text-underline-offset: 0.15em; cursor: pointer;
+}
+.tuner-dialog {
+  width: min(720px, calc(100% - 32px)); max-height: calc(100dvh - 32px); overflow: auto;
+  padding: 16px 18px 20px; border-radius: 16px; border: 1px solid var(--line);
+  background: var(--surface); color: var(--ink); box-shadow: 0 24px 64px rgb(0 0 0 / 0.28);
+}
+.tuner-dialog::backdrop { background: rgb(0 0 0 / 0.45); }
+.tuner-dialog-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.tuner-dialog-bar h2 { margin: 0; font-size: 1.15rem; }
+.tuner-dialog .tool-frame { height: auto; }
+.tuner-dialog .tool-frame-host { flex: none; height: var(--content-height, 560px); min-height: 480px; }
 .tool-frame-host { position: relative; width: 100%; flex: 1; min-height: 0; }
 .youtube-panel { padding: 8px; display: grid; justify-items: center; gap: 8px; border-bottom: 1px solid var(--line); }
 .youtube-actions { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; }

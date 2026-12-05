@@ -204,7 +204,7 @@ The other elements built for listening and playing along:
 
 | Element | What it does |
 |---|---|
-| `<lab-tuner>` | Note and cents from the mic; `history` (4 s, or `history="8"`) adds a strip of recent cents with a screen-reader summary |
+| `<lab-tuner>` | Note and cents (to a tenth) from the mic, eased over about a quarter of a second; `instrument` locks to an open-string tuning; `history` (4 s, or `history="8"`) adds a strip of recent cents with a screen-reader summary |
 | `<lab-pitch-trace>` | Pitch over time against target notes with a tolerance band; `live` follows `lab.mic` |
 | `<lab-staff-input>` | Takes an answer: notes written by tap or keyboard, with lengths, rests, chords, a `rhythm` mode or a `key-signature` mode, announced as they change |
 | `<lab-tab notes="3@6 G3@4">` | Tab without a staff, drawn as its own SVG (abcjs can't choose strings or leave out the staff); the parsing is in `ui/tab-model.ts` |

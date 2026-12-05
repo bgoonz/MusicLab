@@ -22,6 +22,7 @@ const SYNONYMS: Record<string, string[]> = {
   "practice-timer": ["timer", "practice blocks", "pomodoro", "reps", "practice log"],
   "pitch-match": ["sing back", "sing the note", "pitch matching", "match pitch"],
   "tuner-long-tones": ["tuner", "long tones", "in tune", "hold a note"],
+  "chromatic-tuner": ["chromatic tuner", "guitar tuner", "bass tuner", "ukulele tuner", "tune my guitar", "tune a guitar", "instrument tuner", "concert pitch"],
   "intonation-drone": ["drone", "reference pitch", "intonation"],
   "trade-fours": ["trade fours", "call and response", "trading", "echo"],
   "transcribe-helper": ["transcribe", "transcription", "work out a song", "learn by ear"],

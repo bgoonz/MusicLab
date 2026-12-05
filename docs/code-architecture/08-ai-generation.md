@@ -63,7 +63,7 @@ How to build a good tool:  (musical goal first, one focused screen,
                             schedule with `time`, keep progress, theme variables,
                             readable code, keep the manifest id when changing)
 Output format: at most two sentences, then the whole file in one ```html block
-<examples>           ← all 35 templates, sorted by file name
+<examples>           ← all 40 templates, sorted by file name
 ```
 
 **Nothing request-specific may go in the system prompt** — that would break caching for everyone.

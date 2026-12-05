@@ -191,6 +191,14 @@ export const PRACTICE_PAGES: PracticePage[] = [
     skills: ["pitch", "intonation"],
   },
   {
+    ...practiceRoute("chromatic-tuner"),
+    title: "Chromatic Tuner for Any Instrument",
+    description: "Tune guitar, bass, ukulele, orchestral strings or winds. Reads to a tenth of a cent, with each instrument's notes and concert pitch from 415 to 466 Hz.",
+    trains: "Landing on the pitch, whether that's an open string or any note. A steady reading to a tenth of a cent shows the last little adjustment.",
+    example: "Choose standard guitar and A4 at 440. Pluck the low E and wait for the needle to settle. If it reads a few tenths sharp, ease the peg until it sits on zero.",
+    skills: ["intonation", "pitch", "guitar"],
+  },
+  {
     ...practiceRoute("tuner-long-tones"),
     title: "Online Tuner and Long Tone Practice",
     description: "A free online tuner that listens to you play or sing, with a long-tone challenge: hold a note in tune for as long as you can.",

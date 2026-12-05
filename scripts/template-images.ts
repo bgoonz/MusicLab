@@ -32,6 +32,7 @@ const previews: Record<string, [headline: string, crop: string]> = {
   "pitch-match": ["Hear a note and match its pitch", ".result, #next, #replay"],
   "vibrato-range-coach": ["See your vibrato as you sing", ".live, .stats"],
   "tuner-long-tones": ["Hold a note and watch your tuning", "#tuner, #hold"],
+  "chromatic-tuner": ["Tune any instrument", "#tuner, .settings"],
   "intonation-drone": ["Tune against a steady drone", "#orb, #phase, #play"],
   "intonation-long-tones": ["Track tuning across the notes you hold", ".top, #map"],
   "note-reader": ["Find the written note on the keys", ".staff-card, lab-keyboard"],
@@ -178,6 +179,11 @@ const prepare: Partial<Record<string, (page: Page, frame: Frame) => Promise<void
   },
   "intonation-long-tones": startTuner,
   "tuner-long-tones": startTuner,
+  "chromatic-tuner": async (_, frame) => {
+    await frame.locator(".lab-tuner-start").click();
+    await expect(frame.locator(".lab-tuner-note strong")).toHaveText(/^A4$/, { timeout: 9000 });
+    await expect(frame.locator(".lab-tuner-cents")).toHaveText(/¢$/);
+  },
   "sing-back": async (_, frame) => {
     await frame.locator("#next").press("Enter");
     await expect(frame.locator("#prompt")).toHaveText(/^Now sing it/);

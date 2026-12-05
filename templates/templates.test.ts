@@ -2,6 +2,8 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { CATEGORIES, lintToolHtml, parseToolFile } from "../packages/protocol/src/index";
+import { optionValue } from "../packages/protocol/src/settings";
+import { TUNER_INSTRUMENTS } from "../packages/sdk/src/tuner-instruments";
 
 const files = readdirSync(import.meta.dirname).filter((file) => file.endsWith(".html"));
 const templates = files.map((file) => ({ file, source: readFileSync(join(import.meta.dirname, file), "utf8") }));
@@ -18,6 +20,14 @@ describe("templates", () => {
       return id;
     });
     expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("offers the SDK's instrument tunings on the chromatic tuner", () => {
+    const source = templates.find((template) => template.file === "chromatic-tuner.html")?.source;
+    const field = parseToolFile(source ?? "").manifest.settings?.find((setting) => setting.key === "instrument");
+    expect(field?.type).toBe("select");
+    if (field?.type !== "select") return;
+    expect(field.options.map(optionValue)).toEqual(TUNER_INSTRUMENTS.map((instrument) => instrument.id));
   });
 
   it("cover every category", () => {

@@ -83,6 +83,12 @@ export function toFrequency(pitch: Pitch): number {
     if (!Number.isFinite(pitch) || pitch < 0) throw new RangeError(`Invalid pitch ${pitch}`);
     return pitch < 128 ? Tone.Frequency(pitch, "midi").toFrequency() : pitch;
   }
+  // "41.2Hz" is a frequency. Numbers below 128 are MIDI notes, so bass pitches need this.
+  const hz = /^(\d+(?:\.\d+)?) ?hz$/i.exec(pitch.trim());
+  if (hz) {
+    const value = Number(hz[1]);
+    if (value > 0 && value < 20000) return value;
+  }
   const named = withOctave(pitch);
   const frequency = named ? Note.freq(named) : null;
   if (frequency === null || frequency === undefined) throw new RangeError(`Unknown note "${pitch}"`);

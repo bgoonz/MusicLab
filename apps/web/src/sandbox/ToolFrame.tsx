@@ -16,6 +16,8 @@ import { createExportGate, downloadFile, exportPrompt } from "./save-file";
 import type { TakeHost, TakeReference } from "./takes";
 import type { LooperHost } from "./looper";
 import { loadLatency } from "../services/latency";
+import { offersTuner } from "./tuner-offer";
+import { TunerDialog } from "./TunerDialog";
 
 // Loaded only for tools with the "record" permission, as the frame starts. The media and video panels
 // stay in this chunk: mounting them late let a tool drive its player before the panel was there.
@@ -99,6 +101,7 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
     if (before) latest.current.onActivity?.("stop");
   }, []);
   const [generation, setGeneration] = useState(0);
+  const [tunerOpen, setTunerOpen] = useState(false);
   const [failure, setFailure] = useState<{ status: SandboxStatus; reason?: string } | null>(null);
   const [listening, setListening] = useState<Record<InputSource, boolean>>({ microphone: false, midi: false });
   const [askingMic, setAskingMic] = useState(false);
@@ -329,7 +332,13 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
           onState={(state) => { setPlaying("video", state.playing); controller.current?.sendVideoState(state); }}
           onClose={() => { setVideo(null); setPlaying("video", false); }} />
       )}
+      {offersTuner(tool) && !failure && (
+        <p className={c("tuner-launch")}>
+          <button type="button" className={c("tuner-link")} onClick={() => setTunerOpen(true)} data-testid="open-tuner">Open tuner</button>
+        </p>
+      )}
       <div ref={container} className={c("tool-frame-host")} />
+      {tunerOpen && <TunerDialog theme={theme} progress={progress} onClose={() => setTunerOpen(false)} />}
       {/* Under the tool, so the tip appearing (once the mic opens) never moves what's being clicked. */}
       {tool.manifest.permissions.includes("microphone") && !failure && <MicTiming controller={getController} timing={judgesTiming(tool.html)} listening={listening.microphone} />}
       {askingMic && !failure && (

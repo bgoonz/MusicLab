@@ -43,57 +43,7 @@ export function rms(samples: Float32Array) {
   return Math.sqrt(sum / Math.max(1, samples.length));
 }
 
-/**
- * Fundamental frequency by the YIN method (de Cheveigné & Kawahara), which avoids the octave
- * errors plain autocorrelation makes on rich tones like voice, brass and organ.
- */
-export function detectPitch(
-  samples: Float32Array,
-  sampleRate: number,
-  options: { minHz?: number; maxHz?: number; threshold?: number; minLevel?: number } = {},
-): { hz: number; clarity: number } | null {
-  const { minHz = 55, maxHz = 1600, threshold = 0.15, minLevel = 0.01 } = options;
-  if (rms(samples) < minLevel) return null;
-  const maxLag = Math.min(Math.floor(sampleRate / minHz), Math.floor(samples.length / 2));
-  const minLag = Math.max(2, Math.floor(sampleRate / maxHz));
-  // Room for lags up to maxLag + 1 (needed for the interpolation step below).
-  const size = samples.length - maxLag - 1;
-  if (size < 64 || minLag >= maxLag) return null;
-
-  const diff = new Float32Array(maxLag + 2);
-  for (let lag = 1; lag <= maxLag + 1; lag++) {
-    let sum = 0;
-    for (let i = 0; i < size; i++) {
-      const d = samples[i]! - samples[i + lag]!;
-      sum += d * d;
-    }
-    diff[lag] = sum;
-  }
-  // Cumulative mean normalized difference.
-  const cmnd = new Float32Array(maxLag + 2);
-  cmnd[0] = 1;
-  let running = 0;
-  for (let lag = 1; lag <= maxLag + 1; lag++) {
-    running += diff[lag]!;
-    cmnd[lag] = running === 0 ? 1 : (diff[lag]! * lag) / running;
-  }
-  let best = -1;
-  for (let lag = minLag; lag <= maxLag; lag++) {
-    if (cmnd[lag]! < threshold) {
-      while (lag + 1 <= maxLag && cmnd[lag + 1]! < cmnd[lag]!) lag++;
-      best = lag;
-      break;
-    }
-  }
-  if (best < 0) return null;
-  // Parabolic interpolation for sub-sample precision.
-  const a = cmnd[best - 1]!;
-  const b = cmnd[best]!;
-  const c = cmnd[best + 1]!;
-  const denominator = a + c - 2 * b;
-  const lag = denominator === 0 ? best : best + (a - c) / (2 * denominator);
-  return { hz: sampleRate / lag, clarity: Math.max(0, Math.min(1, 1 - b)) };
-}
+export { detectPitch } from "./pitch";
 
 export interface Onset {
   /** Audio-clock time of the attack. */

@@ -1,5 +1,7 @@
 import { Note } from "tonal";
 import { announce } from "../announce";
+import { createPitchFollower, formatCents, holdNote } from "../../input/tuner-follow";
+import { nearestCourse, tunerInstrument, type TunerCourse } from "../../tuner-instruments";
 import { centsFromNote, noteName, transposition, tune, type TuningOptions } from "../../tuning";
 import { historyStrokes, historySummary, type CentsPoint } from "../trace-layout";
 import { LabElement, numberAttr, emit, type Deps } from "./shared";
@@ -9,17 +11,20 @@ const STRIP_HEIGHT = 60;
 
 /** The <lab-tuner> element, given the SDK services it uses. */
 export function tuner({ mic, tuning: toolTuning }: Pick<Deps, "mic" | "tuning">) {
-  // ---------- <lab-tuner target="A4" tolerance="10" reference="442" temperament="just" key="D" transpose="Bb" names="solfege" history="4"> ----------
+  // ---------- <lab-tuner target="A4" tolerance="10" reference="442" temperament="just" key="D" transpose="Bb" names="solfege" history="4" instrument="guitar"> ----------
   class Tuner extends LabElement {
-    static observedAttributes = ["target", "tolerance", "reference", "temperament", "key", "transpose", "names", "history"];
-    #smoothed: number | null = null;
-    #lastHeard = 0;
+    static observedAttributes = ["target", "tolerance", "reference", "temperament", "key", "transpose", "names", "history", "instrument"];
+    #follower = createPitchFollower();
+    /** Sounding MIDI of the note on screen, or null while idle. */
+    #held: number | null = null;
+    #course: TunerCourse | null = null;
     #timer = 0;
     #history: CentsPoint[] = [];
     #frame = 0;
     #lastSummary = 0;
     protected build() {
       this.innerHTML = `
+        <span class="lab-tuner-string" hidden></span>
         <div class="lab-tuner-note"><strong>–</strong><span class="lab-tuner-cents"></span></div>
         <div class="lab-tuner-scale" aria-hidden="true"><span class="lab-tuner-zone"></span><span class="lab-tuner-needle"></span></div>
         <div class="lab-tuner-ticks" aria-hidden="true"><span>−50</span><span>0</span><span>+50</span></div>
@@ -44,29 +49,52 @@ export function tuner({ mic, tuning: toolTuning }: Pick<Deps, "mic" | "tuning">)
       this.cleanups.push(
         mic.onChange((active) => this.#showActive(active)),
         mic.onPitch((reading) => {
+          const followed = this.#follower.push(reading.hz, performance.now());
+          if (!followed) return;
           const tuning = this.tuning;
           const target = this.getAttribute("target");
           // The target is written pitch: for a B♭ instrument, target="D4" is the C it sounds.
           const writtenTarget = target ? Note.midi(target) : null;
           const targetMidi = writtenTarget !== null && writtenTarget !== undefined ? writtenTarget - transposition(tuning) : null;
-          const tuned = tune(reading.hz, reading.clarity, tuning);
-          const cents = targetMidi !== null ? centsFromNote(reading.hz, targetMidi, tuning) : tuned.cents;
-          // Smooth the needle so it doesn't jitter, but follow real changes quickly.
-          this.#smoothed = this.#smoothed === null || Math.abs(cents - this.#smoothed) > 30 ? cents : this.#smoothed * 0.6 + cents * 0.4;
-          this.#lastHeard = performance.now();
-          const shown = targetMidi !== null ? noteName(targetMidi, tuning) : tuned.name;
-          this.#show(shown, this.#smoothed);
+          const instrument = this.instrument;
+          let midi: number;
+          let stringName: string | null = null;
+          if (targetMidi !== null) {
+            midi = targetMidi;
+          } else if (instrument && instrument.courses.length) {
+            const found = nearestCourse(followed.fresh, instrument, tuning, this.#course);
+            if (!found) return;
+            stringName = found.course.name;
+            midi = found.course.midi;
+            if (!this.#course || this.#course.midi !== found.course.midi || this.#course.name !== found.course.name) this.#course = found.course;
+          } else {
+            const nearest = tune(followed.fresh, reading.clarity, tuning).midi;
+            const fromHeld = this.#held === null ? Number.POSITIVE_INFINITY : centsFromNote(followed.fresh, this.#held, tuning);
+            midi = holdNote(fromHeld, this.#held, nearest);
+          }
+          // A new note jumps the needle onto it. Drift on the note you are holding eases in.
+          if (midi !== this.#held) {
+            this.#held = midi;
+            this.#follower.snap();
+          }
+          const cents = centsFromNote(this.#follower.hz, midi, tuning);
+          const shown = noteName(midi, tuning);
+          this.#show(shown, cents, stringName);
           if (this.historySeconds) {
-            this.#history.push({ time: this.#lastHeard / 1000, cents: Math.round(cents), note: shown });
+            this.#history.push({ time: performance.now() / 1000, cents, note: shown });
             this.#scheduleHistory();
           }
-          emit(this, "pitch", { ...reading, name: tuned.name, written: tuned.written, cents: Math.round(this.#smoothed), inTune: Math.abs(this.#smoothed) <= this.tolerance });
+          const rounded = Math.round(cents * 10) / 10;
+          emit(this, "pitch", {
+            ...reading, hz: this.#follower.hz, name: shown, written: midi + transposition(tuning),
+            cents: rounded, inTune: Math.abs(cents) <= this.tolerance, string: stringName,
+          });
         }),
       );
       // Fade back to idle when the sound stops.
       // The history strip keeps scrolling through silence, so a gap shows as a gap.
       this.#timer = window.setInterval(() => {
-        if (this.#smoothed !== null && performance.now() - this.#lastHeard > 400) this.#idle();
+        if (this.#held !== null && performance.now() - this.#follower.heardAt > 400) this.#idle();
         if (this.historySeconds && this.#history.length) this.#scheduleHistory();
       }, 200);
       this.cleanups.push(() => {
@@ -77,8 +105,9 @@ export function tuner({ mic, tuning: toolTuning }: Pick<Deps, "mic" | "tuning">)
     }
     attributeChangedCallback(name: string) {
       if (!this.built) return;
-      // Tolerance and history only change the zone and the strip; the rest starts the reading afresh.
-      if (name !== "tolerance" && name !== "history") this.#idle();
+      // Tolerance and history only change the zone and the strip. Reference retunes the
+      // same pitch on the next reading, so a slider doesn't blank the note on every step.
+      if (name !== "tolerance" && name !== "history" && name !== "reference") this.#idle();
       this.#showHistory();
     }
     /**
@@ -98,7 +127,14 @@ export function tuner({ mic, tuning: toolTuning }: Pick<Deps, "mic" | "tuning">)
       else if (transpose && Number.isInteger(Number(transpose)) && Math.abs(Number(transpose)) <= 24) options.transpose = Number(transpose);
       const names = this.getAttribute("names");
       if (names === "letter" || names === "solfege" || names === "movable-do") options.names = names;
+      // An instrument attribute names the wind's written pitch, unless transpose is set too.
+      if (!this.hasAttribute("transpose") && this.instrument) options.transpose = this.instrument.transpose ?? 0;
       return options;
+    }
+    /** A built-in tuning (guitar, bass, …), or null for chromatic / unknown. */
+    get instrument() {
+      const id = this.getAttribute("instrument");
+      return id ? tunerInstrument(id) ?? null : null;
     }
     get tolerance() {
       return Math.max(1, numberAttr(this, "tolerance", 10));
@@ -153,18 +189,26 @@ export function tuner({ mic, tuning: toolTuning }: Pick<Deps, "mic" | "tuning">)
       this.classList.toggle("listening", active);
     }
     #idle() {
-      this.#smoothed = null;
+      this.#follower.reset();
+      this.#held = null;
+      this.#course = null;
       this.querySelector(".lab-tuner-note strong")!.textContent = this.getAttribute("target") ?? "–";
       this.querySelector(".lab-tuner-cents")!.textContent = "";
+      const stringName = this.querySelector<HTMLElement>(".lab-tuner-string");
+      if (stringName) { stringName.hidden = true; stringName.textContent = ""; }
       this.querySelector(".lab-tuner-status")!.textContent = mic.active ? "Play or sing a note" : "";
       this.style.setProperty("--cents", "0");
       this.classList.remove("in-tune", "heard");
     }
-    #show(note: string, cents: number) {
-      const rounded = Math.round(cents);
+    #show(note: string, cents: number, stringName: string | null) {
       const inTune = Math.abs(cents) <= this.tolerance;
+      const label = this.querySelector<HTMLElement>(".lab-tuner-string");
+      if (label) {
+        label.hidden = !stringName;
+        label.textContent = stringName ? `${stringName} string` : "";
+      }
       this.querySelector(".lab-tuner-note strong")!.textContent = note;
-      this.querySelector(".lab-tuner-cents")!.textContent = `${rounded > 0 ? "+" : rounded < 0 ? "−" : ""}${Math.abs(rounded)}¢`;
+      this.querySelector(".lab-tuner-cents")!.textContent = formatCents(cents);
       this.querySelector(".lab-tuner-status")!.textContent = inTune ? "In tune" : cents > 0 ? "Sharp: bring it down" : "Flat: bring it up";
       this.style.setProperty("--cents", String(Math.max(-50, Math.min(50, cents))));
       this.style.setProperty("--zone", String(this.tolerance));
