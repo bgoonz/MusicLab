@@ -1,3 +1,5 @@
+/* The action sits beside the title block; center it on that text instead of pinning it to the top. */
+.practice-head { align-items: center; }
 .practice-art { width: min(100%, 640px); height: auto; border-radius: 16px; display: block; background: #e4d8c8; }
 @media (max-width: 720px) {
   :global(.tool-page) > .practice-art { order: 0; }

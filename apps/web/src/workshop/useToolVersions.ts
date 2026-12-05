@@ -32,6 +32,7 @@ export function useToolVersions({ id, file, show }: { id?: string; file?: string
   const navigate = useNavigate();
   const [subject, setSubject] = useState<Subject>({ kind: "loading" });
   const [versions, setVersions] = useState<VersionItem[]>([]);
+  const [versionRecords, setVersionRecords] = useState<ToolVersionRecord[]>([]);
   const [versionId, setVersionId] = useState<string | null>(null);
 
   const subjectRef = useRef<Subject>(subject);
@@ -50,9 +51,13 @@ export function useToolVersions({ id, file, show }: { id?: string; file?: string
         const template = TEMPLATES.find((t) => t.file === file);
         const tool = template?.tool ? await loadTemplate(file).catch(() => null) : null;
         if (!live) return;
-        if (!template || !tool) return setSubject({ kind: "missing" });
+        if (!template || !tool) {
+          setVersionRecords([]);
+          return setSubject({ kind: "missing" });
+        }
         setSubject({ kind: "template", template, tool });
         setVersions([{ id: "template", number: 0, label: "Template", tool }]);
+        setVersionRecords([]);
         setVersionId("template");
         show(tool);
         return;
@@ -60,15 +65,20 @@ export function useToolVersions({ id, file, show }: { id?: string; file?: string
       if (id) {
         const [record, list] = await Promise.all([tools.get(id), tools.versions(id)]);
         if (!live) return;
-        if (!record || list.length === 0) return setSubject({ kind: "missing" });
+        if (!record || list.length === 0) {
+          setVersionRecords([]);
+          return setSubject({ kind: "missing" });
+        }
         setSubject({ kind: "saved", record });
         setVersions(list.map(toItem));
+        setVersionRecords(list);
         setVersionId(record.currentVersionId);
         show((list.find((v) => v.id === record.currentVersionId) ?? list.at(-1)!).tool);
         return;
       }
       setSubject({ kind: "new" });
       setVersions([]);
+      setVersionRecords([]);
       setVersionId(null);
       show(null);
     })();
@@ -84,8 +94,11 @@ export function useToolVersions({ id, file, show }: { id?: string; file?: string
     setVersionId(version.id);
     if (sameTool) {
       setVersions((list) => [...list, toItem(version)]);
+      setVersionRecords((list) => [...list, version]);
     } else {
-      setVersions((await tools.versions(record.id)).map(toItem));
+      const saved = await tools.versions(record.id);
+      setVersions(saved.map(toItem));
+      setVersionRecords(saved);
       selfNavigated.current = record.id;
       navigate(`/t/${record.id}/edit`, { replace: current.kind === "new" });
     }
@@ -119,5 +132,6 @@ export function useToolVersions({ id, file, show }: { id?: string; file?: string
     return { base: asNewTool(tool), basedOn: tool.manifest.id };
   }
 
-  return { subject, versions, versionId, save, saveEdited, choose, editable };
+  const version = versionRecords.find((item) => item.id === versionId) ?? null;
+  return { subject, versions, versionId, version, save, saveEdited, choose, editable };
 }

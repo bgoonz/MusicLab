@@ -135,6 +135,7 @@ test("the Workshop's main action is Build when empty and Change when there is a 
   await page.goto("/new");
   await expect(page.getByTestId("ai-create")).toHaveText("Build tool");
   await expect(page.getByTestId("ai-refine")).toHaveCount(0);
+  await expect(page.getByTestId("publish")).toHaveCount(0);
   await expect(page.getByTestId("ai-options")).toBeVisible();
   await expect(page.getByTestId("ai-model")).toHaveCount(0);
 
@@ -142,4 +143,5 @@ test("the Workshop's main action is Build when empty and Change when there is a 
   await expect(page.getByTestId("ai-refine")).toHaveText("Change this tool");
   await expect(page.getByTestId("ai-refine")).toHaveClass(/primary/);
   await expect(page.getByTestId("ai-create")).toHaveText("Build a new tool instead");
+  await expect(page.getByTestId("publish")).toHaveCount(0);
 });

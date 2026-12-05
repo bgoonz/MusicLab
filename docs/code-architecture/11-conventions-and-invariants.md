@@ -124,15 +124,9 @@ or `<Text>` from `app/RichText.tsx`. A block is a paragraph string, `{ h2 }`, `{
 
 ## Working rules for this repository
 
-From [`docs/session-handoff.md`](../session-handoff.md) and [`docs/handoff.md`](../handoff.md):
-
-- Don't open `.env` or `apps/web/.env.local`; test that they work instead.
-- The owner signs in to Firebase, Wrangler and the app themselves. Never handle their credentials.
-- Claim your files in the session handoff's **In flight** list first.
-- Commit at each verified milestone. Stage files by name, never `git add -A`. Push and deploy only when asked.
-- The owner's own notes in `docs/` (roadmap, ideation) are theirs to commit.
-- Other sessions may be working in the same folder: commit only your own changes, and publish only
-  from committed code.
+The session rules (what to read, what not to open, how to commit) are in
+[`docs/session-handoff.md`](../session-handoff.md). Setting up a machine is
+[`docs/handoff.md`](../handoff.md).
 
 ## Known loose ends
 
@@ -142,6 +136,5 @@ Accurate as of commit `a5b015a`:
   Untracked by git, unreferenced by any build, safe to delete.
 - **`firebase-debug 2.log`** at the root is a stray log file. (`firebase.json`'s `ignore` list
   already excludes `** [0-9]*` patterns from deploys, so it is not published.)
-- **Signed-in Firestore paths are not covered by the e2e suite** — it runs as a guest. The handoff
-  specifically flags "saving the calendar while signed in" as not yet verified by hand.
+- **Signed-in Firestore paths are not covered by the e2e suite.** It runs as a guest.
 - Open work is tracked in the [session handoff](../session-handoff.md) and the [roadmap](../roadmap.md).

@@ -1,14 +1,13 @@
 # Pending work: where each attempt lives
 
-> **History (checked 3 December 2026).** Everything below landed on `main` on 1 December as `80a9bbc`
-> ("Merge branch 'land-put-together'"), so the branches and the landing steps are only a record now.
-> Still current: the [numbered decisions](#decisions-answered-1-december), which other docs cite, with
-> later changes noted in the table, and the [setup by hand](#setup-these-need-by-hand), with what's done
-> marked. The "Still open", "Blocked on", "Deploy" and "Not attempted" notes under each branch are as of
-> 1 December, and many have since been done. Where things stand now is in the
-> [roadmap](../roadmap.md) and the [session handoff](../session-handoff.md).
+> **Record, filed 5 December 2026.** Everything below landed on `main` on 1 December as `80a9bbc`
+> ("Merge branch 'land-put-together'"). The branch notes, the "still open" lines, and the landing
+> steps are as of that day; many have since been done. Still cited elsewhere: the
+> [numbered decisions](#decisions-answered-1-december), with later changes noted in the table, and
+> [setup by hand](#setup-these-need-by-hand), with what's done marked. Where things stand now is in
+> the [roadmap](../roadmap.md) and the [session handoff](../session-handoff.md).
 
-**Read this first when picking the roadmap back up.** On 1 December 2026 every unfinished item in the [roadmap](../roadmap.md) was attempted, one branch per phase (plus the live-lessons prototype and two backlog items). A second pass the same day built every follow-up that didn't need a product decision. **`put-together` merges all of it into one branch.** Nothing is merged into `main`. This page covers:
+On 1 December 2026 every unfinished item in the [roadmap](../roadmap.md) was attempted, one branch per phase (plus the live-lessons prototype and two backlog items). A second pass the same day built every follow-up that didn't need a product decision. `put-together` merged all of it, and that merge is on `main`. This page records:
 
 - what each branch contains and how far it was checked;
 - what's still missing;
@@ -17,13 +16,15 @@
 
 ## Start here: `put-together`
 
+This landing already happened (`80a9bbc` on `main`). The steps below are how it was planned, not a procedure to repeat.
+
 `put-together` (commit `b657ca1`) is `main` with all 16 branches merged (the 12 below plus `feature/no-ai-mode`, `feature/admin-services`, `feature/guided-experience` and `decisions-1-dec`), in the order of the table below, plus one commit fixing the conflict resolutions:
 
 - Seven files conflicted, all with lines added next to each other: the Worker `app.ts` and `index.ts`, `App.tsx`, `PublishPanel.tsx`, `firestore.rules`, `firebase.json` and one e2e spec. The fixes are listed in the branch's last commit message.
 - `firestore.rules` and `firebase.json` were rebuilt from `main` by applying each branch's own diff in turn.
 - Checked there: all 91 changed TypeScript files parse, JSON parses, every branch's additions to `App.tsx` and the Worker are present, and the standalone unit tests pass (see below).
 
-**Recommended path (decision 19):** land `put-together` in one go. The branches now build on each other (No AI mode, the page tips and the decisions all touch features from several phases), and the conflicts are already resolved there, so splitting it back up costs more than it saves. Check out `put-together`, run `npm install && npm run check`, fix what fails, try every page with `npm run dev` (the page tips and `/start` are a good tour), deploy to a preview channel, then open one pull request into `main`. Review it phase by phase using each branch's own diff. Keep `BILLING_LIVE` off until the money setup below is done.
+**Recommended path (decision 19; already followed):** land `put-together` in one go. The branches now build on each other (No AI mode, the page tips and the decisions all touch features from several phases), and the conflicts are already resolved there, so splitting it back up costs more than it saves. Check out `put-together`, run `npm install && npm run check`, fix what fails, try every page with `npm run dev` (the page tips and `/start` are a good tour), deploy to a preview channel, then open one pull request into `main`. Review it phase by phase using each branch's own diff. Keep `BILLING_LIVE` off until the money setup below is done.
 
 ## How far it was checked
 
@@ -250,4 +251,4 @@ Kept as a record; `put-together` was landed through `land-put-together` (`80a9bb
 3. Merge into `main`. If you land phase branches one at a time instead, the same seven files conflict in the same easy way: keep both sides, and keep shared closing lines once.
 4. Delete the merged branches, and update this page.
 
-Related: [competition and monetization plan](competition-and-monetization.md), which phases 17 and 19 implement.
+Related: [competition and monetization plan](../plans/competition-and-monetization.md), which phases 17 and 19 implement.

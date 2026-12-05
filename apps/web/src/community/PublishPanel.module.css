@@ -5,3 +5,22 @@
 .publish-form > label { max-width: 320px; }
 
 .publish-closed { justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; }
+
+/* In the workshop sidebar: its own line under Build a new tool, with the form stacked in the column. */
+.publish-inline {
+  flex: 1 0 100%;
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  min-width: 0;
+}
+.publish-inline .publish-form {
+  width: 100%;
+  justify-self: stretch;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+.publish-inline .publish-form > label { max-width: none; }
+.publish-inline .row { width: 100%; }

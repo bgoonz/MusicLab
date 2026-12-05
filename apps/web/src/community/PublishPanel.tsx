@@ -18,9 +18,9 @@ const c = classes(styles);
 
 /**
  * On a tool you built: publish the version you're looking at to the community, update it, or take
- * it down. Shows its rating once published.
+ * it down. Shows its rating once published. `inline` is the workshop's button under Build a new tool.
  */
-export function PublishPanel({ record, version, onChange }: { record: ToolRecord; version: ToolVersionRecord; onChange?: () => void }) {
+export function PublishPanel({ record, version, onChange, inline = false }: { record: ToolRecord; version: ToolVersionRecord; onChange?: () => void; inline?: boolean }) {
   const { confirm, dialog } = useConfirm();
   const { community, user, auth, db } = useServices();
   const aiOff = useAiOff();
@@ -58,9 +58,11 @@ export function PublishPanel({ record, version, onChange }: { record: ToolRecord
 
   if (published === undefined) return null;
 
+  const frame = inline ? "publish-inline" : "publish-panel";
+
   if (moderation?.status === "banned") {
     return (
-      <p className={c("publish-panel small")} role="status" data-testid="publish-banned">
+      <p className={c(frame, "small")} role="status" data-testid="publish-banned">
         Your account can't publish to the community. {moderation.note}
       </p>
     );
@@ -68,7 +70,7 @@ export function PublishPanel({ record, version, onChange }: { record: ToolRecord
 
   if (!community.canWrite(user)) {
     return (
-      <p className={c("publish-panel muted small")}>
+      <p className={c(frame, "muted small")}>
         <button type="button" className={c("link")} onClick={() => void auth.signIn().catch(() => {})}>Sign in</button> to share this tool with the community.
       </p>
     );
@@ -108,7 +110,7 @@ export function PublishPanel({ record, version, onChange }: { record: ToolRecord
   }
 
   return (
-    <div className={c("publish-panel")} data-testid="publish-panel">
+    <div className={c(frame)} data-testid="publish-panel">
       {dialog}
       {published ? (
         <div className={c("row")}>
@@ -159,6 +161,8 @@ export function PublishPanel({ record, version, onChange }: { record: ToolRecord
             <button type="button" onClick={() => setOpen(false)}>Cancel</button>
           </div>
         </form>
+      ) : inline ? (
+        <button type="button" data-testid="publish" onClick={() => setOpen(true)}>Publish to community</button>
       ) : (
         <div className={c("row publish-closed")}>
           <span className={c("muted small")}>Not published. Share it in the Community so other musicians can use it.</span>

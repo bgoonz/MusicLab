@@ -94,7 +94,7 @@ reusing already-running dev servers outside CI.
 `runTool(page, source)` to paste and run it in a fresh Workshop, and locators for the status,
 console and tool iframe.
 
-Notes from experience, recorded in `docs/handoff.md`:
+Notes from experience:
 
 - Drag tests use real mouse moves; Playwright's `dragTo` sometimes fails to start an HTML drag.
 - The community tests set `localStorage["practice-lab:community"] = "device"` so they never touch
@@ -106,7 +106,7 @@ Notes from experience, recorded in `docs/handoff.md`:
 ## What is deliberately not tested
 
 - Tone.js scheduling accuracy beyond what `timing.spec.ts` measures — that is the library's job.
-- Signed-in Firestore paths: the e2e suite runs as a guest. (`docs/handoff.md` flags "saving the
-  calendar while signed in" as not yet verified by hand.)
+- Signed-in Firestore paths: the e2e suite runs as a guest, so a signed-in save (the calendar, for
+  example) is not covered here.
 - Real OpenRouter calls. Generator tests always use a fake `ChatModel`; `npm run bench -- --dry`
   does the same for the benchmark.

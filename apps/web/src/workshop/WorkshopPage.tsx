@@ -96,7 +96,7 @@ export function WorkshopPage() {
     startRun(next);
   }, [startRun, clearTool]);
 
-  const { subject, versions, versionId, save, saveEdited, choose: chooseVersion, editable } = useToolVersions({ id, file, show });
+  const { subject, versions, versionId, version, save, saveEdited, choose: chooseVersion, editable } = useToolVersions({ id, file, show });
   const { failure: linkFailure, link: linkToLesson } = useLessonLink(lessonLink);
   const generation = useGeneration({ save, show, watch: run.watch, linkCreated: linkToLesson });
   const { state: gen, setState: setGen } = generation;
@@ -179,6 +179,7 @@ export function WorkshopPage() {
             if (target) generation.refine(prompt, target, images);
           }}
           onCancel={generation.cancel}
+          publish={subject.kind === "saved" && version ? { record: subject.record, version } : null}
         />
       )}
 
@@ -217,11 +218,13 @@ export function WorkshopPage() {
         </div>
         <div className={c("pg-actions")}>
           {versions.length > 1 && (
-            <select aria-label="Version" data-testid="versions" value={versionId ?? ""} onChange={(event) => void chooseVersion(event.target.value)}>
-              {versions.map((v) => (
-                <option key={v.id} value={v.id}>{`v${v.number} · ${v.label.length > 40 ? `${v.label.slice(0, 40)}…` : v.label}`}</option>
-              ))}
-            </select>
+            <div className={c("pg-version")}>
+              <select aria-label="Version" data-testid="versions" value={versionId ?? ""} onChange={(event) => void chooseVersion(event.target.value)}>
+                {versions.map((v) => (
+                  <option key={v.id} value={v.id}>{`v${v.number} · ${v.label}`}</option>
+                ))}
+              </select>
+            </div>
           )}
           {tool && <span className={c(`pg-status ${statusLabel}`)} data-testid="status">{statusLabel}</span>}
           {tool && <button type="button" onClick={() => startRun(tool)}>Restart</button>}

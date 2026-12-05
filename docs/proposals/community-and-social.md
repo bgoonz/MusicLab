@@ -8,7 +8,7 @@ publish-time check. Built but hidden behind the `profiles` flag: profiles at `/u
 
 Sources: [custom tool ideas](../ideation/custom-tool-ideas.md) (C), [roadmap](../roadmap.md) (R),
 [practice tools survey](../ideation/reports/Music%20practice%20tools%20survey.md) (S),
-[pending work](../plans/pending-work-branches.md) (D, decisions),
+[pending work](../history/pending-work-branches.md) (D, decisions),
 [competition and monetization](../plans/competition-and-monetization.md) (M). Status: **Open** unless marked.
 
 ## Finding tools

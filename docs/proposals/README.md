@@ -4,13 +4,13 @@ Every proposed or planned feature for Practice Lab, sorted by what part of the p
 Each doc says what has shipped in its area, then lists what's open, with a link to where each idea
 came from. The [roadmap](../roadmap.md) still holds phase status; these docs hold the ideas.
 
-The original idea docs in [ideation](../ideation/) are kept as written, for their reasoning. When an
+The original idea docs in [ideation](../ideation/README.md) are kept as written, for their reasoning. When an
 idea changes status, update it here.
 
 Status words: **built** means committed; **merged** means on local `main`; **deployed** means the
 [handoff log](../session-handoff.md#log) records a release that contains it (the release commit is
 named); **unverified** means nobody has tried it that way. Deployed doesn't mean tried. The releases
-are tabled in [autonomous tasks](../plans/autonomous-tasks.md#where-each-task-stands).
+are tabled in [autonomous tasks](../history/autonomous-tasks.md#where-each-task-stands).
 
 ## The practice SDK (what a tool can do)
 
@@ -19,6 +19,7 @@ are tabled in [autonomous tasks](../plans/autonomous-tasks.md#where-each-task-st
 | [Listening, analysis and scoring](sdk-listening-and-analysis.md) | Microphone, MIDI input, spectrum and tone, chord detection, tuner settings, judging a performance |
 | [Timing, sound and devices](sdk-timing-and-sound.md) | The clock, a clock that follows the player, backing styles, MIDI output, haptics, pedals |
 | [Media and recording](sdk-media-and-recording.md) | Take recording, markers, the audio library, timed lyric and chord lanes, bars on a recording, analysis of the musician's file, effects |
+| [A browser DAW](browser-daw.md) | Open-source browser DAWs, their licences, and why Practice Lab should grow a host timeline instead of embedding one |
 | [Notation, scores and imported music](sdk-notation-and-scores.md) | Staff note entry, tab, a falling-note view, MIDI and Guitar Pro import, score display options, PDFs |
 | [Tool data and the bridge to the app](sdk-tool-data-and-host-bridge.md) | Export and printing, share links, progress across tools, spaced repetition, start signals, main knobs |
 

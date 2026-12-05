@@ -273,6 +273,49 @@ test("the keyboard note finder accepts the right key in any octave", async ({ pa
   await expect(frame.locator("#streak")).toHaveText("1");
 });
 
+test("the keyboard note finder names the lit key", async ({ page }) => {
+  const frame = await openTemplate(page, "Keyboard Note Finder");
+  await frame.locator("#direction").selectOption("name");
+  await expect(frame.locator("#note")).toHaveText("?");
+  const midi = Number(await frame.locator("lab-keyboard .lab-key.active").getAttribute("data-midi"));
+  await frame.locator(`#names button[data-chroma="${midi % 12}"]`).click();
+  await expect(frame.locator("#feedback")).toHaveText(/^Yes/);
+  await expect(frame.locator("#streak")).toHaveText("1");
+});
+
+test("the accidental helper grades the sign and shows it on the staff", async ({ page }) => {
+  const frame = await openTemplate(page, "Accidental Helper");
+  await expect(frame.locator("#answers button")).toHaveCount(4);
+  await frame.locator("#answers button").first().click();
+  await expect(frame.locator("#feedback")).toHaveText(/^[✓✗]/);
+  await expect(frame.locator("#answers .lab-correct")).toHaveCount(1);
+  await expect(frame.locator("lab-staff svg")).toBeVisible();
+});
+
+test("echo a phrase plays the pitches back on the keyboard", async ({ page }) => {
+  const frame = await openTemplate(page, "Echo a Phrase");
+  await frame.locator("#step").selectOption("pitches");
+  await frame.locator("#start").click();
+  const LETTER: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  const pitches = ((await frame.locator("#answer").textContent()) ?? "").trim().split(/\s+/);
+  for (const pitch of pitches) {
+    const match = /^([A-G])(#|b)?(\d)$/.exec(pitch);
+    const chroma = LETTER[match![1]!]! + (match![2] === "#" ? 1 : match![2] === "b" ? -1 : 0);
+    const midi = (Number(match![3]) + 1) * 12 + chroma;
+    await frame.locator(`lab-keyboard .lab-key[data-midi="${midi}"]`).dispatchEvent("pointerdown");
+  }
+  await expect(frame.locator("#feedback")).toHaveText("That's the phrase.");
+  await expect(frame.locator("#done")).toHaveText("1");
+});
+
+test("echo a phrase plays a rhythm and then scores the taps", async ({ page }) => {
+  const frame = await openTemplate(page, "Echo a Phrase");
+  await frame.locator("#step").selectOption("rhythm");
+  await frame.locator("#start").click();
+  await expect(frame.locator("#phase")).toHaveText(/Your turn/, { timeout: 12_000 });
+  await expect(frame.locator("#feedback")).toHaveText(/Rhythm:/, { timeout: 12_000 });
+});
+
 test("rhythm reading renders the bar, plays it, and scores taps", async ({ page }) => {
   const frame = await openTemplate(page, "Rhythm Reading");
   await expect(frame.locator("lab-staff svg")).toBeVisible();

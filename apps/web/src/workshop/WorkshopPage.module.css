@@ -2,8 +2,12 @@
 .pg-toolbar > :first-child { flex: 1 1 12rem; min-width: 0; }
 .pg-toolbar h1 { font-size: 20px; letter-spacing: -0.01em; overflow-wrap: anywhere; }
 .pg-toolbar p { color: var(--muted); overflow-wrap: anywhere; }
-.pg-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex: 1 0 auto; flex-wrap: wrap; min-width: 0; max-width: 100%; }
-.pg-actions select { max-width: min(220px, 100%); min-width: 0; }
+/* Own row, the same width as the tool card, so the version menu can start at the card's left edge. */
+.pg-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex: 1 1 100%; flex-wrap: wrap; min-width: 0; max-width: 100%; }
+.pg-actions > * { flex: 0 0 auto; }
+/* Grow into free space only, so the status and buttons stay on this row when they fit. */
+.pg-actions > .pg-version { flex: 1 1 0; min-width: min(100%, 10rem); max-width: 100%; }
+.pg-version select { display: block; width: 100%; max-width: 100%; min-width: 0; }
 .pg-status {
   font: 12px var(--mono); padding: 3px 10px; border-radius: 999px;
   background: var(--surface-2); color: var(--muted);

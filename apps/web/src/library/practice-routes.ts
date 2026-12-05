@@ -37,12 +37,16 @@ const slugs = {
   "looper": "online-looper-pedal",
   "key-signature-writer": "key-signature-practice",
   "tab-riff-trainer": "guitar-tab-riff-trainer",
+  "accidental-helper": "accidental-practice",
+  "echo-phrase": "echo-a-phrase-by-ear",
 } as const;
 
 /** Pages with no painted picture of their own borrow another page's. */
 const borrowedArt: Partial<Record<string, string>> = {
   "key-signature-writer": "music-theory-flashcards.jpg",
   "tab-riff-trainer": "guitar-fretboard-notes.jpg",
+  "accidental-helper": "music-theory-flashcards.jpg",
+  "echo-phrase": "interval-ear-training.jpg",
 };
 
 export function practiceRoute(file: keyof typeof slugs) {

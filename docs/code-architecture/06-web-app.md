@@ -188,6 +188,7 @@ and `useLessonLink`. A running preview is as tall as the tool, like the tool pag
 - The code editor and console are hidden by default; the choice is remembered in
   `localStorage["practice-lab:workshop-code"]`.
 - A version `<select>` switches versions, which also updates the tool's current-version record.
+- A saved tool can be published from here: **Publish to community** sits under **Build a new tool instead** and opens the same publish panel as the tool page.
 
 ### `CalendarPage` + `PlannerChat` + `RoutinesSection`
 

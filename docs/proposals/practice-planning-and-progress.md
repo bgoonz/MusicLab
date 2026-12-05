@@ -45,8 +45,8 @@ or tell a teacher a student practised.
   service worker and the musician's permission; iOS only for a site added to the home screen) or email.
 - **Weekly summary** (AS): what you practised, streaks, what to review. Needs a scheduled job and an
   email service.
-- **Calendar export:** an `.ics` feed of planned routines, so reminders come from the musician's own
-  calendar with no push setup. The cheapest first step.
+- **Calendar export:** an `.ics` file of planned routines, so reminders come from the musician's own
+  calendar with no push setup. The cheapest first step, and item 2 of the [easy leftovers plan](../plans/easy-wins.md).
 
 ## Repertoire
 

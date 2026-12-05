@@ -379,6 +379,24 @@ export const PRACTICE_PAGES: PracticePage[] = [
     example: "Record a two-bar chord vamp at 80 BPM, overdub a bass line, then improvise over both. Mute the chords and keep the groove with only the bass.",
     skills: ["timing", "rhythm"],
   },
+  {
+    ...practiceRoute("accidental-helper"),
+    title: "Accidental Practice – Sharp, Flat, Natural or None",
+    searchTitle: "Accidental Practice in Any Key",
+    description: "See a note and a key, then say whether the staff needs a sharp, a flat, a natural, or no sign. The staff shows the answer.",
+    trains: "Spelling notes in a key: when the key signature already has the sign, and when you have to write a sharp, flat, or natural yourself.",
+    example: "Work major keys up to three sharps or flats for five minutes. When no-sign and natural stop getting mixed up, add the minor keys.",
+    skills: ["harmony", "reading"],
+  },
+  {
+    ...practiceRoute("echo-phrase"),
+    title: "Echo a Phrase by Ear – Rhythm, then Notes",
+    searchTitle: "Echo a Phrase by Ear",
+    description: "Hear three or four notes, tap the rhythm back, then find those notes on the keyboard. Practice the rhythm, the pitches, or both.",
+    trains: "Hearing a short phrase well enough to keep its rhythm and play its notes, which is the start of playing by ear.",
+    example: "Echo three-note phrases in C major, rhythm then pitches, until most rhythms score over 70. Then switch to four notes.",
+    skills: ["ear", "rhythm", "piano"],
+  },
 ];
 
 export const pageBySlug = (slug: string) => PRACTICE_PAGES.find((page) => page.slug === slug);

@@ -37,16 +37,18 @@ to them or played a real instrument or voice into them.
 ## Earlier tool ideas (C)
 
 1. **Loop the hard part** in Chord Play-Along: **shipped** (ranges, count-in, tempo plan).
-2. **Follow the music by ear**: hear a phrase, tap its rhythm, then find the notes. Open.
+2. **Follow the music by ear**: the small version (no microphone) is **written** as Echo a Phrase
+   (`templates/echo-phrase.html`). Not committed. See the [easy leftovers plan](../plans/easy-wins.md).
 3. **Play your instrument and get feedback** (MIDI timing, singing against a drone): **shipped** in
    Rhythm Reading, Pitch Match and Intonation Drone.
 4. **The band drops out**: **shipped** in Groove Pads (parts mute on the downbeat).
 5. **Trade fours**: **shipped**.
-6. **Take it through the keys**: a progression in keys you choose, next key shown ahead or not. Open.
-7. **One-take sight-reading**: fresh seeded passage, scan period, count-in, keep going through mistakes.
-   Open (all pieces exist).
-8. **Hear your timing**: replay your taps over the target rhythm. Open; a sound replay of the taps is
-   possible today, an audio replay needs [take recording](sdk-media-and-recording.md).
+6. **Take it through the keys**: **shipped** in Chord Play-Along (`Through the keys` moves the progression
+   by a chosen interval each time around, and the next chord is shown in the new key).
+7. **One-take sight-reading**: **shipped** in Rhythm Reading's One-take mode (seeded passage, reading time,
+   count-in, the beat keeps going).
+8. **Hear your timing**: **shipped** in Rhythm Reading (the written rhythm on a rim, the taps or onsets on
+   a clap). A recording of the player's own sound still needs [take recording](sdk-media-and-recording.md).
 9. **Chord voicing lab**: **shipped**.
 10. **Practice with your own audio**: **shipped** (Media Speed Trainer, Transcribe Helper).
 11. **Record, listen, retry**: needs [take recording](sdk-media-and-recording.md).
@@ -63,7 +65,7 @@ Original exercises in Practice Lab's own style, each with a clear goal and a few
 | Starter | Modes | Needs |
 |---|---|---|
 | Staff recognition | Name a note, key signature, interval, scale or chord | Today (extend Note Reader) |
-| Staff construction | Place a note, fill a key signature, build an interval, scale or chord | Today for notes, intervals and chords ([`<lab-staff-input>`](sdk-notation-and-scores.md)); filling a key signature needs its key-signature mode |
+| Staff construction | Place a note, fill a key signature, build an interval, scale or chord | Key signatures shipped (`key-signature-writer`). Notes, intervals and chords can use [`<lab-staff-input>`](sdk-notation-and-scores.md) |
 | Keyboard recognition | Both directions; multi-note questions | Today (extend Keyboard Note Finder) |
 | Fretboard recognition | Notes, intervals, scales, chord shapes; string and fret ranges | Today (extend Fretboard Finder) |
 | Ear training | Single notes with optional reference; intervals, scales, chords | Today (adapt the ear trainers) |
@@ -73,5 +75,7 @@ Original exercises in Practice Lab's own style, each with a clear goal and a few
 | Printable staff paper | Page size, staves, clefs | [PDF and printing](sdk-tool-data-and-host-bridge.md) (file export shipped; these didn't) |
 | Quick piano | Playable keyboard | Today |
 
-**First batch:** staff note recognition, keyboard note finding in both directions, interval ear
-training. Then staff construction and more decoders.
+**First batch:** staff note recognition (Note Reader), keyboard note finding in both directions (Keyboard
+Note Finder; "Name the key" is written, not committed), and interval ear training are in the catalog.
+The Roman Numeral Decoder and the key-signature writer shipped later. The accidental helper is written
+as `templates/accidental-helper.html` (not committed). Tap tempo is already on `<lab-tempo>`.

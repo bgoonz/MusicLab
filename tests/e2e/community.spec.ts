@@ -201,6 +201,24 @@ test("your own tools have an Unpublish button on their community card", async ({
   await expect(card).toHaveCount(0);
 });
 
+test("the workshop publishes a tool from under Build a new tool", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await runTool(page, toolFile("key-sig-abc123", `<p id="ok">C</p>`, { title: "Key Signature Builder", description: "Name the key.", category: "Theory" }));
+  const bar = page.locator("[data-ai-bar]");
+  await expect(bar.getByTestId("ai-create")).toHaveText("Build a new tool instead");
+  const publish = bar.getByTestId("publish");
+  await expect(publish).toHaveText("Publish to community");
+  const buildBox = await bar.getByTestId("ai-create").boundingBox();
+  const publishBox = await publish.boundingBox();
+  expect(publishBox!.y).toBeGreaterThan(buildBox!.y);
+  expect(Math.abs(publishBox!.x - buildBox!.x)).toBeLessThan(8);
+
+  await publish.click();
+  await bar.getByTestId("publish-name").fill("Sam");
+  await bar.getByTestId("confirm-publish").click();
+  await expect(bar.getByTestId("publish-panel")).toContainText("Published (version 1) as Sam");
+});
+
 test("the Community page publishes one of your tools, lists it under yours, and others add it from its card", async ({ page }) => {
   await runTool(page, toolFile("pick-drill-abc123", `<p id="ok">pick</p>`, { title: "Alternate Picking Drill", category: "Technique" }));
   await page.goto("/community");

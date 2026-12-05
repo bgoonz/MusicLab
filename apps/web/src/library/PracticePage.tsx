@@ -65,7 +65,7 @@ export function PracticePage() {
 
   return (
     <main className={c("page tool-page practice-page")}>
-      <div className={c("tool-head")}>
+      <div className={c("tool-head", "practice-head")}>
         <div>
           <p className={c("crumbs")}><Link to="/">Practice Lab</Link> / {page.skills.map((s) => SKILL_NAMES[s]).join(" · ")}</p>
           <h1 data-testid="practice-title">{page.title}</h1>

@@ -4,11 +4,11 @@ Practice Lab turns a lesson or an idea into a custom music practice tool. The to
 
 **Phase 21 (security audit): the release blocker and every high-priority finding are fixed as of 1 December; some medium-priority items are fixed and the rest are open. The easy leftovers from a 4 December pass are in the repo; [what's still open](security/remaining.md) lists the rest.**
 
-**The branches from 1 December are merged into `main`; [pending work branches](plans/pending-work-branches.md) records what each one did and the decisions made.**
+The 1 December branches are on `main`. [Pending work](history/pending-work-branches.md) records what each one did and the numbered decisions. Which 3 December release first carried each task is in [autonomous tasks](history/autonomous-tasks.md#where-each-task-stands).
 
-This roadmap covers the original rewrite and the work that followed. Phase numbers are stable references. A phase can have shipped features and open work at the same time. Status reflects the repository and the [session handoff](session-handoff.md) as of 4 December 2026. Paragraphs that start "Merged 1 December (`branch`)" describe work built on that branch and landed on `main` through `put-together`.
+This roadmap covers the original rewrite and the work that followed. Phase numbers are stable references. A phase can have shipped features and open work at the same time. Paragraphs that start "Merged 1 December (`branch`)" describe work built on that branch and landed on `main` through `put-together`.
 
-**Merged is not deployed, and deployed is not tried.** Which release first carried each piece of 3 December work, and what nobody has checked yet, is in [autonomous tasks](plans/autonomous-tasks.md#where-each-task-stands). On 4 December at 18:03 UTC the live site's `/deploy-meta.json` read `8959ba7`, which includes the lesson follow-ups and the Reddit Ads link. The sandbox was redeployed from that commit. GitHub `origin/main` includes it.
+**Merged is not deployed, and deployed is not tried.** What is on the live site, and what nobody has checked, is in the [session handoff](session-handoff.md). This file does not track deploy commits.
 
 ## Phases
 
@@ -66,7 +66,7 @@ Tools declare their input needs in the manifest. The host asks for permission, s
 
 ### Phase 7 — Accounts and sync
 
-Google sign-in switches guest repositories to offline-capable Firestore implementations. Tool copies, immutable versions, saved progress, and lessons live under `users/{uid}`. The guest-to-account move preserves versions and progress. Firestore rules scope private records to their owner. The app can run locally without Firebase configuration. The [handoff](handoff.md) covers setup and verification.
+Google sign-in switches guest repositories to offline-capable Firestore implementations. Tool copies, immutable versions, saved progress, and lessons live under `users/{uid}`. The guest-to-account move preserves versions and progress. Firestore rules scope private records to their owner. The app can run locally without Firebase configuration. [Setup](handoff.md) covers a new machine and the checks.
 
 ### Phase 8 — Launch, search, and lessons
 
@@ -339,7 +339,7 @@ Explore one opt-in room with presence, short text chat, and what members are pra
 ## Architecture and supporting docs
 
 - The [docs index](README.md) lists every document by purpose.
-- [README](../README.md) and [handoff](handoff.md) cover local setup, repository layout, deployment, and checks; [code architecture](code-architecture/README.md) explains how the code fits together.
+- [README](../README.md) and [setup](handoff.md) cover a new machine and publishing; [code architecture](code-architecture/README.md) explains how the code fits together. The [docs index](README.md) lists the rest.
 - [Security audit, 1 December 2026](security/audit-2026-12-01.md): findings and verification order (phase 21).
 - How individual features work: [credits](features/credits.md), [live lessons](features/live-lessons.md).
 - [Sandbox security](security/sandbox-security.md) is the source for isolation, input permissions, and production headers. The web host selects local and Firebase repositories in `apps/web/src/app/services.tsx`. User IDs are opaque.

@@ -4,11 +4,12 @@
   "version": 1,
   "sdkVersion": "0",
   "title": "Keyboard Note Finder",
-  "description": "Find named notes on an unlabeled piano keyboard, untimed or as a 60-second sprint.",
+  "description": "Find a named note on the piano, or name the key that lights up. Untimed, or as a 60-second sprint.",
   "category": "Theory",
-  "instructions": "Press any key with the note name shown; any octave counts. Practice untimed until it feels easy, then try a sprint and beat your best score.",
+  "instructions": "Find the note: press any key with that name; any octave counts. Name the key: a key lights up and you pick its name. Practice untimed until it feels easy, then try a sprint and beat your best score.",
   "review": true,
   "settings": [
+    { "key": "direction", "label": "Ask", "type": "select", "default": "find", "options": [{ "value": "find", "label": "Find the named note" }, { "value": "name", "label": "Name the lit key" }] },
     { "key": "accidentals", "label": "Sharps and flats", "type": "boolean", "default": false },
     { "key": "labels", "label": "Show C labels", "type": "boolean", "default": false }
   ]
@@ -22,11 +23,20 @@
   .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
   .feedback { min-height: 1.5em; font-weight: 600; text-align: center; }
   .sprint { font-variant-numeric: tabular-nums; font-weight: 700; }
+  .names { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; }
+  .names button { font-size: 1.25rem; padding: 12px 8px; }
+  .names[hidden] { display: none; }
 </style>
 
 <div class="finder">
   <div class="top">
     <div class="lab-row">
+      <label class="lab-row" style="gap: 6px">Ask
+        <select id="direction">
+          <option value="find">Find the note</option>
+          <option value="name">Name the key</option>
+        </select>
+      </label>
       <label class="lab-row" style="gap: 6px"><input type="checkbox" id="accidentals" /> Sharps &amp; flats</label>
       <label class="lab-row" style="gap: 6px"><input type="checkbox" id="labels" /> Show C labels</label>
     </div>
@@ -42,15 +52,25 @@
     <span class="sprint" id="clock"></span>
   </div>
   <div class="feedback" id="feedback" role="status">Press any matching key.</div>
+  <div class="names" id="names" hidden></div>
   <div id="keys-host"></div>
 </div>
 
 <script>
   const NATURALS = ["C", "D", "E", "F", "G", "A", "B"];
   const ACCIDENTALS = ["C#", "Db", "D#", "Eb", "F#", "Gb", "G#", "Ab", "A#", "Bb"];
+  const WHITE = [0, 2, 4, 5, 7, 9, 11];
+  // One button per pitch class. Sharps name the black keys; either spelling is the same key.
+  const NAME_BUTTONS = [
+    { chroma: 0, label: "C" }, { chroma: 1, label: "C♯" }, { chroma: 2, label: "D" },
+    { chroma: 3, label: "D♯" }, { chroma: 4, label: "E" }, { chroma: 5, label: "F" },
+    { chroma: 6, label: "F♯" }, { chroma: 7, label: "G" }, { chroma: 8, label: "G♯" },
+    { chroma: 9, label: "A" }, { chroma: 10, label: "A♯" }, { chroma: 11, label: "B" },
+  ];
   const $ = (id) => document.getElementById(id);
   lab.sound.load("piano");
-  let target = null, streak = 0, best = 0;
+  const naming = () => $("direction").value === "name";
+  let target = null, targetMidi = null, streak = 0, best = 0, locked = false, configured = false, graded = false;
   let sprint = null; // { endsAt, score, timer }
   let keys;
   // This session, for the practice recap: first tries only.
@@ -60,17 +80,29 @@
   const REVIEW = lab.review.filter((name) => [...NATURALS, ...ACCIDENTALS].includes(name));
 
   function report() {
+    const verb = naming() ? "named" : "found";
     lab.result({
-      summary: `${firstTry} of ${attempts} notes found first time${topSprint ? `, sprint ${topSprint}` : ""}`,
+      summary: `${firstTry} of ${attempts} notes ${verb} first time${topSprint ? `, sprint ${topSprint}` : ""}`,
       attempts,
       correct: firstTry,
       measurements: topSprint ? { "sprint score": topSprint } : {},
       missed: [...missed.entries()].sort((a, b) => b[1] - a[1]).map(([name]) => name),
     });
   }
-  const persist = () => lab.save({ best, accidentals: $("accidentals").checked, labels: $("labels").checked });
+  const persist = () => lab.save({
+    best,
+    direction: $("direction").value,
+    accidentals: $("accidentals").checked,
+    labels: $("labels").checked,
+  });
 
   const pretty = (name) => name.replace("#", "♯").replace(/(?<=[A-G])b/, "♭");
+  const chromaOf = (name) => (lab.theory.Note.chroma(name) + 12) % 12;
+  const nameOf = (midi) => {
+    const chroma = midi % 12;
+    const button = NAME_BUTTONS.find((item) => item.chroma === chroma);
+    return button ? button.label.replace("♯", "#") : "C";
+  };
 
   // Labels are fixed when a keyboard is built, so swap in a fresh one when the option changes.
   function buildKeyboard() {
@@ -83,43 +115,134 @@
     $("keys-host").replaceChildren(keys);
   }
 
+  function buildNames() {
+    const buttons = NAME_BUTTONS.filter((item) => $("accidentals").checked || WHITE.includes(item.chroma));
+    $("names").replaceChildren(...buttons.map((item) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = item.label;
+      button.dataset.chroma = String(item.chroma);
+      button.addEventListener("click", () => onName(button, item.chroma));
+      return button;
+    }));
+  }
+
+  function keyChoices() {
+    const midis = [];
+    for (let midi = 48; midi <= 71; midi++) {
+      if ($("accidentals").checked || WHITE.includes(midi % 12)) midis.push(midi);
+    }
+    return midis;
+  }
+
+  function showFind(name) {
+    $("names").hidden = true;
+    $("note").textContent = pretty(name);
+    $("mode").textContent = sprint ? "Sprint: find" : "Find";
+    $("feedback").textContent = sprint ? `${sprint.score} found` : "Press any matching key.";
+    $("feedback").className = "feedback";
+  }
+
+  function showName(midi) {
+    $("names").hidden = false;
+    for (const button of $("names").children) button.className = "";
+    keys.clear();
+    keys.highlight(midi, "active");
+    $("note").textContent = "?";
+    $("mode").textContent = sprint ? "Sprint: name" : "Name";
+    $("feedback").textContent = sprint ? `${sprint.score} named` : "Name the lit key.";
+    $("feedback").className = "feedback";
+  }
+
   function next() {
+    locked = false;
+    missedThis = false;
+    if (naming()) {
+      const reviewMidi = REVIEW
+        .map((name) => keyChoices().find((midi) => midi % 12 === chromaOf(name)))
+        .filter((midi) => midi !== undefined);
+      const pool = keyChoices();
+      targetMidi = !sprint && reviewMidi.length && lab.random.chance(0.5)
+        ? lab.random.pick(reviewMidi)
+        : lab.random.pickNew(pool, targetMidi);
+      target = nameOf(targetMidi);
+      showName(targetMidi);
+      return;
+    }
     const pool = $("accidentals").checked ? [...NATURALS, ...ACCIDENTALS] : NATURALS;
     target = REVIEW.length && !sprint && lab.random.chance(0.5) ? lab.random.pick(REVIEW) : lab.random.pickNew(pool, target);
-    missedThis = false;
-    $("note").textContent = pretty(target);
+    targetMidi = null;
+    if (keys) keys.clear();
+    showFind(target);
+  }
+
+  function rightAnswer() {
+    graded = true;
+    if (!missedThis) { attempts += 1; firstTry += 1; }
+    streak += 1;
+    if (sprint) sprint.score += 1;
+    $("streak").textContent = streak;
+    report();
+  }
+
+  function wrongAnswer(shown) {
+    graded = true;
+    streak = 0;
+    if (!missedThis) {
+      missedThis = true;
+      attempts += 1;
+      missed.set(target, (missed.get(target) ?? 0) + 1);
+    }
+    $("streak").textContent = streak;
+    $("feedback").textContent = shown;
+    $("feedback").className = "feedback lab-bad";
+    report();
   }
 
   function onNote(event) {
+    if (naming() || locked || target == null) return;
     const right = event.detail.midi % 12 === lab.theory.Note.chroma(target);
     keys.clear();
     keys.highlight(event.detail.midi, right ? "good" : "bad");
     if (right) {
-      if (!missedThis) { attempts += 1; firstTry += 1; }
-      streak += 1;
-      if (sprint) sprint.score += 1;
-      $("feedback").textContent = sprint ? `${sprint.score} found` : `Yes, ${pretty(target)}.`;
-      $("feedback").className = "feedback lab-good";
+      const name = pretty(target);
+      rightAnswer();
       next();
-    } else {
-      streak = 0;
-      if (!missedThis) {
-        missedThis = true;
-        attempts += 1;
-        missed.set(target, (missed.get(target) ?? 0) + 1);
+      if (!sprint) {
+        $("feedback").textContent = `Yes, ${name}.`;
+        $("feedback").className = "feedback lab-good";
       }
-      $("feedback").textContent = `That's ${pretty(event.detail.pitchClass)}.`;
-      $("feedback").className = "feedback lab-bad";
+    } else {
+      wrongAnswer(`That's ${pretty(event.detail.pitchClass)}.`);
     }
-    $("streak").textContent = streak;
-    report();
+  }
+
+  function onName(button, chroma) {
+    if (!naming() || locked || targetMidi == null) return;
+    const right = chroma === targetMidi % 12;
+    if (right) {
+      const name = pretty(target);
+      rightAnswer();
+      next();
+      if (!sprint) {
+        $("feedback").textContent = `Yes, ${name}.`;
+        $("feedback").className = "feedback lab-good";
+      }
+      return;
+    }
+    button.classList.add("lab-wrong");
+    button.setAttribute("aria-label", `${button.textContent}: Wrong`);
+    const answer = [...$("names").children].find((item) => Number(item.dataset.chroma) === targetMidi % 12);
+    if (answer) answer.classList.add("lab-correct");
+    wrongAnswer(`It's ${pretty(target)}.`);
+    locked = true;
+    setTimeout(next, 900);
   }
 
   function startSprint() {
     if (sprint) return;
     sprint = { endsAt: performance.now() + 60_000, score: 0 };
     $("sprint").disabled = true;
-    $("mode").textContent = "Sprint: find";
     $("feedback").textContent = "Go!";
     $("feedback").className = "feedback";
     next();
@@ -141,27 +264,37 @@
     report();
     $("best").textContent = best;
     $("sprint").disabled = false;
-    $("mode").textContent = "Find";
     $("clock").textContent = "";
     $("feedback").textContent = record ? `New best: ${score} notes in 60 seconds!` : `${score} notes. Best: ${best}.`;
     $("feedback").className = `feedback ${record ? "lab-good" : ""}`;
+    $("mode").textContent = naming() ? "Name" : "Find";
     lab.sound.sequence(record ? ["C5", "E5", "G5", "C6"] : ["G4", "C5"], { gap: 0.12, duration: 0.4 });
   }
 
   $("sprint").addEventListener("click", startSprint);
-  $("accidentals").addEventListener("change", () => { persist(); next(); });
-  $("labels").addEventListener("change", () => { persist(); buildKeyboard(); });
+  $("direction").addEventListener("change", () => {
+    configured = true;
+    if (sprint) endSprint();
+    persist();
+    next();
+  });
+  $("accidentals").addEventListener("change", () => { persist(); buildNames(); next(); });
+  $("labels").addEventListener("change", () => { persist(); buildKeyboard(); if (naming() && targetMidi != null) keys.highlight(targetMidi, "active"); });
 
   // A routine opens the finder with its own options; otherwise use the player's last ones.
   lab.load().then((saved) => {
+    if (configured || graded) return;
     best = saved?.best ?? 0;
     $("best").textContent = best;
     const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
+    $("direction").value = start.direction === "name" ? "name" : "find";
     $("accidentals").checked = Boolean(start.accidentals);
     $("labels").checked = Boolean(start.labels);
     buildKeyboard();
+    buildNames();
     next();
   });
   buildKeyboard();
+  buildNames();
   next();
 </script>

@@ -8,7 +8,7 @@ invoice PDF and refund for that change weren't verified in Stripe's sandbox).
 
 Sources: [competition and monetization](../plans/competition-and-monetization.md) (M),
 [credits](../features/credits.md) (CR), [session handoff](../session-handoff.md) (H),
-[pending work](../plans/pending-work-branches.md) (D, decisions). Status: **Open** unless marked.
+[pending work](../history/pending-work-branches.md) (D, decisions). Status: **Open** unless marked.
 
 ## After going live (H, open tasks)
 

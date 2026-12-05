@@ -39,6 +39,7 @@ These are the authoritative, hand-written references that already existed. This 
 - [`docs/roadmap.md`](../roadmap.md) — phase history and planned work
 - [`docs/security/sandbox-security.md`](../security/sandbox-security.md) — the threat model (the source of truth for isolation)
 - [`docs/features/search-and-indexing.md`](../features/search-and-indexing.md) — Search Console runbook
-- [`docs/handoff.md`](../handoff.md) — setting up a new machine
+- [`docs/handoff.md`](../handoff.md) — setting up a new machine and publishing
 - [`packages/sdk/REFERENCE.md`](../../packages/sdk/REFERENCE.md) — the complete `lab` API, for humans *and* for the AI
 - [`templates/README.md`](../../templates/README.md) — template catalogue and authoring conventions
+- [`docs/plans/reusability-audit.md`](../plans/reusability-audit.md) — copies still worth sharing, and the copies to leave alone. Written 4 December 2026; no code was changed.

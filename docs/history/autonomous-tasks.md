@@ -1,12 +1,14 @@
 # Tasks a session can take on its own
 
+> **Record, filed 5 December 2026.** All 33 tasks below are merged. This is not the open list. Current work is in the [session handoff](../session-handoff.md).
+
 Work a Claude session can do from start to finish without the person: no money spent, no changes to the
 live database, no deploys or pushes, no keys or sign-ins, and nothing that needs a person to try it on a
 phone or listen to it. Each task can be checked with `npm run typecheck`, `npx vitest run`, the Worker tests and
 the relevant Playwright files before committing. Drawn up on 3 December 2026 from the docs and the code.
 
 **All 33 tasks are implemented and merged into `main`** (status checked 4 December). What's left is under
-[still open](#still-open-after-the-33-tasks) and [not on this list](#not-on-this-list).
+[still open](#still-open-after-the-33-tasks) and [not on this list](#not-on-this-list), and those leftovers are also on the session handoff's open list or in the plans.
 
 **Before starting one:** claim it in **In flight** in the [session handoff](../session-handoff.md), check that
 no other session has the same files, and mark it done here when it's committed. Record merging and
@@ -142,7 +144,7 @@ Done doesn't mean the whole proposal is finished. What the tasks left behind:
 - **Markers** (30): carry them into the saved audio library once it exists.
 - **TURN** (32): tie issuance to an active lesson.
 - **Page help** (33): the person's approval of the privacy sentence, a staff trial on the live site, the
-  cost per question, then the flag. See the [page help plan](page-help-chat.md).
+  cost per question, then the flag. See the [page help plan](../plans/page-help-chat.md).
 - **By hand:** everything marked unverified above, especially anything that listens or plays.
 
 ## Not on this list
@@ -151,5 +153,5 @@ Done doesn't mean the whole proposal is finished. What the tasks left behind:
   account-deletion job, mandatory publishing moderation.
 - **The person's accounts and money:** relay secrets, Search Console, benchmarks, live payments, phones.
 - **Firestore rules tests** need Java, which isn't installed on the Mac (installing it is a system change).
-- **Growth and search:** the research is done ([exposure plan](exposure-plan.md)); submissions, ads and
+- **Growth and search:** the research is done ([exposure plan](../plans/exposure-plan.md)); submissions, ads and
   outreach need the person's approval and accounts.

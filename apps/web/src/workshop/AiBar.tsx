@@ -5,6 +5,8 @@ import { Link } from "react-router";
 import { useAi, type KeySource, type ToolSource } from "../app/ai";
 import { AiOptions } from "../app/AiOptions";
 import type { LessonRecord } from "../services/lessons";
+import type { ToolRecord, ToolVersionRecord } from "../services/tools";
+import { PublishPanel } from "../community/PublishPanel";
 import { AiUsage } from "../app/free-ai";
 import { PromptPictures, type PromptImageControls } from "./PromptPictures";
 import { promptWithPictures } from "./prompt-images";
@@ -42,6 +44,8 @@ interface AiBarProps {
   onCreate: (prompt: string, lesson: string, images: string[]) => void;
   onRefine: (prompt: string, images: string[]) => void;
   onCancel: () => void;
+  /** The saved tool open in the workshop, so it can be published from this bar. */
+  publish?: { record: ToolRecord; version: ToolVersionRecord } | null;
 }
 
 function price(model: ModelInfo | undefined) {
@@ -136,6 +140,9 @@ export function AiBar(props: AiBarProps) {
                 <button type="button" data-testid="ai-create" disabled={!canGenerate} onClick={create}>
                   Build a new tool instead
                 </button>
+                {props.publish && (
+                  <PublishPanel key={props.publish.version.id} inline record={props.publish.record} version={props.publish.version} />
+                )}
               </>
             ) : (
               <button type="button" className={c("primary")} data-testid="ai-create" disabled={!canGenerate} onClick={create}>

@@ -33,9 +33,9 @@ Sources: [roadmap](../roadmap.md) (R), [custom tool ideas](../ideation/custom-to
 
 ## What the generator makes
 
-- **A safe start in every generated tool** (A, bet 2): the builder prompt (`packages/generator/src/prompt.ts`)
-  asks for a tool that opens already playable in a forgiving beginner setup, with a "Guided ↔ Free"
-  choice and main knobs ([tool data and the bridge](sdk-tool-data-and-host-bridge.md)).
+- **A safe start in every generated tool** (A, bet 2): the prompt-only slice (playable on the first press,
+  a slow default, a guided-to-free setting) is item 1 of the [easy leftovers plan](../plans/easy-wins.md).
+  Main knobs stay in [tool data and the bridge](sdk-tool-data-and-host-bridge.md).
 - **Teach the generator each new SDK capability:** every proposal in the SDK docs needs a line in the
   SDK reference's "What the SDK gives you" table and an example, since the reference is what the
   models read.

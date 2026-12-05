@@ -65,6 +65,9 @@ picks it from a library, instead of opening the file again.
 - **Proposal:** the `lab.media.offer()` picker lists the library first, with "Open a new file" as one
   choice. Library entries carry their sections, markers and takes.
 - **Layer:** host.
+- **4 December:** a survey of open-source browser DAWs concluded that none of them should be
+  embedded here. The library stays the plan; a few lanes (reference, takes, saved looper layers)
+  are the part of a DAW worth building. See [A browser DAW](browser-daw.md).
 
 ### 4. Timed lanes over media: chords, lyrics and notes (9 surveyed tools)
 
