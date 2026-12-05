@@ -28,7 +28,7 @@ Keep it short: replace stale lines instead of adding to them, and trim log entri
 
 ## Current state
 
-_Last updated: 5 December 2026. The deploy lines below were last checked on 4 December._
+_Last updated: 5 December 2026. Firebase Hosting was last checked on 5 December._
 
 - **Free AI is capped at $15** for the launch period through 31 December 2026, then **$15 each month**, on its own
   OpenRouter key ("MusicLab", $20/month limit). That monthly cap is the shared pool only. Each account's free
@@ -36,11 +36,12 @@ _Last updated: 5 December 2026. The deploy lines below were last checked on 4 De
   on one counter. Paid AI runs on `OPENROUTER_PAID_KEY`. ⚠️ the paid key "MusicLabPaidAutoTopUp" has a **$300 total**
   limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
-- **Git:** local `main` is ahead of origin and was not pushed. **5 December: the site and sandbox are `06538f1`** (the
-  cleanup pass; sandbox preview `d84ef9be.practice-lab-sandbox.pages.dev`; Worker and rules not redeployed). Before that, the site, sandbox and Worker were **`4dade13`** (tool pictures), deployed 4 December 21:20–21:29 UTC from a clean worktree; Firestore rules released with it. The sandbox is still
-  `65f3a8c`. The Worker is from `fa59b15`.
-- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` reads **`0f1526b`**
-  (4 December, 21:05 UTC): Send feedback files the GitHub issue even when the email does not send. Before it `65f3a8c`
+- **Git:** the adoption release was built from a detached checkout of `8c31953`. The sandbox is on `06538f1`
+  (cleanup pass; preview `d84ef9be.practice-lab-sandbox.pages.dev`). The Worker is from `fa59b15`.
+- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` reads **`8c31953`**
+  (5 December, 20:48 UTC), the two-minute timing drill entry and first-visit improvements. Before it `06538f1`
+  (cleanup pass) and `4dade13` (tool pictures). `0f1526b` added the Send feedback fallback to file the GitHub
+  issue even when the email does not send. Before it `65f3a8c`
   (20:59 UTC): audio interface input for the looper and takes, and the reworked Looper Pedal (see the
   log). Before it `fa59b15` (20:53 UTC): the fretboard highway, the relay's `roomId`, and the Key Signature Writer and Tab Riff
   Trainer pages (`/practice/key-signature-practice`, `/practice/guitar-tab-riff-trainer`). Before it `5823a1f`, which is the security hardening on top of `e0c6e12` (which added `<lab-tab>` and the `<lab-staff-input>` key-signature mode, `fb6f933`, to `8260f99`). Looper Pedal asks for the microphone and can record from an audio interface,
@@ -82,7 +83,7 @@ _Last updated: 5 December 2026. The deploy lines below were last checked on 4 De
 - **Docs:** the index is [docs/README.md](README.md). Finished records (the 1 December branches and the 33 autonomous tasks) are in [history](history/README.md). This file, [setup](handoff.md), and the [roadmap](roadmap.md) stay separate.
 - **Exposure:** the [90-day plan](plans/exposure-plan.md) now includes first-week outreach and teacher drafts.
   The silent-bar funnel is live, and Google Search Console shows the drill indexed and sitemap accepted.
-  The Library's two-minute drill link, mobile artwork placement and simpler click defaults are local.
+  The Library's two-minute drill link, mobile artwork placement and simpler click defaults are live in `8c31953`.
   **Budget (owner, 5 December 2026): about $50 for adoption over the next month**, so the $150 Google Search
   pilot is not funded for now; spend nothing without the owner's OK each time. The owner's Reddit Ads dashboard
   (account `k4qec00ld4x1`) is linked from the admin page and from the exposure plan. That link does not approve spend.
@@ -90,8 +91,6 @@ _Last updated: 5 December 2026. The deploy lines below were last checked on 4 De
 ## In flight
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
-
-- Bryan / Mac, Codex desktop (adoption deploy): publishing `8c31953` to Firebase Hosting from a clean checkout and verifying the public drill and homepage. Updating the adoption handoff.
 
 - Bryan / Mac, Cursor (abort and start): when free AI says a request is already running, a small
   Abort and start button cancels that run and starts the one just asked for (worker slot, workshop,
@@ -134,8 +133,8 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
    the management key (task 3). NJ sales tax returns are due quarterly even with no sales.
 7. **Search discoverability and adoption:** Google Search Console marked the sitemap successful and the silent-bar drill indexed on 5 December. Bing verification remains open. See [phase 22](roadmap.md#phase-22--search-discoverability).
    The [exposure funnel](plans/exposure-plan.md#pilot-preflight-status) sends both events with the tagged
-   landing session in `06538f1`. Reconcile them in GA4 reporting and listen on real phones. Release the
-   first-visit improvements with approval, then run the first organic week and review completed drills and repeat teacher assignments.
+   landing session in `8c31953`. Reconcile them in GA4 reporting and listen on real phones. Run the first
+   organic week and review completed drills and repeat teacher assignments.
 8. **Media SDK on phones** (deployed 2 December): try a TikTok, a Facebook video and an Instagram reel on a
    phone, and listen to transpose and the focus filters.
 10. **Drill timer and the group D templates on a real phone:** checked live at 375 px in the browser pane (read
@@ -257,6 +256,14 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 - Payments, refunds and purchases on the live site happen only when the person clearly says so.
 
 ## Log
+
+### 5 December 2026 · Bryan / Mac, Codex desktop (adoption deploy)
+
+- Published `8c31953` to Firebase Hosting from a clean detached checkout with the owner's approval.
+  The Firestore rules dry run compiled successfully. The release published Hosting only.
+- Verified the public release metadata, homepage drill link, canonical, guide and sitemap. Phone-sized
+  Chromium and WebKit each completed two cycles and restarted. Chromium sent one start and one activation
+  in the tagged session. WebKit played through with analytics blocked. Real phones and GA4 reporting remain open.
 
 ### 5 December 2026 · Bryan / Mac, Codex desktop (adoption)
 
