@@ -1,6 +1,6 @@
 import { LESSON_LIMITS, type GenerateUsage, type LessonDigest } from "@practice-lab/protocol";
-import { openDB, type DBSchema, type IDBPDatabase } from "idb";
 import { toDateKey } from "./calendar";
+import { IndexedDbRecords, type OwnedRecord } from "./records";
 import type { VideoResources } from "./youtube-library";
 
 /**
@@ -23,9 +23,7 @@ export interface PlanItem {
   done: boolean;
 }
 
-export interface LessonRecord extends VideoResources {
-  id: string;
-  ownerId: string;
+export interface LessonRecord extends VideoResources, OwnedRecord {
   title: string;
   /** The day of the lesson, YYYY-MM-DD. */
   lessonDate: string;
@@ -40,7 +38,6 @@ export interface LessonRecord extends VideoResources {
   cleaned: boolean;
   usage: GenerateUsage | null;
   createdAt: number;
-  updatedAt: number;
 }
 
 export interface LessonRepository {
@@ -113,37 +110,16 @@ export function applyDigest(lesson: LessonRecord, digest: LessonDigest, usage?: 
   };
 }
 
-interface Schema extends DBSchema {
-  lessons: { key: string; value: LessonRecord; indexes: { byOwner: string } };
-}
-
-export class IndexedDbLessonRepository implements LessonRepository {
-  #db: Promise<IDBPDatabase<Schema>>;
-
-  constructor(private readonly ownerId: string, name = "practice-lab-lessons") {
-    this.#db = openDB<Schema>(name, 1, {
-      upgrade(db) {
-        db.createObjectStore("lessons", { keyPath: "id" }).createIndex("byOwner", "ownerId");
-      },
-    });
+/**
+ * The guest's lessons: the generic record store, in the same IndexedDB database
+ * ("practice-lab-lessons", store "lessons") lessons have always used. Only the order is particular.
+ */
+export class IndexedDbLessonRepository extends IndexedDbRecords<LessonRecord> implements LessonRepository {
+  constructor(ownerId: string, name = "practice-lab-lessons") {
+    super(ownerId, "lessons", name);
   }
 
-  async list() {
-    return sortLessons(await (await this.#db).getAllFromIndex("lessons", "byOwner", this.ownerId));
-  }
-
-  async get(id: string) {
-    const lesson = await (await this.#db).get("lessons", id);
-    return lesson && lesson.ownerId === this.ownerId ? lesson : null;
-  }
-
-  async save(lesson: LessonRecord) {
-    const saved = { ...lesson, ownerId: this.ownerId, updatedAt: Date.now() };
-    await (await this.#db).put("lessons", saved);
-    return saved;
-  }
-
-  async remove(id: string) {
-    if (await this.get(id)) await (await this.#db).delete("lessons", id);
+  override async list() {
+    return sortLessons(await super.list());
   }
 }
