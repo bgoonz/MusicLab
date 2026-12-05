@@ -90,6 +90,12 @@ _Last updated: 5 December 2026. The deploy lines below were last checked on 4 De
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
 - Bryan / Mac, desktop app (task 1a, live lessons in Safari and Firefox): branch `claude/live-lessons-browsers`, worktree `.claude/worktrees/live-lessons-fix-5dcfd8`; `playwright.live.config.ts`, `tests/live/` only.
+- Bryan / Mac, desktop app (cleanup and reuse, branch `claude/keen-wilbur-ba956d`, not merged): dead code,
+  download/date/marker-id/count-in/WAV helpers, `templateImageSrc` out of the home bundle, new `docs/plans/`
+  files. Touches small parts of `services/` (build-history, latency, public-profiles, recordings, data,
+  lessons), `library/` (LibraryPage, files, TemplatesPage, seo, practice-routes), `sandbox/` (save-file,
+  looper, markerStore), `live/LiveRoomPage.tsx`, `profiles/`, two CSS modules, and `packages/{sdk,protocol}`.
+  Not the practice page, workshop or Worker.
 
 - Bryan / Mac, Cursor (abort and start): when free AI says a request is already running, a small
   Abort and start button cancels that run and starts the one just asked for (worker slot, workshop,
