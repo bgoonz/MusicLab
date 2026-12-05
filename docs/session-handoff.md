@@ -37,8 +37,9 @@ _Last updated: 5 December 2026. Firebase Hosting was last checked on 5 December.
   limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
 - **Git:** local `main` includes the template screenshot refresh, on top of the practice-page artwork removal through `8702001` and the pushed `641e2c0` release. The sandbox and Worker are on `4cd2d3f`.
-- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` reads **`d77cb2f`**
-  (5 December, 22:23 UTC). That release includes the template screenshot refresh and `BingSiteAuth.xml`
+- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` reads **`43f3521`**
+  (5 December, 22:33 UTC). Versioned all template images so browsers load the screenshots even with the old artwork cached. The Templates banner now shows tool screenshots.
+  Before it `d77cb2f` (22:23 UTC) shipped the template screenshot refresh and `BingSiteAuth.xml`
   at https://practicelabmusic.com/BingSiteAuth.xml (HTTP 200, `application/xml`, the file Bing provided).
   Before it `8702001` (21:53 UTC): practice pages no longer show the large illustration; cards and link previews still do.
   Before it `641e2c0` (21:49 UTC), Workshop publishing and version layout, new practice tools, and the keyboard quiz mode.
@@ -98,7 +99,6 @@ _Last updated: 5 December 2026. Firebase Hosting was last checked on 5 December.
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Bryan / Mac, Codex (template image cache fix): version the template card and share image URLs and replace the Templates banner. Hosting release and verification.
 - Bryan / Mac, Cursor (abort and start): when free AI says a request is already running, a small
   Abort and start button cancels that run and starts the one just asked for (worker slot, workshop,
   lesson cleanup, planner). An earlier copy of the Worker slot edits is in git stash
@@ -188,8 +188,7 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
   in (`cp apps/web/.env.local <worktree>/apps/web/`) without opening it.
 - **Template previews (5 December):** each template has a screenshot at `apps/web/public/social/{slug}.jpg`
   (1200×630) for sharing and a 640×336 WebP for its card. Run `npx tsx scripts/template-images.ts [template-file ...]`
-  against the local app and sandbox, then `npm run card-thumbs`. `npm run social-images` draws the site icons
-  and `social/home.png`.
+  against the local app and sandbox, then `npm run card-thumbs`. Bump `PREVIEW_REVISION` in `practice-routes.ts` when replacing the images so existing browsers request the new assets. `npm run social-images` draws the site icons and `social/home.png`.
 - **The TURN relay reads the lesson room as the caller (4 December):** `POST /free/turn` needs `{ roomId }`,
   and the Worker reads `liveLessons/{roomId}` through Firestore's REST API with the caller's own ID token
   (`apps/worker/src/lesson-room.ts`), so Firestore's rules decide. It works because Firestore does **not**
@@ -257,6 +256,11 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 - Payments, refunds and purchases on the live site happen only when the person clearly says so.
 
 ## Log
+
+### 5 December 2026 · Bryan / Mac, Codex (template image cache fix)
+
+- Deployed `43f3521` to Firebase Hosting. The first screenshot release reused the 35 existing thumbnail URLs, which browsers could cache for 24 hours. All 39 cards and share previews now use a revision parameter, and the catalog banner is a collage of real tools.
+- Typecheck, 816 root and 126 Worker tests, and three browser tests passed. A Chromium tab seeded with cached paintings loaded the screenshot replacements without clearing its cache. The live 39 cards, share tags, banner, and all 78 versioned assets matched the build. Hosting only. No push.
 
 ### 5 December 2026 · Bryan / Mac, Codex (template screenshot release)
 
