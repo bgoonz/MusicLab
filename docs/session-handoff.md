@@ -104,6 +104,9 @@ _Who is changing what right now. One line per session; remove yours when you've 
   `prerender.ts`, `prerender-snapshots.ts`, and `apps/web/public/social`.
 - Bryan / Mac, T3 (practice header): the Customize with AI button on a practice page sits in the
   vertical center of the title block (`PracticePage.tsx`, `PracticePage.module.css`).
+- Bryan / Mac, desktop app (easy wins 1–2, branch `claude/easy-wins-1-2-16ee2a`): the "start easy" lines in
+  `packages/generator/src/prompt.ts` and its test, and an Add to my calendar `.ics` download on the Calendar page
+  (`apps/web/src/services/calendar-ics.ts`, the calendar page, a new e2e spec). Not touching the workshop or practice page.
 - Bryan / Mac, T3 (easy tools): Keyboard Note Finder's name-the-key direction, plus the accidental
   helper and echo-a-phrase templates (`templates/keyboard-note-finder.html`, `templates/accidental-helper.html`,
   `templates/echo-phrase.html`, `practice-routes.ts`, `seo.ts`). Not touching `public/social` or the practice page.
