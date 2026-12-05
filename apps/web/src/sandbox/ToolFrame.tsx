@@ -1,28 +1,35 @@
 import { LOOPER_EMPTY, TAKES_IDLE, settingDefaultsFromPreferences, type LooperState, type Excerpt, type ReviewItem, type InputSource, type MediaControl, type MediaOffer, type MediaState, type SettingValues, type TakesState, type Theme, type Tool, type Video, type VideoControl } from "@practice-lab/protocol";
 import { useUserSettings } from "../app/settings";
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { Suspense, lazy, useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { SANDBOX_ORIGIN } from "../config";
 import type { ProgressRepository } from "../services/progress";
 import { SandboxController, type SandboxEvent, type SandboxStatus } from "./controller";
 import { classes } from "../app/classes";
 import styles from "./ToolFrame.module.css";
-import { VideoPanel } from "./VideoPanel";
-import { MediaPanel } from "./MediaPanel";
 import { MicTiming, judgesTiming } from "./MicTiming";
 import { addToolForHelp, noteToolError, removeToolForHelp, updateToolForHelp } from "../help/context";
 import { useConfirm } from "../app/ConfirmDialog";
 import { downloadBlob } from "../services/download";
 import { createExportGate, downloadFile, exportPrompt } from "./save-file";
-import { TakeHost, browserTakeEnv, type TakeReference } from "./takes";
-import { RecordingIndicator, TakesPanel } from "./TakesPanel";
-import { RecordInputPicker, recordsTakes } from "./RecordInputPicker";
-import { deviceTakeStore } from "../services/tool-takes";
+import type { TakeHost, TakeReference } from "./takes";
+import type { LooperHost } from "./looper";
 import { loadLatency } from "../services/latency";
-import { waveformPeaks } from "../services/takes";
-import { LooperHost, browserLooperEnv } from "./looper";
-import { LooperPanel, LooperRecordingIndicator } from "./LooperPanel";
+
+// Loaded only for tools whose manifest asks for them, as the frame starts (see startFeatures).
+const loadRecordKit = () => import("./record-kit");
+type RecordKit = Awaited<ReturnType<typeof loadRecordKit>>;
+const loadMediaPanel = () => import("./MediaPanel");
+const loadVideoPanel = () => import("./VideoPanel");
+const MediaPanel = lazy(() => loadMediaPanel().then((module) => ({ default: module.MediaPanel })));
+const VideoPanel = lazy(() => loadVideoPanel().then((module) => ({ default: module.VideoPanel })));
 
 const c = classes(styles);
+
+/** Start loading the panels a tool's permissions can open, so they are ready before it offers one. */
+function startFeatures(permissions: readonly string[]) {
+  if (permissions.includes("media") || permissions.includes("audio")) void loadMediaPanel().catch(() => {});
+  if (permissions.includes("video") || permissions.includes("youtube")) void loadVideoPanel().catch(() => {});
+}
 
 interface ToolFrameProps {
   tool: Tool;
@@ -113,6 +120,8 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
   const commandId = useRef(0);
   // lab.takes: the app's recorder and player for this tool, its state, and a counter for the list.
   const [takeHost, setTakeHost] = useState<TakeHost | null>(null);
+  // The recorder's code and panels (record-kit.ts), once loaded for a tool with "record".
+  const [recordKit, setRecordKit] = useState<RecordKit | null>(null);
   const [takesState, setTakesState] = useState<TakesState>(TAKES_IDLE);
   const [takesVersion, setTakesVersion] = useState(0);
   const mediaState = useRef<MediaState | null>(null);
@@ -171,12 +180,21 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
       },
       stop: () => pushMedia({ action: "pause" }),
     };
-    const takes = tool.manifest.permissions.includes("record")
-      ? new TakeHost({
+    startFeatures(tool.manifest.permissions);
+    setTakeHost(null);
+    setLooper(null);
+    setLooperState(LOOPER_EMPTY);
+    setAskingRecord(false);
+    // lab.takes and lab.looper: requests that arrive before record-kit.ts has loaded wait for it.
+    let takes: TakeHost | null = null;
+    let loop: LooperHost | null = null;
+    let disposed = false;
+    const createRecorders = (kit: RecordKit) => {
+      takes = new kit.TakeHost({
         owner: storageKey ?? tool.manifest.id,
         toolTitle: tool.manifest.title,
-        store: deviceTakeStore,
-        env: browserTakeEnv(() => loadLatency()?.latencyMs ?? 0, waveformPeaks),
+        store: kit.deviceTakeStore,
+        env: kit.browserTakeEnv(() => loadLatency()?.latencyMs ?? 0, kit.waveformPeaks),
         confirm: (prompt) => confirm(prompt),
         download: (name, blob) => downloadBlob(name, blob),
         reference,
@@ -186,18 +204,13 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
           if (state.finished) setTakesVersion((v) => v + 1);
         },
         onChange: () => setTakesVersion((v) => v + 1),
-      })
-      : null;
-    setTakeHost(takes);
-    setLooperState(LOOPER_EMPTY);
-    setAskingRecord(false);
-    const loop = tool.manifest.permissions.includes("record")
-      ? new LooperHost({
+      });
+      loop = new kit.LooperHost({
         owner: storageKey ?? tool.manifest.id,
         toolTitle: tool.manifest.title,
-        env: browserLooperEnv(() => loadLatency()?.latencyMs ?? 0),
+        env: kit.browserLooperEnv(() => loadLatency()?.latencyMs ?? 0),
         onAsking: (asking) => setAskingRecord(asking),
-        takes: deviceTakeStore,
+        takes: kit.deviceTakeStore,
         saveFile: createExportGate({
           confirm: (file) => confirm({ ...exportPrompt(file, tool.manifest.title), tone: "primary" }),
           download: (file) => downloadFile(file),
@@ -208,9 +221,20 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
           controller.current?.sendLooperState(state);
         },
         onTakes: () => setTakesVersion((v) => v + 1),
+      });
+      setRecordKit(kit);
+      setTakeHost(takes);
+      setLooper(loop);
+      return { takes, loop };
+    };
+    const recorders = tool.manifest.permissions.includes("record")
+      ? loadRecordKit().then((kit) => {
+        if (disposed) throw new Error("This tool was closed.");
+        return createRecorders(kit);
       })
       : null;
-    setLooper(loop);
+    // Unhandled only if nothing asks; the request that does gets the error.
+    recorders?.catch(() => {});
     const instance = new SandboxController({
       container: container.current,
       sandboxOrigin: SANDBOX_ORIGIN,
@@ -227,8 +251,12 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
         download: (file) => downloadFile(file),
         alive: () => controller.current === instance,
       }),
-      ...(takes ? { takes } : {}),
-      ...(loop ? { looper: loop } : {}),
+      ...(recorders
+        ? {
+          takes: { handle: (request, activated) => recorders.then(({ takes }) => takes.handle(request, activated)) },
+          looper: { handle: (request, activated) => recorders.then(({ loop }) => loop.handle(request, activated)) },
+        }
+        : {}),
       onEvent: (event) => {
         if (helpId.current && (event.kind === "error" || (event.kind === "console" && event.level === "error"))) noteToolError(helpId.current, event.message);
         if (event.kind === "status" && FAILURE_TITLES[event.status]) setFailure({ status: event.status, reason: event.reason });
@@ -281,6 +309,7 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
     });
     controller.current = instance;
     return () => {
+      disposed = true;
       takes?.dispose();
       loop?.dispose();
       instance.dispose();
@@ -298,6 +327,7 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
       data-testid="tool-frame"
       style={contentHeight ? ({ "--content-height": `${contentHeight}px` } as CSSProperties) : undefined}
     >
+      <Suspense fallback={null}>
       {mediaOffer && !failure && (
         <MediaPanel offer={mediaOffer.offer} mode={mediaOffer.mode} commands={mediaCommands}
           onState={(state) => { mediaState.current = state; setPlaying("media", state.playing); controller.current?.sendMediaState(state); }}
@@ -308,6 +338,7 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
           onState={(state) => { setPlaying("video", state.playing); controller.current?.sendVideoState(state); }}
           onClose={() => { setVideo(null); setPlaying("video", false); }} />
       )}
+      </Suspense>
       <div ref={container} className={c("tool-frame-host")} />
       {/* Under the tool, so the tip appearing (once the mic opens) never moves what's being clicked. */}
       {tool.manifest.permissions.includes("microphone") && !failure && <MicTiming controller={getController} timing={judgesTiming(tool.html)} listening={listening.microphone} />}
@@ -331,15 +362,15 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
           {listening.midi && <button type="button" onClick={() => controller.current?.stopInput("midi")}>Stop MIDI</button>}
         </div>
       )}
-      {takeHost && !failure && <RecordingIndicator state={takesState} onStop={() => void takeHost.stop()} />}
-      {looper && !failure && <LooperRecordingIndicator state={looperState} onStop={() => looper.finish()} onStopCheck={() => looper.stopMonitor()} />}
-      {looper && !failure && (
-        <LooperPanel state={looperState} onStop={() => looper.stop()}
+      {recordKit && takeHost && !failure && <recordKit.RecordingIndicator state={takesState} onStop={() => void takeHost.stop()} />}
+      {recordKit && looper && !failure && <recordKit.LooperRecordingIndicator state={looperState} onStop={() => looper.finish()} onStopCheck={() => looper.stopMonitor()} />}
+      {recordKit && looper && !failure && (
+        <recordKit.LooperPanel state={looperState} onStop={() => looper.stop()}
           onClear={() => void confirm({ title: "Clear the loop?", body: "Every layer of this loop will be removed. This can't be undone.", action: "Clear", tone: "danger" }).then((ok) => { if (ok) looper.clear(); })} />
       )}
-      {takeHost && !failure && recordsTakes(tool.html) && <RecordInputPicker busy={takesState.status === "recording" || takesState.status === "waiting"} />}
-      {takeHost && !failure && (
-        <TakesPanel host={takeHost} state={takesState} version={takesVersion}
+      {recordKit && takeHost && !failure && recordKit.recordsTakes(tool.html) && <recordKit.RecordInputPicker busy={takesState.status === "recording" || takesState.status === "waiting"} />}
+      {recordKit && takeHost && !failure && (
+        <recordKit.TakesPanel host={takeHost} state={takesState} version={takesVersion}
           onDelete={(take) => confirm({ title: `Delete “${take.name}”?`, body: "This take will be removed from this device. This can't be undone.", action: "Delete", tone: "danger" })} />
       )}
       {saveDialog}
