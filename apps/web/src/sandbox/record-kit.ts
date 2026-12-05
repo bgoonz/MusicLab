@@ -1,0 +1,13 @@
+/**
+ * What a tool with the "record" permission needs from the app: the take recorder and the looper, their
+ * panels, and the device's take store. ToolFrame imports this only for such tools, as the frame starts
+ * (never inside a press: the microphone and audio need the press's activation, which a slow import could
+ * outlast). Most tools, a plain metronome included, never load it.
+ */
+export { TakeHost, browserTakeEnv } from "./takes";
+export { LooperHost, browserLooperEnv } from "./looper";
+export { RecordingIndicator, TakesPanel } from "./TakesPanel";
+export { RecordInputPicker, recordsTakes } from "./RecordInputPicker";
+export { LooperPanel, LooperRecordingIndicator } from "./LooperPanel";
+export { deviceTakeStore } from "../services/tool-takes";
+export { waveformPeaks } from "../services/takes";

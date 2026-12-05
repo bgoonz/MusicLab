@@ -81,3 +81,112 @@ Suggested order: 1, 2, 3, then 4.
   loads separately. A source-map report of `run-*.js` should come first: see what Tone and the `lab-*` elements
   cost, and whether elements can register lazily without changing what a tool can call synchronously.
   `lab-standalone.js` (1.18 MB) is fetched only on export and can stay.
+
+## Results (branch `claude/perf-next-54434d`, 5 December 2026)
+
+Baseline on this branch's start (`2678b9f`): homepage JavaScript **327.0 KiB Brotli** (entry 188.3 KiB,
+Firestore 145.9 KiB, moderation 0.6 KiB).
+
+### 1. Small card pictures: done
+
+- `npm run card-thumbs` (`scripts/card-thumbs.ts`) draws a 640×336 WebP of every `public/social/*.jpg` into
+  `public/social/thumbs/` with Playwright's Chromium (no new dependency); it redraws only missing or older ones.
+- The templates list uses `cardImageSrc` (`library/card-art.ts`), which maps the page's jpg to its thumbnail.
+  `practice-routes.ts`, the practice page, `og:image` and the Templates header picture keep the full jpg.
+- `practice-art.test.ts` fails when any jpg (or any practice page's picture) has no thumbnail.
+- All 47 pictures: **9,537 KiB → 1,295 KiB** (about 28 KiB each instead of about 200). Scrolling the whole
+  templates list in the browser pane fetched 35 thumbnails plus the header jpg, 1,180 KiB in all.
+- Checked: templates list at 375 px and desktop, light and dark, no broken pictures, no sideways scroll;
+  `templates.spec.ts` and `public.spec.ts` pass apart from `public.spec.ts:28` (signed-out review button),
+  which fails the same way on `2678b9f`. Homepage JavaScript is unchanged (no code on `/`).
+
+### 2. Cache the pictures: done on the branch, the owner decides at deploy
+
+- `firebase.json` gives `/social/**` (the jpgs and the thumbnails) the icons' rule:
+  `public, max-age=86400, stale-while-revalidate=604800`. Everything else under `**` stays `no-cache`.
+- The trade-off from above stands: a repainted picture can show the old one for up to a day, then be served
+  stale for up to a week while it refreshes. To keep `no-cache`, drop this commit before deploying.
+- Not checked live (nothing deployed). After a deploy: `curl -sI https://practicelabmusic.com/social/home.jpg`
+  and `…/social/thumbs/home.webp` should both read that `cache-control`.
+
+### 3. Tool-frame features on demand: done
+
+- `sandbox/record-kit.ts` gathers the take recorder, the looper, their panels and the take store. `ToolFrame`
+  imports it only when the manifest has `record`, as the frame starts, and creates the hosts once it loads.
+  The controller gets small stand-ins whose `handle` waits for that load, so a `lab.takes` or `lab.looper`
+  request that arrives early is queued, not refused. The press check (`activated`) is still read in
+  `controller.ts` at the moment the request arrives; `controller.ts`, `looper.ts` and `takes.ts` are unchanged.
+- `MediaPanel` and `VideoPanel` are `React.lazy`, and start loading as the frame starts when the manifest has
+  `media`/`audio` or `video`/`youtube`.
+- Sizes (raw / Brotli): `ToolFrame` chunk **89,881 / 25,427 → 31,881 / 9,818 bytes**. A record tool also loads
+  `record-kit` (46,621 / 13,803); a media tool `MediaPanel` (13,317 / 4,599). A plain metronome now loads about
+  15.6 KB Brotli less. The homepage is unchanged (326.9 KiB; `ToolFrame` isn't on `/`).
+- Checked: `looper.spec.ts`, `takes.spec.ts`, `media.spec.ts`, `sandbox.spec.ts` (26 passed). Not checked:
+  Safari on a real iPhone (record gate, first take straight after opening a tool on a slow connection).
+
+### 4. Account code on demand: done, needs real phones before release
+
+- Firebase Auth moved to its own chunk (`services/firebase-auth.ts`: `initializeAuth`, Google sign-in, the
+  popup set-up). `services/auth.ts` keeps the types, the guest, and a new `DeferredAuthService`;
+  `connectFirebase` returns `loadAuth()` instead of an Auth instance. `@firebase/app` stays in the entry
+  (App Check and Google Analytics need it).
+- When Auth loads: a device flag `practice-lab:signed-in` ("1" or "0") is written whenever Auth reports who is
+  signed in. With "1", or on a returning device from before the flag (it has a guest id), Auth loads at once
+  and `main.tsx` still waits for it before replacing the pre-rendered page. A device that never opened the app
+  (no guest id) can't be signed in, so it is marked "0". With "0" the visitor is the guest at once and Auth
+  loads at the first tap or key press (then sets up the popup on phones and Safari, as before), or when
+  something needs it: sign in, sign out, delete account, an ID token, the emulator test sign-in.
+- Firestore is unchanged and still loads at idle on the live site (visit counter). Signed-in account storage
+  only loads once Auth reports a signed-in user, so Auth is always registered first for those requests.
+- Sizes (Brotli): entry **188.3 → 169.4 KiB**; `firebase-auth` 20.8 KiB on demand. Homepage JavaScript for a
+  new or signed-out visitor **327.0 → 308.5 KiB** (8.5 KiB over budget; Firestore is 145.8 KiB of it).
+- Checked against a dev server with stand-in Firebase settings and a stored user (no network): a new device
+  and a signed-out device load no Auth until the first tap; a signed-in device and a pre-flag signed-in device
+  show the account from the first render (the guest view never appeared); a sign-in from another tab while
+  flagged "0" shows the guest, then the account after the first tap. Unit tests cover the flag and the
+  deferred service. The emulator live-lesson suite needs Java, which this Mac doesn't have, so it was not run.
+- **Before release, on real devices:** Google sign-in on an iPhone (Safari) and an Android phone, both as the
+  very first tap on a fresh visit (Auth and the popup now load from that tap) and after browsing; a returning
+  signed-in cold load; checkout with App Check; free and paid AI; publishing; live lessons.
+
+### 5. Measurements: zod and the sandbox bundle (nothing changed)
+
+Measured from source maps of local builds (`--sourcemap`), attributing minified bytes to their sources.
+`packages/protocol` was not touched: another session has it in flight.
+
+**zod.** In the homepage entry chunk (639 KB raw), zod is **91.2 KB raw (14.3%)**; react-dom is 206.6 KB,
+react-router 38.5 KB. In the sandbox, zod is 90.9 KB of the 131.8 KB `src-*.js` chunk (33.7 KB Brotli) that
+`run.html` preloads. Prototype (outside the repo, bundled with Rolldown, minified): the two YouTube schemas
+and the input schema, written once with `zod` and once with `zod/mini` (`.check(z.length(…), z.refine(…))`,
+`z.optional(…)`). Classic **92.8 KB raw / 22.1 KB Brotli**, mini **22.8 KB / 6.4 KB**. Both gave the same
+answers on five valid and invalid requests, and `z.config({ jitless: true })` exists in mini. Converting all
+of `packages/protocol` (and the app's other `zod` imports) should save roughly 65–70 KB raw, about 15 KB
+Brotli, on the homepage and again when a tool starts. Recommendation: worth the week, done in one pass once
+nobody else is in `packages/protocol`, with the protocol tests as the safety net.
+
+Also found: `packages/protocol/src/guide.ts` (the SDK guide text) is 17.4 KB raw in the homepage entry. Moving
+it behind the pages that show it is a smaller, safer step than zod.
+
+**Sandbox runtime.** `run-*.js` is **542.8 KB raw / 136.5 KB Brotli**:
+
+| Part | Raw | Share |
+| --- | ---: | ---: |
+| Tone | 137.4 KB | 25.3% |
+| standardized-audio-context (Tone's) and automation-events | 102.3 KB | 18.8% |
+| `@tonaljs/*` (voicing, chord, key, chart, scale…) | 73.4 KB | 13.5% |
+| `packages/sdk` own code | 121.2 KB | 22.3% |
+| of which `ui/elements` (`lab-*`) | 49.5 KB | 9.1% |
+
+Largest elements: `staff-input` 8.5 KB, `score` 6.6, `lanes` 5.3, `tuner` 4.1, `keyboard` 4.0,
+`note-highway` 3.8. Reading: Tone and its audio-context shim are nearly half the runtime, but `lab.sound` and
+`lab.clock` are called synchronously by tools, so deferring them would change the SDK's contract. Registering
+`lab-*` elements lazily saves at most about 50 KB raw and risks a tool reading an element's properties before
+it upgrades; not worth it alone. The cheapest real saving for the sandbox is the zod conversion above (about
+68 KB raw from `src-*.js`). `lab-standalone.js` stays as it is.
+
+### Checks on the whole branch
+
+Typecheck; 780 unit tests; 126 Worker tests; full Playwright on ports 5403/5404: 232 passed, 3 skipped,
+4 failed. All four fail the same way alone and on the starting commit `2678b9f`, so they predate this branch:
+`public.spec.ts:28` (signed-out review button), `calendar.spec.ts:102` and `:172` (planner, tray drag), and
+`models.spec.ts:34` (model comparison select times out).

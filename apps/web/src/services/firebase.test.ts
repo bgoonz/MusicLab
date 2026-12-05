@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const sdk = vi.hoisted(() => ({
   imported: vi.fn(),
@@ -12,8 +12,10 @@ const sdk = vi.hoisted(() => ({
 vi.mock("firebase/app", () => ({ initializeApp: sdk.initializeApp }));
 vi.mock("firebase/auth", () => ({
   initializeAuth: sdk.initializeAuth,
+  onAuthStateChanged: vi.fn(),
   browserLocalPersistence: {},
   browserSessionPersistence: {},
+  browserPopupRedirectResolver: class {},
   indexedDBLocalPersistence: {},
 }));
 vi.mock("firebase/firestore", () => {
@@ -28,13 +30,27 @@ vi.mock("firebase/firestore", () => {
 beforeEach(() => {
   vi.resetModules();
   vi.clearAllMocks();
+  const stored = new Map<string, string>();
+  vi.stubGlobal("localStorage", { getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => void stored.set(key, value) });
 });
+afterEach(() => vi.unstubAllGlobals());
 
 describe("Firebase startup", () => {
-  it("starts Auth without Firestore and shares one database across concurrent callers", async () => {
+  it("starts Auth only when asked, once, without Firestore", async () => {
     const { connectFirebase } = await import("./firebase");
     const platform = connectFirebase({});
+    expect(sdk.initializeAuth).not.toHaveBeenCalled();
+
+    const first = platform.loadAuth();
+    expect(platform.loadAuth()).toBe(first);
+    await first;
     expect(sdk.initializeAuth).toHaveBeenCalledOnce();
+    expect(sdk.imported).not.toHaveBeenCalled();
+  });
+
+  it("shares one database across concurrent callers", async () => {
+    const { connectFirebase } = await import("./firebase");
+    const platform = connectFirebase({});
     expect(sdk.imported).not.toHaveBeenCalled();
 
     const initial = platform.loadDb();
