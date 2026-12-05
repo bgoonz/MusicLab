@@ -30,6 +30,7 @@ import { firebaseConfig } from "../services/firebase";
 import type { Profile } from "../services/profiles";
 import { budgetLevel, FLAG_NAME, setFlags, watchFlags, type Flags } from "../services/moderation";
 import { FREE_API } from "../services/generation";
+import { workerFetch } from "../services/worker-request";
 import { announcementLive, type Announcement } from "../services/announcement";
 import { liftModeration, listModeration, MODERATION_LIMITS, setAnnouncement, setModeration, watchAnnouncement, type ModerationRecord, type ModerationStatus } from "../services/moderation";
 import { FEATURE_FLAGS, UNFINISHED } from "../app/features";
@@ -215,7 +216,7 @@ function PageHelpUsage() {
   useEffect(() => {
     if (!FREE_API) { setStats("none"); return; }
     void auth.idToken().then(async (token) => {
-      const response = await fetch(`${FREE_API}/free/help/stats`, { headers: { Authorization: `Bearer ${token}` } });
+      const response = await workerFetch("/free/help/stats", { idToken: token, appCheck: false });
       if (response.status === 403) return setStats("staff");
       const json = response.ok ? ((await response.json()) as { enabled: boolean; periods: HelpPeriod[] }) : null;
       setStats(json?.enabled ? json.periods : "none");
@@ -714,7 +715,7 @@ function FreeBudget() {
   useEffect(() => {
     if (!FREE_API) { setBudget("none"); return; }
     void auth.idToken().then(async (token) => {
-      const response = await fetch(`${FREE_API}/free/budget`, { headers: { Authorization: `Bearer ${token}` } });
+      const response = await workerFetch("/free/budget", { idToken: token, appCheck: false });
       setBudget(response.ok ? await response.json() : "none");
     }).catch(() => setBudget("none"));
   }, [auth]);
@@ -740,7 +741,7 @@ function UpstreamCredit() {
   useEffect(() => {
     if (!FREE_API) { setCredit("none"); return; }
     void auth.idToken().then(async (token) => {
-      const response = await fetch(`${FREE_API}/free/upstream`, { headers: { Authorization: `Bearer ${token}` } });
+      const response = await workerFetch("/free/upstream", { idToken: token, appCheck: false });
       setCredit(response.ok ? await response.json() : "none");
     }).catch(() => setCredit("none"));
   }, [auth]);
