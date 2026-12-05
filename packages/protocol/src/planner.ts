@@ -74,3 +74,5 @@ export type PlannerEvent =
 
 /** The planner's own default: a lower-cost model, since it schedules rather than writes code. */
 export const DEFAULT_PLANNER_MODEL = "anthropic/claude-haiku-5.5";
+/** The planner's effort until the musician chooses one: planning is a short job. Tool builds default higher. */
+export const DEFAULT_PLANNER_EFFORT = "low" as const;

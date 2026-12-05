@@ -1,5 +1,5 @@
 import { Icon } from "../app/icons";
-import { DEFAULT_PLANNER_MODEL, ModelIdSchema } from "@practice-lab/protocol";
+import { DEFAULT_PLANNER_EFFORT, DEFAULT_PLANNER_MODEL, ModelIdSchema } from "@practice-lab/protocol";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { useAi } from "../app/ai";
@@ -88,7 +88,7 @@ export function PlannerChat({ today, week, onWeekChange, onDataChange, routines 
         weeks: weeks.filter((w): w is CalendarWeek => w !== null),
       });
       const { plan } = await generator.plan(
-        { messages: history.slice(-20).map((m) => ({ role: m.role, text: m.text })), context, model, effort: ai.effort },
+        { messages: history.slice(-20).map((m) => ({ role: m.role, text: m.text })), context, model, effort: settings.effort ?? DEFAULT_PLANNER_EFFORT },
         (event) => { if (event.type === "status") setBusy(event.message); },
         controller.signal,
       );
