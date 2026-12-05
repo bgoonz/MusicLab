@@ -37,8 +37,10 @@ _Last updated: 5 December 2026. Firebase Hosting was last checked on 5 December.
   limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
 - **Git:** local `main` includes the template screenshot refresh, on top of the practice-page artwork removal through `8702001` and the pushed `641e2c0` release. The sandbox and Worker are on `4cd2d3f`.
-- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` reads **`8702001`**
-  (5 December, 21:53 UTC): practice pages no longer show the large illustration; cards and link previews still do.
+- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` reads **`d77cb2f`**
+  (5 December, 22:23 UTC). That release includes the template screenshot refresh and `BingSiteAuth.xml`
+  at https://practicelabmusic.com/BingSiteAuth.xml (HTTP 200, `application/xml`, the file Bing provided).
+  Before it `8702001` (21:53 UTC): practice pages no longer show the large illustration; cards and link previews still do.
   Before it `641e2c0` (21:49 UTC), Workshop publishing and version layout, new practice tools, and the keyboard quiz mode.
   Before that `4cd2d3f` (reuse and performance), `56fc47c` (Guides in the footer), and `8c31953`
   (5 December, 20:48 UTC), the two-minute timing drill entry and first-visit improvements. Before that `06538f1`
@@ -96,7 +98,6 @@ _Last updated: 5 December 2026. Firebase Hosting was last checked on 5 December.
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Bryan / Mac, Codex (template screenshot release): deploy Firebase Hosting from `d77cb2f` in a clean worktree and verify the live template cards and share images.
 - Bryan / Mac, Cursor (abort and start): when free AI says a request is already running, a small
   Abort and start button cancels that run and starts the one just asked for (worker slot, workshop,
   lesson cleanup, planner). An earlier copy of the Worker slot edits is in git stash
@@ -255,6 +256,11 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 - Payments, refunds and purchases on the live site happen only when the person clearly says so.
 
 ## Log
+
+### 5 December 2026 · Bryan / Mac, Codex (template screenshot release)
+
+- Deployed `d77cb2f` to Firebase Hosting from a clean detached worktree. The Firestore rules dry run passed. A concurrent session added the Bing verification file from `1591346` to the build. Hosting only.
+- Verified the live deploy marker, all 39 catalog thumbnail references, the Open Graph and Twitter images on all 39 practice pages, and the bytes of all 78 live assets. Typecheck, 815 root and 126 Worker tests passed in the deploy worktree. No push.
 
 ### 5 December 2026 · Bryan / Mac, T3 (deploy finished artwork)
 
