@@ -123,3 +123,28 @@ Firestore 145.9 KiB, moderation 0.6 KiB).
   15.6 KB Brotli less. The homepage is unchanged (326.9 KiB; `ToolFrame` isn't on `/`).
 - Checked: `looper.spec.ts`, `takes.spec.ts`, `media.spec.ts`, `sandbox.spec.ts` (26 passed). Not checked:
   Safari on a real iPhone (record gate, first take straight after opening a tool on a slow connection).
+
+### 4. Account code on demand: done, needs real phones before release
+
+- Firebase Auth moved to its own chunk (`services/firebase-auth.ts`: `initializeAuth`, Google sign-in, the
+  popup set-up). `services/auth.ts` keeps the types, the guest, and a new `DeferredAuthService`;
+  `connectFirebase` returns `loadAuth()` instead of an Auth instance. `@firebase/app` stays in the entry
+  (App Check and Google Analytics need it).
+- When Auth loads: a device flag `practice-lab:signed-in` ("1" or "0") is written whenever Auth reports who is
+  signed in. With "1", or on a returning device from before the flag (it has a guest id), Auth loads at once
+  and `main.tsx` still waits for it before replacing the pre-rendered page. A device that never opened the app
+  (no guest id) can't be signed in, so it is marked "0". With "0" the visitor is the guest at once and Auth
+  loads at the first tap or key press (then sets up the popup on phones and Safari, as before), or when
+  something needs it: sign in, sign out, delete account, an ID token, the emulator test sign-in.
+- Firestore is unchanged and still loads at idle on the live site (visit counter). Signed-in account storage
+  only loads once Auth reports a signed-in user, so Auth is always registered first for those requests.
+- Sizes (Brotli): entry **188.3 → 169.4 KiB**; `firebase-auth` 20.8 KiB on demand. Homepage JavaScript for a
+  new or signed-out visitor **327.0 → 308.5 KiB** (8.5 KiB over budget; Firestore is 145.8 KiB of it).
+- Checked against a dev server with stand-in Firebase settings and a stored user (no network): a new device
+  and a signed-out device load no Auth until the first tap; a signed-in device and a pre-flag signed-in device
+  show the account from the first render (the guest view never appeared); a sign-in from another tab while
+  flagged "0" shows the guest, then the account after the first tap. Unit tests cover the flag and the
+  deferred service. The emulator live-lesson suite needs Java, which this Mac doesn't have, so it was not run.
+- **Before release, on real devices:** Google sign-in on an iPhone (Safari) and an Android phone, both as the
+  very first tap on a fresh visit (Auth and the popup now load from that tap) and after browsing; a returning
+  signed-in cold load; checkout with App Check; free and paid AI; publishing; live lessons.

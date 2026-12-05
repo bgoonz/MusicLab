@@ -1,9 +1,5 @@
 import { initializeApp, type FirebaseApp, type FirebaseOptions } from "firebase/app";
 import { setAppCheckApp } from "./app-check";
-import {
-  browserLocalPersistence, browserSessionPersistence, connectAuthEmulator, createUserWithEmailAndPassword, indexedDBLocalPersistence,
-  initializeAuth, signInWithEmailAndPassword, type Auth,
-} from "firebase/auth";
 import type { Firestore } from "firebase/firestore";
 import { createGapClickMeasurement } from "./gap-click-measurement";
 
@@ -26,9 +22,12 @@ export function firebaseConfig(): FirebaseOptions | null {
   };
 }
 
+type StartedAuth = ReturnType<typeof import("./firebase-auth").startFirebaseAuth>;
+
 export interface FirebaseHandles {
   app: FirebaseApp;
-  auth: Auth;
+  /** Firebase Auth, imported and started on first call (see DeferredAuthService in auth.ts). */
+  loadAuth: () => Promise<StartedAuth>;
   loadDb: () => Promise<Firestore>;
 }
 
@@ -65,19 +64,12 @@ export function connectFirebase(config: FirebaseOptions): FirebaseHandles {
     throw error;
   });
 
-  // getAuth() would also set up the sign-in popup, which loads Google's iframe and scripts on every
-  // visit. The same storage, without the popup: sign-in passes it in when someone signs in (auth.ts).
-  const auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence] });
-  if (emulators) {
-    connectAuthEmulator(auth, `http://${emulators}:9099`, { disableWarnings: true });
-    // The browser tests sign in as made-up people (the emulator has no Google accounts); the name
-    // shown is the part of the address before the @.
-    (window as unknown as { __testSignIn?: (email: string) => Promise<void> }).__testSignIn = async (email) => {
-      const password = "emulator-only";
-      await signInWithEmailAndPassword(auth, email, password).catch(() => createUserWithEmailAndPassword(auth, email, password));
-    };
-  }
-  handles = { app, auth, loadDb };
+  let auth: Promise<StartedAuth> | undefined;
+  const loadAuth = () => auth ??= import("./firebase-auth").then((sdk) => sdk.startFirebaseAuth(app, emulators)).catch((error: unknown) => {
+    auth = undefined;
+    throw error;
+  });
+  handles = { app, loadAuth, loadDb };
   return handles;
 }
 

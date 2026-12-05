@@ -1,11 +1,11 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { FirebaseAuthService, LocalAuthService, guestUser, type AppUser, type AuthService } from "../services/auth";
+import { DeferredAuthService, LocalAuthService, guestUser, type AppUser, type AuthService } from "../services/auth";
 import { FirestoreAnalytics, NoAnalytics, type Analytics } from "../services/analytics";
 import { DeviceCommunity, FirestoreCommunity, type CommunityRepository } from "../services/community";
 import { NoProfiles, type ProfileRepository } from "../services/profiles";
 import { afterStartup } from "../services/after-startup";
 import type { createAccountStorage } from "../services/firestore";
-import { connectFirebase, firebaseConfig, startGoogleAnalytics } from "../services/firebase";
+import { connectFirebase, emulatorHost, firebaseConfig, startGoogleAnalytics } from "../services/firebase";
 import { IndexedDbLessonRepository, type LessonRepository } from "../services/lessons";
 import { IndexedDbRecords, type EditableRecords, type RecordRepository } from "../services/records";
 import type { RoutineRecord, SessionRecord } from "../services/routines";
@@ -91,10 +91,19 @@ export function createPlatform(): Platform {
   if (live) afterStartup(() => void startGoogleAnalytics(firebase.app));
   // Tests (and anyone trying the community without an account) can keep it on the device.
   const deviceCommunity = localStorage.getItem("practice-lab:community") === "device";
+  const auth = new DeferredAuthService(() => firebase.loadAuth().then((started) => started.service));
+  if (emulatorHost()) {
+    // The live-lesson browser tests sign in as made-up people (the emulator has no Google accounts);
+    // the name shown is the part of the address before the @.
+    (window as unknown as { __testSignIn?: (email: string) => Promise<void> }).__testSignIn = async (email) => {
+      await auth.start();
+      await (await firebase.loadAuth()).testSignIn(email);
+    };
+  }
   let accountStorage: AccountStorage | null = null;
   let loadingAccount: Promise<AccountStorage> | undefined;
   return {
-    auth: new FirebaseAuthService(firebase.auth),
+    auth,
     secrets,
     loadDb,
     account: {

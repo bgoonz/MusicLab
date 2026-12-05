@@ -1,20 +1,9 @@
-import {
-  GoogleAuthProvider,
-  browserPopupRedirectResolver,
-  deleteUser,
-  onAuthStateChanged,
-  reauthenticateWithPopup,
-  signInWithPopup,
-  signOut,
-  type Auth,
-  type PopupRedirectResolver,
-  type User,
-} from "firebase/auth";
-
 /**
  * Who is using the app. Signed out, everyone is a local guest with a stable random id (their
  * tools stay on the device). With Firebase configured, signing in with Google switches the app to
  * the account's cloud storage. IDs are opaque and never an email address.
+ *
+ * Firebase Auth itself (about 80 KB) is in firebase-auth.ts, loaded by DeferredAuthService below.
  */
 export interface AppUser {
   id: string;
@@ -81,16 +70,6 @@ export class LocalAuthService implements AuthService {
   }
 }
 
-function toAppUser(user: User): AppUser {
-  return {
-    id: user.uid,
-    name: user.displayName || user.email?.split("@")[0] || "You",
-    email: user.email ?? undefined,
-    photoUrl: user.photoURL ?? undefined,
-    isGuest: false,
-  };
-}
-
 /**
  * Browsers that only open a popup while the click that asked for it is fresh: phones, Safari and iOS.
  * Firebase sets up the sign-in popup ahead of time on these (its own rule, `_shouldInitProactively`).
@@ -102,82 +81,106 @@ export function opensPopupsOnlyOnClick(userAgent: string): boolean {
   return mobile || safari;
 }
 
-type Resolver = { _initialize?: (auth: Auth) => Promise<unknown> };
-let popupResolver: PopupRedirectResolver | null = null;
-let sharedResolver: Resolver | null = null;
+/** Set while this device was last seen signed in ("1") or signed out ("0"). */
+const SIGNED_IN_KEY = "practice-lab:signed-in";
 
 /**
- * Firebase's browser popup resolver, as a class whose every instance is the same one. Firebase makes
- * its own instance from the class it's given (`new`), so this one can be set up before the click and
- * the click then uses it, iframe loaded. Made on first use: the class doesn't exist outside a browser.
+ * Whether Auth should load before the first render: when this device was signed in last time, or when
+ * it is unknown (a returning device from before this flag). A device that has never opened the app
+ * has no guest id yet, so it can't be signed in: it is marked signed out and skips Auth at startup.
  */
-function sharedPopupResolver(): PopupRedirectResolver {
-  if (!popupResolver) {
-    const Base = browserPopupRedirectResolver as unknown as new () => Resolver;
-    popupResolver = class extends Base {
-      constructor() {
-        super();
-        return (sharedResolver ??= this);
-      }
-    } as unknown as PopupRedirectResolver;
+export function startsSignedIn(storage: Pick<Storage, "getItem" | "setItem"> = localStorage): boolean {
+  try {
+    const known = storage.getItem(SIGNED_IN_KEY);
+    if (known) return known === "1";
+    if (storage.getItem(GUEST_KEY) !== null) return true;
+    storage.setItem(SIGNED_IN_KEY, "0");
+    return false;
+  } catch {
+    return true;
   }
-  return popupResolver;
+}
+
+function rememberSignedIn(user: AppUser) {
+  try {
+    localStorage.setItem(SIGNED_IN_KEY, user.isGuest ? "0" : "1");
+  } catch {
+    // Without storage, the next visit loads Auth at startup as before.
+  }
+}
+
+/** What DeferredAuthService needs from the loaded Firebase Auth (firebase-auth.ts). */
+export interface LoadedAuth extends AuthService {
+  preparePopup(): void;
 }
 
 /**
- * Firebase Auth with Google sign-in; the local guest while signed out.
- *
- * Auth is created with initializeAuth() and no popup resolver (services/firebase.ts), so restoring
- * who's signed in reads the device's storage and nothing else: no Google iframe, scripts or
- * project-config request on a visit. The popup's resolver is passed in when signing in. On phones
- * and Safari, which block a popup that opens long after the tap, the popup is set up in the
- * background at the first tap or key press while signed out, instead of at startup.
+ * Firebase Auth, loaded only when needed. A device that was signed in loads it at once, and the app
+ * waits for it before replacing the pre-rendered page (main.tsx), so a signed-in person never sees the
+ * guest view first. Otherwise the visitor is the guest straight away, and Auth loads at the first tap
+ * or key press (setting up the sign-in popup on phones and Safari, as before), or when anything asks
+ * for it: signing in, an ID token, or a signed-in change seen in another tab once loaded.
  */
-export class FirebaseAuthService implements AuthService {
+export class DeferredAuthService implements AuthService {
   readonly canSignIn = true;
   readonly ready: Promise<void>;
   #ready = false;
-  #user: AppUser = guestUser();
+  #user: AppUser;
   #listeners = new Set<(user: AppUser) => void>();
-  #popupReady: Promise<unknown> | null = null;
+  #loaded: Promise<LoadedAuth> | null = null;
 
-  constructor(private readonly auth: Auth) {
-    let resolveReady!: () => void;
-    this.ready = new Promise((resolve) => { resolveReady = resolve; });
-    onAuthStateChanged(auth, (user) => {
-      this.#user = user ? toAppUser(user) : guestUser();
-      this.#ready = true;
-      resolveReady();
-      for (const listener of this.#listeners) listener(this.#user);
-    });
-    if (typeof window !== "undefined" && opensPopupsOnlyOnClick(navigator.userAgent)) {
-      const early = () => {
-        window.removeEventListener("pointerdown", early, true);
-        window.removeEventListener("keydown", early, true);
-        if (this.#user.isGuest) this.preparePopup();
-      };
-      window.addEventListener("pointerdown", early, { capture: true, passive: true });
-      window.addEventListener("keydown", early, { capture: true, passive: true });
+  constructor(private readonly loader: () => Promise<LoadedAuth>, signedIn = startsSignedIn()) {
+    this.#user = guestUser();
+    if (signedIn) {
+      this.ready = this.#start().then((auth) => auth.ready, () => {}).then(() => { this.#ready = true; });
+      return;
     }
+    this.#ready = true;
+    this.ready = Promise.resolve();
+    if (typeof window === "undefined") return;
+    const early = () => {
+      window.removeEventListener("pointerdown", early, true);
+      window.removeEventListener("keydown", early, true);
+      void this.#start().then(async (auth) => {
+        await auth.ready;
+        if (auth.currentUser().isGuest && opensPopupsOnlyOnClick(navigator.userAgent)) auth.preparePopup();
+      }).catch(() => { /* signing in tries again */ });
+    };
+    window.addEventListener("pointerdown", early, { capture: true, passive: true });
+    window.addEventListener("keydown", early, { capture: true, passive: true });
+  }
+
+  #start(): Promise<LoadedAuth> {
+    return this.#loaded ??= this.loader().then((auth) => {
+      const update = (user: AppUser) => {
+        rememberSignedIn(user);
+        const changed = user.id !== this.#user.id;
+        this.#user = user;
+        if (changed) for (const listener of this.#listeners) listener(user);
+      };
+      void auth.ready.then(() => update(auth.currentUser()));
+      auth.onChange(update);
+      return auth;
+    }).catch((error: unknown) => {
+      this.#loaded = null;
+      throw error;
+    });
+  }
+
+  /** The loaded Auth, once it knows who's signed in. */
+  async #auth() {
+    const auth = await this.#start();
+    await auth.ready;
+    return auth;
+  }
+
+  /** Load Auth now and wait until it knows who's signed in. */
+  async start() {
+    await this.#auth();
   }
 
   isReady() {
     return this.#ready;
-  }
-
-  /**
-   * Load the sign-in popup's helper iframe (Google's scripts) ahead of the click. Uses the resolver's
-   * internal set-up method, the one Firebase calls at startup; if a Firebase update renames it, this
-   * does nothing and the popup sets itself up on the click as before.
-   */
-  preparePopup() {
-    if (this.#popupReady) return;
-    const Resolver = sharedPopupResolver() as unknown as new () => Resolver;
-    const resolver = new Resolver();
-    if (typeof resolver._initialize !== "function") return;
-    this.#popupReady = resolver._initialize(this.auth).catch(() => {
-      this.#popupReady = null;
-    });
   }
 
   currentUser() {
@@ -190,29 +193,18 @@ export class FirebaseAuthService implements AuthService {
   }
 
   async signIn() {
-    const provider = new GoogleAuthProvider();
-    provider.setCustomParameters({ prompt: "select_account" });
-    await signInWithPopup(this.auth, provider, sharedPopupResolver());
+    await (await this.#auth()).signIn();
   }
 
   async signOut() {
-    await signOut(this.auth);
-  }
-
-  async idToken() {
-    return (await this.auth.currentUser?.getIdToken()) ?? null;
+    await (await this.#auth()).signOut();
   }
 
   async deleteAccount() {
-    const user = this.auth.currentUser;
-    if (!user) throw new Error("You're not signed in.");
-    try {
-      await deleteUser(user);
-    } catch (error) {
-      // Google asks for a fresh sign-in before an account can be deleted.
-      if ((error as { code?: string }).code !== "auth/requires-recent-login") throw error;
-      await reauthenticateWithPopup(user, new GoogleAuthProvider(), sharedPopupResolver());
-      await deleteUser(user);
-    }
+    await (await this.#auth()).deleteAccount();
+  }
+
+  async idToken() {
+    return (await this.#auth()).idToken();
   }
 }
