@@ -81,3 +81,21 @@ Suggested order: 1, 2, 3, then 4.
   loads separately. A source-map report of `run-*.js` should come first: see what Tone and the `lab-*` elements
   cost, and whether elements can register lazily without changing what a tool can call synchronously.
   `lab-standalone.js` (1.18 MB) is fetched only on export and can stay.
+
+## Results (branch `claude/perf-next-54434d`, 5 December 2026)
+
+Baseline on this branch's start (`2678b9f`): homepage JavaScript **327.0 KiB Brotli** (entry 188.3 KiB,
+Firestore 145.9 KiB, moderation 0.6 KiB).
+
+### 1. Small card pictures: done
+
+- `npm run card-thumbs` (`scripts/card-thumbs.ts`) draws a 640×336 WebP of every `public/social/*.jpg` into
+  `public/social/thumbs/` with Playwright's Chromium (no new dependency); it redraws only missing or older ones.
+- The templates list uses `cardImageSrc` (`library/card-art.ts`), which maps the page's jpg to its thumbnail.
+  `practice-routes.ts`, the practice page, `og:image` and the Templates header picture keep the full jpg.
+- `practice-art.test.ts` fails when any jpg (or any practice page's picture) has no thumbnail.
+- All 47 pictures: **9,537 KiB → 1,295 KiB** (about 28 KiB each instead of about 200). Scrolling the whole
+  templates list in the browser pane fetched 35 thumbnails plus the header jpg, 1,180 KiB in all.
+- Checked: templates list at 375 px and desktop, light and dark, no broken pictures, no sideways scroll;
+  `templates.spec.ts` and `public.spec.ts` pass apart from `public.spec.ts:28` (signed-out review button),
+  which fails the same way on `2678b9f`. Homepage JavaScript is unchanged (no code on `/`).

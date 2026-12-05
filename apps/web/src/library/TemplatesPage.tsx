@@ -5,7 +5,8 @@ import { useServices } from "../app/services";
 import { useUserSettings } from "../app/settings";
 import { lastOpened } from "../services/recent";
 import { timeAgo } from "./files";
-import { practiceSlug, templateImageSrc } from "./practice-routes";
+import { practiceSlug } from "./practice-routes";
+import { CARD_IMAGE_HEIGHT, CARD_IMAGE_WIDTH, cardImageSrc } from "./card-art";
 import { PAGE_ART, TEMPLATES_DESCRIPTION, TEMPLATES_TITLE } from "./site-meta";
 import { TEMPLATES, groupByCategory } from "./templates";
 import { tagFor } from "./ToolCard";
@@ -96,10 +97,10 @@ export function TemplatesPage() {
               {group.templates.map((template) => {
                 const at = Math.max(opened.get(templatePath(template.file)) ?? 0, opened.get(`/templates/${template.file}`) ?? 0);
                 const title = template.tool?.manifest.title ?? template.file;
-                const image = templateImageSrc(template.file);
+                const image = cardImageSrc(template.file);
                 return (
                   <Link key={template.file} to={templatePath(template.file)} className={c("card template")}>
-                    {image ? <img className="card-art" src={image} alt="" width={1200} height={630} loading="lazy" decoding="async" /> : null}
+                    {image ? <img className="card-art" src={image} alt="" width={CARD_IMAGE_WIDTH} height={CARD_IMAGE_HEIGHT} loading="lazy" decoding="async" /> : null}
                     <strong>{title}</strong>
                     <span className={c("card-description")}>{template.tool?.manifest.description}</span>
                     {at ? <span className={c("card-meta")}>Practiced {timeAgo(at)}</span> : null}
