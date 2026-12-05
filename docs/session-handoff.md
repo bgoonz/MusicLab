@@ -94,8 +94,6 @@ _Last updated: 5 December 2026. Firebase Hosting was last checked on 5 December.
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
 - Bryan / Mac, Codex (template screenshots): replace individual template JPGs and WebP cards with readable captures of the actual tools. Touching practice image routes and a capture script.
-- Bryan / Mac, Codex desktop (preview artwork): remove inline artwork from public practice pages in `codex/practice-preview-art`, preserving the header edit.
-
 - Bryan / Mac, Codex desktop (pending changes release): collecting the current complete web, template and docs edits in a clean checkout, then testing, pushing and deploying them at the owner's request. The stashed abort-and-start feature and its two working-tree files remain with that session.
 
 - Bryan / Mac, Cursor (abort and start): when free AI says a request is already running, a small
@@ -570,6 +568,14 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
   pushed or deployed. Nobody has tried either on a phone or with VoiceOver.
 
 Newest first. One entry per session: date, label, what changed, commits, deployed or not, not verified.
+
+### 5 December 2026 · Bryan / Mac, Codex desktop (practice preview artwork)
+
+- `44dc5e8` removes the large illustration from public practice pages. The Templates cards and link
+  previews still use the artwork. Verified the Polyrhythm card and immediately visible Play button in
+  Chromium, and checked both share-image tags in the local build. The aligned practice header is included.
+- Typecheck, 815 unit tests, 126 Worker tests, and 14 public, mobile and exposure browser tests passed.
+  The account-dependent rating test was excluded in the isolated copy. Not pushed or deployed.
 
 ### 5 December 2026 · Bryan / Mac, desktop app (merge and deploy the cleanup pass)
 
