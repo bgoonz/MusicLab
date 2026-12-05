@@ -1,10 +1,5 @@
 /* The action sits beside the title block; center it on that text instead of pinning it to the top. */
 .practice-head { align-items: center; }
-.practice-art { width: min(100%, 640px); height: auto; border-radius: 16px; display: block; background: #e4d8c8; }
-@media (max-width: 720px) {
-  :global(.tool-page) > .practice-art { order: 0; }
-  :global(.tool-page) > .practice-art-after { order: 3; }
-}
 .practice-copy { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); padding: 8px 0 24px; }
 .practice-copy h2 { font-size: 17px; margin-bottom: 6px; }
 .practice-copy ul { margin: 0; padding-left: 20px; display: grid; gap: 4px; }

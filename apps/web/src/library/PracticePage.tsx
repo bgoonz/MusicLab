@@ -13,7 +13,7 @@ import { ToolIntro } from "../tool/ToolIntro";
 import { PermissionBadges } from "../tool/PermissionBadges";
 import { useCountOpened } from "../tool/useCountOpened";
 import { usePageMeta } from "../app/page-meta";
-import { SKILL_NAMES, pageBySlug, practiceImageSrc, practicePageTitle, relatedPages } from "./seo";
+import { SKILL_NAMES, pageBySlug, practicePageTitle, relatedPages } from "./seo";
 import { TEMPLATES } from "./templates";
 import { useTemplateTool } from "./useTemplate";
 import { classes } from "../app/classes";
@@ -57,11 +57,6 @@ export function PracticePage() {
   }
 
   const isGapClick = page.file === "gap-click-ramp";
-  const artwork = (
-    <img className={c(isGapClick ? "practice-art practice-art-after" : "practice-art")}
-      src={practiceImageSrc(page)} alt={page.title} width={1200} height={630}
-      loading={isGapClick ? "lazy" : undefined} decoding="async" />
-  );
 
   return (
     <main className={c("page tool-page practice-page")}>
@@ -76,7 +71,6 @@ export function PracticePage() {
           <Link to={`/templates/${page.file}/edit`} className={c("button primary")}>{aiOff ? "Customize" : "Customize with AI"}</Link>
         </div>
       </div>
-      {!isGapClick && artwork}
       <ToolIntro permissions={manifest.permissions} instructions={manifest.instructions} />
       <div className={c("tool-stage")}>
         {tool ? <ToolFrame tool={tool} theme={theme} progress={progress} onEvent={isGapClick ? onGapClickResult : undefined} /> : <p className={c("muted")} role="status">Loading the tool…</p>}
@@ -107,7 +101,6 @@ export function PracticePage() {
           </p>
         </section>}
       </div>
-      {isGapClick && artwork}
       <Ratings toolKey={templateKey(page.file)} />
     </main>
   );

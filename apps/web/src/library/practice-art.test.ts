@@ -6,7 +6,7 @@ import { PRACTICE_PAGES, practiceImageSrc } from "./seo";
 
 describe("practice page illustrations", () => {
   // The templates list finds a picture without loading the pages' copy (practice-routes.ts).
-  it("gives the templates list the same picture as the practice page", () => {
+  it("gives the templates list the same artwork as the share preview", () => {
     for (const page of PRACTICE_PAGES) {
       expect(templateImageSrc(page.file), page.slug).toBe(practiceImageSrc(page));
       expect(existsSync(`apps/web/public${practiceImageSrc(page)}`), page.slug).toBe(true);

@@ -2,7 +2,7 @@ import { templateImageSrc } from "./practice-routes";
 
 /**
  * The small WebP copy of a practice page's picture, for the templates list's cards (`npm run card-thumbs`).
- * Search, link previews and the practice page keep the full 1200×630 jpg.
+ * Search and link previews use the full 1200×630 jpg.
  */
 export const cardImageSrc = (file: string) => {
   const full = templateImageSrc(file);
