@@ -78,7 +78,8 @@ _Last updated: 4 December 2026._
   capped by a $1 hold (`PAID_HOLD_USD`).
 - **Exposure:** the [90-day plan](plans/exposure-plan.md) and its [78 sources](plans/exposure-research.md)
   are in the docs. A local implementation adds the silent-bar drill funnel and teacher exercise.
-  The first proposed campaign remains a $150 Google Search pilot. The owner's Reddit Ads dashboard
+  **Budget (owner, 5 December 2026): about $50 for adoption over the next month**, so the $150 Google Search
+  pilot is not funded for now; spend nothing without the owner's OK each time. The owner's Reddit Ads dashboard
   (account `k4qec00ld4x1`) is linked from the admin page and from the exposure plan. That link does not approve spend.
 
 ## In flight
@@ -131,8 +132,8 @@ person is listed in [autonomous tasks](plans/autonomous-tasks.md).
 7. **Search discoverability:** phase 22 code is deployed and the live markup was verified. Submit to
    Google Search Console and Bing Webmaster Tools with approval, then monitor indexing and search mentions.
    Outside links still need owner action (`www` now redirects to the bare domain). See [phase 22](roadmap.md#phase-22--search-discoverability).
-   For the [exposure pilot](plans/exposure-plan.md#pilot-preflight-status), release the local funnel when requested,
-   then verify GA4 attribution and real-phone audio. Run the organic baseline, pull Keyword Planner forecasts,
+   For the [exposure pilot](plans/exposure-plan.md#pilot-preflight-status), the funnel (`7f1fe0e`) is already live in `4dade13`;
+   verify GA4 attribution and real-phone audio. Run the organic baseline, pull Keyword Planner forecasts,
    and confirm the spend limit with the owner before running ads.
 8. **Media SDK on phones** (deployed 2 December): try a TikTok, a Facebook video and an Instagram reel on a
    phone, and listen to transpose and the focus filters.

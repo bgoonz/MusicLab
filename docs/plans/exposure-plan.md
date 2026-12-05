@@ -2,6 +2,8 @@
 
 The first campaign should help adult musicians finish one silent-bar drill on the free web tool. Build exposure first through the existing exercise and guide, teacher and creator demos, and a small Google Search pilot. The first paid test is a proposed **$150 USD in media over 14 days**, with another $150 held for a follow-up decision. The learning target is **30 attributed first practices at $5 or less each**. These are proposed test limits, with no assumed search volume, click cost, or revenue. [Research and sources](exposure-research.md)
 
+> **Budget, 5 December 2026:** the owner has about **$50 for the next month**, so the $150 pilot below is not funded for now. Keep it as the plan for when there is budget; each spend still needs the owner's OK.
+
 ## Pilot preflight status
 
 | Milestone | Status |
