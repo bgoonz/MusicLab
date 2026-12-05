@@ -14,7 +14,9 @@ import {
   transcriptVtt, watchRoom, watchTranscript,
   type LiveRoom, type Role, type TranscriptSegment,
 } from "../services/live";
-import { deleteRecording, downloadBlob, extensionFor, recordingBlob, recordingsForRoom, safeFileName, type RecordingInfo } from "../services/recordings";
+import { deleteRecording, extensionFor, recordingBlob, recordingsForRoom, safeFileName, type RecordingInfo } from "../services/recordings";
+import { downloadBlob } from "../services/download";
+import { toDateKey } from "../services/calendar";
 import { CleanupStatus, useLessonCleanup } from "../lessons/useCleanup";
 import { LiveGate } from "./LivePage";
 import { useCall, type CallStats, type CallStatus } from "./useCall";
@@ -50,10 +52,6 @@ function rememberSession(roomId: string, userId: string, session: string) {
   } catch {
     // Without storage a reload asks once before taking over; nothing else changes.
   }
-}
-
-function localDate(ms: number) {
-  return new Date(ms - new Date(ms).getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
 }
 
 function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUser }) {
@@ -177,7 +175,7 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
   const text = transcriptText(segments);
-  const lessonDate = room ? localDate(room.createdAt) : localDate(Date.now());
+  const lessonDate = room ? toDateKey(new Date(room.createdAt)) : toDateKey(new Date());
   const lessonTitle = room?.title ?? "Live lesson";
 
   const save = useCallback(async (withAi: boolean) => {
@@ -415,8 +413,8 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
             </p>
             <div className={c("row")}>
               <button type="button" className={c("small-button")} disabled={!text} onClick={() => void navigator.clipboard.writeText(text)}>Copy</button>
-              <button type="button" className={c("small-button")} disabled={!text} onClick={() => downloadBlob(new Blob([text], { type: "text/plain" }), `${safeFileName(`${lessonDate} ${lessonTitle}`)}.txt`)}>.txt</button>
-              <button type="button" className={c("small-button")} disabled={!text} onClick={() => downloadBlob(new Blob([transcriptVtt(segments)], { type: "text/vtt" }), `${safeFileName(`${lessonDate} ${lessonTitle}`)}.vtt`)}>Captions (.vtt)</button>
+              <button type="button" className={c("small-button")} disabled={!text} onClick={() => downloadBlob(`${safeFileName(`${lessonDate} ${lessonTitle}`)}.txt`, new Blob([text], { type: "text/plain" }))}>.txt</button>
+              <button type="button" className={c("small-button")} disabled={!text} onClick={() => downloadBlob(`${safeFileName(`${lessonDate} ${lessonTitle}`)}.vtt`, new Blob([transcriptVtt(segments)], { type: "text/vtt" }))}>Captions (.vtt)</button>
             </div>
             <div className={c("row")}>
               {lessonId ? (
@@ -681,7 +679,7 @@ function RecordingPanel({ recorder, roomId, active, start: startRecording, error
 
   async function download(info: RecordingInfo) {
     const blob = await recordingBlob(info.id);
-    if (blob) downloadBlob(blob, `${safeFileName(`${new Date(info.startedAt).toISOString().slice(0, 10)} ${info.title}`)}.${extensionFor(info.mimeType)}`);
+    if (blob) downloadBlob(`${safeFileName(`${new Date(info.startedAt).toISOString().slice(0, 10)} ${info.title}`)}.${extensionFor(info.mimeType)}`, blob);
   }
 
   return (

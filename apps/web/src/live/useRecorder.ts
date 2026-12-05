@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { addChunk, downloadBlob, extensionFor, finishRecording, recordingBlob, safeFileName, startRecording } from "../services/recordings";
+import { addChunk, extensionFor, finishRecording, recordingBlob, safeFileName, startRecording } from "../services/recordings";
+import { downloadBlob } from "../services/download";
 
 /**
  * Records the lesson as it happens: both people's video side by side in one frame (the other
@@ -232,7 +233,7 @@ export function useRecorder({ local, remote, title, roomId }: { local: MediaStre
       } else {
         await finishRecording(s.recordingId);
         const blob = await recordingBlob(s.recordingId);
-        if (blob) downloadBlob(blob, fileName);
+        if (blob) downloadBlob(fileName, blob);
         setSaved(`Downloaded ${fileName}. A copy stays in this browser until you delete it.`);
       }
     } catch (e) {
