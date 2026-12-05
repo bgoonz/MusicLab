@@ -8,6 +8,7 @@ import {
   type TakesRequest,
   type TakesState,
 } from "@practice-lab/protocol";
+import { isNoMicrophone } from "../services/raw-mic";
 import { loadRecordInput, openRecordInput } from "../services/record-input";
 import { summarizeTake, type StoredTake, type TakeStore } from "../services/tool-takes";
 
@@ -205,6 +206,7 @@ export class TakeHost {
       input = await env.openInput();
     } catch (error) {
       this.#refusedAt = env.now();
+      if (isNoMicrophone(error)) throw error;
       throw new Error(`Couldn't open the microphone: ${error instanceof Error ? error.message : "refused"}.`);
     }
     if (this.#disposed) {

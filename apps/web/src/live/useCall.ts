@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Firestore } from "firebase/firestore";
+import { rawAudio } from "../services/raw-mic";
 import { addSignal, clearSignals, setAnswer, setOffer, tuneOpus, watchSignals, type LiveRoom, type Role } from "../services/live";
 
 /**
@@ -33,7 +34,7 @@ export interface CallStats {
  */
 export function audioConstraints(music: boolean): MediaTrackConstraints {
   return music
-    ? { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: { ideal: 2 }, sampleRate: { ideal: 48_000 } }
+    ? rawAudio({ channelCount: { ideal: 2 }, sampleRate: { ideal: 48_000 } })
     : { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
 }
 

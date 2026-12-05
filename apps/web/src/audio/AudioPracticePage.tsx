@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react
 import { usePageMeta } from "../app/page-meta";
 import { classes } from "../app/classes";
 import { loadLatency } from "../services/latency";
+import { rawAudio, stopTracks } from "../services/raw-mic";
 import {
   clampLoop, deleteLoop, deleteTake, fileKey, formatTime, listLoops, listTakes, newId, refTimeFor, saveLoop, saveTake, takeCovers, takeTimeFor, waveformPeaks,
   type SavedLoop, type Take,
@@ -214,7 +215,7 @@ export function AudioPracticePage() {
     setSource("reference");
     let stream: MediaStream;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      stream = await navigator.mediaDevices.getUserMedia({ audio: rawAudio() });
     } catch (e) {
       setError(`Couldn't open the microphone: ${(e as Error).message}`);
       return;
@@ -227,7 +228,7 @@ export function AudioPracticePage() {
     const chunks: Blob[] = [];
     media.ondataavailable = (event) => { if (event.data.size) chunks.push(event.data); };
     media.onstop = async () => {
-      for (const track of stream.getTracks()) track.stop();
+      stopTracks(stream);
       const state = recorder.current;
       recorder.current = null;
       if (!state || !chunks.length) return;
