@@ -93,6 +93,8 @@ _Last updated: 5 December 2026. Firebase Hosting was last checked on 5 December.
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- Bryan / Mac, Codex desktop (pending changes release): collecting the current complete web, template and docs edits in a clean checkout, then testing, pushing and deploying them at the owner's request. The stashed abort-and-start feature and its two working-tree files remain with that session.
+
 - Bryan / Mac, Cursor (abort and start): when free AI says a request is already running, a small
   Abort and start button cancels that run and starts the one just asked for (worker slot, workshop,
   lesson cleanup, planner). An earlier copy of the Worker slot edits is in git stash
