@@ -117,6 +117,13 @@ _Who is changing what right now. One line per session; remove yours when you've 
   `services/lessons.ts`, `services/firestore.ts`, `app/rich-text.ts`, `help/Answer.tsx`, `admin/answer-blocks.ts`,
   `app/public-feedback.ts`, `apps/worker/src/feedback.ts`, `packages/protocol`, and (last, not the workshop)
   the hand-built Worker JSON calls in `services/`, `app/Credits.tsx`, `admin/AdminPage.tsx`, `live/useIceServers.ts`.
+- Bryan / Mac, desktop app (perf-next, branch `claude/perf-next-54434d`, own worktree): items 1–5 of
+  [performance-next.md](plans/performance-next.md). Touching `apps/web/src/library/TemplatesPage.tsx`,
+  `practice-art.test.ts`, a new `scripts/card-thumbs.ts`, a new `apps/web/public/social/thumbs/` (only adds
+  files; the jpgs stay), `firebase.json`, `sandbox/ToolFrame.tsx`, `sandbox/controller.ts`, `services/firebase.ts`,
+  `services/auth.ts`, `app/services.tsx`, `main.tsx`, and the plan. Not touching `practice-routes.ts`, `seo.ts`,
+  `prerender*.ts`, `looper.ts`, `takes.ts`, `services/firestore.ts` or `packages/protocol` (other sessions have them).
+
 ## Open tasks
 
 In rough order. Mark one as yours in **In flight** before starting it. The earlier list of work a session
