@@ -90,12 +90,6 @@ _Last updated: 5 December 2026. The deploy lines below were last checked on 4 De
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
 - Bryan / Mac, desktop app (task 1a, live lessons in Safari and Firefox): branch `claude/live-lessons-browsers`, worktree `.claude/worktrees/live-lessons-fix-5dcfd8`; `playwright.live.config.ts`, `tests/live/` only.
-- Bryan / Mac, desktop app (cleanup and reuse, branch `claude/keen-wilbur-ba956d`, not merged): dead code,
-  download/date/marker-id/count-in/WAV helpers, `templateImageSrc` out of the home bundle, new `docs/plans/`
-  files. Touches small parts of `services/` (build-history, latency, public-profiles, recordings, data,
-  lessons), `library/` (LibraryPage, files, TemplatesPage, seo, practice-routes), `sandbox/` (save-file,
-  looper, markerStore), `live/LiveRoomPage.tsx`, `profiles/`, two CSS modules, and `packages/{sdk,protocol}`.
-  Not the practice page, workshop or Worker.
 
 - Bryan / Mac, Cursor (abort and start): when free AI says a request is already running, a small
   Abort and start button cancels that run and starts the one just asked for (worker slot, workshop,
@@ -179,6 +173,8 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
     was not tried on a real iPhone or iPad. The two-account live test is task 1.
 19. **Reddit draft** is [reddit-post.md](plans/reddit-post.md). Not posted. Check the target subreddit's rules first.
 20. **Reusability follow-ups** are written in [plans/reusability-audit.md](plans/reusability-audit.md).
+    Branch `claude/keen-wilbur-ba956d` (not merged) does the WAV writer, local day, marker id and count-in items,
+    removes unused code, and plans the rest in [plans/codebase-survey.md](plans/codebase-survey.md).
     Do not start them while the looper, takes, fretboard, Worker, workshop, or practice page are in flight.
     Recheck the microphone section now that the interface-input work has landed (`65f3a8c`): `services/record-input.ts`
     and the looper's `openMic` share `inputConstraints`, but each opens and mixes channels its own way.
@@ -264,6 +260,22 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 - Payments, refunds and purchases on the live site happen only when the person clearly says so.
 
 ## Log
+
+### 5 December 2026 · Bryan / Mac, desktop app (cleanup, reuse and performance pass)
+
+- Branch `claude/keen-wilbur-ba956d`, on top of `main` `02898b2`. **Not merged, pushed or deployed.** Removed
+  unused code; folded together the download, local-day, WAV, marker-id, count-in and profile tool-card copies;
+  kept the practice pages' copy out of the first download (homepage JavaScript 332.2 → 327.0 KiB Brotli with a
+  stand-in config). Plans: [codebase survey](plans/codebase-survey.md), [faster loading](plans/performance-next.md),
+  [shared code](plans/reuse-next.md), [large modules](plans/large-modules.md). `packages/sdk` changed, so the next
+  sandbox deploy carries it.
+- Checks: typecheck, 772 unit tests, 126 Worker tests. Full Playwright before the rebase: 230 passed, 3 skipped,
+  5 failed. **All 5 also fail on unchanged `main` `02898b2`:** `calendar.spec.ts` "the planner proposes changes"
+  (the request's effort is `medium`, the test expects `low`) and "routines dragged from the tray" (2 slots, expects
+  3; 5 December is a Saturday), `looper.spec.ts` "records a loop in bars" (`looper-recording` never appears), plus
+  the two known ones without `.env.local` (`models.spec.ts`, `public.spec.ts`). Because of the looper failure, the
+  browser did not reach that test's WAV save; the new writer was compared byte for byte with the old one instead.
+- Not checked: live-lesson downloads (needs the live suite), sign-in, real devices.
 
 ### 5 December 2026 · Bryan / Mac, T3 (easy plan from ideation)
 
