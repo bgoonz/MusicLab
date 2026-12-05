@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
+import type { Tool } from "@practice-lab/protocol";
 import { classes } from "../app/classes";
 import { usePageMeta } from "../app/page-meta";
 import { useServices } from "../app/services";
 import { lastOpened } from "../services/recent";
 import type { ToolRecord } from "../services/tools";
+import { downloadAllTools } from "./files";
 import { matchesQuery } from "./TemplatesPage";
 import { TEMPLATES } from "./templates";
 import { byNewest, toolSource } from "./shelf";
@@ -21,6 +23,9 @@ export function YourToolsPage() {
   const { tools, user } = useServices();
   const [mine, setMine] = useState<ToolRecord[] | null>(null);
   const [query, setQuery] = useState("");
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
+  const exportLock = useRef(false);
   const opened = useMemo(() => lastOpened(user.id), [user.id]);
 
   useEffect(() => {
@@ -32,6 +37,27 @@ export function YourToolsPage() {
 
   const shown = (mine ?? []).filter((tool) => matchesQuery(query, tool.title, tool.description, tool.category)).sort(byNewest);
 
+  async function exportAll() {
+    const list = mine;
+    if (!list?.length || exportLock.current) return;
+    exportLock.current = true;
+    setExporting(true);
+    setExportError(null);
+    try {
+      const saved: { title: string; tool: Tool }[] = [];
+      for (const record of list) {
+        const version = await tools.current(record.id);
+        if (version) saved.push({ title: record.title, tool: version.tool });
+      }
+      await downloadAllTools(saved);
+    } catch (error) {
+      setExportError(error instanceof Error ? error.message : "The export didn't finish.");
+    } finally {
+      exportLock.current = false;
+      setExporting(false);
+    }
+  }
+
   return (
     <main className={c("page tools-page")}>
       <div className={c("head")}>
@@ -42,6 +68,15 @@ export function YourToolsPage() {
             Every tool you've built, customized or imported, newest first.
             {mine !== null && <span className={c("count")}> {mine.length} {mine.length === 1 ? "tool" : "tools"}.</span>}
           </p>
+          {mine !== null && mine.length > 0 && (
+            <div className={c("actions")}>
+              <button type="button" data-testid="export-all-tools" disabled={exporting} aria-busy={exporting} onClick={() => void exportAll()}>
+                {exporting ? "Exporting…" : "Export all"}
+              </button>
+              <p className={c("hint")}>One zip of every tool. Each file opens on its own, and you can import it again.</p>
+              {exportError && <p className="error" role="alert">{exportError}</p>}
+            </div>
+          )}
         </div>
         <div className={c("search")} role="search">
           <label htmlFor="tools-search">Search your tools</label>

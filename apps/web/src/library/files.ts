@@ -1,10 +1,19 @@
 import { parseToolFile, type Tool } from "@practice-lab/protocol";
 import { downloadBlob } from "../services/download";
 import { asNewTool, type ToolRecord, type ToolRepository } from "../services/tools";
+import { zipStored } from "./zip";
 
 /** A plain tool file stays small. An exported player also carries the site styles, the SDK and its player. */
 const PLAIN_TOOL_BYTES = 300_000;
 const EXPORTED_TOOL_BYTES = 8_000_000;
+
+const PLAYER_ERROR = "The tool player didn't load. Try the export again.";
+
+async function loadToolRuntime() {
+  const runtime = await fetch("/lab-standalone.js");
+  if (!runtime.ok) throw new Error(PLAYER_ERROR);
+  return runtime.text();
+}
 
 /**
  * Save a tool as one HTML file. Opened on its own, it has the site's page styles, the SDK's
@@ -12,14 +21,55 @@ const EXPORTED_TOOL_BYTES = 8_000_000;
  */
 export async function downloadTool(tool: Tool) {
   try {
-    const runtime = await fetch("/lab-standalone.js");
-    if (!runtime.ok) throw new Error("The tool player didn't load. Try the export again.");
+    const runtime = await loadToolRuntime();
     const { exportedToolDocument } = await import("./standalone-file");
-    const html = exportedToolDocument(tool, await runtime.text());
+    const html = exportedToolDocument(tool, runtime);
     downloadBlob(`${tool.manifest.id}.html`, new Blob([html], { type: "text/html" }));
   } catch (error) {
     window.alert(error instanceof Error ? error.message : "The export didn't finish.");
   }
+}
+
+/** A download name for one tool in the all-tools zip. Duplicate titles get " (2)", " (3)", and so on. */
+export function exportFileName(title: string, used: Set<string>): string {
+  const cleaned = title
+    .replace(/[\\/:*?"<>|\u0000-\u001f]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/[. ]+$/g, "")
+    .slice(0, 80);
+  const reserved = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i;
+  const base = !cleaned ? "Tool" : reserved.test(cleaned) ? `${cleaned} file` : cleaned;
+  let name = `${base}.html`;
+  let count = 2;
+  while (used.has(name.toLocaleLowerCase())) {
+    const suffix = ` (${count})`;
+    name = `${base.slice(0, Math.max(1, 80 - suffix.length)).trim()}${suffix}.html`;
+    count += 1;
+  }
+  used.add(name.toLocaleLowerCase());
+  return name;
+}
+
+/**
+ * One zip of the same HTML files a single export would save, named from each tool's title.
+ * `render` fills in the player; the caller loads that runtime once.
+ */
+export function buildToolsZip(entries: { title: string; tool: Tool }[], render: (tool: Tool) => string, modified = new Date()): Uint8Array {
+  if (entries.length === 0) throw new Error("There are no tools to export.");
+  const used = new Set<string>();
+  return zipStored(entries.map(({ title, tool }) => ({
+    name: exportFileName(title || tool.manifest.title, used),
+    bytes: new TextEncoder().encode(render(tool)),
+  })), modified);
+}
+
+/** Download every current tool as practice-lab-tools.zip. */
+export async function downloadAllTools(entries: { title: string; tool: Tool }[]) {
+  const runtime = await loadToolRuntime();
+  const { exportedToolDocument } = await import("./standalone-file");
+  const zip = buildToolsZip(entries, (tool) => exportedToolDocument(tool, runtime));
+  downloadBlob("practice-lab-tools.zip", new Blob([zip.slice()], { type: "application/zip" }));
 }
 
 /**

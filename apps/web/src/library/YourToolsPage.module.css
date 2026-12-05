@@ -4,6 +4,8 @@
 .intro h1 { font-size: clamp(32px, 4vw, 44px); letter-spacing: -0.02em; }
 .lede { font-size: 17px; color: var(--muted); max-width: 620px; }
 .count { font-family: var(--mono); font-size: 13px; color: var(--subtle); }
+.actions { display: grid; gap: 6px; justify-items: start; }
+.hint { margin: 0; max-width: 460px; font-size: 13px; color: var(--muted); }
 .search { position: relative; display: grid; gap: 6px; flex: 0 1 360px; min-width: 0; }
 .search > label { font-size: 13px; font-weight: 600; color: var(--muted); }
 .search-icon { position: absolute; left: 14px; bottom: 13px; color: var(--subtle); pointer-events: none; }
