@@ -1,4 +1,5 @@
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
+import { bucketPeaks } from "./peaks";
 
 /**
  * Practicing with your own audio (phase 16). The musician opens a local file; it never leaves the
@@ -101,24 +102,7 @@ export function takeCovers(refTime: number, take: Pick<Take, "refStart" | "rate"
  * behind the loop markers. Channels are combined by taking the louder.
  */
 export function waveformPeaks(channels: Float32Array[], buckets: number): number[] {
-  const length = channels[0]?.length ?? 0;
-  if (!length || buckets <= 0) return [];
-  const size = Math.max(1, Math.floor(length / buckets));
-  const peaks: number[] = [];
-  for (let b = 0; b < buckets; b++) {
-    const from = b * size;
-    if (from >= length) break;
-    const to = Math.min(length, from + size);
-    let peak = 0;
-    for (const channel of channels) {
-      for (let i = from; i < to; i++) {
-        const v = Math.abs(channel[i]!);
-        if (v > peak) peak = v;
-      }
-    }
-    peaks.push(peak);
-  }
-  return peaks;
+  return bucketPeaks(channels, buckets, { edges: "whole" });
 }
 
 /** Keep a loop sensible: start before end, inside the file, at least a quarter second long. */

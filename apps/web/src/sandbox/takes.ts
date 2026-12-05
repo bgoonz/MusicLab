@@ -8,6 +8,7 @@ import {
   type TakesRequest,
   type TakesState,
 } from "@practice-lab/protocol";
+import { bucketPeaks, roundPeak } from "../services/peaks";
 import { isNoMicrophone } from "../services/raw-mic";
 import { loadRecordInput, openRecordInput } from "../services/record-input";
 import { summarizeTake, type StoredTake, type TakeStore } from "../services/tool-takes";
@@ -475,15 +476,8 @@ export function trimPeaks(peaks: readonly number[], offset: number, duration: nu
   const total = offset + duration;
   const from = total > 0 ? Math.floor((offset / total) * peaks.length) : 0;
   const music = peaks.slice(from);
-  if (music.length <= TAKES_LIMITS.peaks) return music.map((p) => Math.round(Math.min(1, Math.max(0, p)) * 1000) / 1000);
-  const out: number[] = [];
-  const size = music.length / TAKES_LIMITS.peaks;
-  for (let i = 0; i < TAKES_LIMITS.peaks; i++) {
-    let peak = 0;
-    for (let j = Math.floor(i * size); j < Math.floor((i + 1) * size); j++) peak = Math.max(peak, music[j] ?? 0);
-    out.push(Math.round(Math.min(1, peak) * 1000) / 1000);
-  }
-  return out;
+  if (music.length <= TAKES_LIMITS.peaks) return music.map(roundPeak);
+  return bucketPeaks([music], TAKES_LIMITS.peaks, { edges: "fractional", round: true });
 }
 
 /** The real browser: the microphone without voice processing, MediaRecorder, an audio element. */

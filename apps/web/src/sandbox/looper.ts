@@ -14,6 +14,7 @@ import {
 } from "@practice-lab/protocol";
 import { parseMidiMessage } from "@practice-lab/sdk/analysis";
 import { encodeWav as encodePcmWav } from "@practice-lab/sdk/wav";
+import { bucketPeaks } from "../services/peaks";
 import { addWorklet, isNoMicrophone, mediaDevicesOrThrow, rawAudio, stopTracks } from "../services/raw-mic";
 import { inputConstraints } from "../services/record-input";
 import type { StoredTake, TakeStore } from "../services/tool-takes";
@@ -1110,16 +1111,7 @@ export class LooperHost {
 
 /** The loudest sample in each of `buckets` slices, 0–1. */
 export function layerPeaks(data: Float32Array, buckets: number): number[] {
-  if (!data.length) return [];
-  const count = Math.min(buckets, data.length);
-  const size = data.length / count;
-  const peaks: number[] = [];
-  for (let b = 0; b < count; b++) {
-    let peak = 0;
-    for (let i = Math.floor(b * size); i < Math.floor((b + 1) * size); i++) peak = Math.max(peak, Math.abs(data[i]!));
-    peaks.push(Math.round(Math.min(1, peak) * 1000) / 1000);
-  }
-  return peaks;
+  return bucketPeaks([data], buckets, { edges: "fractional", round: true });
 }
 
 /** 16-bit mono PCM WAV. */
