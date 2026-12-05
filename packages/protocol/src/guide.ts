@@ -484,7 +484,6 @@ export const SIDEBAR: { main: readonly { to: string; label: string }[]; more: re
     { to: "/live", label: "Live lessons" },
     { to: "/audio", label: "Your audio" },
     { to: "/discover", label: "Discover" },
-    { to: "/guides", label: "Guides" },
   ],
   foot: [
     { to: "/settings", label: "Settings" },
