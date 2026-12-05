@@ -11,6 +11,8 @@ How Practice Lab Music is set up for search. See [phase 22 of the roadmap](../ro
 | robots.txt | https://practicelabmusic.com/robots.txt |
 | Google Search Console verification file | https://practice-lab-dev-9d0aa3.web.app/googled2b1865dedd985a4.html |
 | Google Search Console | https://search.google.com/search-console |
+| Bing Webmaster Tools verification file | https://practicelabmusic.com/BingSiteAuth.xml |
+| Bing Webmaster Tools | https://www.bing.com/webmasters |
 
 ## Google Search Console
 
@@ -23,6 +25,16 @@ The site is verified in Google Search Console with the HTML-file method (verifie
   as `practice/{slug}/index.html` so they keep their addresses without it.
 - Submit `sitemap.xml` under **Sitemaps** in Search Console. It lists the home page and every
   public practice page.
+
+## Bing Webmaster Tools
+
+Bing verifies the site with the XML-file method. The owner confirms the file in Bing Webmaster Tools once it is live.
+
+- The file is `apps/web/public/BingSiteAuth.xml`; Vite copies it to the root of the built site.
+  **Keep it**: Bing re-checks it, and removing it un-verifies the site.
+- It must be served exactly at `https://practicelabmusic.com/BingSiteAuth.xml`, without a redirect.
+- After the file is live, submit `https://practicelabmusic.com/sitemap.xml` under **Sitemaps** in
+  Bing Webmaster Tools.
 
 ## What gets indexed
 
@@ -62,11 +74,13 @@ only, and leaves the painted pictures in place.
 
 ```bash
 curl -sI https://practice-lab-dev-9d0aa3.web.app/googled2b1865dedd985a4.html
+curl -sI https://practicelabmusic.com/BingSiteAuth.xml
 curl -sI https://practicelabmusic.com/templates
 curl -sI https://practicelabmusic.com/no-such-page
 ```
 
-Expect `200` for the verification file and Templates, and `404` for the made-up page. Inspect the
+Expect `200` for both verification files and Templates, and `404` for the made-up page. The Bing
+file's body is the XML Bing provided, served as XML. Inspect the
 HTML source for the page's own title and canonical link on `practicelabmusic.com`. Check public
 structured data with the [Schema.org validator](https://validator.schema.org/). When the owner
 approves search submissions, resubmit the sitemap in Search Console and Bing Webmaster Tools.

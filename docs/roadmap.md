@@ -290,7 +290,7 @@ A Google AI answer for "practice lab music" (checked by the person, 2 December) 
 - [x] Give the main Guides sections question-style headings and put a short answer beneath each.
 - [x] Verify live `robots.txt` allows crawling and names the canonical sitemap.
 - [ ] If the site moves behind Cloudflare, review its bot rules for the crawlers the site wants to allow.
-- [ ] Add the site to Bing Webmaster Tools and submit the sitemap. Check access for the search crawlers the site wants to allow. [OpenAI crawler documentation](https://developers.openai.com/api/docs/bots)
+- [ ] Add the site to Bing Webmaster Tools and submit the sitemap. The verification file is `apps/web/public/BingSiteAuth.xml`, served at `https://practicelabmusic.com/BingSiteAuth.xml`. After it is live, confirm it in Bing Webmaster Tools and submit `sitemap.xml`. Check access for the search crawlers the site wants to allow. [OpenAI crawler documentation](https://developers.openai.com/api/docs/bots)
 - [ ] Outside mentions (the person): short YouTube walkthroughs of single tools, listings in music-education and AI-tool directories, and relevant posts in instrument and theory communities where the rules permit (item 4).
 - [ ] Every few weeks, ask Google's AI mode, ChatGPT and Perplexity "practice lab music" and a feature question ("AI that builds music practice tools") and note whether the site appears.
 
