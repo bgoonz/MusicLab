@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { useServices } from "../app/services";
 import { classes } from "../app/classes";
 import { barsLabel, newExcerptRecord, toExcerpt, type ExcerptRecord } from "../services/excerpts";
-import { readScoreFile, type ParsedPart, type ParsedScore } from "./musicxml";
+import type { ParsedPart, ParsedScore } from "./musicxml";
+import { readPastedTab, readScoreFile } from "./read-score";
 import styles from "./ExcerptPicker.module.css";
 import { useConfirm } from "../app/ConfirmDialog";
 
@@ -15,10 +16,24 @@ type Editing =
 
 const chosenKey = (toolKey: string) => `practice-lab:excerpt-for:${toolKey}`;
 
+/** Files the import button offers: MusicXML, Guitar Pro and text tab (read-score.ts tells them apart). */
+const SCORE_ACCEPT = [
+  ".musicxml", ".xml", ".mxl", "application/vnd.recordare.musicxml+xml", "application/vnd.recordare.musicxml",
+  ".gp", ".gp3", ".gp4", ".gp5", ".gpx", ".gtp",
+  ".txt", ".tab", "text/plain",
+].join(",");
+
+const PASTE_EXAMPLE = `e|-----0---|---------|
+B|---1---1-|-3h5p3---|
+G|-2-------|-------2-|
+D|-2-------|---------|
+A|-0-------|---------|
+E|---------|---------|`;
+
 /**
  * Pick the passage of real music a tool works with (tools with "excerpt": true): one of your
- * imported excerpts, or import a MusicXML file and choose a part and bars. The choice is
- * remembered for the tool on this device.
+ * imported excerpts, or import a file (MusicXML, Guitar Pro or text tab) or paste text tab, and
+ * choose a part and bars. The choice is remembered for the tool on this device.
  */
 export function ExcerptPicker({ toolKey, onChange }: { toolKey: string; onChange: (excerpt: Excerpt | null) => void }) {
   const { confirm, dialog } = useConfirm();
@@ -28,6 +43,8 @@ export function ExcerptPicker({ toolKey, onChange }: { toolKey: string; onChange
   const [editing, setEditing] = useState<Editing | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [pasting, setPasting] = useState(false);
+  const [pasted, setPasted] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
   const latest = useRef(onChange);
   latest.current = onChange;
@@ -60,15 +77,19 @@ export function ExcerptPicker({ toolKey, onChange }: { toolKey: string; onChange
     else localStorage.removeItem(chosenKey(toolKey));
   }
 
+  function startEditing(score: ParsedScore, fileName: string) {
+    const part = score.parts[0]!;
+    setEditing({ mode: "new", score, fileName, part: 0, from: 0, to: Math.min(part.measures.length - 1, 7), title: null });
+  }
+
   async function onFile(file: File | undefined) {
     if (fileInput.current) fileInput.current.value = "";
     if (!file) return;
     setError(null);
     setBusy(true);
     try {
-      const score = await readScoreFile(file);
-      const part = score.parts[0]!;
-      setEditing({ mode: "new", score, fileName: file.name, part: 0, from: 0, to: Math.min(part.measures.length - 1, 7), title: null });
+      startEditing(await readScoreFile(file), file.name);
+      setPasting(false);
     } catch (e) {
       setError(`Couldn't read ${file.name}: ${(e as Error).message}`);
     } finally {
@@ -79,6 +100,17 @@ export function ExcerptPicker({ toolKey, onChange }: { toolKey: string; onChange
   const editingPart: ParsedPart | null = editing ? (editing.mode === "new" ? editing.score.parts[editing.part]! : editing.record.source) : null;
   const defaultTitle = editing?.mode === "new" && editingPart ? `${editing.score.title}, ${barsLabel({ source: editingPart, from: editing.from, to: editing.to })}` : "";
   const noteCount = editing && editingPart ? editingPart.notes.filter((n) => n.measure >= editing.from && n.measure <= editing.to).length : 0;
+
+  function readPasted() {
+    setError(null);
+    try {
+      startEditing(readPastedTab(pasted), "Pasted tab");
+      setPasting(false);
+      setPasted("");
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
 
   async function save() {
     if (!editing || !editingPart) return;
@@ -127,10 +159,26 @@ export function ExcerptPicker({ toolKey, onChange }: { toolKey: string; onChange
             <button type="button" className={c("small-button danger")} onClick={() => void remove(current)}>Delete</button>
           </>
         )}
-        <button type="button" className={c("small-button")} data-testid="excerpt-import" disabled={busy} onClick={() => fileInput.current?.click()}>Import MusicXML…</button>
-        <input ref={fileInput} type="file" hidden accept=".musicxml,.xml,.mxl,application/vnd.recordare.musicxml+xml,application/vnd.recordare.musicxml" data-testid="excerpt-file"
+        <button type="button" className={c("small-button")} data-testid="excerpt-import" disabled={busy} onClick={() => fileInput.current?.click()}
+          title="MusicXML (.musicxml, .mxl), Guitar Pro (.gp, .gp5, .gpx…) or text tab (.txt)">Import score or tab…</button>
+        <button type="button" className={c("small-button")} data-testid="excerpt-paste" aria-expanded={pasting} disabled={busy} onClick={() => { setPasting(!pasting); setError(null); }}>Paste tab</button>
+        <input ref={fileInput} type="file" hidden accept={SCORE_ACCEPT} data-testid="excerpt-file"
           onChange={(event) => void onFile(event.target.files?.[0])} />
       </div>
+
+      {pasting && (
+        <div className={c("excerpt-paste")}>
+          <label>
+            <span>Paste text tab (one line per string)</span>
+            <textarea data-testid="excerpt-paste-text" rows={8} spellCheck={false} autoCapitalize="off" autoCorrect="off" placeholder={PASTE_EXAMPLE}
+              value={pasted} onChange={(event) => setPasted(event.target.value)} />
+          </label>
+          <div className={c("row")}>
+            <button type="button" className={c("primary")} data-testid="excerpt-paste-read" disabled={!pasted.trim()} onClick={readPasted}>Read tab</button>
+            <button type="button" onClick={() => { setPasting(false); setError(null); }}>Cancel</button>
+          </div>
+        </div>
+      )}
 
       {editing && editingPart && (
         <div className={c("excerpt-form")} data-testid="excerpt-form">
@@ -167,8 +215,8 @@ export function ExcerptPicker({ toolKey, onChange }: { toolKey: string; onChange
         </div>
       )}
       {error && <p className={c("excerpt-error")} role="alert" data-testid="excerpt-error">{error}</p>}
-      {!current && !editing && (
-        <p className={c("muted small")}>This tool can work with a passage of real music. Export MusicXML (.musicxml or .mxl) from MuseScore, Sibelius, Finale or Dorico and import it here.</p>
+      {!current && !editing && !pasting && (
+        <p className={c("muted small")}>This tool can work with a passage of real music. Import MusicXML (.musicxml or .mxl) exported from MuseScore, Sibelius, Finale or Dorico, a Guitar Pro file (.gp, .gp5, .gpx…) or a text tab (.txt), or paste tab copied from a tab site.</p>
       )}
     </section>
   );
