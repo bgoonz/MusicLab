@@ -301,6 +301,7 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 - Started [plans/rollback.md](plans/rollback.md) at the owner's request; `CLAUDE.md` now asks for a row before every deploy.
 - Basic Pitch for takes and loops (see Current state). Checked: typecheck, 885 unit tests; browser tests for a synthesized chord and melody (all notes heard), the Looper hearing the test microphone's A4, templates, takes and media.
 - **Already failing before this work** (they fail the same way on a clean worktree of the commit before it): `media.spec.ts` "<lab-lanes source=\"media\"> follows the musician's file" (playhead stays on Bar 1) and `takes.spec.ts` "Sing-Back records each answer" (Hear me never appears). Not investigated.
+- Deployed from a clean worktree of `fd4320f`: sandbox (preview `15b3dfce.practice-lab-sandbox.pages.dev`) and hosting; live `/deploy-meta.json` reads `fd4320f`, and the model files load from `/models/basic-pitch/`.
 
 ### 5 December 2026 · Bryan / Mac, desktop app (Opus) (`<lab-sheet>` and the Score Player)
 
