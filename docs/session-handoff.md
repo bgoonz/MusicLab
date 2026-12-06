@@ -142,6 +142,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 - Bryan / Mac, desktop app (Claude): beta features in Settings and a shorter sidebar — `apps/web/src/app/{nav.ts,Sidebar.tsx,SettingsPage*}`, `packages/protocol/src/{user-settings.ts,guide.ts}`, `tests/e2e/helpers.ts`.
 - Bryan / Mac, desktop app (friction review): read-only walk of Library, Community, Templates and every tool; writing `docs/plans/friction-review.md` (new). No app code.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
+- Bryan / Mac, desktop app (Claude): Capacitor plan — `docs/plans/capacitor-app.md` (new), a link in `docs/plans/mobile-app.md`, a row in `docs/README.md`, this file. Planning only, no app code.
 
 ## Open tasks
 
