@@ -15,7 +15,7 @@ own: the SDK pieces share one clock, one audio engine and one look, and they wor
 | Clicks, notes, chords, drums, drones, sampled instruments | `lab.sound` | — |
 | Rhythms, grooves, comping and melodies; backing parts and a band (styles, walking bass, chord charts with per-section styles) | `lab.patterns`, `lab.parts`, `lab.band`, `lab.charts` | — |
 | Scales, chords, intervals, keys; guitar and keyboard voicings | `lab.theory`, `lab.voicings` | — |
-| Staff notation, an interactive score, random exercises | `lab.notation`, `<lab-score>`, `lab.random` | — |
+| Staff notation, an interactive score, random exercises, a rolled progression or rhythm | `lab.notation`, `<lab-score>`, `lab.random`, `lab.randomizer` | — |
 | Hearing the player: pitch, note attacks, level; MIDI keyboards | `lab.mic`, `lab.midi` | `"microphone"`, `"midi"` |
 | Scoring timing and pitch; drift while the click is silent | `lab.score` | — |
 | Reference pitch, temperaments, transposing instruments, solfège, instrument tunings | `lab.tuning` | — |
@@ -647,6 +647,39 @@ exercise can be repeated exactly: a benchmark, an assignment, a drill a teacher 
 const rng = lab.random.seeded(`${level}-${lab.settings.get("passage")}`);
 const bar = Array.from({ length: 4 }, () => rng.pick(cells));   // same passage every time
 ```
+
+## `lab.randomizer`: progressions, rhythms and licks
+
+Rolls that still move like music, for the kind of practice a chord randomizer or rhythm dice gives
+you. The same seed and options always return the same roll. Make a new seeded randomizer for each
+roll; a second call on the same object continues the sequence.
+
+```js
+const roll = lab.randomizer.seeded(lab.settings.get("passage")).prompt({
+  key: "G",            // omit to pick a common key
+  mode: "major",       // or "minor"
+  level: "diatonic",   // "simple" (I–IV–V), "diatonic", "sevenths", "color"
+  bars: 4,
+  subdivision: "eighth", // "eighth", "sixteenth" or "triplet"
+  density: "medium",   // "sparse", "medium" or "busy"
+});
+// roll.progression.chords: [{ numeral: "I", symbol: "G", function: "tonic", degree: 0 }, …]
+// roll.rhythm.grid is a lab.patterns.rhythm grid ("x" hit, "-" hold, "." rest)
+// roll.melody.staff is staff tokens ("B4:1/2", "z:1/4") for <lab-staff> or <lab-score>
+```
+
+| Call | Returns |
+|---|---|
+| `progression({ key, mode, level, bars, locked, seed })` | Chords in one key. Starts on the tonic and ends on a chord that leads back to the first, unless those spots are locked. `locked: ["I", null, "V"]` keeps those numerals and rolls the rest. "simple" is only I, IV and V (i, iv and a major V in minor). "sevenths" uses the diatonic sevenths. "color" starts from triads and may replace a chord with `V7` of the next chord, a borrowed `iv` or `bVII` in major, or a borrowed major `IV` in minor. |
+| `rhythm({ beats, subdivision, density, rests, ties, seed })` | One bar. `cells` are `{ beat, duration, rest }`. `grid` plays with `lab.patterns.rhythm(grid, { step })` — `step` is 1/2, 1/4 or 1/3. `ties: false` keeps each note inside one beat. |
+| `melody({ key, mode, range, motion, rhythm, endOnTonic, seed })` | A scale lick. Major uses the major scale, minor the natural minor. `motion` is "step", "mixed" or "leap". `range` is MIDI notes, default 60–72. Rests follow `rhythm`. The last note is the tonic when the range has one. |
+| `prompt({ ...progression, ...rhythm, motion, range })` | All three. The lick uses the rolled key and the one-bar rhythm, so you can repeat it over the changes. |
+| `seeded(seed)` | A randomizer whose sequence starts at `seed` (text or a number). |
+
+`bars` is clamped to 1–16 and `beats` to 1–12. An unknown key, level or numeral throws `RangeError`.
+Minor V and vii° use the harmonic minor, so the dominant is major. A locked numeral can be a triad
+(`"IV"`), a seventh (`"ii7"`, `"im7"`), a secondary dominant (`"V7/ii"`) or a borrowed chord
+(`"iv"`, `"bVII"`, `"bVI"`, or `"IV"` in minor).
 
 ## `lab.notation`: staff notation
 

@@ -409,6 +409,14 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     example: "Echo three-note phrases in C major, rhythm then pitches, until most rhythms score over 70. Then switch to four notes.",
     skills: ["ear", "rhythm", "piano"],
   },
+  {
+    ...practiceRoute("practice-randomizer"),
+    title: "Random Chord Progression and Rhythm",
+    description: "Roll a chord progression that moves like a song, a rhythm to play it with, and a short lick in the key. Lock a chord and roll the rest.",
+    trains: "Playing changes you didn't choose. The numerals show each chord's job, and the rhythm gives you a specific pattern to strum, clap or comp instead of the same four chords.",
+    example: "Set three-chord songs in G at 80 BPM and roll until one sits well under your fingers. Lock the IV, roll the other chords again, then play it four times. Move on to every chord in the key once the changes are clean.",
+    skills: ["harmony", "rhythm", "guitar", "piano"],
+  },
 ];
 
 export const PRACTICE_PAGES: PracticePage[] = PRACTICE_PAGE_SOURCES.map((page) => ({

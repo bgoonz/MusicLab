@@ -1128,3 +1128,20 @@ test("the tab riff trainer drops each riff note onto its fret and lights the tab
   await expect(frame.locator("#status")).toContainText("No notes to play");
   await expect(frame.getByRole("button", { name: "Start" })).toBeDisabled();
 });
+
+test("the practice randomizer rolls a new progression and counts in", async ({ page }) => {
+  const frame = await openTemplate(page, "Random Chord Progression and Rhythm");
+  await expect(frame.locator("#heading")).toContainText(/major|minor/);
+  await expect(frame.locator("#chords button")).toHaveCount(4);
+  await expect(frame.locator("#status")).toHaveText("Roll 1");
+  const first = await frame.locator("#heading").textContent();
+  await frame.locator("#roll").click();
+  await expect(frame.locator("#status")).toHaveText("Roll 2");
+  await frame.locator("#key").selectOption("G");
+  await expect(frame.locator("#heading")).toHaveText("G major");
+  await frame.locator("#play").click();
+  await expect(frame.locator("#status")).toContainText("Count-in", { timeout: 4_000 });
+  await frame.locator("#play").click();
+  await expect(frame.locator("#status")).toHaveText(/Roll \d+/);
+  expect(first).toBeTruthy();
+});

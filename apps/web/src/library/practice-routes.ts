@@ -40,6 +40,7 @@ const slugs = {
   "tab-riff-trainer": "guitar-tab-riff-trainer",
   "accidental-helper": "accidental-practice",
   "echo-phrase": "echo-a-phrase-by-ear",
+  "practice-randomizer": "random-chord-progression",
 } as const;
 
 export function practiceRoute(file: keyof typeof slugs) {

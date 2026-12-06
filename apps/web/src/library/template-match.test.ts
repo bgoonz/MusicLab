@@ -10,6 +10,7 @@ describe("matchTemplate", () => {
     expect(match("Ear training for hearing the difference between major 7 and dominant 7 chords")).toBe("chord-quality-ear");
     expect(match("a tuner with long tones for my trumpet")).toBe("tuner-long-tones");
     expect(match("a chromatic tuner for my guitar")).toBe("chromatic-tuner");
+    expect(match("Roll a random chord progression I can practice in any key")).toBe("practice-randomizer");
     expect(match("sight reading flashcards in bass clef")).toBe("note-reader");
   });
 

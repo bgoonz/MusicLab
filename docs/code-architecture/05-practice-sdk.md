@@ -36,6 +36,7 @@ unit-tested in plain Node.
 | `lab.theory` | Scales, chords, intervals (built on `tonal`) |
 | `lab.notation` | Staff notation (lazy-loads `abcjs`) |
 | `lab.random` | Pickers, shuffles, `seeded()` for repeatable exercises |
+| `lab.randomizer` | Chord progressions, one-bar rhythms and scale licks, seeded so a roll can be repeated |
 | `lab.mic`, `lab.midi` | Input the host listens for, forwarded as musical events |
 | `lab.score` | `match`, `timing`, `drift`, `cents`, `pitch`, `windows` |
 | `lab.tuning` | Reference pitch, temperaments, transposing instruments, solfège |

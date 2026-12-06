@@ -127,6 +127,9 @@ const PRACTICE_DETAILS: Record<string, string> = {
 
   "echo-phrase":
     "Echo a short phrase by ear. Hear three or four notes, tap the rhythm back, then find those pitches on the keyboard. Practice the rhythm, the notes, or both, and see how the taps lined up with the beat. Start with three-note phrases in a simple key such as C major, and add a note when most rhythms are landing. Free in the browser, with no account. A first step into playing by ear: keep the time, then the pitches. Echo three-note phrases in C major, rhythm first and pitches second, until most rhythms score well. Then switch to four notes. Splitting the task is the point: you can be sure of the rhythm before you hunt for the notes.",
+
+  "practice-randomizer":
+    "Random chord progression and rhythm practice. Roll a progression that starts at home and ends on a chord that leads back, from three-chord songs to every chord in the key, seventh chords, or a few from outside the key. A one-bar rhythm and a short lick come with it. Lock any chord you want to keep and roll the rest; the same roll number comes back the same way. Free in the browser, with no account. For getting out of the four chords you always play. Set three-chord songs in G, roll until one sits under your fingers, lock the IV and roll again, then play it four times with the click. The numerals show what each chord is doing, and the rhythm tells you where to strum.",
 };
 
 export function practiceDetail(file: string): string {

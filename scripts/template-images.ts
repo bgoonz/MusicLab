@@ -55,6 +55,7 @@ const previews: Record<string, [headline: string, crop: string]> = {
   "looper": ["Stack layers on a looping phrase", "section[aria-labelledby=layers-heading]"],
   "accidental-helper": ["Choose the accidental a note needs", ".question, #answers, .staff-card"],
   "echo-phrase": ["Listen, then echo the phrase", "#phase, #keys"],
+  "practice-randomizer": ["Roll a progression and play it", ".shot"],
 };
 
 // Original, synthesized audio for these demos. The browser never opens a real microphone or recording.
@@ -168,6 +169,10 @@ const prepare: Partial<Record<string, (page: Page, frame: Frame) => Promise<void
   "echo-phrase": async (_, frame) => {
     await frame.locator("#start").press("Enter");
     await expect(frame.locator("#phase")).toHaveText("Your turn: tap the rhythm", { timeout: 9000 });
+  },
+  "practice-randomizer": async (_, frame) => {
+    await expect(frame.locator("#status")).toHaveText(/^Roll \d+$/);
+    await expect(frame.locator("#chords button")).toHaveCount(4);
   },
   "pitch-match": async (_, frame) => {
     await frame.locator("#next").press("Enter");

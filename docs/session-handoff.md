@@ -30,7 +30,7 @@ Keep it short: replace stale lines instead of adding to them, and trim log entri
 
 - **Polyrhythm Trainer:** template v2 is live in Hosting release `3235b33`. After a voice or input change, focus moves to the pad, and F/J work for a single selected voice. Existing saved copies keep their old code until someone updates them.
 - **Chromatic tuner:** live in `e350be3`. Page `/practice/chromatic-tuner`. Tools that hear an instrument have Open tuner, a popup that closes when you click outside. Pitch reads to a tenth of a cent.
-- **Practice randomizer:** local only, not committed. `lab.randomizer` rolls a progression, a one-bar rhythm and a lick. Template page `/practice/random-chord-progression`.
+- **Practice randomizer:** on `main` and pushed. Not deployed. `lab.randomizer` rolls a progression, a one-bar rhythm and a lick. Page `/practice/random-chord-progression` is still 404 on the live site.
 
 _Last updated: 5 December 2026. Firebase Hosting was last checked on 5 December._
 
@@ -273,7 +273,7 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 ### 5 December 2026 · Bryan / Mac, T3 (practice randomizer)
 
 - Added `lab.randomizer` (a progression that starts at home and ends so it can loop, a one-bar rhythm, and a scale lick, repeated from a roll number) and the Random Chord Progression and Rhythm template at `/practice/random-chord-progression`. Lock a numeral and roll the rest. Color level can add a secondary dominant or a borrowed chord. Share image is `social/random-chord-progression.jpg`.
-- Checked: randomizer unit tests, template checks, and the page in the browser (a new roll, a key change to G, and the count-in). Not committed or deployed.
+- Checked: randomizer unit tests, template checks, and the page in the browser (a new roll, a key change to G, and the count-in). Committed and pushed. Not deployed. YouTube library edits and the exposure-plan notes stayed uncommitted.
 
 ### 5 December 2026 · Bryan / Mac, Cursor (search descriptions)
 

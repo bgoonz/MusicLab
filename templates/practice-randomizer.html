@@ -1,0 +1,438 @@
+<script type="application/lab-manifest">
+{
+  "id": "practice-randomizer",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Random Chord Progression and Rhythm",
+  "description": "Roll a chord progression that moves like a song, a one-bar rhythm to play it with, and a short lick in the key. Lock any chord and roll the rest.",
+  "category": "Theory",
+  "instructions": "Press Roll (or R) for a new progression, rhythm and lick. Lock a chord you want to keep, then roll again: the locked numeral stays and the key change moves it with you. Press Play and strum, clap or comp that rhythm while the chords go by. Turn on I'll play it to hear only the click. Start with three-chord songs, then try every chord in the key, sevenths, and a few chords from outside the key.",
+  "settings": [
+    { "key": "key", "label": "Key", "type": "select", "default": "any", "options": [
+      { "value": "any", "label": "Any common key" },
+      { "value": "C", "label": "C" }, { "value": "G", "label": "G" }, { "value": "D", "label": "D" },
+      { "value": "A", "label": "A" }, { "value": "E", "label": "E" }, { "value": "B", "label": "B" },
+      { "value": "F", "label": "F" }, { "value": "Bb", "label": "B♭" }, { "value": "Eb", "label": "E♭" }
+    ] },
+    { "key": "mode", "label": "Mode", "type": "select", "default": "major", "options": [
+      { "value": "major", "label": "Major" }, { "value": "minor", "label": "Minor" }
+    ] },
+    { "key": "level", "label": "Chords", "type": "select", "default": "diatonic", "options": [
+      { "value": "simple", "label": "Three chords" },
+      { "value": "diatonic", "label": "Every chord in the key" },
+      { "value": "sevenths", "label": "Seventh chords" },
+      { "value": "color", "label": "A few from outside the key" }
+    ] },
+    { "key": "bars", "label": "Chords in the progression", "type": "select", "default": "4", "options": [
+      { "value": "2", "label": "2" }, { "value": "4", "label": "4" }, { "value": "8", "label": "8" }
+    ] },
+    { "key": "subdivision", "label": "Rhythm", "type": "select", "default": "eighth", "options": [
+      { "value": "eighth", "label": "Eighth notes" },
+      { "value": "sixteenth", "label": "Sixteenth notes" },
+      { "value": "triplet", "label": "Triplet eighths" }
+    ] },
+    { "key": "density", "label": "How busy", "type": "select", "default": "medium", "options": [
+      { "value": "sparse", "label": "Sparse" }, { "value": "medium", "label": "Medium" }, { "value": "busy", "label": "Busy" }
+    ] },
+    { "key": "bpm", "label": "Tempo", "type": "number", "default": 84, "min": 40, "max": 200, "unit": "BPM" },
+    { "key": "passage", "label": "Roll number", "type": "number", "default": 1, "min": 1, "max": 9999, "help": "The same number always rolls the same progression, rhythm and lick" }
+  ]
+}
+</script>
+
+<style>
+  .roll { display: grid; gap: 16px; }
+  .roll > * { min-width: 0; }
+  .shot { display: grid; gap: 12px; }
+  .heading { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+  .heading h2 { margin: 0; font-size: 1.35rem; }
+  .chords { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 8px; }
+  .chord { display: grid; gap: 2px; justify-items: center; padding: 10px 8px; border-radius: 12px; background: var(--lab-surface-2); border: 2px solid transparent; font: inherit; color: inherit; }
+  .chord .numeral { font: 600 0.85rem var(--lab-mono); color: var(--lab-muted); }
+  .chord strong { font-size: 1.55rem; line-height: 1.1; }
+  .chord small { color: var(--lab-muted); font-size: 0.75rem; }
+  .chord.locked { border-color: var(--lab-accent); }
+  .chord.now { background: var(--lab-accent); color: var(--lab-accent-ink); }
+  .chord.now .numeral, .chord.now small { color: inherit; }
+  .grid { display: flex; gap: 3px; }
+  .cell { flex: 1; min-width: 0; height: 46px; border-radius: 6px; background: var(--lab-surface-2); }
+  .cell span { display: block; height: 100%; border-radius: inherit; }
+  .cell.hit span { background: var(--lab-accent); }
+  .cell.hold span { background: var(--lab-accent); opacity: 0.4; }
+  .cell.now { outline: 2px solid var(--lab-text); outline-offset: 1px; }
+  .lick { margin: 0; font: 600 1.05rem var(--lab-mono); letter-spacing: 0.01em; }
+  .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; align-items: end; }
+  .options label { display: grid; gap: 6px; }
+  .options select, .options input { width: 100%; }
+  .status { min-height: 1.3em; }
+</style>
+
+<div class="roll">
+  <div class="lab-row" style="justify-content: space-between">
+    <div class="lab-row">
+      <button class="lab-primary" id="roll" type="button">Roll</button>
+      <button id="roll-chords" type="button">New chords</button>
+      <button id="roll-rhythm" type="button">New rhythm</button>
+    </div>
+    <button id="play" type="button">Play</button>
+  </div>
+
+  <div class="shot">
+    <div class="heading">
+      <h2 id="heading">Roll a progression</h2>
+      <span class="lab-muted" id="level-name"></span>
+    </div>
+    <div class="chords" id="chords" role="group" aria-label="Chords. Activate one to lock it."></div>
+    <div>
+      <div class="lab-label" id="rhythm-label">Rhythm</div>
+      <div class="grid" id="grid" role="img"></div>
+    </div>
+    <p class="lick" id="lick"></p>
+  </div>
+
+  <p class="lab-muted">Filled cells are where you play. A paler cell holds the note. Lock keeps that numeral and rolls the others. R rolls again, Space plays.</p>
+  <p class="status" id="status" role="status"></p>
+
+  <lab-keyboard id="keys" from="C3" to="C6" sound labels="c"></lab-keyboard>
+
+  <div class="lab-card options">
+    <label><span class="lab-label">Key</span><select id="key"></select></label>
+    <label><span class="lab-label">Mode</span>
+      <select id="mode"><option value="major">Major</option><option value="minor">Minor</option></select>
+    </label>
+    <label><span class="lab-label">Chords</span>
+      <select id="level">
+        <option value="simple">Three chords</option>
+        <option value="diatonic">Every chord in the key</option>
+        <option value="sevenths">Seventh chords</option>
+        <option value="color">A few from outside the key</option>
+      </select>
+    </label>
+    <label><span class="lab-label">How many</span>
+      <select id="bars"><option value="2">2</option><option value="4">4</option><option value="8">8</option></select>
+    </label>
+    <label><span class="lab-label">Rhythm</span>
+      <select id="subdivision">
+        <option value="eighth">Eighth notes</option>
+        <option value="sixteenth">Sixteenth notes</option>
+        <option value="triplet">Triplet eighths</option>
+      </select>
+    </label>
+    <label><span class="lab-label">How busy</span>
+      <select id="density"><option value="sparse">Sparse</option><option value="medium">Medium</option><option value="busy">Busy</option></select>
+    </label>
+    <label><span class="lab-label">Tempo</span><input id="bpm" type="number" min="40" max="200" value="84" /></label>
+    <label><span class="lab-label">Roll number</span><input id="passage" type="number" min="1" max="9999" value="1" /></label>
+    <label class="lab-row" style="gap: 8px"><input id="mute" type="checkbox" /> I'll play it</label>
+  </div>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const KEYS = {
+    major: [["C", "C"], ["G", "G"], ["D", "D"], ["A", "A"], ["E", "E"], ["F", "F"], ["Bb", "B♭"], ["Eb", "E♭"]],
+    minor: [["A", "A"], ["E", "E"], ["B", "B"], ["D", "D"], ["G", "G"], ["C", "C"], ["F", "F"], ["Bb", "B♭"]],
+  };
+  const LEVELS = { simple: "Three chords", diatonic: "Every chord in the key", sevenths: "Seventh chords", color: "A few from outside the key" };
+  const FUNCTIONS = { tonic: "Tonic", predominant: "Subdominant", dominant: "Dominant", secondary: "Secondary dominant", borrowed: "Borrowed" };
+
+  lab.sound.load("piano");
+
+  let options = { key: "any", mode: "major", level: "diatonic", bars: 4, subdivision: "eighth", density: "medium", bpm: 84 };
+  let passage = 1;
+  let locks = [];
+  let current = null;
+  let reps = 0;
+  let rolls = 0;
+  let stopGrid = () => {};
+
+  const pretty = (text) => text.replace(/([A-G])b/g, "$1♭").replace(/([A-G])#/g, "$1♯").replace(/^b/, "♭").replace(/b(\d)/g, "♭$1");
+
+  function readOptions() {
+    options = {
+      key: $("key").value,
+      mode: $("mode").value,
+      level: $("level").value,
+      bars: Number($("bars").value),
+      subdivision: $("subdivision").value,
+      density: $("density").value,
+      bpm: Math.min(200, Math.max(40, Number($("bpm").value) || 84)),
+    };
+  }
+
+  function fillKeys() {
+    const select = $("key");
+    const currentKey = options.key;
+    select.replaceChildren();
+    const any = document.createElement("option");
+    any.value = "any";
+    any.textContent = "Any common key";
+    select.append(any);
+    for (const [value, label] of KEYS[options.mode]) {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = label;
+      select.append(option);
+    }
+    select.value = [...select.options].some((option) => option.value === currentKey) ? currentKey : "any";
+    options.key = select.value;
+  }
+
+  function activeLocks() {
+    return Array.from({ length: options.bars }, (_, index) => locks[index] || null);
+  }
+
+  function generate(kind) {
+    const shared = {
+      key: options.key === "any" ? undefined : options.key,
+      mode: options.mode,
+      level: options.level,
+      bars: options.bars,
+      beats: 4,
+      subdivision: options.subdivision,
+      density: options.density,
+      motion: "mixed",
+      locked: activeLocks(),
+    };
+    const rng = lab.randomizer.seeded(String(passage));
+    if (kind === "chords" && current) {
+      const progression = rng.progression(shared);
+      const melody = rng.melody({ key: progression.key, mode: progression.mode, rhythm: current.rhythm, motion: "mixed" });
+      return { progression, rhythm: current.rhythm, melody };
+    }
+    if (kind === "rhythm" && current) {
+      const rhythm = rng.rhythm(shared);
+      const melody = rng.melody({ key: current.progression.key, mode: current.progression.mode, rhythm, motion: "mixed" });
+      return { progression: current.progression, rhythm, melody };
+    }
+    return rng.prompt(shared);
+  }
+
+  function render() {
+    const { progression, rhythm, melody } = current;
+    $("heading").textContent = `${pretty(progression.key)} ${progression.mode}`;
+    $("level-name").textContent = LEVELS[progression.level];
+    const host = $("chords");
+    host.replaceChildren(...progression.chords.map((chord, index) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = locks[index] ? "chord locked" : "chord";
+      button.setAttribute("aria-pressed", locks[index] ? "true" : "false");
+      button.setAttribute("aria-label", `${locks[index] ? "Unlock" : "Lock"} ${pretty(chord.symbol)}, ${chord.numeral}`);
+      const numeral = document.createElement("span");
+      numeral.className = "numeral";
+      numeral.textContent = pretty(chord.numeral);
+      const name = document.createElement("strong");
+      name.textContent = pretty(chord.symbol);
+      const job = document.createElement("small");
+      job.textContent = locks[index] ? "Locked" : FUNCTIONS[chord.function];
+      button.append(numeral, name, job);
+      button.onclick = () => {
+        locks[index] = locks[index] ? null : chord.numeral;
+        button.classList.toggle("locked", Boolean(locks[index]));
+        button.setAttribute("aria-pressed", locks[index] ? "true" : "false");
+        job.textContent = locks[index] ? "Locked" : FUNCTIONS[chord.function];
+        button.setAttribute("aria-label", `${locks[index] ? "Unlock" : "Lock"} ${pretty(chord.symbol)}, ${chord.numeral}`);
+        persist();
+      };
+      return button;
+    }));
+
+    const grid = $("grid");
+    grid.replaceChildren(...[...rhythm.grid].map((mark) => {
+      const item = document.createElement("div");
+      item.className = mark === "x" ? "cell hit" : mark === "-" ? "cell hold" : "cell";
+      item.append(document.createElement("span"));
+      return item;
+    }));
+    const played = rhythm.cells.filter((cell) => !cell.rest).length;
+    grid.setAttribute("aria-label", `${played} notes in the bar, ${rhythm.cells.length - played} rests`);
+    $("lick").textContent = melody.notes.map((note) => note.note ? pretty(note.note.replace(/\d/, "")) : "–").join("  ");
+    $("status").textContent = `Roll ${passage}`;
+    const keys = $("keys");
+    keys.clear();
+    try {
+      keys.highlight(lab.theory.chordNotes(progression.chords[0].symbol, 4));
+    } catch { /* a symbol the keyboard can't voice yet still shows as text */ }
+    for (const note of melody.notes) if (note.note) keys.highlight(note.note, "hint");
+    follow();
+  }
+
+  function mark(chordIndex, gridIndex) {
+    if (!current || lab.clock.position().countingIn) return;
+    const cards = $("chords").children;
+    for (let i = 0; i < cards.length; i++) cards[i].classList.toggle("now", i === chordIndex);
+    const boxes = $("grid").children;
+    const active = Math.min(boxes.length - 1, Math.max(0, gridIndex));
+    for (let i = 0; i < boxes.length; i++) boxes[i].classList.toggle("now", i === active);
+  }
+
+  function follow() {
+    stopGrid();
+    const interval = options.subdivision === "triplet" ? "8t" : options.subdivision === "sixteenth" ? "16n" : "8n";
+    stopGrid = lab.clock.every(interval, (info) => {
+      if (info.countingIn || !current) return;
+      const index = info.bar % current.progression.chords.length;
+      info.ui(() => mark(index, info.step));
+    });
+  }
+
+  function report() {
+    if (!current) return;
+    const names = current.progression.chords.map((chord) => pretty(chord.symbol)).join(" ");
+    lab.result({
+      summary: `${reps} time${reps === 1 ? "" : "s"} through ${pretty(current.progression.key)} ${current.progression.mode}: ${names}`.slice(0, 200),
+      attempts: rolls,
+      reps,
+      measurements: { roll: passage },
+    });
+  }
+
+  function persist() {
+    lab.save({ ...options, passage, locks });
+  }
+
+  function roll(kind) {
+    if (lab.clock.running) lab.clock.stop();
+    locks = activeLocks();
+    try {
+      current = generate(kind);
+    } catch {
+      locks = [];
+      current = generate("all");
+    }
+    rolls++;
+    render();
+    report();
+    persist();
+    const names = current.progression.chords.map((chord) => `${pretty(chord.numeral)} ${pretty(chord.symbol)}`).join(", ");
+    lab.announce(`${pretty(current.progression.key)} ${current.progression.mode}. ${names}.`);
+  }
+
+  function bump(kind) {
+    passage = Math.min(9999, passage + 1);
+    $("passage").value = String(passage);
+    roll(kind);
+  }
+
+  lab.clock.onBeat(({ time, bar, beat, bpm, countingIn, pass, passStart, ui }) => {
+    if (!current) return;
+    if (countingIn) {
+      lab.sound.click(time, { accent: beat === 0, volume: 0.5 });
+      ui(() => { $("status").textContent = `Count-in ${beat + 1}`; });
+      return;
+    }
+    const chords = current.progression.chords;
+    const index = bar % chords.length;
+    const perBeat = 60 / bpm;
+    if (beat === 0 && !$("mute").checked) {
+      const symbol = chords[index].symbol;
+      for (const cell of current.rhythm.cells) {
+        if (cell.rest) continue;
+        const at = time + cell.beat * perBeat;
+        lab.sound.chord(symbol, Math.max(0.06, cell.duration * perBeat * 0.82), at, { velocity: cell.beat < 0.01 ? 0.58 : 0.42, octave: 3 });
+      }
+      for (const note of current.melody.notes) {
+        if (!note.note) continue;
+        lab.sound.note(note.note, Math.max(0.06, note.duration * perBeat * 0.9), time + note.beat * perBeat, { velocity: 0.7 });
+      }
+    }
+    lab.sound.click(time, { accent: beat === 0, volume: 0.34 });
+    if (passStart && pass > 0) {
+      reps++;
+      report();
+    }
+    ui(() => { $("status").textContent = `Bar ${index + 1} of ${chords.length} · ${Math.round(bpm)} BPM`; });
+  }, { duringCountIn: true });
+
+  lab.clock.on("stop", () => {
+    $("play").textContent = "Play";
+    $("status").textContent = current ? `Roll ${passage}` : "";
+    for (const card of $("chords").children) card.classList.remove("now");
+    for (const cell of $("grid").children) cell.classList.remove("now");
+  });
+
+  function togglePlay() {
+    if (!current) return;
+    if (lab.clock.running) {
+      lab.clock.stop();
+      return;
+    }
+    $("play").textContent = "Stop";
+    lab.clock.setBpm(options.bpm);
+    lab.clock.setRange({ bars: current.progression.chords.length });
+    lab.clock.start({ countIn: 1 });
+  }
+
+  $("roll").onclick = () => bump("all");
+  $("roll-chords").onclick = () => bump("chords");
+  $("roll-rhythm").onclick = () => bump("rhythm");
+  $("play").onclick = togglePlay;
+  $("mute").onchange = persist;
+
+  for (const id of ["mode", "level", "bars", "subdivision", "density"]) {
+    $(id).addEventListener("change", () => {
+      const previousBars = options.bars;
+      const previousMode = options.mode;
+      readOptions();
+      if (id === "mode") fillKeys();
+      if (id === "bars" && options.bars !== previousBars) locks = [];
+      if (id === "mode" && options.mode !== previousMode) locks = [];
+      bump("all");
+    });
+  }
+  $("key").addEventListener("change", () => { readOptions(); bump("all"); });
+  $("bpm").addEventListener("change", () => {
+    readOptions();
+    $("bpm").value = String(options.bpm);
+    const at = lab.clock.running ? lab.clock.nextDownbeat() : null;
+    if (at) lab.clock.setBpm(options.bpm, at);
+    else lab.clock.setBpm(options.bpm);
+    persist();
+  });
+  $("passage").addEventListener("change", () => {
+    passage = Math.min(9999, Math.max(1, Math.trunc(Number($("passage").value) || 1)));
+    $("passage").value = String(passage);
+    roll("all");
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (event.target.closest("input, select, textarea")) return;
+    if (event.key === "r" || event.key === "R") {
+      event.preventDefault();
+      bump("all");
+    } else if (event.key === " " && !event.target.closest("button, a")) {
+      event.preventDefault();
+      togglePlay();
+    }
+  });
+
+  function apply(start) {
+    options = {
+      key: start.key ?? "any",
+      mode: start.mode === "minor" ? "minor" : "major",
+      level: LEVELS[start.level] ? start.level : "diatonic",
+      bars: [2, 4, 8].includes(Number(start.bars)) ? Number(start.bars) : 4,
+      subdivision: ["eighth", "sixteenth", "triplet"].includes(start.subdivision) ? start.subdivision : "eighth",
+      density: ["sparse", "medium", "busy"].includes(start.density) ? start.density : "medium",
+      bpm: Math.min(200, Math.max(40, Number(start.bpm) || 84)),
+    };
+    passage = Math.min(9999, Math.max(1, Math.trunc(Number(start.passage) || 1)));
+    locks = Array.isArray(start.locks) ? start.locks.map((lock) => (typeof lock === "string" ? lock : null)) : [];
+    fillKeys();
+    $("mode").value = options.mode;
+    $("level").value = options.level;
+    $("bars").value = String(options.bars);
+    $("subdivision").value = options.subdivision;
+    $("density").value = options.density;
+    $("bpm").value = String(options.bpm);
+    $("passage").value = String(passage);
+    roll("all");
+  }
+
+  lab.load().then((saved) => {
+    const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...(saved ?? {}) };
+    apply(start);
+  });
+</script>

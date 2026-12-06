@@ -55,7 +55,7 @@ got. See [07 — Data model](07-data-model.md).
 ### 3. The SDK reference is also the prompt
 
 `packages/sdk/REFERENCE.md` and `templates/README.md` are fed verbatim into the AI system prompt,
-along with all 40 template files. The documentation *is* the training material. This is why the
+along with all 41 template files. The documentation *is* the training material. This is why the
 reference is unusually precise, and why templates are held to a contract enforced by
 `templates/templates.test.ts`.
 

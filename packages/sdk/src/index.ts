@@ -35,6 +35,7 @@ import { createRender } from "./render";
 import { createBand, createParts } from "./parts";
 import { COMPING, GROOVES, RHYTHMS, STYLES, drums, melody, pattern, readStyle, rhythm, transposeChord } from "./patterns";
 import { random } from "./random";
+import { randomizer } from "./randomizer";
 import { STANDARD_TUNING, chordParts, guitar, keyboard, keyboardVoicings, movement, nearest, voiceLead } from "./voicings";
 import { createSound } from "./sound";
 import { createTheory } from "./theory";
@@ -57,6 +58,7 @@ export { positionAt } from "./position";
 export type { Mic, TimedPitch } from "./input/mic";
 export type { Band, BandOptions, Part, Parts } from "./parts";
 export type { Pattern, PatternEvent, SectionStyle, Style, TimedEvent } from "./patterns";
+export type { ChordFunction, MelodyNote, RandomChord, RandomMelody, RandomProgression, RandomPrompt, RandomRhythm, RhythmCell } from "./randomizer";
 export type { GuitarOptions, GuitarShape, KeyboardOptions } from "./voicings";
 export type { Midi, TimedMidiNote } from "./input/midi";
 export type { Onset, PitchReading, TimingResult } from "./input/analysis";
@@ -181,6 +183,11 @@ function createLab(host: LabHost) {
       },
     }),
     random,
+    /**
+     * Roll a progression, a one-bar rhythm or a scale lick. lab.randomizer.seeded(seed) repeats a
+     * roll; prompt() builds all three from one seed. See REFERENCE.md.
+     */
+    randomizer,
     /**
      * Staff notation (ABC) and MIDI: notation.staff, notation.render, notesToAbc, and
      * notation.toMidi(notes, { bpm, meter, instrument }) for a MIDI file to save with lab.export.

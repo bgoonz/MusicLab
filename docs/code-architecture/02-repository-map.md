@@ -236,6 +236,7 @@ belong to a recording rather than to a tool.
 | `notation.ts` | `lab.notation`, lazy-loads `abcjs` |
 | `excerpt.ts` | `lab.excerpt`: an imported MusicXML passage as timed notes + ABC |
 | `random.ts` | `lab.random`, including `seeded()` for repeatable exercises |
+| `randomizer.ts` | `lab.randomizer`: functional progressions, one-bar rhythms and scale licks |
 | `youtube.ts`, `video.ts` | `lab.youtube` (older) and `lab.video`: offer a video through the host |
 | `audio.ts`, `media.ts` | `lab.audio` (older) and `lab.media`: the musician's own file, played by the app |
 | `charts.ts`, `bass.ts` | `lab.charts.parse` for chord charts; walking bass lines for `lab.band` |
