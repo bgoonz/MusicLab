@@ -145,6 +145,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 - Bryan / Mac, desktop app (Claude, friction fixes): tool page shell (`library/PracticePage.*`, `community/CommunityToolPage.*`, `sandbox/tool-bar.tsx`, mic pill), site banners (`app/AnnouncementBanner.tsx`, `PromotionBanner.tsx`, `global.css` banner rules, page actions), signed-out Build tool (`workshop/`). No templates, no deploy.
 - Bryan / Mac, desktop app (Claude, SDK wave 1 release): merging `claude/sdk-wave-1-ef044c` into `main`, a row in `docs/plans/rollback.md`, deploying sandbox, app and Worker from a clean worktree of current `main` (approved by Bryan).
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
+- Bryan / Mac, desktop app (Claude, Capacitor app): branch `capacitor-app` in a worktree. `apps/web/src/platform.ts` (new), native build target in `scripts/build-prod.mjs`, native route/AI exclusions in `app/App.tsx` and `app/settings.tsx`, `siteUrl()` in `live/LiveRoomPage.tsx` and `practice/SharePanel.tsx`, `apps/mobile/` (new), `package-lock.json`. No deploy.
 
 ## Open tasks
 
