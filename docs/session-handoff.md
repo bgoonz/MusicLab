@@ -146,7 +146,6 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 - Bryan / Mac, desktop app (Claude, tab import, branch `claude/tab-import`): Guitar Pro and text-tab import (`apps/web/src/excerpts/` new `guitar-pro.ts`, `text-tab.ts`, `ExcerptPicker.tsx`, `musicxml.ts` dispatch, `apps/web/package.json` adds `@coderline/alphatab`); `<lab-tab>` lines and techniques (`packages/sdk/src/ui/tab-model.ts`, `elements/tab.ts`, `ui/styles.ts`); `packages/protocol/src/excerpt.ts`; `templates/tab-riff-trainer.html` v3; `packages/sdk/REFERENCE.md` tab and excerpt sections. Not deploying without Bryan.
 
-- Bryan / Mac, desktop app (Claude, promotion for everyone): promotion banner on by default and Give feedback signs a visitor in first: `services/announcement.ts`, `app/PromotionBanner.tsx`, `app/SiteBanner.tsx`, `admin/FeedbackRewards.tsx`, `tests/e2e/feedback.spec.ts`; deploying the app from `main` under the deploy guard.
 
 
 
@@ -333,6 +332,10 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
   `docs/plans/rollback.md` row first, as always.
 
 ## Log
+
+### 6 December 2026 · Bryan / Mac, desktop app (Claude) (promotion for everyone)
+
+- The feedback promotion now shows to everyone by default (`effectivePromotion`: the saved `announcements/promotion`, else the default, which is on); Admin → Feedback rewards can still edit or hide it. Signed out, Give feedback opens Google sign-in from the click and the form behind it, which becomes the writing form once they're signed in (`93a98cc`). App deployed from `90b6697` with the deploy guard (rollback row added). Checked live as a fresh visitor: the banner stays up on `/community`, the button opens the Firebase sign-in pop-up and lands on `/feedback?reward`. Not checked: finishing a real Google sign-in. Bryan's own browser had the old announcement dismissed, which is why he saw no banner.
 
 ### 6 December 2026 · Bryan / Mac, desktop app (Claude) (deploy guard)
 
