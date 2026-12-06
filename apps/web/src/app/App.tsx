@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
+import { PageBack } from "./PageBack";
 import { useFeature, type UnfinishedFeature } from "./features";
 import { BrowserRouter, Link, Navigate, Route, Routes, matchPath, useLocation, useNavigationType } from "react-router";
 import { LibraryPage } from "../library/LibraryPage";
@@ -190,6 +191,7 @@ export function App({ platform }: { platform: Platform }) {
               <AnnouncementBanner />
               <PromotionBanner />
               <BuildNotice />
+              <PageBack />
               <div className="page-actions"><PageShare /><PageTip /></div>
               <Suspense fallback={<main className="page" aria-busy="true" />}>
               <Routes>
