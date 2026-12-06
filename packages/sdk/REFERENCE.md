@@ -640,7 +640,7 @@ All of [tonal](https://github.com/tonaljs/tonal) (`Note`, `Chord`, `Scale`, `Int
 - `scaleNotes("A minor pentatonic", 3, octaves = 1)` gives `["A3","C4","D4","E4","G4","A4"]`
 - `intervalName(7)` gives `"perfect 5th"`
 - `noteName(61, { flats: true, octave: false })` gives `"Db"`
-- `chordTimeline(notes)` estimates sustained major and minor triads in Basic Pitch transcriptions and returns timed `{ time, end, text }` items for a media lane. Rests and uncertain harmony leave gaps.
+- `chordTimeline(notes)` estimates the chords in Basic Pitch transcriptions: triads, 7, maj7, m7, m7b5, dim, dim7, aug, sus2, sus4, 7sus4, 6, m6 and add9, with the bass for slash chords (`C/E`, `C/B`), smoothed over time so a chord holds through a passing note. Returns `[{ time, end, text, root, quality, bass }]` (`root` and `bass` are pitch classes, `bass` is null when it's the root), ready for a media lane; respell `root`/`bass` to transpose. Rests and uncertain harmony leave gaps.
 - `chordsIn(notes, { window = 0.12, minVelocity = 0.25 })` groups transcribed notes that start together
   and names them: `[{ time, midi: [60, 64, 67], names: ["CM", …] }]` (`names` is `[]` for a single
   note). Quiet notes, usually overtones, are left out.

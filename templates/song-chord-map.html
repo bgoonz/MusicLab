@@ -1,13 +1,13 @@
 <script type="application/lab-manifest">
 {
   "id": "song-chord-map",
-  "version": 1,
+  "version": 2,
   "sdkVersion": "0",
   "title": "Song Chord Map",
   "permissions": ["media"],
   "category": "Ear training",
   "description": "Build a playable chord chart from a passage in your own recording. Follow the changes as it plays or tap a chord to jump back.",
-  "instructions": "Open an audio or video file from your device. Choose a passage in the player and press Find chords. The map estimates major and minor chords, leaving unclear passages blank. Press play to follow it, or tap a chord to hear that change. Use the player's speed, loop and transpose controls as you practice.",
+  "instructions": "Open an audio or video file from your device. Choose a passage in the player and press Find chords. The map estimates the chords: triads, sevenths, sixths, sus, diminished and augmented, with the bass note when it isn't the root (C/E). Unclear passages stay blank. Press play to follow it, or tap a chord to hear that change. Use the player's speed, loop and transpose controls as you practice.",
   "settings": [
     { "key": "speed", "label": "Playback speed", "type": "number", "default": 100, "min": 25, "max": 200, "step": 5, "unit": "%" },
     { "key": "transpose", "label": "Shift the key", "type": "number", "default": 0, "min": -12, "max": 12, "step": 1, "unit": "semitones", "help": "Moves the recording and the chord names together" },
@@ -45,14 +45,15 @@
   let start = lab.settings.values;
   lab.load().then((saved) => { if (!lab.settings.preset && saved) start = { ...lab.settings.values, ...saved }; });
 
-  function displayName(symbol) {
-    if (!state.transpose) return symbol;
-    const root = lab.theory.Note.chroma(symbol.replace(/m$/, ""));
-    return lab.theory.noteName(60 + root + state.transpose, { octave: false, flats: true }) + (symbol.endsWith("m") ? "m" : "");
+  const NAMES = ["C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
+  /** A chart item's symbol in the player's key: chordTimeline gives the root, quality and bass apart. */
+  function displayName(item) {
+    const shift = (pc) => NAMES[(((pc + state.transpose) % 12) + 12) % 12];
+    return shift(item.root) + item.quality + (item.bass === null ? "" : "/" + shift(item.bass));
   }
   function draw() {
     current = -1;
-    const items = chart.map((item) => ({ ...item, text: displayName(item.text) }));
+    const items = chart.map((item) => ({ ...item, text: displayName(item) }));
     $("timeline").hidden = !items.length;
     $("timeline").show([{ name: "Chords", items }]);
     $("changes").replaceChildren(...items.map((item) => {
@@ -113,10 +114,10 @@
       draw();
       $("status").textContent = chart.length
         ? "Play to follow the chord estimates, or tap a change to jump there."
-        : "No clear major or minor chords here. Try a passage with sustained guitar or keys.";
+        : "No clear chords here. Try a passage with sustained guitar or keys.";
       if (chart.length) {
         lab.result({
-          summary: `${chart.length} chord changes in ${state.name}: ${chart.slice(0, 12).map((item) => displayName(item.text)).join(" ")}`.slice(0, 200),
+          summary: `${chart.length} chord changes in ${state.name}: ${chart.slice(0, 12).map((item) => displayName(item)).join(" ")}`.slice(0, 200),
           reps: chart.length,
         });
       }

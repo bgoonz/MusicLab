@@ -135,7 +135,6 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Bryan / Mac, desktop app (Opus, chord session): Song Chord Map recognition — `packages/sdk/src/chord-timeline.ts` (+ test), `templates/song-chord-map.html`, its catalog text, `REFERENCE.md` line.
 
 
 
@@ -304,6 +303,10 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 - Payments, refunds and purchases on the live site happen only when the person clearly says so.
 
 ## Log
+
+### 6 December 2026 · Bryan / Mac, desktop app (Opus) (Song Chord Map: harder chords)
+
+Bryan found the Song Chord Map missed more complex changes. `lab.theory.chordTimeline` is rewritten. It builds a pitch-class profile every 0.1 s (notes decay, so the next strum takes over) and compares it by cosine with 15 chord types on every root: triads, 7, maj7, m7, m7b5, dim, dim7, aug, sus2, sus4, 7sus4, 6, m6, add9. A bass on the root earns a bonus, and richer chords pay a small prior. Viterbi smoothing charges for each change of chord. The bass of each chord gives slash chords: inversions (C/E), and a held bass outside the chord (C/B, where a seventh heard only in the bass becomes a slash). Items now carry `root`, `quality` and `bass`, and Song Chord Map v2 respells them from those when transposed. Tests: 9 unit cases (ii–V–I, sus4→major, C C/B Am, C/E, m7b5/dim7/aug, changes every 0.5 s, a passing note, melody and silence) and a new `transcribe.spec.ts` e2e that runs synthesized strums through Basic Pitch in the browser (ii–V–I, Dsus4–D, C C/B Am, C/E G, a 0.6 s change, Am7 D7 Gmaj7 Em: all named right, on time). Unit 924/924, typecheck clean, Song Chord Map e2e passes. **Not deployed.** Not tried on a real song or a full band mix.
 
 ### 6 December 2026 · Bryan / Mac, desktop app (Opus) (Looper Pedal v3, deployed all of main)
 

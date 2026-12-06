@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
 
 // Basic Pitch in the app: the model and TensorFlow.js load on demand and hear several notes at once.
@@ -33,4 +34,53 @@ test("Basic Pitch hears a chord and a melody", async ({ page }) => {
   // The offset moves every time.
   expect(result.melody[0]![1]).toBeGreaterThanOrEqual(10);
   console.log(JSON.stringify(result));
+});
+
+// Song Chord Map's chart (lab.theory.chordTimeline) from synthesized strums heard by Basic Pitch:
+// sevenths, sus, slash chords and a change every 0.6 s.
+test("chordTimeline names sevenths, sus and slash chords in what Basic Pitch hears", async ({ page }) => {
+  test.setTimeout(240_000);
+  await page.goto("/");
+  const timelinePath = `/@fs${fileURLToPath(new URL("../../packages/sdk/src/chord-timeline.ts", import.meta.url))}`;
+  const out = await page.evaluate(async (timelinePath) => {
+    const transcribePath = "/src/sandbox/transcribe.ts";
+    const { transcribeSamples } = await import(/* @vite-ignore */ transcribePath) as any; // served by the app's dev server
+    const { chordTimeline } = await import(/* @vite-ignore */ timelinePath) as any;
+    const rate = 22_050;
+    const render = (chords: number[][], seconds: number) => {
+      const out = new Float32Array(Math.ceil(rate * (chords.length * seconds + 0.5)));
+      chords.forEach((chord, c) => chord.forEach((midi, s) => {
+        const hz = 440 * 2 ** ((midi - 69) / 12);
+        const from = c * seconds + 0.1 + s * 0.03;
+        for (let i = Math.floor(from * rate); i < Math.min(out.length, (c * seconds + seconds - 0.05) * rate); i++) {
+          const t = i / rate - from;
+          const env = Math.min(1, t * 80) * Math.exp(-t * 1.2);
+          out[i]! += 0.1 * env * (Math.sin(2 * Math.PI * hz * t) + 0.4 * Math.sin(4 * Math.PI * hz * t) + 0.2 * Math.sin(6 * Math.PI * hz * t));
+        }
+      }));
+      return out;
+    };
+    const cases: Record<string, [number[][], number]> = {
+      "ii-V-I (Dm7 G7 Cmaj7)": [[[50, 57, 60, 65], [43, 59, 62, 65], [48, 52, 55, 59]], 2],
+      "Dsus4 D": [[[50, 57, 62, 67], [50, 57, 62, 66]], 2],
+      "C C/B Am": [[[48, 52, 55, 60], [47, 52, 55, 60], [45, 52, 57, 60]], 2],
+      "C/E G": [[[52, 55, 60, 64], [43, 50, 55, 59]], 2],
+      "fast C F G C": [[[48, 52, 55, 60], [41, 53, 57, 60], [43, 55, 59, 62], [48, 52, 55, 60]], 0.6],
+      "Am7 D7 Gmaj7 Em": [[[45, 52, 55, 60], [50, 57, 60, 66], [43, 54, 59, 62], [40, 47, 52, 55, 59]], 2],
+    };
+    const result: Record<string, string> = {};
+    for (const [name, [chords, seconds]] of Object.entries(cases)) {
+      const { notes } = await transcribeSamples(render(chords, seconds));
+      result[name] = chordTimeline(notes).map((c: any) => `${c.text}@${c.time}`).join(" ");
+    }
+    return result;
+  }, timelinePath);
+  expect(out).toEqual({
+    "ii-V-I (Dm7 G7 Cmaj7)": "Dm7@0.1 G7@2.1 Cmaj7@4.1",
+    "Dsus4 D": "Dsus4@0.1 D@2.1",
+    "C C/B Am": "C@0.1 C/B@2.1 Am@4.1",
+    "C/E G": "C/E@0.1 G@2.1",
+    "fast C F G C": "C@0.1 F@0.7 G@1.3 C@1.9",
+    "Am7 D7 Gmaj7 Em": "Am7@0.1 D7@2.1 Gmaj7@4.1 Em@6.1",
+  });
 });
