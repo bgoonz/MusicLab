@@ -144,6 +144,8 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- Bryan / Mac, desktop app (Claude, tab import, branch `claude/tab-import`): Guitar Pro and text-tab import (`apps/web/src/excerpts/` new `guitar-pro.ts`, `text-tab.ts`, `ExcerptPicker.tsx`, `musicxml.ts` dispatch, `apps/web/package.json` adds `@coderline/alphatab`); `<lab-tab>` lines and techniques (`packages/sdk/src/ui/tab-model.ts`, `elements/tab.ts`, `ui/styles.ts`); `packages/protocol/src/excerpt.ts`; `templates/tab-riff-trainer.html` v3; `packages/sdk/REFERENCE.md` tab and excerpt sections. Not deploying without Bryan.
+
 - Bryan / Mac, desktop app (Claude, promotion for everyone): promotion banner on by default and Give feedback signs a visitor in first: `services/announcement.ts`, `app/PromotionBanner.tsx`, `app/SiteBanner.tsx`, `admin/FeedbackRewards.tsx`, `tests/e2e/feedback.spec.ts`; deploying the app from `main` under the deploy guard.
 
 
