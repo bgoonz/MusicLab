@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
+import { Popover } from "./Popover";
 import { usePublicPage } from "./page-meta";
 
 type Page = { title: string; url: string };
@@ -36,22 +37,13 @@ function socialLinks({ title, url }: Page) {
 
 function ShareButton({ page }: { page: Page }) {
   const id = useId();
-  const container = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState("");
 
-  useEffect(() => {
-    if (!open) return;
-    const dismiss = (event: PointerEvent) => {
-      if (event.target instanceof Node && !container.current?.contains(event.target)) setOpen(false);
-    };
-    document.addEventListener("pointerdown", dismiss);
-    return () => document.removeEventListener("pointerdown", dismiss);
-  }, [open]);
-
   return (
-    <div className="page-share" ref={container} onKeyDown={(event) => {
+    // Escape is handled here rather than by Popover, so focus goes back to Share.
+    <Popover className="page-share" open={open} onDismiss={() => setOpen(false)} closeOnEscape={false} onKeyDown={(event) => {
       if (!open || event.key !== "Escape") return;
       event.stopPropagation();
       setOpen(false);
@@ -76,7 +68,7 @@ function ShareButton({ page }: { page: Page }) {
           )}
         </div>
       )}
-    </div>
+    </Popover>
   );
 }
 

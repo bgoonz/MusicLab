@@ -6,6 +6,7 @@ import { MODEL_GUIDE } from "../workshop/model-guide";
 import { useUserSettings } from "./settings";
 import { useAi, useModels, type AiPayer } from "./ai";
 import { modelName } from "./free-ai";
+import { Popover } from "./Popover";
 import { classes } from "./classes";
 import styles from "./AiOptions.module.css";
 
@@ -82,22 +83,6 @@ export function AiOptions({ kind, model = "tool" }: { kind: "build" | "assist"; 
     };
   }, [open, ai.payer]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") close();
-    };
-    const onDown = (event: PointerEvent) => {
-      if (!root.current?.contains(event.target as Node)) close();
-    };
-    document.addEventListener("keydown", onKey);
-    document.addEventListener("pointerdown", onDown);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.removeEventListener("pointerdown", onDown);
-    };
-  }, [open]);
-
   function close() {
     setOpen(false);
     ai.closeOptions();
@@ -122,7 +107,7 @@ export function AiOptions({ kind, model = "tool" }: { kind: "build" | "assist"; 
     : "Practice Lab's model";
 
   return (
-    <div className={c("options")} ref={root} data-ai-options>
+    <Popover className={c("options")} ref={root} data-ai-options open={open} onDismiss={close}>
       <button
         type="button"
         className={c("options-button")}
@@ -192,6 +177,6 @@ export function AiOptions({ kind, model = "tool" }: { kind: "build" | "assist"; 
           )}
         </div>
       )}
-    </div>
+    </Popover>
   );
 }

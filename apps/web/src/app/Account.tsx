@@ -4,6 +4,7 @@ import { FEEDBACK_FORM } from "./ContactForm";
 import { useIsAdmin } from "../admin/access";
 import { useServices } from "./services";
 import { classes } from "./classes";
+import { Popover } from "./Popover";
 import { explainSignInError } from "./sign-in-error";
 import styles from "./Account.module.css";
 
@@ -39,7 +40,7 @@ export function AccountButton() {
   }
 
   return (
-    <div className={c("account")}>
+    <Popover className={c("account")} open={open} onDismiss={() => setOpen(false)}>
       <button type="button" className={c("account-button")} aria-label={`Account: ${user.name}`} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} data-testid="account">
         {user.photoUrl ? <img src={user.photoUrl} alt="" referrerPolicy="no-referrer" /> : <span className={c("account-initial")}>{user.name[0]}</span>}
         <span className={c("account-name")}>{user.name}</span>
@@ -55,6 +56,6 @@ export function AccountButton() {
           <button type="button" role="menuitem" onClick={() => { setOpen(false); void auth.signOut(); }}>Sign out</button>
         </div>
       )}
-    </div>
+    </Popover>
   );
 }

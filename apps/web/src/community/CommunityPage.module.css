@@ -2,9 +2,10 @@
 
 /* The intro: a large heading, with publishing on the right. */
 .intro { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px 24px; flex-wrap: wrap; }
-.intro-text { display: grid; gap: 14px; flex: 1 1 100%; max-width: 720px; min-width: 0; }
-/* The picture runs the full width of the page, between the heading and the lede. */
-.intro-art { flex: 1 1 100%; width: 100%; max-width: none; }
+.intro-text { display: grid; gap: 14px; flex: 1 1 420px; max-width: 720px; min-width: 0; }
+/* A small picture beside the heading (below it on phones), so the tools come first. */
+.intro-art { flex: 0 0 auto; width: 240px; max-width: 100%; border-radius: 12px; align-self: center; }
+@media (max-width: 640px) { .intro-art { width: 160px; } }
 .intro .lede { flex: 1 1 420px; max-width: 720px; }
 .intro h1 { font-size: clamp(34px, 4.6vw, 56px); line-height: 1.05; letter-spacing: -0.025em; }
 .lede { font-size: 18px; color: var(--muted); }

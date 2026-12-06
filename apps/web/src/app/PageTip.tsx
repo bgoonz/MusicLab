@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { Popover } from "./Popover";
 import { Link, useLocation } from "react-router";
 import { useServices } from "./services";
 import { useUserSettings } from "./settings";
@@ -23,25 +24,10 @@ export function PageTip() {
   const [hovered, setHovered] = useState(false);
   const [question, setQuestion] = useState("");
   const helpOffered = useHelpOffered();
-  const ref = useRef<HTMLElement>(null);
   const open = pinned || hovered;
 
   // Closed whenever you arrive on a page.
   useEffect(() => { setPinned(false); setHovered(false); }, [tip?.id]);
-
-  // A pinned tip closes on Escape or a click elsewhere.
-  useEffect(() => {
-    if (!pinned) return;
-    const close = () => { setPinned(false); setHovered(false); };
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") close(); };
-    const onDown = (event: PointerEvent) => { if (!ref.current?.contains(event.target as Node)) close(); };
-    document.addEventListener("keydown", onKey);
-    document.addEventListener("pointerdown", onDown);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.removeEventListener("pointerdown", onDown);
-    };
-  }, [pinned]);
 
   if (!loaded || !tip || !settings.pageTips || settings.hiddenTips.includes(tip.id)) return null;
 
@@ -51,8 +37,11 @@ export function PageTip() {
   };
 
   return (
-    <aside
-      ref={ref}
+    // A pinned tip closes on Escape or a click elsewhere; a hovered one closes when the mouse leaves.
+    <Popover
+      as="aside"
+      open={pinned}
+      onDismiss={() => { setPinned(false); setHovered(false); }}
       className={`page-tip${open ? " open" : ""}`}
       aria-label="Tip for this page"
       data-testid="page-tip"
@@ -126,6 +115,6 @@ export function PageTip() {
           <p className="small muted">Turn tips off in <Link to="/settings#appearance">Settings</Link>.</p>
         </div>
       )}
-    </aside>
+    </Popover>
   );
 }

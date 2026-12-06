@@ -1,5 +1,7 @@
-.modal-backdrop { position: fixed; inset: 0; display: grid; place-items: center; padding: 20px; background: rgb(0 0 0 / 0.45); z-index: 10; }
-.modal { width: min(520px, 100%); background: var(--surface); color: var(--ink); border-radius: 18px; border: 1px solid var(--line); padding: 20px; display: grid; gap: 14px; }
+/* A <Modal> (native <dialog>): centred by the browser, above everything, with this backdrop. */
+.modal { width: min(520px, calc(100% - 40px)); max-width: none; background: var(--surface); color: var(--ink); border-radius: 18px; border: 1px solid var(--line); padding: 20px; gap: 14px; }
+.modal[open] { display: grid; }
+.modal::backdrop { background: rgb(0 0 0 / 0.45); }
 .modal-head { display: flex; justify-content: space-between; align-items: center; }
 .modal-head h2 { font-size: 18px; }
 .modal-head button { width: 32px; height: 32px; padding: 0; font-size: 18px; }
@@ -22,7 +24,7 @@
 .key-notes { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
 .key-notes a { color: var(--accent); }
 @media (max-width: 720px) {
-  .modal-backdrop { padding: 12px; align-items: start; }
+  .modal { width: calc(100% - 24px); margin-top: 12px; max-height: calc(100vh - 24px); }
 }
 .key-panel { display: grid; gap: 12px; }
 .sign-in-card { width: min(420px, 100%); }

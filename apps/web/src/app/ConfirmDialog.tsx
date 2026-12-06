@@ -1,6 +1,6 @@
-import { clickedDialogBackdrop } from "./dialog-backdrop";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { classes } from "./classes";
+import { Modal } from "./Modal";
 import styles from "./ConfirmDialog.module.css";
 
 const c = classes(styles);
@@ -39,28 +39,15 @@ export function useConfirm() {
 }
 
 function ConfirmDialog({ request, onClose }: { request: ConfirmRequest; onClose: (ok: boolean) => void }) {
-  const ref = useRef<HTMLDialogElement>(null);
   const cancelButton = useRef<HTMLButtonElement>(null);
   const [typed, setTyped] = useState("");
   const ready = !request.typeToConfirm || typed.trim() === request.typeToConfirm;
 
-  useEffect(() => {
-    const dialog = ref.current;
-    if (!dialog) return;
-    if (!dialog.open) dialog.showModal();
-    cancelButton.current?.focus();
-    return () => { if (dialog.open) dialog.close(); };
-  }, []);
+  // Runs after the Modal has opened (a child's effects run first), so Cancel keeps the focus.
+  useEffect(() => { cancelButton.current?.focus(); }, []);
 
   return (
-    <dialog
-      ref={ref}
-      className={c("confirm-dialog")}
-      aria-labelledby="confirm-title"
-      data-testid="confirm-dialog"
-      onClick={(event) => { if (clickedDialogBackdrop(event)) onClose(false); }}
-      onCancel={(event) => { event.preventDefault(); onClose(false); }}
-    >
+    <Modal className={c("confirm-dialog")} aria-labelledby="confirm-title" data-testid="confirm-dialog" onClose={() => onClose(false)}>
       <form method="dialog" onSubmit={(event) => { event.preventDefault(); if (ready) onClose(true); }}>
         <h2 id="confirm-title">{request.title}</h2>
         <div className={c("confirm-body")}>{request.body}</div>
@@ -75,6 +62,6 @@ function ConfirmDialog({ request, onClose }: { request: ConfirmRequest; onClose:
           <button type="submit" className={c(request.tone ?? "danger")} disabled={!ready} data-testid="confirm-ok">{request.action}</button>
         </div>
       </form>
-    </dialog>
+    </Modal>
   );
 }
