@@ -4,6 +4,8 @@ import type { Tool } from "@practice-lab/protocol";
 const NO_TUNER = new Set([
   "chromatic-tuner", "tuner-long-tones", "intonation-long-tones", "vibrato-range-coach",
   "trade-fours", "rhythm-reading", "silent-bar-drift", "polyrhythm-trainer",
+  // Note Reader hears a pitch to answer, not to tune.
+  "note-reader",
 ]);
 
 /** Tools for holding a pitch against a reference, which don't hear the instrument but are tuning practice. */

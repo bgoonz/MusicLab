@@ -52,6 +52,12 @@ export const RETIRED_TEMPLATES: Readonly<Record<string, string>> = {
   "media-speed-trainer": "transcribe-helper",
 };
 
+/** Settings that make a merged template open the way the retired one did (added under a routine's own values). */
+export const RETIRED_PRESETS: Readonly<Record<string, Readonly<Record<string, string | number | boolean>>>> = {
+  "note-reading-race": { mode: "race" },
+  "tuner-long-tones": { hold: true },
+};
+
 /** The template a file name means now: itself, or the one it was merged into. */
 export const currentTemplate = (file: string) => (loaders.has(file) ? file : RETIRED_TEMPLATES[file] ?? file);
 

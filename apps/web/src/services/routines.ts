@@ -1,5 +1,7 @@
 import type { SessionResult, SettingValues, Tool } from "@practice-lab/protocol";
-import { loadTemplate } from "../library/templates";
+import { RETIRED_PRESETS, TEMPLATES, loadTemplate } from "../library/templates";
+
+const TEMPLATE_FILES = new Set(TEMPLATES.map((t) => t.file));
 import type { LessonRecord } from "./lessons";
 import type { OwnedRecord } from "./records";
 import type { ToolRepository } from "./tools";
@@ -66,6 +68,12 @@ const shortId = () => crypto.randomUUID().slice(0, 8);
 export function newRoutine(ownerId: string, title = "New routine", drills: Drill[] = [], lessonId: string | null = null): RoutineRecord {
   const now = Date.now();
   return { id: `routine-${crypto.randomUUID().slice(0, 12)}`, ownerId, title, drills, lessonId, createdAt: now, updatedAt: now, lastPracticedAt: null };
+}
+
+/** A drill's preset settings, plus what a merged template needs to open as the retired one did. */
+export function drillSettings(drill: Pick<Drill, "source" | "settings">): SettingValues | null {
+  const extra = drill.source.kind === "template" && !TEMPLATE_FILES.has(drill.source.file) ? RETIRED_PRESETS[drill.source.file] : undefined;
+  return extra ? { ...extra, ...(drill.settings ?? {}) } : drill.settings;
 }
 
 export function newDrill(source: DrillSource, title: string, minutes = 5, settings: SettingValues | null = null, goal = ""): Drill {
