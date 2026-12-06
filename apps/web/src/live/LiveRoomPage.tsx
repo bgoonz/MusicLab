@@ -27,6 +27,7 @@ import { useSharedMetronome } from "./useSharedMetronome";
 import { useFullScreen } from "./useFullScreen";
 import { canRecord, canSaveToFolder, useRecorder } from "./useRecorder";
 import styles from "./Live.module.css";
+import { siteUrl } from "../platform";
 
 const c = classes(styles);
 
@@ -267,7 +268,7 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
   }
 
   const other = role === "host" ? room.guestName : room.hostName;
-  const inviteLink = `${location.origin}/live/${room.id}`;
+  const inviteLink = siteUrl(`/live/${room.id}`);
 
   return (
     <main className={c("page live-room")}>

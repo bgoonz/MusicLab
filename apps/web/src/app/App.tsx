@@ -24,13 +24,30 @@ import { PromotionBanner } from "./PromotionBanner";
 import { PageTip } from "./PageTip";
 import { PageShare } from "./PageShare";
 import { useHelp } from "../help/store";
+import { IS_NATIVE } from "../platform";
 
 const c = classes(styles);
+
+/**
+ * In the iOS and Android apps, pages that stay on the website (the Workshop, where tools are built and
+ * edited, and Admin) open this instead, and their code is left out of the app's bundle altogether
+ * (docs/plans/capacitor-app.md, "What the app ships").
+ */
+function WebOnlyPage() {
+  usePageMeta("On the website | Practice Lab", "", { index: false });
+  return (
+    <main className={c("page narrow")}>
+      <h1>On the website</h1>
+      <p className={c("muted")}>Building and editing tools isn't part of the app. Your tools and the templates are all here to practise with. <Link to="/">Back to the library</Link>.</p>
+    </main>
+  );
+}
+const WEB_ONLY: LazyRoute = Object.assign(WebOnlyPage, { preload: () => Promise.resolve() });
 
 // The home page and the templates come with the app. Every other page loads its code when it's
 // opened; when a visit lands on one, main.tsx loads it before the first render (preloadPage).
 const PracticePage = lazyRoute(() => import("../library/PracticePage").then((m) => m.PracticePage));
-const WorkshopPage = lazyRoute(() => import("../workshop/WorkshopPage").then((m) => m.WorkshopPage));
+const WorkshopPage = IS_NATIVE ? WEB_ONLY : lazyRoute(() => import("../workshop/WorkshopPage").then((m) => m.WorkshopPage));
 const CalendarPage = lazyRoute(() => import("../calendar/CalendarPage").then((m) => m.CalendarPage));
 const RoutinePage = lazyRoute(() => import("../practice/RoutinePage").then((m) => m.RoutinePage));
 const PlayRoutinePage = lazyRoute(() => import("../practice/PlayRoutinePage").then((m) => m.PlayRoutinePage));
@@ -58,7 +75,7 @@ const EditProfilePage = lazyRoute(() => import("../profiles/ProfilePages").then(
 const PostEditorPage = lazyRoute(() => import("../profiles/PostPages").then((m) => m.PostEditorPage));
 const PostPage = lazyRoute(() => import("../profiles/PostPages").then((m) => m.PostPage));
 const SettingsPage = lazyRoute(() => import("./SettingsPage").then((m) => m.SettingsPage));
-const AdminPage = lazyRoute(() => import("../admin/AdminPage").then((m) => m.AdminPage));
+const AdminPage = IS_NATIVE ? WEB_ONLY : lazyRoute(() => import("../admin/AdminPage").then((m) => m.AdminPage));
 
 /** Which lazy page each address opens, for preloading the landing page's code (same paths as <Routes>). */
 const LAZY_PAGES: [string, LazyRoute][] = [
@@ -187,7 +204,7 @@ export function App({ platform }: { platform: Platform }) {
             <div className={`${c("app")} app`}>
               <Sidebar />
               <div className={c("app-main")}>
-              <UpdateBanner />
+              {!IS_NATIVE && <UpdateBanner />}
               <AnnouncementBanner />
               <PromotionBanner />
               <BuildNotice />

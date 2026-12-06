@@ -17,6 +17,7 @@ import { classes } from "./classes";
 import styles from "./SettingsPage.module.css";
 import { SETTINGS as T } from "./SettingsPage.messages";
 import { Text } from "./RichText";
+import { IS_NATIVE } from "../platform";
 
 const c = classes(styles);
 
@@ -34,7 +35,9 @@ export function SettingsPage() {
   const models = useModels();
   const navigate = useNavigate();
   // Plan & billing is its own view (/settings#billing): the rest of Settings is hidden while it's open.
-  const billing = useLocation().hash === "#billing";
+  // The app sells nothing and shows no billing (docs/plans/capacitor-app.md, "Payments").
+  const location = useLocation();
+  const billing = !IS_NATIVE && location.hash === "#billing";
   useEffect(() => { if (billing) window.scrollTo(0, 0); }, [billing]);
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const importInput = useRef<HTMLInputElement>(null);
@@ -138,8 +141,8 @@ export function SettingsPage() {
       </div>
       <div className={c("settings-layout")}>
         <nav className={c("settings-nav")} aria-label={T.nav.label}>
-          {SECTIONS.map(([id, label]) => <a key={id} href={`#${id}`}>{label}</a>)}
-          {!user.isGuest && <Link to={{ hash: "billing" }} className={c("settings-nav-billing")} data-testid="nav-billing">{T.nav.billing}</Link>}
+          {SECTIONS.filter(([id]) => !(IS_NATIVE && id === "ai")).map(([id, label]) => <a key={id} href={`#${id}`}>{label}</a>)}
+          {!IS_NATIVE && !user.isGuest && <Link to={{ hash: "billing" }} className={c("settings-nav-billing")} data-testid="nav-billing">{T.nav.billing}</Link>}
         </nav>
 
         <div className={c("settings-sections")}>
@@ -236,6 +239,8 @@ export function SettingsPage() {
             </div>
           </section>
 
+          {/* The app leaves AI out altogether, so it has nothing to set here. */}
+          {!IS_NATIVE && (
           <section id="ai" className={c("settings-section")} aria-labelledby="ai-title">
             <h2 id="ai-title">{T.ai.title}</h2>
             <label className={c("inline")} data-testid="pref-ai-off-row">
@@ -287,6 +292,7 @@ export function SettingsPage() {
               </>
             )}
           </section>
+          )}
 
           <section id="appearance" className={c("settings-section")} aria-labelledby="appearance-title">
             <h2 id="appearance-title">{T.appearance.title}</h2>
@@ -370,7 +376,7 @@ export function SettingsPage() {
             </div>
           </section>
 
-          {!user.isGuest && (
+          {!IS_NATIVE && !user.isGuest && (
             <Link to={{ hash: "billing" }} className={c("settings-section billing-link")} data-testid="open-billing">
               <span>
                 <strong>{T.billingLink.title}</strong>
