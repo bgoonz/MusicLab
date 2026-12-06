@@ -1,12 +1,12 @@
 <script type="application/lab-manifest">
 {
   "id": "pop-schema-ear",
-  "version": 3,
+  "version": 4,
   "sdkVersion": "0",
   "title": "Chord Progression Ear Trainer",
   "description": "A band loops a chord progression in a random key. Name it: pop, rock, jazz, blues, classical, country, Latin, gospel, film, and groove.",
   "category": "Ear training",
-  "instructions": "Press Play and listen, then name the progression. Choose a genre, or leave All genres on to mix them. A long list asks with four choices. Pop includes doo-wop, singer/songwriter and hopscotch. Jazz includes ii–V–I, a tritone sub and the rhythm-changes bridge. Blues includes a twelve-bar, a minor blues and an eight-bar. Classical includes the lament, the canon and the folia. Any starting chord rotates only a loop that is the same progression from any chord. Substitutions sometimes play ii for IV in doo-wop, V for VII in hopscotch, or a minor v in the lament. The numerals stay up after you answer.",
+  "instructions": "Press Play and listen, then name the progression. Choose a genre, or leave All genres on to mix them. A long list asks with four choices. Pop includes doo-wop, singer/songwriter and hopscotch. Jazz includes ii–V–I, a tritone sub and the rhythm-changes bridge. Blues includes a twelve-bar, a minor blues and an eight-bar. Classical includes the lament, the canon and the folia. Any starting chord rotates only a loop that is the same progression from any chord. Substitutions sometimes play ii for IV in doo-wop, V for VII in hopscotch, or a minor v in the lament. The numerals stay up after you answer. Stop pauses the loop; Resume carries on from there.",
   "review": true,
   "settings": [
     { "key": "set", "label": "Genre", "type": "select", "default": "all",
@@ -350,13 +350,22 @@
     if (!current || beat !== 0) return;
     ui(() => drawBars(bar % current.numerals.length));
   });
+  // Stop pauses the loop and becomes Resume, which carries on from the same place.
+  lab.clock.on("start", () => {
+    $("stop").textContent = "Stop";
+    $("stop").disabled = false;
+  });
   lab.clock.on("stop", () => {
-    $("stop").disabled = true;
+    $("stop").textContent = "Resume";
+    $("stop").disabled = !current;
     if (current) drawBars();
   });
 
   $("next").addEventListener("click", next);
-  $("stop").addEventListener("click", () => lab.clock.stop());
+  $("stop").addEventListener("click", () => {
+    if (lab.clock.running) lab.clock.pause();
+    else if (current) lab.clock.start({ countIn: 0 });
+  });
 
   for (const key of CONTROLS) $(key).addEventListener("change", () => {
     if (key === "style") band.set({ style: $(key).value });

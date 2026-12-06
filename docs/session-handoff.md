@@ -138,6 +138,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 
 
+- Bryan / Mac, desktop app (Opus): `templates/pop-schema-ear.html` (Stop becomes Resume), then a deploy.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Open tasks

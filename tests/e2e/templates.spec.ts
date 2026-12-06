@@ -1252,6 +1252,17 @@ test("the chord progression ear trainer names a progression from several genres"
   expect(["Twelve-bar blues", "Minor blues", "Eight-bar blues"]).toContain(blues.name);
   expect(blues.chords).toHaveLength(blues.numerals.length);
   expect([8, 12]).toContain(blues.chords.length);
+  // Stop pauses and becomes Resume, which carries on from the same place.
+  await expect(frame.locator("#stop")).toHaveText("Stop");
+  await frame.locator("#stop").press("Enter");
+  expect(await sandbox.evaluate("lab.clock.running")).toBe(false);
+  await expect(frame.locator("#stop")).toHaveText("Resume");
+  await expect(frame.locator("#stop")).toBeEnabled();
+  const pausedAt = (await sandbox.evaluate("lab.clock.position().bar")) as number;
+  await frame.locator("#stop").press("Enter");
+  await expect.poll(() => sandbox.evaluate("lab.clock.running")).toBe(true);
+  await expect(frame.locator("#stop")).toHaveText("Stop");
+  expect(await sandbox.evaluate("lab.clock.position().bar")).toBeGreaterThanOrEqual(pausedAt);
   await frame.locator("#stop").press("Enter");
   expect(await sandbox.evaluate("lab.clock.running")).toBe(false);
 });
