@@ -82,8 +82,8 @@ plan re-checks those rules as of today and grounds each technical claim in the c
   - opening MusicXML and audio from Files, AirDrop and the share sheet;
   - haptics;
   - a daily practice reminder.
-- **Google Play's 12 testers × 14 days** applies to a *personal* account. An organization account skips it,
-  which is one more point for opening the accounts as a company (decision 2).
+- **Individual developer accounts** (Bryan, 6 December). Google Play therefore needs a closed test with
+  **12+ testers for 14 days in a row** before release: recruit them now.
 - **Spike first, on real devices**, with ten pass/fail checks ([below](#the-spike-what-to-prove-first)).
   The sandbox, the bridge and iOS audio decide whether this design holds.
 
@@ -791,10 +791,10 @@ and a shared Worker and Firestore:
 | Google ($25 once) | **Closed test, 12 testers for 14 days in a row** before production ([Play](https://support.google.com/googleplay/android-developer/answer/14151465)); from 1 March 2027 an individual trader's **address and phone are public** | Closed-test rule doesn't apply (it's for personal accounts); D-U-N-S needed |
 | EU | Trader details shown to EU users (Apple) | Business address instead of home |
 
-Recommendation: **organization**, if Bryan is willing to form or use an entity. It keeps a home address off
-Google Play, makes the seller "Practice Lab" (or the entity), and skips the 14-day test. If not, open
-personal accounts now and start recruiting the 12 testers immediately: that clock is the longest wait in
-the plan.
+**Decided 6 December 2026: individual accounts.** Open them now and start recruiting the 12+ testers
+immediately: that clock is the longest wait in the plan. Before 1 February 2027, declare trader status in
+the Play Console with a contact address that isn't home if Google accepts one. Moving to an organization
+later is possible on both stores (Apple converts through support; Google transfers apps between accounts).
 
 ### Identity
 
@@ -1066,7 +1066,7 @@ required spend is $124 in the first year.
 | # | Decision | Recommendation |
 |---|---|---|
 | 1 | **Capacitor** (this plan) vs React Native | **Capacitor 9, bundled.** Settled by this plan unless you object; the old plan's other open items follow |
-| 2 | **Individual or organization** developer accounts | **Organization**, if you're willing to form or use an entity: the seller name is the business, your home address stays off Google Play (public from March 2027), and it skips Play's 12-tester/14-day rule. Otherwise individual now, and recruit testers today |
+| 2 | **Individual or organization** developer accounts | **Decided 6 December: individual.** Seller name is Bryan's legal name; Google shows an individual's address and phone publicly from 1 March 2027 (a P.O. box or virtual address in the Play Console avoids the home address, *verify* it's accepted); Play needs the 12-tester, 14-day closed test, so recruit testers now. Apple and Google both allow moving to an organization later |
 | 3 | **Platforms and order** | **Both together.** Google's test runs while Apple reviews. iPhone + iPad; Mac off |
 | 4 | **Which AI-adjacent features count as "AI building"** | **Leave out all AI in v1**: builder, repairs, lesson cleanup, planner, page help, own key. That's simplest for review (no 5.1.2(i) consent screen) and for cost. Revisit lesson cleanup and the planner as beta features in v1.1 if wanted |
 | 5 | **Age rating and Live lessons** | **13+ app**; Live lessons (beta) available only to people whose declared age is 18+; tools carry age labels |
@@ -1081,7 +1081,7 @@ required spend is $124 in the first year.
 
 **Do now (in Bryan's hands):**
 
-1. Decision 2. It sets the longest lead time: the D-U-N-S number or the 14-day test.
+1. Open the **individual** Apple and Google accounts (decision 2), and recruit 15–20 Android testers now. Their 14 days is the longest wait.
 2. Install Xcode 27 (check macOS compatibility) and Android Studio.
 3. Make sure a real iPhone and Android phone are available for the spike.
 
