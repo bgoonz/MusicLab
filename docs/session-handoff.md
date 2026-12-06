@@ -141,7 +141,6 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 
 - Bryan / Mac, desktop app (Claude, feedback rewards): promotion banner + reward feedback + admin award. New `apps/worker/migrations/0013_reward_feedback.sql`, `apps/worker/src/reward-feedback.ts`, routes in `apps/worker/src/app.ts`; web `services/reward-feedback.ts`, `app/PromotionBanner.tsx`, `app/FeedbackPage.tsx`, `admin/FeedbackRewards.tsx`, `AdminPage.tsx`, `App.tsx`, `firestore.rules` (announcements/promotion). Not deploying.
-- Bryan / Mac, desktop app (friction review): read-only walk of Library, Community, Templates and every tool; writing `docs/plans/friction-review.md` (new). No app code.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 - Bryan / Mac, desktop app (Claude, SDK wave 1, branch `claude/sdk-wave-1-ef044c`): fret/string/finger in `lab.excerpt` (`packages/protocol/src/excerpt.ts`, `apps/web/src/excerpts/musicxml.ts`, `packages/sdk/src/excerpt.ts`, `templates/tab-riff-trainer.html`); bends/slides/hammer-ons in `<lab-tab>` (`packages/sdk/src/ui/tab-model.ts`, `elements/tab.ts`, `ui/styles.ts`); effects on parts and band (`packages/sdk/src/parts.ts`, `sound.ts`); new vocal warm-up template (`templates/`, `practice-routes.ts`, `seo.ts`, picture and e2e tests); `packages/sdk/REFERENCE.md`; proposals status. Not deploying.
 
@@ -222,6 +221,7 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
     See [plans/easy-wins.md](plans/easy-wins.md).
 22. **Guitar Pro import (alphaTab):** spike done, see [plans/alphatab-spike.md](plans/alphatab-spike.md). Use alphaTab as a lazy-loaded file reader in the host (~242 KiB Brotli, parsing only), not its player. Next: try real `.gp5`/`.gpx`/`.gp` files, then the build (optional `frets` on `ExcerptNote`, `excerpts/guitar-pro.ts`, Tab Riff Trainer and Chart Play-Along).
 23. **Score Player on phones, Pages and full page:** live in app `f164dba` and sandbox `d787201a` (6 December). Checked live in WebKit at iPhone 13 size: full page with the Exit bar, playing with the cursor, Exit. The Worker still has the old `REFERENCE.md` (AI builder won't know `lab.view` until a Worker deploy). Checked in Playwright (WebKit iPhone 13 and Chromium) and `score-player.spec.ts`. A person should try it on a real iPhone: Full page, scrolling with the cursor, pinch zoom on Pages.
+24. **Friction review** ([plans/friction-review.md](plans/friction-review.md)): suggestions for Library, Community, Templates and all 46 tools, ranked. Start with the page shell (banner, Customize with AI, privacy notes, mic pill over Reset/Full screen) and the signed-out Build tool dead end (spins on "Designing your tool…" with no request sent). Nothing implemented. Navigation is another session's.
 
 ## Decisions and gotchas
 
@@ -312,6 +312,11 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 - Payments, refunds and purchases on the live site happen only when the person clearly says so.
 
 ## Log
+
+### 6 December 2026 · Bryan / Mac, desktop app (Claude) (friction review)
+
+- New [friction review](plans/friction-review.md): live site walked signed out at desktop and phone; all 46 templates opened in Playwright (fake mic, no MIDI, no audio heard). Read-only; no app code, nothing deployed. Not checked: signed-in Library, real files in Song Chord Map / Transcribe, real pitch detection.
+- Found live: signed-out **Build tool** goes to `/new` and shows "Designing your tool…" indefinitely with no Worker request; the mic "Stop mic" pill covers Reset and Full screen on mic tools.
 
 ### 6 December 2026 · Bryan / Mac, desktop app (Claude) (Capacitor plan)
 
