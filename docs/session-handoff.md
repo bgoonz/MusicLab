@@ -143,7 +143,6 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 - Bryan / Mac, desktop app (Claude, friction fixes): tool page shell (`library/PracticePage.*`, `community/CommunityToolPage.*`, `sandbox/tool-bar.tsx`, mic pill), site banners (`app/AnnouncementBanner.tsx`, `PromotionBanner.tsx`, `global.css` banner rules, page actions), signed-out Build tool (`workshop/`). No templates, no deploy.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
-- Bryan / Mac, desktop app (Claude, SDK wave 1, branch `claude/sdk-wave-1-ef044c`): fret/string/finger in `lab.excerpt` (`packages/protocol/src/excerpt.ts`, `apps/web/src/excerpts/musicxml.ts`, `packages/sdk/src/excerpt.ts`, `templates/tab-riff-trainer.html`); bends/slides/hammer-ons in `<lab-tab>` (`packages/sdk/src/ui/tab-model.ts`, `elements/tab.ts`, `ui/styles.ts`); effects on parts and band (`packages/sdk/src/parts.ts`, `sound.ts`); new vocal warm-up template (`templates/`, `practice-routes.ts`, `seo.ts`, picture and e2e tests); `packages/sdk/REFERENCE.md`; proposals status. Not deploying.
 
 ## Open tasks
 
@@ -315,6 +314,10 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 - Payments, refunds and purchases on the live site happen only when the person clearly says so.
 
 ## Log
+
+### 6 December 2026, ~19:30 UTC — Bryan / Mac, desktop app (Claude, SDK wave 1)
+
+Four SDK and template tasks on branch `claude/sdk-wave-1-ef044c` (not merged to `main`, not deployed): `<lab-tab>` bends (`7@2b`), hammer-ons (`5@3h`), pull-offs (`7@3p`) and slides (`5@3s`) with screen-reader wording (`027699a`); `lab.excerpt.notes[].frets`/`fingers`, `tuning`, `capo`, `hasTab`, `toTab()` from MusicXML `<technical>`, Tab Riff Trainer v2 plays a score's own frets (`d036e8d`); `part.effects`/`band.effects` EQ, reverb, delay, drive through Tone with shared nodes and dry notes until the reverb is ready (`e4d987e`); new template Vocal Warm-Ups in Your Range, `/practice/vocal-warm-ups-in-your-range` (`97b7c27`). Checked on the merged branch: typecheck, 946 unit, 129 Worker, 147/148 e2e (notation, excerpts, timing, score player, sandbox, templates; the failure is the known `templates.spec.ts:32`). Release steps and the draft rollback row are in `docs/plans/sdk-wave-1-release.md` on that branch (sandbox, app, Worker together; the Worker deploy also refreshes `REFERENCE.md`, open task 23). Not verified: effects and warm-up cues by ear, a real voice, a phone, a real Guitar Pro/MuseScore tab export. Gotcha: a template that adds `"excerpt": true` gets the passage picker above it, which moves the frame; e2e clicks must wait for `excerpt-picker` first.
 
 ### 6 December 2026 · Bryan / Mac, desktop app (Claude) (feedback rewards)
 
