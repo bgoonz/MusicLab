@@ -28,6 +28,9 @@ Keep it short: replace stale lines instead of adding to them, and trim log entri
 
 ## Current state
 
+- **Site banners (app `a8be41b`, live 6 December 19:03 UTC):** both banners use `app/SiteBanner.tsx` (icon, text clamped to one line, two on phones, More only when it overflows, an action button, a close ×). They start from the copy the browser saw last (`practice-lab:banner:*`), ignore Firestore's cache-only "missing" answer and read errors, and `prerender-snapshots.ts` leaves `[data-site-banner]` out of the HTML, so a reload no longer flashes them away. That release also carried what was on `main`: `7e5241c`, `572c927`, `7850e8c` and the back arrow `85fbfed`. The promotion is still off: `announcements/promotion` doesn't exist until an admin presses Show banner.
+- **Community hero** (`7850e8c`, committed on `main`, **not deployed**: the owner decided it ships with the SDK wave 1 release from current `main`): the painted instruments are replaced by a two-colour print of six hands playing (`public/social/community.jpg`, also the page's share image), and it runs the full width of the Community page between the heading and the lede. Checked in the dev server at 1440px and on a phone. Roll back with app `6f327cf` like the back arrow.
+- **Back arrow** (`85fbfed`, committed on `main`, not deployed or pushed: **the owner decided it ships with the SDK wave 1 release**, which deploys from current `main`; that session's rollback row covers it, and the back-arrow row in rollback.md names `6f327cf` as the app to roll back to): `app/PageBack.tsx` puts a round ← at the top-left of every page, across from Share and ?, after an in-app navigation (`location.key !== "default"`); it calls `navigate(-1)`. It's positioned against `.app-main`; the friction-fixes session's uncommitted `.page-area` wrapper in `App.tsx` also works with it (checked in the dev server).
 - **Feedback rewards (live 6 December ~18:55 UTC: app `6f327cf`, Worker `afcf5f0b-4423-4118-b439-2725a3b0b78c`, D1 `0013` applied, Firestore rules released):** promotion banner (Firestore `announcements/promotion`) linking to `/feedback?reward`; signed-in feedback kept in D1 `reward_feedback` (migration `0013`); Admin → Feedback rewards lists it, opens each message, and awards credits (a ledger `grant`, ref `feedback:<id>`, once per message) spent on paid AI (`OPENROUTER_PAID_KEY`). The paid-limit report now uses the same form. See [credits.md](features/credits.md#feedback-rewards-6-december-2026).
 - **Shorter sidebar, beta features, no AI ribbon** (app `8cce5f9`, live 6 December 18:34 UTC; code `9d305b1` + `8cce5f9`): the sidebar is Library, Community, Templates. Lessons, Live lessons, YouTube library and Calendar are off by default and appear under More only when turned on in Settings → Beta features (new setting `betaFeatures`; More is hidden while none is on). The pages still open from a direct link. The bottom-right "I hate AI" ribbon is gone; No AI stays in Settings → AI. Worker and sandbox unchanged (the Worker's page-help copy of the sidebar in `guide.ts` updates on its next deploy). e2e `openFromSidebar` turns a beta page on before clicking it. Pre-existing e2e failures on `main` (not from this change): the four calendar tests on a Saturday, `media.spec.ts:150/339`, `takes.spec.ts:118`, `templates.spec.ts:32`.
 - **Chord Progression Ear Trainer v4** (`387c793`, live 6 December 16:36 UTC): Stop pauses the loop and becomes Resume, which carries on from the same bar. App `387c793`, Worker `1f8ec017-7917-45d4-baee-31c4d09dfcb5`; sandbox unchanged (`66bbd26d`). Browser test covers it; not tried by ear on the live site.
@@ -141,10 +144,9 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 
 
-- Bryan / Mac, desktop app (Claude, friction fixes): tool page shell (`library/PracticePage.*`, `community/CommunityToolPage.*`, `sandbox/tool-bar.tsx`, mic pill), site banners (`app/AnnouncementBanner.tsx`, `PromotionBanner.tsx`, `global.css` banner rules, page actions), signed-out Build tool (`workshop/`). No templates, no deploy.
-- Bryan / Mac, desktop app (Claude, back arrow): new `app/PageBack.tsx` + `PageBack.module.css`, one `<PageBack />` line in `app/App.tsx` next to `.page-actions` (committing only that hunk, not the friction-fixes session's App.tsx edits).
 - Bryan / Mac, desktop app (Claude, SDK wave 1 release): merging `claude/sdk-wave-1-ef044c` into `main`, a row in `docs/plans/rollback.md`, deploying sandbox, app and Worker from a clean worktree of current `main` (approved by Bryan).
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
+- Bryan / Mac, desktop app (Claude, Capacitor app): branch `capacitor-app` in a worktree. `apps/web/src/platform.ts` (new), native build target in `scripts/build-prod.mjs`, native route/AI exclusions in `app/App.tsx` and `app/settings.tsx`, `siteUrl()` in `live/LiveRoomPage.tsx` and `practice/SharePanel.tsx`, `apps/mobile/` (new), `package-lock.json`. No deploy.
 
 ## Open tasks
 
@@ -225,7 +227,7 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
     See [plans/easy-wins.md](plans/easy-wins.md).
 22. **Guitar Pro import (alphaTab):** spike done, see [plans/alphatab-spike.md](plans/alphatab-spike.md). Use alphaTab as a lazy-loaded file reader in the host (~242 KiB Brotli, parsing only), not its player. Next: try real `.gp5`/`.gpx`/`.gp` files, then the build (optional `frets` on `ExcerptNote`, `excerpts/guitar-pro.ts`, Tab Riff Trainer and Chart Play-Along).
 23. **Score Player on phones, Pages and full page:** live in app `f164dba` and sandbox `d787201a` (6 December). Checked live in WebKit at iPhone 13 size: full page with the Exit bar, playing with the cursor, Exit. The Worker still has the old `REFERENCE.md` (AI builder won't know `lab.view` until a Worker deploy). Checked in Playwright (WebKit iPhone 13 and Chromium) and `score-player.spec.ts`. A person should try it on a real iPhone: Full page, scrolling with the cursor, pinch zoom on Pages.
-24. **Friction review** ([plans/friction-review.md](plans/friction-review.md)): suggestions for Library, Community, Templates and all 46 tools, ranked. Start with the page shell (banner, Customize with AI, privacy notes, mic pill over Reset/Full screen) and the signed-out Build tool dead end (spins on "Designing your tool…" with no request sent). Nothing implemented. Navigation is another session's.
+24. **Friction review** ([plans/friction-review.md](plans/friction-review.md)): ranked suggestions for Library, Community, Templates and all 46 tools. Page-shell fixes are live in app `a8be41b` (`7e5241c`, `572c927`). Still to do: Templates/Community first screens, shared "More options" and Start→Stop in the SDK, per-tool items. Section 8 lists overlapping templates for Bryan to decide on.
 
 ## Decisions and gotchas
 
@@ -316,6 +318,16 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 - Payments, refunds and purchases on the live site happen only when the person clearly says so.
 
 ## Log
+
+### 6 December 2026 · Bryan / Mac, desktop app (Claude) (banners stay put)
+
+- Bryan saw the banner flash and vanish on reload. Causes: the announcement was baked into the pre-rendered HTML and `createRoot` threw it away, and Firestore's first cache-only snapshot said "missing". Fixed in `d20f00d` (SiteBanner, cached copy, snapshot strip) on top of the friction session's `7e5241c`; e2e `feedback.spec.ts` "promotion banner stays up". Deployed app `a8be41b` from a clean worktree of `main` (rollback row added). Checked live: no banner in pre-rendered HTML; the announcement stays from 0 ms to 6 s after a reload. Not checked live: the promotion (off), and pressing Show banner as an admin.
+
+### 6 December 2026 · Bryan / Mac, desktop app (Claude) (friction fixes)
+
+- **Live in app `a8be41b`** (deployed by the feedback-rewards session, 6 December 19:03 UTC): banners one line with More, Share and ? below banners (`7e5241c`, then handed to the feedback-rewards session, which is redesigning the banners); tool pages put the tool first (`572c927`): Customize with AI / Add a copy secondary, usage notes folded into How to practice, listening/recording pills in the tool bar's row, Open tuner only on acoustic mic tools (+ drone), visitor trial build line fixed.
+- Correction to the review: signed-out Build tool is **not** a dead end; it's the visitor trial build (one per network). I spent this network's trial checking it.
+- Tests: typecheck, unit tests; e2e resume/community/input/public/templates/looper/takes/full-screen pass except `takes.spec.ts:118` (known) and `templates.spec.ts:32` (YouTube "Mark rep" in a hidden frame; also fails on `main` without these changes). Checked locally by screenshot; not on the live site.
 
 ### 6 December 2026, ~19:30 UTC — Bryan / Mac, desktop app (Claude, SDK wave 1)
 

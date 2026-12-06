@@ -191,6 +191,8 @@ export function App({ platform }: { platform: Platform }) {
               <AnnouncementBanner />
               <PromotionBanner />
               <BuildNotice />
+              {/* Share and ? sit on the page, below any banner, so they never cover a banner's text. */}
+              <div className={c("page-area")}>
               <PageBack />
               <div className="page-actions"><PageShare /><PageTip /></div>
               <Suspense fallback={<main className="page" aria-busy="true" />}>
@@ -239,6 +241,7 @@ export function App({ platform }: { platform: Platform }) {
                 <Route path="*" element={<NotFound />} />
               </Routes>
               </Suspense>
+              </div>
               <PaidLimitNotice />
               <Help />
               <Footer />

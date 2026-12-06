@@ -7,9 +7,13 @@ const manifest = (id: string, permissions: ToolManifest["permissions"]): Pick<{ 
 });
 
 describe("offersTuner", () => {
-  it("offers a tuner when the tool hears an instrument, and not on the tuner itself", () => {
+  it("offers a tuner when the tool hears an acoustic instrument, and not where it would be noise", () => {
     expect(offersTuner(manifest("pitch-match", ["microphone"]))).toBe(true);
-    expect(offersTuner(manifest("note-reader", ["midi"]))).toBe(true);
+    expect(offersTuner(manifest("note-reader", ["midi"]))).toBe(false);
+    expect(offersTuner(manifest("wait-mode-play-along", ["midi"]))).toBe(false);
+    expect(offersTuner(manifest("trade-fours", ["microphone"]))).toBe(false);
+    expect(offersTuner(manifest("tuner-long-tones", ["microphone"]))).toBe(false);
+    expect(offersTuner(manifest("intonation-drone", []))).toBe(true);
     expect(offersTuner(manifest("looper", ["record"]))).toBe(true);
     expect(offersTuner(manifest("sight-reading-placement", ["microphone", "midi"]))).toBe(true);
     expect(offersTuner(manifest("chromatic-tuner", ["microphone"]))).toBe(false);

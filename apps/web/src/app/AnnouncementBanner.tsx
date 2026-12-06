@@ -1,50 +1,21 @@
-import { useEffect, useState } from "react";
-import { afterStartup } from "../services/after-startup";
 import { announcementLive, type Announcement } from "../services/announcement";
-import { useServices } from "./services";
-
-const DISMISSED = "practice-lab:announcement-dismissed";
+import { SiteBanner, useBannerDoc, useDismissed } from "./SiteBanner";
 
 /** The admins' site-wide announcement, if there is one. Dismissing hides that text on this device. */
 export function AnnouncementBanner() {
-  const { loadDb } = useServices();
-  const [announcement, setAnnouncement] = useState<Announcement | null>(null);
-  const [dismissed, setDismissed] = useState(() => localStorage.getItem(DISMISSED) ?? "");
-
-  // Listening opens a Firestore channel; it waits until the page is on screen.
-  useEffect(() => {
-    if (!loadDb) return;
-    let active = true;
-    let stop: (() => void) | undefined;
-    const cancel = afterStartup(() => {
-      void Promise.all([loadDb(), import("../services/moderation")]).then(([db, { watchAnnouncement }]) => {
-        if (active) stop = watchAnnouncement(db, setAnnouncement);
-      }).catch(() => {});
-    });
-    return () => {
-      active = false;
-      cancel();
-      stop?.();
-    };
-  }, [loadDb]);
-
-  if (!announcementLive(announcement)) return null;
-  const id = `${announcement.updatedAt}`;
-  if (dismissed === id) return null;
+  const announcement = useBannerDoc<Announcement>("practice-lab:banner:announcement", (m) => m.watchAnnouncement);
+  const [dismissed, dismiss] = useDismissed("practice-lab:announcement-dismissed", `${announcement?.updatedAt ?? ""}`);
+  if (!announcementLive(announcement) || dismissed) return null;
+  const warning = announcement.tone === "warning";
   return (
-    <div className={`announcement ${announcement.tone}`} role={announcement.tone === "warning" ? "alert" : "status"} data-testid="announcement">
-      <span>{announcement.text}</span>
-      <button
-        type="button"
-        className="link"
-        aria-label="Dismiss announcement"
-        onClick={() => {
-          localStorage.setItem(DISMISSED, id);
-          setDismissed(id);
-        }}
-      >
-        Dismiss
-      </button>
-    </div>
+    <SiteBanner
+      tone={warning ? "warning" : "info"}
+      icon={warning ? "warning" : "info"}
+      text={announcement.text}
+      whole={warning}
+      onDismiss={dismiss}
+      dismissLabel="Dismiss announcement"
+      testId="announcement"
+    />
   );
 }

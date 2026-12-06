@@ -9,7 +9,9 @@
 }
 .app-main > footer { margin-top: auto; }
 /* In a flex column a centred page (margin: 0 auto) would shrink to its content; make it fill, up to its max-width. */
-.app-main > main { width: 100%; }
+.app-main > main, .page-area > main { width: 100%; }
+/* The page under the banners: the page's Share and ? buttons (.page-actions) are placed in it. */
+.page-area { position: relative; display: flex; flex-direction: column; }
 @media (max-width: 960px), (max-height: 500px) {
   .app { grid-template-columns: minmax(0, 1fr); }
 }

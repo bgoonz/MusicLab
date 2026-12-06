@@ -45,6 +45,16 @@ export async function myModeration(db: Firestore, uid: string): Promise<Moderati
   return snapshot.exists() ? (snapshot.data() as ModerationRecord) : null;
 }
 
+/**
+ * A banner document's snapshot. "Missing" from the local cache alone isn't believed: before the
+ * server answers, an empty cache says every document is missing, which would hide a banner the
+ * page already shows. Read errors (offline, blocked) are ignored by the callers for the same reason.
+ */
+function bannerSnapshot<T>(snapshot: import("firebase/firestore").DocumentSnapshot, onChange: (value: T | null) => void) {
+  if (snapshot.exists()) onChange(snapshot.data() as T);
+  else if (!snapshot.metadata.fromCache) onChange(null);
+}
+
 export async function setAnnouncement(db: Firestore, announcement: Announcement | null) {
   const ref = doc(db, "announcements", "current");
   if (!announcement) await deleteDoc(ref);
@@ -52,7 +62,7 @@ export async function setAnnouncement(db: Firestore, announcement: Announcement 
 }
 
 export function watchAnnouncement(db: Firestore, onChange: (announcement: Announcement | null) => void) {
-  return onSnapshot(doc(db, "announcements", "current"), (snapshot) => onChange(snapshot.exists() ? (snapshot.data() as Announcement) : null), () => onChange(null));
+  return onSnapshot(doc(db, "announcements", "current"), (snapshot) => bannerSnapshot<Announcement>(snapshot, onChange), () => {});
 }
 
 export async function setPromotion(db: Firestore, promotion: Promotion) {
@@ -65,7 +75,7 @@ export async function setPromotion(db: Firestore, promotion: Promotion) {
 }
 
 export function watchPromotion(db: Firestore, onChange: (promotion: Promotion | null) => void) {
-  return onSnapshot(doc(db, "announcements", "promotion"), (snapshot) => onChange(snapshot.exists() ? (snapshot.data() as Promotion) : null), () => onChange(null));
+  return onSnapshot(doc(db, "announcements", "promotion"), (snapshot) => bannerSnapshot<Promotion>(snapshot, onChange), () => {});
 }
 
 // ---------- feature flags ----------

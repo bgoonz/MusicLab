@@ -17,24 +17,22 @@ export const PERMISSION_NOTES: Record<Permission, string> = {
 };
 
 /**
- * Above a tool, before it runs: what it uses and what is shared, then "How to practice" folded to
- * one line so the exercise comes first.
+ * Above a tool, one folded line: how to practice, and what the tool uses and what is shared. The
+ * badges by the title already say what it uses; the detail is a click away, so the exercise comes first.
  */
 export function ToolIntro({ permissions, instructions }: { permissions: readonly Permission[]; instructions?: string }) {
   if (permissions.length === 0 && !instructions) return null;
   return (
     <div className={c("tool-intro")}>
-      {permissions.length > 0 && (
-        <ul className={c("permission-notes small")} data-testid="permission-notes" aria-label="What this tool uses">
-          {permissions.map((permission) => <li key={permission}>{PERMISSION_NOTES[permission]}</li>)}
-        </ul>
-      )}
-      {instructions && (
-        <details className={c("how-to")} data-testid="how-to">
-          <summary>How to practice</summary>
-          <p>{instructions}</p>
-        </details>
-      )}
+      <details className={c("how-to")} data-testid="how-to">
+        <summary>{instructions ? "How to practice" : "What this tool uses"}</summary>
+        {instructions && <p>{instructions}</p>}
+        {permissions.length > 0 && (
+          <ul className={c("permission-notes small")} data-testid="permission-notes" aria-label="What this tool uses">
+            {permissions.map((permission) => <li key={permission}>{PERMISSION_NOTES[permission]}</li>)}
+          </ul>
+        )}
+      </details>
     </div>
   );
 }

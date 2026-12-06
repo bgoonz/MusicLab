@@ -61,3 +61,30 @@ test("the promotion's feedback form asks a signed-out visitor to sign in first",
   await page.goto("/feedback");
   await expect(page.getByRole("heading", { name: "Send feedback" })).toBeVisible();
 });
+
+test("the promotion banner stays up, opens the reward form, and stays dismissed", async ({ page }) => {
+  // No database here: the banner comes from the copy this browser saw last, and must not flash away.
+  await page.route(/firestore\.googleapis\.com/, (route) => route.abort());
+  await page.addInitScript(() => {
+    localStorage.setItem("practice-lab:banner:promotion", JSON.stringify({ text: "Brutal feedback wanted.", linkText: "Give feedback", active: true, updatedAt: 7 }));
+  });
+  await page.goto("/templates");
+  const banner = page.getByTestId("promotion");
+  await expect(banner).toBeVisible();
+  await page.waitForTimeout(2500);
+  await expect(banner).toBeVisible();
+  await expect(banner.getByRole("button", { name: "More" })).toHaveCount(0);
+
+  await banner.getByTestId("promotion-link").click();
+  await expect(page).toHaveURL(/\/feedback\?reward$/);
+  await expect(page.getByRole("heading", { name: "Brutal, actionable feedback" })).toBeVisible();
+  // Not on the form it links to.
+  await expect(page.getByTestId("promotion")).toHaveCount(0);
+
+  await page.goto("/templates");
+  await page.getByRole("button", { name: "Dismiss promotion" }).click();
+  await expect(page.getByTestId("promotion")).toHaveCount(0);
+  await page.reload();
+  await page.waitForTimeout(1500);
+  await expect(page.getByTestId("promotion")).toHaveCount(0);
+});

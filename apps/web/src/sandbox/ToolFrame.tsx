@@ -355,6 +355,23 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
     setGeneration((value) => value + 1);
   };
 
+  const showBar = toolbar && !failure;
+  // Drawn by the app, outside the sandbox, so a tool can't hide that it's listening or recording.
+  const statusPills = !failure && (
+    <>
+      {(listening.microphone || listening.midi) && (
+        <div className={c("listening")} role="status" data-testid="listening">
+          <span className={c("listening-dot")} aria-hidden="true" />
+          {listening.microphone && listening.midi ? "Listening to the microphone and MIDI" : listening.microphone ? "Listening to the microphone" : "Listening to MIDI"}
+          {listening.microphone && <button type="button" onClick={() => controller.current?.stopInput("microphone")}>Stop mic</button>}
+          {listening.midi && <button type="button" onClick={() => controller.current?.stopInput("midi")}>Stop MIDI</button>}
+        </div>
+      )}
+      {recordKit && takeHost && <recordKit.RecordingIndicator state={takesState} onStop={() => void takeHost.stop()} />}
+      {recordKit && looper && <recordKit.LooperRecordingIndicator state={looperState} onStop={() => looper.finish()} onStopCheck={() => looper.stopMonitor()} />}
+    </>
+  );
+
   return (
     <div
       ref={fullPage.root}
@@ -375,8 +392,10 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
           onState={(state) => { setPlaying("video", state.playing); controller.current?.sendVideoState(state); }}
           onClose={() => { setVideo(null); setPlaying("video", false); }} />
       )}
-      {toolbar && !failure && (
+      {showBar && (
         <ToolBar fullPage={fullPage.on} onFullScreen={enterFullScreen} onReset={() => void reset()}>
+          {/* In the bar's own row, so listening and recording signs never cover Reset or Full screen. */}
+          <span className={c("tool-bar-status")}>{statusPills}</span>
           {offersTuner(tool) && (
             <button type="button" className={c("tool-bar-button")} onClick={() => setTunerOpen(true)} aria-haspopup="dialog" data-testid="open-tuner">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true">
@@ -402,17 +421,7 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
           Allow the microphone to record this loop. The sound stays on this device. Choose an audio interface if your guitar is plugged into one.
         </p>
       )}
-      {(listening.microphone || listening.midi) && !failure && (
-        // Drawn by the app, outside the sandbox, so a tool can't hide that it's listening.
-        <div className={c("listening")} role="status" data-testid="listening">
-          <span className={c("listening-dot")} aria-hidden="true" />
-          {listening.microphone && listening.midi ? "Listening to the microphone and MIDI" : listening.microphone ? "Listening to the microphone" : "Listening to MIDI"}
-          {listening.microphone && <button type="button" onClick={() => controller.current?.stopInput("microphone")}>Stop mic</button>}
-          {listening.midi && <button type="button" onClick={() => controller.current?.stopInput("midi")}>Stop MIDI</button>}
-        </div>
-      )}
-      {recordKit && takeHost && !failure && <recordKit.RecordingIndicator state={takesState} onStop={() => void takeHost.stop()} />}
-      {recordKit && looper && !failure && <recordKit.LooperRecordingIndicator state={looperState} onStop={() => looper.finish()} onStopCheck={() => looper.stopMonitor()} />}
+      {!showBar && statusPills}
       {recordKit && looper && !failure && (
         <recordKit.LooperPanel state={looperState} onStop={() => looper.stop()}
           onClear={() => void confirm({ title: "Clear the loop?", body: "Every layer of this loop will be removed. This can't be undone.", action: "Clear", tone: "danger" }).then((ok) => { if (ok) looper.clear(); })} />

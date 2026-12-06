@@ -117,7 +117,7 @@ test("reporting uses a form, copies and originals are different actions, and lis
 
   // Someone else adds a copy; next time the page opens their copy instead.
   await switchPerson(page);
-  await expect(page.getByText("A copy is yours to change.")).toBeVisible();
+  await expect(page.getByTestId("add-to-library")).toHaveAttribute("title", /A copy is yours to change/);
   await page.getByTestId("add-to-library").click();
   await expect(page).toHaveURL(/\/t\/walking-bass-drill-[0-9a-f]{6}$/);
   await page.goBack();

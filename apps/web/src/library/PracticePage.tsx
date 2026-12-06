@@ -65,10 +65,11 @@ export function PracticePage() {
           <p className={c("crumbs")}><Link to="/">Practice Lab</Link> / {page.skills.map((s) => SKILL_NAMES[s]).join(" · ")}</p>
           <h1 data-testid="practice-title">{page.title}</h1>
           <p className={c("muted")}>{page.description}</p>
-          <p className={c("muted small")}>Free, no account needed. <PermissionBadges permissions={manifest.permissions} /></p>
+          <PermissionBadges permissions={manifest.permissions} />
         </div>
         <div className={c("row")}>
-          <Link to={`/templates/${page.file}/edit`} className={c("button primary")}>{aiOff ? "Customize" : "Customize with AI"}</Link>
+          {/* Secondary: the tool's own Start is the page's main action. */}
+          <Link to={`/templates/${page.file}/edit`} className={c("button")}>{aiOff ? "Customize" : "Customize with AI"}</Link>
         </div>
       </div>
       <ToolIntro permissions={manifest.permissions} instructions={manifest.instructions} />
