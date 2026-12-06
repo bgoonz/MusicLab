@@ -64,6 +64,8 @@ export interface SheetOptions {
   ink?: string;
   /** Colour of the playing cursor. */
   cursor?: string;
+  /** Colour of the paper in the "pages" layout. Default white. */
+  paper?: string;
   /** Each time the cursor moves: its box relative to the container, and the bar. */
   onMove?(position: SheetPosition, box: { top: number; bottom: number; left: number; right: number }): void;
   onStop?(): void;
@@ -108,9 +110,29 @@ export interface Sheet {
   expected(): number[];
   /** In wait mode, a key played: "right" (part of the chord), "next" (the cursor moved on), "wrong", or "end" (the range is done). */
   played(midi: number): "right" | "next" | "wrong" | "end";
+  /**
+   * "scroll" (default): one long sheet that fits the width, sized for the screen (smaller notes on a
+   * phone). "pages": printed pages (A4 portrait) shrunk to the width, as the piece would print.
+   */
+  layout: SheetLayout;
   /** Redraw at the container's width, e.g. after it was resized while hidden. */
   redraw(): void;
   destroy(): void;
+}
+
+export type SheetLayout = "scroll" | "pages";
+
+/** The page width "pages" draws at before shrinking to fit: about a printed page's worth of music. */
+const PAGE_WIDTH = 820;
+
+/**
+ * How much to scale the drawing for a container `width` px wide. "scroll" keeps notes readable but
+ * smaller on narrow screens so a line holds more than a bar or two; "pages" fits a whole page's width.
+ */
+export function sheetScale(layout: SheetLayout, width: number) {
+  if (!(width > 0)) return 1;
+  if (layout === "pages") return width / PAGE_WIDTH;
+  return Math.min(1, Math.max(0.6, width / 760));
 }
 
 export function createSheet(container: HTMLElement, options: SheetOptions): Sheet {
@@ -119,6 +141,8 @@ export function createSheet(container: HTMLElement, options: SheetOptions): Shee
   let info: SheetInfo | null = null;
   let steps: TimedStep[] = [];
   let zoom = 1;
+  let layout: SheetLayout = "scroll";
+  let drawnWidth = 0;
   const muted = new Set<number>();
 
   // Playback state.
@@ -140,7 +164,8 @@ export function createSheet(container: HTMLElement, options: SheetOptions): Shee
     const { OpenSheetMusicDisplay } = await loadOsmd();
     const ink = options.ink ?? "#1b1d22";
     osmd = new OpenSheetMusicDisplay(container, {
-      autoResize: true,
+      // Redrawn here instead (watchWidth), so the scale follows the width too.
+      autoResize: false,
       backend: "svg",
       drawTitle: true,
       drawingParameters: "compacttight",
@@ -153,7 +178,38 @@ export function createSheet(container: HTMLElement, options: SheetOptions): Shee
       followCursor: false,
       cursorsOptions: [{ type: 0, color: options.cursor ?? "#2f6bff", alpha: 0.35, follow: false }],
     });
+    applyLayout(osmd);
+    watchWidth();
     return osmd;
+  }
+
+  function applyLayout(view: OpenSheetMusicDisplay) {
+    view.setOptions(layout === "pages"
+      ? { pageFormat: "A4_P", pageBackgroundColor: options.paper ?? "#FFFFFF" }
+      : { pageFormat: "Endless", pageBackgroundColor: undefined });
+  }
+
+  /** Draw at the current width, layout and zoom, keeping the cursor where it was. */
+  function draw() {
+    if (!osmd || !info) return;
+    drawnWidth = container.clientWidth;
+    osmd.zoom = zoom * sheetScale(layout, drawnWidth);
+    osmd.render();
+    if (playing || waitState) {
+      try { osmd.cursor.update(); } catch { /* the cursor redraws on its next move */ }
+    }
+  }
+
+  let resizeTimer: ReturnType<typeof setTimeout> | null = null;
+  let observer: ResizeObserver | null = null;
+  function watchWidth() {
+    if (observer || typeof ResizeObserver === "undefined") return;
+    observer = new ResizeObserver(() => {
+      if (Math.abs(container.clientWidth - drawnWidth) < 8) return;
+      if (resizeTimer) clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(draw, 150);
+    });
+    observer.observe(container);
   }
 
   /** Walk the cursor once to list every step, repeats unrolled, with its notes. */
@@ -355,7 +411,8 @@ export function createSheet(container: HTMLElement, options: SheetOptions): Shee
       const xml = await sheetText(input);
       const view = await ensure();
       await view.load(xml);
-      view.zoom = zoom;
+      drawnWidth = container.clientWidth;
+      view.zoom = zoom * sheetScale(layout, drawnWidth);
       view.render();
       const sheet = view.Sheet;
       steps = timeSteps(collect(view));
@@ -372,9 +429,15 @@ export function createSheet(container: HTMLElement, options: SheetOptions): Shee
     get zoom() { return zoom; },
     set zoom(value: number) {
       zoom = Math.min(2, Math.max(0.5, Math.round(value * 10) / 10));
-      if (!osmd || !info) return;
-      osmd.zoom = zoom;
-      osmd.render();
+      draw();
+    },
+    get layout() { return layout; },
+    set layout(value: SheetLayout) {
+      if (value !== "scroll" && value !== "pages") return;
+      if (value === layout) return;
+      layout = value;
+      if (osmd) applyLayout(osmd);
+      draw();
     },
     get playing() { return playing; },
     play,
@@ -431,10 +494,13 @@ export function createSheet(container: HTMLElement, options: SheetOptions): Shee
       return "next";
     },
     redraw() {
-      if (osmd && info) osmd.render();
+      draw();
     },
     destroy() {
       stop();
+      observer?.disconnect();
+      observer = null;
+      if (resizeTimer) clearTimeout(resizeTimer);
       osmd?.destroy();
       osmd = null;
     },

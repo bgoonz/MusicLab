@@ -108,6 +108,29 @@ Each phase ships on its own and is useful without the next.
   joins the practice calendar and streaks.
 - Missed bars come back through `lab.review`.
 
+### Sight-read mode (planned 6 December; builds on phases 2 and 5)
+
+Soundslice helps you learn a piece; it doesn't train reading. The Sight-Reading Placement template
+already plays a passage once, scores it at sight and stops when accuracy drops. Joined with the
+Score Player, on the musician's own music:
+
+- **Read it once.** Open a song; the cursor shows only the next bar or two (the rest is greyed or
+  hidden) and does not stop. Play it through once with a count-in.
+- **A mark per bar** from `lab.score.match` (early, late, missed, extra), shown as a colour on each bar.
+- **Then learn what you missed.** One button loops just the missed bars, slowed, with the speed trainer
+  bringing them back up to tempo.
+- **Misses come back later.** Missed bars go to `lab.review`, so they return on later days.
+- **Limits:** judging is best with MIDI. On a microphone, single notes are reliable; chords and fast
+  passages are rougher (`lab.takes.listen` is new).
+
+## Build order (6 December)
+
+1. **Guitar Pro import** through alphaTab as a file reader ([alphatab-spike.md](alphatab-spike.md)), 1–2 sessions.
+2. ~~**Page layout, full-page view and iPhone**~~ done 6 December (not deployed): fits the width, a Pages layout, Full page through `lab.view`, a toolbar that fits a phone.
+3. **Tab view** under the score with `<lab-tab>`, fed string and fret from the file (part of phase 4).
+4. **Sight-read mode**, above.
+5. **Recording sync** (phase 3), the largest piece and the one Soundslice is known for.
+
 ### Phase 6: sharing with students (large; needs decisions)
 
 - Scores and recordings are on one device today. Sharing needs file storage (Firebase Storage, with
@@ -124,7 +147,8 @@ of licensed transcriptions, and stem separation (Media proposal 6 keeps that sep
    should it be a paid (Pro or Teacher) feature?
 2. **Free or paid:** phases 1–5 run on the device and cost nothing to serve. Free for everyone, or the
    recording sync behind Pro?
-3. **Tab engine:** our own `<lab-tab>` only, or add alphaTab for Guitar Pro files?
+3. ~~**Tab engine:**~~ decided 6 December: our own `<lab-tab>` draws tab; alphaTab only reads Guitar Pro
+   files in the host ([alphatab-spike.md](alphatab-spike.md)).
 
 ## Estimate
 

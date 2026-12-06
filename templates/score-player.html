@@ -7,7 +7,7 @@
   "description": "Open a MusicXML score from MuseScore, Sibelius, Finale or Dorico and play along: a cursor follows the notes, and you can loop bars, slow it down, count in and mute parts.",
   "category": "Play-along",
   "permissions": ["midi"],
-  "instructions": "Press Open a score and choose a .musicxml or .mxl file (in MuseScore: File, Export, MusicXML). Press Play or the space bar. Set Bars and turn on Loop to repeat a passage; drag Speed down to learn it slowly and bring it back up. Turn on Speed up each pass to start slow and creep up to full speed. Untick a part to play it yourself while the others sound, and turn on the keyboard to see each note as it plays. With a MIDI keyboard, tick Wait for me: the cursor waits until you play each note (untick a part to wait only for that part). A score under about half a megabyte is kept for next time.",
+  "instructions": "Press Open a score and choose a .musicxml or .mxl file (in MuseScore: File, Export, MusicXML). Press Play or the space bar. Set Bars and turn on Loop to repeat a passage; drag Speed down to learn it slowly and bring it back up. Turn on Speed up each pass to start slow and creep up to full speed. Untick a part to play it yourself while the others sound, and turn on the keyboard to see each note as it plays. With a MIDI keyboard, tick Wait for me: the cursor waits until you play each note (untick a part to wait only for that part). Pages shows it as printed pages; Full page fills the screen and the score scrolls along as it plays (Exit full page or Escape to go back). On a phone, Bars, Loop and Speed are under Practice options. A score under about half a megabyte is kept for next time.",
   "settings": [
     { "key": "speed", "label": "Speed", "type": "number", "default": 100, "min": 25, "max": 200, "unit": "%" },
     { "key": "loop", "label": "Loop", "type": "select", "default": "off",
@@ -25,7 +25,10 @@
 </script>
 
 <style>
-  .player { display: grid; gap: 12px; }
+  .player { display: grid; gap: 12px; min-width: 0; }
+  .player > * { min-width: 0; }
+  /* lab-keyboard sets its own display, which would beat the plain hidden attribute. */
+  [hidden] { display: none !important; }
   .note { margin: 0; }
 </style>
 
@@ -88,13 +91,14 @@
       keys.highlight(event.detail.notes, "active");
     }
   });
+  sheet.addEventListener("layout", () => persist());
   sheet.addEventListener("stop", (event) => { keys.clear(); persist(); report(event.detail); });
 
   // The score and the musician's last speed and loop, unless a routine set them.
   let kept = {};
   function persist() {
     const { rate, loop, ramp } = sheet.options;
-    lab.save({ ...kept, rate, loop, ramp });
+    lab.save({ ...kept, rate, loop, ramp, layout: sheet.layout });
   }
 
   function report(waited) {
@@ -125,6 +129,7 @@
 
   lab.load().then(async (saved) => {
     if (!lab.settings.preset && saved?.rate) sheet.configure({ rate: saved.rate, loop: saved.loop, ramp: saved.ramp });
+    if (saved?.layout === "pages") sheet.layout = "pages";
     if (saved?.name) kept = saved.gz ? { name: saved.name, gz: saved.gz } : { name: saved.name };
     if (saved?.gz) {
       try { await sheet.load(await unpack(saved.gz)); note.textContent = `${note.textContent} (${saved.name}, from last time)`; }

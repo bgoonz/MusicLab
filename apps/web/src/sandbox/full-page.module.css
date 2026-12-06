@@ -1,0 +1,22 @@
+/* A tool shown full page (lab.view): the frame covers the window, under the app's Exit bar. */
+.full-page {
+  position: fixed !important;
+  inset: 0;
+  z-index: 1000;
+  width: 100vw !important;
+  height: 100dvh !important;
+  background: var(--surface);
+  /* The tool frame's host reads this for its height on tool pages; elsewhere it fills the flex column. */
+  --content-height: calc(100dvh - 52px - env(safe-area-inset-top)) !important;
+}
+.full-page-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-height: 52px; padding: env(safe-area-inset-top) max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left));
+  border-bottom: 1px solid var(--line); background: var(--surface-2); flex: none;
+}
+.full-page-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.full-page-bar button { min-height: 44px; flex: none; }
+/* The score gets the room: the tuner shortcut waits until full page ends. */
+.full-page > :has(> [data-testid="open-tuner"]) { display: none !important; }
+/* Nothing of the app's own sits over the score (the AI ribbon is pinned at z-index 1000 too). */
+:global(:root[data-full-page]) :global([data-ai-ribbon]) { display: none; }

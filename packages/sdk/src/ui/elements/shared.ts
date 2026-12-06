@@ -8,6 +8,7 @@ import type { Pitch, Sound } from "../../sound";
 import type { createMedia } from "../../media";
 import type { createVideo } from "../../video";
 import type { TuningOptions } from "../../tuning";
+import type { View } from "../../view";
 
 export interface Deps {
   clock: Clock;
@@ -19,6 +20,7 @@ export interface Deps {
   tuning: { readonly current: Readonly<TuningOptions> | null };
   media: ReturnType<typeof createMedia>;
   video: ReturnType<typeof createVideo>;
+  view: View;
 }
 
 export type Mark = "active" | "good" | "bad" | "hint";

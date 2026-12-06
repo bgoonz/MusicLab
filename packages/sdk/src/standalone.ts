@@ -88,6 +88,8 @@ export function bootDownloadedTool() {
         downloadBytes(prepared.file.name, prepared.file.bytes, prepared.file.mime);
         return { saved: true, name: prepared.file.name };
       }
+      // A saved tool file is already the whole page; there is no app around it to cover.
+      if (method === "view") return false;
       throw new Error("Open this tool in Practice Lab to use that.");
     },
   });

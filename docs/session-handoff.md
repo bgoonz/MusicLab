@@ -136,7 +136,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 - Bryan / Mac, Codex (tuner button Hosting release): deploy committed `b702894` from a clean checkout; shared toolbar/full-page work stays outside this release.
 
 
-- Bryan / Mac, desktop app (Score Player layout + iPhone): `packages/sdk/src/sheet.ts`, `packages/sdk/src/ui/elements/sheet.ts`, `templates/score-player.html`, sandbox `score.html`/`src/score.ts` if needed, `docs/plans/score-player.md`, sheet tests; plus full page (`lab.view`): `packages/protocol/src/messages.ts`, new `packages/sdk/src/view.ts`, `apps/web/src/sandbox/controller.ts`, new `apps/web/src/sandbox/full-page.*`, and **a few separate lines in `ToolFrame.tsx`** (Codex has that file open for the tuner button; I commit only my hunks). No deploy.
+- Bryan / Mac, desktop app (side session: Full screen + Reset on every tool): new `apps/web/src/sandbox/tool-bar.*`, `ToolFrame.tsx` (the tuner toolbar becomes a shared bar) and `ToolFrame.module.css`; builds on the Score Player session's uncommitted `full-page.tsx` (adds only `leave` to its return). No deploy, no commit unless asked.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Open tasks
@@ -212,6 +212,7 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
     `4cd2d3f`. The new Keyboard Note Finder mode, Accidental Helper and Echo a Phrase shipped in `641e2c0`.
     See [plans/easy-wins.md](plans/easy-wins.md).
 22. **Guitar Pro import (alphaTab):** spike done, see [plans/alphatab-spike.md](plans/alphatab-spike.md). Use alphaTab as a lazy-loaded file reader in the host (~242 KiB Brotli, parsing only), not its player. Next: try real `.gp5`/`.gpx`/`.gp` files, then the build (optional `frets` on `ExcerptNote`, `excerpts/guitar-pro.ts`, Tab Riff Trainer and Chart Play-Along).
+23. **Score Player on phones, Pages and full page:** committed, not deployed (sandbox + app both change: `lab.view` is new in the protocol). Checked in Playwright (WebKit iPhone 13 and Chromium) and `score-player.spec.ts`. A person should try it on a real iPhone: Full page, scrolling with the cursor, pinch zoom on Pages.
 
 ## Decisions and gotchas
 
@@ -291,6 +292,15 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 - Payments, refunds and purchases on the live site happen only when the person clearly says so.
 
 ## Log
+
+### 6 December 2026 · Bryan / Mac, desktop app (Opus) (Score Player layout, full page)
+
+- `<lab-sheet>` fits the width (smaller notes on phones, `sheetScale`), redraws on resize, and has a **Pages** layout (A4 pages with a shadow). Toolbar: one main row (Open, Play, bar, −/+, Pages, Full page) and Practice options folded under 520 px; 44 px targets and 16 px inputs on touch screens. No more sideways scroll on an iPhone.
+- **`lab.view`** (new): `setFullPage(true)` after a press asks the app to cover the window with the tool; the app's own Exit bar (`sandbox/full-page.tsx`) is always on top, Escape works in the tool and the app, and desktop/Android also get real browser full screen. Protocol: request `"view"`, input event `{ kind: "view" }`. In full page the score fills the screen and scrolls with the cursor.
+- Score Player template: the keyboard no longer shows when its setting is off (`[hidden]`), and Pages is remembered.
+- The side session "Full screen + Reset on every tool" builds on `full-page.tsx`; its `tool-bar.tsx`, `ToolFrame` bar and CSS stay uncommitted (only my `ToolFrame.tsx` hunks were committed).
+- `REFERENCE.md` documents `lab.view` and the new `<lab-sheet>` options; the AI builder reads it from the Worker, so it sees them after the next Worker deploy.
+- Not done: a real iPhone, deploy (sandbox, app, then Worker for the docs).
 
 ### 6 December 2026 · Bryan / Mac, Codex (Open tuner button)
 

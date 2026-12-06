@@ -11,6 +11,7 @@ import {
   VideoRequestSchema,
   TakesRequestSchema,
   LooperRequestSchema,
+  ViewRequestSchema,
   TranscribeRangeSchema,
   audioStateOf,
   type Transcription,
@@ -110,6 +111,11 @@ export interface SandboxOptions {
   /** A passage the musician chose, given to tools that declare "excerpt": true. */
   excerpt?: Excerpt | null;
   onEvent: (event: SandboxEvent) => void;
+  /**
+   * lab.view: show the tool full page (true) or put it back (false). Returns whether it is now full
+   * page. Without it, tools here can't go full page.
+   */
+  fullPage?: (on: boolean) => boolean;
   /**
    * Offer a file the tool asked to save (lab.export), already checked and safely named. The app shows
    * its own confirmation and downloads the file only if the musician says Save; resolves to whether
@@ -220,6 +226,11 @@ export class SandboxController {
   sendLooperState(state: LooperState) {
     if (!this.#options.tool.manifest.permissions.includes("record")) return;
     if (this.#ready && this.#status === "running") this.#post({ type: "input", event: { kind: "looper", state } });
+  }
+
+  /** Tell the tool it is (or no longer is) shown full page, e.g. after the app's Exit button. */
+  sendView(fullPage: boolean) {
+    if (this.#ready && this.#status === "running") this.#post({ type: "input", event: { kind: "view", fullPage } });
   }
 
   /** Tell a tool with "video" permission what the embedded video player is doing. */
@@ -606,6 +617,16 @@ export class SandboxController {
         const pressed = (activation ? activation.isActive : true) && document.activeElement === this.#iframe;
         const result = await this.#options.takes.handle(parsed.data, pressed);
         return respond(true, result ?? null);
+      }
+      if (method === "view") {
+        const parsed = ViewRequestSchema.safeParse(params);
+        if (!parsed.success) return respond(false, undefined, "Invalid lab.view request.");
+        if (!this.#options.fullPage) return respond(true, false);
+        if (!parsed.data.fullPage) return respond(true, this.#options.fullPage(false));
+        // Only after a press in the tool, so a tool can't take over the window by itself.
+        const activation = (navigator as Navigator & { userActivation?: { isActive: boolean } }).userActivation;
+        const pressed = (activation ? activation.isActive : true) && document.activeElement === this.#iframe;
+        return respond(true, pressed ? this.#options.fullPage(true) : false);
       }
       if (method === "looper") {
         if (!this.#options.tool.manifest.permissions.includes("record")) {

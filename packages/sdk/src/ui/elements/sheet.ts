@@ -1,14 +1,17 @@
-import { createSheet, sheetText, type Sheet, type SheetInfo, type SheetPlayOptions } from "../../sheet";
+import { createSheet, sheetText, type Sheet, type SheetInfo, type SheetLayout, type SheetPlayOptions } from "../../sheet";
 import type { Instrument } from "../../sound";
 import { LabElement, type Deps } from "./shared";
 
 /**
  * The <lab-sheet> element: a whole MusicXML score that draws and plays, with a cursor on the notes.
  * The musician opens their own file (`picker`), or the tool calls .load(). With `controls` it has
- * its own Play, bars, Loop, Speed, Count-in, Click, parts and zoom; without, the tool drives it.
+ * its own Play, bars, Loop, Speed, Count-in, Click, parts, zoom, Pages and Full page; without, the tool
+ * drives it. It fits the width (smaller notes on a phone); `layout="pages"` shows printed pages instead.
+ * Full page (the app covers its window with the tool) makes the score fill the screen and scroll with
+ * the cursor.
  */
-export function sheet({ clock, sound, midi }: Pick<Deps, "clock" | "sound" | "midi">) {
-  // ---------- <lab-sheet controls picker instrument="piano"> ----------
+export function sheet({ clock, sound, midi, view }: Pick<Deps, "clock" | "sound" | "midi" | "view">) {
+  // ---------- <lab-sheet controls picker instrument="piano" layout="pages"> ----------
   class LabSheet extends LabElement {
     #sheet: Sheet | null = null;
     #xml = "";
@@ -31,6 +34,7 @@ export function sheet({ clock, sound, midi }: Pick<Deps, "clock" | "sound" | "mi
     }
 
     protected subscribe() {
+      this.cleanups.push(view.onChange((on) => this.#fullPage(on)));
       // Wait mode: keys from a MIDI keyboard move the cursor on.
       this.cleanups.push(midi.onNote((event) => {
         const engine = this.#sheet;
@@ -47,15 +51,59 @@ export function sheet({ clock, sound, midi }: Pick<Deps, "clock" | "sound" | "mi
     disconnectedCallback() {
       super.disconnectedCallback();
       this.#sheet?.stop();
+      if (this.hasAttribute("full-page")) void view.setFullPage(false).catch(() => undefined);
+    }
+
+    static get observedAttributes() { return ["layout"]; }
+    attributeChangedCallback(name: string) {
+      if (name === "layout" && this.#sheet) this.#sheet.layout = this.#layoutAttr();
+    }
+    #layoutAttr(): SheetLayout { return this.getAttribute("layout") === "pages" ? "pages" : "scroll"; }
+    /** "scroll" (fits the width) or "pages" (printed pages). Also the `layout` attribute. */
+    get layout(): SheetLayout { return this.#layoutAttr(); }
+    set layout(value: SheetLayout) {
+      if (value === "pages") this.setAttribute("layout", "pages");
+      else this.removeAttribute("layout");
+      if (this.#fields.pages) this.#fields.pages.setAttribute("aria-pressed", String(value === "pages"));
+    }
+
+    /** True while the app shows this tool full page. */
+    get fullPage() { return this.hasAttribute("full-page"); }
+    /** Ask the app to show the tool full page, with the score filling the screen (after a press). */
+    async setFullPage(on: boolean) {
+      try {
+        return await view.setFullPage(on);
+      } catch {
+        return false;
+      }
+    }
+    #fullPage(on: boolean) {
+      this.toggleAttribute("full-page", on);
+      if (this.#fields.full) this.#fields.full.textContent = on ? "Exit full page" : "Full page";
+      if (this.#fields.full) this.#fields.full.setAttribute("aria-pressed", String(on));
+      this.#sheet?.redraw();
+    }
+
+    /** In full page the score scrolls by itself, keeping the cursor's line in view. */
+    #follow(box: { top: number; bottom: number }) {
+      if (!this.hasAttribute("full-page")) return;
+      const scroller = this.#view;
+      const top = box.top - scroller.scrollTop;
+      const room = scroller.clientHeight;
+      if (top < 0 || box.bottom - scroller.scrollTop > room) {
+        scroller.scrollTo({ top: Math.max(0, box.top - room * 0.2), behavior: "smooth" });
+      }
     }
 
     #engine() {
       if (this.#sheet) return this.#sheet;
       const style = getComputedStyle(this);
       const accent = style.getPropertyValue("--lab-accent").trim() || "#2f6bff";
+      const paper = style.getPropertyValue("--lab-surface").trim() || style.getPropertyValue("--lab-bg").trim() || undefined;
       this.#sheet = createSheet(this.#view, {
         ink: style.color || undefined,
         cursor: accent,
+        ...(paper ? { paper } : {}),
         voice: {
           now: () => clock.now(),
           parts: async () => {
@@ -65,7 +113,8 @@ export function sheet({ clock, sound, midi }: Pick<Deps, "clock" | "sound" | "mi
           note: (midi, time, seconds) => sound.note(midi, seconds, time, { instrument: this.#instrument() }),
           click: (time, accent) => sound.click(time, { accent }),
         },
-        onMove: (position) => {
+        onMove: (position, box) => {
+          this.#follow(box);
           if (this.#fields.where) this.#fields.where.textContent = `Bar ${position.bar}${position.pass ? ` · pass ${position.pass + 1}` : ""}${position.rate !== 1 ? ` · ${Math.round(position.rate * 100)}%` : ""}`;
           this.dataset.bar = String(position.bar);
           this.dispatchEvent(new CustomEvent("move", { detail: position }));
@@ -76,6 +125,7 @@ export function sheet({ clock, sound, midi }: Pick<Deps, "clock" | "sound" | "mi
           this.dispatchEvent(new CustomEvent("stop", { detail: waited ? { right: this.#right, wrong: this.#wrong } : {} }));
         },
       });
+      this.#sheet.layout = this.#layoutAttr();
       return this.#sheet;
     }
 
@@ -214,6 +264,9 @@ export function sheet({ clock, sound, midi }: Pick<Deps, "clock" | "sound" | "mi
       const f = this.#fields;
       if (!this.#bar) return;
       this.#bar.querySelectorAll<HTMLElement>("[data-needs-score]").forEach((element) => { element.hidden = false; });
+      // Shorter once a score is open, so the main row fits a phone.
+      if (f.open) { f.open.textContent = "Open"; f.open.title = "Open another score"; }
+      if (f.pages) f.pages.setAttribute("aria-pressed", String(this.layout === "pages"));
       if (f.from && f.to) {
         const bars = info.bars;
         const from = Math.min(bars, Math.max(1, this.#configured.from ?? 1));
@@ -240,25 +293,34 @@ export function sheet({ clock, sound, midi }: Pick<Deps, "clock" | "sound" | "mi
 
     #toolbar() {
       const bar = document.createElement("div");
-      bar.className = "lab-sheet-bar lab-row";
+      bar.className = "lab-sheet-bar";
       const controls = this.hasAttribute("controls");
+      // One row that always fits a phone (open, play, where, size, pages, full page), then the practice
+      // options, folded away on narrow screens so the score keeps most of the screen.
       bar.innerHTML = `
+        <div class="lab-sheet-main">
         ${this.hasAttribute("picker") ? `<button type="button" data-f="open">Open a score</button><input type="file" hidden data-f="file" accept=".musicxml,.xml,.mxl,application/vnd.recordare.musicxml+xml,application/vnd.recordare.musicxml">` : ""}
         ${controls ? `
         <button type="button" class="lab-primary" data-f="play" data-needs-score hidden>Play</button>
-        <span class="lab-sheet-group" data-needs-score hidden>Bars
-          <input type="number" min="1" value="1" data-f="from" aria-label="First bar">–<input type="number" min="1" value="1" data-f="to" aria-label="Last bar">
-          <label><input type="checkbox" data-f="loop"> Loop</label>
+        <span data-f="where" class="lab-label lab-sheet-where" aria-live="off"></span>
+        <span class="lab-sheet-group lab-sheet-zoom" data-needs-score hidden><button type="button" data-f="smaller" aria-label="Smaller notes">−</button>
+          <span data-f="zoom" class="lab-label">100%</span><button type="button" data-f="larger" aria-label="Larger notes">+</button></span>
+        <button type="button" data-f="pages" aria-pressed="false" data-needs-score hidden title="Show the score as printed pages">Pages</button>
+        <button type="button" data-f="full" aria-pressed="false" data-needs-score hidden title="Fill the screen with the score">Full page</button>` : ""}
+        </div>
+        ${controls ? `
+        <details class="lab-sheet-more" data-f="more" data-needs-score hidden><summary>Practice options</summary><div class="lab-sheet-options">
+        <span class="lab-sheet-group">Bars
+          <input type="number" inputmode="numeric" min="1" value="1" data-f="from" aria-label="First bar">–<input type="number" inputmode="numeric" min="1" value="1" data-f="to" aria-label="Last bar"></span>
+        <span class="lab-sheet-group"><label><input type="checkbox" data-f="loop"> Loop</label>
           <label title="With Loop: 5% faster each pass, up to full speed"><input type="checkbox" data-f="ramp"> Speed up each pass</label></span>
-        <span class="lab-sheet-group" data-needs-score hidden><label>Speed <input type="range" min="25" max="200" step="5" value="100" data-f="speed"></label>
+        <span class="lab-sheet-group"><label>Speed <input type="range" min="25" max="200" step="5" value="100" data-f="speed"></label>
           <span data-f="speedLabel" class="lab-label">100%</span><span data-f="tempo" class="lab-label"></span></span>
-        <span class="lab-sheet-group" data-needs-score hidden><label><input type="checkbox" data-f="count" checked> Count-in</label>
+        <span class="lab-sheet-group"><label><input type="checkbox" data-f="count" checked> Count-in</label>
           <label><input type="checkbox" data-f="click"> Click</label>
           ${this.hasAttribute("wait") ? `<label title="The cursor waits until you play the notes on a MIDI keyboard. Untick a part to wait only for it."><input type="checkbox" data-f="wait"> Wait for me (MIDI)</label>` : ""}</span>
         <span class="lab-sheet-group" data-f="parts" aria-label="Parts that play" hidden></span>
-        <span data-f="where" class="lab-label"></span>
-        <span class="lab-sheet-group lab-sheet-zoom" data-needs-score hidden><button type="button" data-f="smaller" aria-label="Smaller">−</button>
-          <span data-f="zoom" class="lab-label">100%</span><button type="button" data-f="larger" aria-label="Larger">+</button></span>` : ""}`;
+        </div></details>` : ""}`;
       for (const element of bar.querySelectorAll<HTMLInputElement>("[data-f]")) this.#fields[element.dataset.f!] = element;
       const f = this.#fields;
       f.open?.addEventListener("click", () => f.file!.click());
@@ -268,12 +330,19 @@ export function sheet({ clock, sound, midi }: Pick<Deps, "clock" | "sound" | "mi
         f.file!.value = "";
       });
       if (controls) {
+        // Open on wide screens; folded on phones, where it would push the score off the screen.
+        (f.more as unknown as HTMLDetailsElement).open = !globalThis.matchMedia?.("(max-width: 520px)").matches;
         f.play!.addEventListener("click", () => (this.playing ? this.stop() : void this.play()));
         const restart = () => { if (this.playing) { this.stop(); void this.play(); } };
         for (const key of ["from", "to", "loop", "ramp", "count", "click", "speed", "wait"]) f[key]?.addEventListener("change", restart);
         f.speed!.addEventListener("input", () => { f.speedLabel!.textContent = `${f.speed!.value}%`; });
         f.smaller!.addEventListener("click", () => { this.zoom = this.zoom - 0.1; });
         f.larger!.addEventListener("click", () => { this.zoom = this.zoom + 0.1; });
+        f.pages!.addEventListener("click", () => {
+          this.layout = this.layout === "pages" ? "scroll" : "pages";
+          this.dispatchEvent(new CustomEvent("layout", { detail: { layout: this.layout } }));
+        });
+        f.full!.addEventListener("click", () => void this.setFullPage(!this.fullPage));
       }
       this.append(bar);
       return bar;

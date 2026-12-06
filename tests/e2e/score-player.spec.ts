@@ -84,3 +84,32 @@ test("wait mode holds the cursor until each note is played on a MIDI keyboard", 
   await expect(sheet).not.toHaveAttribute("waiting", "");
   await expect(sheet).not.toHaveAttribute("playing", "");
 });
+
+test("on a phone the score fits the width, shows as pages, and goes full page with the app's Exit bar", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/templates/score-player/edit");
+  await expect(status(page)).toHaveText("running");
+  const frame = toolFrame(page);
+  const sheet = frame.locator("lab-sheet");
+  await frame.locator('lab-sheet input[type="file"]').setInputFiles(fixture("trio.musicxml"));
+  await expect(sheet.locator("svg").first()).toBeVisible({ timeout: 20_000 });
+
+  // Nothing wider than the screen, and the practice options folded so the score keeps the room.
+  expect(await frame.locator("html").evaluate((html) => html.scrollWidth <= innerWidth)).toBe(true);
+  await expect(sheet.locator(".lab-sheet-more")).not.toHaveAttribute("open", "");
+
+  await sheet.getByRole("button", { name: "Pages" }).click();
+  await expect(sheet).toHaveAttribute("layout", "pages");
+  await expect(sheet.getByRole("button", { name: "Pages" })).toHaveAttribute("aria-pressed", "true");
+
+  await sheet.getByRole("button", { name: "Full page" }).click();
+  await expect(page.getByTestId("full-page-bar")).toBeVisible();
+  await expect(sheet).toHaveAttribute("full-page", "");
+  const box = await page.getByTestId("tool-frame").boundingBox();
+  expect(box && Math.round(box.width)).toBe(390);
+  expect(box && Math.round(box.y)).toBe(0);
+
+  await page.getByTestId("full-page-exit").click();
+  await expect(page.getByTestId("full-page-bar")).toHaveCount(0);
+  await expect(sheet).not.toHaveAttribute("full-page", "");
+});

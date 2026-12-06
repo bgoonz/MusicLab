@@ -164,15 +164,40 @@ lab-fretboard .lab-inlays { display: grid; min-width: var(--neck-width, 560px); 
 lab-fretboard .lab-inlays i { display: grid; place-items: center; font-style: normal; font-size: 0.65rem; color: var(--lab-muted); }
 
 /* lab-sheet */
-lab-sheet { display: block; width: 100%; }
-lab-sheet .lab-sheet-bar { position: sticky; top: 0; z-index: 2; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding: 6px 0; background: var(--lab-bg, inherit); border-bottom: 1px solid var(--lab-line); }
-lab-sheet .lab-sheet-group { display: inline-flex; gap: 6px; align-items: center; }
+lab-sheet { display: block; width: 100%; min-width: 0; }
+lab-sheet .lab-sheet-bar { position: sticky; top: 0; z-index: 2; display: grid; gap: 6px; padding: 6px 0; background: var(--lab-bg, inherit); border-bottom: 1px solid var(--lab-line); }
+lab-sheet .lab-sheet-main { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; min-width: 0; }
+lab-sheet .lab-sheet-where { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+lab-sheet .lab-sheet-group { display: inline-flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; min-width: 0; }
 lab-sheet .lab-sheet-group label { display: inline-flex; gap: 4px; align-items: center; white-space: nowrap; }
-lab-sheet .lab-sheet-zoom { margin-left: auto; }
+lab-sheet .lab-sheet-zoom { flex-wrap: nowrap; }
+@media (max-width: 520px) { lab-sheet .lab-sheet-zoom [data-f="zoom"] { display: none; } }
+lab-sheet [aria-pressed="true"] { background: var(--lab-surface-2); border-color: var(--lab-accent); }
+lab-sheet .lab-sheet-more > summary { cursor: pointer; width: fit-content; padding: 4px 0; color: var(--lab-muted, inherit); }
+lab-sheet .lab-sheet-options { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding-top: 4px; }
 lab-sheet input[type="number"] { width: 4em; }
-lab-sheet input[type="range"] { width: 110px; }
+lab-sheet input[type="range"] { width: 110px; max-width: 40vw; }
 lab-sheet .lab-sheet-status:empty { display: none; }
-lab-sheet .lab-sheet-view { overflow-x: auto; }
+lab-sheet .lab-sheet-view { overflow-x: auto; overflow-y: hidden; }
+lab-sheet[layout="pages"] .lab-sheet-view { display: grid; gap: 16px; padding: 12px 0; }
+lab-sheet[layout="pages"] .lab-sheet-view svg { box-shadow: 0 1px 3px rgb(0 0 0 / 0.18), 0 6px 18px rgb(0 0 0 / 0.08); }
+/* Phones and tablets: fingers, not a mouse. 16px inputs stop iPhone Safari zooming in on focus. */
+@media (pointer: coarse) {
+  lab-sheet button, lab-sheet .lab-sheet-more > summary { min-height: 44px; }
+  lab-sheet .lab-sheet-zoom button { min-width: 44px; }
+  lab-sheet .lab-sheet-group label { min-height: 44px; }
+  lab-sheet input[type="number"] { font-size: 16px; min-height: 40px; }
+  lab-sheet input[type="checkbox"] { width: 22px; height: 22px; }
+}
+/* Full page: the app has covered its window with this tool; the score fills it and scrolls itself. */
+lab-sheet[full-page] {
+  position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column;
+  background: var(--lab-bg); padding: 0 max(8px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(8px, env(safe-area-inset-left));
+}
+lab-sheet[full-page] .lab-sheet-bar { position: static; flex: none; }
+/* The app's own Exit bar sits above; one Exit button is enough. */
+lab-sheet[full-page] [data-f="full"] { display: none; }
+lab-sheet[full-page] .lab-sheet-view { flex: 1 1 auto; min-height: 0; overflow: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 
 /* lab-score */
 lab-score { display: block; width: 100%; position: relative; }

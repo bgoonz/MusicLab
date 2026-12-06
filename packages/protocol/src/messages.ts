@@ -29,8 +29,15 @@ export type StorageMethod = (typeof STORAGE_METHODS)[number];
  * saving a file the musician confirms in the app's own dialog ("file.export", see export.ts), and
  * recording and replaying takes in the app ("takes", see takes.ts), and the app's looper ("looper", see looper.ts).
  */
-export const REQUEST_METHODS = [...STORAGE_METHODS, "input.start", "input.stop", "latency.calibrate", "youtube.player", "audio.player", "audio.control", "video.player", "video.control", "media.player", "media.control", "media.transcribe", "file.export", "takes", "looper"] as const;
+export const REQUEST_METHODS = [...STORAGE_METHODS, "input.start", "input.stop", "latency.calibrate", "youtube.player", "audio.player", "audio.control", "video.player", "video.control", "media.player", "media.control", "media.transcribe", "file.export", "takes", "looper", "view"] as const;
 export type RequestMethod = (typeof REQUEST_METHODS)[number];
+
+/**
+ * lab.view: the tool asks the app to show it full page (the tool's frame covers the window, with the
+ * app's own Exit button always on top) or to go back. Entering needs a press in the tool.
+ */
+export const ViewRequestSchema = z.object({ fullPage: z.boolean() });
+export type ViewRequest = z.infer<typeof ViewRequestSchema>;
 
 export const INPUT_SOURCES = ["microphone", "midi"] as const;
 export type InputSource = (typeof INPUT_SOURCES)[number];
@@ -69,6 +76,8 @@ export const InputEventSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("takes"), state: TakesStateSchema }),
   /** The app's looper changed (lab.looper, tools with "record" permission only). */
   z.object({ kind: z.literal("looper"), state: LooperStateSchema }),
+  /** The app showed the tool full page or put it back (its Exit button, Escape, or the tool's own request). */
+  z.object({ kind: z.literal("view"), fullPage: z.boolean() }),
 ]);
 export type InputEvent = z.infer<typeof InputEventSchema>;
 

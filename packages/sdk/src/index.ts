@@ -46,6 +46,7 @@ import { createVideo } from "./video";
 import { createMedia } from "./media";
 import { createTakes } from "./takes";
 import { createLooper } from "./looper";
+import { createView } from "./view";
 import { audioTimeToWallClock, wallClockToAudioTime } from "./input/time";
 import { announce } from "./ui/announce";
 import { defineComponents } from "./ui/components";
@@ -257,6 +258,11 @@ function createLab(host: LabHost) {
       nextDownbeat: () => clock.nextDownbeat(),
       click: (time, accent) => sound.click(time, { accent }),
     }),
+    /**
+     * Full page: lab.view.setFullPage(true) after a press asks the app to show the tool over the whole
+     * window (the app keeps an Exit button on top); lab.view.onChange(fn) hears when it ends.
+     */
+    view: createView(host.request, host.onInput),
     /**
      * Chord charts as musicians write them: lab.charts.parse("| Dm7 | G7 | C / / A7 |") with %, /,
      * N.C., [A] sections (with a style: [B: bossa]), |: :| repeats, 1./2. endings and time signatures

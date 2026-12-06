@@ -20,6 +20,7 @@ import type { LooperHost } from "./looper";
 import { loadLatency } from "../services/latency";
 import { offersTuner } from "./tuner-offer";
 import { TunerDialog } from "./TunerDialog";
+import { useFullPage } from "./full-page";
 
 // Loaded only for tools with the "record" permission, as the frame starts. The media and video panels
 // stay in this chunk: mounting them late let a tool drive its player before the panel was there.
@@ -85,6 +86,8 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
   const defaultsKey = JSON.stringify(settingDefaultsFromPreferences(preferences));
   const container = useRef<HTMLDivElement>(null);
   const controller = useRef<SandboxController | null>(null);
+  // lab.view: the tool shown over the whole window, with the app's Exit bar.
+  const fullPage = useFullPage(tool.manifest.title, (on) => controller.current?.sendView(on));
   const getController = useCallback(() => controller.current, []);
   const latest = useRef({ theme, onEvent, onActivity, onSnapshot });
   latest.current = { theme, onEvent, onActivity, onSnapshot };
@@ -265,6 +268,7 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
           looper: { handle: (request, activated) => recorders.then(({ loop }) => loop.handle(request, activated)) },
         }
         : {}),
+      fullPage: fullPage.request,
       onEvent: (event) => {
         if (helpId.current && (event.kind === "error" || (event.kind === "console" && event.level === "error"))) noteToolError(helpId.current, event.message);
         if (event.kind === "status" && FAILURE_TITLES[event.status]) setFailure({ status: event.status, reason: event.reason });
@@ -331,10 +335,12 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
 
   return (
     <div
-      className={c(`tool-frame ${className ?? ""}`)}
+      ref={fullPage.root}
+      className={c(`tool-frame ${className ?? ""} ${fullPage.className}`)}
       data-testid="tool-frame"
       style={contentHeight ? ({ "--content-height": `${contentHeight}px` } as CSSProperties) : undefined}
     >
+      {fullPage.bar}
       {mediaOffer && !failure && (
         <MediaPanel offer={mediaOffer.offer} mode={mediaOffer.mode} commands={mediaCommands}
           onFile={(file) => { mediaFile.current = file; }}
