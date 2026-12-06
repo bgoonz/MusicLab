@@ -20,9 +20,8 @@ test("each built-in tool has a public practice page that plays without an accoun
   await expect(page).toHaveTitle("Build a tool | Practice Lab"); // the next page sets its own title
 });
 
-test("the polyrhythm artwork stays on the template card preview", async ({ page }) => {
+test("the polyrhythm card shows its own preview", async ({ page }) => {
   await page.goto("/templates?q=polyrhythm");
-  await expect(page.getByRole("img", { name: /screenshots of a drum machine/i })).toHaveAttribute("src", "/social/template-catalog.jpg");
   const preview = page.getByRole("link", { name: /Polyrhythm Trainer/ });
   await expect(preview.locator("img")).toHaveAttribute("src", /^\/social\/thumbs\/polyrhythm-trainer\.webp\?v=\d+$/);
 

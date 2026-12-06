@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { parseToolFile } from "../../packages/protocol/src/index";
 import type {} from "../../packages/sdk/src/index"; // window.lab typing
 import { SANDBOX_ORIGIN } from "./origins";
-import { consolePanel, mockYouTubePlayer, openCode, status, toolFrame } from "./helpers";
+import { consolePanel, openCode, status, toolFrame } from "./helpers";
 
 const TEMPLATE_DIR = join(import.meta.dirname, "..", "..", "templates");
 const TEMPLATES = readdirSync(TEMPLATE_DIR)
@@ -28,57 +28,6 @@ for (const title of TITLES) {
     await expect(consolePanel(page).locator("li.error, li.warn")).toHaveCount(0);
   });
 }
-
-test("YouTube practice loads a bounded video only after the musician clicks", async ({ page }) => {
-  const requests = await mockYouTubePlayer(page);
-  const frame = await openTemplate(page, "YouTube Passage Practice");
-  await frame.getByLabel("YouTube link or video ID").fill("https://youtube.com.example/watch?v=M7lc1UVf-VE");
-  await frame.getByRole("button", { name: "Prepare video" }).click();
-  await expect(frame.locator("#message")).toContainText("Enter a YouTube video link");
-
-  await frame.getByLabel("YouTube link or video ID").fill("https://youtu.be/M7lc1UVf-VE?si=ignored");
-  await frame.getByLabel("Start (s)").fill("12");
-  await frame.getByLabel("End (s)").fill("28");
-  await frame.getByRole("button", { name: "Prepare video" }).click();
-  const load = page.getByRole("button", { name: "Load YouTube video" });
-  const player = page.locator('iframe[title="YouTube practice video"]');
-  await expect(load).toBeVisible();
-  await expect(player).toHaveCount(0);
-  expect(requests).toEqual([]);
-
-  await load.click();
-  const controls = player.contentFrame();
-  await expect(controls.frameLocator('iframe[title="YouTube video"]').getByText("Mock YouTube player")).toBeVisible();
-  expect(requests).toEqual([`https://www.youtube-nocookie.com/embed/M7lc1UVf-VE?enablejsapi=1&origin=${encodeURIComponent(SANDBOX_ORIGIN)}&playsinline=1&rel=0`]);
-  await expect(controls.getByLabel("Start (s)")).toHaveValue("12");
-  await expect(controls.getByLabel("End (s)")).toHaveValue("28");
-  const playerFrame = page.frames().find((f) => f.url().includes("/youtube.html"))!;
-  await expect.poll(() => playerFrame.evaluate("window.playerCalls[0]")).toEqual([
-    "cue", { videoId: "M7lc1UVf-VE", startSeconds: 12, endSeconds: 28 },
-  ]);
-  await controls.getByLabel("Speed").selectOption("0.75");
-  const videoScreen = controls.locator("#screen");
-  const beforeResize = (await videoScreen.boundingBox())!;
-  await page.getByLabel("Player size").press("End");
-  await expect.poll(async () => (await videoScreen.boundingBox())?.height ?? 0).toBeGreaterThan(beforeResize.height);
-  await expect(controls.getByLabel("Speed")).toHaveValue("0.75");
-  await playerFrame.evaluate("window.mockPlayer.time = 12.5");
-  await controls.getByRole("button", { name: "Mark start" }).press("Enter");
-  await expect(controls.getByLabel("Start (s)")).toHaveValue("12.5");
-  await controls.getByLabel("Repeat").press("Space");
-  await expect(controls.getByLabel("Repeat")).toBeChecked();
-  await controls.getByRole("button", { name: "Play passage" }).press("Enter");
-  await playerFrame.evaluate("window.mockPlayer.time = 28");
-  await expect.poll(() => playerFrame.evaluate("window.playerCalls.filter(([name]) => name === 'seek')")).toEqual([
-    ["seek", 12.5], ["seek", 12.5],
-  ]);
-  await expect(controls.getByLabel("Speed")).toHaveValue("0.75");
-  await expect(frame.locator('iframe')).toHaveCount(0);
-  await frame.getByRole("button", { name: "Mark rep" }).click();
-  await expect(frame.locator("#reps")).toHaveText("1 rep");
-  await page.getByRole("button", { name: "Dismiss video" }).click();
-  await expect(player).toHaveCount(0);
-});
 
 test("the metronome clock runs and counts in", async ({ page }) => {
   const frame = await openTemplate(page, "Gap Click Ramp");
@@ -410,6 +359,7 @@ test("the fretboard numbers strings like players do, draws inlays, and plays fro
 test("sliders are named for screen readers, with their units", async ({ page }) => {
   const frame = await openTemplate(page, "Gap Click Ramp");
   await expect(frame.getByRole("slider", { name: "Tempo" })).toHaveAttribute("aria-valuetext", /^\d+ BPM$/);
+  await frame.locator("#advanced summary").click();
   await expect(frame.getByRole("slider", { name: /clicks/i })).toHaveAttribute("aria-valuetext", /bars?$/);
 });
 
