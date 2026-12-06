@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
 {
   "id": "pop-schema-ear",
-  "version": 1,
+  "version": 2,
   "sdkVersion": "0",
   "title": "Pop Progression Ear Trainer",
   "description": "A band loops four chords in a random key. Name the pop schema: doo-wop, singer/songwriter or hopscotch. All three use the same four chords, so you have to hear the order.",
@@ -106,10 +106,12 @@
   }
 
   function drawBars(bar = -1) {
-    $("bars").replaceChildren(...current.numerals.map((numeral, i) => {
+    // Four bars from the start, so the buttons below don't move when the first loop plays.
+    $("bars").replaceChildren(...[0, 1, 2, 3].map((i) => {
+      const numeral = current?.numerals[i];
       const cell = document.createElement("div");
       cell.className = "bar" + (i === bar ? " now" : "");
-      cell.innerHTML = answered ? `<strong>${pretty(numeral)}</strong><span>${pretty(current.chords[i])}</span>` : `<strong>?</strong><span>Bar ${i + 1}</span>`;
+      cell.innerHTML = current && answered ? `<strong>${pretty(numeral)}</strong><span>${pretty(current.chords[i])}</span>` : `<strong>?</strong><span>Bar ${i + 1}</span>`;
       return cell;
     }));
   }
@@ -219,6 +221,7 @@
     if (!lab.settings.preset) for (const key of CONTROLS) if (saved?.[key]) $(key).value = saved[key];
     render();
   });
+  drawBars();
   buildChoices();
   render();
 </script>
