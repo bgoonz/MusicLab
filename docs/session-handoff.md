@@ -28,6 +28,7 @@ Keep it short: replace stale lines instead of adding to them, and trim log entri
 
 ## Current state
 
+- **Site banners (app `a8be41b`, live 6 December 19:03 UTC):** both banners use `app/SiteBanner.tsx` (icon, text clamped to one line, two on phones, More only when it overflows, an action button, a close ×). They start from the copy the browser saw last (`practice-lab:banner:*`), ignore Firestore's cache-only "missing" answer and read errors, and `prerender-snapshots.ts` leaves `[data-site-banner]` out of the HTML, so a reload no longer flashes them away. That release also carried what was on `main`: `7e5241c`, `572c927`, `7850e8c` and the back arrow `85fbfed`. The promotion is still off: `announcements/promotion` doesn't exist until an admin presses Show banner.
 - **Community hero** (`7850e8c`, committed on `main`, **not deployed**: the owner decided it ships with the SDK wave 1 release from current `main`): the painted instruments are replaced by a two-colour print of six hands playing (`public/social/community.jpg`, also the page's share image), and it runs the full width of the Community page between the heading and the lede. Checked in the dev server at 1440px and on a phone. Roll back with app `6f327cf` like the back arrow.
 - **Back arrow** (`85fbfed`, committed on `main`, not deployed or pushed: **the owner decided it ships with the SDK wave 1 release**, which deploys from current `main`; that session's rollback row covers it, and the back-arrow row in rollback.md names `6f327cf` as the app to roll back to): `app/PageBack.tsx` puts a round ← at the top-left of every page, across from Share and ?, after an in-app navigation (`location.key !== "default"`); it calls `navigate(-1)`. It's positioned against `.app-main`; the friction-fixes session's uncommitted `.page-area` wrapper in `App.tsx` also works with it (checked in the dev server).
 - **Feedback rewards (live 6 December ~18:55 UTC: app `6f327cf`, Worker `afcf5f0b-4423-4118-b439-2725a3b0b78c`, D1 `0013` applied, Firestore rules released):** promotion banner (Firestore `announcements/promotion`) linking to `/feedback?reward`; signed-in feedback kept in D1 `reward_feedback` (migration `0013`); Admin → Feedback rewards lists it, opens each message, and awards credits (a ledger `grant`, ref `feedback:<id>`, once per message) spent on paid AI (`OPENROUTER_PAID_KEY`). The paid-limit report now uses the same form. See [credits.md](features/credits.md#feedback-rewards-6-december-2026).
@@ -317,6 +318,10 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 - Payments, refunds and purchases on the live site happen only when the person clearly says so.
 
 ## Log
+
+### 6 December 2026 · Bryan / Mac, desktop app (Claude) (banners stay put)
+
+- Bryan saw the banner flash and vanish on reload. Causes: the announcement was baked into the pre-rendered HTML and `createRoot` threw it away, and Firestore's first cache-only snapshot said "missing". Fixed in `d20f00d` (SiteBanner, cached copy, snapshot strip) on top of the friction session's `7e5241c`; e2e `feedback.spec.ts` "promotion banner stays up". Deployed app `a8be41b` from a clean worktree of `main` (rollback row added). Checked live: no banner in pre-rendered HTML; the announcement stays from 0 ms to 6 s after a reload. Not checked live: the promotion (off), and pressing Show banner as an admin.
 
 ### 6 December 2026 · Bryan / Mac, desktop app (Claude) (friction fixes)
 
