@@ -154,7 +154,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
-- Bryan / Mac, desktop app (Claude, Capacitor app): branch `capacitor-app` in a worktree. `apps/web/src/platform.ts` (new), native build target in `scripts/build-prod.mjs`, native route/AI exclusions in `app/App.tsx` and `app/settings.tsx`, `siteUrl()` in `live/LiveRoomPage.tsx` and `practice/SharePanel.tsx`, `apps/mobile/` (new), `package-lock.json`. No deploy.
+- Bryan / Mac, desktop app (Claude, Capacitor app): branch `capacitor-app` in a worktree, not merged to main yet. Everything app-only sits behind `IS_NATIVE` (`apps/web/src/platform.ts`) or in `apps/web/src/native/` and `apps/mobile/`; the website build has none of it. Shared files it touches: `app/App.tsx`, `app/settings.tsx`, `app/SettingsPage*`, `app/PageBack.tsx`, `app/Sidebar.module.css`, `global.css`, `main.tsx`, `vite.config.ts`, `prerender.ts`, the Library/Templates/Your tools/Community pages, `package-lock.json`. No deploy.
 
 ## Open tasks
 
@@ -202,13 +202,15 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
     (PageSpeed's shared API quota was used up). The popup-blocked message uses plain words
     (`app/sign-in-error.ts`). The homepage font and deferred Firestore follow-up (`a38dfcc`) shipped in `a2f6250`.
     Local follow-up `516e431` is deployed in `ea98730`. Cold homepage JS was 321.3 KiB Brotli locally, including idle downloads (21.3 KiB over the 300 KiB budget; Firestore is still 142.5 KiB). Recheck live PageSpeed, hosted transfer size, real-device audio, live sign-in and first-practice attribution. A real-phone Share sheet was not checked.
-13. **Mobile apps (planned, nothing built):** the build plan is [capacitor-app.md](plans/capacitor-app.md)
+13. **Mobile apps (in progress on branch `capacitor-app`):** plan [capacitor-app.md](plans/capacitor-app.md)
     (bundled Capacitor 9; no AI in the app; Library, Community, Templates, the rest behind Beta features).
-    Accounts: **individual** (Bryan, 6 December). Bryan opens the Apple and Google accounts, recruits 12+
-    Android testers for Play's 14-day test, installs Xcode 27 and Android Studio, and takes the plan's other
-    [decisions](plans/capacitor-app.md#decisions-for-bryan). Then the
-    plan's [spike](plans/capacitor-app.md#the-spike-what-to-prove-first) on a real iPhone and Android phone,
-    before any app code.
+    Accounts: **individual** (Bryan, 6 December). Built so far: the native web build, `apps/mobile` with
+    generated iOS and Android projects, a bottom tab bar, safe areas, splash and icon, Android back button,
+    iOS swipe-back, links out in an in-app browser. Runs in the iPhone 18 Pro simulator and the Android 37
+    emulator (Xcode 27.2 and Android Studio 2026.2 installed on Bryan's Mac). Next: the app origins in
+    `deploy.json` `appOrigins` and the Worker's `APP_ORIGINS` (needs Bryan's OK: sandbox and Worker deploys),
+    native sign-in, then the plan's [spike](plans/capacitor-app.md#the-spike-what-to-prove-first) on real
+    phones. Bryan opens the Apple and Google developer accounts and recruits 12+ Android testers.
 14. **GitHub feedback:** [issue #15](https://github.com/bgoonz/MusicLab/issues/15) and the playlist follow-up are
     in the live release `b0f26df` and on `main`. Issue #12 (the $5 pack charging $5.33) is the tax-inclusive price
     already live since `f82dc53`; the GitHub issue is still open.
@@ -333,6 +335,13 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
   `docs/plans/rollback.md` row first, as always.
 
 ## Log
+
+### 6 December 2026 · Bryan / Mac, desktop app (Claude) (Capacitor app, branch `capacitor-app`)
+- The iOS and Android apps build and run in the simulator and emulator. Commits on `capacitor-app`: native-only
+  wording and home title (`c3328b6`), generated native projects (`7704868`), app feel: tab bar, safe areas,
+  splash, icon, back button and gestures, links out in a browser sheet (`5399de1`), then `main` merged in
+  (`58a9fda`). Website unchanged: unit tests, typecheck and the library/community/settings e2e pass; the
+  website bundle has no Capacitor code (`leaveOutOfWebsite` in `vite.config.ts`). Not pushed, not deployed.
 
 ### 6 December 2026 · Bryan / Mac, desktop app (Claude) (template merges)
 
