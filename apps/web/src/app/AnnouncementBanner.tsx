@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { afterStartup } from "../services/after-startup";
 import { announcementLive, type Announcement } from "../services/announcement";
 import { useServices } from "./services";
+import { BannerText } from "./BannerText";
 
 const DISMISSED = "practice-lab:announcement-dismissed";
 
@@ -33,7 +34,7 @@ export function AnnouncementBanner() {
   if (dismissed === id) return null;
   return (
     <div className={`announcement ${announcement.tone}`} role={announcement.tone === "warning" ? "alert" : "status"} data-testid="announcement">
-      <span>{announcement.text}</span>
+      <BannerText text={announcement.text} whole={announcement.tone === "warning"} />
       <button
         type="button"
         className="link"

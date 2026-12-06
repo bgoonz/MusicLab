@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router";
 import { afterStartup } from "../services/after-startup";
 import { PROMOTION_LINK, promotionLive, type Promotion } from "../services/announcement";
 import { useServices } from "./services";
+import { BannerText } from "./BannerText";
 
 const DISMISSED = "practice-lab:promotion-dismissed";
 
@@ -38,7 +39,7 @@ export function PromotionBanner() {
   if (dismissed === id) return null;
   return (
     <div className="announcement promotion" role="status" data-testid="promotion">
-      <span>{promotion.text}</span>
+      <BannerText text={promotion.text} />
       <Link to={PROMOTION_LINK} state={{ from: location.pathname }} className="promotion-link" data-testid="promotion-link">{promotion.linkText || "Give feedback"}</Link>
       <button
         type="button"

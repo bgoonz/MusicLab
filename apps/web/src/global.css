@@ -225,6 +225,12 @@ a.button.disabled { opacity: 0.5; pointer-events: none; }
 .announcement.warning { background: color-mix(in srgb, #d9a400 18%, var(--surface)); }
 .announcement.promotion { background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
 .announcement .promotion-link { font-weight: 600; }
+/* One line until More: the banner shouldn't push the page down or compete with it. */
+.announcement { flex-wrap: nowrap; }
+.announcement-text { min-width: 0; }
+.announcement-text.clamped { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.announcement:has(.announcement-text:not(.clamped)) { flex-wrap: wrap; }
+.announcement > :not(.announcement-text) { flex: none; }
 
 /* Page tips (app/PageTip.tsx) and the "How it fits together" page (app/StartPage.tsx). */
 /* The page tip: a "?" in the page's top-right corner, outside the layout, that opens a card below it. */
