@@ -931,18 +931,35 @@ the start of the passage. Ties are already joined; notes that start together are
 | `title`, `part`, `clef` | e.g. `"Minuet, bars 1–8"`, `"Violin"`, `"treble"` / `"bass"` / `"alto"` / `"tenor"` / `"percussion"` |
 | `meter`, `key`, `tempo` | At the start: `{ beats: 3, unit: 4 }`, `"G"` / `"Em"` / `null`, quarter-note BPM or `null` |
 | `measures` | `[{ number, start, length, meter, key }]`: `number` as printed ("12"); a pickup is shorter than its meter |
-| `notes` | `[{ start, length, measure, pitches }]`: `measure` indexes `measures`; `pitches` are MIDI numbers |
+| `notes` | `[{ start, length, measure, pitches, frets?, fingers? }]`: `measure` indexes `measures`; `pitches` are MIDI numbers, lowest first. `frets` (only when the file has tab data) has one entry per pitch, in the same order: `{ string, fret, bend?, hammer?, pull?, slide? }` or `null`. `fingers` (only when fingering is marked): one number or `null` per pitch (see below) |
 | `tempoMarks` | Tempo changes inside the passage: `[{ start, bpm }]` |
 | `bars`, `length` | Number of measures; total length in quarters |
 | `toAbc({ rhythmOnly, from, to, clef })` | ABC for `<lab-score abc>` or `lab.notation.render`: one ABC note per excerpt note, so `<lab-score>` note indexes match `notes` indexes. `rhythmOnly` puts every note on one line |
 | `expected({ start, bpm, from, to, pass })` | Expected notes for `lab.score.match` (`id` = index in `notes`, `bar` = measure index, `pitch` = top note) |
 | `tempoMap()` | The marked tempos, and any time-signature changes, for `lab.clock.setTempoMap(...)` |
+| `hasTab`, `tuning`, `capo` | `true` when the file says which string and fret to play. `tuning`: open strings as MIDI numbers, lowest first (string 1, the highest, is last); `capo`: its fret. Both left out when the file doesn't say |
+| `toTab({ from, to })` | The passage as `<lab-tab>` text with the file's strings, frets and techniques: `{ notes, tuning, capo, indexes }` (`tuning` as `<lab-tab tuning>` takes it; `indexes[i]` is excerpt note `i`'s index in `<lab-tab>`'s `.notes`, which counts rests). `null` when there's no tab data |
+
+**Tab data** comes from MusicXML `<technical>` marks (tab staves exported from Guitar Pro,
+MuseScore, Sibelius and others): strings are numbered as players number them (1 is the highest),
+`fret` counts from the capo, `bend` is in semitones (2 is a whole step), and `hammer`, `pull` and `slide` are on the note the
+move starts from: it goes to the next note on that string. **Fingering** (`<fingering>`, any
+instrument) is the number as printed: 1–5 from the thumb on a keyboard, 1–4 from the index finger
+on fretted strings (0 an open string). Passages saved before these fields, and scores without
+them, have no `frets`, `fingers`, `tuning` or `capo`: check `lab.excerpt.hasTab` and `note.fingers?.[i]`.
 
 ```js
 if (lab.excerpt) {
   lab.clock.setMeter(lab.excerpt.meter.beats, lab.excerpt.meter.unit);
   if (lab.excerpt.tempo) lab.clock.bpm = lab.excerpt.tempo;
   score.setAttribute("abc", lab.excerpt.toAbc());
+  const tab = lab.excerpt.toTab(); // null without tab data
+  if (tab) {
+    const el = document.querySelector("lab-tab");
+    el.setAttribute("tuning", tab.tuning);
+    el.setAttribute("capo", String(tab.capo));
+    el.show(tab.notes);
+  }
 }
 lab.clock.onBeat(({ time, bar, beat, bpm }) => {
   if (lab.excerpt && bar === 0 && beat === 0) expected = lab.excerpt.expected({ start: time, bpm });

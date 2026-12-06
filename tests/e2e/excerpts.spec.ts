@@ -52,6 +52,22 @@ test("import a MusicXML passage and sight-read it in one take in Rhythm Reading"
   await expect(toolFrame(page).locator("#excerpt-name")).toHaveText(/Little Tune/, { timeout: 10_000 });
 });
 
+test("a score's own strings, frets and techniques reach the Tab Riff Trainer", async ({ page }) => {
+  await page.goto("/templates/tab-riff-trainer");
+  await importPassage(page, "tab.musicxml", "1", "2");
+  const frame = toolFrame(page);
+  await expect(frame.locator("#riff")).toHaveValue("score", { timeout: 10_000 });
+  await expect(frame.locator("#riff option:checked")).toHaveText(/^From your score: Tab Lick/);
+  // The file's frets, not ones the tool chose: the chord's open low E, the slide on string 2.
+  await expect(frame.locator("lab-tab .lab-tab-note text")).toHaveText(["2", "4", "2", "3", "2", "2", "0", "2", "3"]);
+  await expect(frame.locator("lab-tab .lab-tab-hammer")).toHaveCount(1);
+  await expect(frame.locator("lab-tab .lab-tab-pull")).toHaveCount(1);
+  await expect(frame.locator("lab-tab .lab-tab-bend text")).toHaveText("full");
+  await expect(frame.locator("lab-tab .lab-tab-slide")).toHaveCount(1);
+  await inTool(page, "[lab.excerpt.hasTab, lab.excerpt.notes[0].fingers[0], lab.excerpt.tuning.length]").toEqual([true, 1, 6]);
+  await expect(frame.getByRole("button", { name: "Start" })).toBeEnabled();
+});
+
 test("choose a part from a multi-part score, read .mxl, change bars, and delete", async ({ page }) => {
   await page.goto("/templates/rhythm-reading");
   await page.getByTestId("excerpt-file").setInputFiles(fixture("trio.musicxml"));

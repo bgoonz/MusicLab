@@ -1,6 +1,7 @@
 import type { Excerpt } from "@practice-lab/protocol";
 import { describe, expect, it } from "vitest";
-import { createExcerpt, excerptExpected, excerptTempoMap, excerptToAbc, keyFifths } from "./excerpt";
+import { createExcerpt, excerptExpected, excerptTempoMap, excerptToAbc, excerptToTab, keyFifths } from "./excerpt";
+import { parseTab } from "./ui/tab-model";
 
 const excerpt: Excerpt = {
   title: "Test", part: "Flute", clef: "treble", tempo: 96,
@@ -58,5 +59,34 @@ describe("lab.excerpt", () => {
   it("is null without an excerpt, and describes one with it", () => {
     expect(createExcerpt(null)).toBeNull();
     expect(createExcerpt(excerpt)).toMatchObject({ bars: 2, length: 7, meter: { beats: 4, unit: 4 }, key: "G", title: "Test" });
+  });
+
+  it("gives the file's strings and frets as <lab-tab> text, with techniques, rests and bar lines", () => {
+    const lick: Excerpt = {
+      ...excerpt,
+      tuning: [38, 45, 50, 55, 59, 64], // drop D
+      capo: 2,
+      notes: [
+        { start: 0, length: 1, measure: 0, pitches: [59], frets: [{ string: 3, fret: 2, hammer: true }] },
+        { start: 1, length: 1, measure: 0, pitches: [61], frets: [{ string: 3, fret: 4, pull: true }] },
+        { start: 2, length: 1, measure: 0, pitches: [64], frets: [{ string: 2, fret: 3, bend: 1 }] },
+        { start: 4, length: 2, measure: 1, pitches: [40, 66], frets: [{ string: 6, fret: 0 }, null] },
+        { start: 6, length: 0.5, measure: 1, pitches: [68], frets: [{ string: 1, fret: 2, bend: 2, slide: true }] },
+      ],
+    };
+    const tab = excerptToTab(lick)!;
+    expect(tab).toEqual({
+      notes: "2@3h 4@3p 3@2b1 z | 0@6+F#4:2 2@1bs:1/2 z:1/2",
+      tuning: "D2 A2 D3 G3 B3 E4",
+      capo: 2,
+      indexes: [0, 1, 2, 4, 5],
+    });
+    expect(excerptToTab(lick, { from: 1 })!.notes).toBe("0@6+F#4:2 2@1bs:1/2 z:1/2");
+    // <lab-tab> reads it back, techniques and all.
+    const tokens = parseTab(tab.notes, { tuning: tab.tuning, capo: tab.capo });
+    expect(tokens.filter((t) => t.kind !== "bar")).toHaveLength(7);
+    expect(createExcerpt(lick)).toMatchObject({ hasTab: true, tuning: [38, 45, 50, 55, 59, 64], capo: 2 });
+    expect(createExcerpt(excerpt)).toMatchObject({ hasTab: false });
+    expect(createExcerpt(excerpt)!.toTab()).toBeNull();
   });
 });

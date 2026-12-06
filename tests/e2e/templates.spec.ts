@@ -1181,6 +1181,8 @@ test("the key signature writer checks the signature written, names the key writt
 test("the tab riff trainer drops each riff note onto its fret and lights the tab as it loops", async ({ page }) => {
   const frame = await openTemplate(page, "Tab Riff Trainer");
   const sandbox = page.frames().find((f) => f.url().startsWith(SANDBOX_ORIGIN))!;
+  // It takes a score passage, so the passage picker appears above it; wait for it so clicks land.
+  await expect(page.getByTestId("excerpt-picker")).toBeVisible();
   // The pentatonic box: sixteen notes of tab on six strings.
   await expect(frame.locator("lab-tab .lab-tab-note text")).toHaveCount(16);
   await expect(frame.locator("lab-fretboard .lab-fret[data-string='5']")).toHaveCount(13);
