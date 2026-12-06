@@ -142,6 +142,8 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- Bryan / Mac, desktop app (Claude, announcement link): optional button link on the site announcement: `services/announcement.ts`, `services/moderation.ts`, `app/AnnouncementBanner.tsx`, Announcement section in `admin/AdminPage.tsx`, `firestore.rules` (announcements/current); deploying rules and app.
+
 
 
 
