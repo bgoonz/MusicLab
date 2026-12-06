@@ -28,7 +28,7 @@ Keep it short: replace stale lines instead of adding to them, and trim log entri
 
 ## Current state
 
-- **Feedback rewards (on `main`, not deployed):** promotion banner (Firestore `announcements/promotion`) linking to `/feedback?reward`; signed-in feedback kept in D1 `reward_feedback` (migration `0013`); Admin → Feedback rewards lists it, opens each message, and awards credits (a ledger `grant`, ref `feedback:<id>`, once per message) spent on paid AI (`OPENROUTER_PAID_KEY`). The paid-limit report now uses the same form. See [credits.md](features/credits.md#feedback-rewards-6-december-2026).
+- **Feedback rewards (live 6 December ~18:55 UTC: app `6f327cf`, Worker `afcf5f0b-4423-4118-b439-2725a3b0b78c`, D1 `0013` applied, Firestore rules released):** promotion banner (Firestore `announcements/promotion`) linking to `/feedback?reward`; signed-in feedback kept in D1 `reward_feedback` (migration `0013`); Admin → Feedback rewards lists it, opens each message, and awards credits (a ledger `grant`, ref `feedback:<id>`, once per message) spent on paid AI (`OPENROUTER_PAID_KEY`). The paid-limit report now uses the same form. See [credits.md](features/credits.md#feedback-rewards-6-december-2026).
 - **Shorter sidebar, beta features, no AI ribbon** (app `8cce5f9`, live 6 December 18:34 UTC; code `9d305b1` + `8cce5f9`): the sidebar is Library, Community, Templates. Lessons, Live lessons, YouTube library and Calendar are off by default and appear under More only when turned on in Settings → Beta features (new setting `betaFeatures`; More is hidden while none is on). The pages still open from a direct link. The bottom-right "I hate AI" ribbon is gone; No AI stays in Settings → AI. Worker and sandbox unchanged (the Worker's page-help copy of the sidebar in `guide.ts` updates on its next deploy). e2e `openFromSidebar` turns a beta page on before clicking it. Pre-existing e2e failures on `main` (not from this change): the four calendar tests on a Saturday, `media.spec.ts:150/339`, `takes.spec.ts:118`, `templates.spec.ts:32`.
 - **Chord Progression Ear Trainer v4** (`387c793`, live 6 December 16:36 UTC): Stop pauses the loop and becomes Resume, which carries on from the same bar. App `387c793`, Worker `1f8ec017-7917-45d4-baee-31c4d09dfcb5`; sandbox unchanged (`66bbd26d`). Browser test covers it; not tried by ear on the live site.
 - **Live now (6 December, 16:15 UTC): all of `main` as of `e0619a8`.** App `e0619a8`, sandbox `64b5c7f0`, Worker `6dc2c8a6-3b29-4b6b-8594-dd954002b91a`. That includes Looper Pedal v3 (`c587d9d`), Check my chord until Stop and Song Chord Map (`cafeef4`), and everything before. `main` is pushed. Older lines below record earlier releases.
@@ -142,11 +142,12 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 
 - Bryan / Mac, desktop app (Claude, friction fixes): tool page shell (`library/PracticePage.*`, `community/CommunityToolPage.*`, `sandbox/tool-bar.tsx`, mic pill), site banners (`app/AnnouncementBanner.tsx`, `PromotionBanner.tsx`, `global.css` banner rules, page actions), signed-out Build tool (`workshop/`). No templates, no deploy.
+- Bryan / Mac, desktop app (Claude, back arrow): new `app/PageBack.tsx` + `PageBack.module.css`, one `<PageBack />` line in `app/App.tsx` next to `.page-actions` (committing only that hunk, not the friction-fixes session's App.tsx edits).
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Open tasks
 
-- **Feedback rewards release:** needs, in order, a Worker deploy (applies D1 `0013`), then an app deploy (compiles and releases the rules for `announcements/promotion`); a rollback row first. Then, signed in as staff on the live admin page: turn the banner on, send feedback from a second account, award it, and check that account's credits. Bryan may want to remove the current announcement, which already asks for feedback with an email for credits. Signed-in flows were only covered by Worker tests, not tried in a browser.
+- **Feedback rewards, try it live:** deployed (see Current state); the banner is off until an admin turns it on in Admin → Feedback rewards. Signed in as staff: turn the banner on, send feedback from a second account, award it, and check that account's credits in Settings › Plan & billing. Bryan may want to remove the current announcement, which already asks for feedback by email for credits. Signed-in flows were only covered by Worker tests.
 
 - **Polyrhythm release:** the template v2 keyboard fix stayed in the hosting release `d4b085b` (it was in `3235b33`). Existing saved copies still need an explicit update rather than being overwritten. Space and F/J were verified in the release tests, and the live script matches that build; they were not replayed in a browser on the production page.
 
@@ -322,7 +323,7 @@ Four SDK and template tasks on branch `claude/sdk-wave-1-ef044c` (not merged to 
 ### 6 December 2026 · Bryan / Mac, desktop app (Claude) (feedback rewards)
 
 - Promotion banner + reward feedback form + Admin → Feedback rewards with Award / Not used. Worker: `reward-feedback.ts`, routes in `app.ts`, migration `0013_reward_feedback.sql`, 6 tests. Web: `PromotionBanner.tsx`, `RewardFeedbackForm.tsx`, `FeedbackPage.tsx` (`?reward`, and the paid-limit report now goes to the Worker), `admin/FeedbackRewards.tsx`; `firestore.rules` allows `announcements/promotion` (dry-run compiled).
-- Checked: typecheck, root vitest (931), Worker vitest (135), signed-out `/feedback?reward` in the browser pane. Not checked: signed-in sending, the admin panel and the banner in a browser (needs sign-in, a deployed Worker and the Firestore doc). Not deployed.
+- Checked: typecheck, root vitest (931), Worker vitest (135), signed-out `/feedback?reward` in the browser pane. Not checked: signed-in sending, the admin panel and the banner in a browser (needs sign-in, a deployed Worker and the Firestore doc). Deployed ~18:55 UTC: Worker `afcf5f0b-4423-4118-b439-2725a3b0b78c` (D1 `0013` applied, table checked), app `6f327cf`, Firestore rules released (rules only, not indexes). Live `/feedback?reward` checked signed out; the new routes answer 401 without sign-in.
 
 ### 6 December 2026 · Bryan / Mac, desktop app (Claude) (friction review)
 
