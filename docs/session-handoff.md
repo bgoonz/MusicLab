@@ -124,6 +124,8 @@ _Last updated: 5 December 2026. Firebase Hosting was last checked on 6 December,
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- Bryan / Mac, desktop app (Opus): `docs/proposals/open-source-inspiration.md` (new), `docs/proposals/README.md`, FSRS scheduling in `apps/web/src/services/review.ts`, `templates/spaced-repetition-quiz.html`, `packages/sdk/REFERENCE.md`.
+
 ## Open tasks
 
 - **Polyrhythm release:** the template v2 keyboard fix stayed in the hosting release `d4b085b` (it was in `3235b33`). Existing saved copies still need an explicit update rather than being overwritten. Space and F/J were verified in the release tests, and the live script matches that build; they were not replayed in a browser on the production page.

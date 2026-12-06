@@ -4,6 +4,8 @@ The first campaign should help adult musicians finish one silent-bar drill on th
 
 > **Budget, 5 December 2026:** the owner has about **$50 for the next month**, so the $150 pilot below is not funded for now. Keep it as the plan for when there is budget; each spend still needs the owner's OK.
 
+> **Account review, 5 December 2026:** **Practice Lab Campaign** is now published and enabled in account `541-016-8637`, with a confirmed **$50 campaign total, Dec 5–30**. After the owner updated payment methods, the billing blocker cleared on recheck; the ad remains under review. Billing shows a $10 manual payment, $0 balance and no upcoming payment; backup assignment remains unconfirmed. Search partners, Display and AI Max are on; bidding is Target ROAS 200% for Page views. These differ from the original plan. See the [current review and management runbook](../features/google-ads.md); earlier draft/save-error notes are superseded.
+
 ## First week of organic outreach
 
 1. **Check the live release together.** On an iPhone and an Android phone, start the tool signed out, hear the click return, stop, and start again. Then open the QA-tagged link and confirm that GA4 shows the `exposure_preflight` session and both practice events. Verify Bing ownership and check the sitemap there. [Live drill](https://practicelabmusic.com/practice/metronome-with-silent-bars) · [Bing sitemap instructions](https://www.bing.com/webmasters/help/Sitemaps-3b5cf6ed)
@@ -56,6 +58,10 @@ Use **Practice Lab Music** in titles, end cards, profiles and outreach. The sile
 4. To prepare the ad account, the owner picks the spend ceiling, completes advertiser verification if required, and approves billing and the dates. Export Keyword Planner forecasts for the actual US English campaign. Record estimated clicks, CPC, forecast date and range for the core terms. Use the reserve only after reviewing results. [Search advertising references](exposure-research.md#search-advertising)
 
 ## Google Search pilot
+
+### Current whole-site campaign
+
+The [Google Ads runbook](../features/google-ads.md) is the current account record. The $50 total and Dec 5–30 dates are confirmed in the published campaign table. It is enabled; resolving billing and ad review can allow spending. A separate unfinished Performance Max draft remains. The older drill-specific pilot below is a future proposal, not the settings of the whole-site campaign.
 
 ### Campaign settings
 

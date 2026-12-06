@@ -27,3 +27,6 @@ apps/web/public/lab-standalone.js
 
 # Private notes (business details, account info): never committed
 docs/notes/
+
+
+secrets.md
