@@ -35,3 +35,7 @@
   .score-input { gap: 4px; }
   .score-input button { font-size: 13px; }
 }
+/* Small phones: two rows of five, so each score is wide enough for a finger. */
+@media (max-width: 420px) {
+  .score-input { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+}

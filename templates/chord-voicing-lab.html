@@ -40,6 +40,8 @@
   .spelled { margin: 0; line-height: 1.5; }
   #advanced summary { cursor: pointer; font-weight: 600; }
   #advanced lab-tempo { margin-top: 16px; max-width: 360px; min-width: 0; }
+  /* Touch screens: the one-symbol buttons are circles, not wide pills. */
+  @media (pointer: coarse) { #prev, #next { padding: 0; } }
 </style>
 
 <div class="lab-voicing">

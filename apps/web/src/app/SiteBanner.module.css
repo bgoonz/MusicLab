@@ -38,5 +38,12 @@
   .action { order: 4; margin-left: 36px; }
   .close { order: 3; }
 }
+/* Touch screens: More and × keep their size (the 44px minimum pushed the text below the icon's line); an
+   invisible ring makes each a finger-sized target. */
+@media (pointer: coarse) {
+  .body :global(button.link), .close { min-height: 0; position: relative; }
+  .body :global(button.link)::after { content: ""; position: absolute; inset: -12px -6px; }
+  .close::after { content: ""; position: absolute; inset: -6px; }
+}
 @keyframes banner-in { from { opacity: 0; transform: translateY(-4px); } }
 @media (prefers-reduced-motion: reduce) { .site-banner { animation: none; } }

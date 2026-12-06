@@ -17,7 +17,7 @@
 </script>
 
 <style>
-  .ear { display: grid; gap: 20px; max-width: 680px; margin: 0 auto; }
+  .ear { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; max-width: 680px; margin: 0 auto; }
   .stats { display: flex; justify-content: center; gap: 32px; }
   .stats div { text-align: center; }
   .stats strong { display: block; font-size: 1.6rem; font-variant-numeric: tabular-nums; }
@@ -27,7 +27,8 @@
   .notes { min-height: 1.4em; text-align: center; font-family: var(--lab-mono); color: var(--lab-muted); }
   .types { display: flex; flex-wrap: wrap; gap: 6px 16px; }
   .types label { display: flex; gap: 6px; align-items: center; font-size: 0.9rem; }
-  .field { display: flex; gap: 6px; align-items: center; }
+  .field { display: flex; gap: 6px; align-items: center; min-width: 0; max-width: 100%; }
+  .field select { min-width: 0; }
   #advanced summary { cursor: pointer; font-weight: 600; }
   .settings { display: grid; gap: 12px; margin-top: 12px; }
 </style>

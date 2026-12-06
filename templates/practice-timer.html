@@ -33,6 +33,8 @@
   .log { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
   .log li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--lab-line); font-size: 0.9rem; }
   .log li span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* Touch screens: the one-symbol buttons are circles, not wide pills. */
+  @media (pointer: coarse) { #minus, #plus { padding: 0; } }
 </style>
 
 <div class="timer">

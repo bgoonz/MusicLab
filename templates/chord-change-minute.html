@@ -58,6 +58,8 @@
   .settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-top: 16px; align-items: end; }
   .settings > label { display: grid; gap: 6px; }
   @media (max-width: 520px) { .pair { gap: 8px; } .swap { padding-inline: 0.7em; } }
+  /* Touch screens: the one-symbol button is a circle, not a wide pill. */
+  @media (pointer: coarse) { .swap { padding: 0; } }
 </style>
 
 <div class="minute">

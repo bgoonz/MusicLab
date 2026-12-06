@@ -73,6 +73,7 @@ input, select, textarea { font: inherit; color: var(--lab-ink); }
 input[type="text"], input[type="number"], select, textarea {
   background: var(--lab-surface); border: 1px solid var(--lab-line); border-radius: 10px; padding: 0.4em 0.6em;
 }
+select { max-width: 100%; }
 input[type="range"] { accent-color: var(--lab-accent); width: 100%; }
 input[type="checkbox"], input[type="radio"] { accent-color: var(--lab-accent); }
 
@@ -101,7 +102,7 @@ lab-tempo .lab-tempo-value { text-align: center; min-width: 4.5ch; }
 lab-tempo .lab-tempo-value strong { display: block; font-size: 2.6rem; line-height: 1; font-variant-numeric: tabular-nums; }
 lab-tempo .lab-tempo-step { width: 40px; height: 40px; padding: 0; font-size: 1.3rem; line-height: 1; }
 lab-tempo .lab-tempo-bottom { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
-lab-tempo .lab-tempo-tap { padding: 0.35em 0.9em; font-size: 0.85rem; white-space: nowrap; }
+lab-tempo .lab-tempo-tap { flex: none; padding: 0.35em 0.9em; font-size: 0.85rem; white-space: nowrap; }
 
 /* lab-slider */
 lab-slider { display: block; min-width: 160px; }
@@ -363,6 +364,20 @@ lab-pads { container-type: inline-size; }
   label:has(> input[type="checkbox"]), label:has(> input[type="radio"]) { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
   input[type="range"] { height: 32px; }
   input[type="text"], input[type="number"], select { min-height: 44px; }
+  /* 16px or more: iPhone Safari zooms the page in when a smaller field gets focus. */
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), select, textarea { font-size: max(16px, 1em); }
+  /* The same fields and arrow on every phone, instead of iOS's grey native ones. Only the fields this
+     sheet styles: an unstyled one would lose its only border. */
+  input[type="text"], input[type="number"], textarea { -webkit-appearance: none; appearance: none; }
+  select {
+    -webkit-appearance: none; appearance: none; padding-right: 2em;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%234a4f5c' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 0.7em center; background-size: 12px 8px;
+  }
+  :root[data-theme="dark"] select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23b3b7c0' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  }
+  summary { padding-block: 10px; }
   /* About 44 px per target, with room between neighbours (transport, answer buttons). */
   button { min-height: 44px; min-width: 44px; }
   .lab-row { gap: 10px 12px; }

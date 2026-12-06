@@ -60,6 +60,8 @@
     padding: calc(20px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
   }
   .menu-open .menu { transform: none; visibility: visible; }
+  /* Above the page's Share and "?" (z-index 15), so the scrim covers them. */
+  .sidebar.menu-open { z-index: 30; }
   .scrim { display: block; position: fixed; inset: 0; z-index: 19; border: 0; border-radius: 0; padding: 0; background: rgb(22 24 29 / 0.4); cursor: default; }
 }
 @media (prefers-reduced-motion: reduce) {

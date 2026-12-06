@@ -25,6 +25,7 @@ with a line saying how it ended.
 | Plan | Where it stands |
 |---|---|
 | [Capacitor app](plans/capacitor-app.md) | The iOS and Android build plan. Being built on branch `capacitor-app` (open task 13). Background: [mobile apps](plans/mobile-app.md) (Capacitor or React Native, store rules) and its [research notes](plans/mobile-app-research.md). |
+| [iPhone review](plans/iphone-review.md) | How every page and tool looks in iPhone Safari (WebKit, 3 iPhones, light/dark, landscape): 25 findings, 15 fixed and live with the release in its rollback row; the rest explained. |
 | [Friction review](plans/friction-review.md) | Ranked fixes for Library, Community, Templates and all tools. Page shell and the 33-template pass are live (`a8be41b`, `d5a60e5`); first screens, shared "More options" and per-tool items are left. |
 | [Score Player](plans/score-player.md) | `<lab-sheet>` and the Score Player template are live; the score library, recording sync, tab views and sharing are not built. |
 | [Mobile performance](plans/mobile-performance.md) | The code is live; real-phone sign-in and PageSpeed checks are open (open task 12). |

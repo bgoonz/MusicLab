@@ -10,3 +10,6 @@
   .page-back { left: 12px; }
 }
 :global(:root[data-full-page]) .page-back { display: none; }
+@media (pointer: coarse) {
+  .page-back::after { content: ""; position: absolute; inset: -9px; }
+}

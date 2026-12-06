@@ -3,6 +3,10 @@
   width: 28px; height: 28px; padding: 0; border-radius: 50%; font-weight: 700; font-size: 14px;
   display: inline-grid; place-items: center; color: var(--muted);
 }
+@media (pointer: coarse) {
+  .model-guide-trigger { min-height: 0; flex: none; position: relative; }
+  .model-guide-trigger::after { content: ""; position: absolute; inset: -8px; }
+}
 .model-guide-trigger[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
 .model-guide-panel {
   position: fixed; z-index: 30; overflow: auto; padding: 16px; display: grid; gap: 10px;
