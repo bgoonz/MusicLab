@@ -31,6 +31,7 @@ Keep it short: replace stale lines instead of adding to them, and trim log entri
 - **Polyrhythm Trainer:** template v2 is live in Hosting release `3235b33`. After a voice or input change, focus moves to the pad, and F/J work for a single selected voice. Existing saved copies keep their old code until someone updates them.
 - **Chromatic tuner:** live in `e350be3`. Page `/practice/chromatic-tuner`. Tools that hear an instrument have Open tuner, a popup that closes when you click outside. Pitch reads to a tenth of a cent.
 - **Practice randomizer:** live in hosting `702925c` and the sandbox deploy from that commit. `lab.randomizer` rolls a progression, a one-bar rhythm and a lick. `/practice/random-chord-progression` returned 200. The roll was not tried in a browser on the live site.
+- **FSRS spaced repetition:** live in hosting `71ed4b8` (FSRS code in `fc54af7`) and the sandbox deploy from `fc54af7` (preview `67f83208.practice-lab-sandbox.pages.dev`). `lab.review`'s schedule replays history through FSRS-7 (`ts-fsrs` 6, in `packages/sdk/src/spaced.ts`) instead of fixed Leitner boxes; boxes 1–5 now mean how long an item waits (≤2 days, ≤week, ≤month, longer). Tools get `lab.spaced`. The Spaced-Repetition Quiz is template v2 and carries old `[box, dueDay]` saves over. Checked live: a new card answered right said "Box 3: back in 5 days".
 - **Newest template box:** live in hosting `9d8941b`. The Templates page features the template whose file was added most recently. Right now that is Random Chord Progression and Rhythm.
 
 _Last updated: 5 December 2026. Firebase Hosting was last checked on 6 December, 00:45 UTC._
@@ -123,8 +124,7 @@ _Last updated: 5 December 2026. Firebase Hosting was last checked on 6 December,
 ## In flight
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
-
-- Bryan / Mac, desktop app (Opus): `docs/proposals/open-source-inspiration.md` (new), `docs/proposals/README.md`, FSRS scheduling in `apps/web/src/services/review.ts`, `templates/spaced-repetition-quiz.html`, `packages/sdk/REFERENCE.md`.
+- Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Open tasks
 
@@ -277,6 +277,14 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 - Payments, refunds and purchases on the live site happen only when the person clearly says so.
 
 ## Log
+
+### 5 December 2026 · Bryan / Mac, desktop app (Opus) (FSRS and open-source research)
+
+- Researched open-source projects like Practice Lab; written up in [proposals/open-source-inspiration.md](proposals/open-source-inspiration.md) (licences: GPL/AGPL ones are ideas only).
+- Replaced the Leitner review schedule with FSRS (`ts-fsrs` 6.0.1, MIT) and added `lab.spaced`; the quiz template is v2. Committed `fc54af7`. Someone else's commit `71ed4b8` (handoff, `.gitignore`, exposure plan) landed on top and `main` was pushed with both.
+- Deployed sandbox from `fc54af7` (preview `67f83208.practice-lab-sandbox.pages.dev`) and hosting: `/deploy-meta.json` reads `71ed4b8` (6 December, 01:18 UTC). Worker not redeployed (unchanged).
+- Checked: typecheck, 870 unit tests, the template, today, resume and library Playwright files (two microphone tests failed only under parallel load and passed on rerun). Live: one card answered right on `/practice/music-theory-flashcards`.
+- Not checked: a routine's review over several days (only unit-tested), a saved copy upgrading in a real browser with old boxes (covered by the e2e test). `ts-fsrs` declares Node ≥24; this Mac has 26, the repo says ≥22.12.
 
 ### 5 December 2026 · Bryan / Mac, T3 (Grok) (YouTube library attach)
 
