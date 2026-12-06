@@ -150,6 +150,30 @@ test("<lab-tab> draws tab on its own, on the strings it's given", async ({ page 
   await expect(frame.locator("#bass .lab-tab-note text")).toHaveText(["0", "0"]);
 });
 
+test("<lab-tab> draws bends, hammer-ons, pull-offs and slides, and says them", async ({ page }) => {
+  await runTool(page, toolFile("tab-techniques", `<lab-tab id="tab" notes="5@3h 7@3p 5@3 | 7@2b 7@2b1 | 5@3s 9@3 7@1h"></lab-tab>`));
+  const frame = toolFrame(page);
+  const tab = frame.locator("#tab");
+  await expect(tab.locator("svg")).toBeVisible();
+  await expect(tab.locator(".lab-tab-note text")).toHaveText(["5", "7", "5", "7", "7", "5", "9", "7"]);
+  await expect(tab.locator(".lab-tab-hammer")).toHaveCount(1); // the last has no note to land on
+  await expect(tab.locator(".lab-tab-hammer text")).toHaveText("H");
+  await expect(tab.locator(".lab-tab-pull text")).toHaveText("P");
+  await expect(tab.locator(".lab-tab-bend text")).toHaveText(["full", "½"]);
+  await expect(tab.locator(".lab-tab-slide line")).toHaveCount(1);
+  await expect(tab.locator("svg")).toHaveAttribute("aria-label",
+    "Tab, 6 strings: string 3 fret 5, hammer-on to fret 7; string 3 fret 7, pull-off to fret 5; string 3 fret 5; bar line; "
+    + "string 2 fret 7, bent up a whole step; string 2 fret 7, bent up a half step; bar line; "
+    + "string 3 fret 5, slide up to fret 9; string 3 fret 9; string 1 fret 7, hammer-on");
+  // Everything stays inside the drawing, the bend labels included.
+  const inside = await tab.evaluate((el) => {
+    const svg = el.querySelector("svg")!.getBoundingClientRect();
+    return [...el.querySelectorAll(".lab-tab-bend text, .lab-tab-hammer text")].every((t) => t.getBoundingClientRect().top >= svg.top - 0.5);
+  });
+  expect(inside).toBe(true);
+  await tab.screenshot({ path: test.info().outputPath("lab-tab-techniques.png") });
+});
+
 test("<lab-staff-input rhythm> writes rhythms on one line", async ({ page }) => {
   await runTool(page, toolFile("rhythm-input", `<lab-staff-input id="entry" rhythm meter="4/4"></lab-staff-input>`));
   const frame = toolFrame(page);
