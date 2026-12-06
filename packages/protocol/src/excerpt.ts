@@ -48,6 +48,14 @@ export const ExcerptFretSchema = z.object({
   pull: z.literal(true).optional(),
   /** Slide from this note to the next on the string. */
   slide: z.literal(true).optional(),
+  /** Vibrato on this note. */
+  vibrato: z.literal(true).optional(),
+  /** A dead (muted) note: written "x", played as a percussive click. */
+  mute: z.literal(true).optional(),
+  /** Palm muted. */
+  palmMute: z.literal(true).optional(),
+  /** A natural harmonic at this fret. */
+  harmonic: z.literal(true).optional(),
 });
 export type ExcerptFret = z.infer<typeof ExcerptFretSchema>;
 

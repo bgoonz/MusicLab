@@ -88,6 +88,11 @@
 .publish-new { display: grid; gap: 12px; align-content: start; min-width: 0; }
 .published-list + .publish-new { padding-top: 0; }
 .publish-new h3 { margin: 0; font-size: 17px; }
+.publish-preview { display: grid; gap: 8px; min-width: 0; }
+.publish-preview h4 { margin: 4px 0 0; font-size: 15px; }
+.publish-preview h4 span { font-weight: 400; }
+/* The running tool in a bordered box, so it reads as a preview rather than part of the page. */
+.publish-preview > :last-child { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--surface); }
 .pick { display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
 :global(.app) .pick select { height: 44px; width: 100%; font-size: 15px; font-weight: 400; background: var(--surface); }
 .signed-out { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 16px; border-radius: 14px; background: var(--bg); }

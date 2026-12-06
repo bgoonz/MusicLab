@@ -1,11 +1,12 @@
 import { ToolFileError } from "@practice-lab/protocol";
+import { IS_NATIVE } from "../platform";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { useAi } from "../app/ai";
 import { AiUsage } from "../app/free-ai";
 import { shareImage, usePageMeta } from "../app/page-meta";
 import { useServices } from "../app/services";
-import { useAiOff } from "../app/settings";
+import { useAiOff, useBetaShown } from "../app/settings";
 import { moveDeviceLessons, moveDeviceTools } from "../services/move";
 import { moveRecords } from "../services/records";
 import type { DrillSource } from "../services/routines";
@@ -13,7 +14,7 @@ import { lastOpened, openCounts } from "../services/recent";
 import type { ToolRecord } from "../services/tools";
 import { suggestPublished, type PublishedTool } from "../services/community";
 import { importToolFile } from "./files";
-import { HOME_DESCRIPTION, HOME_TITLE, PAGE_ART } from "./site-meta";
+import { APP_HOME_DESCRIPTION, APP_HOME_TITLE, HOME_DESCRIPTION, HOME_TITLE, PAGE_ART } from "./site-meta";
 import { TEMPLATES, templateManifest } from "./templates";
 import { matchesQuery as matches, searchTemplates, templatePath } from "./TemplatesPage";
 import { matchTemplate } from "./template-match";
@@ -40,8 +41,9 @@ const TEMPLATE_MATCHES = 5;
 
 /** Home: start a new tool, open one of yours, or start from a featured template. */
 export function LibraryPage() {
-  usePageMeta(HOME_TITLE, HOME_DESCRIPTION, { image: shareImage(PAGE_ART.home) });
+  usePageMeta(IS_NATIVE ? APP_HOME_TITLE : HOME_TITLE, IS_NATIVE ? APP_HOME_DESCRIPTION : HOME_DESCRIPTION, { image: shareImage(PAGE_ART.home) });
   const aiOff = useAiOff();
+  const lessons = useBetaShown("lessons");
   const services = useServices();
   const { tools, user, device } = services;
   const [deviceCount, setDeviceCount] = useState(0);
@@ -150,15 +152,15 @@ export function LibraryPage() {
 
   return (
     <main className={c("page library")}>
-      <section className={c("build")} aria-label="Build a practice tool">
+      <section className={c("build")} aria-label={aiOff ? "Practice tools" : "Build a practice tool"}>
         {aiOff ? (
           <div className={c("hero")} data-testid="hero-no-ai">
             <div className={c("hero-intro")}>
               <p className={c("eyebrow")}>Practice tools</p>
               <h1 id="hero-title">What do you want to practice?</h1>
               <p className={c("hero-lede")}>
-                Pick a ready-made tool below, open your own, or find one in the <Link to="/community">community</Link>. Had a lesson?{" "}
-                <Link to="/lessons/new">Keep your notes</Link> next to your practice. New here?{" "}
+                Pick a ready-made tool below, open your own, or find one in the <Link to="/community">community</Link>.{" "}
+                {lessons && <>Had a lesson? <Link to="/lessons/new">Keep your notes</Link> next to your practice.{" "}</>}New here?{" "}
                 <Link to="/guides" data-testid="hero-start">See how it all fits together</Link>.
               </p>
             </div>
@@ -226,15 +228,18 @@ export function LibraryPage() {
               <h2 id="mine-title">Your tools</h2>
               {mine !== null && <span className={c("count")}>{mine.length} {mine.length === 1 ? "tool" : "tools"}</span>}
             </div>
+            {/* The app runs only tools that come through the account, never an HTML file picked on the phone. */}
+            {!IS_NATIVE && <>
             <button type="button" className={c("import")} onClick={() => fileInput.current?.click()}>
               <Icon name="download" size={16} /> Import tool file
             </button>
             <input ref={fileInput} type="file" accept=".html,text/html" hidden data-testid="import-file" onChange={(event) => void onImport(event.target.files?.[0])} />
+            </>}
           </div>
           {searchBox}
           {importError && <p className={c("error")} role="alert">{importError}</p>}
           {mine === null ? <p className={c("muted")} role="status">Loading your tools…</p> : mine.length === 0 ? (
-            <p className={c("empty")}>Tools you build, customize or import are saved here, with every version.</p>
+            <p className={c("empty")}>{IS_NATIVE ? "Tools you save are kept here, with every version." : "Tools you build, customize or import are saved here, with every version."}</p>
           ) : shownMine.length === 0 ? (
             <p className={c("empty")}>None of your tools match “{query}”.</p>
           ) : (
@@ -299,12 +304,12 @@ export function LibraryPage() {
         <div className={c("templates-head")}>
           <div>
             <h2 id="templates-title">Start from a template</h2>
-            <p>Ready-made tools. Use one as it is, or customize it for what you’re working on.</p>
+            <p>{IS_NATIVE ? "Ready-made tools for what you’re working on." : "Ready-made tools. Use one as it is, or customize it for what you’re working on."}</p>
           </div>
           <Link to="/templates" className={c("all-link")} data-testid="all-templates-link">Browse all {TEMPLATES.length} templates <Icon name="arrow" size={16} /></Link>
         </div>
 
-        <FeaturedTemplates path={templatePath} aiOff={aiOff} />
+        <FeaturedTemplates path={templatePath} aiOff={aiOff} lessons={lessons} />
       </section>
     </main>
   );
@@ -315,7 +320,7 @@ const SILENT_BARS = new Set([3, 4, 7, 8]);
 const titleOf = (file: string) => templateManifest(file);
 
 /** Three ready-made tools up front: the gap-click metronome, an ear trainer, and lesson notes. */
-function FeaturedTemplates({ path, aiOff }: { path: (file: string) => string; aiOff: boolean }) {
+function FeaturedTemplates({ path, aiOff, lessons }: { path: (file: string) => string; aiOff: boolean; lessons: boolean }) {
   const gap = titleOf("gap-click-ramp");
   const ear = titleOf("chord-quality-ear");
   const timer = titleOf("practice-timer");
@@ -345,7 +350,7 @@ function FeaturedTemplates({ path, aiOff }: { path: (file: string) => string; ai
         </div>
         <div className={c("featured-actions")}>
           <Link to={path("gap-click-ramp")} className={c("button primary")}><Icon name="play" size={16} /> Use template</Link>
-          <Link to="/templates/gap-click-ramp/edit" className={c("button")}>{customize}</Link>
+          {!IS_NATIVE && <Link to="/templates/gap-click-ramp/edit" className={c("button")}>{customize}</Link>}
         </div>
       </article>
       <div className={c("side-cards")}>
@@ -357,7 +362,7 @@ function FeaturedTemplates({ path, aiOff }: { path: (file: string) => string; ai
             <p>Hear a chord, then name its quality.</p>
             <div className={c("side-actions")}>
               <Link to={path("chord-quality-ear")} className={c("button primary")} aria-label={`Use ${ear?.title ?? "the ear trainer"}`}>Use</Link>
-              <Link to="/templates/chord-quality-ear/edit" className={c("button")} aria-label={`${customize}: ${ear?.title ?? "the ear trainer"}`}>{customize}</Link>
+              {!IS_NATIVE && <Link to="/templates/chord-quality-ear/edit" className={c("button")} aria-label={`${customize}: ${ear?.title ?? "the ear trainer"}`}>{customize}</Link>}
             </div>
           </div>
         </article>
@@ -369,11 +374,11 @@ function FeaturedTemplates({ path, aiOff }: { path: (file: string) => string; ai
             <p>Timed practice blocks with a goal and a rep counter.</p>
             <div className={c("side-actions")}>
               <Link to={path("practice-timer")} className={c("button primary")} aria-label={`Use ${timer?.title ?? "the timer"}`}>Use</Link>
-              <Link to="/templates/practice-timer/edit" className={c("button")} aria-label={`${customize}: ${timer?.title ?? "the timer"}`}>{customize}</Link>
+              {!IS_NATIVE && <Link to="/templates/practice-timer/edit" className={c("button")} aria-label={`${customize}: ${timer?.title ?? "the timer"}`}>{customize}</Link>}
             </div>
           </div>
         </article>
-        <article className={c("side-card")}>
+        {lessons && <article className={c("side-card")}>
           <div className={c("side-art lines-art")} aria-hidden="true"><i /><i /><i /></div>
           <div className={c("side-body")}>
             <span className={c("card-category")}>Lessons</span>
@@ -384,7 +389,7 @@ function FeaturedTemplates({ path, aiOff }: { path: (file: string) => string; ai
               <Link to="/lessons" className={c("button")}>Your lessons</Link>
             </div>
           </div>
-        </article>
+        </article>}
       </div>
     </div>
   );

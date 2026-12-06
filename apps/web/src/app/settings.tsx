@@ -1,7 +1,8 @@
-import { DEFAULT_USER_SETTINGS, parseUserSettings, type UserSettings } from "@practice-lab/protocol";
+import { DEFAULT_USER_SETTINGS, parseUserSettings, type BetaFeature, type UserSettings } from "@practice-lab/protocol";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { legacySettings } from "../services/user-settings";
 import { useServices } from "./services";
+import { IS_NATIVE } from "../platform";
 
 interface SettingsContextValue {
   settings: UserSettings;
@@ -73,7 +74,21 @@ export function useUserSettings(): SettingsContextValue {
   return useContext(SettingsContext) ?? { settings: DEFAULT_USER_SETTINGS, loaded: true, update: () => {} };
 }
 
-/** True when the musician turned AI off in Settings: AI features are hidden everywhere. */
+/**
+ * Whether to point people at a beta page from other pages. On the website, always (beta pages are only
+ * left out of the sidebar). In the iOS and Android apps, only once it's turned on under Settings → Beta
+ * features, so the app shows nothing of a feature someone hasn't chosen (Bryan, 6 December 2026).
+ */
+export function useBetaShown(name: BetaFeature): boolean {
+  const on = useUserSettings().settings.betaFeatures.includes(name);
+  return !IS_NATIVE || on;
+}
+
+/**
+ * True when AI features are hidden everywhere: the musician turned AI off in Settings, or this is the
+ * iOS or Android app, which leaves AI out altogether (Bryan, 6 December 2026; docs/plans/capacitor-app.md).
+ */
 export function useAiOff(): boolean {
-  return useUserSettings().settings.aiOff;
+  const off = useUserSettings().settings.aiOff;
+  return IS_NATIVE || off;
 }

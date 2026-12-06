@@ -264,6 +264,13 @@ lab-tab .lab-tab-bad text { fill: var(--lab-bad); }
 lab-tab .lab-tab-bend path, lab-tab .lab-tab-hammer path, lab-tab .lab-tab-pull path, lab-tab .lab-tab-slide line { fill: none; stroke: currentColor; stroke-width: 1; stroke-linecap: round; }
 lab-tab .lab-tab-bend .lab-tab-head { fill: currentColor; stroke: none; }
 lab-tab .lab-tab-bend text, lab-tab .lab-tab-hammer text, lab-tab .lab-tab-pull text { font-size: 8px; font-weight: 600; }
+lab-tab .lab-tab-vibrato path { fill: none; stroke: currentColor; stroke-width: 1; }
+lab-tab .lab-tab-pm { font-size: 7px; font-weight: 600; opacity: 0.8; }
+lab-tab .lab-tab-number { font-size: 8px; font-weight: 600; text-anchor: start; fill: var(--lab-muted); }
+lab-tab .lab-tab-loop { fill: var(--lab-accent-soft); }
+lab-tab .lab-tab-column { fill: color-mix(in srgb, var(--lab-accent) 10%, transparent); }
+lab-tab .lab-tab-cursor { fill: none; stroke: var(--lab-accent); stroke-width: 1.5; }
+lab-tab:focus-visible { outline: 2px solid var(--lab-accent); outline-offset: 2px; }
 lab-tab .lab-tab-hint text { fill: var(--lab-muted); }
 
 /* lab-note-highway: notes fall onto the line, lined up with a <lab-keyboard> below. */

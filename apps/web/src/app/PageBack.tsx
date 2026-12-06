@@ -1,6 +1,8 @@
 import { useLocation, useNavigate } from "react-router";
 import { classes } from "./classes";
 import { Icon } from "./icons";
+import { IS_NATIVE } from "../platform";
+import { TAB_PATHS } from "./TabBar";
 import styles from "./PageBack.module.css";
 
 const c = classes(styles);
@@ -14,6 +16,8 @@ export function PageBack() {
   const location = useLocation();
   const navigate = useNavigate();
   if (location.key === "default") return null;
+  // In the app, a tab's own page is a starting point, like the first page of a visit: the tab bar moves between them.
+  if (IS_NATIVE && TAB_PATHS.includes(location.pathname)) return null;
   return (
     <button type="button" className={c("page-back")} aria-label="Back" title="Back to the previous page" data-testid="page-back"
       onClick={() => void navigate(-1)}>

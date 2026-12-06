@@ -1,5 +1,6 @@
 import { LIMITS_EXCERPT, type Excerpt, type ExcerptFret, type ExcerptMeter } from "@practice-lab/protocol";
 import { child, children, parseXml, textOf, type XmlElement } from "./xml";
+import { EPSILON, groupChords, keyName, round } from "./score-events";
 
 /**
  * MusicXML → timed notes. Reads partwise MusicXML (what notation programs export), one line per
@@ -50,16 +51,7 @@ export interface ParsedScore {
 }
 
 const STEPS: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
-const MAJOR_KEYS = ["Cb", "Gb", "Db", "Ab", "Eb", "Bb", "F", "C", "G", "D", "A", "E", "B", "F#", "C#"];
-const MINOR_KEYS = ["Ab", "Eb", "Bb", "F", "C", "G", "D", "A", "E", "B", "F#", "C#", "G#", "D#", "A#"];
 const BEAT_UNITS: Record<string, number> = { whole: 4, half: 2, quarter: 1, eighth: 0.5, "16th": 0.25, "32nd": 0.125 };
-const EPSILON = 1e-6;
-const round = (value: number) => Math.round(value * 1e6) / 1e6;
-
-function keyName(fifths: number, mode: string | undefined) {
-  const index = Math.max(-7, Math.min(7, Math.round(fifths))) + 7;
-  return mode === "minor" ? `${MINOR_KEYS[index]}m` : MAJOR_KEYS[index]!;
-}
 
 function clefOf(element: XmlElement): Clef {
   const sign = textOf(element, "sign");
@@ -278,27 +270,7 @@ function joinNotes(raw: RawNote[]): ParsedNote[] {
     }
     joined.push({ ...note, open: note.tieStart });
   }
-  const events: (ParsedNote & { fretOf: Map<number, ExcerptFret>; fingerOf: Map<number, number> })[] = [];
-  for (const note of joined) {
-    const last = events[events.length - 1];
-    if (last && Math.abs(last.start - note.start) < EPSILON) {
-      if (!last.pitches.includes(note.midi)) last.pitches.push(note.midi);
-      last.length = Math.max(last.length, note.length);
-    } else {
-      events.push({ start: note.start, length: note.length, measure: note.measure, pitches: [note.midi], fretOf: new Map(), fingerOf: new Map() });
-    }
-    const event = events.at(-1)!;
-    if (note.fret && !event.fretOf.has(note.midi)) event.fretOf.set(note.midi, { ...note.fret });
-    if (note.finger !== null && !event.fingerOf.has(note.midi)) event.fingerOf.set(note.midi, note.finger);
-  }
-  return events.map(({ fretOf: frets, fingerOf: fingers, ...event }) => {
-    event.pitches.sort((a, b) => a - b).splice(LIMITS_EXCERPT.pitchesPerNote);
-    return {
-      ...event,
-      ...(frets.size ? { frets: event.pitches.map((midi) => frets.get(midi) ?? null) } : {}),
-      ...(fingers.size ? { fingers: event.pitches.map((midi) => fingers.get(midi) ?? null) } : {}),
-    };
-  });
+  return groupChords(joined.map((n) => ({ start: n.start, length: n.length, measure: n.measure, midi: n.midi, fret: n.fret, finger: n.finger })));
 }
 
 /** A passage of a part: measures `from` to `to` (indexes, inclusive), rebased to start at 0. */
@@ -324,13 +296,11 @@ export function excerptFrom(part: ParsedPart, title: string, from = 0, to = part
   };
 }
 
-/** Read an imported file: .musicxml / .xml text, or compressed .mxl. */
-/** The largest score file read (compressed or not), and the most MusicXML text parsed. */
+/** The largest score file read (compressed or not), and the most MusicXML or tab text parsed. */
 export const SCORE_FILE_LIMITS = { fileBytes: 20 * 1024 * 1024, textChars: 50 * 1024 * 1024 };
 
-export async function readScoreFile(file: { name: string; size?: number; arrayBuffer(): Promise<ArrayBuffer> }): Promise<ParsedScore> {
-  return parseMusicXml(await readScoreText(file));
-}
+/** Read an imported file: MusicXML (.musicxml, .xml, .mxl), Guitar Pro or text tab (see read-score.ts). */
+export { readScoreFile } from "./read-score";
 
 /** The MusicXML text of an imported file, unzipped when it's .mxl, within the same limits. */
 export async function readScoreText(file: { name: string; size?: number; arrayBuffer(): Promise<ArrayBuffer> }): Promise<string> {

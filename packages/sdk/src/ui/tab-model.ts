@@ -15,6 +15,8 @@
  *   "7@3b"     bent up a whole step ("7@3b1" a half step, "b3" three semitones, "b0.5" a quarter tone)
  *   "5@3h"     hammer-on to the next note on string 3; "7@3p" a pull-off
  *   "5@3s"     slide to the next note on string 3
+ *   "7@2v"     vibrato; "5@4m" palm muted; "12@3n" a natural harmonic
+ *   "x@4"      a dead (muted) note on string 4 ("5@4x" is the same, fretted at 5)
  *
  * Pitches are in sounding pitch, as <lab-fretboard> takes them (guitar's open low E is E2); with
  * `written`, they are as guitar music is written, an octave higher (as <lab-staff tab> takes them).
@@ -39,12 +41,20 @@ export interface TabPosition {
   hammer?: true;
   pull?: true;
   slide?: true;
+  vibrato?: true;
+  /** A dead note: drawn "x". */
+  mute?: true;
+  palmMute?: true;
+  harmonic?: true;
 }
 
+type Techniques = Pick<TabPosition, "bend" | "hammer" | "pull" | "slide" | "vibrato" | "mute" | "palmMute" | "harmonic">;
+const LETTERS: Record<string, keyof Techniques> = { h: "hammer", p: "pull", s: "slide", v: "vibrato", x: "mute", m: "palmMute", n: "harmonic" };
+
 /** The technique letters after a string number, e.g. "b", "b1", "h", "bs". Null if they can't be read. */
-function techniques(text: string): Pick<TabPosition, "bend" | "hammer" | "pull" | "slide"> | null {
-  const result: Pick<TabPosition, "bend" | "hammer" | "pull" | "slide"> = {};
-  const pattern = /b(\d+(?:\.\d+)?)?|[hps]/gy;
+function techniques(text: string): Techniques | null {
+  const result: Techniques = {};
+  const pattern = /b(\d+(?:\.\d+)?)?|[hpsvxmn]/gy;
   let match: RegExpExecArray | null;
   let read = 0;
   while ((match = pattern.exec(text))) {
@@ -53,9 +63,7 @@ function techniques(text: string): Pick<TabPosition, "bend" | "hammer" | "pull" 
       const bend = match[1] === undefined ? 2 : Number(match[1]);
       if (!(bend >= 0.25 && bend <= 5) || result.bend !== undefined) return null;
       result.bend = bend;
-    } else if (match[0] === "h") result.hammer = true;
-    else if (match[0] === "p") result.pull = true;
-    else result.slide = true;
+    } else (result as Record<string, unknown>)[LETTERS[match[0]]!] = true;
   }
   return read === text.length ? result : null;
 }
@@ -143,6 +151,12 @@ export function parseTab(text: string | null | undefined, options: TabOptions = 
       const string = onMatch ? Number(onMatch[1]) : null;
       const how = techniques(onMatch?.[2] ?? "");
       if (!how || (string !== null && !(Number.isInteger(string) && string >= 1 && string <= tuning.length))) { ok = false; break; }
+      if (what === "x" && string !== null) {
+        // A dead note with no fret: drawn "x" on its string.
+        positions.push({ string, fret: 0, midi: openPitch(tuning, string, capo)!, ...how, mute: true });
+        taken.add(string);
+        continue;
+      }
       if (/^\d+$/.test(what)) {
         // A fret number needs its string.
         const fret = Number(what);
@@ -178,7 +192,8 @@ export function parseTab(text: string | null | undefined, options: TabOptions = 
 /** One position as text: "3@6", "7@3b", "5@3h". */
 export function positionText(p: TabPosition) {
   const bend = p.bend === undefined ? "" : p.bend === 2 ? "b" : `b${p.bend}`;
-  return `${p.fret}@${p.string}${bend}${p.hammer ? "h" : ""}${p.pull ? "p" : ""}${p.slide ? "s" : ""}`;
+  const letters = (Object.keys(LETTERS) as (keyof typeof LETTERS)[]).filter((k) => p[LETTERS[k]!]).join("");
+  return `${p.fret}@${p.string}${bend}${letters}`;
 }
 
 /** Back to text, every note as fret@string: "3@6 0@5+2@4:2 | z". */
@@ -233,8 +248,10 @@ export function bendLabel(semitones: number) {
  */
 export function speakPosition(position: TabPosition, next?: TabPosition | null) {
   const fret = (f: number) => (f === 0 ? "open" : `fret ${f}`);
-  const words = [`string ${position.string} ${fret(position.fret)}`];
+  const words = [`string ${position.string} ${position.mute ? "dead note" : position.harmonic ? `harmonic at fret ${position.fret}` : fret(position.fret)}`];
+  if (position.palmMute) words.push("palm muted");
   if (position.bend !== undefined) words.push(`bent up ${bendName(position.bend)}`);
+  if (position.vibrato) words.push("vibrato");
   const to = next ? ` to ${next.fret === 0 ? "the open string" : `fret ${next.fret}`}` : "";
   if (position.hammer) words.push(`hammer-on${to}`);
   if (position.pull) words.push(`pull-off${to}`);

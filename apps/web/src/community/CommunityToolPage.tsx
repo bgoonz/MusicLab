@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { IS_NATIVE } from "../platform";
 import { Link, useNavigate, useParams } from "react-router";
 import { useServices } from "../app/services";
 import { useTheme } from "../app/theme";
@@ -103,7 +104,7 @@ export function CommunityToolPage() {
           {mine ? (
             // Your own published tool: you edit the original, which you can republish.
             <>
-              <Link to={`/t/${entry.toolId}/edit`} className={c("button primary")} data-testid="edit-original">Edit your original</Link>
+              {!IS_NATIVE && <Link to={`/t/${entry.toolId}/edit`} className={c("button primary")} data-testid="edit-original">Edit your original</Link>}
               <Link to={`/t/${entry.toolId}`} className={c("button")}>Open in your library</Link>
             </>
           ) : copy ? (

@@ -41,6 +41,45 @@ function benchFiles(): Plugin {
   };
 }
 
+/**
+ * The iOS and Android app's build (VITE_TARGET=native, scripts/build-prod.mjs native) leaves out the pages
+ * that stay on the website. App.tsx never imports them there, but Rollup still emits a chunk for a dynamic
+ * import in a dead branch, so their code would ship inside the app unused. Each becomes an empty module.
+ */
+const WEB_ONLY_PAGES = ["/src/workshop/WorkshopPage.tsx", "/src/admin/AdminPage.tsx"];
+function leaveOutOfNative(): Plugin {
+  const stub = "\0practice-lab:web-only-page";
+  return {
+    name: "practice-lab:leave-out-of-native",
+    apply: () => process.env.VITE_TARGET === "native",
+    enforce: "pre",
+    async resolveId(source, importer, options) {
+      const resolved = await this.resolve(source, importer, { ...options, skipSelf: true });
+      return resolved && WEB_ONLY_PAGES.some((page) => resolved.id.endsWith(page)) ? stub : null;
+    },
+    load(id) {
+      return id === stub ? "export const WorkshopPage = () => null; export const AdminPage = () => null;" : null;
+    },
+  };
+}
+
+/** The reverse for the website: the app's native shell (src/native/shell.ts, Capacitor plugins) becomes empty. */
+function leaveOutOfWebsite(): Plugin {
+  const stub = "\0practice-lab:native-only";
+  return {
+    name: "practice-lab:leave-out-of-website",
+    apply: (_config, env) => env.command === "build" && process.env.VITE_TARGET !== "native",
+    enforce: "pre",
+    async resolveId(source, importer, options) {
+      const resolved = await this.resolve(source, importer, { ...options, skipSelf: true });
+      return resolved?.id.endsWith("/src/native/shell.ts") ? stub : null;
+    },
+    load(id) {
+      return id === stub ? "export const startNativeShell = () => {}; export const hideSplash = () => {};" : null;
+    },
+  };
+}
+
 /** Templates live outside this app's root, so Vite won't notice new ones unless told to watch them. */
 function watchTemplates(): Plugin {
   return {
@@ -54,6 +93,8 @@ function watchTemplates(): Plugin {
 export default defineConfig({
   plugins: [
     react(),
+    leaveOutOfNative(),
+    leaveOutOfWebsite(),
     templateManifests(),
     // The admin page's change log: this checkout's recent commits.
     changelog(),
@@ -61,8 +102,11 @@ export default defineConfig({
     watchTemplates(),
     benchFiles(),
     // Set by scripts/build-prod.mjs from deploy.json.
-    publicPages({ templatesDir: TEMPLATES, siteUrl: process.env.VITE_SITE_URL, analyticsToken: process.env.VITE_CF_ANALYTICS_TOKEN }),
+    publicPages({ templatesDir: TEMPLATES, siteUrl: process.env.VITE_SITE_URL, analyticsToken: process.env.VITE_CF_ANALYTICS_TOKEN, native: process.env.VITE_TARGET === "native" }),
   ],
+  // scripts/build-prod.mjs native builds the iOS and Android app into dist-native, so it never
+  // overwrites the website build in dist that Firebase Hosting deploys.
+  build: { outDir: process.env.WEB_OUT_DIR || "dist" },
   // Prebundle the transcription worker dependency before the first model request in dev.
   optimizeDeps: { include: ["@spotify/basic-pitch"] },
   // CSS Modules (*.module.css): readable scoped names like "day-card_x7f2a", unique per file.

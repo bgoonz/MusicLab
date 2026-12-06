@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { IS_NATIVE } from "../platform";
 import { useAiOff } from "../app/settings";
 import { Link, useParams } from "react-router";
 import { rememberOpened } from "../services/recent";
@@ -69,7 +70,7 @@ export function PracticePage() {
         </div>
         <div className={c("row")}>
           {/* Secondary: the tool's own Start is the page's main action. */}
-          <Link to={`/templates/${page.file}/edit`} className={c("button")}>{aiOff ? "Customize" : "Customize with AI"}</Link>
+          {!IS_NATIVE && <Link to={`/templates/${page.file}/edit`} className={c("button")}>{aiOff ? "Customize" : "Customize with AI"}</Link>}
         </div>
       </div>
       <ToolIntro permissions={manifest.permissions} instructions={manifest.instructions} />

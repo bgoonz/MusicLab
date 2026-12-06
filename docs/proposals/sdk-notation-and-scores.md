@@ -71,6 +71,8 @@ Guitar Pro files; MuseScore and Hookpad play every part.
   the band from the other parts while the musician plays theirs ("play your part with the ensemble",
   C). Meter changes should reach the clock (see [timing and sound](sdk-timing-and-sound.md)).
 - **Layer:** host (parsing, same size limits as MusicXML) plus SDK.
+- **Status (6 December 2026):** Guitar Pro and text tab import built, one part per excerpt (not
+  deployed). MIDI files and `parts[]` are still open.
 
 ### 5. Score display options (5 surveyed tools)
 

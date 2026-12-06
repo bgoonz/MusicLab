@@ -36,3 +36,9 @@
   .settings-nav { position: static; display: flex; flex-wrap: wrap; }
   .settings-section { padding: 14px; }
 }
+
+/* The app's About links (the app has no site footer). */
+.app-links { display: flex; flex-direction: column; }
+.app-links a { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--line); text-decoration: none; color: var(--ink); }
+.app-links a:last-child { border-bottom: 0; }
+.app-links a::after { content: "›"; color: var(--subtle); }

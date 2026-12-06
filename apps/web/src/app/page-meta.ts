@@ -1,6 +1,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { useLocation } from "react-router";
-import { HOME_DESCRIPTION, HOME_TITLE, SITE_NAME } from "../library/site-meta";
+import { APP_HOME_DESCRIPTION, APP_HOME_TITLE, HOME_DESCRIPTION, HOME_TITLE, SITE_NAME } from "../library/site-meta";
+import { IS_NATIVE } from "../platform";
 
 const canonicalOrigin = import.meta.env.VITE_SITE_URL?.replace(/\/$/, "");
 
@@ -79,7 +80,7 @@ export function usePageMeta(title: string, description: string, { index = true, 
     return () => {
       publishPage(null);
       restoreImage?.();
-      applyPageMeta(HOME_TITLE, HOME_DESCRIPTION, canonicalPageUrl("/", location.origin), true);
+      applyPageMeta(IS_NATIVE ? APP_HOME_TITLE : HOME_TITLE, IS_NATIVE ? APP_HOME_DESCRIPTION : HOME_DESCRIPTION, canonicalPageUrl("/", location.origin), true);
     };
   }, [title, description, index, image, pathname]);
 }
