@@ -1,6 +1,8 @@
 import { useEffect, useId, useState } from "react";
 import { Link } from "react-router";
 import { useServices } from "../app/services";
+import { useTheme } from "../app/theme";
+import { VideoPanel } from "../sandbox/VideoPanel";
 import {
   appendVideo, isPlaylistId, isVideoPlaylist, isVideoReference, LINKED_PLAYLIST_MAX, PLAYLIST_VIDEO_MAX, RESOURCE_VIDEO_MAX,
   type SavedVideo, type VideoPlaylist, type VideoReference, type VideoResources as Resources,
@@ -12,6 +14,7 @@ import styles from "./VideoResources.module.css";
 
 type Change = (current: Resources) => Resources;
 type AddMode = "saved" | "link" | "playlist";
+const NO_VIDEO_COMMANDS = [] as const;
 
 /** Video links and personal playlists used by a lesson or routine. */
 export function VideoResources({ resources, kind, onChange }: {
@@ -21,6 +24,7 @@ export function VideoResources({ resources, kind, onChange }: {
 }) {
   const heading = useId();
   const { videos, playlists } = useServices();
+  const { theme } = useTheme();
   const [mode, setMode] = useState<AddMode | null>(null);
   const [catalog, setCatalog] = useState<SavedVideo[] | null>(null);
   const [choices, setChoices] = useState<VideoPlaylist[] | null>(null);
@@ -152,15 +156,16 @@ export function VideoResources({ resources, kind, onChange }: {
       {attached.length > 0 && <ul className={styles["video-list"]} aria-label="Individual videos">
         {attached.map((entry, index) => <li className={styles.card} key={entry.videoId}>
           <div className="row wrap spread">
-            <button type="button" className={`link ${styles["video-link"]} ${styles["with-thumb"]}`} onClick={() => setQueue({ videos: attached, index })} data-help-private>
+            {kind === "lesson" ? <h3 data-help-private>{entry.title}</h3> : <button type="button" className={`link ${styles["video-link"]} ${styles["with-thumb"]}`} onClick={() => setQueue({ videos: attached, index })} data-help-private>
               <VideoThumbnail videoId={entry.videoId} compact />
               <span>{entry.title}</span>
-            </button>
+            </button>}
             {onChange && <button type="button" disabled={busy} onClick={() => void run(
               () => save((current) => ({ ...current, videos: (current.videos ?? []).filter((video) => video.videoId !== entry.videoId) })),
               `Video removed from the ${kind}.`,
             )}>Remove from {kind}</button>}
           </div>
+          {kind === "lesson" && <VideoPanel video={{ source: { provider: "youtube", id: entry.videoId } }} theme={theme} commands={NO_VIDEO_COMMANDS} embed />}
         </li>)}
       </ul>}
       {linked.length > 0 && choices !== null && <ul className={styles["video-list"]} aria-label="Linked playlists">

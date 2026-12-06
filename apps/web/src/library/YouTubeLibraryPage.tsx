@@ -5,7 +5,7 @@ import { classes } from "../app/classes";
 import { useConfirm } from "../app/ConfirmDialog";
 import { usePageMeta } from "../app/page-meta";
 import { useServices } from "../app/services";
-import { savedVideoId, VIDEO_CATEGORY_MAX, VIDEO_TITLE_MAX, type SavedVideo } from "../services/youtube-library";
+import { appendVideo, RESOURCE_VIDEO_MAX, savedVideoId, VIDEO_CATEGORY_MAX, VIDEO_TITLE_MAX, type SavedVideo, type VideoResources } from "../services/youtube-library";
 import { PlaylistLibrary } from "../videos/PlaylistLibrary";
 import { VideoThumbnail } from "../videos/VideoThumbnail";
 import { YouTubePlayer, type VideoQueue } from "../videos/YouTubePlayer";
@@ -32,6 +32,7 @@ function YouTubeLibrary() {
   const [deleting, setDeleting] = useState<string | null>(null);
   const [removeError, setRemoveError] = useState("");
   const [queue, setQueue] = useState<VideoQueue | null>(null);
+  const [attaching, setAttaching] = useState<string | null>(null);
   const categoriesId = useId();
 
   useEffect(() => {
@@ -145,10 +146,12 @@ function YouTubeLibrary() {
                           </button>
                           <div className={c("row wrap")}>
                             <button type="button" disabled={deleting !== null} onClick={() => setEditing(video.id)}>Edit</button>
+                            <button type="button" aria-expanded={attaching === video.id} onClick={() => setAttaching(attaching === video.id ? null : video.id)}>Add to lesson or routine</button>
                             <button type="button" className={c("danger")} disabled={deleting !== null} onClick={() => void remove(video)}>Remove</button>
                           </div>
                         </div>
                       )}
+                      {attaching === video.id && <VideoDestination video={video} />}
                     </li>
                   ))}
                 </ul>
@@ -158,6 +161,71 @@ function YouTubeLibrary() {
         )}
     </main>
   );
+}
+
+function VideoDestination({ video }: { video: SavedVideo }) {
+  const { lessons, routines } = useServices();
+  const [kind, setKind] = useState<"lesson" | "routine">("lesson");
+  const [choices, setChoices] = useState<{ id: string; title: string }[] | null>(null);
+  const [id, setId] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [added, setAdded] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void (kind === "lesson" ? lessons.list() : routines.list()).then(
+      (records) => { if (active) setChoices(records.map(({ id, title }) => ({ id, title }))); },
+      () => { if (active) setError(`Couldn't load your ${kind}s.`); },
+    );
+    return () => { active = false; };
+  }, [kind, lessons, routines]);
+
+  async function add() {
+    if (!id || busy) return;
+    setBusy(true);
+    setError("");
+    setAdded(false);
+    const attach = (current: VideoResources) =>
+      appendVideo(current.videos ?? [], video, RESOURCE_VIDEO_MAX);
+    try {
+      if (kind === "lesson") {
+        const lesson = await lessons.get(id);
+        if (!lesson) throw new Error("This lesson is no longer available.");
+        await lessons.save({ ...lesson, videos: attach(lesson) });
+      } else {
+        await routines.update(id, (routine) => ({ ...routine, videos: attach(routine) }));
+      }
+      setAdded(true);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Couldn't attach the video.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <form className={c("row wrap")} onSubmit={(event) => { event.preventDefault(); void add(); }}>
+    <label>Destination <select value={kind} disabled={busy} onChange={(event) => {
+      setKind(event.target.value === "routine" ? "routine" : "lesson");
+      setChoices(null);
+      setId("");
+      setError("");
+      setAdded(false);
+    }}>
+      <option value="lesson">Lesson</option><option value="routine">Practice routine</option>
+    </select></label>
+    <label>Choose a {kind === "lesson" ? "lesson" : "practice routine"} <select aria-label={kind === "lesson" ? "Lesson" : "Practice routine"} value={id} disabled={busy || !choices?.length} onChange={(event) => {
+      setId(event.target.value);
+      setAdded(false);
+      setError("");
+    }} data-help-private>
+      <option value="">{!choices ? "Loading…" : choices.length ? "Choose…" : `No saved ${kind}s`}</option>
+      {choices?.map(({ id, title }) => <option key={id} value={id}>{title}</option>)}
+    </select></label>
+    <button type="submit" disabled={busy || !id || added}>Add video</button>
+    {error && <p role="alert">{error}</p>}
+    {added && <p role="status">Video added to the {kind}.</p>}
+  </form>;
 }
 
 function VideoForm({ video, categoriesId, onSave, onCancel }: {

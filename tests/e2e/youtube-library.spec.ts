@@ -66,11 +66,13 @@ test("save and categorize YouTube videos, then attach them to a lesson", async (
   await expect(page.getByRole("heading", { name: "Guitar practice" })).toBeVisible();
   const lessonUrl = page.url();
   const section = page.getByRole("region", { name: "YouTube videos" });
-  await section.getByRole("button", { name: "Add a saved video" }).click();
-  await section.getByLabel("Saved video").selectOption({ label: "Barre chords (Technique)" });
-  await section.getByRole("button", { name: "Add to lesson" }).click();
-  await expect(section.getByRole("button", { name: "Barre chords" })).toBeVisible();
-  await expect(section.getByRole("button", { name: "Add a saved video" })).toHaveAttribute("aria-expanded", "false");
+  await section.getByRole("link", { name: "YouTube library" }).click();
+  await guitar.getByRole("button", { name: "Add to lesson or routine" }).click();
+  await guitar.getByLabel("Lesson", { exact: true }).selectOption({ label: "Guitar practice" });
+  await guitar.getByRole("button", { name: "Add video", exact: true }).click();
+  await expect(guitar.getByRole("status")).toHaveText("Video added to the lesson.");
+  await page.goto(lessonUrl);
+  await expect(section.locator('iframe[title="YouTube practice video"]')).toBeVisible();
 
   await section.getByRole("link", { name: "YouTube library" }).click();
   await guitar.getByRole("button", { name: "Remove" }).click();
@@ -78,7 +80,8 @@ test("save and categorize YouTube videos, then attach them to a lesson", async (
   await expect(guitar).toHaveCount(0);
 
   await page.goto(lessonUrl);
-  await expect(section.getByRole("button", { name: "Barre chords" })).toBeVisible();
+  await expect(section.getByRole("heading", { name: "Barre chords" })).toBeVisible();
+  await expect(section.locator('iframe[title="YouTube practice video"]')).toBeVisible();
   await section.getByRole("button", { name: "Remove from lesson" }).click();
   await expect(section.getByText("No videos attached.")).toBeVisible();
   await expect(section.getByRole("button", { name: "Remove from lesson" })).toHaveCount(0);

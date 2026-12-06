@@ -22,19 +22,20 @@ function playerUrl(video: Video, theme: "light" | "dark") {
  * from the tool go to the player page; its state comes back through `onState`. Markers stay here,
  * saved on this device per video, and are added to the state the tool hears.
  */
-export function VideoPanel({ video, theme, commands, onState, onClose, loadImmediately = false }: {
+export function VideoPanel({ video, theme, commands, onState, onClose, loadImmediately = false, embed = false }: {
   video: Video;
   theme: "light" | "dark";
   /** Commands from the tool, newest last; each is applied once. */
   commands: readonly { id: number; command: VideoControl }[];
   onState?: (state: VideoState) => void;
-  onClose: () => void;
+  onClose?: () => void;
+  embed?: boolean;
   /** True when the musician has just chosen to open a saved video. */
   loadImmediately?: boolean;
 }) {
   const name = VIDEO_PROVIDER_NAMES[video.source.provider];
   const portrait = video.source.provider !== "youtube" && video.source.provider !== "facebook";
-  const [player, setPlayer] = useState<string | null>(() => loadImmediately ? playerUrl(video, theme) : null);
+  const [player, setPlayer] = useState<string | null>(() => loadImmediately || embed ? playerUrl(video, theme) : null);
   const [size, setSize] = useState(50);
   const frame = useRef<HTMLIFrameElement>(null);
   const applied = useRef(0);
@@ -140,13 +141,14 @@ export function VideoPanel({ video, theme, commands, onState, onClose, loadImmed
               onChange={(event) => setSize(event.currentTarget.valueAsNumber)} />
           </label>
         )}
-        <button type="button" autoFocus={loadImmediately} onClick={onClose}>Dismiss video</button>
+        {onClose && <button type="button" autoFocus={loadImmediately} onClick={onClose}>Dismiss video</button>}
       </div>
       {player && (
         <iframe
           ref={frame}
           className={styles["youtube-player"]}
           src={player}
+          loading={embed ? "lazy" : undefined}
           title={`${name} practice video`}
           sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
           referrerPolicy="strict-origin"
