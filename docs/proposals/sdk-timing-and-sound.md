@@ -51,7 +51,8 @@ bass, piano and guitar comping and style changes per section.
 ### 3. Effects on parts
 
 See [media and recording, proposal 7](sdk-media-and-recording.md#7-effects-on-media-and-backing-theta-music-trainer-guitar-pro):
-EQ, reverb, delay and distortion on parts and the band.
+EQ, reverb, delay and distortion on parts and the band. **Built 6 December** for parts and the band
+(SDK wave 1, `e4d987e`, not deployed); media effects stay open there.
 
 ### 4. MIDI output (Flowkey lighting Clavinova keys; external synths)
 

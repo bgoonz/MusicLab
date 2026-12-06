@@ -115,6 +115,12 @@ Theta's EQ-matching games and Guitar Pro's amp effects need EQ, reverb, delay an
 - **Proposal:** an `effects` setting on `lab.parts` and `lab.media` (`{ eq: [low, mid, high], reverb,
   delay, drive }`) applied in the host or SDK audio graph. Allows ear-training games on frequency and
   effect recognition with the SDK's own sounds.
+- **Parts and band built 6 December** (SDK wave 1, `e4d987e`, not deployed): `part.effects({ eq:
+  { low, mid, high }, reverb, delay, drive })`, `band.effects(...)`, `lab.sound.effects(bus, ...)`
+  and `effectsReady()`, through Tone.js: one chain per part or bus, one shared reverb, nodes built
+  only when an effect is on, notes dry until the reverb's impulse is ready. Not yet listened to or
+  measured on a phone. **Still open:** effects on `lab.media` (host), and a template that uses them
+  (an EQ or effect-recognition ear game).
 - **Layer:** SDK for parts; host for media.
 
 ### 8. Video recording and side-by-side (VoceVista Video, TonalEnergy)
