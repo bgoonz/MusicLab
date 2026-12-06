@@ -140,6 +140,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 
 
+- Bryan / Mac, desktop app (Claude, feedback rewards): promotion banner + reward feedback + admin award. New `apps/worker/migrations/0013_reward_feedback.sql`, `apps/worker/src/reward-feedback.ts`, routes in `apps/worker/src/app.ts`; web `services/reward-feedback.ts`, `app/PromotionBanner.tsx`, `app/FeedbackPage.tsx`, `admin/FeedbackRewards.tsx`, `AdminPage.tsx`, `App.tsx`, `firestore.rules` (announcements/promotion). Not deploying.
 - Bryan / Mac, desktop app (friction review): read-only walk of Library, Community, Templates and every tool; writing `docs/plans/friction-review.md` (new). No app code.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 - Bryan / Mac, desktop app (Claude, SDK wave 1, branch `claude/sdk-wave-1-ef044c`): fret/string/finger in `lab.excerpt` (`packages/protocol/src/excerpt.ts`, `apps/web/src/excerpts/musicxml.ts`, `packages/sdk/src/excerpt.ts`, `templates/tab-riff-trainer.html`); bends/slides/hammer-ons in `<lab-tab>` (`packages/sdk/src/ui/tab-model.ts`, `elements/tab.ts`, `ui/styles.ts`); effects on parts and band (`packages/sdk/src/parts.ts`, `sound.ts`); new vocal warm-up template (`templates/`, `practice-routes.ts`, `seo.ts`, picture and e2e tests); `packages/sdk/REFERENCE.md`; proposals status. Not deploying.
@@ -190,8 +191,9 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
     Local follow-up `516e431` is deployed in `ea98730`. Cold homepage JS was 321.3 KiB Brotli locally, including idle downloads (21.3 KiB over the 300 KiB budget; Firestore is still 142.5 KiB). Recheck live PageSpeed, hosted transfer size, real-device audio, live sign-in and first-practice attribution. A real-phone Share sheet was not checked.
 13. **Mobile apps (planned, nothing built):** the build plan is [capacitor-app.md](plans/capacitor-app.md)
     (bundled Capacitor 9; no AI in the app; Library, Community, Templates, the rest behind Beta features).
-    Bryan takes its [decisions](plans/capacitor-app.md#decisions-for-bryan), above all individual or
-    organization accounts, installs Xcode 27 and Android Studio, and opens the developer accounts. Then the
+    Accounts: **individual** (Bryan, 6 December). Bryan opens the Apple and Google accounts, recruits 12+
+    Android testers for Play's 14-day test, installs Xcode 27 and Android Studio, and takes the plan's other
+    [decisions](plans/capacitor-app.md#decisions-for-bryan). Then the
     plan's [spike](plans/capacitor-app.md#the-spike-what-to-prove-first) on a real iPhone and Android phone,
     before any app code.
 14. **GitHub feedback:** [issue #15](https://github.com/bgoonz/MusicLab/issues/15) and the playlist follow-up are
