@@ -171,9 +171,8 @@ export function LibraryPage() {
               <p className={c("eyebrow")}>Build a practice tool</p>
               <h1>Say what you’re working on. Get a tool built for it.</h1>
               <p className={c("hero-lede")} id="hero-help">
-                Describe a drill, a timing test or an ear-training exercise, and Practice Lab builds a tool you can use right away. Had a
-                lesson? <Link to="/lessons/new">Paste the transcript or your notes</Link> to get clean notes and a practice plan. New
-                here? <Link to="/guides" data-testid="hero-start">See how it all fits together</Link>.
+                Describe a drill and get a tool you can use right away.{" "}
+                <Link to="/guides" data-testid="hero-start">How it works</Link>
               </p>
             </div>
             {firstDrill}
