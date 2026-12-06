@@ -207,7 +207,7 @@ export function tab() {
         parts.push(`<g class="lab-tab-strings">${strokes}<line x1="4" x2="4" y1="${y0}" y2="${y1}"/><line x1="${right}" x2="${right}" y1="${y0}" y2="${y1}"/></g>`);
         const middle = (y0 + y1) / 2;
         parts.push(["T", "A", "B"].map((letter, i) => `<text class="lab-tab-sign" x="18" y="${middle + (i - 1) * 11}">${letter}</text>`).join(""));
-        if (lines.length > 1) parts.push(`<text class="lab-tab-number" x="4" y="${y0 - 9}">${line.bars[0]!.index + 1}</text>`);
+        if (lines.length > 1 && this.getAttribute("numbers") !== "false") parts.push(`<text class="lab-tab-number" x="4" y="${y0 - 9}">${line.bars[0]!.index + 1}</text>`);
         // Bar lines between bars on this line (the line's ends are drawn above).
         let x = LEFT;
         line.bars.forEach((bar, b) => {

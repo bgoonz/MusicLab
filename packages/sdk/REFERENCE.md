@@ -949,7 +949,7 @@ the start of the passage. Ties are already joined; notes that start together are
 | `title`, `part`, `clef` | e.g. `"Minuet, bars 1–8"`, `"Violin"`, `"treble"` / `"bass"` / `"alto"` / `"tenor"` / `"percussion"` |
 | `meter`, `key`, `tempo` | At the start: `{ beats: 3, unit: 4 }`, `"G"` / `"Em"` / `null`, quarter-note BPM or `null` |
 | `measures` | `[{ number, start, length, meter, key }]`: `number` as printed ("12"); a pickup is shorter than its meter |
-| `notes` | `[{ start, length, measure, pitches, frets?, fingers? }]`: `measure` indexes `measures`; `pitches` are MIDI numbers, lowest first. `frets` (only when the file has tab data) has one entry per pitch, in the same order: `{ string, fret, bend?, hammer?, pull?, slide? }` or `null`. `fingers` (only when fingering is marked): one number or `null` per pitch (see below) |
+| `notes` | `[{ start, length, measure, pitches, frets?, fingers? }]`: `measure` indexes `measures`; `pitches` are MIDI numbers, lowest first. `frets` (only when the file has tab data) has one entry per pitch, in the same order: `{ string, fret, bend?, hammer?, pull?, slide?, vibrato?, mute?, palmMute?, harmonic? }` or `null` (`mute` is a dead note). `fingers` (only when fingering is marked): one number or `null` per pitch (see below) |
 | `tempoMarks` | Tempo changes inside the passage: `[{ start, bpm }]` |
 | `bars`, `length` | Number of measures; total length in quarters |
 | `toAbc({ rhythmOnly, from, to, clef })` | ABC for `<lab-score abc>` or `lab.notation.render`: one ABC note per excerpt note, so `<lab-score>` note indexes match `notes` indexes. `rhythmOnly` puts every note on one line |
@@ -1190,7 +1190,7 @@ light/dark mode.
 | `<lab-staff notes="C4 E4+G4 \| z" clef key meter scale tab tuning capo>` | `+` joins a chord, `z` is a rest, `:2` after one makes it two beats long | `.show(notes)`; or set `abc` for raw ABC |
 | `<lab-staff-input value="E4 G4:2" clef key meter rhythm>` | The musician writes notes (below) | `.value` (text as `<lab-staff notes>` takes), `.notes` → `[{ pitches, midi, beats, rest }]`, `.clear()`; `change` → `{ value, notes }` |
 | `<lab-staff-input key-signature value="F# C#" clef>` | The musician writes a key signature (below) | `.value` (`"F# C# G#"`, in the order written), `.signature` → `{ accidentals, sharps, flats, inOrder, key, minor }`, `.clear()`; `change` → `{ value, signature }` |
-| `<lab-tab notes="3@6 G3@4 \| C3@5+E3+G3:2 z 5@3h 7@3" tab="guitar" tuning capo written scale>` | Guitar or bass tab on its own, each note on the string given, with bends, slides, hammer-ons and pull-offs (below) | `.show(notes)`, `.notes` → `[{ positions: [{ string, fret, midi, bend?, hammer?, pull?, slide? }], midi, beats, rest }]`, `.highlight(i, mark)`, `.clear()` |
+| `<lab-tab notes="3@6 G3@4 \| C3@5+E3+G3:2 z 5@3h 7@3" tab="guitar" tuning capo written scale bars-per-line numbers>` | Guitar or bass tab on its own, each note on the string given, with bends, slides, hammer-ons, pull-offs, vibrato, dead notes, palm mutes and harmonics, wrapped into numbered lines (below) | `.show(notes)`, `.notes` → `[{ positions: [{ string, fret, midi, bend?, hammer?, pull?, slide?, vibrato?, mute?, palmMute?, harmonic? }], midi, beats, rest, bar }]`, `.bars`, `.lines`, `.highlight(i, mark)`, `.clear()`, `.loop(from, to)`, `.cursor(i, string)`, `.noteElement(i)`, `pick` event |
 | `<lab-score abc="…" clock start-bar="0" selectable hide="current" layout="line" tab="guitar">` (or `notes`, `clef`, `key`, `meter`, `length`, `tuning`, `capo` like `<lab-staff>`) | Interactive score (below) | `.notes`, `.expected()`, `.mark(result)`, `.highlight()`, `.clear()`, `.select()`, `.selection`, `.measureBox(m)`; `select` → `{ from, to }`, `render` |
 | `<lab-sheet controls picker wait instrument="piano">` | A whole MusicXML score from a notation program (several parts, pages, repeats), drawn properly and played with a cursor (below). For short generated passages use `<lab-score>` | `await .load(text \| File \| bytes)` → `{ title, bars, parts, bpm }`, `.play({ from, to, loop, countIn, click, rate, ramp, rampTo })`, `.stop()`, `.configure(options)`, `.options`, `.wait({ from, to, loop, parts })`, `.expected`, `.mute(part, on)`, `.zoom`, `.layout`, `.setFullPage(on)`, `.fullPage`, `.info`, `.xml`, `.fileName`, `.playing`; `load`, `layout`, `move` → `{ bar, pass, rate, notes }`, `played` → `{ midi, result }`, `stop` → `{ right, wrong }` after wait mode |
 | `<lab-lanes source="media" seconds="8" editable>` (`source` is `media`, `video` or `clock`; without one, set `.time`) | Timed chords, lyrics or cues in named lanes, sliding past a playhead a quarter of the way in; what's sounding is highlighted (`aria-current`). Tapping an item seeks the player there. With `editable`, a focused item moves with ← → (Shift: a second) and Delete removes it | `.show([{ name, items: [{ time, end?, text, words? }] }])` (seconds; an item lasts until the next unless it has `end`; a lyric line can add `words: [{ time, text }]`, each word's start in seconds, and the word being sung lights up karaoke-style, `.lab-lane-word-current`, with those already sung `.lab-lane-word-sung`; screen readers hear the line, not each word), `.place(lane, text, time = now)` to tap chords in while listening, `.seek(s)`, `.time`, `.lanes`; `seek` → `{ time }`, `change` → `{ lanes }` (save them with `lab.save`) |
@@ -1256,6 +1256,10 @@ Letters after the string mark how a note is played (the same names as `lab.excer
   `b3` a step and a half, `b0.5` a quarter step (up to `b5`, in semitones).
 - `5@3h`: hammer-on to the next note on string 3; `7@3p` a pull-off. Drawn as a slur marked H or P.
 - `5@3s`: slide to the next note on string 3, drawn as a line rising or falling with the frets.
+- `5@3v`: vibrato, drawn as a wave above the note.
+- `x@5` (or `0@5x`): a dead note, drawn as `x` and left out of `midi` (it has no pitch).
+- `0@6m`: palm muted, drawn as `P.M.` above the note.
+- `12@3n`: a natural harmonic, drawn as `<12>`.
 
 A hammer-on, pull-off or slide lands on the next note on the same string, across bar lines but
 not across a rest. Letters can combine (`7@2bs`) and work in chords (`5@3h+5@2`); they need the
@@ -1268,6 +1272,19 @@ Frets count from `capo`. A word that can't be played on these strings is left ou
 hear each note as "string 6 fret 3", with its technique: "string 2 fret 7, bent up a whole step",
 "string 3 fret 5, hammer-on to fret 7", "string 3 fret 7, slide down to fret 5".
 
+**Lines and bars.** Tab wraps onto new lines as a line fills its width (it redraws when the width
+changes), never splitting a bar unless one bar is wider than a line. `bars-per-line="4"` puts
+exactly that many bars on each line. With more than one line, each line starts with its bar
+number (`numbers="false"` hides them). `.bars` is the number of bars, `.lines` how many lines are
+drawn now, and each of `.notes` has its `bar` (from 0).
+
+**Practice and editing.** `.loop(from, to)` shades bars `from`–`to` (from 0) as a loop; `.loop(null)`
+clears it. `.cursor(index, string)` draws an editing cursor on note `index`, string `string`, and
+scrolls it into view; `.cursor(null)` hides it. Tapping the tab fires `pick` with
+`{ index, bar, string }`: the nearest note, its bar and the string tapped. `.noteElement(index)` is
+a note's drawn group, e.g. to scroll the playing note into view. Give it `tabindex="0"` to take
+keys for an editor.
+
 ```js
 const riff = document.querySelector("lab-tab");
 riff.show("0@6 3@6 5@6 | 0@6 3@6 6@6 5@6:2");
@@ -1275,6 +1292,7 @@ const now = lab.clock.now() + 0.1;
 riff.notes.forEach((note, i) => { if (!note.rest) lab.sound.notes(note.midi, "8n", now + i * 0.5, { instrument: "nylon-guitar" }); });
 riff.highlight(2); // "active"; or riff.highlight(2, "good")
 riff.show("5@3h 7@3p 5@3 7@2b:2 | 5@3s 9@3:2"); // a lick with a hammer-on, pull-off, bend and slide
+riff.addEventListener("pick", ({ detail }) => riff.loop(detail.bar)); // tap a bar to loop it
 ```
 
 ### `<lab-score>`: interactive score
