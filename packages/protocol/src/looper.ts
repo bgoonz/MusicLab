@@ -54,6 +54,11 @@ export const LooperRequestSchema = z.discriminatedUnion("action", [
     quantize: z.enum(["beat", "bar", "none"]).optional(),
     /** Overdubs: passes to record before stopping by itself (default 1). */
     passes: z.number().int().min(1).max(LOOPER_LIMITS.maxPasses).optional(),
+    /**
+     * First layer: wait for the input to be heard and begin there (with a few milliseconds before it),
+     * instead of at `startAt`. While it waits the status is "waiting" and `recording.sound` is true.
+     */
+    startOn: z.literal("sound").optional(),
   }),
   /** End the recording now and keep playing (closes a free-length loop). */
   z.object({ action: z.literal("finish") }),
@@ -143,8 +148,11 @@ export const LooperStateSchema = z.object({
   layers: z.array(LooperLayerSchema).max(LOOPER_LIMITS.maxLayers),
   /** Layers undo took away that redo brings back. */
   redo: z.number().int().min(0).max(LOOPER_LIMITS.maxLayers),
-  /** The layer being recorded, and when it ends by itself (wall-clock ms; null until "finish"). */
-  recording: z.object({ id: LayerIdSchema, endsAt: z.number().nullable() }).nullable(),
+  /**
+   * The layer being recorded, and when it ends by itself (wall-clock ms; null until "finish").
+   * `sound`: it is waiting to hear the input before it begins (record's startOn "sound").
+   */
+  recording: z.object({ id: LayerIdSchema, endsAt: z.number().nullable(), sound: z.boolean().optional() }).nullable(),
   /** The input's level while recording or checking the input (monitor), 0–1. */
   level: z.number().min(0).max(1),
   /** The app is checking the input's level (monitor), not recording. */

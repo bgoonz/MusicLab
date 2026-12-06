@@ -221,6 +221,50 @@ describe("the app's looper", () => {
     expect(host.state).toMatchObject({ status: "playing", length: 2, bars: 1, layers: [{ number: 1 }] });
   });
 
+  it("waits for the musician to play, then begins the first layer just before the first loud sound", async () => {
+    // A key's click right after the press (ignored), quiet noise, then playing from heard frame 3 000.
+    const signal = (frame: number) => (frame >= 3_000 ? 0.2 : frame < 150 ? 0.5 : 0.01);
+    const { host, advance } = setup({ signal });
+    await host.handle({ action: "record", startOn: "sound", bars: null, bpm: 120, beatsPerBar: 4, quantize: "none" }, true);
+    advance(2_000);
+    expect(host.state).toMatchObject({ status: "waiting", recording: { sound: true, endsAt: null } });
+    expect(host.state.level).toBeGreaterThan(0);
+    advance(1_500);
+    expect(host.state.status).toBe("recording");
+    expect(host.state.recording!.sound).toBeUndefined();
+    advance(2_000);
+    host.finish();
+    advance(300);
+    // From 30 ms before the first loud sample (2 970) to the press of finish (5 500).
+    expect(host.state).toMatchObject({ status: "playing", bars: null, layers: [{ number: 1 }] });
+    expect(host.state.length).toBeCloseTo(2.53, 2);
+  });
+
+  it("waits for sound before a loop set in bars, gives up after half a minute of quiet, and won't wait in an overdub", async () => {
+    const { host, advance, states } = setup({ signal: (frame) => (frame >= 1_000 ? 0.3 : 0) });
+    await host.handle({ action: "record", startOn: "sound", bars: 1, bpm: 120, beatsPerBar: 4 }, true);
+    advance(3_400);
+    expect(host.state).toMatchObject({ status: "playing", length: 2, bars: 1 });
+    await expect(host.handle({ action: "record", startOn: "sound", passes: 1 }, true)).rejects.toThrow(/first layer/);
+
+    const quiet = setup({ signal: () => 0.001 });
+    await quiet.host.handle({ action: "record", startOn: "sound" }, true);
+    quiet.advance(31_000);
+    expect(quiet.host.state.status).toBe("empty");
+    expect(quiet.states.some((state) => /Nothing was heard for 30 seconds/.test(state.stopped ?? ""))).toBe(true);
+    expect(quiet.mics[0]!.open).toBe(false);
+    expect(states.length).toBeGreaterThan(0);
+  });
+
+  it("stops waiting for sound when the musician presses finish first", async () => {
+    const { host, advance, states } = setup({ signal: () => 0 });
+    await host.handle({ action: "record", startOn: "sound" }, true);
+    advance(500);
+    host.finish();
+    expect(host.state.status).toBe("empty");
+    expect(states.at(-1)!.stopped).toMatch(/Nothing was heard yet/);
+  });
+
   it("drops a free loop that was too short", async () => {
     const { host, advance, states } = setup();
     await host.handle({ action: "record" }, true);

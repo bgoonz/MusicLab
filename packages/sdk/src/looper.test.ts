@@ -52,6 +52,17 @@ describe("lab.looper", () => {
     expect(requests[1]![1]).toEqual({ action: "record", startAt: 1_012_000, passes: 2 });
   });
 
+  it("waits for the musician to play with at \"sound\", for the first layer only, without a count-in", async () => {
+    const { looper, requests, clicks, emit } = setup({ answer: () => ({ id: "layer-abcd1234", startAt: 1_010_000 }) });
+    const started = await looper.record({ at: "sound", countIn: 4, quantize: "none" });
+    expect(started).toEqual({ id: "layer-abcd1234", at: 10 });
+    expect(clicks).toEqual([]);
+    expect(requests[0]![1]).toMatchObject({ action: "record", startOn: "sound", bars: null, quantize: "none" });
+    expect(requests[0]![1].startAt).toBeUndefined();
+    emit({ status: "playing", length: 4, start: 1_008_000, layers: [{ id: "layer-abcd1234", number: 1, muted: false, volume: 1, peak: 0.5 }] });
+    await expect(looper.record({ at: "sound" })).rejects.toThrow(/first layer/);
+  });
+
   it("works like one footswitch with pedal(), and picks the input channel and checks it", async () => {
     const { looper, requests, emit } = setup({ answer: () => ({ id: "layer-abcd1234", startAt: 1_012_000 }) });
     expect(await looper.pedal({ bars: 2 })).toBe("recorded");

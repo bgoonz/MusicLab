@@ -15,10 +15,11 @@ export type { LooperLayer, LooperSources, LooperState } from "@practice-lab/prot
 export interface LooperRecordOptions {
   /**
    * When the layer begins: an audio-clock time (lab.clock / lab.sound time), "bar" for lab.clock's
-   * next downbeat (now when the clock isn't running), "loop" for the loop's next start, or "now"
-   * (the default; after `countIn` when there is one).
+   * next downbeat (now when the clock isn't running), "loop" for the loop's next start, "now"
+   * (the default; after `countIn` when there is one), or "sound" (first layer only: when the
+   * musician starts playing, so nobody has to press and play at the same moment).
    */
-  at?: number | "now" | "bar" | "loop";
+  at?: number | "now" | "bar" | "loop" | "sound";
   /** Beats of count-in clicks before recording begins (0–8), at the clock's tempo. Ignored when `at` is given. */
   countIn?: number;
   /** First layer: the loop's length in bars at the clock's tempo and meter. Leave out for a free loop that finish() closes. */
@@ -109,13 +110,15 @@ export function createLooper(
       const first = state.length === 0;
       const bpm = options.bpm ?? deps.bpm();
       let at: number | undefined;
+      const sound = options.at === "sound";
+      if (sound && !first) throw new RangeError('lab.looper.record: at "sound" is for the first layer; overdubs line up with the loop.');
       if (typeof options.at === "number") at = options.at;
       else if (options.at === "bar") at = deps.nextDownbeat() ?? undefined;
       else if (options.at === "loop") {
         const wall = nextStartWall(deps.wallNow() + 50);
         if (wall !== null) at = deps.fromWall(wall);
-      } else if (options.at !== undefined && options.at !== "now") throw new RangeError('lab.looper.record: at is a time, "now", "bar" or "loop".');
-      const beats = countInBeats(options.countIn);
+      } else if (options.at !== undefined && options.at !== "now" && !sound) throw new RangeError('lab.looper.record: at is a time, "now", "bar", "loop" or "sound".');
+      const beats = sound ? 0 : countInBeats(options.countIn);
       if (at === undefined && beats > 0) at = clickCountIn(deps, beats, bpm);
       const result = (await send({
         action: "record",
@@ -127,6 +130,7 @@ export function createLooper(
           ...(options.quantize ? { quantize: options.quantize } : {}),
         } : {}),
         ...(options.passes === undefined ? {} : { passes: options.passes }),
+        ...(sound ? { startOn: "sound" } : {}),
       })) as { id: string; startAt: number };
       return { id: result.id, at: at ?? deps.fromWall(result.startAt) };
     },

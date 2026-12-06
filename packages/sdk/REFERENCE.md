@@ -288,6 +288,10 @@ lab.looper.onChange((state) => {
   Later calls overdub while the loop plays (starting it from the top if it was stopped) and stop by
   themselves after `passes` (1–8, default 1). `at` is a clock time, `"bar"` (the clock's next
   downbeat), `"loop"` (the loop's next start) or `"now"`; without `at`, `countIn` (0–8) clicks first.
+  `at: "sound"` (first layer only, no count-in) waits until the musician starts playing and begins
+  there, keeping the 30 ms before the first loud sound, so nobody has to press and play at once: the
+  status is `"waiting"` with `recording.sound: true` until then, and it gives up after 30 s of quiet.
+  For a free loop played to no click, pass `quantize: "none"` so its length isn't rounded to a beat.
   This device's measured microphone delay is taken off, so a layer lands where it was played. To keep
   a click going with the loop, start `lab.clock` and pass bar 1's downbeat time as `at`, as
   `templates/looper.html` does.

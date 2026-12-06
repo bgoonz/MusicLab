@@ -151,6 +151,12 @@ interface Recording {
   /** Stop was pressed: keep the layer, but don't play. */
   stopAfter: boolean;
   level: number;
+  /**
+   * Waiting to hear the input before the layer begins (startOn "sound"): the frame of the press, the
+   * end of the quiet moment after it (a key's own click), when to give up, and the last few
+   * milliseconds of input, so the layer can begin just before the first loud sample.
+   */
+  sound: { pressFrame: number; ignoreUntil: number; deadline: number; ring: Float32Array } | null;
 }
 
 /** Minimum time between two recordings starting. */
@@ -160,6 +166,11 @@ const REFUSED_PAUSE_MS = 10_000;
 const PREVIEW_AHEAD = 0.35;
 /** Changes land this far (s) after now, so every source starts together. */
 const LEAD = 0.04;
+/** Waiting for sound: how loud counts as playing (sample level), the quiet moment after the press, the input kept from before it, and how long to wait. */
+const SOUND_THRESHOLD = 0.04;
+const SOUND_IGNORE_S = 0.2;
+const SOUND_PREROLL_S = 0.03;
+const SOUND_WAIT_S = 30;
 const TICK_MS = 50;
 /** An input check stops by itself after this long. */
 const MONITOR_MS = 60_000;
@@ -376,7 +387,7 @@ export class LooperHost {
 
   // ---------- recording ----------
 
-  async record(options: { startAt?: number; bars?: number | null; bpm?: number; beatsPerBar?: number; quantize?: "beat" | "bar" | "none"; passes?: number }): Promise<{ id: string; startAt: number }> {
+  async record(options: { startAt?: number; bars?: number | null; bpm?: number; beatsPerBar?: number; quantize?: "beat" | "bar" | "none"; passes?: number; startOn?: "sound" }): Promise<{ id: string; startAt: number }> {
     const { env } = this.#o;
     if (this.#recording) throw new Error("Already recording a layer. Finish it first.");
     if (this.#layers.length >= LOOPER_LIMITS.maxLayers) throw new Error(`A loop holds ${LOOPER_LIMITS.maxLayers} layers. Undo or delete one first.`);
@@ -389,6 +400,7 @@ export class LooperHost {
     if (startAt < now - 1_000 || startAt > now + LOOPER_LIMITS.maxLeadMs) throw new Error(`Recording must begin within ${LOOPER_LIMITS.maxLeadMs / 1000} seconds.`);
     const first = this.#frames === 0;
     if (first && options.bars != null && !options.bpm) throw new Error("A loop set in bars needs its tempo.");
+    if (options.startOn === "sound" && !first) throw new Error("Only the first layer can wait for you to play; overdubs line up with the loop.");
     this.#starts = [...this.#starts.filter((at) => now - at < 60_000), now];
     // The input check holds the input: let it go so the recording can open it.
     this.stopMonitor();
@@ -401,7 +413,7 @@ export class LooperHost {
     const recording: Recording = {
       layer, first, startFrame, endFrame: null, anchorFrame: startFrame, heardUpTo: -Infinity, delayFrames: 0, mic: null, free: null,
       bars: null, bpm: options.bpm ?? null, beatsPerBar: options.beatsPerBar ?? null, quantize: options.quantize,
-      previewed: false, stopAfter: false, level: 0,
+      previewed: false, stopAfter: false, level: 0, sound: null,
     };
     if (first) {
       this.#stopSources(ctx.currentTime);
@@ -421,6 +433,18 @@ export class LooperHost {
       if (!this.#play) this.#startPlaying(startTime, 0);
       recording.anchorFrame = Math.round(this.#anchorTime() * rate);
       recording.endFrame = startFrame + (options.passes ?? 1) * this.#frames;
+    }
+    if (options.startOn === "sound") {
+      // Begins when the input is first heard (#hearStart); until then nothing is kept and it can't end.
+      recording.sound = {
+        pressFrame: startFrame,
+        ignoreUntil: startFrame + Math.round(SOUND_IGNORE_S * rate),
+        deadline: startFrame + Math.round(SOUND_WAIT_S * rate),
+        ring: new Float32Array(Math.max(1, Math.round(SOUND_PREROLL_S * rate))),
+      };
+      recording.startFrame = Number.MAX_SAFE_INTEGER;
+      recording.anchorFrame = Number.MAX_SAFE_INTEGER;
+      recording.endFrame = null;
     }
     this.#recording = recording;
     let mic: MicCapture;
@@ -606,7 +630,7 @@ export class LooperHost {
     recording.stopAfter ||= stopAfter;
     const heard = Math.round(this.#o.env.contextTime(ctx, this.#o.env.now()) * rate);
     if (heard <= recording.startFrame) {
-      this.#abandon(recording, "Recording was stopped before it began.");
+      this.#abandon(recording, recording.sound ? "Nothing was heard yet, so nothing was recorded." : "Recording was stopped before it began.");
       return;
     }
     if (recording.free) {
@@ -643,9 +667,44 @@ export class LooperHost {
     this.#emit();
   }
 
+  /**
+   * Waiting for sound: keep the last few milliseconds of input until a sample is loud enough, then
+   * begin the layer just before it (copying in what was kept). False while still waiting.
+   */
+  #hearStart(recording: Recording, from: number, samples: Float32Array): boolean {
+    const sound = recording.sound!;
+    const ring = sound.ring;
+    for (let i = 0; i < samples.length; i++) {
+      const frame = from + i;
+      if (frame < sound.pressFrame) continue;
+      const sample = samples[i]!;
+      if (frame >= sound.ignoreUntil && Math.abs(sample) >= SOUND_THRESHOLD) {
+        const start = Math.max(sound.pressFrame, frame - ring.length);
+        recording.sound = null;
+        recording.startFrame = start;
+        recording.anchorFrame = start;
+        const target = recording.free ?? recording.layer.data;
+        if (!recording.free) recording.endFrame = start + recording.layer.data.length;
+        // Frames before this block come from the ring; the rest of the block is kept as usual.
+        for (let f = start; f < Math.min(from, frame); f++) target[f - start] = ring[f % ring.length]!;
+        this.#emit();
+        return true;
+      }
+      ring[frame % ring.length] = sample;
+    }
+    return false;
+  }
+
   #capture(recording: Recording, frame: number, samples: Float32Array) {
     if (this.#recording !== recording) return;
     const from = frame - recording.delayFrames;
+    if (recording.sound && !this.#hearStart(recording, from, samples)) {
+      let peak = 0;
+      for (let i = 0; i < samples.length; i++) peak += samples[i]! * samples[i]!;
+      recording.level = Math.min(1, Math.sqrt(peak / Math.max(1, samples.length)) * 4);
+      recording.heardUpTo = from + samples.length;
+      return;
+    }
     let sum = 0;
     for (let i = 0; i < samples.length; i++) {
       const heard = from + i;
@@ -670,6 +729,10 @@ export class LooperHost {
   #progress(recording: Recording) {
     const ctx = this.#ctx!;
     const rate = ctx.sampleRate;
+    if (recording.sound) {
+      if (recording.heardUpTo >= recording.sound.deadline) this.#abandon(recording, `Nothing was heard for ${SOUND_WAIT_S} seconds, so recording stopped. Check the input's level, then try again.`);
+      return;
+    }
     if (recording.free) {
       const recorded = recording.heardUpTo - recording.startFrame;
       if (recorded >= recording.free.length) {
@@ -1120,7 +1183,7 @@ export class LooperHost {
       volume: this.#volume,
       layers: this.#layers.map((layer) => this.#summary(layer)),
       redo: this.#redo.length,
-      recording: recording && ctx ? { id: recording.layer.id, endsAt: recording.endFrame === null ? null : Math.round(this.#o.env.wallTime(ctx, recording.endFrame / rate)) } : null,
+      recording: recording && ctx ? { id: recording.layer.id, endsAt: recording.endFrame === null ? null : Math.round(this.#o.env.wallTime(ctx, recording.endFrame / rate)), ...(recording.sound ? { sound: true } : {}) } : null,
       level: round(recording?.level ?? this.#monitor?.level ?? 0),
       monitoring: this.#monitor !== null,
       input: { source: this.#source, deviceId: this.#deviceId, label: this.#deviceLabel, permission: this.#permission, channel: this.#channel, channels: this.#channels },

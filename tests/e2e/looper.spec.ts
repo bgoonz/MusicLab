@@ -9,7 +9,7 @@ import { runTool, status, toolFile, toolFrame } from "./helpers";
 const toolRealm = (page: Page) => page.frames().find((f) => f.url().includes("/run.html"))!;
 const looperState = (page: Page) => toolRealm(page).evaluate(() => {
   const state = window.lab.looper.state;
-  return { status: state.status, length: state.length, layers: state.layers.map((l) => ({ muted: l.muted, peak: l.peak })), redo: state.redo, speed: state.speed, reverse: state.reverse, input: state.input };
+  return { status: state.status, length: state.length, bars: state.bars, recording: state.recording, layers: state.layers.map((l) => ({ muted: l.muted, peak: l.peak })), redo: state.redo, speed: state.speed, reverse: state.reverse, input: state.input };
 });
 
 const PROBE = (permissions: string[]) => toolFile(`looper-${permissions.join("-") || "none"}`, `
@@ -51,19 +51,28 @@ test("Looper Pedal records a loop in bars, overdubs, mutes, undoes, saves a WAV 
   await page.goto("/templates/looper/edit");
   await expect(status(page)).toHaveText("running");
   const frame = toolFrame(page);
-  await expect(frame.getByRole("group", { name: "Input source" })).toBeVisible();
   // The template's script has run (it writes the hint), so clicks land on live buttons.
   await expect(frame.locator("#hint")).not.toBeEmpty();
+  // The input settings are folded away until asked for.
+  await expect(frame.getByRole("group", { name: "Input source" })).toBeHidden();
+  await frame.locator("#input-details summary").click();
+  await expect(frame.getByRole("group", { name: "Input source" })).toBeVisible();
   // The page settles as the permission check answers; retry if the first click landed mid-move.
   await expect(async () => {
     await frame.getByRole("button", { name: "MIDI" }).click();
     await expect(frame.getByRole("button", { name: "MIDI" })).toHaveAttribute("aria-pressed", "true", { timeout: 1_000 });
   }).toPass({ timeout: 8_000 });
   await expect(frame.getByText("Notes you play on a MIDI keyboard")).toBeVisible();
-  await frame.getByRole("button", { name: "Microphone", exact: true }).click();
+  const mic = frame.getByRole("button", { name: "Microphone", exact: true });
+  await expect(async () => {
+    await mic.click();
+    await expect(mic).toHaveAttribute("aria-pressed", "true", { timeout: 1_000 });
+  }).toPass({ timeout: 8_000 });
   const allow = frame.getByRole("button", { name: "Allow microphone" });
-  if (await allow.isVisible()) await allow.click();
-  await expect(frame.getByLabel("Audio input")).toBeVisible();
+  await expect(async () => {
+    if (await allow.isVisible()) await allow.click();
+    await expect(frame.getByLabel("Audio input")).toBeVisible({ timeout: 1_500 });
+  }).toPass({ timeout: 10_000 });
   // An interface's input, and a level check before recording: the app shows its own sign meanwhile.
   await frame.getByLabel("Input channel").selectOption("1");
   await frame.getByRole("button", { name: "Check input" }).click();
@@ -76,14 +85,19 @@ test("Looper Pedal records a loop in bars, overdubs, mutes, undoes, saves a WAV 
   // than a person could, and the settings below each save: let those clear, or Record is refused.
   await page.waitForTimeout(1_100);
   // One bar of 4 at 120 BPM: a two-second loop, with no count-in to keep the test short.
+  await expect(frame.getByRole("radio", { name: "With a click" })).toBeChecked();
   await frame.getByLabel("Tempo (BPM)").fill("120");
-  await frame.getByLabel("Loop length").selectOption("1");
+  await frame.getByLabel("Tempo (BPM)").press("Tab");
+  await frame.getByRole("radio", { name: "1 bar" }).check();
   await frame.getByLabel("Count in one bar").uncheck();
-  await frame.getByLabel("Click while looping").uncheck();
+  const click = frame.getByRole("button", { name: "Click", exact: true });
+  await click.click();
+  await expect(click).toHaveAttribute("aria-pressed", "false");
 
   await frame.getByRole("button", { name: "Record" }).click();
   await expect(page.getByTestId("looper-recording")).toContainText("Looper recording");
   await expect(frame.locator("#status")).toHaveText("Recording the loop");
+  await expect(frame.getByRole("button", { name: "Stop early" })).toBeVisible();
   await expect(frame.locator("#status")).toHaveText("Playing", { timeout: 6_000 });
   await expect(page.getByTestId("looper-recording")).toHaveCount(0);
   // Stop and Play, separate buttons.
@@ -93,7 +107,8 @@ test("Looper Pedal records a loop in bars, overdubs, mutes, undoes, saves a WAV 
   await expect(frame.getByRole("button", { name: "Stop", exact: true })).toBeDisabled();
   await frame.getByRole("button", { name: "Play" }).click();
   await expect(frame.locator("#status")).toHaveText("Playing");
-  await expect(frame.getByLabel("Tempo (BPM)")).toBeDisabled();
+  await expect(frame.getByLabel("Tempo (BPM)")).toBeHidden();
+  await expect(frame.locator("#numbers")).toContainText("120 BPM");
   let state = await looperState(page);
   expect(state.length).toBeCloseTo(2, 2);
   expect(state.layers).toHaveLength(1);
@@ -155,6 +170,39 @@ test("Looper Pedal records a loop in bars, overdubs, mutes, undoes, saves a WAV 
   await frame.getByRole("button", { name: "Clear" }).press("Enter");
   await expect(frame.locator("#status")).toHaveText("Ready to record");
   await expect(page.getByTestId("looper-panel")).toHaveCount(0);
+});
+
+test("Looper Pedal's free loop waits for the musician to play, and has no tempo of its own", async ({ page }) => {
+  test.setTimeout(45_000);
+  await page.setViewportSize({ width: 1280, height: 2000 });
+  await page.goto("/templates/looper/edit");
+  await expect(status(page)).toHaveText("running");
+  const frame = toolFrame(page);
+  await expect(frame.locator("#hint")).not.toBeEmpty();
+  await frame.getByRole("radio", { name: "Free: starts when I play" }).check();
+  await expect(frame.locator("#hint")).toContainText("just start playing");
+  // No click to follow: the tempo, the lengths and the click are out of the way.
+  await expect(frame.getByLabel("Tempo (BPM)")).toBeHidden();
+  await expect(frame.getByRole("button", { name: "Click", exact: true })).toBeDisabled();
+  await frame.getByRole("button", { name: "Record" }).click();
+  // The test microphone's bursts start the loop; until then it listens.
+  await expect(frame.getByRole("button", { name: "Finish loop" })).toBeVisible({ timeout: 8_000 });
+  await expect(frame.locator("#status")).toHaveText("Recording the loop");
+  expect((await looperState(page)).recording).not.toMatchObject({ sound: true });
+  await page.waitForTimeout(1_600);
+  await frame.getByRole("button", { name: "Finish loop" }).click();
+  await expect(frame.locator("#status")).toHaveText("Playing", { timeout: 4_000 });
+  const state = await looperState(page);
+  expect(state.bars).toBeNull();
+  expect(state.length).toBeGreaterThan(1);
+  await expect(frame.locator("#numbers")).not.toContainText("BPM");
+  await expect(frame.getByRole("button", { name: "Overdub" })).toBeVisible();
+  // Number keys mute layers.
+  await frame.locator("#status").click();
+  await frame.locator("body").press("1");
+  await expect.poll(async () => (await looperState(page)).layers[0]?.muted).toBe(true);
+  await frame.getByRole("button", { name: "Clear" }).press("Enter");
+  await expect(frame.locator("#status")).toHaveText("Ready to record");
 });
 
 test("Looper Pedal fits a 390 px phone without sideways scrolling", async ({ page }) => {
