@@ -101,7 +101,7 @@ lab-tempo .lab-tempo-value { text-align: center; min-width: 4.5ch; }
 lab-tempo .lab-tempo-value strong { display: block; font-size: 2.6rem; line-height: 1; font-variant-numeric: tabular-nums; }
 lab-tempo .lab-tempo-step { width: 40px; height: 40px; padding: 0; font-size: 1.3rem; line-height: 1; }
 lab-tempo .lab-tempo-bottom { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
-lab-tempo .lab-tempo-tap { padding: 0.35em 0.9em; font-size: 0.85rem; }
+lab-tempo .lab-tempo-tap { padding: 0.35em 0.9em; font-size: 0.85rem; white-space: nowrap; }
 
 /* lab-slider */
 lab-slider { display: block; min-width: 160px; }

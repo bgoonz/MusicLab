@@ -21,7 +21,7 @@ export function tempo({ clock }: Pick<Deps, "clock">) {
         </div>
         <div class="lab-tempo-bottom">
           <input type="range" aria-label="Tempo" />
-          <button type="button" class="lab-tempo-tap">Tap</button>
+          <button type="button" class="lab-tempo-tap">Tap tempo</button>
         </div>`;
       this.#range = this.querySelector("input")!;
       this.#label = this.querySelector("strong")!;
