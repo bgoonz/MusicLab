@@ -347,9 +347,14 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
           onClose={() => { setVideo(null); setPlaying("video", false); }} />
       )}
       {offersTuner(tool) && !failure && (
-        <p className={c("tuner-launch")}>
-          <button type="button" className={c("tuner-link")} onClick={() => setTunerOpen(true)} data-testid="open-tuner">Open tuner</button>
-        </p>
+        <div className={c("tuner-launch")}>
+          <button type="button" className={c("tuner-button")} onClick={() => setTunerOpen(true)} aria-haspopup="dialog" data-testid="open-tuner">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true">
+              <path d="M4 10v4M8 6v12M12 3v18M16 6v12M20 10v4" />
+            </svg>
+            Open tuner
+          </button>
+        </div>
       )}
       <div ref={container} className={c("tool-frame-host")} />
       {tunerOpen && <TunerDialog theme={theme} progress={progress} onClose={() => setTunerOpen(false)} />}

@@ -28,6 +28,8 @@ Keep it short: replace stale lines instead of adding to them, and trim log entri
 
 ## Current state
 
+- **Open tuner styling:** shared ToolFrame launcher now uses the app's outlined button, tuning icon, 44px target and inset toolbar. Local only; Hosting release pending.
+
 - **Metronome templates:** Offbeat Click Ladder (`/practice/offbeat-click-metronome`), Metric Modulation Metronome (`/practice/metric-modulation-metronome`), and Tempo Switch Practice (`/practice/tempo-switch-practice`) are live in Hosting `deb7e06`. The builder includes the new examples in Worker `d83cb862-636f-4a3a-bd50-1b42b8794bed`. The templates use the current SDK and sandbox.
 - **Polyrhythm Trainer:** template v2 is live in Hosting release `3235b33`. After a voice or input change, focus moves to the pad, and F/J work for a single selected voice. Existing saved copies keep their old code until someone updates them.
 - **Chromatic tuner:** live in `f765686` (sandbox and hosting). Page `/practice/chromatic-tuner`. Tools that hear an instrument have Open tuner, a popup that closes when you click outside. Shows whole cents, as hardware tuners do (template v2); low notes in noise no longer read sharp.
@@ -131,7 +133,6 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Bryan / Mac, Codex (tuner button styling): `apps/web/src/sandbox/ToolFrame.tsx` and its CSS module; use the shared outlined button treatment and inset toolbar spacing.
 
 - Bryan / Mac, desktop app (Score Player layout + iPhone): `packages/sdk/src/sheet.ts`, `packages/sdk/src/ui/elements/sheet.ts`, `templates/score-player.html`, sandbox `score.html`/`src/score.ts` if needed, `docs/plans/score-player.md`, sheet tests; plus full page (`lab.view`): `packages/protocol/src/messages.ts`, new `packages/sdk/src/view.ts`, `apps/web/src/sandbox/controller.ts`, new `apps/web/src/sandbox/full-page.*`, and **a few separate lines in `ToolFrame.tsx`** (Codex has that file open for the tuner button; I commit only my hunks). No deploy.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
@@ -288,6 +289,11 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 - Payments, refunds and purchases on the live site happen only when the person clearly says so.
 
 ## Log
+
+### 6 December 2026 · Bryan / Mac, Codex (Open tuner button)
+
+- Replaced the underlined link-like styling with the shared outlined button treatment: app surface/ink/border/radius/focus tokens, tuning icon, 44px minimum target and a padded surface-2 toolbar above the tool. Shared ToolFrame updates every instrument tool; popup behavior is unchanged. Added aria-haspopup="dialog".
+- Inspected the local Chord-Change Minute page in the browser; confirmed the 44px button and 12px radius, and opened/closed the tuner popup. Typecheck, 900 root unit tests, 129 Worker tests and the public practice-page browser check passed. No new tests for the cosmetic change. Not deployed or pushed.
 
 ### 6 December 2026 · Bryan / Mac, Codex desktop (metronome templates)
 

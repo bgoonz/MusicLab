@@ -1,9 +1,13 @@
 .tool-frame { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; }
-.tuner-launch { margin: 0 0 8px; }
-.tuner-link {
-  padding: 0; border: 0; background: none; color: var(--accent);
-  font: inherit; font-weight: 650; text-decoration: underline; text-underline-offset: 0.15em; cursor: pointer;
+.tuner-launch {
+  display: flex; align-items: center; padding: 12px 16px; margin: 0;
+  border-bottom: 1px solid var(--line); background: var(--surface-2);
 }
+.tuner-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; font-size: 14px; font-weight: 600;
+}
+.tuner-button svg { width: 18px; height: 18px; flex: none; }
 .tuner-dialog {
   width: min(720px, calc(100% - 32px)); max-height: calc(100dvh - 32px); overflow: auto;
   padding: 16px 18px 20px; border-radius: 16px; border: 1px solid var(--line);
