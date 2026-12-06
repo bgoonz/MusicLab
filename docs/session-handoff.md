@@ -99,37 +99,29 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 _Every unfinished piece of work that isn't merged into `main`: branches, worktrees with changes, stashes. A
 session that stops with unfinished work lists it here with its branch and next step. Never delete a branch,
-worktree or stash without Bryan's OK. Checked 6 December ~22:30 UTC with `git branch --no-merged main`,
-`git cherry`, `git worktree list` and `git status` in each worktree._
+worktree or stash without Bryan's OK. Cleaned up 6 December ~22:50 UTC with Bryan's OK (see below)._
 
 **Unmerged branches**
 
 | Branch (worktree) | What it is | Last commit | Status | Next step |
 |---|---|---|---|---|
 | `capacitor-app` (`.claude/worktrees/capacitor-app`) | iOS and Android apps ([plan](plans/capacitor-app.md)) | 6 Dec | **In progress.** Code merged into `main` 6 Dec; 1 handoff-only commit ahead | Native sign-in, then the plan's spike on real phones (open task 13) |
-| `claude/friction-merge` (none) | Merge of `claude/friction-tool-passes` keeping Tab Riff Trainer v3 | 6 Dec | **Superseded** by Tab Riff Trainer v4 (`0b7e106`) on `main` | Only its click-retry helpers for e2e taps after a frame resize might be worth keeping; then Bryan decides on deleting |
-| `claude/take-recording-d2fb0f` (none) | `lab.looper` docs, phone layout and steadier looper e2e (`d53e8af`) | 4 Dec | **Probably superseded:** `REFERENCE.md`'s `lab.looper` section reached `main` another way; the layout and e2e bits weren't compared | Diff `d53e8af` against `main` (`tests/e2e/looper.spec.ts`, looper layout); take anything missing |
-| `codex/release-youtube-library` (none) | YouTube library and lesson attachments, direct social share links | 4 Dec | **Superseded:** `main` shipped its own versions (`0e0a5f8`, `b75907e`); 3 of its 4 commits are on `main` as equal patches | Bryan decides on deleting |
-| `claude/live-lessons-fix-5dcfd8` (none) | Live lessons recover when Firestore goes silent (`cf27eef`) | 4 Dec | **On `main`** through `claude/merge-live-fix-into-main` (`fetchRoom` in `LiveRoomPage.tsx`) | Bryan decides on deleting |
-| `claude/live-lessons-browsers` (none) | Live-lesson tests in Firefox, WebKit and mixed pairs | 5 Dec | **On `main`** (equal patch; `fd67c83`) | Bryan decides on deleting |
-| `claude/practical-tereshkova-9b509f` (none) | Handoff note: admin chat and change log released | 4 Dec | **Superseded** (handoff-only commit; later notes cover it) | Bryan decides on deleting |
-| `claude/release-dec4-playlists` (`.claude/worktrees/release-dec4-playlists`) | Handoff note: playlists, looper and $15 cap released | 4 Dec | **Superseded** (handoff-only commit) | Bryan decides on removing the branch and worktree |
 
-**Stashes** (shared by every worktree)
+**Stashes:** none.
 
-| Stash | What it is | Date | Status | Next step |
-|---|---|---|---|---|
-| `stash@{0}` "looper and abort during your-tools deploy" | Looper: file and MIDI input, resampling (`looper.ts`, protocol) | 4 Dec | **Probably on `main`** in a later form (`fitToLoop`, `applyMidi` are there); doesn't apply cleanly | A session diffs it against `main`, then Bryan decides on dropping it |
-| `stash@{1}` "abort-and-start during architecture deploy" | Abort and start (`X-Replace-Running`), Worker and Workshop | 4 Dec | **Probably on `main`**: Abort and start shipped 5 December; doesn't apply cleanly | Same |
+**Worktrees still open, nothing unshipped:** `.claude/worktrees/mobile-performance-12aa5f` (branch
+`claude/tab-import`, merged) and `brave-feistel-9b2bd8` (branch `claude/docs-reorg-f90283`, merged): their
+sessions are still open; remove both after those sessions are archived. The five T3 worktrees under
+`~/.t3/worktrees/Music Tool/` belong to the T3 app and were left alone.
 
-**Worktrees with nothing unshipped.** Their commits are all on `main` and they have no uncommitted changes, only
-untracked build or test output in some of them. They can be removed with Bryan's OK:
-`.claude/worktrees/` `agent-a6eb1dcdcc66703c4`, `agent-aa1caa26f7595f240`, `agent-aeacaca83ce5e0e3c`, `apple-ux`
-(untracked `.pw-apple-ux.config.ts`), `live-fix-release`, `merge-templates`, `mobile-performance-12aa5f`,
-`page-help`, `sdk-element-fixes-936607`, `templates-group-d-efdb11`, `vibrato-audit` (untracked
-`apps/sandbox/dist-vibrato/`, merged), `brave-feistel-9b2bd8` (docs reorg, merged); the T3 worktrees under
-`~/.t3/worktrees/Music Tool/` (five, one with untracked `test-results-cursor-completion-copy/`); and five
-deploy checkouts under `/private/tmp/` (`practice-lab-*`, `practice-tuner-button-b702894`).
+**Removed 6 December (Bryan approved), all backed up first** in
+`~/Documents/Practice Lab backups/2026-12-06-cleanup.bundle` (verified; restore a branch with
+`git fetch "<bundle>" refs/heads/<name>:refs/heads/<name>`), with the two stashes also saved as patches beside it:
+branches `claude/friction-merge`, `claude/take-recording-d2fb0f`, `codex/release-youtube-library`,
+`claude/live-lessons-fix-5dcfd8`, `claude/live-lessons-browsers`, `claude/practical-tereshkova-9b509f`,
+`claude/release-dec4-playlists`, `claude/vibrato-audit`, `claude/merge-live-fix-into-main`,
+`claude/tap-tempo-label`, `page-help`, three `worktree-agent-*`; both stashes (as `refs/backup/stash-0` and `-1`
+in the bundle); 11 worktrees under `.claude/worktrees/` and 5 deploy checkouts under `/private/tmp/`.
 
 **Unfinished plans** are listed as in progress or not started in the [docs index](README.md#plans); open
 proposals are ranked in [proposals](proposals/README.md).
