@@ -8,6 +8,8 @@ import { classes } from "../app/classes";
 import styles from "./ToolFrame.module.css";
 import { VideoPanel } from "./VideoPanel";
 import { MediaPanel } from "./MediaPanel";
+import { createMediaTranscriber } from "./media-transcribe";
+import { monoSamples, transcribeSamples } from "./transcribe";
 import { MicTiming, judgesTiming } from "./MicTiming";
 import { addToolForHelp, noteToolError, removeToolForHelp, updateToolForHelp } from "../help/context";
 import { useConfirm } from "../app/ConfirmDialog";
@@ -121,6 +123,8 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
   const [takesState, setTakesState] = useState<TakesState>(TAKES_IDLE);
   const [takesVersion, setTakesVersion] = useState(0);
   const mediaState = useRef<MediaState | null>(null);
+  /** The file open in the media player, for lab.media.transcribe; it stays in the app. */
+  const mediaFile = useRef<File | null>(null);
   // lab.looper: the app's looper for this tool and its state.
   const [looper, setLooper] = useState<LooperHost | null>(null);
   const [looperState, setLooperState] = useState<LooperState>(LOOPER_EMPTY);
@@ -156,6 +160,7 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
     setMediaCommands([]);
     setTakesState(TAKES_IDLE);
     mediaState.current = null;
+    mediaFile.current = null;
     stopPlaying();
     const pushMedia = (command: MediaControl) => {
       const id = ++commandId.current;
@@ -246,6 +251,14 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
         download: (file) => downloadFile(file),
         alive: () => controller.current === instance,
       }),
+      ...(tool.manifest.permissions.includes("media")
+        ? {
+          transcribeMedia: createMediaTranscriber(() => mediaFile.current, () => mediaState.current, {
+            decode: async (file) => monoSamples(await file.arrayBuffer()),
+            transcribe: (samples, range) => transcribeSamples(samples, range),
+          }),
+        }
+        : {}),
       ...(recorders
         ? {
           takes: { handle: (request, activated) => recorders.then(({ takes }) => takes.handle(request, activated)) },
@@ -286,7 +299,7 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
         }
         if (event.kind === "media-offer") {
           setMediaOffer(event.offer ? { offer: event.offer, mode: event.mode } : null);
-          if (!event.offer) setPlaying("media", false);
+          if (!event.offer) { setPlaying("media", false); mediaState.current = null; mediaFile.current = null; }
           return;
         }
         if (event.kind === "media-control") {
@@ -324,8 +337,9 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
     >
       {mediaOffer && !failure && (
         <MediaPanel offer={mediaOffer.offer} mode={mediaOffer.mode} commands={mediaCommands}
+          onFile={(file) => { mediaFile.current = file; }}
           onState={(state) => { mediaState.current = state; setPlaying("media", state.playing); controller.current?.sendMediaState(state); }}
-          onClose={() => { mediaState.current = null; setMediaOffer(null); setPlaying("media", false); }} />
+          onClose={() => { mediaState.current = null; mediaFile.current = null; setMediaOffer(null); setPlaying("media", false); }} />
       )}
       {video && !failure && (
         <VideoPanel key={JSON.stringify(video)} video={video} theme={theme} commands={videoCommands}

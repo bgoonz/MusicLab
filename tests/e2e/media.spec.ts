@@ -196,6 +196,25 @@ test("the transcribing template marks a phrase and loops it slowed down", async 
   await expect.poll(() => toolRealm(page).evaluate("[lab.media.state.start, lab.media.state.loop]")).toEqual([1.2, true]);
 });
 
+test("Transcribe by Ear guesses the notes in the open recording (Basic Pitch, in the app)", async ({ page }) => {
+  // The model runs on the CPU here, slowly when many browsers share it.
+  test.setTimeout(150_000);
+  const frame = await openTemplate(page, "transcribe-helper");
+  await frame.getByRole("button", { name: "Open a recording" }).click();
+  const panel = page.getByTestId("media-panel");
+  const wav = fileURLToPath(new URL("../../.cache/test-audio/a4-bursts.wav", import.meta.url));
+  await panel.getByTestId("media-panel-file").setInputFiles({ name: "solo.wav", mimeType: "audio/wav", buffer: readFileSync(wav) });
+  await expect(frame.locator("#file")).toHaveText("solo.wav");
+  await frame.getByRole("button", { name: "Guess the notes" }).press("Enter");
+  await expect(frame.locator("#guess-main")).toContainText("A4", { timeout: 120_000 });
+  await expect(frame.locator("#guess-detail")).toContainText("lit on the keyboard");
+  await frame.getByRole("button", { name: "Add to my notes" }).press("Enter");
+  await expect(frame.locator("#notes")).toHaveValue(/A4/);
+  // Asked directly, with a range in the file's seconds.
+  const notes = await toolRealm(page).evaluate("lab.media.transcribe({ from: 0, to: 1 }).then((t) => t.notes.every((n) => n.time < 1.1))");
+  expect(notes).toBe(true);
+});
+
 test("markers belong to the recording: a tool adds them, the panel shows, renames and loops them, and another tool sees them", async ({ page }) => {
   const wav = readFileSync(fileURLToPath(new URL("../../.cache/test-audio/a4-bursts.wav", import.meta.url)));
   const frame = await openTemplate(page, "transcribe-helper");

@@ -164,6 +164,7 @@ controls musicians expect from slow-downer apps, and the tool can set all of the
 | `loopBetween(a, b?)` | Loop the passage between two markers (or ids, names or times in seconds), in either order; leave out `b` to loop up to the next marker (or the end). Turns looping on and jumps to the start, in one request. |
 | `state` | `{ loaded, kind: "none" \| "audio" \| "video", name, duration, time, playing, rate, start, end, loop, gap, transpose, focus, trainer, mirror, passes, markers }`. |
 | `peaks` | Loudest level (0–1) in each of up to 400 slices of the file, for drawing your own waveform (empty for very large files). |
+| `await transcribe({ from?, to? })` | The notes the app hears in the open file: `{ notes: [{ midi, time, duration, velocity }], seconds, truncated }`, several at once (chords too; Spotify's Basic Pitch). Leave out `from` and `to` for the passage the player loops. Times are seconds in the file. At most 90 s per call (it rejects a whole long file with no loop); the first call loads the model (a few seconds, once). Not exact on a full band mix: treat it as a guess to check by ear. Name chords with `lab.theory.chordsIn(notes)`. |
 | `onChange(listener)` | Called when a file opens, playback starts or stops, any setting changes, a pass finishes, and about ten times a second while playing. Returns an unsubscribe function. |
 
 ```js

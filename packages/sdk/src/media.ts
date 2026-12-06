@@ -10,6 +10,7 @@ import {
   type MediaState,
   type MediaTrainer,
   type RequestMethod,
+  type Transcription,
 } from "@practice-lab/protocol";
 import { freezeMarkers, markerMethods, readMarkerList, type MarkerInput } from "./markers";
 
@@ -99,6 +100,15 @@ export function createMedia(
     setTrainer: (trainer: MediaTrainer | null) => control({ action: "trainer", trainer }),
     /** Flip a video left to right, so a teacher facing you plays on the same side as you. */
     setMirror: (mirror: boolean) => control({ action: "mirror", mirror }),
+    /**
+     * The notes in the open file, heard by the app (Basic Pitch, several notes at once): seconds
+     * `from`–`to` of it, or the passage the player loops when neither is given, at most 90 seconds.
+     * Times are seconds in the file. The first call loads the model (a few seconds).
+     */
+    async transcribe(options: { from?: number; to?: number } = {}): Promise<Transcription> {
+      check();
+      return (await request("media.transcribe", options)) as Transcription;
+    },
     /** The player's latest state. */
     get state(): MediaState { return state; },
     /** Markers on the open recording ({ id, time, name }), in time order. Saved with the recording, not the tool. */

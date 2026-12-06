@@ -23,13 +23,15 @@ const clampRate = (rate: number) => Math.min(2, Math.max(0.25, Math.round(rate *
  * reaches the tool or any server. The tool controls it through `commands` and hears its state
  * through `onState`.
  */
-export function MediaPanel({ offer, mode, commands, onState, onClose }: {
+export function MediaPanel({ offer, mode, commands, onState, onFile, onClose }: {
   offer: MediaOffer;
   /** "audio" for older lab.audio tools: audio files only. */
   mode: "audio" | "media";
   /** Commands from the tool, newest last; each is applied once. */
   commands: { id: number; command: MediaControl }[];
   onState: (state: MediaState) => void;
+  /** The file the musician opened (kept in the app, for hearing its notes). */
+  onFile?: (file: File) => void;
   onClose: () => void;
 }) {
   const media = useRef<HTMLVideoElement>(null);
@@ -98,6 +100,7 @@ export function MediaPanel({ offer, mode, commands, onState, onClose }: {
       setError("This tool plays audio files. Try an MP3, M4A, WAV or OGG.");
       return;
     }
+    onFile?.(chosen);
     setFile({ url: URL.createObjectURL(chosen), name: chosen.name.slice(0, 200), size: chosen.size, kind: isVideo ? "video" : "audio" });
     markerKey.current = null;
     setMarkers([]);

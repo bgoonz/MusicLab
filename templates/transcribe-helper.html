@@ -1,12 +1,12 @@
 <script type="application/lab-manifest">
 {
   "id": "transcribe-helper",
-  "version": 2,
+  "version": 3,
   "sdkVersion": "0",
   "title": "Transcribe by Ear",
-  "description": "Work out a song or solo from your own recording: drop section markers, loop between them slowed down, hear just the bass or the top, and find the notes on a keyboard.",
+  "description": "Work out a song or solo from your own recording: drop section markers, loop between them slowed down, hear just the bass or the top, find the notes on a keyboard, and let the app guess them.",
   "category": "Ear training",
-  "instructions": "Open a recording or video above. While it plays, press Add marker at the start of each phrase. Pick a phrase to loop it at the speed you need, sing or play along, and find the notes on the keyboard. Write what you hear in the notes box. Markers are saved with the recording, so they're there in any tool that opens it; notes are kept for each file.",
+  "instructions": "Open a recording or video above. While it plays, press Add marker at the start of each phrase. Pick a phrase to loop it at the speed you need, sing or play along, and find the notes on the keyboard. Stuck? Guess the notes asks the app to hear the loop and lights what it hears (a guess: check it by ear, it's least sure on a full band). Write what you hear in the notes box. Markers are saved with the recording, so they're there in any tool that opens it; notes are kept for each file.",
   "permissions": ["media"],
   "settings": [
     { "key": "speed", "label": "Loop speed", "type": "number", "default": 75, "min": 25, "max": 100, "step": 5, "unit": "%" },
@@ -27,6 +27,7 @@
   .markers input { flex: 2; min-width: 0; }
   textarea { width: 100%; min-height: 90px; box-sizing: border-box; font: inherit; padding: 8px; border-radius: 8px; border: 1px solid var(--lab-line); background: var(--lab-surface); color: var(--lab-ink); }
   #status:empty { display: none; }
+  .guess p { margin: 0; }
 </style>
 
 <div class="layout">
@@ -52,7 +53,15 @@
 
   <div class="lab-card lab-stack">
     <span class="lab-label">Find the notes</span>
-    <lab-keyboard from="C3" to="B5" sound labels="c"></lab-keyboard>
+    <lab-keyboard id="keys" from="C3" to="B5" sound labels="c"></lab-keyboard>
+    <div class="lab-row">
+      <button id="guess" type="button" disabled>Guess the notes</button>
+      <button id="keep" type="button" hidden>Add to my notes</button>
+    </div>
+    <div class="guess lab-stack" id="guessed" hidden aria-live="polite">
+      <p id="guess-main"></p>
+      <p class="lab-muted" id="guess-detail"></p>
+    </div>
     <label class="lab-stack">Notes on this recording
       <textarea id="notes" placeholder="Phrase 1: E G A B D…"></textarea>
     </label>
@@ -66,6 +75,8 @@
   let files = {};                  // saved per file name: { notes, looped } (markers live with the recording)
   let active = null;               // the id of the marker being looped
   let loopsHeard = 0;
+  let guessing = false;
+  let guessText = "";             // the last guess, for Add to my notes
   let shown = "";                  // the markers last drawn, so the list isn't rebuilt ten times a second
 
   for (const percent of [25, 40, 50, 60, 70, 75, 80, 90, 100]) $("speed").append(new Option(`${percent}%`, String(percent)));
@@ -147,6 +158,7 @@
     const opened = next.loaded && next.name !== current;
     state = next;
     $("mark").disabled = !next.loaded;
+    $("guess").disabled = !next.loaded || guessing;
     $("file").textContent = next.loaded ? next.name : "No file open yet.";
     if (opened) {
       current = next.name;
@@ -179,6 +191,56 @@
   $("speed").addEventListener("change", () => lab.media.setRate(Number($("speed").value) / 100).catch(() => {}));
   $("focus").addEventListener("change", () => lab.media.setFocus($("focus").value).catch(() => {}));
   $("transpose").addEventListener("change", () => lab.media.setTranspose(Math.round(Number($("transpose").value) || 0)).catch(() => {}));
+  // ---------- the app's guess (Basic Pitch hears the loop; the tool gets only notes) ----------
+  $("guess").addEventListener("click", async () => {
+    if (guessing) return;
+    guessing = true;
+    $("guess").disabled = true;
+    $("keep").hidden = true;
+    $("guessed").hidden = false;
+    $("guess-main").textContent = "Listening to the loop… the first time takes a few seconds.";
+    $("guess-detail").textContent = "";
+    $("keys").clear();
+    try {
+      const { notes } = await lab.media.transcribe();
+      const clear = notes.filter((n) => n.velocity >= 0.25);
+      if (!clear.length) {
+        guessText = "";
+        $("guess-main").textContent = "No clear notes in this passage. Try Bass or Treble, or a shorter loop.";
+      } else {
+        const groups = lab.theory.chordsIn(clear);
+        const chords = groups.filter((g) => g.midi.length >= 3);
+        const name = (midi) => lab.theory.noteName(midi);
+        // Mostly single notes: a melody, so list them in order. Mostly chords: name them.
+        if (chords.length * 2 >= groups.length) {
+          guessText = groups.map((g) => g.names[0] ?? g.midi.map(name).join("+")).join(" ");
+        } else {
+          guessText = clear.slice(0, 64).map((n) => name(n.midi)).join(" ");
+        }
+        $("guess-main").textContent = guessText;
+        const low = Math.min(...clear.map((n) => n.midi));
+        const high = Math.max(...clear.map((n) => n.midi));
+        $("guess-detail").textContent = `${clear.length} notes from ${name(low)} to ${name(high)}, lit on the keyboard. A guess from the recording: check each one by ear.`;
+        $("keys").highlight([...new Set(clear.map((n) => name(n.midi)))], "hint");
+        $("keep").hidden = false;
+        lab.announce(`Heard ${clear.length} notes.`);
+      }
+    } catch (error) {
+      $("guess-main").textContent = error.message;
+    } finally {
+      guessing = false;
+      $("guess").disabled = !state.loaded;
+    }
+  });
+  $("keep").addEventListener("click", () => {
+    if (!guessText || !entry()) return;
+    const phrase = state.markers.find((m) => m.id === active)?.name;
+    const line = `${phrase ? `${phrase}: ` : ""}${guessText}`;
+    $("notes").value = ($("notes").value ? `${$("notes").value}\n` : "") + line;
+    entry().notes = $("notes").value.slice(0, 4000);
+    void save();
+    $("keep").hidden = true;
+  });
   $("notes").addEventListener("change", () => { if (entry()) { entry().notes = $("notes").value.slice(0, 4000); void save(); } });
 
   (async () => {

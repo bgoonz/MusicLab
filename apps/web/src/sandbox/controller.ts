@@ -11,7 +11,9 @@ import {
   VideoRequestSchema,
   TakesRequestSchema,
   LooperRequestSchema,
+  TranscribeRangeSchema,
   audioStateOf,
+  type Transcription,
   type LooperRequest,
   type LooperState,
   type TakesRequest,
@@ -121,6 +123,11 @@ export interface SandboxOptions {
   takes?: { handle(request: TakesRequest, activated: boolean): Promise<unknown> };
   /** The app's looper for this tool (lab.looper, "record" permission), with the same press check as takes. */
   looper?: { handle(request: LooperRequest, activated: boolean): Promise<unknown> };
+  /**
+   * The notes in the file open in the app's media player (lab.media.transcribe), from seconds
+   * `from` to `to` of it, or its loop when neither is given. Without it, no transcribing here.
+   */
+  transcribeMedia?: (range: { from?: number; to?: number }) => Promise<Transcription>;
   /** How often to ping the tool and how long it may stay silent before it is killed. */
   watchdog?: { intervalMs: number; timeoutMs: number };
   /** How long the sandbox may take to boot. */
@@ -552,6 +559,15 @@ export class SandboxController {
         if (!parsed.success) return respond(false, undefined, `Invalid ${permission} control.`);
         this.#options.onEvent({ kind: "media-control", command: parsed.data });
         return respond(true);
+      }
+      if (method === "media.transcribe") {
+        if (!this.#options.tool.manifest.permissions.includes("media")) {
+          return respond(false, undefined, 'This tool needs "media" in its manifest permissions.');
+        }
+        const parsed = TranscribeRangeSchema.safeParse(params ?? {});
+        if (!parsed.success) return respond(false, undefined, "Invalid lab.media.transcribe request.");
+        if (!this.#options.transcribeMedia) return respond(false, undefined, "Hearing the notes isn't available here.");
+        return respond(true, await this.#options.transcribeMedia(parsed.data));
       }
       if (method === "file.export") {
         // Needs "export" in the manifest, and the app asks the musician about every file in its own dialog.
