@@ -174,6 +174,17 @@ export function createTakes(
     async transcribe(take: TakeRef, options: { from?: number; to?: number } = {}): Promise<Transcription> {
       return (await send({ action: "transcribe", id: idOf(take), ...options })) as Transcription;
     },
+    /**
+     * Listen to the musician for `seconds` (0.5–10) and get back the notes heard, as transcribe()
+     * gives them, with times from the start of listening. Nothing is kept: no take, no audio. Call it
+     * from a button the musician presses; the app shows its recording sign meanwhile, and stop()
+     * ends it early. Name a chord with lab.theory.chordsIn(result.notes).
+     */
+    async listen(options: { seconds: number }): Promise<Transcription> {
+      const seconds = options?.seconds;
+      if (typeof seconds !== "number" || !(seconds >= 0.5 && seconds <= 10)) throw new RangeError("lab.takes.listen: seconds is 0.5 to 10.");
+      return (await send({ action: "listen", seconds })) as Transcription;
+    },
     /** The recorder and player: { status: "idle" | "waiting" | "recording" | "playing", take, time, count }. */
     get state(): TakesState { return state; },
     /** Hear every change: recording started or finished (`finished` has the new take), playing, position. */

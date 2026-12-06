@@ -243,6 +243,50 @@ describe("the app's take recorder", () => {
     await flush();
     expect(await store.all()).toHaveLength(1);
   });
+
+  it("listens only after the musician pressed something", async () => {
+    const { host } = setup();
+    await expect(host.handle({ action: "listen", seconds: 2 }, false)).rejects.toThrow(/button the musician presses/);
+  });
+
+  it("listens for a few seconds, gives back the notes heard and keeps nothing", async () => {
+    const { host, advance, recorders, tracks, states, store, transcribed } = setup();
+    const heard = host.handle({ action: "listen", seconds: 2 }, true) as Promise<{ notes: { midi: number }[] }>;
+    await flush();
+    expect(host.state).toMatchObject({ status: "recording", take: null });
+    recorders[0]!.chunk(300);
+    advance(1_000);
+    expect(host.state.status).toBe("recording");
+    expect(host.state.time).toBeCloseTo(1);
+    await expect(host.handle({ action: "record" }, true)).rejects.toThrow(/listening/);
+    advance(1_100);
+    const result = await heard;
+    expect(result.notes[0]!.midi).toBe(60);
+    // The device latency (50 ms) is skipped, and times are counted from the playing.
+    expect(transcribed).toEqual([{ from: 0.05, offset: -0.05 }]);
+    expect(tracks[0]!.stopped).toBe(true);
+    expect(host.state).toMatchObject({ status: "idle", take: null });
+    expect(states.some((state) => state.finished)).toBe(false);
+    expect(await store.all()).toEqual([]);
+  });
+
+  it("stops listening early on stop and still hears what was played", async () => {
+    const { host, advance, recorders, transcribed } = setup();
+    const heard = host.listen(10);
+    await flush();
+    recorders[0]!.chunk(100);
+    advance(500);
+    expect(await host.stop()).toBeNull();
+    await expect(heard).resolves.toMatchObject({ notes: [{ midi: 60 }] });
+    expect(transcribed).toHaveLength(1);
+    expect(host.state.status).toBe("idle");
+  });
+
+  it("doesn't listen when the microphone is refused", async () => {
+    const { host } = setup({ refuseMic: true });
+    await expect(host.listen(2)).rejects.toThrow(/Couldn't open the microphone/);
+    expect(host.state.status).toBe("idle");
+  });
 });
 
 describe("trimPeaks", () => {

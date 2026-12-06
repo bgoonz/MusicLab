@@ -106,6 +106,16 @@ interface Recording {
   reason?: string;
 }
 
+/** A short listen (lab.takes.listen): recorded, transcribed, then thrown away. */
+interface Listening {
+  input: { stream: MediaStream; stop(): void };
+  recorder: MediaRecorderLike;
+  chunks: Blob[];
+  startAt: number;
+  timer: number | null;
+  done: Promise<Transcription>;
+}
+
 interface Playing {
   take: StoredTake;
   audio: AudioLike;
@@ -121,6 +131,7 @@ export class TakeHost {
   readonly #o: TakeHostOptions;
   #recording: Recording | null = null;
   #playing: Playing | null = null;
+  #listening: Listening | null = null;
   #ticker: number | null = null;
   #count = 0;
   #lastStart = -Infinity;
@@ -152,6 +163,9 @@ export class TakeHost {
         const { id, startAt } = await this.record(request);
         return { id, startAt };
       }
+      case "listen":
+        if (!activated) throw new Error("Listen from a button the musician presses.");
+        return this.listen(request.seconds);
       case "stop":
         return this.stop();
       case "play":
@@ -204,6 +218,7 @@ export class TakeHost {
   async record(options: { startAt?: number; name?: string; startBar?: number; bpm?: number; maxSeconds?: number; withReference?: boolean }) {
     const { env } = this.#o;
     if (this.#recording) throw new Error("Already recording a take. Stop it first.");
+    if (this.#listening) throw new Error("Still listening. Wait for it to finish.");
     const now = env.now();
     if (now - this.#lastStart < START_GAP_MS) throw new Error("Wait a moment before starting another take.");
     if (now - this.#refusedAt < REFUSED_PAUSE_MS) throw new Error("The microphone was refused. Allow it in the browser, then try again.");
@@ -258,8 +273,74 @@ export class TakeHost {
     return { id: recording.id, startAt: recording.startAt };
   }
 
+  // ---------- listening ----------
+
+  /**
+   * Record `seconds` from the chosen input and return the notes heard, times from the listen's
+   * start. No take is stored and the audio is dropped once transcribed. The state says "recording"
+   * (with no take) meanwhile, so the app's recording sign shows.
+   */
+  async listen(seconds: number): Promise<Transcription> {
+    const { env } = this.#o;
+    if (this.#recording) throw new Error("Already recording a take. Stop it first.");
+    if (this.#listening) throw new Error("Already listening.");
+    const now = env.now();
+    if (now - this.#lastStart < START_GAP_MS) throw new Error("Wait a moment before listening again.");
+    if (now - this.#refusedAt < REFUSED_PAUSE_MS) throw new Error("The microphone was refused. Allow it in the browser, then try again.");
+    const length = Math.max(TAKES_LIMITS.listenMin, Math.min(TAKES_LIMITS.listenMax, seconds));
+    this.#lastStart = now;
+    this.#stopPlaying();
+
+    let input: { stream: MediaStream; stop(): void };
+    try {
+      input = await env.openInput();
+    } catch (error) {
+      this.#refusedAt = env.now();
+      if (isNoMicrophone(error)) throw error;
+      throw new Error(`Couldn't open the microphone: ${error instanceof Error ? error.message : "refused"}.`);
+    }
+    if (this.#disposed) {
+      input.stop();
+      throw new Error("The tool was closed.");
+    }
+    const recorder = env.createRecorder(input.stream);
+    let resolve: (value: Transcription | PromiseLike<Transcription>) => void = () => {};
+    let reject: (error: unknown) => void = () => {};
+    const done = new Promise<Transcription>((yes, no) => { resolve = yes; reject = no; });
+    const listening: Listening = { input, recorder, chunks: [], startAt: env.now(), timer: null, done };
+    recorder.ondataavailable = (event) => { if (event.data.size) listening.chunks.push(event.data); };
+    recorder.onstop = () => {
+      input.stop();
+      if (listening.timer !== null) env.clearTimeout(listening.timer);
+      if (this.#listening === listening) this.#listening = null;
+      this.#emit();
+      const mime = recorder.mimeType || listening.chunks[0]?.type || "audio/webm";
+      const blob = new Blob(listening.chunks, { type: mime });
+      listening.chunks = [];
+      if (this.#disposed) return reject(new Error("The tool was closed."));
+      if (!blob.size) return reject(new Error("Nothing was heard. Check the microphone and try again."));
+      // As a take's offset: skip what the device's latency puts at the start, so times are of the playing.
+      const offset = Math.max(0, env.latencyMs() / 1000);
+      resolve(env.transcribe(blob, { from: offset, offset: -offset }));
+    };
+    recorder.start(1_000);
+    this.#listening = listening;
+    listening.timer = env.setTimeout(() => {
+      listening.timer = null;
+      if (recorder.state !== "inactive") recorder.stop();
+    }, length * 1000);
+    this.#tick();
+    return done;
+  }
+
   /** Stop recording (resolves to the new take) or playing. */
   async stop(reason?: string): Promise<TakeSummary | null> {
+    const listening = this.#listening;
+    if (listening) {
+      // Stop early: the notes so far still go to listen()'s caller.
+      if (listening.recorder.state !== "inactive") listening.recorder.stop();
+      return null;
+    }
     const recording = this.#recording;
     if (recording) {
       if (reason) recording.reason = reason;
@@ -317,6 +398,7 @@ export class TakeHost {
   async play(take: StoredTake, options: { from?: number; startAt?: number; withReference?: boolean; volume?: number } = {}) {
     const { env } = this.#o;
     if (this.#recording) throw new Error("Stop recording before playing a take.");
+    if (this.#listening) throw new Error("Wait for listening to finish before playing a take.");
     this.#stopPlaying();
     const from = Math.min(options.from ?? 0, take.duration);
     const now = env.now();
@@ -394,6 +476,7 @@ export class TakeHost {
     // A take in progress is kept: it's the musician's playing.
     if (this.#recording?.recorder.state === "recording") this.#recording.recorder.stop();
     if (this.#recording?.reference) this.#o.reference?.stop();
+    if (this.#listening?.recorder.state === "recording") this.#listening.recorder.stop();
     this.#stopPlaying();
     if (this.#ticker !== null) this.#o.env.clearInterval(this.#ticker);
     this.#ticker = null;
@@ -451,7 +534,7 @@ export class TakeHost {
     this.#emit();
     if (this.#ticker !== null) return;
     this.#ticker = this.#o.env.setInterval(() => {
-      if (!this.#recording && !this.#playing) {
+      if (!this.#recording && !this.#playing && !this.#listening) {
         if (this.#ticker !== null) this.#o.env.clearInterval(this.#ticker);
         this.#ticker = null;
         return;
@@ -467,9 +550,12 @@ export class TakeHost {
     const now = this.#o.env.now();
     const recording = this.#recording;
     const playing = this.#playing;
+    const listening = this.#listening;
     const clamp = (time: number) => Math.round(Math.max(-60, Math.min(86_400, time)) * 1000) / 1000;
     let state: TakesState;
-    if (recording) {
+    if (listening) {
+      state = { status: "recording", take: null, time: clamp((now - listening.startAt) / 1000), count: this.#count };
+    } else if (recording) {
       state = { status: now < recording.startAt ? "waiting" : "recording", take: recording.id, time: clamp((now - recording.startAt) / 1000), count: this.#count };
     } else if (playing) {
       const time = playing.audio.paused && now < playing.startAt ? 0 : playing.audio.currentTime - playing.take.offset;

@@ -87,7 +87,7 @@ export function RecordingIndicator({ state, onStop }: { state: TakesState; onSto
   return (
     <div className={c("recording")} role="status" data-testid="recording">
       <span className={c("recording-dot")} aria-hidden="true" />
-      {state.status === "waiting" ? "Recording starts in a moment" : `Recording a take ${formatTime(Math.max(0, state.time)).replace(/\.\d$/, "")}`}
+      {state.status === "waiting" ? "Recording starts in a moment" : state.take === null ? "Listening (not kept)" : `Recording a take ${formatTime(Math.max(0, state.time)).replace(/\.\d$/, "")}`}
       <button type="button" onClick={onStop}>Stop</button>
     </div>
   );

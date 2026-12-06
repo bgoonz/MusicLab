@@ -23,6 +23,9 @@ export const TAKES_LIMITS = {
   dataBytes: 50_000,
   /** How far ahead a take may be scheduled to begin (a count-in), in milliseconds. */
   maxLeadMs: 30_000,
+  /** Shortest and longest lab.takes.listen, in seconds. */
+  listenMin: 0.5,
+  listenMax: 10,
   /** Points in a take's waveform (peaks). */
   peaks: 200,
 } as const;
@@ -110,6 +113,11 @@ export const TakesRequestSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("remove"), id: TakeIdSchema }),
   /** Save the take as a file; the app asks the musician first. */
   z.object({ action: z.literal("save"), id: TakeIdSchema }),
+  /**
+   * Listen to the microphone for `seconds` and return the notes heard (a Transcription), times from
+   * the listen's start. Nothing is kept: no take, no audio. Needs a press, like record.
+   */
+  z.object({ action: z.literal("listen"), seconds: z.number().min(TAKES_LIMITS.listenMin).max(TAKES_LIMITS.listenMax) }),
   /** The notes in the take (or seconds `from`–`to` of its music), heard by the app; never the audio. */
   z.object({ action: z.literal("transcribe"), id: TakeIdSchema, from: seconds.optional(), to: seconds.optional() }),
 ]);
@@ -120,7 +128,7 @@ export type TakesAction = TakesRequest["action"];
 export const TakesStateSchema = z.object({
   /** "waiting": the microphone is open and the take begins at its start time (a count-in). */
   status: z.enum(["idle", "waiting", "recording", "playing"]),
-  /** The take being recorded or played. */
+  /** The take being recorded or played; null while listening (lab.takes.listen keeps nothing). */
   take: TakeIdSchema.nullable(),
   /** Seconds into the take's music (negative while waiting). */
   time: z.number().min(-60).max(86_400),

@@ -1,12 +1,13 @@
 <script type="application/lab-manifest">
 {
   "id": "chord-change-minute",
-  "version": 1,
+  "version": 2,
   "sdkVersion": "0",
   "title": "Chord-Change Minute",
+  "permissions": ["record"],
   "description": "Count how many times you can switch cleanly between two chords in one minute. The shapes are shown on the neck or keyboard, and your best for each pair is kept so you can watch it climb.",
   "category": "Technique",
-  "instructions": "Pick two chords you find awkward to change between. Press Start, then play one chord, change to the other, and tap the pad (or Space) each time the new chord rings cleanly. Don't rush: a clean change is the only one that counts. Do one minute a day for each hard pair and beat yesterday's number.",
+  "instructions": "Pick two chords you find awkward to change between. Press Start, then play one chord, change to the other, and tap the pad (or Space) each time the new chord rings cleanly. Don't rush: a clean change is the only one that counts. Do one minute a day for each hard pair and beat yesterday's number. Not sure a shape is right? Press Check my chord under it and strum: the app listens for two seconds (nothing is kept) and says which notes it heard.",
   "settings": [
     { "key": "chordA", "label": "First chord", "type": "text", "default": "C", "maxLength": 12 },
     { "key": "chordB", "label": "Second chord", "type": "text", "default": "G", "maxLength": 12 },
@@ -44,6 +45,8 @@
   .options select { width: 100%; }
   .history { display: flex; gap: 4px; align-items: end; height: 60px; }
   .history span { flex: 1; max-width: 28px; background: var(--lab-accent); border-radius: 3px 3px 0 0; min-height: 2px; }
+  .check { justify-self: start; }
+  .heard { min-height: 1.3em; margin: 0; }
   .status { min-height: 1.3em; font-size: 0.9rem; }
   @media (max-width: 520px) { .pair { grid-template-columns: 1fr 1fr; } .swap { grid-column: span 2; } }
 </style>
@@ -57,9 +60,11 @@
   <div class="status lab-bad" id="error" role="status"></div>
 
   <div class="shapes">
-    <div class="shape" id="shape-a"><h3><span id="name-a">C</span><small id="frets-a"></small></h3><div id="view-a"></div></div>
-    <div class="shape" id="shape-b"><h3><span id="name-b">G</span><small id="frets-b"></small></h3><div id="view-b"></div></div>
+    <div class="shape" id="shape-a"><h3><span id="name-a">C</span><small id="frets-a"></small></h3><div id="view-a"></div><button class="check" data-which="a" aria-label="Check my C chord">Check my chord</button></div>
+    <div class="shape" id="shape-b"><h3><span id="name-b">G</span><small id="frets-b"></small></h3><div id="view-b"></div><button class="check" data-which="b" aria-label="Check my G chord">Check my chord</button></div>
   </div>
+
+  <p class="heard" id="heard" role="status"></p>
 
   <div class="stats">
     <div><span class="lab-label">Changes</span><strong id="count">0</strong></div>
@@ -175,6 +180,11 @@
     if (!drawShape("b", symbol(inputs.chordB))) bad.push(symbol(inputs.chordB) || "the second chord");
     $("error").textContent = bad.length ? `No ${select.instrument.value} shape for ${bad.map((b) => `"${b}"`).join(" or ")}: write a chord symbol like C, Am, G7 or Dm7.` : "";
     $("start").disabled = bad.length > 0 || running;
+    for (const button of document.querySelectorAll(".check")) {
+      const name = chordName(button.dataset.which);
+      button.setAttribute("aria-label", `Check my ${name || "chord"} chord`);
+      button.disabled = running || listening || !shapes[button.dataset.which];
+    }
     const record = records[pairKey()];
     $("best").textContent = record ? record.best : "–";
     $("left").textContent = format(Number(select.seconds.value));
@@ -295,4 +305,61 @@
   }
 
   $("start").addEventListener("click", start);
+
+  // ---------- Check my chord: the app listens for a moment and gives back the notes (no audio is kept) ----------
+
+  let listening = false;
+  const chroma = (note) => lab.theory.Note.chroma(note);
+  const pcName = (pc) => lab.theory.noteName(60 + pc, { octave: false });
+
+  /** What the notes heard say about the target chord: names, missing and extra pitch classes. */
+  function compare(target, notes) {
+    // chordNotes gives the pitches; the symbol's own spelling (A C# E, not A Db E) names them.
+    const spelling = new Map(lab.theory.Chord.get(target).notes.map((note) => [chroma(note), note]));
+    const want = new Map(lab.theory.chordNotes(target, 4).map((note) => [chroma(note), spelling.get(chroma(note)) ?? lab.theory.Note.pitchClass(note)]));
+    const loud = notes.filter((note) => note.velocity >= 0.25);
+    const got = [...new Set(loud.map((note) => note.midi % 12))];
+    // Name it: the biggest group of notes that started together, or else everything heard at once.
+    const groups = lab.theory.chordsIn(loud).sort((a, b) => b.midi.length - a.midi.length);
+    const spelled = got.map((pc) => want.get(pc) ?? pcName(pc));
+    const name = groups[0]?.names[0] ?? (got.length > 2 ? lab.theory.Chord.detect(spelled)[0] : undefined);
+    return {
+      heard: spelled,
+      name,
+      missing: [...want.entries()].filter(([pc]) => !got.includes(pc)).map(([, note]) => note),
+      extra: got.filter((pc) => !want.has(pc)).map(pcName),
+    };
+  }
+
+  async function check(which) {
+    const target = chordName(which);
+    if (listening || running || !shapes[which]) return;
+    listening = true;
+    showShapes();
+    const heard = $("heard");
+    heard.className = "heard";
+    heard.textContent = `Listening… play ${target} and let it ring.`;
+    try {
+      const { notes } = await lab.takes.listen({ seconds: 2 });
+      const result = compare(target, notes);
+      if (!result.heard.length) {
+        heard.textContent = "Didn't hear any notes. Strum again, a little closer to the microphone.";
+      } else if (!result.missing.length && !result.extra.length) {
+        heard.className = "heard lab-good";
+        heard.textContent = `That's ${target}: heard ${result.heard.join(" ")}.`;
+      } else {
+        heard.className = "heard lab-bad";
+        const parts = [result.missing.length ? `missing ${result.missing.join(" ")}` : "", result.extra.length ? `extra ${result.extra.join(" ")}` : ""].filter(Boolean);
+        heard.textContent = `Heard ${result.heard.join(" ")}${result.name ? ` (${result.name})` : ""}. Not ${target} yet: ${parts.join(", ")}.`;
+      }
+      lab.announce(heard.textContent);
+    } catch (error) {
+      heard.className = "heard lab-bad";
+      heard.textContent = error instanceof Error ? error.message : String(error);
+    } finally {
+      listening = false;
+      showShapes();
+    }
+  }
+  for (const button of document.querySelectorAll(".check")) button.addEventListener("click", () => check(button.dataset.which));
 </script>

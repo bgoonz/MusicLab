@@ -867,6 +867,20 @@ test("the chord-change minute shows both shapes, counts changes and keeps a best
   await expect(frame.locator("#view-a lab-keyboard .lab-key.active")).toHaveCount(3);
 });
 
+test("the chord-change minute hears a chord from the microphone and keeps nothing", async ({ page }) => {
+  test.setTimeout(120_000);
+  const frame = await openTemplate(page, "Chord-Change Minute");
+  await frame.locator("#pairs").selectOption("A D");
+  // A press in the tool starts a short listen; the app shows its sign meanwhile.
+  await frame.getByRole("button", { name: "Check my A chord" }).click();
+  await expect(page.getByTestId("recording")).toContainText("Listening (not kept)");
+  // The fake microphone plays A4 bursts: the app hears an A, and the rest of A major is missing.
+  await expect(frame.locator("#heard")).toHaveText(/^Heard A\b.*Not A yet: missing C# E/, { timeout: 60_000 });
+  await expect(page.getByTestId("recording")).toHaveCount(0);
+  // Nothing was stored: no takes list under the tool.
+  await expect(page.getByText("Your takes")).toHaveCount(0);
+});
+
 test("the jam tracks move through the keys on the bar and show each key's scale", async ({ page }) => {
   const frame = await openTemplate(page, "Improv Jam Tracks in 12 Keys");
   const sandbox = sandboxFrame(page);

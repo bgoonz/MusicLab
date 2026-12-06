@@ -240,6 +240,12 @@ await lab.takes.play(take, { at: t + 1.5 });
   seconds of the take's music, as `play` takes them. At most 90 s per call; the first call loads the
   model (a few seconds, once). The tool still never gets the audio. Name chords with
   `lab.theory.chordsIn(notes)`.
+- `listen({ seconds })` → the same `{ notes, seconds, truncated }` for `seconds` (0.5–10) of the
+  microphone, right now, with times from the start of listening. **Nothing is kept**: no take, no audio.
+  **Call it in a click or key handler**; the app shows its recording sign ("Listening (not kept)") and
+  `state` is `"recording"` with `take: null` meanwhile, and `stop()` ends it early. For "play this chord"
+  checks: `lab.theory.chordsIn(notes)` names what was heard, and comparing pitch classes with
+  `lab.theory.chordNotes(target)` says whether it was the right chord.
 - `rename(take, name)`, `note(take, text)`, `setData(take, data)`: this tool's own takes only.
 - `remove(take)` → `true` if deleted, and `save(take)` → `{ saved, name }` (a `.webm` or `.m4a`
   file): the app asks the musician first, one question at a time, and pauses after a Cancel.
