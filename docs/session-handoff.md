@@ -144,6 +144,8 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- Bryan / Mac, desktop app (Claude, promotion for everyone): promotion banner on by default and Give feedback signs a visitor in first: `services/announcement.ts`, `app/PromotionBanner.tsx`, `app/SiteBanner.tsx`, `admin/FeedbackRewards.tsx`, `tests/e2e/feedback.spec.ts`; deploying the app from `main` under the deploy guard.
+
 
 
 
