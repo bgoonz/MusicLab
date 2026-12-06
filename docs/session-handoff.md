@@ -28,6 +28,7 @@ Keep it short: replace stale lines instead of adding to them, and trim log entri
 
 ## Current state
 
+- **Metronome templates:** Offbeat Click Ladder (`/practice/offbeat-click-metronome`), Metric Modulation Metronome (`/practice/metric-modulation-metronome`), and Tempo Switch Practice (`/practice/tempo-switch-practice`) are live in Hosting `deb7e06`. The builder includes the new examples in Worker `d83cb862-636f-4a3a-bd50-1b42b8794bed`. The templates use the current SDK and sandbox.
 - **Polyrhythm Trainer:** template v2 is live in Hosting release `3235b33`. After a voice or input change, focus moves to the pad, and F/J work for a single selected voice. Existing saved copies keep their old code until someone updates them.
 - **Chromatic tuner:** live in `f765686` (sandbox and hosting). Page `/practice/chromatic-tuner`. Tools that hear an instrument have Open tuner, a popup that closes when you click outside. Shows whole cents, as hardware tuners do (template v2); low notes in noise no longer read sharp.
 - **Practice randomizer:** live in hosting `702925c` and the sandbox deploy from that commit. `lab.randomizer` rolls a progression, a one-bar rhythm and a lick. `/practice/random-chord-progression` returned 200. The roll was not tried in a browser on the live site.
@@ -38,7 +39,7 @@ Keep it short: replace stale lines instead of adding to them, and trim log entri
 - **New practice pages:** Chord Progression Ear Trainer (`/practice/pop-chord-progression-ear-training`) quizzes 49 progressions across pop, rock, jazz, blues, classical, country, Latin, gospel, film, funk, hip-hop and reggae. Live in hosting `6ace3a6`. Scale Ear Trainer v2 adds Locrian, whole tone, both octatonics and hexatonic (`93e5ce9`). The Twelve-Tone Row Matrix is out of the catalog. `/practice/twelve-tone-matrix`, `/templates/twelve-tone-matrix` and its edit page return 301 to `/templates`.
 - **Newest template box:** live in hosting `6ace3a6`. The Templates page features the template file added most recently. That is the Score Player.
 
-_Last updated: 6 December 2026, 15:10 UTC._
+_Last updated: 6 December 2026, 15:12 UTC._
 
 - **Free AI is capped at $15** for the launch period through 31 December 2026, then **$15 each month**, on its own
   OpenRouter key ("MusicLab", $20/month limit). That monthly cap is the shared pool only. Each account's free
@@ -130,7 +131,6 @@ _Last updated: 6 December 2026, 15:10 UTC._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Bryan / Mac, Codex desktop (metronome templates): new template files and browser tests, catalog practice routes and artwork, then Hosting. Deploy from a clean checkout and coordinate with the mic-chords release.
 - Bryan / Mac, desktop app (Score Player layout + iPhone): `packages/sdk/src/sheet.ts`, `packages/sdk/src/ui/elements/sheet.ts`, `templates/score-player.html`, sandbox `score.html`/`src/score.ts` if needed, `docs/plans/score-player.md`, sheet tests. No deploy.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
@@ -286,6 +286,12 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 - Payments, refunds and purchases on the live site happen only when the person clearly says so.
 
 ## Log
+
+### 6 December 2026 · Bryan / Mac, Codex desktop (metronome templates)
+
+- Offbeat Click Ladder removes a quiet beat reference after the first bar at each offset, then brings back quarter notes for a check. Metric Modulation Metronome loops a tempo pivot and reduces its preview cues over three rounds. Tempo Switch Practice shuffles three tempos and tallies self-rated clean takes at each speed. All three have routine settings, results, public practice pages and catalog artwork. Research included [GigClick](https://gigclickapp.com/practice/), [Prog Metronome](https://github.com/JayC180/prog-metronome), [Metrognome](https://github.com/elgeffe/metrognome) and [Allingham and Wöllner](https://journals.sagepub.com/doi/full/10.1177/03057356211073481).
+- Deployed `deb7e06` from a clean checkout to Hosting and Worker `d83cb862-636f-4a3a-bd50-1b42b8794bed`. Rollback targets are `890146d` and Worker `890b26e5-bac6-4b07-8912-2674a0da154b`. No migrations, sandbox deploy or push.
+- Typecheck, 900 unit tests and seven targeted Playwright checks passed. Played each live page in Chromium at 390 px and verified prerendered HTML, both image formats, sitemap entries and the hosted builder offer. The Worker bundle contains all three examples. Real-device audio and a hosted AI request were outside this check.
 
 ### 6 December 2026 · Bryan / Mac, desktop app (Opus) (chords from the microphone)
 
