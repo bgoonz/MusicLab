@@ -125,7 +125,7 @@ Score Player, on the musician's own music:
 
 ## Build order (6 December)
 
-1. ~~**Guitar Pro import**~~ built 6 December (not deployed), with text tab and Paste tab ([alphatab-spike.md](alphatab-spike.md)). Power Tab (`.ptb`) and TuxGuitar (`.tg`) are not read: no maintained JavaScript reader.
+1. ~~**Guitar Pro import**~~ built 6 December (not deployed), with text tab and Paste tab ([alphatab-spike.md](../history/plans/alphatab-spike.md)). Power Tab (`.ptb`) and TuxGuitar (`.tg`) are not read: no maintained JavaScript reader.
 2. ~~**Page layout, full-page view and iPhone**~~ done 6 December (not deployed): fits the width, a Pages layout, Full page through `lab.view`, a toolbar that fits a phone.
 3. **Tab view** under the score with `<lab-tab>`, fed string and fret from the file (part of phase 4).
    The data is in (SDK wave 1, 6 December, not deployed): `lab.excerpt.notes[].frets`, `tuning`,
@@ -151,7 +151,7 @@ of licensed transcriptions, and stem separation (Media proposal 6 keeps that sep
 2. **Free or paid:** phases 1–5 run on the device and cost nothing to serve. Free for everyone, or the
    recording sync behind Pro?
 3. ~~**Tab engine:**~~ decided 6 December: our own `<lab-tab>` draws tab; alphaTab only reads Guitar Pro
-   files in the host ([alphatab-spike.md](alphatab-spike.md)).
+   files in the host ([alphatab-spike.md](../history/plans/alphatab-spike.md)).
 
 ## Estimate
 

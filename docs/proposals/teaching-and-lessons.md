@@ -5,9 +5,9 @@ live lessons. Shipped so far: Lessons (notes or transcripts turned into a plan),
 at `/shared/:id` with recaps sent back, sharing one drill, completion codes signed by the Worker, and
 one-to-one live video lessons with transcripts and recording consent.
 
-Sources: [platform ideas](../ideation/ideas.md) (P), [custom tool ideas](../ideation/custom-tool-ideas.md) (C),
-[roadmap](../roadmap.md) (R), [competition and monetization](../plans/competition-and-monetization.md) (M),
-[practice tools survey](../ideation/reports/Music%20practice%20tools%20survey.md) (S),
+Sources: [platform ideas](../history/ideation/ideas.md) (P), [custom tool ideas](../history/ideation/custom-tool-ideas.md) (C),
+[roadmap](../history/roadmap.md) (R), [competition and monetization](../plans/competition-and-monetization.md) (M),
+[practice tools survey](../history/ideation/reports/Music%20practice%20tools%20survey.md) (S),
 [pending work](../history/pending-work-branches.md) (D, decisions). Status: **Open** unless marked.
 
 ## Assignments, submissions and grading (19 surveyed tools)

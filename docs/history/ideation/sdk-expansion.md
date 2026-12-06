@@ -1,8 +1,8 @@
 # Practice SDK expansion
 
-> **Sorted by area (2 December 2026):** current status and every open SDK proposal, including the gaps found by the [practice tools survey](reports/Music%20practice%20tools%20survey.md), are in [proposals](../proposals/README.md). Most of the proposals below have shipped.
+> **Sorted by area (2 December 2026):** current status and every open SDK proposal, including the gaps found by the [practice tools survey](reports/Music%20practice%20tools%20survey.md), are in [proposals](../../proposals/README.md). Most of the proposals below have shipped.
 
-The [Practice SDK](../../packages/sdk/REFERENCE.md) provides a musical clock, instrument and drum playback, theory functions, ABC notation rendering, interactive components, and per-tool JSON persistence. These proposals focus on capabilities that several built-in or generated tools could reuse.
+The [Practice SDK](../../../packages/sdk/REFERENCE.md) provides a musical clock, instrument and drum playback, theory functions, ABC notation rendering, interactive components, and per-tool JSON persistence. These proposals focus on capabilities that several built-in or generated tools could reuse.
 
 ## Timing, playback, and notation
 
@@ -41,35 +41,35 @@ proposal, written up in full in the linked doc.
 
 **SDK only (no host or network changes)**
 
-13. **Writing notes on a staff.** A `<lab-staff-input>` for staff construction and dictation (musictheory.net, Tenuto, teoria, EarMaster, Auralia). [Notation 1](../proposals/sdk-notation-and-scores.md)
-14. **Tab.** A tab staff and `<lab-score tab>` (Songsterr, Guitar Pro, Soundslice, Yousician, Rocksmith+). [Notation 2](../proposals/sdk-notation-and-scores.md)
-15. **A falling-note view** on the keyboard or fretboard (Synthesia, Playground Sessions). [Notation 3](../proposals/sdk-notation-and-scores.md)
-16. **Score display options:** hide the current bar, fingering, one-line layout, tenor clef (Read Ahead, Flowkey, MuseScore). [Notation 5](../proposals/sdk-notation-and-scores.md)
-17. **Timed lyric and chord lanes** over media or the clock (Chordify, Capo, Anytune, Smule). [Media 4](../proposals/sdk-media-and-recording.md)
-18. **Tuner settings:** A4 reference, temperaments, transposing instruments, solfège (TonalEnergy, Cleartune, Peterson, Intonia). [Listening 5](../proposals/sdk-listening-and-analysis.md)
-19. **Pitch-trace, stability and vibrato helpers** and a `<lab-pitch-trace>` (singing and long-tone apps). [Listening 6](../proposals/sdk-listening-and-analysis.md)
-20. **Silent-bar drift scoring** (no surveyed metronome measures it). [Listening 7](../proposals/sdk-listening-and-analysis.md)
-21. **A clock that follows the player** and fermata holds (Cadenza, Metronaut, Appcompanist). [Timing 1](../proposals/sdk-timing-and-sound.md)
-22. **More backing styles,** walking bass and a chord-chart reader (iReal Pro, Band-in-a-Box). [Timing 2](../proposals/sdk-timing-and-sound.md)
+13. **Writing notes on a staff.** A `<lab-staff-input>` for staff construction and dictation (musictheory.net, Tenuto, teoria, EarMaster, Auralia). [Notation 1](../../proposals/sdk-notation-and-scores.md)
+14. **Tab.** A tab staff and `<lab-score tab>` (Songsterr, Guitar Pro, Soundslice, Yousician, Rocksmith+). [Notation 2](../../proposals/sdk-notation-and-scores.md)
+15. **A falling-note view** on the keyboard or fretboard (Synthesia, Playground Sessions). [Notation 3](../../proposals/sdk-notation-and-scores.md)
+16. **Score display options:** hide the current bar, fingering, one-line layout, tenor clef (Read Ahead, Flowkey, MuseScore). [Notation 5](../../proposals/sdk-notation-and-scores.md)
+17. **Timed lyric and chord lanes** over media or the clock (Chordify, Capo, Anytune, Smule). [Media 4](../../proposals/sdk-media-and-recording.md)
+18. **Tuner settings:** A4 reference, temperaments, transposing instruments, solfège (TonalEnergy, Cleartune, Peterson, Intonia). [Listening 5](../../proposals/sdk-listening-and-analysis.md)
+19. **Pitch-trace, stability and vibrato helpers** and a `<lab-pitch-trace>` (singing and long-tone apps). [Listening 6](../../proposals/sdk-listening-and-analysis.md)
+20. **Silent-bar drift scoring** (no surveyed metronome measures it). [Listening 7](../../proposals/sdk-listening-and-analysis.md)
+21. **A clock that follows the player** and fermata holds (Cadenza, Metronaut, Appcompanist). [Timing 1](../../proposals/sdk-timing-and-sound.md)
+22. **More backing styles,** walking bass and a chord-chart reader (iReal Pro, Band-in-a-Box). [Timing 2](../../proposals/sdk-timing-and-sound.md)
 
 **Needs host work (no ML or server)**
 
-23. **Take recording and replay:** the most common gap, in 23 tools (Modacity, Intonia, TonalEnergy, SmartMusic…). Builds on proposal 10 and the `/audio` page. [Media 1](../proposals/sdk-media-and-recording.md)
-24. **Markers, named loops and a saved audio library** (Transcribe!, Amazing Slow Downer). [Media 2–3](../proposals/sdk-media-and-recording.md)
-25. **Bars linked to a recording** (Soundslice syncpoints). [Media 5](../proposals/sdk-media-and-recording.md)
-26. **Spectrum and tone features,** derived on the host so raw audio still never reaches a tool (TonalEnergy, VoceVista, Sing&See). [Listening 1](../proposals/sdk-listening-and-analysis.md)
-27. **Beat, tempo and key analysis** of the musician's own file. [Media 6](../proposals/sdk-media-and-recording.md)
-28. **Export and printing** of MIDI, MusicXML, images, CSV and rendered audio (Groove Scribe, Hookpad, Andante). [Tool data 1](../proposals/sdk-tool-data-and-host-bridge.md)
-29. **Share a tool's content by link** (Groove Scribe, Note Rush). [Tool data 2](../proposals/sdk-tool-data-and-host-bridge.md)
-30. **Spaced repetition** on top of `lab.review`. [Tool data 4](../proposals/sdk-tool-data-and-host-bridge.md)
-31. **MIDI, Guitar Pro and multi-part import** (Synthesia, Songsterr, MuseScore). [Notation 4](../proposals/sdk-notation-and-scores.md)
-32. **MIDI output, MIDI clock, pedals, haptic and visual pulse, effects, hearing yourself.** [Timing 4–6](../proposals/sdk-timing-and-sound.md), [Media 7](../proposals/sdk-media-and-recording.md), [Listening 4](../proposals/sdk-listening-and-analysis.md)
+23. **Take recording and replay:** the most common gap, in 23 tools (Modacity, Intonia, TonalEnergy, SmartMusic…). Builds on proposal 10 and the `/audio` page. [Media 1](../../proposals/sdk-media-and-recording.md)
+24. **Markers, named loops and a saved audio library** (Transcribe!, Amazing Slow Downer). [Media 2–3](../../proposals/sdk-media-and-recording.md)
+25. **Bars linked to a recording** (Soundslice syncpoints). [Media 5](../../proposals/sdk-media-and-recording.md)
+26. **Spectrum and tone features,** derived on the host so raw audio still never reaches a tool (TonalEnergy, VoceVista, Sing&See). [Listening 1](../../proposals/sdk-listening-and-analysis.md)
+27. **Beat, tempo and key analysis** of the musician's own file. [Media 6](../../proposals/sdk-media-and-recording.md)
+28. **Export and printing** of MIDI, MusicXML, images, CSV and rendered audio (Groove Scribe, Hookpad, Andante). [Tool data 1](../../proposals/sdk-tool-data-and-host-bridge.md)
+29. **Share a tool's content by link** (Groove Scribe, Note Rush). [Tool data 2](../../proposals/sdk-tool-data-and-host-bridge.md)
+30. **Spaced repetition** on top of `lab.review`. [Tool data 4](../../proposals/sdk-tool-data-and-host-bridge.md)
+31. **MIDI, Guitar Pro and multi-part import** (Synthesia, Songsterr, MuseScore). [Notation 4](../../proposals/sdk-notation-and-scores.md)
+32. **MIDI output, MIDI clock, pedals, haptic and visual pulse, effects, hearing yourself.** [Timing 4–6](../../proposals/sdk-timing-and-sound.md), [Media 7](../../proposals/sdk-media-and-recording.md), [Listening 4](../../proposals/sdk-listening-and-analysis.md)
 
 **Needs ML or a server**
 
-33. **Chords and strums heard by the mic** (Yousician, Simply Guitar, Uberchord, Chord AI). [Listening 2](../proposals/sdk-listening-and-analysis.md)
-34. **Drum-hit classification** from one mic (Melodics). [Listening 3](../proposals/sdk-listening-and-analysis.md)
-35. **Chord detection and stem separation** on the musician's file (Moises, Chordify, Capo). [Media 6](../proposals/sdk-media-and-recording.md)
+33. **Chords and strums heard by the mic** (Yousician, Simply Guitar, Uberchord, Chord AI). [Listening 2](../../proposals/sdk-listening-and-analysis.md)
+34. **Drum-hit classification** from one mic (Melodics). [Listening 3](../../proposals/sdk-listening-and-analysis.md)
+35. **Chord detection and stem separation** on the musician's file (Moises, Chordify, Capo). [Media 6](../../proposals/sdk-media-and-recording.md)
 
 **Not proposed:** licensed song catalogues and video courses (32 tools rely on them; a business
 choice), real-time ensemble playing (needs audio servers), and reading notes out of PDFs.

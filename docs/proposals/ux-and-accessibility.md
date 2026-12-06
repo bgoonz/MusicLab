@@ -4,8 +4,8 @@ Proposals for how the app feels to use: first visits, help, layout on phones, an
 Shipped so far: the 2 December redesign (sidebar, Library, Templates page, Calendar), page tips behind
 a "?" in each page's corner, Guides, phase 20's keyboard, screen-reader and phone fixes, and No AI mode.
 
-Sources: [Apple design report](../ideation/reports/Apple%20intuitive%20design%20principles.md) (A),
-[UI improvements](../ideation/ui-improvements.md) (U), [roadmap](../roadmap.md) (R),
+Sources: [Apple design report](../history/ideation/reports/Apple%20intuitive%20design%20principles.md) (A),
+[UI improvements](../history/ideation/ui-improvements.md) (U), [roadmap](../history/roadmap.md) (R),
 [session handoff](../session-handoff.md) (H). Status: **Open** unless marked.
 
 ## Quick fixes (A, "do first")
@@ -39,7 +39,7 @@ Fixes 1, 2 and 4 are in [Workshop and AI generation](workshop-and-ai-generation.
 
 ## Phones and layout (U)
 
-The 30 November and 2 December work fixed the issues in [UI improvements](../ideation/ui-improvements.md)
+The 30 November and 2 December work fixed the issues in [UI improvements](../history/ideation/ui-improvements.md)
 (header, Library prompt, section headers). Keep its checklist as the standard for new screens:
 320, 390, 768 and 1440 px; both themes; no horizontal overflow; nothing hidden behind the phone
 keyboard; tools inside the sandbox checked too, not only the app. **Open:** a check on real phones

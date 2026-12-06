@@ -24,7 +24,7 @@ routine on Thursday?", "why is the tuner not hearing me?") and gets an answer ab
 for them right now**, from an assistant that also knows the whole site. It runs **only on paid credits**: it
 never uses the free AI allowance.
 
-It follows the [Apple report](../ideation/reports/Apple%20intuitive%20design%20principles.md): help comes
+It follows the [Apple report](../history/ideation/reports/Apple%20intuitive%20design%20principles.md): help comes
 at the moment of use, in the place you're stuck, and is about what's on the screen rather than a general
 manual.
 

@@ -94,7 +94,7 @@ export function evaluate(f) {
 
   if (f.rollback) {
     warnings.push(
-      `ROLLBACK: skipping the live-ancestry and on-main checks (${f.rollback}). This deploy may remove live work. Add a row to docs/plans/rollback.md and, if the change itself is wrong, git revert it on main so the next deploy doesn't bring it back.`,
+      `ROLLBACK: skipping the live-ancestry and on-main checks (${f.rollback}). This deploy may remove live work. Add a row to docs/rollback.md and, if the change itself is wrong, git revert it on main so the next deploy doesn't bring it back.`,
     );
   }
 
@@ -103,15 +103,15 @@ export function evaluate(f) {
     if (!live.commit) {
       const why = live.error ?? "the marker has no commit";
       if (f.rollback) notes.push(`Live ${f.part} commit unknown (${why}).`);
-      else if (f.allowUnknownLive) warnings.push(`Live ${f.part} commit unknown (${why}); going ahead because of --allow-unknown-live. Check docs/plans/rollback.md for what was live.`);
+      else if (f.allowUnknownLive) warnings.push(`Live ${f.part} commit unknown (${why}); going ahead because of --allow-unknown-live. Check docs/rollback.md for what was live.`);
       else
         errors.push(
-          `Can't read the live ${f.part} commit (${why}), so this can't check that nothing live is dropped. If this is the first ${f.part} deploy since the live marker was added, or you checked docs/plans/rollback.md and the handoff, pass --allow-unknown-live.`,
+          `Can't read the live ${f.part} commit (${why}), so this can't check that nothing live is dropped. If this is the first ${f.part} deploy since the live marker was added, or you checked docs/rollback.md and the handoff, pass --allow-unknown-live.`,
         );
     } else if (!f.rollback) {
       if (!f.liveKnown) {
         errors.push(
-          `The live ${f.part} commit ${live.commit} isn't in this repository, even after git fetch. It was deployed from a commit that was never pushed or merged. Find the session that deployed it (docs/session-handoff.md, docs/plans/rollback.md), get it merged into main, then deploy from main.`,
+          `The live ${f.part} commit ${live.commit} isn't in this repository, even after git fetch. It was deployed from a commit that was never pushed or merged. Find the session that deployed it (docs/session-handoff.md, docs/rollback.md), get it merged into main, then deploy from main.`,
         );
       } else if (!f.liveIsAncestor) {
         const lost = f.lost ?? [];

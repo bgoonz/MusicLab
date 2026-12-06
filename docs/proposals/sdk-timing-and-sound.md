@@ -5,8 +5,8 @@ SDK has a sample-accurate clock (tempo, meter, swing, count-ins, tempo maps with
 practice speed, looped bar ranges with per-pass tempo plans), sampled instruments and drums, drones, patterns, named backing
 parts with mute and solo, and a ready band.
 
-Sources: [practice tools survey](../ideation/reports/Music%20practice%20tools%20survey.md) (S),
-[SDK expansion](../ideation/sdk-expansion.md) (X), [custom tool ideas](../ideation/custom-tool-ideas.md) (C).
+Sources: [practice tools survey](../history/ideation/reports/Music%20practice%20tools%20survey.md) (S),
+[SDK expansion](../history/ideation/sdk-expansion.md) (X), [custom tool ideas](../history/ideation/custom-tool-ideas.md) (C).
 Status: **Open** unless marked.
 
 ## From the practice tools survey (December 2026)

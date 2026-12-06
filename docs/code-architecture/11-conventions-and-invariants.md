@@ -124,9 +124,8 @@ or `<Text>` from `app/RichText.tsx`. A block is a paragraph string, `{ h2 }`, `{
 
 ## Working rules for this repository
 
-The session rules (what to read, what not to open, how to commit) are in
-[`docs/session-handoff.md`](../session-handoff.md). Setting up a machine is
-[`docs/handoff.md`](../handoff.md).
+The session rules (what to read, what not to open, how to commit and deploy) are in
+[`docs/rules.md`](../rules.md). Setting up a machine is [`docs/setup.md`](../setup.md).
 
 ## Known loose ends
 
@@ -137,4 +136,4 @@ Accurate as of commit `a5b015a`:
 - **`firebase-debug 2.log`** at the root is a stray log file. (`firebase.json`'s `ignore` list
   already excludes `** [0-9]*` patterns from deploys, so it is not published.)
 - **Signed-in Firestore paths are not covered by the e2e suite.** It runs as a guest.
-- Open work is tracked in the [session handoff](../session-handoff.md) and the [roadmap](../roadmap.md).
+- Open work is tracked in the [session handoff](../session-handoff.md) and the ranked [proposals](../proposals/README.md).

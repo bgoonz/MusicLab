@@ -6,8 +6,8 @@ checked against commit `3b9bde8` on `main` (4 December 2026), which includes pas
 tool builds and YouTube stills. `npm run typecheck`, the unit tests and the Worker tests passed
 on that check.
 
-These documents describe **what the code does today**. The [roadmap](../roadmap.md) describes what
-is planned. Where the two disagree, the code wins and this folder should be corrected.
+These documents describe **what the code does today**. The [plans](../history/plans/) and
+[proposals](../proposals/README.md) describe what is planned. Where the two disagree, the code wins and this folder should be corrected.
 
 ## Read in this order
 
@@ -36,10 +36,10 @@ These are the authoritative, hand-written references that already existed. This 
 *how the code is organised*; those explain *what the product promises*.
 
 - [`README.md`](../../README.md) — user-facing setup and feature tour
-- [`docs/roadmap.md`](../roadmap.md) — phase history and planned work
+- [`docs/proposals/README.md`](../proposals/README.md) — proposed features, ranked; [`docs/history/roadmap.md`](../history/roadmap.md) — phase history (archived)
 - [`docs/security/sandbox-security.md`](../security/sandbox-security.md) — the threat model (the source of truth for isolation)
 - [`docs/features/search-and-indexing.md`](../features/search-and-indexing.md) — Search Console runbook
-- [`docs/handoff.md`](../handoff.md) — setting up a new machine and publishing
+- [`docs/setup.md`](../setup.md) — setting up a new machine and publishing
 - [`packages/sdk/REFERENCE.md`](../../packages/sdk/REFERENCE.md) — the complete `lab` API, for humans *and* for the AI
 - [`templates/README.md`](../../templates/README.md) — template catalogue and authoring conventions
-- [`docs/plans/reusability-audit.md`](../plans/reusability-audit.md) — copies still worth sharing, and the copies to leave alone. Written 4 December 2026; no code was changed.
+- [`docs/plans/reusability-audit.md`](../history/plans/reusability-audit.md) — copies still worth sharing, and the copies to leave alone. Written 4 December 2026; no code was changed.

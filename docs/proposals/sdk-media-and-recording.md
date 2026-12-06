@@ -10,10 +10,10 @@ can't use either yet.
 As with the microphone, **the file and any recording stay with the host**: tools get control and
 derived data, never the audio itself.
 
-Sources: [practice tools survey](../ideation/reports/Music%20practice%20tools%20survey.md) (S),
-[SDK expansion](../ideation/sdk-expansion.md) (X), [custom tool ideas](../ideation/custom-tool-ideas.md) (C),
-[roadmap phase 16](../roadmap.md#phase-16--personal-recordings-and-takes),
-[Apple design report, bet 3](../ideation/reports/Apple%20intuitive%20design%20principles.md).
+Sources: [practice tools survey](../history/ideation/reports/Music%20practice%20tools%20survey.md) (S),
+[SDK expansion](../history/ideation/sdk-expansion.md) (X), [custom tool ideas](../history/ideation/custom-tool-ideas.md) (C),
+[roadmap phase 16](../history/roadmap.md#phase-16--personal-recordings-and-takes),
+[Apple design report, bet 3](../history/ideation/reports/Apple%20intuitive%20design%20principles.md).
 Status: **Open** unless marked.
 
 ## From the practice tools survey (December 2026)

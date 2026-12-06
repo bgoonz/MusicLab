@@ -1,8 +1,8 @@
 # alphaTab spike: Guitar Pro import
 
-A spike, 6 December 2026. Answers decision 3 in [score-player.md](score-player.md#decisions-for-the-person)
+A spike, 6 December 2026. Answers decision 3 in [score-player.md](../../plans/score-player.md#decisions-for-the-person)
 ("our own `<lab-tab>` only, or add alphaTab for Guitar Pro files?") and the try-it item in
-[open-source inspiration 2](../proposals/open-source-inspiration.md#2-alphatab-for-tab-scores-and-guitar-pro-files).
+[open-source inspiration 2](../../proposals/open-source-inspiration.md#2-alphatab-for-tab-scores-and-guitar-pro-files).
 Nothing in the app changed. The code ran in a scratch folder against `@coderline/alphatab` 1.9.0.
 
 **Status, 6 December 2026: built** on branch `claude/tab-import` (not deployed):

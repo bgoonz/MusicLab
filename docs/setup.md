@@ -1,8 +1,8 @@
 # Setting up a machine
 
-How to get a copy of Practice Lab running, and how to publish. What is deployed, who is editing what, and the open tasks are in [session-handoff.md](session-handoff.md). Phase status is in the [roadmap](roadmap.md). Build scripts, env vars, and the deploy order are in [chapter 9](code-architecture/09-build-deploy-and-config.md).
+How to get a copy of Practice Lab running, and how to publish. What is deployed, who is editing what, and the open tasks are in [session-handoff.md](session-handoff.md). Build scripts, env vars, and the deploy order are in [chapter 9](code-architecture/09-build-deploy-and-config.md).
 
-Follow the [working rules](session-handoff.md#working-rules) in the session handoff: don't open env files or handle sign-ins, commit only your own files by name, and push or deploy only when asked.
+Follow the [working rules](rules.md): don't open env files or handle sign-ins, commit only your own files by name, and push or deploy only when asked.
 
 ## Setting up
 
@@ -29,4 +29,4 @@ node scripts/deploy.mjs worker
 node scripts/deploy.mjs app
 ```
 
-`node scripts/deploy.mjs rules` publishes rules and indexes on their own. Deploy only `main`'s commit: the script refuses a dirty folder, a commit that isn't on `main`, and one that doesn't contain what's live, and runs one deploy of a part at a time (`--check` runs only those checks; see the [deploy rule](session-handoff.md#working-rules)). The script builds whatever is in the folder, so publish from a clean worktree of a commit, with `apps/web/.env.local` copied in and not opened. The steps are in [chapter 9](code-architecture/09-build-deploy-and-config.md#deploy-from-a-clean-worktree). Afterwards, check https://practicelabmusic.com/deploy-meta.json and write the commit in the session handoff.
+`node scripts/deploy.mjs rules` publishes rules and indexes on their own. Deploy only `main`'s commit: the script refuses a dirty folder, a commit that isn't on `main`, and one that doesn't contain what's live, and runs one deploy of a part at a time (`--check` runs only those checks; see the [deploy rules](rules.md#deploying)). The script builds whatever is in the folder, so publish from a clean worktree of a commit, with `apps/web/.env.local` copied in and not opened. The steps are in [chapter 9](code-architecture/09-build-deploy-and-config.md#deploy-from-a-clean-worktree). Afterwards, check https://practicelabmusic.com/deploy-meta.json and write the commit in the session handoff.

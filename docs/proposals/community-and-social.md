@@ -6,8 +6,8 @@ instrument and level filters and 10-point ratings, reporting and takedown, and a
 publish-time check. Built but hidden behind the `profiles` flag: profiles at `/u/:username` with a
 30-day username cooldown, posts with comments and ratings, and Discover.
 
-Sources: [custom tool ideas](../ideation/custom-tool-ideas.md) (C), [roadmap](../roadmap.md) (R),
-[practice tools survey](../ideation/reports/Music%20practice%20tools%20survey.md) (S),
+Sources: [custom tool ideas](../history/ideation/custom-tool-ideas.md) (C), [roadmap](../history/roadmap.md) (R),
+[practice tools survey](../history/ideation/reports/Music%20practice%20tools%20survey.md) (S),
 [pending work](../history/pending-work-branches.md) (D, decisions),
 [competition and monetization](../plans/competition-and-monetization.md) (M). Status: **Open** unless marked.
 

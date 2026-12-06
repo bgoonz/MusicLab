@@ -6,10 +6,10 @@ your own OpenRouter key or hosted free and paid AI, build history at `/history` 
 keep running across pages, AI lesson cleanup, the calendar planner, an AI publish-time check, and
 No AI mode.
 
-Sources: [roadmap](../roadmap.md) (R), [custom tool ideas](../ideation/custom-tool-ideas.md) (C),
-[Apple design report](../ideation/reports/Apple%20intuitive%20design%20principles.md) (A),
-[practice tools survey](../ideation/reports/Music%20practice%20tools%20survey.md) (S),
-[admin and settings](../ideation/admin-and-settings.md) (AS). Status: **Open** unless marked.
+Sources: [roadmap](../history/roadmap.md) (R), [custom tool ideas](../history/ideation/custom-tool-ideas.md) (C),
+[Apple design report](../history/ideation/reports/Apple%20intuitive%20design%20principles.md) (A),
+[practice tools survey](../history/ideation/reports/Music%20practice%20tools%20survey.md) (S),
+[admin and settings](../history/ideation/admin-and-settings.md) (AS). Status: **Open** unless marked.
 
 ## Before a build
 
@@ -34,7 +34,7 @@ Sources: [roadmap](../roadmap.md) (R), [custom tool ideas](../ideation/custom-to
 ## What the generator makes
 
 - **A safe start in every generated tool** (A, bet 2): the prompt-only slice (playable on the first press,
-  a slow default, a guided-to-free setting) is item 1 of the [easy leftovers plan](../plans/easy-wins.md).
+  a slow default, a guided-to-free setting) is item 1 of the [easy leftovers plan](../history/plans/easy-wins.md).
   Main knobs stay in [tool data and the bridge](sdk-tool-data-and-host-bridge.md).
 - **Teach the generator each new SDK capability:** every proposal in the SDK docs needs a line in the
   SDK reference's "What the SDK gives you" table and an example, since the reference is what the

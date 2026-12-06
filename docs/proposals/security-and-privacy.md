@@ -1,6 +1,6 @@
 # Security and privacy
 
-What is still open is [security work still open](../security/remaining.md). That file is the combined list from the [1 December audit](../security/audit-2026-12-01.md), GitHub issue 18, and the 4 December source pass. [Roadmap phase 21](../roadmap.md#phase-21--security-audit-fixes) is the audit checklist, with each item marked done or open. The sandbox threat model is [sandbox security](../security/sandbox-security.md).
+What is still open is [security work still open](../security/remaining.md). That file is the combined list from the [1 December audit](../security/audit-2026-12-01.md), GitHub issue 18, and the 4 December source pass. [Roadmap phase 21](../history/roadmap.md#phase-21--security-audit-fixes) is the audit checklist, with each item marked done or open. The sandbox threat model is [sandbox security](../security/sandbox-security.md).
 
 The release blocker and every high-priority audit item are fixed. This page no longer repeats that list. The rules below are the part that belonged here: how new SDK capabilities have to cross the sandbox boundary.
 

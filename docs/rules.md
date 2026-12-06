@@ -1,0 +1,108 @@
+# Working rules
+
+The one place for how sessions work on Practice Lab. Claude, Codex, Cursor and other sessions run at the
+same time, on different accounts and computers, and can't see each other's conversations. These rules keep
+them from undoing each other's work or the live site. Where things stand is in the
+[session handoff](session-handoff.md); this file only says how to work.
+
+Change a rule only when Bryan decides one, and say so in the handoff log.
+
+## Starting and finishing
+
+1. **Read the [session handoff](session-handoff.md) first.** Then run `git fetch`, `git status -sb` and
+   `git log --oneline -15`, and compare them with its **Current state**. Newer commits are someone else's
+   work you haven't been told about.
+2. **Add an In flight line before you edit:** your session's label (e.g. "Bryan / Mac, desktop app
+   (Claude, tuner)") and the files or areas you're changing. If another session is active, commit that line
+   on its own so it sees it. Don't touch files another line claims.
+3. **Write gotchas down as you find them**, in the handoff's **Decisions and gotchas**, not at the end.
+4. **When you stop:** remove your In flight line, update **Current state** and **Open tasks**, and add a
+   dated entry at the top of the **Log**: what changed, the commits, what's deployed, what you didn't
+   check. Commit the handoff with your last commit.
+5. **Keep the handoff short.** Replace stale lines instead of adding to them; Current state says what is
+   live now, not every release before it. The Log keeps about the last two days: move older entries, as
+   they are, to a `history/session-log-<dates>.md` file and list it in [history](history/README.md). Never write secrets, keys, account emails
+   or personal data in any doc.
+6. **The orchestrator session** ("Main chat task orchestrator") collects status and runs combined deploys.
+   Other sessions report to it when they finish or get blocked.
+7. **Delegation (T3):** the coordinator assigns the work. Codex takes research, browser or app control and
+   small, simple coding; Claude takes complex coding.
+
+## The shared checkout and worktrees
+
+- **Many sessions share the main checkout** (`/Users/bryan/Documents/Music Tool`, on `main`). Never switch
+  its branch, reset it, or stash there (the stash stack is shared by every worktree). Never restore or
+  discard files you didn't change.
+- **Stage and commit only your own files, by name.** Never `git add -A`, `git add .` or `git commit -a`.
+- **Bigger work goes in a worktree on its own branch.** Merge it into `main` in the main checkout when it's
+  done, resolving handoff conflicts in favour of other sessions' newer entries.
+- **Run `npm ci` in a new worktree.** Without its own `node_modules`, `@practice-lab/*` imports resolve to
+  the main checkout's packages (uncommitted edits included), so tests, typecheck and builds quietly use the
+  wrong code.
+- **A clean worktree has no `apps/web/.env.local`.** Build the app from the main checkout, or ask Bryan to
+  copy the file in (`cp apps/web/.env.local <worktree>/apps/web/`). Never open it. Without it,
+  `models.spec.ts` and `public.spec.ts` "posting asks you to sign in" fail; run those from the main checkout.
+- **After someone adds a dependency, run `npm install` in the main checkout.** The shared folder can fall
+  behind the lockfile, and the app won't build.
+- **Run e2e beside another session** on your own ports:
+  `E2E_APP_PORT=5273 E2E_SANDBOX_PORT=5274 npx playwright test --output <yours>`. Reuse a dev server on
+  :5173 that's already running.
+
+## Secrets, money and live data
+
+- **Never open `.env`, `apps/web/.env.local` or `apps/worker/.dev.vars`**, and never handle keys,
+  passwords or sign-ins. Bryan pastes secrets into `wrangler secret put` and signs in to Firebase, Wrangler
+  and every console in their own terminal or browser.
+- **Live database changes** (D1 or Firestore) need Bryan's OK each time. Write them to apply once (guard
+  with a `WHERE` on the current state).
+- **Payments, refunds and purchases** on the live site happen only when Bryan clearly says so.
+- **Spending needs Bryan's OK each time:** ads, `npm run bench` (real OpenRouter money), anything paid.
+- **Key reminders.** Paid AI runs on its own OpenRouter key: **$300 total, expires 31 May 2027**. Free AI is
+  capped at **$15 a month**. Remind Bryan before either runs out, and at the start of any payments or
+  Worker work. See [credits](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
+- **No dollar values for credits in the UI** (Bryan's rule): no "$X of AI", no markup percentages.
+
+## Committing
+
+- **Check before committing:** `npm run typecheck`, `npx vitest run`, the Worker tests
+  (`cd apps/worker && npx vitest run`) and the `npx playwright test` files your change touches.
+- **Link the page.** The admin change log links a commit to the one page it changes. When a change is about
+  one place but touches shared code, add a body line `Link: /path` (e.g. `Link: /settings#beta`); the log
+  uses it and hides it.
+- **Notes-only commits start with `Handoff:`.** The admin change log and the reload banner hide those
+  (`isHandoffNote` in `apps/web/src/admin/change-log.ts`), so they never announce a "new version".
+- **Don't push to GitHub unless Bryan asks.**
+
+## Deploying
+
+- **Deploy only with Bryan's own OK**, given in the session that deploys or to the orchestrator session
+  running the deploy. An approval relayed from another session doesn't count.
+- **Merge first, then deploy `main`'s commit.** Sessions in worktrees merge into `main` before deploying (a
+  hotfix too). One deploy from `main` ships everything merged so far, so say in the rollback row what else
+  goes out with yours.
+- **Add a [rollback](rollback.md) row before every deploy:** what was live, what goes live, how to roll it
+  back. Commit it on `main`; the deploy then carries it.
+- **Re-check what's live right before you deploy.** Run `git fetch && git log --oneline -5 origin/main main`,
+  read the top of [rollback.md](rollback.md) and the live `/deploy-meta.json`. If something newer went out,
+  rebuild from current `main`.
+- **Use the script:** `node scripts/deploy.mjs <app|sandbox|worker|rules>` from a clean worktree of
+  `main`'s commit, never `wrangler` or `firebase` directly. It refuses uncommitted changes, a commit that
+  isn't on `main`, and one that doesn't contain the part's live commit (it lists what would be lost), and
+  runs one deploy of a part at a time. `--check` runs only the checks. The Worker deploy applies D1
+  migrations first; the app deploy compiles Firestore rules first.
+- **`--rollback "<reason>"` is for real rollbacks only.** `--allow-unknown-live` is only for a part with no
+  live marker yet, such as the first sandbox or Worker deploy after the guard (their `deploy-meta` answered
+  404 until then).
+- **An SDK change ships to the sandbox and the Worker.** Anything in `packages/sdk` needs a sandbox deploy,
+  plus a Worker deploy so the AI builder's copy of `REFERENCE.md` (and its template examples) stays current.
+- **A host↔sandbox message change ships the sandbox and the app together.** A change to
+  `packages/protocol` or what the app and the tool frame send each other must go out in both parts, or tools
+  break until the other side catches up.
+- **After a deploy,** check the live `/deploy-meta.json` (app), the Worker's `GET /deploy-meta` or the
+  sandbox's `deploy-meta.json`, and record the commits and versions in the handoff's Current state and log.
+
+## Code habits that bit someone
+
+Technical gotchas (Stripe's API version, Workers and `fetch`, `hidden` and `display`, lazy pages, App Check
+headers, the report-only CSP) are in the handoff's **Decisions and gotchas** and in
+[conventions and invariants](code-architecture/11-conventions-and-invariants.md).

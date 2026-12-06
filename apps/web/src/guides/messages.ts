@@ -164,7 +164,7 @@ export const GUIDES: readonly Guide[] = [
       "Guests use IndexedDB. Signed in, the same repositories are backed by Firestore under `users/{uid}`, with offline persistence; `firestore.rules` scopes every private record to its owner. Without Firebase settings the app runs fully local, which is how the automated tests run.",
       { h2: "AI" },
       "Generation goes through OpenRouter, so any model it lists works. Bring-your-own-key requests go straight from the browser. Free hosted AI goes through the Worker, which verifies the Firebase sign-in, picks the model, reserves budget, streams events and charges what OpenRouter reports. `npm run bench` compares models on fixed prompts.",
-      "Deployment and setup on a new machine are in `docs/handoff.md`; public pages and indexing in `docs/features/search-and-indexing.md`.",
+      "Deployment and setup on a new machine are in `docs/setup.md`; public pages and indexing in `docs/features/search-and-indexing.md`.",
     ],
   },
 ];

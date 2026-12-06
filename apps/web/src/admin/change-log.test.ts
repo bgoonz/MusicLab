@@ -23,10 +23,10 @@ describe("change log", () => {
     expect(pageOf("templates/not-a-practice-page.html")).toBe("/templates/not-a-practice-page");
     expect(pageOf("apps/web/src/community/CommunityPage.module.css")).toBe("/community");
     expect(pageOf("apps/web/src/community/CommunityToolPage.tsx")).toBeNull();
-    expect(pageOf("docs/plans/rollback.md")).toBe("");
+    expect(pageOf("docs/rollback.md")).toBe("");
     expect(pageOf("tests/e2e/community.spec.ts")).toBe("");
     // Notes and tests don't count; one page links.
-    expect(linkFor("", ["apps/web/src/app/SettingsPage.tsx", "apps/web/src/app/SettingsPage.messages.ts", "docs/plans/rollback.md"])).toBe("/settings");
+    expect(linkFor("", ["apps/web/src/app/SettingsPage.tsx", "apps/web/src/app/SettingsPage.messages.ts", "docs/rollback.md"])).toBe("/settings");
     // Two pages, or shared code, have no single place.
     expect(linkFor("", ["apps/web/src/app/SettingsPage.tsx", "apps/web/src/community/CommunityPage.tsx"])).toBeUndefined();
     expect(linkFor("", ["apps/web/src/app/SettingsPage.tsx", "apps/web/src/app/Sidebar.tsx"])).toBeUndefined();

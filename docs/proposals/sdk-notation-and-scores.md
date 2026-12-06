@@ -7,8 +7,8 @@ and `<lab-keyboard>`, and gives tools one part of an imported MusicXML file as `
 3 December it also has staff note entry, open-position tab and a falling-note view (below), and spells
 staff and score notes against the key signature (`d2f25d2`, deployed in `a2f6250`).
 
-Sources: [practice tools survey](../ideation/reports/Music%20practice%20tools%20survey.md) (S),
-[SDK expansion](../ideation/sdk-expansion.md) (X), [custom tool ideas](../ideation/custom-tool-ideas.md) (C).
+Sources: [practice tools survey](../history/ideation/reports/Music%20practice%20tools%20survey.md) (S),
+[SDK expansion](../history/ideation/sdk-expansion.md) (X), [custom tool ideas](../history/ideation/custom-tool-ideas.md) (C).
 Status: **Open** unless marked.
 
 ## From the practice tools survey (December 2026)

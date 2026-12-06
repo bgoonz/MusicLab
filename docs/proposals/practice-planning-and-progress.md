@@ -5,10 +5,10 @@ planner, recaps, streaks, statistics and reminders. Shipped so far: routines wit
 time targets, recaps, `lab.review` of misses with Leitner boxes and due dates (3 December, deployed in
 `7196b9b`), the calendar (week, month and agenda views, rest days), and the AI planner. Repertoire pages were built and then removed (1 December).
 
-Sources: [platform ideas](../ideation/ideas.md) (P), [roadmap](../roadmap.md) (R),
-[Apple design report](../ideation/reports/Apple%20intuitive%20design%20principles.md) (A),
-[practice tools survey](../ideation/reports/Music%20practice%20tools%20survey.md) (S),
-[admin and settings](../ideation/admin-and-settings.md) (AS). Status: **Open** unless marked.
+Sources: [platform ideas](../history/ideation/ideas.md) (P), [roadmap](../history/roadmap.md) (R),
+[Apple design report](../history/ideation/reports/Apple%20intuitive%20design%20principles.md) (A),
+[practice tools survey](../history/ideation/reports/Music%20practice%20tools%20survey.md) (S),
+[admin and settings](../history/ideation/admin-and-settings.md) (AS). Status: **Open** unless marked.
 
 ## Routines and the calendar
 
@@ -46,7 +46,7 @@ or tell a teacher a student practised.
 - **Weekly summary** (AS): what you practised, streaks, what to review. Needs a scheduled job and an
   email service.
 - **Calendar export:** an `.ics` file of planned routines, so reminders come from the musician's own
-  calendar with no push setup. The cheapest first step, and item 2 of the [easy leftovers plan](../plans/easy-wins.md).
+  calendar with no push setup. The cheapest first step, and item 2 of the [easy leftovers plan](../history/plans/easy-wins.md).
 
 ## Repertoire
 

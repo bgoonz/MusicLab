@@ -78,8 +78,8 @@ rules are separate. Preview channels can still come later for a quick look at fr
 8. **Workflow.** Release order becomes: dev deploy → Playwright live suite against dev
    (`playwright.live.config.ts` with a `BASE_URL` for dev) → manual check → production deploy of the
    **same commit**. Record dev deploys in the handoff's Current state like production ones.
-9. **Docs.** Add the dev rows to [handoff.md](../handoff.md) (setup: `.env.dev`, wrangler login) and a
-   line to [rollback.md](rollback.md).
+9. **Docs.** Add the dev rows to [setup.md](../setup.md) (setup: `.env.dev`, wrangler login) and a
+   line to [rollback.md](../rollback.md).
 
 ## Cost
 

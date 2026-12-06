@@ -2,11 +2,11 @@
 
 _Chosen 5 December 2026. These are the ideation items that are still unbuilt and can be done with the SDK and the app as they are: no new protocol, no model, no Worker, no push service, and no OpenRouter spend._
 
-Sources: [custom tool ideas](../ideation/custom-tool-ideas.md), [admin and settings](../ideation/admin-and-settings.md) (the notifications section), and the [Apple report](../ideation/reports/Apple%20intuitive%20design%20principles.md) (bet 2, the prompt slice only). Status of every idea stays in [proposals](../proposals/README.md).
+Sources: [custom tool ideas](../ideation/custom-tool-ideas.md), [admin and settings](../ideation/admin-and-settings.md) (the notifications section), and the [Apple report](../ideation/reports/Apple%20intuitive%20design%20principles.md) (bet 2, the prompt slice only). Status of every idea stays in [proposals](../../proposals/README.md).
 
 **Status (5 December, not committed):** items 3, 4, and 5 are written. The SDK was not changed. The two new pages borrow an existing share picture until they get their own. Items 1 and 2 are still open.
 
-Do them in this order. Each one can land on its own. Skip a file another session lists under **In flight** in the [session handoff](../session-handoff.md).
+Do them in this order. Each one can land on its own. Skip a file another session lists under **In flight** in the [session handoff](../../session-handoff.md).
 
 ## 1. New tools start easy
 
@@ -18,11 +18,11 @@ The generator prompt (`packages/generator/src/prompt.ts`, under "How to build a 
 
 Assert those sentences in `packages/generator/src/generator.test.ts`. Do not run a live generation to check them.
 
-The host strip of main knobs stays in [tool data and the bridge](../proposals/sdk-tool-data-and-host-bridge.md). This item is the prompt only.
+The host strip of main knobs stays in [tool data and the bridge](../../proposals/sdk-tool-data-and-host-bridge.md). This item is the prompt only.
 
 ## 2. Add the week's practice to a phone calendar
 
-Reminders in [practice planning](../proposals/practice-planning-and-progress.md) start here, because a downloaded calendar file needs no service worker, no email, and no permission prompt. Web push and the weekly email stay where they are.
+Reminders in [practice planning](../../proposals/practice-planning-and-progress.md) start here, because a downloaded calendar file needs no service worker, no email, and no permission prompt. Web push and the weekly email stay where they are.
 
 On the calendar page, **Add to my calendar** downloads `practice-lab.ics` for the visible week and the next three weeks that already have a saved plan. Days marked rest, and days with no routine, are left out. Each practice day is one event:
 
@@ -86,5 +86,5 @@ These came up in ideation and stay there.
 - **Printable staff paper, push reminders, weekly email.** Staff paper needs the PDF path. Push needs a service worker, and on iPhone only after the site is added to the home screen. The weekly email needs a scheduled job and an email service.
 - **Practice pill, undo toast, tips by behaviour, forgiving streaks.** Larger bets in the Apple report. The pill means lifting a running routine out of its page into the whole app.
 - **Modify on every tool, visual pulse, spectrum, chords from the microphone.** More than one surface, or a new protocol, or signal processing.
-- **Reaching musicians and the five-person usability round.** Already the [exposure plan](exposure-plan.md). That round is someone's time, not a code change.
+- **Reaching musicians and the five-person usability round.** Already the [exposure plan](../../plans/exposure-plan.md). That round is someone's time, not a code change.
 - **My Repertoire.** Removed on purpose on 1 December.
