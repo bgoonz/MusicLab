@@ -20,7 +20,7 @@ others' conversations. This file is how they know where things stand.
 
 ## Current state
 
-- **Live now (6 December, ~21:00 UTC):** app `9a9b9d2`, sandbox `6d633939`, Worker
+- **Live now (6 December, ~22:18 UTC):** app `bcca682`, sandbox `6d633939`, Worker
   `d87e2a1e-754e-4fec-bbed-2d5ec8c4bff2`, all built from `main`; D1 migrations through `0013`. The newest row of
   [rollback.md](rollback.md) is the authority. `BILLING_LIVE = "true"` with live Stripe keys, `APP_CHECK = "true"`;
   admin chat spends `OPENROUTER_PAID_KEY` up to `ADMIN_CHAT_MONTHLY_USD` ($10) a month. Not pushed to GitHub.
@@ -290,6 +290,11 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 They are in [rules.md](rules.md).
 
 ## Log
+
+### 6 December 2026 · Bryan / Mac, Codex (simplify builder)
+
+- Firebase Hosting release `bcca682` includes `48aa66e` from `codex/simplify-builder`. The Library previews the five newest tools, uses a single example placeholder, and links to Templates. Search and import are on the full Your tools page. Rollback: app `9a9b9d2`.
+- Typecheck, shelf unit test and 15 focused browser tests passed. Production release metadata and guest navigation passed in Chromium at 390 px and 1440 px. Signed-in production was not tested.
 
 ### 6 December 2026 · Bryan / Mac, desktop app (Claude, side session) (docs reorganization)
 
