@@ -28,6 +28,8 @@ Keep it short: replace stale lines instead of adding to them, and trim log entri
 
 ## Current state
 
+- **Tab import and Tab Riff Trainer v3** (live 6 December ~20:10 UTC, from `main` `d1ac8e6`): app `d1ac8e6`, sandbox `e2d2471f`, Worker `b7595278-3068-4cf8-bd50-6619879e30b5` (rollback: sandbox `9a47ee1a`, app `8f63deb`, Worker `7c88ee0f-5860-4c2a-8bcd-287d7f9775b2`; no migrations). The passage picker imports Guitar Pro (GP3/4/5, GPX, GP7/8, `.gtp`, through `@coderline/alphatab/core`, its own chunk loaded only for a GP file) and text tab (`.txt`/`.tab`, or Paste tab); excerpt frets add vibrato, dead notes (`mute`), palm mutes and harmonics. `<lab-tab>` wraps into numbered lines (`bars-per-line`, `numbers="false"`), with `loop()`, `cursor()`, `pick` and the letters v x m n. Tab Riff Trainer v3: Practice/Edit modes, a tab editor (fret keys and keypad, technique letters and buttons, add/remove bars, grid, instrument, undo, Edit as text), My riffs saved with the tool, tap a bar to loop it, bars per line, speed trainer, click and count-in switches, four sounds, five new practice riffs. The app build is current `main`, so it also carries the merged duplicate templates (`399e277`). Live check: `/templates/tab-riff-trainer` imports `riff.gp5` (parts Lead Guitar and Bass, "From your score", bends, H/P, slide, vibrato, P.M., x, <12>) with no console errors. Not checked by ear, on a real phone, or with real Guitar Pro or web tab files. Not pushed. Not read: Power Tab `.ptb`, TuxGuitar `.tg` (no maintained JS reader).
+
 - **Duplicate templates merged (live 6 December ~19:42 UTC, app `ec5db90`; rollback: app `90b6697`):** seven templates folded into the tool they repeated, each survivor with one Start, a few settings and a closed `#advanced` section: Tuner Long Tones → Chromatic Tuner (hold timer), Note Reading Race → Note Reader (Race mode, mic answers), Pitch Match → Sing-Back ("One note" mode, now the default), Chart Play-Along → Chord Play-Along (one box for chords or a chart, played by `lab.band`), Silent Bar Drift → Gap Click Ramp ("Tap the beat" pad, drift chart), Media Speed Trainer → Transcribe Helper (speed trainer), YouTube Practice → Video Loop Practice. Old `/practice/…` and `/templates/…` addresses 301 to the survivor (`firebase.json`). Saved routines naming a retired file open the survivor through `currentTemplate`/`templateManifest` and `drillSettings` (`RETIRED_TEMPLATES`, `RETIRED_PRESETS`, `RETIRED_KEYS` in `library/templates.ts`). New specs `tests/e2e/merge-*.spec.ts`. Live checks: redirects answer 301 to the right page; Gap Click Ramp and Chord Play-Along load. Not checked: real microphone or audio, dark theme, phones beyond the agents' 390px screenshots.
 - **Publish preview** (live in app `8f63deb`, 6 December 19:50 UTC = `ec5db90` plus this; the later merge `399e277` is not live yet): on Community → Publish a tool, picking one of your tools shows it running below Publish to community (`publish-preview`, the version that would be published, with its own storage key `publish-preview:<toolId>` so trying it leaves saved progress alone).
 - **SDK wave 1** (live 6 December ~19:30 UTC, from `07a2013` = merge `e32d887` + rollback row): app `07a2013`, sandbox `9a47ee1a`, Worker `7c88ee0f-5860-4c2a-8bcd-287d7f9775b2` (no migrations; the Worker now has the current `REFERENCE.md`, which closes open task 23's builder gap). `<lab-tab>` bends, slides, hammer-ons and pull-offs; `lab.excerpt` frets, fingers, tuning, capo and `toTab()`, Tab Riff Trainer v2; effects (EQ, reverb, delay, drive) on parts and the band; Vocal Warm-Ups in Your Range (`/practice/vocal-warm-ups-in-your-range`). The app build is current `main`, so it also carries the back arrow, the modals release and the announcement button. Live checks: both practice pages load with no console errors; importing `tab.musicxml` bars 1–2 on `/templates/tab-riff-trainer` gives "From your score" with the file's frets, H, P, "full" and a slide. Not checked by ear or on a phone. Not pushed.
@@ -146,7 +148,6 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Bryan / Mac, desktop app (Claude, tab import, branch `claude/tab-import`): Guitar Pro and text-tab import (`apps/web/src/excerpts/` new `guitar-pro.ts`, `text-tab.ts`, `ExcerptPicker.tsx`, `musicxml.ts` dispatch, `apps/web/package.json` adds `@coderline/alphatab`); `<lab-tab>` lines and techniques (`packages/sdk/src/ui/tab-model.ts`, `elements/tab.ts`, `ui/styles.ts`); `packages/protocol/src/excerpt.ts`; `templates/tab-riff-trainer.html` v3; `packages/sdk/REFERENCE.md` tab and excerpt sections. Not deploying without Bryan.
 
 
 
@@ -154,7 +155,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
-- Bryan / Mac, desktop app (Claude, Capacitor app): branch `capacitor-app` in a worktree, not merged to main yet. Everything app-only sits behind `IS_NATIVE` (`apps/web/src/platform.ts`) or in `apps/web/src/native/` and `apps/mobile/`; the website build has none of it. Shared files it touches: `app/App.tsx`, `app/settings.tsx`, `app/SettingsPage*`, `app/PageBack.tsx`, `app/Sidebar.module.css`, `global.css`, `main.tsx`, `vite.config.ts`, `prerender.ts`, the Library/Templates/Your tools/Community pages, `package-lock.json`. No deploy.
+- Bryan / Mac, desktop app (Claude, Capacitor app): branch `capacitor-app` in a worktree, merged into main 6 December; more work continues there. Everything app-only sits behind `IS_NATIVE` (`apps/web/src/platform.ts`) or in `apps/web/src/native/` and `apps/mobile/`; the website build has none of it. Shared files it touches: `app/App.tsx`, `app/settings.tsx`, `app/SettingsPage*`, `app/PageBack.tsx`, `app/Sidebar.module.css`, `global.css`, `main.tsx`, `vite.config.ts`, `prerender.ts`, the Library/Templates/Your tools/Community pages, `package-lock.json`. No deploy.
 
 ## Open tasks
 
@@ -202,7 +203,7 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
     (PageSpeed's shared API quota was used up). The popup-blocked message uses plain words
     (`app/sign-in-error.ts`). The homepage font and deferred Firestore follow-up (`a38dfcc`) shipped in `a2f6250`.
     Local follow-up `516e431` is deployed in `ea98730`. Cold homepage JS was 321.3 KiB Brotli locally, including idle downloads (21.3 KiB over the 300 KiB budget; Firestore is still 142.5 KiB). Recheck live PageSpeed, hosted transfer size, real-device audio, live sign-in and first-practice attribution. A real-phone Share sheet was not checked.
-13. **Mobile apps (in progress on branch `capacitor-app`):** plan [capacitor-app.md](plans/capacitor-app.md)
+13. **Mobile apps (in progress; branch `capacitor-app`, merged into main 6 December):** plan [capacitor-app.md](plans/capacitor-app.md)
     (bundled Capacitor 9; no AI in the app; Library, Community, Templates, the rest behind Beta features).
     Accounts: **individual** (Bryan, 6 December). Built so far: the native web build, `apps/mobile` with
     generated iOS and Android projects, a bottom tab bar, safe areas, splash and icon, Android back button,
@@ -341,7 +342,15 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
   wording and home title (`c3328b6`), generated native projects (`7704868`), app feel: tab bar, safe areas,
   splash, icon, back button and gestures, links out in a browser sheet (`5399de1`), then `main` merged in
   (`58a9fda`). Website unchanged: unit tests, typecheck and the library/community/settings e2e pass; the
-  website bundle has no Capacitor code (`leaveOutOfWebsite` in `vite.config.ts`). Not pushed, not deployed.
+  website bundle has no Capacitor code (`leaveOutOfWebsite` in `vite.config.ts`). Merged and pushed to `main`; not deployed (the app
+  isn't on the website).
+
+### 6 December 2026 · Bryan / Mac, desktop app (Claude) (tab import)
+
+- Bryan asked for Guitar Pro import, other common tab formats, a bar count you control, tab that wraps onto lines, and the best features from competitors (Songsterr, Soundslice, Ultimate Guitar: loop bars, speed trainer, count-in, note entry by keys). Built on `claude/tab-import` (subagent did the GP and text-tab readers), merged `main` in, fast-forwarded `main`, rollback row `70d8b92`, deployed sandbox, app, Worker with Bryan's OK. Release notes: `docs/plans/tab-import-release.md`.
+- The sandbox and Worker deploys needed `--allow-unknown-live` (their deploy-meta answers 404); the live ones were from wave 1 (`07a2013`, on `main`), checked against the rollback table and this file.
+- e2e flakes under 2 workers that pass alone: drone, sliders named, jam tracks, rhythm reading one-take. The Tab Riff Trainer test now retries its taps on Edit and Edit as text, because the frame resizes right after a riff change and a quick click can land elsewhere.
+- Follow-ups: Power Tab/TuxGuitar import; a tab view in the Score Player; MIDI import and `lab.excerpt.parts[]`; try real GP and web tab files.
 
 ### 6 December 2026 · Bryan / Mac, desktop app (Claude) (template merges)
 
