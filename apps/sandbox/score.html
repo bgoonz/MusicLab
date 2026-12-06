@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Score</title>
+  <link rel="stylesheet" href="/src/score.css" />
+  <script type="module" src="/src/score.ts"></script>
+</head>
+<body>
+  <div class="bar" id="bar" hidden>
+    <button id="smaller" type="button" aria-label="Smaller">−</button>
+    <span id="zoom" aria-live="polite">100%</span>
+    <button id="larger" type="button" aria-label="Larger">+</button>
+  </div>
+  <p id="status" role="status">Waiting for the score…</p>
+  <div id="score"></div>
+</body>
+</html>

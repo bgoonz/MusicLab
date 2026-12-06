@@ -243,6 +243,11 @@ export function excerptFrom(part: ParsedPart, title: string, from = 0, to = part
 export const SCORE_FILE_LIMITS = { fileBytes: 20 * 1024 * 1024, textChars: 50 * 1024 * 1024 };
 
 export async function readScoreFile(file: { name: string; size?: number; arrayBuffer(): Promise<ArrayBuffer> }): Promise<ParsedScore> {
+  return parseMusicXml(await readScoreText(file));
+}
+
+/** The MusicXML text of an imported file, unzipped when it's .mxl, within the same limits. */
+export async function readScoreText(file: { name: string; size?: number; arrayBuffer(): Promise<ArrayBuffer> }): Promise<string> {
   const tooBig = "This score file is too large (at most 20 MB).";
   if ((file.size ?? 0) > SCORE_FILE_LIMITS.fileBytes) throw new Error(tooBig);
   const bytes = new Uint8Array(await file.arrayBuffer());
@@ -256,5 +261,5 @@ export async function readScoreFile(file: { name: string; size?: number; arrayBu
     text = new TextDecoder().decode(bytes);
   }
   if (text.length > SCORE_FILE_LIMITS.textChars) throw new Error("This score is too large to read.");
-  return parseMusicXml(text);
+  return text;
 }

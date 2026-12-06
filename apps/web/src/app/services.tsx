@@ -11,6 +11,7 @@ import { IndexedDbRecords, type EditableRecords, type RecordRepository } from ".
 import type { RoutineRecord, SessionRecord } from "../services/routines";
 import type { CalendarWeek } from "../services/calendar";
 import type { ExcerptRecord } from "../services/excerpts";
+import type { ScoreRecord } from "../services/scores";
 import type { SavedVideo, VideoPlaylist } from "../services/youtube-library";
 import { LocalSettingsRepository, type SettingsRepository } from "../services/user-settings";
 import { LocalProgressRepository, type ProgressRepository } from "../services/progress";
@@ -35,6 +36,8 @@ export interface Services {
   calendar: RecordRepository<CalendarWeek>;
   /** Passages of music the musician imported (MusicXML), for tools that use them. */
   excerpts: RecordRepository<ExcerptRecord>;
+  /** Score files attached to lessons. On this device only, signed in or not (they can be large). */
+  scores: RecordRepository<ScoreRecord>;
   videos: RecordRepository<SavedVideo>;
   playlists: EditableRecords<VideoPlaylist>;
   settings: SettingsRepository;
@@ -187,6 +190,7 @@ export function ServicesProvider({ platform, children }: { platform: Platform; c
       loadDb: platform.loadDb,
       device,
       ...(cloud?.repositories(user.id) ?? device),
+      scores: new IndexedDbRecords<ScoreRecord>(user.id, "scores") as RecordRepository<ScoreRecord>,
     };
     // Rebuild repositories when the account or its storage changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps

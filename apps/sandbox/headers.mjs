@@ -79,6 +79,27 @@ export function playerHeaders(provider, origins) {
   };
 }
 
+/**
+ * Headers for the score page (score.html): OpenSheetMusicDisplay draws a MusicXML file the app sends
+ * by message. Its own scripts and styles only, no network, no frames.
+ * @param {{ sandboxOrigin: string, appOrigins: string[] }} origins
+ */
+export function scoreHeaders(origins) {
+  return {
+    ...documentHeaders(origins),
+    "Content-Security-Policy": [
+      "default-src 'none'",
+      "script-src 'self'",
+      "style-src 'self' 'unsafe-inline'",
+      "img-src data: blob:",
+      "font-src 'self' data:",
+      "base-uri 'none'",
+      "form-action 'none'",
+      `frame-ancestors ${origins.appOrigins.join(" ")}`,
+    ].join("; "),
+  };
+}
+
 /** The YouTube player page's headers (kept for existing callers). */
 export function youtubeHeaders(origins) {
   return playerHeaders("youtube", origins);
@@ -113,6 +134,8 @@ export function cloudflareHeadersFile(origins) {
     rule("/run.html", doc),
     rule("/run", doc),
     ...PLAYERS.flatMap((provider) => [rule(`/${provider}.html`, playerHeaders(provider, origins)), rule(`/${provider}`, playerHeaders(provider, origins))]),
+    rule("/score.html", scoreHeaders(origins)),
+    rule("/score", scoreHeaders(origins)),
     rule("/assets/*", { ...assets, "Cache-Control": "public, max-age=31536000, immutable" }),
     rule("/sounds/*", { ...assets, "Cache-Control": "public, max-age=604800" }),
     "",

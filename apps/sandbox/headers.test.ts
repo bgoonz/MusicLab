@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PLAYERS, assetHeaders, cloudflareHeadersFile, documentHeaders, playerHeaders, youtubeHeaders } from "./headers.mjs";
+import { PLAYERS, assetHeaders, cloudflareHeadersFile, documentHeaders, playerHeaders, scoreHeaders, youtubeHeaders } from "./headers.mjs";
 
 const csp = documentHeaders({ sandboxOrigin: "https://sandbox.example", appOrigins: ["https://app.example"] })["Content-Security-Policy"];
 const directive = (name: string) => csp.split("; ").find((part) => part.startsWith(`${name} `));
@@ -38,6 +38,8 @@ describe("sandbox headers", () => {
     expect(block("/youtube")).toContain(`Content-Security-Policy: ${player["Content-Security-Policy"]}`);
     expect(block("/youtube.html")).toContain("frame-src https://www.youtube-nocookie.com");
     expect(csp).not.toContain("youtube");
+    const score = scoreHeaders({ sandboxOrigin: "https://sandbox.example", appOrigins: ["https://app.example"] });
+    for (const path of ["/score.html", "/score"]) expect(block(path)).toContain(`Content-Security-Policy: ${score["Content-Security-Policy"]}`);
     for (const provider of PLAYERS) {
       expect(block(`/${provider}.html`)).toContain("frame-ancestors https://app.example");
       expect(block(`/${provider}`)).toContain("Referrer-Policy: strict-origin");
@@ -57,5 +59,14 @@ describe("sandbox headers", () => {
       const others = PLAYERS.filter((other) => other !== provider);
       for (const other of others) expect(policy(provider)).not.toContain(`${other}.com`);
     }
+  });
+
+  it("lets the score page run its own scripts and nothing else: no network, no frames", () => {
+    const policy = scoreHeaders({ sandboxOrigin: "https://sandbox.example", appOrigins: ["https://app.example"] })["Content-Security-Policy"];
+    expect(policy).toContain("default-src 'none'");
+    expect(policy).toContain("script-src 'self';");
+    expect(policy).not.toContain("connect-src");
+    expect(policy).not.toContain("frame-src");
+    expect(policy).toContain("frame-ancestors https://app.example");
   });
 });

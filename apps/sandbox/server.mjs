@@ -5,7 +5,7 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize, sep } from "node:path";
 import { APP_ORIGINS, SANDBOX_ORIGIN } from "./config.mjs";
-import { PLAYERS, assetHeaders, documentHeaders, playerHeaders } from "./headers.mjs";
+import { PLAYERS, assetHeaders, documentHeaders, playerHeaders, scoreHeaders } from "./headers.mjs";
 
 const DIST = join(import.meta.dirname, process.env.SANDBOX_OUT_DIR ?? "dist");
 const TYPES = {
@@ -26,6 +26,7 @@ const url = new URL(SANDBOX_ORIGIN);
 const origins = { sandboxOrigin: SANDBOX_ORIGIN, appOrigins: APP_ORIGINS };
 const docHeaders = documentHeaders(origins);
 const players = new Map(PLAYERS.map((provider) => [`/${provider}.html`, playerHeaders(provider, origins)]));
+players.set("/score.html", scoreHeaders(origins));
 
 const server = createServer(async (request, response) => {
   if (request.method !== "GET" && request.method !== "HEAD") {

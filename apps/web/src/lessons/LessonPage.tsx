@@ -8,6 +8,8 @@ import { routineFromLesson } from "../services/routines";
 import { formatLessonDate } from "./LessonsPage";
 import { Notes } from "./Notes";
 import { VideoResources } from "../videos/VideoResources";
+import { LessonScores } from "./LessonScores";
+import { lessonScores } from "../services/scores";
 import { CleanupStatus, useLessonCleanup } from "./useCleanup";
 import { usePageMeta } from "../app/page-meta";
 import { AiOptions } from "../app/AiOptions";
@@ -50,7 +52,7 @@ function LessonDetail({ lessonId }: { lessonId: string }) {
   const { confirm, dialog } = useConfirm();
   const aiOff = useAiOff();
   usePageMeta("Lesson | Practice Lab", "Your lesson notes and practice plan.", { index: false });
-  const { lessons, tools, routines, user } = useServices();
+  const { lessons, tools, routines, user, scores } = useServices();
   const navigate = useNavigate();
   const cleanup = useLessonCleanup();
   const [lesson, setLesson] = useState<LessonRecord | null | undefined>(undefined);
@@ -150,6 +152,8 @@ function LessonDetail({ lessonId }: { lessonId: string }) {
     if (!lesson || !(await confirm({ title: `Delete "${lesson.title}"?`, body: <p>Tools built from it stay in your library.</p>, action: "Delete lesson" }))) return;
     try {
       await lessons.remove(lesson.id);
+      // Its scores live on this device; take them with it.
+      for (const score of await lessonScores(scores, lesson.id).catch(() => [])) await scores.remove(score.id).catch(() => {});
       navigate("/lessons");
     } catch (e) {
       setError(`Couldn't delete the lesson: ${(e as Error).message}. Try again.`);
@@ -319,6 +323,8 @@ function LessonDetail({ lessonId }: { lessonId: string }) {
 
       {!editing && <VideoResources resources={lesson} kind="lesson" onChange={async (change) =>
         Boolean(await persist((current) => ({ ...current, ...change(current) }), { optimistic: false }))} />}
+
+      {!editing && <LessonScores lessonId={lesson.id} className={c("lesson-section")} />}
 
       {lesson.transcript && lesson.transcript !== lesson.notes && (
         <details className={c("lesson-section transcript")}>
