@@ -135,6 +135,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 
 
+- Bryan / Mac, desktop app (Score Player deploy): app then sandbox from a clean worktree at `dd04211` (`.claude/worktrees/deploy-score-full-page`). The side session's uncommitted tool bar is not in it.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Open tasks
