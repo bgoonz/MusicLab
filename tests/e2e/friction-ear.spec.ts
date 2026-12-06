@@ -66,7 +66,9 @@ test("the chord quality ear trainer starts on major and minor, broken, and offer
   // Choosing your own opens Advanced, and ticking a box there shows as "Choose your own…".
   await frame.locator("#set").selectOption("custom");
   await expect(frame.locator("details#advanced")).toHaveAttribute("open", "");
-  await frame.locator("#types label").filter({ hasText: "Major" }).first().locator("input").check();
+  const major = frame.locator("#types label").filter({ hasText: "Major" }).first().locator("input");
+  await major.press("Space"); // by keyboard: the frame grows as Advanced opens, so a click can miss
+  await expect(major).toBeChecked();
   await expect(frame.locator("#set")).toHaveValue("custom");
   await expect(frame.locator("#choices button")).toHaveCount(5);
   await frame.locator("#start").click();
@@ -84,10 +86,10 @@ test("the scale ear trainer starts on major, Dorian and Mixolydian over a drone,
   await frame.locator("#set").selectOption("modes");
   await expect(frame.locator("#choices button")).toHaveCount(7);
   await expect(frame.locator("#direction")).toBeHidden();
-  await frame.locator("#advanced summary").click();
+  await frame.locator("#advanced summary").press("Enter");
   await expect(frame.locator("#direction")).toBeVisible();
   await expect(frame.locator("#types input:checked")).toHaveCount(7);
-  await frame.locator("#start").click();
+  await frame.locator("#start").press("Enter"); // by keyboard: the frame has just grown
   await expect(frame.locator("#replay")).toBeVisible();
   await frame.locator("#choices button").first().click();
   await expect(frame.locator("#feedback")).toHaveText(/^(Correct|That was)/);
@@ -116,7 +118,8 @@ test("the functional ear trainer starts on 1, 3 and 5 and shows the key it will 
 
 test("echo a phrase: Start becomes Stop, the pad doesn't move the page, and the rhythm score stays up", async ({ page }) => {
   const frame = await openTemplate(page, "echo-phrase");
-  const keysTop = async () => (await frame.locator("lab-keyboard").boundingBox())!.y;
+  // Inside the tool, so a site banner arriving above the frame doesn't count as the tool moving.
+  const keysTop = () => frame.locator("lab-keyboard").evaluate((el) => el.getBoundingClientRect().top + document.scrollingElement!.scrollTop);
   const top = await keysTop();
   await expect(frame.locator("#rhythm")).toHaveText("–");
   await frame.locator("#start").click();
@@ -163,7 +166,7 @@ test("the chord progression ear trainer starts on jazz with a labelled genre and
   await expect(frame.locator("#set")).toHaveValue("jazz");
   await expect(frame.getByLabel("Genre")).toBeVisible();
   for (const id of ["#start", "#swaps", "#style"]) await expect(frame.locator(id)).toBeHidden();
-  await frame.locator("#advanced summary").click();
+  await frame.locator("#advanced summary").press("Enter");
   await expect(frame.getByLabel("Where the loop starts")).toBeVisible();
   await expect(frame.getByLabel("Substitutions")).toBeVisible();
   await expect(frame.getByLabel("Band style")).toBeVisible();

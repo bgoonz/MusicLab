@@ -106,6 +106,7 @@ test("a tall Workshop preview scrolls with the desktop page", async ({ page }) =
   await page.setViewportSize({ width: 1440, height: 850 });
   await page.goto("/templates/improv-jam-tracks/edit");
   const tool = toolFrame(page);
+  await tool.locator("#advanced summary").click();
   await tool.getByLabel("Show the scale on").selectOption("fretboard");
   await expect(tool.locator("lab-fretboard")).toBeVisible();
 

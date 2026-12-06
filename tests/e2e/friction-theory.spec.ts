@@ -133,8 +133,12 @@ test("the keyboard note finder waits for Next after a wrong name when untimed", 
   const frame = await openTemplate(page, "keyboard-note-finder");
   await frame.locator("#direction").selectOption("name");
   await expect(frame.locator("#note")).toHaveText("?");
-  const midi = Number(await frame.locator("lab-keyboard .lab-key.active").getAttribute("data-midi"));
-  await frame.locator(`#names button:not([data-chroma="${midi % 12}"])`).first().click();
+  // The keyboard is rebuilt when the direction changes: wait for its one lit key before reading it.
+  const lit = frame.locator("lab-keyboard .lab-key.active");
+  await expect(lit).toHaveCount(1);
+  const midi = Number(await lit.getAttribute("data-midi"));
+  expect(midi).toBeGreaterThan(0);
+  await frame.locator(`#names button:not([data-chroma="${midi % 12}"])`).first().press("Enter");
   await expect(frame.locator("#feedback")).toHaveText(/^It's /);
   const explanation = await frame.locator("#feedback").textContent();
   await page.waitForTimeout(1_500);

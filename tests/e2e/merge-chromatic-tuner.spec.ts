@@ -39,7 +39,7 @@ test("the tuner's first screen is Start listening, the instrument and the meter,
   await expect(frame.locator("#play")).toHaveText("Play open strings");
   await expect(frame.locator("#tuning")).toHaveText("E2 · A2 · D3 · G3 · B3 · E4");
   await frame.locator("#play").click();
-  await frame.locator("#advanced summary").click();
+  await frame.locator("#advanced summary").press("Enter");
   await expect(frame.locator("#advanced lab-slider#reference")).toBeVisible();
   await openCode(page);
   await expect(consolePanel(page).locator("li.error, li.warn")).toHaveCount(0);

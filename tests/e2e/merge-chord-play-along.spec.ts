@@ -53,7 +53,7 @@ test("the play-along follows a typed progression and flags bad symbols", async (
   await expect(frame.locator("#current")).toHaveText("C", { timeout: 6_000 });
   await expect(frame.locator("#grid .cell.current")).toHaveText("C");
   // Bars per chord stretches a typed progression.
-  await frame.locator("#advanced summary").click();
+  await frame.locator("#advanced summary").press("Enter");
   await frame.locator("#barsPerChord").evaluate((slider: HTMLInputElement) => { slider.value = "2"; slider.dispatchEvent(new Event("change")); });
   await expect(frame.locator("#grid .cell")).toHaveText(["C", "C", "G", "G"]);
 });
@@ -66,7 +66,7 @@ test("the play-along loops the hard part, ramping the tempo each pass", async ({
   await frame.locator("#grid .cell", { hasText: "F" }).click();
   await expect(frame.locator("#loop-summary")).toBeVisible();
   await expect(frame.locator("#loop-line")).toHaveText("Looping: Bars 3–4, 4 times.");
-  await frame.locator("#advanced summary").click();
+  await frame.locator("#advanced summary").press("Enter");
   await expect(frame.locator("#loop")).toBeChecked();
   await expect(frame.locator("#loopFrom")).toHaveValue("3");
   await expect(frame.locator("#loopTo")).toHaveValue("4");
@@ -96,7 +96,7 @@ test("the play-along takes the progression through the keys at a practice speed"
   const sandbox = sandboxFrame(page);
   await frame.locator("#progression").fill("C G");
   await frame.locator("lab-tempo input[type=range]").fill("200");
-  await frame.locator("#advanced summary").click();
+  await frame.locator("#advanced summary").press("Enter");
   await frame.locator("#speed").selectOption("70");
   await expect(frame.locator("#speed-info")).toHaveText("Playing at 140 BPM (70% of 200)");
   await frame.locator("#keys").selectOption("5");
@@ -126,7 +126,7 @@ test("the play-along band plays a drum groove with a crash at the top, and its f
     (window as unknown as { hits: typeof hits }).hits = hits;
   });
   await frame.locator("#progression").fill("C G");
-  await frame.locator("#advanced summary").click();
+  await frame.locator("#advanced summary").press("Enter");
   await frame.locator("#drums").selectOption("rock");
   await expect(frame.locator("#style")).toHaveValue("pulse");
   await frame.locator("lab-tempo input[type=range]").fill("200");
@@ -154,7 +154,7 @@ test("the play-along reads a chart with sections and repeats, walks the bass, an
   await frame.locator("#progression").fill("[A] |: Dm7 | G7 :| [B] C / / A7 |");
   await expect(frame.locator("#error")).toHaveText("");
   await expect(frame.locator("#grid .cell")).toHaveText(["ADm7", "G7", "ADm7", "G7", "BCA7"]); // the repeat starts section A again
-  await frame.locator("#advanced summary").click();
+  await frame.locator("#advanced summary").press("Enter");
   await frame.locator("#bass").selectOption("walking");
   await sandbox.evaluate(`(() => { window.bassNotes = []; const part = lab.parts.get("bass"); const note = part.note.bind(part); part.note = (n, ...rest) => { bassNotes.push(n % 12); return note(n, ...rest); }; })()`);
   await frame.locator("lab-tempo input[type=range]").fill("200");
@@ -193,7 +193,7 @@ test("the play-along's Examples load a jazz chart with its groove and walking ba
   await frame.getByLabel("Examples").selectOption({ label: "Jazz blues in F" });
   await expect(frame.locator("#progression")).toHaveValue(/^F7 \| Bb7/);
   await expect(frame.locator("#grid .cell")).toHaveCount(12);
-  await frame.locator("#advanced summary").click();
+  await frame.locator("#advanced summary").press("Enter");
   await expect(frame.locator("#drums")).toHaveValue("swing");
   await expect(frame.locator("#bass")).toHaveValue("walking");
   await frame.getByLabel("Examples").selectOption({ label: "Cycle of fifths waltz (3/4)" });

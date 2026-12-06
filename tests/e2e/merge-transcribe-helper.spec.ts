@@ -97,7 +97,7 @@ test("the musician's own file plays in the app's player and speeds up each pass"
   await expect(panel.getByLabel("Speed")).toHaveValue("0.6");
 
   // The target and step are under Advanced.
-  await frame.locator("#advanced summary").click();
+  await frame.locator("#advanced summary").press("Enter");
   await frame.getByLabel("Speed up to (%)").fill("80");
   await frame.getByLabel("Speed-up per pass (%)").fill("10");
   await frame.getByLabel("Speed-up per pass (%)").dispatchEvent("change");

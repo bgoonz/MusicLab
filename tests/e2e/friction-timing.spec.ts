@@ -44,7 +44,7 @@ test("metric modulation explains the change in plain words and keeps the guide c
   await expect(frame.locator("#settings").getByRole("spinbutton")).toHaveCount(2);
   await expect(frame.locator("#settings").getByRole("combobox")).toHaveCount(1);
   await expect(frame.locator("#guide")).toBeHidden();
-  await frame.locator("#advanced summary").click();
+  await frame.locator("#advanced summary").press("Enter");
   await expect(frame.getByLabel("Guide clicks before the change")).toBeEnabled();
   await frame.getByLabel("Guide clicks before the change").selectOption("off");
   // Nothing changes under you while it plays.
@@ -123,7 +123,7 @@ test("trade fours: Start in words, three settings in view, and one trade counted
   for (const id of ["#mode", "#bars", "#input"]) await expect(frame.locator(id)).toBeVisible();
   for (const id of ["#level", "#groove", "#call"]) await expect(frame.locator(id)).toBeHidden();
   await expect(frame.locator(".trades")).toBeHidden();
-  await frame.locator("#advanced summary").click();
+  await frame.locator("#advanced summary").press("Enter");
   await expect(frame.getByLabel("Bandmate plays")).toBeVisible();
 
   await frame.locator("lab-tempo input[type=range]").fill("160");
@@ -142,7 +142,7 @@ test("trade fours: Start in words, three settings in view, and one trade counted
 test("the practice timer names its reset, shows it only when there's something to reset, and turns check-ins off by default", async ({ page }) => {
   const frame = await openTemplate(page, "practice-timer");
   await expect(frame.locator("#reset")).toBeHidden();
-  await frame.locator("#advanced summary").click();
+  await frame.locator("#advanced summary").press("Enter");
   await expect(frame.getByLabel("Check-in chime")).toHaveValue("0");
   await expect(frame.getByLabel("Check-in chime").locator("option:checked")).toHaveText("Off");
   await frame.getByLabel("Check-in chime").selectOption("5");

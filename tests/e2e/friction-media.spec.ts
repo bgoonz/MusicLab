@@ -141,7 +141,7 @@ test("a TikTok video loops a passage the tool sets and counts passes", async ({ 
   await frame.getByRole("button", { name: "Show video" }).click();
   await expect(frame.locator("#message")).toContainText("short link");
 
-  await frame.locator("#advanced summary").click();
+  await frame.locator("#advanced summary").press("Enter");
   await frame.getByLabel("Start (s)").fill("3");
   await frame.getByLabel("End (s)").fill("7");
   await frame.getByLabel("Pause between repeats (s)").fill("0");
@@ -213,7 +213,7 @@ test("a Facebook video plays through Facebook's SDK and starts at the passage", 
     window.fbAsyncInit();
   ` }));
   const frame = await openTemplate(page, "video-loop-practice");
-  await frame.locator("#advanced summary").click();
+  await frame.locator("#advanced summary").press("Enter");
   await frame.getByLabel("Start (s)").fill("12");
   await frame.getByLabel("Video link").fill("https://www.facebook.com/somepage/videos/10153231379946729/");
   await frame.getByRole("button", { name: "Show video" }).click();
