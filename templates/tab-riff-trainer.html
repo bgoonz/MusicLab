@@ -20,7 +20,10 @@
 
 <style>
   [hidden] { display: none !important; }
-  .riff { display: grid; gap: 12px; }
+  .riff { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+  .riff select { max-width: 100%; }
+  #riff { min-width: 0; flex: 1 1 12rem; }
+  .bar-row > label:first-child:has(#riff) { flex: 1 1 14rem; min-width: 0; }
   .bar-row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
   .bar-row label { display: inline-flex; gap: 6px; align-items: center; }
   .bar-row select, .bar-row input[type=number] { min-height: 44px; }
@@ -61,6 +64,7 @@
     </select></label>
   </div>
 
+  <lab-tab id="tab" tabindex="0"></lab-tab>
   <div class="editor" id="editor" hidden>
     <div class="bar-row">
       <label>Bars <button id="bar-less" aria-label="One bar fewer">−</button> <strong id="bar-count">2</strong> <button id="bar-more" aria-label="One bar more">+</button></label>
@@ -97,7 +101,6 @@
     <button id="copy">Edit a copy as my own tab</button>
   </div>
 
-  <lab-tab id="tab" tabindex="0"></lab-tab>
   <div class="bar-row">
     <span class="loopnote" id="loop-note">Tap a bar to loop it; tap another to loop the bars between.</span>
     <button id="whole" hidden>Play the whole riff</button>
@@ -296,6 +299,7 @@
     $("mode-practice").setAttribute("aria-pressed", String(mode === "practice"));
     $("mode-edit").setAttribute("aria-pressed", String(mode === "edit"));
     $("app").classList.toggle("editing", mode === "edit");
+    $("loop-note").hidden = mode === "edit";
     $("editor").hidden = mode !== "edit" || !current().editable;
     if (mode === "edit" && !current().editable) {
       // Editing a preset or score passage starts from a copy of it.
