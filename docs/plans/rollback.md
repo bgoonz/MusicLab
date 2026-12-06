@@ -3,6 +3,10 @@
 Started 5 December 2026 at the owner's request: from here on, every deploy records what was live
 before it and how to put that back. Newest first. Any session that deploys adds a row.
 
+Since 6 December 2026 `scripts/deploy.mjs` refuses a deploy whose commit isn't on `main` or doesn't
+contain the part's live commit, so an ordinary deploy can't drop live work. A real rollback through
+the script needs `--rollback "<reason>"` (or use the dashboards below, which the script doesn't see).
+
 ## How to roll back
 
 The site has two parts that deploy separately. Roll back only the part that broke, unless the entry

@@ -152,6 +152,31 @@ node scripts/deploy.mjs rules     # compile, then deploy Firestore rules and ind
 `deploy.mjs` validates `firebaseProject` and `pagesProject` against `/^[a-z0-9][a-z0-9-]{0,62}$/`
 before interpolating them into shell commands.
 
+### The deploy guard
+
+Before it builds, `deploy.mjs` runs a preflight (`scripts/deploy-guard.mjs`, tested in
+`scripts/deploy-guard.test.ts`) and refuses the deploy when:
+
+- tracked files have uncommitted changes (what goes live must be exactly a commit);
+- the part's **live commit** isn't an ancestor of `HEAD`: it names the live commit and lists the
+  commits that would be dropped (`git log HEAD..<live>`), running `git fetch` first if the commit isn't
+  known locally;
+- `HEAD` isn't on `main` or `origin/main` (merge first, a hotfix too);
+- the live marker can't be read, unless `--allow-unknown-live` is passed;
+- another deploy of the same part holds the lock `deploy-<part>.lock` in `git rev-parse --git-common-dir`
+  (pid, commit, start time, `--who`). A lock whose pid is gone is taken over; the lock is released on
+  exit, failure and Ctrl-C. It covers worktrees on one computer only; the ancestry check covers the rest.
+
+Each part's live marker: the app's `https://practicelabmusic.com/deploy-meta.json` (written by
+`build-prod.mjs`), the sandbox's `<sandboxOrigin>/deploy-meta.json` (written into `dist-prod` by
+`deploy.mjs`), and the Worker's `GET <freeApi>/deploy-meta`, which serves `DEPLOY_COMMIT` (set by
+`wrangler deploy --var` in `deploy.mjs`; `apps/worker/src/deploy-meta.ts`). Rules have no marker and
+only take the lock.
+
+Options: `--check` runs only the preflight (`node scripts/deploy.mjs all --check` checks every part);
+`--rollback "<reason>"` skips the ancestry and on-main checks, with a warning, for a deliberate
+rollback; `--who "<label>"` names the session in the lock.
+
 Order matters for the Worker: **migrations first, then the code that uses them.**
 
 ### Deploy from a clean worktree
@@ -173,9 +198,10 @@ Then, in that folder:
    `packages/protocol`, `packages/sdk/REFERENCE.md` and the templates, and the sandbox bundles the SDK,
    so a template or SDK change usually needs more than the site.
 
-Only the app build writes `dist/deploy-meta.json` (`{ deployedAt, commit }`, from `git rev-parse` in
-that folder). Check `https://practicelabmusic.com/deploy-meta.json` afterwards. The Worker and sandbox
-have no such file; note their version and commit in the [session handoff](../session-handoff.md).
+The app build writes `dist/deploy-meta.json` (`{ deployedAt, commit }`, from `git rev-parse` in
+that folder); the sandbox and Worker have their own markers (see [the deploy guard](#the-deploy-guard)).
+Check `https://practicelabmusic.com/deploy-meta.json` afterwards, and note the sandbox and Worker
+deployment ids in the [session handoff](../session-handoff.md).
 
 Wrangler is a pinned dev dependency of `apps/worker` (`npx wrangler …`); outside that folder it needs
 `--name practice-lab-free`. The `www` redirect Worker deploys separately

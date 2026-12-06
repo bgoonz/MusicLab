@@ -321,6 +321,13 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 - Changes to the live database (D1 or Firestore) need the person's OK each time; write them so they apply
   once (guard with a `WHERE` on the current state).
 - Payments, refunds and purchases on the live site happen only when the person clearly says so.
+- **Deploying.** Merge your work into `main` first (a hotfix too), then deploy `main`'s commit from a
+  clean worktree with `node scripts/deploy.mjs <part>`, never `wrangler` or `firebase` directly. The
+  script enforces it: it refuses uncommitted changes, a commit not on `main`, and a commit that doesn't
+  contain the part's live commit (it lists what would be lost: merge `main` and try again), and runs one
+  deploy of a part at a time per computer. `--check` runs only the checks. `--rollback "<reason>"` is for
+  real rollbacks only; `--allow-unknown-live` only when a part has no live marker yet. Add the
+  `docs/plans/rollback.md` row first, as always.
 
 ## Log
 

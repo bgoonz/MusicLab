@@ -6,7 +6,8 @@ tasks, and the working rules. Add yourself to its **In flight** list before edit
 you finish.
 
 **Before every deploy**, add a row to [docs/plans/rollback.md](docs/plans/rollback.md): what was live before, what goes live,
-and how to roll it back.
+and how to roll it back. **Deploy only `main`'s commit**, with `node scripts/deploy.mjs`: merge first; the script
+refuses anything not on `main` or missing what's live. `--rollback "<reason>"` is for real rollbacks only.
 
 Setting up a computer: [docs/handoff.md](docs/handoff.md). How the code fits together:
 [docs/code-architecture](docs/code-architecture/README.md).
