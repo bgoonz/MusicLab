@@ -118,9 +118,6 @@ export function CommunityPage() {
         <div className={c("intro-text")}>
           <p className={c("eyebrow")}>Community</p>
           <h1 id="community-title">Practice tools other musicians built and shared.</h1>
-        </div>
-        <div className={c("intro-aside")}>
-          <img className={c("search-art intro-art")} src={PAGE_ART.community} alt="Six hands playing piano, guitar, trumpet, snare drum, violin and double bass, printed in charcoal and yellow" width={1200} height={630} decoding="async" />
           <p className={c("lede")}>
             Open one and practice, or add a copy to your library.
             {community.scope === "device" && " Accounts aren't set up here, so this catalog lives on this device."}
