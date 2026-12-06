@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { IS_NATIVE } from "../platform";
 import { useAiOff } from "../app/settings";
 import { Link, useNavigate } from "react-router";
 import { useServices } from "../app/services";
@@ -133,8 +134,9 @@ export function ToolCard({ tool, source = "yours", lastPracticed }: { tool: Tool
       ) : null}
       <div className={c("card-actions")}>
         <Menu label="⋯" ariaLabel={`More actions for ${tool.title}`} testId="card-menu">
-          <MenuItem onSelect={() => navigate(`/t/${tool.id}/edit`)}>{aiOff ? "Edit or see versions" : "Change with AI or see versions"}</MenuItem>
-          {published === false && <MenuItem testId="card-publish" disabled={state === "busy"} onSelect={() => void publish()}>Publish to the community…</MenuItem>}
+          {/* The app runs tools but doesn't edit or publish them (docs/plans/capacitor-app.md). */}
+          {!IS_NATIVE && <MenuItem onSelect={() => navigate(`/t/${tool.id}/edit`)}>{aiOff ? "Edit or see versions" : "Change with AI or see versions"}</MenuItem>}
+          {!IS_NATIVE && published === false && <MenuItem testId="card-publish" disabled={state === "busy"} onSelect={() => void publish()}>Publish to the community…</MenuItem>}
           {published === true && <MenuItem onSelect={() => navigate(`/community/${id}`)}>Open in the community</MenuItem>}
           <MenuItem onSelect={() => void exportFile()}>Export tool file</MenuItem>
         </Menu>

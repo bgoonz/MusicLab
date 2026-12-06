@@ -50,11 +50,14 @@ export function useFeature(name: UnfinishedFeature): boolean {
   return !IS_NATIVE && on;
 }
 
+/** Pages the iOS and Android apps leave out (App.tsx shows "On the website" there instead). */
+const WEB_ONLY_PATHS = ["/new", "/admin"];
+
 /** The app addresses hidden right now. */
 export function useHiddenPaths(): string[] {
   const profiles = useFeature("profiles");
   const audio = useFeature("audio");
-  return [...(profiles ? [] : UNFINISHED.profiles), ...(audio ? [] : UNFINISHED.audio)];
+  return [...(profiles ? [] : UNFINISHED.profiles), ...(audio ? [] : UNFINISHED.audio), ...(IS_NATIVE ? WEB_ONLY_PATHS : [])];
 }
 
 export const isHiddenPath = (path: string, hidden: readonly string[]) =>
