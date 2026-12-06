@@ -46,7 +46,7 @@ export function TunerDialog({ theme, progress, onClose }: { theme: Theme; progre
         <button type="button" onClick={onClose}>Close</button>
       </div>
       {missing && <p>The tuner couldn't be opened.</p>}
-      {tool && <ToolFrame tool={tool} theme={theme} progress={progress} />}
+      {tool && <ToolFrame tool={tool} theme={theme} progress={progress} toolbar={false} />}
     </dialog>
   );
 }

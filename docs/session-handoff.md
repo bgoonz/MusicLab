@@ -135,7 +135,6 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 
 
-- Bryan / Mac, desktop app (side session: Full screen + Reset on every tool): new `apps/web/src/sandbox/tool-bar.*`, `ToolFrame.tsx` (the tuner toolbar becomes a shared bar) and `ToolFrame.module.css`; builds on the Score Player session's uncommitted `full-page.tsx` (adds only `leave` to its return). No deploy, no commit unless asked.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Open tasks
@@ -214,6 +213,13 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 23. **Score Player on phones, Pages and full page:** committed, not deployed (sandbox + app both change: `lab.view` is new in the protocol). Checked in Playwright (WebKit iPhone 13 and Chromium) and `score-player.spec.ts`. A person should try it on a real iPhone: Full page, scrolling with the cursor, pinch zoom on Pages.
 
 ## Decisions and gotchas
+
+- **Every tool has the app's bar (6 December):** `sandbox/tool-bar.tsx` draws Reset and Full screen (plus Open tuner
+  where offered) above every `ToolFrame`; pass `toolbar={false}` to leave it out (the tuner popup does). Full screen
+  reuses `lab.view`'s full page (`full-page.tsx`): a fixed cover at 100dvh, plus the Fullscreen API where allowed.
+  Browser Back leaves it, via one extra history entry that Exit and Escape remove again. Reset asks first, then
+  clears the tool's `progress` key (only that tool's) and restarts it. Takes and loops are kept.
+  The built-in browser pane blocks the sandbox iframe on `127.0.0.1:5174`, so tools show blank there. Use Playwright for tool content.
 
 - **Card thumbnails (5 December):** every `apps/web/public/social/*.jpg` needs a WebP copy in `social/thumbs/`.
   Run `npm run card-thumbs` after adding or replacing one; `practice-art.test.ts` checks for both files.
@@ -296,6 +302,11 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 
 - Deployed `b702894` with `node scripts/deploy.mjs app` from clean worktree `/private/tmp/practice-tuner-button-b702894` after `npm ci` and the rules compilation dry run. Firebase reported release complete; live `/deploy-meta.json` reads `b702894`, deployed at `2026-12-06T15:24:05.570Z`, change "Style Open tuner as an outlined toolbar button". Previous live Hosting was `deb7e06`; rollback recorded in `docs/plans/rollback.md`.
 - Live `/practice/one-minute-chord-changes` returned the new toolbar. Browser verified Open tuner is a 44px button with 12px radius, icon, dark-theme surface and no underline; dialog opens and closes. No microphone capture needed. Worker and sandbox were not redeployed. Other sessions' uncommitted full-page/shared-toolbar work stayed out. Not pushed.
+
+### 6 December 2026 · Bryan / Mac, desktop app (Opus) (Full screen and Reset on every tool)
+
+- Shared bar above every tool: **Full screen** covers the window with only the tool and an always-visible Exit bar. It uses the real Fullscreen API where allowed and falls back to the fixed 100dvh cover on iPhone. Exit, Escape and Back all leave it, and the tool's iframe is never reloaded. **Reset** confirms, then clears only that tool's saved progress and restarts it. Full page now sits above the AI ribbon (z-index 10000), and the tool fills the space under the two bars. Fixed a race in `full-page.tsx`: Escape right after entering left the browser stuck in full screen.
+- Checked: typecheck, 906 unit tests, new `full-screen.spec.ts` (desktop 1280×800 and phone 375×812; 18/18 over six repeats), the mobile, public, sandbox and score-player suites (29 passed), and the browser pane at desktop and mobile preset (layout, Exit/Esc/Back, Reset dialog above full page). Not checked: a real iPhone or Android device.
 
 ### 6 December 2026 · Bryan / Mac, desktop app (Opus) (Score Player layout, full page)
 

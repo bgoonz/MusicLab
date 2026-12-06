@@ -1,0 +1,66 @@
+import { useEffect, useRef, type ReactNode } from "react";
+import { classes } from "../app/classes";
+import styles from "./ToolFrame.module.css";
+
+const c = classes(styles);
+
+/**
+ * The bar the app draws above every tool: Reset and Full screen, plus anything a tool earns (the tuner
+ * button). It is the app's own, outside the sandbox, so every tool gets it without changing its code.
+ */
+export function ToolBar({ fullPage, onFullScreen, onReset, children }: {
+  /** True while the tool covers the window; its own Exit bar is on top then, so Full screen hides. */
+  fullPage: boolean;
+  onFullScreen: () => void;
+  onReset: () => void;
+  /** Extra buttons, drawn first (left). */
+  children?: ReactNode;
+}) {
+  return (
+    <div className={c("tool-bar")} data-testid="tool-bar">
+      {children}
+      <span className={c("tool-bar-gap")} />
+      <button type="button" className={c("tool-bar-button")} onClick={onReset} data-testid="tool-reset">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" />
+        </svg>
+        Reset
+      </button>
+      {!fullPage && (
+        <button type="button" className={c("tool-bar-button")} onClick={onFullScreen} data-testid="tool-full-screen">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+          </svg>
+          Full screen
+        </button>
+      )}
+    </div>
+  );
+}
+
+/**
+ * While a tool is full page, the browser's Back (button, swipe, Android back) leaves full page instead
+ * of the page: entering adds a history entry for the same address, and going back pops it. Leaving
+ * another way (Exit, Escape) takes that entry away again, so Back afterwards works as before.
+ */
+export function useBackLeavesFullPage(on: boolean, leave: () => void) {
+  const leaveRef = useRef(leave);
+  leaveRef.current = leave;
+  useEffect(() => {
+    if (!on) return;
+    // Keep the router's own state (its key and index) so it sees the same page.
+    const base = (history.state ?? {}) as Record<string, unknown>;
+    history.pushState({ ...base, labFullPage: true }, "");
+    let popped = false;
+    const onPop = () => {
+      popped = true;
+      leaveRef.current();
+    };
+    window.addEventListener("popstate", onPop);
+    return () => {
+      window.removeEventListener("popstate", onPop);
+      const state = history.state as { labFullPage?: boolean } | null;
+      if (!popped && state?.labFullPage) history.back();
+    };
+  }, [on]);
+}

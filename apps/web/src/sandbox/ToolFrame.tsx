@@ -21,6 +21,7 @@ import { loadLatency } from "../services/latency";
 import { offersTuner } from "./tuner-offer";
 import { TunerDialog } from "./TunerDialog";
 import { useFullPage } from "./full-page";
+import { ToolBar, useBackLeavesFullPage } from "./tool-bar";
 
 // Loaded only for tools with the "record" permission, as the frame starts. The media and video panels
 // stay in this chunk: mounting them late let a tool drive its player before the panel was there.
@@ -54,6 +55,8 @@ interface ToolFrameProps {
    */
   onSnapshot?: (image: string) => void;
   className?: string;
+  /** The app's Reset and Full screen bar above the tool (default on; off inside the tuner popup). */
+  toolbar?: boolean;
 }
 
 /** The card picture's size: the share-image shape (1200 × 630), small enough to keep with the tool. */
@@ -77,7 +80,7 @@ const MIC_PURPOSE =
   "This tool needs the microphone to hear the notes and beats you play. The sound stays on this device; the tool gets only the notes and beats, never the sound itself.";
 
 /** Runs a tool in an isolated iframe and shows a recovery screen if it has to be stopped. */
-export function ToolFrame({ tool, theme, progress, storageKey, settings, review, excerpt, onEvent, onActivity, onSnapshot, className }: ToolFrameProps) {
+export function ToolFrame({ tool, theme, progress, storageKey, settings, review, excerpt, onEvent, onActivity, onSnapshot, className, toolbar = true }: ToolFrameProps) {
   const settingsKey = settings ? JSON.stringify(settings) : "";
   const reviewKey = review?.length ? JSON.stringify(review) : "";
   const excerptKey = excerpt ? JSON.stringify(excerpt) : "";
@@ -88,6 +91,8 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
   const controller = useRef<SandboxController | null>(null);
   // lab.view: the tool shown over the whole window, with the app's Exit bar.
   const fullPage = useFullPage(tool.manifest.title, (on) => controller.current?.sendView(on));
+  // The browser's Back leaves full page (and full screen) before it leaves the page.
+  useBackLeavesFullPage(fullPage.on, fullPage.leave);
   const getController = useCallback(() => controller.current, []);
   const latest = useRef({ theme, onEvent, onActivity, onSnapshot });
   latest.current = { theme, onEvent, onActivity, onSnapshot };
@@ -333,11 +338,29 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
     controller.current?.setTheme(theme);
   }, [theme]);
 
+  /** The bar's Full screen: the same full page a tool can ask for with lab.view, started by the app. */
+  const enterFullScreen = () => {
+    if (fullPage.request(true)) controller.current?.sendView(true);
+  };
+  /** The bar's Reset: forget what the tool saved on this device and start it again from the beginning. */
+  const reset = async () => {
+    const ok = await confirm({
+      title: `Reset ${tool.manifest.title}?`,
+      body: "The tool starts over and forgets what it saved on this device, such as scores and streaks. Recorded takes and loops are kept.",
+      action: "Reset",
+      tone: "danger",
+    });
+    if (!ok) return;
+    await progress.clear(storageKey ?? tool.manifest.id);
+    setGeneration((value) => value + 1);
+  };
+
   return (
     <div
       ref={fullPage.root}
       className={c(`tool-frame ${className ?? ""} ${fullPage.className}`)}
       data-testid="tool-frame"
+      data-full-page={fullPage.on || undefined}
       style={contentHeight ? ({ "--content-height": `${contentHeight}px` } as CSSProperties) : undefined}
     >
       {fullPage.bar}
@@ -352,15 +375,17 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
           onState={(state) => { setPlaying("video", state.playing); controller.current?.sendVideoState(state); }}
           onClose={() => { setVideo(null); setPlaying("video", false); }} />
       )}
-      {offersTuner(tool) && !failure && (
-        <div className={c("tuner-launch")}>
-          <button type="button" className={c("tuner-button")} onClick={() => setTunerOpen(true)} aria-haspopup="dialog" data-testid="open-tuner">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true">
-              <path d="M4 10v4M8 6v12M12 3v18M16 6v12M20 10v4" />
-            </svg>
-            Open tuner
-          </button>
-        </div>
+      {toolbar && !failure && (
+        <ToolBar fullPage={fullPage.on} onFullScreen={enterFullScreen} onReset={() => void reset()}>
+          {offersTuner(tool) && (
+            <button type="button" className={c("tool-bar-button")} onClick={() => setTunerOpen(true)} aria-haspopup="dialog" data-testid="open-tuner">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true">
+                <path d="M4 10v4M8 6v12M12 3v18M16 6v12M20 10v4" />
+              </svg>
+              Open tuner
+            </button>
+          )}
+        </ToolBar>
       )}
       <div ref={container} className={c("tool-frame-host")} />
       {tunerOpen && <TunerDialog theme={theme} progress={progress} onClose={() => setTunerOpen(false)} />}
