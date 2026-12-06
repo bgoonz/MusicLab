@@ -141,6 +141,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 
 
+- Bryan / Mac, desktop app (Claude, friction fixes): tool page shell (`library/PracticePage.*`, `community/CommunityToolPage.*`, `sandbox/tool-bar.tsx`, mic pill), site banners (`app/AnnouncementBanner.tsx`, `PromotionBanner.tsx`, `global.css` banner rules, page actions), signed-out Build tool (`workshop/`). No templates, no deploy.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 - Bryan / Mac, desktop app (Claude, SDK wave 1, branch `claude/sdk-wave-1-ef044c`): fret/string/finger in `lab.excerpt` (`packages/protocol/src/excerpt.ts`, `apps/web/src/excerpts/musicxml.ts`, `packages/sdk/src/excerpt.ts`, `templates/tab-riff-trainer.html`); bends/slides/hammer-ons in `<lab-tab>` (`packages/sdk/src/ui/tab-model.ts`, `elements/tab.ts`, `ui/styles.ts`); effects on parts and band (`packages/sdk/src/parts.ts`, `sound.ts`); new vocal warm-up template (`templates/`, `practice-routes.ts`, `seo.ts`, picture and e2e tests); `packages/sdk/REFERENCE.md`; proposals status. Not deploying.
 
