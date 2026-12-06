@@ -16,7 +16,7 @@ Around that core sit the things that make it a product:
 | Area | What it does |
 |---|---|
 | **Library** (`/`) | Describe a tool, or paste a picture of one, and build it (or open a template that already does it), open your tools, three featured templates |
-| **Templates** (`/templates`) | All 35 built-in templates, with search and categories; each has a public `/practice/:slug` page |
+| **Templates** (`/templates`) | All the built-in templates, with search and categories; each has a public `/practice/:slug` page |
 | **Workshop** (`/new`, `/t/:id/edit`) | Build/change tools with AI or by hand, live sandbox, version history, console, automatic error repair |
 | **Tool page** (`/t/:id`) | Run a tool full-size, export, delete, publish |
 | **Calendar** (`/calendar`) | Week/month practice planning, streaks, and an AI "practice planner" chat that proposes changes you accept card by card |

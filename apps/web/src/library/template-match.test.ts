@@ -11,6 +11,8 @@ describe("matchTemplate", () => {
     expect(match("a tuner with long tones for my trumpet")).toBe("tuner-long-tones");
     expect(match("a chromatic tuner for my guitar")).toBe("chromatic-tuner");
     expect(match("Roll a random chord progression I can practice in any key")).toBe("practice-randomizer");
+    expect(match("hear the doo-wop progression versus other pop four chord loops")).toBe("pop-schema-ear");
+    expect(match("make a twelve-tone matrix for my tone row")).toBe("twelve-tone-matrix");
     expect(match("sight reading flashcards in bass clef")).toBe("note-reader");
   });
 

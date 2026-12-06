@@ -13,6 +13,8 @@ const SYNONYMS: Record<string, string[]> = {
   "keyboard-note-finder": ["piano keys", "find notes on the piano", "keyboard notes", "note names on the piano", "name the key", "name this key"],
   "accidental-helper": ["accidental", "accidentals", "what accidental", "sharp or flat", "no sign"],
   "echo-phrase": ["echo a phrase", "hear a phrase", "play it back by ear", "short melody by ear"],
+  "pop-schema-ear": ["doo-wop", "four chord", "four-chord", "pop progression", "singer/songwriter", "hopscotch", "pop schema"],
+  "twelve-tone-matrix": ["twelve-tone", "twelve tone", "12-tone", "tone row", "row matrix", "serial", "serialism"],
   "practice-randomizer": ["random chord progression", "chord randomizer", "random progression", "roll a progression", "practice randomizer"],
   "fretboard-finder": ["fretboard", "guitar neck", "notes on the guitar", "frets"],
   "rhythm-reading": ["rhythm reading", "read rhythms", "clap", "tap the rhythm", "sight-read rhythms"],

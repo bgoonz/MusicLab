@@ -1,0 +1,224 @@
+<script type="application/lab-manifest">
+{
+  "id": "pop-schema-ear",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Pop Progression Ear Trainer",
+  "description": "A band loops four chords in a random key. Name the pop schema: doo-wop, singer/songwriter or hopscotch. All three use the same four chords, so you have to hear the order.",
+  "category": "Ear training",
+  "instructions": "Press Play and listen to the loop. All three schemas use I, IV, V and vi; only the order differs. Doo-wop goes I–vi–IV–V, singer/songwriter vi–IV–I–V, hopscotch IV–V–vi–I. Name it, then keep listening with the numerals showing. Turn on Any starting chord to hear each loop from any point (singer/songwriter's I–V–vi–IV is the same loop), and Swaps to hear ii instead of IV in doo-wop.",
+  "review": true,
+  "settings": [
+    { "key": "start", "label": "Where the loop starts", "type": "select", "default": "home",
+      "options": [{ "value": "home", "label": "On its usual first chord" }, { "value": "any", "label": "Any starting chord" }] },
+    { "key": "swaps", "label": "Swaps", "type": "select", "default": "off",
+      "options": [{ "value": "off", "label": "Off" }, { "value": "on", "label": "ii for IV in doo-wop" }] },
+    { "key": "style", "label": "Band", "type": "select", "default": "pop",
+      "options": [{ "value": "pop", "label": "Pop" }, { "value": "rock", "label": "Rock" }, { "value": "ballad", "label": "Ballad" }, { "value": "motown", "label": "Motown" }] },
+    { "key": "bpm", "label": "Tempo", "type": "number", "default": 96, "min": 60, "max": 160, "unit": "BPM" }
+  ]
+}
+</script>
+
+<style>
+  .ear { display: grid; gap: 18px; max-width: 680px; margin: 0 auto; }
+  .stats { display: flex; justify-content: center; gap: 32px; }
+  .stats div { text-align: center; }
+  .stats strong { display: block; font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+  .bars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .bar { text-align: center; padding: 12px 4px; border-radius: 12px; background: var(--lab-surface-2); border: 2px solid transparent; }
+  .bar strong { display: block; font-size: 1.3rem; }
+  .bar span { font-size: 0.85rem; color: var(--lab-muted); }
+  .bar.now { border-color: var(--lab-accent); }
+  .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
+  .choices button { border-radius: 12px; padding: 12px 8px; }
+  .choices small { display: block; color: var(--lab-muted); font-weight: 400; }
+  .feedback { min-height: 1.5em; font-weight: 600; text-align: center; }
+  [hidden] { display: none !important; }
+</style>
+
+<div class="ear">
+  <div class="stats">
+    <div><span class="lab-label">Score</span><strong id="score">0 / 0</strong></div>
+    <div><span class="lab-label">Streak</span><strong id="streak">0</strong></div>
+    <div><span class="lab-label">Best streak</span><strong id="best">0</strong></div>
+  </div>
+  <div class="bars" id="bars" aria-label="The loop, bar by bar"></div>
+  <div class="lab-row" style="justify-content: center">
+    <button class="lab-primary" id="next">Play</button>
+    <button id="stop" disabled>Stop</button>
+  </div>
+  <div class="feedback" id="feedback" role="status">Press Play, listen to the loop, and name it.</div>
+  <div class="choices" id="choices"></div>
+  <div class="lab-row" style="justify-content: center; flex-wrap: wrap">
+    <select id="start" aria-label="Where the loop starts">
+      <option value="home">Usual first chord</option>
+      <option value="any">Any starting chord</option>
+    </select>
+    <select id="swaps" aria-label="Swaps">
+      <option value="off">No swaps</option>
+      <option value="on">ii for IV in doo-wop</option>
+    </select>
+    <select id="style" aria-label="Band">
+      <option value="pop">Pop</option>
+      <option value="rock">Rock</option>
+      <option value="ballad">Ballad</option>
+      <option value="motown">Motown</option>
+    </select>
+  </div>
+  <p class="lab-label" style="text-align: center">Schemas as named in <em>Open Music Theory</em>, chapter on four-chord schemas.</p>
+</div>
+
+<script>
+  // Every schema is the same four chords in a different cyclic order.
+  const SCHEMAS = [
+    { name: "Doo-wop", numerals: ["I", "vi", "IV", "V"], swap: ["I", "vi", "ii", "V"] },
+    { name: "Singer/songwriter", numerals: ["vi", "IV", "I", "V"] },
+    { name: "Hopscotch", numerals: ["IV", "V", "vi", "I"] },
+  ];
+  const KEYS = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
+  const pretty = (text) => text.replace(/b(?=[A-G]|$)/g, "♭").replace(/(?<=[A-G])b/g, "♭").replace(/#/g, "♯");
+  const $ = (id) => document.getElementById(id);
+
+  let current = null, answered = true, correct = 0, total = 0, streak = 0, best = 0, sessionBest = 0;
+  const missed = new Map();
+  const right = new Set();
+  // Schemas missed in recent sessions come back about half the time.
+  const REVIEW = SCHEMAS.filter((schema) => lab.review.includes(schema.name));
+
+  const CONTROLS = ["start", "swaps", "style"];
+  const options = () => ({ ...lab.settings.values, ...Object.fromEntries(CONTROLS.map((key) => [key, $(key).value])) });
+  const band = lab.band({ chords: ["C", "Am", "F", "G"], barsPerChord: 1, style: lab.settings.values.style, crash: false });
+  const persist = () => lab.save({ best, ...Object.fromEntries(CONTROLS.map((key) => [key, $(key).value])) });
+
+  function rotate(list, by) {
+    return list.map((_, i) => list[(i + by) % list.length]);
+  }
+
+  function makeItem() {
+    const o = options();
+    const schema = REVIEW.length && lab.random.chance(0.5) ? lab.random.pick(REVIEW) : lab.random.pickNew(SCHEMAS, current?.schema);
+    let numerals = o.swaps === "on" && schema.swap && lab.random.chance(0.5) ? schema.swap : schema.numerals;
+    if (o.start === "any") numerals = rotate(numerals, lab.random.int(0, 3));
+    const key = lab.random.pickNew(KEYS, current?.key);
+    const chords = lab.theory.Progression.fromRomanNumerals(key, numerals);
+    return { schema, numerals, key, chords };
+  }
+
+  function drawBars(bar = -1) {
+    $("bars").replaceChildren(...current.numerals.map((numeral, i) => {
+      const cell = document.createElement("div");
+      cell.className = "bar" + (i === bar ? " now" : "");
+      cell.innerHTML = answered ? `<strong>${pretty(numeral)}</strong><span>${pretty(current.chords[i])}</span>` : `<strong>?</strong><span>Bar ${i + 1}</span>`;
+      return cell;
+    }));
+  }
+
+  function buildChoices() {
+    $("choices").replaceChildren(...SCHEMAS.map((schema) => {
+      const button = document.createElement("button");
+      button.innerHTML = `${schema.name}<small>${schema.numerals.map(pretty).join("–")}</small>`;
+      button.disabled = answered;
+      button.addEventListener("click", () => answer(schema, button));
+      return button;
+    }));
+  }
+
+  function render() {
+    $("score").textContent = `${correct} / ${total}`;
+    $("streak").textContent = streak;
+    $("best").textContent = best;
+  }
+
+  function play() {
+    const o = options();
+    band.set({ chords: current.chords, style: o.style });
+    if (lab.clock.running) lab.clock.stop();
+    lab.clock.setBpm(Number(o.bpm));
+    lab.clock.setRange({ bars: 4 });
+    lab.clock.start({ countIn: 0 });
+    $("stop").disabled = false;
+  }
+
+  function next() {
+    current = makeItem();
+    answered = false;
+    drawBars();
+    buildChoices();
+    $("feedback").textContent = "Which schema is this loop?";
+    $("feedback").className = "feedback";
+    $("next").textContent = "Next loop";
+    $("next").disabled = true;
+    play();
+  }
+
+  function answer(schema, button) {
+    if (answered) return;
+    answered = true;
+    total += 1;
+    const ok = schema === current.schema;
+    if (ok) {
+      correct += 1;
+      streak += 1;
+      sessionBest = Math.max(sessionBest, streak);
+      right.add(schema.name);
+      if (streak > best) { best = streak; persist(); }
+    } else {
+      streak = 0;
+      button.classList.add("lab-wrong");
+      missed.set(current.schema.name, (missed.get(current.schema.name) ?? 0) + 1);
+    }
+    for (const [i, choice] of [...$("choices").children].entries()) {
+      if (SCHEMAS[i] === current.schema) choice.classList.add("lab-correct");
+      choice.disabled = true;
+    }
+    const loop = current.numerals.map(pretty).join("–");
+    const rotated = loop !== current.schema.numerals.map(pretty).join("–");
+    const text = `${ok ? "Correct" : "That was " + current.schema.name}: ${loop} in ${pretty(current.key)}${rotated ? ", starting partway through the loop" : ""}.`;
+    $("feedback").textContent = text;
+    $("feedback").className = `feedback ${ok ? "lab-good" : "lab-bad"}`;
+    lab.announce(text);
+    $("next").disabled = false;
+    drawBars(lab.clock.running ? lab.clock.position().bar % 4 : -1);
+    render();
+    report();
+  }
+
+  function report() {
+    lab.result({
+      summary: `${correct} of ${total} loops named, best streak ${sessionBest}`,
+      attempts: total,
+      correct,
+      measurements: { "best streak": sessionBest },
+      missed: [...missed.entries()].sort((a, b) => b[1] - a[1]).map(([name]) => name),
+      correctItems: [...right].filter((name) => !missed.has(name)),
+    });
+  }
+
+  lab.clock.onBeat(({ bar, beat, ui }) => {
+    if (!current || beat !== 0) return;
+    ui(() => drawBars(bar % 4));
+  });
+  lab.clock.on("stop", () => {
+    $("stop").disabled = true;
+    if (current) drawBars();
+  });
+
+  $("next").addEventListener("click", next);
+  $("stop").addEventListener("click", () => lab.clock.stop());
+
+  for (const key of CONTROLS) $(key).addEventListener("change", () => {
+    if (key === "style") band.set({ style: $(key).value });
+    persist();
+  });
+
+  // A routine's preset wins; otherwise the player's last choices.
+  for (const key of CONTROLS) $(key).value = lab.settings.values[key];
+  lab.load().then((saved) => {
+    best = saved?.best ?? 0;
+    if (!lab.settings.preset) for (const key of CONTROLS) if (saved?.[key]) $(key).value = saved[key];
+    render();
+  });
+  buildChoices();
+  render();
+</script>

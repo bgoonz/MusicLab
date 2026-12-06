@@ -1157,3 +1157,55 @@ test("the practice randomizer rolls a new progression and counts in", async ({ p
   await expect(frame.locator("#status")).toHaveText(/Roll \d+/);
   expect(first).toBeTruthy();
 });
+
+test("the pop progression ear trainer loops four chords and names the schema", async ({ page }) => {
+  const frame = await openTemplate(page, "Pop Progression Ear Trainer");
+  const sandbox = sandboxFrame(page);
+  await frame.locator("#next").click();
+  await expect(frame.locator("#bars .bar strong").first()).toHaveText("?");
+  await expect(frame.locator("#choices button")).toHaveCount(3);
+  expect(await sandbox.evaluate("lab.clock.running")).toBe(true);
+  const item = (await sandbox.evaluate("({ name: current.schema.name, numerals: current.numerals, chords: current.chords })")) as { name: string; numerals: string[]; chords: string[] };
+  expect(item.chords).toHaveLength(4);
+  // The bars redraw every bar, so press the buttons rather than aim a click (see the handoff notes).
+  await frame.locator("#choices button", { hasText: item.name }).press("Enter");
+  await expect(frame.locator("#feedback")).toContainText("Correct");
+  await expect(frame.locator("#bars .bar strong").first()).not.toHaveText("?");
+  await expect(frame.locator("#score")).toHaveText("1 / 1");
+  // A wrong answer names the right one and reports it as missed.
+  await frame.locator("#next").press("Enter");
+  const second = (await sandbox.evaluate("current.schema.name")) as string;
+  await frame.locator("#choices button").filter({ hasNotText: second }).first().press("Enter");
+  await expect(frame.locator("#feedback")).toContainText(`That was ${second}`);
+  await frame.locator("#stop").press("Enter");
+  expect(await sandbox.evaluate("lab.clock.running")).toBe(false);
+});
+
+test("the twelve-tone matrix builds all 48 forms from a typed row and drills naming them", async ({ page }) => {
+  const frame = await openTemplate(page, "Twelve-Tone Row Matrix");
+  const sandbox = sandboxFrame(page);
+  // A row with a repeat is refused with the reason.
+  await frame.locator("#row").fill("C C# D Eb E F F# G Ab A Bb Bb");
+  await frame.locator("#row").press("Enter");
+  await expect(frame.locator("#error")).toContainText("twice");
+  // Numbers, lowercase t and e, and note names all read.
+  await frame.locator("#row").fill("0 e 7 8 3 1 2 t 6 5 4 9");
+  await frame.locator("#row").press("Enter");
+  await expect(frame.locator("#error")).toHaveText("");
+  const m = (await sandbox.evaluate("matrix()")) as number[][];
+  expect(m[0]).toEqual([0, 11, 7, 8, 3, 1, 2, 10, 6, 5, 4, 9]);
+  expect(m.map((line) => line[0])).toEqual([0, 1, 5, 4, 9, 11, 10, 2, 6, 7, 8, 3]); // I0 reads down the first column
+  expect(m.every((line, i) => line[i] === 0)).toBe(true); // the diagonal is the row's first note
+  for (const line of m) expect(new Set(line).size).toBe(12);
+  expect(await sandbox.evaluate("form({ kind: 'R', n: 0 })")).toEqual([9, 4, 5, 6, 10, 2, 1, 3, 8, 7, 11, 0]);
+  expect(await sandbox.evaluate("form({ kind: 'RI', n: 0 })")).toEqual([3, 8, 7, 6, 2, 10, 11, 9, 4, 5, 1, 0]);
+  await expect(frame.locator("#grid .cell")).toHaveCount(144);
+  await expect(frame.locator("#grid button")).toHaveCount(48);
+  // The drill: name the form that played.
+  await frame.locator("#ask").press("Enter");
+  await expect(frame.locator("#choices button")).toHaveCount(4);
+  const asked = (await sandbox.evaluate("formName(asked)")) as string;
+  await frame.locator("#choices button", { hasText: new RegExp(`^${asked}$`) }).press("Enter");
+  await expect(frame.locator("#feedback")).toContainText(`Correct: ${asked}`);
+  await expect(frame.locator("#score")).toHaveText("1 / 1");
+});

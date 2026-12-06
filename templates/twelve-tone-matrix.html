@@ -1,0 +1,272 @@
+<script type="application/lab-manifest">
+{
+  "id": "twelve-tone-matrix",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Twelve-Tone Row Matrix",
+  "description": "Enter a twelve-tone row or roll one, see all 48 forms in a matrix, play any form, and drill naming prime, inversion, retrograde and retrograde-inversion forms by ear and by eye.",
+  "category": "Theory",
+  "instructions": "Type a row as note names or numbers (C = 0; lowercase t = 10, e = 11), or press New row. Each matrix row is a prime form (P, left) read forwards and a retrograde (R, right) read backwards; each column is an inversion (I, top) read down and a retrograde inversion (RI, bottom) read up. Numbers name the first note, with C as 0. Click a label to hear that form. In the drill, a form plays: choose its label.",
+  "review": true,
+  "settings": [
+    { "key": "labels", "label": "Show the matrix as", "type": "select", "default": "numbers",
+      "options": [{ "value": "numbers", "label": "Numbers (C = 0)" }, { "value": "names", "label": "Note names" }] },
+    { "key": "drill", "label": "Forms in the drill", "type": "select", "default": "all",
+      "options": [{ "value": "pi", "label": "Prime and inversion" }, { "value": "all", "label": "All four" }] },
+    { "key": "bpm", "label": "Playback speed", "type": "number", "default": 150, "min": 60, "max": 300, "unit": "notes/min" }
+  ]
+}
+</script>
+
+<style>
+  .tt { display: grid; gap: 16px; max-width: 760px; margin: 0 auto; }
+  .entry { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .entry input { flex: 1 1 260px; font-family: var(--lab-mono, monospace); }
+  .error { color: var(--lab-bad, #c33); min-height: 1.2em; font-size: 0.9rem; }
+  .grid { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 2px; font-variant-numeric: tabular-nums; }
+  .grid > * { text-align: center; padding: 6px 0; border-radius: 6px; font-size: 0.9rem; }
+  .grid .cell { background: var(--lab-surface-2); }
+  .grid .cell.on { background: var(--lab-accent); color: var(--lab-on-accent, #fff); }
+  .grid .cell.diag { font-weight: 700; }
+  .grid button { padding: 6px 0; border-radius: 6px; font-size: 0.75rem; min-width: 0; }
+  .drill { display: grid; gap: 10px; }
+  .choices { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .feedback { min-height: 1.5em; font-weight: 600; text-align: center; }
+  .stats { display: flex; justify-content: center; gap: 28px; }
+  .stats strong { display: block; font-size: 1.4rem; text-align: center; }
+  [hidden] { display: none !important; }
+  @media (max-width: 520px) { .grid > * { font-size: 0.7rem; padding: 4px 0; } .grid button { font-size: 0.6rem; } }
+</style>
+
+<div class="tt">
+  <div class="entry">
+    <input id="row" aria-label="The row: twelve note names or numbers" spellcheck="false">
+    <button id="use">Use this row</button>
+    <button class="lab-primary" id="random">New row</button>
+    <select id="labels" aria-label="Show the matrix as">
+      <option value="numbers">Numbers</option>
+      <option value="names">Note names</option>
+    </select>
+  </div>
+  <div class="error" id="error" role="alert"></div>
+  <div class="grid" id="grid" aria-label="The 48 forms of the row"></div>
+
+  <section class="lab-card drill" aria-label="Which form is it?">
+    <div class="stats">
+      <div><span class="lab-label">Score</span><strong id="score">0 / 0</strong></div>
+      <div><span class="lab-label">Streak</span><strong id="streak">0</strong></div>
+    </div>
+    <div class="lab-row" style="justify-content: center">
+      <button class="lab-primary" id="ask">Play a form</button>
+      <button id="again" disabled>Hear it again</button>
+      <select id="drill" aria-label="Forms in the drill">
+        <option value="pi">Prime and inversion</option>
+        <option value="all">All four</option>
+      </select>
+    </div>
+    <div class="feedback" id="feedback" role="status">Press Play a form, then choose its label.</div>
+    <div class="choices" id="choices"></div>
+  </section>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const KINDS = { P: "Prime", I: "Inversion", R: "Retrograde", RI: "Retrograde inversion" };
+  const mod = (n) => ((n % 12) + 12) % 12;
+  lab.sound.load("piano");
+
+  let row = [], asked = null, answered = true, correct = 0, total = 0, streak = 0;
+  const missed = new Map();
+  const right = new Set();
+  const REVIEW = Object.values(KINDS).filter((name) => lab.review.includes(name));
+
+  /** "C Db 2 t e …" → pitch classes, or an error message. */
+  function parse(text) {
+    const tokens = text.trim().split(/[\s,]+/).filter(Boolean);
+    const pcs = tokens.map((token) => {
+      if (/^\d+$/.test(token)) return Number(token) < 12 ? Number(token) : NaN;
+      // Lowercase t and e are 10 and 11; a capital E is the note.
+      if (token === "t") return 10;
+      if (token === "e") return 11;
+      const chroma = lab.theory.Note.chroma(token.replace("♭", "b").replace("♯", "#"));
+      return chroma === undefined || chroma === null ? NaN : chroma;
+    });
+    if (pcs.some(Number.isNaN)) return `Couldn't read "${tokens[pcs.findIndex(Number.isNaN)]}". Use note names like Eb, or 0–11 (lowercase t and e for 10 and 11).`;
+    if (pcs.length !== 12) return `That's ${pcs.length} notes. A row has all twelve.`;
+    const repeated = pcs.find((pc, i) => pcs.indexOf(pc) !== i);
+    if (repeated !== undefined) return `${name(repeated)} is in the row twice. Each pitch class appears once.`;
+    return pcs;
+  }
+
+  const name = (pc) => lab.theory.noteName(60 + pc, { flats: true, octave: false }).replace("b", "♭");
+  const label = (pc) => ($("labels").value === "names" ? name(pc) : pc === 10 ? "t" : pc === 11 ? "e" : String(pc));
+
+  /** The matrix: row i is the prime form starting on the inversion's i-th note. */
+  function matrix() {
+    return row.map((_, i) => row.map((pc) => mod(pc + mod(2 * row[0] - row[i]) - row[0])));
+  }
+
+  /** The pitch classes of a form such as { kind: "RI", n: 3 }. */
+  function form({ kind, n }) {
+    const prime = row.map((pc) => mod(pc - row[0] + n));
+    const inversion = row.map((pc) => mod(n - (pc - row[0])));
+    return { P: prime, I: inversion, R: [...prime].reverse(), RI: [...inversion].reverse() }[kind];
+  }
+  // R and RI are named by the prime or inversion they reverse, so Rn ends on n.
+  const formName = ({ kind, n }) => `${kind}${n === 10 && $("labels").value === "numbers" ? "t" : n === 11 && $("labels").value === "numbers" ? "e" : n}`;
+
+  /** The matrix cells a form runs through, in playing order. */
+  function cellsOf({ kind, n }) {
+    const m = matrix();
+    if (kind === "P" || kind === "R") {
+      const i = m.findIndex((line) => line[0] === n);
+      const cells = m[i].map((_, j) => [i, j]);
+      return kind === "P" ? cells : cells.reverse();
+    }
+    const j = m[0].indexOf(n);
+    const cells = m.map((_, i) => [i, j]);
+    return kind === "I" ? cells : cells.reverse();
+  }
+
+  function draw(lit = []) {
+    const m = matrix();
+    const on = new Set(lit.map(([i, j]) => `${i},${j}`));
+    const items = [document.createElement("span")];
+    const button = (form, text) => {
+      const b = document.createElement("button");
+      b.textContent = text ?? formName(form);
+      b.title = `Play ${KINDS[form.kind].toLowerCase()} ${formName(form)}`;
+      b.addEventListener("click", () => play(form));
+      return b;
+    };
+    for (const pc of m[0]) items.push(button({ kind: "I", n: pc }));
+    items.push(document.createElement("span"));
+    m.forEach((line, i) => {
+      items.push(button({ kind: "P", n: line[0] }));
+      line.forEach((pc, j) => {
+        const cell = document.createElement("span");
+        cell.className = "cell" + (i === j ? " diag" : "") + (on.has(`${i},${j}`) ? " on" : "");
+        cell.textContent = label(pc);
+        items.push(cell);
+      });
+      items.push(button({ kind: "R", n: line[0] }));
+    });
+    items.push(document.createElement("span"));
+    for (const pc of m[0]) items.push(button({ kind: "RI", n: pc }));
+    items.push(document.createElement("span"));
+    $("grid").replaceChildren(...items);
+  }
+
+  let playing = [];
+  function play(f, show = true) {
+    for (const timer of playing) clearTimeout(timer);
+    const pcs = form(f);
+    const gap = 60 / Number(lab.settings.values.bpm);
+    const start = lab.clock.now() + 0.05;
+    pcs.forEach((pc, k) => lab.sound.note(60 + pc, gap * 0.9, start + k * gap));
+    if (!show) return;
+    const cells = cellsOf(f);
+    playing = cells.map((_, k) => setTimeout(() => draw(cells.slice(0, k + 1)), k * gap * 1000));
+    playing.push(setTimeout(() => draw(), (pcs.length * gap + 0.6) * 1000));
+  }
+
+  function setRow(pcs) {
+    row = pcs;
+    $("row").value = pcs.map(label).join(" ");
+    $("error").textContent = "";
+    asked = null;
+    answered = true;
+    $("choices").replaceChildren();
+    $("again").disabled = true;
+    draw();
+    persist();
+  }
+
+  function useTyped() {
+    const result = parse($("row").value);
+    if (typeof result === "string") { $("error").textContent = result; return; }
+    setRow(result);
+  }
+
+  // ---- The drill: a form plays, choose its label -------------------------------------------
+
+  function kinds() {
+    return $("drill").value === "pi" ? ["P", "I"] : ["P", "I", "R", "RI"];
+  }
+
+  function ask() {
+    const review = Object.entries(KINDS).filter(([kind, label]) => REVIEW.includes(label) && kinds().includes(kind)).map(([kind]) => kind);
+    const kind = review.length && lab.random.chance(0.5) ? lab.random.pick(review) : lab.random.pick(kinds());
+    asked = { kind, n: lab.random.int(0, 11) };
+    const options = [asked];
+    while (options.length < 4) {
+      const other = { kind: lab.random.pick(kinds()), n: lab.random.chance(0.5) ? asked.n : lab.random.int(0, 11) };
+      if (!options.some((o) => o.kind === other.kind && o.n === other.n)) options.push(other);
+    }
+    answered = false;
+    $("choices").replaceChildren(...lab.random.shuffle(options).map((option) => {
+      const b = document.createElement("button");
+      b.textContent = formName(option);
+      b.addEventListener("click", () => answer(option, b));
+      return b;
+    }));
+    $("feedback").textContent = "Which form is this?";
+    $("feedback").className = "feedback";
+    $("again").disabled = false;
+    $("ask").textContent = "Next form";
+    play(asked, false);
+  }
+
+  function answer(option, b) {
+    if (answered) return;
+    answered = true;
+    total += 1;
+    const ok = option.kind === asked.kind && option.n === asked.n;
+    const kindName = KINDS[asked.kind];
+    if (ok) { correct += 1; streak += 1; right.add(kindName); }
+    else { streak = 0; b.classList.add("lab-wrong"); missed.set(kindName, (missed.get(kindName) ?? 0) + 1); }
+    for (const choice of $("choices").children) {
+      if (choice.textContent === formName(asked)) choice.classList.add("lab-correct");
+      choice.disabled = true;
+    }
+    const text = ok ? `Correct: ${formName(asked)}, a ${kindName.toLowerCase()} form.` : `That was ${formName(asked)}, a ${kindName.toLowerCase()} form. Watch it in the matrix.`;
+    $("feedback").textContent = text;
+    $("feedback").className = `feedback ${ok ? "lab-good" : "lab-bad"}`;
+    lab.announce(text);
+    $("score").textContent = `${correct} / ${total}`;
+    $("streak").textContent = streak;
+    play(asked);
+    lab.result({
+      summary: `${correct} of ${total} forms named`,
+      attempts: total,
+      correct,
+      missed: [...missed.entries()].sort((a, b) => b[1] - a[1]).map(([kind]) => kind),
+      correctItems: [...right].filter((kind) => !missed.has(kind)),
+    });
+  }
+
+  function persist() {
+    lab.save({ row, labels: $("labels").value, drill: $("drill").value });
+  }
+
+  $("use").addEventListener("click", useTyped);
+  $("row").addEventListener("keydown", (event) => { if (event.key === "Enter") useTyped(); });
+  $("random").addEventListener("click", () => setRow(lab.random.shuffle([...Array(12).keys()])));
+  $("labels").addEventListener("change", () => { $("row").value = row.map(label).join(" "); draw(); persist(); });
+  $("drill").addEventListener("change", persist);
+  $("ask").addEventListener("click", ask);
+  $("again").addEventListener("click", () => asked && play(asked, answered));
+
+  // A routine's preset wins; otherwise the player's last choices and row.
+  $("labels").value = lab.settings.values.labels;
+  $("drill").value = lab.settings.values.drill;
+  setRow(lab.random.shuffle([...Array(12).keys()]));
+  lab.load().then((saved) => {
+    if (!lab.settings.preset) {
+      if (saved?.labels) $("labels").value = saved.labels;
+      if (saved?.drill) $("drill").value = saved.drill;
+    }
+    if (Array.isArray(saved?.row) && saved.row.length === 12 && new Set(saved.row).size === 12) setRow(saved.row);
+    else draw();
+  });
+</script>
