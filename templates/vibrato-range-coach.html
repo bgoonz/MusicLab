@@ -1,19 +1,19 @@
 <script type="application/lab-manifest">
 {
   "id": "vibrato-range-coach",
-  "version": 1,
+  "version": 2,
   "sdkVersion": "0",
   "title": "Vibrato and Range Coach",
   "description": "For singers: see your pitch as a line while you sing, get the speed and width of your vibrato on every held note (or how straight your tone is), and track your lowest and highest notes.",
   "category": "Technique",
   "permissions": ["microphone"],
-  "instructions": "Press Start listening and sing long notes on a comfortable vowel. Each note you hold is measured: vibrato speed (most trained singers sit around 5 to 7 cycles a second) and width, or for straight tone, how little it wobbles. Slide or step up and down to find your range: notes count once you hold them steadily for a moment.",
+  "instructions": "Press Start listening and sing long notes on a comfortable vowel. Each note you hold is measured: vibrato speed (most trained singers sit around 5 to 7 cycles a second) and width, or for straight tone, how steady it stays. Slide or step up and down to find your range: notes count once you hold them steadily for a moment.",
   "settings": [
     { "key": "goal", "label": "Goal", "type": "select", "default": "vibrato",
       "options": [{ "value": "vibrato", "label": "Even vibrato" }, { "value": "straight", "label": "Straight tone" }] },
     { "key": "hold", "label": "Hold each note for", "type": "number", "default": 2, "min": 1, "max": 8, "unit": "s" },
     { "key": "names", "label": "Note names", "type": "select", "default": "letter",
-      "options": [{ "value": "letter", "label": "Letters (D4)" }, { "value": "solfege", "label": "Fixed do (Re4)" }] }
+      "options": [{ "value": "letter", "label": "Letters (D4)" }, { "value": "solfege", "label": "Do re mi, C is always Do (Re4)" }] }
   ]
 }
 </script>
@@ -59,7 +59,7 @@
       <div class="stat"><span class="lab-label">Held</span><strong id="held">0.0 s</strong></div>
       <div class="stat"><span class="lab-label">Vibrato speed</span><strong id="rate">–</strong></div>
       <div class="stat"><span class="lab-label">Vibrato width</span><strong id="extent">–</strong></div>
-      <div class="stat"><span class="lab-label">Wobble</span><strong id="wobble">–</strong></div>
+      <div class="stat"><span class="lab-label">Steady within</span><strong id="wobble">–</strong></div>
     </div>
     <p class="verdict" id="verdict" role="status">Hold a note to measure it.</p>
     <p class="lab-muted" id="session"></p>
@@ -77,7 +77,7 @@
     </label>
     <lab-slider id="hold" label="Hold each note" min="1" max="8" value="2" unit="s"></lab-slider>
     <label><span class="lab-label">Note names</span>
-      <select id="names"><option value="letter">Letters (D4)</option><option value="solfege">Fixed do (Re4)</option></select>
+      <select id="names"><option value="letter">Letters (D4)</option><option value="solfege">Do re mi, C is always Do (Re4)</option></select>
     </label>
   </div>
 </div>
@@ -135,7 +135,7 @@
     let message, good;
     if (goal === "straight") {
       good = (!v || v.extentCents < 15) && s.deviationCents < 12;
-      message = good ? `steady: ${s.deviationCents}¢ of wobble` : v ? `vibrato crept in (${v.rateHz} a second, ±${v.extentCents}¢): keep the breath even` : `${s.deviationCents}¢ of wobble: aim for under 12`;
+      message = good ? `steady within ±${s.deviationCents}¢` : v ? `vibrato crept in (${v.rateHz} a second, ±${v.extentCents}¢): keep the breath even` : `pitch wanders ±${s.deviationCents}¢: aim for under 12`;
     } else if (!v) {
       good = false;
       message = "no clear vibrato: let it come from a relaxed, supported tone";
@@ -145,7 +145,7 @@
       message = good ? `even vibrato, ${v.rateHz} a second, ±${v.extentCents}¢`
         : fast ? `fast (${v.rateHz} a second): release tension in the throat and jaw`
         : slow ? `slow and wide-feeling (${v.rateHz} a second): lighten up and keep the air moving`
-        : wide ? `wide (±${v.extentCents}¢): it can read as wobble; aim narrower`
+        : wide ? `wide (±${v.extentCents}¢): it can sound unsteady; aim narrower`
         : `narrow (±${v.extentCents}¢): let it open up a little`;
     }
     return { v, s, good, message };
@@ -188,7 +188,7 @@
       const s = lab.analysis.stability(live.slice(-80));
       $("rate").textContent = v ? `${v.rateHz} /s` : "–";
       $("extent").textContent = v ? `±${v.extentCents}¢` : "–";
-      $("wobble").textContent = s ? `${s.deviationCents}¢` : "–";
+      $("wobble").textContent = s ? `±${s.deviationCents}¢` : "–";
     }
   }, 100);
   setInterval(showRange, 1000);

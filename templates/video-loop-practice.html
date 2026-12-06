@@ -1,12 +1,12 @@
 <script type="application/lab-manifest">
 {
   "id": "video-loop-practice",
-  "version": 1,
+  "version": 2,
   "sdkVersion": "0",
   "title": "Video Loop Practice",
   "description": "Loop a passage of a YouTube, TikTok or Facebook video and count clean reps toward a goal. Instagram reels can be shown alongside.",
   "category": "Play-along",
-  "instructions": "Paste a video link and press Show video, then load it above. Set the start and end of the lick (or use Mark start and Mark end under the video), choose a pause between repeats, and play along until you reach your rep goal. Slow it down on YouTube; for other sites, open your own copy in a slow-downer tool.",
+  "instructions": "Paste a YouTube, TikTok or Facebook link and load the video above. Set the passage with Mark start and Mark end under the video, play along, and press Clean rep each time you get it right until you reach 10. Slow it down on YouTube; for other sites, open your own copy in a slow-downer tool.",
   "permissions": ["video"],
   "settings": [
     { "key": "link", "label": "Video link", "type": "text", "default": "", "maxLength": 200 },
@@ -20,36 +20,31 @@
 
 <style>
   .setup { display: grid; gap: 12px; }
-  .setup label { display: grid; gap: 4px; }
-  .times { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-  @media (max-width: 560px) { .times { grid-template-columns: 1fr 1fr; } }
+  .setup label, .times label { display: grid; gap: 4px; min-width: 0; }
+  .setup input { min-width: 0; width: 100%; box-sizing: border-box; }
+  .times { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 12px; }
+  .times input { min-width: 0; width: 100%; box-sizing: border-box; }
   .site { display: inline-flex; gap: 6px; flex-wrap: wrap; }
   .chip { padding: 2px 10px; border-radius: 999px; font-size: 0.8rem; background: var(--lab-surface-2); color: var(--lab-muted); }
   .chip.yes { color: var(--lab-good); }
   .count { display: grid; justify-items: center; gap: 8px; }
   .meter { width: min(420px, 100%); height: 8px; border-radius: 4px; background: var(--lab-surface-2); overflow: hidden; }
   .meter span { display: block; height: 100%; width: 0; background: var(--lab-accent); transition: width 0.2s; }
-  #message:empty, #site:empty { display: none; }
+  #message { margin: 0; }
+  #message:empty, #site:empty, #why:empty { display: none; }
+  #advanced summary { cursor: pointer; font-weight: 600; }
 </style>
 
 <div class="lab-stack">
   <div class="lab-card setup">
     <label>Video link
-      <input id="link" type="url" maxlength="2048" placeholder="https://www.tiktok.com/@…/video/…" autocomplete="off" />
+      <input id="link" type="text" inputmode="url" maxlength="2048" placeholder="Paste a YouTube, TikTok or Facebook link" autocomplete="off" spellcheck="false" />
     </label>
     <div class="site" id="site" aria-live="polite"></div>
-    <div class="times">
-      <label>Start (s) <input id="start" type="number" min="0" max="86400" step="0.1" value="0" /></label>
-      <label>End (s) <input id="end" type="number" min="0" max="86400" step="0.1" placeholder="End of video" /></label>
-      <label>Pause between repeats (s) <input id="gap" type="number" min="0" max="10" step="0.5" value="1" /></label>
-      <label>Rep goal <input id="goal" type="number" min="1" max="100" value="10" /></label>
-    </div>
     <div class="lab-row">
       <button id="show" class="lab-primary" type="button">Show video</button>
-      <button id="apply" type="button" disabled>Use these times</button>
-      <button id="play" type="button" disabled>Play passage</button>
     </div>
-    <p id="message" role="status"></p>
+    <p id="message" role="status">Paste a link to start.</p>
   </div>
 
   <div class="lab-card count">
@@ -58,10 +53,21 @@
     <div class="meter"><span id="progress"></span></div>
     <div class="lab-row">
       <button id="clean" type="button" disabled>Clean rep (+1)</button>
-      <button id="reset" type="button">Reset</button>
+      <button id="reset" type="button" disabled>Reset count</button>
     </div>
+    <small id="why">Load a video to count reps.</small>
     <small id="passes">Passes heard: 0</small>
   </div>
+
+  <details class="lab-card" id="advanced">
+    <summary>Advanced</summary>
+    <div class="times">
+      <label>Start (s) <input id="start" type="number" min="0" max="86400" step="0.1" value="0" /></label>
+      <label>End (s) <input id="end" type="number" min="0" max="86400" step="0.1" placeholder="End of video" /></label>
+      <label>Pause between repeats (s) <input id="gap" type="number" min="0" max="10" step="0.5" value="1" /></label>
+      <label>Rep goal <input id="goal" type="number" min="1" max="100" value="10" /></label>
+    </div>
+  </details>
 </div>
 
 <script>
@@ -70,8 +76,12 @@
   let reps = 0;
   let passesAtReset = 0;
   let passes = 0;
+  let loaded = false;
+  let autoShow = 0;
+  let saveTimer = 0;
 
   const seconds = (input) => (input.value === "" ? undefined : Number(input.value));
+  const round = (s) => Math.round(s * 100) / 100;
 
   function describe(link) {
     const read = lab.video.read(link);
@@ -95,54 +105,101 @@
     return { start: seconds($("start")) ?? 0, end: end || undefined, loop: true, gap: Number($("gap").value) || 0 };
   }
 
+  const saveNow = () => lab.save({ link: $("link").value.trim(), ...options(), goal: Number($("goal").value) });
+  function saveSoon() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveNow, 600);
+  }
+
+  // The tool offers the video; the player the app draws under it has the passage, repeat and speed controls.
   async function show(save) {
+    clearTimeout(autoShow);
     const link = $("link").value.trim();
     const read = describe(link);
     if (!read.ok) throw new Error(read.error);
     info = await lab.video.show(link, options());
+    loaded = false;
+    updateButtons();
     const can = info.capabilities;
-    $("apply").disabled = !can.loop;
-    $("play").disabled = !can.control;
-    $("clean").disabled = false;
     $("message").textContent = can.control
-      ? `Press "Load ${info.name} video" above${info.provider === "tiktok" ? ", then ▶ in the video once (TikTok asks for that)" : ""}. The passage repeats with a ${options().gap} s pause.`
+      ? `Press "Load ${info.name} video" above${info.provider === "tiktok" ? ", then ▶ in the video once (TikTok asks for that)" : ""}.`
       : `${info.name} doesn't let tools loop its videos: use its own controls, and count reps with Clean rep.`;
-    if (save) await lab.save({ link, ...options(), goal: Number($("goal").value) });
+    if (save) await saveNow();
+  }
+
+  function updateButtons() {
+    $("clean").disabled = !loaded;
+    $("why").textContent = loaded ? "" : info ? `Load the ${info.name} video above to count reps.` : "Load a video to count reps.";
+    $("reset").disabled = reps === 0 && passes - passesAtReset <= 0;
   }
 
   function render() {
     const goal = Number($("goal").value) || 10;
+    const heard = Math.max(0, passes - passesAtReset);
     $("reps").textContent = `${reps} / ${goal}`;
     $("progress").style.width = `${Math.min(100, (100 * reps) / goal)}%`;
-    $("passes").textContent = `Passes heard: ${passes - passesAtReset}`;
-    const summary = `${reps} clean of ${passes - passesAtReset} passes${reps >= goal ? ", goal reached" : ""}`;
-    lab.result({ summary, attempts: passes - passesAtReset || reps, correct: reps, measurements: { goal } });
+    $("passes").textContent = `Passes heard: ${heard}`;
+    updateButtons();
+    if (!reps && !heard) return;
+    const summary = `${reps} clean of ${heard} passes${reps >= goal ? ", goal reached" : ""}`;
+    lab.result({ summary, attempts: heard || reps, correct: reps, measurements: { goal } });
     if (reps === goal) lab.announce(`Goal reached: ${goal} clean reps.`);
   }
 
   lab.video.onChange((state) => {
     if (state.error) $("message").textContent = state.error;
+    if (state.loaded !== loaded) {
+      loaded = state.loaded;
+      if (loaded && !state.error) {
+        $("message").textContent = info?.capabilities.loop
+          ? "Set the passage with the controls under the video, then play along."
+          : "Play along with the video's own controls.";
+      }
+      updateButtons();
+    }
     if (state.passes !== passes) {
       passes = state.passes;
+      if (passes < passesAtReset) passesAtReset = 0;
       render();
+    }
+    // The passage set under the video is the one kept for next time.
+    if (loaded && info?.capabilities.loop) {
+      const end = state.end === null ? "" : String(round(state.end));
+      if (Number($("start").value) !== round(state.start) || $("end").value !== end || Number($("gap").value) !== state.gap) {
+        $("start").value = round(state.start);
+        $("end").value = end;
+        $("gap").value = state.gap;
+        saveSoon();
+      }
     }
   });
 
-  $("link").addEventListener("input", () => describe($("link").value.trim()));
-  $("show").addEventListener("click", () => show(true).catch((error) => { $("message").textContent = error.message; }));
-  $("apply").addEventListener("click", async () => {
-    const { start, end, gap } = options();
-    if (end !== undefined && end <= start) {
-      $("message").textContent = "The end must be after the start.";
-      return;
-    }
-    await lab.video.set({ start, end: end ?? null, gap });
-    $("message").textContent = "Passage updated.";
+  $("link").addEventListener("input", () => {
+    clearTimeout(autoShow);
+    const read = describe($("link").value.trim());
+    // A pasted link shows the video without another click.
+    if (read.ok) autoShow = setTimeout(() => show(true).catch((error) => { $("message").textContent = error.message; }), 500);
   });
-  $("play").addEventListener("click", () => lab.video.play());
+  $("link").addEventListener("keydown", (event) => { if (event.key === "Enter") $("show").click(); });
+  $("show").addEventListener("click", () => show(true).catch((error) => { $("message").textContent = error.message; }));
+  for (const id of ["start", "end", "gap"]) {
+    $(id).addEventListener("change", async () => {
+      const { start, end, gap } = options();
+      if (end !== undefined && end <= start) {
+        $("message").textContent = "The end must be after the start.";
+        return;
+      }
+      // The player drops changes sent before it loads, so offer the video again with the new passage.
+      if (info?.capabilities.loop) {
+        if (loaded) await lab.video.set({ start, end: end ?? null, gap });
+        else await show(false);
+      }
+      saveSoon();
+    });
+  }
   $("clean").addEventListener("click", () => { reps += 1; render(); });
   $("reset").addEventListener("click", () => { reps = 0; passesAtReset = passes; render(); });
-  $("goal").addEventListener("change", render);
+  $("goal").addEventListener("change", () => { render(); saveSoon(); });
 
   (async () => {
     const saved = lab.settings.preset ? lab.settings.values : await lab.load();

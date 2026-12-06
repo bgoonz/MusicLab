@@ -1,12 +1,12 @@
 <script type="application/lab-manifest">
 {
   "id": "key-signature-writer",
-  "version": 1,
+  "version": 2,
   "sdkVersion": "0",
   "title": "Key Signature Writer",
   "description": "Write the key signature for a major or minor key on the staff, sharps and flats in the right order and place.",
   "category": "Theory",
-  "instructions": "Read the key, then tap the staff to place each sharp or flat in the order you'd write it (or type its letter). Press Check. Keys you miss come back until you know them. Change the clef to practice reading signatures the way your instrument sees them.",
+  "instructions": "Read the key, tap the staff to place each sharp or flat in the order you'd write it (or type its letter), then press Check. Keys you miss come back until you know them; set the clef to the one your instrument reads.",
   "review": true,
   "settings": [
     { "key": "clef", "label": "Clef", "type": "select", "default": "treble",
@@ -25,9 +25,23 @@
   .prompt { font-size: 1.6rem; font-weight: 700; margin: 0; }
   .feedback { min-height: 1.5em; font-weight: 600; }
   .options { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  /* The staff's keyboard shortcuts stay for screen readers (aria-describedby) but not on screen:
+     the How to practice line says letters work. */
+  #entry .lab-staff-input-help { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>
 
 <div class="writer">
+  <div class="lab-row" style="justify-content: space-between">
+    <p class="prompt" id="prompt" aria-live="polite">…</p>
+    <span><span class="lab-label">Streak</span> <strong id="streak">0</strong> · <span class="lab-label">Best</span> <strong id="best">0</strong></span>
+  </div>
+  <lab-staff-input id="entry" key-signature clef="treble"></lab-staff-input>
+  <div class="feedback" id="feedback" role="status"></div>
+  <div class="lab-row">
+    <button class="lab-primary" id="check">Check</button>
+    <button id="show">Show me</button>
+    <button id="next" hidden>Next key</button>
+  </div>
   <div class="options">
     <label>Clef
       <select id="clef">
@@ -41,17 +55,6 @@
       <select id="modes"><option value="major">Major</option><option value="minor">Minor</option><option value="both">Both</option></select>
     </label>
     <lab-slider id="most" label="Most sharps or flats" min="1" max="7" value="4"></lab-slider>
-  </div>
-  <div class="lab-row" style="justify-content: space-between">
-    <p class="prompt" id="prompt" aria-live="polite">…</p>
-    <span><span class="lab-label">Streak</span> <strong id="streak">0</strong> · <span class="lab-label">Best</span> <strong id="best">0</strong></span>
-  </div>
-  <lab-staff-input id="entry" key-signature clef="treble"></lab-staff-input>
-  <div class="feedback" id="feedback" role="status"></div>
-  <div class="lab-row">
-    <button class="lab-primary" id="check">Check</button>
-    <button id="show">Show me</button>
-    <button id="next" hidden>Next key</button>
   </div>
 </div>
 
@@ -134,7 +137,14 @@
     if (answered) return;
     const want = signatureOf(current);
     const wrote = entry.signature;
-    if (want.join(" ") === wrote.accidentals.join(" ")) return finish(true, `Right: ${keyName(current)} has ${want.length} ${current.kind === "sharps" ? "sharp" : "flat"}${want.length === 1 ? "" : "s"}.`);
+    // An empty staff is an answer only when the key has no sharps or flats (C major, A minor).
+    if (want.length && !wrote.accidentals.length) {
+      $("feedback").textContent = "Add sharps or flats first.";
+      $("feedback").className = "feedback";
+      entry.querySelector(".lab-staff-input-staff")?.focus();
+      return;
+    }
+    if (want.join(" ") === wrote.accidentals.join(" ")) return finish(true, want.length ? `Right: ${keyName(current)} has ${want.length} ${current.kind === "sharps" ? "sharp" : "flat"}${want.length === 1 ? "" : "s"}.` : `Right: ${keyName(current)} has no sharps or flats.`);
     // Say what was off: the signs, or only their order.
     const sameSigns = [...want].sort().join() === [...wrote.accidentals].sort().join();
     const what = sameSigns ? "The right signs, in the wrong order." : wrote.key ? `That's the signature of ${spoken(wrote.key)} major (${spoken(wrote.minor.replace("m", ""))} minor).` : "Not quite.";

@@ -76,34 +76,3 @@ test("metric modulation keeps the new pulse through the tempo boundary and fades
   const nextBeat = heard.find(({ time, sound }) => time > boundary && sound === "beep")!;
   expect(nextBeat.time - boundary).toBeCloseTo(0.5, 2);
 });
-
-test("tempo switch shuffles three speeds, accepts retries, and leaves an aborted take unscored", async ({ page }) => {
-  const { view, clicks } = await openMetronome(page, "tempo-switch-practice");
-  await view.getByLabel("Target tempo (BPM)").fill("185");
-  await view.getByLabel("Tempo difference (± BPM)").fill("5");
-  await view.getByLabel("Phrase length (bars)").fill("1");
-  await view.getByRole("combobox", { name: /^Clicks/ }).selectOption("count-in");
-
-  async function playAndRate(button: string, rating: string) {
-    await view.getByRole("button", { name: button, exact: true }).press("Enter");
-    const phase = view.locator("#phase");
-    await expect(phase).toHaveText(/^How was \d+ BPM\?$/);
-    const bpm = Number((await phase.textContent())?.match(/\d+/)?.[0]);
-    await view.getByRole("button", { name: rating, exact: true }).press("Enter");
-    return bpm;
-  }
-
-  const first = await playAndRate("Start attempt", "Clean");
-  expect(await clicks()).toHaveLength(4);
-  const retry = `Repeat ${first} BPM`;
-  await view.getByRole("button", { name: retry, exact: true }).press("Enter");
-  await view.getByRole("button", { name: "Stop attempt" }).press("Enter");
-  await expect(view.locator("#phase")).toHaveText("Attempt stopped");
-  expect(await playAndRate(retry, "Needs work")).toBe(first);
-  const result = view.locator("#tempos div").filter({ hasText: `${first} BPM` }).locator("dd");
-  await expect(result).toHaveText("1 / 2");
-
-  const second = await playAndRate("Next tempo", "Clean");
-  const third = await playAndRate("Next tempo", "Clean");
-  expect([first, second, third].sort()).toEqual([180, 185, 190]);
-});

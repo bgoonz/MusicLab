@@ -1,15 +1,15 @@
 <script type="application/lab-manifest">
 {
   "id": "pop-schema-ear",
-  "version": 4,
+  "version": 5,
   "sdkVersion": "0",
   "title": "Chord Progression Ear Trainer",
   "description": "A band loops a chord progression in a random key. Name it: pop, rock, jazz, blues, classical, country, Latin, gospel, film, and groove.",
   "category": "Ear training",
-  "instructions": "Press Play and listen, then name the progression. Choose a genre, or leave All genres on to mix them. A long list asks with four choices. Pop includes doo-wop, singer/songwriter and hopscotch. Jazz includes ii–V–I, a tritone sub and the rhythm-changes bridge. Blues includes a twelve-bar, a minor blues and an eight-bar. Classical includes the lament, the canon and the folia. Any starting chord rotates only a loop that is the same progression from any chord. Substitutions sometimes play ii for IV in doo-wop, V for VII in hopscotch, or a minor v in the lament. The numerals stay up after you answer. Stop pauses the loop; Resume carries on from there.",
+  "instructions": "Press Play, listen to the loop, and name the progression; the numerals show after you answer. Stay on one genre until you name ten in a row, then try All genres. Starting chord, substitutions and the band are under Advanced.",
   "review": true,
   "settings": [
-    { "key": "set", "label": "Genre", "type": "select", "default": "all",
+    { "key": "set", "label": "Genre", "type": "select", "default": "jazz",
       "options": [
         { "value": "all", "label": "All genres" },
         { "value": "pop", "label": "Pop" },
@@ -54,7 +54,13 @@
   .bars.long .bar span { font-size: 0.72rem; }
   .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
   .choices button { border-radius: 12px; padding: 12px 8px; }
-  .choices small { display: block; color: var(--lab-muted); font-weight: 400; }
+  /* The numerals under each name: inherit the button's text color so they stay readable when marked. */
+  .choices small { display: block; color: inherit; opacity: 0.85; font-weight: 400; font-size: 0.9rem; margin-top: 2px; }
+  .field { display: flex; gap: 6px; align-items: center; }
+  #advanced summary { cursor: pointer; font-weight: 600; }
+  .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 12px; }
+  .options > label { display: grid; gap: 6px; }
+  .options select { width: 100%; }
   .feedback { min-height: 1.5em; font-weight: 600; text-align: center; }
   [hidden] { display: none !important; }
 </style>
@@ -68,47 +74,59 @@
   <div class="bars" id="bars" aria-label="The loop, bar by bar"></div>
   <div class="lab-row" style="justify-content: center">
     <button class="lab-primary" id="next">Play</button>
-    <button id="stop" disabled>Stop</button>
+    <button id="stop" hidden>Stop</button>
+  </div>
+  <div class="lab-row" style="justify-content: center">
+    <label class="field"><span class="lab-label">Genre</span>
+      <select id="set">
+        <option value="all">All genres</option>
+        <option value="pop">Pop</option>
+        <option value="rock">Rock</option>
+        <option value="jazz" selected>Jazz</option>
+        <option value="blues">Blues</option>
+        <option value="classical">Classical</option>
+        <option value="country">Country</option>
+        <option value="latin">Latin</option>
+        <option value="gospel">Gospel</option>
+        <option value="film">Film</option>
+        <option value="groove">Funk, hip-hop, reggae</option>
+      </select>
+    </label>
   </div>
   <div class="feedback" id="feedback" role="status">Press Play, listen to the loop, and name it.</div>
   <div class="choices" id="choices"></div>
-  <div class="lab-row" style="justify-content: center; flex-wrap: wrap">
-    <select id="set" aria-label="Genre">
-      <option value="all">All genres</option>
-      <option value="pop">Pop</option>
-      <option value="rock">Rock</option>
-      <option value="jazz">Jazz</option>
-      <option value="blues">Blues</option>
-      <option value="classical">Classical</option>
-      <option value="country">Country</option>
-      <option value="latin">Latin</option>
-      <option value="gospel">Gospel</option>
-      <option value="film">Film</option>
-      <option value="groove">Funk, hip-hop, reggae</option>
-    </select>
-    <select id="start" aria-label="Where the loop starts">
-      <option value="home">Usual first chord</option>
-      <option value="any">Any starting chord</option>
-    </select>
-    <select id="swaps" aria-label="Substitutions">
-      <option value="off">No substitutions</option>
-      <option value="on">Common substitutions</option>
-    </select>
-    <select id="style" aria-label="Band">
-      <option value="pop">Pop</option>
-      <option value="rock">Rock</option>
-      <option value="ballad">Ballad</option>
-      <option value="motown">Motown</option>
-      <option value="medium swing">Swing</option>
-      <option value="shuffle">Shuffle</option>
-      <option value="bossa">Bossa</option>
-      <option value="country">Country</option>
-      <option value="funk">Funk</option>
-      <option value="reggae">Reggae</option>
-      <option value="gospel">Gospel</option>
-    </select>
-  </div>
-  <p class="lab-label" style="text-align: center">Pop, rock, jazz, blues, classical, country, Latin, gospel, film, funk, hip-hop and reggae.</p>
+  <details class="lab-card" id="advanced">
+    <summary>Advanced</summary>
+    <div class="options">
+      <label><span class="lab-label">Where the loop starts</span>
+        <select id="start">
+          <option value="home">On its usual first chord</option>
+          <option value="any">Any starting chord</option>
+        </select>
+      </label>
+      <label><span class="lab-label">Substitutions</span>
+        <select id="swaps">
+          <option value="off">Off</option>
+          <option value="on">Common substitutions</option>
+        </select>
+      </label>
+      <label><span class="lab-label">Band style</span>
+        <select id="style">
+          <option value="pop">Pop</option>
+          <option value="rock">Rock</option>
+          <option value="ballad">Ballad</option>
+          <option value="motown">Motown</option>
+          <option value="medium swing">Swing</option>
+          <option value="shuffle">Shuffle</option>
+          <option value="bossa">Bossa</option>
+          <option value="country">Country</option>
+          <option value="funk">Funk</option>
+          <option value="reggae">Reggae</option>
+          <option value="gospel">Gospel</option>
+        </select>
+      </label>
+    </div>
+  </details>
 </div>
 
 <script>
@@ -287,7 +305,7 @@
     lab.clock.setBpm(Number(o.bpm));
     lab.clock.setRange({ bars: current.numerals.length });
     lab.clock.start({ countIn: 0 });
-    $("stop").disabled = false;
+    $("stop").hidden = false;
   }
 
   function next() {
@@ -297,7 +315,7 @@
     $("choices").replaceChildren(...current.choices.map((schema) => choiceButton(schema, false)));
     $("feedback").textContent = "Which progression is this?";
     $("feedback").className = "feedback";
-    $("next").textContent = "Next loop";
+    $("next").textContent = "Next";
     $("next").disabled = true;
     play();
   }
@@ -353,11 +371,11 @@
   // Stop pauses the loop and becomes Resume, which carries on from the same place.
   lab.clock.on("start", () => {
     $("stop").textContent = "Stop";
-    $("stop").disabled = false;
+    $("stop").hidden = false;
   });
   lab.clock.on("stop", () => {
     $("stop").textContent = "Resume";
-    $("stop").disabled = !current;
+    $("stop").hidden = !current;
     if (current) drawBars();
   });
 

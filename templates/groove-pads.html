@@ -1,13 +1,13 @@
 <script type="application/lab-manifest">
 {
   "id": "groove-pads",
-  "version": 1,
+  "version": 2,
   "sdkVersion": "0",
   "title": "Groove Pads",
   "description": "A 16-step drum machine to practice along with. Edit the groove, add swing, and let the band drop out for a few bars to check your inner time.",
   "category": "Play-along",
   "permissions": ["export"],
-  "instructions": "Click a step to cycle it: off, on, accent. Your pattern is saved automatically. Choose a drop-out to have the groove go silent for a few bars: keep tapping the beat (space bar or the Tap button) and when the band comes back you'll see how far you drifted. Save MIDI or Save audio gives you four bars of the groove to use in a DAW or play along with anywhere.",
+  "instructions": "Press play and play along; click a step to cycle it off, on or accent (your pattern saves itself). Choose a drop-out to have the band go silent for a few bars: keep tapping the beat (Space or Tap the beat) and when it comes back you'll see how far you drifted. Advanced saves four bars as MIDI or audio.",
   "settings": [
     { "key": "groove", "label": "Groove", "type": "select", "default": "saved",
       "options": [{ "value": "saved", "label": "My saved pattern" }, { "value": "rock", "label": "Rock" }, { "value": "funk", "label": "Funk" }, { "value": "halftime", "label": "Half-time" }, { "value": "bossa", "label": "Bossa nova" }] },
@@ -20,6 +20,7 @@
 </script>
 
 <style>
+  [hidden] { display: none !important; }
   .groove { display: grid; gap: 20px; }
   .controls { display: grid; grid-template-columns: auto 1fr 1fr; gap: 24px; align-items: center; }
   @media (max-width: 640px) { .controls { grid-template-columns: 1fr; justify-items: center; } }
@@ -29,7 +30,9 @@
   #tap { min-width: 120px; min-height: 52px; }
   #tap.hit { background: var(--lab-good-soft); }
   .drift { font-family: var(--lab-mono); min-height: 1.4em; }
-  .save { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .save { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 16px; }
+  #advanced summary { cursor: pointer; font-weight: 600; }
+  lab-tempo .lab-tempo-tap { white-space: nowrap; }
   @media (max-width: 640px) { .dropout { grid-template-columns: 1fr; } }
 </style>
 
@@ -39,18 +42,15 @@
     <lab-tempo clock min="50" max="180" value="92"></lab-tempo>
     <div class="lab-stack">
       <lab-slider id="swing" label="Swing" min="0" max="80" value="0" unit="%"></lab-slider>
-      <select id="preset" aria-label="Preset groove">
-        <option value="">Load a preset…</option>
-        <option value="rock">Rock</option>
-        <option value="funk">Funk</option>
-        <option value="halftime">Half-time</option>
-        <option value="bossa">Bossa nova</option>
-      </select>
-      <div class="save">
-        <button id="save-midi" type="button">Save MIDI</button>
-        <button id="save-wav" type="button">Save audio</button>
-        <span id="save-status" class="lab-muted" role="status"></span>
-      </div>
+      <label class="lab-stack" style="gap: 6px"><span class="lab-label">Load a groove</span>
+        <select id="preset">
+          <option value="">Choose…</option>
+          <option value="rock">Rock</option>
+          <option value="funk">Funk</option>
+          <option value="halftime">Half-time</option>
+          <option value="bossa">Bossa nova</option>
+        </select>
+      </label>
     </div>
   </div>
   <lab-pads id="pads" rows="Kick,Snare,Hat,Open hat,Rim" steps="16"></lab-pads>
@@ -63,12 +63,21 @@
         <option value="4-4">4 bars in 8</option>
       </select>
     </label>
-    <div class="lab-stack" style="gap: 4px">
+    <div class="lab-stack" style="gap: 4px" id="dropout-live" hidden>
       <span class="state" id="state">Band playing</span>
       <span class="drift lab-muted" id="drift" role="status">Keep tapping the beat while it's silent.</span>
     </div>
-    <button id="tap">Tap (space)</button>
+    <button id="tap" hidden>Tap the beat (Space)</button>
   </div>
+  <details class="lab-card" id="advanced">
+    <summary>Advanced</summary>
+    <div class="save">
+      <span class="lab-label">Export four bars</span>
+      <button id="save-midi" type="button">Save MIDI</button>
+      <button id="save-wav" type="button">Save audio</button>
+      <span id="save-status" class="lab-muted" role="status"></span>
+    </div>
+  </details>
 </div>
 
 <script>
@@ -79,6 +88,11 @@
     halftime: ["X.........x.....", "........X.......", "x.x.x.x.x.x.x.x.", "................", "................"],
     bossa:    ["X..x....X..x....", "................", "x.x.x.x.x.x.x.x.", "................", "x..x..x...x..x.."],
   };
+  // The tempo control's tap sets the tempo; the drop-out's button is for tapping the beat.
+  customElements.whenDefined("lab-tempo").then(() => {
+    const tapTempo = document.querySelector("lab-tempo .lab-tempo-tap");
+    if (tapTempo) tapTempo.textContent = "Tap tempo";
+  });
   const toRows = (strings) => strings.map((row) => [...row].map((c) => (c === "X" ? 2 : c === "x" ? 1 : 0)));
 
   const pads = document.getElementById("pads");
@@ -102,6 +116,7 @@
     else if (saved?.pattern) pads.value = saved.pattern;
     swing.value = Number(start.swing);
     $dropout.value = String(start.dropout ?? "off");
+    showDropout();
     lab.clock.setSwing(swing.value / 100, "16n");
     lab.clock.bpm = Number(start.bpm);
   });
@@ -164,7 +179,13 @@
     event.preventDefault();
     tap();
   });
-  $dropout.addEventListener("change", () => { band.unmute({ now: true }); persist(); });
+  // The drop-out's status and Tap the beat only mean something while the band can drop out.
+  function showDropout() {
+    const off = $dropout.value === "off";
+    $("dropout-live").hidden = off;
+    $("tap").hidden = off;
+  }
+  $dropout.addEventListener("change", () => { band.unmute({ now: true }); showDropout(); persist(); });
   lab.clock.on("start", () => { taps = []; silent = []; band.unmute({ now: true }); });
   lab.clock.on("stop", () => {
     band.unmute({ now: true });

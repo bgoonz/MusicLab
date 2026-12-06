@@ -1,17 +1,17 @@
 <script type="application/lab-manifest">
 {
   "id": "scale-ear",
-  "version": 2,
+  "version": 3,
   "sdkVersion": "0",
   "title": "Scale & Mode Ear Trainer",
   "description": "Hear a scale played from a random root and name it, from major and minor up to modes, pentatonics, the blues scale and the symmetric collections: whole tone, octatonic and hexatonic.",
   "category": "Ear training",
-  "instructions": "Pick the scales you're working on, then listen for the color of each one. A drone on the root can help you hear each note's relation to home.",
+  "instructions": "Press Start and name the scale. Begin with major, Dorian and Mixolydian over the root drone, and listen for the one note that changes each color. More scales and modes are in the Scales menu.",
   "review": true,
   "settings": [
-    { "key": "scales", "label": "Scales", "type": "select", "default": "basics",
-      "options": [{ "value": "basics", "label": "Major, minor and pentatonics" }, { "value": "minors", "label": "The three minors" }, { "value": "modes", "label": "The modes" }, { "value": "blues", "label": "Pentatonics and blues" }, { "value": "collections", "label": "Whole tone, octatonic, hexatonic" }, { "value": "all", "label": "Everything" }] },
-    { "key": "drone", "label": "Drone on the root", "type": "boolean", "default": false }
+    { "key": "scales", "label": "Scales", "type": "select", "default": "bright-modes",
+      "options": [{ "value": "bright-modes", "label": "Major, Dorian and Mixolydian" }, { "value": "basics", "label": "Major, minor and pentatonics" }, { "value": "minors", "label": "The three minors" }, { "value": "modes", "label": "The modes" }, { "value": "blues", "label": "Pentatonics and blues" }, { "value": "collections", "label": "Whole tone, octatonic, hexatonic" }, { "value": "all", "label": "Everything" }] },
+    { "key": "drone", "label": "Drone on the root", "type": "boolean", "default": true }
   ]
 }
 </script>
@@ -27,6 +27,9 @@
   .notes { min-height: 1.4em; text-align: center; font-family: var(--lab-mono); color: var(--lab-muted); }
   .types { display: flex; flex-wrap: wrap; gap: 6px 16px; }
   .types label { display: flex; gap: 6px; align-items: center; font-size: 0.9rem; }
+  .field { display: flex; gap: 6px; align-items: center; }
+  #advanced summary { cursor: pointer; font-weight: 600; }
+  .settings { display: grid; gap: 12px; margin-top: 12px; }
 </style>
 
 <div class="ear">
@@ -37,35 +40,54 @@
   </div>
   <div class="lab-row" style="justify-content: center">
     <button class="lab-primary" id="start">Start</button>
-    <button id="replay" disabled>Replay</button>
-    <select id="direction" aria-label="Direction">
-      <option value="up">Ascending</option>
-      <option value="updown">Up and down</option>
-    </select>
-    <label class="lab-row" style="gap: 6px"><input type="checkbox" id="drone" /> Root drone</label>
+    <button id="replay" hidden>Replay</button>
+  </div>
+  <div class="lab-row" style="justify-content: center">
+    <label class="field"><span class="lab-label">Scales</span>
+      <select id="set">
+        <option value="bright-modes">Major, Dorian, Mixolydian</option>
+        <option value="basics">Major, minor, pentatonics</option>
+        <option value="minors">The three minors</option>
+        <option value="modes">All seven modes</option>
+        <option value="blues">Pentatonics and blues</option>
+        <option value="collections">Whole tone, octatonic, hexatonic</option>
+        <option value="all">Everything</option>
+        <option value="custom">Choose your own…</option>
+      </select>
+    </label>
+    <label class="field"><input type="checkbox" id="drone" checked /> Root drone</label>
   </div>
   <div class="feedback" id="feedback" role="status"></div>
   <div class="notes" id="notes"></div>
   <div class="choices" id="choices"></div>
-  <details class="lab-card">
-    <summary class="lab-label">Scales</summary>
-    <div class="types" id="types" style="margin-top: 12px"></div>
+  <details class="lab-card" id="advanced">
+    <summary>Advanced</summary>
+    <div class="settings">
+      <label class="field"><span class="lab-label">Play the scale</span>
+        <select id="direction">
+          <option value="up">Ascending</option>
+          <option value="updown">Up and down</option>
+        </select>
+      </label>
+      <span class="lab-label">Scales and modes (at least two)</span>
+      <div class="types" id="types"></div>
+    </div>
   </details>
 </div>
 
 <script>
   const SCALES = [
     { name: "Major", scale: "major", on: true },
-    { name: "Natural minor", scale: "minor", on: true },
+    { name: "Natural minor", scale: "minor", on: false },
     { name: "Harmonic minor", scale: "harmonic minor", on: false },
     { name: "Melodic minor", scale: "melodic minor", on: false },
-    { name: "Dorian", scale: "dorian", on: false },
+    { name: "Dorian", scale: "dorian", on: true },
     { name: "Phrygian", scale: "phrygian", on: false },
     { name: "Lydian", scale: "lydian", on: false },
-    { name: "Mixolydian", scale: "mixolydian", on: false },
+    { name: "Mixolydian", scale: "mixolydian", on: true },
     { name: "Locrian", scale: "locrian", on: false },
-    { name: "Major pentatonic", scale: "major pentatonic", on: true },
-    { name: "Minor pentatonic", scale: "minor pentatonic", on: true },
+    { name: "Major pentatonic", scale: "major pentatonic", on: false },
+    { name: "Minor pentatonic", scale: "minor pentatonic", on: false },
     { name: "Blues", scale: "blues", on: false },
     // Symmetric collections (Open Music Theory's "collections" chapter): each repeats within the octave.
     { name: "Whole tone", scale: "whole tone", on: false },
@@ -80,6 +102,7 @@
 
   // Scale sets a routine can preset.
   const SCALE_SETS = {
+    "bright-modes": ["major", "dorian", "mixolydian"],
     basics: ["major", "minor", "major pentatonic", "minor pentatonic"],
     minors: ["minor", "harmonic minor", "melodic minor"],
     modes: ["major", "dorian", "phrygian", "lydian", "mixolydian", "minor", "locrian"],
@@ -121,12 +144,30 @@
       box.addEventListener("change", () => {
         if (!box.checked && enabled().length <= 2) { box.checked = true; return; }
         scale.on = box.checked;
+        $("set").value = matchingSet();
         buildChoices();
         persist();
       });
       label.append(box, scale.name);
       return label;
     }));
+  }
+
+  // The preset set the chosen scales make, ignoring scales that are only on for review.
+  function matchingSet() {
+    const on = enabled().map((s) => s.scale);
+    const reviewOnly = REVIEW.map((s) => s.scale);
+    const found = Object.entries(SCALE_SETS).find(([, scales]) =>
+      scales.every((scale) => on.includes(scale)) && on.every((scale) => scales.includes(scale) || reviewOnly.includes(scale)));
+    return found ? found[0] : "custom";
+  }
+
+  function useSet(name) {
+    if (name === "custom") { $("advanced").open = true; return; }
+    SCALES.forEach((s) => { s.on = SCALE_SETS[name].includes(s.scale) || REVIEW.includes(s); });
+    buildTypes();
+    buildChoices();
+    persist();
   }
 
   function render() {
@@ -162,7 +203,7 @@
     $("notes").textContent = "";
     $("start").textContent = "Next";
     $("start").disabled = true;
-    $("replay").disabled = false;
+    $("replay").hidden = false;
     play();
   }
 
@@ -201,6 +242,7 @@
   $("replay").addEventListener("click", () => current && play());
   $("direction").addEventListener("change", persist);
   $("drone").addEventListener("change", persist);
+  $("set").addEventListener("change", () => useSet($("set").value));
 
   // A routine opens the trainer with its own scales; otherwise use the player's last choices.
   lab.load().then((saved) => {
@@ -210,6 +252,7 @@
     SCALES.forEach((s) => { s.on = scales.includes(s.scale) || REVIEW.includes(s); });
     if (saved?.direction) $("direction").value = saved.direction;
     $("drone").checked = lab.settings.preset ? values.drone : saved?.drone ?? values.drone;
+    $("set").value = matchingSet();
     buildTypes();
     buildChoices();
     render();

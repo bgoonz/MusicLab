@@ -1,17 +1,17 @@
 <script type="application/lab-manifest">
 {
   "id": "chord-quality-ear",
-  "version": 1,
+  "version": 2,
   "sdkVersion": "0",
   "title": "Chord Quality Ear Trainer",
   "description": "Hear a chord and name its quality: major, minor, diminished, augmented and the common sevenths.",
   "category": "Ear training",
-  "instructions": "Choose which chord types to include, press Start, and name each chord. Broken mode plays the notes one by one first, which makes it easier.",
+  "instructions": "Press Start and name each chord. Begin with major and minor, broken then block; add diminished and augmented, then the sevenths from the Chords menu.",
   "review": true,
   "settings": [
-    { "key": "types", "label": "Chord types", "type": "select", "default": "triads",
+    { "key": "types", "label": "Chord types", "type": "select", "default": "major-minor",
       "options": [{ "value": "major-minor", "label": "Major and minor" }, { "value": "triads", "label": "All four triads" }, { "value": "sevenths", "label": "Seventh chords" }, { "value": "all", "label": "Triads and sevenths" }] },
-    { "key": "mode", "label": "How to play the chord", "type": "select", "default": "block",
+    { "key": "mode", "label": "How to play the chord", "type": "select", "default": "broken",
       "options": [{ "value": "block", "label": "Block chord" }, { "value": "broken", "label": "Broken, then block" }] }
   ]
 }
@@ -27,6 +27,8 @@
   .feedback { min-height: 1.5em; font-weight: 600; text-align: center; }
   .types { display: flex; flex-wrap: wrap; gap: 6px 16px; }
   .types label { display: flex; gap: 6px; align-items: center; font-size: 0.9rem; }
+  .field { display: flex; gap: 6px; align-items: center; }
+  #advanced summary { cursor: pointer; font-weight: 600; }
 </style>
 
 <div class="ear">
@@ -37,17 +39,31 @@
   </div>
   <div class="lab-row" style="justify-content: center">
     <button class="lab-primary" id="start">Start</button>
-    <button id="replay" disabled>Replay</button>
-    <select id="mode" aria-label="How to play the chord">
-      <option value="block">Block chord</option>
-      <option value="broken">Broken, then block</option>
-    </select>
+    <button id="replay" hidden>Replay</button>
+  </div>
+  <div class="lab-row" style="justify-content: center">
+    <label class="field"><span class="lab-label">Chords</span>
+      <select id="set">
+        <option value="major-minor">Major and minor</option>
+        <option value="triads">All four triads</option>
+        <option value="sevenths">Seventh chords</option>
+        <option value="all">Triads and sevenths</option>
+        <option value="custom">Choose your own…</option>
+      </select>
+    </label>
+    <label class="field"><span class="lab-label">Play</span>
+      <select id="mode">
+        <option value="block">Block chord</option>
+        <option value="broken" selected>Broken, then block</option>
+      </select>
+    </label>
   </div>
   <div class="feedback" id="feedback" role="status"></div>
   <div class="choices" id="choices"></div>
-  <details class="lab-card">
-    <summary class="lab-label">Chord types</summary>
-    <div class="types" id="types" style="margin-top: 12px"></div>
+  <details class="lab-card" id="advanced">
+    <summary>Advanced</summary>
+    <p class="lab-label" style="margin: 12px 0 8px">Chord types (at least two)</p>
+    <div class="types" id="types"></div>
   </details>
 </div>
 
@@ -55,8 +71,8 @@
   const QUALITIES = [
     { name: "Major", symbol: "M", on: true },
     { name: "Minor", symbol: "m", on: true },
-    { name: "Diminished", symbol: "dim", on: true },
-    { name: "Augmented", symbol: "aug", on: true },
+    { name: "Diminished", symbol: "dim", on: false },
+    { name: "Augmented", symbol: "aug", on: false },
     { name: "Major 7th", symbol: "maj7", on: false },
     { name: "Dominant 7th", symbol: "7", on: false },
     { name: "Minor 7th", symbol: "m7", on: false },
@@ -110,12 +126,30 @@
         // Keep at least two types, or there is nothing to choose between.
         if (!box.checked && enabled().length <= 2) { box.checked = true; return; }
         quality.on = box.checked;
+        $("set").value = matchingSet();
         buildChoices();
         persist();
       });
       label.append(box, quality.name);
       return label;
     }));
+  }
+
+  // The preset set the chosen chord types make, ignoring types that are only on for review.
+  function matchingSet() {
+    const on = enabled().map((quality) => quality.symbol);
+    const reviewOnly = REVIEW.map((quality) => quality.symbol);
+    const found = Object.entries(TYPE_SETS).find(([, symbols]) =>
+      symbols.every((symbol) => on.includes(symbol)) && on.every((symbol) => symbols.includes(symbol) || reviewOnly.includes(symbol)));
+    return found ? found[0] : "custom";
+  }
+
+  function useSet(name) {
+    if (name === "custom") { $("advanced").open = true; return; }
+    QUALITIES.forEach((quality) => { quality.on = TYPE_SETS[name].includes(quality.symbol) || REVIEW.includes(quality); });
+    buildTypes();
+    buildChoices();
+    persist();
   }
 
   function render() {
@@ -145,7 +179,7 @@
     $("feedback").className = "feedback";
     $("start").textContent = "Next";
     $("start").disabled = true;
-    $("replay").disabled = false;
+    $("replay").hidden = false;
     play();
   }
 
@@ -183,6 +217,7 @@
   $("start").addEventListener("click", next);
   $("replay").addEventListener("click", () => current && play());
   $("mode").addEventListener("change", persist);
+  $("set").addEventListener("change", () => useSet($("set").value));
 
   // A routine opens the trainer with its own chord types; otherwise use the player's last choices.
   lab.load().then((saved) => {
@@ -190,6 +225,7 @@
     const symbols = lab.settings.preset ? TYPE_SETS[lab.settings.values.types] : saved?.enabled?.length >= 2 ? saved.enabled : TYPE_SETS[lab.settings.values.types];
     QUALITIES.forEach((quality) => { quality.on = symbols.includes(quality.symbol) || REVIEW.includes(quality); });
     $("mode").value = lab.settings.preset ? lab.settings.values.mode : saved?.mode ?? lab.settings.values.mode;
+    $("set").value = matchingSet();
     buildTypes();
     buildChoices();
     render();

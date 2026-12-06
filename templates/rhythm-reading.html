@@ -1,12 +1,12 @@
 <script type="application/lab-manifest">
 {
   "id": "rhythm-reading",
-  "version": 1,
+  "version": 2,
   "sdkVersion": "0",
   "title": "Rhythm Reading",
   "description": "Read rhythms and tap, clap or play them with the click: practice one bar until it's clean, or sight-read a fresh four-bar passage in one take. Every note is scored early or late in milliseconds, and you can hear your timing back.",
   "category": "Rhythm",
-  "instructions": "Press play: one bar of count-in, one bar where the rhythm is played for you, then four bars to perform it yourself, tapping the space bar or the pad, or clapping or playing into the microphone (wear headphones so it hears only you). Each dot shows where your note landed against the written one: left is early, right is late. Measure your microphone's timing once (speakers on, no headphones) so claps are scored fairly. Aim for under 30 ms average, then raise the tempo. Practice speed plays a passage slower (50% to 100%) without changing its written tempo. One take: read the passage while the countdown runs, then play it straight through; the beat doesn't stop for mistakes. Afterwards, Hear your timing plays your notes over the written rhythm. To read real music, choose a passage you imported from MusicXML above the tool: one take then plays that passage.",
+  "instructions": "Press Play: after a bar of count-in the rhythm plays once, then tap it for four bars on the pad or Space. Each dot shows where your note landed (left is early, right is late); aim for under 30 ms average, then raise the tempo. Advanced has harder levels, slower practice speeds, the microphone and one-take sight-reading, which also reads a passage you import from MusicXML above the tool.",
   "permissions": ["microphone"],
   "excerpt": true,
   "settings": [
@@ -64,6 +64,11 @@
   .take-row { display: flex; gap: 12px; align-items: end; flex-wrap: wrap; }
   .take-row label { display: grid; gap: 6px; }
   .take-row input { width: 5.5em; }
+  #advanced summary { cursor: pointer; font-weight: 600; }
+  .settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-top: 16px; }
+  .settings > label { display: grid; gap: 6px; }
+  .settings select { width: 100%; }
+  lab-tempo .lab-tempo-tap { white-space: nowrap; }
   [data-mode="practice"] .one-take-only, [data-mode="one-take"] .practice-only { display: none !important; }
   #passage-score { min-height: 120px; }
   [data-source="excerpt"] .generated-only, [data-source="generated"] .excerpt-only { display: none !important; }
@@ -76,25 +81,9 @@
       <lab-play-button id="play" class="practice-only" clock count-in="1"></lab-play-button>
       <button id="take" class="lab-primary one-take-only">Start the take</button>
       <lab-tempo clock min="50" max="140" value="72"></lab-tempo>
-      <select id="speed" aria-label="Practice speed"><option value="50">50% speed</option><option value="70">70% speed</option><option value="85">85% speed</option><option value="100" selected>Full speed</option></select>
-      <span class="lab-muted" id="speed-info"></span>
-    </div>
-    <div class="lab-row">
-      <select id="level" class="generated-only" aria-label="Level">
-        <option value="1">Level 1: quarters and eighths</option>
-        <option value="2">Level 2: sixteenths</option>
-        <option value="3">Level 3: dotted and off-beats</option>
-      </select>
-      <select id="mode" aria-label="Mode">
-        <option value="practice">Practice one bar</option>
-        <option value="one-take">One-take sight-reading</option>
-      </select>
       <button id="new">New rhythm</button>
-      <select id="input" aria-label="How you play">
-        <option value="tap">Tap (space or pad)</option>
-        <option value="mic">Clap or play (microphone)</option>
-      </select>
     </div>
+    <span class="lab-muted" id="speed-info"></span>
   </div>
   <div class="lab-card score-card practice-only"><lab-staff id="staff" scale="1.6"></lab-staff></div>
   <div class="lab-card lab-stack one-take-only">
@@ -106,7 +95,7 @@
     <lab-score id="passage-score" clock start-bar="0" scale="1.2"></lab-score>
   </div>
   <div class="phase" id="phase">Press play, listen once, then tap.</div>
-  <button class="pad" id="pad">Tap (space)</button>
+  <button class="pad" id="pad">Tap the rhythm (Space)</button>
   <div class="last" id="last"></div>
   <div class="mic-timing lab-muted" id="mic-timing">
     <span id="latency"></span>
@@ -130,6 +119,34 @@
     <div><span class="lab-label">Score</span><strong id="score">–</strong></div>
   </div>
   <p class="lab-muted best-line">Best clean average: <strong id="best">–</strong></p>
+
+  <details class="lab-card" id="advanced">
+    <summary>Advanced</summary>
+    <div class="settings">
+      <label><span class="lab-label">Mode</span>
+        <select id="mode">
+          <option value="practice">Practice one bar</option>
+          <option value="one-take">One-take sight-reading</option>
+        </select>
+      </label>
+      <label class="generated-only"><span class="lab-label">Level</span>
+        <select id="level">
+          <option value="1">Level 1: quarters and eighths</option>
+          <option value="2">Level 2: sixteenths</option>
+          <option value="3">Level 3: dotted and off-beats</option>
+        </select>
+      </label>
+      <label><span class="lab-label">How you play</span>
+        <select id="input">
+          <option value="tap">Tap the pad or Space</option>
+          <option value="mic">Clap or play (microphone)</option>
+        </select>
+      </label>
+      <label><span class="lab-label">Practice speed</span>
+        <select id="speed"><option value="50">50%</option><option value="70">70%</option><option value="85">85%</option><option value="100" selected>100% (written tempo)</option></select>
+      </label>
+    </div>
+  </details>
 </div>
 
 <script>
@@ -400,16 +417,25 @@
     }
   });
 
-  $("pad").addEventListener("pointerdown", (event) => { event.preventDefault(); tap(); });
+  /** A tap on the pad or Space: says what to do when nothing is being scored yet. */
+  function tapKey() {
+    if (!lab.clock.running) {
+      if (!countdown) $("last").textContent = oneTake() ? "Press Start the take first." : "Press Play first.";
+      return;
+    }
+    if (!expected.length) { $("last").textContent = oneTake() ? "Not yet: wait for bar 1." : "Not yet: listen to this bar first."; return; }
+    tap();
+  }
+  $("pad").addEventListener("pointerdown", (event) => { event.preventDefault(); tapKey(); });
   document.addEventListener("keydown", (event) => {
     if (event.code !== "Space" || event.repeat || event.target instanceof HTMLSelectElement) return;
     event.preventDefault();
-    tap();
+    tapKey();
   });
   // With the microphone, every clap or played note is an attack the app hears and timestamps.
   lab.mic.onOnset((onset) => { if ($("input").value === "mic") tap(onset.time); });
   $("input").addEventListener("change", async () => {
-    $("pad").textContent = $("input").value === "mic" ? "Clap or play the rhythm" : "Tap (space)";
+    $("pad").textContent = $("input").value === "mic" ? "Clap or play the rhythm" : "Tap the rhythm (Space)";
     $("mic-timing").classList.toggle("on", $("input").value === "mic");
     showLatency();
     if ($("input").value === "mic") {
@@ -417,7 +443,7 @@
         await lab.mic.start();
       } catch (error) {
         $("input").value = "tap";
-        $("pad").textContent = "Tap (space)";
+        $("pad").textContent = "Tap the rhythm (Space)";
         $("mic-timing").classList.remove("on");
         $("phase").textContent = error.message;
         lab.announce(error.message);
@@ -509,6 +535,11 @@
   });
   // Practice speed: the written tempo (a passage's own, or the tempo control's) stays; the clock plays it slower.
   const SPEEDS = ["50", "70", "85", "100"];
+  // The tempo control's tap sets the tempo; the pad is for tapping the rhythm.
+  customElements.whenDefined("lab-tempo").then(() => {
+    const tapTempo = document.querySelector("lab-tempo .lab-tempo-tap");
+    if (tapTempo) tapTempo.textContent = "Tap tempo";
+  });
   function playedTempo() {
     const speed = lab.clock.speed;
     const written = Math.round(lab.clock.bpm);

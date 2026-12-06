@@ -1,13 +1,13 @@
 <script type="application/lab-manifest">
 {
   "id": "tab-riff-trainer",
-  "version": 2,
+  "version": 3,
   "sdkVersion": "0",
   "title": "Tab Riff Trainer",
   "description": "Learn a guitar or bass riff from tab: the notes fall onto the fretboard as it plays, looped at a tempo you raise as it gets clean.",
   "category": "Technique",
   "excerpt": true,
-  "instructions": "Pick a riff, write your own in tab, or choose a passage of a MusicXML score with tab (it keeps the file's strings, frets, bends and slides). Press Start: after a bar of count-in, each note falls onto its string and fret while the tab lights up, and the riff loops. Play along. When three loops in a row feel clean, raise the tempo by 5 BPM.",
+  "instructions": "Press Start: after a bar of count-in, each note of the A minor pentatonic riff falls onto its string and fret while the tab lights up, and the riff loops for you to play along. When three loops in a row feel clean, raise the tempo by 5 BPM. Pick another riff, write your own tab, or choose a passage of a MusicXML score with tab.",
   "settings": [
     { "key": "riff", "label": "Riff", "type": "select", "default": "pentatonic",
       "options": [{ "value": "pentatonic", "label": "A minor pentatonic, box 1" }, { "value": "chromatic", "label": "Chromatic 1-2-3-4" }, { "value": "powerchords", "label": "Power-chord eighths" }, { "value": "openstrings", "label": "Open-string bass line in E" }, { "value": "basswalk", "label": "Bass: root, fifth, octave" }, { "value": "custom", "label": "My own tab" }] },
@@ -19,16 +19,27 @@
 </script>
 
 <style>
+  [hidden] { display: none !important; }
   .riff { display: grid; gap: 12px; }
-  .options { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-  #custom { width: 100%; font-family: ui-monospace, monospace; }
+  .riff > *, .options > * { min-width: 0; }
+  .transport { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .options { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: end; }
+  .options > label:first-child { display: grid; gap: 6px; flex: 1 1 200px; }
+  #riff { width: 100%; max-width: 100%; text-overflow: ellipsis; }
+  .options lab-tempo { flex: 1 1 240px; min-width: 0; max-width: 360px; }
+  #customRow { display: grid; gap: 6px; }
+  #custom { width: 100%; min-width: 0; font-family: ui-monospace, monospace; }
   lab-note-highway { height: 160px; }
   .status { min-height: 1.5em; font-weight: 600; }
 </style>
 
 <div class="riff">
+  <div class="transport">
+    <button class="lab-primary" id="start" aria-pressed="false">Start</button>
+    <span class="status" id="status" role="status"></span>
+  </div>
   <div class="options">
-    <label>Riff <select id="riff"></select></label>
+    <label><span class="lab-label">Riff</span><select id="riff"></select></label>
     <lab-tempo id="tempo" value="70" min="40" max="200"></lab-tempo>
     <label class="lab-row" style="gap: 6px"><input type="checkbox" id="sound" checked /> Play the riff</label>
   </div>
@@ -40,11 +51,6 @@
   <div>
     <lab-note-highway id="highway" for="neck" lead="2.5"></lab-note-highway>
     <lab-fretboard id="neck" frets="12" tuning="E2 A2 D3 G3 B3 E4"></lab-fretboard>
-  </div>
-  <div class="lab-row">
-    <button class="lab-primary" id="start">Start</button>
-    <button id="stop" disabled>Stop</button>
-    <span class="status" id="status" role="status"></span>
   </div>
 </div>
 
@@ -183,8 +189,23 @@
       neck.mark(note.positions.map((p) => ({ string: strings() - p.string, fret: p.fret + capo() })), "active");
     }
   }
+  // One button: Start, then Stop while the riff loops (or is getting ready to).
+  let starting = false;
+  function showRunning(on) {
+    $("start").textContent = on ? "Stop" : "Start";
+    $("start").setAttribute("aria-pressed", String(on));
+    $("start").disabled = !on && !notes.length;
+  }
   $("start").addEventListener("click", async () => {
-    if (lab.clock.running || !notes.length) return;
+    if (lab.clock.running || starting) {
+      starting = false;
+      lab.clock.stop();
+      showRunning(false);
+      return;
+    }
+    if (!notes.length) return;
+    starting = true;
+    showRunning(true);
     lab.clock.bpm = Number($("tempo").value);
     lab.clock.setRange({ from: 0, beats });
     await lab.sound.load(instrument);
@@ -192,18 +213,17 @@
     passes = [];
     pendingBpm = null;
     lit = -1;
-    $("start").disabled = true;
-    $("stop").disabled = false;
+    if (!starting) return; // stopped while the sound loaded
+    starting = false;
     await lab.clock.start({ countIn: 1 });
+    if (!lab.clock.running) return showRunning(false);
     cancelAnimationFrame(frame);
     follow();
   });
-  $("stop").addEventListener("click", () => lab.clock.stop());
   lab.clock.on("stop", () => {
     cancelAnimationFrame(frame);
     passes = [];
-    $("start").disabled = !notes.length;
-    $("stop").disabled = true;
+    showRunning(false);
     tab.clear();
     neck.clear();
     highway.clear();
@@ -211,8 +231,9 @@
   });
   lab.clock.onBeat(({ time, beat }) => lab.sound.click(time, { accent: beat === 0 }), { duringCountIn: true });
 
-  $("riff").addEventListener("change", () => { lab.clock.stop(); load(); persist(); });
-  $("custom").addEventListener("change", () => { lab.clock.stop(); load(); persist(); });
+  const stopAndLoad = () => { starting = false; lab.clock.stop(); showRunning(false); load(); persist(); };
+  $("riff").addEventListener("change", stopAndLoad);
+  $("custom").addEventListener("change", stopAndLoad);
   $("tempo").addEventListener("change", () => {
     if (lab.clock.running) pendingBpm = Number($("tempo").value);
     else lab.clock.bpm = Number($("tempo").value);

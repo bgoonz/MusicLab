@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
 {
   "id": "keyboard-note-finder",
-  "version": 1,
+  "version": 2,
   "sdkVersion": "0",
   "title": "Keyboard Note Finder",
   "description": "Find a named note on the piano, or name the key that lights up. Untimed, or as a 60-second sprint.",
@@ -17,9 +17,9 @@
 </script>
 
 <style>
-  .finder { display: grid; gap: 18px; }
+  .finder { display: grid; gap: 12px; }
   .target { display: grid; justify-items: center; gap: 2px; }
-  .target strong { font-size: 4.5rem; line-height: 1; }
+  .target strong { font-size: 4rem; line-height: 1; }
   .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
   .feedback { min-height: 1.5em; font-weight: 600; text-align: center; }
   .sprint { font-variant-numeric: tabular-nums; font-weight: 700; }
@@ -43,7 +43,7 @@
     <div class="lab-row">
       <span><span class="lab-label">Streak</span> <strong id="streak">0</strong></span>
       <span><span class="lab-label">Best sprint</span> <strong id="best">0</strong></span>
-      <button class="lab-primary" id="sprint">60-second sprint</button>
+      <button id="sprint" aria-pressed="false">60-second sprint</button>
     </div>
   </div>
   <div class="target">
@@ -53,6 +53,7 @@
   </div>
   <div class="feedback" id="feedback" role="status">Press any matching key.</div>
   <div class="names" id="names" hidden></div>
+  <div class="lab-center"><button class="lab-primary" id="next" hidden>Next</button></div>
   <div id="keys-host"></div>
 </div>
 
@@ -156,6 +157,7 @@
 
   function next() {
     locked = false;
+    $("next").hidden = true;
     missedThis = false;
     if (naming()) {
       const reviewMidi = REVIEW
@@ -236,13 +238,19 @@
     if (answer) answer.classList.add("lab-correct");
     wrongAnswer(`It's ${pretty(target)}.`);
     locked = true;
-    setTimeout(next, 900);
+    // In a sprint the clock is running, so move on; untimed, the answer stays until Next.
+    if (sprint) setTimeout(() => { if (sprint) next(); }, 900);
+    else {
+      $("next").hidden = false;
+      $("next").focus();
+    }
   }
 
   function startSprint() {
     if (sprint) return;
     sprint = { endsAt: performance.now() + 60_000, score: 0 };
-    $("sprint").disabled = true;
+    $("sprint").textContent = "Stop";
+    $("sprint").setAttribute("aria-pressed", "true");
     $("feedback").textContent = "Go!";
     $("feedback").className = "feedback";
     next();
@@ -253,28 +261,38 @@
     }, 200);
   }
 
-  function endSprint() {
+  // stopped: ended early with Stop, so the score doesn't count as a best.
+  function endSprint(stopped = false) {
     clearInterval(sprint.timer);
     const score = sprint.score;
     sprint = null;
+    $("sprint").textContent = "60-second sprint";
+    $("sprint").setAttribute("aria-pressed", "false");
+    $("clock").textContent = "";
+    $("mode").textContent = naming() ? "Name" : "Find";
+    // Ended just after a wrong name: keep the result on screen and let Next go on.
+    if (locked) $("next").hidden = false;
+    if (stopped) {
+      $("feedback").textContent = `Sprint stopped: ${score} ${score === 1 ? "note" : "notes"}.`;
+      $("feedback").className = "feedback";
+      return;
+    }
     const record = score > best;
     topSprint = Math.max(topSprint, score);
     if (record) best = score;
     persist();
     report();
     $("best").textContent = best;
-    $("sprint").disabled = false;
-    $("clock").textContent = "";
     $("feedback").textContent = record ? `New best: ${score} notes in 60 seconds!` : `${score} notes. Best: ${best}.`;
     $("feedback").className = `feedback ${record ? "lab-good" : ""}`;
-    $("mode").textContent = naming() ? "Name" : "Find";
     lab.sound.sequence(record ? ["C5", "E5", "G5", "C6"] : ["G4", "C5"], { gap: 0.12, duration: 0.4 });
   }
 
-  $("sprint").addEventListener("click", startSprint);
+  $("sprint").addEventListener("click", () => (sprint ? endSprint(true) : startSprint()));
+  $("next").addEventListener("click", next);
   $("direction").addEventListener("change", () => {
     configured = true;
-    if (sprint) endSprint();
+    if (sprint) endSprint(true);
     persist();
     next();
   });

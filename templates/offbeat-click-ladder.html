@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
 {
   "id": "offbeat-click-ladder",
-  "version": 1,
+  "version": 2,
   "sdkVersion": "0",
   "title": "Offbeat Click Ladder",
   "description": "Hold the quarter-note pulse while the click moves to the &, e, and a. Hear a quiet guide first, then keep the beat on your own.",
@@ -112,7 +112,7 @@
       const nextPhase = home ? "Quarter-note check" : `Click on ${syllables[offset]}`;
       if (phase.textContent !== nextPhase) phase.textContent = nextPhase;
       steps.forEach((cell, index) => cell.classList.toggle("selected", index === offset));
-      hint.textContent = home ? "Match the quarter notes. Keep that pulse into the next bar."
+      hint.textContent = home ? "The click is back on the beat: are you still with it? Keep that pulse into the next bar."
         : supported ? "The quiet wood click marks your beat."
           : "Keep playing quarter notes against the offbeat click.";
       if (home && bar > 0) {

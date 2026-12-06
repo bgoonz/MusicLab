@@ -1,22 +1,23 @@
 <script type="application/lab-manifest">
 {
   "id": "polyrhythm-trainer",
-  "version": 2,
+  "version": 3,
   "sdkVersion": "0",
   "title": "Polyrhythm Trainer",
   "description": "Two voices play a polyrhythm such as 3 against 2 or 4 against 3. Mute one and play it yourself, or play both with two hands, and every note is scored early or late.",
   "category": "Rhythm",
   "permissions": ["microphone"],
-  "instructions": "Pick a polyrhythm and listen to both voices first. Then choose a voice to play yourself: tap the pad or Space (F for high, J for low), or clap into the microphone. For both voices, tap F with your left hand for the high voice and J with your right for the low one. The grid shows where each voice falls on the shared pulse. Score 90 or more for a few cycles, then raise the tempo.",
+  "instructions": "Press play and listen to one cycle of 3 against 2, then play the low voice yourself on the pad or Space while the tool plays the high one. Switch to the high voice, or both (F with your left hand for high, J with your right for low). Score 90 or more for a few cycles, then raise the tempo.",
   "settings": [
     { "key": "ratio", "label": "Polyrhythm", "type": "select", "default": "3:2",
       "options": [{ "value": "3:2", "label": "3 against 2" }, { "value": "2:3", "label": "2 against 3" }, { "value": "4:3", "label": "4 against 3" }, { "value": "3:4", "label": "3 against 4" }, { "value": "5:4", "label": "5 against 4" }, { "value": "5:3", "label": "5 against 3" }, { "value": "7:4", "label": "7 against 4" }] },
     { "key": "bpm", "label": "Pulse tempo", "type": "number", "default": 60, "min": 30, "max": 160, "unit": "BPM", "help": "The tempo of the low voice" },
-    { "key": "play", "label": "You play", "type": "select", "default": "none",
-      "options": [{ "value": "none", "label": "Nothing: listen" }, { "value": "a", "label": "The high voice" }, { "value": "b", "label": "The low voice" }, { "value": "both", "label": "Both voices (two hands)" }] },
+    { "key": "play", "label": "You play", "type": "select", "default": "b",
+      "options": [{ "value": "b", "label": "The low voice" }, { "value": "a", "label": "The high voice" }, { "value": "both", "label": "Both voices (two hands)" }, { "value": "none", "label": "Nothing: just listen" }] },
     { "key": "input", "label": "How you play", "type": "select", "default": "tap",
-      "options": [{ "value": "tap", "label": "Tap the pads or keys" }, { "value": "mic", "label": "Clap or play (microphone, one voice)" }] },
-    { "key": "guide", "label": "Play my voice quietly", "type": "boolean", "default": false, "help": "Keeps your voice faintly audible while you learn it" }
+      "options": [{ "value": "tap", "label": "Tap the pad or keys" }, { "value": "mic", "label": "Clap or play (microphone, one voice)" }] },
+    { "key": "guide", "label": "Play my voice quietly", "type": "boolean", "default": false, "help": "Keeps your voice faintly audible while you learn it" },
+    { "key": "listenFirst", "label": "Listen to one cycle first", "type": "boolean", "default": true, "help": "Both voices play the first cycle; you join on the second" }
   ]
 }
 </script>
@@ -24,7 +25,10 @@
 <style>
   [hidden] { display: none !important; }
   .poly { display: grid; gap: 20px; }
-  .top { display: grid; grid-template-columns: auto 1fr; gap: 24px; align-items: center; }
+  .top { display: grid; grid-template-columns: auto 1fr 1fr; gap: 24px; align-items: center; }
+  .choose { display: grid; gap: 12px; }
+  .choose > label, .options > label { display: grid; gap: 6px; }
+  .choose select { width: 100%; }
   .rows { display: grid; gap: 10px; }
   .row { display: grid; grid-template-columns: 7.5em 1fr; gap: 10px; align-items: center; }
   .track { position: relative; height: 34px; border-radius: 17px; background: var(--lab-surface-2); }
@@ -43,8 +47,8 @@
   .pad { min-height: 96px; font-size: 1.1rem; touch-action: manipulation; }
   .feedback { display: grid; gap: 6px; text-align: center; }
   .feedback strong { font-size: 1.3rem; font-variant-numeric: tabular-nums; min-height: 1.4em; }
-  .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; align-items: end; }
-  .options > label { display: grid; gap: 6px; }
+  #advanced summary { cursor: pointer; font-weight: 600; }
+  .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; align-items: end; margin-top: 16px; }
   .options select { width: 100%; }
   .status { min-height: 1.3em; font-size: 0.9rem; }
   @media (max-width: 640px) { .top { grid-template-columns: 1fr; justify-items: center; } .row { grid-template-columns: 5.5em 1fr; } }
@@ -54,6 +58,27 @@
   <div class="lab-card top">
     <lab-play-button clock count-in="1"></lab-play-button>
     <lab-tempo clock min="30" max="160" value="60"></lab-tempo>
+    <div class="choose">
+      <label><span class="lab-label">Polyrhythm</span>
+        <select id="ratio">
+          <option value="3:2">3 against 2</option>
+          <option value="2:3">2 against 3</option>
+          <option value="4:3">4 against 3</option>
+          <option value="3:4">3 against 4</option>
+          <option value="5:4">5 against 4</option>
+          <option value="5:3">5 against 3</option>
+          <option value="7:4">7 against 4</option>
+        </select>
+      </label>
+      <label><span class="lab-label">You play</span>
+        <select id="play">
+          <option value="b">The low voice</option>
+          <option value="a">The high voice</option>
+          <option value="both">Both voices (two hands)</option>
+          <option value="none">Nothing: just listen</option>
+        </select>
+      </label>
+    </div>
   </div>
 
   <div class="lab-card rows" aria-label="Where each voice plays in one cycle">
@@ -69,46 +94,32 @@
   </div>
 
   <div class="lab-card feedback">
-    <span class="lab-label" id="state">Press play to hear both voices. You get one bar of count-in.</span>
+    <span class="lab-label" id="state">Press play. You get one bar of count-in.</span>
     <strong id="last" role="status"></strong>
     <span id="cycle"></span>
     <span class="lab-muted" id="session"></span>
   </div>
 
-  <div class="lab-card options">
-    <label><span class="lab-label">Polyrhythm</span>
-      <select id="ratio">
-        <option value="3:2">3 against 2</option>
-        <option value="2:3">2 against 3</option>
-        <option value="4:3">4 against 3</option>
-        <option value="3:4">3 against 4</option>
-        <option value="5:4">5 against 4</option>
-        <option value="5:3">5 against 3</option>
-        <option value="7:4">7 against 4</option>
-      </select>
-    </label>
-    <label><span class="lab-label">You play</span>
-      <select id="play">
-        <option value="none">Nothing: listen</option>
-        <option value="a">The high voice</option>
-        <option value="b">The low voice</option>
-        <option value="both">Both voices (two hands)</option>
-      </select>
-    </label>
-    <label><span class="lab-label">How you play</span>
-      <select id="input">
-        <option value="tap">Tap the pads or keys</option>
-        <option value="mic">Clap or play (microphone)</option>
-      </select>
-    </label>
-    <label class="lab-row" style="gap: 6px; align-self: center"><input type="checkbox" id="guide" /> Play my voice quietly</label>
-  </div>
   <div class="status lab-bad" id="error" role="status"></div>
+
+  <details class="lab-card" id="advanced">
+    <summary>Advanced</summary>
+    <div class="options">
+      <label><span class="lab-label">How you play</span>
+        <select id="input">
+          <option value="tap">Tap the pad or keys</option>
+          <option value="mic">Clap or play (microphone, one voice)</option>
+        </select>
+      </label>
+      <label class="lab-row" style="gap: 6px; align-self: center"><input type="checkbox" id="listen-first" /> Listen to one cycle first</label>
+      <label class="lab-row" style="gap: 6px; align-self: center"><input type="checkbox" id="guide" /> Play my voice quietly</label>
+    </div>
+  </details>
 </div>
 
 <script>
   const $ = (id) => document.getElementById(id);
-  const ratioSelect = $("ratio"), playSelect = $("play"), inputSelect = $("input"), guide = $("guide");
+  const ratioSelect = $("ratio"), playSelect = $("play"), inputSelect = $("input"), guide = $("guide"), listenFirst = $("listen-first");
   const PITCH = { a: "G5", b: "C4" };
   lab.sound.load("marimba");
 
@@ -124,21 +135,26 @@
   let played = { a: [], b: [] };
   let cycle = -1;
   let current = null, previous = null; // { start, length } of the cycle being heard and the one before
+  let listening = false; // the first cycle of this run is for listening: both voices sound, nothing is scored
   // Session totals, across every time play is pressed: for the practice recap.
   const scores = [];
   let best = {};
 
-  const preferences = () => ({ ratio: ratioSelect.value, bpm: lab.clock.bpm, play: playSelect.value, input: inputSelect.value, guide: guide.checked, best });
+  const preferences = () => ({ ratio: ratioSelect.value, bpm: lab.clock.bpm, play: playSelect.value, input: inputSelect.value, guide: guide.checked, listenFirst: listenFirst.checked, best });
   lab.load().then((saved) => {
     best = saved?.best ?? {};
     const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
+    // Version 2 started on "Nothing: listen" and saved it on every stop, so a saved "none" from
+    // before there was a listening cycle was the old default, not a choice: play the default voice.
+    if (!lab.settings.preset && saved && !("listenFirst" in saved) && saved.play === "none") start.play = lab.settings.values.play;
     ratioSelect.value = start.ratio;
     if (!ratioSelect.value) ratioSelect.value = "3:2";
     lab.clock.bpm = start.bpm;
     playSelect.value = start.play;
-    if (!playSelect.value) playSelect.value = "none";
+    if (!playSelect.value) playSelect.value = "b";
     inputSelect.value = start.input === "mic" ? "mic" : "tap";
     guide.checked = Boolean(start.guide);
+    listenFirst.checked = start.listenFirst !== false;
     applyRatio();
     showPads();
   });
@@ -219,6 +235,7 @@
   playSelect.addEventListener("change", changeInput);
   inputSelect.addEventListener("change", changeInput);
   guide.addEventListener("change", () => lab.save(preferences()));
+  listenFirst.addEventListener("change", () => lab.save(preferences()));
 
   const signed = (ms) => (ms > 0 ? `${ms} ms late` : ms < 0 ? `${-ms} ms early` : "dead on");
   const missMs = () => Math.min(150, ((60 / lab.clock.bpm) * b / Math.max(a, b)) * 400);
@@ -228,6 +245,10 @@
     if (!lab.clock.running || !voice) return;
     played[voice].push(time);
     $(`pad-${voice}`).animate([{ transform: "scale(0.97)" }, { transform: "none" }], 120);
+    if (listening && cycle <= 0) {
+      $("last").textContent = "Just listen this cycle: you play from the next one.";
+      return;
+    }
     const result = lab.score.match(expected[voice], played[voice], { missMs: missMs(), now: lab.clock.inputTime() });
     const note = result.results.find((r) => r.played?.index === played[voice].length - 1);
     const who = yours().length === 2 ? (voice === "a" ? "High: " : "Low: ") : "";
@@ -255,7 +276,7 @@
   /** Score one finished cycle: each voice you play, from lab.score.match's per-pass tally. */
   function scoreCycle(pass) {
     const mine = yours();
-    if (!mine.length) return;
+    if (!mine.length || (listening && pass === 0)) return;
     const parts = mine.map((voice) => {
       const result = lab.score.match(expected[voice], played[voice], { missMs: missMs(), now: lab.clock.inputTime() });
       const tally = result.passes.find((p) => p.pass === pass);
@@ -292,6 +313,7 @@
     played = { a: [], b: [] };
     cycle = -1;
     current = previous = null;
+    listening = listenFirst.checked && yours().length > 0;
     $("last").textContent = "";
     $("cycle").textContent = "";
     $("poly").classList.add("running");
@@ -312,7 +334,11 @@
       cycle = bar;
       previous = current;
       current = { start: time, length };
-      const mine = yours();
+      // The listening cycle plays both voices out loud; you join on the next one. Taps during it
+      // aren't scored, so drop them (keeping an early one for this downbeat).
+      const listen = listening && bar === 0;
+      if (listening && bar === 1) for (const voice of ["a", "b"]) played[voice] = played[voice].filter((t) => t >= time - missMs() / 1000);
+      const mine = listen ? [] : yours();
       for (const voice of ["a", "b"]) {
         const n = count(voice);
         for (let k = 0; k < n; k++) {
@@ -325,7 +351,10 @@
         }
       }
       ui(() => {
-        $("state").textContent = mine.length
+        const next = yours();
+        $("state").textContent = listen && next.length
+          ? `Cycle 1: listen. You play the ${next.length === 2 ? "high voice (F) and the low voice (J)" : next[0] === "a" ? "high voice" : "low voice"} next.`
+          : mine.length
           ? `Cycle ${bar + 1}: play the ${mine.length === 2 ? "high voice (F) and the low voice (J)" : mine[0] === "a" ? "high voice" : "low voice"}`
           : `Cycle ${bar + 1}: listen to both voices`;
       });
