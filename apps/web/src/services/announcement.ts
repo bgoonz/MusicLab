@@ -4,6 +4,19 @@ export interface Announcement {
   /** Hide after this time (ms since 1970); null to show until removed. */
   until: number | null;
   updatedAt: number;
+  /** Optional button: its words, and the page in this site it opens (a path such as /feedback?reward). */
+  linkText?: string;
+  link?: string;
+}
+
+/** An announcement button may only open a page on this site. */
+export const ANNOUNCEMENT_LINK = /^\/(?:[A-Za-z0-9_.?=&-][A-Za-z0-9_./?=&-]{0,198})?$/;
+
+/** The announcement's button, when it has a usable one. */
+export function announcementButton(announcement: Announcement): { text: string; to: string } | null {
+  const text = announcement.linkText?.trim();
+  const to = announcement.link?.trim();
+  return text && to && ANNOUNCEMENT_LINK.test(to) ? { text, to } : null;
 }
 
 /** Whether an announcement should show now. */
