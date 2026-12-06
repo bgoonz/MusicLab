@@ -2,6 +2,10 @@ export const SITE_NAME = "Practice Lab Music";
 export const HOME_TITLE = `${SITE_NAME} · AI Builds Your Practice Tool`;
 export const HOME_DESCRIPTION =
   "AI builds a custom music practice tool from a sentence. Turn lesson notes into a routine, or play free metronomes, ear trainers and rhythm drills.";
+/** The iOS and Android app's home title and description: the app has no AI builder. */
+export const APP_HOME_TITLE = `${SITE_NAME} · Music Practice Tools`;
+export const APP_HOME_DESCRIPTION =
+  "Free metronomes, ear trainers, rhythm and reading drills, plus practice tools shared by the community.";
 
 /** Share images for the public pages that are not a single practice tool. */
 export const PAGE_ART = {

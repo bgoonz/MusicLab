@@ -4,7 +4,7 @@ import { GUIDE_SLUGS } from "./src/guides/slugs.ts";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
-import { HOME_DESCRIPTION, HOME_TITLE, PRACTICE_PAGES, SITE_NAME, practiceImageSrc, type PracticePage } from "./src/library/seo.ts";
+import { APP_HOME_DESCRIPTION, APP_HOME_TITLE, HOME_DESCRIPTION, HOME_TITLE, PRACTICE_PAGES, SITE_NAME, practiceImageSrc, type PracticePage } from "./src/library/seo.ts";
 import { HOME_DETAIL } from "./src/library/search-details.ts";
 
 /**
@@ -143,15 +143,16 @@ export function practiceJsonLd(page: PracticePage, site: string) {
   };
 }
 
-export function publicPages(options: { templatesDir: string; siteUrl?: string; analyticsToken?: string }): Plugin {
+export function publicPages(options: { templatesDir: string; siteUrl?: string; analyticsToken?: string; native?: boolean }): Plugin {
   const site = options.siteUrl?.replace(/\/$/, "");
   return {
     name: "practice-lab:public-pages",
     apply: "build",
     transformIndexHtml(html) {
       let out = html.replace(/<title>[\s\S]*?<\/title>/, headTags({
-        title: HOME_TITLE,
-        description: HOME_DESCRIPTION,
+        // The iOS and Android app has no AI builder, so its page head doesn't promise one.
+        title: options.native ? APP_HOME_TITLE : HOME_TITLE,
+        description: options.native ? APP_HOME_DESCRIPTION : HOME_DESCRIPTION,
         url: site ? `${site}/` : undefined,
         image: site ? `${site}/social/home.jpg` : undefined,
         jsonLd: homeJsonLd(site),

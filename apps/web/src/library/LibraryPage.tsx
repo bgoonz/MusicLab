@@ -14,7 +14,7 @@ import { lastOpened, openCounts } from "../services/recent";
 import type { ToolRecord } from "../services/tools";
 import { suggestPublished, type PublishedTool } from "../services/community";
 import { importToolFile } from "./files";
-import { HOME_DESCRIPTION, HOME_TITLE, PAGE_ART } from "./site-meta";
+import { APP_HOME_DESCRIPTION, APP_HOME_TITLE, HOME_DESCRIPTION, HOME_TITLE, PAGE_ART } from "./site-meta";
 import { TEMPLATES } from "./templates";
 import { matchesQuery as matches, searchTemplates, templatePath } from "./TemplatesPage";
 import { matchTemplate } from "./template-match";
@@ -41,7 +41,7 @@ const TEMPLATE_MATCHES = 5;
 
 /** Home: start a new tool, open one of yours, or start from a featured template. */
 export function LibraryPage() {
-  usePageMeta(HOME_TITLE, HOME_DESCRIPTION, { image: shareImage(PAGE_ART.home) });
+  usePageMeta(IS_NATIVE ? APP_HOME_TITLE : HOME_TITLE, IS_NATIVE ? APP_HOME_DESCRIPTION : HOME_DESCRIPTION, { image: shareImage(PAGE_ART.home) });
   const aiOff = useAiOff();
   const lessons = useBetaShown("lessons");
   const services = useServices();
@@ -152,7 +152,7 @@ export function LibraryPage() {
 
   return (
     <main className={c("page library")}>
-      <section className={c("build")} aria-label="Build a practice tool">
+      <section className={c("build")} aria-label={aiOff ? "Practice tools" : "Build a practice tool"}>
         {aiOff ? (
           <div className={c("hero")} data-testid="hero-no-ai">
             <div className={c("hero-intro")}>
@@ -240,7 +240,7 @@ export function LibraryPage() {
           {searchBox}
           {importError && <p className={c("error")} role="alert">{importError}</p>}
           {mine === null ? <p className={c("muted")} role="status">Loading your tools…</p> : mine.length === 0 ? (
-            <p className={c("empty")}>Tools you build, customize or import are saved here, with every version.</p>
+            <p className={c("empty")}>{IS_NATIVE ? "Tools you save are kept here, with every version." : "Tools you build, customize or import are saved here, with every version."}</p>
           ) : shownMine.length === 0 ? (
             <p className={c("empty")}>None of your tools match “{query}”.</p>
           ) : (
@@ -305,7 +305,7 @@ export function LibraryPage() {
         <div className={c("templates-head")}>
           <div>
             <h2 id="templates-title">Start from a template</h2>
-            <p>Ready-made tools. Use one as it is, or customize it for what you’re working on.</p>
+            <p>{IS_NATIVE ? "Ready-made tools for what you’re working on." : "Ready-made tools. Use one as it is, or customize it for what you’re working on."}</p>
           </div>
           <Link to="/templates" className={c("all-link")} data-testid="all-templates-link">Browse all {TEMPLATES.length} templates <Icon name="arrow" size={16} /></Link>
         </div>

@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router";
 import { shareImage, usePageMeta } from "../app/page-meta";
 import { useServices } from "../app/services";
 import { useUserSettings } from "../app/settings";
+import { IS_NATIVE } from "../platform";
 import { lastOpened } from "../services/recent";
 import { timeAgo } from "./files";
 import { practiceSlug, templateImageSrc } from "./practice-routes";
@@ -69,7 +70,7 @@ export function TemplatesPage() {
           <p className={c("crumbs")}><Link to="/">Library</Link> / Templates</p>
           <h1>Templates</h1>
           <img className="search-art" src={PAGE_ART.templates} alt="Screenshots of a drum machine, a guitar tab trainer, a timing test, and a looper" width={1200} height={630} decoding="async" />
-          <p className={c("lede")}>Ready-made practice tools. Use one as it is, or customize it for what you’re working on.</p>
+          <p className={c("lede")}>{IS_NATIVE ? "Ready-made practice tools for what you’re working on." : "Ready-made practice tools. Use one as it is, or customize it for what you’re working on."}</p>
         </div>
         <div className={c("side")}>
           {showNewest && newest && newestManifest && newestAdded && (

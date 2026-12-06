@@ -84,7 +84,7 @@ export default defineConfig({
     watchTemplates(),
     benchFiles(),
     // Set by scripts/build-prod.mjs from deploy.json.
-    publicPages({ templatesDir: TEMPLATES, siteUrl: process.env.VITE_SITE_URL, analyticsToken: process.env.VITE_CF_ANALYTICS_TOKEN }),
+    publicPages({ templatesDir: TEMPLATES, siteUrl: process.env.VITE_SITE_URL, analyticsToken: process.env.VITE_CF_ANALYTICS_TOKEN, native: process.env.VITE_TARGET === "native" }),
   ],
   // scripts/build-prod.mjs native builds the iOS and Android app into dist-native, so it never
   // overwrites the website build in dist that Firebase Hosting deploys.
