@@ -1,5 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { classes } from "../app/classes";
+import { Popover } from "../app/Popover";
 import styles from "./Menu.module.css";
 
 const c = classes(styles);
@@ -21,7 +22,6 @@ export function Menu({ label, ariaLabel, className = "", variant = "ghost", alig
 }) {
   const [open, setOpen] = useState(false);
   const [side, setSide] = useState(align);
-  const ref = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
 
   // Open towards whichever side has room, so a menu at the screen's edge stays on screen.
@@ -33,20 +33,8 @@ export function Menu({ label, ariaLabel, className = "", variant = "ghost", alig
     else if (box.right > window.innerWidth - 8) setSide("right");
   }, [open, align]);
 
-  useEffect(() => {
-    if (!open) return;
-    const outside = (event: PointerEvent) => { if (!ref.current?.contains(event.target as Node)) setOpen(false); };
-    const escape = (event: KeyboardEvent) => { if (event.key === "Escape") setOpen(false); };
-    document.addEventListener("pointerdown", outside);
-    document.addEventListener("keydown", escape);
-    return () => {
-      document.removeEventListener("pointerdown", outside);
-      document.removeEventListener("keydown", escape);
-    };
-  }, [open]);
-
   return (
-    <div className={c(`pop-menu${variant === "add" ? " wide" : ""} ${className}`)} ref={ref}>
+    <Popover className={c(`pop-menu${variant === "add" ? " wide" : ""} ${className}`)} open={open} onDismiss={() => setOpen(false)}>
       <button type="button" className={c(`pop-menu-button ${variant}`)} aria-label={ariaLabel} aria-haspopup="menu" aria-expanded={open} data-testid={testId} onClick={() => setOpen((o) => !o)}>
         {label}
       </button>
@@ -55,7 +43,7 @@ export function Menu({ label, ariaLabel, className = "", variant = "ghost", alig
           {children}
         </div>
       )}
-    </div>
+    </Popover>
   );
 }
 

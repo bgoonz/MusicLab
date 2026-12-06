@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { maskKey } from "../services/secrets";
 import { FreeAiNote } from "./free-ai";
 import { classes } from "./classes";
+import { Modal } from "./Modal";
 import styles from "./KeySettings.module.css";
 
 const c = classes(styles);
@@ -154,14 +155,12 @@ export function KeySettings({ savedKey, server, freeMessage, free, freeOffer, on
 
   if (inline) return <div className={c("key-panel")}>{content}</div>;
   return (
-    <div className={c("modal-backdrop")} role="presentation" onMouseDown={(event) => event.target === event.currentTarget && onClose?.()}>
-      <section className={c("modal")} role="dialog" aria-modal="true" aria-labelledby="key-title">
-        <div className={c("modal-head")}>
-          <h2 id="key-title">OpenRouter API key</h2>
-          <button type="button" aria-label="Close" onClick={onClose}>×</button>
-        </div>
-        {content}
-      </section>
-    </div>
+    <Modal className={c("modal")} aria-labelledby="key-title" onClose={() => onClose?.()}>
+      <div className={c("modal-head")}>
+        <h2 id="key-title">OpenRouter API key</h2>
+        <button type="button" aria-label="Close" onClick={onClose}>×</button>
+      </div>
+      {content}
+    </Modal>
   );
 }
