@@ -19,6 +19,7 @@ import styles from "./App.module.css";
 import { UpdateBanner } from "./UpdateBanner";
 import { PaidLimitNotice } from "./PaidLimitNotice";
 import { AnnouncementBanner } from "./AnnouncementBanner";
+import { PromotionBanner } from "./PromotionBanner";
 import { PageTip } from "./PageTip";
 import { PageShare } from "./PageShare";
 import { useHelp } from "../help/store";
@@ -187,6 +188,7 @@ export function App({ platform }: { platform: Platform }) {
               <div className={c("app-main")}>
               <UpdateBanner />
               <AnnouncementBanner />
+              <PromotionBanner />
               <BuildNotice />
               <div className="page-actions"><PageShare /><PageTip /></div>
               <Suspense fallback={<main className="page" aria-busy="true" />}>

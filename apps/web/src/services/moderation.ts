@@ -1,5 +1,5 @@
 import { collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, setDoc, type Firestore } from "firebase/firestore";
-import type { Announcement } from "./announcement";
+import { PROMOTION_LIMITS, type Announcement, type Promotion } from "./announcement";
 
 /**
  * Publisher moderation and site announcements (phase 11).
@@ -8,6 +8,7 @@ import type { Announcement } from "./announcement";
  *   read their own record (so the app can tell them); firestore.rules stop banned accounts from
  *   publishing or reviewing.
  * - announcements/current: one optional banner for everyone, written by admins.
+ * - announcements/promotion: the feedback-for-credits banner, written by admins.
  */
 
 export type ModerationStatus = "warned" | "banned";
@@ -52,6 +53,19 @@ export async function setAnnouncement(db: Firestore, announcement: Announcement 
 
 export function watchAnnouncement(db: Firestore, onChange: (announcement: Announcement | null) => void) {
   return onSnapshot(doc(db, "announcements", "current"), (snapshot) => onChange(snapshot.exists() ? (snapshot.data() as Announcement) : null), () => onChange(null));
+}
+
+export async function setPromotion(db: Firestore, promotion: Promotion) {
+  await setDoc(doc(db, "announcements", "promotion"), {
+    text: promotion.text.trim().slice(0, PROMOTION_LIMITS.text),
+    linkText: promotion.linkText.trim().slice(0, PROMOTION_LIMITS.linkText),
+    active: promotion.active,
+    updatedAt: promotion.updatedAt,
+  });
+}
+
+export function watchPromotion(db: Firestore, onChange: (promotion: Promotion | null) => void) {
+  return onSnapshot(doc(db, "announcements", "promotion"), (snapshot) => onChange(snapshot.exists() ? (snapshot.data() as Promotion) : null), () => onChange(null));
 }
 
 // ---------- feature flags ----------

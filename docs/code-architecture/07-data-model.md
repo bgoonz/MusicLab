@@ -53,6 +53,8 @@ can find and migrate leftover guest data.
 | Feature previews | `localStorage["practice-lab:features"]` | — | Unfinished features switched on for this device |
 | Free-AI usage | — | Cloudflare **D1** (`free_users`, `free_budget`, `free_runs`) | Keyed by Firebase uid |
 | Feedback rate limits | — | Cloudflare D1 (`feedback_sends`) | A hash of the IP, never the IP |
+| Feedback for credits | — | Cloudflare D1 (`reward_feedback`) | Keyed by Firebase uid; staff award credits from it |
+| Promotion banner | `localStorage["practice-lab:promotion-dismissed"]` | Firestore `announcements/promotion` | Admins write it |
 
 ### All localStorage keys
 
@@ -234,7 +236,8 @@ their full reservation.
 
 Paid credits (phases 17 and 19, migrations `0005`–`0011`) add `credit_accounts`, `credit_entries`
 (the ledger), `credit_holds`, `refund_requests`, `credit_shortfalls`, `stripe_checkouts`,
-`stripe_events`, `payment_locks` and `turn_requests`. The rules are in the header of `apps/worker/src/ledger.ts`:
+`stripe_events`, `payment_locks` and `turn_requests`. Migration `0013` adds `reward_feedback` (feedback
+that can earn credits; an award is a `grant` with ref `feedback:<id>`, see `apps/worker/src/reward-feedback.ts`). The rules are in the header of `apps/worker/src/ledger.ts`:
 holds, settles and refunds are single D1 batches with conditional writes, so reserved credit never
 exceeds the balance. Credits are shown to people as credits (1 per cent a pack costs), never as
 dollars; see [credits.md](../features/credits.md).

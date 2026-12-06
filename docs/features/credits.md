@@ -88,11 +88,25 @@ says Practice Lab is still in testing with set spending limits; the request uses
 (`PaidLimitNotice.tsx`, triggered from `services/paid-limit.ts`) then offers:
 
 - **Refund unused credits:** the normal automatic refund (`POST /free/credits/refund`).
-- **Report it, get $5 of credits:** opens `/feedback` with a reward form whose email (Formspree, subject
-  "paid AI limit report ($5 reward)") carries the account id. It isn't filed as a public issue. The owner
-  grants the reward by hand, once per report:
-  `node scripts/grant-credits.mjs <account-id> 500 "Reward: paid AI limit report"` (asks before writing to
-  the live ledger; a grant isn't refundable).
+- **Report it, get $5 of credits:** opens `/feedback` with the reward form (topic `paid-limit`). Since
+  6 December it is kept by the Worker like the promotion's feedback (below) and awarded from the admin
+  page; before that it was an email and `scripts/grant-credits.mjs` by hand (still works).
+
+## Feedback rewards (6 December 2026)
+
+A **promotion banner** (Firestore `announcements/promotion`: `text`, `linkText`, `active`, `updatedAt`;
+admins write it from Admin → Feedback rewards) sits under the announcement on every page and links to
+`/feedback?reward`. That form needs sign-in and sends `POST /free/reward-feedback { topic, message, page }`
+to the Worker, which keeps it in D1 `reward_feedback` (migration `0013`; 5 per account per day; never a
+public issue). A Formspree email tells the owner it came in. The sender sees their messages and whether
+each was used under the form.
+
+Staff (`STAFF_UIDS`) see every message in Admin → Feedback rewards (`GET /free/admin/reward-feedback`),
+open one to read it, and press **Award** (500 credits by default, 1–2500;
+`POST /free/admin/reward-feedback/award`) or **Not used** (`…/decide`). An award is a ledger `grant` with
+ref `feedback:<id>`, so each message is paid once even if Award is pressed twice. Granted credit is spent
+only on paid AI, so it comes out of the paid OpenRouter key (`OPENROUTER_PAID_KEY`, $300 total limit,
+expires 31 May 2027). Like every grant, it isn't refundable.
 
 
 **Done 2 December 2026:** all steps below, live keys in, `BILLING_LIVE = "true"`, a real $5 purchase and refund checked.

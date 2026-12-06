@@ -1,0 +1,102 @@
+import { useEffect, useState, type ReactNode } from "react";
+import { Link } from "react-router";
+import { timeAgo } from "../library/files";
+import { FREE_API } from "../services/generation";
+import { myRewardFeedback, sendRewardFeedback, type RewardFeedback, type RewardTopic } from "../services/reward-feedback";
+import { classes } from "./classes";
+import { FEEDBACK_FORM } from "./ContactForm";
+import { deliverFeedback } from "./public-feedback";
+import { useServices } from "./services";
+import { explainSignInError } from "./sign-in-error";
+import styles from "./ContactForm.module.css";
+
+const c = classes(styles);
+
+const STATUS: Record<RewardFeedback["status"], string> = { new: "Waiting to be read", awarded: "Used: credits added", declined: "Read, not used this time" };
+
+/**
+ * Feedback that can earn credits (the promotion banner, the paid-limit report). It goes to the
+ * Worker with the account attached, so staff can award credits from the admin page; an email copy
+ * through Formspree tells the maintainer it came in. Signed out, it asks to sign in first.
+ */
+export function RewardFeedbackForm({ topic, page, intro, initialMessage = "", sendLabel = "Send feedback", sent }: { topic: RewardTopic; page: string; intro: ReactNode; initialMessage?: string; sendLabel?: string; sent: ReactNode }) {
+  const { auth, user } = useServices();
+  const [message, setMessage] = useState(initialMessage);
+  const [state, setState] = useState<{ kind: "idle" | "sending" | "sent" } | { kind: "error"; message: string }>({ kind: "idle" });
+  const [mine, setMine] = useState<RewardFeedback[] | null>(null);
+  const [signInError, setSignInError] = useState("");
+
+  useEffect(() => {
+    if (user.isGuest) return;
+    let live = true;
+    void auth.idToken().then((token) => (token ? myRewardFeedback(token) : [])).then((items) => live && setMine(items), () => live && setMine([]));
+    return () => { live = false; };
+  }, [auth, user.id, user.isGuest]);
+
+  if (!FREE_API) return <p className={c("muted")}>Feedback rewards aren't set up on this copy of Practice Lab.</p>;
+
+  if (user.isGuest) {
+    return (
+      <div className={c("feedback-form")}>
+        {intro}
+        <p>Sign in first, so the credits reach your account.</p>
+        <div className={c("row")}>
+          <button type="button" className={c("primary")} data-testid="reward-sign-in" onClick={() => { setSignInError(""); auth.signIn().catch((e: unknown) => setSignInError(explainSignInError(e) ?? "")); }}>Sign in</button>
+        </div>
+        {signInError && <p className={c("error")} role="alert">{signInError}</p>}
+      </div>
+    );
+  }
+
+  async function send() {
+    setState({ kind: "sending" });
+    try {
+      const token = await auth.idToken();
+      if (!token) throw new Error("Sign in again, then send.");
+      const saved = await sendRewardFeedback(token, { topic, message, ...(page ? { page } : {}) });
+      setMine((current) => [saved, ...(current ?? [])]);
+      setState({ kind: "sent" });
+      setMessage("");
+      // A heads-up email for the maintainer; the feedback is already saved, so a failure here is fine.
+      if (FEEDBACK_FORM) {
+        void deliverFeedback({ formId: FEEDBACK_FORM, api: FREE_API, fileIssue: false, message: saved.message, email: "", page, subject: `Practice Lab: feedback for credits (${topic})`, extra: { account: user.id, feedback: saved.id } }).catch(() => {});
+      }
+    } catch (error) {
+      setState({ kind: "error", message: (error as Error).message });
+    }
+  }
+
+  return (
+    <>
+      <form className={c("feedback-form")} onSubmit={(event) => { event.preventDefault(); void send(); }}>
+        {intro}
+        {state.kind === "sent" && <div className={c("feedback-sent")} role="status">{sent}</div>}
+        <label>
+          <span>Your feedback</span>
+          <textarea required rows={8} maxLength={5000} value={message} data-testid="reward-message" onChange={(event) => { setMessage(event.target.value); if (state.kind === "sent") setState({ kind: "idle" }); }} />
+        </label>
+        <div className={c("row")}>
+          <button type="submit" className={c("primary")} data-testid="reward-send" disabled={state.kind === "sending" || !message.trim()}>
+            {state.kind === "sending" ? "Sending…" : sendLabel}
+          </button>
+          {state.kind === "error" && <span className={c("error")} role="alert">Couldn't send: {state.message}</span>}
+        </div>
+        <p className={c("muted small")}>Your account is attached so the credits reach you. Only the people who run Practice Lab read it; it isn't posted anywhere.</p>
+      </form>
+      {mine && mine.length > 0 && (
+        <section aria-labelledby="reward-mine-title" data-testid="reward-mine">
+          <h2 id="reward-mine-title">Your feedback</h2>
+          <ul className={c("reward-mine")}>
+            {mine.map((item) => (
+              <li key={item.id}>
+                <span className={c("muted small")}>{timeAgo(item.createdAt)} · {item.status === "awarded" && item.awardedCredits ? `Used: ${item.awardedCredits} credits added` : STATUS[item.status]}</span>
+                <p>{item.message.length > 200 ? `${item.message.slice(0, 199)}…` : item.message}</p>
+              </li>
+            ))}
+          </ul>
+          <p className={c("muted small")}>Credits you're given show in <Link to="/settings#billing">Settings › Plan &amp; billing</Link>.</p>
+        </section>
+      )}
+    </>
+  );
+}

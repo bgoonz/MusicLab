@@ -8,6 +8,7 @@ import { readConfig } from "./config";
 import { sources } from "./sources";
 import { FreeStore, type D1Database } from "./store";
 import { CreditLedger } from "./ledger";
+import { RewardFeedbackStore } from "./reward-feedback";
 import { PaymentRecords } from "./payments";
 import { upstreamCredit } from "./upstream";
 import { buildAdminContext, type AdminContext } from "./admin-context";
@@ -66,6 +67,7 @@ export default {
       config,
       store: new FreeStore(env.DB),
       ledger: new CreditLedger(env.DB),
+      rewardFeedback: new RewardFeedbackStore(env.DB),
       payments: new PaymentRecords(env.DB),
       ...(env.STRIPE_SECRET_KEY && env.STRIPE_WEBHOOK_SECRET ? { stripe: { secretKey: env.STRIPE_SECRET_KEY, webhookSecret: env.STRIPE_WEBHOOK_SECRET } } : {}),
       ...(env.PRACTICE_CODE_SECRET ? { codeSecret: env.PRACTICE_CODE_SECRET } : {}),

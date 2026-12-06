@@ -28,6 +28,7 @@ Keep it short: replace stale lines instead of adding to them, and trim log entri
 
 ## Current state
 
+- **Feedback rewards (on `main`, not deployed):** promotion banner (Firestore `announcements/promotion`) linking to `/feedback?reward`; signed-in feedback kept in D1 `reward_feedback` (migration `0013`); Admin → Feedback rewards lists it, opens each message, and awards credits (a ledger `grant`, ref `feedback:<id>`, once per message) spent on paid AI (`OPENROUTER_PAID_KEY`). The paid-limit report now uses the same form. See [credits.md](features/credits.md#feedback-rewards-6-december-2026).
 - **Shorter sidebar, beta features, no AI ribbon** (app `8cce5f9`, live 6 December 18:34 UTC; code `9d305b1` + `8cce5f9`): the sidebar is Library, Community, Templates. Lessons, Live lessons, YouTube library and Calendar are off by default and appear under More only when turned on in Settings → Beta features (new setting `betaFeatures`; More is hidden while none is on). The pages still open from a direct link. The bottom-right "I hate AI" ribbon is gone; No AI stays in Settings → AI. Worker and sandbox unchanged (the Worker's page-help copy of the sidebar in `guide.ts` updates on its next deploy). e2e `openFromSidebar` turns a beta page on before clicking it. Pre-existing e2e failures on `main` (not from this change): the four calendar tests on a Saturday, `media.spec.ts:150/339`, `takes.spec.ts:118`, `templates.spec.ts:32`.
 - **Chord Progression Ear Trainer v4** (`387c793`, live 6 December 16:36 UTC): Stop pauses the loop and becomes Resume, which carries on from the same bar. App `387c793`, Worker `1f8ec017-7917-45d4-baee-31c4d09dfcb5`; sandbox unchanged (`66bbd26d`). Browser test covers it; not tried by ear on the live site.
 - **Live now (6 December, 16:15 UTC): all of `main` as of `e0619a8`.** App `e0619a8`, sandbox `64b5c7f0`, Worker `6dc2c8a6-3b29-4b6b-8594-dd954002b91a`. That includes Looper Pedal v3 (`c587d9d`), Check my chord until Stop and Song Chord Map (`cafeef4`), and everything before. `main` is pushed. Older lines below record earlier releases.
@@ -140,11 +141,12 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 
 
-- Bryan / Mac, desktop app (Claude, feedback rewards): promotion banner + reward feedback + admin award. New `apps/worker/migrations/0013_reward_feedback.sql`, `apps/worker/src/reward-feedback.ts`, routes in `apps/worker/src/app.ts`; web `services/reward-feedback.ts`, `app/PromotionBanner.tsx`, `app/FeedbackPage.tsx`, `admin/FeedbackRewards.tsx`, `AdminPage.tsx`, `App.tsx`, `firestore.rules` (announcements/promotion). Not deploying.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 - Bryan / Mac, desktop app (Claude, SDK wave 1, branch `claude/sdk-wave-1-ef044c`): fret/string/finger in `lab.excerpt` (`packages/protocol/src/excerpt.ts`, `apps/web/src/excerpts/musicxml.ts`, `packages/sdk/src/excerpt.ts`, `templates/tab-riff-trainer.html`); bends/slides/hammer-ons in `<lab-tab>` (`packages/sdk/src/ui/tab-model.ts`, `elements/tab.ts`, `ui/styles.ts`); effects on parts and band (`packages/sdk/src/parts.ts`, `sound.ts`); new vocal warm-up template (`templates/`, `practice-routes.ts`, `seo.ts`, picture and e2e tests); `packages/sdk/REFERENCE.md`; proposals status. Not deploying.
 
 ## Open tasks
+
+- **Feedback rewards release:** needs, in order, a Worker deploy (applies D1 `0013`), then an app deploy (compiles and releases the rules for `announcements/promotion`); a rollback row first. Then, signed in as staff on the live admin page: turn the banner on, send feedback from a second account, award it, and check that account's credits. Bryan may want to remove the current announcement, which already asks for feedback with an email for credits. Signed-in flows were only covered by Worker tests, not tried in a browser.
 
 - **Polyrhythm release:** the template v2 keyboard fix stayed in the hosting release `d4b085b` (it was in `3235b33`). Existing saved copies still need an explicit update rather than being overwritten. Space and F/J were verified in the release tests, and the live script matches that build; they were not replayed in a browser on the production page.
 
@@ -312,6 +314,11 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 - Payments, refunds and purchases on the live site happen only when the person clearly says so.
 
 ## Log
+
+### 6 December 2026 · Bryan / Mac, desktop app (Claude) (feedback rewards)
+
+- Promotion banner + reward feedback form + Admin → Feedback rewards with Award / Not used. Worker: `reward-feedback.ts`, routes in `app.ts`, migration `0013_reward_feedback.sql`, 6 tests. Web: `PromotionBanner.tsx`, `RewardFeedbackForm.tsx`, `FeedbackPage.tsx` (`?reward`, and the paid-limit report now goes to the Worker), `admin/FeedbackRewards.tsx`; `firestore.rules` allows `announcements/promotion` (dry-run compiled).
+- Checked: typecheck, root vitest (931), Worker vitest (135), signed-out `/feedback?reward` in the browser pane. Not checked: signed-in sending, the admin panel and the banner in a browser (needs sign-in, a deployed Worker and the Firestore doc). Not deployed.
 
 ### 6 December 2026 · Bryan / Mac, desktop app (Claude) (friction review)
 

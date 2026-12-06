@@ -49,3 +49,15 @@ test("a GitHub issue is filed even when the email service refuses", async ({ pag
   await expect(page.getByTestId("feedback-issue")).toContainText("over quota");
   await expect(page.getByTestId("feedback-sent")).toHaveCount(0);
 });
+
+test("the promotion's feedback form asks a signed-out visitor to sign in first", async ({ page }) => {
+  await page.goto("/feedback?reward");
+  await expect(page.getByRole("heading", { name: "Brutal, actionable feedback" })).toBeVisible();
+  const signIn = page.getByTestId("reward-sign-in");
+  test.skip(!(await signIn.isVisible().catch(() => false)), "No Worker address configured for this build");
+  await expect(page.getByText("$5 of free credits (500)")).toBeVisible();
+  await expect(page.getByTestId("reward-message")).toHaveCount(0);
+  // The plain feedback form is unchanged.
+  await page.goto("/feedback");
+  await expect(page.getByRole("heading", { name: "Send feedback" })).toBeVisible();
+});
