@@ -4,7 +4,7 @@ import { useServices } from "../app/services";
 import { classes } from "../app/classes";
 import { useConfirm } from "../app/ConfirmDialog";
 import { timeAgo } from "../library/files";
-import { DEFAULT_PROMOTION, PROMOTION_LIMITS, PROMOTION_LINK, promotionLive, type Promotion } from "../services/announcement";
+import { DEFAULT_PROMOTION, PROMOTION_LIMITS, PROMOTION_LINK, effectivePromotion, promotionLive, type Promotion } from "../services/announcement";
 import { setPromotion, watchPromotion } from "../services/moderation";
 import {
   adminRewardFeedback,
@@ -63,13 +63,13 @@ function PromotionEditor({ db }: { db: Firestore }) {
     }
   }
 
-  const live = promotionLive(current);
+  const live = promotionLive(effectivePromotion(current));
   return (
     <div className={c("admin-subsection")}>
       <h3>Banner</h3>
       <p className={c("muted small")}>
-        {live ? "Showing now" : "Not showing"}. It sits at the top of every page and links to the feedback form (<a href={PROMOTION_LINK} target="_blank" rel="noreferrer">{PROMOTION_LINK}</a>).
-        Saving shows it again to people who dismissed it.
+        {live ? "Showing now" : "Not showing"}{current ? "" : " (the default text: nothing saved yet)"}. It shows to everyone, signed in or not, and sits at the top of every page and links to the feedback form (<a href={PROMOTION_LINK} target="_blank" rel="noreferrer">{PROMOTION_LINK}</a>).
+        Signed-out visitors are asked to sign in when they press the button, then land on the form. Saving shows it again to people who dismissed it.
       </p>
       <label className={c("admin-field")}>
         <span>Text</span>

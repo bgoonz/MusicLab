@@ -45,8 +45,11 @@ Songsterr, Guitar Pro, Soundslice, Yousician, Rocksmith+, Fender Play and Simply
   `lab.notation.staff`. In `<lab-score>` the fret numbers take the marks, playhead and `hide` of their
   notes. **Added 4 December** (local, not deployed): `<lab-tab>`, a renderer of our own for tab
   without the staff, taking string and fret pairs (`3@6`) or a pitch on a chosen string (`G3@4`).
-  **Still open:** bends, slides and hammer-ons; choosing the string under a staff (abcjs always takes
-  the highest string that can play a note); a playhead and `mark(result)` on `<lab-tab>`.
+  **Added 6 December** (SDK wave 1, `027699a`, not deployed): bends (`7@2b`, `b1`…), hammer-ons
+  (`5@3h`), pull-offs (`7@3p`) and slides (`5@3s`) on `<lab-tab>`, drawn as an arrow with "full"/"½",
+  a slur marked H or P, and a line, each with screen-reader wording ("hammer-on to fret 7").
+  **Still open:** choosing the string under a staff (abcjs always takes the highest string that can
+  play a note); a playhead and `mark(result)` on `<lab-tab>`; vibrato, palm mute and other marks.
 - **Layer:** SDK/UI only.
 
 ### 3. A falling-note view (Synthesia, Playground Sessions, Rocksmith+)
@@ -75,6 +78,10 @@ Guitar Pro files; MuseScore and Hookpad play every part.
   `<lab-score hide="current" | "played">`. **Shipped 3 December** (`1df7710`, deployed in `81e8de8`).
 - **Finger numbers and hands:** Flowkey and Synthesia show fingering and mute one hand.
   Fingerings from MusicXML into `lab.excerpt.notes[].finger`; per-hand parts from proposal 4.
+  **Data shipped 6 December** (SDK wave 1, `d036e8d`, not deployed): `lab.excerpt.notes[].fingers`
+  (one per pitch, any instrument) and, for tab, `frets` (`{ string, fret, bend?, hammer?, pull?,
+  slide? }` per pitch) with `tuning`, `capo`, `hasTab` and `toTab()`; Tab Riff Trainer v2 plays a
+  score's own frets. **Still open:** drawing finger numbers on `<lab-score>`/`<lab-sheet>`.
 - **One-line view:** MuseScore's horizontal scroll for small screens. `<lab-score layout="line">`.
   **Shipped 3 December** (`1df7710`, deployed in `81e8de8`; scrolls with the playhead; scores with several voices keep
   their lines).

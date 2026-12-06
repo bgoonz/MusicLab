@@ -5,13 +5,28 @@
 //   node scripts/deploy.mjs rules     the Firestore security rules and indexes (needs `firebase login`)
 // The app and rules deploys first compile the security rules (a dry run that releases nothing) and stop
 // if they don't compile, since a broken rules file once went unnoticed for a whole merge.
+//
+// Before building, a preflight (scripts/deploy-guard.mjs) refuses a deploy that would drop live work:
+// the folder must be clean, the part's live commit must be in HEAD, and HEAD must be on main. One deploy
+// of a part at a time on this computer (a lock in the git common dir). Options:
+//   --check                 run only the preflight (`all` checks every part); deploys nothing
+//   --rollback "<reason>"   a deliberate rollback: skip the live-ancestry and on-main checks
+//   --allow-unknown-live    go ahead when the live marker can't be read (a part's first deploy with one)
+//   --who "<label>"         who is deploying, shown to anyone who hits the lock
 import { execSync } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync, writeFileSync } from "node:fs";
+import { hostname } from "node:os";
+import { isAbsolute, join } from "node:path";
+import { acquireLock, describeLock, evaluate, fetchLive, git, gitFacts, lockPath, markerUrl, parseArgs, readLock, releaseLock } from "./deploy-guard.mjs";
 
 const root = join(import.meta.dirname, "..");
 const config = JSON.parse(readFileSync(join(root, "deploy.json"), "utf8"));
-const which = process.argv[2];
+const args = parseArgs(process.argv.slice(2));
+if (args.error) {
+  console.error(`${args.error}\nUsage: node scripts/deploy.mjs app|rules|sandbox|worker [--check] [--rollback "<reason>"] [--allow-unknown-live] [--who "<label>"]`);
+  process.exit(1);
+}
+const which = args.part;
 
 // The names end up in shell commands, so accept only what the providers allow: lowercase letters,
 // digits and dashes.
@@ -27,24 +42,92 @@ const run = (command, cwd = root) => {
   execSync(command, { cwd, stdio: "inherit" });
 };
 
-const checkRules = () => run(`npx firebase deploy --only firestore:rules --dry-run --project ${config.firebaseProject}`);
+const commonDir = (() => {
+  const dir = git(root, ["rev-parse", "--git-common-dir"]);
+  return isAbsolute(dir) ? dir : join(root, dir);
+})();
 
-if (which === "app") {
-  checkRules();
-  run("node scripts/build-prod.mjs app");
-  run(`npx firebase deploy --only hosting --project ${config.firebaseProject}`);
-} else if (which === "rules") {
-  checkRules();
-  run(`npx firebase deploy --only firestore:rules,firestore:indexes --project ${config.firebaseProject}`);
-} else if (which === "sandbox") {
-  run("node scripts/build-prod.mjs sandbox");
-  // Wrangler refuses to run from a workspace root, so it runs in the sandbox app's folder.
-  run(`npx wrangler pages deploy dist-prod --project-name ${config.pagesProject} --branch main --commit-dirty=true`, join(root, "apps/sandbox"));
-} else if (which === "worker") {
-  // Database changes first, then the code that uses them. wrangler.toml runs the Vite build.
-  run("npx wrangler d1 migrations apply practice-lab-free --remote", join(root, "apps/worker"));
-  run("npx wrangler deploy", join(root, "apps/worker"));
-} else {
-  console.error("Usage: node scripts/deploy.mjs app|rules|sandbox|worker");
+/** Runs the preflight for one part and prints what it found. Returns whether the deploy may go ahead. */
+async function preflight(part) {
+  const url = markerUrl(part, config);
+  const live = part === "rules" ? undefined : url ? await fetchLive(url) : { commit: null, error: "no URL in deploy.json" };
+  let fetched = false;
+  const facts = gitFacts(root, live?.commit ?? null, {
+    fetch: () => {
+      fetched = true;
+      console.log("Live commit not found here; running git fetch.");
+      try {
+        execSync("git fetch --quiet", { cwd: root, stdio: "inherit" });
+      } catch {
+        // offline: evaluate() reports the unknown commit
+      }
+    },
+  });
+  const result = evaluate({ part, ...facts, ...(live ? { live } : {}), rollback: args.rollback, allowUnknownLive: args.allowUnknownLive });
+  const lock = readLock(lockPath(commonDir, part));
+  console.log(`\n[${part}] HEAD ${facts.head.slice(0, 7)}${live ? `, live ${live.commit ?? "unknown"}${live.deployedAt ? ` (deployed ${live.deployedAt})` : ""}` : ""}${fetched ? " (after git fetch)" : ""}`);
+  for (const note of result.notes) console.log(`  ok: ${note}`);
+  for (const warning of result.warnings) console.warn(`  !!! ${warning}`);
+  for (const error of result.errors) console.error(`  REFUSED: ${error}`);
+  if (lock.state === "held") console.log(`  lock: held by ${describeLock(lock.info)}`);
+  else if (lock.state === "stale") console.log("  lock: stale (its process is gone); a deploy takes it over");
+  else console.log("  lock: free");
+  return result.ok;
+}
+
+if (args.check) {
+  const parts = which === "all" ? ["app", "sandbox", "worker", "rules"] : [which];
+  let ok = true;
+  for (const part of parts) ok = (await preflight(part)) && ok;
+  console.log(ok ? "\nPreflight passed; nothing deployed (--check)." : "\nPreflight refused; nothing deployed (--check).");
+  process.exit(ok ? 0 : 1);
+}
+
+// The lock first, so two deploys of one part can't both pass the preflight and race.
+const path = lockPath(commonDir, which);
+const head = git(root, ["rev-parse", "HEAD"]);
+const lock = acquireLock(path, { pid: process.pid, part: which, commit: head, startedAt: new Date().toISOString(), who: args.who || `${hostname()}`, cwd: root });
+if (!lock.ok) {
+  console.error(`Another ${which} deploy is running on this computer: ${describeLock(lock.holder)}. Wait for it to finish, then deploy from main again (it may have changed what's live).`);
+  process.exit(1);
+}
+if (lock.tookOver) console.warn(`Took over a stale ${which} deploy lock (${describeLock(lock.tookOver)}).`);
+process.on("exit", () => releaseLock(path, process.pid));
+// Ctrl-C or a kill: leave through process.exit so the lock is released.
+process.on("SIGINT", () => process.exit(130));
+process.on("SIGTERM", () => process.exit(143));
+process.on("SIGHUP", () => process.exit(129));
+
+try {
+  if (!(await preflight(which))) {
+    console.error(`\nNot deploying ${which}. See docs/session-handoff.md, Working rules, "Deploying".`);
+    process.exit(1);
+  }
+
+  const checkRules = () => run(`npx firebase deploy --only firestore:rules --dry-run --project ${config.firebaseProject}`);
+
+  if (which === "app") {
+    checkRules();
+    run("node scripts/build-prod.mjs app");
+    run(`npx firebase deploy --only hosting --project ${config.firebaseProject}`);
+  } else if (which === "rules") {
+    checkRules();
+    run(`npx firebase deploy --only firestore:rules,firestore:indexes --project ${config.firebaseProject}`);
+  } else if (which === "sandbox") {
+    run("node scripts/build-prod.mjs sandbox");
+    // The live marker the next deploy's preflight reads (the app writes its own in build-prod.mjs).
+    writeFileSync(join(root, "apps/sandbox/dist-prod/deploy-meta.json"), JSON.stringify({ deployedAt: new Date().toISOString(), commit: head }));
+    // Wrangler refuses to run from a workspace root, so it runs in the sandbox app's folder.
+    // --commit-dirty: wrangler counts untracked files (a linked node_modules, the copied .env.local);
+    // the preflight has already refused uncommitted changes to tracked files.
+    run(`npx wrangler pages deploy dist-prod --project-name ${config.pagesProject} --branch main --commit-hash ${head} --commit-dirty=true`, join(root, "apps/sandbox"));
+  } else if (which === "worker") {
+    // Database changes first, then the code that uses them. wrangler.toml runs the Vite build.
+    run("npx wrangler d1 migrations apply practice-lab-free --remote", join(root, "apps/worker"));
+    // DEPLOY_COMMIT is the live marker GET /deploy-meta serves.
+    run(`npx wrangler deploy --var DEPLOY_COMMIT:${head}`, join(root, "apps/worker"));
+  }
+} catch (error) {
+  console.error(`\nDeploy of ${which} failed: ${error instanceof Error ? error.message : error}`);
   process.exit(1);
 }

@@ -31,6 +31,8 @@ const buffers = new Map<string, Promise<Tone.ToneAudioBuffer>>();
 
 export function createSampleLibrary(output: () => Tone.ToneAudioNode, base = new URL(SOUND_LIBRARY_PATH, import.meta.url)) {
   const samplers = new Map<string, Tone.Sampler>();
+  // What each loaded sampler was built from, so an effects bus can have its own copy.
+  const made = new Map<string, { urls: Record<number, Tone.ToneAudioBuffer>; release: number }>();
   const drums = new Map<string, Tone.ToneAudioBuffer>();
   const loading = new Map<string, Promise<boolean>>();
 
@@ -66,6 +68,7 @@ export function createSampleLibrary(output: () => Tone.ToneAudioNode, base = new
     await Promise.all(entry.notes.map(async (note) => {
       urls[note] = await fetchBuffer(`${id}/${note}.mp3`);
     }));
+    made.set(id, { urls, release: entry.release });
     samplers.set(id, new Tone.Sampler({ urls, release: entry.release, volume: -6 }).connect(output()));
     return true;
   }
@@ -95,6 +98,11 @@ export function createSampleLibrary(output: () => Tone.ToneAudioNode, base = new
     },
     sampler(id: SampledInstrumentId) {
       return samplers.get(id);
+    },
+    /** A new sampler for a loaded instrument (sharing its decoded samples), or undefined if not loaded. */
+    copy(id: SampledInstrumentId, destination: Tone.InputNode) {
+      const source = made.get(id);
+      return source ? new Tone.Sampler({ urls: source.urls, release: source.release, volume: -6 }).connect(destination) : undefined;
     },
     drum(name: SampledDrum) {
       return drums.get(name);

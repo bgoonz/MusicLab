@@ -15,6 +15,7 @@ const slugs = {
   "roman-numeral-decoder": "roman-numeral-practice",
   "scale-ear": "scale-and-mode-ear-training",
   "vibrato-range-coach": "vibrato-and-vocal-range-test",
+  "vocal-warm-ups": "vocal-warm-ups-in-your-range",
   "chromatic-tuner": "chromatic-tuner",
   "intonation-drone": "tuning-drone-intonation",
   "intonation-long-tones": "long-tones-intonation-tendencies",

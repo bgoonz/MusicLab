@@ -261,6 +261,9 @@ lab-tab .lab-tab-note rect { fill: var(--lab-surface); }
 lab-tab .lab-tab-active text { fill: var(--lab-accent); }
 lab-tab .lab-tab-good text { fill: var(--lab-good); }
 lab-tab .lab-tab-bad text { fill: var(--lab-bad); }
+lab-tab .lab-tab-bend path, lab-tab .lab-tab-hammer path, lab-tab .lab-tab-pull path, lab-tab .lab-tab-slide line { fill: none; stroke: currentColor; stroke-width: 1; stroke-linecap: round; }
+lab-tab .lab-tab-bend .lab-tab-head { fill: currentColor; stroke: none; }
+lab-tab .lab-tab-bend text, lab-tab .lab-tab-hammer text, lab-tab .lab-tab-pull text { font-size: 8px; font-weight: 600; }
 lab-tab .lab-tab-hint text { fill: var(--lab-muted); }
 
 /* lab-note-highway: notes fall onto the line, lined up with a <lab-keyboard> below. */

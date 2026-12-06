@@ -4,6 +4,19 @@ export interface Announcement {
   /** Hide after this time (ms since 1970); null to show until removed. */
   until: number | null;
   updatedAt: number;
+  /** Optional button: its words, and the page in this site it opens (a path such as /feedback?reward). */
+  linkText?: string;
+  link?: string;
+}
+
+/** An announcement button may only open a page on this site. */
+export const ANNOUNCEMENT_LINK = /^\/(?:[A-Za-z0-9_.?=&-][A-Za-z0-9_./?=&-]{0,198})?$/;
+
+/** The announcement's button, when it has a usable one. */
+export function announcementButton(announcement: Announcement): { text: string; to: string } | null {
+  const text = announcement.linkText?.trim();
+  const to = announcement.link?.trim();
+  return text && to && ANNOUNCEMENT_LINK.test(to) ? { text, to } : null;
 }
 
 /** Whether an announcement should show now. */
@@ -28,8 +41,16 @@ export const PROMOTION_LIMITS = { text: 300, linkText: 40 } as const;
 export const DEFAULT_PROMOTION: Omit<Promotion, "updatedAt"> = {
   text: "I'm looking for brutal but actionable feedback. If I use yours, I'll add $5 of free credits (500) to your account.",
   linkText: "Give feedback",
-  active: false,
+  active: true,
 };
+
+/**
+ * The promotion to show: the admins' saved one, or, until an admin saves or hides one, the default,
+ * which is on (Bryan, 6 December: everyone, signed in or not, should see it).
+ */
+export function effectivePromotion(saved: Promotion | null): Promotion {
+  return saved ?? { ...DEFAULT_PROMOTION, updatedAt: 0 };
+}
 
 /** The reward feedback form the promotion links to. */
 export const PROMOTION_LINK = "/feedback?reward";

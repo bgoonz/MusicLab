@@ -1,11 +1,13 @@
-import { LIMITS_EXCERPT, type Excerpt, type ExcerptMeter } from "@practice-lab/protocol";
+import { LIMITS_EXCERPT, type Excerpt, type ExcerptFret, type ExcerptMeter } from "@practice-lab/protocol";
 import { child, children, parseXml, textOf, type XmlElement } from "./xml";
 
 /**
  * MusicXML → timed notes. Reads partwise MusicXML (what notation programs export), one line per
  * part, or per staff for parts with several (a piano's two hands). Ties are joined into one note,
  * chords and voices that start together become one event, and time-signature, key, clef and tempo
- * changes are kept. Positions are in quarter notes from the start of the piece.
+ * changes are kept. Positions are in quarter notes from the start of the piece. Fingering and tab
+ * data (string, fret, bends, hammer-ons, pull-offs and slides from `<technical>`, and the strings'
+ * tuning and capo from `<staff-details>`) are kept when the file has them.
  */
 
 type Clef = Excerpt["clef"];
@@ -24,6 +26,10 @@ export interface ParsedNote {
   length: number;
   measure: number;
   pitches: number[];
+  /** One per pitch, when the file says where on the strings (see ExcerptNote.frets). */
+  frets?: (ExcerptFret | null)[];
+  /** One per pitch, when the file marks fingering (see ExcerptNote.fingers). */
+  fingers?: (number | null)[];
 }
 
 /** One line you can practice: a part, or one staff of a part with several. */
@@ -33,6 +39,9 @@ export interface ParsedPart {
   measures: ParsedMeasure[];
   notes: ParsedNote[];
   tempoMarks: { start: number; bpm: number }[];
+  /** Open strings (MIDI, lowest first) and capo, when the part is written for tab. */
+  tuning?: number[];
+  capo?: number;
 }
 
 export interface ParsedScore {
@@ -89,6 +98,58 @@ interface RawNote {
   measure: number;
   tieStart: boolean;
   tieStop: boolean;
+  fret: ExcerptFret | null;
+  finger: number | null;
+}
+
+const intIn = (text: string | undefined, min: number, max: number) => {
+  const value = Number(text?.trim());
+  return text !== undefined && Number.isInteger(value) && value >= min && value <= max ? value : undefined;
+};
+
+const technicalOf = (note: XmlElement) => children(note, "notations").flatMap((n) => children(n, "technical"));
+
+/** The fingering number marked on a note (the first, if it shows a finger change), or null. */
+function fingerOf(note: XmlElement): number | null {
+  const fingering = technicalOf(note).map((t) => child(t, "fingering")).find(Boolean);
+  return intIn(fingering?.text, 0, 5) ?? null;
+}
+
+/** String, fret and technique of one note, from its `<notations>` (null when it has no string and fret). */
+function fretOf(note: XmlElement): ExcerptFret | null {
+  const notations = children(note, "notations");
+  const technical = technicalOf(note);
+  const first = (name: string) => technical.map((t) => child(t, name)).find(Boolean);
+  const string = intIn(first("string")?.text, 1, 12);
+  const fret = intIn(first("fret")?.text, 0, 36);
+  if (string === undefined || fret === undefined) return null;
+  const result: ExcerptFret = { string, fret };
+  const bend = first("bend");
+  const alter = Number(textOf(bend, "bend-alter"));
+  if (bend && !child(bend, "release") && Number.isFinite(alter) && alter > 0) result.bend = Math.round(Math.min(5, Math.max(0.25, alter)) * 4) / 4;
+  const starts = (elements: (XmlElement | undefined)[]) => elements.some((e) => e?.attrs.type === "start");
+  if (starts(technical.flatMap((t) => children(t, "hammer-on")))) result.hammer = true;
+  if (starts(technical.flatMap((t) => children(t, "pull-off")))) result.pull = true;
+  if (starts(notations.flatMap((n) => [...children(n, "slide"), ...children(n, "glissando")]))) result.slide = true;
+  return result;
+}
+
+/** Open strings (MIDI, lowest first) and capo from `<staff-details>`. */
+function stringsOf(details: XmlElement): { tuning?: number[]; capo?: number } {
+  const lines = intIn(textOf(details, "staff-lines"), 1, 12);
+  const tuned = children(details, "staff-tuning").map((t) => {
+    const step = STEPS[textOf(t, "tuning-step") ?? ""];
+    const octave = Number(textOf(t, "tuning-octave"));
+    const line = Number(t.attrs.line);
+    if (step === undefined || !Number.isFinite(octave) || !Number.isInteger(line)) return null;
+    return { line, midi: Math.round((octave + 1) * 12 + step + Number(textOf(t, "tuning-alter") ?? 0)) };
+  }).filter((t): t is { line: number; midi: number } => t !== null && t.midi >= 0 && t.midi <= 127);
+  const result: { tuning?: number[]; capo?: number } = {};
+  // Line 1 is the lowest line of the staff: the lowest string.
+  if (tuned.length && (!lines || tuned.length === lines) && tuned.length <= 12) result.tuning = tuned.sort((a, b) => a.line - b.line).map((t) => t.midi);
+  const capo = intIn(textOf(details, "capo"), 0, 24);
+  if (capo !== undefined) result.capo = capo;
+  return result;
 }
 
 export function parseMusicXml(source: string): ParsedScore {
@@ -110,6 +171,7 @@ export function parseMusicXml(source: string): ParsedScore {
     let key: string | null = null;
     let staves = 1;
     const clefs = new Map<number, Clef>([[1, "treble"]]);
+    const strings = new Map<number, { tuning?: number[]; capo?: number }>();
     let pieceStart = 0;
     const measures: (Omit<ParsedMeasure, "clef"> & { clefs: Map<number, Clef> })[] = [];
     const raw: RawNote[] = [];
@@ -129,6 +191,10 @@ export function parseMusicXml(source: string): ParsedScore {
           if (time) meter = meterOf(time) ?? meter;
           staves = Number(textOf(element, "staves")) || staves;
           for (const clef of children(element, "clef")) clefs.set(Number(clef.attrs.number ?? 1), clefOf(clef));
+          for (const details of children(element, "staff-details")) {
+            const staff = Number(details.attrs.number ?? 1);
+            strings.set(staff, { ...strings.get(staff), ...stringsOf(details) });
+          }
         } else if (element.name === "direction" || element.name === "sound") {
           const bpm = tempoFrom(element);
           if (bpm !== null) tempoMarks.set(round(pieceStart + pos / divisions), bpm);
@@ -159,6 +225,8 @@ export function parseMusicXml(source: string): ParsedScore {
             measure: index,
             tieStart: ties.includes("start"),
             tieStop: ties.includes("stop"),
+            fret: fretOf(element),
+            finger: fingerOf(element),
           });
         }
       }
@@ -173,12 +241,15 @@ export function parseMusicXml(source: string): ParsedScore {
       const notes = joinNotes(raw.filter((n) => n.staff === staff));
       if (!notes.length && staffCount > 1) continue;
       const handName = staffCount === 2 ? (staff === 1 ? "right hand" : "left hand") : `staff ${staff}`;
+      const tab = strings.get(staff);
       parts.push({
         id: staffCount > 1 ? `${id}-s${staff}` : id,
         name: staffCount > 1 ? `${name} (${handName})` : name,
         measures: measures.map(({ clefs: measureClefs, ...m }) => ({ ...m, clef: measureClefs.get(staff) ?? measureClefs.get(1) ?? "treble" })),
         notes,
         tempoMarks: [],
+        ...(tab?.tuning ? { tuning: tab.tuning } : {}),
+        ...(tab?.capo !== undefined ? { capo: tab.capo } : {}),
       });
     }
   }
@@ -198,23 +269,36 @@ function joinNotes(raw: RawNote[]): ParsedNote[] {
       if (from) {
         from.length = round(from.length + note.length);
         from.open = note.tieStart;
+        // A hammer-on or slide can start from the tied end of a note.
+        if (from.fret && note.fret) {
+          for (const move of ["hammer", "pull", "slide"] as const) if (note.fret[move]) from.fret[move] = true;
+        }
         continue;
       }
     }
     joined.push({ ...note, open: note.tieStart });
   }
-  const events: ParsedNote[] = [];
+  const events: (ParsedNote & { fretOf: Map<number, ExcerptFret>; fingerOf: Map<number, number> })[] = [];
   for (const note of joined) {
     const last = events[events.length - 1];
     if (last && Math.abs(last.start - note.start) < EPSILON) {
       if (!last.pitches.includes(note.midi)) last.pitches.push(note.midi);
       last.length = Math.max(last.length, note.length);
     } else {
-      events.push({ start: note.start, length: note.length, measure: note.measure, pitches: [note.midi] });
+      events.push({ start: note.start, length: note.length, measure: note.measure, pitches: [note.midi], fretOf: new Map(), fingerOf: new Map() });
     }
+    const event = events.at(-1)!;
+    if (note.fret && !event.fretOf.has(note.midi)) event.fretOf.set(note.midi, { ...note.fret });
+    if (note.finger !== null && !event.fingerOf.has(note.midi)) event.fingerOf.set(note.midi, note.finger);
   }
-  for (const event of events) event.pitches.sort((a, b) => a - b).splice(LIMITS_EXCERPT.pitchesPerNote);
-  return events;
+  return events.map(({ fretOf: frets, fingerOf: fingers, ...event }) => {
+    event.pitches.sort((a, b) => a - b).splice(LIMITS_EXCERPT.pitchesPerNote);
+    return {
+      ...event,
+      ...(frets.size ? { frets: event.pitches.map((midi) => frets.get(midi) ?? null) } : {}),
+      ...(fingers.size ? { fingers: event.pitches.map((midi) => fingers.get(midi) ?? null) } : {}),
+    };
+  });
 }
 
 /** A passage of a part: measures `from` to `to` (indexes, inclusive), rebased to start at 0. */
@@ -234,7 +318,9 @@ export function excerptFrom(part: ParsedPart, title: string, from = 0, to = part
     tempo: before?.bpm ?? part.tempoMarks.find((m) => m.start < end)?.bpm ?? null,
     tempoMarks: part.tempoMarks.filter((m) => m.start > base + EPSILON && m.start < end - EPSILON).map((m) => ({ start: round(m.start - base), bpm: m.bpm })),
     measures: part.measures.slice(first, last + 1).map((m) => ({ number: m.number.slice(0, 12), start: round(m.start - base), length: m.length, meter: m.meter, key: m.key })),
-    notes: notes.map((n) => ({ start: round(n.start - base), length: Math.min(256, n.length), measure: n.measure - first, pitches: n.pitches })),
+    notes: notes.map((n) => ({ start: round(n.start - base), length: Math.min(256, n.length), measure: n.measure - first, pitches: n.pitches, ...(n.frets ? { frets: n.frets } : {}), ...(n.fingers ? { fingers: n.fingers } : {}) })),
+    ...(part.tuning ? { tuning: part.tuning } : {}),
+    ...(part.capo !== undefined ? { capo: part.capo } : {}),
   };
 }
 

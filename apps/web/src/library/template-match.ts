@@ -26,6 +26,7 @@ const SYNONYMS: Record<string, string[]> = {
   "chord-voicing-lab": ["voicings", "voice leading", "chord shapes", "ukulele chords"],
   "roman-numeral-decoder": ["roman numerals", "numerals", "ii v i", "functional harmony", "chords in a key"],
   "practice-timer": ["timer", "practice blocks", "pomodoro", "reps", "practice log"],
+  "vocal-warm-ups": ["vocal warm-up", "vocal warm up", "warm-ups", "warm up my voice", "lip trill", "lip trills", "siren", "sirens", "vocal exercises", "singing exercises"],
   "sing-back": ["sing back", "sing the note", "pitch matching", "match pitch", "sing intervals", "sing a melody"],
   "chromatic-tuner": ["chromatic tuner", "guitar tuner", "bass tuner", "ukulele tuner", "tune my guitar", "tune a guitar", "instrument tuner", "concert pitch", "tuner", "long tones", "in tune", "hold a note"],
   "intonation-drone": ["drone", "reference pitch", "intonation"],

@@ -1,5 +1,6 @@
-# The free-builds API on Cloudflare Workers (see src/app.ts). Deploy with:
-#   npm run deploy -w @practice-lab/worker
+# The free-builds API on Cloudflare Workers (see src/app.ts). Deploy from main with:
+#   node scripts/deploy.mjs worker
+# (it applies D1 migrations, checks nothing live is dropped, and sets DEPLOY_COMMIT for GET /deploy-meta).
 # The OpenRouter key is a secret, never in this file:
 #   npx wrangler@4 secret put OPENROUTER_API_KEY
 # Feedback issues (POST /feedback) need a GitHub token that can create issues in FEEDBACK_REPO:

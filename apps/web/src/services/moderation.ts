@@ -58,7 +58,11 @@ function bannerSnapshot<T>(snapshot: import("firebase/firestore").DocumentSnapsh
 export async function setAnnouncement(db: Firestore, announcement: Announcement | null) {
   const ref = doc(db, "announcements", "current");
   if (!announcement) await deleteDoc(ref);
-  else await setDoc(ref, { ...announcement, text: announcement.text.trim().slice(0, MODERATION_LIMITS.announcement) });
+  else {
+    const { linkText, link, ...rest } = announcement;
+    const button = linkText?.trim() && link?.trim() ? { linkText: linkText.trim().slice(0, PROMOTION_LIMITS.linkText), link: link.trim() } : {};
+    await setDoc(ref, { ...rest, text: announcement.text.trim().slice(0, MODERATION_LIMITS.announcement), ...button });
+  }
 }
 
 export function watchAnnouncement(db: Firestore, onChange: (announcement: Announcement | null) => void) {
