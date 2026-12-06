@@ -21,8 +21,8 @@ live Worker still has the copy without `lab.view`).
 2. Make a clean worktree of that `main` commit, run `npm ci` in it, and copy in
    `apps/web/.env.local` (without opening it).
 3. Re-check what's live just before deploying: `git fetch && git log --oneline -5 origin/main main`
-   and the top of `docs/plans/rollback.md`. If anything newer went out, rebuild from current `main`.
-4. Add the rollback row below (with the real commit) to `docs/plans/rollback.md` and commit it.
+   and the top of `docs/rollback.md`. If anything newer went out, rebuild from current `main`.
+4. Add the rollback row below (with the real commit) to `docs/rollback.md` and commit it.
 5. From the clean worktree, in this order:
    ```bash
    node scripts/deploy.mjs sandbox

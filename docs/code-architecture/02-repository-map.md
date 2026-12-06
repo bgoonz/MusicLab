@@ -18,7 +18,7 @@ Music Tool/
 ├── tests/live/           the two-browser live-lesson test (Firebase emulators)
 ├── scripts/              build, deploy, sound rendering, benchmarks, social images
 ├── infra/www-redirect/   a tiny Worker: www.practicelabmusic.com → the bare domain
-├── docs/                 roadmap, security model, this folder, ideation
+├── docs/                 handoff, rules, plans, proposals, this folder (index: docs/README.md)
 ├── bench/results/        model-comparison runs (gitignored)
 ├── firebase.json         hosting rewrites + headers (with a report-only CSP)
 ├── firestore.rules       access control for every Firestore collection

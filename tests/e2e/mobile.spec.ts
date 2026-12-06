@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-// Phones on a music stand are a main way to practice (docs/ideation/ui-improvements.md).
+// Phones on a music stand are a main way to practice (docs/history/ideation/ui-improvements.md).
 test.use({ viewport: { width: 360, height: 780 }, hasTouch: true });
 
 const ROUTES = ["/", "/calendar", "/lessons", "/lessons/new", "/new", "/practice/interval-ear-training"];

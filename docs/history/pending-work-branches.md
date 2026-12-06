@@ -5,9 +5,9 @@
 > steps are as of that day; many have since been done. Still cited elsewhere: the
 > [numbered decisions](#decisions-answered-1-december), with later changes noted in the table, and
 > [setup by hand](#setup-these-need-by-hand), with what's done marked. Where things stand now is in
-> the [roadmap](../roadmap.md) and the [session handoff](../session-handoff.md).
+> the [roadmap](roadmap.md) and the [session handoff](../session-handoff.md).
 
-On 1 December 2026 every unfinished item in the [roadmap](../roadmap.md) was attempted, one branch per phase (plus the live-lessons prototype and two backlog items). A second pass the same day built every follow-up that didn't need a product decision. `put-together` merged all of it, and that merge is on `main`. This page records:
+On 1 December 2026 every unfinished item in the [roadmap](roadmap.md) was attempted, one branch per phase (plus the live-lessons prototype and two backlog items). A second pass the same day built every follow-up that didn't need a product decision. `put-together` merged all of it, and that merge is on `main`. This page records:
 
 - what each branch contains and how far it was checked;
 - what's still missing;

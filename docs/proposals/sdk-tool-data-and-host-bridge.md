@@ -6,9 +6,9 @@ progress, files the musician takes away, and signals the app uses. Today a tool 
 session's report), `lab.review` (what's due for review), and `lab.announce`. It has no network, and
 since 3 December can hand the musician a file only through the confirmed `lab.export`.
 
-Sources: [practice tools survey](../ideation/reports/Music%20practice%20tools%20survey.md) (S),
-[SDK expansion](../ideation/sdk-expansion.md) (X),
-[Apple design report](../ideation/reports/Apple%20intuitive%20design%20principles.md) (A).
+Sources: [practice tools survey](../history/ideation/reports/Music%20practice%20tools%20survey.md) (S),
+[SDK expansion](../history/ideation/sdk-expansion.md) (X),
+[Apple design report](../history/ideation/reports/Apple%20intuitive%20design%20principles.md) (A).
 Status: **Open** unless marked.
 
 ## From the practice tools survey (December 2026)

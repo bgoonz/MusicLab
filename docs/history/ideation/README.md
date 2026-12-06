@@ -2,7 +2,7 @@
 
 These are the original proposals and the research behind them. They stay in the wording they were written in, so the reasoning is still here.
 
-Current status is not in this folder. Proposed features and what has shipped are in [proposals](../proposals/README.md). Phase status is in the [roadmap](../roadmap.md). The small unbuilt items chosen on 5 December are the [easy leftovers plan](../plans/easy-wins.md).
+Current status is not in this folder. Proposed features, ranked, and what has shipped are in [proposals](../../proposals/README.md). The phase history is the archived [roadmap](../roadmap.md). The small unbuilt items chosen on 5 December became the [easy leftovers plan](../plans/easy-wins.md), now done.
 
 | Doc | What it is |
 |---|---|

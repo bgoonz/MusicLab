@@ -5,7 +5,7 @@ A pass over the whole monorepo from `main` at `c5fbbf0`. Safe changes were made 
 
 - [Faster loading](performance-next.md)
 - [Shared code still to fold together](reuse-next.md)
-- [Splitting the large modules](large-modules.md)
+- [Splitting the large modules](../../plans/large-modules.md)
 
 A shorter reusability audit (`reusability-audit.md`, 4 December) was not yet committed when this pass
 ran. Its items 2 (the WAV writer half), 6, 7 and 8 are done here; the rest are carried into

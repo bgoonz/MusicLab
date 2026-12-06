@@ -6,7 +6,7 @@ user browser, moderation (warnings, bans, unpublish), an announcement banner, fe
 free-AI budget line, model comparisons, deployment health, the Services list, and a staff-only Page help
 usage table (deployed in `a2f6250`; unverified in a browser).
 
-Sources: [admin and settings](../ideation/admin-and-settings.md) (AS), [roadmap](../roadmap.md) (R),
+Sources: [admin and settings](../history/ideation/admin-and-settings.md) (AS), [roadmap](../history/roadmap.md) (R),
 [session handoff](../session-handoff.md) (H), [competition and monetization](../plans/competition-and-monetization.md) (M).
 Status: **Open** unless marked.
 

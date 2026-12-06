@@ -8,8 +8,8 @@ attacks and level from the microphone, MIDI note input, latency calibration, and
 Each proposal keeps the current privacy rule: **raw microphone audio never reaches a tool.** The host
 analyses the sound and sends musical events or low-rate features.
 
-Sources: [practice tools survey](../ideation/reports/Music%20practice%20tools%20survey.md) (S),
-[SDK expansion](../ideation/sdk-expansion.md) (X). Status: **Open** unless marked.
+Sources: [practice tools survey](../history/ideation/reports/Music%20practice%20tools%20survey.md) (S),
+[SDK expansion](../history/ideation/sdk-expansion.md) (X). Status: **Open** unless marked.
 
 ## From the practice tools survey (December 2026)
 

@@ -100,7 +100,7 @@ process.on("SIGHUP", () => process.exit(129));
 
 try {
   if (!(await preflight(which))) {
-    console.error(`\nNot deploying ${which}. See docs/session-handoff.md, Working rules, "Deploying".`);
+    console.error(`\nNot deploying ${which}. See docs/rules.md, "Deploying".`);
     process.exit(1);
   }
 

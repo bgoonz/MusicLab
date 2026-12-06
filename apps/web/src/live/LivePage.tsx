@@ -21,7 +21,7 @@ export function LiveGate({ children }: { children: (db: Firestore, user: AppUser
         <h1>Live lessons</h1>
         <p className={c("muted")}>
           Live lessons need accounts, which aren't set up on this copy of the app. Add the Firebase settings to
-          apps/web/.env.local (see docs/handoff.md) and reload.
+          apps/web/.env.local (see docs/setup.md) and reload.
         </p>
       </main>
     );

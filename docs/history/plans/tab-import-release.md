@@ -17,8 +17,8 @@ Branch `claude/tab-import`. Nothing here has been deployed. Bryan approves befor
    `cd apps/worker && npx vitest run`.
 2. Make a clean worktree of that `main` commit, `npm ci`, copy in `apps/web/.env.local` (without opening it).
 3. Re-check what's live: `git fetch && git log --oneline -5 origin/main main` and the top of
-   `docs/plans/rollback.md`.
-4. Add the rollback row below to `docs/plans/rollback.md` and commit it.
+   `docs/rollback.md`.
+4. Add the rollback row below to `docs/rollback.md` and commit it.
 5. From the clean worktree, in this order:
    ```bash
    node scripts/deploy.mjs sandbox

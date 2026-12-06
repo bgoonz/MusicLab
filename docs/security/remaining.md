@@ -2,7 +2,7 @@
 
 Combined on 4 December 2026 from three reviews, then checked against the source:
 
-- [Security audit, 1 December](audit-2026-12-01.md) (white-box, snapshot `30bb90e`). Status of each fix is [roadmap phase 21](../roadmap.md#phase-21--security-audit-fixes).
+- [Security audit, 1 December](audit-2026-12-01.md) (white-box, snapshot `30bb90e`). Status of each fix is [roadmap phase 21](../history/roadmap.md#phase-21--security-audit-fixes).
 - [GitHub issue 18](https://github.com/bgoonz/MusicLab/issues/18) (public-site review the same day, no source access). It asked for a white-box pass. It did not demonstrate an exploit.
 - A source pass the same day over the sandbox frame, Worker routes, Firestore rules, feedback, profile links, page-text links, and hosting headers.
 

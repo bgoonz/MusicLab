@@ -190,8 +190,7 @@ is [flow 9](03-runtime-architecture.md#flow-9-page-help).
 `GET` / `POST /free/admin/chat` (`apps/worker/src/admin-chat.ts`) answer staff (`STAFF_UIDS`) questions
 about the website from a **docs bundle** sent as a cached system prompt. `admin-docs.ts` imports the
 docs with `?raw` (the session handoff's current sections, this folder, the feature and security docs,
-`apps/web/src/admin/services.ts`, `wrangler.toml`, `firebase.json`, outlines of `REFERENCE.md` and the
-roadmap, the README, `firestore.rules`) and `admin-context.ts` puts them together within
+`apps/web/src/admin/services.ts`, `wrangler.toml`, `firebase.json`, `docs/rules.md`, the proposals index, an outline of `REFERENCE.md`, the README, `firestore.rules`) and `admin-context.ts` puts them together within
 `ADMIN_CONTEXT_BUDGET_CHARS` (320,000 characters, about 80k tokens; the docs that don't fit are
 left out and listed, so **adding a long doc can silently push the last one off the end** —
 `admin-chat.test.ts` asserts which must always fit) and

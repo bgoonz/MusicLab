@@ -1,65 +1,82 @@
 # Practice Lab docs
 
-Three files cover "where are we" and they stay separate. They change on different clocks, and folding them together would bury the task list in the phase history.
+Which file to open for what. Every kind of document has one home.
+
+| You want to know… | Open |
+|---|---|
+| What's live, who is changing what, open tasks | [session-handoff.md](session-handoff.md). Read it first, update it last. |
+| How to work here: In flight, committing, deploying | [rules.md](rules.md) |
+| What was live before each deploy, and how to roll back | [rollback.md](rollback.md). Add a row before every deploy. |
+| How to set up a computer and publish | [setup.md](setup.md) |
+| How the code fits together | [code-architecture/](code-architecture/README.md), and the SDK's [REFERENCE.md](../packages/sdk/REFERENCE.md) |
+| What to build next | [proposals/](proposals/README.md): one ranked list of open proposals, then the docs by area |
+| A piece of work with steps | [plans/](#plans), below |
+| How a feature works, or a runbook | [features/](#features-and-runbooks), below |
+| Security | [security/](#security), below |
+| What happened before | [history/](history/README.md): old log entries, the archived roadmap, finished plans, the original idea docs |
+
+## Plans
+
+Work with steps left. When a plan is finished, move it to [history/plans](history/README.md#finished-plans)
+with a line saying how it ended.
+
+**In progress**
+
+| Plan | Where it stands |
+|---|---|
+| [Capacitor app](plans/capacitor-app.md) | The iOS and Android build plan. Being built on branch `capacitor-app` (open task 13). Background: [mobile apps](plans/mobile-app.md) (Capacitor or React Native, store rules) and its [research notes](plans/mobile-app-research.md). |
+| [Friction review](plans/friction-review.md) | Ranked fixes for Library, Community, Templates and all tools. Page shell and the 33-template pass are live (`a8be41b`, `d5a60e5`); first screens, shared "More options" and per-tool items are left. |
+| [Score Player](plans/score-player.md) | `<lab-sheet>` and the Score Player template are live; the score library, recording sync, tab views and sharing are not built. |
+| [Mobile performance](plans/mobile-performance.md) | The code is live; real-phone sign-in and PageSpeed checks are open (open task 12). |
+| [Page help](plans/page-help-chat.md) | The "?" chat is built and deployed behind the `help` flag, off until Bryan approves the privacy sentence. |
+| [Exposure plan](plans/exposure-plan.md) | 90-day acquisition plan and the Google Search pilot ($150, unfunded for now). [Research](plans/exposure-research.md), [Reddit draft](plans/reddit-post.md) (not posted). Ads status is in [Google Ads](features/google-ads.md). |
+
+**Not started**
+
+| Plan | What it is |
+|---|---|
+| [Routine editor and lesson context](plans/routine-editor-and-lesson-context.md) | A cleaner routine editor, and the lesson's notes beside a routine started from it. |
+| [Song Chord Map, more robust](plans/song-chord-map-robust.md) | Beats, key and tempo, and one tool with chord and note modes. (The harder-chords pass, `38ddcbf`, is live.) |
+| [Home page simplification](plans/home-page-simplification.md) | A friction pass over the Library without losing anything. |
+| [Splitting the large modules](plans/large-modules.md) | `AdminPage.tsx`, `LiveRoomPage.tsx` and others, one file per commit. |
+| [Dev environment](plans/dev-environment.md) | A second, complete copy of the site to deploy and test against. |
+
+**Research behind decisions**
+
+| Doc | What it is |
+|---|---|
+| [Competition and monetization](plans/competition-and-monetization.md) | Similar products, proposed Pro and Teacher prices, margins. Billing status is in the [billing proposal](proposals/billing-and-plans.md). |
+
+## Features and runbooks
 
 | Doc | What it's for |
 |---|---|
-| [Session handoff](session-handoff.md) | Read first, update last. What is deployed, who is changing what, open tasks, decisions, and the session log. |
-| [Setup](handoff.md) | A new machine: clone, install, env files, checks, and how to publish. |
-| [Roadmap](roadmap.md) | Every phase, what shipped, and what is still open in that phase. Not the deploy log. |
-
-## Active plans
-
-Work that is still a proposal or still has steps left. Finished batches are under [History](history/README.md).
-
-| Doc | What it's for |
-|---|---|
-| [Google Ads management](features/google-ads.md) | Dated notes for the $50 Practice Lab Campaign: status, billing, and what to check before it spends. The Admin Advertising section shows the same snapshot. |
-| [Home page simplification](plans/home-page-simplification.md) | Plan for a friction pass over the home page (Library): simplify without losing anything. Not started. |
-| [Exposure plan](plans/exposure-plan.md) | A 90-day acquisition plan, the Google Search pilot, budget and measurement, creator and teacher outreach. [Research sources](plans/exposure-research.md). Draft post: [Reddit](plans/reddit-post.md). |
-| [Mobile apps](plans/mobile-app.md) | iOS and Android from the same code: Capacitor or React Native, store rules, credits, and how the app and the site connect. Nothing is built. [Research notes](plans/mobile-app-research.md). |
-| [Capacitor app](plans/capacitor-app.md) | The detailed build plan for the iOS and Android apps: bundled Capacitor 9, no AI in the app, the allowlists, native sign-in, audio, the 4.7 checklist, a spike with pass/fail checks, phases, costs and decisions. Nothing is built. |
-| [Mobile performance](plans/mobile-performance.md) | Homepage weight and the visitor path. The code is live; real-phone and PageSpeed checks are still open. |
-| [Page help](plans/page-help-chat.md) | The "?" chat. Built and deployed behind the `help` flag, which is off until the privacy sentence is approved. |
-| [Competition and monetization](plans/competition-and-monetization.md) | Similar products, proposed Pro and Teacher prices, and margins. Credit packs are already live; current billing status is in [billing proposals](proposals/billing-and-plans.md). |
-| [Reusability audit](plans/reusability-audit.md) | Copies to fold together later (microphone, WAV, lessons, markdown, Worker JSON). Not a task to start while other refactors are in those files. |
-| [Rollback plan](plans/rollback.md) | Every deploy since 5 December with what was live before it, and how to roll back the sandbox, the app or the code. Add a row before each deploy. |
-| [Score Player](plans/score-player.md) | Interactive notation synced to playback and recordings, like Soundslice: six phases from a score library and synth playback to recording sync, instrument views and sharing. Not built; three decisions for the person. |
-| [Easy leftovers](plans/easy-wins.md) | Five small items pulled from ideation on 5 December: a calendar file, the other keyboard quiz, an accidental helper, a short echo drill, and a generator prompt. No new SDK. |
-| [Codebase survey](plans/codebase-survey.md) | 5 December: what was cleaned up, what was left, with plans for [faster loading](plans/performance-next.md), [shared code](plans/reuse-next.md) and [splitting large modules](plans/large-modules.md). |
-
-## How features work
-
-| Doc | What it's for |
-|---|---|
-| [Credits](features/credits.md) | The credit ledger, packs, refunds, tax, App Check, and the paid TURN relay. |
+| [Credits](features/credits.md) | The credit ledger, packs, refunds, tax, App Check, feedback rewards, the paid TURN relay, and the two OpenRouter keys. |
 | [Live lessons](features/live-lessons.md) | The video lesson room: calls, transcripts, recording, relay, and who can start and pay. |
-| [Search and indexing](features/search-and-indexing.md) | Public pages, Search Console, sitemaps, and checking a deploy. |
+| [Search and indexing](features/search-and-indexing.md) | Public pages, Search Console, Bing, sitemaps, and checking a deploy. |
+| [Google Ads](features/google-ads.md) | Dated notes for the $50 Practice Lab Campaign: status, billing, and what to check before it spends. |
 
 ## Security
 
 | Doc | What it's for |
 |---|---|
 | [Security work still open](security/remaining.md) | What is left from the 1 December audit, GitHub issue 18, and the 4 December source pass. |
-| [Security audit, 1 December 2026](security/audit-2026-12-01.md) | The original findings and how to verify each fix. Roadmap phase 21 is the checklist. |
+| [Security audit, 1 December 2026](security/audit-2026-12-01.md) | The original findings and how to verify each fix. |
 | [Sandbox security model](security/sandbox-security.md) | How tools are isolated, input permissions, known gaps, and production header checks. |
 
-## Code
+## Reference
 
 | Doc | What it's for |
 |---|---|
-| [Code architecture](code-architecture/README.md) | How the code fits together, from the sandbox to testing. |
-| [SDK reference](../packages/sdk/REFERENCE.md) | The `lab` API tools are written against (also used to teach the generator). |
-| [Interview guide](reference/practice-lab-music-interview-guide.pdf) | A study guide to the product, code, services, billing and policies, with practice questions and source links. |
+| [Interview guide](reference/practice-lab-music-interview-guide.pdf) | A study guide to the product, code, services, billing and policies, with practice questions. Its GitHub links predate this reorganization. |
+| [Bryan's notes](reference/bryan-notes.md) | Console links (Firebase, Search Console). |
 
-## Proposals
+Business details stay in `docs/notes/`, which git ignores.
 
-**[Proposals by area](proposals/README.md)** is the current list of proposed features, sorted by part of the product, with what has shipped in each area. When an idea changes status, update it there. The [roadmap](roadmap.md) keeps phase status.
+## Read by code
 
-## Ideas
-
-Original writeups, kept as written for their reasoning. They are not the status list. See [ideation](ideation/README.md).
-
-## Notes
-
-Bryan's console links are in [maintenance](maintenance/Bryan-Notes.md). Business details stay in `docs/notes/`, which git ignores.
+Some docs are bundled into the Worker for the admin chat (`apps/worker/src/admin-docs.ts`): the handoff's
+current sections, `rules.md`, `setup.md`, this index, `proposals/README.md`, `code-architecture/*.md`,
+`features/credits.md`, `features/live-lessons.md`, `features/search-and-indexing.md` and
+`security/sandbox-security.md`. Moving or renaming one of those means editing that file. The admin page links to
+`features/search-and-indexing.md` and `features/google-ads.md` on GitHub.

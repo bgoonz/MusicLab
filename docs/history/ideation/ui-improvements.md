@@ -1,6 +1,6 @@
 # UI improvements
 
-> **Sorted by area (2 December 2026):** open items from this doc are in [proposals](../proposals/README.md) (UX and accessibility), with current status. This doc is kept as written.
+> **Sorted by area (2 December 2026):** open items from this doc are in [proposals](../../proposals/README.md) (UX and accessibility), with current status. This doc is kept as written.
 
 Visual review of the running Practice Lab web app. Screenshots were captured with the existing
 Playwright package at desktop (1440 × 1000) and mobile (390 × 844) viewports. The review covers the

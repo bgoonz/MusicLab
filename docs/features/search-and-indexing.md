@@ -1,6 +1,6 @@
 # Search and indexing
 
-How Practice Lab Music is set up for search. See [phase 22 of the roadmap](../roadmap.md#phase-22--search-discoverability).
+How Practice Lab Music is set up for search. See [phase 22 of the roadmap](../history/roadmap.md#phase-22--search-discoverability).
 
 ## Live addresses
 

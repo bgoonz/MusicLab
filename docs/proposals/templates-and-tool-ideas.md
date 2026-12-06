@@ -9,8 +9,8 @@ Decoder, YouTube Passage Practice, Video Loop Practice, Media Speed Trainer and 
 the 3 December additions marked in the table below, Chart Play-Along, Intonation Long Tones and Vibrato &
 Range Coach. The full list is the [template README](../../templates/README.md).
 
-Sources: [custom tool ideas](../ideation/custom-tool-ideas.md) (C),
-[practice tools survey](../ideation/reports/Music%20practice%20tools%20survey.md) (S).
+Sources: [custom tool ideas](../history/ideation/custom-tool-ideas.md) (C),
+[practice tools survey](../history/ideation/reports/Music%20practice%20tools%20survey.md) (S).
 Status: **Open** unless marked.
 
 ## Buildable with the SDK today
@@ -38,7 +38,7 @@ to them or played a real instrument or voice into them.
 
 1. **Loop the hard part** in Chord Play-Along: **shipped** (ranges, count-in, tempo plan).
 2. **Follow the music by ear**: the small version (no microphone) is **written** as Echo a Phrase
-   (`templates/echo-phrase.html`). Not committed. See the [easy leftovers plan](../plans/easy-wins.md).
+   (`templates/echo-phrase.html`). Not committed. See the [easy leftovers plan](../history/plans/easy-wins.md).
 3. **Play your instrument and get feedback** (MIDI timing, singing against a drone): **shipped** in
    Rhythm Reading, Pitch Match and Intonation Drone.
 4. **The band drops out**: **shipped** in Groove Pads (parts mute on the downbeat).

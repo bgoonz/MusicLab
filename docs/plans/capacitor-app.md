@@ -688,7 +688,7 @@ a build-time choice made before resubmitting, never a remote switch.
     `protocol/src/media.ts:17`).
 
   It passes the bytes to the same import functions.
-- **Guitar Pro:** not in the app yet. The [alphaTab spike](alphatab-spike.md) recommends alphaTab as a file
+- **Guitar Pro:** not in the app yet. The [alphaTab spike](../history/plans/alphatab-spike.md) recommends alphaTab as a file
   reader in the host, which runs unchanged in a web view. Add `.gp*` document types when that ships.
 - **Saving files.** `services/download.ts` (`downloadBlob` via `<a download>`, 11 callers) does nothing
   useful in a web view. Natively, the file is written to the cache with `Filesystem` and the **share sheet**

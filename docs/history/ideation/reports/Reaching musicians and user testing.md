@@ -85,7 +85,7 @@ Three blind spots shape how far to trust the recommendations. **Reddit was unrea
 
 ## Action plan for December 2026 to early January 2027
 
-This plan sits alongside the existing [90-day exposure plan](../../plans/exposure-plan.md), which proposes a $150 Google Search pilot on the same silent-bar page. The organic and testing steps below supply the baseline and landing-page evidence that pilot asks for before any paid traffic.
+This plan sits alongside the existing [90-day exposure plan](../../../plans/exposure-plan.md), which proposes a $150 Google Search pilot on the same silent-bar page. The organic and testing steps below supply the baseline and landing-page evidence that pilot asks for before any paid traffic.
 
 | Order | When | Action | Done when |
 |---|---|---|---|

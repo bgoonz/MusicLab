@@ -6,7 +6,7 @@ inside its own page, but it can't reach the network, your account or the rest of
 
 Try the free practice tools at [Practice Lab Music](https://practicelabmusic.com/).
 
-See the [roadmap](docs/roadmap.md) for the original rewrite, shipped phases, and planned work.
+What is live and what is open is in the [session handoff](docs/session-handoff.md); proposed features, ranked, are in [proposals](docs/proposals/README.md). The [docs index](docs/README.md) lists the rest.
 
 ## Run it
 

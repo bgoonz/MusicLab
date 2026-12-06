@@ -1,6 +1,6 @@
 # Growth and search
 
-Practice Lab Music has pre-rendered practice pages and Guides, descriptive URLs, share previews, related exercises, a sitemap and structured data. The site has appeared in Google results. The 2–3 December handoff documents a brand-name collision with other tools and pending Search Console, Bing and outside-link work. Live checks on 3 December found 50 entries in the sitemap. [Roadmap phase 22](../roadmap.md#phase-22--search-discoverability) · [Search runbook](../features/search-and-indexing.md)
+Practice Lab Music has pre-rendered practice pages and Guides, descriptive URLs, share previews, related exercises, a sitemap and structured data. The site has appeared in Google results. The 2–3 December handoff documents a brand-name collision with other tools and pending Search Console, Bing and outside-link work. Live checks on 3 December found 50 entries in the sitemap. [Roadmap phase 22](../history/roadmap.md#phase-22--search-discoverability) · [Search runbook](../features/search-and-indexing.md)
 
 The [exposure plan](../plans/exposure-plan.md) covers the next 90 days of distribution. Start with the **Metronome with Silent Bars** and an exercise-level funnel. Once real-device playback and attribution pass, the proposed first paid test is a 14-day Google Search campaign with a $150 media budget. The plan includes settings, keywords, ad copy, pause and review rules, creator demonstrations, teacher pilots and follow-up channels. [Research and 78 annotated sources](../plans/exposure-research.md)
 
