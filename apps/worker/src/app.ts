@@ -101,6 +101,9 @@ export interface FreeAppDeps {
 
 type Env = { Variables: { uid: string; visitor: boolean } };
 
+/** The iOS and Android apps' page origins (Capacitor: iOS, then Android). They're in APP_ORIGINS, but never buy. */
+export const NATIVE_APP_ORIGINS: readonly string[] = ["capacitor://localhost", "https://localhost"];
+
 const REFUSALS: Record<FreeRefusal, { status: 401 | 403 | 409 | 503; message: (d: { kind: RunKind; limit: number; model: string; resetsAt: string }) => string }> = {
   signed_out: { status: 401, message: () => "Sign in to use your free AI requests." },
   used_up: {
@@ -538,6 +541,9 @@ export function createFreeApp(deps: FreeAppDeps) {
 
   // Start buying a credit pack: a Stripe Checkout page. Credit is added only by the verified webhook.
   app.post("/free/checkout", async (c) => {
+    // The iOS and Android apps sell nothing (App Store and Play rules): buying credits happens on the website.
+    // A server rule, so an app build that somehow showed a Buy button still couldn't start a checkout.
+    if (NATIVE_APP_ORIGINS.includes(c.req.header("origin") ?? "")) return c.json({ error: "Buying credits happens on the website.", code: "app_purchase" }, 403);
     if (!purchasesAreOpen(c.get("uid"))) return c.json({ error: "Buying credits isn't open yet.", code: "billing_off" }, 503);
     const input = (await c.req.json().catch(() => null)) as { pack?: unknown } | null;
     const pack = config.billing.packs.find((p) => p.id === input?.pack);

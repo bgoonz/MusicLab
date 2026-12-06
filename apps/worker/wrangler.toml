@@ -15,7 +15,8 @@ command = "npm run build"
 
 [vars]
 FIREBASE_PROJECT_ID = "practice-lab-dev-9d0aa3"
-APP_ORIGINS = "https://practicelabmusic.com,https://practice-lab-dev-9d0aa3.web.app,https://practice-lab-dev-9d0aa3.firebaseapp.com"
+# The last two are the iOS and Android apps (Capacitor). They never buy: /free/checkout refuses them (app.ts).
+APP_ORIGINS = "https://practicelabmusic.com,https://practice-lab-dev-9d0aa3.web.app,https://practice-lab-dev-9d0aa3.firebaseapp.com,capacitor://localhost,https://localhost"
 # Messages from the feedback form become issues here, labelled "feedback".
 FEEDBACK_REPO = "bgoonz/MusicLab"
 # Free builds per user, in order, as model:effort:count. 2 on Claude Opus 5.5, then 10 on GPT-6.2 Sol.
