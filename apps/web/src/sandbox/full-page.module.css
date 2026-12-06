@@ -18,5 +18,3 @@
 .full-page-bar button { min-height: 44px; flex: none; }
 /* The score gets the room: the tuner shortcut waits until full page ends. */
 .full-page > :has(> [data-testid="open-tuner"]) { display: none !important; }
-/* Nothing of the app's own sits over the score (the AI ribbon is pinned at z-index 1000 too). */
-:global(:root[data-full-page]) :global([data-ai-ribbon]) { display: none; }

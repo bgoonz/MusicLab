@@ -18,7 +18,6 @@ import { classes } from "./classes";
 import styles from "./App.module.css";
 import { UpdateBanner } from "./UpdateBanner";
 import { PaidLimitNotice } from "./PaidLimitNotice";
-import { AiOffRibbon } from "./AiOffRibbon";
 import { AnnouncementBanner } from "./AnnouncementBanner";
 import { PageTip } from "./PageTip";
 import { PageShare } from "./PageShare";
@@ -238,7 +237,6 @@ export function App({ platform }: { platform: Platform }) {
               </Suspense>
               <PaidLimitNotice />
               <Help />
-              <AiOffRibbon />
               <Footer />
               </div>
             </div>

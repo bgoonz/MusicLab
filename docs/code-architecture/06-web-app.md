@@ -83,7 +83,7 @@ markup the same, so the first render replaces it with an identical page.
           <Sidebar />           // pages from app/nav.ts; Sign in at the bottom
           <UpdateBanner /> <AnnouncementBanner /> <BuildNotice /> <PageTip />
           <Suspense> <Routes/>
-          <PaidLimitNotice /> <Help /> <AiOffRibbon /> <Footer />
+          <PaidLimitNotice /> <Help /> <Footer />
 ```
 
 `ServicesProvider` returns `null` until `auth.ready` resolves, and a signed-in account's cloud storage
