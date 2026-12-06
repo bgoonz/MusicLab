@@ -40,8 +40,13 @@ export function detectPitch(
   let best = -1;
   for (let lag = minLag; lag <= maxLag; lag++) {
     if (cmnd[lag]! < threshold) {
-      while (lag + 1 <= maxLag && cmnd[lag + 1]! < cmnd[lag]!) lag++;
+      // The lowest point of the whole dip, not the first local minimum: noise puts small wiggles
+      // on the slope of a low note's wide dip, and stopping on one reads the note sharp.
       best = lag;
+      while (lag + 1 <= maxLag && cmnd[lag + 1]! < threshold) {
+        lag++;
+        if (cmnd[lag]! < cmnd[best]!) best = lag;
+      }
       break;
     }
   }

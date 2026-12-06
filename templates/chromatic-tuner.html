@@ -1,12 +1,12 @@
 <script type="application/lab-manifest">
 {
   "id": "chromatic-tuner",
-  "version": 1,
+  "version": 2,
   "sdkVersion": "0",
   "title": "Chromatic Tuner",
-  "description": "Tune any instrument. Pick a guitar, bass, ukulele, orchestral strings or a transposing wind, set concert pitch, and read each note to a tenth of a cent.",
+  "description": "Tune any instrument. Pick a guitar, bass, ukulele, orchestral strings or a transposing wind, set concert pitch, and read each note in cents.",
   "category": "Technique",
-  "instructions": "Press Start listening and play one note. Choose your instrument so the tuner locks to the nearest string, or leave it on Any note. Set A4 if you do not tune to 440. The number is in tenths of a cent, and the needle settles on purpose so a note can ring in before you chase it. Green means you are inside the zone you chose.",
+  "instructions": "Press Start listening and play one note. Choose your instrument so the tuner locks to the nearest string, or leave it on Any note. Set A4 if you do not tune to 440. The number is in cents, and the needle settles on purpose so a note can ring in before you chase it. Green means you are inside the zone you chose.",
   "permissions": ["microphone"],
   "settings": [
     { "key": "instrument", "label": "Instrument", "type": "select", "default": "chromatic", "options": [
@@ -132,7 +132,7 @@
     lab.result({
       summary: where + " at A4 " + $("reference").value + " Hz, " + seconds.toFixed(1) + " s in tune",
       reps: Math.round(seconds),
-      measurements: { "seconds in tune": seconds, ...(closest === null ? {} : { "closest cents": Math.round(closest * 10) / 10 }) },
+      measurements: { "seconds in tune": seconds, ...(closest === null ? {} : { "closest cents": Math.round(closest) }) },
     });
   }
 

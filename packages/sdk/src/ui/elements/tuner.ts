@@ -84,7 +84,7 @@ export function tuner({ mic, tuning: toolTuning }: Pick<Deps, "mic" | "tuning">)
             this.#history.push({ time: performance.now() / 1000, cents, note: shown });
             this.#scheduleHistory();
           }
-          const rounded = Math.round(cents * 10) / 10;
+          const rounded = Math.round(cents) || 0;
           emit(this, "pitch", {
             ...reading, hz: this.#follower.hz, name: shown, written: midi + transposition(tuning),
             cents: rounded, inTune: Math.abs(cents) <= this.tolerance, string: stringName,

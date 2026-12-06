@@ -52,9 +52,10 @@ describe("holdNote", () => {
 });
 
 describe("formatCents", () => {
-  it("shows tenths with a minus sign", () => {
-    expect(formatCents(0)).toBe("0.0¢");
-    expect(formatCents(1.44)).toBe("+1.4¢");
-    expect(formatCents(-0.26)).toBe("−0.3¢");
+  it("shows whole cents with a minus sign", () => {
+    expect(formatCents(0)).toBe("0¢");
+    expect(formatCents(-0.4)).toBe("0¢");
+    expect(formatCents(1.44)).toBe("+1¢");
+    expect(formatCents(-2.6)).toBe("−3¢");
   });
 });

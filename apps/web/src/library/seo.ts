@@ -199,9 +199,9 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
   {
     ...practiceRoute("chromatic-tuner"),
     title: "Chromatic Tuner for Any Instrument",
-    description: "Tune guitar, bass, ukulele, orchestral strings or winds. Reads to a tenth of a cent, with each instrument's notes and concert pitch from 415 to 466 Hz.",
-    trains: "Landing on the pitch, whether that's an open string or any note. A steady reading to a tenth of a cent shows the last little adjustment.",
-    example: "Choose standard guitar and A4 at 440. Pluck the low E and wait for the needle to settle. If it reads a few tenths sharp, ease the peg until it sits on zero.",
+    description: "Tune guitar, bass, ukulele, orchestral strings or winds. Reads in cents with a steady needle, with each instrument's notes and concert pitch from 415 to 466 Hz.",
+    trains: "Landing on the pitch, whether that's an open string or any note. A steady needle shows the last little turn of the peg.",
+    example: "Choose standard guitar and A4 at 440. Pluck the low E and wait for the needle to settle. If it reads a few cents sharp, ease the peg until it sits on zero.",
     skills: ["intonation", "pitch", "guitar"],
   },
   {

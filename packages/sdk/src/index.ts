@@ -159,7 +159,7 @@ function createLab(host: LabHost) {
       /**
        * The open string closest to `hz` for that instrument, or null when it is chromatic
        * (or unknown). `held` is a course name to keep until another string is clearly closer.
-       * Cents are to the nearest tenth.
+       * Cents are whole cents.
        */
       course(hz: number, instrumentId: string, held?: string | null) {
         const instrument = tunerInstrument(instrumentId);
@@ -172,7 +172,7 @@ function createLab(host: LabHost) {
           name: found.course.name,
           midi: found.course.midi,
           note: noteName(found.course.midi, options),
-          cents: Math.round(found.cents * 10) / 10,
+          cents: Math.round(found.cents) || 0,
         };
       },
       frequency: (midi: number, options?: TuningOptions) => frequencyOf(midi, options ?? toolTuning.current ?? undefined),

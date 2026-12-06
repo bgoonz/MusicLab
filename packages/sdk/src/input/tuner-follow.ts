@@ -79,9 +79,12 @@ export function holdNote(centsFromHeld: number, held: number | null, nearest: nu
   return Math.abs(centsFromHeld) <= 50 + margin ? held : nearest;
 }
 
-/** Cents for a tuner readout: tenths, with a real minus sign. */
+/**
+ * Cents for a tuner readout: whole cents, as hardware and app tuners show them, with a real minus
+ * sign. Finer digits only flicker; a cent is about the smallest step a player can hear or turn a peg by.
+ */
 export function formatCents(cents: number) {
-  const tenths = Math.round(cents * 10) / 10;
-  if (tenths === 0) return "0.0¢";
-  return `${tenths > 0 ? "+" : "−"}${Math.abs(tenths).toFixed(1)}¢`;
+  const whole = Math.round(cents);
+  if (whole === 0) return "0¢";
+  return `${whole > 0 ? "+" : "−"}${Math.abs(whole)}¢`;
 }
