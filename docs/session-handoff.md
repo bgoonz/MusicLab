@@ -29,9 +29,11 @@ Keep it short: replace stale lines instead of adding to them, and trim log entri
 ## Current state
 
 - **Polyrhythm Trainer:** template v2 is live in Hosting release `3235b33`. After a voice or input change, focus moves to the pad, and F/J work for a single selected voice. Existing saved copies keep their old code until someone updates them.
-- **Chromatic tuner:** live in `e350be3`. Page `/practice/chromatic-tuner`. Tools that hear an instrument have Open tuner, a popup that closes when you click outside. Pitch reads to a tenth of a cent.
+- **Chromatic tuner:** live in `f765686` (sandbox and hosting). Page `/practice/chromatic-tuner`. Tools that hear an instrument have Open tuner, a popup that closes when you click outside. Shows whole cents, as hardware tuners do (template v2); low notes in noise no longer read sharp.
 - **Practice randomizer:** live in hosting `702925c` and the sandbox deploy from that commit. `lab.randomizer` rolls a progression, a one-bar rhythm and a lick. `/practice/random-chord-progression` returned 200. The roll was not tried in a browser on the live site.
 - **FSRS spaced repetition:** live in hosting `71ed4b8` (FSRS code in `fc54af7`) and the sandbox deploy from `fc54af7` (preview `67f83208.practice-lab-sandbox.pages.dev`). `lab.review`'s schedule replays history through FSRS-7 (`ts-fsrs` 6, in `packages/sdk/src/spaced.ts`) instead of fixed Leitner boxes; boxes 1–5 now mean how long an item waits (≤2 days, ≤week, ≤month, longer). Tools get `lab.spaced`. The Spaced-Repetition Quiz is template v2 and carries old `[box, dueDay]` saves over. Checked live: a new card answered right said "Box 3: back in 5 days".
+- **Lesson scores (OSMD):** live in hosting `2679d3a` and the sandbox deploy from it. A lesson's Scores section takes MusicXML or `.mxl` (five per lesson), kept in IndexedDB on the device only, so not in data export or on other devices. Drawn by OpenSheetMusicDisplay 3.0 on the sandbox's `score.html` (own CSP). A Soundslice-like player built on it is planned in [plans/score-player.md](plans/score-player.md), not started.
+- **New practice pages:** Pop Progression Ear Trainer (`/practice/pop-chord-progression-ear-training`, v2) and Twelve-Tone Row Matrix (`/practice/twelve-tone-matrix`), live since `3f380f8`/`96b86b2`. Scale Ear Trainer v2 adds Locrian, whole tone, both octatonics and hexatonic (`93e5ce9`).
 - **Newest template box:** live in hosting `9d8941b`. The Templates page features the template whose file was added most recently. Right now that is Random Chord Progression and Rhythm.
 
 _Last updated: 5 December 2026. Firebase Hosting was last checked on 6 December, 00:45 UTC._
@@ -277,6 +279,14 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 - Payments, refunds and purchases on the live site happen only when the person clearly says so.
 
 ## Log
+
+### 5 December 2026 · Bryan / Mac, desktop app (Opus) (tuner, Open Music Theory templates, lesson scores)
+
+- Compared our pitch detector with pitchy (McLeod) on synthetic tones with controlled noise: ours kept (equal or better; about 10x on inharmonic bass). Fixed YIN reading low pure tones sharp in noise; tuner shows whole cents. `f765686`, sandbox and hosting deployed.
+- From [open-music-theory.md](proposals/open-music-theory.md): Pop Progression Ear Trainer and Twelve-Tone Row Matrix (`3f380f8`, placeholder bars `96b86b2`), Scale Ear collections (`93e5ce9`). Hosting deployed after each.
+- Lesson scores with OpenSheetMusicDisplay (`2679d3a`): sandbox `score.html`, `services/scores.ts`, `LessonScores`. Sandbox and hosting deployed; live `/deploy-meta.json` reads `2679d3a`. Score page CSP and script checked live.
+- Wrote [plans/score-player.md](plans/score-player.md) (Soundslice-like player; plan only, three decisions for the owner).
+- Checked: typecheck, 878 unit tests, lesson, excerpt, sandbox and template Playwright files. Not checked: tuner on a real instrument, a score on a phone or in the dark theme, a teacher's real `.mxl` export on the live site.
 
 ### 5 December 2026 · Bryan / Mac, desktop app (Opus) (FSRS and open-source research)
 

@@ -39,7 +39,7 @@ when it will be forgotten, so easy items wait longer and hard ones come back soo
   existing tools, worked out from the FSRS interval, and keep the due date. Later it could also answer
   "what should I practise today?" across Routines and the Calendar.
 - **Layer:** host. No tool change needed; the Spaced-Repetition Quiz's own fallback waits can follow.
-- **Status: built** (5 December 2026, not deployed): `packages/sdk/src/spaced.ts` wraps `ts-fsrs` 6 (FSRS-7,
+- **Status: live** (5 December 2026, `fc54af7`): `packages/sdk/src/spaced.ts` wraps `ts-fsrs` 6 (FSRS-7,
   90% retention, whole-day waits, at most a year). `services/review.ts` replays history through it, tools get
   `lab.spaced`, and the Spaced-Repetition Quiz (template v2) uses it and carries old boxes over.
 
@@ -60,6 +60,10 @@ abcjs cannot show what teachers export from MuseScore, Finale or Sibelius.
 
 - **Proposal:** a small test showing a teacher's MusicXML in a lesson. Playback is a separate add-on, so
   our own sound would play it.
+- **Status: live** (5 December 2026, `2679d3a`): a lesson's Scores section takes `.musicxml`, `.xml` or
+  `.mxl` files (up to five, kept on the device). OSMD 3.0 draws them on the sandbox site's `score.html`, with
+  its own CSP, and the app sends the XML by message. Playback, a cursor and syncing to recordings are planned
+  in the [Score Player](../plans/score-player.md).
 
 ### 4. Basic Pitch for chords and transcription
 
@@ -77,6 +81,11 @@ turns a recording into notes, several at once, in the browser through TensorFlow
 
 - **Proposal:** compare them with our YIN in `bench/` on voice, low bass and guitar, looking for octave
   jumps and how fast a note settles. Only switch if one is clearly better.
+- **Status: done, no switch** (5 December 2026, `f765686`): on sine, voice-like, guitar-like and
+  inharmonic bass tones with controlled noise, our detector matched or beat pitchy everywhere, and was
+  about ten times closer on inharmonic bass. The comparison found low pure tones in noise reading sharp
+  (YIN stopped on a wiggle in the dip); fixed by taking the dip's lowest point. The tuner now shows whole
+  cents, as hardware and app tuners do.
 
 ### 6. Keep up with Tonal
 
@@ -115,7 +124,7 @@ turns a recording into notes, several at once, in the browser through TensorFlow
 
 ## Suggested order
 
-1. ts-fsrs in `services/review.ts`: small, and easy to undo.
-2. pitchy and pitchfinder against our YIN in `bench/`.
-3. A small alphaTab or OSMD test for importing songs and scores.
+1. ~~ts-fsrs in `services/review.ts`~~ (live).
+2. ~~pitchy and pitchfinder against our YIN~~ (done; ours kept).
+3. ~~OSMD for lesson scores~~ (live); alphaTab when Guitar Pro import is next.
 4. Basic Pitch only when chords from the mic are next.
