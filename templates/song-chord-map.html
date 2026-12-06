@@ -1,13 +1,13 @@
 <script type="application/lab-manifest">
 {
   "id": "song-chord-map",
-  "version": 2,
+  "version": 3,
   "sdkVersion": "0",
   "title": "Song Chord Map",
   "permissions": ["media"],
   "category": "Ear training",
   "description": "Build a playable chord chart from a passage in your own recording. Follow the changes as it plays or tap a chord to jump back.",
-  "instructions": "Open an audio or video file from your device. Choose a passage in the player and press Find chords. The map estimates the chords: triads, sevenths, sixths, sus, diminished and augmented, with the bass note when it isn't the root (C/E). Unclear passages stay blank. Press play to follow it, or tap a chord to hear that change. Use the player's speed, loop and transpose controls as you practice.",
+  "instructions": "Open a recording from your device, choose a passage of up to 90 seconds in the player and press Find chords. Play to follow the estimated chords (blank where it isn't sure), or tap a chord to jump back to that change. Use the player's speed, loop and transpose as you practice: the chord names move with the key.",
   "settings": [
     { "key": "speed", "label": "Playback speed", "type": "number", "default": 100, "min": 25, "max": 200, "step": 5, "unit": "%" },
     { "key": "transpose", "label": "Shift the key", "type": "number", "default": 0, "min": -12, "max": 12, "step": 1, "unit": "semitones", "help": "Moves the recording and the chord names together" },
@@ -19,6 +19,7 @@
   .song-map { display: grid; gap: 12px; min-width: 0; }
   .song-map p { margin: 0; overflow-wrap: anywhere; }
   .song-map lab-lanes { min-width: 0; }
+  #status:empty { display: none; }
   #changes { display: flex; gap: 6px; flex-wrap: wrap; }
   #changes button { display: grid; gap: 3px; min-width: 64px; }
   #changes small { color: var(--lab-muted); font-variant-numeric: tabular-nums; }
@@ -26,8 +27,8 @@
 </style>
 <section class="lab-card song-map">
   <div class="lab-row">
-    <button id="open">Open a recording</button>
-    <button id="find" class="lab-primary" disabled>Find chords</button>
+    <button id="open" class="lab-primary">Open a recording</button>
+    <button id="find" hidden>Find chords</button>
   </div>
   <p id="file" class="lab-muted">Choose a recording from your device.</p>
   <p id="status" role="status"></p>
@@ -89,7 +90,11 @@
     }
     if (changed || rangeChanged || shifted) draw();
     else follow();
+    // Before a file: Open a recording is the one thing to press. Once it's open, Find chords takes over.
+    $("find").hidden = !state.loaded;
     $("find").disabled = !state.loaded || busy;
+    $("find").classList.toggle("lab-primary", state.loaded);
+    $("open").classList.toggle("lab-primary", !state.loaded);
     $("file").textContent = state.loaded ? state.name : "Choose a recording from your device.";
   });
   $("open").onclick = () => lab.media.offer({

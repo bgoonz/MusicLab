@@ -1,15 +1,15 @@
 <script type="application/lab-manifest">
 {
   "id": "tempo-switch-practice",
-  "version": 1,
+  "version": 2,
   "sdkVersion": "0",
   "title": "Tempo Switch Practice",
   "description": "Play the same phrase at three shuffled tempos. Rate each take to find the speed that needs the most work.",
   "category": "Metronome",
-  "instructions": "Pick a short phrase and its target tempo. Start an attempt and take one bar to count in, then play. Mark the take Clean or Needs work. Draw the next tempo, or repeat the last one before moving on.",
+  "instructions": "Pick a short phrase and set its target tempo. Each attempt picks one of three tempos and counts you in for one bar: play the phrase, then mark it Clean or Needs work. Repeat a tempo or go to the next one until all three feel the same.",
   "settings": [
     { "key": "target", "label": "Target tempo", "type": "number", "default": 90, "min": 55, "max": 185, "unit": "BPM" },
-    { "key": "spread", "label": "Tempo difference", "type": "number", "default": 12, "min": 5, "max": 20, "unit": "BPM" },
+    { "key": "spread", "label": "How far apart", "type": "number", "default": 12, "min": 5, "max": 20, "unit": "BPM" },
     { "key": "bars", "label": "Phrase length", "type": "number", "default": 2, "min": 1, "max": 8, "unit": "bars" },
     { "key": "click", "label": "Clicks", "type": "select", "default": "throughout", "options": [
       { "value": "throughout", "label": "Count-in and phrase" }, { "value": "count-in", "label": "Count-in only" }
@@ -36,8 +36,8 @@
 
 <div class="practice">
   <div class="lab-card lab-stack stage">
-    <h2 class="phase" id="phase" role="status">Ready for the next tempo</h2>
-    <p class="lab-muted" id="cue">You’ll hear one bar of count-in before each take.</p>
+    <h2 class="phase" id="phase" role="status">Ready to start</h2>
+    <p class="lab-muted" id="cue">Each attempt picks one of the three tempos below, with one bar of count-in.</p>
     <div class="actions" id="transport">
       <button type="button" class="lab-primary" id="next" disabled>Start attempt</button>
       <button type="button" id="retry" hidden>Repeat tempo</button>
@@ -53,7 +53,7 @@
   </div>
   <fieldset class="lab-card settings" id="settings" aria-label="Metronome settings" disabled>
     <label><span class="lab-label">Target tempo (BPM)</span><input id="target" type="number" min="55" max="185" value="90"></label>
-    <label><span class="lab-label">Tempo difference (± BPM)</span><input id="spread" type="number" min="5" max="20" value="12"></label>
+    <label><span class="lab-label">How far apart (± BPM)</span><input id="spread" type="number" min="5" max="20" value="12"></label>
     <label><span class="lab-label">Phrase length (bars)</span><input id="bars" type="number" min="1" max="8" value="2"></label>
     <label><span class="lab-label">Clicks</span><select id="click">
       <option value="throughout">Count-in and phrase</option><option value="count-in">Count-in only</option>

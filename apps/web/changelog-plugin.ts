@@ -41,7 +41,7 @@ export function changelog(options: { count?: number } = {}): Plugin {
 
 function readChanges(count: number): ChangeEntry[] {
   try {
-    const output = execFileSync("git", ["log", `-n${count}`, "--no-merges", `--format=${GIT_LOG_FORMAT}`], { cwd: import.meta.dirname, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 });
+    const output = execFileSync("git", ["log", `-n${count}`, "--no-merges", "--name-only", `--format=${GIT_LOG_FORMAT}`], { cwd: import.meta.dirname, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 });
     return parseGitLog(output);
   } catch {
     return [];

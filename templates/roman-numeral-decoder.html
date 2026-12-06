@@ -1,12 +1,12 @@
 <script type="application/lab-manifest">
 {
   "id": "roman-numeral-decoder",
-  "version": 1,
+  "version": 2,
   "sdkVersion": "0",
   "title": "Roman Numeral Decoder",
   "description": "Turn Roman numerals into chords in any key, or name the numeral for a chord, with triads or sevenths.",
   "category": "Theory",
-  "instructions": "Read the key and the numeral, then pick the chord (or the other way round). Say the chord tones to yourself before you answer. Start with major keys and triads, then add minor keys and sevenths.",
+  "instructions": "Read the key and the numeral, then pick the chord (or the other way round), saying the chord tones to yourself first. Start with major keys and triads, then add minor keys and sevenths.",
   "review": true,
   "settings": [
     { "key": "direction", "label": "Question", "type": "select", "default": "numeral", "options": [{ "value": "numeral", "label": "Numeral → chord" }, { "value": "chord", "label": "Chord → numeral" }] },
@@ -48,7 +48,7 @@
   </div>
   <div class="answers" id="answers"></div>
   <div class="feedback" id="feedback" role="status"></div>
-  <div class="lab-center"><button id="hear">Hear the progression I – this chord – I</button></div>
+  <div class="lab-row" style="justify-content: center; flex-wrap: wrap"><button class="lab-primary" id="next" hidden>Next</button><button id="hear">Hear the progression I – this chord – I</button></div>
 </div>
 
 <script>
@@ -112,6 +112,7 @@
     answered = false;
     $("key").textContent = `In ${keyLabel(current)}`;
     $("feedback").textContent = "";
+    $("next").hidden = true;
     const asking = options.direction === "numeral";
     $("prompt").textContent = asking ? current.numeral : pretty(current.chord);
     $("hint").textContent = asking ? "Which chord is it?" : "Which numeral is it?";
@@ -155,7 +156,12 @@
     $("best").textContent = best;
     report();
     persist();
-    setTimeout(next, ok ? 1100 : 2400);
+    // A right answer moves on; after a wrong one the explanation stays until Next.
+    if (ok) setTimeout(next, 1100);
+    else {
+      $("next").hidden = false;
+      $("next").focus();
+    }
   }
 
   function report() {
@@ -170,6 +176,7 @@
 
   const persist = () => lab.save({ best, ...options });
 
+  $("next").onclick = next;
   $("hear").onclick = () => {
     if (!current) return;
     const tonicChord = current.chords[0];

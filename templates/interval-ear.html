@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
 {
   "id": "interval-ear",
-  "version": 1,
+  "version": 2,
   "sdkVersion": "0",
   "title": "Interval Ear Trainer",
   "description": "Hear two notes and name the distance between them. Choose ascending, descending or both notes together.",
@@ -11,7 +11,7 @@
   "settings": [
     { "key": "direction", "label": "Direction", "type": "select", "default": "up",
       "options": [{ "value": "up", "label": "Ascending" }, { "value": "down", "label": "Descending" }, { "value": "together", "label": "Together" }] },
-    { "key": "focus", "label": "Intervals", "type": "select", "default": "all",
+    { "key": "focus", "label": "Intervals", "type": "select", "default": "perfect",
       "options": [{ "value": "all", "label": "All, up to an octave" }, { "value": "small", "label": "Seconds and thirds" }, { "value": "perfect", "label": "Fourths, fifths and the octave" }, { "value": "large", "label": "Sixths and sevenths" }] },
     { "key": "sound", "label": "Instrument", "type": "select", "default": "piano",
       "options": [{ "value": "piano", "label": "Piano" }, { "value": "nylon-guitar", "label": "Guitar" }, { "value": "violin", "label": "Violin" }, { "value": "flute", "label": "Flute" }, { "value": "alto-sax", "label": "Alto sax" }] }
@@ -40,7 +40,7 @@
   </div>
   <div class="lab-row" style="justify-content: center">
     <button class="lab-primary" id="start">Start</button>
-    <button id="replay" disabled>Replay</button>
+    <button id="replay" hidden>Replay</button>
     <select id="focus" aria-label="Intervals">
       <option value="all">All intervals</option>
       <option value="small">Seconds and thirds</option>
@@ -105,7 +105,7 @@
     if (Array.isArray(saved?.custom)) custom = saved.custom.filter((n) => FOCUS.all.includes(n));
     if (custom.length < 2) custom = [3, 4, 7];
     $("focus").value = start.focus;
-    if (!$("focus").value) $("focus").value = "all";
+    if (!$("focus").value) $("focus").value = "perfect";
     buildPicker();
     applyFocus();
     // Hearing intervals on different instruments trains the ear beyond one timbre.
@@ -206,7 +206,7 @@
     }
     $("start").textContent = "Next";
     $("start").disabled = true;
-    $("replay").disabled = false;
+    $("replay").hidden = false;
     play();
   }
 

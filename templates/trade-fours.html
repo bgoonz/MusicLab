@@ -1,12 +1,12 @@
 <script type="application/lab-manifest">
 {
   "id": "trade-fours",
-  "version": 1,
+  "version": 2,
   "sdkVersion": "0",
   "title": "Trade Fours",
   "description": "Trade phrases with a virtual bandmate over a backing band: echo its rhythm back exactly, or answer with your own, and see how each trade lines up with the beat.",
   "category": "Rhythm",
-  "instructions": "Press Start. The bandmate plays a phrase while the band comps, then it's your turn for the same number of bars. Echo: tap, clap or play its rhythm back exactly. Answer: play your own idea, kept on the grid. Each trade is scored when it ends. Start with 1-bar echoes at an easy tempo, then lengthen the phrases.",
+  "instructions": "Press Start: the bandmate plays a phrase over the band, then you tap, clap or play for the same number of bars, and each trade is scored. Echo copies its rhythm exactly; Answer is your own idea, kept on the grid. Start with 1-bar echoes at an easy tempo, then lengthen the phrases.",
   "permissions": ["microphone"],
   "settings": [
     { "key": "mode", "label": "Mode", "type": "select", "default": "echo",
@@ -25,13 +25,18 @@
 </script>
 
 <style>
-  .trade { display: grid; gap: 18px; }
+  .trade { display: grid; gap: 14px; }
   .controls { display: grid; grid-template-columns: auto 1fr; gap: 24px; align-items: center; }
+  /* Start / Stop in words, not only an icon. */
+  #play .lab-play { width: auto; min-width: 120px; padding: 0 22px; grid-auto-flow: column; gap: 8px; border-radius: 32px; font-weight: 700; font-size: 1.1rem; }
+  #play .lab-play::after { content: attr(aria-label); }
+  #advanced summary { cursor: pointer; font-weight: 600; }
+  #advanced .options { margin-top: 12px; }
   .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
   .options label { display: grid; gap: 6px; }
   .options select { width: 100%; }
-  .turn { display: grid; justify-items: center; gap: 6px; min-height: 120px; align-content: center; }
-  .turn strong { font-size: 2.6rem; line-height: 1.1; }
+  .turn { display: grid; justify-items: center; gap: 4px; min-height: 96px; align-content: center; }
+  .turn strong { font-size: 2.2rem; line-height: 1.1; }
   .turn.you strong { color: var(--lab-accent); }
   /* Each phase looks different, not just by color: count-in is dashed, the bandmate's turn is
      filled, and yours has a solid accent border. */
@@ -43,9 +48,10 @@
   .turn[data-phase="count"] #who::before { content: "⏱" / ""; }
   .turn[data-phase="band"] #who::before { content: "♪" / ""; }
   .turn[data-phase="you"] #who::before { content: "●" / ""; }
-  .pad { width: 100%; height: 84px; border-radius: 18px; font-size: 1.2rem; font-weight: 700; background: var(--lab-surface-2); touch-action: manipulation; }
+  .pad { width: 100%; height: 72px; border-radius: 18px; font-size: 1.2rem; font-weight: 700; background: var(--lab-surface-2); touch-action: manipulation; }
   .pad.hit { background: var(--lab-good-soft); }
   .trades { display: grid; gap: 6px; }
+  .trades:has(#trades:empty) { display: none; }
   .trades li { display: grid; grid-template-columns: 4.5em 3em 1fr; gap: 10px; align-items: center; font-variant-numeric: tabular-nums; }
   .trades ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; max-height: 240px; overflow: auto; }
   .bar-score { font-family: var(--lab-mono); font-weight: 700; text-align: right; }
@@ -54,22 +60,16 @@
 
 <div class="trade">
   <div class="lab-card controls">
-    <lab-play-button id="play" clock count-in="1"></lab-play-button>
+    <lab-play-button id="play" clock count-in="1" play-label="Start" stop-label="Stop"></lab-play-button>
     <lab-tempo clock min="50" max="200" value="96"></lab-tempo>
   </div>
-  <div class="lab-card turn" id="turn" data-phase="ready"><span class="lab-label" id="who">Ready</span><strong id="what">Press play</strong><span class="lab-muted" id="detail">&nbsp;</span></div>
+  <div class="lab-card turn" id="turn" data-phase="ready"><span class="lab-label" id="who">Ready</span><strong id="what">Press Start</strong><span class="lab-muted" id="detail">&nbsp;</span></div>
   <button class="pad" id="pad">Tap (space)</button>
   <div class="lab-card options">
     <label><span class="lab-label">Mode</span>
       <select id="mode"><option value="echo">Echo the phrase</option><option value="answer">Answer with your own</option></select></label>
     <label><span class="lab-label">Bars each</span>
       <select id="bars"><option value="1">1 bar</option><option value="2">2 bars</option><option value="4">4 bars (real fours)</option></select></label>
-    <label><span class="lab-label">Rhythms</span>
-      <select id="level"><option value="1">Quarters and eighths</option><option value="2">Syncopated eighths</option><option value="3">Sixteenths</option></select></label>
-    <label><span class="lab-label">Band</span>
-      <select id="groove"><option value="swing">Swing</option><option value="funk">Funk</option><option value="bossa">Bossa nova</option><option value="rock">Rock</option></select></label>
-    <label><span class="lab-label">Bandmate plays</span>
-      <select id="call"><option value="vibraphone">Vibraphone</option><option value="alto-sax">Alto sax</option><option value="drums">Snare</option></select></label>
     <label><span class="lab-label">You play</span>
       <select id="input"><option value="tap">Tap (space or pad)</option><option value="mic">Clap or play (microphone)</option></select></label>
   </div>
@@ -77,6 +77,17 @@
     <span class="lab-label">Trades</span>
     <ol id="trades"></ol>
   </div>
+  <details class="lab-card" id="advanced">
+    <summary>Advanced</summary>
+    <div class="options">
+      <label><span class="lab-label">Rhythms</span>
+        <select id="level"><option value="1">Quarters and eighths</option><option value="2">Syncopated eighths</option><option value="3">Sixteenths</option></select></label>
+      <label><span class="lab-label">Band</span>
+        <select id="groove"><option value="swing">Swing</option><option value="funk">Funk</option><option value="bossa">Bossa nova</option><option value="rock">Rock</option></select></label>
+      <label><span class="lab-label">Bandmate plays</span>
+        <select id="call"><option value="vibraphone">Vibraphone</option><option value="alto-sax">Alto sax</option><option value="drums">Snare</option></select></label>
+    </div>
+  </details>
 </div>
 
 <script>
@@ -208,7 +219,7 @@
       const mine = expected.filter((e) => e.pass === current);
       if (mine.length && mine.at(-1).time < lab.clock.inputTime()) scoreTrade(current);
     }
-    setTurn("Ready", "Press play", trades.length ? `${trades.length} trades so far` : "");
+    setTurn("Ready", "Press Start", trades.length ? `${trades.length} ${trades.length === 1 ? "trade" : "trades"} so far` : "");
   });
 
   function report() {
@@ -217,7 +228,7 @@
     const timed = trades.filter((t) => t.ms !== null);
     const ms = timed.length ? Math.round(timed.reduce((sum, t) => sum + t.ms, 0) / timed.length) : null;
     lab.result({
-      summary: `${trades.length} ${$("bars").value}-bar ${$("mode").value === "echo" ? "echoes" : "answers"} at ${Math.round(lab.clock.bpm)} BPM, average score ${average}`,
+      summary: `${trades.length} ${$("bars").value}-bar ${$("mode").value === "echo" ? (trades.length === 1 ? "echo" : "echoes") : (trades.length === 1 ? "answer" : "answers")} at ${Math.round(lab.clock.bpm)} BPM, average score ${average}`,
       reps: trades.length,
       attempts: trades.length,
       correct: trades.filter((t) => t.score >= 80).length,

@@ -1,14 +1,14 @@
 <script type="application/lab-manifest">
 {
   "id": "wait-mode-play-along",
-  "version": 1,
+  "version": 2,
   "sdkVersion": "0",
   "title": "Wait-Mode Play-Along",
   "description": "Learn a short piano passage note by note: the music waits until you play the right note or chord, one hand at a time or both. Then play it in time at your tempo and get a score.",
   "category": "Play-along",
   "permissions": ["midi"],
   "excerpt": true,
-  "instructions": "Pick a passage and a hand, connect a MIDI keyboard (or use the keys on screen) and press Start. In wait mode the highlighted note waits for you: play it (all the notes of a chord) and it moves on, while the other hand plays itself if you like. When a hand is clean, try both hands, then switch to Play in time: one bar of count-in, then the passage once at your tempo, scored early or late. Bring your own passage by choosing an excerpt from a score you imported.",
+  "instructions": "Press Start and play each highlighted note (every note of a chord) on a MIDI keyboard or the keys on screen: the music waits for you while the other hand plays itself. When a hand is clean, try both hands, then set Mode to Play in time for a scored run at your tempo. An excerpt from a score you imported can be the passage.",
   "settings": [
     { "key": "passage", "label": "Passage", "type": "select", "default": "five-finger",
       "options": [{ "value": "five-finger", "label": "Five-finger warm-up (C)" }, { "value": "ode", "label": "Ode to Joy (Beethoven)" }, { "value": "chorale", "label": "Little chorale in G (3/4)" }] },
@@ -37,29 +37,47 @@
   .stats div { text-align: center; }
   .stats strong { display: block; font-size: 1.4rem; font-variant-numeric: tabular-nums; }
   lab-note-highway { height: 150px; }
+  .transport { justify-content: center; }
   .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; align-items: end; }
   .options > label { display: grid; gap: 6px; }
   .options select { width: 100%; }
   .options .tempo { grid-column: 1 / -1; display: grid; gap: 6px; }
+  #advanced > summary { cursor: pointer; font-weight: 600; }
+  #advanced .options { margin-top: 14px; }
   .check { display: flex !important; align-items: center; gap: 8px; }
-  .status { min-height: 1.3em; font-size: 0.9rem; text-align: center; }
+  .status { font-size: 0.9rem; text-align: center; }
+  .status:empty { display: none; }
 </style>
 
 <div class="along">
   <div class="lab-card lab-stack">
+    <div class="lab-row transport">
+      <button class="lab-primary" id="go">Start</button>
+      <button class="lab-primary" id="stop" hidden>Stop</button>
+      <button id="restart" hidden>Start over</button>
+      <button id="hear">Hear it</button>
+    </div>
+    <div class="options">
+      <label><span class="lab-label">Passage</span><select id="passage"></select></label>
+      <label id="hand-row"><span class="lab-label">Hand</span>
+        <select id="hand"><option value="right">Right hand</option><option value="left">Left hand</option><option value="both">Both hands</option></select>
+      </label>
+      <label><span class="lab-label">Mode</span>
+        <select id="mode"><option value="wait">Wait for me</option><option value="time">Play in time</option></select>
+      </label>
+      <div class="tempo"><span class="lab-label">Tempo</span><lab-tempo clock min="40" max="160" value="72"></lab-tempo></div>
+    </div>
+  </div>
+  <div class="phase" id="phase" role="status">Press Start.</div>
+  <div class="lab-card lab-stack">
     <div class="head"><strong id="title">Passage</strong><span class="lab-muted" id="info"></span></div>
     <lab-score id="rh" clock start-bar="0" clef="treble"></lab-score>
     <lab-score id="lh" clock start-bar="0" clef="bass"></lab-score>
-    <div class="phase" id="phase" role="status">Press Start.</div>
     <div class="last lab-muted" id="last"></div>
-  </div>
-  <div class="lab-row" style="justify-content: center">
-    <button class="lab-primary" id="go">Start</button>
-    <button id="hear">Hear it</button>
-    <button id="stop" disabled>Stop</button>
   </div>
   <lab-note-highway id="highway" for="keys" lead="3" hidden></lab-note-highway>
   <lab-keyboard id="keys" from="C3" to="B5" sound labels="c"></lab-keyboard>
+  <div class="status lab-muted" id="midi-status" role="status"></div>
   <div class="stats">
     <div><span class="lab-label">Step</span><strong id="step">–</strong></div>
     <div><span class="lab-label">Wrong notes</span><strong id="wrong">0</strong></div>
@@ -67,20 +85,14 @@
   </div>
   <div class="verdict" id="verdict"></div>
 
-  <div class="lab-card options">
-    <label><span class="lab-label">Passage</span><select id="passage"></select></label>
-    <label id="hand-row"><span class="lab-label">Hand</span>
-      <select id="hand"><option value="right">Right hand</option><option value="left">Left hand</option><option value="both">Both hands</option></select>
-    </label>
-    <label><span class="lab-label">Mode</span>
-      <select id="mode"><option value="wait">Wait for me</option><option value="time">Play in time</option></select>
-    </label>
-    <div class="tempo"><span class="lab-label">Tempo for playing in time</span><lab-tempo clock min="40" max="160" value="72"></lab-tempo></div>
-    <label class="check" id="accompany-row"><input type="checkbox" id="accompany" checked /> Play the other hand for me</label>
-    <label class="check"><input type="checkbox" id="hints" checked /> Show the keys to play</label>
-    <label class="check"><input type="checkbox" id="midiSound" /> Sound for MIDI keys</label>
-  </div>
-  <div class="status lab-muted" id="midi-status">Press Start to connect a MIDI keyboard, or play the keys on screen.</div>
+  <details class="lab-card" id="advanced">
+    <summary>Advanced</summary>
+    <div class="options">
+      <label class="check" id="accompany-row"><input type="checkbox" id="accompany" checked /> Play the other hand for me</label>
+      <label class="check"><input type="checkbox" id="hints" checked /> Show the keys to play</label>
+      <label class="check"><input type="checkbox" id="midiSound" /> Sound for MIDI keys</label>
+    </div>
+  </details>
 </div>
 
 <script>
@@ -111,6 +123,8 @@
   let steps = [], accompaniment = [], measures = 0;
   // Wait mode: where we are, what's been played for this step, and the tally.
   let running = false, index = 0, got = new Set(), stepWrong = 0, wrongTotal = 0, cleanSteps = 0, startedAt = 0;
+  // Stopped part-way in wait mode: Resume carries on from the same step (time already played is kept).
+  let paused = false, playedMs = 0;
   // Play in time: expected notes for lab.score.match, which note each one is, and what was played.
   let expected = [], refs = [], played = [], listening = false, reachedEnd = false, passageEnd = 0;
   let runs = 0, lastRun = null;
@@ -168,15 +182,15 @@
       }
       lh.hidden = false;
       $("title").textContent = passage.name;
-      $("info").textContent = "Both hands shown; you play the one you choose";
+      $("info").textContent = `${passage.meter}/4`;
       lab.clock.bpm = bpm ?? passage.bpm;
     }
     reset();
   }
 
   // The scores tell us where every note falls once they're drawn.
-  rh.addEventListener("render", () => reset());
-  lh.addEventListener("render", () => reset());
+  rh.addEventListener("render", () => { if (!paused) reset(); });
+  lh.addEventListener("render", () => { if (!paused) reset(); });
 
   /** Group the notes into steps: everything that starts together in the hands being played. */
   function build() {
@@ -217,6 +231,8 @@
 
   function reset() {
     if (running || lab.clock.running) return;
+    paused = false;
+    playedMs = 0;
     build();
     index = 0;
     got = new Set();
@@ -233,9 +249,10 @@
     $("verdict").textContent = "";
     $("last").textContent = "";
     $("phase").textContent = select.mode.value === "wait"
-      ? "Press Start: the highlighted note waits until you play it."
-      : `Press Start: one bar of count-in, then play the passage once at ${Math.round(lab.clock.bpm)} BPM.`;
+      ? (steps.length ? `${steps.length} ${steps.length === 1 ? "step" : "steps"}, each waiting for you.` : "Loading the music…")
+      : `One bar of count-in, then the passage once at ${Math.round(lab.clock.bpm)} BPM.`;
     $("go").textContent = "Start";
+    $("restart").hidden = true;
     showBest();
   }
 
@@ -264,8 +281,7 @@
     running = false;
     reset();
     if (!steps.length) { $("phase").textContent = "The music is still loading: press Start again in a moment."; return; }
-    $("stop").disabled = false;
-    $("go").disabled = true;
+    transport(true);
     if (select.mode.value === "wait") {
       running = true;
       startedAt = performance.now();
@@ -284,8 +300,24 @@
     running = false;
     listening = false;
     if (lab.clock.running) lab.clock.stop();
-    $("stop").disabled = true;
-    $("go").disabled = false;
+    transport(false);
+  }
+
+  /** Start becomes Stop while a run goes. */
+  function transport(on) {
+    $("go").hidden = on;
+    $("stop").hidden = !on;
+    if (on) $("restart").hidden = true;
+  }
+
+  /** Wait mode, stopped part-way: carry on from the same step. */
+  function resume() {
+    paused = false;
+    running = true;
+    startedAt = performance.now();
+    $("go").textContent = "Start";
+    transport(true);
+    showStep();
   }
 
   // ---- Wait mode ------------------------------------------------------------------------------
@@ -364,11 +396,10 @@
 
   function finishWait() {
     running = false;
-    $("stop").disabled = true;
-    $("go").disabled = false;
+    transport(false);
     keys.clear();
     for (const hand of ["right", "left"]) scoreFor(hand).clear("active");
-    const seconds = Math.round((performance.now() - startedAt) / 1000);
+    const seconds = Math.round((playedMs + performance.now() - startedAt) / 1000);
     const percent = Math.round((cleanSteps / steps.length) * 100);
     const key = passageKey();
     const best = !bests[key] || percent > bests[key];
@@ -419,8 +450,7 @@
   });
 
   lab.clock.on("stop", () => {
-    $("stop").disabled = true;
-    $("go").disabled = false;
+    transport(false);
     if (select.mode.value !== "time") return;
     if (!reachedEnd) {
       listening = false;
@@ -481,11 +511,21 @@
     press(note.midi, note.time);
   });
 
-  $("go").addEventListener("click", start);
+  $("go").addEventListener("click", () => (paused ? resume() : start()));
+  $("restart").addEventListener("click", () => { paused = false; start(); });
   $("stop").addEventListener("click", () => {
     const wasWaiting = running;
     stopAll();
-    if (wasWaiting) { reset(); $("phase").textContent = "Stopped. Press Start to begin again."; }
+    if (!wasWaiting) return;
+    // Keep the place: the notes played stay marked, and Resume carries on from this step.
+    paused = true;
+    playedMs += performance.now() - startedAt;
+    keys.clear("hint");
+    keys.clear("good");
+    $("go").textContent = "Resume";
+    $("restart").hidden = false;
+    $("phase").textContent = `Stopped at step ${index + 1} of ${steps.length}.`;
+    $("go").focus();
   });
   $("hear").addEventListener("click", () => {
     // The whole passage at the tempo, both hands, so you know how it should go.

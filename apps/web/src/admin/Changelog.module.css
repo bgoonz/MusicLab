@@ -10,6 +10,8 @@
 .entry.new { background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
 .entry-line { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .subject { font-weight: 500; }
+a.subject { color: var(--ink); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+a.subject:hover { text-decoration-color: currentColor; }
 .body summary { cursor: pointer; color: var(--muted); }
 .body p { margin: 4px 0 0; white-space: pre-wrap; font-size: 13px; color: var(--muted); }
 /* Flex summaries lose the browser's triangle; draw one so it's clear they open and close. */

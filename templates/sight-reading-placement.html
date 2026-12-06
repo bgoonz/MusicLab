@@ -1,13 +1,13 @@
 <script type="application/lab-manifest">
 {
   "id": "sight-reading-placement",
-  "version": 1,
+  "version": 2,
   "sdkVersion": "0",
   "title": "Sight-Reading Placement Test",
   "description": "Read and play short passages that get harder level by level, from five-note melodies to syncopation in flat keys. Each is scored once, at sight, and the test stops when accuracy drops, telling you your reading level.",
   "category": "Sight-reading",
   "permissions": ["microphone", "midi"],
-  "instructions": "Choose your clef and how you'll play, then press Play passage. You get one bar of count-in, then play the passage once, at sight, following the highlighted note. Pass a level (80 by default) to move up; miss twice at a level and the test ends with your level. Tap for rhythm only, or play the notes on a MIDI keyboard, the keys on screen, or your instrument into the microphone (one clear note at a time). Retake it every few weeks.",
+  "instructions": "Choose your clef and how you'll play (tap the rhythm, or play the notes on MIDI, the keys on screen or your instrument), then press Start: after one bar of count-in, play the passage once, at sight. Pass a level to move up; miss twice at a level and the test ends with your level. Retake it every few weeks.",
   "settings": [
     { "key": "clef", "label": "Clef", "type": "select", "default": "treble", "options": [{ "value": "treble", "label": "Treble" }, { "value": "bass", "label": "Bass" }] },
     { "key": "input", "label": "How you play", "type": "select", "default": "tap",
@@ -26,19 +26,24 @@
   [hidden] { display: none !important; }
   .placement { display: grid; gap: 18px; }
   .placement > * { min-width: 0; }
-  .levels { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 6px; padding: 0; margin: 0; list-style: none; }
-  .levels li { padding: 6px 10px; border-radius: 8px; background: var(--lab-surface-2); font-size: 0.85rem; }
-  .levels li strong { display: block; }
+  /* The eight levels on one line: passed ones ticked, the current one outlined. */
+  .levels { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; padding: 0; margin: 0; list-style: none; }
+  .levels li { padding: 2px 0; border-radius: 6px; background: var(--lab-surface-2); font-size: 0.8rem; text-align: center; font-variant-numeric: tabular-nums; }
   .levels li.passed { background: color-mix(in srgb, var(--lab-good) 22%, var(--lab-surface-2)); }
-  .levels li.passed strong::after { content: " ✓"; }
+  .levels li.passed span[aria-hidden]::after { content: " ✓"; }
   .levels li.current { outline: 2px solid var(--lab-accent); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .controls { align-items: end; }
+  .controls label { display: grid; gap: 4px; }
   .head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
-  .head strong { font-size: 1.3rem; }
+  .head strong { font-size: 1.15rem; }
   lab-score { display: block; min-height: 140px; }
   .phase { text-align: center; font-weight: 600; min-height: 1.4em; }
   .verdict { text-align: center; font-size: 1.1rem; font-weight: 600; min-height: 1.5em; }
   .placed { text-align: center; font-size: 1.4rem; font-weight: 700; min-height: 1.4em; }
   .pad { width: 100%; min-height: 88px; font-size: 1.1rem; touch-action: manipulation; }
+  #advanced summary { cursor: pointer; font-weight: 600; }
+  #advanced[open] summary { margin-bottom: 12px; }
   .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; align-items: end; }
   .options > label { display: grid; gap: 6px; }
   .options select, .options input { width: 100%; }
@@ -46,46 +51,50 @@
 </style>
 
 <div class="placement">
-  <ol class="levels" id="levels" aria-label="Levels"></ol>
   <div class="lab-card lab-stack">
+    <div class="lab-row controls">
+      <button class="lab-primary" id="play">Start</button>
+      <label><span class="lab-label">Clef</span><select id="clef"><option value="treble">Treble</option><option value="bass">Bass</option></select></label>
+      <label><span class="lab-label">How you play</span>
+        <select id="input">
+          <option value="tap">Tap the rhythm</option>
+          <option value="midi">MIDI keyboard</option>
+          <option value="keys">Keys on screen</option>
+          <option value="mic">Microphone</option>
+        </select>
+      </label>
+      <button id="restart" hidden>Restart the test</button>
+    </div>
+    <div class="phase" id="phase" role="status">Press Start: one bar of count-in, then play the passage once.</div>
     <div class="head"><strong id="level-name">Level 1</strong><span class="lab-muted" id="level-info"></span></div>
+    <ol class="levels" id="levels" aria-label="Levels"></ol>
     <lab-score id="score" clock start-bar="0"></lab-score>
-    <div class="phase" id="phase" role="status">Press Play passage. You get one bar of count-in, then play it once.</div>
     <div class="lab-muted" style="text-align: center" id="last"></div>
-  </div>
-  <div class="lab-row" style="justify-content: center">
-    <button class="lab-primary" id="play">Play passage</button>
-    <button id="restart">Restart the test</button>
   </div>
   <button class="pad" id="pad">Tap the rhythm (Space)</button>
   <lab-keyboard id="keys" from="C2" to="C6" sound labels="c" hidden></lab-keyboard>
   <div class="verdict" id="verdict"></div>
   <div class="placed" id="placement" role="status"></div>
   <p class="lab-muted" id="history"></p>
-
-  <div class="lab-card options">
-    <label><span class="lab-label">Clef</span><select id="clef"><option value="treble">Treble</option><option value="bass">Bass</option></select></label>
-    <label><span class="lab-label">How you play</span>
-      <select id="input">
-        <option value="tap">Tap the rhythm</option>
-        <option value="midi">MIDI keyboard</option>
-        <option value="keys">Keys on screen</option>
-        <option value="mic">Microphone</option>
-      </select>
-    </label>
-    <label><span class="lab-label">Start at level</span><select id="startLevel"></select></label>
-    <label><span class="lab-label">Pass mark</span>
-      <select id="pass"><option value="70">70</option><option value="75">75</option><option value="80">80</option><option value="85">85</option><option value="90">90</option></select>
-    </label>
-    <label><span class="lab-label">Passage length</span>
-      <select id="bars"><option value="2">2 bars</option><option value="4">4 bars</option><option value="8">8 bars</option></select>
-    </label>
-    <label><span class="lab-label">Practice speed</span>
-      <select id="speed"><option value="70">70%</option><option value="85">85%</option><option value="100">100%</option></select>
-    </label>
-    <label><span class="lab-label">Test number (0 = new)</span><input id="test" type="number" min="0" max="999" step="1" /></label>
-  </div>
   <div class="status lab-bad" id="error" role="status"></div>
+
+  <details class="lab-card" id="advanced">
+    <summary>Advanced</summary>
+    <div class="options">
+      <label><span class="lab-label">Start at level</span><select id="startLevel"></select></label>
+      <label><span class="lab-label">Score needed to pass</span>
+        <select id="pass"><option value="70">70%</option><option value="75">75%</option><option value="80">80%</option><option value="85">85%</option><option value="90">90%</option></select>
+      </label>
+      <label><span class="lab-label">Passage length</span>
+        <select id="bars"><option value="2">2 bars</option><option value="4">4 bars</option><option value="8">8 bars</option></select>
+      </label>
+      <label><span class="lab-label">Speed</span>
+        <select id="speed"><option value="70">Slower (70%)</option><option value="85">A bit slower (85%)</option><option value="100">Full speed</option></select>
+      </label>
+      <label><span class="lab-label">Same passages as a friend</span><input id="test" type="number" min="0" max="999" step="1" aria-describedby="test-help" /></label>
+    </div>
+    <p class="lab-muted" id="test-help">Leave it at 0 for new passages each time. Any other number gives everyone who uses it the same passages.</p>
+  </details>
 </div>
 
 <script>
@@ -204,12 +213,13 @@
     attempt = 0;
     finished = false;
     showNext = false;
-    $("phase").textContent = "Press Play passage. You get one bar of count-in, then play it once.";
+    $("phase").textContent = "Press Start: one bar of count-in, then play the passage once.";
     seed = Number($("test").value) > 0 ? `test-${$("test").value}` : `${Date.now()}`;
     $("verdict").textContent = "";
     $("placement").textContent = "";
     $("play").disabled = false;
-    $("play").textContent = "Play passage";
+    $("play").textContent = "Start";
+    $("restart").hidden = true;
     showHistory();
     preparePassage();
   }
@@ -232,8 +242,14 @@
     $("levels").replaceChildren(...LEVELS.map((spec, i) => {
       const item = document.createElement("li");
       item.className = `${i + 1 <= passed ? "passed" : ""} ${i + 1 === level && !finished ? "current" : ""}`;
-      item.innerHTML = `<strong>Level ${i + 1}</strong>`;
-      item.append(spec.name);
+      item.title = `Level ${i + 1}: ${spec.name}`;
+      const number = document.createElement("span");
+      number.setAttribute("aria-hidden", "true");
+      number.textContent = i + 1;
+      const name = document.createElement("span");
+      name.className = "sr";
+      name.textContent = `Level ${i + 1}: ${spec.name}${i + 1 <= passed ? ", passed" : ""}`;
+      item.append(number, name);
       return item;
     }));
   }
@@ -246,14 +262,16 @@
   }
 
   async function play() {
+    // While a passage is playing the button is Stop: it ends the attempt without scoring it.
+    if (lab.clock.running) return lab.clock.stop();
     if (finished) restart();
     if (showNext) {
       // First show the next passage, so it can be read before the count-in.
       showNext = false;
       preparePassage();
       $("verdict").textContent = "";
-      $("phase").textContent = "Read it through, then press Play passage.";
-      $("play").textContent = "Play passage";
+      $("phase").textContent = "Read it through, then press Start.";
+      $("play").textContent = "Start";
       return;
     }
     $("error").textContent = "";
@@ -270,7 +288,7 @@
     score.clear();
     $("verdict").textContent = "";
     lab.clock.setRange({ from: 0, bars: Number(select.bars.value), repeat: 1 });
-    $("play").disabled = true;
+    $("play").textContent = "Stop";
     await lab.clock.start({ countIn: 1 });
   }
 
@@ -289,12 +307,15 @@
   });
 
   lab.clock.on("stop", () => {
-    $("play").disabled = false;
     if (!reachedEnd) {
       listening = false;
-      $("phase").textContent = "Stopped before the end, so it isn't scored. Play it again when you're ready.";
+      $("play").textContent = "Start";
+      $("phase").textContent = "Stopped before the end, so it isn't scored. Press Start to try it again.";
       return;
     }
+    // Scoring follows in a moment; the button waits for it.
+    $("play").textContent = "Scoring…";
+    $("play").disabled = true;
     // Let the last note ring and a late answer arrive, then score.
     const wait = Math.max(0, passageEnd + 0.15 - lab.clock.inputTime());
     setTimeout(finishPassage, wait * 1000);
@@ -340,6 +361,8 @@
 
   function finishPassage() {
     listening = false;
+    $("play").disabled = false;
+    $("restart").hidden = false;
     const result = lab.score.match(expected, played, { pitch: pitchMode(), missMs: missMs() });
     score.mark(result);
     passages += 1;
@@ -379,6 +402,7 @@
     lab.announce(`${$("verdict").textContent} ${text}`);
     $("phase").textContent = "Test finished.";
     $("play").textContent = "Take the test again";
+    $("restart").hidden = true;
     history = [...history, { level: passed, clef: select.clef.value, input: select.input.value, date: new Date().toISOString().slice(0, 10) }].slice(-20);
     lab.save(preferences());
     showHistory();

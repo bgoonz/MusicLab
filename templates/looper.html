@@ -1,13 +1,13 @@
 <script type="application/lab-manifest">
 {
   "id": "looper",
-  "version": 3,
+  "version": 4,
   "sdkVersion": "0",
   "title": "Looper Pedal",
   "description": "A looper like a pedal on the floor: loop to a click, or just start playing and it starts with you. Record a microphone, an audio interface, a MIDI keyboard or an audio file, stack overdubs, and save the mix as a WAV.",
   "category": "Play-along",
   "permissions": ["record"],
-  "instructions": "Pick how to loop. With a click: set the tempo and length, press Record (or the space bar), play after the count-in, and the loop closes by itself and starts playing. Free: press Record, then just start playing (the loop begins on your first note) and press again at the end of your phrase. The big button then adds a layer each time you press it (Overdub). Undo takes the last layer away, and the number keys mute layers. Wear headphones, or the microphone records the loop again in each overdub. Choose your input (an audio interface, a MIDI keyboard or an audio file) under Input, and measure this device's microphone delay once (Settings, Microphone timing) so layers land on the beat. Show the notes lists the chords and notes the app hears in the loop.",
+  "instructions": "Press Record, play after the count-in, and the loop closes by itself and plays; press the big button again to add a layer, or choose Free to loop from your first note. Wear headphones so overdubs don't record the loop again. An audio interface, MIDI keyboard or audio file goes under Input.",
   "settings": [
     { "key": "bpm", "label": "Tempo", "type": "number", "default": 90, "min": 40, "max": 240, "unit": "BPM" },
     { "key": "bars", "label": "Loop length", "type": "select", "default": "2",
@@ -39,7 +39,8 @@
   .chip { position: relative; display: inline-flex; }
   .chip input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
   .chip span { display: inline-block; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--lab-line); background: var(--lab-surface); }
-  .chip input:checked + span { background: var(--lab-accent); color: var(--lab-accent-ink); border-color: transparent; }
+  /* A chosen setting is outlined, never filled: the filled control is the pedal. */
+  .chip input:checked + span { background: color-mix(in srgb, var(--lab-accent) 14%, var(--lab-surface)); border-color: var(--lab-accent); box-shadow: inset 0 0 0 1px var(--lab-accent); font-weight: 600; }
   .chip input:focus-visible + span { outline: 2px solid var(--lab-accent); outline-offset: 2px; }
   .chip input:disabled + span { opacity: 0.55; }
   .modes .chip span { padding: 10px 18px; font-weight: 600; }
@@ -61,6 +62,11 @@
   .pedal .big { font-size: 1.45rem; font-weight: 700; line-height: 1.15; }
   .pedal .big.count { font-size: 3.2rem; }
   .pedal .small { font-size: 0.85rem; color: var(--lab-muted); }
+  /* Ready to record: the pedal is the one filled control on the screen. */
+  .pedal[data-state="empty"] { background: var(--lab-accent); color: var(--lab-accent-ink); }
+  .pedal[data-state="empty"] .face { opacity: 0; }
+  .pedal[data-state="empty"] .small { color: inherit; opacity: 0.85; }
+  .pedal[data-state="empty"] .ring { stroke: var(--lab-accent-ink); }
   .pedal[data-state="waiting"], .pedal[data-state="listening"] { --ring: #d69e2e; }
   .pedal[data-state="recording"] { --ring: var(--lab-bad); }
   .pedal[data-state="overdubbing"] { --ring: #e07b1f; }
@@ -78,10 +84,16 @@
   meter { width: min(320px, 100%); height: 10px; }
   .transport { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
   .transport button { min-width: 92px; min-height: 48px; }
-  .transport button[aria-pressed="true"], .tools button[aria-pressed="true"], .source button[aria-pressed="true"] { background: var(--lab-accent); color: var(--lab-accent-ink); border-color: transparent; }
+  .tools button[aria-pressed="true"], .source button[aria-pressed="true"] { background: var(--lab-accent); color: var(--lab-accent-ink); border-color: transparent; }
+  /* The click is a switch: a light that is on or off, so it never outranks the pedal. */
+  #click { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  #click .led { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--lab-muted); }
+  #click[aria-pressed="true"] { border-color: var(--lab-accent); }
+  #click[aria-pressed="true"] .led { background: var(--lab-accent); border-color: var(--lab-accent); }
   .keys { text-align: center; font-size: 0.85rem; margin: 0; }
   kbd { font: inherit; font-size: 0.8rem; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--lab-line, #ccc); }
-  @media (hover: none) { .keys { display: none; } }
+  /* Keyboard shortcuts only where there is a keyboard. */
+  @media (hover: none), (max-width: 640px) { .keys { display: none; } }
 
   .message { min-height: 1.4em; text-align: center; margin: 0; }
   .layers { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
@@ -107,6 +119,7 @@
   .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; align-items: end; }
   .options > label { display: grid; gap: 6px; }
   .options input[type="number"], .options select { width: 100%; }
+  .options > label.check { display: flex; align-items: center; gap: 8px; align-self: center; }
   @media (max-width: 480px) {
     .pedal { width: 170px; height: 170px; }
     .transport button { flex: 1 1 40%; }
@@ -121,24 +134,6 @@
       <span class="lab-muted numbers" id="numbers">–</span>
     </div>
 
-    <fieldset class="modes" id="modes">
-      <legend>How to loop</legend>
-      <label class="chip"><input type="radio" name="mode" value="click" id="mode-click" /><span>With a click</span></label>
-      <label class="chip"><input type="radio" name="mode" value="free" id="mode-free" /><span>Free: starts when I play</span></label>
-    </fieldset>
-
-    <div class="quick" id="quick-click">
-      <span class="tempo"><label for="bpm">Tempo</label><input type="number" id="bpm" min="40" max="240" step="1" aria-label="Tempo (BPM)" /><button type="button" id="tap" aria-label="Tap tempo">Tap</button></span>
-      <fieldset class="lengths" id="lengths">
-        <legend>Loop length</legend>
-        <label class="chip"><input type="radio" name="length" value="1" /><span>1 bar</span></label>
-        <label class="chip"><input type="radio" name="length" value="2" /><span>2 bars</span></label>
-        <label class="chip"><input type="radio" name="length" value="4" /><span>4 bars</span></label>
-        <label class="chip"><input type="radio" name="length" value="8" /><span>8 bars</span></label>
-      </fieldset>
-      <label class="check"><input type="checkbox" id="countIn" /> Count in one bar</label>
-    </div>
-
     <button class="pedal" id="pedal" data-state="empty" aria-label="Record">
       <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="track" cx="50" cy="50" r="46" /><circle class="ring" id="ring" cx="50" cy="50" r="46" /></svg>
       <span class="face" aria-hidden="true"></span>
@@ -148,12 +143,29 @@
     <p class="lab-muted hint" id="hint"></p>
     <label id="level-row" hidden><span class="lab-label" id="level-name">Input level</span> <meter id="level" min="0" max="1" low="0.25" high="0.9" optimum="0.5" value="0"></meter></label>
 
+    <fieldset class="modes" id="modes">
+      <legend>How to loop</legend>
+      <label class="chip"><input type="radio" name="mode" value="click" id="mode-click" /><span>With a click</span></label>
+      <label class="chip"><input type="radio" name="mode" value="free" id="mode-free" /><span>Free: starts when I play</span></label>
+    </fieldset>
+
+    <div class="quick" id="quick-click">
+      <span class="tempo"><label for="bpm">Tempo</label><input type="number" id="bpm" min="40" max="240" step="1" aria-label="Tempo (BPM)" /><button type="button" id="tap">Tap tempo</button></span>
+      <fieldset class="lengths" id="lengths">
+        <legend>Loop length</legend>
+        <label class="chip"><input type="radio" name="length" value="1" /><span>1 bar</span></label>
+        <label class="chip"><input type="radio" name="length" value="2" /><span>2 bars</span></label>
+        <label class="chip"><input type="radio" name="length" value="4" /><span>4 bars</span></label>
+        <label class="chip"><input type="radio" name="length" value="8" /><span>8 bars</span></label>
+      </fieldset>
+    </div>
+
     <div class="transport" role="group" aria-label="Looper controls">
       <button id="play" disabled><span aria-hidden="true">▶</span> Play</button>
       <button id="stop" disabled><span aria-hidden="true">■</span> Stop</button>
       <button id="undo" disabled>Undo</button>
       <button id="redo" disabled>Redo</button>
-      <button id="click" aria-pressed="true" title="The click while the loop plays">Click</button>
+      <button id="click" aria-pressed="true" title="The click while the loop plays"><span class="led" aria-hidden="true"></span>Click</button>
     </div>
     <p class="lab-muted keys">Keys: <kbd>Space</kbd> the big button · <kbd>Enter</kbd> play / stop · <kbd>Z</kbd> undo · <kbd>Shift</kbd>+<kbd>Z</kbd> redo · <kbd>1</kbd>–<kbd>8</kbd> mute a layer · <kbd>C</kbd> click · <kbd>T</kbd> tap tempo</p>
   </section>
@@ -215,9 +227,10 @@
   </details>
 
   <details class="lab-card" id="more-options">
-    <summary>More options</summary>
+    <summary>Advanced</summary>
     <div class="options">
-      <label><span class="lab-label">Beats in a bar</span><input type="number" id="beats" min="2" max="7" step="1" /></label>
+      <label class="check"><input type="checkbox" id="countIn" /> Count in one bar</label>
+      <label><span class="lab-label">Beats in a bar</span><input type="number" id="beats-per-bar" min="2" max="7" step="1" /></label>
       <label><span class="lab-label">Overdub length</span>
         <select id="passes">
           <option value="1">1 pass, then it stops by itself</option><option value="2">2 passes</option><option value="4">4 passes</option>
@@ -265,7 +278,7 @@
     $("mode-free").checked = values.mode === "free";
     for (const radio of document.querySelectorAll('input[name="length"]')) radio.checked = radio.value === values.length;
     $("bpm").value = values.bpm;
-    $("beats").value = values.beats;
+    $("beats-per-bar").value = values.beats;
     const passes = $("passes");
     if (![...passes.options].some((option) => option.value === values.passes)) passes.add(new Option(`${values.passes} passes`, values.passes), passes.options[passes.options.length - 1]);
     passes.value = values.passes;
@@ -302,7 +315,7 @@
   for (const radio of document.querySelectorAll('input[name="mode"]')) radio.addEventListener("change", () => { values.mode = radio.value; changed(); });
   for (const radio of document.querySelectorAll('input[name="length"]')) radio.addEventListener("change", () => { values.length = radio.value; changed(); });
   $("bpm").addEventListener("change", () => { values.bpm = number($("bpm").value, 40, 240, 90); $("bpm").value = values.bpm; changed(); });
-  $("beats").addEventListener("change", () => { values.beats = number($("beats").value, 2, 7, 4); $("beats").value = values.beats; changed(); });
+  $("beats-per-bar").addEventListener("change", () => { values.beats = number($("beats-per-bar").value, 2, 7, 4); $("beats-per-bar").value = values.beats; changed(); });
   $("passes").addEventListener("change", () => { values.passes = $("passes").value; changed(); });
   $("countIn").addEventListener("change", () => { values.countIn = $("countIn").checked; changed(); });
   $("start").addEventListener("change", () => { values.start = $("start").value; changed(); });
@@ -673,6 +686,11 @@
 
   // ---------- the display ----------
 
+  /** Key names (Space) only where there is a keyboard: not on a phone or tablet. */
+  const KEYBOARD = matchMedia("(hover: none), (max-width: 640px)");
+  const keyboard = () => !KEYBOARD.matches;
+  KEYBOARD.addEventListener("change", () => render(lab.looper.state));
+
   /** The loop's tempo, when it has one (a free loop played to no click doesn't). */
   const tempoOf = (state) => (state.bars && state.bpm ? state.bpm : null);
   /** Waiting for the musician's first note (record at "sound"), not counting in. */
@@ -713,7 +731,7 @@
     const o = options();
     const recording = state.status === "recording" || state.status === "overdubbing";
     let big = "Record";
-    let small = "Space";
+    let small = keyboard() ? "Space" : "";
     let name = "Record";
     let look = state.status;
     if (listening(state)) { big = "Listening…"; small = "Start playing · press to cancel"; name = "Cancel"; look = "listening"; }
@@ -724,7 +742,7 @@
       small = free ? "Press at the end of the phrase" : "Press to stop early";
       name = free ? "Finish loop" : "Stop early";
     } else if (state.status === "overdubbing") { big = "Finish overdub"; small = o.passes >= 8 ? "Press when you're done" : "Or let it finish"; name = "Finish overdub"; }
-    else if (state.status === "playing") { big = "Overdub"; small = "Add a layer · Space"; name = "Overdub"; }
+    else if (state.status === "playing") { big = "Overdub"; small = keyboard() ? "Add a layer · Space" : "Add a layer"; name = "Overdub"; }
     else if (state.status === "stopped") { big = "Overdub"; small = "Plays and adds a layer"; name = "Overdub"; }
     else if (source === "file") { big = "Add audio file"; small = "The first file sets the loop"; name = "Add audio file"; look = "empty"; }
     $("pedal-big").textContent = big;
@@ -740,7 +758,7 @@
     const recording = state.status === "recording" || state.status === "overdubbing";
     const hasLoop = state.length > 0;
     $("status").textContent = listening(state) ? "Waiting for you to play" : STATUS[state.status];
-    $("hint").textContent = hint(state, o);
+    $("hint").textContent = keyboard() ? hint(state, o) : hint(state, o).replace(/ \(or Space\)/g, "");
     renderPedal(state);
     const input = state.input || { source: "microphone", permission: "unknown" };
     if (input.permission && input.permission !== "unknown") permission = input.permission;
@@ -751,7 +769,7 @@
     // How to loop, and its settings, belong to the first layer.
     const locked = hasLoop || state.status !== "empty";
     for (const radio of document.querySelectorAll('input[name="mode"], input[name="length"]')) radio.disabled = locked;
-    for (const id of ["bpm", "beats", "tap", "countIn", "start"]) $(id).disabled = locked;
+    for (const id of ["bpm", "beats-per-bar", "tap", "countIn", "start"]) $(id).disabled = locked;
     $("modes").hidden = hasLoop;
     $("quick-click").hidden = hasLoop || o.free;
     $("locked").hidden = !hasLoop;
@@ -779,6 +797,9 @@
     $("stop").disabled = state.status === "empty" || state.status === "stopped";
     $("undo").disabled = !has && state.status !== "waiting" && !recording;
     $("redo").disabled = !state.redo || recording;
+    // Before the first recording there is nothing to play, stop or undo: only the click switch shows.
+    const fresh = state.status === "empty" && !state.redo;
+    for (const id of ["play", "stop", "undo", "redo"]) $(id).hidden = fresh;
     $("tools").hidden = !has && !state.redo;
     $("clear").disabled = state.status === "empty" && !state.redo;
     for (const id of ["half", "reverse", "save", "keep"]) $(id).disabled = !has || recording;

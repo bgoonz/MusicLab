@@ -51,9 +51,12 @@ test("a tool that only listens for pitch never shows mic calibration", async ({ 
 test("once measured, tools that listen get the device's latency and offer Recalibrate", async ({ page }) => {
   await page.goto("/");
   await page.evaluate(() => localStorage.setItem("practice-lab:mic-latency", JSON.stringify({ latencyMs: 42, source: "measured", at: new Date().toISOString() })));
-  await runTool(page, toolFile("latency-probe", probe, { permissions: ["microphone"] }));
+  await runTool(page, toolFile("latency-probe", probe + onsetTool, { permissions: ["microphone"] }));
   await expect(toolFrame(page).locator("#latency")).toHaveText("42");
-  // The probe reads lab.mic.latency, so it judges timing: one quiet line with Recalibrate.
+  // Nothing about the mic until the tool opens it (it may be taking taps instead).
+  await expect(page.getByTestId("mic-timing")).toHaveCount(0);
+  await toolFrame(page).locator("#go").click();
+  // It judges timing, so once listening: one quiet line with Recalibrate.
   await expect(page.getByTestId("mic-timing")).toContainText("Mic timing: 42 ms on this device");
   await expect(page.getByTestId("mic-recalibrate")).toBeVisible();
   // A tool that doesn't listen isn't told.

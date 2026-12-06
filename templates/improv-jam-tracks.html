@@ -1,12 +1,12 @@
 <script type="application/lab-manifest">
 {
   "id": "improv-jam-tracks",
-  "version": 1,
+  "version": 2,
   "sdkVersion": "0",
   "title": "Improv Jam Tracks in 12 Keys",
   "description": "A band plays a vamp (blues, ii–V–I, a Dorian or rock groove, in its own feel or swing, bossa, funk, gospel, 12/8 blues, country and more) and moves through all twelve keys on a schedule, with the scale to improvise with shown on a keyboard or fretboard.",
   "category": "Play-along",
-  "instructions": "Pick a vamp and how long to stay in each key, press play and improvise over the band using the highlighted scale (the root is marked). Watch the countdown to the next key and aim the first note of the new key at its root or third. Start with a key order you know, such as the cycle of fourths, then try random keys.",
+  "instructions": "Pick a vamp, press play and improvise over the band with the highlighted scale (the root is marked). Watch the countdown and aim the first note of each new key at its root or third. It starts on the cycle of fourths; try random keys under Advanced once that feels easy.",
   "settings": [
     { "key": "vamp", "label": "Vamp", "type": "select", "default": "ii-V-I",
       "options": [{ "value": "blues", "label": "12-bar blues" }, { "value": "ii-V-I", "label": "ii–V–I" }, { "value": "dorian", "label": "Dorian vamp (i7–IV7)" }, { "value": "rock", "label": "Rock (I–♭VII–IV–I)" }, { "value": "pop", "label": "Pop (I–V–vi–IV)" }, { "value": "minor", "label": "Minor (i–♭VI–♭VII–i)" }] },
@@ -34,34 +34,26 @@
   .coming { text-align: center; font-weight: 600; min-height: 1.4em; }
   .coming.soon { color: var(--lab-accent); }
   .scale { text-align: center; font: 600 1.05rem var(--lab-mono); }
-  .controls { display: grid; grid-template-columns: auto 1fr; gap: 24px; align-items: center; }
-  .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; align-items: end; }
+  .controls { display: grid; grid-template-columns: auto 1fr minmax(150px, 220px); gap: 24px; align-items: center; }
+  .controls > label { display: grid; gap: 6px; }
+  .controls select { width: 100%; }
+  #advanced > summary { cursor: pointer; font-weight: 600; }
+  .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; align-items: end; margin-top: 14px; }
   .options > label { display: grid; gap: 6px; }
   .options select { width: 100%; }
   .keys-row { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; }
   .keys-row span { padding: 3px 8px; border-radius: 6px; background: var(--lab-surface-2); font-size: 0.85rem; font-weight: 600; }
   .keys-row span.done { opacity: 0.5; }
   .keys-row span.current { background: var(--lab-accent); color: var(--lab-accent-ink); }
-  .status { min-height: 1.3em; font-size: 0.9rem; }
-  @media (max-width: 640px) { .controls { grid-template-columns: 1fr; justify-items: center; } .now strong { font-size: 2.3rem; } }
+  .status { font-size: 0.9rem; }
+  .status:empty { display: none; }
+  @media (max-width: 640px) { .controls { grid-template-columns: 1fr; justify-items: center; } .controls > label { justify-self: stretch; } .now strong { font-size: 2.3rem; } }
 </style>
 
 <div class="jam">
-  <div class="lab-card now">
-    <div><span class="lab-label">Key</span><strong id="key">C</strong></div>
-    <div><span class="lab-label">Chord</span><strong id="chord">–</strong></div>
-  </div>
-  <div class="coming" id="coming" role="status">Press play: one bar of count-in, then the band.</div>
-  <div class="scale" id="scale"></div>
-  <div id="view"></div>
-  <div class="keys-row" id="order-row" aria-label="Keys in the order they come"></div>
-
   <div class="lab-card controls">
     <lab-play-button clock count-in="1"></lab-play-button>
     <lab-tempo clock min="50" max="240" value="100"></lab-tempo>
-  </div>
-
-  <div class="lab-card options">
     <label><span class="lab-label">Vamp</span>
       <select id="vamp">
         <option value="blues">12-bar blues</option>
@@ -72,47 +64,61 @@
         <option value="minor">Minor (i–♭VI–♭VII–i)</option>
       </select>
     </label>
-    <label><span class="lab-label">Feel</span>
-      <select id="feel">
-        <option value="vamp">The vamp's own</option>
-        <option value="medium swing">Swing</option>
-        <option value="bossa">Bossa nova</option>
-        <option value="funk">Funk</option>
-        <option value="gospel">Gospel</option>
-        <option value="slow blues">12/8 slow blues</option>
-        <option value="country">Country two-beat</option>
-        <option value="shuffle">Shuffle</option>
-        <option value="reggae">Reggae</option>
-        <option value="rock">Rock</option>
-        <option value="cha-cha">Cha-cha</option>
-        <option value="motown">Motown</option>
-      </select>
-    </label>
-    <label><span class="lab-label">Key order</span>
-      <select id="order">
-        <option value="fourths">Cycle of fourths</option>
-        <option value="fifths">Cycle of fifths</option>
-        <option value="chromatic">Up in half steps</option>
-        <option value="random">Random</option>
-        <option value="stay">Stay in one key</option>
-      </select>
-    </label>
-    <label><span class="lab-label">Each key</span>
-      <select id="times"><option value="1">Once through</option><option value="2">Twice through</option><option value="4">Four times</option></select>
-    </label>
-    <label><span class="lab-label">Starting key</span>
-      <select id="start">
-        <option value="C">C</option><option value="Db">D♭</option><option value="D">D</option><option value="Eb">E♭</option>
-        <option value="E">E</option><option value="F">F</option><option value="Gb">G♭</option><option value="G">G</option>
-        <option value="Ab">A♭</option><option value="A">A</option><option value="Bb">B♭</option><option value="B">B</option>
-      </select>
-    </label>
-    <label><span class="lab-label">Show the scale on</span>
-      <select id="show"><option value="keyboard">Keyboard</option><option value="fretboard">Guitar fretboard</option><option value="none">Nothing (by ear)</option></select>
-    </label>
-    <label class="lab-row" style="gap: 6px; align-self: center"><input type="checkbox" id="pentatonic" /> Simpler scale (pentatonic)</label>
   </div>
+  <div class="coming" id="coming" role="status">Press play: one bar of count-in, then the band.</div>
   <div class="status lab-bad" id="error" role="status"></div>
+  <div class="lab-card now">
+    <div><span class="lab-label">Key</span><strong id="key">C</strong></div>
+    <div><span class="lab-label">Chord</span><strong id="chord">–</strong></div>
+  </div>
+  <div class="scale" id="scale"></div>
+  <div id="view"></div>
+  <div class="keys-row" id="order-row" aria-label="Keys in the order they come"></div>
+
+  <details class="lab-card" id="advanced">
+    <summary>Advanced</summary>
+    <div class="options">
+      <label><span class="lab-label">Feel</span>
+        <select id="feel">
+          <option value="vamp">The vamp's own</option>
+          <option value="medium swing">Swing</option>
+          <option value="bossa">Bossa nova</option>
+          <option value="funk">Funk</option>
+          <option value="gospel">Gospel</option>
+          <option value="slow blues">12/8 slow blues</option>
+          <option value="country">Country two-beat</option>
+          <option value="shuffle">Shuffle</option>
+          <option value="reggae">Reggae</option>
+          <option value="rock">Rock</option>
+          <option value="cha-cha">Cha-cha</option>
+          <option value="motown">Motown</option>
+        </select>
+      </label>
+      <label><span class="lab-label">Key order</span>
+        <select id="order">
+          <option value="fourths">Cycle of fourths</option>
+          <option value="fifths">Cycle of fifths</option>
+          <option value="chromatic">Up in half steps</option>
+          <option value="random">Random</option>
+          <option value="stay">Stay in one key</option>
+        </select>
+      </label>
+      <label><span class="lab-label">Each key</span>
+        <select id="times"><option value="1">Once through</option><option value="2">Twice through</option><option value="4">Four times</option></select>
+      </label>
+      <label><span class="lab-label">Starting key</span>
+        <select id="start">
+          <option value="C">C</option><option value="Db">D♭</option><option value="D">D</option><option value="Eb">E♭</option>
+          <option value="E">E</option><option value="F">F</option><option value="Gb">G♭</option><option value="G">G</option>
+          <option value="Ab">A♭</option><option value="A">A</option><option value="Bb">B♭</option><option value="B">B</option>
+        </select>
+      </label>
+      <label><span class="lab-label">Show the scale on</span>
+        <select id="show"><option value="keyboard">Keyboard</option><option value="fretboard">Guitar fretboard</option><option value="none">Nothing (by ear)</option></select>
+      </label>
+      <label class="lab-row" style="gap: 6px; align-self: center"><input type="checkbox" id="pentatonic" /> Simpler scale (pentatonic)</label>
+    </div>
+  </details>
 </div>
 
 <script>

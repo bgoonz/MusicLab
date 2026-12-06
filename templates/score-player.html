@@ -1,13 +1,13 @@
 <script type="application/lab-manifest">
 {
   "id": "score-player",
-  "version": 1,
+  "version": 2,
   "sdkVersion": "0",
   "title": "Score Player",
   "description": "Open a MusicXML score from MuseScore, Sibelius, Finale or Dorico and play along: a cursor follows the notes, and you can loop bars, slow it down, count in and mute parts.",
   "category": "Play-along",
   "permissions": ["midi"],
-  "instructions": "Press Open a score and choose a .musicxml or .mxl file (in MuseScore: File, Export, MusicXML). Press Play or the space bar. Set Bars and turn on Loop to repeat a passage; drag Speed down to learn it slowly and bring it back up. Turn on Speed up each pass to start slow and creep up to full speed. Untick a part to play it yourself while the others sound, and turn on the keyboard to see each note as it plays. With a MIDI keyboard, tick Wait for me: the cursor waits until you play each note (untick a part to wait only for that part). Pages shows it as printed pages; Full page fills the screen and the score scrolls along as it plays (Exit full page or Escape to go back). On a phone, Bars, Loop and Speed are under Practice options. A score under about half a megabyte is kept for next time.",
+  "instructions": "Press Open a score and choose a .musicxml or .mxl file (in MuseScore: File, Export, MusicXML), or Try a sample score. Press Play or the space bar; under Practice options, loop a few bars, slow them down and speed up each pass. Untick a part to play it yourself, or with a MIDI keyboard tick Wait for me so the cursor waits for your notes.",
   "settings": [
     { "key": "speed", "label": "Speed", "type": "number", "default": 100, "min": 25, "max": 200, "unit": "%" },
     { "key": "loop", "label": "Loop", "type": "select", "default": "off",
@@ -34,6 +34,10 @@
 
 <div class="player">
   <lab-sheet id="sheet" controls picker wait></lab-sheet>
+  <div class="lab-row" id="starter">
+    <span class="lab-muted">No file to hand?</span>
+    <button id="sample" type="button">Try a sample score</button>
+  </div>
   <lab-keyboard id="keys" from="A0" to="C8" labels="c" hidden></lab-keyboard>
   <p class="lab-label note" id="note"></p>
 </div>
@@ -69,8 +73,26 @@
     return new Response(stream).text();
   }
 
+  // A short built-in score (two parts, so muting one shows), for trying the player without a file.
+  function sampleScore() {
+    const types = { 1: "eighth", 2: "quarter", 3: "quarter", 4: "half" };
+    const note = (token) => {
+      const [, step, octave, length] = token.match(/^([A-G])(\d):(\d)$/);
+      return `<note><pitch><step>${step}</step><octave>${octave}</octave></pitch><duration>${length}</duration><voice>1</voice><type>${types[length]}</type>${length === "3" ? "<dot/>" : ""}</note>`;
+    };
+    const tempo = `<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>96</per-minute></metronome></direction-type><sound tempo="96"/></direction>`;
+    const part = (id, clef, music) => `<part id="${id}">${music.split("|").map((bar, i) => `<measure number="${i + 1}">${i ? "" : `<attributes><divisions>2</divisions><key><fifths>0</fifths></key><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>${clef}</sign><line>${clef === "G" ? 2 : 4}</line></clef></attributes>${tempo}`}${bar.trim().split(/\s+/).map(note).join("")}</measure>`).join("")}</part>`;
+    const melody = "E4:2 E4:2 F4:2 G4:2 | G4:2 F4:2 E4:2 D4:2 | C4:2 C4:2 D4:2 E4:2 | E4:3 D4:1 D4:4 | E4:2 E4:2 F4:2 G4:2 | G4:2 F4:2 E4:2 D4:2 | C4:2 C4:2 D4:2 E4:2 | D4:3 C4:1 C4:4";
+    const bass = "C3:4 G2:4 | B2:4 G2:4 | C3:4 C3:4 | G2:4 G2:4 | C3:4 G2:4 | B2:4 G2:4 | C3:4 G2:4 | G2:4 C3:4";
+    return `<?xml version="1.0" encoding="UTF-8"?><score-partwise version="4.0"><work><work-title>Ode to Joy (sample)</work-title></work><part-list><score-part id="P1"><part-name>Melody</part-name></score-part><score-part id="P2"><part-name>Bass</part-name></score-part></part-list>${part("P1", "G", melody)}${part("P2", "F", bass)}</score-partwise>`;
+  }
+  document.getElementById("sample").addEventListener("click", () => {
+    sheet.load(sampleScore()).catch((error) => { note.textContent = error.message; });
+  });
+
   sheet.addEventListener("load", async (event) => {
     const info = event.detail;
+    document.getElementById("starter").hidden = true;
     note.textContent = `${info.title || sheet.fileName || "Score"}: ${info.bars} bars, ${info.parts.length} part${info.parts.length === 1 ? "" : "s"}, marked ♩ = ${info.bpm}.`;
     if (!sheet.fileName) return;
     const gz = await pack(sheet.xml);

@@ -1,12 +1,12 @@
 <script type="application/lab-manifest">
 {
   "id": "chord-voicing-lab",
-  "version": 1,
+  "version": 2,
   "sdkVersion": "0",
   "title": "Chord Voicing Lab",
   "description": "See and hear the same chord changes voiced on guitar, ukulele or keyboard, with shapes that move smoothly from chord to chord.",
   "category": "Theory",
-  "instructions": "Type a progression and pick an instrument. Each chord gets a playable shape chosen so the notes move as little as possible; click a chord to see it, use the arrows to try other shapes, and press play to hear the changes. Then play along on your own instrument with the same shapes.",
+  "instructions": "Press Play to hear Dm7 G7 Cmaj7 A7 one chord a bar, each shape chosen so the notes move as little as possible. Click a chord to see its shape and use the arrows to try others, then type your own progression and play along with the same shapes.",
   "settings": [
     { "key": "progression", "label": "Chord progression", "type": "text", "default": "Dm7 G7 Cmaj7 A7", "maxLength": 200 },
     { "key": "instrument", "label": "Instrument", "type": "select", "default": "guitar",
@@ -18,32 +18,43 @@
 </script>
 
 <style>
-  .lab-voicing { display: grid; gap: 18px; }
-  .top { display: grid; grid-template-columns: 1fr auto auto; gap: 14px; align-items: end; }
-  .top label { display: grid; gap: 6px; }
-  #progression { width: 100%; font-size: 1.1rem; }
-  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
-  .card { display: grid; gap: 6px; padding: 10px; border-radius: 12px; background: var(--lab-surface-2); border: 2px solid transparent; cursor: pointer; text-align: left; font: inherit; color: inherit; }
+  .lab-voicing { display: grid; gap: 16px; }
+  .lab-voicing > *, .top > *, .detail > * { min-width: 0; }
+  .top { display: grid; gap: 14px; }
+  .transport { display: flex; gap: 16px; align-items: center; }
+  .transport label { flex: 1; display: grid; gap: 6px; min-width: 0; }
+  #progression { width: 100%; min-width: 0; font-size: 1.1rem; }
+  .choices { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: end; }
+  .choices > label:first-child { display: grid; gap: 6px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(130px, 100%), 1fr)); gap: 10px; }
+  .card { display: grid; gap: 6px; padding: 10px; border-radius: 12px; background: var(--lab-surface-2); border: 2px solid transparent; cursor: pointer; text-align: left; font: inherit; color: inherit; min-width: 0; }
   .card.selected { border-color: var(--lab-accent); }
   .card.playing { background: var(--lab-accent-soft); }
   .card strong { font-size: 1.3rem; }
-  .card .shape { font-family: var(--lab-mono); font-size: 1rem; letter-spacing: 0.08em; }
+  .card .shape { font-family: var(--lab-mono); font-size: 1rem; letter-spacing: 0.08em; overflow-wrap: anywhere; }
   .card .notes { font-size: 0.8rem; color: var(--lab-muted); }
   .detail { display: grid; gap: 12px; }
   .detail-head { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
-  .error { min-height: 1.3em; font-size: 0.9rem; }
+  .error { font-size: 0.9rem; }
+  .error:empty { display: none; }
   .spelled { margin: 0; line-height: 1.5; }
-  @media (max-width: 640px) { .top { grid-template-columns: 1fr; } }
+  #advanced summary { cursor: pointer; font-weight: 600; }
+  #advanced lab-tempo { margin-top: 16px; max-width: 360px; min-width: 0; }
 </style>
 
 <div class="lab-voicing">
   <div class="lab-card top">
-    <label><span class="lab-label">Progression</span><input id="progression" type="text" value="Dm7 G7 Cmaj7 A7" spellcheck="false" /></label>
-    <label><span class="lab-label">Instrument</span>
-      <select id="instrument"><option value="guitar">Guitar</option><option value="ukulele">Ukulele</option><option value="keyboard">Keyboard</option></select></label>
-    <label class="lab-row" style="gap: 6px"><input type="checkbox" id="smooth" checked /> Smooth voice leading</label>
+    <div class="transport">
+      <lab-play-button clock count-in="0"></lab-play-button>
+      <label><span class="lab-label">Progression</span><input id="progression" type="text" value="Dm7 G7 Cmaj7 A7" spellcheck="false" /></label>
+    </div>
+    <div class="choices">
+      <label><span class="lab-label">Instrument</span>
+        <select id="instrument"><option value="guitar">Guitar</option><option value="ukulele">Ukulele</option><option value="keyboard">Keyboard</option></select></label>
+      <label class="lab-row" style="gap: 6px"><input type="checkbox" id="smooth" checked /> Smooth voice leading</label>
+    </div>
   </div>
-  <div class="error lab-bad" id="error"></div>
+  <div class="error lab-bad" id="error" role="status"></div>
   <div class="cards" id="cards"></div>
   <div class="lab-card detail">
     <div class="detail-head">
@@ -59,10 +70,10 @@
     <p class="spelled" id="spelled"></p>
     <div class="lab-muted" id="movement"></div>
   </div>
-  <div class="lab-card lab-row" style="gap: 24px">
-    <lab-play-button clock count-in="0"></lab-play-button>
+  <details class="lab-card" id="advanced">
+    <summary>Advanced</summary>
     <lab-tempo clock min="40" max="160" value="80"></lab-tempo>
-  </div>
+  </details>
 </div>
 
 <script>
@@ -183,7 +194,6 @@
         neck.setAttribute("tuning", tuning);
         neck.setAttribute("frets", "12");
         neck.setAttribute("sound", "");
-        neck.setAttribute("labels", "");
         view.append(neck);
       }
       neck.clear();

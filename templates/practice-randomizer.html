@@ -1,12 +1,12 @@
 <script type="application/lab-manifest">
 {
   "id": "practice-randomizer",
-  "version": 1,
+  "version": 2,
   "sdkVersion": "0",
   "title": "Random Chord Progression and Rhythm",
   "description": "Roll a chord progression that moves like a song, a one-bar rhythm to play it with, and a short lick in the key. Lock any chord and roll the rest.",
   "category": "Theory",
-  "instructions": "Press Roll (or R) for a new progression, rhythm and lick. Lock a chord you want to keep, then roll again: the locked numeral stays and the key change moves it with you. Press Play and strum, clap or comp that rhythm while the chords go by. Turn on I'll play it to hear only the click. Start with three-chord songs, then try every chord in the key, sevenths, and a few chords from outside the key.",
+  "instructions": "Press Play (or Space) and strum, clap or comp the rhythm while the chords go by; press Roll (or R) for a new progression, rhythm and lick. Tap Lock on a chord to keep it when you roll. For more of a stretch, change Chords to sevenths or a few from outside the key.",
   "settings": [
     { "key": "key", "label": "Key", "type": "select", "default": "any", "options": [
       { "value": "any", "label": "Any common key" },
@@ -52,6 +52,12 @@
   .chord strong { font-size: 1.55rem; line-height: 1.1; }
   .chord small { color: var(--lab-muted); font-size: 0.75rem; }
   .chord.locked { border-color: var(--lab-accent); }
+  /* Each chord says it can be locked; a locked one says so. */
+  .chord .lock { margin-top: 4px; padding: 1px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 600; border: 1px solid color-mix(in srgb, var(--lab-muted) 60%, transparent); color: var(--lab-muted); }
+  .chord.locked .lock { background: var(--lab-accent); border-color: var(--lab-accent); color: var(--lab-accent-ink); }
+  .chord.now .lock { color: inherit; border-color: currentColor; }
+  .again { padding: 2px 10px; font-size: 0.85rem; white-space: nowrap; }
+  .rhythm-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
   .chord.now { background: var(--lab-accent); color: var(--lab-accent-ink); }
   .chord.now .numeral, .chord.now small { color: inherit; }
   .grid { display: flex; gap: 3px; }
@@ -61,6 +67,8 @@
   .cell.hold span { background: var(--lab-accent); opacity: 0.4; }
   .cell.now { outline: 2px solid var(--lab-text); outline-offset: 1px; }
   .lick { margin: 0; font: 600 1.05rem var(--lab-mono); letter-spacing: 0.01em; }
+  #advanced summary { cursor: pointer; font-weight: 600; }
+  #advanced[open] summary { margin-bottom: 12px; }
   .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; align-items: end; }
   .options label { display: grid; gap: 6px; }
   .options select, .options input { width: 100%; }
@@ -68,32 +76,30 @@
 </style>
 
 <div class="roll">
-  <div class="lab-row" style="justify-content: space-between">
-    <div class="lab-row">
-      <button class="lab-primary" id="roll" type="button">Roll</button>
-      <button id="roll-chords" type="button">New chords</button>
-      <button id="roll-rhythm" type="button">New rhythm</button>
-    </div>
-    <button id="play" type="button">Play</button>
+  <div class="lab-row">
+    <button class="lab-primary" id="play" type="button">Play</button>
+    <button id="roll" type="button">Roll</button>
+    <span class="status lab-muted" id="status" role="status"></span>
   </div>
 
   <div class="shot">
     <div class="heading">
       <h2 id="heading">Roll a progression</h2>
-      <span class="lab-muted" id="level-name"></span>
+      <span class="lab-row" style="gap: 8px">
+        <span class="lab-muted" id="level-name"></span>
+        <button class="again" id="roll-chords" type="button">New chords</button>
+      </span>
     </div>
     <div class="chords" id="chords" role="group" aria-label="Chords. Activate one to lock it."></div>
     <div>
-      <div class="lab-label" id="rhythm-label">Rhythm</div>
+      <div class="rhythm-head">
+        <span class="lab-label" id="rhythm-label">Rhythm (filled: play; pale: hold)</span>
+        <button class="again" id="roll-rhythm" type="button">New rhythm</button>
+      </div>
       <div class="grid" id="grid" role="img"></div>
     </div>
     <p class="lick" id="lick"></p>
   </div>
-
-  <p class="lab-muted">Filled cells are where you play. A paler cell holds the note. Lock keeps that numeral and rolls the others. R rolls again, Space plays.</p>
-  <p class="status" id="status" role="status"></p>
-
-  <lab-keyboard id="keys" from="C3" to="C6" sound labels="c"></lab-keyboard>
 
   <div class="lab-card options">
     <label><span class="lab-label">Key</span><select id="key"></select></label>
@@ -108,23 +114,31 @@
         <option value="color">A few from outside the key</option>
       </select>
     </label>
-    <label><span class="lab-label">How many</span>
-      <select id="bars"><option value="2">2</option><option value="4">4</option><option value="8">8</option></select>
-    </label>
-    <label><span class="lab-label">Rhythm</span>
-      <select id="subdivision">
-        <option value="eighth">Eighth notes</option>
-        <option value="sixteenth">Sixteenth notes</option>
-        <option value="triplet">Triplet eighths</option>
-      </select>
-    </label>
-    <label><span class="lab-label">How busy</span>
-      <select id="density"><option value="sparse">Sparse</option><option value="medium">Medium</option><option value="busy">Busy</option></select>
-    </label>
-    <label><span class="lab-label">Tempo</span><input id="bpm" type="number" min="40" max="200" value="84" /></label>
-    <label><span class="lab-label">Roll number</span><input id="passage" type="number" min="1" max="9999" value="1" /></label>
-    <label class="lab-row" style="gap: 8px"><input id="mute" type="checkbox" /> I'll play it</label>
+    <label><span class="lab-label">Tempo (BPM)</span><input id="bpm" type="number" min="40" max="200" value="84" /></label>
   </div>
+
+  <lab-keyboard id="keys" from="C3" to="C6" sound labels="c"></lab-keyboard>
+
+  <details class="lab-card" id="advanced">
+    <summary>Advanced</summary>
+    <div class="options">
+      <label><span class="lab-label">How many chords</span>
+        <select id="bars"><option value="2">2</option><option value="4">4</option><option value="8">8</option></select>
+      </label>
+      <label><span class="lab-label">Rhythm</span>
+        <select id="subdivision">
+          <option value="eighth">Eighth notes</option>
+          <option value="sixteenth">Sixteenth notes</option>
+          <option value="triplet">Triplet eighths</option>
+        </select>
+      </label>
+      <label><span class="lab-label">How busy</span>
+        <select id="density"><option value="sparse">Sparse</option><option value="medium">Medium</option><option value="busy">Busy</option></select>
+      </label>
+      <label><span class="lab-label">Roll number (same number, same roll)</span><input id="passage" type="number" min="1" max="9999" value="1" /></label>
+      <label class="lab-row" style="gap: 8px"><input id="mute" type="checkbox" /> I'll play it (click only)</label>
+    </div>
+  </details>
 </div>
 
 <script>
@@ -225,13 +239,17 @@
       const name = document.createElement("strong");
       name.textContent = pretty(chord.symbol);
       const job = document.createElement("small");
-      job.textContent = locks[index] ? "Locked" : FUNCTIONS[chord.function];
-      button.append(numeral, name, job);
+      job.textContent = FUNCTIONS[chord.function];
+      const lock = document.createElement("span");
+      lock.className = "lock";
+      lock.setAttribute("aria-hidden", "true");
+      lock.textContent = locks[index] ? "Locked" : "Lock";
+      button.append(numeral, name, job, lock);
       button.onclick = () => {
         locks[index] = locks[index] ? null : chord.numeral;
         button.classList.toggle("locked", Boolean(locks[index]));
         button.setAttribute("aria-pressed", locks[index] ? "true" : "false");
-        job.textContent = locks[index] ? "Locked" : FUNCTIONS[chord.function];
+        lock.textContent = locks[index] ? "Locked" : "Lock";
         button.setAttribute("aria-label", `${locks[index] ? "Unlock" : "Lock"} ${pretty(chord.symbol)}, ${chord.numeral}`);
         persist();
       };

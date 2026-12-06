@@ -98,6 +98,8 @@ These showed up in many tools. Fixing them as shared components fixes most per-t
 
 ## 6. Per tool (top items only)
 
+**Done 6 December (live in app `d5a60e5`)** for every tool below except where a line says otherwise in the session handoff (the `<lab-tempo>` "Tap" label is SDK-side).
+
 Severity in brackets. "Below fold" = primary button not visible on a first desktop visit.
 
 **Timing and metronomes**

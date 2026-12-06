@@ -120,7 +120,7 @@ test("the microphone answers from Advanced, in practice and in a race", async ({
   const sandbox = sandboxFrame(page);
   // The app's microphone itself stays off in this test.
   await sandbox.evaluate("lab.mic.start = async () => {}");
-  await frame.locator("#advanced summary").click();
+  await frame.locator("#advanced summary").press("Enter");
   await frame.locator("#input").selectOption("mic");
   await expect(frame.locator("lab-keyboard")).toBeHidden();
   await frame.getByRole("button", { name: "Start listening" }).click();
@@ -150,7 +150,7 @@ test("the written octave and two ledger lines widen the keyboard; old saved data
   await expect(frame.locator("#clef")).toHaveValue("bass");
   await expect(frame.locator("#range")).toHaveValue("one");
   await expect(frame.locator("#accidentals")).toBeChecked();
-  await frame.locator("#advanced summary").click();
+  await frame.locator("#advanced summary").press("Enter");
   await frame.locator("#range").selectOption("ledger");
   await frame.locator("#octave").selectOption("exact");
   // Bass clef with two ledger lines reaches C2 to E4.
