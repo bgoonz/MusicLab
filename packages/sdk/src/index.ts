@@ -35,6 +35,7 @@ import { createRender } from "./render";
 import { createBand, createParts } from "./parts";
 import { COMPING, GROOVES, RHYTHMS, STYLES, drums, melody, pattern, readStyle, rhythm, transposeChord } from "./patterns";
 import { random } from "./random";
+import { spaced } from "./spaced";
 import { randomizer } from "./randomizer";
 import { STANDARD_TUNING, chordParts, guitar, keyboard, keyboardVoicings, movement, nearest, voiceLead } from "./voicings";
 import { createSound } from "./sound";
@@ -184,6 +185,11 @@ function createLab(host: LabHost) {
     }),
     random,
     /**
+     * Spaced repetition (FSRS) for a tool's own cards: review(memory, right) returns { memory, due,
+     * days, box }; keep memory with lab.save. recall(memory), fromBox(box, seen). See REFERENCE.md.
+     */
+    spaced,
+    /**
      * Roll a progression, a one-bar rhythm or a scale lick. lab.randomizer.seeded(seed) repeats a
      * roll; prompt() builds all three from one seed. See REFERENCE.md.
      */
@@ -323,7 +329,7 @@ function createLab(host: LabHost) {
      * Items a routine asks this tool to bring back, in the same words the tool reported them in
      * lab.result({ missed, correctItems }): the ones due for review, lowest box first. Empty when
      * there's nothing to review. Tools that support it set "review": true in the manifest and ask
-     * these items more often. `lab.review.items` has each one's Leitner box (1–5) and due date.
+     * these items more often. `lab.review.items` has each one's box (1–5, by how long it waits) and due date.
      */
     review: reviewList(host.manifest.review ? host.review ?? [] : [], host.reviewItems ?? []),
 

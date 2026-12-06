@@ -1,12 +1,12 @@
 <script type="application/lab-manifest">
 {
   "id": "spaced-repetition-quiz",
-  "version": 1,
+  "version": 2,
   "sdkVersion": "0",
   "title": "Spaced-Repetition Theory Quiz",
   "description": "Flashcards for key signatures, intervals, chord spelling and scale degrees that come back on a schedule: cards you miss return the same day, cards you know wait days or weeks.",
   "category": "Theory",
-  "instructions": "Pick a deck and press Start session. Answer each card; a miss sends it back to box 1 and you see it again before the session ends, a right answer moves it up a box and it waits longer (box 2: a day, box 3: three days, box 4: a week, box 5: over two weeks). A few new cards join each session. Come back daily: the quiz only asks what's due.",
+  "instructions": "Pick a deck and press Start session. Answer each card; a miss sends it back to box 1 and you see it again before the session ends. A right answer makes it wait, longer each time you know it: the quiz learns how well you know each card (FSRS, the schedule Anki uses). Boxes show how long cards wait: box 2 up to two days, box 3 up to a week, box 4 up to a month, box 5 longer. A few new cards join each session. Come back daily: the quiz only asks what's due.",
   "review": true,
   "settings": [
     { "key": "deck", "label": "Deck", "type": "select", "default": "keys",
@@ -69,8 +69,8 @@
   const $ = (id) => document.getElementById(id);
   const { Note, Interval, Chord, Scale } = lab.theory;
   const SHOW = (text) => text.replace(/([A-G])b/g, "$1♭").replace(/([A-G])#/g, "$1♯");
-  // Days a card waits in each box before it's due again (box 1 is due the same day).
-  const WAIT = [0, 0, 1, 3, 7, 16];
+  // Days a card waited in each box under the old fixed schedule, to carry saved boxes over.
+  const OLD_WAIT = [0, 0, 1, 3, 7, 16];
   const select = { deck: $("deck"), perSession: $("perSession"), newCards: $("newCards") };
 
   // ---- The decks: every card is { id, prompt, answer, choices, sound? } -----------------------
@@ -138,12 +138,26 @@
 
   const DECKS = { keys: keysDeck(), intervals: intervalsDeck(), chords: chordsDeck(), degrees: degreesDeck() };
 
-  // ---- Saved boxes: { deck: { cardId: [box, dueDay] } } ----------------------------------------
+  // ---- Saved cards: { deck: { cardId: { box, due, memory } } } ---------------------------------
+  // `due` is a local day number, `memory` is lab.spaced's state. Older saves hold [box, dueDay].
 
   let boxes = { keys: {}, intervals: {}, chords: {}, degrees: {} };
-  const today = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60_000) / 86_400_000);
+  const DAY = 86_400_000;
+  const dayOf = (time) => Math.floor((time - new Date(time).getTimezoneOffset() * 60_000) / DAY);
+  const today = () => dayOf(Date.now());
   const deck = () => DECKS[select.deck.value];
-  const state = (card) => boxes[select.deck.value][card.id] ?? null; // null: new
+  /** A card's saved state as { box, due, memory }, or null for a new card. */
+  function state(card) {
+    const saved = boxes[select.deck.value][card.id];
+    if (!saved) return null;
+    if (Array.isArray(saved)) {
+      // An old Leitner box: last seen OLD_WAIT days before it was due.
+      const [box, due] = saved;
+      const seen = Math.min(Date.now(), (due - (OLD_WAIT[box] ?? 0)) * DAY + new Date().getTimezoneOffset() * 60_000);
+      return { box, due, memory: lab.spaced.fromBox(box, seen) };
+    }
+    return saved;
+  }
   const preferences = () => ({ ...Object.fromEntries(Object.entries(select).map(([k, el]) => [k, el.value])), boxes });
 
   let saveTimer = null;
@@ -172,8 +186,8 @@
     let due = 0;
     for (const card of deck()) {
       const s = state(card);
-      counts[s ? s[0] : 0] += 1;
-      if (s && s[1] <= today()) due += 1;
+      counts[s ? s.box : 0] += 1;
+      if (s && s.due <= today()) due += 1;
     }
     $("boxes").replaceChildren(...counts.map((n, i) => {
       const box = document.createElement("div");
@@ -194,7 +208,7 @@
   function startSession() {
     const now = today();
     const cards = deck();
-    const due = cards.filter((c) => state(c) && state(c)[1] <= now).sort((a, b) => state(a)[0] - state(b)[0] || state(a)[1] - state(b)[1]);
+    const due = cards.filter((c) => state(c) && state(c).due <= now).sort((a, b) => state(a).box - state(b).box || state(a).due - state(b).due);
     const review = cards.filter((c) => REVIEW.has(c.prompt) && !due.includes(c));
     const fresh = lab.random.shuffle(cards.filter((c) => !state(c) && !review.includes(c))).slice(0, Number(select.newCards.value));
     const queue = [...review, ...due, ...fresh].slice(0, Number(select.perSession.value));
@@ -214,7 +228,7 @@
     answered = false;
     const s = state(card);
     $("progress").textContent = `Card ${session.asked + 1} · ${session.queue.length} left after this`;
-    $("card-box").textContent = s ? `Box ${s[0]}` : "New card";
+    $("card-box").textContent = s ? `Box ${s.box}` : "New card";
     $("prompt").textContent = card.prompt;
     $("feedback").textContent = "";
     $("feedback").className = "feedback";
@@ -236,8 +250,9 @@
     session.asked += 1;
     const right = choice === card.answer;
     const s = state(card);
-    const box = right ? Math.min(5, (s ? s[0] : 1) + 1) : 1;
-    boxes[select.deck.value][card.id] = [box, today() + WAIT[box]];
+    const step = lab.spaced.review(s?.memory, right);
+    const box = step.box;
+    boxes[select.deck.value][card.id] = { box, due: dayOf(step.due), memory: step.memory };
     if (right) {
       session.right += 1;
       rightAll.add(card.prompt);
@@ -251,7 +266,7 @@
       b.disabled = true;
       if (b.textContent === card.answer) b.classList.add("lab-correct");
     }
-    const wait = WAIT[box];
+    const wait = step.days;
     $("feedback").textContent = right
       ? `Correct. Box ${box}: back ${wait === 1 ? "tomorrow" : `in ${wait} days`}.`
       : `It's ${card.answer}. Back to box 1: you'll see it again this session.`;
@@ -272,7 +287,7 @@
 
   function endSession() {
     sessions.push({ asked: session.asked, right: session.right });
-    const tomorrow = deck().filter((c) => state(c) && state(c)[1] === today() + 1).length;
+    const tomorrow = deck().filter((c) => state(c) && state(c).due === today() + 1).length;
     const text = `Session done: ${session.right} right out of ${session.asked} answers.${tomorrow ? ` ${tomorrow} ${tomorrow === 1 ? "card comes" : "cards come"} back tomorrow.` : ""}`;
     $("prompt").textContent = "Done for now.";
     $("feedback").textContent = text;
@@ -297,7 +312,7 @@
     for (const [prompt, n] of session.missed) missedAll.set(prompt, Math.max(missedAll.get(prompt) ?? 0, n));
     const asked = sessions.reduce((s, x) => s + x.asked, 0) + session.asked;
     const right = sessions.reduce((s, x) => s + x.right, 0) + session.right;
-    const learned = deck().filter((c) => (state(c)?.[0] ?? 0) >= 4).length;
+    const learned = deck().filter((c) => (state(c)?.box ?? 0) >= 4).length;
     lab.result({
       summary: `${right} of ${asked} cards right in ${select.deck.selectedOptions[0].textContent.toLowerCase()}, ${learned} of ${deck().length} in box 4 or 5`,
       attempts: asked,

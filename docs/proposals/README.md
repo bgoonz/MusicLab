@@ -43,6 +43,12 @@ are tabled in [autonomous tasks](../history/autonomous-tasks.md#where-each-task-
 | [Security and privacy](security-and-privacy.md) | Open audit items, and privacy rules for the new SDK capabilities |
 | [Growth and search](growth-and-search.md) | Search discoverability, links and content |
 
+## Outside projects
+
+| Doc | Covers |
+|---|---|
+| [Open-source projects to learn from](open-source-inspiration.md) | Open-source practice apps and libraries (FSRS, alphaTab, OSMD, Basic Pitch, Strudel…), their licences, and what each could teach us |
+
 ## The December 2026 survey: gaps then, status now
 
 The [practice tools survey](../ideation/reports/Music%20practice%20tools%20survey.md) looked at 115

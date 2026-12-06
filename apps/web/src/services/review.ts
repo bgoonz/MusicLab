@@ -1,57 +1,43 @@
 import type { ReviewItem } from "@practice-lab/protocol";
+import { spacedReview, type SpacedMemory } from "@practice-lab/sdk/spaced";
 import { recentMissed, sourceKey, type DrillSource, type SessionRecord } from "./routines";
 
 /**
- * Spaced repetition for lab.review (Leitner boxes), worked out from the practice history alone: a
- * missed item goes to box 1 and is due straight away; each time the tool reports it right
- * (lab.result({ correctItems })) it moves up a box and waits longer. An item first answered right
- * starts in box 2. Nothing is stored apart from the sessions themselves.
+ * Spaced repetition for lab.review (FSRS, the scheduler Anki uses), worked out from the practice
+ * history alone: each session a tool reports an item missed or right (lab.result({ correctItems }))
+ * is one review. A missed item is due again straight away; an item that keeps coming back right
+ * waits longer each time, by how well FSRS estimates it's known. `box` (1–5) groups items by how long
+ * they wait. Nothing is stored apart from the sessions themselves.
  */
 
-/** Days an item waits in each box (index = box; box 1 is due again the same day). */
-export const LEITNER_DAYS = [0, 0, 1, 3, 7, 16] as const;
-export const TOP_BOX = 5;
 /** How many items a drill brings back at most. */
 export const REVIEW_LIMIT = 12;
 
-const DAY = 86_400_000;
-
 /** A review item the host worked out, with every field filled in. */
 export type ScheduledItem = Required<ReviewItem>;
-
-/** The start of the local day `time` falls in. */
-function startOfDay(time: number) {
-  const date = new Date(time);
-  date.setHours(0, 0, 0, 0);
-  return date.getTime();
-}
-
-/** When an item in `box`, last seen at `seen`, is due again. */
-export function dueAt(box: number, seen: number) {
-  const days = LEITNER_DAYS[Math.min(TOP_BOX, Math.max(1, box))]!;
-  return days === 0 ? seen : startOfDay(seen) + days * DAY;
-}
 
 /** Every item a drill's tool has reported, with its box, in the order the history was replayed. */
 export function reviewSchedule(sessions: readonly SessionRecord[], source: DrillSource): { items: ScheduledItem[]; spaced: boolean } {
   const key = sourceKey(source);
   const items = new Map<string, ScheduledItem>();
+  const memory = new Map<string, SpacedMemory>();
   let spaced = false;
+  /** One review of `item` at `seen`. */
+  const review = (item: string, right: boolean, seen: number) => {
+    const known = items.get(item);
+    const step = spacedReview(memory.get(item), right, seen);
+    memory.set(item, step.memory);
+    items.set(item, { item, box: step.box, due: step.due, seen, misses: (known?.misses ?? 0) + (right ? 0 : 1) });
+  };
   for (const session of [...sessions].sort((a, b) => a.endedAt - b.endedAt)) {
     for (const outcome of session.drills) {
       if (sourceKey(outcome.source) !== key || !outcome.result) continue;
       const seen = session.endedAt;
       const missed = new Set(outcome.result.missed ?? []);
-      for (const item of missed) {
-        const known = items.get(item);
-        items.set(item, { item, box: 1, due: dueAt(1, seen), seen, misses: (known?.misses ?? 0) + 1 });
-      }
+      for (const item of missed) review(item, false, seen);
       if (outcome.result.correctItems) spaced = true;
       for (const item of outcome.result.correctItems ?? []) {
-        if (missed.has(item)) continue;
-        const known = items.get(item);
-        const box = known ? Math.min(TOP_BOX, known.box + 1) : 2;
-        items.set(item, { item, box, due: dueAt(box, seen), seen, misses: known?.misses ?? 0 });
+        if (!missed.has(item)) review(item, true, seen);
       }
     }
   }

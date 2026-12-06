@@ -134,9 +134,10 @@ interface SessionRecord extends OwnedRecord {
 }
 ```
 
-`dueReview()` (`services/review.ts`) replays every session *of that tool, from any routine*, as
-Leitner boxes: a missed item goes to box 1, each `correctItems` report moves it up a box (box 2
-waits a day, 3 three days, 4 a week, 5 sixteen days). The items due now, lowest box first, become
+`dueReview()` (`services/review.ts`) replays every session *of that tool, from any routine*, with
+FSRS (`spacedReview` from `packages/sdk/src/spaced.ts`, on `ts-fsrs`): each session's report is one review,
+a missed item is due again straight away, an item reported right waits whole days that grow as it keeps
+coming back right. The box (1–5) groups items by wait: up to 2 days, a week, a month, longer. The items due now, lowest box first, become
 `lab.review` (with `reviewItems` in the init message giving each one's box and due date). Nothing
 extra is stored. A tool that has never reported `correctItems` gets `recentMissed()` as before: the
 most-missed items of its last 5 sessions.

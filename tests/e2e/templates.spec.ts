@@ -936,7 +936,7 @@ test("the sight-reading placement test moves up on a pass and places you after t
   await expect(frame.locator("#play")).toHaveText("Take the test again");
 });
 
-test("the spaced-repetition quiz moves cards between boxes and saves them", async ({ page }) => {
+test("the spaced-repetition quiz schedules cards with FSRS and saves them", async ({ page }) => {
   const frame = await openTemplate(page, "Spaced-Repetition Theory Quiz");
   const sandbox = sandboxFrame(page);
   await frame.locator("#deck").selectOption("intervals");
@@ -946,9 +946,11 @@ test("the spaced-repetition quiz moves cards between boxes and saves them", asyn
   await expect(frame.locator("#card-box")).toHaveText("New card");
   await expect(frame.locator("#choices button")).toHaveCount(4);
   const answer = (await sandbox.evaluate("card.answer")) as string;
+  // FSRS decides the first wait for a new card; the quiz shows it and files the card by that wait.
+  const first = (await sandbox.evaluate("lab.spaced.review(null, true)")) as { days: number; box: number };
   await frame.locator("#choices button", { hasText: new RegExp(`^${answer}$`) }).click();
-  await expect(frame.locator("#feedback")).toHaveText("Correct. Box 2: back tomorrow.");
-  await expect(frame.locator("#box-2 strong")).toHaveText("1");
+  await expect(frame.locator("#feedback")).toHaveText(`Correct. Box ${first.box}: back ${first.days === 1 ? "tomorrow" : `in ${first.days} days`}.`);
+  await expect(frame.locator(`#box-${first.box} strong`)).toHaveText("1");
   await expect(frame.locator("#box-0 strong")).toHaveText("47");
   // A miss goes to box 1 and comes back later in the session.
   await frame.locator("#start").click();
@@ -961,6 +963,16 @@ test("the spaced-repetition quiz moves cards between boxes and saves them", asyn
   // Saved a moment later; box 1 is due today.
   await expect.poll(() => sandbox.evaluate("lab.load().then((saved) => Object.keys(saved?.boxes?.intervals ?? {}).length)"), { timeout: 5_000 }).toBe(2);
   await expect(frame.locator("#due")).toHaveText("1 card is due today.");
+  // A card saved by the old Leitner version ([box, dueDay]) still reads, and answering it moves it to FSRS.
+  const old = (await sandbox.evaluate(`(() => {
+    const id = deck()[47].id;
+    boxes.intervals[id] = [4, today()];
+    const before = state(deck()[47]);
+    const step = lab.spaced.review(before.memory, true);
+    return { box: before.box, due: before.due === today(), days: step.days, fresh: lab.spaced.review(null, true).days };
+  })()`)) as { box: number; due: boolean; days: number; fresh: number };
+  expect(old).toMatchObject({ box: 4, due: true });
+  expect(old.days).toBeGreaterThan(old.fresh);
 });
 
 /** Play notes on a MIDI keyboard: post note-on messages to the tool frame the way the app forwards them. */

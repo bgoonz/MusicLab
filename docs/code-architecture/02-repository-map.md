@@ -121,7 +121,7 @@ apps/web/
 | `tool-takes.ts` | Takes recorded for tools (`lab.takes`), in their own IndexedDB database, apart from `/audio`'s |
 | `admin-chat.ts` | The admin page's calls to the Worker's staff-only `/free/admin/chat` |
 | `announcement.ts` | The one site-wide banner (`announcements/current`) |
-| `review.ts` | Leitner boxes derived from the session history; what `lab.review` gets |
+| `review.ts` | FSRS schedule replayed from the session history; what `lab.review` gets |
 | `gap-click-measurement.ts` | The exposure funnel's `practice_start` / `practice_activated` GA4 events |
 
 Every `services/*.ts` file is either an interface with two implementations (guest and account), a
@@ -236,6 +236,7 @@ belong to a recording rather than to a tool.
 | `notation.ts` | `lab.notation`, lazy-loads `abcjs` |
 | `excerpt.ts` | `lab.excerpt`: an imported MusicXML passage as timed notes + ABC |
 | `random.ts` | `lab.random`, including `seeded()` for repeatable exercises |
+| `spaced.ts` | `lab.spaced` and the app's review schedule: FSRS (`ts-fsrs`) with whole-day waits and boxes 1–5 |
 | `randomizer.ts` | `lab.randomizer`: functional progressions, one-bar rhythms and scale licks |
 | `youtube.ts`, `video.ts` | `lab.youtube` (older) and `lab.video`: offer a video through the host |
 | `audio.ts`, `media.ts` | `lab.audio` (older) and `lab.media`: the musician's own file, played by the app |

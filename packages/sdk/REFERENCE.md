@@ -25,7 +25,7 @@ own: the SDK pieces share one clock, one audio engine and one look, and they wor
 | **The musician's own audio or video file** (MP3, M4A, WAV, MP4, MOV…) to slow down, loop, transpose | `lab.media` | `"media"` |
 | **Recording the musician** and playing the take back, lined up with the click or a recording | `lab.takes` | `"record"` |
 | **A looper pedal**: record a loop, overdub layers, mute, undo, half speed, reverse, save a WAV | `lab.looper` | `"record"` |
-| Presets from a routine, results, bringing back missed items | `lab.settings`, `lab.result`, `lab.review` | — |
+| Presets from a routine, results, bringing back missed items, flashcard scheduling | `lab.settings`, `lab.result`, `lab.review`, `lab.spaced` | — |
 | Saving progress | `lab.save`, `lab.load` | — |
 | **Giving the musician a file**: MIDI, WAV audio of a passage, MusicXML, ABC, SVG, PNG, CSV, text | `lab.export`, `lab.notation.toMidi`, `lab.render.wav` | `"export"` |
 | Ready-made controls: play button, tempo, beats, pads, keyboard, fretboard, staff, score, tuner, pitch trace | `<lab-*>` elements | — |
@@ -1075,16 +1075,39 @@ function next() {
 }
 ```
 
-**Spaced repetition** (Leitner boxes) comes with no extra code once a tool reports `correctItems`:
-the app keeps every reported item in a box from 1 to 5. A miss puts it in box 1, due again
-straight away; each session it's reported right moves it up a box, and it waits longer (box 2: a
-day, box 3: three days, box 4: a week, box 5: 16 days). An item first reported right starts in box
-2. `lab.review` lists the items due now, lowest box first (at most 12). Report an item in `missed`
-or in `correctItems`, not both; if it's in both, the miss counts.
+**Spaced repetition** (FSRS, the schedule Anki uses) comes with no extra code once a tool reports
+`correctItems`: each session that reports an item counts as one review of it. A miss puts it in box 1,
+due again straight away; an item that keeps coming back right waits longer each time, by how well it
+seems to be known (whole days, at most a year). The box from 1 to 5 says how long it waits: box 2 up to
+two days, box 3 up to a week, box 4 up to a month, box 5 longer. `lab.review` lists the items due now,
+lowest box first (at most 12). Report an item in `missed` or in `correctItems`, not both; if it's in
+both, the miss counts.
 
 `lab.review.items` has the same items with their state: `{ item, box, due, seen, misses }` (`due`
 and `seen` are milliseconds since 1970, as `Date.now()`), for example to say "Box 2" on a card.
 Tools that report only `missed` get what they missed most in their last five sessions, all in box 1.
+
+## `lab.spaced`: spaced repetition for a tool's own cards
+
+`lab.review` schedules across sessions in a routine. A flashcard tool that keeps its own cards
+(answered many times a session, saved with `lab.save`) schedules each card with `lab.spaced`, the
+same FSRS schedule:
+
+```js
+const saved = cards[card.id];                          // { box, due, memory } or undefined
+const step = lab.spaced.review(saved?.memory, right);  // right: true or false
+cards[card.id] = { box: step.box, due: step.due, memory: step.memory };
+lab.save({ cards });
+// step.days: whole days it waits (0 after a miss: due now); step.due: ms since 1970.
+```
+
+- `review(memory, right, now?)` → `{ memory, due, days, box }`. Pass `null` for a new card. `memory` is
+  plain numbers; keep it as it is and pass it back next time.
+- `recall(memory, now?)` → the chance, 0 to 1, that the card is still remembered.
+- `fromBox(box, seen)` → memory for a card from an older box system (1–5, last seen at `seen`).
+- `box(days)` → the box for a wait of `days` days.
+
+A card is due when `Date.now() >= due`. Ask due cards lowest box first, then a few new ones.
 
 ## UI components
 

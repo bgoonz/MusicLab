@@ -49,7 +49,8 @@ unit-tested in plain Node.
 | `lab.looper` | A looper pedal the app records and plays (`"record"`): a first layer in bars or free, overdubs, mute, volume, undo/redo, half speed, reverse, save as WAV (asked), keep as takes |
 | `lab.youtube`, `lab.audio` | Older single-purpose versions of the two above, kept for existing tools |
 | `lab.settings` | Values a routine preset, or the musician's preferences |
-| `lab.review` | Items due for review (Leitner boxes from `missed` and `correctItems`); `.items` has box and due date |
+| `lab.review` | Items due for review (FSRS from `missed` and `correctItems`); `.items` has box and due date |
+| `lab.spaced` | FSRS for a tool's own cards: `review(memory, right)`, `recall`, `fromBox`, `box` |
 | `lab.result(...)` | Report the session tally for the recap and history |
 | `lab.announce(...)` | A polite screen-reader status line |
 | `lab.save` / `lab.load` | Per-tool JSON storage, ≤ 100 KB |

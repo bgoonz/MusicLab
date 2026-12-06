@@ -61,7 +61,9 @@ lists. When this was proposed, `lab.review` returned recent misses, most missed 
 - **Layer:** host plus SDK.
 - **Status: shipped** (task 29, 3 December, `0aef79f`, deployed in `7196b9b`): boxes worked out from the
   session history (`services/review.ts`), `lab.review.items`, `lab.result({ correctItems })`; Interval Ear and the
-  Spaced-Repetition Quiz report `correctItems`.
+  Spaced-Repetition Quiz report `correctItems`. **Upgraded to FSRS** (5 December 2026, `ts-fsrs`): the same
+  history now drives an FSRS schedule, and tools get `lab.spaced` for their own cards. See
+  [open-source inspiration 1](open-source-inspiration.md#1-ts-fsrs-for-spaced-repetition).
 
 ### 5. Leaderboards and scores between people (20 tools share something between users)
 

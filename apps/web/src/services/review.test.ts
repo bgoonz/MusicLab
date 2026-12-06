@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { SessionResult } from "@practice-lab/protocol";
-import { LEITNER_DAYS, dueAt, dueReview, reviewSchedule } from "./review";
+import { spacedReview } from "@practice-lab/sdk/spaced";
+import { dueReview, reviewSchedule } from "./review";
 import { recentMissed, type DrillSource, type SessionRecord } from "./routines";
 
 const QUIZ: DrillSource = { kind: "template", file: "interval-ear" };
@@ -16,7 +17,7 @@ function session(at: number, result: SessionResult, source = QUIZ): SessionRecor
 }
 
 describe("reviewSchedule", () => {
-  it("sends misses to box 1 and moves items up a box each time they're right", () => {
+  it("replays each session as one FSRS review per item", () => {
     const history = [
       session(start, { missed: ["m6", "P4"], correctItems: ["M3"] }),
       session(start + DAY, { correctItems: ["m6", "M3"], missed: ["P4"] }),
@@ -25,25 +26,35 @@ describe("reviewSchedule", () => {
     ];
     const { items, spaced } = reviewSchedule(history, QUIZ);
     expect(spaced).toBe(true);
-    const box = Object.fromEntries(items.map((item) => [item.item, item.box]));
-    expect(box).toEqual({ m6: 3, P4: 1, M3: 3 });
-    const m6 = items.find((item) => item.item === "m6")!;
-    expect(m6.misses).toBe(1);
-    expect(m6.due).toBe(dueAt(3, start + 2 * DAY));
+    const byItem = Object.fromEntries(items.map((item) => [item.item, item]));
+    expect(Object.keys(byItem).sort()).toEqual(["M3", "P4", "m6"]);
+    expect(byItem.P4).toMatchObject({ box: 1, misses: 2, due: start + DAY });
+    // m6: missed, then right twice. Its due date is what FSRS gives for that history.
+    let memory = spacedReview(null, false, start).memory;
+    memory = spacedReview(memory, true, start + DAY).memory;
+    const last = spacedReview(memory, true, start + 2 * DAY);
+    expect(byItem.m6).toMatchObject({ misses: 1, due: last.due, box: last.box, seen: start + 2 * DAY });
+    // M3 was never missed, so it waits longer than m6.
+    expect(byItem.M3!.due).toBeGreaterThan(start + 2 * DAY);
+    expect(byItem.M3!.misses).toBe(0);
   });
 
-  it("keeps the top box at 5 and puts a missed item straight back in box 1", () => {
-    const history = Array.from({ length: 8 }, (_, i) => session(start + i * DAY, { correctItems: ["C"] }));
-    expect(reviewSchedule(history, QUIZ).items[0]!.box).toBe(5);
-    history.push(session(start + 9 * DAY, { missed: ["C"] }));
-    expect(reviewSchedule(history, QUIZ).items[0]).toMatchObject({ box: 1, misses: 1, due: start + 9 * DAY });
+  it("waits longer while an item keeps coming back right, and resets to box 1 on a miss", () => {
+    const history: SessionRecord[] = [];
+    let at = start;
+    for (let i = 0; i < 6; i++) {
+      history.push(session(at, { correctItems: ["C"] }));
+      at = reviewSchedule(history, QUIZ).items[0]!.due + DAY / 2;
+    }
+    const known = reviewSchedule(history, QUIZ).items[0]!;
+    expect(known.box).toBeGreaterThanOrEqual(4);
+    history.push(session(at, { missed: ["C"] }));
+    expect(reviewSchedule(history, QUIZ).items[0]).toMatchObject({ box: 1, misses: 1, due: at });
   });
 
-  it("waits whole days from the day an item was seen", () => {
-    const late = new Date(2026, 11, 1, 23, 30).getTime();
-    expect(dueAt(2, late)).toBe(new Date(2026, 11, 2).getTime());
-    expect(dueAt(4, late)).toBe(new Date(2026, 11, 1 + LEITNER_DAYS[4]).getTime());
-    expect(dueAt(1, late)).toBe(late);
+  it("counts a miss when an item is reported both missed and right", () => {
+    const { items } = reviewSchedule([session(start, { missed: ["x"], correctItems: ["x"] })], QUIZ);
+    expect(items).toEqual([expect.objectContaining({ item: "x", box: 1, misses: 1 })]);
   });
 });
 
@@ -54,10 +65,14 @@ describe("dueReview", () => {
       session(start + DAY, { correctItems: ["a", "b"], missed: ["c"] }),
       session(start + 2 * DAY, { correctItems: ["b"] }),
     ];
-    // The next morning: c (box 1) is due, a (box 2, seen a day ago) is due, b (box 3) waits three days.
-    const due = dueReview(history, QUIZ, start + 3 * DAY);
-    expect(due.map((item) => [item.item, item.box])).toEqual([["c", 1], ["a", 2]]);
-    expect(dueReview(history, QUIZ, start + 6 * DAY).map((item) => item.item)).toEqual(["c", "a", "b"]);
+    // Right after the last session: c (missed) is due, and a, right once a day after a miss, waited
+    // its one day. b, right twice in a row, still waits.
+    const right = dueReview(history, QUIZ, start + 2 * DAY + 60_000);
+    expect(right.map((item) => [item.item, item.box])).toEqual([["c", 1], ["a", 2]]);
+    // Much later all three are due, c (box 1) first.
+    const later = dueReview(history, QUIZ, start + 400 * DAY);
+    expect(later[0]!.item).toBe("c");
+    expect(later.map((item) => item.item).sort()).toEqual(["a", "b", "c"]);
   });
 
   it("works as before for tools that only report misses", () => {

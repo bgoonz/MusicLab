@@ -80,9 +80,9 @@ export function resolveSettings(fields: readonly SettingField[], values?: Record
 export const ReviewItemsSchema = z.array(z.string().trim().min(1).max(60)).max(30);
 
 /**
- * One item to bring back, with its spaced-repetition state (Leitner boxes 1–5): box 1 is due again
- * straight away; each correct answer (lab.result({ correctItems })) moves it up a box and it waits
- * longer. Times are milliseconds since 1970.
+ * One item to bring back, with its spaced-repetition state (FSRS; boxes 1–5 group items by how long
+ * they wait): box 1 is due again straight away; each correct answer (lab.result({ correctItems }))
+ * makes it wait longer. Times are milliseconds since 1970.
  */
 export const ReviewItemSchema = z.object({
   item: z.string().trim().min(1).max(60),
