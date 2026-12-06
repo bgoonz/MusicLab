@@ -28,6 +28,7 @@ Keep it short: replace stale lines instead of adding to them, and trim log entri
 
 ## Current state
 
+- **Shorter sidebar, beta features, no AI ribbon** (app `8cce5f9`, live 6 December 18:34 UTC; code `9d305b1` + `8cce5f9`): the sidebar is Library, Community, Templates. Lessons, Live lessons, YouTube library and Calendar are off by default and appear under More only when turned on in Settings → Beta features (new setting `betaFeatures`; More is hidden while none is on). The pages still open from a direct link. The bottom-right "I hate AI" ribbon is gone; No AI stays in Settings → AI. Worker and sandbox unchanged (the Worker's page-help copy of the sidebar in `guide.ts` updates on its next deploy). e2e `openFromSidebar` turns a beta page on before clicking it. Pre-existing e2e failures on `main` (not from this change): the four calendar tests on a Saturday, `media.spec.ts:150/339`, `takes.spec.ts:118`, `templates.spec.ts:32`.
 - **Chord Progression Ear Trainer v4** (`387c793`, live 6 December 16:36 UTC): Stop pauses the loop and becomes Resume, which carries on from the same bar. App `387c793`, Worker `1f8ec017-7917-45d4-baee-31c4d09dfcb5`; sandbox unchanged (`66bbd26d`). Browser test covers it; not tried by ear on the live site.
 - **Live now (6 December, 16:15 UTC): all of `main` as of `e0619a8`.** App `e0619a8`, sandbox `64b5c7f0`, Worker `6dc2c8a6-3b29-4b6b-8594-dd954002b91a`. That includes Looper Pedal v3 (`c587d9d`), Check my chord until Stop and Song Chord Map (`cafeef4`), and everything before. `main` is pushed. Older lines below record earlier releases.
 - **Looper Pedal v3** (`c587d9d`): one big pedal (Record → Finish loop → Overdub → Finish overdub, Cancel while waiting) with a ring for where the loop is. Two ways to loop: with a click (tempo, Tap, 1/2/4/8 bars, count-in) or Free, where `lab.looper.record({ at: "sound" })` waits for the musician to play (status `waiting`, `recording.sound: true`; gives up after 30 s) and keeps the 30 ms before the first note. Keys: Space, Enter, Z, Shift+Z, 1–8 mute, C click, T tap. Input settings are folded under Input. Live page checked; a real microphone was not tried.
@@ -139,7 +140,6 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 
 
-- Bryan / Mac, desktop app (Claude): beta features in Settings and a shorter sidebar — `apps/web/src/app/{nav.ts,Sidebar.tsx,SettingsPage*}`, `packages/protocol/src/{user-settings.ts,guide.ts}`, `tests/e2e/helpers.ts`.
 - Bryan / Mac, desktop app (friction review): read-only walk of Library, Community, Templates and every tool; writing `docs/plans/friction-review.md` (new). No app code.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 - Bryan / Mac, desktop app (Claude): Capacitor plan — `docs/plans/capacitor-app.md` (new), a link in `docs/plans/mobile-app.md`, a row in `docs/README.md`, this file. Planning only, no app code.
@@ -307,6 +307,10 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 - Payments, refunds and purchases on the live site happen only when the person clearly says so.
 
 ## Log
+
+### 6 December 2026, ~18:35 UTC — Bryan / Mac, desktop app (Claude)
+
+Sidebar cut to Library, Community, Templates; Settings → Beta features (Lessons, Live lessons, YouTube library, Calendar, all off by default) puts them under More; removed the "I hate AI" ribbon. Commits `9d305b1`, `8cce5f9`; app deployed from `8cce5f9` (rollback row added). Checked live: sidebar, Settings checklist, no ribbon. Turning a box on was checked locally, not on the live site.
 
 ### 6 December 2026 · Bryan / Mac, desktop app (Opus) (Stop becomes Resume)
 
