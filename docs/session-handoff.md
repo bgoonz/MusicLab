@@ -146,6 +146,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 
 - Bryan / Mac, desktop app (Claude, SDK wave 1 release): merging `claude/sdk-wave-1-ef044c` into `main`, a row in `docs/plans/rollback.md`, deploying sandbox, app and Worker from a clean worktree of current `main` (approved by Bryan).
+- Bryan / Mac, desktop app (Claude, template merges): branch `claude/merge-duplicate-templates` in `.claude/worktrees/merge-templates`. Merging duplicate templates into one tool each with a collapsed Advanced section: youtube-practice→video-loop-practice, silent-bar-drift→gap-click-ramp, note-reading-race→note-reader, chart-play-along→chord-play-along, tuner-long-tones→chromatic-tuner, pitch-match→sing-back, media-speed-trainer→transcribe-helper. Touches those `templates/*.html`, `practice-routes.ts`, `seo.ts`, `search-details.ts`, `template-match.ts`, `firebase.json` redirects, template e2e tests and images. Will deploy (Bryan approved).
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 - Bryan / Mac, desktop app (Claude, Capacitor app): branch `capacitor-app` in a worktree. `apps/web/src/platform.ts` (new), native build target in `scripts/build-prod.mjs`, native route/AI exclusions in `app/App.tsx` and `app/settings.tsx`, `siteUrl()` in `live/LiveRoomPage.tsx` and `practice/SharePanel.tsx`, `apps/mobile/` (new), `package-lock.json`. No deploy.
 
