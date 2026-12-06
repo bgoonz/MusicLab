@@ -1,4 +1,5 @@
 import { practiceRoute } from "./practice-routes";
+import { practiceDetail } from "./search-details";
 
 /**
  * Public, search-indexable pages for the built-in tools (/practice/:slug). The same copy is used
@@ -34,8 +35,13 @@ export interface PracticePage {
   title: string;
   /** Shorter title where needed to leave room for the site name in search previews. */
   searchTitle?: string;
-  /** Meta description, under 160 characters. */
+  /** Meta description, under 160 characters. Shown under the title, and used for search snippets and link previews. */
   description: string;
+  /**
+   * Longer description for structured data. The build writes it into the page's JSON-LD, which search
+   * engines read from the HTML. It is not shown on the page. It only restates what the page already says.
+   */
+  detail: string;
   /** What it trains and why it helps. */
   trains: string;
   /** A short example session. */
@@ -45,7 +51,7 @@ export interface PracticePage {
   skills: Skill[];
 }
 
-export const PRACTICE_PAGES: PracticePage[] = [
+const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
   {
     ...practiceRoute("youtube-practice"),
     title: "YouTube Passage Practice",
@@ -404,6 +410,11 @@ export const PRACTICE_PAGES: PracticePage[] = [
     skills: ["ear", "rhythm", "piano"],
   },
 ];
+
+export const PRACTICE_PAGES: PracticePage[] = PRACTICE_PAGE_SOURCES.map((page) => ({
+  ...page,
+  detail: practiceDetail(page.file),
+}));
 
 export const pageBySlug = (slug: string) => PRACTICE_PAGES.find((page) => page.slug === slug);
 export const practicePageTitle = (page: PracticePage) => `${page.searchTitle ?? page.title} · ${SITE_NAME}`;

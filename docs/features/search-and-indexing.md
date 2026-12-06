@@ -92,7 +92,7 @@ Every public page is pre-rendered at build time, so search engines and link prev
 description, canonical link, share image, structured data and text before any JavaScript runs:
 
 - `/`, `/about`, `/guides` and its articles, `/templates`, `/terms`, `/privacy`, `/community`, one `/practice/{slug}` page per built-in tool
-  (copy in `apps/web/src/library/seo.ts`, WebApplication and BreadcrumbList structured data) and
+  (short snippets in `apps/web/src/library/seo.ts`; longer structured-data descriptions in `apps/web/src/library/search-details.ts`; WebApplication and BreadcrumbList structured data) and
   every published community tool (`/community/{id}`): rendered from the real app in headless Chromium
   by `apps/web/prerender-snapshots.ts`, which `scripts/build-prod.mjs` runs after the build, so the
   HTML always matches the app's scoped CSS-module class names. The community tools are read from

@@ -1,6 +1,9 @@
 import { readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { GUIDE_SLUGS } from "../guides/slugs";
+import { ABOUT_DETAIL, COMMUNITY_DETAIL, GUIDES_DETAIL, HOME_DETAIL, PRIVACY_DETAIL, TEMPLATES_DETAIL, TERMS_DETAIL, guideDetail } from "./search-details";
 import { PRACTICE_PAGES, practicePageTitle, relatedPages } from "./seo";
+import { homeJsonLd, practiceJsonLd } from "../../prerender.ts";
 
 const templates = readdirSync("templates").filter((f) => f.endsWith(".html")).map((f) => f.replace(/\.html$/, ""));
 
@@ -18,11 +21,39 @@ describe("public practice pages", () => {
       expect(title, page.slug).toMatch(/ · Practice Lab Music$/);
       expect(title.length, page.slug).toBeLessThanOrEqual(60);
       expect(page.description.length, page.slug).toBeLessThanOrEqual(160);
+      expect(page.detail.length, page.slug).toBeGreaterThanOrEqual(550);
+      expect(page.detail.length, page.slug).toBeLessThanOrEqual(1200);
+      expect(page.detail, page.slug).not.toBe(page.description);
     }
+    expect(new Set(PRACTICE_PAGES.map((page) => page.detail)).size).toBe(PRACTICE_PAGES.length);
+  });
+
+  it("puts the longer description in structured data and keeps the snippet short", () => {
+    const site = "https://practicelabmusic.com";
+    for (const page of PRACTICE_PAGES) {
+      const data = practiceJsonLd(page, site) as { "@graph": { description: string; abstract: string }[] };
+      expect(data["@graph"][0]?.description, page.slug).toBe(page.detail);
+      expect(data["@graph"][0]?.abstract, page.slug).toBe(page.description);
+    }
+    const home = homeJsonLd(site) as { "@graph": { description: string; abstract?: string }[] };
+    expect(home["@graph"][0]?.description).toBe(HOME_DETAIL);
+    expect(home["@graph"][0]?.abstract).toBeDefined();
+    expect(home["@graph"][2]?.description).toBe(HOME_DETAIL);
   });
 
   it("links every page to related ones", () => {
     for (const page of PRACTICE_PAGES) expect(relatedPages(page).length, page.slug).toBeGreaterThan(0);
+  });
+});
+
+describe("public page search details", () => {
+  it("gives every indexable page a unique longer description", () => {
+    const pages = [HOME_DETAIL, ABOUT_DETAIL, GUIDES_DETAIL, TEMPLATES_DETAIL, COMMUNITY_DETAIL, TERMS_DETAIL, PRIVACY_DETAIL, ...GUIDE_SLUGS.map((slug) => guideDetail(slug))];
+    for (const detail of pages) {
+      expect(detail.length).toBeGreaterThanOrEqual(550);
+      expect(detail.length).toBeLessThanOrEqual(1200);
+    }
+    expect(new Set(pages).size).toBe(pages.length);
   });
 });
 

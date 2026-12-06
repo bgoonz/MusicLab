@@ -113,6 +113,8 @@ _Last updated: 5 December 2026. Firebase Hosting was last checked on 5 December.
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- Bryan / Mac, T3 (practice randomizer): `lab.randomizer` and the Practice Randomizer template. Not touching tuner files.
+
 
 ## Open tasks
 
@@ -265,6 +267,10 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 - Payments, refunds and purchases on the live site happen only when the person clearly says so.
 
 ## Log
+
+### 5 December 2026 · Bryan / Mac, Cursor (search descriptions)
+
+- Every public page now has a longer description in its structured data, in `apps/web/src/library/search-details.ts`. The short line under the title, the search snippet, and link previews stay as they were. Home, About, Guides and each guide, Templates, Community, Terms, Privacy, and every built-in practice page are covered. Signed-in app pages stay `noindex`. Hosting deploy of this commit follows. The in-progress Practice Randomizer was left out: it has no share image yet, and that session still has the template.
 
 ### 5 December 2026 · Bryan / Mac, T3 (admin advertising deploy)
 

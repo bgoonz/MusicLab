@@ -5,6 +5,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
 import { HOME_DESCRIPTION, HOME_TITLE, PRACTICE_PAGES, SITE_NAME, practiceImageSrc, type PracticePage } from "./src/library/seo.ts";
+import { HOME_DETAIL } from "./src/library/search-details.ts";
 
 /**
  * Build step for search engines and link previews. It puts the home page's tags in the app shell and,
@@ -69,7 +70,7 @@ export function headTags(meta: { title: string; description: string; url?: strin
 export function homeJsonLd(site?: string) {
   const url = site ? sitemapUrl(site, "/") : undefined;
   const alternateName = ["Practice Lab", "practicelabmusic.com"];
-  const website = { "@type": "WebSite", name: SITE_NAME, alternateName, description: HOME_DESCRIPTION };
+  const website = { "@type": "WebSite", name: SITE_NAME, alternateName, description: HOME_DETAIL, abstract: HOME_DESCRIPTION };
   if (!url) return { "@context": "https://schema.org", ...website };
 
   return {
@@ -81,7 +82,8 @@ export function homeJsonLd(site?: string) {
         "@type": "WebApplication",
         name: SITE_NAME,
         url,
-        description: HOME_DESCRIPTION,
+        description: HOME_DETAIL,
+        abstract: HOME_DESCRIPTION,
         image: `${url}social/home.jpg`,
         applicationCategory: "EducationalApplication",
         operatingSystem: "Any (web browser)",
@@ -115,7 +117,8 @@ export function practiceJsonLd(page: PracticePage, site: string) {
       {
         "@type": "WebApplication",
         name: page.title,
-        description: page.description,
+        description: page.detail,
+        abstract: page.description,
         url,
         image: {
           "@type": "ImageObject",
