@@ -4,6 +4,7 @@ import type { Tool } from "@practice-lab/protocol";
 import { classes } from "../app/classes";
 import { usePageMeta } from "../app/page-meta";
 import { useServices } from "../app/services";
+import { IS_NATIVE } from "../platform";
 import { lastOpened } from "../services/recent";
 import type { ToolRecord } from "../services/tools";
 import { downloadAllTools } from "./files";
@@ -19,7 +20,7 @@ const TEMPLATE_IDS = new Set(TEMPLATES.flatMap((t) => (t.tool ? [t.tool.manifest
 
 /** Every tool you've made, newest first. The Library shows a short preview of this list. */
 export function YourToolsPage() {
-  usePageMeta("Your tools | Practice Lab", "Every practice tool you've built, customized or imported.", { index: false });
+  usePageMeta("Your tools | Practice Lab", IS_NATIVE ? "Every practice tool in your account." : "Every practice tool you've built, customized or imported.", { index: false });
   const { tools, user } = useServices();
   const [mine, setMine] = useState<ToolRecord[] | null>(null);
   const [query, setQuery] = useState("");
@@ -65,7 +66,7 @@ export function YourToolsPage() {
           <p className="crumbs"><Link to="/">Library</Link> / Your tools</p>
           <h1>Your tools</h1>
           <p className={c("lede")}>
-            Every tool you've built, customized or imported, newest first.
+            {IS_NATIVE ? "Every tool in your account, newest first." : "Every tool you've built, customized or imported, newest first."}
             {mine !== null && <span className={c("count")}> {mine.length} {mine.length === 1 ? "tool" : "tools"}.</span>}
           </p>
           {mine !== null && mine.length > 0 && (
@@ -73,7 +74,7 @@ export function YourToolsPage() {
               <button type="button" data-testid="export-all-tools" disabled={exporting} aria-busy={exporting} onClick={() => void exportAll()}>
                 {exporting ? "Exporting…" : "Export all"}
               </button>
-              <p className={c("hint")}>One zip of every tool. Each file opens on its own, and you can import it again.</p>
+              <p className={c("hint")}>One zip of every tool. Each file opens on its own{IS_NATIVE ? " in a browser" : ", and you can import it again"}.</p>
               {exportError && <p className="error" role="alert">{exportError}</p>}
             </div>
           )}
@@ -89,7 +90,7 @@ export function YourToolsPage() {
       </div>
 
       {mine === null ? <p className="muted" role="status">Loading your tools…</p> : mine.length === 0 ? (
-        <p className={c("empty")}>Tools you build, customize or import are saved here, with every version.</p>
+        <p className={c("empty")}>{IS_NATIVE ? "Tools you save are kept here, with every version." : "Tools you build, customize or import are saved here, with every version."}</p>
       ) : shown.length === 0 ? (
         <p className={c("empty")}>None of your tools match “{query}”.</p>
       ) : (

@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
 {
   "id": "tab-riff-trainer",
-  "version": 3,
+  "version": 4,
   "sdkVersion": "0",
   "title": "Tab Riff Trainer",
   "description": "Learn a guitar or bass riff from tab: write it, import it, or pick one, loop the bars you need, and let the speed trainer raise the tempo as it gets clean.",
@@ -47,6 +47,10 @@
 </style>
 
 <div class="riff" id="app">
+  <div class="bar-row">
+    <button class="lab-primary" id="start" aria-pressed="false">Start</button>
+    <span class="status" id="status" role="status"></span>
+  </div>
   <div class="bar-row">
     <label>Riff <select id="riff"></select></label>
     <div class="seg" role="group" aria-label="Mode">
@@ -121,11 +125,6 @@
       <label>every <input id="every" type="number" min="1" max="10" value="3" style="width:4em" /> loops</label>
       <label>up to <input id="top" type="number" min="40" max="240" value="120" style="width:5em" /> BPM</label>
     </span>
-  </div>
-  <div class="bar-row">
-    <button class="lab-primary" id="start">Start</button>
-    <button id="stop" disabled>Stop</button>
-    <span class="status" id="status" role="status"></span>
   </div>
 </div>
 
@@ -673,14 +672,15 @@
       ...($("trainer").checked ? { tempo: { passes: trainerPasses(bpm) } } : {}),
     });
     setTone();
+    showRunning(true);
     await lab.sound.load(voice.instrument);
+    // Stop pressed while the sound was loading.
+    if ($("start").getAttribute("aria-pressed") !== "true") return;
     shown = [];
     passes = [];
     pendingBpm = null;
     lit = -1;
     if (mode === "edit") setMode("practice");
-    $("start").disabled = true;
-    $("stop").disabled = false;
     await lab.clock.start({ countIn: $("countin").checked ? 1 : 0 });
     cancelAnimationFrame(frame);
     follow();
@@ -689,13 +689,22 @@
     lab.clock.stop();
     start();
   }
-  $("start").addEventListener("click", start);
-  $("stop").addEventListener("click", () => lab.clock.stop());
+  // One button: Start, then Stop while the riff plays (or while its sound loads).
+  function showRunning(on) {
+    $("start").textContent = on ? "Stop" : "Start";
+    $("start").setAttribute("aria-pressed", String(on));
+    if (on) $("start").disabled = false;
+  }
+  function stop() {
+    if (lab.clock.running) lab.clock.stop();
+    else { showRunning(false); $("start").disabled = !notes.some((n) => !n.rest); }
+  }
+  $("start").addEventListener("click", () => ($("start").getAttribute("aria-pressed") === "true" ? stop() : start()));
   lab.clock.on("stop", () => {
     cancelAnimationFrame(frame);
     passes = [];
+    showRunning(false);
     $("start").disabled = !notes.some((n) => !n.rest);
-    $("stop").disabled = true;
     tab.clear();
     neck.clear();
     highway.clear();

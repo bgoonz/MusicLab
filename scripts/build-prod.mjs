@@ -1,5 +1,7 @@
 // Builds the live site from deploy.json:
 //   node scripts/build-prod.mjs [app|sandbox]   (both when no argument is given)
+//   node scripts/build-prod.mjs native          the iOS and Android app's web bundle (apps/web/dist-native),
+//                                               never part of "all" (docs/plans/capacitor-app.md)
 // The sandbox build gets the production origins and a Cloudflare Pages _headers file; the app
 // build gets the sandbox origin, the site URL (for canonical links and the sitemap) and the
 // optional feedback form and analytics token. Neither build needs the API server.
@@ -48,9 +50,9 @@ function requireFirebaseConfig() {
   }
 }
 
-if (which === "all" || which === "app") {
-  requireFirebaseConfig();
-  run("npm run build -w @practice-lab/web", {
+/** The environment both the website and the app are built with. */
+function webEnv() {
+  return {
     VITE_SANDBOX_ORIGIN: config.sandboxOrigin,
     VITE_SITE_URL: config.siteUrl,
     // The live site has no API server: generation uses each person's own OpenRouter key.
@@ -63,18 +65,26 @@ if (which === "all" || which === "app") {
     // Firebase App Check's reCAPTCHA Enterprise site key (public). The Worker needs its tokens on
     // checkout and paid requests once APP_CHECK is "true" in apps/worker/wrangler.toml.
     ...(config.appCheckSiteKey ? { VITE_APP_CHECK_SITE_KEY: config.appCheckSiteKey } : {}),
-  });
+  };
+}
+
+function gitCommit() {
+  try {
+    return execSync("git rev-parse --short HEAD", { cwd: root }).toString().trim();
+  } catch {
+    return ""; // not a git checkout
+  }
+}
+
+if (which === "all" || which === "app") {
+  requireFirebaseConfig();
+  run("npm run build -w @practice-lab/web", webEnv());
   // Render the public pages in headless Chromium so search engines get their text without
   // JavaScript, and write the shells firebase.json serves (shell.html, app.html, 404.html).
   run(`npx tsx apps/web/prerender-snapshots.ts apps/web/dist ${JSON.stringify(config.siteUrl)}`, {});
   // Read by the admin dashboard and by the reload banner. `change` is the newest commit the
   // admin change log would show (handoff notes skipped), written by the changelog Vite plugin.
-  let commit = "";
-  try {
-    commit = execSync("git rev-parse --short HEAD", { cwd: root }).toString().trim();
-  } catch {
-    // not a git checkout
-  }
+  const commit = gitCommit();
   let change = "";
   const changeFile = join(root, "apps/web/dist/latest-change.json");
   try {
@@ -87,4 +97,26 @@ if (which === "all" || which === "app") {
   writeFileSync(join(root, "apps/web/dist/deploy-meta.json"), JSON.stringify({ deployedAt: new Date().toISOString(), commit, ...(change ? { change } : {}) }));
   console.log(change ? `Latest change: ${change}` : "No latest change recorded for the reload banner.");
   console.log(`App built for ${config.siteUrl}`);
+}
+
+/**
+ * The iOS and Android app's web bundle: the same app with VITE_TARGET=native, which leaves out the AI
+ * builder, every AI feature, billing and Admin (apps/web/src/platform.ts). No pre-rendered pages (the app
+ * has one index.html) and no deploy-meta.json (the app checks app-versions.json on the live site
+ * instead). Analytics stays off: the app's privacy labels say no usage data is collected.
+ * `npx cap sync` in apps/mobile copies the result into the iOS and Android projects.
+ */
+if (which === "native") {
+  requireFirebaseConfig();
+  const { VITE_FIREBASE_MEASUREMENT_ID: _analytics, VITE_APP_CHECK_SITE_KEY: _recaptcha, ...env } = webEnv();
+  // A Firebase measurement ID from the environment or .env.local would still switch analytics on.
+  run("npm run build -w @practice-lab/web", { ...env, VITE_TARGET: "native", WEB_OUT_DIR: "dist-native", VITE_FIREBASE_MEASUREMENT_ID: "" });
+  const out = join(root, "apps/web/dist-native");
+  try {
+    unlinkSync(join(out, "latest-change.json"));
+  } catch {
+    // The build had no git history.
+  }
+  writeFileSync(join(out, "app-build.json"), JSON.stringify({ builtAt: new Date().toISOString(), commit: gitCommit() }));
+  console.log(`App bundle built in apps/web/dist-native for ${config.siteUrl}`);
 }

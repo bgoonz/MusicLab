@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Popover } from "./Popover";
 import { Link, useLocation } from "react-router";
 import { useServices } from "./services";
-import { useUserSettings } from "./settings";
+import { useAiOff, useUserSettings } from "./settings";
 import { useHiddenPaths } from "./features";
 import { tipFor } from "./tour";
 import { useHelpOffered } from "../help/offered";
@@ -19,7 +19,8 @@ export function PageTip() {
   const { user } = useServices();
   const { settings, loaded, update } = useUserSettings();
   const hidden = useHiddenPaths();
-  const tip = tipFor(pathname, { aiOff: settings.aiOff, signedIn: !user.isGuest, hidden });
+  const aiOff = useAiOff();
+  const tip = tipFor(pathname, { aiOff, signedIn: !user.isGuest, hidden });
   const [pinned, setPinned] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [question, setQuestion] = useState("");

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router";
 import { classes } from "../app/classes";
 import { groupChanges, isHandoffNote, type ChangeEntry } from "./change-log";
 import styles from "./Changelog.module.css";
@@ -57,7 +58,7 @@ export function Changelog() {
         </summary>
         <p className={c("muted small")}>
           The commits this build was made from, newest first, read from git when the app was built. New marks changes since you
-          last opened this page in this browser; the last 7 days are highlighted.
+          last opened this page in this browser; the last 7 days are highlighted. A change about one page links to it.
         </p>
         {entries === null ? <p className={c("muted")}>…</p>
           : entries.length === 0 ? <p className={c("muted small")}>Not recorded (this build had no git history).</p>
@@ -79,7 +80,9 @@ export function Changelog() {
                         <li key={entry.hash} className={c(entry.isNew ? "entry new" : "entry")}>
                           <div className={c("entry-line")}>
                             {entry.isNew && <span className={c("badge")}>New</span>}
-                            <span className={c("subject")}>{entry.subject}</span>
+                            {entry.link
+                              ? <Link to={entry.link} className={c("subject")} data-testid="changelog-link">{entry.subject}</Link>
+                              : <span className={c("subject")}>{entry.subject}</span>}
                             <span className={c("muted small")}><code>{entry.hash}</code> · {timeLabel(entry.date)}</span>
                           </div>
                           {entry.body && (

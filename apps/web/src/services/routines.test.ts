@@ -69,6 +69,7 @@ describe("routines", () => {
       progression: "| C | G |",
       bpm: 100,
     });
+    expect(drillSettings(newDrill({ kind: "template", file: "youtube-practice" }, "Video", 5, { video: "https://youtu.be/abc", start: 12, end: 28 }))).toEqual({ link: "https://youtu.be/abc", start: 12, end: 28 });
     expect(drillSettings(newDrill({ kind: "template", file: "note-reader" }, "Notes", 5, null))).toBeNull();
     expect(drillSettings(newDrill({ kind: "template", file: "pitch-match" }, "Pitch", 5, null))).toBeNull();
   });

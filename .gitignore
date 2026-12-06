@@ -1,6 +1,7 @@
 node_modules/
 dist/
 dist-prod/
+dist-native/
 dist-e2e-*/
 coverage/
 test-results/

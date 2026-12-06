@@ -5,6 +5,7 @@ import type { RoutineRecord } from "../services/routines";
 import { shareOf, shareRoutine, SHARE_LIMITS, type SharedRoutine } from "../services/shared-routines";
 import { classes } from "../app/classes";
 import { hasVideoResources } from "../services/youtube-library";
+import { siteUrl } from "../platform";
 
 const c = classes();
 
@@ -39,7 +40,7 @@ export function SharePanel({ routine, flush }: { routine: RoutineRecord; flush: 
     );
   }
 
-  const link = shared ? `${location.origin}/shared/${shared.id}` : "";
+  const link = shared ? siteUrl(`/shared/${shared.id}`) : "";
 
   async function share() {
     if (!db) return;

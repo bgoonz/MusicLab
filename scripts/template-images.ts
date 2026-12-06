@@ -97,10 +97,6 @@ async function loadRecording(page: Page, frame: Frame, filename: string) {
 }
 
 const click = (selector: string) => async (_: Page, frame: Frame) => frame.locator(selector).press("Enter");
-const startTuner = async (_: Page, frame: Frame) => {
-  await frame.locator(".lab-tuner-start").press("Enter");
-  await expect(frame.locator(".lab-tuner-status")).toHaveText("In tune", { timeout: 9000 });
-};
 const startBacking = (chord: string) => async (_: Page, frame: Frame) => {
   await frame.locator("lab-play-button button").press("Enter");
   await expect(frame.locator(chord)).toHaveText(/^[A-G]/, { timeout: 9000 });
@@ -118,6 +114,7 @@ const prepare: Partial<Record<string, (page: Page, frame: Frame) => Promise<void
     await frame.locator("#clean").press("Enter");
   },
   "video-loop-practice": async (_, frame) => {
+    await frame.locator("#advanced summary").click();
     await frame.locator("#start").fill("4");
     await frame.locator("#end").fill("11");
   },
@@ -172,7 +169,7 @@ const prepare: Partial<Record<string, (page: Page, frame: Frame) => Promise<void
   },
   "pop-schema-ear": async (_, frame) => {
     await frame.locator("#next").press("Enter");
-    await expect(frame.locator("#choices button")).toHaveCount(4);
+    await expect(frame.locator("#choices button")).toHaveCount(6);
   },
   "practice-randomizer": async (_, frame) => {
     await expect(frame.locator("#status")).toHaveText(/^Roll \d+$/);
@@ -187,7 +184,10 @@ const prepare: Partial<Record<string, (page: Page, frame: Frame) => Promise<void
     await frame.locator("#start").press("Enter");
     await expect(frame.locator("#phase")).toHaveText("Your turn: sing it.", { timeout: 9000 });
   },
-  "intonation-long-tones": startTuner,
+  "intonation-long-tones": async (_, frame) => {
+    await frame.locator("#listen").press("Enter");
+    await expect(frame.locator(".lab-tuner-status")).toHaveText("In tune", { timeout: 9000 });
+  },
   "chromatic-tuner": async (_, frame) => {
     await frame.locator("#listen").click();
     await expect(frame.locator(".lab-tuner-note strong")).toHaveText(/^A4$/, { timeout: 9000 });
@@ -206,6 +206,7 @@ const prepare: Partial<Record<string, (page: Page, frame: Frame) => Promise<void
     await expect(frame.locator("#notes li.good")).toHaveCount(1);
   },
   "looper": async (page, frame) => {
+    await frame.locator("#input-details summary").press("Enter");
     await frame.locator("#src-file").press("Enter");
     for (const [index, name] of ["Guitar phrase.wav", "Harmony.wav"].entries()) {
       const picker = page.waitForEvent("filechooser");

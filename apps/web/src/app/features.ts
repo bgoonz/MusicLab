@@ -1,4 +1,5 @@
 import { useFlag } from "./flags";
+import { IS_NATIVE } from "../platform";
 
 /**
  * Features that are built but not finished stay hidden until they're switched on with a feature flag
@@ -39,16 +40,24 @@ function previewed(name: string): boolean {
   }
 }
 
-/** Whether an unfinished feature is switched on (its flag on the admin page, or previewed here). */
+/**
+ * Whether an unfinished feature is switched on (its flag on the admin page, or previewed here).
+ * Always off in the iOS and Android apps: a flag switched on from the admin page would add a feature
+ * App Review never saw (guideline 2.3.1), so unfinished features reach the apps only in a new release.
+ */
 export function useFeature(name: UnfinishedFeature): boolean {
-  return useFlag(name, false) || previewed(name);
+  const on = useFlag(name, false) || previewed(name);
+  return !IS_NATIVE && on;
 }
+
+/** Pages the iOS and Android apps leave out (App.tsx shows "On the website" there instead). */
+const WEB_ONLY_PATHS = ["/new", "/admin"];
 
 /** The app addresses hidden right now. */
 export function useHiddenPaths(): string[] {
   const profiles = useFeature("profiles");
   const audio = useFeature("audio");
-  return [...(profiles ? [] : UNFINISHED.profiles), ...(audio ? [] : UNFINISHED.audio)];
+  return [...(profiles ? [] : UNFINISHED.profiles), ...(audio ? [] : UNFINISHED.audio), ...(IS_NATIVE ? WEB_ONLY_PATHS : [])];
 }
 
 export const isHiddenPath = (path: string, hidden: readonly string[]) =>

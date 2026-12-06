@@ -1,4 +1,5 @@
 import type { Excerpt, Tool } from "@practice-lab/protocol";
+import { IS_NATIVE } from "../platform";
 import { useAiOff } from "../app/settings";
 import { ExcerptPicker } from "../excerpts/ExcerptPicker";
 import { useEffect, useState } from "react";
@@ -119,14 +120,14 @@ export function ToolPage() {
           </p>
         </div>
         <div className="row">
-          <Link to={editPath} className="button primary" data-testid="edit-tool">
+          {!IS_NATIVE && <Link to={editPath} className="button primary" data-testid="edit-tool">
             {loaded.kind === "template" ? "Customize" : aiOff ? "Edit" : "Change with AI"}
-          </Link>
+          </Link>}
           <button type="button" onClick={() => downloadTool(tool)}>Export</button>
           {loaded.kind === "saved" && <button type="button" className="danger" onClick={() => void remove()}>Delete</button>}
         </div>
       </div>
-      {loaded.kind === "saved" && <PublishPanel record={loaded.record} version={loaded.version} />}
+      {!IS_NATIVE && loaded.kind === "saved" && <PublishPanel record={loaded.record} version={loaded.version} />}
       <ToolIntro permissions={tool.manifest.permissions} instructions={tool.manifest.instructions} />
       {tool.manifest.excerpt && <div className="tool-before"><ExcerptPicker toolKey={loaded.kind === "saved" ? `tool:${loaded.record.id}` : `template:${loaded.file}`} onChange={setExcerpt} /></div>}
       <div className="tool-stage">

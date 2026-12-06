@@ -17,6 +17,8 @@ import { classes } from "./classes";
 import styles from "./SettingsPage.module.css";
 import { SETTINGS as T } from "./SettingsPage.messages";
 import { Text } from "./RichText";
+import { IS_NATIVE } from "../platform";
+import { FEEDBACK_FORM } from "./ContactForm";
 
 const c = classes(styles);
 
@@ -34,7 +36,9 @@ export function SettingsPage() {
   const models = useModels();
   const navigate = useNavigate();
   // Plan & billing is its own view (/settings#billing): the rest of Settings is hidden while it's open.
-  const billing = useLocation().hash === "#billing";
+  // The app sells nothing and shows no billing (docs/plans/capacitor-app.md, "Payments").
+  const location = useLocation();
+  const billing = !IS_NATIVE && location.hash === "#billing";
   useEffect(() => { if (billing) window.scrollTo(0, 0); }, [billing]);
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const importInput = useRef<HTMLInputElement>(null);
@@ -133,19 +137,19 @@ export function SettingsPage() {
       <div>
         <h1>{T.title}</h1>
         <p className={c("muted")}>
-          {user.isGuest ? T.savedGuest : T.savedAccount}{" "}{T.savesAsYouGo}
+          {user.isGuest ? (IS_NATIVE ? T.savedGuestApp : T.savedGuest) : T.savedAccount}{" "}{T.savesAsYouGo}
         </p>
       </div>
       <div className={c("settings-layout")}>
         <nav className={c("settings-nav")} aria-label={T.nav.label}>
-          {SECTIONS.map(([id, label]) => <a key={id} href={`#${id}`}>{label}</a>)}
-          {!user.isGuest && <Link to={{ hash: "billing" }} className={c("settings-nav-billing")} data-testid="nav-billing">{T.nav.billing}</Link>}
+          {SECTIONS.filter(([id]) => !(IS_NATIVE && id === "ai")).map(([id, label]) => <a key={id} href={`#${id}`}>{label}</a>)}
+          {!IS_NATIVE && !user.isGuest && <Link to={{ hash: "billing" }} className={c("settings-nav-billing")} data-testid="nav-billing">{T.nav.billing}</Link>}
         </nav>
 
         <div className={c("settings-sections")}>
           <section id="beta" className={c("settings-section")} aria-labelledby="beta-title" data-testid="beta-features">
             <h2 id="beta-title">{T.beta.title}</h2>
-            <p className={c("muted small")}>{T.beta.intro}</p>
+            <p className={c("muted small")}>{IS_NATIVE ? T.beta.introApp : T.beta.intro}</p>
             <div className={c("settings-grid")}>
               {BETA_FEATURES.map((name) => (
                 <label key={name} className={c("inline")}>
@@ -236,6 +240,8 @@ export function SettingsPage() {
             </div>
           </section>
 
+          {/* The app leaves AI out altogether, so it has nothing to set here. */}
+          {!IS_NATIVE && (
           <section id="ai" className={c("settings-section")} aria-labelledby="ai-title">
             <h2 id="ai-title">{T.ai.title}</h2>
             <label className={c("inline")} data-testid="pref-ai-off-row">
@@ -287,6 +293,7 @@ export function SettingsPage() {
               </>
             )}
           </section>
+          )}
 
           <section id="appearance" className={c("settings-section")} aria-labelledby="appearance-title">
             <h2 id="appearance-title">{T.appearance.title}</h2>
@@ -370,7 +377,7 @@ export function SettingsPage() {
             </div>
           </section>
 
-          {!user.isGuest && (
+          {!IS_NATIVE && !user.isGuest && (
             <Link to={{ hash: "billing" }} className={c("settings-section billing-link")} data-testid="open-billing">
               <span>
                 <strong>{T.billingLink.title}</strong>
@@ -378,6 +385,20 @@ export function SettingsPage() {
               </span>
               <span aria-hidden="true">→</span>
             </Link>
+          )}
+
+          {/* The app has no site footer, so its About, Guides, terms and privacy links live here. */}
+          {IS_NATIVE && (
+            <section id="about" className={c("settings-section")} aria-labelledby="about-title" data-testid="app-about">
+              <h2 id="about-title">About</h2>
+              <nav className={c("app-links")} aria-label="About Practice Lab">
+                <Link to="/about">About Practice Lab</Link>
+                <Link to="/guides">Guides</Link>
+                {FEEDBACK_FORM && <Link to="/feedback" state={{ from: "/settings" }}>Send feedback</Link>}
+                <Link to="/terms">Terms of use</Link>
+                <Link to="/privacy">Privacy policy</Link>
+              </nav>
+            </section>
           )}
 
           {dialog}

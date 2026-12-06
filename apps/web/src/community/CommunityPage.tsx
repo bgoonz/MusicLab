@@ -1,4 +1,5 @@
 import { CATEGORIES } from "@practice-lab/protocol";
+import { IS_NATIVE, siteUrl } from "../platform";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { useServices } from "../app/services";
@@ -125,7 +126,8 @@ export function CommunityPage() {
             {community.scope === "device" && " Accounts aren't set up here, so this catalog lives on this device."}
           </p>
         </div>
-        <a href="#publish" className={c("button publish-link")}><Icon name="upload" size={18} /> Publish one of your tools</a>
+        {/* The app runs Community tools; publishing stays on the website (its check sends the tool to AI). */}
+        {!IS_NATIVE && <a href="#publish" className={c("button publish-link")}><Icon name="upload" size={18} /> Publish one of your tools</a>}
       </section>
 
       <form className={c("finder")} role="search" onSubmit={(event) => event.preventDefault()}>
@@ -195,7 +197,7 @@ export function CommunityPage() {
         </div>
       )}
 
-      <YourPublished mine={mine} ratings={ratings} removing={removing} onUnpublish={(tool) => void unpublish(tool)} onPublished={() => setReload((n) => n + 1)} />
+      {!IS_NATIVE && <YourPublished mine={mine} ratings={ratings} removing={removing} onUnpublish={(tool) => void unpublish(tool)} onPublished={() => setReload((n) => n + 1)} />}
     </main>
   );
 }
@@ -228,7 +230,7 @@ function CommunityCard({ tool, summary, mine, removing, onAdd, onUnpublish }: {
         <Link to={`/community/${tool.id}`} className={c("button open")} aria-label={`Open ${tool.title}`}><Icon name="play" size={14} /> Open</Link>
         {mine ? (
           <>
-            <Link to={`/t/${tool.toolId}/edit`} className={c("button")}>Edit your original</Link>
+            {!IS_NATIVE && <Link to={`/t/${tool.toolId}/edit`} className={c("button")}>Edit your original</Link>}
             <button type="button" className={c("link danger")} data-testid="card-unpublish" disabled={removing} onClick={onUnpublish}>
               {removing ? "Unpublishing…" : "Unpublish"}
             </button>
@@ -286,7 +288,7 @@ function YourPublished({ mine, ratings, removing, onUnpublish, onPublished }: {
 
   async function copyLink(tool: PublishedTool) {
     try {
-      await navigator.clipboard.writeText(`${location.origin}/community/${tool.id}`);
+      await navigator.clipboard.writeText(siteUrl(`/community/${tool.id}`));
       setCopied(tool.id);
     } catch {
       setCopied("");

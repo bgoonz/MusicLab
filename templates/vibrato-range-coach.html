@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
 {
   "id": "vibrato-range-coach",
-  "version": 2,
+  "version": 3,
   "sdkVersion": "0",
   "title": "Vibrato and Range Coach",
   "description": "For singers: hear a note, sing it back and hold it, and get your vibrato's speed and width (or how straight your tone is) and how close you were to the note, in plain words. Finds your range and works up through it a half step at a time.",
@@ -15,7 +15,7 @@
       "options": [{ "value": "low", "label": "Low (bass, baritone)" }, { "value": "middle", "label": "Middle (tenor, alto)" }, { "value": "high", "label": "High (soprano, mezzo)" }] },
     { "key": "hold", "label": "Hold each note for", "type": "number", "default": 3, "min": 1, "max": 8, "unit": "s" },
     { "key": "names", "label": "Note names", "type": "select", "default": "letter",
-      "options": [{ "value": "letter", "label": "Letters (D4)" }, { "value": "solfege", "label": "Fixed do (Re4)" }] }
+      "options": [{ "value": "letter", "label": "Letters (D4)" }, { "value": "solfege", "label": "Do re mi, C is always Do (Re4)" }] }
   ]
 }
 </script>
@@ -23,13 +23,14 @@
 <style>
   .coach { display: grid; gap: 20px; }
   .step-title { margin: 0; font-size: 1rem; }
-  .goals { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
-  .goal { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--lab-line, currentColor); border-radius: var(--lab-radius, 10px); cursor: pointer; }
+  .top { align-items: center; }
+  .goals { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+  .goal { display: inline-flex; gap: 6px; align-items: center; padding: 6px 12px; border: 1px solid var(--lab-line, currentColor); border-radius: 999px; cursor: pointer; }
   .goal:has(input:checked) { border-color: var(--lab-accent); background: color-mix(in srgb, var(--lab-accent) 10%, transparent); }
-  .goal span { display: grid; gap: 2px; }
-  .target { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-  .target strong { font-size: 2rem; min-width: 4.5ch; text-align: center; font-variant-numeric: tabular-nums; }
-  .target .step { width: 40px; height: 40px; padding: 0; font-size: 1.2rem; }
+  .target { display: inline-flex; gap: 8px; align-items: center; margin-left: auto; }
+  .target strong { font-size: 1.6rem; min-width: 4ch; text-align: center; font-variant-numeric: tabular-nums; }
+  .target .step { width: 36px; height: 36px; padding: 0; font-size: 1.1rem; }
+  @media (max-width: 640px) { .target { margin-left: 0; } }
   .prompt { margin: 0; font-size: 1.25rem; font-weight: 600; min-height: 1.5em; }
   .progress { height: 10px; border-radius: 999px; background: var(--lab-surface-2); overflow: hidden; }
   .progress i { display: block; height: 100%; width: 0; background: var(--lab-accent); transition: width 0.1s linear; }
@@ -52,6 +53,8 @@
   .log { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
   .range { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
   .range strong { font-size: 1.4rem; }
+  #advanced { width: 100%; box-sizing: border-box; }
+  #advanced .settings { margin-top: 12px; }
   .settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; align-items: end; }
   .settings label { display: grid; gap: 6px; }
   .settings select { width: 100%; }
@@ -60,41 +63,28 @@
 </style>
 
 <div class="coach">
-  <div class="lab-card lab-stack">
-    <h2 class="step-title">1. What are you working on?</h2>
-    <div class="goals" role="radiogroup" aria-label="What are you working on?">
-      <label class="goal"><input type="radio" name="goal" value="vibrato" checked>
-        <span><strong>Even vibrato</strong><span class="lab-muted">A relaxed, regular wave in the note: not too fast, not too wide.</span></span></label>
-      <label class="goal"><input type="radio" name="goal" value="straight">
-        <span><strong>Straight tone</strong><span class="lab-muted">A steady note with no wave, as in early music, choirs and pop.</span></span></label>
-    </div>
-  </div>
-
-  <div class="lab-card lab-stack">
-    <h2 class="step-title">2. Your note</h2>
-    <div class="target">
-      <button class="step" id="down" aria-label="A half step lower">−</button>
-      <strong id="target" aria-live="polite">A3</strong>
-      <button class="step" id="up" aria-label="A half step higher">+</button>
-      <label class="lab-muted">Voice
-        <select id="voice"><option value="low">Low (bass, baritone)</option><option value="middle" selected>Middle (tenor, alto)</option><option value="high">High (soprano, mezzo)</option></select>
-      </label>
-      <button id="find">Find my range</button>
-    </div>
-    <p class="lab-muted" id="target-hint">Pick a note that feels easy to hold. Find my range picks one for you.</p>
-  </div>
-
   <div class="lab-card lab-stack" id="round">
-    <h2 class="step-title">3. Listen, then sing it back</h2>
-    <p class="prompt" id="prompt" role="status">Press Play my note to hear it.</p>
-    <div class="lab-row">
+    <div class="lab-row top">
       <button class="lab-primary" id="go">Play my note</button>
       <button id="again" hidden>Hear it again</button>
       <button id="done" hidden>Done</button>
-      <span class="lab-muted" id="status"></span>
+      <span class="target">
+        <span class="lab-label">Your note</span>
+        <button class="step" id="down" aria-label="A half step lower">−</button>
+        <strong id="target" aria-live="polite">A3</strong>
+        <button class="step" id="up" aria-label="A half step higher">+</button>
+      </span>
+      <button id="find">Find my range</button>
     </div>
+    <div class="goals" role="radiogroup" aria-label="What are you working on?">
+      <span class="lab-label">Working on</span>
+      <label class="goal"><input type="radio" name="goal" value="vibrato" checked> Even vibrato</label>
+      <label class="goal"><input type="radio" name="goal" value="straight"> Straight tone</label>
+      <span class="lab-muted" id="goal-hint"></span>
+    </div>
+    <p class="prompt" id="prompt" role="status">Press Play my note to hear it, then sing it back.</p>
     <div class="progress" id="progress" aria-hidden="true"><i></i></div>
-    <div class="now"><span class="lab-label">You're singing</span><strong id="now">–</strong><span class="lab-muted" id="cents"></span></div>
+    <div class="now"><span class="lab-label">You're singing</span><strong id="now">–</strong><span class="lab-muted" id="cents"></span><span class="lab-muted" id="status"></span></div>
     <lab-pitch-trace id="trace" live seconds="4" tolerance="25"></lab-pitch-trace>
   </div>
 
@@ -129,13 +119,19 @@
     <p class="lab-muted" id="best"></p>
   </div>
 
-  <div class="lab-card settings">
+  <details class="lab-card" id="advanced">
+    <summary>Advanced</summary>
+    <div class="settings">
+    <label><span class="lab-label">Voice</span>
+      <select id="voice"><option value="low">Low (bass, baritone)</option><option value="middle" selected>Middle (tenor, alto)</option><option value="high">High (soprano, mezzo)</option></select>
+    </label>
     <lab-slider id="hold" label="Hold each note" min="1" max="8" value="3" unit="s"></lab-slider>
     <label><span class="lab-label">Note names</span>
-      <select id="names"><option value="letter">Letters (D4)</option><option value="solfege">Fixed do (Re4)</option></select>
+      <select id="names"><option value="letter">Letters (D4)</option><option value="solfege">Do re mi, C is always Do (Re4)</option></select>
     </label>
     <label class="check"><input type="checkbox" id="sustain"> Keep the note sounding while I sing (wear headphones)</label>
-  </div>
+    </div>
+  </details>
 </div>
 
 <script>
@@ -387,6 +383,7 @@
   }
   function showGoal() {
     const vibrato = goal() === "vibrato";
+    $("goal-hint").textContent = vibrato ? "A relaxed, regular wave: not too fast, not too wide." : "A steady note with no wave, as in choirs and early music.";
     $("m-rate").hidden = !vibrato;
     $("m-width").hidden = !vibrato;
     $("m-steady").hidden = vibrato;

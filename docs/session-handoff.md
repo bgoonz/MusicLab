@@ -28,8 +28,8 @@ Keep it short: replace stale lines instead of adding to them, and trim log entri
 
 ## Current state
 
-- **Vibrato and Range Coach v2** (branch `claude/vibrato-audit`, **not merged or deployed**): a guided round. Choose even vibrato or straight tone, Play my note (piano; mic readings ignored while it sounds), sing it back on "ah" until a bar fills (3 s), then plain-word meters (speed slow/even/fast, width narrow/even/wide, steadiness, on the note flat/on it/sharp), a tip, and Next note a half step up (turning at the top of the range). A too-short try or a wrong note is named, not scored. Find my range is two steps (slide down, slide up) and starts notes a third of the way up. Optional drone while singing (headphones). Page copy in `seo.ts`/`search-details.ts`, `template-images.ts` updated; e2e rewritten (stubs `lab.mic.start` so the fake mic's A4 stays out). Deploying needs app and Worker (the Worker bundles templates); sandbox unchanged.
-
+- **Vibrato and Range Coach v3** (merged into `main` from `claude/vibrato-audit`; deploy in progress): a guided round. Choose even vibrato or straight tone, Play my note (piano; mic readings ignored while it sounds), sing it back on "ah" until a bar fills (3 s), then plain-word meters (speed slow/even/fast, width narrow/even/wide, steadiness, on the note flat/on it/sharp), a tip, and Next note a half step up (turning at the top of the range). A too-short try or a wrong note is named, not scored. Find my range is two steps (slide down, slide up) and starts notes a third of the way up. Play my note, the note (− / +), Find my range and the goal sit at the top; voice, hold time, note names and an optional drone while singing (headphones) are under a closed Advanced, as in the friction pass. v3 on top of the friction pass's v2. Page copy in `seo.ts`/`search-details.ts`, `template-images.ts` updated; its e2e is in `friction-intonation.spec.ts` (stubs `lab.mic.start` so the fake mic's A4 stays out). Deploying needs app and Worker (the Worker bundles templates); sandbox unchanged.
+- **Change log links** (`8591417`, committed, not deployed: Bryan said to wait and let it ship with the next app deploy of `main`, after the mobile-app and tab-import sessions are ready): admin → Change log entries link to the one page a commit changed (from `git log --name-only`; `pageOf`/`linkFor` in `admin/change-log.ts`), or to a `Link: /path` line in the commit body. 6 of the last 40 site commits link; the rest touch several areas or shared code.
 - **Tab import and Tab Riff Trainer v3** (live 6 December ~20:10 UTC, from `main` `d1ac8e6`): app `d1ac8e6`, sandbox `e2d2471f`, Worker `b7595278-3068-4cf8-bd50-6619879e30b5` (rollback: sandbox `9a47ee1a`, app `8f63deb`, Worker `7c88ee0f-5860-4c2a-8bcd-287d7f9775b2`; no migrations). The passage picker imports Guitar Pro (GP3/4/5, GPX, GP7/8, `.gtp`, through `@coderline/alphatab/core`, its own chunk loaded only for a GP file) and text tab (`.txt`/`.tab`, or Paste tab); excerpt frets add vibrato, dead notes (`mute`), palm mutes and harmonics. `<lab-tab>` wraps into numbered lines (`bars-per-line`, `numbers="false"`), with `loop()`, `cursor()`, `pick` and the letters v x m n. Tab Riff Trainer v3: Practice/Edit modes, a tab editor (fret keys and keypad, technique letters and buttons, add/remove bars, grid, instrument, undo, Edit as text), My riffs saved with the tool, tap a bar to loop it, bars per line, speed trainer, click and count-in switches, four sounds, five new practice riffs. The app build is current `main`, so it also carries the merged duplicate templates (`399e277`). Live check: `/templates/tab-riff-trainer` imports `riff.gp5` (parts Lead Guitar and Bass, "From your score", bends, H/P, slide, vibrato, P.M., x, <12>) with no console errors. Not checked by ear, on a real phone, or with real Guitar Pro or web tab files. Not pushed. Not read: Power Tab `.ptb`, TuxGuitar `.tg` (no maintained JS reader).
 
 - **Duplicate templates merged (live 6 December ~19:42 UTC, app `ec5db90`; rollback: app `90b6697`):** seven templates folded into the tool they repeated, each survivor with one Start, a few settings and a closed `#advanced` section: Tuner Long Tones → Chromatic Tuner (hold timer), Note Reading Race → Note Reader (Race mode, mic answers), Pitch Match → Sing-Back ("One note" mode, now the default), Chart Play-Along → Chord Play-Along (one box for chords or a chart, played by `lab.band`), Silent Bar Drift → Gap Click Ramp ("Tap the beat" pad, drift chart), Media Speed Trainer → Transcribe Helper (speed trainer), YouTube Practice → Video Loop Practice. Old `/practice/…` and `/templates/…` addresses 301 to the survivor (`firebase.json`). Saved routines naming a retired file open the survivor through `currentTemplate`/`templateManifest` and `drillSettings` (`RETIRED_TEMPLATES`, `RETIRED_PRESETS`, `RETIRED_KEYS` in `library/templates.ts`). New specs `tests/e2e/merge-*.spec.ts`. Live checks: redirects answer 301 to the right page; Gap Click Ramp and Chord Play-Along load. Not checked: real microphone or audio, dark theme, phones beyond the agents' 390px screenshots.
@@ -150,6 +150,8 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- Bryan / Mac, desktop app (Claude, friction pass): **on `main` as `145f508`, not deployed yet** (waiting for Bryan's OK to deploy the app). Per-tool friction fixes in 33 templates, Tab Riff Trainer v4, `sandbox/MicTiming.tsx`, `RETIRED_KEYS`, `tests/e2e/friction-*.spec.ts`. The rollback row for it is already in `plans/rollback.md`; anyone deploying the app from `main` ships this too.
+
 
 
 
@@ -157,7 +159,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
-- Bryan / Mac, desktop app (Claude, Capacitor app): branch `capacitor-app` in a worktree. `apps/web/src/platform.ts` (new), native build target in `scripts/build-prod.mjs`, native route/AI exclusions in `app/App.tsx` and `app/settings.tsx`, `siteUrl()` in `live/LiveRoomPage.tsx` and `practice/SharePanel.tsx`, `apps/mobile/` (new), `package-lock.json`. No deploy.
+- Bryan / Mac, desktop app (Claude, Capacitor app): branch `capacitor-app` in a worktree, merged into main 6 December; more work continues there. Everything app-only sits behind `IS_NATIVE` (`apps/web/src/platform.ts`) or in `apps/web/src/native/` and `apps/mobile/`; the website build has none of it. Shared files it touches: `app/App.tsx`, `app/settings.tsx`, `app/SettingsPage*`, `app/PageBack.tsx`, `app/Sidebar.module.css`, `global.css`, `main.tsx`, `vite.config.ts`, `prerender.ts`, the Library/Templates/Your tools/Community pages, `package-lock.json`. No deploy.
 
 ## Open tasks
 
@@ -205,13 +207,15 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
     (PageSpeed's shared API quota was used up). The popup-blocked message uses plain words
     (`app/sign-in-error.ts`). The homepage font and deferred Firestore follow-up (`a38dfcc`) shipped in `a2f6250`.
     Local follow-up `516e431` is deployed in `ea98730`. Cold homepage JS was 321.3 KiB Brotli locally, including idle downloads (21.3 KiB over the 300 KiB budget; Firestore is still 142.5 KiB). Recheck live PageSpeed, hosted transfer size, real-device audio, live sign-in and first-practice attribution. A real-phone Share sheet was not checked.
-13. **Mobile apps (planned, nothing built):** the build plan is [capacitor-app.md](plans/capacitor-app.md)
+13. **Mobile apps (in progress; branch `capacitor-app`, merged into main 6 December):** plan [capacitor-app.md](plans/capacitor-app.md)
     (bundled Capacitor 9; no AI in the app; Library, Community, Templates, the rest behind Beta features).
-    Accounts: **individual** (Bryan, 6 December). Bryan opens the Apple and Google accounts, recruits 12+
-    Android testers for Play's 14-day test, installs Xcode 27 and Android Studio, and takes the plan's other
-    [decisions](plans/capacitor-app.md#decisions-for-bryan). Then the
-    plan's [spike](plans/capacitor-app.md#the-spike-what-to-prove-first) on a real iPhone and Android phone,
-    before any app code.
+    Accounts: **individual** (Bryan, 6 December). Built so far: the native web build, `apps/mobile` with
+    generated iOS and Android projects, a bottom tab bar, safe areas, splash and icon, Android back button,
+    iOS swipe-back, links out in an in-app browser. Runs in the iPhone 18 Pro simulator and the Android 37
+    emulator (Xcode 27.2 and Android Studio 2026.2 installed on Bryan's Mac). Next: the app origins in
+    `deploy.json` `appOrigins` and the Worker's `APP_ORIGINS` (needs Bryan's OK: sandbox and Worker deploys),
+    native sign-in, then the plan's [spike](plans/capacitor-app.md#the-spike-what-to-prove-first) on real
+    phones. Bryan opens the Apple and Google developer accounts and recruits 12+ Android testers.
 14. **GitHub feedback:** [issue #15](https://github.com/bgoonz/MusicLab/issues/15) and the playlist follow-up are
     in the live release `b0f26df` and on `main`. Issue #12 (the $5 pack charging $5.33) is the tax-inclusive price
     already live since `f82dc53`; the GitHub issue is still open.
@@ -322,6 +326,9 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
   passwords or sign-ins: they paste secrets into `wrangler secret put` and sign in themselves.
 - Commit only your own changes, staging files by name (never `git add -A`). Push and deploy only when the
   person asks.
+- **Commit messages link their page.** The admin change log links a commit to the page it changed when every
+  file it touches belongs to one page (a template, Settings, Community…). When a change is about one place but
+  touches shared code, add a body line `Link: /path` (e.g. `Link: /settings#beta`); the log uses it and hides it.
 - Run `npm run typecheck`, `npx vitest run`, the Worker tests (`cd apps/worker && npx vitest run`) and the
   relevant `npx playwright test` files before committing.
 - Changes to the live database (D1 or Firestore) need the person's OK each time; write them so they apply
@@ -336,6 +343,14 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
   `docs/plans/rollback.md` row first, as always.
 
 ## Log
+
+### 6 December 2026 · Bryan / Mac, desktop app (Claude) (Capacitor app, branch `capacitor-app`)
+- The iOS and Android apps build and run in the simulator and emulator. Commits on `capacitor-app`: native-only
+  wording and home title (`c3328b6`), generated native projects (`7704868`), app feel: tab bar, safe areas,
+  splash, icon, back button and gestures, links out in a browser sheet (`5399de1`), then `main` merged in
+  (`58a9fda`). Website unchanged: unit tests, typecheck and the library/community/settings e2e pass; the
+  website bundle has no Capacitor code (`leaveOutOfWebsite` in `vite.config.ts`). Merged and pushed to `main`; not deployed (the app
+  isn't on the website).
 
 ### 6 December 2026 · Bryan / Mac, desktop app (Claude) (tab import)
 

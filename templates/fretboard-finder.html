@@ -1,12 +1,12 @@
 <script type="application/lab-manifest">
 {
   "id": "fretboard-finder",
-  "version": 1,
+  "version": 2,
   "sdkVersion": "0",
   "title": "Fretboard Finder",
   "description": "Name the marked note on the guitar neck, then see every place that note appears.",
   "category": "Theory",
-  "instructions": "Pick the name of the highlighted fret. After you answer, every position of that note lights up. Limit the frets to focus on one area.",
+  "instructions": "Pick the name of the highlighted fret; after you answer, every position of that note lights up. It starts on the first five frets: raise Up to fret (under Advanced) to cover more of the neck.",
   "review": true,
   "settings": [
     { "key": "maxFret", "label": "Up to fret", "type": "number", "default": 5, "min": 3, "max": 12 },
@@ -16,25 +16,37 @@
 </script>
 
 <style>
-  .finder { display: grid; gap: 18px; }
+  .finder { display: grid; gap: 14px; }
+  .finder > * { min-width: 0; }
+  .question { justify-content: space-between; align-items: center; min-height: 44px; }
   .names { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; }
   .names button { padding: 10px 0; border-radius: 10px; }
   @media (max-width: 640px) { .names { grid-template-columns: repeat(6, 1fr); } }
-  .feedback { min-height: 1.5em; font-weight: 600; }
+  .feedback { min-height: 1.5em; font-weight: 600; flex: 1 1 14em; }
+  #advanced summary { cursor: pointer; font-weight: 600; }
+  #advanced[open] summary { margin-bottom: 12px; }
+  /* On a phone the whole neck fits the screen instead of scrolling sideways. */
+  @media (max-width: 640px) {
+    #neck .lab-frets, #neck .lab-inlays { min-width: 0; }
+    #neck .lab-fret span { min-width: 18px; height: 18px; }
+  }
 </style>
 
 <div class="finder">
-  <div class="lab-row" style="justify-content: space-between">
+  <div class="lab-row question">
+    <div class="feedback" id="feedback" role="status">What note is this?</div>
+    <button class="lab-primary" id="next" hidden>Next</button>
+    <span><span class="lab-label">Streak</span> <strong id="streak">0</strong> · <span class="lab-label">Best</span> <strong id="best">0</strong></span>
+  </div>
+  <div class="names" id="names" role="group" aria-label="Note names"></div>
+  <lab-fretboard id="neck" frets="12"></lab-fretboard>
+  <details class="lab-card" id="advanced">
+    <summary>Advanced</summary>
     <div class="lab-row">
       <lab-slider id="maxFret" label="Up to fret" min="3" max="12" value="5"></lab-slider>
       <label class="lab-row" style="gap: 6px"><input type="checkbox" id="play" checked /> Play the note</label>
     </div>
-    <span><span class="lab-label">Streak</span> <strong id="streak">0</strong> · <span class="lab-label">Best</span> <strong id="best">0</strong></span>
-  </div>
-  <lab-fretboard id="neck" frets="12"></lab-fretboard>
-  <div class="feedback" id="feedback" role="status"></div>
-  <div class="names" id="names"></div>
-  <div><button class="lab-primary" id="next" hidden>Next note</button></div>
+  </details>
 </div>
 
 <script>
@@ -127,6 +139,7 @@
     $("streak").textContent = streak;
     $("best").textContent = best;
     $("next").hidden = false;
+    $("next").focus({ preventScroll: true });
   }
 
   $("next").addEventListener("click", next);
