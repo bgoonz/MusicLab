@@ -8,6 +8,8 @@ import { timeAgo } from "../library/files";
 import { INSTRUMENTS, LEVELS, RATING_MAX, communityKey, formatRating, rankScore, type PublishedTool, type RatingSummary } from "../services/community";
 import { asNewTool, showableImage, type ToolRecord, type ToolVersionRecord } from "../services/tools";
 import { PublishPanel } from "./PublishPanel";
+import { ToolFrame } from "../sandbox/ToolFrame";
+import { useTheme } from "../app/theme";
 import { RatingBadge } from "./Ratings";
 import { PAGE_ART } from "../library/site-meta";
 import { classes } from "../app/classes";
@@ -256,7 +258,8 @@ function Score({ summary }: { summary: RatingSummary | undefined }) {
 function YourPublished({ mine, ratings, removing, onUnpublish, onPublished }: {
   mine: PublishedTool[]; ratings: Record<string, RatingSummary>; removing: string | null; onUnpublish: (tool: PublishedTool) => void; onPublished: () => void;
 }) {
-  const { community, user, auth, tools } = useServices();
+  const { community, user, auth, tools, progress } = useServices();
+  const { theme } = useTheme();
   const [records, setRecords] = useState<ToolRecord[] | null>(null);
   const [picked, setPicked] = useState("");
   const [version, setVersion] = useState<ToolVersionRecord | null>(null);
@@ -348,6 +351,15 @@ function YourPublished({ mine, ratings, removing, onUnpublish, onPublished }: {
                   </select>
                 </label>
                 {pickedRecord && version && <PublishPanel key={pickedRecord.id} record={pickedRecord} version={version} onChange={() => { setPicked(""); onPublished(); }} />}
+                {pickedRecord && version && (
+                  // What other musicians will get: the version being published, starting fresh (its own
+                  // storage, so trying it here leaves your saved progress alone).
+                  <div className={c("publish-preview")} data-testid="publish-preview">
+                    <h4>Preview <span className={c("muted small")}>· version {version.number}, as others will see it</span></h4>
+                    <ToolFrame key={version.id} tool={version.tool} theme={theme} progress={progress} toolbar={false} excerpt={null}
+                      storageKey={`publish-preview:${pickedRecord.id}`} />
+                  </div>
+                )}
               </>
             )}
           </div>
