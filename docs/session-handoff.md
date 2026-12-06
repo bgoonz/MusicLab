@@ -28,6 +28,7 @@ Keep it short: replace stale lines instead of adding to them, and trim log entri
 
 ## Current state
 
+- **Chord Progression Ear Trainer v4** (`387c793`, live 6 December 16:36 UTC): Stop pauses the loop and becomes Resume, which carries on from the same bar. App `387c793`, Worker `1f8ec017-7917-45d4-baee-31c4d09dfcb5`; sandbox unchanged (`66bbd26d`). Browser test covers it; not tried by ear on the live site.
 - **Live now (6 December, 16:15 UTC): all of `main` as of `e0619a8`.** App `e0619a8`, sandbox `64b5c7f0`, Worker `6dc2c8a6-3b29-4b6b-8594-dd954002b91a`. That includes Looper Pedal v3 (`c587d9d`), Check my chord until Stop and Song Chord Map (`cafeef4`), and everything before. `main` is pushed. Older lines below record earlier releases.
 - **Looper Pedal v3** (`c587d9d`): one big pedal (Record → Finish loop → Overdub → Finish overdub, Cancel while waiting) with a ring for where the loop is. Two ways to loop: with a click (tempo, Tap, 1/2/4/8 bars, count-in) or Free, where `lab.looper.record({ at: "sound" })` waits for the musician to play (status `waiting`, `recording.sound: true`; gives up after 30 s) and keeps the 30 ms before the first note. Keys: Space, Enter, Z, Shift+Z, 1–8 mute, C click, T tap. Input settings are folded under Input. Live page checked; a real microphone was not tried.
 - **Open tuner styling:** live in Firebase Hosting `b702894` (6 December, 15:24 UTC). Shared ToolFrame launcher uses the app's outlined button, tuning icon, 44px target and inset toolbar. Live dialog open/close verified. Worker and sandbox unchanged.
@@ -138,7 +139,6 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 
 
-- Bryan / Mac, desktop app (Opus): `templates/pop-schema-ear.html` (Stop becomes Resume), then a deploy.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Open tasks
@@ -304,6 +304,10 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 - Payments, refunds and purchases on the live site happen only when the person clearly says so.
 
 ## Log
+
+### 6 December 2026 · Bryan / Mac, desktop app (Opus) (Stop becomes Resume)
+
+- Chord Progression Ear Trainer v4 (`templates/pop-schema-ear.html`, commit `387c793`): Stop calls `lab.clock.pause()` and turns into Resume; Resume calls `lab.clock.start()` and carries on. The browser test in `tests/e2e/templates.spec.ts` checks the label and that play resumes. Deployed app and Worker from a clean worktree of `387c793`; `/deploy-meta.json` reads `387c793`, and the live bundle has the new instructions. Saved copies of the template keep their old code until updated.
 
 ### 6 December 2026 · Bryan / Mac, desktop app (Opus) (Song Chord Map: harder chords)
 
