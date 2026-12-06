@@ -216,6 +216,7 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 
 ## Decisions and gotchas
 
+- **Re-check the live release right before you deploy (6 December):** a clean worktree made earlier can be older than what's live. The Score Player app deploy (`f164dba`, 15:40) replaced the newer `62adb7d` (Full screen and Reset) for about ten minutes. Just before `deploy.mjs`, run `git fetch && git log --oneline -5 origin/main main` and read the top of `plans/rollback.md`; if anything newer went out, rebuild from current `main`.
 - **Every tool has the app's bar (6 December):** `sandbox/tool-bar.tsx` draws Reset and Full screen (plus Open tuner
   where offered) above every `ToolFrame`; pass `toolbar={false}` to leave it out (the tuner popup does). Full screen
   reuses `lab.view`'s full page (`full-page.tsx`): a fixed cover at 100dvh, plus the Fullscreen API where allowed.
