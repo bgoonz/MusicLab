@@ -3,6 +3,7 @@ import type { BeatInfo, Clock } from "./clock";
 import { walkingBass } from "./bass";
 import { parseChart, type Chart } from "./charts";
 import { COMPING, GROOVES, STYLES, type Pattern } from "./patterns";
+import type { Effects, EffectsInput } from "./effects";
 import type { ChordOptions, Drum, Instrument, NoteOptions, Pitch, Sound } from "./sound";
 import { Chord, Note } from "tonal";
 
@@ -51,11 +52,39 @@ export function createParts(sound: Sound, clock: Clock) {
     };
     const at = (time: number | undefined) => time ?? Tone.now();
     const level = (velocity: number | undefined, fallback: number) => (velocity ?? fallback) * volume;
+    // The part's own effects bus, named once an effect is first turned on (until then it plays dry,
+    // exactly as before). Without its own, it plays through `part.bus` (the band's, for band parts).
+    const ownBus = `part:${name}`;
+    let hasOwnBus = false;
+    /** The bus option for sound calls: only present when there is one, so plain parts call sound as always. */
+    const routed = () => {
+      const bus = hasOwnBus ? ownBus : part.bus;
+      return bus === undefined ? {} : { bus };
+    };
 
     const part = {
       name,
       /** The instrument used when a call doesn't name one. */
       instrument: options.instrument,
+      /** An effects bus this part plays through when it has no effects of its own (lab.band sets "band"). */
+      bus: undefined as string | undefined,
+      /**
+       * EQ, drive, delay and reverb on this part, one chain for all its notes:
+       * part.effects({ eq: { low, mid, high } (dB), reverb: 0–1, delay: { time, feedback, wet } or 0–1, drive: 0–1 }).
+       * Anything left out stays as it was; null or 0 turns it off. Returns the part's effects;
+       * with no argument, just reads them. Clicks stay dry.
+       */
+      effects(settings?: EffectsInput): Effects {
+        if (settings === undefined) return sound.effects(ownBus);
+        const now = sound.effects(ownBus, settings);
+        // Once built, keep playing through the bus (a unity gain when everything is off).
+        if (!hasOwnBus && (now.eq || now.reverb || now.delay || now.drive)) hasOwnBus = true;
+        return now;
+      },
+      /** Resolves when the shared reverb is ready; until then reverb is silent and the part plays dry. */
+      effectsReady(): Promise<void> {
+        return sound.effectsReady();
+      },
       stateAt(time: number): PartState {
         return stateAt(history, time);
       },
@@ -89,16 +118,16 @@ export function createParts(sound: Sound, clock: Clock) {
         set({ soloed: on }, Boolean(options.now));
       },
       note(pitch: Pitch, duration?: string | number, time?: number, opts: NoteOptions = {}) {
-        if (audible(at(time))) sound.note(pitch, duration, at(time), { instrument: part.instrument, ...opts, velocity: level(opts.velocity, 0.8) });
+        if (audible(at(time))) sound.note(pitch, duration, at(time), { instrument: part.instrument, ...routed(), ...opts, velocity: level(opts.velocity, 0.8) });
       },
       notes(pitches: Pitch[], duration?: string | number, time?: number, opts: NoteOptions = {}) {
-        if (audible(at(time))) sound.notes(pitches, duration, at(time), { instrument: part.instrument, ...opts, velocity: level(opts.velocity, 0.7) });
+        if (audible(at(time))) sound.notes(pitches, duration, at(time), { instrument: part.instrument, ...routed(), ...opts, velocity: level(opts.velocity, 0.7) });
       },
       chord(chord: string | Pitch[], duration?: string | number, time?: number, opts: ChordOptions = {}) {
-        if (audible(at(time))) sound.chord(chord, duration, at(time), { instrument: part.instrument, ...opts, velocity: level(opts.velocity, 0.7) });
+        if (audible(at(time))) sound.chord(chord, duration, at(time), { instrument: part.instrument, ...routed(), ...opts, velocity: level(opts.velocity, 0.7) });
       },
       drum(drum: Drum, time?: number, opts: { velocity?: number } = {}) {
-        if (audible(at(time))) sound.drum(drum, at(time), { velocity: level(opts.velocity, 0.9) });
+        if (audible(at(time))) sound.drum(drum, at(time), { ...routed(), velocity: level(opts.velocity, 0.9) });
       },
       click(time?: number, opts: Parameters<Sound["click"]>[1] = {}) {
         if (audible(at(time))) sound.click(at(time), { ...opts, volume: level(opts?.volume, 1) });
@@ -357,6 +386,19 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
       },
       get options() {
         return { ...options };
+      },
+      /**
+       * Effects on the whole band (chords, bass and drums share one chain; the click stays dry), as
+       * part.effects: band.effects({ reverb: 0.25, eq: { high: -3 } }). A band part given effects of
+       * its own (band.parts.bass.effects(...)) uses those instead.
+       */
+      effects(settings?: EffectsInput): Effects {
+        if (settings === undefined) return sound.effects("band");
+        const now = sound.effects("band", settings);
+        if (now.eq || now.reverb || now.delay || now.drive) {
+          for (const part of [named.chords, named.bass, named.drums]) part.bus ??= "band";
+        }
+        return now;
       },
       /** Stop the band for good (the clock keeps running). */
       remove() {

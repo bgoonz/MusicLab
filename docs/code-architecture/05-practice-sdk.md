@@ -169,7 +169,7 @@ would be late.
 ### Pure modules are unit-tested, impure ones are e2e-tested
 
 Pure, with Vitest suites: `position`, `patterns`, `voicings`, `excerpt`, `charts`, `bass`, `tuning`,
-`activity`, `input/analysis`, `input/match`, `input/drift`, `input/trace` and the `ui/` layout modules. Anything touching Tone.js, the DOM or custom elements is covered by Playwright
+`activity`, `effects` (part and band effects buses, with fake audio nodes), `input/analysis`, `input/match`, `input/drift`, `input/trace` and the `ui/` layout modules. Anything touching Tone.js, the DOM or custom elements is covered by Playwright
 against real Chromium instead.
 
 `input/analysis.ts`'s `OnsetDetector` is pure enough that the **app** stringifies it

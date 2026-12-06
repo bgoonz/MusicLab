@@ -571,6 +571,24 @@ start of the next pass in a range), so the band drops out and comes back in time
 `{ now: true }` to change at once. `lab.parts.muteAll(on)`, `lab.parts.unsolo()`,
 `lab.parts.get(name)`, `lab.parts.all`.
 
+**Effects:** `part.effects({ eq, reverb, delay, drive })` puts EQ, reverb, delay and drive on a whole
+part (one chain for all its notes, built only when an effect is first turned on). `eq: { low, mid,
+high }` in dB (−24 to +12); `reverb` 0–1 (send to one shared short room); `delay: { time, feedback,
+wet }` (`time` a Tone time like `"8n"` or seconds up to 1.5, set from the tempo when given; `feedback`
+0–0.9) or just a wet level 0–1 (`"8n"`, feedback 0.3); `drive` 0–1. Anything left out stays as it
+was; `null` or `0` turns that effect off. Returns the part's effects; `part.effects()` reads them.
+`band.effects(...)` does the same for the band's chords, bass and drums together (a band part given
+its own effects uses those). Clicks stay dry. The reverb takes a moment to build: until then notes
+play dry, and `await part.effectsReady()` waits for it.
+
+```js
+const lead = lab.parts.create("lead", { instrument: "electric-guitar" });
+lead.effects({ drive: 0.4, delay: { time: "8n.", feedback: 0.35, wet: 0.25 }, reverb: 0.2 });
+const band = lab.band({ chords: ["Am7", "D7"], style: "bossa" });
+band.effects({ reverb: 0.25, eq: { high: -3 } });
+reverbSlider.oninput = () => band.effects({ reverb: Number(reverbSlider.value) });
+```
+
 `lab.clock.nextDownbeat()` gives the audio time of that next downbeat (null when stopped).
 
 `lab.band(options)` is a ready backing band on the clock, made of the parts `"chords"`,

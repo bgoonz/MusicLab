@@ -1,5 +1,6 @@
 import * as Tone from "tone";
 import { Chord, Note } from "tonal";
+import { createEffects, type Effects, type EffectsInput, type FxFactory } from "./effects";
 import { createSampleLibrary } from "./samples";
 import { DRUM_KIT, SAMPLED_INSTRUMENTS, type SampledDrum, type SampledInstrumentId } from "./sound-catalog";
 
@@ -42,6 +43,8 @@ export interface NoteOptions {
   instrument?: Instrument;
   /** 0–1, default 0.8. */
   velocity?: number;
+  /** An effects bus to play through (lab.parts and lab.band set it); dry if it has never had an effect. */
+  bus?: string;
 }
 
 export interface ChordOptions extends NoteOptions {
@@ -143,18 +146,68 @@ export function createSound() {
   let drumOutput: Tone.Volume | null = null;
   const openHats = new Set<Tone.ToneBufferSource>();
 
+  // Effects buses (lab.parts / lab.band effects). Built only when a tool first turns an effect on.
+  const toneFx: FxFactory<Tone.ToneAudioNode> = {
+    master: () => out(),
+    gain: (value) => new Tone.Gain(value),
+    setGain: (node, value) => (node as Tone.Gain).gain.rampTo(value, 0.03),
+    eq: ({ low, mid, high }) => new Tone.EQ3({ low, mid, high }),
+    setEq: (node, { low, mid, high }) => {
+      const eq = node as Tone.EQ3;
+      eq.low.value = low;
+      eq.mid.value = mid;
+      eq.high.value = high;
+    },
+    // No oversampling: the cheap waveshaper is plenty for a backing part, and easy on phones.
+    drive: (amount) => new Tone.Distortion({ distortion: amount * 0.8, oversample: "none" }),
+    setDrive: (node, amount) => { (node as Tone.Distortion).distortion = amount * 0.8; },
+    delay: (seconds, feedback) => new Tone.FeedbackDelay({ delayTime: seconds, feedback, maxDelay: 1.5, wet: 1 }),
+    setDelay: (node, seconds, feedback) => {
+      const delay = node as Tone.FeedbackDelay;
+      delay.delayTime.value = seconds;
+      delay.feedback.value = feedback;
+    },
+    // One short room shared by every bus: a short impulse keeps the convolver cheap.
+    reverb: () => {
+      const reverb = new Tone.Reverb({ decay: 1.8, preDelay: 0.01, wet: 1 });
+      return { node: reverb, ready: reverb.ready };
+    },
+    seconds: (time) => Tone.Time(time).toSeconds(),
+  };
+  const effects = createEffects(toneFx);
+  /** Each bus's own instruments and drum gain (a shared voice can only feed one place). */
+  const busVoices = new Map<string, Map<string, Tone.PolySynth | Tone.Sampler | Tone.Volume>>();
+
+  /** A voice of its own for `bus`, or undefined when the bus has never had an effect (play the shared one). */
+  function busVoice(bus: string | undefined, key: string, make: (input: Tone.ToneAudioNode) => Tone.PolySynth | Tone.Sampler | Tone.Volume | undefined) {
+    const input = bus === undefined ? undefined : effects.input(bus);
+    if (bus === undefined || !input) return undefined;
+    let voices = busVoices.get(bus);
+    if (!voices) busVoices.set(bus, (voices = new Map()));
+    let made = voices.get(key);
+    if (!made) {
+      made = make(input);
+      if (made) voices.set(key, made);
+    }
+    return made;
+  }
+
   /** Whatever can play `name` right now: its samples once loaded, a synth stand-in until then. */
-  function voice(name: string = "piano"): Tone.PolySynth | Tone.Sampler {
-    if (isSynthInstrument(name)) return synthInstrument(name);
+  function voice(name: string = "piano", bus?: string): Tone.PolySynth | Tone.Sampler {
+    if (isSynthInstrument(name)) return synthVoice(name, bus);
     if (!isSampledInstrument(name)) throw new RangeError(`Unknown instrument "${name}". Use one of: ${INSTRUMENTS.join(", ")}`);
     const sampler = library.sampler(name);
-    if (sampler) return sampler;
+    if (sampler) return (busVoice(bus, name, (input) => library.copy(name, input)) as Tone.Sampler | undefined) ?? sampler;
     void library.load(name);
-    return synthInstrument(STAND_IN[name]);
+    return synthVoice(STAND_IN[name], bus);
+  }
+
+  function synthVoice(name: SynthInstrument, bus?: string): Tone.PolySynth {
+    return (busVoice(bus, name, (input) => makeSynth(name).connect(input)) as Tone.PolySynth | undefined) ?? synthInstrument(name);
   }
 
   /** Play a one-shot from the sampled kit. Returns false when the kit isn't loaded yet. */
-  function playSample(name: SampledDrum, at: number, velocity: number, gain = 1) {
+  function playSample(name: SampledDrum, at: number, velocity: number, gain = 1, bus?: string) {
     const buffer = library.drum(name);
     if (!buffer) return false;
     // A closed or pedal hi-hat cuts off a ringing open hi-hat, as on a real kit.
@@ -162,7 +215,8 @@ export function createSound() {
       for (const source of openHats) source.stop(at);
       openHats.clear();
     }
-    const source = new Tone.ToneBufferSource({ url: buffer, onended: () => { openHats.delete(source); source.dispose(); } }).connect(drumBus());
+    const into = busVoice(bus, "drums", (input) => new Tone.Volume(-3).connect(input)) ?? drumBus();
+    const source = new Tone.ToneBufferSource({ url: buffer, onended: () => { openHats.delete(source); source.dispose(); } }).connect(into);
     if (name === "openhat") openHats.add(source);
     source.start(at, 0, undefined, Math.min(4, velocity * gain));
     return true;
@@ -171,6 +225,14 @@ export function createSound() {
   function synthInstrument(name: SynthInstrument): Tone.PolySynth {
     let synth = instruments.get(name);
     if (synth) return synth;
+    synth = makeSynth(name);
+    synth.connect(out());
+    instruments.set(name, synth);
+    return synth;
+  }
+
+  function makeSynth(name: SynthInstrument): Tone.PolySynth {
+    let synth: Tone.PolySynth;
     switch (name) {
       case "keys":
         synth = new Tone.PolySynth(Tone.FMSynth, {
@@ -208,8 +270,6 @@ export function createSound() {
         break;
     }
     synth.maxPolyphony = 32;
-    synth.connect(out());
-    instruments.set(name, synth);
     return synth;
   }
 
@@ -277,13 +337,13 @@ export function createSound() {
      * the sampled "piano"; see `lab.sound.instruments` for all of them.
      */
     note(pitch: Pitch, duration: string | number = "8n", time?: number, options: NoteOptions = {}) {
-      voice(options.instrument).triggerAttackRelease(toFrequency(pitch), duration, time ?? Tone.now(), clamp01(options.velocity, 0.8));
+      voice(options.instrument, options.bus).triggerAttackRelease(toFrequency(pitch), duration, time ?? Tone.now(), clamp01(options.velocity, 0.8));
     },
 
     /** Play several notes together. */
     notes(pitches: Pitch[], duration: string | number = "2n", time?: number, options: NoteOptions = {}) {
       if (pitches.length === 0) return;
-      voice(options.instrument).triggerAttackRelease(pitches.map(toFrequency), duration, time ?? Tone.now(), clamp01(options.velocity, 0.7));
+      voice(options.instrument, options.bus).triggerAttackRelease(pitches.map(toFrequency), duration, time ?? Tone.now(), clamp01(options.velocity, 0.7));
     },
 
     /** Every instrument name: the sampled ones, then the synths. */
@@ -337,12 +397,13 @@ export function createSound() {
      * A drum hit from the sampled kit (see `lab.sound.drums`). Until the kit has loaded, a
      * synthesized drum stands in.
      */
-    drum(name: Drum, time?: number, options: { velocity?: number } = {}) {
+    drum(name: Drum, time?: number, options: { velocity?: number; bus?: string } = {}) {
       if (!(name in DRUM_KIT)) throw new RangeError(`Unknown drum "${String(name)}". Use one of: ${DRUMS.join(", ")}`);
       const at = time ?? Tone.now();
       const velocity = clamp01(options.velocity, 0.9);
-      if (playSample(name, at, velocity)) return;
+      if (playSample(name, at, velocity, 1, options.bus)) return;
       void library.load("drums");
+      // The synth stand-ins play dry until the kit arrives.
       switch (DRUM_STAND_IN[name]) {
         case "kick": kick().triggerAttackRelease("C1", "8n", at, velocity); break;
         case "snare": snare().triggerAttackRelease("16n", at, velocity); break;
@@ -384,9 +445,25 @@ export function createSound() {
       return handle;
     },
 
+    /**
+     * EQ, drive, delay and reverb on a bus (lab.parts and lab.band each use one); see effects.ts.
+     * Returns the bus's effects now; with no settings, just reads them.
+     */
+    effects(bus: string, settings?: EffectsInput): Effects {
+      return settings === undefined ? effects.get(bus) : effects.set(bus, settings);
+    },
+
+    /** Resolves once the shared reverb's impulse is built (reverb sends are dry until then). */
+    effectsReady(): Promise<void> {
+      return effects.ready();
+    },
+
     /** Release every playing note and stop all drones. */
     stopAll() {
       for (const synth of instruments.values()) synth.releaseAll();
+      for (const voices of busVoices.values()) {
+        for (const voice of voices.values()) if (!(voice instanceof Tone.Volume)) voice.releaseAll();
+      }
       library.releaseAll();
       for (const source of openHats) source.stop();
       openHats.clear();
