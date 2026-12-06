@@ -290,7 +290,7 @@ says what each one shows, and `templates.spec.ts` loads every one in a real brow
 | Play-along | `chord-play-along`, `chart-play-along`, `groove-pads`, `improv-jam-tracks`, `looper`, `video-loop-practice`, `wait-mode-play-along`, `youtube-practice` |
 | Rhythm | `rhythm-reading`, `silent-bar-drift`, `trade-fours`, `polyrhythm-trainer` |
 | Ear training | `interval-ear`, `chord-quality-ear`, `scale-ear`, `functional-ear`, `pitch-match`, `sing-back`, `transcribe-helper` |
-| Technique | `practice-timer`, `intonation-drone`, `intonation-long-tones`, `tuner-long-tones`, `chromatic-tuner`, `vibrato-range-coach`, `media-speed-trainer`, `chord-change-minute` |
+| Technique | `practice-timer`, `intonation-drone`, `intonation-long-tones`, `tuner-long-tones`, `chromatic-tuner`, `vibrato-range-coach`, `vocal-warm-ups`, `media-speed-trainer`, `chord-change-minute` |
 | Sight-reading | `note-reader`, `note-reading-race`, `sight-reading-placement` |
 | Theory | `fretboard-finder`, `keyboard-note-finder`, `chord-voicing-lab`, `roman-numeral-decoder`, `spaced-repetition-quiz` |
 

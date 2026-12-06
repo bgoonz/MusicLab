@@ -36,6 +36,7 @@ const previews: Record<string, [headline: string, crop: string]> = {
   "scale-ear": ["Tell a scale or mode by ear", "#feedback, #notes, #choices"],
   "pitch-match": ["Hear a note and match its pitch", ".result, #next, #replay"],
   "vibrato-range-coach": ["See your vibrato as you sing", ".live, .stats"],
+  "vocal-warm-ups": ["Warm up in your own range", ".now"],
   "tuner-long-tones": ["Hold a note and watch your tuning", "#tuner, #hold"],
   "chromatic-tuner": ["Tune any instrument", "#tuner, .settings"],
   "intonation-drone": ["Tune against a steady drone", "#orb, #phase, #play"],
@@ -216,6 +217,11 @@ const prepare: Partial<Record<string, (page: Page, frame: Frame) => Promise<void
   "vibrato-range-coach": async (_, frame) => {
     await frame.locator("#listen").press("Enter");
     await expect(frame.locator("#held")).toHaveText(/^[3-8]\.\d s$/, { timeout: 10000 });
+  },
+  "vocal-warm-ups": async (_, frame) => {
+    await frame.locator("#voice").selectOption("alto");
+    await frame.locator("#start").press("Enter");
+    await expect(frame.locator("#phase")).toHaveText("Your turn: sing it.", { timeout: 9000 });
   },
   "intonation-long-tones": startTuner,
   "tuner-long-tones": startTuner,

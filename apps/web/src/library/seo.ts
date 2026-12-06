@@ -233,6 +233,15 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     skills: ["pitch", "intonation"],
   },
   {
+    ...practiceRoute("vocal-warm-ups"),
+    title: "Vocal Warm-Ups in Your Range – Sirens, Scales, Lip Trills",
+    searchTitle: "Vocal Warm-Ups in Your Range",
+    description: "Sirens, five-note scales and lip trills played in your comfortable range, a half step higher each time up to the top and back down. Find your range by singing.",
+    trains: "A voice that's warm and free before you sing: smooth register changes, an easy top, and patterns that stay where your voice is comfortable.",
+    example: "Sing a low and a high note to set your range, then do lip trills 1-3-5-3-1 up to the top and back down. Finish with a few sirens.",
+    skills: ["pitch", "intonation"],
+  },
+  {
     ...practiceRoute("chromatic-tuner"),
     title: "Chromatic Tuner for Any Instrument",
     description: "Tune guitar, bass, ukulele, orchestral strings or winds. Reads in cents with a steady needle, with each instrument's notes and concert pitch from 415 to 466 Hz.",
