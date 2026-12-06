@@ -159,6 +159,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 
 
+- Bryan / Mac, desktop app (Claude, docs reorg): branch `claude/docs-reorg-f90283` in a worktree. Moving and renaming files under `docs/` (plans to `history/`, `rollback.md`, `handoff.md` → `setup.md`, roadmap archived), new `docs/rules.md`, `docs/proposals/README.md` rewritten, link fixes in comments/scripts and `apps/worker/src/admin-docs.ts`. Trims this file's Log last. Keep adding rows and log entries as usual; I merge yours in.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 - Bryan / Mac, desktop app (Claude, Capacitor app): branch `capacitor-app` in a worktree, merged into main 6 December; more work continues there. Everything app-only sits behind `IS_NATIVE` (`apps/web/src/platform.ts`) or in `apps/web/src/native/` and `apps/mobile/`; the website build has none of it. Shared files it touches: `app/App.tsx`, `app/settings.tsx`, `app/SettingsPage*`, `app/PageBack.tsx`, `app/Sidebar.module.css`, `global.css`, `main.tsx`, `vite.config.ts`, `prerender.ts`, the Library/Templates/Your tools/Community pages, `package-lock.json`. No deploy.
 
