@@ -39,6 +39,111 @@
         "source": "/templates/twelve-tone-matrix/edit",
         "destination": "/templates",
         "type": 301
+      },
+      {
+        "source": "/practice/youtube-passage-practice",
+        "destination": "/practice/loop-tiktok-instagram-video",
+        "type": 301
+      },
+      {
+        "source": "/templates/youtube-practice",
+        "destination": "/practice/loop-tiktok-instagram-video",
+        "type": 301
+      },
+      {
+        "source": "/templates/youtube-practice/edit",
+        "destination": "/templates/video-loop-practice/edit",
+        "type": 301
+      },
+      {
+        "source": "/practice/rushing-dragging-timing-test",
+        "destination": "/practice/metronome-with-silent-bars",
+        "type": 301
+      },
+      {
+        "source": "/templates/silent-bar-drift",
+        "destination": "/practice/metronome-with-silent-bars",
+        "type": 301
+      },
+      {
+        "source": "/templates/silent-bar-drift/edit",
+        "destination": "/templates/gap-click-ramp/edit",
+        "type": 301
+      },
+      {
+        "source": "/practice/note-reading-race",
+        "destination": "/practice/note-reading-practice",
+        "type": 301
+      },
+      {
+        "source": "/templates/note-reading-race",
+        "destination": "/practice/note-reading-practice",
+        "type": 301
+      },
+      {
+        "source": "/templates/note-reading-race/edit",
+        "destination": "/templates/note-reader/edit",
+        "type": 301
+      },
+      {
+        "source": "/practice/jazz-chord-chart-play-along",
+        "destination": "/practice/chord-progression-play-along",
+        "type": 301
+      },
+      {
+        "source": "/templates/chart-play-along",
+        "destination": "/practice/chord-progression-play-along",
+        "type": 301
+      },
+      {
+        "source": "/templates/chart-play-along/edit",
+        "destination": "/templates/chord-play-along/edit",
+        "type": 301
+      },
+      {
+        "source": "/practice/online-tuner-long-tones",
+        "destination": "/practice/chromatic-tuner",
+        "type": 301
+      },
+      {
+        "source": "/templates/tuner-long-tones",
+        "destination": "/practice/chromatic-tuner",
+        "type": 301
+      },
+      {
+        "source": "/templates/tuner-long-tones/edit",
+        "destination": "/templates/chromatic-tuner/edit",
+        "type": 301
+      },
+      {
+        "source": "/practice/pitch-matching-practice",
+        "destination": "/practice/sing-back-intervals-melodies",
+        "type": 301
+      },
+      {
+        "source": "/templates/pitch-match",
+        "destination": "/practice/sing-back-intervals-melodies",
+        "type": 301
+      },
+      {
+        "source": "/templates/pitch-match/edit",
+        "destination": "/templates/sing-back/edit",
+        "type": 301
+      },
+      {
+        "source": "/practice/slow-down-music-speed-trainer",
+        "destination": "/practice/transcribe-music-by-ear",
+        "type": 301
+      },
+      {
+        "source": "/templates/media-speed-trainer",
+        "destination": "/practice/transcribe-music-by-ear",
+        "type": 301
+      },
+      {
+        "source": "/templates/media-speed-trainer/edit",
+        "destination": "/templates/transcribe-helper/edit",
+        "type": 301
       }
     ],
     "rewrites": [

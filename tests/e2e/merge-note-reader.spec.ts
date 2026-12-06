@@ -1,0 +1,161 @@
+import { expect, test, type Page } from "@playwright/test";
+import { status, toolFrame } from "./helpers";
+
+// Note Reader with the old Note-Reading Race folded in as a Race mode.
+const sandboxFrame = (page: Page) => page.frames().find((f) => f.url().includes("/run"))!;
+
+async function openReader(page: Page, path = "/templates/note-reader/edit") {
+  await page.goto(path);
+  if (path.endsWith("/edit")) await expect(status(page)).toHaveText("running", { timeout: 20_000 });
+  const frame = toolFrame(page);
+  await expect(frame.locator("lab-staff svg")).toBeVisible({ timeout: 15_000 });
+  // The tool has loaded its saved data and settled on a first note.
+  await expect.poll(async () => {
+    const first = await sandboxFrame(page)?.evaluate("typeof target === 'string' ? target : null").catch(() => null);
+    await page.waitForTimeout(300);
+    const second = await sandboxFrame(page)?.evaluate("typeof target === 'string' ? target : null").catch(() => null);
+    return first !== null && first === second;
+  }, { timeout: 15_000 }).toBe(true);
+  return frame;
+}
+
+/** Feeds the tool steady pitch readings, as the app's microphone would. */
+async function sing(page: Page, notes: [number, number][]) {
+  await page.evaluate(async (notes) => {
+    const tool = document.querySelector<HTMLIFrameElement>('iframe[data-testid="tool-iframe"]')!.contentWindow!;
+    const at = () => performance.timeOrigin + performance.now();
+    for (const [hz, seconds] of notes) {
+      const start = performance.now();
+      while (performance.now() - start < seconds * 1000) {
+        tool.postMessage({ type: "input", event: { kind: "pitch", hz, clarity: 0.95, at: at() } }, "*");
+        await new Promise((resolve) => setTimeout(resolve, 25));
+      }
+      tool.postMessage({ type: "input", event: { kind: "silence", at: at() } }, "*");
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+  }, notes);
+}
+
+test("the note reader's first screen shows the staff and the answer keys, with Advanced closed", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const frame = await openReader(page, "/practice/note-reading-practice");
+  await expect(frame.locator("#advanced")).not.toHaveAttribute("open");
+  await expect(frame.locator("#advanced select#input")).toBeHidden();
+  await expect(frame.getByRole("button", { name: "Race" })).toBeVisible();
+  await expect(frame.locator("#feedback")).toHaveText("Find this note on the keyboard.");
+  // The answer keyboard is on the first screen, without scrolling (not counting a site-wide
+  // announcement, which comes and goes with the live site's data).
+  const whiteKey = frame.locator("lab-keyboard .lab-key.white").first();
+  const banner = page.getByTestId("announcement");
+  await expect.poll(async () => {
+    const box = (await whiteKey.boundingBox())!;
+    const announcement = (await banner.count()) ? (await banner.boundingBox())?.height ?? 0 : 0;
+    return box.y + box.height - announcement;
+  }).toBeLessThanOrEqual(800);
+});
+
+test("untimed practice grades answers and says what a wrong key was", async ({ page }) => {
+  const frame = await openReader(page);
+  const sandbox = sandboxFrame(page);
+  const midi = (await sandbox.evaluate("lab.theory.Note.midi(target)")) as number;
+  const wrong = midi % 12 === 0 ? midi + 2 : midi - 1;
+  const inRange = (m: number) => (m < 48 ? m + 12 : m > 83 ? m - 12 : m);
+  await frame.locator(`lab-keyboard .lab-key[data-midi="${inRange(wrong)}"]`).dispatchEvent("pointerdown");
+  await expect(frame.locator("#feedback")).toHaveText(/^That's [A-G]♯? — try again$/);
+  await expect(frame.locator("#streak")).toHaveText("0");
+  await frame.locator(`lab-keyboard .lab-key[data-midi="${inRange(midi)}"]`).dispatchEvent("pointerdown");
+  await expect(frame.locator("#feedback")).toHaveText(/^Yes, [A-G][♯♭]?\.$/);
+  await expect(frame.locator("#streak")).toHaveText("1");
+  await expect(frame.locator("#best")).toHaveText("1");
+  await expect(frame.locator("#avg")).toHaveText(/\d\.\ds/);
+});
+
+test("the note reader offers a MIDI keyboard and explains if it can't connect", async ({ page }) => {
+  const frame = await openReader(page);
+  await expect(page.getByTestId("permissions")).toContainText("Uses MIDI keyboards");
+  await frame.locator("#connect").click();
+  // Headless Chromium has no MIDI devices; either way the tool must say what happened.
+  await expect(async () => {
+    const connect = (await frame.locator("#connect").textContent()) ?? "";
+    const feedback = (await frame.locator("#feedback").textContent()) ?? "";
+    expect(/^MIDI/.test(connect) || /MIDI/.test(feedback)).toBe(true);
+  }).toPass({ timeout: 8_000 });
+});
+
+test("a race takes keys on screen, can be stopped, and keeps a best", async ({ page }) => {
+  const frame = await openReader(page);
+  const sandbox = sandboxFrame(page);
+  const race = frame.locator("#race-button");
+
+  // Stop works during the count-down and puts practice back.
+  await race.click();
+  await expect(race).toHaveText("Stop race");
+  await race.click();
+  await expect(race).toHaveText("Race");
+  await expect(frame.locator("#feedback")).toHaveText("Race stopped. Back to practice.");
+  await expect(frame.locator("#clef")).toBeEnabled();
+
+  await race.click();
+  await expect(frame.locator("#feedback")).toHaveText("Play each note.", { timeout: 4_000 });
+  await expect(frame.locator("#clef")).toBeDisabled();
+  const midi = (await sandbox.evaluate("lab.theory.Note.midi(target)")) as number;
+  // Any octave counts by default: a wrong key first, then the right one in another octave.
+  const wrong = midi % 12 === 0 ? midi + 2 : midi - 1;
+  await frame.locator(`lab-keyboard .lab-key[data-midi="${wrong >= 48 ? wrong : wrong + 12}"]`).dispatchEvent("pointerdown");
+  await expect(frame.locator("#mistakes")).toHaveText("1");
+  await expect(frame.locator("#feedback")).toHaveText(/^That's [A-G]♯? — try again$/);
+  await frame.locator(`lab-keyboard .lab-key[data-midi="${midi + 12 <= 83 ? midi + 12 : midi - 12}"]`).dispatchEvent("pointerdown");
+  await expect(frame.locator("#count")).toHaveText("1 / 20");
+  await sandbox.evaluate("finish()");
+  await expect(frame.locator("#feedback")).toHaveText(/^1 note in \d+\.\d s with 1 mistake: \d+\.\d\d s a note, [0-3] stars?\./);
+  await expect(frame.locator("#race-best")).not.toHaveText("–");
+  await expect(frame.locator("#stars")).toHaveText(/^[★☆]{3}$/);
+  await expect(race).toHaveText("Race");
+  // Bests per clef and race are kept with the old saved data.
+  const saved = (await sandbox.evaluate("lab.load()")) as { bests: Record<string, { stars: number }>; best: number };
+  expect(Object.keys(saved.bests)).toEqual(["treble-one-20"]);
+});
+
+test("the microphone answers from Advanced, in practice and in a race", async ({ page }) => {
+  const frame = await openReader(page);
+  const sandbox = sandboxFrame(page);
+  // The app's microphone itself stays off in this test.
+  await sandbox.evaluate("lab.mic.start = async () => {}");
+  await frame.locator("#advanced summary").click();
+  await frame.locator("#input").selectOption("mic");
+  await expect(frame.locator("lab-keyboard")).toBeHidden();
+  await frame.getByRole("button", { name: "Start listening" }).click();
+  await expect(frame.locator("#feedback")).toHaveText("Play or sing each note, one clear note at a time.");
+  let sung = (await sandbox.evaluate("lab.theory.Note.midi(target)")) as number;
+  await sing(page, [[440 * 2 ** ((sung - 69) / 12), 0.4]]);
+  await expect(frame.locator("#streak")).toHaveText("1");
+
+  await frame.locator("#race-button").click();
+  await expect(frame.locator("#race-button")).toHaveText("Stop race");
+  await expect(frame.locator("#feedback")).toHaveText("Play each note, one clear note at a time.", { timeout: 4_000 });
+  sung = (await sandbox.evaluate("lab.theory.Note.midi(target)")) as number;
+  await sing(page, [[440 * 2 ** ((sung - 69) / 12), 0.4]]);
+  await expect(frame.locator("#count")).toHaveText("1 / 20");
+  await expect(frame.locator("#mistakes")).toHaveText("0");
+});
+
+test("the written octave and two ledger lines widen the keyboard; old saved data still loads", async ({ page }) => {
+  await openReader(page);
+  const sandbox = sandboxFrame(page);
+  // Data saved by the old Note Reader: a best streak, clef and sharps & flats.
+  await sandbox.evaluate("lab.save({ best: 7, clef: 'bass', accidentals: true })");
+  await page.reload();
+  await expect(status(page)).toHaveText("running");
+  const frame = toolFrame(page);
+  await expect(frame.locator("#best")).toHaveText("7");
+  await expect(frame.locator("#clef")).toHaveValue("bass");
+  await expect(frame.locator("#range")).toHaveValue("one");
+  await expect(frame.locator("#accidentals")).toBeChecked();
+  await frame.locator("#advanced summary").click();
+  await frame.locator("#range").selectOption("ledger");
+  await frame.locator("#octave").selectOption("exact");
+  // Bass clef with two ledger lines reaches C2 to E4.
+  await expect(frame.locator('lab-keyboard .lab-key[data-midi="36"]')).toHaveCount(1);
+  await expect(frame.locator('lab-keyboard .lab-key[data-midi="71"]')).toHaveCount(1);
+});
+

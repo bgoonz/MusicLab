@@ -56,6 +56,12 @@ export const RETIRED_TEMPLATES: Readonly<Record<string, string>> = {
 export const RETIRED_PRESETS: Readonly<Record<string, Readonly<Record<string, string | number | boolean>>>> = {
   "note-reading-race": { mode: "race" },
   "tuner-long-tones": { hold: true },
+  "chart-play-along": { drums: "swing", bass: "walking" },
+};
+
+/** Settings a retired template named differently from the one it was merged into: old key to new key. */
+export const RETIRED_KEYS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  "chart-play-along": { chart: "progression", groove: "drums" },
 };
 
 /** The template a file name means now: itself, or the one it was merged into. */

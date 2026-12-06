@@ -122,7 +122,7 @@ test("a template copy is labelled, and tools with the same title show when each 
 });
 
 test("tool pages badge what a tool uses, and fold the instructions and the details into one line", async ({ page }) => {
-  await page.goto("/practice/pitch-matching-practice");
+  await page.goto("/practice/sing-back-intervals-melodies");
   await expect(page.getByTestId("permissions")).toContainText("Uses the microphone");
   const howTo = page.getByTestId("how-to");
   await expect(howTo).not.toHaveAttribute("open");

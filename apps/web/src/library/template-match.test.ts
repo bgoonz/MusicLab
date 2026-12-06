@@ -8,7 +8,7 @@ describe("matchTemplate", () => {
   it("finds the template a request describes", () => {
     expect(match("A metronome that drops out every four bars so I can check my timing")).toBe("gap-click-ramp");
     expect(match("Ear training for hearing the difference between major 7 and dominant 7 chords")).toBe("chord-quality-ear");
-    expect(match("a tuner with long tones for my trumpet")).toBe("tuner-long-tones");
+    expect(match("a tuner with long tones for my trumpet")).toBe("chromatic-tuner");
     expect(match("a chromatic tuner for my guitar")).toBe("chromatic-tuner");
     expect(match("Roll a random chord progression I can practice in any key")).toBe("practice-randomizer");
     expect(match("hear the doo-wop progression versus other pop four chord loops")).toBe("pop-schema-ear");

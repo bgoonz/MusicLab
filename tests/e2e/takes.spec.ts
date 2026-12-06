@@ -114,28 +114,3 @@ test("the app's Stop on the recording sign ends a take the tool started", async 
   await expect(page.getByTestId("takes-panel").getByTestId("take-row")).toHaveCount(1);
   await expect(frame.locator("#state")).toHaveText("idle 1");
 });
-
-test("Sing-Back records each answer, then plays it back after the melody", async ({ page }) => {
-  await page.goto("/templates/sing-back/edit");
-  await expect(page.getByTestId("status")).toHaveText("running");
-  const frame = toolFrame(page);
-  // The musician picks the input takes are recorded from, and checks its level.
-  const picker = page.getByTestId("record-input");
-  await expect(picker).toContainText("Recording from Default microphone");
-  await picker.locator("summary").click();
-  await picker.getByLabel("Input channel").selectOption("1");
-  await expect(picker).toContainText("Recording from Default microphone · input 1");
-  await picker.getByRole("button", { name: "Check input" }).click();
-  await expect.poll(() => picker.getByTestId("record-input-level").evaluate((m) => (m as HTMLMeterElement).value), { timeout: 5_000 }).toBeGreaterThan(0);
-  await picker.getByRole("button", { name: "Stop checking" }).click();
-  await frame.getByLabel("Record my singing").check();
-  await frame.getByRole("button", { name: "Next" }).click();
-  // The take begins when listening does. The fake microphone "sings" A4, so the answer ends by itself.
-  await expect(page.getByTestId("recording")).toContainText("Recording a take", { timeout: 8_000 });
-  await expect(frame.locator("#prompt")).toHaveText(/^Now sing it/);
-  await expect(frame.getByRole("button", { name: "Hear me" })).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByTestId("recording")).toHaveCount(0);
-  await expect(page.getByTestId("takes-panel").getByTestId("take-row")).toHaveCount(1);
-  await frame.getByRole("button", { name: "Hear me" }).click();
-  await expect(page.getByTestId("takes-panel").getByRole("button", { name: "Stop" })).toBeVisible();
-});
