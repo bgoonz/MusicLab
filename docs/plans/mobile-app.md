@@ -7,6 +7,11 @@ install and keep it. Written 3 December 2026, research and planning only: nothin
 Store rules, quotes and sources are in [the research notes](mobile-app-research.md). Rules change often;
 re-check anything marked *verify* before acting on it.
 
+> **6 December 2026: the build plan is [Capacitor app](capacitor-app.md).** It settles decision 1 (Capacitor,
+> bundled) and follows Bryan's scope of the same day: **no AI in the app**; Library, Community and Templates,
+> with Calendar, Lessons, YouTube library and Live lessons behind Settings → Beta features. Where the two
+> differ, the newer plan wins (AI builder, purchases, the spike list, accounts).
+
 ## Contents
 
 1. [The short version](#the-short-version)
@@ -433,8 +438,7 @@ with React Native.
 
 ## Decisions to make
 
-1. **Capacitor (recommended) or React Native.** This plan assumes Capacitor; React Native means rewriting
-   the app first.
+1. **Capacitor (recommended) or React Native.** Settled: Capacitor, see the [Capacitor app plan](capacitor-app.md).
 2. **Individual or company** developer accounts (public address; seller name).
 3. **Purchases at launch**: option A (recommended), or wait to launch until store purchases (C) are built.
 4. **Age rating and live lessons**: 13+ app with Community and lessons behind an age gate, or 16+/18+ overall.

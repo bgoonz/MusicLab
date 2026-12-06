@@ -489,10 +489,16 @@ service cloud.firestore {
     match /announcements/{docId} {
       allow read: if true;
       allow delete: if isAdmin();
-      allow create, update: if isAdmin() && docId == 'current'
+      allow create, update: if isAdmin() && ((docId == 'current'
         && request.resource.data.keys().hasOnly(['text', 'tone', 'until', 'updatedAt'])
         && request.resource.data.text is string && request.resource.data.text.size() <= 300
-        && request.resource.data.tone in ['info', 'warning'];
+        && request.resource.data.tone in ['info', 'warning'])
+        // The feedback-for-credits promotion banner.
+        || (docId == 'promotion'
+        && request.resource.data.keys().hasOnly(['text', 'linkText', 'active', 'updatedAt'])
+        && request.resource.data.text is string && request.resource.data.text.size() <= 300
+        && request.resource.data.linkText is string && request.resource.data.linkText.size() <= 40
+        && request.resource.data.active is bool));
     }
 
     // Community: tools people chose to publish. Anyone can read; only the publisher can change one.

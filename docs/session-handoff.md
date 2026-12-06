@@ -28,6 +28,7 @@ Keep it short: replace stale lines instead of adding to them, and trim log entri
 
 ## Current state
 
+- **Feedback rewards (live 6 December ~18:55 UTC: app `6f327cf`, Worker `afcf5f0b-4423-4118-b439-2725a3b0b78c`, D1 `0013` applied, Firestore rules released):** promotion banner (Firestore `announcements/promotion`) linking to `/feedback?reward`; signed-in feedback kept in D1 `reward_feedback` (migration `0013`); Admin → Feedback rewards lists it, opens each message, and awards credits (a ledger `grant`, ref `feedback:<id>`, once per message) spent on paid AI (`OPENROUTER_PAID_KEY`). The paid-limit report now uses the same form. See [credits.md](features/credits.md#feedback-rewards-6-december-2026).
 - **Shorter sidebar, beta features, no AI ribbon** (app `8cce5f9`, live 6 December 18:34 UTC; code `9d305b1` + `8cce5f9`): the sidebar is Library, Community, Templates. Lessons, Live lessons, YouTube library and Calendar are off by default and appear under More only when turned on in Settings → Beta features (new setting `betaFeatures`; More is hidden while none is on). The pages still open from a direct link. The bottom-right "I hate AI" ribbon is gone; No AI stays in Settings → AI. Worker and sandbox unchanged (the Worker's page-help copy of the sidebar in `guide.ts` updates on its next deploy). e2e `openFromSidebar` turns a beta page on before clicking it. Pre-existing e2e failures on `main` (not from this change): the four calendar tests on a Saturday, `media.spec.ts:150/339`, `takes.spec.ts:118`, `templates.spec.ts:32`.
 - **Chord Progression Ear Trainer v4** (`387c793`, live 6 December 16:36 UTC): Stop pauses the loop and becomes Resume, which carries on from the same bar. App `387c793`, Worker `1f8ec017-7917-45d4-baee-31c4d09dfcb5`; sandbox unchanged (`66bbd26d`). Browser test covers it; not tried by ear on the live site.
 - **Live now (6 December, 16:15 UTC): all of `main` as of `e0619a8`.** App `e0619a8`, sandbox `64b5c7f0`, Worker `6dc2c8a6-3b29-4b6b-8594-dd954002b91a`. That includes Looper Pedal v3 (`c587d9d`), Check my chord until Stop and Song Chord Map (`cafeef4`), and everything before. `main` is pushed. Older lines below record earlier releases.
@@ -140,11 +141,14 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 
 
-- Bryan / Mac, desktop app (friction review): read-only walk of Library, Community, Templates and every tool; writing `docs/plans/friction-review.md` (new). No app code.
+- Bryan / Mac, desktop app (Claude, friction fixes): tool page shell (`library/PracticePage.*`, `community/CommunityToolPage.*`, `sandbox/tool-bar.tsx`, mic pill), site banners (`app/AnnouncementBanner.tsx`, `PromotionBanner.tsx`, `global.css` banner rules, page actions), signed-out Build tool (`workshop/`). No templates, no deploy.
+- Bryan / Mac, desktop app (Claude, back arrow): new `app/PageBack.tsx` + `PageBack.module.css`, one `<PageBack />` line in `app/App.tsx` next to `.page-actions` (committing only that hunk, not the friction-fixes session's App.tsx edits).
+- Bryan / Mac, desktop app (Claude, SDK wave 1 release): merging `claude/sdk-wave-1-ef044c` into `main`, a row in `docs/plans/rollback.md`, deploying sandbox, app and Worker from a clean worktree of current `main` (approved by Bryan).
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
-- Bryan / Mac, desktop app (Claude): Capacitor plan — `docs/plans/capacitor-app.md` (new), a link in `docs/plans/mobile-app.md`, a row in `docs/README.md`, this file. Planning only, no app code.
 
 ## Open tasks
+
+- **Feedback rewards, try it live:** deployed (see Current state); the banner is off until an admin turns it on in Admin → Feedback rewards. Signed in as staff: turn the banner on, send feedback from a second account, award it, and check that account's credits in Settings › Plan & billing. Bryan may want to remove the current announcement, which already asks for feedback by email for credits. Signed-in flows were only covered by Worker tests.
 
 - **Polyrhythm release:** the template v2 keyboard fix stayed in the hosting release `d4b085b` (it was in `3235b33`). Existing saved copies still need an explicit update rather than being overwritten. Space and F/J were verified in the release tests, and the live script matches that build; they were not replayed in a browser on the production page.
 
@@ -188,10 +192,13 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
     (PageSpeed's shared API quota was used up). The popup-blocked message uses plain words
     (`app/sign-in-error.ts`). The homepage font and deferred Firestore follow-up (`a38dfcc`) shipped in `a2f6250`.
     Local follow-up `516e431` is deployed in `ea98730`. Cold homepage JS was 321.3 KiB Brotli locally, including idle downloads (21.3 KiB over the 300 KiB budget; Firestore is still 142.5 KiB). Recheck live PageSpeed, hosted transfer size, real-device audio, live sign-in and first-practice attribution. A real-phone Share sheet was not checked.
-13. **Mobile apps (planned, nothing built):** the person decides the open questions in the
-    [mobile app plan](plans/mobile-app.md#decisions-to-make) (Capacitor or React Native, individual or company
-    accounts, purchases at launch, age rating), installs Xcode and Android Studio, opens the Apple and Google
-    developer accounts and finds 12+ Android testers. Then the plan's spike, before any app code.
+13. **Mobile apps (planned, nothing built):** the build plan is [capacitor-app.md](plans/capacitor-app.md)
+    (bundled Capacitor 9; no AI in the app; Library, Community, Templates, the rest behind Beta features).
+    Accounts: **individual** (Bryan, 6 December). Bryan opens the Apple and Google accounts, recruits 12+
+    Android testers for Play's 14-day test, installs Xcode 27 and Android Studio, and takes the plan's other
+    [decisions](plans/capacitor-app.md#decisions-for-bryan). Then the
+    plan's [spike](plans/capacitor-app.md#the-spike-what-to-prove-first) on a real iPhone and Android phone,
+    before any app code.
 14. **GitHub feedback:** [issue #15](https://github.com/bgoonz/MusicLab/issues/15) and the playlist follow-up are
     in the live release `b0f26df` and on `main`. Issue #12 (the $5 pack charging $5.33) is the tax-inclusive price
     already live since `f82dc53`; the GitHub issue is still open.
@@ -218,9 +225,11 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
     See [plans/easy-wins.md](plans/easy-wins.md).
 22. **Guitar Pro import (alphaTab):** spike done, see [plans/alphatab-spike.md](plans/alphatab-spike.md). Use alphaTab as a lazy-loaded file reader in the host (~242 KiB Brotli, parsing only), not its player. Next: try real `.gp5`/`.gpx`/`.gp` files, then the build (optional `frets` on `ExcerptNote`, `excerpts/guitar-pro.ts`, Tab Riff Trainer and Chart Play-Along).
 23. **Score Player on phones, Pages and full page:** live in app `f164dba` and sandbox `d787201a` (6 December). Checked live in WebKit at iPhone 13 size: full page with the Exit bar, playing with the cursor, Exit. The Worker still has the old `REFERENCE.md` (AI builder won't know `lab.view` until a Worker deploy). Checked in Playwright (WebKit iPhone 13 and Chromium) and `score-player.spec.ts`. A person should try it on a real iPhone: Full page, scrolling with the cursor, pinch zoom on Pages.
+24. **Friction review** ([plans/friction-review.md](plans/friction-review.md)): suggestions for Library, Community, Templates and all 46 tools, ranked. Start with the page shell (banner, Customize with AI, privacy notes, mic pill over Reset/Full screen) and the signed-out Build tool dead end (spins on "Designing your tool…" with no request sent). Nothing implemented. Navigation is another session's.
 
 ## Decisions and gotchas
 
+- **Mobile apps leave out AI (Bryan, 6 December):** the iOS and Android apps ship Library, Community and Templates; Calendar, Lessons, YouTube library and Live lessons only behind Settings → Beta features; the AI builder and every other AI feature are left out of the native build at build time. Details in [capacitor-app.md](plans/capacitor-app.md#what-the-app-ships-bryans-scope-6-december).
 - **Sing-Back e2e fails on `main` (6 December):** `tests/e2e/takes.spec.ts:118` fails every run, both before and after Looper Pedal v3 (checked at `9d94616` in a clean worktree): after Next there is no "Recording a take" sign, or no Hear me button. Not investigated. It isn't `lab.takes.listen` (`890146d`): the Basic Pitch worker session (`1a224a5`) already saw it fail on a clean worktree of the commit before its own, and in failed runs the take is still recording at 0:15 (Sing-Back never ends the answer by itself). Under 6 workers, a few template tests (metronome, groove pads, rhythm reading) also lose presses into the frame; they pass with 2 workers.
 - **Tests in a clean worktree with linked `node_modules` (6 December):** `packages/protocol/src/secrets.test.ts` fails there (the linked workspace package is the main folder's copy, so the module identity check differs) and passes in the main folder. Not a real failure.
 - **Re-check the live release right before you deploy (6 December):** a clean worktree made earlier can be older than what's live. The Score Player app deploy (`f164dba`, 15:40) replaced the newer `62adb7d` (Full screen and Reset) for about ten minutes. Just before `deploy.mjs`, run `git fetch && git log --oneline -5 origin/main main` and read the top of `plans/rollback.md`; if anything newer went out, rebuild from current `main`.
@@ -307,6 +316,30 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 - Payments, refunds and purchases on the live site happen only when the person clearly says so.
 
 ## Log
+
+### 6 December 2026, ~19:30 UTC — Bryan / Mac, desktop app (Claude, SDK wave 1)
+
+Four SDK and template tasks on branch `claude/sdk-wave-1-ef044c` (not merged to `main`, not deployed): `<lab-tab>` bends (`7@2b`), hammer-ons (`5@3h`), pull-offs (`7@3p`) and slides (`5@3s`) with screen-reader wording (`027699a`); `lab.excerpt.notes[].frets`/`fingers`, `tuning`, `capo`, `hasTab`, `toTab()` from MusicXML `<technical>`, Tab Riff Trainer v2 plays a score's own frets (`d036e8d`); `part.effects`/`band.effects` EQ, reverb, delay, drive through Tone with shared nodes and dry notes until the reverb is ready (`e4d987e`); new template Vocal Warm-Ups in Your Range, `/practice/vocal-warm-ups-in-your-range` (`97b7c27`). Checked on the merged branch: typecheck, 946 unit, 129 Worker, 147/148 e2e (notation, excerpts, timing, score player, sandbox, templates; the failure is the known `templates.spec.ts:32`). Release steps and the draft rollback row are in `docs/plans/sdk-wave-1-release.md` on that branch (sandbox, app, Worker together; the Worker deploy also refreshes `REFERENCE.md`, open task 23). Not verified: effects and warm-up cues by ear, a real voice, a phone, a real Guitar Pro/MuseScore tab export. Gotcha: a template that adds `"excerpt": true` gets the passage picker above it, which moves the frame; e2e clicks must wait for `excerpt-picker` first.
+
+### 6 December 2026 · Bryan / Mac, desktop app (Claude) (feedback rewards)
+
+- Promotion banner + reward feedback form + Admin → Feedback rewards with Award / Not used. Worker: `reward-feedback.ts`, routes in `app.ts`, migration `0013_reward_feedback.sql`, 6 tests. Web: `PromotionBanner.tsx`, `RewardFeedbackForm.tsx`, `FeedbackPage.tsx` (`?reward`, and the paid-limit report now goes to the Worker), `admin/FeedbackRewards.tsx`; `firestore.rules` allows `announcements/promotion` (dry-run compiled).
+- Checked: typecheck, root vitest (931), Worker vitest (135), signed-out `/feedback?reward` in the browser pane. Not checked: signed-in sending, the admin panel and the banner in a browser (needs sign-in, a deployed Worker and the Firestore doc). Deployed ~18:55 UTC: Worker `afcf5f0b-4423-4118-b439-2725a3b0b78c` (D1 `0013` applied, table checked), app `6f327cf`, Firestore rules released (rules only, not indexes). Live `/feedback?reward` checked signed out; the new routes answer 401 without sign-in.
+
+### 6 December 2026 · Bryan / Mac, desktop app (Claude) (friction review)
+
+- New [friction review](plans/friction-review.md): live site walked signed out at desktop and phone; all 46 templates opened in Playwright (fake mic, no MIDI, no audio heard). Read-only; no app code, nothing deployed. Not checked: signed-in Library, real files in Song Chord Map / Transcribe, real pitch detection.
+- Found live: signed-out **Build tool** goes to `/new` and shows "Designing your tool…" indefinitely with no Worker request; the mic "Stop mic" pill covers Reset and Full screen on mic tools.
+
+### 6 December 2026 · Bryan / Mac, desktop app (Claude) (Capacitor plan)
+
+- New [Capacitor app plan](plans/capacitor-app.md), linked from [mobile-app.md](plans/mobile-app.md) (decision 1 settled) and the [docs index](README.md). Planning only: no installs, no app code, no deploys. Bryan's scope of the day is in it: no AI in the app; Library, Community, Templates; the rest behind Beta features.
+- Findings worth knowing before anyone builds:
+  - **iOS bridge isolation.** Capacitor's iOS bridge handler doesn't check which frame sent a message, and Capacitor grants mic and camera to every frame. The plan patches both and makes them spike checks 2 and 3.
+  - **`.well-known` files.** `firebase.json` ignores `**/.*`, so `.well-known` link files must be served by rewrites.
+  - **Origins.** The Worker's hard origin check (`app.ts:271`) and the sandbox's `frame-ancestors` both need `capacitor://localhost` and `https://localhost`.
+  - **Play testing.** An organization account skips Play's 12-tester/14-day test.
+- Not verified: everything marked "Not confirmed" in the plan's sources; nothing was run on a device.
 
 ### 6 December 2026, ~18:35 UTC — Bryan / Mac, desktop app (Claude)
 

@@ -4,3 +4,6 @@
 .feedback-sent { padding: 10px 14px; border-radius: 10px; background: color-mix(in srgb, var(--good, #2f8f5b) 14%, var(--surface)); }
 .feedback-sent p { margin: 0; }
 .feedback-sent p + p { margin-top: 4px; }
+.reward-mine { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.reward-mine li { padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; }
+.reward-mine p { margin: 4px 0 0; white-space: pre-wrap; }

@@ -1,0 +1,12 @@
+/* Mirrors .page-actions (global.css): same height and size as the ? button, on the left. */
+.page-back {
+  position: absolute; top: 12px; left: var(--gutter); z-index: 15;
+  display: grid; place-items: center; width: 26px; height: 26px; min-height: 26px; padding: 0; border-radius: 50%;
+  border: 1px solid var(--line); background: var(--surface); color: var(--muted);
+}
+.page-back svg { transform: scaleX(-1); }
+.page-back:hover { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+@media (max-width: 640px) {
+  .page-back { left: 12px; }
+}
+:global(:root[data-full-page]) .page-back { display: none; }

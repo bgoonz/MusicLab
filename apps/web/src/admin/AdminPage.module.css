@@ -19,3 +19,9 @@
 .quiet-danger:hover { border-color: var(--bad); }
 .admin-field { display: grid; gap: 4px; font-size: 13px; font-weight: 500; }
 .admin-field textarea, .admin-field select, .admin-field input { padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-size: 14px; font-weight: 400; }
+.admin-subsection { display: grid; gap: 10px; padding-top: 8px; border-top: 1px solid var(--line); }
+.admin-field.inline { grid-auto-flow: column; align-items: center; }
+.admin-field.inline input { width: 90px; }
+.admin-table.rewards { display: block; overflow-x: auto; }
+.reward-detail { display: grid; gap: 8px; }
+.reward-message { margin: 0; white-space: pre-wrap; font-size: 15px; line-height: 1.5; }

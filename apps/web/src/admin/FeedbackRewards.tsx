@@ -1,0 +1,235 @@
+import { doc, getDoc, type Firestore } from "firebase/firestore";
+import { Fragment, useCallback, useEffect, useState } from "react";
+import { useServices } from "../app/services";
+import { classes } from "../app/classes";
+import { useConfirm } from "../app/ConfirmDialog";
+import { timeAgo } from "../library/files";
+import { DEFAULT_PROMOTION, PROMOTION_LIMITS, PROMOTION_LINK, promotionLive, type Promotion } from "../services/announcement";
+import { setPromotion, watchPromotion } from "../services/moderation";
+import {
+  adminRewardFeedback,
+  awardRewardFeedback,
+  decideRewardFeedback,
+  type AdminRewardFeedback,
+  type AdminRewardList,
+  type RewardStatus,
+} from "../services/reward-feedback";
+import styles from "./AdminPage.module.css";
+
+const c = classes(styles);
+
+const FILTERS: [RewardStatus | "all", string][] = [["new", "New"], ["awarded", "Awarded"], ["declined", "Not used"], ["all", "All"]];
+const TOPIC: Record<AdminRewardFeedback["topic"], string> = { promotion: "Banner", "paid-limit": "AI limit report" };
+
+/**
+ * Feedback for credits: the promotion banner (Firestore announcements/promotion, admins), and the
+ * feedback it brings in with an Award button (the Worker, staff in STAFF_UIDS). Awarded credits are
+ * a ledger grant, spent on paid AI, which runs on the paid OpenRouter key.
+ */
+export function FeedbackRewards({ db }: { db: Firestore }) {
+  return (
+    <section id="rewards" className={c("admin-section")} aria-labelledby="rewards-title">
+      <h2 id="rewards-title">Feedback rewards</h2>
+      <p className={c("muted small")}>
+        Ask for feedback in a banner, then award credits for the feedback you use. Credits are spent on paid AI, so they come out of the
+        paid OpenRouter key (<code>OPENROUTER_PAID_KEY</code>: $300 total limit, expires 31 May 2027). 500 credits is the $5 pack.
+      </p>
+      <PromotionEditor db={db} />
+      <RewardList db={db} />
+    </section>
+  );
+}
+
+function PromotionEditor({ db }: { db: Firestore }) {
+  const [current, setCurrent] = useState<Promotion | null>(null);
+  const [text, setText] = useState(DEFAULT_PROMOTION.text);
+  const [linkText, setLinkText] = useState(DEFAULT_PROMOTION.linkText);
+  const [message, setMessage] = useState("");
+
+  useEffect(() => watchPromotion(db, (next) => {
+    setCurrent(next);
+    if (next) {
+      setText(next.text);
+      setLinkText(next.linkText);
+    }
+  }), [db]);
+
+  async function save(active: boolean) {
+    try {
+      await setPromotion(db, { text, linkText, active, updatedAt: Date.now() });
+      setMessage(active ? "Banner on. Everyone sees it on their next page load." : "Banner off.");
+    } catch (e) {
+      setMessage(`Couldn't save: ${(e as Error).message}`);
+    }
+  }
+
+  const live = promotionLive(current);
+  return (
+    <div className={c("admin-subsection")}>
+      <h3>Banner</h3>
+      <p className={c("muted small")}>
+        {live ? "Showing now" : "Not showing"}. It sits at the top of every page and links to the feedback form (<a href={PROMOTION_LINK} target="_blank" rel="noreferrer">{PROMOTION_LINK}</a>).
+        Saving shows it again to people who dismissed it.
+      </p>
+      <label className={c("admin-field")}>
+        <span>Text</span>
+        <textarea rows={2} maxLength={PROMOTION_LIMITS.text} value={text} data-testid="promotion-text" onChange={(event) => setText(event.target.value)} />
+      </label>
+      <label className={c("admin-field")}>
+        <span>Link text</span>
+        <input type="text" maxLength={PROMOTION_LIMITS.linkText} value={linkText} data-testid="promotion-link-text" onChange={(event) => setLinkText(event.target.value)} />
+      </label>
+      <div className={c("row")}>
+        <button type="button" className={c("primary")} disabled={!text.trim()} data-testid="promotion-publish" onClick={() => void save(true)}>{live ? "Update banner" : "Show banner"}</button>
+        {live && <button type="button" className={c("quiet-danger")} data-testid="promotion-hide" onClick={() => void save(false)}>Hide banner</button>}
+      </div>
+      {message && <p className={c("small")} role="status">{message}</p>}
+    </div>
+  );
+}
+
+function RewardList({ db }: { db: Firestore }) {
+  const { auth } = useServices();
+  const { confirm, dialog } = useConfirm();
+  const [list, setList] = useState<AdminRewardList | null>(null);
+  const [error, setError] = useState("");
+  const [filter, setFilter] = useState<RewardStatus | "all">("new");
+  const [open, setOpen] = useState<string | null>(null);
+  const [credits, setCredits] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState<string | null>(null);
+  const [names, setNames] = useState<Record<string, string>>({});
+
+  const load = useCallback(async () => {
+    setError("");
+    try {
+      const token = await auth.idToken();
+      if (!token) throw new Error("Sign in again.");
+      setList(await adminRewardFeedback(token));
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }, [auth]);
+  useEffect(() => { void load(); }, [load]);
+
+  // Names from each account's small profile (users/{uid}), which admins can read.
+  useEffect(() => {
+    if (!list?.enabled) return;
+    const missing = [...new Set(list.items.map((item) => item.uid))].filter((uid) => !(uid in names));
+    if (!missing.length) return;
+    void Promise.all(missing.map((uid) => getDoc(doc(db, "users", uid)).then((s) => [uid, String((s.data() as { name?: string } | undefined)?.name ?? "")] as const, () => [uid, ""] as const)))
+      .then((found) => setNames((current) => ({ ...current, ...Object.fromEntries(found) })));
+  }, [db, list, names]);
+
+  function replace(item: AdminRewardFeedback) {
+    setList((current) => (current?.enabled ? { ...current, items: current.items.map((i) => (i.id === item.id ? item : i)) } : current));
+  }
+
+  async function act(id: string, run: (token: string) => Promise<AdminRewardFeedback>) {
+    setBusy(id);
+    setError("");
+    try {
+      const token = await auth.idToken();
+      if (!token) throw new Error("Sign in again.");
+      replace(await run(token));
+    } catch (e) {
+      setError((e as Error).message);
+      void load();
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function award(item: AdminRewardFeedback, amount: number) {
+    const who = names[item.uid] || `account ${item.uid.slice(0, 8)}`;
+    const ok = await confirm({
+      title: `Award ${amount} credits?`,
+      body: <p>{who} gets {amount} credits for this feedback. They're spent on paid AI (the paid OpenRouter key). A feedback message can be awarded once, and this can't be undone here.</p>,
+      action: `Award ${amount} credits`,
+      tone: "primary",
+    });
+    if (ok) await act(item.id, (token) => awardRewardFeedback(token, item.id, amount));
+  }
+
+  if (!list && !error) return <p className={c("muted small")}>Loading feedback…</p>;
+  if (list && !list.enabled) {
+    const why = list.reason === "staff_only"
+      ? "Only staff accounts (STAFF_UIDS on the Worker) can read feedback and award credits."
+      : list.reason === "no_worker" ? "This build has no Worker address (VITE_FREE_API)." : "The Worker doesn't have feedback rewards set up yet (deploy the Worker with migration 0013).";
+    return <p className={c("muted small")}>{why}</p>;
+  }
+
+  const items = list?.enabled ? list.items.filter((item) => filter === "all" || item.status === filter) : [];
+  const count = (status: RewardStatus) => (list?.enabled ? list.items.filter((item) => item.status === status).length : 0);
+  const fallback = list?.enabled ? list.defaultCredits : 500;
+  const max = list?.enabled ? list.maxCredits : 2500;
+
+  return (
+    <div className={c("admin-subsection")}>
+      <div className={c("row spread")}>
+        <h3>Feedback</h3>
+        <button type="button" className={c("small-button")} onClick={() => void load()}>Refresh</button>
+      </div>
+      <div className={c("row")} role="group" aria-label="Show">
+        {FILTERS.map(([value, label]) => (
+          <button key={value} type="button" className={c(filter === value ? "small-button primary" : "small-button")} aria-pressed={filter === value} onClick={() => setFilter(value)}>
+            {label}{value !== "all" && ` (${count(value)})`}
+          </button>
+        ))}
+      </div>
+      {error && <p className={c("error small")} role="alert">{error}</p>}
+      {items.length === 0 ? <p className={c("muted small")}>Nothing here.</p> : (
+        <table className={c("admin-table rewards")} data-testid="reward-table">
+          <thead><tr><th>When</th><th>Who</th><th>From</th><th>Feedback</th><th>Status</th><th /></tr></thead>
+          <tbody>
+            {items.map((item) => {
+              const isOpen = open === item.id;
+              const amount = Number(credits[item.id] ?? fallback);
+              const valid = Number.isInteger(amount) && amount >= 1 && amount <= max;
+              return (
+                <Fragment key={item.id}>
+                  <tr>
+                    <td title={new Date(item.createdAt).toLocaleString()}>{timeAgo(item.createdAt)}</td>
+                    <td>{names[item.uid] || <code>{item.uid.slice(0, 8)}</code>}</td>
+                    <td>{TOPIC[item.topic]}</td>
+                    <td>{item.message.length > 90 ? `${item.message.slice(0, 89)}…` : item.message}</td>
+                    <td>{item.status === "awarded" ? <span className={c("good")}>{item.awardedCredits ?? ""} credits</span> : item.status === "declined" ? "Not used" : "New"}</td>
+                    <td><button type="button" className={c("link")} aria-expanded={isOpen} data-testid="reward-open" onClick={() => setOpen(isOpen ? null : item.id)}>{isOpen ? "Hide" : "Read"}</button></td>
+                  </tr>
+                  {isOpen && (
+                    <tr className={c("user-detail")}>
+                      <td colSpan={6}>
+                        <div className={c("reward-detail")}>
+                          <p className={c("muted small")}>
+                            {names[item.uid] || "Unnamed account"} · <code>{item.uid}</code> · {new Date(item.createdAt).toLocaleString()}{item.page ? <> · from <code>{item.page}</code></> : null}
+                          </p>
+                          <p className={c("reward-message")} data-testid="reward-full">{item.message}</p>
+                          {item.status === "awarded" ? (
+                            <p className={c("small good")}>Awarded {item.awardedCredits ?? ""} credits{item.decidedAt ? ` ${timeAgo(item.decidedAt)}` : ""}.</p>
+                          ) : (
+                            <div className={c("row")}>
+                              <label className={c("admin-field inline")}>
+                                <span>Credits</span>
+                                <input type="number" min={1} max={max} step={1} value={credits[item.id] ?? String(fallback)} data-testid="reward-credits" onChange={(event) => setCredits((current) => ({ ...current, [item.id]: event.target.value }))} />
+                              </label>
+                              <button type="button" className={c("primary")} disabled={!valid || busy === item.id} data-testid="reward-award" onClick={() => void award(item, amount)}>
+                                {busy === item.id ? "Working…" : `Award ${valid ? amount : ""} credits`}
+                              </button>
+                              {item.status === "new"
+                                ? <button type="button" disabled={busy === item.id} data-testid="reward-decline" onClick={() => void act(item.id, (token) => decideRewardFeedback(token, item.id, "declined"))}>Not used</button>
+                                : <button type="button" disabled={busy === item.id} onClick={() => void act(item.id, (token) => decideRewardFeedback(token, item.id, "new"))}>Back to new</button>}
+                            </div>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
+      {dialog}
+    </div>
+  );
+}

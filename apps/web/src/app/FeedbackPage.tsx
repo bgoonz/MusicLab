@@ -1,8 +1,8 @@
-import { Link, useLocation } from "react-router";
+import { Link, useLocation, useSearchParams } from "react-router";
 import { ContactForm } from "./ContactForm";
 import { usePageMeta } from "./page-meta";
 import { PAID_LIMIT_TOPIC } from "./PaidLimitNotice";
-import { useServices } from "./services";
+import { RewardFeedbackForm } from "./RewardFeedbackForm";
 
 export { FEEDBACK_FORM } from "./ContactForm";
 
@@ -12,25 +12,46 @@ export function FeedbackPage() {
   const location = useLocation();
   const state = location.state as { from?: string; topic?: string } | null;
   const from = state?.from ?? "";
-  const { user } = useServices();
-  // Reporting a paid spending limit (from PaidLimitNotice) earns $5 of credits, added by hand; the
-  // email carries the account id so the right account gets them. Not filed as a public issue.
-  const reward = state?.topic === PAID_LIMIT_TOPIC && !user.isGuest;
-
-  if (reward) {
+  const [search] = useSearchParams();
+  // Reporting a paid spending limit (from PaidLimitNotice) or answering the promotion banner
+  // (/feedback?reward) can earn credits: that feedback goes to the Worker with the account, and
+  // staff award the credits from the admin page. Neither is filed as a public issue.
+  if (state?.topic === PAID_LIMIT_TOPIC) {
     return (
       <main className="page narrow feedback">
         <h1>Report the AI limit</h1>
-        <ContactForm
-          subject="Practice Lab: paid AI limit report ($5 reward)"
+        <RewardFeedbackForm
+          topic="paid-limit"
           page={from}
-          extra={{ account: user.id, reward: "500 credits" }}
           initialMessage={"Paid AI stopped with a spending limit.\nWhat I was doing: "}
           sendLabel="Send report"
-          intro={<p className="muted">Practice Lab is still in testing, so its AI spending has set limits. Tell us what you were doing when it stopped. Once we've read it, we'll add <strong>$5 of credits (500)</strong> to your account, usually within a day or two. Your account is attached to this report so the credits reach you.</p>}
+          intro={<p className="muted">Practice Lab is still in testing, so its AI spending has set limits. Tell us what you were doing when it stopped. Once we've read it, we'll add <strong>$5 of credits (500)</strong> to your account, usually within a day or two.</p>}
           sent={
             <>
               <p data-testid="feedback-sent">Thanks for the report! We'll add your $5 of credits once we've read it.</p>
+              <p><Link to={from || "/"}>Back to practicing</Link></p>
+            </>
+          }
+        />
+      </main>
+    );
+  }
+  if (search.has("reward")) {
+    return (
+      <main className="page narrow feedback">
+        <h1>Brutal, actionable feedback</h1>
+        <RewardFeedbackForm
+          topic="promotion"
+          page={from}
+          intro={
+            <>
+              <p>Tell me what's confusing, broken, slow or missing, and what you'd change. Be specific: which page, what you tried, what you expected.</p>
+              <p className="muted">If I use your feedback, I'll add <strong>$5 of free credits (500)</strong> to your account for paid AI.</p>
+            </>
+          }
+          sent={
+            <>
+              <p data-testid="feedback-sent">Thanks! I read every one. If I use it, the credits will show up in your account. Got more? Write it below.</p>
               <p><Link to={from || "/"}>Back to practicing</Link></p>
             </>
           }
