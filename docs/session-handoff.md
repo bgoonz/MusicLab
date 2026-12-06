@@ -47,7 +47,7 @@ _Last updated: 6 December 2026, 02:20 UTC._
   limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
 - **Git:** hosting release `5ca19e8` is on local `main`. This handoff note sits on top of it. Not pushed. The Open Music Theory proposal, the Score Player edits, and the pop-schema work stayed uncommitted.
-- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` reads **`5ca19e8`**
+- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` reads **`ab6eb7e`** (6 December, 02:43 UTC), with a `change` field. The reload banner names that change and has Dismiss. Worker and sandbox unchanged by it. Before it Hosting was `fd4320f` (Basic Pitch). Before that it read **`5ca19e8`**
   (6 December, 02:02 UTC). The Twelve-Tone Row Matrix is gone, and the three old addresses redirect to `/templates`. The sitemap does not list the page. The Templates page features the Pop Progression Ear Trainer. The main bundle is `index-C46XyBVh.js`.
   **Worker** version **`6d5ccc58-b300-4809-a388-720b6b3a622f`** from `5ca19e8`. No new D1 migration. **Sandbox** was not redeployed.
   Before this paragraph was rewritten, it recorded Hosting `0e0a5f8` (6 December, 00:45 UTC): a saved video can be attached to a lesson or routine from the YouTube library, and a lesson plays that video on the page. The library chunk was `YouTubeLibraryPage-CPVg5jWL.js`. The main bundle was `index-D3UQ2U2l.js`. Worker was `e350be3`. Sandbox remained the `702925c` deploy (preview `e3ad1e79.practice-lab-sandbox.pages.dev`). Later releases through lesson scores `2679d3a` are in the bullets above and in the log.
@@ -131,6 +131,7 @@ _Last updated: 6 December 2026, 02:20 UTC._
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
+- Bryan / Mac, desktop app (Opus, Basic Pitch session): `lab.media.transcribe` and Transcribe by Ear v3 (`media-transcribe.ts`, `ToolFrame.tsx`, `MediaPanel.tsx`, `controller.ts`, SDK `media.ts`), then a sandbox + hosting deploy after the reload-banner deploy is live.
 
 ## Open tasks
 
@@ -283,6 +284,11 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 - Payments, refunds and purchases on the live site happen only when the person clearly says so.
 
 ## Log
+
+### 5 December 2026 · Bryan / Mac, desktop app (Opus) (reload banner, dev environment plan)
+
+- Finished the Grok session's reload-banner work (`a0cd756`, `ab6eb7e`). The prod build writes the newest change the admin log shows into `deploy-meta.json` (`change`). The banner shows it under "A new version…" and has Dismiss, remembered per deploy in localStorage. `isHandoffNote` now also skips "session handoff" and "Record the …" commits, so the admin log hides them by default too. The banner pads its right side so the page's Share and ? buttons no longer cover it. Checked: typecheck and 307 web unit tests. In a local serve of the prod build, a faked new deploy showed the banner at 1024 px and 375 px, and Dismiss hid it. Deployed Hosting from a clean worktree of `ab6eb7e`: live `/deploy-meta.json` reads `ab6eb7e`, and home, templates and a practice page returned 200. Rollback row added. Not pushed.
+- New [plans/dev-environment.md](plans/dev-environment.md): a separate Firebase project, a `[env.dev]` Worker and D1, and a `dev` Pages branch, with Stripe test mode and a $5 OpenRouter key. Not started. It has open questions for the owner.
 
 ### 5 December 2026 · Bryan / Mac, T3 (Grok) (chord progressions by genre)
 
