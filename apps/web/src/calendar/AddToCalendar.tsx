@@ -1,3 +1,4 @@
+import { clickedDialogBackdrop } from "../app/dialog-backdrop";
 import { useEffect, useRef, useState } from "react";
 import { classes } from "../app/classes";
 import { addDays, weekId, type CalendarWeek } from "../services/calendar";
@@ -64,7 +65,7 @@ export function AddToCalendar({ start, visibleWeek, loadWeek, routineById }: {
     <>
       <button type="button" data-testid="add-to-calendar" onClick={() => { setMessage(""); setOpen(true); }}>Add to my calendar</button>
       {open && (
-        <dialog ref={ref} className={c("confirm-dialog")} aria-labelledby="ics-title" data-testid="ics-dialog" onCancel={(event) => { event.preventDefault(); setOpen(false); }}>
+        <dialog ref={ref} className={c("confirm-dialog")} aria-labelledby="ics-title" data-testid="ics-dialog" onClick={(event) => { if (clickedDialogBackdrop(event)) setOpen(false); }} onCancel={(event) => { event.preventDefault(); setOpen(false); }}>
           <form method="dialog" onSubmit={(event) => { event.preventDefault(); void download(); }}>
             <h2 id="ics-title">Add to my calendar</h2>
             <div className={c("confirm-body")}>

@@ -31,7 +31,8 @@ test("save and categorize YouTube videos, then attach them to a lesson", async (
   await expect(guitar.locator("img")).toHaveAttribute("src", still);
   await guitar.getByRole("button", { name: "Barre chords" }).click();
   await expect(page.getByRole("dialog", { name: "Barre chords" }).getByRole("link", { name: "Watch on YouTube" })).toHaveAttribute("href", watchUrl);
-  await page.getByRole("button", { name: "Dismiss video" }).click();
+  await page.mouse.click(1, 1);
+  await expect(page.getByRole("dialog", { name: "Barre chords" })).toHaveCount(0);
 
   await add.getByLabel("YouTube link").fill(watchUrl);
   await add.getByLabel("Title").fill("A duplicate");

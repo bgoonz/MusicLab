@@ -1,6 +1,7 @@
 import type { Video, VideoState } from "@practice-lab/protocol";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTheme } from "../app/theme";
+import { clickedDialogBackdrop } from "../app/dialog-backdrop";
 import { VideoPanel } from "../sandbox/VideoPanel";
 import { youtubeWatchUrl, type VideoReference } from "../services/youtube-library";
 import styles from "./VideoResources.module.css";
@@ -39,6 +40,7 @@ export function YouTubePlayer({ queue, onClose }: { queue: VideoQueue; onClose: 
 
   return (
     <dialog ref={dialog} aria-labelledby={heading} className={styles["practice-player"]}
+      onClick={(event) => { if (clickedDialogBackdrop(event)) onClose(); }}
       onCancel={(event) => { event.preventDefault(); onClose(); }}>
       {queue.title && <p className="muted small" data-help-private>{queue.title} · {index + 1} of {queue.videos.length}</p>}
       <h2 id={heading} data-help-private>{entry.title}</h2>

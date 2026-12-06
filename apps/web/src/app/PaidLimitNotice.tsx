@@ -1,3 +1,4 @@
+import { clickedDialogBackdrop } from "./dialog-backdrop";
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { onPaidLimit } from "../services/paid-limit";
@@ -57,7 +58,7 @@ function Notice({ message, onClose }: { message: string; onClose: () => void }) 
   }
 
   return (
-    <dialog ref={ref} className={c("confirm-dialog")} aria-labelledby="paid-limit-title" data-testid="paid-limit" onCancel={(event) => { event.preventDefault(); onClose(); }}>
+    <dialog ref={ref} className={c("confirm-dialog")} aria-labelledby="paid-limit-title" data-testid="paid-limit" onClick={(event) => { if (clickedDialogBackdrop(event)) onClose(); }} onCancel={(event) => { event.preventDefault(); onClose(); }}>
       <h2 id="paid-limit-title">Paid AI reached a limit</h2>
       <div className={c("confirm-body")}>
         <p>{message}</p>

@@ -1,3 +1,4 @@
+import { clickedDialogBackdrop } from "./dialog-backdrop";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { classes } from "./classes";
 import styles from "./ConfirmDialog.module.css";
@@ -57,6 +58,7 @@ function ConfirmDialog({ request, onClose }: { request: ConfirmRequest; onClose:
       className={c("confirm-dialog")}
       aria-labelledby="confirm-title"
       data-testid="confirm-dialog"
+      onClick={(event) => { if (clickedDialogBackdrop(event)) onClose(false); }}
       onCancel={(event) => { event.preventDefault(); onClose(false); }}
     >
       <form method="dialog" onSubmit={(event) => { event.preventDefault(); if (ready) onClose(true); }}>
