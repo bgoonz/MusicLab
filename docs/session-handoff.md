@@ -144,7 +144,6 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Bryan / Mac, desktop app (Claude, deploy guard): branch `claude/deploy-guard-ba3d0b`. `scripts/deploy.mjs`, `scripts/deploy-guard.mjs` (new) and its test, deploy markers in `scripts/build-prod.mjs` (sandbox `deploy-meta.json`) and the Worker (`GET /deploy-meta`), the deploy rule in Working rules, `CLAUDE.md`, `docs/plans/rollback.md` intro, `docs/handoff.md`. No deploy.
 
 
 
@@ -330,6 +329,11 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
   `docs/plans/rollback.md` row first, as always.
 
 ## Log
+
+### 6 December 2026 · Bryan / Mac, desktop app (Claude) (deploy guard)
+
+- `scripts/deploy.mjs` now refuses a deploy that would drop live work (`ef5a197`, docs `d7c0917`): before building it checks a clean tree, that the part's live commit is in `HEAD` (listing what would be lost), that `HEAD` is on `main`, and takes a per-part lock in the git common dir. `--check` runs only the checks (`all --check` for every part), `--rollback "<reason>"` for real rollbacks, `--allow-unknown-live` when a part has no marker. Rule in Working rules, `CLAUDE.md`, the rollback plan and chapter 9. Tests: `scripts/deploy-guard.test.ts`, `apps/worker/src/deploy-meta.test.ts`.
+- Live markers: the app's `deploy-meta.json` as before; the sandbox gets `deploy-meta.json` and the Worker `GET /deploy-meta` (`DEPLOY_COMMIT`), both from their **next** deploy. Until then `sandbox` and `worker` deploys need `--allow-unknown-live` once. Nothing deployed. `apps/worker`'s `npm run deploy` now goes through the script.
 
 ### 6 December 2026, ~19:35 UTC — Bryan / Mac, desktop app (Claude, SDK wave 1 release)
 
