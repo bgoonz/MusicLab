@@ -76,8 +76,9 @@ turns a recording into notes, several at once, in the browser through TensorFlow
 - **Status: built** (5 December 2026): the app runs Basic Pitch (TensorFlow.js 3, model in
   `apps/web/public/models/basic-pitch`, one lazy ~1 MB chunk) on audio it already holds and gives tools
   only the notes: `lab.takes.transcribe(take, { from, to })` and `lab.looper.transcribe(layer?)`, up to
-  90 s a call. `lab.theory.chordsIn(notes)` names chords. The Looper Pedal (v2) has Show the notes. Not
-  yet: the musician's own file in `lab.media` (Transcribe by Ear), and live chords from the microphone.
+  90 s a call. `lab.theory.chordsIn(notes)` names chords. The Looper Pedal (v2) has Show the notes.
+  `lab.media.transcribe({ from, to })` hears the musician's own file (the looped passage by default), and
+  Transcribe by Ear (v3) has Guess the notes. Not yet: live chords from the microphone.
 
 ### 5. pitchy to check our pitch detection
 
