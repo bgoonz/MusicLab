@@ -39,6 +39,7 @@ updated stays updated after a rollback, and that's harmless.
 
 | When (UTC) | What | Part | New live | Roll back to | Data or coupling notes |
 |---|---|---|---|---|---|
+| 6 Dec 15:24 | Open tuner outlined button, icon and toolbar spacing | app | `b702894` | `deb7e06` | Hosting only. No data or SDK changes. Worker and sandbox unchanged. |
 | 6 Dec 15:12 | Offbeat Click Ladder, Metric Modulation Metronome, Tempo Switch Practice | app, Worker | app `deb7e06`, Worker `d83cb862-636f-4a3a-bd50-1b42b8794bed` | app `890146d`, Worker `890b26e5-bac6-4b07-8912-2674a0da154b` | The Worker bundles the three templates as builder examples. Roll back either part independently. No migration or sandbox release. |
 | 6 Dec ~15:10 | `lab.takes.listen` (a short, unsaved listen from the mic) and Chord-Change Minute v2 (Check my chord) | sandbox, app | sandbox (id in the handoff log), app `890146d` | sandbox `dc13117a`, app `1a224a5` | Roll back together (the SDK on the sandbox sends `takes` `listen`, which an older app refuses as an invalid request). No stored data changes: listen keeps nothing. Chord-Change Minute adds the `record` permission; saved data keeps its shape. |
 | 6 Dec ~03:05 | Basic Pitch in a Web Worker; the watchdog ignores the page's own pauses (fixes Transcribe by Ear stopping on the first Guess the notes) | app | app `1a224a5` | app `14cfa41` (that one stops a tool on the first transcription on slower machines) | No data change. App only: the sandbox and SDK are unchanged. |

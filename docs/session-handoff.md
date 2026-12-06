@@ -28,7 +28,7 @@ Keep it short: replace stale lines instead of adding to them, and trim log entri
 
 ## Current state
 
-- **Open tuner styling:** shared ToolFrame launcher now uses the app's outlined button, tuning icon, 44px target and inset toolbar. Local only; Hosting release pending.
+- **Open tuner styling:** live in Firebase Hosting `b702894` (6 December, 15:24 UTC). Shared ToolFrame launcher uses the app's outlined button, tuning icon, 44px target and inset toolbar. Live dialog open/close verified. Worker and sandbox unchanged.
 
 - **Metronome templates:** Offbeat Click Ladder (`/practice/offbeat-click-metronome`), Metric Modulation Metronome (`/practice/metric-modulation-metronome`), and Tempo Switch Practice (`/practice/tempo-switch-practice`) are live in Hosting `deb7e06`. The builder includes the new examples in Worker `d83cb862-636f-4a3a-bd50-1b42b8794bed`. The templates use the current SDK and sandbox.
 - **Polyrhythm Trainer:** template v2 is live in Hosting release `3235b33`. After a voice or input change, focus moves to the pad, and F/J work for a single selected voice. Existing saved copies keep their old code until someone updates them.
@@ -133,7 +133,6 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Bryan / Mac, Codex (tuner button Hosting release): deploy committed `b702894` from a clean checkout; shared toolbar/full-page work stays outside this release.
 
 
 - Bryan / Mac, desktop app (side session: Full screen + Reset on every tool): new `apps/web/src/sandbox/tool-bar.*`, `ToolFrame.tsx` (the tuner toolbar becomes a shared bar) and `ToolFrame.module.css`; builds on the Score Player session's uncommitted `full-page.tsx` (adds only `leave` to its return). No deploy, no commit unless asked.
@@ -292,6 +291,11 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 - Payments, refunds and purchases on the live site happen only when the person clearly says so.
 
 ## Log
+
+### 6 December 2026 · Bryan / Mac, Codex (tuner button Hosting release)
+
+- Deployed `b702894` with `node scripts/deploy.mjs app` from clean worktree `/private/tmp/practice-tuner-button-b702894` after `npm ci` and the rules compilation dry run. Firebase reported release complete; live `/deploy-meta.json` reads `b702894`, deployed at `2026-12-06T15:24:05.570Z`, change "Style Open tuner as an outlined toolbar button". Previous live Hosting was `deb7e06`; rollback recorded in `docs/plans/rollback.md`.
+- Live `/practice/one-minute-chord-changes` returned the new toolbar. Browser verified Open tuner is a 44px button with 12px radius, icon, dark-theme surface and no underline; dialog opens and closes. No microphone capture needed. Worker and sandbox were not redeployed. Other sessions' uncommitted full-page/shared-toolbar work stayed out. Not pushed.
 
 ### 6 December 2026 · Bryan / Mac, desktop app (Opus) (Score Player layout, full page)
 
