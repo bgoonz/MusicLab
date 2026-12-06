@@ -14,7 +14,7 @@ import type { ToolRecord } from "../services/tools";
 import { suggestPublished, type PublishedTool } from "../services/community";
 import { importToolFile } from "./files";
 import { HOME_DESCRIPTION, HOME_TITLE, PAGE_ART } from "./site-meta";
-import { TEMPLATES } from "./templates";
+import { TEMPLATES, templateManifest } from "./templates";
 import { matchesQuery as matches, searchTemplates, templatePath } from "./TemplatesPage";
 import { matchTemplate } from "./template-match";
 import { shelfPreview, toolSource } from "./shelf";
@@ -171,9 +171,8 @@ export function LibraryPage() {
               <p className={c("eyebrow")}>Build a practice tool</p>
               <h1>Say what you’re working on. Get a tool built for it.</h1>
               <p className={c("hero-lede")} id="hero-help">
-                Describe a drill, a timing test or an ear-training exercise, and Practice Lab builds a tool you can use right away. Had a
-                lesson? <Link to="/lessons/new">Paste the transcript or your notes</Link> to get clean notes and a practice plan. New
-                here? <Link to="/guides" data-testid="hero-start">See how it all fits together</Link>.
+                Describe a drill and get a tool you can use right away.{" "}
+                <Link to="/guides" data-testid="hero-start">How it works</Link>
               </p>
             </div>
             {firstDrill}
@@ -313,7 +312,7 @@ export function LibraryPage() {
 
 const FEATURED_BARS = [1, 2, 3, 4, 5, 6, 7, 8];
 const SILENT_BARS = new Set([3, 4, 7, 8]);
-const titleOf = (file: string) => TEMPLATES.find((t) => t.file === file)?.tool?.manifest;
+const titleOf = (file: string) => templateManifest(file);
 
 /** Three ready-made tools up front: the gap-click metronome, an ear trainer, and lesson notes. */
 function FeaturedTemplates({ path, aiOff }: { path: (file: string) => string; aiOff: boolean }) {

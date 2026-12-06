@@ -2,7 +2,7 @@ import type { Tool } from "@practice-lab/protocol";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useServices } from "../app/services";
-import { TEMPLATES } from "../library/templates";
+import { TEMPLATES, templateManifest } from "../library/templates";
 import { MAX_DRILLS, loadDrillTool, newDrill, sourceKey, totalMinutes, type Drill, type DrillSource, type RoutineRecord } from "../services/routines";
 import type { ToolRecord } from "../services/tools";
 import { SettingsForm } from "./SettingsForm";
@@ -95,7 +95,7 @@ function RoutineDetail({ routineId }: { routineId: string }) {
     if (!value) return;
     const [kind, id] = value.split(":") as ["template" | "tool", string];
     const source: DrillSource = kind === "template" ? { kind, file: id } : { kind, id };
-    const title = kind === "template" ? TEMPLATES.find((t) => t.file === id)?.tool?.manifest.title ?? id : myTools.find((t) => t.id === id)?.title ?? id;
+    const title = kind === "template" ? templateManifest(id)?.title ?? id : myTools.find((t) => t.id === id)?.title ?? id;
     update((r) => ({ ...r, drills: [...r.drills, newDrill(source, title)].slice(0, MAX_DRILLS) }));
   }
 

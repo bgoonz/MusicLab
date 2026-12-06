@@ -1,5 +1,5 @@
 import { resolveSettings, type PlannerAction, type UserSettings } from "@practice-lab/protocol";
-import { TEMPLATES } from "../library/templates";
+import { TEMPLATES, templateManifest } from "../library/templates";
 import { addDays, emptyWeek, removeSlot, addSlot, routineMinutes, toDateKey, weekId, weekdayOf, withDay, WEEKDAYS, type CalendarWeek } from "./calendar";
 import type { LessonRecord } from "./lessons";
 import type { RecordRepository } from "./records";
@@ -132,7 +132,7 @@ export function describeAction(action: PlannerAction, routines: RoutineRecord[])
 }
 
 const toolTitle = (drill: { template?: string; toolId?: string }) =>
-  drill.template ? TEMPLATES.find((t) => t.file === drill.template)?.tool?.manifest.title ?? drill.template : drill.toolId ?? "tool";
+  drill.template ? templateManifest(drill.template)?.title ?? drill.template : drill.toolId ?? "tool";
 
 // ---------- applying proposals ----------
 

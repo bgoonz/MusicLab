@@ -28,6 +28,8 @@ Keep it short: replace stale lines instead of adding to them, and trim log entri
 
 ## Current state
 
+- **Duplicate templates merged (live 6 December ~19:42 UTC, app `ec5db90`; rollback: app `90b6697`):** seven templates folded into the tool they repeated, each survivor with one Start, a few settings and a closed `#advanced` section: Tuner Long Tones → Chromatic Tuner (hold timer), Note Reading Race → Note Reader (Race mode, mic answers), Pitch Match → Sing-Back ("One note" mode, now the default), Chart Play-Along → Chord Play-Along (one box for chords or a chart, played by `lab.band`), Silent Bar Drift → Gap Click Ramp ("Tap the beat" pad, drift chart), Media Speed Trainer → Transcribe Helper (speed trainer), YouTube Practice → Video Loop Practice. Old `/practice/…` and `/templates/…` addresses 301 to the survivor (`firebase.json`). Saved routines naming a retired file open the survivor through `currentTemplate`/`templateManifest` and `drillSettings` (`RETIRED_TEMPLATES`, `RETIRED_PRESETS`, `RETIRED_KEYS` in `library/templates.ts`). New specs `tests/e2e/merge-*.spec.ts`. Live checks: redirects answer 301 to the right page; Gap Click Ramp and Chord Play-Along load. Not checked: real microphone or audio, dark theme, phones beyond the agents' 390px screenshots.
+- **Publish preview** (live in app `8f63deb`, 6 December 19:50 UTC = `ec5db90` plus this; the later merge `399e277` is not live yet): on Community → Publish a tool, picking one of your tools shows it running below Publish to community (`publish-preview`, the version that would be published, with its own storage key `publish-preview:<toolId>` so trying it leaves saved progress alone).
 - **SDK wave 1** (live 6 December ~19:30 UTC, from `07a2013` = merge `e32d887` + rollback row): app `07a2013`, sandbox `9a47ee1a`, Worker `7c88ee0f-5860-4c2a-8bcd-287d7f9775b2` (no migrations; the Worker now has the current `REFERENCE.md`, which closes open task 23's builder gap). `<lab-tab>` bends, slides, hammer-ons and pull-offs; `lab.excerpt` frets, fingers, tuning, capo and `toTab()`, Tab Riff Trainer v2; effects (EQ, reverb, delay, drive) on parts and the band; Vocal Warm-Ups in Your Range (`/practice/vocal-warm-ups-in-your-range`). The app build is current `main`, so it also carries the back arrow, the modals release and the announcement button. Live checks: both practice pages load with no console errors; importing `tab.musicxml` bars 1–2 on `/templates/tab-riff-trainer` gives "From your score" with the file's frets, H, P, "full" and a slide. Not checked by ear or on a phone. Not pushed.
 - **Live now (6 December, 19:20 UTC): app `98b74c7`** = live `a8be41b` plus only the smaller Community picture (a local, unpushed build commit; the same change is on `main` as `2ebc28d`). Commits on `main` after `a8be41b` (modal/popover refactor `e92390f`, template merges, etc.) are **not** live yet; the next app deploy from `main` carries them and the picture together. Community intro picture is now a 240px thumbnail beside the heading (160px on phones).
 - **Modals and pop-ups close on a click outside** (`e92390f`, **live 6 December 19:17 UTC in app `ce9288b`**; Worker and sandbox unchanged; rollback: app `a8be41b`): `app/Modal.tsx` (native `<dialog>` opened with `showModal()` while mounted; a press that starts and ends on the backdrop, or Escape, calls `onClose`) and `app/Popover.tsx` (`<Popover open onDismiss>` and `useDismiss`: a press outside, focus moving into a tool's iframe, or Escape). Every dialog uses Modal (confirm, paid limit, OpenRouter key, sign-in card, add to calendar, tuner, YouTube player); every pop-up uses Popover (account menu, which never closed on an outside click before, AI Options, model guide, page tip, Share, calendar menus). `app/dialog-backdrop.ts` is gone. The key dialog and sign-in card are native dialogs now (`.modal::backdrop` in `KeySettings.module.css`). New pop-ups and dialogs should use these two. e2e: everything touched passes; failures seen are the known calendar ones, `templates.spec.ts:32`, and flaky `settings.spec.ts:5` (fails about one run in two, page closed mid-evaluate).
@@ -144,13 +146,13 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Bryan / Mac, desktop app (Claude, promotion for everyone): promotion banner on by default and Give feedback signs a visitor in first: `services/announcement.ts`, `app/PromotionBanner.tsx`, `app/SiteBanner.tsx`, `admin/FeedbackRewards.tsx`, `tests/e2e/feedback.spec.ts`; deploying the app from `main` under the deploy guard.
+- Bryan / Mac, desktop app (Claude, tab import, branch `claude/tab-import`): Guitar Pro and text-tab import (`apps/web/src/excerpts/` new `guitar-pro.ts`, `text-tab.ts`, `ExcerptPicker.tsx`, `musicxml.ts` dispatch, `apps/web/package.json` adds `@coderline/alphatab`); `<lab-tab>` lines and techniques (`packages/sdk/src/ui/tab-model.ts`, `elements/tab.ts`, `ui/styles.ts`); `packages/protocol/src/excerpt.ts`; `templates/tab-riff-trainer.html` v3; `packages/sdk/REFERENCE.md` tab and excerpt sections. Not deploying without Bryan.
 
 
 
 
 
-- Bryan / Mac, desktop app (Claude, template merges): branch `claude/merge-duplicate-templates` in `.claude/worktrees/merge-templates`. Merging duplicate templates into one tool each with a collapsed Advanced section: youtube-practice→video-loop-practice, silent-bar-drift→gap-click-ramp, note-reading-race→note-reader, chart-play-along→chord-play-along, tuner-long-tones→chromatic-tuner, pitch-match→sing-back, media-speed-trainer→transcribe-helper. Touches those `templates/*.html`, `practice-routes.ts`, `seo.ts`, `search-details.ts`, `template-match.ts`, `firebase.json` redirects, template e2e tests and images. Will deploy (Bryan approved).
+
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 - Bryan / Mac, desktop app (Claude, Capacitor app): branch `capacitor-app` in a worktree. `apps/web/src/platform.ts` (new), native build target in `scripts/build-prod.mjs`, native route/AI exclusions in `app/App.tsx` and `app/settings.tsx`, `siteUrl()` in `live/LiveRoomPage.tsx` and `practice/SharePanel.tsx`, `apps/mobile/` (new), `package-lock.json`. No deploy.
 
@@ -331,6 +333,16 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
   `docs/plans/rollback.md` row first, as always.
 
 ## Log
+
+### 6 December 2026 · Bryan / Mac, desktop app (Claude) (template merges)
+
+- Merged seven duplicate templates (see Current state); Bryan asked for one tool each with a collapsed Advanced section and approved the deploy. Merged `main` in, rollback row, fast-forwarded `main` to `ec5db90`, deployed app from the worktree. Checks: typecheck, 960 unit tests, the merge specs plus community/public/resume/today/exposure e2e.
+- Failing on this branch and on the old Gap Click Ramp too, so not from the merge: `generate.spec.ts:84` (the refine never shows the mocked tool) and `media.spec.ts:237` (`<lab-lanes source="media">` playhead stays on Bar 1). Not investigated.
+- Follow-ups for Transcribe Helper (need host changes): opening a file still takes two clicks (the tool's button, then the player's picker), and the player's waveform and the tool's drag strip both show.
+
+### 6 December 2026 · Bryan / Mac, desktop app (Claude) (promotion for everyone)
+
+- The feedback promotion now shows to everyone by default (`effectivePromotion`: the saved `announcements/promotion`, else the default, which is on); Admin → Feedback rewards can still edit or hide it. Signed out, Give feedback opens Google sign-in from the click and the form behind it, which becomes the writing form once they're signed in (`93a98cc`). App deployed from `90b6697` with the deploy guard (rollback row added). Checked live as a fresh visitor: the banner stays up on `/community`, the button opens the Firebase sign-in pop-up and lands on `/feedback?reward`. Not checked: finishing a real Google sign-in. Bryan's own browser had the old announcement dismissed, which is why he saw no banner.
 
 ### 6 December 2026 · Bryan / Mac, desktop app (Claude) (deploy guard)
 

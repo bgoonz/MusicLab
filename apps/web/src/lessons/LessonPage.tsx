@@ -2,7 +2,7 @@ import { LESSON_LIMITS } from "@practice-lab/protocol";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useServices } from "../app/services";
-import { TEMPLATES } from "../library/templates";
+import { templateManifest } from "../library/templates";
 import { applyDigest, newPlanItemId, type LessonRecord, type PlanItem } from "../services/lessons";
 import { routineFromLesson } from "../services/routines";
 import { formatLessonDate } from "./LessonsPage";
@@ -28,7 +28,7 @@ export interface LessonLink {
   lessonTitle: string;
 }
 
-const templateTitle = (file: string) => TEMPLATES.find((t) => t.file === file)?.tool?.manifest.title ?? file;
+const templateTitle = (file: string) => templateManifest(file)?.title ?? file;
 
 /** Lesson context for the tool generator: the item first, then the lesson's notes. */
 export function lessonContext(lesson: LessonRecord, item: PlanItem) {

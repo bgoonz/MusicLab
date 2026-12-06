@@ -80,7 +80,7 @@ export const GUIDES: readonly Guide[] = [
       "Listen for the first click after the gap. If you expected the downbeat before it sounded, you rushed. If it sounded before you expected it, you slowed down. Keep counting through the gap and try again with the same settings.",
       { h2: "Can I do this in two minutes?" },
       "Set **80 BPM**, **Clicks on** to two bars, **Silent** to two bars, and **Speed up by** to 0 BPM. Press play. After the count-in, tap or play quarter notes for the two bars of clicks and keep going through the two silent bars. Check where you land when the click returns. Repeat three times, then try the same drill with a short phrase from a song you're learning.",
-      "For a measurement of how early or late you land, try the [Rushing or Dragging Timing Test](/practice/rushing-dragging-timing-test) and tap along or enable your microphone.",
+      "To measure how early or late you land, tap the beat on the pad (or press Space) while it plays. After each cycle the tool shows whether you rushed or dragged. Under **Advanced** you can clap into the microphone instead.",
       { h2: "When should I make it harder?" },
       "Once you land with the click three times in a row, add a silent bar or shorten the audible section. When you can hold the pulse through several silent bars, try setting **Speed up by** to 2 BPM to build up to your target tempo.",
     ],

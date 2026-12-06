@@ -8,6 +8,8 @@ import { timeAgo } from "../library/files";
 import { INSTRUMENTS, LEVELS, RATING_MAX, communityKey, formatRating, rankScore, type PublishedTool, type RatingSummary } from "../services/community";
 import { asNewTool, showableImage, type ToolRecord, type ToolVersionRecord } from "../services/tools";
 import { PublishPanel } from "./PublishPanel";
+import { ToolFrame } from "../sandbox/ToolFrame";
+import { useTheme } from "../app/theme";
 import { RatingBadge } from "./Ratings";
 import { PAGE_ART } from "../library/site-meta";
 import { classes } from "../app/classes";
@@ -72,6 +74,10 @@ export function CommunityPage() {
       if (level && tool.level && tool.level !== level) return false;
       const haystack = `${tool.title} ${tool.description} ${tool.ownerName} ${tool.category} ${tool.instrument ?? ""} ${tool.level ?? ""}`.toLowerCase();
       return words.every((word) => haystack.includes(word));
+    }).filter((tool, _, all) => {
+      // The same person publishing a tool again under the same title shows once: their latest.
+      const key = `${tool.ownerId}\u0000${tool.title.trim().toLowerCase()}`;
+      return !all.some((other) => other !== tool && `${other.ownerId}\u0000${other.title.trim().toLowerCase()}` === key && other.updatedAt > tool.updatedAt);
     });
     if (sort === "top") {
       const score = (id: string) => rankScore(ratings[id]);
@@ -115,7 +121,7 @@ export function CommunityPage() {
         <div className={c("intro-aside")}>
           <img className={c("search-art intro-art")} src={PAGE_ART.community} alt="Six hands playing piano, guitar, trumpet, snare drum, violin and double bass, printed in charcoal and yellow" width={1200} height={630} decoding="async" />
           <p className={c("lede")}>
-            Open one and practice right away, rate it out of 10, or add your own copy to your library and make it yours.
+            Open one and practice, or add a copy to your library.
             {community.scope === "device" && " Accounts aren't set up here, so this catalog lives on this device."}
           </p>
         </div>
@@ -138,6 +144,11 @@ export function CommunityPage() {
               {CATEGORIES.map((cat) => <option key={cat} value={cat}>{cat}</option>)}
             </select>
           </label>
+        </div>
+        {/* Category and search cover most visits; the rest fold away until wanted (open when one is set). */}
+        <details className={c("more-filters")} open={Boolean(instrument || level || sort !== "new") || undefined}>
+          <summary>More filters</summary>
+          <div className={c("finder-filters")}>
           <label>Instrument
             <select value={instrument} data-testid="community-instrument" onChange={(event) => setParam("instrument", event.target.value)}>
               <option value="">Any instrument</option>
@@ -156,7 +167,8 @@ export function CommunityPage() {
               <option value="top">Top rated</option>
             </select>
           </label>
-        </div>
+          </div>
+        </details>
       </form>
 
       {error && <p className={c("error")} role="alert">Couldn't load the community: {error}</p>}
@@ -231,8 +243,9 @@ function CommunityCard({ tool, summary, mine, removing, onAdd, onUnpublish }: {
 
 /** The big score in a card's corner: "9.0/10" over "12 ratings". */
 function Score({ summary }: { summary: RatingSummary | undefined }) {
-  if (!summary) return <span className={c("score none")}>…</span>;
-  if (!summary.count) return <span className={c("score none")}>No ratings yet</span>;
+  if (!summary) return null;
+  // Unrated is the usual case; saying so on every card is noise.
+  if (!summary.count) return null;
   return (
     <span className={c("score")} aria-label={`Rated ${formatRating(summary.average)} out of ${RATING_MAX} by ${summary.count} ${summary.count === 1 ? "person" : "people"}`}>
       <span className={c("score-value")}>{formatRating(summary.average)}<span>/{RATING_MAX}</span></span>
@@ -245,7 +258,8 @@ function Score({ summary }: { summary: RatingSummary | undefined }) {
 function YourPublished({ mine, ratings, removing, onUnpublish, onPublished }: {
   mine: PublishedTool[]; ratings: Record<string, RatingSummary>; removing: string | null; onUnpublish: (tool: PublishedTool) => void; onPublished: () => void;
 }) {
-  const { community, user, auth, tools } = useServices();
+  const { community, user, auth, tools, progress } = useServices();
+  const { theme } = useTheme();
   const [records, setRecords] = useState<ToolRecord[] | null>(null);
   const [picked, setPicked] = useState("");
   const [version, setVersion] = useState<ToolVersionRecord | null>(null);
@@ -337,6 +351,15 @@ function YourPublished({ mine, ratings, removing, onUnpublish, onPublished }: {
                   </select>
                 </label>
                 {pickedRecord && version && <PublishPanel key={pickedRecord.id} record={pickedRecord} version={version} onChange={() => { setPicked(""); onPublished(); }} />}
+                {pickedRecord && version && (
+                  // What other musicians will get: the version being published, starting fresh (its own
+                  // storage, so trying it here leaves your saved progress alone).
+                  <div className={c("publish-preview")} data-testid="publish-preview">
+                    <h4>Preview <span className={c("muted small")}>· version {version.number}, as others will see it</span></h4>
+                    <ToolFrame key={version.id} tool={version.tool} theme={theme} progress={progress} toolbar={false} excerpt={null}
+                      storageKey={`publish-preview:${pickedRecord.id}`} />
+                  </div>
+                )}
               </>
             )}
           </div>

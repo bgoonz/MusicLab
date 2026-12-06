@@ -2,7 +2,7 @@ import type { GenerateUsage, Tool } from "@practice-lab/protocol";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { useServices } from "../app/services";
-import { TEMPLATES, loadTemplate, type Template } from "../library/templates";
+import { TEMPLATES, currentTemplate, loadTemplate, type Template } from "../library/templates";
 import { asNewTool, type ToolRecord, type ToolVersionRecord, type VersionKind } from "../services/tools";
 
 export interface VersionItem {
@@ -48,7 +48,7 @@ export function useToolVersions({ id, file, show }: { id?: string; file?: string
     let live = true;
     void (async () => {
       if (file) {
-        const template = TEMPLATES.find((t) => t.file === file);
+        const template = TEMPLATES.find((t) => t.file === currentTemplate(file));
         const tool = template?.tool ? await loadTemplate(file).catch(() => null) : null;
         if (!live) return;
         if (!template || !tool) {

@@ -1,10 +1,10 @@
 import "fake-indexeddb/auto";
 import { describe, expect, it } from "vitest";
 import { resolveSettings } from "@practice-lab/protocol";
-import { TEMPLATES } from "../library/templates";
+import { RETIRED_KEYS, RETIRED_PRESETS, RETIRED_TEMPLATES, TEMPLATES, currentTemplate, templateManifest } from "../library/templates";
 import { newLesson } from "./lessons";
 import { IndexedDbRecords, moveRecords } from "./records";
-import { routineFromLesson, starterRoutine, suggestPickUp, totalMinutes, type RoutineRecord } from "./routines";
+import { drillSettings, newDrill, routineFromLesson, starterRoutine, suggestPickUp, totalMinutes, type RoutineRecord } from "./routines";
 
 describe("routines", () => {
   it("the starter warm-up is 10 minutes of real templates with settings they accept as given", () => {
@@ -52,5 +52,24 @@ describe("routines", () => {
     expect(await moveRecords(device, account)).toBe(1);
     expect(await account.get(routine.id)).toMatchObject({ ownerId: "uid", title: "10-minute warm-up" });
     expect(await device.list()).toEqual([]);
+  });
+
+  it("a drill naming a merged template opens the survivor with the retired tool's mode and settings", () => {
+    for (const [retired, survivor] of Object.entries(RETIRED_TEMPLATES)) {
+      expect(currentTemplate(retired)).toBe(survivor);
+      expect(templateManifest(retired)?.id).toBe(templateManifest(survivor)?.id);
+      // Every preset and renamed key is a setting the survivor accepts.
+      const keys = new Set(templateManifest(survivor)?.settings?.map((s) => s.key));
+      for (const key of [...Object.keys(RETIRED_PRESETS[retired] ?? {}), ...Object.values(RETIRED_KEYS[retired] ?? {})]) expect(keys).toContain(key);
+    }
+    expect(drillSettings(newDrill({ kind: "template", file: "note-reading-race" }, "Race"))).toEqual({ mode: "race" });
+    expect(drillSettings(newDrill({ kind: "template", file: "chart-play-along" }, "Chart", 5, { chart: "| C | G |", groove: "bossa", bpm: 100 }))).toEqual({
+      drums: "bossa",
+      bass: "walking",
+      progression: "| C | G |",
+      bpm: 100,
+    });
+    expect(drillSettings(newDrill({ kind: "template", file: "note-reader" }, "Notes", 5, null))).toBeNull();
+    expect(drillSettings(newDrill({ kind: "template", file: "pitch-match" }, "Pitch", 5, null))).toBeNull();
   });
 });

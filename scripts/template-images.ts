@@ -16,29 +16,23 @@ const height = 630;
 
 // Each crop keeps the controls or feedback that explain the exercise at card size.
 const previews: Record<string, [headline: string, crop: string]> = {
-  "youtube-practice": ["Repeat a passage from YouTube", ".lab-card"],
   "video-loop-practice": ["Loop a short video passage", ".setup"],
-  "media-speed-trainer": ["Slow down a recording and loop it", ".wave, .fields, #status"],
   "song-chord-map": ["Follow the changes in your recording", ".song-map"],
   "transcribe-helper": ["Mark phrases and play them by ear", "#markers, lab-keyboard"],
-  "gap-click-ramp": ["Keep the beat when the click drops out", ".ramp > .lab-center, .settings"],
+  "gap-click-ramp": ["Keep the beat when the click drops out", ".ramp > .lab-center, #pad"],
   "offbeat-click-ladder": ["Hold the beat against an offbeat click", ".stage"],
   "metric-modulation-metronome": ["Hear the next tempo before it starts", ".stage"],
   "tempo-switch-practice": ["Find your cleanest tempo", ".stage, #summary"],
-  "silent-bar-drift": ["See if you rush or drag", "#verdict, #chart, .legend"],
-  "chord-play-along": ["Play along with a chord progression", ".now, #strip, .controls"],
-  "chart-play-along": ["Follow a jazz chart bar by bar", ".now, #grid"],
+  "chord-play-along": ["Play along with a chord progression", ".now, #grid"],
   "groove-pads": ["Build a beat on a 16-step grid", ".controls, #pads"],
   "rhythm-reading": ["Read a rhythm, then tap it", ".score-card, #pad"],
   "interval-ear": ["Hear two notes and name the interval", "#feedback, #choices"],
   "chord-quality-ear": ["Hear a chord and name its quality", "#feedback, #choices"],
   "roman-numeral-decoder": ["Turn Roman numerals into chords", ".question, .answers"],
   "scale-ear": ["Tell a scale or mode by ear", "#feedback, #notes, #choices"],
-  "pitch-match": ["Hear a note and match its pitch", ".result, #next, #replay"],
   "vibrato-range-coach": ["See your vibrato as you sing", ".live, .stats"],
   "vocal-warm-ups": ["Warm up in your own range", ".now"],
-  "tuner-long-tones": ["Hold a note and watch your tuning", "#tuner, #hold"],
-  "chromatic-tuner": ["Tune any instrument", "#tuner, .settings"],
+  "chromatic-tuner": ["Tune any instrument", "#tuner, .controls"],
   "intonation-drone": ["Tune against a steady drone", "#orb, #phase, #play"],
   "intonation-long-tones": ["Track tuning across the notes you hold", ".top, #map"],
   "note-reader": ["Find the written note on the keys", ".staff-card, lab-keyboard"],
@@ -50,7 +44,6 @@ const previews: Record<string, [headline: string, crop: string]> = {
   "practice-timer": ["Time a practice goal and count reps", ".clock, .reps"],
   "polyrhythm-trainer": ["Play two rhythms over the same pulse", ".rows, #pads"],
   "functional-ear": ["Hear where a note fits in the key", "#key-name, #choices"],
-  "note-reading-race": ["Name notes against the clock", ".stats, .staff-card, lab-keyboard"],
   "chord-change-minute": ["Switch between two chord shapes", ".shapes, .status"],
   "improv-jam-tracks": ["Improvise as the backing changes key", ".now, #view, #order-row"],
   "sight-reading-placement": ["Test your sight-reading level", ".head, #score, #phase"],
@@ -124,19 +117,9 @@ const prepare: Partial<Record<string, (page: Page, frame: Frame) => Promise<void
     await expect(frame.locator("#clean")).toBeVisible({ timeout: 9_000 });
     await frame.locator("#clean").press("Enter");
   },
-  "youtube-practice": async (_, frame) => {
-    await frame.locator("#video").fill("https://youtu.be/M7lc1UVf-VE");
-    await frame.locator("#start").fill("12");
-    await frame.locator("#end").fill("28");
-  },
   "video-loop-practice": async (_, frame) => {
     await frame.locator("#start").fill("4");
     await frame.locator("#end").fill("11");
-  },
-  "media-speed-trainer": async (page, frame) => {
-    await loadRecording(page, frame, "Guitar phrase.wav");
-    await expect.poll(() => frame.evaluate("lab.media.peaks.length")).toBeGreaterThan(100);
-    await frame.evaluate("lab.media.setRange(1.2, 4.8)");
   },
   "song-chord-map": async (page, frame) => {
     await frame.locator("#open").press("Enter");
@@ -157,18 +140,7 @@ const prepare: Partial<Record<string, (page: Page, frame: Frame) => Promise<void
     await frame.locator("lab-play-button button").press("Enter");
     await expect(frame.locator("#state")).toHaveText("Silent: keep the pulse going", { timeout: 8000 });
   },
-  "silent-bar-drift": async (_, frame) => {
-    // Score an example with four clicked beats, four silent beats, and a late return.
-    await frame.evaluate(`{
-      const beats = Array.from({ length: 9 }, (_, i) => ({ time: i * 0.5, silent: i >= 4 && i < 8 }));
-      const errors = [-8, 4, -3, 5, 10, 22, 34, 46, 56];
-      played = beats.map(({ time }, i) => time + errors[i] / 1000);
-      score(beats);
-    }`);
-    await expect(frame.locator("#chart .col")).toHaveCount(9);
-  },
   "chord-play-along": startBacking("#current"),
-  "chart-play-along": startBacking("#current"),
   "improv-jam-tracks": startBacking("#chord"),
   "interval-ear": click("#start"),
   "chord-quality-ear": click("#start"),
@@ -190,10 +162,6 @@ const prepare: Partial<Record<string, (page: Page, frame: Frame) => Promise<void
     await frame.locator("#plus").press("Enter");
     await frame.locator("#plus").press("Enter");
   },
-  "note-reading-race": async (_, frame) => {
-    await frame.locator("#start").press("Enter");
-    await expect(frame.locator("#feedback")).toHaveText("Play each note.");
-  },
   "echo-phrase": async (_, frame) => {
     await frame.locator("#start").press("Enter");
     await expect(frame.locator("#phase")).toHaveText("Your turn: tap the rhythm", { timeout: 9000 });
@@ -210,10 +178,6 @@ const prepare: Partial<Record<string, (page: Page, frame: Frame) => Promise<void
     await expect(frame.locator("#status")).toHaveText(/^Roll \d+$/);
     await expect(frame.locator("#chords button")).toHaveCount(4);
   },
-  "pitch-match": async (_, frame) => {
-    await frame.locator("#next").press("Enter");
-    await expect(frame.locator("#sung")).toHaveText(/^[A-G][^ ]*\d$|¢$/, { timeout: 9000 });
-  },
   "vibrato-range-coach": async (_, frame) => {
     await frame.locator("#listen").press("Enter");
     await expect(frame.locator("#held")).toHaveText(/^[3-8]\.\d s$/, { timeout: 10000 });
@@ -224,13 +188,13 @@ const prepare: Partial<Record<string, (page: Page, frame: Frame) => Promise<void
     await expect(frame.locator("#phase")).toHaveText("Your turn: sing it.", { timeout: 9000 });
   },
   "intonation-long-tones": startTuner,
-  "tuner-long-tones": startTuner,
   "chromatic-tuner": async (_, frame) => {
-    await frame.locator(".lab-tuner-start").click();
+    await frame.locator("#listen").click();
     await expect(frame.locator(".lab-tuner-note strong")).toHaveText(/^A4$/, { timeout: 9000 });
     await expect(frame.locator(".lab-tuner-cents")).toHaveText(/¢$/);
   },
   "sing-back": async (_, frame) => {
+    await frame.locator("#mode").selectOption("interval");
     await frame.locator("#next").press("Enter");
     await expect(frame.locator("#prompt")).toHaveText(/^Now sing it/);
     // Pass two example readings through the tool's regular score and notation renderer.
