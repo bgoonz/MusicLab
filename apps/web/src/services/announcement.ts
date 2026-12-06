@@ -41,8 +41,16 @@ export const PROMOTION_LIMITS = { text: 300, linkText: 40 } as const;
 export const DEFAULT_PROMOTION: Omit<Promotion, "updatedAt"> = {
   text: "I'm looking for brutal but actionable feedback. If I use yours, I'll add $5 of free credits (500) to your account.",
   linkText: "Give feedback",
-  active: false,
+  active: true,
 };
+
+/**
+ * The promotion to show: the admins' saved one, or, until an admin saves or hides one, the default,
+ * which is on (Bryan, 6 December: everyone, signed in or not, should see it).
+ */
+export function effectivePromotion(saved: Promotion | null): Promotion {
+  return saved ?? { ...DEFAULT_PROMOTION, updatedAt: 0 };
+}
 
 /** The reward feedback form the promotion links to. */
 export const PROMOTION_LINK = "/feedback?reward";
