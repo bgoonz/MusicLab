@@ -5,6 +5,9 @@ read [docs/session-handoff.md](docs/session-handoff.md): where things stand, who
 tasks, and the working rules. Add yourself to its **In flight** list before editing, and update it before
 you finish.
 
+**Before every deploy**, add a row to [docs/plans/rollback.md](docs/plans/rollback.md): what was live before, what goes live,
+and how to roll it back.
+
 Setting up a computer: [docs/handoff.md](docs/handoff.md). How the code fits together:
 [docs/code-architecture](docs/code-architecture/README.md).
 

@@ -1,0 +1,44 @@
+# Rollback plan
+
+Started 5 December 2026 at the owner's request: from here on, every deploy records what was live
+before it and how to put that back. Newest first. Any session that deploys adds a row.
+
+## How to roll back
+
+The site has two parts that deploy separately. Roll back only the part that broke, unless the entry
+says they must go together (an app change that needs a new sandbox page, for example).
+
+**Sandbox (Cloudflare Pages, tool frames and score page).** Fastest: Cloudflare dashboard → Workers &
+Pages → `practice-lab-sandbox` → Deployments → the previous deployment's "…" menu → **Rollback to this
+deployment**. Takes seconds, no build. The deployment ids are in the table below; the full list is
+
+```bash
+cd apps/sandbox && npx wrangler pages deployment list --project-name practice-lab-sandbox
+```
+
+**App (Firebase Hosting, practicelabmusic.com).** Fastest: Firebase console → Hosting → Release
+history → the previous release's menu → **Rollback**. Or rebuild the earlier commit from a clean
+worktree (never from the shared working folder, which may hold other sessions' edits):
+
+```bash
+git worktree add --detach /tmp/rollback <commit>
+```
+
+then copy `apps/web/.env.local` into it, link `node_modules`, and run `node scripts/deploy.mjs app`
+(and `sandbox` if needed) from that folder. Check `https://practicelabmusic.com/deploy-meta.json`
+afterwards: it names the commit that's live.
+
+**Code.** A rollback of the site doesn't change `main`. If the change itself is wrong, `git revert`
+its commit (named below) so the next deploy doesn't bring it back, and note it in the handoff.
+
+**Saved data.** None of the entries below change stored data formats unless the entry says so, so
+a rollback never needs a data migration. Template versions only go up: a saved copy a musician
+updated stays updated after a rollback, and that's harmless.
+
+## Deploys
+
+| When (UTC) | What | Part | New live | Roll back to | Data or coupling notes |
+|---|---|---|---|---|---|
+| 6 Dec 02:17 | Pop progression quiz, more genres (other session) | sandbox, app | sandbox `fac8e20c`, app `6ace3a6` | sandbox `547745b0`, app `562e0c2` | Pop trainer template v3 (no data change recorded by that session). |
+| 6 Dec 02:16 | `<lab-sheet>` and the Score Player template | sandbox, app | sandbox `547745b0`, app `562e0c2` | sandbox `1da3d8d0`, app: the release before it in the Firebase history (the Twelve-Tone Matrix removal, `5ca19e8`, deployed by another session) | Roll back together: the lesson Scores section expects the new score page's controls, though the old page still draws. Score Player saves only in its own tool data. |
+| 6 Dec ~01:50 | Lesson scores (OSMD) | sandbox, app | sandbox `1da3d8d0`, app `2679d3a` | sandbox `cc9f0363`, app `93e5ce9` | Scores live in a new IndexedDB store on each device; an older app ignores it. |
