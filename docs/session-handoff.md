@@ -348,7 +348,7 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 
 - Nine agents each took a group of templates from the friction review; integrated, replaced the old tests, refreshed share images, merged `main` (took the other session's Tab Riff Trainer v3 and re-applied the two fixes), rollback row, deployed app `d5a60e5` (Bryan approved). Full e2e: 350 passed; failing before this change too: `calendar.spec.ts` 45/102/172/236 (also fail on `90b6697`, likely date-dependent), `generate.spec.ts:84`, `media.spec.ts:128` (`<lab-lanes source="media">`).
 - **Test gotcha:** a click in the tool frame right after something grows it (opening Advanced, adding answer buttons) can miss while the frame resizes. The new specs open Advanced and press buttons by keyboard (`press("Enter")`, `press("Space")`).
-- Follow-ups: `<lab-tempo>`'s button still says "Tap" (SDK, needs a sandbox deploy; Gap Click Ramp, Groove Pads and Rhythm Reading relabel it themselves); Looper keeps its Input section as a separate disclosure next to Advanced.
+- `<lab-tempo>`'s button now says "Tap tempo" and stays on one line (`836aefe`, merged into `main` as `1f2f183`; sandbox only). Bryan approved it; the orchestrator session deploys it with the next sandbox deploy from `main`. Gap Click Ramp, Groove Pads and Rhythm Reading still relabel it themselves, which is harmless. Follow-up: Looper keeps its Input section as a separate disclosure next to Advanced.
 
 ### 6 December 2026 · Bryan / Mac, desktop app (Claude) (Capacitor app, branch `capacitor-app`)
 - The iOS and Android apps build and run in the simulator and emulator. Commits on `capacitor-app`: native-only
