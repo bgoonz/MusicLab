@@ -30,9 +30,10 @@ Keep it short: replace stale lines instead of adding to them, and trim log entri
 
 - **Polyrhythm Trainer:** template v2 is live in Hosting release `3235b33`. After a voice or input change, focus moves to the pad, and F/J work for a single selected voice. Existing saved copies keep their old code until someone updates them.
 - **Chromatic tuner:** live in `e350be3`. Page `/practice/chromatic-tuner`. Tools that hear an instrument have Open tuner, a popup that closes when you click outside. Pitch reads to a tenth of a cent.
-- **Practice randomizer:** on `main` and pushed. Not deployed. `lab.randomizer` rolls a progression, a one-bar rhythm and a lick. Page `/practice/random-chord-progression` is still 404 on the live site.
+- **Practice randomizer:** live in hosting `702925c` and the sandbox deploy from that commit. `lab.randomizer` rolls a progression, a one-bar rhythm and a lick. `/practice/random-chord-progression` returned 200. The roll was not tried in a browser on the live site.
+- **Newest template box:** local only, not committed. The Templates page features the template whose file was added most recently. Right now that is Random Chord Progression and Rhythm. It was not in the `702925c` hosting build.
 
-_Last updated: 5 December 2026. Firebase Hosting was last checked on 5 December._
+_Last updated: 5 December 2026. Firebase Hosting was last checked on 6 December, 00:19 UTC._
 
 - **Free AI is capped at $15** for the launch period through 31 December 2026, then **$15 each month**, on its own
   OpenRouter key ("MusicLab", $20/month limit). That monthly cap is the shared pool only. Each account's free
@@ -40,10 +41,12 @@ _Last updated: 5 December 2026. Firebase Hosting was last checked on 5 December.
   on one counter. Paid AI runs on `OPENROUTER_PAID_KEY`. ⚠️ the paid key "MusicLabPaidAutoTopUp" has a **$300 total**
   limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
-- **Git:** hosting commit `4e5785c` (search descriptions) is on `main` and is not pushed. This handoff note sits on top of it. Origin is `bced124`. Uncommitted YouTube library, dialog, and Practice Randomizer edits are still in the working tree and were not in this deploy.
-- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` reads **`4e5785c`**
-  (6 December, 00:09 UTC). Public pages have a longer description in their structured data; the short search snippet is unchanged. This release includes the chromatic tuner (`e350be3`).
-  **Worker** and **sandbox** are still `e350be3`. Hosting only.
+- **Git:** dialog backdrop commit `702925c` is on `main` and is not pushed. This handoff note sits on top of it. Origin is `4a0763f`. Uncommitted YouTube library edits, the Templates featured box, the exposure-plan notes, and `.gitignore` are still in the working tree and were not in this deploy.
+- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` reads **`702925c`**
+  (6 December, 00:19 UTC). Confirm, paid-limit, calendar, and YouTube player dialogs close when you click the backdrop. The main bundle is `index-DYeoL-LI.js`. This release also includes the practice randomizer (`4a0763f`) and the longer search descriptions (`4e5785c`).
+  **Worker** is still `e350be3`. **Sandbox** was deployed from `702925c` (preview `e3ad1e79.practice-lab-sandbox.pages.dev`) so the randomizer page has `lab.randomizer`.
+  Before it Hosting was **`4e5785c`**
+  (6 December, 00:09 UTC). Public pages have a longer description in their structured data; the short search snippet is unchanged. That release includes the chromatic tuner (`e350be3`). Worker and sandbox stayed `e350be3`.
   Before it Hosting was **`e350be3`**
   (5 December, 23:48 UTC). Chromatic tuner is at `/practice/chromatic-tuner`, and instrument tools have Open tuner. That release includes Admin Advertising (`7fe1fca`), Export all, and the Polyrhythm keyboard fix.
   **Worker** version **`77e35cf1-eb61-4a68-a19f-969ef3569bb3`** from `e350be3`. No new D1 migration.
@@ -82,7 +85,7 @@ _Last updated: 5 December 2026. Firebase Hosting was last checked on 5 December.
   deploy: a new public profile link has to be an https URL. **`BILLING_LIVE = "true"`**
   with live Stripe keys. New checkout totals include applicable tax. `APP_CHECK = "true"`. Admin chat spends
   `OPENROUTER_PAID_KEY` up to `ADMIN_CHAT_MONTHLY_USD` ($10) a month.
-- **Sandbox** (https://practice-lab-sandbox.pages.dev, Cloudflare Pages): deployed 5 December from `e350be3` (preview `213dd6d2.practice-lab-sandbox.pages.dev`). Before it `4cd2d3f`.
+- **Sandbox** (https://practice-lab-sandbox.pages.dev, Cloudflare Pages): deployed 5 December from `702925c` (preview `e3ad1e79.practice-lab-sandbox.pages.dev`), including `lab.randomizer`. Before it `e350be3` (preview `213dd6d2.practice-lab-sandbox.pages.dev`). Before that `4cd2d3f`.
   On 4 December (20:58 UTC) it was deployed from
   `65f3a8c`, preview `17fe4490.practice-lab-sandbox.pages.dev` (`lab.looper` channel, `monitor()`, `pedal()`).
   Before that 20:52 UTC from `fa59b15`, preview `d0dd99fa.practice-lab-sandbox.pages.dev` (the fretboard highway). Before that, 20:35 UTC
@@ -116,7 +119,6 @@ _Last updated: 5 December 2026. Firebase Hosting was last checked on 5 December.
 ## In flight
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
-
 
 ## Open tasks
 
@@ -269,6 +271,17 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 - Payments, refunds and purchases on the live site happen only when the person clearly says so.
 
 ## Log
+
+### 5 December 2026 · Bryan / Mac, T3 (dialog backdrop)
+
+- Confirm, paid-limit, calendar, and YouTube player dialogs close from a click on the backdrop, using the same `clickedDialogBackdrop` check as the tuner popup. A click inside the dialog stays in the dialog. Committed `702925c`. Not pushed.
+- Hosting `/deploy-meta.json` reads `702925c` (6 December, 00:19 UTC). The live bundle `index-DYeoL-LI.js` contains the backdrop check. Home returned 200. This release also publishes the practice randomizer, which was already on `main` (`4a0763f`). `/practice/random-chord-progression` returned 200. The sandbox is preview `e3ad1e79.practice-lab-sandbox.pages.dev` and includes `lab.randomizer`. The roll was not tried in a browser on the live site. Worker was not redeployed (still `77e35cf1` from `e350be3`).
+- Checked before the commit: typecheck, 857 root tests, 129 Worker tests, and 21 Playwright tests (YouTube library, calendar, library). The YouTube test closes the player by clicking the corner.
+- Left uncommitted: YouTube library page, inline lesson player, exposure-plan notes, `.gitignore`, and the other session's Templates featured box. That box was saved after the hosting bundle was built, so it is not in this release.
+
+### 5 December 2026 · Bryan / Mac, T3 (Grok) (newest template)
+
+- The Templates page header now has a featured box for the template file added most recently, read from git when the app is built. It shows Random Chord Progression and Rhythm, with its picture, and opens `/practice/random-chord-progression`. A search hides the box when that tool doesn't match. Checked in the browser in dark and light, and at 390px. Not committed. The dialog-backdrop session's files were left alone.
 
 ### 5 December 2026 · Bryan / Mac, T3 (practice randomizer)
 
