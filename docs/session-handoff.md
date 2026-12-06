@@ -135,7 +135,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 
 
-- Bryan / Mac, desktop app (Score Player deploy): app then sandbox from a clean worktree at `dd04211` (`.claude/worktrees/deploy-score-full-page`). The side session's uncommitted tool bar is not in it.
+- Bryan / Mac, desktop app (Score Player deploy): app then sandbox from a clean worktree at `dd04211` (`.claude/worktrees/deploy-score-full-page`). The side session's uncommitted tool bar is not in it. **⚠️ Already live (15:38 UTC): the side session deployed `62adb7d` (sandbox `5a1405f6` + app), which includes `f164dba`. Deploying `dd04211`/`f164dba` now would take Full screen and Reset off the live site. Skip this deploy, or deploy from current `main`.**
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 - Bryan / Mac, desktop app (Opus, Basic Pitch session): making the Looper Pedal easier, from open-source loopers (`templates/looper.html`, maybe `packages/sdk/src/looper.ts`, `apps/web/src/sandbox/looper.ts`, `tests/e2e/looper.spec.ts`), then a deploy.
 
