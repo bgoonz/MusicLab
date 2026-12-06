@@ -5,6 +5,9 @@
   border-bottom: 1px solid var(--line); background: var(--surface-2);
 }
 .tool-bar-gap { flex: 1; }
+/* Listening and recording signs sit in the bar's row (left), not floating over its buttons. */
+.tool-bar-status { display: contents; }
+.tool-bar-status > * { position: static !important; inset: auto !important; box-shadow: none !important; margin: 0 !important; }
 /* Full page sits above everything else the site floats (the AI ribbon is at 1000). */
 .tool-frame[data-full-page] { z-index: 10000; }
 /* Full page: the tool takes whatever the Exit bar and this bar leave, whatever height it reported. */

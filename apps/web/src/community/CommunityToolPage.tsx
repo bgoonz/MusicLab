@@ -18,6 +18,8 @@ import styles from "./CommunityToolPage.module.css";
 
 const c = classes(styles);
 
+const COPY_NOTE = "A copy is yours to change. The published original stays as its creator made it.";
+
 /** One published tool: practice with it, rate it, add it to your library, or report it. */
 export function CommunityToolPage() {
   const { publishedId = "" } = useParams();
@@ -106,22 +108,19 @@ export function CommunityToolPage() {
             </>
           ) : copy ? (
             <>
-              <Link to={`/t/${copy.id}`} className={c("button primary")} data-testid="open-copy">Open your copy</Link>
+              <Link to={`/t/${copy.id}`} className={c("button")} data-testid="open-copy">Open your copy</Link>
               <button type="button" data-testid="add-to-library" onClick={() => void addToLibrary()}><Icon name="plus" size={18} /> Add another copy</button>
             </>
           ) : (
-            <button type="button" className={c("primary")} data-testid="add-to-library" onClick={() => void addToLibrary()}><Icon name="plus" size={18} /> Add a copy to my library</button>
+            // Secondary, so the tool below stays the first thing to use; the title says what a copy is.
+            <button type="button" data-testid="add-to-library" title={COPY_NOTE} onClick={() => void addToLibrary()}><Icon name="plus" size={18} /> Add a copy to my library</button>
           )}
           <button type="button" className={c("ghost")} onClick={() => void copyLink()}><Icon name="link" size={18} /> {copied ? "Link copied" : "Copy link"}</button>
           {!mine && community.canWrite(user) && !reporting && (
             <button type="button" className={c("ghost")} data-testid="report" onClick={() => { setMessage(""); setReporting(true); }}><Icon name="flag" size={18} /> Report</button>
           )}
         </div>
-        <p className={c("note")}>
-          {mine
-            ? "You published this. Edit your original, then choose which version is public from its page."
-            : "A copy is yours to change. The published original stays as its creator made it."}
-        </p>
+        {mine && <p className={c("note")}>You published this. Edit your original, then choose which version is public from its page.</p>}
       </article>
       {reporting && <ReportForm onSend={report} onCancel={() => setReporting(false)} />}
       {message && <p className="banner" role="status">{message}</p>}

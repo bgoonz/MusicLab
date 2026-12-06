@@ -121,13 +121,15 @@ test("a template copy is labelled, and tools with the same title show when each 
   await expect(cards.first()).toContainText("Made ");
 });
 
-test("tool pages say what a tool uses before it runs, and fold the instructions", async ({ page }) => {
+test("tool pages badge what a tool uses, and fold the instructions and the details into one line", async ({ page }) => {
   await page.goto("/practice/pitch-matching-practice");
-  await expect(page.getByTestId("permission-notes")).toContainText("never audio");
+  await expect(page.getByTestId("permissions")).toContainText("Uses the microphone");
   const howTo = page.getByTestId("how-to");
   await expect(howTo).not.toHaveAttribute("open");
+  await expect(page.getByTestId("permission-notes")).toBeHidden();
   await howTo.locator("summary").click();
   await expect(howTo.locator("p")).toBeVisible();
+  await expect(page.getByTestId("permission-notes")).toContainText("never audio");
 });
 
 test("the Workshop's main action is Build when empty and Change when there is a tool", async ({ page }) => {

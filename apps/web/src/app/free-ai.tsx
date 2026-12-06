@@ -88,6 +88,9 @@ export function AiUsage({ kind, explain = true, compact = false, children }: { k
         ? <>Free build: {ai.free.remaining} of {ai.free.limit} left. Fixing a tool the free AI made is free ({ai.free.repairsPerBuild} per build).</>
         : <>Your {ai.free.limit} free tool builds are used up, so building and fixing now use your free AI requests: {ai.free.assists.remaining} of {ai.free.assists.limit} left.</>
       : <>Free AI request: {ai.free.assists.remaining} of {ai.free.assists.limit} left for lesson notes and the planner.</>;
+  } else if (source === "free" && kind === "build" && user.isGuest) {
+    // A visitor's one trial build runs on the free AI without an account: say so, not "needs a key".
+    line = <>One free build to try, no account needed.{auth.canSignIn && <> <button type="button" className={c("link")} onClick={() => void auth.signIn()}>Sign in</button> for more.</>}</>;
   } else {
     line = (
       <>
@@ -111,8 +114,9 @@ export function AiUsage({ kind, explain = true, compact = false, children }: { k
           ? <>{ai.free.assists.remaining} of {ai.free.assists.limit} free AI requests left · {billing}</>
           : <>Your free AI is used up, so building uses your credits · {billing}</>;
     } else if (user.isGuest) {
-      short = auth.canSignIn && freeOffer
-        ? <><button type="button" className={c("link")} onClick={() => void auth.signIn()}>Sign in</button> to get {builds} free AI tool builds, or <button type="button" className={c("link")} onClick={ai.openKeySettings}>add your own key</button>.</>
+      // Until the offer loads (and in the pre-rendered page) say "free builds" without a number, not "needs a key".
+      short = auth.canSignIn
+        ? <><button type="button" className={c("link")} onClick={() => void auth.signIn()}>Sign in</button> to get {freeOffer ? `${builds} ` : ""}free AI tool builds, or <button type="button" className={c("link")} onClick={ai.openKeySettings}>add your own key</button>.</>
         : <>Building tools needs an OpenRouter key. <button type="button" className={c("link")} onClick={ai.openKeySettings}>Add a key</button></>;
     } else {
       short = ai.free?.credits
