@@ -548,9 +548,10 @@ describe("buying and spending credits", () => {
     setup({
       ledger,
       payments: payments ?? new PaymentRecords(d1()),
-      config: { billing: { live: true, holdUsd: 1, automaticTax: false, appCheck: false, turnHourUsd: 1, turnDailyHours: 4, turnServiceDailyHours: 100, paidModels: ["openai/gpt-6.2-sol"], paidMaxTokens: 32_000, upstreamLowUsd: 20, upstreamStopUsd: 5, packs: [{ id: "small", priceCents: 500, creditMicro: 2_500_000 }], creditsPerUsd: 200 } },
+      config: { billing: BILLING },
       stripe: { secretKey: "sk_test", webhookSecret: "whsec_test", ...(fetcher ? { fetch: fetcher } : {}) },
     });
+  const BILLING: FreeConfig["billing"] = { live: true, holdUsd: 1, automaticTax: false, appCheck: false, turnHourUsd: 1, turnDailyHours: 4, turnServiceDailyHours: 100, paidModels: ["openai/gpt-6.2-sol"], paidMaxTokens: 32_000, upstreamLowUsd: 20, upstreamStopUsd: 5, packs: [{ id: "small", priceCents: 500, creditMicro: 2_500_000 }], creditsPerUsd: 200 };
   const checkoutFetch = (async () => Response.json({ id: "cs_1", url: "https://checkout.stripe.com/pay" })) as unknown as typeof fetch;
   /** A ledger and payment records on one database, like the Worker's D1. */
   const books = () => {
@@ -574,6 +575,21 @@ describe("buying and spending credits", () => {
   it("won't sell credits while billing is off", async () => {
     const response = await setup({ ledger: new CreditLedger(d1()) }).request("/free/checkout", { user: "a", body: { pack: "small" } });
     expect(response.status).toBe(503);
+  });
+
+  it.each(["capacitor://localhost", "https://localhost"])("won't start a checkout from the iOS or Android app (%s)", async (app) => {
+    const ledger = new CreditLedger(d1());
+    const t = setup({
+      ledger,
+      payments: new PaymentRecords(d1()),
+      config: { appOrigins: [APP, app], billing: BILLING },
+      stripe: { secretKey: "sk_test", webhookSecret: "whsec_test", fetch: checkoutFetch },
+    });
+    const response = await t.request("/free/checkout", { user: "a", body: { pack: "small" }, origin: app });
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({ code: "app_purchase" });
+    // The same request from the website still works.
+    expect(await (await t.request("/free/checkout", { user: "a", body: { pack: "small" } })).json()).toEqual({ url: "https://checkout.stripe.com/pay" });
   });
 
   it("starts a Stripe Checkout for a known pack", async () => {

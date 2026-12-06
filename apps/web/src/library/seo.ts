@@ -183,9 +183,9 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     ...practiceRoute("vibrato-range-coach"),
     title: "Vibrato Trainer and Vocal Range Test for Singers",
     searchTitle: "Vibrato Trainer and Vocal Range Test",
-    description: "Sing into your microphone to see your pitch as a line, measure vibrato speed and width on every held note, and find your lowest and highest notes.",
-    trains: "An even, relaxed vibrato (or a clean straight tone) and a clear picture of your range, from your own voice rather than a guess.",
-    example: "Sing five long notes on 'ah' up a scale. If the vibrato reads fast, around 8 a second, relax the jaw and try again. Then slide down and up to update your range.",
+    description: "Hear a note, sing it back and hold it: see if your vibrato is slow, even or fast, narrow or wide, and if you're on the note. Find your vocal range too.",
+    trains: "An even, relaxed vibrato (or a clean straight tone) on pitch, a half step at a time through a range measured from your own voice.",
+    example: "Press Find my range and slide down, then up. Play your first note, sing it on 'ah' until the bar fills, then take Next note up a half step. If the vibrato reads fast, relax the jaw and sing it again.",
     skills: ["pitch", "intonation"],
   },
   {

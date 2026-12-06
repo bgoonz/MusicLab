@@ -15,6 +15,7 @@ Work that is still a proposal or still has steps left. Finished batches are unde
 | Doc | What it's for |
 |---|---|
 | [Google Ads management](features/google-ads.md) | Dated notes for the $50 Practice Lab Campaign: status, billing, and what to check before it spends. The Admin Advertising section shows the same snapshot. |
+| [Home page simplification](plans/home-page-simplification.md) | Plan for a friction pass over the home page (Library): simplify without losing anything. Not started. |
 | [Exposure plan](plans/exposure-plan.md) | A 90-day acquisition plan, the Google Search pilot, budget and measurement, creator and teacher outreach. [Research sources](plans/exposure-research.md). Draft post: [Reddit](plans/reddit-post.md). |
 | [Mobile apps](plans/mobile-app.md) | iOS and Android from the same code: Capacitor or React Native, store rules, credits, and how the app and the site connect. Nothing is built. [Research notes](plans/mobile-app-research.md). |
 | [Capacitor app](plans/capacitor-app.md) | The detailed build plan for the iOS and Android apps: bundled Capacitor 9, no AI in the app, the allowlists, native sign-in, audio, the 4.7 checklist, a spike with pass/fail checks, phases, costs and decisions. Nothing is built. |

@@ -179,7 +179,8 @@ export function CommunityPage() {
         <p className={c("muted")}>Loading…</p>
       ) : tools?.length === 0 ? (
         <div className={c("empty")}>
-          <p>Nobody has published a tool yet. Open one of <Link to="/">your tools</Link> and choose <strong>Publish to community</strong> to be the first.</p>
+          {/* The app can't publish (that stays on the website), so it doesn't ask people to. */}
+          <p>{IS_NATIVE ? "No tools here yet. Check back soon." : <>Nobody has published a tool yet. Open one of <Link to="/">your tools</Link> and choose <strong>Publish to community</strong> to be the first.</>}</p>
         </div>
       ) : shown.length === 0 && tools ? (
         <p className={c("empty")}>No tools match.</p>

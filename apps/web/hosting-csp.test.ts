@@ -54,7 +54,12 @@ describe("the app's Content-Security-Policy", () => {
     expect(sources("connect-src")).toContain(deploy.sandboxOrigin);
     expect(sources("connect-src")).toContain(new URL(deploy.freeApi).origin);
     // Google sign-in runs its helper frame on the auth domain, one of the app's hosts.
-    for (const origin of deploy.appOrigins) expect(sources("frame-src")).toContain(origin);
+    // The iOS and Android apps' origins (capacitor://localhost, https://localhost) are also in appOrigins, so the
+    // sandbox lets them frame it, but they aren't website hosts and the website never frames them.
+    const webHosts = deploy.appOrigins.filter((origin) => !["capacitor://localhost", "https://localhost"].includes(origin));
+    expect(webHosts.length).toBeGreaterThan(0);
+    for (const origin of webHosts) expect(sources("frame-src")).toContain(origin);
+    expect(sources("frame-src")).not.toContain("capacitor://localhost");
     expect(sources("frame-src")).toContain(`https://${deploy.firebaseProject}.firebaseapp.com`);
   });
 
