@@ -1158,25 +1158,37 @@ test("the practice randomizer rolls a new progression and counts in", async ({ p
   expect(first).toBeTruthy();
 });
 
-test("the pop progression ear trainer loops four chords and names the schema", async ({ page }) => {
-  const frame = await openTemplate(page, "Pop Progression Ear Trainer");
+test("the chord progression ear trainer names a progression from several genres", async ({ page }) => {
+  const frame = await openTemplate(page, "Chord Progression Ear Trainer");
   const sandbox = sandboxFrame(page);
   await frame.locator("#next").click();
   await expect(frame.locator("#bars .bar strong").first()).toHaveText("?");
-  await expect(frame.locator("#choices button")).toHaveCount(3);
+  await expect(frame.locator("#choices button")).toHaveCount(4);
   expect(await sandbox.evaluate("lab.clock.running")).toBe(true);
   const item = (await sandbox.evaluate("({ name: current.schema.name, numerals: current.numerals, chords: current.chords })")) as { name: string; numerals: string[]; chords: string[] };
-  expect(item.chords).toHaveLength(4);
+  expect(item.chords).toHaveLength(item.numerals.length);
   // The bars redraw every bar, so press the buttons rather than aim a click (see the handoff notes).
-  await frame.locator("#choices button", { hasText: item.name }).press("Enter");
+  await frame.locator(`#choices button[data-name="${item.name}"]`).press("Enter");
   await expect(frame.locator("#feedback")).toContainText("Correct");
   await expect(frame.locator("#bars .bar strong").first()).not.toHaveText("?");
   await expect(frame.locator("#score")).toHaveText("1 / 1");
-  // A wrong answer names the right one and reports it as missed.
+  // Pop shows every progression in that genre. A wrong answer names the right one.
+  await frame.locator("#set").selectOption("pop");
   await frame.locator("#next").press("Enter");
-  const second = (await sandbox.evaluate("current.schema.name")) as string;
-  await frame.locator("#choices button").filter({ hasNotText: second }).first().press("Enter");
-  await expect(frame.locator("#feedback")).toContainText(`That was ${second}`);
+  await expect(frame.locator("#choices button")).toHaveCount(7);
+  const pop = (await sandbox.evaluate("({ name: current.schema.name, chords: current.chords })")) as { name: string; chords: string[] };
+  expect(["Doo-wop", "Singer/songwriter", "Hopscotch", "Puff", "Chromatic puff", "Royal road", "Pentatonic loop"]).toContain(pop.name);
+  expect(pop.chords).toHaveLength(4);
+  await frame.locator(`#choices button:not([data-name="${pop.name}"])`).first().press("Enter");
+  await expect(frame.locator("#feedback")).toContainText(`That was ${pop.name}`);
+  // Blues is a twelve-bar or an eight-bar, not another four-chord loop.
+  await frame.locator("#set").selectOption("blues");
+  await frame.locator("#next").press("Enter");
+  await expect(frame.locator("#choices button")).toHaveCount(3);
+  const blues = (await sandbox.evaluate("({ name: current.schema.name, chords: current.chords, numerals: current.numerals })")) as { name: string; chords: string[]; numerals: string[] };
+  expect(["Twelve-bar blues", "Minor blues", "Eight-bar blues"]).toContain(blues.name);
+  expect(blues.chords).toHaveLength(blues.numerals.length);
+  expect([8, 12]).toContain(blues.chords.length);
   await frame.locator("#stop").press("Enter");
   expect(await sandbox.evaluate("lab.clock.running")).toBe(false);
 });

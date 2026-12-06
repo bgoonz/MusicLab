@@ -1,20 +1,38 @@
 <script type="application/lab-manifest">
 {
   "id": "pop-schema-ear",
-  "version": 2,
+  "version": 3,
   "sdkVersion": "0",
-  "title": "Pop Progression Ear Trainer",
-  "description": "A band loops four chords in a random key. Name the pop schema: doo-wop, singer/songwriter or hopscotch. All three use the same four chords, so you have to hear the order.",
+  "title": "Chord Progression Ear Trainer",
+  "description": "A band loops a chord progression in a random key. Name it: pop, rock, jazz, blues, classical, country, Latin, gospel, film, and groove.",
   "category": "Ear training",
-  "instructions": "Press Play and listen to the loop. All three schemas use I, IV, V and vi; only the order differs. Doo-wop goes I–vi–IV–V, singer/songwriter vi–IV–I–V, hopscotch IV–V–vi–I. Name it, then keep listening with the numerals showing. Turn on Any starting chord to hear each loop from any point (singer/songwriter's I–V–vi–IV is the same loop), and Swaps to hear ii instead of IV in doo-wop.",
+  "instructions": "Press Play and listen, then name the progression. Choose a genre, or leave All genres on to mix them. A long list asks with four choices. Pop includes doo-wop, singer/songwriter and hopscotch. Jazz includes ii–V–I, a tritone sub and the rhythm-changes bridge. Blues includes a twelve-bar, a minor blues and an eight-bar. Classical includes the lament, the canon and the folia. Any starting chord rotates only a loop that is the same progression from any chord. Substitutions sometimes play ii for IV in doo-wop, V for VII in hopscotch, or a minor v in the lament. The numerals stay up after you answer.",
   "review": true,
   "settings": [
+    { "key": "set", "label": "Genre", "type": "select", "default": "all",
+      "options": [
+        { "value": "all", "label": "All genres" },
+        { "value": "pop", "label": "Pop" },
+        { "value": "rock", "label": "Rock" },
+        { "value": "jazz", "label": "Jazz" },
+        { "value": "blues", "label": "Blues" },
+        { "value": "classical", "label": "Classical" },
+        { "value": "country", "label": "Country" },
+        { "value": "latin", "label": "Latin" },
+        { "value": "gospel", "label": "Gospel" },
+        { "value": "film", "label": "Film" },
+        { "value": "groove", "label": "Funk, hip-hop, reggae" }
+      ] },
     { "key": "start", "label": "Where the loop starts", "type": "select", "default": "home",
       "options": [{ "value": "home", "label": "On its usual first chord" }, { "value": "any", "label": "Any starting chord" }] },
-    { "key": "swaps", "label": "Swaps", "type": "select", "default": "off",
-      "options": [{ "value": "off", "label": "Off" }, { "value": "on", "label": "ii for IV in doo-wop" }] },
+    { "key": "swaps", "label": "Substitutions", "type": "select", "default": "off",
+      "options": [{ "value": "off", "label": "Off" }, { "value": "on", "label": "Common substitutions" }] },
     { "key": "style", "label": "Band", "type": "select", "default": "pop",
-      "options": [{ "value": "pop", "label": "Pop" }, { "value": "rock", "label": "Rock" }, { "value": "ballad", "label": "Ballad" }, { "value": "motown", "label": "Motown" }] },
+      "options": [
+        { "value": "pop", "label": "Pop" }, { "value": "rock", "label": "Rock" }, { "value": "ballad", "label": "Ballad" }, { "value": "motown", "label": "Motown" },
+        { "value": "medium swing", "label": "Swing" }, { "value": "shuffle", "label": "Shuffle" }, { "value": "bossa", "label": "Bossa" },
+        { "value": "country", "label": "Country" }, { "value": "funk", "label": "Funk" }, { "value": "reggae", "label": "Reggae" }, { "value": "gospel", "label": "Gospel" }
+      ] },
     { "key": "bpm", "label": "Tempo", "type": "number", "default": 96, "min": 60, "max": 160, "unit": "BPM" }
   ]
 }
@@ -30,6 +48,10 @@
   .bar strong { display: block; font-size: 1.3rem; }
   .bar span { font-size: 0.85rem; color: var(--lab-muted); }
   .bar.now { border-color: var(--lab-accent); }
+  .bars.long { gap: 4px; }
+  .bars.long .bar { padding: 8px 2px; }
+  .bars.long .bar strong { font-size: 1rem; }
+  .bars.long .bar span { font-size: 0.72rem; }
   .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
   .choices button { border-radius: 12px; padding: 12px 8px; }
   .choices small { display: block; color: var(--lab-muted); font-weight: 400; }
@@ -51,42 +73,122 @@
   <div class="feedback" id="feedback" role="status">Press Play, listen to the loop, and name it.</div>
   <div class="choices" id="choices"></div>
   <div class="lab-row" style="justify-content: center; flex-wrap: wrap">
+    <select id="set" aria-label="Genre">
+      <option value="all">All genres</option>
+      <option value="pop">Pop</option>
+      <option value="rock">Rock</option>
+      <option value="jazz">Jazz</option>
+      <option value="blues">Blues</option>
+      <option value="classical">Classical</option>
+      <option value="country">Country</option>
+      <option value="latin">Latin</option>
+      <option value="gospel">Gospel</option>
+      <option value="film">Film</option>
+      <option value="groove">Funk, hip-hop, reggae</option>
+    </select>
     <select id="start" aria-label="Where the loop starts">
       <option value="home">Usual first chord</option>
       <option value="any">Any starting chord</option>
     </select>
-    <select id="swaps" aria-label="Swaps">
-      <option value="off">No swaps</option>
-      <option value="on">ii for IV in doo-wop</option>
+    <select id="swaps" aria-label="Substitutions">
+      <option value="off">No substitutions</option>
+      <option value="on">Common substitutions</option>
     </select>
     <select id="style" aria-label="Band">
       <option value="pop">Pop</option>
       <option value="rock">Rock</option>
       <option value="ballad">Ballad</option>
       <option value="motown">Motown</option>
+      <option value="medium swing">Swing</option>
+      <option value="shuffle">Shuffle</option>
+      <option value="bossa">Bossa</option>
+      <option value="country">Country</option>
+      <option value="funk">Funk</option>
+      <option value="reggae">Reggae</option>
+      <option value="gospel">Gospel</option>
     </select>
   </div>
-  <p class="lab-label" style="text-align: center">Schemas as named in <em>Open Music Theory</em>, chapter on four-chord schemas.</p>
+  <p class="lab-label" style="text-align: center">Pop, rock, jazz, blues, classical, country, Latin, gospel, film, funk, hip-hop and reggae.</p>
 </div>
 
 <script>
-  // Every schema is the same four chords in a different cyclic order.
+  // One group per genre. `rotate` is only set when starting on another chord is still this
+  // progression and not a different one in the list (a plagal vamp turned around is a train beat).
+  // `show` is the spelling on the button when it differs from the numeral that is played.
   const SCHEMAS = [
-    { name: "Doo-wop", numerals: ["I", "vi", "IV", "V"], swap: ["I", "vi", "ii", "V"] },
-    { name: "Singer/songwriter", numerals: ["vi", "IV", "I", "V"] },
-    { name: "Hopscotch", numerals: ["IV", "V", "vi", "I"] },
+    { name: "Doo-wop", group: "pop", numerals: ["I", "vi", "IV", "V"], rotate: true,
+      swap: { numerals: ["I", "vi", "ii", "V"], note: "ii standing in for IV" } },
+    { name: "Singer/songwriter", group: "pop", numerals: ["vi", "IV", "I", "V"], rotate: true },
+    { name: "Hopscotch", group: "pop", numerals: ["IV", "V", "vi", "I"],
+      swap: { numerals: ["bVI", "V", "i", "bIII"], relative: true, note: "V standing in for VII" } },
+    { name: "Puff", group: "pop", numerals: ["I", "iii", "IV", "I"] },
+    { name: "Chromatic puff", group: "pop", numerals: ["I", "III", "IV", "iv"], show: ["I", "III♯", "IV", "iv"] },
+    { name: "Royal road", group: "pop", numerals: ["IV", "V", "iii", "vi"], rotate: true },
+    { name: "Pentatonic loop", group: "pop", numerals: ["I", "V", "bVII", "IV"], rotate: true },
+
+    { name: "Rock vamp", group: "rock", numerals: ["I", "IV", "V", "IV"], rotate: true },
+    { name: "Plagal", group: "rock", numerals: ["I", "IV", "I", "IV"] },
+    { name: "Plagal sigh", group: "rock", numerals: ["I", "IV", "iv", "I"] },
+    { name: "Double plagal", group: "rock", numerals: ["bVII", "IV", "I", "I"] },
+    { name: "Extended plagal", group: "rock", numerals: ["bVI", "bIII", "bVII", "IV", "I"] },
+    { name: "Subtonic shuttle", group: "rock", numerals: ["I", "bVII", "I", "bVII"] },
+    { name: "Minor subtonic", group: "rock", numerals: ["i", "bVII", "i", "bVII"], minor: true },
+    { name: "Aeolian shuttle", group: "rock", numerals: ["i", "bVII", "bVI", "bVII"], minor: true, rotate: true },
+    { name: "Aeolian cadence", group: "rock", numerals: ["bVI", "bVII", "i", "i"], minor: true },
+    { name: "Lydian shuttle", group: "rock", numerals: ["I", "II", "I", "II"], show: ["I", "II♯", "I", "II♯"] },
+    { name: "Lydian cadence", group: "rock", numerals: ["II", "IV", "I", "I"], show: ["II♯", "IV", "I", "I"] },
+    { name: "Mixolydian", group: "rock", numerals: ["I", "bVII", "IV", "I"] },
+
+    { name: "ii–V–I", group: "jazz", numerals: ["iim7", "V7", "Imaj7", "Imaj7"], show: ["ii7", "V7", "IΔ", "IΔ"] },
+    { name: "Minor ii–V", group: "jazz", numerals: ["iim7b5", "V7", "im7", "im7"], show: ["iiø7", "V7", "i7", "i7"], minor: true },
+    { name: "Tritone sub", group: "jazz", numerals: ["iim7", "bII7", "Imaj7", "Imaj7"], show: ["ii7", "♭II7", "IΔ", "IΔ"] },
+    { name: "Backdoor", group: "jazz", numerals: ["iv", "bVII", "I", "I"] },
+    { name: "Rhythm bridge", group: "jazz", numerals: ["III", "VI", "II", "V"], rotate: true },
+    { name: "Turnaround", group: "jazz", numerals: ["I", "VI", "ii", "V"] },
+
+    { name: "Twelve-bar blues", group: "blues", numerals: ["I", "IV", "I", "I", "IV", "IV", "I", "I", "V", "IV", "I", "V"] },
+    { name: "Minor blues", group: "blues", numerals: ["i", "i", "i", "i", "iv", "iv", "i", "i", "V", "iv", "i", "V"], minor: true },
+    { name: "Eight-bar blues", group: "blues", numerals: ["I", "V", "IV", "IV", "I", "V", "I", "V"] },
+
+    { name: "Lament", group: "classical", numerals: ["i", "bVII", "bVI", "V"], minor: true,
+      swap: { numerals: ["i", "bVII", "bVI", "v"], note: "minor v instead of V" } },
+    { name: "Circle of fifths", group: "classical", numerals: ["i", "iv", "bVII", "bIII"], minor: true },
+    { name: "Canon", group: "classical", numerals: ["I", "V", "vi", "iii", "IV", "I", "IV", "V"] },
+    { name: "Authentic", group: "classical", numerals: ["I", "IV", "V", "I"] },
+    { name: "Deceptive", group: "classical", numerals: ["I", "IV", "V", "vi"] },
+    { name: "Folia", group: "classical", numerals: ["i", "V", "i", "bVII", "bIII", "bVII", "i", "V"], minor: true },
+    { name: "Phrygian", group: "classical", numerals: ["i", "bII", "i", "bII"], minor: true },
+    { name: "Diatonic fifths", group: "classical", numerals: ["I", "IV", "viio", "iii", "vi", "ii", "V", "I"], show: ["I", "IV", "vii°", "iii", "vi", "ii", "V", "I"] },
+    { name: "Passamezzo", group: "classical", numerals: ["i", "bVII", "i", "V"], minor: true },
+
+    { name: "Country", group: "country", numerals: ["I", "IV", "I", "V"] },
+    { name: "Train beat", group: "country", numerals: ["I", "V", "I", "V"] },
+
+    { name: "Bossa", group: "latin", numerals: ["ii", "V", "I", "VI"] },
+    { name: "Flamenco", group: "latin", numerals: ["i", "bVII", "bVI", "bII"], minor: true },
+    { name: "Tango", group: "latin", numerals: ["i", "iv", "V", "i"], minor: true },
+
+    { name: "Gospel", group: "gospel", numerals: ["I", "iii", "IV", "V"] },
+    { name: "Soul turnaround", group: "gospel", numerals: ["ii", "V", "I", "vi"] },
+
+    { name: "Heroic cadence", group: "film", numerals: ["bVI", "bVII", "I", "I"] },
+    { name: "Chromatic mediant", group: "film", numerals: ["I", "bVI", "I", "bIII"] },
+
+    { name: "Dorian shuttle", group: "groove", numerals: ["i", "IV", "i", "IV"], minor: true },
+    { name: "Hip-hop", group: "groove", numerals: ["i", "iv", "v", "iv"], minor: true, rotate: true },
+    { name: "Reggae", group: "groove", numerals: ["i", "iv", "i", "iv"], minor: true, rotate: true },
   ];
   const KEYS = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
-  const pretty = (text) => text.replace(/b(?=[A-G]|$)/g, "♭").replace(/(?<=[A-G])b/g, "♭").replace(/#/g, "♯");
+  // Four choices once a set is longer than this, so the buttons stay on one screen.
+  const SHOW_ALL = 8;
+  const pretty = (text) => text.replace(/b(?=[A-G]|\d|$)/g, "♭").replace(/(?<=[A-G])b/g, "♭").replace(/#/g, "♯").replace(/o(?![a-z])/g, "°");
   const $ = (id) => document.getElementById(id);
 
   let current = null, answered = true, correct = 0, total = 0, streak = 0, best = 0, sessionBest = 0;
   const missed = new Map();
   const right = new Set();
-  // Schemas missed in recent sessions come back about half the time.
-  const REVIEW = SCHEMAS.filter((schema) => lab.review.includes(schema.name));
 
-  const CONTROLS = ["start", "swaps", "style"];
+  const CONTROLS = ["set", "start", "swaps", "style"];
   const options = () => ({ ...lab.settings.values, ...Object.fromEntries(CONTROLS.map((key) => [key, $(key).value])) });
   const band = lab.band({ chords: ["C", "Am", "F", "G"], barsPerChord: 1, style: lab.settings.values.style, crash: false });
   const persist = () => lab.save({ best, ...Object.fromEntries(CONTROLS.map((key) => [key, $(key).value])) });
@@ -95,35 +197,81 @@
     return list.map((_, i) => list[(i + by) % list.length]);
   }
 
+  function pool() {
+    const set = options().set;
+    return set === "all" ? SCHEMAS : SCHEMAS.filter((schema) => schema.group === set);
+  }
+
+  function legend(schema) {
+    return (schema.show ?? schema.numerals).map(pretty).join("–");
+  }
+
+  function pickChoices(schema, schemas) {
+    if (schemas.length <= SHOW_ALL) return schemas;
+    const others = schemas.filter((item) => item !== schema);
+    const same = others.filter((item) => item.numerals.length === schema.numerals.length);
+    const rest = others.filter((item) => item.numerals.length !== schema.numerals.length);
+    const distractors = lab.random.sample(same, 3);
+    if (distractors.length < 3) distractors.push(...lab.random.sample(rest, 3 - distractors.length));
+    return lab.random.shuffle([schema, ...distractors]);
+  }
+
   function makeItem() {
     const o = options();
-    const schema = REVIEW.length && lab.random.chance(0.5) ? lab.random.pick(REVIEW) : lab.random.pickNew(SCHEMAS, current?.schema);
-    let numerals = o.swaps === "on" && schema.swap && lab.random.chance(0.5) ? schema.swap : schema.numerals;
-    if (o.start === "any") numerals = rotate(numerals, lab.random.int(0, 3));
-    const key = lab.random.pickNew(KEYS, current?.key);
-    const chords = lab.theory.Progression.fromRomanNumerals(key, numerals);
-    return { schema, numerals, key, chords };
+    const schemas = pool();
+    const review = schemas.filter((schema) => lab.review.includes(schema.name));
+    const schema = review.length && lab.random.chance(0.5) ? lab.random.pick(review) : lab.random.pickNew(schemas, current?.schema);
+    const useSwap = o.swaps === "on" && schema.swap && lab.random.chance(0.5);
+    const home = useSwap ? schema.swap.numerals : schema.numerals;
+    const homeShow = useSwap ? (schema.swap.show ?? home) : (schema.show ?? schema.numerals);
+    const by = o.start === "any" && schema.rotate ? lab.random.int(0, home.length - 1) : 0;
+    const source = lab.random.pickNew(KEYS, current?.source);
+    let key = source;
+    let minor = !!schema.minor;
+    if (useSwap && schema.swap.relative) {
+      key = lab.theory.Note.transpose(source, "-3m");
+      minor = true;
+    }
+    return {
+      schema, source, key, minor,
+      numerals: rotate(home, by),
+      shown: rotate(homeShow, by),
+      chords: lab.theory.Progression.fromRomanNumerals(key, rotate(home, by)),
+      choices: pickChoices(schema, schemas),
+      rotated: by !== 0,
+      note: useSwap ? schema.swap.note : "",
+    };
   }
 
   function drawBars(bar = -1) {
-    // Four bars from the start, so the buttons below don't move when the first loop plays.
-    $("bars").replaceChildren(...[0, 1, 2, 3].map((i) => {
-      const numeral = current?.numerals[i];
+    const numerals = current?.shown ?? [];
+    const count = numerals.length || 4;
+    // Twelve-bar and eight-bar forms read as rows of four, the way a chart is written.
+    const cols = count > 6 ? 4 : count;
+    $("bars").classList.toggle("long", count > 6);
+    $("bars").style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+    $("bars").replaceChildren(...Array.from({ length: count }, (_, i) => {
       const cell = document.createElement("div");
       cell.className = "bar" + (i === bar ? " now" : "");
-      cell.innerHTML = current && answered ? `<strong>${pretty(numeral)}</strong><span>${pretty(current.chords[i])}</span>` : `<strong>?</strong><span>Bar ${i + 1}</span>`;
+      cell.innerHTML = current && answered
+        ? `<strong>${pretty(numerals[i])}</strong><span>${pretty(current.chords[i])}</span>`
+        : `<strong>?</strong><span>Bar ${i + 1}</span>`;
       return cell;
     }));
   }
 
-  function buildChoices() {
-    $("choices").replaceChildren(...SCHEMAS.map((schema) => {
-      const button = document.createElement("button");
-      button.innerHTML = `${schema.name}<small>${schema.numerals.map(pretty).join("–")}</small>`;
-      button.disabled = answered;
-      button.addEventListener("click", () => answer(schema, button));
-      return button;
-    }));
+  function choiceButton(schema, disabled) {
+    const button = document.createElement("button");
+    button.dataset.name = schema.name;
+    button.innerHTML = `${schema.name}<small>${legend(schema)}</small>`;
+    button.disabled = disabled;
+    button.addEventListener("click", () => answer(schema, button));
+    return button;
+  }
+
+  function showLegend() {
+    const schemas = pool();
+    $("choices").replaceChildren(...(schemas.length <= SHOW_ALL ? schemas.map((schema) => choiceButton(schema, true)) : []));
   }
 
   function render() {
@@ -137,7 +285,7 @@
     band.set({ chords: current.chords, style: o.style });
     if (lab.clock.running) lab.clock.stop();
     lab.clock.setBpm(Number(o.bpm));
-    lab.clock.setRange({ bars: 4 });
+    lab.clock.setRange({ bars: current.numerals.length });
     lab.clock.start({ countIn: 0 });
     $("stop").disabled = false;
   }
@@ -146,8 +294,8 @@
     current = makeItem();
     answered = false;
     drawBars();
-    buildChoices();
-    $("feedback").textContent = "Which schema is this loop?";
+    $("choices").replaceChildren(...current.choices.map((schema) => choiceButton(schema, false)));
+    $("feedback").textContent = "Which progression is this?";
     $("feedback").className = "feedback";
     $("next").textContent = "Next loop";
     $("next").disabled = true;
@@ -170,18 +318,19 @@
       button.classList.add("lab-wrong");
       missed.set(current.schema.name, (missed.get(current.schema.name) ?? 0) + 1);
     }
-    for (const [i, choice] of [...$("choices").children].entries()) {
-      if (SCHEMAS[i] === current.schema) choice.classList.add("lab-correct");
+    for (const choice of $("choices").children) {
+      if (choice.dataset.name === current.schema.name) choice.classList.add("lab-correct");
       choice.disabled = true;
     }
-    const loop = current.numerals.map(pretty).join("–");
-    const rotated = loop !== current.schema.numerals.map(pretty).join("–");
-    const text = `${ok ? "Correct" : "That was " + current.schema.name}: ${loop} in ${pretty(current.key)}${rotated ? ", starting partway through the loop" : ""}.`;
+    const loop = current.shown.map(pretty).join("–");
+    const keyName = `${pretty(current.key)}${current.minor ? " minor" : ""}`;
+    const extra = [current.rotated ? "starting partway through the loop" : "", current.note].filter(Boolean).join(", ");
+    const text = `${ok ? "Correct" : "That was " + current.schema.name}: ${loop} in ${keyName}${extra ? ", " + extra : ""}.`;
     $("feedback").textContent = text;
     $("feedback").className = `feedback ${ok ? "lab-good" : "lab-bad"}`;
     lab.announce(text);
     $("next").disabled = false;
-    drawBars(lab.clock.running ? lab.clock.position().bar % 4 : -1);
+    drawBars(lab.clock.running ? lab.clock.position().bar % current.numerals.length : -1);
     render();
     report();
   }
@@ -199,7 +348,7 @@
 
   lab.clock.onBeat(({ bar, beat, ui }) => {
     if (!current || beat !== 0) return;
-    ui(() => drawBars(bar % 4));
+    ui(() => drawBars(bar % current.numerals.length));
   });
   lab.clock.on("stop", () => {
     $("stop").disabled = true;
@@ -211,6 +360,7 @@
 
   for (const key of CONTROLS) $(key).addEventListener("change", () => {
     if (key === "style") band.set({ style: $(key).value });
+    if (key === "set" && answered) showLegend();
     persist();
   });
 
@@ -220,8 +370,9 @@
     best = saved?.best ?? 0;
     if (!lab.settings.preset) for (const key of CONTROLS) if (saved?.[key]) $(key).value = saved[key];
     render();
+    showLegend();
   });
   drawBars();
-  buildChoices();
+  showLegend();
   render();
 </script>

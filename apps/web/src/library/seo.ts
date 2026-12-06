@@ -411,11 +411,11 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
   },
   {
     ...practiceRoute("pop-schema-ear"),
-    title: "Pop Chord Progression Ear Training – Doo-wop, Singer/Songwriter, Hopscotch",
-    searchTitle: "Pop Chord Progression Ear Training",
-    description: "A band loops four chords in a random key. Name the schema: doo-wop, singer/songwriter or hopscotch. Same chords, different order.",
-    trains: "Hearing the order of I, IV, V and vi in a loop, which is how most pop songs are told apart by ear.",
-    example: "Start with the loop on its usual first chord until you name ten in a row. Then turn on Any starting chord, so I–V–vi–IV has to be heard as singer/songwriter.",
+    title: "Chord Progression Ear Training – Pop, Jazz, Blues, Classical, Rock",
+    searchTitle: "Chord Progression Ear Training",
+    description: "Hear a progression in a random key and name it: pop, jazz, blues, classical, rock, country, Latin, gospel, film, and more.",
+    trains: "Hearing the progression itself: a ii–V–I against a twelve-bar blues, a lament against a canon, a plagal vamp against a train beat.",
+    example: "Pick one genre, Jazz or Blues, until you name ten in a row. Then switch to All genres. Turn on Substitutions once the plain forms are easy.",
     skills: ["ear", "harmony"],
   },
   {

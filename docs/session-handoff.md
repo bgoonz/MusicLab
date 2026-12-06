@@ -32,7 +32,7 @@ Keep it short: replace stale lines instead of adding to them, and trim log entri
 - **Chromatic tuner:** live in `f765686` (sandbox and hosting). Page `/practice/chromatic-tuner`. Tools that hear an instrument have Open tuner, a popup that closes when you click outside. Shows whole cents, as hardware tuners do (template v2); low notes in noise no longer read sharp.
 - **Practice randomizer:** live in hosting `702925c` and the sandbox deploy from that commit. `lab.randomizer` rolls a progression, a one-bar rhythm and a lick. `/practice/random-chord-progression` returned 200. The roll was not tried in a browser on the live site.
 - **FSRS spaced repetition:** live in hosting `71ed4b8` (FSRS code in `fc54af7`) and the sandbox deploy from `fc54af7` (preview `67f83208.practice-lab-sandbox.pages.dev`). `lab.review`'s schedule replays history through FSRS-7 (`ts-fsrs` 6, in `packages/sdk/src/spaced.ts`) instead of fixed Leitner boxes; boxes 1–5 now mean how long an item waits (≤2 days, ≤week, ≤month, longer). Tools get `lab.spaced`. The Spaced-Repetition Quiz is template v2 and carries old `[box, dueDay]` saves over. Checked live: a new card answered right said "Box 3: back in 5 days".
-- **Scores that play (`<lab-sheet>`):** commit `SHEET` (deploy below). The SDK element `<lab-sheet controls picker wait>` draws a musician's MusicXML with OpenSheetMusicDisplay (lazy chunk, ~1.4 MB, from the sandbox origin; stubbed out of exported tool files) and plays it through `lab.sound` with a cursor: bar range, loop, speed 25–200%, speed trainer, count-in, click, mute parts, `move` events with the notes, and wait mode on MIDI. New template **Score Player** (`/practice/musicxml-score-player`). The lesson Scores section (sandbox `score.html`) uses the same engine with a small built-in synth and scrolls the page to follow the cursor. Plan and what's left: [plans/score-player.md](plans/score-player.md). The .mxl reader moved to `packages/sdk/src/zip.ts`.
+- **Scores that play (`<lab-sheet>`):** commit `562e0c2` (deploy below). The SDK element `<lab-sheet controls picker wait>` draws a musician's MusicXML with OpenSheetMusicDisplay (lazy chunk, ~1.4 MB, from the sandbox origin; stubbed out of exported tool files) and plays it through `lab.sound` with a cursor: bar range, loop, speed 25–200%, speed trainer, count-in, click, mute parts, `move` events with the notes, and wait mode on MIDI. New template **Score Player** (`/practice/musicxml-score-player`). The lesson Scores section (sandbox `score.html`) uses the same engine with a small built-in synth and scrolls the page to follow the cursor. Plan and what's left: [plans/score-player.md](plans/score-player.md). The .mxl reader moved to `packages/sdk/src/zip.ts`.
 - **Lesson scores (OSMD):** live in hosting `2679d3a` and the sandbox deploy from it. A lesson's Scores section takes MusicXML or `.mxl` (five per lesson), kept in IndexedDB on the device only, so not in data export or on other devices. Drawn by OpenSheetMusicDisplay 3.0 on the sandbox's `score.html` (own CSP). A Soundslice-like player built on it is planned in [plans/score-player.md](plans/score-player.md), not started.
 - **New practice pages:** Pop Progression Ear Trainer (`/practice/pop-chord-progression-ear-training`, v2), live since `3f380f8`/`96b86b2`. Scale Ear Trainer v2 adds Locrian, whole tone, both octatonics and hexatonic (`93e5ce9`). The Twelve-Tone Row Matrix is out of the catalog, live in hosting `5ca19e8`. `/practice/twelve-tone-matrix`, `/templates/twelve-tone-matrix` and its edit page return 301 to `/templates`.
 - **Newest template box:** live in hosting `5ca19e8`. The Templates page features the template file added most recently. With the matrix gone, that is the Pop Progression Ear Trainer.
@@ -130,9 +130,7 @@ _Last updated: 6 December 2026, 02:02 UTC._
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
 - Bryan / Mac, desktop app (Opus): Score Player phase 1 on the score page: `apps/sandbox/src/score*.ts`, `apps/sandbox/score.html`, `apps/web/src/lessons/ScoreFrame.tsx`, `tests/e2e/lesson-scores.spec.ts`.
-
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
-- Bryan / Mac, T3 (Grok, pop progressions): more schemas in `templates/pop-schema-ear.html`, its practice-page copy, then a hosting deploy.
 
 ## Open tasks
 
@@ -285,6 +283,10 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 - Payments, refunds and purchases on the live site happen only when the person clearly says so.
 
 ## Log
+
+### 5 December 2026 · Bryan / Mac, T3 (Grok) (chord progressions by genre)
+
+- The progression ear trainer (`templates/pop-schema-ear.html`, still at `/practice/pop-chord-progression-ear-training`) now quizzes 49 progressions: pop, rock, jazz, blues, classical, country, Latin, gospel, film, funk, hip-hop and reggae. A genre menu limits the set. All genres asks four at a time. Twelve-bar and eight-bar blues are drawn in rows of four. Checked with the template, SEO and match tests, and the browser test (a mixed question, the pop set, and a blues form). Hosting deploy is next, from this commit. Worker and sandbox not redeployed. Not pushed.
 
 ### 5 December 2026 · Bryan / Mac, T3 (Grok) (remove the twelve-tone matrix)
 

@@ -57,7 +57,7 @@ const previews: Record<string, [headline: string, crop: string]> = {
   "echo-phrase": ["Listen, then echo the phrase", "#phase, #keys"],
   "practice-randomizer": ["Roll a progression and play it", ".shot"],
   "score-player": ["Play your own score, bar by bar", "lab-sheet"],
-  "pop-schema-ear": ["Name the pop progression by ear", "#bars, #choices"],
+  "pop-schema-ear": ["Name the chord progression by ear", "#bars, #choices"],
 };
 
 // Original, synthesized audio for these demos. The browser never opens a real microphone or recording.
@@ -178,7 +178,7 @@ const prepare: Partial<Record<string, (page: Page, frame: Frame) => Promise<void
   },
   "pop-schema-ear": async (_, frame) => {
     await frame.locator("#next").press("Enter");
-    await expect(frame.locator("#choices button")).toHaveCount(3);
+    await expect(frame.locator("#choices button")).toHaveCount(4);
   },
   "practice-randomizer": async (_, frame) => {
     await expect(frame.locator("#status")).toHaveText(/^Roll \d+$/);
