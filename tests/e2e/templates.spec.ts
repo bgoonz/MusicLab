@@ -1,4 +1,4 @@
-import { ENABLE_TAB_RIFF_TRAINER } from "../../templates/feature-flags";
+import { ENABLE_TAB_RIFF_TRAINER, isTemplateAvailable } from "../../templates/feature-flags";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
@@ -9,7 +9,7 @@ import { consolePanel, openCode, status, toolFrame } from "./helpers";
 
 const TEMPLATE_DIR = join(import.meta.dirname, "..", "..", "templates");
 const TEMPLATES = readdirSync(TEMPLATE_DIR)
-  .filter((file) => file.endsWith(".html"))
+  .filter((file) => file.endsWith(".html") && isTemplateAvailable(file.slice(0, -5)))
   .map((file) => ({ file: file.replace(/.html$/, ""), title: parseToolFile(readFileSync(join(TEMPLATE_DIR, file), "utf8")).manifest.title }));
 const TITLES = TEMPLATES.map((t) => t.title);
 
