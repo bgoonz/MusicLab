@@ -36,8 +36,19 @@ export function parseGitLog(output: string): ChangeEntry[] {
     });
 }
 
-/** Notes between sessions (docs/session-handoff.md), not changes to the site. */
-export const isHandoffNote = (entry: ChangeEntry) => /^handoff\b/i.test(entry.subject);
+/**
+ * Notes between sessions (docs/session-handoff.md), not changes to the site: "Handoff: …",
+ * "session handoff", and the "Record the … deploy." commits that only update the notes.
+ */
+export const isHandoffNote = (entry: ChangeEntry) => /^(handoff\b|session handoff\b|record the\b)/i.test(entry.subject);
+
+/**
+ * The newest commit the admin change log shows by default: handoff notes stay hidden there,
+ * so the reload banner uses the same line.
+ */
+export function latestSiteChange(entries: readonly ChangeEntry[]): ChangeEntry | null {
+  return entries.find((entry) => entry.subject && !isHandoffNote(entry)) ?? null;
+}
 
 export interface ChangeDay {
   /** YYYY-MM-DD, local time. */

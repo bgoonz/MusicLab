@@ -4,7 +4,7 @@
 // build gets the sandbox origin, the site URL (for canonical links and the sitemap) and the
 // optional feedback form and analytics token. Neither build needs the API server.
 import { execSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { cloudflareHeadersFile } from "../apps/sandbox/headers.mjs";
 
@@ -67,13 +67,24 @@ if (which === "all" || which === "app") {
   // Render the public pages in headless Chromium so search engines get their text without
   // JavaScript, and write the shells firebase.json serves (shell.html, app.html, 404.html).
   run(`npx tsx apps/web/prerender-snapshots.ts apps/web/dist ${JSON.stringify(config.siteUrl)}`, {});
-  // Read by the admin dashboard's deployment health panel.
+  // Read by the admin dashboard and by the reload banner. `change` is the newest commit the
+  // admin change log would show (handoff notes skipped), written by the changelog Vite plugin.
   let commit = "";
   try {
     commit = execSync("git rev-parse --short HEAD", { cwd: root }).toString().trim();
   } catch {
     // not a git checkout
   }
-  writeFileSync(join(root, "apps/web/dist/deploy-meta.json"), JSON.stringify({ deployedAt: new Date().toISOString(), commit }));
+  let change = "";
+  const changeFile = join(root, "apps/web/dist/latest-change.json");
+  try {
+    const latest = JSON.parse(readFileSync(changeFile, "utf8"));
+    if (latest && typeof latest.subject === "string") change = latest.subject.slice(0, 180);
+    unlinkSync(changeFile);
+  } catch {
+    // The build had no git history.
+  }
+  writeFileSync(join(root, "apps/web/dist/deploy-meta.json"), JSON.stringify({ deployedAt: new Date().toISOString(), commit, ...(change ? { change } : {}) }));
+  console.log(change ? `Latest change: ${change}` : "No latest change recorded for the reload banner.");
   console.log(`App built for ${config.siteUrl}`);
 }

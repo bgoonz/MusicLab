@@ -5,11 +5,16 @@ import styles from "./UpdateBanner.module.css";
 
 const c = classes(styles);
 const CHECK_EVERY_MS = 5 * 60_000;
+const DISMISSED = "practice-lab:update-dismissed";
 
-async function deployedCommit(): Promise<string | null> {
+type DeployMeta = { commit?: string; change?: string };
+
+async function deployed(): Promise<DeployMeta | null> {
   try {
     const response = await fetch("/deploy-meta.json", { cache: "no-store" });
-    return response.ok ? ((await response.json()) as { commit?: string }).commit ?? null : null;
+    if (!response.ok) return null;
+    const meta = (await response.json()) as DeployMeta;
+    return meta.commit ? meta : null;
   } catch {
     return null;
   }
@@ -18,20 +23,28 @@ async function deployedCommit(): Promise<string | null> {
 /**
  * A single-page app keeps running the code it loaded, so a tab opened before a deploy shows the old
  * app until it's reloaded. This notices a newer deploy (on returning to the tab, and every few
- * minutes) and offers to reload. Only on the live site, which has deploy-meta.json.
+ * minutes) and offers to reload, naming the newest change from the same log as the admin page.
+ * Only on the live site, which has deploy-meta.json. Dismissing hides that deploy on this device.
  */
 export function UpdateBanner() {
-  const [stale, setStale] = useState(false);
+  const [update, setUpdate] = useState<DeployMeta | null>(null);
+  const [dismissed, setDismissed] = useState(() => {
+    try {
+      return localStorage.getItem(DISMISSED) ?? "";
+    } catch {
+      return ""; // storage blocked: the banner just can't remember a dismissal
+    }
+  });
 
   useEffect(() => {
     if (!import.meta.env.PROD) return;
     let loaded: string | null = null;
     let live = true;
     const check = async () => {
-      const commit = await deployedCommit();
-      if (!live || !commit) return;
-      if (loaded === null) loaded = commit;
-      else if (commit !== loaded) setStale(true);
+      const meta = await deployed();
+      if (!live || !meta?.commit) return;
+      if (loaded === null) loaded = meta.commit;
+      else if (meta.commit !== loaded) setUpdate(meta);
     };
     // The first check records the deployed commit; it waits until the page is on screen.
     const cancel = afterStartup(() => void check());
@@ -46,11 +59,29 @@ export function UpdateBanner() {
     };
   }, []);
 
-  if (!stale) return null;
+  if (!update?.commit || dismissed === update.commit) return null;
+  const commit = update.commit;
   return (
     <div className={c("update-banner")} role="status" data-testid="update-banner">
-      A new version of Practice Lab is available.
+      <span>
+        A new version of Practice Lab is available.
+        {update.change ? <strong className={c("change")}>{update.change}</strong> : null}
+      </span>
       <button type="button" className={c("primary small-button")} onClick={() => location.reload()}>Reload</button>
+      <button
+        type="button"
+        className="link"
+        onClick={() => {
+          try {
+            localStorage.setItem(DISMISSED, commit);
+          } catch {
+            // storage blocked: hide it for this page only
+          }
+          setDismissed(commit);
+        }}
+      >
+        Dismiss
+      </button>
     </div>
   );
 }

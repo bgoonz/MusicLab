@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GIT_LOG_FORMAT, groupChanges, isHandoffNote, parseGitLog } from "./change-log";
+import { GIT_LOG_FORMAT, groupChanges, isHandoffNote, latestSiteChange, parseGitLog } from "./change-log";
 
 const F = "\u001f";
 const R = "\u001e";
@@ -36,5 +36,16 @@ describe("change log", () => {
   it("tells handoff notes apart", () => {
     expect(isHandoffNote({ hash: "", date: "", subject: "Handoff: claim the admin AI chat", body: "" })).toBe(true);
     expect(isHandoffNote({ hash: "", date: "", subject: "Add YouTube playlists", body: "" })).toBe(false);
+    expect(isHandoffNote({ hash: "", date: "", subject: "session handoff", body: "" })).toBe(true);
+    expect(isHandoffNote({ hash: "", date: "", subject: "Record the Basic Pitch work and its rollback.", body: "" })).toBe(true);
+  });
+
+  it("picks the newest change the admin log would show", () => {
+    const entries = [
+      { hash: "a", date: "2026-12-06T02:00:00Z", subject: "Handoff: record the deploy", body: "" },
+      { hash: "b", date: "2026-12-06T01:00:00Z", subject: "Quiz chord progressions from several genres", body: "" },
+    ];
+    expect(latestSiteChange(entries)?.hash).toBe("b");
+    expect(latestSiteChange([])).toBeNull();
   });
 });
