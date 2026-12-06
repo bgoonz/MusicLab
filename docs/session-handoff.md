@@ -132,7 +132,6 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 - Bryan / Mac, Codex desktop (metronome templates): new template files and browser tests, catalog practice routes and artwork, then Hosting. Deploy from a clean checkout and coordinate with the mic-chords release.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
-- Bryan / Mac, desktop app (alphaTab spike): read-only spike in a scratch folder; writes only `docs/plans/alphatab-spike.md` (new). No package.json or app code changes.
 - Bryan / Mac, desktop app (side session, mic chords): `lab.takes.listen` — `packages/protocol/src/takes.ts`, `apps/web/src/sandbox/takes.ts`, `TakesPanel.tsx`, `packages/sdk/src/takes.ts`, `REFERENCE.md`, one template, an e2e test; then deploy sandbox + app.
 
 ## Open tasks
@@ -207,6 +206,7 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 21. **Easy leftovers from ideation** are complete. The generator prompt and calendar download shipped in
     `4cd2d3f`. The new Keyboard Note Finder mode, Accidental Helper and Echo a Phrase shipped in `641e2c0`.
     See [plans/easy-wins.md](plans/easy-wins.md).
+22. **Guitar Pro import (alphaTab):** spike done, see [plans/alphatab-spike.md](plans/alphatab-spike.md). Use alphaTab as a lazy-loaded file reader in the host (~242 KiB Brotli, parsing only), not its player. Next: try real `.gp5`/`.gpx`/`.gp` files, then the build (optional `frets` on `ExcerptNote`, `excerpts/guitar-pro.ts`, Tab Riff Trainer and Chart Play-Along).
 
 ## Decisions and gotchas
 
@@ -286,6 +286,10 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 - Payments, refunds and purchases on the live site happen only when the person clearly says so.
 
 ## Log
+
+### 6 December 2026 · Bryan / Mac, desktop app (Opus) (alphaTab spike)
+
+Read a Guitar Pro 7 file with alphaTab 1.9.0 into the `Excerpt` shape plus string/fret, bends, hammer-ons and slides; tempo and meter changes came through. Findings and a build plan: `docs/plans/alphatab-spike.md`. Nothing deployed; no app code or packages changed. Not tested: real GP3–5/GPX/GP8 files, Vite bundling, a browser.
 
 ### 5 December 2026 · Bryan / Mac, desktop app (Opus) (reload banner, dev environment plan)
 
