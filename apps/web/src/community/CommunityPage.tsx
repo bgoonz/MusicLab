@@ -111,12 +111,12 @@ export function CommunityPage() {
         <div className={c("intro-text")}>
           <p className={c("eyebrow")}>Community</p>
           <h1 id="community-title">Practice tools other musicians built and shared.</h1>
-          <img className="search-art" src={PAGE_ART.community} alt="Instruments set down together by different musicians" width={1200} height={630} decoding="async" />
-          <p className={c("lede")}>
-            Open one and practice right away, rate it out of 10, or add your own copy to your library and make it yours.
-            {community.scope === "device" && " Accounts aren't set up here, so this catalog lives on this device."}
-          </p>
         </div>
+        <img className={c("search-art intro-art")} src={PAGE_ART.community} alt="Six hands playing piano, guitar, trumpet, snare drum, violin and double bass, printed in charcoal and yellow" width={1200} height={630} decoding="async" />
+        <p className={c("lede")}>
+          Open one and practice right away, rate it out of 10, or add your own copy to your library and make it yours.
+          {community.scope === "device" && " Accounts aren't set up here, so this catalog lives on this device."}
+        </p>
         <a href="#publish" className={c("button publish-link")}><Icon name="upload" size={18} /> Publish one of your tools</a>
       </section>
 

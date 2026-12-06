@@ -36,6 +36,8 @@ const PATHS = {
   flag: "M5 21V4h11l-2 4 2 4H5",
   feedback: "M4 5h16v11H9l-5 4zM8 9h8M8 12h5",
   templates: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
+  info: "M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 11v5.5M12 7.5v.5",
+  warning: "M12 4 2.5 20h19zM12 10v4.5M12 17.5v.5",
 } as const;
 
 export type IconName = keyof typeof PATHS;

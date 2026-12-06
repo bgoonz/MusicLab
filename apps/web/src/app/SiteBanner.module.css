@@ -1,0 +1,42 @@
+/* The site's banners (SiteBanner.tsx): a calm strip across the top, tinted by tone. */
+.site-banner {
+  --tint: var(--accent);
+  background: color-mix(in srgb, var(--tint) 9%, var(--surface));
+  border-bottom: 1px solid color-mix(in srgb, var(--tint) 22%, var(--line));
+  color: var(--ink);
+  font-size: 14px;
+  animation: banner-in 180ms ease-out;
+}
+.site-banner.warning { --tint: var(--highlight); background: color-mix(in srgb, var(--highlight) 22%, var(--surface)); }
+.site-banner.info { --tint: var(--ink); background: var(--surface-2); border-bottom-color: var(--line); }
+.inner {
+  display: flex; align-items: center; gap: 12px;
+  max-width: 1200px; margin: 0 auto; padding: 10px var(--gutter);
+}
+.icon {
+  flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
+  background: var(--accent); color: var(--accent-ink);
+}
+.info .icon { background: var(--panel); color: var(--panel-ink); }
+.warning .icon { background: var(--highlight); color: #16181d; }
+.body { flex: 1; min-width: 0; display: flex; align-items: flex-end; gap: 6px; line-height: 1.45; }
+.body :global(.announcement-text) { min-width: 0; }
+.body :global(.announcement-text.clamped) { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; }
+.body :global(button.link) { flex: none; padding: 0 2px; font-size: 13px; }
+.action { flex: none; }
+.action :global(a.button) { padding: 6px 14px; font-size: 13px; border-radius: 999px; white-space: nowrap; }
+.close {
+  flex: none; display: grid; place-items: center; width: 32px; height: 32px; padding: 0;
+  border: 0; border-radius: 50%; background: transparent; color: var(--muted);
+}
+.close:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); }
+@media (max-width: 640px) {
+  .inner { flex-wrap: wrap; gap: 8px 10px; padding: 10px 12px; }
+  .icon { width: 26px; height: 26px; }
+  .body { flex-basis: calc(100% - 80px); }
+  .body :global(.announcement-text.clamped) { -webkit-line-clamp: 2; line-clamp: 2; }
+  .action { order: 4; margin-left: 36px; }
+  .close { order: 3; }
+}
+@keyframes banner-in { from { opacity: 0; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .site-banner { animation: none; } }

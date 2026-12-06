@@ -220,18 +220,6 @@ a.button.disabled { opacity: 0.5; pointer-events: none; }
 .admin-page { max-width: 1440px; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* Site-wide announcement from the admin page. */
-.announcement { display: flex; gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap; padding: 8px 16px; font-size: 14px; background: var(--surface-2); border-bottom: 1px solid var(--line); text-align: center; }
-.announcement.warning { background: color-mix(in srgb, #d9a400 18%, var(--surface)); }
-.announcement.promotion { background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
-.announcement .promotion-link { font-weight: 600; }
-/* One line until More: the banner shouldn't push the page down or compete with it. */
-.announcement { flex-wrap: nowrap; }
-.announcement-text { min-width: 0; }
-.announcement-text.clamped { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.announcement:has(.announcement-text:not(.clamped)) { flex-wrap: wrap; }
-.announcement > :not(.announcement-text) { flex: none; }
-
 /* Page tips (app/PageTip.tsx) and the "How it fits together" page (app/StartPage.tsx). */
 /* The page tip: a "?" in the page's top-right corner, outside the layout, that opens a card below it. */
 .page-actions { display: flex; align-items: flex-start; gap: 6px; position: absolute; top: 12px; right: var(--gutter); z-index: 15; font-size: 14px; }
