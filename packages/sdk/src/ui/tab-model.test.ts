@@ -55,7 +55,7 @@ describe("tab model", () => {
     // A chord can carry one per string.
     expect(formatTab(parseTab("5@3h+5@2"))).toBe("5@2+5@3h");
     // Unknown letters, a bend too far, or two bends are skipped like other words it can't read.
-    expect(formatTab(parseTab("5@3x 5@3b9 5@3bb 5@3h2 5@ 5@h"))).toBe("");
+    expect(formatTab(parseTab("5@3q 5@3b9 5@3bb 5@3h2 5@ 5@h x x@9"))).toBe("");
   });
 
   it("finds where a hammer-on, pull-off or slide lands, across a bar line but not a rest", () => {
@@ -75,5 +75,14 @@ describe("tab model", () => {
     expect(speakPosition({ string: 3, fret: 5, midi: 60, slide: true }, { string: 3, fret: 9, midi: 64 })).toBe("string 3 fret 5, slide up to fret 9");
     expect(speakPosition({ string: 3, fret: 5, midi: 60, slide: true })).toBe("string 3 fret 5, slide");
     expect([2, 1, 3, 0.5, 4].map(bendLabel)).toEqual(["full", "½", "1½", "¼", "2"]);
+  });
+
+  it("reads vibrato, dead notes, palm mutes and harmonics, and says them", () => {
+    expect(formatTab(parseTab("7@2v x@4 5@4x 3@6m 12@3n 7@2bv"))).toBe("7@2v 0@4x 5@4x 3@6m 12@3n 7@2bv");
+    expect(parseTab("x@4")[0]).toMatchObject({ positions: [{ string: 4, fret: 0, mute: true }] });
+    expect(speakPosition({ string: 2, fret: 7, midi: 66, vibrato: true })).toBe("string 2 fret 7, vibrato");
+    expect(speakPosition({ string: 4, fret: 0, midi: 50, mute: true })).toBe("string 4 dead note");
+    expect(speakPosition({ string: 6, fret: 3, midi: 43, palmMute: true })).toBe("string 6 fret 3, palm muted");
+    expect(speakPosition({ string: 3, fret: 12, midi: 67, harmonic: true })).toBe("string 3 harmonic at fret 12");
   });
 });

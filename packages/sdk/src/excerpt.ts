@@ -1,6 +1,7 @@
 import type { Excerpt, ExcerptFret, ExcerptMeasure, ExcerptNote } from "@practice-lab/protocol";
 import { Note } from "tonal";
 import { formatLength } from "./notation";
+import { positionText } from "./ui/tab-model";
 import type { TempoMark } from "./position";
 
 /**
@@ -185,10 +186,9 @@ export function excerptTempoMap(excerpt: Excerpt): TempoMark[] {
   return marks;
 }
 
-/** One tab position as <lab-tab> text: "5@3", with its technique ("5@3h", "7@2b", "7@2b1", "5@3s"). */
+/** One tab position as <lab-tab> text: "5@3", with its techniques ("5@3h", "7@2b", "7@2b1v", "x@4"). */
 export function fretText(fret: ExcerptFret) {
-  const bend = fret.bend === undefined ? "" : fret.bend === 2 ? "b" : `b${fret.bend}`;
-  return `${fret.fret}@${fret.string}${bend}${fret.hammer ? "h" : ""}${fret.pull ? "p" : ""}${fret.slide ? "s" : ""}`;
+  return positionText({ ...fret, midi: 0 });
 }
 
 export interface ExcerptTab {
