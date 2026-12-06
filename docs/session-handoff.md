@@ -135,6 +135,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 
 
+- Bryan / Mac, Codex: chord-check accuracy and a separate song chord practice template, SDK theory, catalog and tests.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 - Bryan / Mac, desktop app (Opus, Basic Pitch session): making the Looper Pedal easier, from open-source loopers (`templates/looper.html`, maybe `packages/sdk/src/looper.ts`, `apps/web/src/sandbox/looper.ts`, `tests/e2e/looper.spec.ts`), then a deploy.
 
