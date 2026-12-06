@@ -28,6 +28,8 @@ Keep it short: replace stale lines instead of adding to them, and trim log entri
 
 ## Current state
 
+- **Live now (6 December, 16:15 UTC): all of `main` as of `e0619a8`.** App `e0619a8`, sandbox `64b5c7f0`, Worker `6dc2c8a6-3b29-4b6b-8594-dd954002b91a`. That includes Looper Pedal v3 (`c587d9d`), Check my chord until Stop and Song Chord Map (`cafeef4`), and everything before. `main` is pushed. Older lines below record earlier releases.
+- **Looper Pedal v3** (`c587d9d`): one big pedal (Record → Finish loop → Overdub → Finish overdub, Cancel while waiting) with a ring for where the loop is. Two ways to loop: with a click (tempo, Tap, 1/2/4/8 bars, count-in) or Free, where `lab.looper.record({ at: "sound" })` waits for the musician to play (status `waiting`, `recording.sound: true`; gives up after 30 s) and keeps the 30 ms before the first note. Keys: Space, Enter, Z, Shift+Z, 1–8 mute, C click, T tap. Input settings are folded under Input. Live page checked; a real microphone was not tried.
 - **Open tuner styling:** live in Firebase Hosting `b702894` (6 December, 15:24 UTC). Shared ToolFrame launcher uses the app's outlined button, tuning icon, 44px target and inset toolbar. Live dialog open/close verified. Worker and sandbox unchanged.
 
 - **Metronome templates:** Offbeat Click Ladder (`/practice/offbeat-click-metronome`), Metric Modulation Metronome (`/practice/metric-modulation-metronome`), and Tempo Switch Practice (`/practice/tempo-switch-practice`) are live in Hosting `deb7e06`. The builder includes the new examples in Worker `d83cb862-636f-4a3a-bd50-1b42b8794bed`. The templates use the current SDK and sandbox.
@@ -49,7 +51,7 @@ _Last updated: 6 December 2026, 15:12 UTC._
   on one counter. Paid AI runs on `OPENROUTER_PAID_KEY`. ⚠️ the paid key "MusicLabPaidAutoTopUp" has a **$300 total**
   limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
-- **Git:** hosting release `5ca19e8` is on local `main`. This handoff note sits on top of it. Not pushed. The Open Music Theory proposal, the Score Player edits, and the pop-schema work stayed uncommitted.
+- **Git:** `main` pushed to `origin` at the handoff commit after `e0619a8` (6 December, ~16:20 UTC). Cursor's Open Music Theory proposal files stay uncommitted in the main folder.
 - **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` reads **`ab6eb7e`** (6 December, 02:43 UTC), with a `change` field. The reload banner names that change and has Dismiss. Worker and sandbox unchanged by it. Before it Hosting was `fd4320f` (Basic Pitch). Before that it read **`5ca19e8`**
   (6 December, 02:02 UTC). The Twelve-Tone Row Matrix is gone, and the three old addresses redirect to `/templates`. The sitemap does not list the page. The Templates page features the Pop Progression Ear Trainer. The main bundle is `index-C46XyBVh.js`.
   **Worker** version **`6d5ccc58-b300-4809-a388-720b6b3a622f`** from `5ca19e8`. No new D1 migration. **Sandbox** was not redeployed.
@@ -136,7 +138,6 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
-- Bryan / Mac, desktop app (Opus, Basic Pitch session): making the Looper Pedal easier, from open-source loopers (`templates/looper.html`, maybe `packages/sdk/src/looper.ts`, `apps/web/src/sandbox/looper.ts`, `tests/e2e/looper.spec.ts`), then a deploy.
 
 ## Open tasks
 
@@ -215,6 +216,8 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 
 ## Decisions and gotchas
 
+- **Sing-Back e2e fails on `main` (6 December):** `tests/e2e/takes.spec.ts:118` fails every run, both before and after Looper Pedal v3 (checked at `9d94616` in a clean worktree): after Next there is no "Recording a take" sign, or no Hear me button. Not investigated. A likely suspect is `lab.takes.listen` (`890146d`). Under 6 workers, a few template tests (metronome, groove pads, rhythm reading) also lose presses into the frame; they pass with 2 workers.
+- **Tests in a clean worktree with linked `node_modules` (6 December):** `packages/protocol/src/secrets.test.ts` fails there (the linked workspace package is the main folder's copy, so the module identity check differs) and passes in the main folder. Not a real failure.
 - **Re-check the live release right before you deploy (6 December):** a clean worktree made earlier can be older than what's live. The Score Player app deploy (`f164dba`, 15:40) replaced the newer `62adb7d` (Full screen and Reset) for about ten minutes. Just before `deploy.mjs`, run `git fetch && git log --oneline -5 origin/main main` and read the top of `plans/rollback.md`; if anything newer went out, rebuild from current `main`.
 - **Every tool has the app's bar (6 December):** `sandbox/tool-bar.tsx` draws Reset and Full screen (plus Open tuner
   where offered) above every `ToolFrame`; pass `toolbar={false}` to leave it out (the tuner popup does). Full screen
@@ -299,6 +302,10 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 - Payments, refunds and purchases on the live site happen only when the person clearly says so.
 
 ## Log
+
+### 6 December 2026 · Bryan / Mac, desktop app (Opus) (Looper Pedal v3, deployed all of main)
+
+Made the Looper Pedal easier with ideas from open-source loopers: SooperLooper (start on sound, undo), Loopers (one cycling control, coloured state), Loop Supreme (number keys per track, C for the click, tap tempo). The host's `record` takes `startOn: "sound"` (`apps/web/src/sandbox/looper.ts`, 3 new unit tests), and the SDK takes `at: "sound"`. Template v3 (`c587d9d`): free loops aren't rounded to the beat and show no tempo, and the first Record press goes on to record once the microphone is allowed. A stale `sources()` answer no longer switches the input back to MIDI. Looper e2e 20/20 over 4 runs. Deployed in two steps: `b899887` (sandbox `6d977ea8`, app), then all of `main` with the chord work `cafeef4`: app `e0619a8`, sandbox `64b5c7f0`, Worker `6dc2c8a6-3b29-4b6b-8594-dd954002b91a`. Rollback rows for both. Live: the new SDK on the sandbox, the Looper Pedal v3 page with both modes, Song Chord Map running. Not checked: recording with a real microphone, and Show the notes on the live site.
 
 ### 6 December 2026 · Bryan / Mac, desktop app (Opus) (finished Codex's chord work)
 
