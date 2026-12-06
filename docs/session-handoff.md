@@ -137,6 +137,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 - Bryan / Mac, desktop app (Score Player deploy): app then sandbox from a clean worktree at `dd04211` (`.claude/worktrees/deploy-score-full-page`). The side session's uncommitted tool bar is not in it.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
+- Bryan / Mac, desktop app (Opus, Basic Pitch session): making the Looper Pedal easier, from open-source loopers (`templates/looper.html`, maybe `packages/sdk/src/looper.ts`, `apps/web/src/sandbox/looper.ts`, `tests/e2e/looper.spec.ts`), then a deploy.
 
 ## Open tasks
 
@@ -308,6 +309,7 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 
 - Shared bar above every tool: **Full screen** covers the window with only the tool and an always-visible Exit bar. It uses the real Fullscreen API where allowed and falls back to the fixed 100dvh cover on iPhone. Exit, Escape and Back all leave it, and the tool's iframe is never reloaded. **Reset** confirms, then clears only that tool's saved progress and restarts it. Full page now sits above the AI ribbon (z-index 10000), and the tool fills the space under the two bars. Fixed a race in `full-page.tsx`: Escape right after entering left the browser stuck in full screen.
 - Checked: typecheck, 906 unit tests, new `full-screen.spec.ts` (desktop 1280×800 and phone 375×812; 18/18 over six repeats), the mobile, public, sandbox and score-player suites (29 passed), and the browser pane at desktop and mobile preset (layout, Exit/Esc/Back, Reset dialog above full page). Not checked: a real iPhone or Android device.
+- **Deployed** `62adb7d` from a clean worktree, sandbox then app: sandbox `5a1405f6`, Hosting (live `/deploy-meta.json` reads `62adb7d`). This also released the Score Player commit `f164dba` (phones, Pages, `lab.view`), which needs both parts. Rollback row `80c97a9`: sandbox `b41be5c5`, app `b702894`. Pushed `main`. Live check: `full-screen.spec.ts` passed against practicelabmusic.com (desktop, phone, Reset). Score Player loaded at 375 px with no page errors. No Worker change.
 
 ### 6 December 2026 · Bryan / Mac, desktop app (Opus) (Score Player layout, full page)
 
