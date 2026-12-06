@@ -57,7 +57,6 @@ const previews: Record<string, [headline: string, crop: string]> = {
   "echo-phrase": ["Listen, then echo the phrase", "#phase, #keys"],
   "practice-randomizer": ["Roll a progression and play it", ".shot"],
   "pop-schema-ear": ["Name the pop progression by ear", "#bars, #choices"],
-  "twelve-tone-matrix": ["See and hear all 48 forms of a row", "#grid"],
 };
 
 // Original, synthesized audio for these demos. The browser never opens a real microphone or recording.

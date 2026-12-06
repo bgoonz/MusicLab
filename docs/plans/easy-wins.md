@@ -82,7 +82,7 @@ Checked against the templates on 5 December. The proposal lines had still said o
 These came up in ideation and stay there.
 
 - **Quick piano, interval builder, scale builder, chord builder.** The keyboard, Chord Voicing Lab, and the ear trainers already cover checking a pitch or hearing a chord or scale. A new catalog page for each would mostly repeat them.
-- **Twelve-tone matrix.** The SDK can build it. Almost nobody's practice depends on it.
+- **Twelve-tone matrix.** Removed from the catalog on 5 December 2026. The page was too complicated. A custom tool can still build one.
 - **Printable staff paper, push reminders, weekly email.** Staff paper needs the PDF path. Push needs a service worker, and on iPhone only after the site is added to the home screen. The weekly email needs a scheduled job and an email service.
 - **Practice pill, undo toast, tips by behaviour, forgiving streaks.** Larger bets in the Apple report. The pill means lifting a running routine out of its page into the whole app.
 - **Modify on every tool, visual pulse, spectrum, chords from the microphone.** More than one surface, or a new protocol, or signal processing.

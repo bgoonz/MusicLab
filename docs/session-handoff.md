@@ -33,8 +33,8 @@ Keep it short: replace stale lines instead of adding to them, and trim log entri
 - **Practice randomizer:** live in hosting `702925c` and the sandbox deploy from that commit. `lab.randomizer` rolls a progression, a one-bar rhythm and a lick. `/practice/random-chord-progression` returned 200. The roll was not tried in a browser on the live site.
 - **FSRS spaced repetition:** live in hosting `71ed4b8` (FSRS code in `fc54af7`) and the sandbox deploy from `fc54af7` (preview `67f83208.practice-lab-sandbox.pages.dev`). `lab.review`'s schedule replays history through FSRS-7 (`ts-fsrs` 6, in `packages/sdk/src/spaced.ts`) instead of fixed Leitner boxes; boxes 1–5 now mean how long an item waits (≤2 days, ≤week, ≤month, longer). Tools get `lab.spaced`. The Spaced-Repetition Quiz is template v2 and carries old `[box, dueDay]` saves over. Checked live: a new card answered right said "Box 3: back in 5 days".
 - **Lesson scores (OSMD):** live in hosting `2679d3a` and the sandbox deploy from it. A lesson's Scores section takes MusicXML or `.mxl` (five per lesson), kept in IndexedDB on the device only, so not in data export or on other devices. Drawn by OpenSheetMusicDisplay 3.0 on the sandbox's `score.html` (own CSP). A Soundslice-like player built on it is planned in [plans/score-player.md](plans/score-player.md), not started.
-- **New practice pages:** Pop Progression Ear Trainer (`/practice/pop-chord-progression-ear-training`, v2) and Twelve-Tone Row Matrix (`/practice/twelve-tone-matrix`), live since `3f380f8`/`96b86b2`. Scale Ear Trainer v2 adds Locrian, whole tone, both octatonics and hexatonic (`93e5ce9`).
-- **Newest template box:** live in hosting `9d8941b`. The Templates page features the template whose file was added most recently. Right now that is Random Chord Progression and Rhythm.
+- **New practice pages:** Pop Progression Ear Trainer (`/practice/pop-chord-progression-ear-training`, v2), live since `3f380f8`/`96b86b2`. Scale Ear Trainer v2 adds Locrian, whole tone, both octatonics and hexatonic (`93e5ce9`). The Twelve-Tone Row Matrix is out of the catalog. `/practice/twelve-tone-matrix`, `/templates/twelve-tone-matrix` and its edit page redirect to `/templates` after the hosting deploy.
+- **Newest template box:** the Templates page features the template file added most recently. With the matrix gone, that is the Pop Progression Ear Trainer.
 
 _Last updated: 5 December 2026. Firebase Hosting was last checked on 6 December, 00:45 UTC._
 
@@ -126,6 +126,9 @@ _Last updated: 5 December 2026. Firebase Hosting was last checked on 6 December,
 ## In flight
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
+
+- Bryan / Mac, desktop app (Opus): Score Player phase 1 on the score page: `apps/sandbox/src/score*.ts`, `apps/sandbox/score.html`, `apps/web/src/lessons/ScoreFrame.tsx`, `tests/e2e/lesson-scores.spec.ts`.
+
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Open tasks
@@ -279,6 +282,14 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 - Payments, refunds and purchases on the live site happen only when the person clearly says so.
 
 ## Log
+
+### 5 December 2026 · Bryan / Mac, T3 (Grok) (remove the twelve-tone matrix)
+
+- Removed the Twelve-Tone Row Matrix from the catalog. The practice page, template, search match, pictures and the browser test are gone. The old addresses redirect to `/templates`. The Templates page now features the Pop Progression Ear Trainer. Checked locally: the list and a "twelve tone" search omit it, and both old addresses say the page is missing. Typecheck, 876 unit tests and 129 Worker tests passed. The public Playwright file did not run: the sandbox build in this folder is broken by an uncommitted `score-player` import that is not part of this change. Hosting and Worker deploy follow from a clean worktree.
+
+### 5 December 2026 · Bryan / Mac, Cursor (Grok) (Open Music Theory proposal)
+
+- New proposal [open-music-theory.md](proposals/open-music-theory.md), from a crawl of OMT2's contents, workbook, and the chapters a checker would encode. Every chapter is mapped to a drill. Forty-seven fit today's SDK; six wait on an imported score. Indexed from the proposals README. Not committed. No app code.
 
 ### 5 December 2026 · Bryan / Mac, desktop app (Opus) (tuner, Open Music Theory templates, lesson scores)
 

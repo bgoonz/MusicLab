@@ -70,7 +70,7 @@ Original exercises in Practice Lab's own style, each with a clear goal and a few
 | Fretboard recognition | Notes, intervals, scales, chord shapes; string and fret ranges | Today (extend Fretboard Finder) |
 | Ear training | Single notes with optional reference; intervals, scales, chords | Today (adapt the ear trainers) |
 | Accidental helper, interval, scale and chord builders | Calculators with staff view and playback | Today |
-| Twelve-tone matrix | Row → matrix with labelled transformations | Today |
+| Twelve-tone matrix | Row → matrix with labelled transformations | Removed 5 December 2026. The catalog page was too complicated. |
 | Tap-to-tempo | Tap to estimate BPM, open a metronome at it | Today |
 | Printable staff paper | Page size, staves, clefs | [PDF and printing](sdk-tool-data-and-host-bridge.md) (file export shipped; these didn't) |
 | Quick piano | Playable keyboard | Today |
