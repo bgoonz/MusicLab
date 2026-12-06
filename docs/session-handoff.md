@@ -20,10 +20,10 @@ others' conversations. This file is how they know where things stand.
 
 ## Current state
 
-- **Live now (6 December, ~22:18 UTC):** app `bcca682`, sandbox `6d633939`, Worker
-  `d87e2a1e-754e-4fec-bbed-2d5ec8c4bff2`, all built from `main`; D1 migrations through `0013`. The newest row of
-  [rollback.md](rollback.md) is the authority. `BILLING_LIVE = "true"` with live Stripe keys, `APP_CHECK = "true"`;
-  admin chat spends `OPENROUTER_PAID_KEY` up to `ADMIN_CHAT_MONTHLY_USD` ($10) a month. Not pushed to GitHub.
+- **Live now (6 December, ~22:30 UTC):** app `3d50a63`, sandbox `6d633939`, Worker
+  `2586018b-43f8-498d-945f-3501d416ba5e`, all built from `main`. D1 migrations through `0013`.
+  [Rollback](rollback.md) records the release. `BILLING_LIVE = "true"` and `APP_CHECK = "true"`;
+  admin chat spends up to `ADMIN_CHAT_MONTHLY_USD` ($10) a month. Not pushed to GitHub.
   The release-by-release history that used to sit here is in the
   [session log, 1–4 December](history/session-log-2026-12-01-to-04.md).
 
@@ -81,6 +81,7 @@ _Last updated: 6 December 2026, 15:12 UTC._
   successful import with 70 URLs discovered. The [Bing runbook](features/search-and-indexing.md#bing-webmaster-tools)
   records the reports and public crawl checks; IndexNow is pending.
 - **Exposure:** the [90-day plan](plans/exposure-plan.md) now includes first-week outreach and teacher drafts.
+  The [150-destination outreach checklist](plans/tester-outreach.md) links to the [posting log](plans/outreach-posting-log.md), which records three published outreach posts.
   The silent-bar funnel is live, and Google Search Console shows the drill indexed and sitemap accepted.
   The Library's two-minute drill link, mobile artwork placement and simpler click defaults are live in `8c31953`.
   **Budget (owner, 5 December 2026): about $50 for adoption over the next month**, so the $150 Google Search
@@ -157,7 +158,8 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 7. **Search discoverability and adoption:** Google Search Console marked the sitemap successful and the silent-bar drill indexed on 5 December. Bing's imported sitemap showed Success with 70 URLs discovered. Recheck Bing indexing after it crawls the live 72-URL sitemap, review the same-titled community entries and set up IndexNow. The Admin entry is committed locally and awaits a Hosting release. See the [Bing runbook](features/search-and-indexing.md#bing-webmaster-tools).
    The [exposure funnel](plans/exposure-plan.md#pilot-preflight-status) sends both events with the tagged
    landing session in `8c31953`. Reconcile them in GA4 reporting and listen on real phones. Run the first
-   organic week and review completed drills and repeat teacher assignments.
+   organic week and review completed drills and repeat teacher assignments. Check responses to the three published
+   posts and use the [outreach checklist](plans/tester-outreach.md) for permission-first follow-up.
 8. **Media SDK on phones** (deployed 2 December): try a TikTok, a Facebook video and an Instagram reel on a
    phone, and listen to transpose and the focus filters.
 10. **Drill timer and the group D templates on a real phone:** checked live at 375 px in the browser pane (read
@@ -291,10 +293,30 @@ They are in [rules.md](rules.md).
 
 ## Log
 
+### 6 December 2026 · Bryan / Mac, Codex (hide unfinished riff trainer)
+
+- The default-off flag shipped on Hosting and the Worker in `3d50a63`. The old practice URL returns 404. Its public template, Community copy, sitemap entries and builder example are hidden. Stored tools were preserved. See the [work plan](plans/tab-riff-trainer.md) and [rollback record](rollback.md). Typecheck, 988 unit tests and 10 focused browser tests passed. Two broader failures also occurred on the previous build.
+- The [r/IMadeThis body](https://www.reddit.com/r/IMadeThis/comments/1yemdti/i_made_a_browser_riff_trainer_that_loops_the/) now links to Transcribe Helper. Reddit retains its original title. The [outreach checklist](plans/tester-outreach.md) and [posting log](plans/outreach-posting-log.md) reflect the change.
+- The owner approved the OpenSheetMusicDisplay showcase terms. Created the showcase repository fork and prepared the Score Player entry, screenshot and logo. The GitHub integration lacked fork write access, and the Chrome extension blocked file selection. No upstream PR yet.
+
+### 6 December 2026 · Bryan / Mac, Codex (outreach extension)
+
+- Added batches 13–15 to the [outreach checklist](plans/tester-outreach.md) for 150 distinct destinations. New leads include ensemble organizers, pedagogy publishers and the official OpenSheetMusicDisplay showcase.
+- Published and verified the [r/IMadeThis riff trainer post](https://www.reddit.com/r/IMadeThis/comments/1yemdti/i_made_a_browser_riff_trainer_that_loops_the/) and added it to the [posting log](plans/outreach-posting-log.md). VibeCodeDevs requires a human-authored contribution. No spend or app changes.
+
 ### 6 December 2026 · Bryan / Mac, Codex (simplify builder)
 
 - Firebase Hosting release `bcca682` includes `48aa66e` from `codex/simplify-builder`. The Library previews the five newest tools, uses a single example placeholder, and links to Templates. Search and import are on the full Your tools page. Rollback: app `9a9b9d2`.
 - Typecheck, shelf unit test and 15 focused browser tests passed. Production release metadata and guest navigation passed in Chromium at 390 px and 1440 px. Signed-in production was not tested.
+
+### 6 December 2026 · Bryan / Mac, Codex (posting log)
+
+- Added a separate [posting log](plans/outreach-posting-log.md) with both verified Reddit permalinks and a row template. Linked it from the outreach checklist.
+
+### 6 December 2026 · Bryan / Mac, Codex (tester outreach)
+
+- Created the [outreach checklist](plans/tester-outreach.md) with 120 distinct destinations in 12 batches of 10. Verified the linked tool routes in the live sitemap. Discord member-only rules and inaccessible destinations are flagged for checking.
+- Published and verified the [r/alphaandbetausers timing test](https://www.reddit.com/r/alphaandbetausers/comments/1yem4ww/web_can_you_hold_the_beat_when_the_metronome_goes/) and the [r/SideProject repeat-practice invitation](https://www.reddit.com/r/SideProject/comments/1yem8wg/i_built_a_browser_practice_lab_for_musicians_what/). No paid outreach or app changes.
 
 ### 6 December 2026 · Bryan / Mac, desktop app (Claude, side session) (docs reorganization)
 
