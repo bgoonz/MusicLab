@@ -13,6 +13,7 @@ import { staffInput } from "./elements/staff-input";
 import { tab } from "./elements/tab";
 import { noteHighway } from "./elements/note-highway";
 import { lanes } from "./elements/lanes";
+import { sheet } from "./elements/sheet";
 import type { Deps } from "./elements/shared";
 
 export type { Mark } from "./elements/shared";
@@ -35,6 +36,7 @@ export function defineComponents(deps: Deps) {
     ["lab-tab", tab()],
     ["lab-note-highway", noteHighway(deps)],
     ["lab-lanes", lanes(deps)],
+    ["lab-sheet", sheet(deps)],
   ];
   for (const [name, constructor] of definitions) {
     if (!customElements.get(name)) customElements.define(name, constructor);

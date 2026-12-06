@@ -56,6 +56,7 @@ const previews: Record<string, [headline: string, crop: string]> = {
   "accidental-helper": ["Choose the accidental a note needs", ".question, #answers, .staff-card"],
   "echo-phrase": ["Listen, then echo the phrase", "#phase, #keys"],
   "practice-randomizer": ["Roll a progression and play it", ".shot"],
+  "score-player": ["Play your own score, bar by bar", "lab-sheet"],
   "pop-schema-ear": ["Name the pop progression by ear", "#bars, #choices"],
 };
 
@@ -170,6 +171,10 @@ const prepare: Partial<Record<string, (page: Page, frame: Frame) => Promise<void
   "echo-phrase": async (_, frame) => {
     await frame.locator("#start").press("Enter");
     await expect(frame.locator("#phase")).toHaveText("Your turn: tap the rhythm", { timeout: 9000 });
+  },
+  "score-player": async (_, frame) => {
+    await frame.locator('lab-sheet input[type="file"]').setInputFiles(join(import.meta.dirname, "../apps/web/src/excerpts/fixtures/melody.mxl"));
+    await expect(frame.locator("lab-sheet svg").first()).toBeVisible({ timeout: 20_000 });
   },
   "pop-schema-ear": async (_, frame) => {
     await frame.locator("#next").press("Enter");

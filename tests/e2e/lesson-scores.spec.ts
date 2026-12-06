@@ -29,6 +29,14 @@ test("a lesson shows an attached MusicXML score, refuses other files, and remove
   await score.locator("#larger").click();
   await expect(score.locator("#zoom")).toHaveText("110%");
 
+  // It plays: the cursor moves through the bars, and Stop ends it.
+  await score.locator("#count").uncheck();
+  await score.locator("#play").press("Enter");
+  await expect(score.locator("body")).toHaveAttribute("data-playing", "true");
+  await expect(score.locator("body")).toHaveAttribute("data-bar", /^[2-9]/, { timeout: 15_000 });
+  await score.locator("#play").press("Enter");
+  await expect(score.locator("body")).toHaveAttribute("data-playing", "false");
+
   // Still there after a reload (kept on this device), then removed.
   await page.reload();
   await expect(page.getByTestId("score-frame")).toHaveAttribute("data-state", "shown", { timeout: 20_000 });

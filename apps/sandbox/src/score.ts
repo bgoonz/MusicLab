@@ -1,12 +1,13 @@
-import { OpenSheetMusicDisplay } from "opensheetmusicdisplay";
+import { createSheet, type SheetVoice } from "@practice-lab/sdk/sheet";
 
 declare const __APP_ORIGINS__: string[];
 
 /**
- * The score page: shows a MusicXML file the musician chose, with OpenSheetMusicDisplay. It lives on
- * the sandbox site, away from the signed-in app, because the file is outside data. The app sends the
- * text once it hears "lab-score-ready"; the page answers with "lab-score-state" (shown, or an error)
- * and its height, so the app can size the frame.
+ * The score page: shows and plays a MusicXML file the musician chose (the SDK's sheet, drawn by
+ * OpenSheetMusicDisplay). It lives on the sandbox site, away from the signed-in app, because the
+ * file is outside data. The app sends the text once it hears "lab-score-ready"; the page answers
+ * with "lab-score-state" (shown, or an error), its height, and where the playing cursor is, so the
+ * app can size the frame and keep the cursor on screen.
  */
 const MAX_CHARS = 50 * 1024 * 1024;
 const allowed = new Set(__APP_ORIGINS__);
@@ -14,14 +15,14 @@ const params = new URLSearchParams(location.hash.slice(1));
 const dark = params.get("theme") === "dark";
 document.documentElement.dataset.theme = dark ? "dark" : "light";
 
-const status = document.getElementById("status")!;
-const container = document.getElementById("score")!;
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+const status = $("status");
+const container = $("score");
 let host: string | null = null;
-let osmd: OpenSheetMusicDisplay | null = null;
-let zoom = 1;
+let shown = false;
 
 function send(message: Record<string, unknown>) {
-  if (host) window.parent.postMessage({ type: "lab-score-state", ...message, height: document.documentElement.scrollHeight }, host);
+  if (host) window.parent.postMessage({ type: "lab-score-state", status: shown ? "shown" : "waiting", ...message, height: document.documentElement.scrollHeight }, host);
 }
 
 function show(text: string, error = false) {
@@ -29,45 +30,149 @@ function show(text: string, error = false) {
   status.className = error ? "error" : "";
 }
 
+// ---------- sound: a small piano-like synth; this page loads no samples ----------
+let audio: AudioContext | null = null;
+let out: GainNode | null = null;
+const sounding = new Set<AudioScheduledSourceNode>();
+function context() {
+  if (!audio) {
+    audio = new AudioContext({ latencyHint: "interactive" });
+    out = audio.createGain();
+    out.gain.value = 0.5;
+    out.connect(audio.destination);
+  }
+  return audio;
+}
+function tone(frequency: number, time: number, seconds: number, level: number, type: OscillatorType) {
+  const ctx = context();
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = type;
+  osc.frequency.value = frequency;
+  const end = time + seconds;
+  gain.gain.setValueAtTime(0, time);
+  gain.gain.linearRampToValueAtTime(level, time + 0.008);
+  gain.gain.exponentialRampToValueAtTime(Math.max(0.0005, level * 0.25), time + Math.min(1.2, seconds + 0.05));
+  gain.gain.setTargetAtTime(0, end, 0.06);
+  osc.connect(gain).connect(out!);
+  osc.start(time);
+  osc.stop(end + 0.4);
+  sounding.add(osc);
+  osc.onended = () => sounding.delete(osc);
+}
+const voice: SheetVoice = {
+  now: () => context().currentTime,
+  note(midi, time, seconds) {
+    const hz = 440 * 2 ** ((midi - 69) / 12);
+    tone(hz, time, seconds, 0.22, "triangle");
+    tone(hz * 2, time, Math.min(seconds, 0.4), 0.05, "sine");
+  },
+  click(time, accent) {
+    tone(accent ? 1760 : 1320, time, 0.03, accent ? 0.3 : 0.2, "square");
+  },
+  silence() {
+    for (const node of sounding) try { node.stop(); } catch { /* already stopped */ }
+    sounding.clear();
+  },
+};
+
+// ---------- the sheet and its controls ----------
+const sheet = createSheet(container, {
+  voice,
+  ink: dark ? "#e9eaee" : "#1b1d22",
+  cursor: dark ? "#5b8cff" : "#2f6bff",
+  onMove(position, box) {
+    $("where").textContent = `Bar ${position.bar}${position.pass ? ` · pass ${position.pass + 1}` : ""}${position.rate !== 1 ? ` · ${Math.round(position.rate * 100)}%` : ""}`;
+    document.body.dataset.bar = String(position.bar);
+    const bar = $("bar").offsetHeight;
+    send({ cursor: { top: box.top + container.offsetTop - bar, bottom: box.bottom + container.offsetTop } });
+  },
+  onStop() {
+    $("play").textContent = "Play";
+    document.body.dataset.playing = "false";
+    $("where").textContent = "";
+  },
+});
+
+const from = $<HTMLInputElement>("from");
+const to = $<HTMLInputElement>("to");
+const speed = $<HTMLInputElement>("speed");
+
+function playOptions() {
+  return {
+    from: Number(from.value) || 1,
+    to: Number(to.value) || undefined,
+    loop: $<HTMLInputElement>("loop").checked,
+    countIn: $<HTMLInputElement>("count").checked ? 1 : 0,
+    click: $<HTMLInputElement>("click").checked,
+    rate: Number(speed.value) / 100,
+    ramp: $<HTMLInputElement>("ramp").checked ? 0.05 : 0,
+    rampTo: 1,
+  };
+}
+
+async function start() {
+  await context().resume();
+  await sheet.play(playOptions());
+  if (sheet.playing) {
+    $("play").textContent = "Stop";
+    document.body.dataset.playing = "true";
+  }
+}
+
+$("play").addEventListener("click", () => (sheet.playing ? sheet.stop() : void start()));
+// Changing a setting while it plays starts again with it.
+for (const id of ["from", "to", "loop", "ramp", "count", "click"]) $(id).addEventListener("change", () => { if (sheet.playing) void start(); });
+speed.addEventListener("input", () => { $("speed-label").textContent = `${speed.value}%`; });
+speed.addEventListener("change", () => { if (sheet.playing) void start(); });
+document.addEventListener("keydown", (event) => {
+  if (event.key !== " " || (event.target as HTMLElement).closest("input, button, select")) return;
+  event.preventDefault();
+  if (sheet.playing) sheet.stop();
+  else void start();
+});
+
+function setZoom(next: number) {
+  sheet.zoom = next;
+  $("zoom").textContent = `${Math.round(sheet.zoom * 100)}%`;
+  send({});
+}
+$("smaller").addEventListener("click", () => setZoom(sheet.zoom - 0.1));
+$("larger").addEventListener("click", () => setZoom(sheet.zoom + 0.1));
+
+function showParts(names: string[]) {
+  const list = $("parts");
+  list.hidden = names.length < 2;
+  list.replaceChildren(...names.map((name, index) => {
+    const label = document.createElement("label");
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.checked = true;
+    box.addEventListener("change", () => sheet.mute(index, !box.checked));
+    label.append(box, ` ${name}`);
+    return label;
+  }));
+}
+
 async function render(xml: string) {
   show("Drawing the score…");
-  const ink = dark ? "#e9eaee" : "#1b1d22";
-  osmd ??= new OpenSheetMusicDisplay(container, {
-    autoResize: true,
-    backend: "svg",
-    drawTitle: true,
-    drawingParameters: "compacttight",
-    defaultColorMusic: ink,
-    defaultColorLabel: ink,
-    defaultColorTitle: ink,
-    defaultColorRest: ink,
-    defaultColorNotehead: ink,
-    defaultColorStem: ink,
-  });
   try {
-    await osmd.load(xml);
-    osmd.zoom = zoom;
-    osmd.render();
+    const info = await sheet.load(xml);
     show("");
-    document.getElementById("bar")!.hidden = false;
-    send({ status: "shown", title: osmd.Sheet?.TitleString ?? "" });
+    shown = true;
+    from.max = to.max = String(info.bars);
+    from.value = "1";
+    to.value = String(info.bars);
+    $("tempo").textContent = `♩ = ${info.bpm}`;
+    showParts(info.parts);
+    $("bar").hidden = false;
+    send({ status: "shown", title: info.title });
   } catch {
     container.replaceChildren();
     show("This file couldn't be drawn as a score. Export it again as MusicXML (.musicxml or .mxl) and try once more.", true);
     send({ status: "error" });
   }
 }
-
-function setZoom(next: number) {
-  zoom = Math.min(2, Math.max(0.5, Math.round(next * 10) / 10));
-  document.getElementById("zoom")!.textContent = `${Math.round(zoom * 100)}%`;
-  if (!osmd) return;
-  osmd.zoom = zoom;
-  osmd.render();
-  send({ status: "shown" });
-}
-document.getElementById("smaller")!.addEventListener("click", () => setZoom(zoom - 0.1));
-document.getElementById("larger")!.addEventListener("click", () => setZoom(zoom + 0.1));
 
 window.addEventListener("message", (event) => {
   // Only the app that embeds this page, and only the first app origin that writes to it.
@@ -78,7 +183,7 @@ window.addEventListener("message", (event) => {
   host = event.origin;
   void render(data.xml);
 });
-new ResizeObserver(() => send({ status: osmd ? "shown" : "waiting" })).observe(document.body);
+new ResizeObserver(() => send({})).observe(document.body);
 
 // Say we're ready to each app origin; only the real parent's origin receives it.
 for (const origin of allowed) window.parent.postMessage({ type: "lab-score-ready" }, origin);

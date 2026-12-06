@@ -1,0 +1,136 @@
+<script type="application/lab-manifest">
+{
+  "id": "score-player",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Score Player",
+  "description": "Open a MusicXML score from MuseScore, Sibelius, Finale or Dorico and play along: a cursor follows the notes, and you can loop bars, slow it down, count in and mute parts.",
+  "category": "Play-along",
+  "permissions": ["midi"],
+  "instructions": "Press Open a score and choose a .musicxml or .mxl file (in MuseScore: File, Export, MusicXML). Press Play or the space bar. Set Bars and turn on Loop to repeat a passage; drag Speed down to learn it slowly and bring it back up. Turn on Speed up each pass to start slow and creep up to full speed. Untick a part to play it yourself while the others sound, and turn on the keyboard to see each note as it plays. With a MIDI keyboard, tick Wait for me: the cursor waits until you play each note (untick a part to wait only for that part). A score under about half a megabyte is kept for next time.",
+  "settings": [
+    { "key": "speed", "label": "Speed", "type": "number", "default": 100, "min": 25, "max": 200, "unit": "%" },
+    { "key": "loop", "label": "Loop", "type": "select", "default": "off",
+      "options": [{ "value": "off", "label": "Play once" }, { "value": "on", "label": "Loop the bars" }] },
+    { "key": "ramp", "label": "Speed trainer", "type": "select", "default": "off",
+      "options": [{ "value": "off", "label": "Same speed each pass" }, { "value": "on", "label": "5% faster each loop, up to full speed" }] },
+    { "key": "keyboard", "label": "Keyboard", "type": "select", "default": "off",
+      "options": [{ "value": "off", "label": "Score only" }, { "value": "on", "label": "Light the notes on a keyboard" }] },
+    { "key": "from", "label": "First bar", "type": "number", "default": 1, "min": 1, "max": 999 },
+    { "key": "to", "label": "Last bar (0 for the end)", "type": "number", "default": 0, "min": 0, "max": 999 },
+    { "key": "instrument", "label": "Sound", "type": "select", "default": "piano",
+      "options": [{ "value": "piano", "label": "Piano" }, { "value": "electric-piano", "label": "Electric piano" }, { "value": "keys", "label": "Keys (instant)" }] }
+  ]
+}
+</script>
+
+<style>
+  .player { display: grid; gap: 12px; }
+  .note { margin: 0; }
+</style>
+
+<div class="player">
+  <lab-sheet id="sheet" controls picker wait></lab-sheet>
+  <lab-keyboard id="keys" from="A0" to="C8" labels="c" hidden></lab-keyboard>
+  <p class="lab-label note" id="note"></p>
+</div>
+
+<script>
+  const sheet = document.getElementById("sheet");
+  const note = document.getElementById("note");
+  const values = lab.settings.values;
+  const keys = document.getElementById("keys");
+  keys.hidden = values.keyboard !== "on";
+  let passes = 0, played = false, bestSpeed = 0;
+
+  sheet.setAttribute("instrument", values.instrument);
+  sheet.configure({
+    rate: Number(values.speed) / 100,
+    loop: values.loop === "on",
+    ramp: values.ramp === "on" ? 0.05 : 0,
+    from: Number(values.from) || 1,
+    to: Number(values.to) || undefined,
+  });
+
+  // The score is kept gzipped, so most single pieces fit in the tool's saved data.
+  async function pack(text) {
+    const stream = new Blob([text]).stream().pipeThrough(new CompressionStream("gzip"));
+    const bytes = new Uint8Array(await new Response(stream).arrayBuffer());
+    let binary = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    return btoa(binary);
+  }
+  async function unpack(base64) {
+    const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+    return new Response(stream).text();
+  }
+
+  sheet.addEventListener("load", async (event) => {
+    const info = event.detail;
+    note.textContent = `${info.title || sheet.fileName || "Score"}: ${info.bars} bars, ${info.parts.length} part${info.parts.length === 1 ? "" : "s"}, marked ♩ = ${info.bpm}.`;
+    if (!sheet.fileName) return;
+    const gz = await pack(sheet.xml);
+    if (gz.length < 90_000) kept = { name: sheet.fileName, gz };
+    else {
+      kept = { name: sheet.fileName };
+      note.textContent += " This score is too big to keep, so open it again next time.";
+    }
+    persist();
+  });
+
+  sheet.addEventListener("move", (event) => {
+    played = true;
+    passes = Math.max(passes, event.detail.pass);
+    bestSpeed = Math.max(bestSpeed, Math.round(event.detail.rate * 100));
+    if (!keys.hidden && event.detail.notes.length) {
+      keys.clear("active");
+      keys.highlight(event.detail.notes, "active");
+    }
+  });
+  sheet.addEventListener("stop", (event) => { keys.clear(); persist(); report(event.detail); });
+
+  // The score and the musician's last speed and loop, unless a routine set them.
+  let kept = {};
+  function persist() {
+    const { rate, loop, ramp } = sheet.options;
+    lab.save({ ...kept, rate, loop, ramp });
+  }
+
+  function report(waited) {
+    if (!played) return;
+    const info = sheet.info;
+    if (waited && waited.right !== undefined) {
+      const total = waited.right + waited.wrong;
+      lab.result({
+        summary: `${info?.title || "Score"}: ${waited.right} right notes, ${waited.wrong} wrong, waiting for you`,
+        attempts: total,
+        correct: waited.right,
+      });
+      return;
+    }
+    lab.result({
+      summary: `${info?.title || "Score"}: ${passes + 1} pass${passes ? "es" : ""}, up to ${bestSpeed}% speed`,
+      attempts: passes + 1,
+      measurements: { "top speed": bestSpeed },
+    });
+  }
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== " " || event.target.closest("input, button, select") || !sheet.info) return;
+    event.preventDefault();
+    if (sheet.playing) sheet.stop();
+    else sheet.play();
+  });
+
+  lab.load().then(async (saved) => {
+    if (!lab.settings.preset && saved?.rate) sheet.configure({ rate: saved.rate, loop: saved.loop, ramp: saved.ramp });
+    if (saved?.name) kept = saved.gz ? { name: saved.name, gz: saved.gz } : { name: saved.name };
+    if (saved?.gz) {
+      try { await sheet.load(await unpack(saved.gz)); note.textContent = `${note.textContent} (${saved.name}, from last time)`; }
+      catch { note.textContent = "The saved score couldn't be opened. Open the file again."; }
+    } else if (saved?.name) {
+      note.textContent = `Last time: ${saved.name}. Open it again to carry on.`;
+    }
+  });
+</script>

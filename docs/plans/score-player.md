@@ -1,6 +1,14 @@
 # Score Player: interactive notation synced to playback and recordings
 
-A plan, written 5 December 2026. **Nothing here is built** beyond what "Starting point" lists.
+A plan, written 5 December 2026.
+
+**Status (5 December 2026, evening):** the playing parts of phases 1, 2, 4 and 5 are built as the SDK
+element `<lab-sheet>` (`packages/sdk/src/sheet.ts`, `ui/elements/sheet.ts`) and used in two places:
+the **Score Player** template (open a file, play, loop, speed, speed trainer, count-in, click, mute
+parts, keyboard view, wait mode on MIDI, kept gzipped in `lab.save` when it fits) and the lesson
+Scores section (same engine on the sandbox's `score.html`, with a small built-in synth). Not built:
+the score library page, recording sync (phase 3), tab and fretboard views, per-bar timing reports,
+the microphone in wait mode, and sharing (phase 6).
 
 The person asked for Soundslice's functionality. Soundslice is the comparison: notation that plays,
 loops and slows down, synced to a real recording, with tab, fretboard and keyboard views. We build our

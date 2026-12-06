@@ -7,11 +7,34 @@
   <link rel="stylesheet" href="/src/score.css" />
   <script type="module" src="/src/score.ts"></script>
 </head>
-<body>
+<body data-playing="false">
   <div class="bar" id="bar" hidden>
-    <button id="smaller" type="button" aria-label="Smaller">−</button>
-    <span id="zoom" aria-live="polite">100%</span>
-    <button id="larger" type="button" aria-label="Larger">+</button>
+    <button id="play" type="button" class="primary">Play</button>
+    <span class="group">
+      <label for="from">Bars</label>
+      <input id="from" type="number" min="1" value="1" aria-label="First bar" />
+      <span aria-hidden="true">–</span>
+      <input id="to" type="number" min="1" value="1" aria-label="Last bar" />
+      <label><input id="loop" type="checkbox" /> Loop</label>
+      <label title="With Loop: 5% faster each pass, up to full speed"><input id="ramp" type="checkbox" /> Speed up each pass</label>
+    </span>
+    <span class="group">
+      <label for="speed">Speed</label>
+      <input id="speed" type="range" min="25" max="200" step="5" value="100" />
+      <span id="speed-label" class="muted">100%</span>
+      <span id="tempo" class="muted"></span>
+    </span>
+    <span class="group">
+      <label><input id="count" type="checkbox" checked /> Count-in</label>
+      <label><input id="click" type="checkbox" /> Click</label>
+    </span>
+    <span class="group" id="parts" aria-label="Parts that play" hidden></span>
+    <span id="where" class="muted" aria-live="off"></span>
+    <span class="group zoom">
+      <button id="smaller" type="button" aria-label="Smaller">−</button>
+      <span id="zoom" aria-live="polite">100%</span>
+      <button id="larger" type="button" aria-label="Larger">+</button>
+    </span>
   </div>
   <p id="status" role="status">Waiting for the score…</p>
   <div id="score"></div>

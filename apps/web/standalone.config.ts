@@ -8,6 +8,10 @@ export default defineConfig({
   define: {
     "import.meta.url": JSON.stringify("https://practice-lab-sandbox.pages.dev/standalone.js"),
   },
+  // <lab-sheet>'s score engine stays out of exported files: it would double their size.
+  resolve: {
+    alias: { opensheetmusicdisplay: fileURLToPath(new URL("../../packages/sdk/src/sheet-standalone-stub.ts", import.meta.url)) },
+  },
   build: {
     target: "es2022",
     outDir: "apps/web/public",

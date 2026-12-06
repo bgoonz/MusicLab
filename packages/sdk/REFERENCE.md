@@ -29,6 +29,7 @@ own: the SDK pieces share one clock, one audio engine and one look, and they wor
 | Saving progress | `lab.save`, `lab.load` | — |
 | **Giving the musician a file**: MIDI, WAV audio of a passage, MusicXML, ABC, SVG, PNG, CSV, text | `lab.export`, `lab.notation.toMidi`, `lab.render.wav` | `"export"` |
 | Ready-made controls: play button, tempo, beats, pads, keyboard, fretboard, staff, score, tuner, pitch trace | `<lab-*>` elements | — |
+| A musician's own MusicXML score (from MuseScore, Sibelius, Finale, Dorico) that draws whole and plays with a cursor | `<lab-sheet>` | — |
 
 Tools never fetch, download or embed media themselves (no network, no `<iframe>`): the app shows
 videos and files for them through `lab.video` and `lab.media`. `lab.youtube` and `lab.audio` are
@@ -1131,6 +1132,7 @@ light/dark mode.
 | `<lab-staff-input key-signature value="F# C#" clef>` | The musician writes a key signature (below) | `.value` (`"F# C# G#"`, in the order written), `.signature` → `{ accidentals, sharps, flats, inOrder, key, minor }`, `.clear()`; `change` → `{ value, signature }` |
 | `<lab-tab notes="3@6 G3@4 \| C3@5+E3+G3:2 z" tab="guitar" tuning capo written scale>` | Guitar or bass tab on its own, each note on the string given (below) | `.show(notes)`, `.notes` → `[{ positions: [{ string, fret, midi }], midi, beats, rest }]`, `.highlight(i, mark)`, `.clear()` |
 | `<lab-score abc="…" clock start-bar="0" selectable hide="current" layout="line" tab="guitar">` (or `notes`, `clef`, `key`, `meter`, `length`, `tuning`, `capo` like `<lab-staff>`) | Interactive score (below) | `.notes`, `.expected()`, `.mark(result)`, `.highlight()`, `.clear()`, `.select()`, `.selection`, `.measureBox(m)`; `select` → `{ from, to }`, `render` |
+| `<lab-sheet controls picker wait instrument="piano">` | A whole MusicXML score from a notation program (several parts, pages, repeats), drawn properly and played with a cursor (below). For short generated passages use `<lab-score>` | `await .load(text \| File \| bytes)` → `{ title, bars, parts, bpm }`, `.play({ from, to, loop, countIn, click, rate, ramp, rampTo })`, `.stop()`, `.configure(options)`, `.options`, `.wait({ from, to, loop, parts })`, `.expected`, `.mute(part, on)`, `.zoom`, `.info`, `.xml`, `.fileName`, `.playing`; `load`, `move` → `{ bar, pass, rate, notes }`, `played` → `{ midi, result }`, `stop` → `{ right, wrong }` after wait mode |
 | `<lab-lanes source="media" seconds="8" editable>` (`source` is `media`, `video` or `clock`; without one, set `.time`) | Timed chords, lyrics or cues in named lanes, sliding past a playhead a quarter of the way in; what's sounding is highlighted (`aria-current`). Tapping an item seeks the player there. With `editable`, a focused item moves with ← → (Shift: a second) and Delete removes it | `.show([{ name, items: [{ time, end?, text, words? }] }])` (seconds; an item lasts until the next unless it has `end`; a lyric line can add `words: [{ time, text }]`, each word's start in seconds, and the word being sung lights up karaoke-style, `.lab-lane-word-current`, with those already sung `.lab-lane-word-sung`; screen readers hear the line, not each word), `.place(lane, text, time = now)` to tap chords in while listening, `.seek(s)`, `.time`, `.lanes`; `seek` → `{ time }`, `change` → `{ lanes }` (save them with `lab.save`) |
 | `<lab-note-highway for="keys" lead="3">` (or `from`/`to` like `<lab-keyboard>`) | Notes fall onto a line and land when they should be played, Synthesia-style. Put it right above a `<lab-keyboard id="keys">`: with `for`, each note falls over its own key (and follows the keyboard's octave window on a phone). Or put it right above a `<lab-fretboard id="neck">` with `for="neck"`: each note falls onto its fret, shows the fret number and is coloured by string; give `{ string, fret }` (string 0 is the lowest, as `<lab-fretboard>`'s `mark` takes it) or just a pitch, which goes on the highest string that reaches it (notes off the neck are left out). Moves while `lab.clock` runs; screen readers hear the next note ("G2, string 6 fret 3") | `.show([{ time, pitch, duration?, id?, string?, fret? }])` (audio-clock times, as `score.expected()` and clock callbacks give), `.mark(result)` colours by `lab.score.match` id, `.clear()`, `.notes` |
 | `<lab-pitch-trace live seconds="6" targets="A4 C5" tolerance="20" from="G3" to="D5">` | Pitch over time, newest at the right: a line on every semitone, target notes with a shaded band of ± `tolerance` cents, the trace green where it sits on a target. `live` follows `lab.mic` (needs the microphone permission and `lab.mic.start()`); `from`/`to` fix the range (otherwise it fits the targets and what was heard). Screen readers hear the last note and how far off it was | `.add({ time, pitch, clarity? })` (pitch as fractional MIDI, as in `lab.analysis`), `.show(points)`, `.clear()`, `.points` |
@@ -1233,6 +1235,43 @@ lab.clock.onBeat(({ time, bar, beat, bpm }) => {
   if (bar === score.startBar && beat === 0) expected = score.expected({ start: time, bpm });
 });
 lab.clock.on("stop", () => score.mark(lab.score.match(expected, played)));
+```
+
+### `<lab-sheet>`: a whole score that plays
+
+For the music a musician already has: a MusicXML file exported from MuseScore, Sibelius, Finale or
+Dorico (`.musicxml`, `.xml` or compressed `.mxl`). OpenSheetMusicDisplay draws it (loaded the first
+time, about a megabyte), and it plays through `lab.sound` with a cursor on the notes. Repeats and
+endings play in order. Bars count from 1.
+
+- `picker` adds an Open a score button: the musician chooses the file, nothing is uploaded.
+- `controls` adds Play, Bars from–to, Loop, Speed (25–200%), Count-in, Click, a box per part to mute
+  it (when there are several), and zoom. Without it, drive it from the tool with `.play()` and `.stop()`.
+- `instrument` is any `lab.sound` instrument; default `"piano"`. All parts use it.
+- Speed trainer: with `loop`, `ramp: 0.05` plays each pass 5% faster, up to `rampTo` (default 1). The
+  controls have a Speed up each pass box for it.
+- Wait mode (MIDI keyboard; needs `"permissions": ["midi"]`): `wait` adds a Wait for me box to the
+  controls, or call `await .wait({ from, to, loop, parts })` from a click. The cursor stops on each
+  note until it's played; chords wait for every note. It waits for the parts unticked in the controls
+  (or `parts`), or for all of them. `.expected` lists the notes still to play; `played` reports each
+  key as `"right"`, `"next"`, `"wrong"` or `"end"`; `stop` then carries `{ right, wrong }`.
+- `move` fires as the cursor moves: `{ bar, pass, rate, notes }`, where `notes` are the MIDI notes
+  starting there, so `<lab-keyboard>.highlight(notes)` can light them.
+- Set the controls from settings with `.configure({ from, to, loop, countIn, click, rate })` before or
+  after loading; `.options` reads them back.
+- A score can be larger than `lab.save` holds (100 KB). Gzip `.xml` with `CompressionStream` and save it
+  only if it fits; otherwise save the file name and ask for the file again.
+- Pitches follow the written notes; a transposing part (B♭ clarinet, horn) plays as written.
+- In a tool file exported to run on its own, the sheet says it only works inside Practice Lab.
+
+```html
+<lab-sheet id="sheet" controls picker></lab-sheet>
+<script>
+  const sheet = document.getElementById("sheet");
+  sheet.configure({ rate: 0.75, loop: true });
+  sheet.addEventListener("load", (e) => lab.log(`${e.detail.title}: ${e.detail.bars} bars`));
+  sheet.addEventListener("move", (e) => { if (e.detail.pass >= 4) sheet.stop(); });
+</script>
 ```
 
 ## `lab.tool`

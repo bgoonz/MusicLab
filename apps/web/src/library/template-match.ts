@@ -14,6 +14,7 @@ const SYNONYMS: Record<string, string[]> = {
   "accidental-helper": ["accidental", "accidentals", "what accidental", "sharp or flat", "no sign"],
   "echo-phrase": ["echo a phrase", "hear a phrase", "play it back by ear", "short melody by ear"],
   "pop-schema-ear": ["doo-wop", "four chord", "four-chord", "pop progression", "singer/songwriter", "hopscotch", "pop schema"],
+  "score-player": ["musicxml", "score player", "play my score", "sheet music player", "mxl", "musescore", "soundslice"],
   "practice-randomizer": ["random chord progression", "chord randomizer", "random progression", "roll a progression", "practice randomizer"],
   "fretboard-finder": ["fretboard", "guitar neck", "notes on the guitar", "frets"],
   "rhythm-reading": ["rhythm reading", "read rhythms", "clap", "tap the rhythm", "sight-read rhythms"],

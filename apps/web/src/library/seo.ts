@@ -419,6 +419,15 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     skills: ["ear", "harmony"],
   },
   {
+    ...practiceRoute("score-player"),
+    title: "MusicXML Score Player – Loop, Slow Down and Play Along",
+    searchTitle: "MusicXML Score Player",
+    description: "Open a MusicXML score from MuseScore, Sibelius, Finale or Dorico. It plays with a cursor: loop bars, slow down, mute a part, or wait for your notes.",
+    trains: "Learning a real piece from its score: hearing it, looping the hard bars slowly, and playing your part while the others sound.",
+    example: "Export your piece as MusicXML, loop the hardest two bars at 60%, and turn on Speed up each pass until it holds at full speed.",
+    skills: ["reading", "piano"],
+  },
+  {
     ...practiceRoute("practice-randomizer"),
     title: "Random Chord Progression and Rhythm",
     description: "Roll a chord progression that moves like a song, a rhythm to play it with, and a short lick in the key. Lock a chord and roll the rest.",

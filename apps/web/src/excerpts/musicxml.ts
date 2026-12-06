@@ -255,7 +255,7 @@ export async function readScoreText(file: { name: string; size?: number; arrayBu
   const zipped = bytes[0] === 0x50 && bytes[1] === 0x4b; // "PK"
   let text: string;
   if (zipped || /\.mxl$/i.test(file.name)) {
-    const { musicXmlFromMxl } = await import("./zip");
+    const { musicXmlFromMxl } = await import("@practice-lab/sdk/zip");
     text = await musicXmlFromMxl(bytes);
   } else {
     text = new TextDecoder().decode(bytes);

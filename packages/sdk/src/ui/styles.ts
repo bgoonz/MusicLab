@@ -163,6 +163,17 @@ lab-fretboard .lab-fret.hint span { box-shadow: 0 0 0 2px var(--lab-accent); }
 lab-fretboard .lab-inlays { display: grid; min-width: var(--neck-width, 560px); height: 14px; }
 lab-fretboard .lab-inlays i { display: grid; place-items: center; font-style: normal; font-size: 0.65rem; color: var(--lab-muted); }
 
+/* lab-sheet */
+lab-sheet { display: block; width: 100%; }
+lab-sheet .lab-sheet-bar { position: sticky; top: 0; z-index: 2; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding: 6px 0; background: var(--lab-bg, inherit); border-bottom: 1px solid var(--lab-line); }
+lab-sheet .lab-sheet-group { display: inline-flex; gap: 6px; align-items: center; }
+lab-sheet .lab-sheet-group label { display: inline-flex; gap: 4px; align-items: center; white-space: nowrap; }
+lab-sheet .lab-sheet-zoom { margin-left: auto; }
+lab-sheet input[type="number"] { width: 4em; }
+lab-sheet input[type="range"] { width: 110px; }
+lab-sheet .lab-sheet-status:empty { display: none; }
+lab-sheet .lab-sheet-view { overflow-x: auto; }
+
 /* lab-score */
 lab-score { display: block; width: 100%; position: relative; }
 lab-score .lab-score-active, lab-score .lab-score-active * { fill: var(--lab-accent); }

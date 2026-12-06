@@ -42,6 +42,7 @@ const slugs = {
   "echo-phrase": "echo-a-phrase-by-ear",
   "practice-randomizer": "random-chord-progression",
   "pop-schema-ear": "pop-chord-progression-ear-training",
+  "score-player": "musicxml-score-player",
 } as const;
 
 export function practiceRoute(file: keyof typeof slugs) {
