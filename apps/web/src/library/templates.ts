@@ -62,6 +62,7 @@ export const RETIRED_PRESETS: Readonly<Record<string, Readonly<Record<string, st
 /** Settings a retired template named differently from the one it was merged into: old key to new key. */
 export const RETIRED_KEYS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   "chart-play-along": { chart: "progression", groove: "drums" },
+  "youtube-practice": { video: "link" },
 };
 
 /** The template a file name means now: itself, or the one it was merged into. */
