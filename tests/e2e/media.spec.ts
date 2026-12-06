@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
+import { songChordDemo } from "../../scripts/song-chord-demo";
 import { runTool, status, toolFile, toolFrame } from "./helpers";
 
 // lab.video (TikTok, Facebook, Instagram embeds) and lab.media (the musician's own files). The
@@ -177,6 +178,26 @@ test("the musician's own file plays in the app's player and the speed trainer sp
   await expect(frame.locator("#best")).toHaveText(/\d+%/);
   await frame.getByRole("button", { name: "Stop" }).click();
   await expect(panel).not.toContainText("Speed trainer");
+});
+
+test("Song Chord Map hears a progression, follows a seek, and shifts the chart with the music", async ({ page }) => {
+  test.setTimeout(150_000);
+  const frame = await openTemplate(page, "song-chord-map");
+  await frame.getByRole("button", { name: "Open a recording" }).click();
+  await page.getByTestId("media-panel-file").setInputFiles({ name: "chorus.wav", mimeType: "audio/wav", buffer: songChordDemo() });
+  // The frame resizes as the file opens, so press the button from the keyboard.
+  await expect(frame.locator("#find")).toBeEnabled();
+  await frame.getByRole("button", { name: "Find chords" }).press("Enter");
+  await expect(frame.locator("#find")).toBeEnabled({ timeout: 120_000 });
+  await expect(frame.locator("#status")).toContainText("Play to follow");
+  const changes = frame.locator("#changes button");
+  await expect(changes).toHaveText([/^C0:/, /^Am0:/, /^F0:/, /^G0:/]);
+  await changes.nth(1).click();
+  await expect(changes.nth(1)).toHaveAttribute("aria-current", "true");
+  await toolRealm(page).evaluate("lab.media.setTranspose(2)");
+  await expect(changes).toHaveText([/^D0:/, /^Bm0:/, /^G0:/, /^A0:/]);
+  await toolRealm(page).evaluate("lab.media.setRange(4, 6)");
+  await expect(changes).toHaveCount(0);
 });
 
 test("the transcribing template marks a phrase and loops it slowed down", async ({ page }) => {

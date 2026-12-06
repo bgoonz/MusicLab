@@ -649,7 +649,7 @@ export class SandboxController {
         if (!this.#options.tool.manifest.permissions.includes(source)) {
           return respond(false, undefined, `This tool needs "${source}" in its manifest permissions.`);
         }
-        if (method === "input.start") await this.#broker().start(source);
+        if (method === "input.start") await this.#broker().start(source, parsed.data.chords);
         else this.#input?.stop(source);
         return respond(true);
       }

@@ -41,7 +41,7 @@ export type ViewRequest = z.infer<typeof ViewRequestSchema>;
 
 export const INPUT_SOURCES = ["microphone", "midi"] as const;
 export type InputSource = (typeof INPUT_SOURCES)[number];
-export const InputRequestSchema = z.object({ source: z.enum(INPUT_SOURCES) });
+export const InputRequestSchema = z.object({ source: z.enum(INPUT_SOURCES), chords: z.boolean().optional() });
 
 /**
  * Musical input the host forwards to a tool. Tools never get raw audio: the host listens and
@@ -49,6 +49,7 @@ export const InputRequestSchema = z.object({ source: z.enum(INPUT_SOURCES) });
  * performance.now()), which both sides convert to their own audio clock.
  */
 export const InputEventSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("chord-pitches"), midi: z.array(z.number().int().min(0).max(127)).max(12) }),
   z.object({ kind: z.literal("pitch"), hz: z.number().positive().max(20_000), clarity: z.number().min(0).max(1), at: z.number() }),
   z.object({ kind: z.literal("onset"), level: z.number().min(0).max(1), at: z.number() }),
   z.object({ kind: z.literal("level"), value: z.number().min(0).max(1) }),

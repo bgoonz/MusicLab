@@ -871,14 +871,63 @@ test("the chord-change minute hears a chord from the microphone and keeps nothin
   test.setTimeout(120_000);
   const frame = await openTemplate(page, "Chord-Change Minute");
   await frame.locator("#pairs").selectOption("A D");
-  // A press in the tool starts a short listen; the app shows its sign meanwhile.
   await frame.getByRole("button", { name: "Check my A chord" }).click();
-  await expect(page.getByTestId("recording")).toContainText("Listening (not kept)");
-  // The fake microphone plays A4 bursts: the app hears an A, and the rest of A major is missing.
-  await expect(frame.locator("#heard")).toHaveText(/^Heard A\b.*Not A yet: missing C# E/, { timeout: 60_000 });
-  await expect(page.getByTestId("recording")).toHaveCount(0);
-  // Nothing was stored: no takes list under the tool.
+  await expect(page.getByTestId("listening")).toBeVisible();
+  await expect(frame.locator("#heard")).toHaveText(/Heard A\. Listen for C# E/);
+  // Another chord uses the same open microphone. The player can stop from either surface.
+  await frame.getByRole("button", { name: "Check my D chord" }).click();
+  await expect(frame.locator("#heard")).toHaveText(/Heard A\. Listen for D F#/);
+  await frame.getByRole("button", { name: "Stop listening" }).click();
+  await expect(page.getByTestId("listening")).toHaveCount(0);
+  await frame.getByRole("button", { name: "Check my A chord" }).click();
+  await page.getByRole("button", { name: "Stop mic" }).click();
+  await expect(frame.locator("#heard")).toHaveText("Listening stopped.");
+  await expect(frame.getByRole("button", { name: "Stop listening" })).toBeHidden();
   await expect(page.getByText("Your takes")).toHaveCount(0);
+});
+
+test("the live chord checker distinguishes strummed C and Cm on one open microphone", async ({ page }) => {
+  const frame = await openTemplate(page, "Chord-Change Minute");
+  // Play the project's nylon guitar samples through a real MediaStream, including staggered
+  // string attacks and octave doublings. Only getUserMedia is replaced, before the first click.
+  const samples = [49, 55, 61, 64].map((midi) => ({
+    midi, data: readFileSync(join(TEMPLATE_DIR, "../apps/sandbox/public/sounds/ms-basic/nylon-guitar", midi + ".mp3")).toString("base64"),
+  }));
+  const guitar = await page.evaluateHandle(async (samples) => {
+    const context = new AudioContext();
+    const mic = context.createMediaStreamDestination();
+    const buffers = await Promise.all(samples.map(async ({ midi, data }) => ({
+      midi, buffer: await context.decodeAudioData(Uint8Array.from(atob(data), (c) => c.charCodeAt(0)).buffer),
+    })));
+    let opens = 0;
+    navigator.mediaDevices.getUserMedia = async () => { opens++; return mic.stream; };
+    return {
+      strum(notes: number[]) {
+        notes.forEach((note, i) => {
+          const sample = buffers.reduce((a, b) => Math.abs(a.midi - note) < Math.abs(b.midi - note) ? a : b);
+          const string = context.createBufferSource();
+          string.buffer = sample.buffer;
+          string.playbackRate.value = 2 ** ((note - sample.midi) / 12);
+          const gain = context.createGain();
+          gain.gain.value = 0.2;
+          string.connect(gain).connect(mic);
+          string.start(context.currentTime + i * 0.035);
+          string.stop(context.currentTime + 1.6);
+        });
+      },
+      opens: () => opens,
+    };
+  }, samples);
+  await frame.getByRole("button", { name: "Check my C chord" }).click();
+  await expect(page.getByTestId("listening")).toBeVisible();
+  await guitar.evaluate((guitar) => guitar.strum([48, 52, 55, 60, 64]));
+  await expect(frame.locator("#heard")).toContainText("That's C.");
+  await expect(frame.locator("#heard")).toContainText("let it ring");
+  await guitar.evaluate((guitar) => guitar.strum([48, 51, 55, 60, 63]));
+  await expect(frame.locator("#heard")).toContainText(/Listen for E.*Also hearing D#/);
+  expect(await guitar.evaluate((guitar) => guitar.opens())).toBe(1);
+  await frame.getByRole("button", { name: "Stop listening" }).click();
+  await expect(page.getByTestId("listening")).toHaveCount(0);
 });
 
 test("the jam tracks move through the keys on the bar and show each key's scale", async ({ page }) => {

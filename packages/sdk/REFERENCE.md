@@ -640,6 +640,7 @@ All of [tonal](https://github.com/tonaljs/tonal) (`Note`, `Chord`, `Scale`, `Int
 - `scaleNotes("A minor pentatonic", 3, octaves = 1)` gives `["A3","C4","D4","E4","G4","A4"]`
 - `intervalName(7)` gives `"perfect 5th"`
 - `noteName(61, { flats: true, octave: false })` gives `"Db"`
+- `chordTimeline(notes)` estimates sustained major and minor triads in Basic Pitch transcriptions and returns timed `{ time, end, text }` items for a media lane. Rests and uncertain harmony leave gaps.
 - `chordsIn(notes, { window = 0.12, minVelocity = 0.25 })` groups transcribed notes that start together
   and names them: `[{ time, midi: [60, 64, 67], names: ["CM", …] }]` (`names` is `[]` for a single
   note). Quiet notes, usually overtones, are left out.
@@ -745,6 +746,7 @@ button while it's on.
 | API | |
 |---|---|
 | `await lab.mic.start()` / `lab.mic.stop()` / `lab.mic.active` | Start or stop listening. `start` throws a readable error if the user refuses. |
+| `await lab.mic.start({ chords: true })` / `lab.mic.onChordPitches(cb)` | Start in polyphonic mode to receive simultaneous MIDI pitches roughly every 80 ms, including an empty array during silence. This mode runs until stopped, sends pitches only, and replaces the single-pitch, level and onset readings for that session. Stop before changing modes. |
 | `lab.mic.onPitch(cb)` | ~40 times a second while a clear pitch sounds: `{ hz, note, midi, cents, clarity, time }`. `cents` is from the nearest note (−50…+50) at A4 = 440, equal temperament; after `lab.tuning.set(…)` they follow that tuning and readings also carry `name` (written pitch, named as asked) and `written` (MIDI). `note` and `midi` stay sounding pitch. |
 | `lab.mic.onOnset(cb)` | Each attack (clap, pluck, tongued or struck note): `{ time, level }`. |
 | `lab.mic.pitch` / `lab.mic.level` | The latest pitch (or `null` when silent) and loudness 0–1. |

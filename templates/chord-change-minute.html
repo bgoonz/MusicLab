@@ -1,13 +1,13 @@
 <script type="application/lab-manifest">
 {
   "id": "chord-change-minute",
-  "version": 2,
+  "version": 3,
   "sdkVersion": "0",
   "title": "Chord-Change Minute",
-  "permissions": ["record"],
+  "permissions": ["microphone"],
   "description": "Count how many times you can switch cleanly between two chords in one minute. The shapes are shown on the neck or keyboard, and your best for each pair is kept so you can watch it climb.",
   "category": "Technique",
-  "instructions": "Pick two chords you find awkward to change between. Press Start, then play one chord, change to the other, and tap the pad (or Space) each time the new chord rings cleanly. Don't rush: a clean change is the only one that counts. Do one minute a day for each hard pair and beat yesterday's number. Not sure a shape is right? Press Check my chord under it and strum: the app listens for two seconds (nothing is kept) and says which notes it heard.",
+  "instructions": "Pick two chords you find awkward to change between. Press Start, then play one chord, change to the other, and tap the pad (or Space) each time the new chord rings cleanly. Don't rush: a clean change is the only one that counts. Do one minute a day for each hard pair and beat yesterday's number. Not sure a shape is right? Press Check my chord under it and strum: let the strings ring and watch the notes update. Press Stop listening when you are done. During the timed drill the listener follows the cued chord.",
   "settings": [
     { "key": "chordA", "label": "First chord", "type": "text", "default": "C", "maxLength": 12 },
     { "key": "chordB", "label": "Second chord", "type": "text", "default": "G", "maxLength": 12 },
@@ -64,6 +64,7 @@
     <div class="shape" id="shape-b"><h3><span id="name-b">G</span><small id="frets-b"></small></h3><div id="view-b"></div><button class="check" data-which="b" aria-label="Check my G chord">Check my chord</button></div>
   </div>
 
+  <div><button id="stop-listening" hidden>Stop listening</button></div>
   <p class="heard" id="heard" role="status"></p>
 
   <div class="stats">
@@ -174,17 +175,21 @@
     return true;
   }
 
+  function showCheckButtons() {
+    for (const button of document.querySelectorAll(".check")) {
+      const name = chordName(button.dataset.which);
+      button.setAttribute("aria-label", `Check my ${name || "chord"} chord`);
+      button.disabled = inputs.chordA.disabled || checking === button.dataset.which || !shapes[button.dataset.which];
+    }
+  }
+
   function showShapes() {
     const bad = [];
     if (!drawShape("a", symbol(inputs.chordA))) bad.push(symbol(inputs.chordA) || "the first chord");
     if (!drawShape("b", symbol(inputs.chordB))) bad.push(symbol(inputs.chordB) || "the second chord");
     $("error").textContent = bad.length ? `No ${select.instrument.value} shape for ${bad.map((b) => `"${b}"`).join(" or ")}: write a chord symbol like C, Am, G7 or Dm7.` : "";
     $("start").disabled = bad.length > 0 || running;
-    for (const button of document.querySelectorAll(".check")) {
-      const name = chordName(button.dataset.which);
-      button.setAttribute("aria-label", `Check my ${name || "chord"} chord`);
-      button.disabled = running || listening || !shapes[button.dataset.which];
-    }
+    showCheckButtons();
     const record = records[pairKey()];
     $("best").textContent = record ? record.best : "–";
     $("left").textContent = format(Number(select.seconds.value));
@@ -215,6 +220,8 @@
   const chordName = (which) => symbol(which === "a" ? inputs.chordA : inputs.chordB);
 
   function cue() {
+    if (checking) { checking = next; recent = []; }
+    showCheckButtons();
     $("now").textContent = chordName(next);
     $("shape-a").classList.toggle("next", next === "a");
     $("shape-b").classList.toggle("next", next === "b");
@@ -306,60 +313,73 @@
 
   $("start").addEventListener("click", start);
 
-  // ---------- Check my chord: the app listens for a moment and gives back the notes (no audio is kept) ----------
+  // Score only pitches that recur in consecutive snapshots of the ringing chord.
+  let checking = null;
+  let session = 0;
+  let recent = [];
+  const heard = $("heard");
 
-  let listening = false;
-  const chroma = (note) => lab.theory.Note.chroma(note);
-  const pcName = (pc) => lab.theory.noteName(60 + pc, { octave: false });
-
-  /** What the notes heard say about the target chord: names, missing and extra pitch classes. */
-  function compare(target, notes) {
-    // chordNotes gives the pitches; the symbol's own spelling (A C# E, not A Db E) names them.
-    const spelling = new Map(lab.theory.Chord.get(target).notes.map((note) => [chroma(note), note]));
-    const want = new Map(lab.theory.chordNotes(target, 4).map((note) => [chroma(note), spelling.get(chroma(note)) ?? lab.theory.Note.pitchClass(note)]));
-    const loud = notes.filter((note) => note.velocity >= 0.25);
-    const got = [...new Set(loud.map((note) => note.midi % 12))];
-    // Name it: the biggest group of notes that started together, or else everything heard at once.
-    const groups = lab.theory.chordsIn(loud).sort((a, b) => b.midi.length - a.midi.length);
-    const spelled = got.map((pc) => want.get(pc) ?? pcName(pc));
-    const name = groups[0]?.names[0] ?? (got.length > 2 ? lab.theory.Chord.detect(spelled)[0] : undefined);
-    return {
-      heard: spelled,
-      name,
-      missing: [...want.entries()].filter(([pc]) => !got.includes(pc)).map(([, note]) => note),
-      extra: got.filter((pc) => !want.has(pc)).map(pcName),
-    };
+  function feedback(text, good = false) {
+    if (heard.textContent !== text) heard.textContent = text;
+    heard.classList.toggle("lab-good", good);
   }
 
-  async function check(which) {
-    const target = chordName(which);
-    if (listening || running || !shapes[which]) return;
-    listening = true;
-    showShapes();
-    const heard = $("heard");
-    heard.className = "heard";
-    heard.textContent = `Listening… play ${target} and let it ring.`;
-    try {
-      const { notes } = await lab.takes.listen({ seconds: 2 });
-      const result = compare(target, notes);
-      if (!result.heard.length) {
-        heard.textContent = "Didn't hear any notes. Strum again, a little closer to the microphone.";
-      } else if (!result.missing.length && !result.extra.length) {
-        heard.className = "heard lab-good";
-        heard.textContent = `That's ${target}: heard ${result.heard.join(" ")}.`;
-      } else {
-        heard.className = "heard lab-bad";
-        const parts = [result.missing.length ? `missing ${result.missing.join(" ")}` : "", result.extra.length ? `extra ${result.extra.join(" ")}` : ""].filter(Boolean);
-        heard.textContent = `Heard ${result.heard.join(" ")}${result.name ? ` (${result.name})` : ""}. Not ${target} yet: ${parts.join(", ")}.`;
-      }
-      lab.announce(heard.textContent);
-    } catch (error) {
-      heard.className = "heard lab-bad";
-      heard.textContent = error instanceof Error ? error.message : String(error);
-    } finally {
-      listening = false;
-      showShapes();
+  lab.mic.onChordPitches((midi) => {
+    if (!checking) return;
+    recent.push(midi);
+    if (recent.length > 3) recent.shift();
+    if (recent.length < 2) return;
+    const counts = new Map();
+    for (const frame of recent) {
+      for (const pc of new Set(frame.map((n) => n % 12))) counts.set(pc, (counts.get(pc) ?? 0) + 1);
     }
+    const present = [...counts.keys()].filter((pc) => counts.get(pc) >= 2);
+    const target = chordName(checking);
+    const chord = lab.theory.Chord.get(target);
+    if (chord.empty) return feedback("Choose a chord to check.");
+    if (!present.length) return feedback(`Listening… play ${target} and let it ring.`);
+    // Some guitar and ukulele shapes omit a fifth to fit the available strings.
+    const spelling = new Map(chord.notes.map((n) => [lab.theory.Note.chroma(n), n]));
+    const voiced = new Set((shapes[checking] ?? []).map((n) => lab.theory.Note.chroma(n)));
+    const want = new Map([...spelling].filter(([pc]) => voiced.has(pc)));
+    const spell = (pc) => want.get(pc) ?? lab.theory.noteName(60 + pc, { octave: false });
+    const missing = [...want.keys()].filter((pc) => !present.includes(pc)).map(spell);
+    const extra = present.filter((pc) => !want.has(pc) && !spelling.has(pc)).map(spell);
+    const bass = target.split("/")[1];
+    const wrongBass = bass && midi.length && lab.theory.Note.chroma(bass) !== midi[0] % 12;
+    const sounded = present.map(spell).join(" ");
+    if (!missing.length && !extra.length && !wrongBass) return feedback(`That's ${target}. Heard ${sounded}.`, true);
+    const hints = [];
+    if (missing.length) hints.push(`Listen for ${missing.join(" ")}.`);
+    if (extra.length) hints.push(`Also hearing ${extra.join(" ")}.`);
+    if (wrongBass) hints.push(`Try ${bass} in the bass.`);
+    feedback(`Heard ${sounded}. ${hints.join(" ")}`);
+  });
+
+  function endCheck(message) {
+    session++;
+    checking = null;
+    recent = [];
+    $("stop-listening").hidden = true;
+    feedback(message);
+    showCheckButtons();
   }
-  for (const button of document.querySelectorAll(".check")) button.addEventListener("click", () => check(button.dataset.which));
+  lab.mic.onChange((active) => { if (!active && checking) endCheck("Listening stopped."); });
+  $("stop-listening").addEventListener("click", async () => {
+    endCheck("Listening stopped.");
+    await lab.mic.stop();
+  });
+  for (const button of document.querySelectorAll(".check")) button.addEventListener("click", async () => {
+    checking = button.dataset.which;
+    recent = [];
+    const request = ++session;
+    $("stop-listening").hidden = false;
+    feedback(`Listening… play ${chordName(checking)} and let it ring.`);
+    showCheckButtons();
+    try {
+      await lab.mic.start({ chords: true });
+    } catch (error) {
+      if (request === session) endCheck(error.message);
+    }
+  });
 </script>

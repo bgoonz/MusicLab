@@ -1,0 +1,129 @@
+<script type="application/lab-manifest">
+{
+  "id": "song-chord-map",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Song Chord Map",
+  "permissions": ["media"],
+  "category": "Ear training",
+  "description": "Build a playable chord chart from a passage in your own recording. Follow the changes as it plays or tap a chord to jump back.",
+  "instructions": "Open an audio or video file from your device. Choose a passage in the player and press Find chords. The map estimates major and minor chords, leaving unclear passages blank. Press play to follow it, or tap a chord to hear that change. Use the player's speed, loop and transpose controls as you practice.",
+  "settings": [
+    { "key": "speed", "label": "Playback speed", "type": "number", "default": 100, "min": 25, "max": 200, "step": 5, "unit": "%" },
+    { "key": "transpose", "label": "Shift the key", "type": "number", "default": 0, "min": -12, "max": 12, "step": 1, "unit": "semitones", "help": "Moves the recording and the chord names together" },
+    { "key": "loop", "label": "Loop the passage", "type": "boolean", "default": true }
+  ]
+}
+</script>
+<style>
+  .song-map { display: grid; gap: 12px; min-width: 0; }
+  .song-map p { margin: 0; overflow-wrap: anywhere; }
+  .song-map lab-lanes { min-width: 0; }
+  #changes { display: flex; gap: 6px; flex-wrap: wrap; }
+  #changes button { display: grid; gap: 3px; min-width: 64px; }
+  #changes small { color: var(--lab-muted); font-variant-numeric: tabular-nums; }
+  #changes [aria-current="true"] { border-color: var(--lab-accent); }
+</style>
+<section class="lab-card song-map">
+  <div class="lab-row">
+    <button id="open">Open a recording</button>
+    <button id="find" class="lab-primary" disabled>Find chords</button>
+  </div>
+  <p id="file" class="lab-muted">Choose a recording from your device.</p>
+  <p id="status" role="status"></p>
+  <lab-lanes source="media" id="timeline" hidden></lab-lanes>
+  <div id="changes" aria-label="Chord changes"></div>
+</section>
+<script>
+  const $ = (id) => document.getElementById(id);
+  let state = lab.media.state;
+  let chart = [];
+  let busy = false;
+  let revision = 0;
+  let current = -1;
+  // A routine's preset wins; otherwise the speed and key the musician last used.
+  let start = lab.settings.values;
+  lab.load().then((saved) => { if (!lab.settings.preset && saved) start = { ...lab.settings.values, ...saved }; });
+
+  function displayName(symbol) {
+    if (!state.transpose) return symbol;
+    const root = lab.theory.Note.chroma(symbol.replace(/m$/, ""));
+    return lab.theory.noteName(60 + root + state.transpose, { octave: false, flats: true }) + (symbol.endsWith("m") ? "m" : "");
+  }
+  function draw() {
+    current = -1;
+    const items = chart.map((item) => ({ ...item, text: displayName(item.text) }));
+    $("timeline").hidden = !items.length;
+    $("timeline").show([{ name: "Chords", items }]);
+    $("changes").replaceChildren(...items.map((item) => {
+      const button = document.createElement("button");
+      const time = document.createElement("small");
+      time.textContent = Math.floor(item.time / 60) + ":" + (item.time % 60).toFixed(1).padStart(4, "0");
+      button.append(item.text, time);
+      button.onclick = () => lab.media.seek(item.time).catch((error) => { $("status").textContent = error.message; });
+      return button;
+    }));
+    follow();
+  }
+  function follow() {
+    const index = chart.findIndex((item) => item.time <= state.time && state.time < item.end);
+    if (index === current) return;
+    $("changes").children[current]?.removeAttribute("aria-current");
+    $("changes").children[index]?.setAttribute("aria-current", "true");
+    current = index;
+  }
+  lab.media.onChange((next) => {
+    const changed = next.loaded !== state.loaded || next.name !== state.name || next.duration !== state.duration;
+    const shifted = next.transpose !== state.transpose;
+    const rangeChanged = next.start !== state.start || next.end !== state.end;
+    if (next.loaded && (next.rate !== state.rate || next.transpose !== state.transpose)) {
+      lab.save({ speed: Math.round(next.rate * 100), transpose: next.transpose, loop: next.loop });
+    }
+    state = next;
+    if (changed || rangeChanged) {
+      revision++;
+      busy = false;
+      chart = [];
+      $("status").textContent = state.loaded ? "Choose a passage of up to 90 seconds, then find its chords." : "";
+    }
+    if (changed || rangeChanged || shifted) draw();
+    else follow();
+    $("find").disabled = !state.loaded || busy;
+    $("file").textContent = state.loaded ? state.name : "Choose a recording from your device.";
+  });
+  $("open").onclick = () => lab.media.offer({
+    prompt: "Choose a recording for your chord map", kind: "any",
+    rate: Number(start.speed) / 100, transpose: Number(start.transpose), loop: Boolean(start.loop),
+  })
+    .catch((error) => { $("status").textContent = error.message; });
+  $("find").onclick = async () => {
+    if (busy || !state.loaded) return;
+    if (state.end - state.start > 90) {
+      $("status").textContent = "Shorten the passage in the player to 90 seconds or less.";
+      return;
+    }
+    const request = ++revision;
+    busy = true;
+    $("find").disabled = true;
+    $("status").textContent = "Finding chords in the passage…";
+    try {
+      const result = await lab.media.transcribe({ from: state.start, to: state.end });
+      if (request !== revision) return;
+      chart = lab.theory.chordTimeline(result.notes);
+      draw();
+      $("status").textContent = chart.length
+        ? "Play to follow the chord estimates, or tap a change to jump there."
+        : "No clear major or minor chords here. Try a passage with sustained guitar or keys.";
+      if (chart.length) {
+        lab.result({
+          summary: `${chart.length} chord changes in ${state.name}: ${chart.slice(0, 12).map((item) => displayName(item.text)).join(" ")}`.slice(0, 200),
+          reps: chart.length,
+        });
+      }
+    } catch (error) {
+      if (request === revision) $("status").textContent = error.message;
+    } finally {
+      if (request === revision) { busy = false; $("find").disabled = !state.loaded; }
+    }
+  };
+</script>

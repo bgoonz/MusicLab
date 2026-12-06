@@ -63,6 +63,8 @@ export default defineConfig({
     // Set by scripts/build-prod.mjs from deploy.json.
     publicPages({ templatesDir: TEMPLATES, siteUrl: process.env.VITE_SITE_URL, analyticsToken: process.env.VITE_CF_ANALYTICS_TOKEN }),
   ],
+  // Prebundle the transcription worker dependency before the first model request in dev.
+  optimizeDeps: { include: ["@spotify/basic-pitch"] },
   // CSS Modules (*.module.css): readable scoped names like "day-card_x7f2a", unique per file.
   css: { modules: { generateScopedName: "[local]_[hash:base64:5]" } },
   server: {

@@ -1,3 +1,4 @@
+import { chordPitches } from "./chord-spectrum";
 import { OnsetDetector, detectPitch, parseMidiMessage, rms } from "@practice-lab/sdk/analysis";
 import type { InputEvent, InputSource } from "@practice-lab/protocol";
 import { addWorklet, mediaDevicesOrThrow, rawAudio, stopTracks } from "../services/raw-mic";
@@ -69,7 +70,7 @@ export class InputBroker {
   #send: (event: InputEvent) => void;
   #onChange: (source: InputSource, active: boolean) => void;
   #onAsking: (source: InputSource, asking: boolean) => void;
-  #mic: { stream: MediaStream; context: AudioContext } | null = null;
+  #mic: { stream: MediaStream; context: AudioContext; chordTimer?: number } | null = null;
   #midi: MIDIAccess | null = null;
   /** A start in progress per source, shared by repeated requests so only one device is opened. */
   #starting: Partial<Record<InputSource, Promise<void>>> = {};
@@ -94,10 +95,10 @@ export class InputBroker {
     return { microphone: this.#mic !== null, midi: this.#midi !== null };
   }
 
-  async start(source: InputSource) {
+  async start(source: InputSource, chords = false) {
     const pending = this.#starting[source];
     if (pending) return pending;
-    const run = (source === "microphone" ? this.#startMicrophone() : this.#startMidi()).finally(() => {
+    const run = (source === "microphone" ? this.#startMicrophone(chords) : this.#startMidi()).finally(() => {
       if (this.#starting[source] === run) delete this.#starting[source];
     });
     this.#starting[source] = run;
@@ -106,7 +107,9 @@ export class InputBroker {
 
   stop(source: InputSource, reason?: string) {
     this.#generation[source] += 1;
+    delete this.#starting[source];
     if (source === "microphone" && this.#mic) {
+      window.clearInterval(this.#mic.chordTimer);
       stopTracks(this.#mic.stream);
       void this.#mic.context.close();
       this.#mic = null;
@@ -126,7 +129,7 @@ export class InputBroker {
     this.stop("midi");
   }
 
-  async #startMicrophone() {
+  async #startMicrophone(chords: boolean) {
     if (this.#mic) return;
     const generation = this.#generation.microphone;
     const cancelled = () => this.#generation.microphone !== generation;
@@ -150,7 +153,7 @@ export class InputBroker {
     }
     const context = new AudioContext({ latencyHint: "interactive" });
     try {
-      await addWorklet(context, workletSource());
+      if (!chords) await addWorklet(context, workletSource());
       await context.resume();
     } catch (error) {
       stopTracks(stream);
@@ -164,13 +167,30 @@ export class InputBroker {
     }
 
     const source = context.createMediaStreamSource(stream);
+    const track = stream.getAudioTracks()[0];
+    track?.addEventListener("ended", () => {
+      if (this.#mic?.stream === stream) this.stop("microphone", "The microphone was disconnected.");
+    });
+    if (chords) {
+      const spectrum = context.createAnalyser();
+      spectrum.fftSize = context.sampleRate > 60000 ? 16384 : 8192;
+      spectrum.smoothingTimeConstant = 0;
+      source.connect(spectrum);
+      const db = new Float32Array(spectrum.frequencyBinCount);
+      const chordTimer = window.setInterval(() => {
+        spectrum.getFloatFrequencyData(db);
+        this.#send({ kind: "chord-pitches", midi: chordPitches(db, context.sampleRate / spectrum.fftSize) });
+      }, 80);
+      this.#mic = { stream, context, chordTimer };
+      this.#onChange("microphone", true);
+      return;
+    }
     const node = new AudioWorkletNode(context, "lab-input", { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1] });
     // The worklet must reach the output to keep running; its output is silent.
     const sink = context.createGain();
     sink.gain.value = 0;
     source.connect(node).connect(sink).connect(context.destination);
 
-    const track = stream.getAudioTracks()[0];
     const inputLatency = (track?.getSettings() as { latency?: number } | undefined)?.latency ?? 0.01;
     /** Wall-clock time of the moment the sound reached the microphone. */
     const toWallClock = (audioTime: number) => wallClock() - (context.currentTime - audioTime + inputLatency) * 1000;
@@ -194,7 +214,6 @@ export class InputBroker {
         this.#send({ kind: "silence", at: toWallClock(message.time) });
       }
     };
-    track?.addEventListener("ended", () => this.stop("microphone", "The microphone was disconnected."));
 
     this.#mic = { stream, context };
     this.#onChange("microphone", true);

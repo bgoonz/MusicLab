@@ -79,6 +79,15 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     skills: ["timing", "focus"],
   },
   {
+    ...practiceRoute("song-chord-map"),
+    title: "Song Chord Map – Play Along With a Recording",
+    searchTitle: "Song Chord Map",
+    description: "Find major and minor chords in a passage from your own recording. Follow the changes as you play, slow the music down or shift it to another key.",
+    trains: "Hearing where the harmony changes in a recording. Check each estimate by playing the chord along with the original.",
+    example: "Open a chorus, select the passage and find its chords. Tap the second change to hear it again, then loop the chorus at a comfortable speed.",
+    skills: ["ear", "harmony"],
+  },
+  {
     ...practiceRoute("transcribe-helper"),
     title: "Transcribe Music by Ear – Loop, Slow Down, Mark",
     searchTitle: "Transcribe Music by Ear",

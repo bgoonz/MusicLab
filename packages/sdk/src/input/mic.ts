@@ -35,6 +35,9 @@ function isCalibrationResult(value: unknown): value is CalibrationResult {
  */
 export function createMic(host: InputHost, tuning: () => TuningOptions | null = () => null) {
   let active = false;
+  let starting = false;
+  let generation = 0;
+  const chordListeners = new Set<(midi: readonly number[]) => void>();
   let level = 0;
   let latest: TimedPitch | null = null;
   let latency = clampLatencyMs(host.inputLatencyMs ?? 0) / 1000;
@@ -54,6 +57,9 @@ export function createMic(host: InputHost, tuning: () => TuningOptions | null = 
 
   host.onInput((event) => {
     switch (event.kind) {
+      case "chord-pitches":
+        for (const listener of chordListeners) listener(event.midi);
+        break;
       case "pitch": {
         // With lab.tuning set, note, midi and cents follow its reference and temperament, plus name and written.
         const options = tuning();
@@ -88,17 +94,25 @@ export function createMic(host: InputHost, tuning: () => TuningOptions | null = 
      * Start listening. Call it from a click; the browser asks the user the first time. Needs
      * "microphone" in the manifest's permissions.
      */
-    async start() {
+    async start(options: { chords?: boolean } = {}) {
       if (!host.permissions.includes("microphone")) {
         throw new Error('This tool needs "microphone" in its manifest permissions to use lab.mic.');
       }
       if (active) return;
-      await host.request("input.start", { source: "microphone" });
-      setActive(true);
+      const requested = generation;
+      starting = true;
+      try {
+        await host.request("input.start", { source: "microphone", ...(options.chords ? { chords: true } : {}) });
+        if (requested === generation) setActive(true);
+      } finally {
+        if (requested === generation) starting = false;
+      }
     },
 
     async stop() {
-      if (!active) return;
+      if (!active && !starting) return;
+      generation++;
+      starting = false;
       await host.request("input.stop", { source: "microphone" });
       setActive(false);
     },
@@ -143,6 +157,12 @@ export function createMic(host: InputHost, tuning: () => TuningOptions | null = 
       if (!isCalibrationResult(result)) throw new Error("Measuring latency failed.");
       if (result.ok) latency = clampLatencyMs(result.latencyMs) / 1000;
       return result;
+    },
+
+    /** In chord mode, the simultaneous MIDI pitches (empty during silence). */
+    onChordPitches(listener: (midi: readonly number[]) => void) {
+      chordListeners.add(listener);
+      return () => { chordListeners.delete(listener); };
     },
 
     /** Called ~40 times a second with each clear pitch. Returns an unsubscribe function. */

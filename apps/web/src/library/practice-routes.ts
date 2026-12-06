@@ -3,6 +3,7 @@ const slugs = {
   "youtube-practice": "youtube-passage-practice",
   "video-loop-practice": "loop-tiktok-instagram-video",
   "media-speed-trainer": "slow-down-music-speed-trainer",
+  "song-chord-map": "song-chord-map",
   "transcribe-helper": "transcribe-music-by-ear",
   "gap-click-ramp": "metronome-with-silent-bars",
   "offbeat-click-ladder": "offbeat-click-metronome",

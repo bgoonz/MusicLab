@@ -1,4 +1,5 @@
 import * as Tonal from "tonal";
+import { chordTimeline } from "./chord-timeline";
 import { voiceChord } from "./sound";
 
 const INTERVAL_NAMES = [
@@ -10,6 +11,7 @@ const INTERVAL_NAMES = [
 export function createTheory() {
   return {
     ...Tonal,
+    chordTimeline,
 
     /** Chord notes voiced upward from the root: chordNotes("Dm7", 3) → ["D3","F3","A3","C4"]. */
     chordNotes: voiceChord,

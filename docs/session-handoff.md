@@ -135,7 +135,6 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 
 
-- Bryan / Mac, Codex: chord-check accuracy and a separate song chord practice template, SDK theory, catalog and tests.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 - Bryan / Mac, desktop app (Opus, Basic Pitch session): making the Looper Pedal easier, from open-source loopers (`templates/looper.html`, maybe `packages/sdk/src/looper.ts`, `apps/web/src/sandbox/looper.ts`, `tests/e2e/looper.spec.ts`), then a deploy.
 
@@ -300,6 +299,10 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 - Payments, refunds and purchases on the live site happen only when the person clearly says so.
 
 ## Log
+
+### 6 December 2026 · Bryan / Mac, desktop app (Opus) (finished Codex's chord work)
+
+Codex ran out of credits partway through; this session finished and committed it. **Check my chord** (Chord-Change Minute v3, now `microphone` permission instead of `record`) listens until Stop listening (or the app's Stop mic) through `lab.mic.start({ chords: true })` and `lab.mic.onChordPitches`. The app reads an FFT spectrum every 80 ms and picks fundamentals with overtones discounted (`apps/web/src/sandbox/chord-spectrum.ts`). The tool counts a pitch class only when it appears in 2 of the last 3 readings, and it compares against the notes of the displayed shape. During the timed drill it follows the cued chord. **Song Chord Map** (new template, `/practice/song-chord-map`, Moises-style): `lab.media.transcribe` plus the new `lab.theory.chordTimeline` turn a passage of up to 90 s into a major/minor chart that follows playback, seeks on a tap and respells with transpose. Added here: settings (speed, key shift, loop) with presets and saved last values, `lab.result`, unit tests for `chordTimeline` and `chordPitches`, and the e2e Find press is now Enter (the frame resizes as the file opens). Tests: unit 917/917, typecheck clean, chord and Song Chord Map e2e pass. The YouTube bounded-video, groove-pads save and `<lab-lanes>` e2e tests also fail on clean `main`. **Not deployed.** `lab.takes.listen` stays in the SDK, but no template uses it now. Not verified: a real guitar into a real mic.
 
 ### 6 December 2026 · Bryan / Mac, Codex (tuner button Hosting release)
 

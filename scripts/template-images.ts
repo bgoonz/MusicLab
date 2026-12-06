@@ -6,6 +6,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium, expect, type Frame, type Page } from "@playwright/test";
+import { songChordDemo } from "./song-chord-demo";
 import { PRACTICE_PAGES } from "../apps/web/src/library/seo.ts";
 
 const origin = process.env.TEMPLATE_ART_ORIGIN ?? "http://localhost:5173";
@@ -18,6 +19,7 @@ const previews: Record<string, [headline: string, crop: string]> = {
   "youtube-practice": ["Repeat a passage from YouTube", ".lab-card"],
   "video-loop-practice": ["Loop a short video passage", ".setup"],
   "media-speed-trainer": ["Slow down a recording and loop it", ".wave, .fields, #status"],
+  "song-chord-map": ["Follow the changes in your recording", ".song-map"],
   "transcribe-helper": ["Mark phrases and play them by ear", "#markers, lab-keyboard"],
   "gap-click-ramp": ["Keep the beat when the click drops out", ".ramp > .lab-center, .settings"],
   "offbeat-click-ladder": ["Hold the beat against an offbeat click", ".stage"],
@@ -134,6 +136,15 @@ const prepare: Partial<Record<string, (page: Page, frame: Frame) => Promise<void
     await loadRecording(page, frame, "Guitar phrase.wav");
     await expect.poll(() => frame.evaluate("lab.media.peaks.length")).toBeGreaterThan(100);
     await frame.evaluate("lab.media.setRange(1.2, 4.8)");
+  },
+  "song-chord-map": async (page, frame) => {
+    await frame.locator("#open").press("Enter");
+    await page.getByTestId("media-panel-file").setInputFiles({ name: "Chorus.wav", mimeType: "audio/wav", buffer: songChordDemo() });
+    await expect(frame.locator("#find")).toBeEnabled();
+    await frame.locator("#find").press("Enter");
+    await expect(frame.locator("#find")).toBeEnabled({ timeout: 120_000 });
+    await expect(frame.locator("#status")).toContainText("Play to follow");
+    await frame.locator("#changes button").first().click();
   },
   "transcribe-helper": async (page, frame) => {
     await loadRecording(page, frame, "Melody sketch.wav");
