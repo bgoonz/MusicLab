@@ -20,6 +20,7 @@ const slugs = {
   "scale-ear": "scale-and-mode-ear-training",
   "pitch-match": "pitch-matching-practice",
   "vibrato-range-coach": "vibrato-and-vocal-range-test",
+  "vocal-warm-ups": "vocal-warm-ups-in-your-range",
   "tuner-long-tones": "online-tuner-long-tones",
   "chromatic-tuner": "chromatic-tuner",
   "intonation-drone": "tuning-drone-intonation",
