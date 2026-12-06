@@ -28,6 +28,7 @@ Keep it short: replace stale lines instead of adding to them, and trim log entri
 
 ## Current state
 
+- **Duplicate templates merged (live 6 December ~19:42 UTC, app `ec5db90`; rollback: app `90b6697`):** seven templates folded into the tool they repeated, each survivor with one Start, a few settings and a closed `#advanced` section: Tuner Long Tones → Chromatic Tuner (hold timer), Note Reading Race → Note Reader (Race mode, mic answers), Pitch Match → Sing-Back ("One note" mode, now the default), Chart Play-Along → Chord Play-Along (one box for chords or a chart, played by `lab.band`), Silent Bar Drift → Gap Click Ramp ("Tap the beat" pad, drift chart), Media Speed Trainer → Transcribe Helper (speed trainer), YouTube Practice → Video Loop Practice. Old `/practice/…` and `/templates/…` addresses 301 to the survivor (`firebase.json`). Saved routines naming a retired file open the survivor through `currentTemplate`/`templateManifest` and `drillSettings` (`RETIRED_TEMPLATES`, `RETIRED_PRESETS`, `RETIRED_KEYS` in `library/templates.ts`). New specs `tests/e2e/merge-*.spec.ts`. Live checks: redirects answer 301 to the right page; Gap Click Ramp and Chord Play-Along load. Not checked: real microphone or audio, dark theme, phones beyond the agents' 390px screenshots.
 - **Publish preview** (committed, not deployed): on Community → Publish a tool, picking one of your tools shows it running below Publish to community (`publish-preview`, the version that would be published, with its own storage key `publish-preview:<toolId>` so trying it leaves saved progress alone).
 - **SDK wave 1** (live 6 December ~19:30 UTC, from `07a2013` = merge `e32d887` + rollback row): app `07a2013`, sandbox `9a47ee1a`, Worker `7c88ee0f-5860-4c2a-8bcd-287d7f9775b2` (no migrations; the Worker now has the current `REFERENCE.md`, which closes open task 23's builder gap). `<lab-tab>` bends, slides, hammer-ons and pull-offs; `lab.excerpt` frets, fingers, tuning, capo and `toTab()`, Tab Riff Trainer v2; effects (EQ, reverb, delay, drive) on parts and the band; Vocal Warm-Ups in Your Range (`/practice/vocal-warm-ups-in-your-range`). The app build is current `main`, so it also carries the back arrow, the modals release and the announcement button. Live checks: both practice pages load with no console errors; importing `tab.musicxml` bars 1–2 on `/templates/tab-riff-trainer` gives "From your score" with the file's frets, H, P, "full" and a slide. Not checked by ear or on a phone. Not pushed.
 - **Live now (6 December, 19:20 UTC): app `98b74c7`** = live `a8be41b` plus only the smaller Community picture (a local, unpushed build commit; the same change is on `main` as `2ebc28d`). Commits on `main` after `a8be41b` (modal/popover refactor `e92390f`, template merges, etc.) are **not** live yet; the next app deploy from `main` carries them and the picture together. Community intro picture is now a 240px thumbnail beside the heading (160px on phones).
@@ -152,7 +153,6 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 
 
-- Bryan / Mac, desktop app (Claude, template merges): branch `claude/merge-duplicate-templates` in `.claude/worktrees/merge-templates`. Merging duplicate templates into one tool each with a collapsed Advanced section: youtube-practice→video-loop-practice, silent-bar-drift→gap-click-ramp, note-reading-race→note-reader, chart-play-along→chord-play-along, tuner-long-tones→chromatic-tuner, pitch-match→sing-back, media-speed-trainer→transcribe-helper. Touches those `templates/*.html`, `practice-routes.ts`, `seo.ts`, `search-details.ts`, `template-match.ts`, `firebase.json` redirects, template e2e tests and images. Will deploy (Bryan approved).
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 - Bryan / Mac, desktop app (Claude, Capacitor app): branch `capacitor-app` in a worktree. `apps/web/src/platform.ts` (new), native build target in `scripts/build-prod.mjs`, native route/AI exclusions in `app/App.tsx` and `app/settings.tsx`, `siteUrl()` in `live/LiveRoomPage.tsx` and `practice/SharePanel.tsx`, `apps/mobile/` (new), `package-lock.json`. No deploy.
 
@@ -333,6 +333,12 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
   `docs/plans/rollback.md` row first, as always.
 
 ## Log
+
+### 6 December 2026 · Bryan / Mac, desktop app (Claude) (template merges)
+
+- Merged seven duplicate templates (see Current state); Bryan asked for one tool each with a collapsed Advanced section and approved the deploy. Merged `main` in, rollback row, fast-forwarded `main` to `ec5db90`, deployed app from the worktree. Checks: typecheck, 960 unit tests, the merge specs plus community/public/resume/today/exposure e2e.
+- Failing on this branch and on the old Gap Click Ramp too, so not from the merge: `generate.spec.ts:84` (the refine never shows the mocked tool) and `media.spec.ts:237` (`<lab-lanes source="media">` playhead stays on Bar 1). Not investigated.
+- Follow-ups for Transcribe Helper (need host changes): opening a file still takes two clicks (the tool's button, then the player's picker), and the player's waveform and the tool's drag strip both show.
 
 ### 6 December 2026 · Bryan / Mac, desktop app (Claude) (promotion for everyone)
 
