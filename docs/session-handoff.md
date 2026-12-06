@@ -12,6 +12,7 @@ others' conversations. This file is how they know where things stand.
 
 - **Current state:** what is live now, newest first. Replace a line when it goes stale; don't add "before it" chains.
 - **In flight:** one line per session, added before you edit and removed when you've committed.
+- **Work in progress:** every unfinished branch, worktree and stash not on `main`, with its next step. Nothing is deleted without Bryan's OK.
 - **Open tasks:** what's left, in rough order. Mark one as yours in In flight before starting it.
 - **Decisions and gotchas:** what another session needs to know, added as soon as you find it.
 - **Log:** a dated entry at the top when you stop. About the last two days stay here; older entries move to
@@ -93,6 +94,45 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 - Bryan / Mac, desktop app (Claude, Capacitor app): branch `capacitor-app` in a worktree, merged into main 6 December; more work continues there. Everything app-only sits behind `IS_NATIVE` (`apps/web/src/platform.ts`) or in `apps/web/src/native/` and `apps/mobile/`; the website build has none of it. Shared files it touches: `app/App.tsx`, `app/settings.tsx`, `app/SettingsPage*`, `app/PageBack.tsx`, `app/Sidebar.module.css`, `global.css`, `main.tsx`, `vite.config.ts`, `prerender.ts`, the Library/Templates/Your tools/Community pages, `package-lock.json`. No deploy.
+
+## Work in progress
+
+_Every unfinished piece of work that isn't merged into `main`: branches, worktrees with changes, stashes. A
+session that stops with unfinished work lists it here with its branch and next step. Never delete a branch,
+worktree or stash without Bryan's OK. Checked 6 December ~22:30 UTC with `git branch --no-merged main`,
+`git cherry`, `git worktree list` and `git status` in each worktree._
+
+**Unmerged branches**
+
+| Branch (worktree) | What it is | Last commit | Status | Next step |
+|---|---|---|---|---|
+| `capacitor-app` (`.claude/worktrees/capacitor-app`) | iOS and Android apps ([plan](plans/capacitor-app.md)) | 6 Dec | **In progress.** Code merged into `main` 6 Dec; 1 handoff-only commit ahead | Native sign-in, then the plan's spike on real phones (open task 13) |
+| `claude/friction-merge` (none) | Merge of `claude/friction-tool-passes` keeping Tab Riff Trainer v3 | 6 Dec | **Superseded** by Tab Riff Trainer v4 (`0b7e106`) on `main` | Only its click-retry helpers for e2e taps after a frame resize might be worth keeping; then Bryan decides on deleting |
+| `claude/take-recording-d2fb0f` (none) | `lab.looper` docs, phone layout and steadier looper e2e (`d53e8af`) | 4 Dec | **Probably superseded:** `REFERENCE.md`'s `lab.looper` section reached `main` another way; the layout and e2e bits weren't compared | Diff `d53e8af` against `main` (`tests/e2e/looper.spec.ts`, looper layout); take anything missing |
+| `codex/release-youtube-library` (none) | YouTube library and lesson attachments, direct social share links | 4 Dec | **Superseded:** `main` shipped its own versions (`0e0a5f8`, `b75907e`); 3 of its 4 commits are on `main` as equal patches | Bryan decides on deleting |
+| `claude/live-lessons-fix-5dcfd8` (none) | Live lessons recover when Firestore goes silent (`cf27eef`) | 4 Dec | **On `main`** through `claude/merge-live-fix-into-main` (`fetchRoom` in `LiveRoomPage.tsx`) | Bryan decides on deleting |
+| `claude/live-lessons-browsers` (none) | Live-lesson tests in Firefox, WebKit and mixed pairs | 5 Dec | **On `main`** (equal patch; `fd67c83`) | Bryan decides on deleting |
+| `claude/practical-tereshkova-9b509f` (none) | Handoff note: admin chat and change log released | 4 Dec | **Superseded** (handoff-only commit; later notes cover it) | Bryan decides on deleting |
+| `claude/release-dec4-playlists` (`.claude/worktrees/release-dec4-playlists`) | Handoff note: playlists, looper and $15 cap released | 4 Dec | **Superseded** (handoff-only commit) | Bryan decides on removing the branch and worktree |
+
+**Stashes** (shared by every worktree)
+
+| Stash | What it is | Date | Status | Next step |
+|---|---|---|---|---|
+| `stash@{0}` "looper and abort during your-tools deploy" | Looper: file and MIDI input, resampling (`looper.ts`, protocol) | 4 Dec | **Probably on `main`** in a later form (`fitToLoop`, `applyMidi` are there); doesn't apply cleanly | A session diffs it against `main`, then Bryan decides on dropping it |
+| `stash@{1}` "abort-and-start during architecture deploy" | Abort and start (`X-Replace-Running`), Worker and Workshop | 4 Dec | **Probably on `main`**: Abort and start shipped 5 December; doesn't apply cleanly | Same |
+
+**Worktrees with nothing unshipped.** Their commits are all on `main` and they have no uncommitted changes, only
+untracked build or test output in some of them. They can be removed with Bryan's OK:
+`.claude/worktrees/` `agent-a6eb1dcdcc66703c4`, `agent-aa1caa26f7595f240`, `agent-aeacaca83ce5e0e3c`, `apple-ux`
+(untracked `.pw-apple-ux.config.ts`), `live-fix-release`, `merge-templates`, `mobile-performance-12aa5f`,
+`page-help`, `sdk-element-fixes-936607`, `templates-group-d-efdb11`, `vibrato-audit` (untracked
+`apps/sandbox/dist-vibrato/`, merged), `brave-feistel-9b2bd8` (docs reorg, merged); the T3 worktrees under
+`~/.t3/worktrees/Music Tool/` (five, one with untracked `test-results-cursor-completion-copy/`); and five
+deploy checkouts under `/private/tmp/` (`practice-lab-*`, `practice-tuner-button-b702894`).
+
+**Unfinished plans** are listed as in progress or not started in the [docs index](README.md#plans); open
+proposals are ranked in [proposals](proposals/README.md).
 
 ## Open tasks
 
@@ -649,7 +689,7 @@ Read a Guitar Pro 7 file with alphaTab 1.9.0 into the `Excerpt` shape plus strin
 ### 5 December 2026 · Bryan / Mac, desktop app (reuse-next)
 
 - Branch **`claude/reuse-next-52ea08`** (own worktree, not merged, pushed or deployed), one commit per item of
-  [reuse-next.md](history/plans/reuse-next.md), behaviour unchanged except where noted:
+  [reuse-next.md](plans/reuse-next.md), behaviour unchanged except where noted:
   1. `866f484` one raw microphone (`services/raw-mic.ts`: constraints, the missing-microphone sentence,
      stopping tracks, `addWorklet`) for tool input, the looper, takes, `/audio` and live lessons. Visible: the
      looper and takes now show "This browser can't use the microphone here." on its own (it was a lower-case
@@ -678,7 +718,7 @@ Read a Guitar Pro 7 file with alphaTab 1.9.0 into the `Excerpt` shape plus strin
 ### 5 December 2026 · Bryan / Mac, desktop app (perf-next)
 
 - Branch **`claude/perf-next-54434d`** (own worktree, not merged, pushed or deployed), one commit per item of
-  [performance-next.md](history/plans/performance-next.md); numbers are in its Results section.
+  [performance-next.md](plans/performance-next.md); numbers are in its Results section.
 - 1: the templates list shows 640 px WebP copies (`public/social/thumbs/`, `npm run card-thumbs`); all 47
   pictures 9.5 MB → 1.3 MB. 2: `firebase.json` caches `/social/**` for a day (drop that commit to keep
   `no-cache`). 3: `ToolFrame` loads the recorder, looper and media panels only for tools that ask
@@ -769,8 +809,8 @@ Read a Guitar Pro 7 file with alphaTab 1.9.0 into the `Excerpt` shape plus strin
 - Branch `claude/keen-wilbur-ba956d`, on top of `main` `02898b2`, merged into `main` the same day. Removed
   unused code; folded together the download, local-day, WAV, marker-id, count-in and profile tool-card copies;
   kept the practice pages' copy out of the first download (homepage JavaScript 332.2 → 327.0 KiB Brotli with a
-  stand-in config). Plans: [codebase survey](history/plans/codebase-survey.md), [faster loading](history/plans/performance-next.md),
-  [shared code](history/plans/reuse-next.md), [large modules](plans/large-modules.md). `packages/sdk` changed, so the next
+  stand-in config). Plans: [codebase survey](history/plans/codebase-survey.md), [faster loading](plans/performance-next.md),
+  [shared code](plans/reuse-next.md), [large modules](plans/large-modules.md). `packages/sdk` changed, so the next
   sandbox deploy carries it.
 - Checks: typecheck, 772 unit tests, 126 Worker tests. Full Playwright before the rebase: 230 passed, 3 skipped,
   5 failed. **All 5 also fail on unchanged `main` `02898b2`:** `calendar.spec.ts` "the planner proposes changes"

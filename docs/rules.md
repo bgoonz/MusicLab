@@ -19,6 +19,8 @@ Change a rule only when Bryan decides one, and say so in the handoff log.
 4. **When you stop:** remove your In flight line, update **Current state** and **Open tasks**, and add a
    dated entry at the top of the **Log**: what changed, the commits, what's deployed, what you didn't
    check. Commit the handoff with your last commit.
+   **Unfinished work is never left loose:** before you finish, it is either merged into `main` or listed in
+   the handoff's **Work in progress** with its branch (or worktree or stash) and the next step.
 5. **Keep the handoff short.** Replace stale lines instead of adding to them; Current state says what is
    live now, not every release before it. The Log keeps about the last two days: move older entries, as
    they are, to a `history/session-log-<dates>.md` file and list it in [history](history/README.md). Never write secrets, keys, account emails
@@ -33,6 +35,10 @@ Change a rule only when Bryan decides one, and say so in the handoff log.
 - **Many sessions share the main checkout** (`/Users/bryan/Documents/Music Tool`, on `main`). Never switch
   its branch, reset it, or stash there (the stash stack is shared by every worktree). Never restore or
   discard files you didn't change.
+- **Never delete a branch, worktree or stash without Bryan's OK**, even one that looks merged or stale.
+  List it in the handoff's Work in progress instead.
+- **Never archive a plan, proposal or note whose work isn't finished.** If in doubt, keep it in `plans/`
+  marked in progress.
 - **Stage and commit only your own files, by name.** Never `git add -A`, `git add .` or `git commit -a`.
 - **Bigger work goes in a worktree on its own branch.** Merge it into `main` in the main checkout when it's
   done, resolving handoff conflicts in favour of other sessions' newer entries.

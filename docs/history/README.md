@@ -19,7 +19,5 @@ Finished records, kept as written. Nothing here is a task list: open work is in 
 | [SDK wave 1 release](plans/sdk-wave-1-release.md) | Tab techniques, excerpt frets, effects, Vocal Warm-Ups: live 6 December (`07a2013`). |
 | [Tab import release](plans/tab-import-release.md) | Guitar Pro and text tab import, Tab Riff Trainer v3: live 6 December (`d1ac8e6`). |
 | [Easy leftovers](plans/easy-wins.md) | Five small items from ideation: all shipped (`4cd2d3f`, `641e2c0`). |
-| [Codebase survey](plans/codebase-survey.md) | The 5 December cleanup pass. Its follow-ups were [faster loading](plans/performance-next.md) and [shared code](plans/reuse-next.md) (both done) and [large modules](../plans/large-modules.md) (still open). |
-| [Reusability audit](plans/reusability-audit.md) | The 4 December audit; what's still open was carried into [shared code](plans/reuse-next.md). |
-| [Faster loading](plans/performance-next.md) | Items 1–4 (card thumbnails, picture caching, tool-frame panels on demand, Auth on demand) released in `4cd2d3f`. Item 5 was measured only: `zod/mini` and Tone's share of the sandbox bundle are still open ideas. |
-| [Shared code](plans/reuse-next.md) | Items 1–6 (one raw mic, peaks, lesson stores, Markdown splitter, secret patterns, `workerFetch`) released in `4cd2d3f`. Not done: item 7 (repeated template pieces) and `publish-check.ts`'s request. |
+| [Codebase survey](plans/codebase-survey.md) | The 5 December cleanup pass. Its follow-ups are the plans [faster loading](../plans/performance-next.md) and [shared code](../plans/reuse-next.md) (mostly done, leftovers open) and [large modules](../plans/large-modules.md) (not started). |
+| [Reusability audit](plans/reusability-audit.md) | The 4 December audit; what's still open was carried into [shared code](../plans/reuse-next.md). |

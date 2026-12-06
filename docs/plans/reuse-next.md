@@ -1,6 +1,8 @@
 # Shared code still to fold together
 
-Written 5 December 2026, after the [codebase survey](codebase-survey.md). Each item is a place where two
+**Status, 6 December 2026: in progress.** Items 1–6 are done and live (released in `4cd2d3f`). Still open: item 7 (repeated pieces in templates) and moving `services/publish-check.ts` onto `workerFetch` (item 6).
+
+Written 5 December 2026, after the [codebase survey](../history/plans/codebase-survey.md). Each item is a place where two
 copies of one rule can drift apart. Items 1–4 and 6 come from the 4 December
 reusability audit (`reusability-audit.md`, not committed when this was written), checked again against
 `c5fbbf0`.

@@ -4,7 +4,7 @@ Which file to open for what. Every kind of document has one home.
 
 | You want to know… | Open |
 |---|---|
-| What's live, who is changing what, open tasks | [session-handoff.md](session-handoff.md). Read it first, update it last. |
+| What's live, who is changing what, open tasks, unfinished branches | [session-handoff.md](session-handoff.md) (Current state, In flight, Work in progress, Open tasks). Read it first, update it last. |
 | How to work here: In flight, committing, deploying | [rules.md](rules.md) |
 | What was live before each deploy, and how to roll back | [rollback.md](rollback.md). Add a row before every deploy. |
 | How to set up a computer and publish | [setup.md](setup.md) |
@@ -17,7 +17,7 @@ Which file to open for what. Every kind of document has one home.
 
 ## Plans
 
-Work with steps left. When a plan is finished, move it to [history/plans](history/README.md#finished-plans)
+Work with steps left. Never archive a plan with unfinished work; if in doubt, keep it here as in progress. When a plan is finished, move it to [history/plans](history/README.md#finished-plans)
 with a line saying how it ended.
 
 **In progress**
@@ -29,6 +29,8 @@ with a line saying how it ended.
 | [Score Player](plans/score-player.md) | `<lab-sheet>` and the Score Player template are live; the score library, recording sync, tab views and sharing are not built. |
 | [Mobile performance](plans/mobile-performance.md) | The code is live; real-phone sign-in and PageSpeed checks are open (open task 12). |
 | [Page help](plans/page-help-chat.md) | The "?" chat is built and deployed behind the `help` flag, off until Bryan approves the privacy sentence. |
+| [Faster loading](plans/performance-next.md) | Items 1–4 live (`4cd2d3f`); item 5 (`zod/mini`, Tone in the sandbox bundle) open. |
+| [Shared code](plans/reuse-next.md) | Items 1–6 live (`4cd2d3f`); item 7 (repeated template pieces) and `publish-check.ts` open. |
 | [Exposure plan](plans/exposure-plan.md) | 90-day acquisition plan and the Google Search pilot ($150, unfunded for now). [Research](plans/exposure-research.md), [Reddit draft](plans/reddit-post.md) (not posted). Ads status is in [Google Ads](features/google-ads.md). |
 
 **Not started**

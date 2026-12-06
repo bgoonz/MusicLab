@@ -1,6 +1,8 @@
 # Faster loading: next steps
 
-Written 5 December 2026. Continues the [mobile performance plan](../../plans/mobile-performance.md), which owns the
+**Status, 6 December 2026: in progress.** Items 1–4 are done and live (released in `4cd2d3f`). Item 5 (`zod/mini`, Tone's share of the sandbox bundle) was measured only and is still open.
+
+Written 5 December 2026. Continues the [mobile performance plan](mobile-performance.md), which owns the
 open fallback-font LCP on `/` and loading Firestore on demand. Sizes below are from local builds with a
 stand-in Firebase config; re-measure before and after each step with:
 
