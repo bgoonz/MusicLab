@@ -150,6 +150,72 @@ test("<lab-tab> draws tab on its own, on the strings it's given", async ({ page 
   await expect(frame.locator("#bass .lab-tab-note text")).toHaveText(["0", "0"]);
 });
 
+test("<lab-tab> draws bends, hammer-ons, pull-offs and slides, and says them", async ({ page }) => {
+  await runTool(page, toolFile("tab-techniques", `<lab-tab id="tab" notes="5@3h 7@3p 5@3 | 7@2b 7@2b1 | 5@3s 9@3 7@1h"></lab-tab>`));
+  const frame = toolFrame(page);
+  const tab = frame.locator("#tab");
+  await expect(tab.locator("svg")).toBeVisible();
+  await expect(tab.locator(".lab-tab-note text")).toHaveText(["5", "7", "5", "7", "7", "5", "9", "7"]);
+  await expect(tab.locator(".lab-tab-hammer")).toHaveCount(1); // the last has no note to land on
+  await expect(tab.locator(".lab-tab-hammer text")).toHaveText("H");
+  await expect(tab.locator(".lab-tab-pull text")).toHaveText("P");
+  await expect(tab.locator(".lab-tab-bend text")).toHaveText(["full", "½"]);
+  await expect(tab.locator(".lab-tab-slide line")).toHaveCount(1);
+  await expect(tab.locator("svg")).toHaveAttribute("aria-label",
+    "Tab, 6 strings: string 3 fret 5, hammer-on to fret 7; string 3 fret 7, pull-off to fret 5; string 3 fret 5; bar line; "
+    + "string 2 fret 7, bent up a whole step; string 2 fret 7, bent up a half step; bar line; "
+    + "string 3 fret 5, slide up to fret 9; string 3 fret 9; string 1 fret 7, hammer-on");
+  // Everything stays inside the drawing, the bend labels included.
+  const inside = await tab.evaluate((el) => {
+    const svg = el.querySelector("svg")!.getBoundingClientRect();
+    return [...el.querySelectorAll(".lab-tab-bend text, .lab-tab-hammer text")].every((t) => t.getBoundingClientRect().top >= svg.top - 0.5);
+  });
+  expect(inside).toBe(true);
+  await tab.screenshot({ path: test.info().outputPath("lab-tab-techniques.png") });
+});
+
+test("<lab-tab> wraps bars into lines, takes bars-per-line, and reports taps", async ({ page }) => {
+  const bar = "0@6:1/2 3@6:1/2 5@6:1/2 3@6:1/2 0@5:1/2 2@5:1/2 3@5:1/2 2@5:1/2";
+  const sixteen = Array.from({ length: 16 }, () => bar).join(" | ");
+  await runTool(page, toolFile("tab-lines", `<div style="width: 360px"><lab-tab id="auto" notes="${sixteen}"></lab-tab></div>
+    <lab-tab id="fixed" bars-per-line="2" notes="${bar} | ${bar} | ${bar} | 7@2v x@4 12@3n 3@6m"></lab-tab>
+    <output id="picked"></output>
+    <script>
+      document.getElementById("fixed").addEventListener("pick", (e) => {
+        document.getElementById("picked").textContent = JSON.stringify(e.detail);
+      });
+    </script>`));
+  const frame = toolFrame(page);
+  const sandbox = page.frames().find((f) => f.url().includes("/run"))!;
+  const auto = frame.locator("#auto");
+  await expect(auto.locator("svg")).toBeVisible();
+  // Sixteen bars don't fit 360px: several lines, each numbered, nothing wider than the box.
+  await expect.poll(() => sandbox.evaluate(`document.getElementById("auto").lines`)).toBeGreaterThan(3);
+  expect(await sandbox.evaluate(`document.getElementById("auto").bars`)).toBe(16);
+  expect(await auto.evaluate((el) => el.querySelector("svg")!.getBoundingClientRect().width <= el.getBoundingClientRect().width + 1)).toBe(true);
+  await expect(auto.locator(".lab-tab-number").first()).toHaveText("1");
+  expect(await sandbox.evaluate(`document.getElementById("auto").notes[9].bar`)).toBe(1);
+  // Two bars a line: four bars on two lines; the last bar's vibrato, dead note, harmonic, palm mute.
+  const fixed = frame.locator("#fixed");
+  expect(await sandbox.evaluate(`document.getElementById("fixed").lines`)).toBe(2);
+  await expect(fixed.locator(".lab-tab-number")).toHaveText(["1", "3"]);
+  await expect(fixed.locator(".lab-tab-note[data-bar='3'] text")).toHaveText(["7", "x", "<12>", "3"]);
+  await expect(fixed.locator(".lab-tab-vibrato")).toHaveCount(1);
+  await expect(fixed.locator(".lab-tab-pm")).toHaveText("P.M.");
+  await expect(fixed.locator("svg")).toHaveAttribute("aria-label", /4 bars on 2 lines.*string 2 fret 7, vibrato; string 4 dead note; string 3 harmonic at fret 12; string 6 fret 3, palm muted$/);
+  // A tap says the nearest note, its bar and string; the loop and cursor draw over the tab.
+  const note = fixed.locator(".lab-tab-note[data-index='9'] text").first();
+  await note.click();
+  expect(JSON.parse((await frame.locator("#picked").textContent())!)).toEqual({ index: 9, bar: 1, string: 6 });
+  await sandbox.evaluate(`document.getElementById("fixed").loop(1, 2)`);
+  await expect(fixed.locator(".lab-tab-loop")).toHaveCount(2);
+  await sandbox.evaluate(`document.getElementById("fixed").cursor(3, 2)`);
+  await expect(fixed.locator(".lab-tab-cursor")).toHaveCount(1);
+  await sandbox.evaluate(`document.getElementById("fixed").loop(null); document.getElementById("fixed").cursor(null)`);
+  await expect(fixed.locator(".lab-tab-loop, .lab-tab-cursor")).toHaveCount(0);
+  await page.screenshot({ path: test.info().outputPath("lab-tab-lines.png"), fullPage: true });
+});
+
 test("<lab-staff-input rhythm> writes rhythms on one line", async ({ page }) => {
   await runTool(page, toolFile("rhythm-input", `<lab-staff-input id="entry" rhythm meter="4/4"></lab-staff-input>`));
   const frame = toolFrame(page);

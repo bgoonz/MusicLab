@@ -1,18 +1,24 @@
-import { announcementLive, type Announcement } from "../services/announcement";
+import { Link, useLocation } from "react-router";
+import { announcementButton, announcementLive, type Announcement } from "../services/announcement";
 import { SiteBanner, useBannerDoc, useDismissed } from "./SiteBanner";
 
 /** The admins' site-wide announcement, if there is one. Dismissing hides that text on this device. */
 export function AnnouncementBanner() {
+  const location = useLocation();
   const announcement = useBannerDoc<Announcement>("practice-lab:banner:announcement", (m) => m.watchAnnouncement);
   const [dismissed, dismiss] = useDismissed("practice-lab:announcement-dismissed", `${announcement?.updatedAt ?? ""}`);
   if (!announcementLive(announcement) || dismissed) return null;
   const warning = announcement.tone === "warning";
+  const button = announcementButton(announcement);
   return (
     <SiteBanner
       tone={warning ? "warning" : "info"}
       icon={warning ? "warning" : "info"}
       text={announcement.text}
       whole={warning}
+      action={button && location.pathname + location.search !== button.to
+        ? <Link to={button.to} state={{ from: location.pathname }} className="button primary" data-testid="announcement-link">{button.text}</Link>
+        : undefined}
       onDismiss={dismiss}
       dismissLabel="Dismiss announcement"
       testId="announcement"

@@ -13,6 +13,7 @@ import { PaymentRecords } from "./payments";
 import { upstreamCredit } from "./upstream";
 import { buildAdminContext, type AdminContext } from "./admin-context";
 import { adminDocs } from "./admin-docs";
+import { deployMeta } from "./deploy-meta";
 
 /** The admin chat's docs bundle, built once per Worker instance from the docs bundled at build time. */
 let adminContext: AdminContext | undefined;
@@ -53,6 +54,8 @@ export default {
         waitUntil: (promise) => context.waitUntil(promise),
       });
     }
+    // Which commit is live, read by scripts/deploy.mjs before the next Worker deploy.
+    if (pathname === "/deploy-meta" && request.method === "GET") return deployMeta(env);
     if (pathname === "/feedback") {
       return createFeedbackApp({
         appOrigins: String(env.APP_ORIGINS ?? "").split(",").map((o) => o.trim()).filter(Boolean),

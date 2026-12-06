@@ -2,8 +2,8 @@ import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { runTool, status, toolFile, toolFrame } from "./helpers";
 
-// Score excerpts: import MusicXML in the app, choose a part and bars, and tools that declare
-// "excerpt": true get the passage as lab.excerpt.
+// Score excerpts: import MusicXML, Guitar Pro or text tab in the app (or paste tab), choose a part
+// and bars, and tools that declare "excerpt": true get the passage as lab.excerpt.
 
 const fixture = (name: string) => fileURLToPath(new URL(`../../apps/web/src/excerpts/fixtures/${name}`, import.meta.url));
 const sandbox = (page: Page) => page.frames().find((f) => f.url().includes("/run"))!;
@@ -50,6 +50,98 @@ test("import a MusicXML passage and sight-read it in one take in Rhythm Reading"
   await page.reload();
   await expect(page.getByTestId("excerpt-summary")).toHaveText("Flute · bars 1–3");
   await expect(toolFrame(page).locator("#excerpt-name")).toHaveText(/Little Tune/, { timeout: 10_000 });
+});
+
+test("a score's own strings, frets and techniques reach the Tab Riff Trainer", async ({ page }) => {
+  await page.goto("/templates/tab-riff-trainer");
+  await importPassage(page, "tab.musicxml", "1", "2");
+  const frame = toolFrame(page);
+  await expect(frame.locator("#riff")).toHaveValue("score", { timeout: 10_000 });
+  await expect(frame.locator("#riff option:checked")).toHaveText(/^From your score: Tab Lick/);
+  // The file's frets, not ones the tool chose: the chord's open low E, the slide on string 2.
+  await expect(frame.locator("lab-tab .lab-tab-note text")).toHaveText(["2", "4", "2", "3", "2", "2", "0", "2", "3"]);
+  await expect(frame.locator("lab-tab .lab-tab-hammer")).toHaveCount(1);
+  await expect(frame.locator("lab-tab .lab-tab-pull")).toHaveCount(1);
+  await expect(frame.locator("lab-tab .lab-tab-bend text")).toHaveText("full");
+  await expect(frame.locator("lab-tab .lab-tab-slide")).toHaveCount(1);
+  await inTool(page, "[lab.excerpt.hasTab, lab.excerpt.notes[0].fingers[0], lab.excerpt.tuning.length]").toEqual([true, 1, 6]);
+  await expect(frame.getByRole("button", { name: "Start" })).toBeEnabled();
+});
+
+test("a Guitar Pro file's tracks, strings, frets and techniques reach the Tab Riff Trainer", async ({ page }) => {
+  await page.goto("/templates/tab-riff-trainer");
+  await page.getByTestId("excerpt-file").setInputFiles(fixture("riff.gp5"));
+  // One part per track; the drum track is left out.
+  await expect(page.getByTestId("excerpt-part").locator("option")).toHaveText(["Lead Guitar", "Bass"]);
+  await page.getByTestId("excerpt-from").selectOption({ label: "1" });
+  await page.getByTestId("excerpt-to").selectOption({ label: "4" });
+  await page.getByTestId("excerpt-save").click();
+  await expect(page.getByTestId("excerpt-summary")).toHaveText("Lead Guitar · bars 1–4");
+  const frame = toolFrame(page);
+  await expect(frame.locator("#riff")).toHaveValue("score", { timeout: 10_000 });
+  await expect(frame.locator("#riff option:checked")).toHaveText(/^From your score: GP Riff/);
+  await inTool(page, "[lab.excerpt.hasTab, lab.excerpt.tuning, lab.excerpt.capo, lab.excerpt.tempo, lab.excerpt.tempoMarks, lab.excerpt.bars, lab.excerpt.notes.length]")
+    .toEqual([true, [40, 45, 50, 55, 59, 64], 2, 100, [{ start: 4, bpm: 140 }], 4, 14]);
+  await inTool(page, "lab.excerpt.notes.slice(0, 6).map((n) => [n.start, n.pitches, n.frets, n.fingers ?? null])").toEqual([
+    [0, [45, 49, 69], [{ string: 6, fret: 3 }, { string: 5, fret: 2 }, { string: 1, fret: 3 }], [2, 1, 3]],
+    [1, [64], [{ string: 3, fret: 7, bend: 2 }], null],
+    [2, [66], [{ string: 2, fret: 5, hammer: true }], null],
+    [2.5, [68], [{ string: 2, fret: 7, pull: true }], null],
+    [3, [66], [{ string: 2, fret: 5 }], null],
+    [3.5, [71], [{ string: 1, fret: 5, slide: true }], null],
+  ]);
+  await inTool(page, "lab.excerpt.notes.slice(7, 11).map((n) => [n.start, n.length, n.frets[0]])").toEqual([
+    [5, 3, { string: 4, fret: 5, vibrato: true }], // tied over the bar line
+    [8, 1, { string: 5, fret: 0, mute: true }],
+    [9, 1, { string: 6, fret: 3, palmMute: true }],
+    [10, 1, { string: 1, fret: 12, harmonic: true }],
+  ]);
+  await expect(frame.getByRole("button", { name: "Start" })).toBeEnabled();
+
+  // A Guitar Pro 7 file (a ZIP, like .mxl) is read too: drop D from its own tuning.
+  await importPassage(page, "drop-d.gp", "1", "2");
+  await expect(page.getByTestId("excerpt-summary")).toHaveText("Rhythm Guitar · bars 1–2");
+  await inTool(page, "[lab.excerpt.title, lab.excerpt.tuning, lab.excerpt.key, lab.excerpt.notes[4].frets]")
+    .toEqual(["Drop D Riff, bars 1–2", [38, 45, 50, 55, 59, 64], "Em", [{ string: 6, fret: 0 }, { string: 5, fret: 0 }, { string: 4, fret: 0 }]]);
+});
+
+test("paste text tab and practice it in the Tab Riff Trainer", async ({ page }) => {
+  await page.goto("/templates/tab-riff-trainer");
+  await page.getByTestId("excerpt-paste").click();
+  await page.getByTestId("excerpt-paste-text").fill("Hello, these are just words");
+  await page.getByTestId("excerpt-paste-read").click();
+  await expect(page.getByTestId("excerpt-error")).toHaveText(/No tab found/);
+
+  await page.getByTestId("excerpt-paste-text").fill(`Little Lick
+[Intro]
+   Am                 G
+e|-----0---|---------|
+B|---1---1-|-3h5p3---|
+G|-2-------|-------2-|
+D|-2-------|---------|
+A|-0-------|---------|
+E|---------|---------|`);
+  await page.getByTestId("excerpt-paste-read").click();
+  await expect(page.getByTestId("excerpt-form")).toBeVisible();
+  await expect(page.getByTestId("excerpt-from").locator("option")).toHaveText(["1", "2"]);
+  await expect(page.getByTestId("excerpt-title")).toHaveValue("Little Lick, bars 1–2");
+  await page.getByTestId("excerpt-save").click();
+  await expect(page.getByTestId("excerpt-summary")).toHaveText("Text tab · bars 1–2");
+  const frame = toolFrame(page);
+  await expect(frame.locator("#riff")).toHaveValue("score", { timeout: 10_000 });
+  await inTool(page, "[lab.excerpt.part, lab.excerpt.tuning, lab.excerpt.meter, lab.excerpt.notes.map((n) => [n.start, n.length, n.pitches, n.frets])]").toEqual([
+    "Text tab", [40, 45, 50, 55, 59, 64], { beats: 4, unit: 4 }, [
+      [0, 1, [45, 52, 57], [{ string: 5, fret: 0 }, { string: 4, fret: 2 }, { string: 3, fret: 2 }]],
+      [1, 1, [60], [{ string: 2, fret: 1 }]],
+      [2, 1, [64], [{ string: 1, fret: 0 }]],
+      [3, 1, [60], [{ string: 2, fret: 1 }]],
+      [4, 1, [62], [{ string: 2, fret: 3, hammer: true }]],
+      [5, 1, [64], [{ string: 2, fret: 5, pull: true }]],
+      [6, 1, [62], [{ string: 2, fret: 3 }]],
+      [7, 1, [57], [{ string: 3, fret: 2 }]],
+    ],
+  ]);
+  await expect(frame.getByRole("button", { name: "Start" })).toBeEnabled();
 });
 
 test("choose a part from a multi-part score, read .mxl, change bars, and delete", async ({ page }) => {

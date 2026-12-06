@@ -31,7 +31,9 @@ import type { Profile } from "../services/profiles";
 import { budgetLevel, FLAG_NAME, setFlags, watchFlags, type Flags } from "../services/moderation";
 import { FREE_API } from "../services/generation";
 import { workerFetch } from "../services/worker-request";
-import { announcementLive, type Announcement } from "../services/announcement";
+import { ANNOUNCEMENT_LINK, announcementLive, type Announcement } from "../services/announcement";
+
+const ANNOUNCEMENT_DEFAULT_BUTTON = { linkText: "Give feedback", link: "/feedback?reward" };
 import { liftModeration, listModeration, MODERATION_LIMITS, setAnnouncement, setModeration, watchAnnouncement, type ModerationRecord, type ModerationStatus } from "../services/moderation";
 import { FEATURE_FLAGS, UNFINISHED } from "../app/features";
 import { useIsAdmin } from "./access";
@@ -581,6 +583,9 @@ function Announcements({ db }: { db: Firestore }) {
   const [text, setText] = useState("");
   const [tone, setTone] = useState<Announcement["tone"]>("info");
   const [until, setUntil] = useState("");
+  // The button defaults to the feedback form, the usual reason for an announcement right now.
+  const [linkText, setLinkText] = useState(ANNOUNCEMENT_DEFAULT_BUTTON.linkText);
+  const [link, setLink] = useState(ANNOUNCEMENT_DEFAULT_BUTTON.link);
   const [message, setMessage] = useState("");
 
   useEffect(() => watchAnnouncement(db, (next) => {
@@ -588,11 +593,17 @@ function Announcements({ db }: { db: Firestore }) {
     setText(next?.text ?? "");
     setTone(next?.tone ?? "info");
     setUntil(toLocalInput(next?.until ?? null));
+    if (next?.link && next.linkText) {
+      setLinkText(next.linkText);
+      setLink(next.link);
+    }
   }), [db]);
+
+  const linkOk = !link.trim() || ANNOUNCEMENT_LINK.test(link.trim());
 
   async function save(clear: boolean) {
     try {
-      await setAnnouncement(db, clear ? null : { text, tone, until: until ? new Date(until).getTime() : null, updatedAt: Date.now() });
+      await setAnnouncement(db, clear ? null : { text, tone, until: until ? new Date(until).getTime() : null, updatedAt: Date.now(), linkText, link });
       setMessage(clear ? "Removed the announcement." : "Saved. Everyone sees it on their next page load.");
     } catch (e) {
       setMessage(`Couldn't save: ${(e as Error).message}`);
@@ -623,7 +634,21 @@ function Announcements({ db }: { db: Firestore }) {
         </label>
       </div>
       <div className={c("row")}>
-        <button type="button" className={c("primary")} disabled={!text.trim()} onClick={() => void save(false)}>Publish announcement</button>
+        <label className={c("admin-field")}>
+          <span>Button text (optional)</span>
+          <input type="text" maxLength={40} value={linkText} placeholder="Give feedback" data-testid="announcement-link-text" onChange={(event) => setLinkText(event.target.value)} />
+        </label>
+        <label className={c("admin-field")}>
+          <span>Button opens (a page on this site)</span>
+          <input type="text" maxLength={200} value={link} placeholder="/feedback?reward" data-testid="announcement-link" onChange={(event) => setLink(event.target.value)} />
+        </label>
+      </div>
+      <p className={c("muted small")}>
+        <code>/feedback?reward</code> is the feedback form that can earn credits; <code>/feedback</code> is plain feedback. Clear both boxes for no button.
+        {!linkOk && <span className={c("error")}> The button has to open a page on this site, starting with /.</span>}
+      </p>
+      <div className={c("row")}>
+        <button type="button" className={c("primary")} disabled={!text.trim() || !linkOk} onClick={() => void save(false)}>Publish announcement</button>
         {current && <button type="button" className={c("quiet-danger")} onClick={() => void save(true)}>Remove</button>}
       </div>
       {message && <p className={c("small")} role="status">{message}</p>}

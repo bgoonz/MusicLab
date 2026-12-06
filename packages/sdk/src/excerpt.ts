@@ -1,4 +1,7 @@
-import type { Excerpt, ExcerptMeasure, ExcerptNote } from "@practice-lab/protocol";
+import type { Excerpt, ExcerptFret, ExcerptMeasure, ExcerptNote } from "@practice-lab/protocol";
+import { Note } from "tonal";
+import { formatLength } from "./notation";
+import { positionText } from "./ui/tab-model";
 import type { TempoMark } from "./position";
 
 /**
@@ -183,6 +186,60 @@ export function excerptTempoMap(excerpt: Excerpt): TempoMark[] {
   return marks;
 }
 
+/** One tab position as <lab-tab> text: "5@3", with its techniques ("5@3h", "7@2b", "7@2b1v", "x@4"). */
+export function fretText(fret: ExcerptFret) {
+  return positionText({ ...fret, midi: 0 });
+}
+
+export interface ExcerptTab {
+  /** For <lab-tab notes>: the file's strings and frets, with bar lines and rests. */
+  notes: string;
+  /** For <lab-tab tuning>: open strings lowest first ("E2 A2 D3 G3 B3 E4"); "guitar" when the file doesn't say. */
+  tuning: string;
+  capo: number;
+  /** For each excerpt note, its index in <lab-tab>'s `.notes` (which counts rests too). */
+  indexes: number[];
+}
+
+/**
+ * The excerpt as <lab-tab> text, using the strings and frets the file gives (a note the file gives
+ * none for is written by pitch, and <lab-tab> places it). Null when the excerpt has no tab data.
+ */
+export function excerptToTab(excerpt: Excerpt, options: { from?: number; to?: number } = {}): ExcerptTab | null {
+  if (!excerpt.notes.some((n) => n.frets?.some(Boolean))) return null;
+  const from = Math.max(0, options.from ?? 0);
+  const to = Math.min(excerpt.measures.length - 1, options.to ?? excerpt.measures.length - 1);
+  const words: string[] = [];
+  const indexes: number[] = excerpt.notes.map(() => -1);
+  let index = 0;
+  const length = (quarters: number) => {
+    const value = Math.min(16, Math.max(0.0625, Math.round(quarters * 16) / 16));
+    return value === 1 ? "" : `:${formatLength(value)}`;
+  };
+  for (let m = from; m <= to; m++) {
+    const measure = excerpt.measures[m]!;
+    const end = measure.start + measure.length;
+    let cursor = measure.start;
+    if (m > from) words.push("|");
+    const inMeasure = excerpt.notes.map((note, i) => ({ note, i })).filter(({ note }) => note.measure === m);
+    inMeasure.forEach(({ note, i }, k) => {
+      if (note.start > cursor + 1e-6) { words.push(`z${length(note.start - cursor)}`); index++; }
+      const next = inMeasure[k + 1]?.note;
+      const until = Math.min(note.start + note.length, next ? next.start : Infinity, end);
+      const positions = note.pitches.map((midi, p) => {
+        const fret = note.frets?.[p];
+        return fret ? fretText(fret) : Note.fromMidiSharps(midi);
+      });
+      words.push(positions.join("+") + length(Math.max(until - note.start, 0.0625)));
+      indexes[i] = index++;
+      cursor = Math.max(cursor, until);
+    });
+    if (cursor < end - 1e-6) { words.push(`z${length(end - cursor)}`); index++; }
+  }
+  const tuning = excerpt.tuning?.map((midi) => Note.fromMidiSharps(midi)).join(" ") ?? "guitar";
+  return { notes: words.join(" "), tuning, capo: excerpt.capo ?? 0, indexes };
+}
+
 export function createExcerpt(data: Excerpt | null | undefined) {
   if (!data) return null;
   const excerpt = data;
@@ -199,6 +256,9 @@ export function createExcerpt(data: Excerpt | null | undefined) {
     toAbc: (options?: AbcOptions) => excerptToAbc(excerpt, options),
     expected: (options: { start: number; bpm: number; from?: number; to?: number; pass?: number }) => excerptExpected(excerpt, options),
     tempoMap: () => excerptTempoMap(excerpt),
+    /** True when the file says which string and fret to play (MusicXML tab, `notes[i].frets`). */
+    hasTab: excerpt.notes.some((n) => n.frets?.some(Boolean)),
+    toTab: (options?: { from?: number; to?: number }) => excerptToTab(excerpt, options),
   });
 }
 

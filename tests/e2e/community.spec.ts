@@ -140,6 +140,7 @@ test("reporting uses a form, copies and originals are different actions, and lis
   await page.goto("/community");
   await page.getByTestId("community-search").fill("walking");
   await page.getByLabel("Category").selectOption("Rhythm");
+  await page.getByText("More filters").click();
   await page.getByTestId("community-sort").selectOption("top");
   await page.getByTestId("community-list").getByRole("link").first().click();
   await page.goBack();

@@ -175,7 +175,9 @@ Transcribe. Screenshots from the review are in the session scratchpad and are no
 
 ## 8. Templates that overlap (for Bryan to decide)
 
-Nothing removed. Candidates, strongest first:
+**Done 6 December (live in app `ec5db90`):** Bryan chose to merge every duplicate below into one tool with a closed Advanced section rather than delete any. The table is kept for the record.
+
+Candidates, strongest first:
 
 | Template | Overlaps with | Why | Suggestion |
 |---|---|---|---|

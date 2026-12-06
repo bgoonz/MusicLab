@@ -7,6 +7,7 @@ import { parseXml } from "./xml";
 const fixture = (name: string) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url));
 const melody = parseMusicXml(fixture("melody.musicxml").toString("utf8"));
 const trio = parseMusicXml(fixture("trio.musicxml").toString("utf8"));
+const lick = parseMusicXml(fixture("tab.musicxml").toString("utf8"));
 
 describe("MusicXML", () => {
   it("reads the title, measures, pickup and time-signature change", () => {
@@ -62,6 +63,67 @@ describe("MusicXML", () => {
     // The tied B4 starts before the passage, so it isn't in it.
     expect(excerpt.notes.map((n) => [n.start, n.measure, n.pitches])).toEqual([[2, 0, [72, 76]], [4, 1, [74]], [5, 1, [76]], [5.5, 1, [78]], [6, 1, [79]]]);
     expect(excerptFrom(melody.parts[0]!, "All")).toMatchObject({ tempo: 96, tempoMarks: [{ start: 9, bpm: 120 }] });
+  });
+
+  it("keeps string, fret, finger, bends, hammer-ons, pull-offs and slides from <technical>", () => {
+    const [guitar] = lick.parts;
+    expect(guitar!.tuning).toEqual([40, 45, 50, 55, 59, 64]); // E2 A2 D3 G3 B3 E4, lowest first
+    expect(guitar!.capo).toBeUndefined();
+    expect(guitar!.notes.map((n) => [n.pitches, n.frets, n.fingers])).toEqual([
+      [[57], [{ string: 3, fret: 2, hammer: true }], [1]],
+      [[59], [{ string: 3, fret: 4, pull: true }], [3]],
+      [[57], [{ string: 3, fret: 2 }], [1]],
+      [[62], [{ string: 2, fret: 3, bend: 2 }], [3]],
+      // A chord: one entry per pitch, lowest pitch first like `pitches`.
+      [[40, 47, 52], [{ string: 6, fret: 0 }, { string: 5, fret: 2 }, { string: 4, fret: 2 }], [null, 2, 3]],
+      [[61], [{ string: 2, fret: 2, slide: true }], undefined],
+      [[62], [{ string: 2, fret: 3 }], undefined],
+      [[67], undefined, undefined], // no tab data or fingering: neither field
+    ]);
+    const excerpt = excerptFrom(guitar!, "Lick", 0, 1);
+    expect(ExcerptSchema.parse(excerpt)).toEqual(excerpt);
+    expect(excerpt).toMatchObject({ tuning: [40, 45, 50, 55, 59, 64] });
+    expect(excerpt.notes[4]).toMatchObject({ frets: { length: 3 }, fingers: [null, 2, 3] });
+    // Parts without tab data carry none of it, so older excerpts look the same.
+    expect(excerptFrom(melody.parts[0]!, "All")).not.toHaveProperty("tuning");
+    expect(excerptFrom(melody.parts[0]!, "All").notes.some((n) => "frets" in n || "fingers" in n)).toBe(false);
+  });
+
+  it("reads a capo, a chord missing a fret, and leaves out what it can't use", () => {
+    const score = parseMusicXml(`<score-partwise><part-list><score-part id="P1"><part-name>Bass</part-name></score-part></part-list><part id="P1"><measure number="1">
+      <attributes><divisions>1</divisions><staff-details><staff-lines>4</staff-lines>
+        <staff-tuning line="1"><tuning-step>E</tuning-step><tuning-octave>1</tuning-octave></staff-tuning>
+        <staff-tuning line="2"><tuning-step>A</tuning-step><tuning-octave>1</tuning-octave></staff-tuning>
+        <staff-tuning line="3"><tuning-step>D</tuning-step><tuning-octave>2</tuning-octave></staff-tuning>
+        <staff-tuning line="4"><tuning-step>G</tuning-step><tuning-octave>2</tuning-octave></staff-tuning>
+        <capo>3</capo></staff-details></attributes>
+      <note><pitch><step>G</step><octave>1</octave></pitch><duration>1</duration><notations><technical><string>4</string><fret>0</fret><fingering>1</fingering></technical></notations></note>
+      <note><chord/><pitch><step>D</step><octave>2</octave></pitch><duration>1</duration></note>
+      <note><pitch><step>C</step><octave>2</octave></pitch><duration>1</duration><notations><technical><string>40</string><fret>2</fret></technical></notations></note>
+      <note><pitch><step>C</step><octave>2</octave></pitch><duration>1</duration><notations><technical><string>3</string><fret>x</fret><fingering>7</fingering></technical></notations></note>
+      <note><pitch><step>C</step><octave>2</octave></pitch><duration>1</duration><notations><technical><string>3</string><fret>2</fret><bend><bend-alter>-1</bend-alter></bend></technical></notations></note>
+    </measure></part></score-partwise>`);
+    const [bass] = score.parts;
+    expect(bass).toMatchObject({ tuning: [28, 33, 38, 43], capo: 3 });
+    expect(bass!.notes.map((n) => n.frets)).toEqual([[{ string: 4, fret: 0 }, null], undefined, undefined, [{ string: 3, fret: 2 }]]);
+    expect(bass!.notes.map((n) => n.fingers)).toEqual([[1, null], undefined, undefined, undefined]); // "7" isn't a finger
+    expect(ExcerptSchema.parse(excerptFrom(bass!, "Bass"))).toMatchObject({ capo: 3 });
+  });
+
+  it("keeps piano fingering, which has no string or fret", () => {
+    const score = parseMusicXml(`<score-partwise><part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list><part id="P1"><measure number="1">
+      <attributes><divisions>1</divisions></attributes>
+      <note><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration><notations><technical><fingering>1</fingering></technical></notations></note>
+      <note><chord/><pitch><step>G</step><octave>4</octave></pitch><duration>1</duration><notations><technical><fingering>5</fingering></technical></notations></note>
+      <note><pitch><step>D</step><octave>4</octave></pitch><duration>1</duration><notations><technical><fingering substitution="yes">2</fingering></technical></notations></note>
+    </measure></part></score-partwise>`);
+    expect(score.parts[0]!.notes.map((n) => [n.pitches, n.fingers, n.frets])).toEqual([[[60, 67], [1, 5], undefined], [[62], [2], undefined]]);
+  });
+
+  it("still reads excerpts saved before tab data", () => {
+    const old = { title: "Old", part: "Flute", clef: "treble", tempo: null, tempoMarks: [], measures: [{ number: "1", start: 0, length: 4, meter: { beats: 4, unit: 4 }, key: null }], notes: [{ start: 0, length: 1, measure: 0, pitches: [60] }] };
+    expect(ExcerptSchema.parse(old)).toEqual(old);
+    expect(ExcerptSchema.safeParse({ ...old, notes: [{ ...old.notes[0], frets: [{ string: 13, fret: 0 }] }] }).success).toBe(false);
   });
 
   it("reads compressed .mxl files", async () => {

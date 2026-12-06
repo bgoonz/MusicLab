@@ -1,7 +1,7 @@
 import type { Video, VideoState } from "@practice-lab/protocol";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { useTheme } from "../app/theme";
-import { clickedDialogBackdrop } from "../app/dialog-backdrop";
+import { Modal } from "../app/Modal";
 import { VideoPanel } from "../sandbox/VideoPanel";
 import { youtubeWatchUrl, type VideoReference } from "../services/youtube-library";
 import styles from "./VideoResources.module.css";
@@ -17,18 +17,11 @@ const NO_COMMANDS = [] as const;
 /** Opening a saved video is the user's gesture to load the existing sandbox player. */
 export function YouTubePlayer({ queue, onClose }: { queue: VideoQueue; onClose: () => void }) {
   const { theme } = useTheme();
-  const dialog = useRef<HTMLDialogElement>(null);
   const heading = useId();
   const [index, setIndex] = useState(queue.index);
   const [autoAdvance, setAutoAdvance] = useState(true);
   const entry = queue.videos[index];
   const video = useMemo<Video>(() => ({ source: { provider: "youtube", id: entry?.videoId ?? "" } }), [entry?.videoId]);
-
-  useEffect(() => {
-    const element = dialog.current;
-    element?.showModal();
-    return () => element?.close();
-  }, []);
 
   if (!entry) return null;
   function onState(state: VideoState) {
@@ -39,9 +32,7 @@ export function YouTubePlayer({ queue, onClose }: { queue: VideoQueue; onClose: 
   }
 
   return (
-    <dialog ref={dialog} aria-labelledby={heading} className={styles["practice-player"]}
-      onClick={(event) => { if (clickedDialogBackdrop(event)) onClose(); }}
-      onCancel={(event) => { event.preventDefault(); onClose(); }}>
+    <Modal aria-labelledby={heading} className={styles["practice-player"]} onClose={onClose}>
       {queue.title && <p className="muted small" data-help-private>{queue.title} · {index + 1} of {queue.videos.length}</p>}
       <h2 id={heading} data-help-private>{entry.title}</h2>
       <VideoPanel key={entry.videoId} video={video} theme={theme} commands={NO_COMMANDS} onState={onState} onClose={onClose} loadImmediately />
@@ -53,6 +44,6 @@ export function YouTubePlayer({ queue, onClose }: { queue: VideoQueue; onClose: 
         </div>}
         <a href={youtubeWatchUrl(entry.videoId)} target="_blank" rel="noreferrer">Watch on YouTube</a>
       </div>
-    </dialog>
+    </Modal>
   );
 }

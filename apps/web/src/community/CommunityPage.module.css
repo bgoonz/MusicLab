@@ -2,10 +2,10 @@
 
 /* The intro: a large heading, with publishing on the right. */
 .intro { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px 24px; flex-wrap: wrap; }
-.intro-text { display: grid; gap: 14px; flex: 1 1 100%; max-width: 720px; min-width: 0; }
-/* The picture runs the full width of the page, between the heading and the lede. */
-.intro-art { flex: 1 1 100%; width: 100%; max-width: none; }
-.intro .lede { flex: 1 1 420px; max-width: 720px; }
+.intro-text { display: grid; gap: 14px; flex: 1 1 420px; max-width: 720px; min-width: 0; }
+/* Beside the heading: the picture on top of the lede, both the same width (below the heading on phones). */
+.intro-aside { flex: 1 1 360px; max-width: 460px; display: grid; gap: 14px; min-width: 0; }
+.intro-art { width: 100%; max-width: none; border-radius: 12px; }
 .intro h1 { font-size: clamp(34px, 4.6vw, 56px); line-height: 1.05; letter-spacing: -0.025em; }
 .lede { font-size: 18px; color: var(--muted); }
 .publish-link { min-height: 48px; padding: 0 20px; font-weight: 600; border-color: var(--ink); }
@@ -20,6 +20,8 @@
 :global(.app) .finder-search input[type="search"] {
   width: 100%; height: 52px; padding: 0 16px 0 48px; border-radius: 14px; font-size: 17px;
 }
+.more-filters summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--muted); min-height: 32px; display: flex; align-items: center; }
+.more-filters[open] summary { margin-bottom: 10px; }
 .finder-filters { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 .finder-filters label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: var(--muted); min-width: 0; }
 :global(.app) .finder-filters select { height: 44px; width: 100%; min-width: 0; font-size: 15px; font-weight: 400; background: var(--surface); }
@@ -86,6 +88,11 @@
 .publish-new { display: grid; gap: 12px; align-content: start; min-width: 0; }
 .published-list + .publish-new { padding-top: 0; }
 .publish-new h3 { margin: 0; font-size: 17px; }
+.publish-preview { display: grid; gap: 8px; min-width: 0; }
+.publish-preview h4 { margin: 4px 0 0; font-size: 15px; }
+.publish-preview h4 span { font-weight: 400; }
+/* The running tool in a bordered box, so it reads as a preview rather than part of the page. */
+.publish-preview > :last-child { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--surface); }
 .pick { display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
 :global(.app) .pick select { height: 44px; width: 100%; font-size: 15px; font-weight: 400; background: var(--surface); }
 .signed-out { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 16px; border-radius: 14px; background: var(--bg); }

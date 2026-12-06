@@ -6,7 +6,7 @@
   "scripts": {
     "build": "vite build",
     "dev": "npx wrangler dev",
-    "deploy": "npx wrangler deploy"
+    "deploy": "node ../../scripts/deploy.mjs worker"
   },
   "dependencies": {
     "hono": "^4.13.23",

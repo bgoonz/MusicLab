@@ -59,6 +59,7 @@ export { SAMPLED_INSTRUMENTS, DRUM_KIT } from "./sound-catalog";
 export { positionAt } from "./position";
 export type { Mic, TimedPitch } from "./input/mic";
 export type { Band, BandOptions, Part, Parts } from "./parts";
+export type { Effects, EffectsInput } from "./effects";
 export type { Pattern, PatternEvent, SectionStyle, Style, TimedEvent } from "./patterns";
 export type { ChordFunction, MelodyNote, RandomChord, RandomMelody, RandomProgression, RandomPrompt, RandomRhythm, RhythmCell } from "./randomizer";
 export type { GuitarOptions, GuitarShape, KeyboardOptions } from "./voicings";

@@ -279,6 +279,44 @@ test("the band's parts mute and come back on downbeats, and solo leaves only the
   expect(bars).toEqual([[13, 2], [12, 2], [0, 2], [0, 2]]);
 });
 
+test("effects on a part and the band play through real Tone nodes, before and after the reverb is ready", async ({ page }) => {
+  await runTool(page, toolFile("effects-check", `
+    <button id="go">Go</button><output id="out">…</output>
+    <script>
+      const errors = [];
+      window.addEventListener("error", (e) => errors.push(e.message));
+      window.addEventListener("unhandledrejection", (e) => errors.push(String(e.reason)));
+      lab.clock.bpm = 240;
+      const band = lab.band({ chords: ["C", "G"], groove: "rock", instrument: "keys", bassInstrument: "bass" });
+      const lead = lab.parts.create("lead", { instrument: "synth" });
+      let beats = 0;
+      lab.clock.onBeat(({ time, bar }) => {
+        lead.note("E5", "8n", time);
+        if (++beats === 6) band.effects({ eq: null, drive: 0, delay: null }); // off again mid-play
+        if (bar === 3) lab.clock.stop();
+      });
+      lab.clock.on("stop", async () => {
+        await lead.effectsReady();
+        lead.note("G5", "8n");
+        band.effects({ reverb: 0 });
+        document.getElementById("out").textContent = JSON.stringify({ errors, band: band.effects(), lead: lead.effects() });
+      });
+      document.getElementById("go").addEventListener("click", () => {
+        // Turned on just before playing: notes go out before the reverb's impulse exists.
+        band.effects({ reverb: 0.3, eq: { high: -4 }, drive: 0.3, delay: { time: "8n", wet: 0.2 } });
+        lead.effects({ reverb: 0.5, delay: 0.3 });
+        lab.clock.start();
+      });
+    </script>`));
+  const frame = toolFrame(page);
+  await frame.locator("#go").click();
+  await expect(frame.locator("#out")).not.toHaveText("…", { timeout: 10_000 });
+  const out = JSON.parse((await frame.locator("#out").textContent())!);
+  expect(out.errors).toEqual([]);
+  expect(out.band).toEqual({ eq: null, reverb: 0, delay: null, drive: 0 });
+  expect(out.lead).toEqual({ eq: null, reverb: 0.5, delay: { time: "8n", feedback: 0.3, wet: 0.3 }, drive: 0 });
+});
+
 test("<lab-score> knows its notes' timing, follows the clock, takes clicks on measures and shows match results", async ({ page }) => {
   await runTool(page, toolFile("score-check", `
     <lab-score id="score" selectable clock start-bar="0" abc="X:1&#10;M:4/4&#10;L:1/4&#10;K:C&#10;C D E2 | [CEG] z G G |"></lab-score>

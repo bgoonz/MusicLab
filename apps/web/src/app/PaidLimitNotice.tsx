@@ -1,8 +1,8 @@
-import { clickedDialogBackdrop } from "./dialog-backdrop";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { onPaidLimit } from "../services/paid-limit";
 import { classes } from "./classes";
+import { Modal } from "./Modal";
 import { requestCreditRefund } from "../services/billing";
 import { useServices } from "./services";
 import styles from "./ConfirmDialog.module.css";
@@ -29,14 +29,7 @@ function Notice({ message, onClose }: { message: string; onClose: () => void }) 
   const { auth } = useServices();
   const navigate = useNavigate();
   const location = useLocation();
-  const ref = useRef<HTMLDialogElement>(null);
   const [refund, setRefund] = useState<RefundState>({ kind: "idle" });
-
-  useEffect(() => {
-    const dialog = ref.current;
-    if (dialog && !dialog.open) dialog.showModal();
-    return () => { if (dialog?.open) dialog.close(); };
-  }, []);
 
   async function askRefund() {
     setRefund({ kind: "busy" });
@@ -58,7 +51,7 @@ function Notice({ message, onClose }: { message: string; onClose: () => void }) 
   }
 
   return (
-    <dialog ref={ref} className={c("confirm-dialog")} aria-labelledby="paid-limit-title" data-testid="paid-limit" onClick={(event) => { if (clickedDialogBackdrop(event)) onClose(); }} onCancel={(event) => { event.preventDefault(); onClose(); }}>
+    <Modal className={c("confirm-dialog")} aria-labelledby="paid-limit-title" data-testid="paid-limit" onClose={onClose}>
       <h2 id="paid-limit-title">Paid AI reached a limit</h2>
       <div className={c("confirm-body")}>
         <p>{message}</p>
@@ -74,6 +67,6 @@ function Notice({ message, onClose }: { message: string; onClose: () => void }) 
         </button>
         <button type="button" className={c("primary")} data-testid="paid-limit-report" onClick={report}>Report it, get $5 of credits</button>
       </div>
-    </dialog>
+    </Modal>
   );
 }

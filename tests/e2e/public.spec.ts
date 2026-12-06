@@ -13,16 +13,15 @@ test("each built-in tool has a public practice page that plays without an accoun
   await expect(page.getByRole("heading", { name: "What it trains" })).toBeVisible();
 
   // A related page (sharing the most skills) is one click away.
-  await page.getByRole("link", { name: /Pitch Matching Practice/ }).click();
-  await expect(page.getByTestId("practice-title")).toHaveText(/Pitch Matching Practice/);
+  await page.getByRole("link", { name: /Sing-Back Ear Training/ }).click();
+  await expect(page.getByTestId("practice-title")).toHaveText(/Sing-Back Ear Training/);
   await page.getByRole("link", { name: "Customize with AI" }).click();
-  await expect(page).toHaveURL(/\/templates\/pitch-match\/edit$/);
+  await expect(page).toHaveURL(/\/templates\/sing-back\/edit$/);
   await expect(page).toHaveTitle("Build a tool | Practice Lab"); // the next page sets its own title
 });
 
-test("the polyrhythm artwork stays on the template card preview", async ({ page }) => {
+test("the polyrhythm card shows its own preview", async ({ page }) => {
   await page.goto("/templates?q=polyrhythm");
-  await expect(page.getByRole("img", { name: /screenshots of a drum machine/i })).toHaveAttribute("src", "/social/template-catalog.jpg");
   const preview = page.getByRole("link", { name: /Polyrhythm Trainer/ });
   await expect(preview.locator("img")).toHaveAttribute("src", /^\/social\/thumbs\/polyrhythm-trainer\.webp\?v=\d+$/);
 
@@ -54,8 +53,8 @@ test("moving between pages in the app updates the canonical link and share tags"
   await page.goto("/practice/interval-ear-training");
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/practice\/interval-ear-training$/);
   await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", /Interval Ear Training/);
-  await page.getByRole("link", { name: /Pitch Matching Practice/ }).click();
-  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/practice\/pitch-matching-practice$/);
+  await page.getByRole("link", { name: /Sing-Back Ear Training/ }).click();
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/practice\/sing-back-intervals-melodies$/);
   await page.getByRole("link", { name: "Practice Lab", exact: true }).first().click();
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/$/);
   await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", "Practice Lab Music · AI Builds Your Practice Tool");

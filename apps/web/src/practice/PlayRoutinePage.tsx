@@ -9,6 +9,7 @@ import { VideoResources } from "../videos/VideoResources";
 import { hasVideoResources } from "../services/youtube-library";
 import { ToolFrame } from "../sandbox/ToolFrame";
 import {
+  drillSettings,
   formatSeconds,
   loadDrillTool,
   newSession,
@@ -321,7 +322,7 @@ export function PlayRoutinePage() {
       </details>}
       <div className={c("tool-stage")}>
         {tool ? (
-          <ToolFrame key={drill!.id} tool={tool} theme={theme} progress={progress} settings={drill!.settings} review={reviews[index]}
+          <ToolFrame key={drill!.id} tool={tool} theme={theme} progress={progress} settings={drillSettings(drill!)} review={reviews[index]}
             onEvent={(event) => { if (event.kind === "result") setResults((current) => ({ ...current, [drill!.id]: event.result })); }}
             onActivity={(change) => setTimer((t) => drillTimer(t, change === "start" ? "tool-start" : "tool-stop"))} />
         ) : drillTools.length ? (

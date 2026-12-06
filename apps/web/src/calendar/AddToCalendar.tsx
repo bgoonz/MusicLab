@@ -1,6 +1,6 @@
-import { clickedDialogBackdrop } from "../app/dialog-backdrop";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { classes } from "../app/classes";
+import { Modal } from "../app/Modal";
 import { addDays, weekId, type CalendarWeek } from "../services/calendar";
 import { DEFAULT_START_TIME, ICS_FILE_NAME, buildPracticeIcs, practiceEvents } from "../services/calendar-ics";
 import { downloadBlob } from "../services/download";
@@ -30,13 +30,6 @@ export function AddToCalendar({ start, visibleWeek, loadWeek, routineById }: {
   const [time, setTime] = useState(DEFAULT_START_TIME);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const ref = useRef<HTMLDialogElement>(null);
-
-  useEffect(() => {
-    const dialog = ref.current;
-    if (open && dialog && !dialog.open) dialog.showModal();
-    if (!open && dialog?.open) dialog.close();
-  }, [open]);
 
   async function download() {
     setBusy(true);
@@ -65,7 +58,7 @@ export function AddToCalendar({ start, visibleWeek, loadWeek, routineById }: {
     <>
       <button type="button" data-testid="add-to-calendar" onClick={() => { setMessage(""); setOpen(true); }}>Add to my calendar</button>
       {open && (
-        <dialog ref={ref} className={c("confirm-dialog")} aria-labelledby="ics-title" data-testid="ics-dialog" onClick={(event) => { if (clickedDialogBackdrop(event)) setOpen(false); }} onCancel={(event) => { event.preventDefault(); setOpen(false); }}>
+        <Modal className={c("confirm-dialog")} aria-labelledby="ics-title" data-testid="ics-dialog" onClose={() => setOpen(false)}>
           <form method="dialog" onSubmit={(event) => { event.preventDefault(); void download(); }}>
             <h2 id="ics-title">Add to my calendar</h2>
             <div className={c("confirm-body")}>
@@ -82,7 +75,7 @@ export function AddToCalendar({ start, visibleWeek, loadWeek, routineById }: {
               <button type="submit" className={c("primary")} disabled={busy} data-testid="ics-download">Download</button>
             </div>
           </form>
-        </dialog>
+        </Modal>
       )}
     </>
   );

@@ -8,4 +8,7 @@
 .excerpt-title { flex: 1; min-width: 200px; }
 .excerpt-title input { width: 100%; }
 .excerpt-form select, .excerpt-form input { padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-size: 14px; }
+.excerpt-paste { display: grid; gap: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+.excerpt-paste label { display: grid; gap: 4px; font-size: 13px; font-weight: 500; }
+.excerpt-paste textarea { width: 100%; min-height: 150px; padding: 8px 10px; border-radius: 10px; font-family: var(--mono); font-size: 13px; line-height: 1.4; font-variant-ligatures: none; font-feature-settings: "calt" 0, "liga" 0; white-space: pre; overflow-x: auto; resize: vertical; }
 .excerpt-error { color: var(--bad); }

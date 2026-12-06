@@ -125,9 +125,12 @@ Score Player, on the musician's own music:
 
 ## Build order (6 December)
 
-1. **Guitar Pro import** through alphaTab as a file reader ([alphatab-spike.md](alphatab-spike.md)), 1–2 sessions.
+1. ~~**Guitar Pro import**~~ built 6 December (not deployed), with text tab and Paste tab ([alphatab-spike.md](alphatab-spike.md)). Power Tab (`.ptb`) and TuxGuitar (`.tg`) are not read: no maintained JavaScript reader.
 2. ~~**Page layout, full-page view and iPhone**~~ done 6 December (not deployed): fits the width, a Pages layout, Full page through `lab.view`, a toolbar that fits a phone.
 3. **Tab view** under the score with `<lab-tab>`, fed string and fret from the file (part of phase 4).
+   The data is in (SDK wave 1, 6 December, not deployed): `lab.excerpt.notes[].frets`, `tuning`,
+   `capo` and `toTab()` from MusicXML `<technical>`, and `<lab-tab>` draws bends, slides,
+   hammer-ons and pull-offs. Still to do: the view in `<lab-sheet>`.
 4. **Sight-read mode**, above.
 5. **Recording sync** (phase 3), the largest piece and the one Soundslice is known for.
 

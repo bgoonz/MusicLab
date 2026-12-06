@@ -1,6 +1,7 @@
 import type { ModelInfo } from "@practice-lab/protocol";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { EFFORT_GUIDE, MODEL_GUIDE } from "./model-guide";
+import { Popover } from "../app/Popover";
 import { classes } from "../app/classes";
 import styles from "./ModelGuide.module.css";
 
@@ -26,7 +27,6 @@ export function ModelGuide({ models, current, onPick }: {
   // Clicking pins the panel open, so it stays while the pointer wanders off.
   const [pinned, setPinned] = useState(false);
   const closeTimer = useRef<number | undefined>(undefined);
-  const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const [place, setPlace] = useState<CSSProperties>({ visibility: "hidden" });
   const panelId = useId();
@@ -39,14 +39,6 @@ export function ModelGuide({ models, current, onPick }: {
   };
   const close = () => { setOpen(false); setPinned(false); };
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") close(); };
-    const onDown = (event: PointerEvent) => { if (!root.current?.contains(event.target as Node)) close(); };
-    document.addEventListener("keydown", onKey);
-    document.addEventListener("pointerdown", onDown);
-    return () => { document.removeEventListener("keydown", onKey); document.removeEventListener("pointerdown", onDown); };
-  }, [open]);
   useEffect(() => () => window.clearTimeout(closeTimer.current), []);
 
   // Fixed to the viewport, next to the "?", kept on screen whichever side of the page it's on.
@@ -72,7 +64,7 @@ export function ModelGuide({ models, current, onPick }: {
   }, [open]);
 
   return (
-    <div className={c("model-guide")} ref={root} onMouseEnter={show} onMouseLeave={hideSoon}>
+    <Popover className={c("model-guide")} open={open} onDismiss={close} onMouseEnter={show} onMouseLeave={hideSoon}>
       <button
         type="button"
         ref={trigger}
@@ -127,7 +119,7 @@ export function ModelGuide({ models, current, onPick }: {
           <p className={c("muted small")}>You can also type any model ID from openrouter.ai/models.</p>
         </div>
       )}
-    </div>
+    </Popover>
   );
 }
 

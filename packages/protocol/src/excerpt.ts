@@ -30,6 +30,35 @@ export const ExcerptMeasureSchema = z.object({
 });
 export type ExcerptMeasure = z.infer<typeof ExcerptMeasureSchema>;
 
+/**
+ * Where one pitch of a note is played on a fretted instrument, and how (MusicXML `<technical>`, or a
+ * Guitar Pro file later). Strings are numbered as guitarists number them: 1 is the highest.
+ * `hammer`, `pull` and `slide` mark the note the move starts from: it goes to the next note on the
+ * same string. All optional fields are left out when the file doesn't say.
+ */
+export const ExcerptFretSchema = z.object({
+  string: z.number().int().min(1).max(12),
+  /** Counted from the capo, as tab is written. */
+  fret: z.number().int().min(0).max(36),
+  /** Bent up by this many semitones (2 is a whole step). */
+  bend: z.number().min(0.25).max(5).optional(),
+  /** Hammer-on from this note to the next on the string. */
+  hammer: z.literal(true).optional(),
+  /** Pull-off from this note to the next on the string. */
+  pull: z.literal(true).optional(),
+  /** Slide from this note to the next on the string. */
+  slide: z.literal(true).optional(),
+  /** Vibrato on this note. */
+  vibrato: z.literal(true).optional(),
+  /** A dead (muted) note: written "x", played as a percussive click. */
+  mute: z.literal(true).optional(),
+  /** Palm muted. */
+  palmMute: z.literal(true).optional(),
+  /** A natural harmonic at this fret. */
+  harmonic: z.literal(true).optional(),
+});
+export type ExcerptFret = z.infer<typeof ExcerptFretSchema>;
+
 export const ExcerptNoteSchema = z.object({
   /** Quarters from the excerpt's start. Ties are already joined into one note. */
   start: z.number().min(0),
@@ -38,6 +67,17 @@ export const ExcerptNoteSchema = z.object({
   measure: z.number().int().min(0),
   /** MIDI numbers; several for a chord. */
   pitches: z.array(z.number().int().min(0).max(127)).min(1).max(LIMITS_EXCERPT.pitchesPerNote),
+  /**
+   * For tab: one entry per pitch, in the same order (null for a pitch the file gives no string and
+   * fret). Left out when the file has no tab data for this note.
+   */
+  frets: z.array(ExcerptFretSchema.nullable()).max(LIMITS_EXCERPT.pitchesPerNote).optional(),
+  /**
+   * Fingering as printed, one per pitch in the same order (null where none is marked): 1–5 from the
+   * thumb on a keyboard; 1–4 from the index finger on fretted strings, 0 for an open string. Left out
+   * when the note has none.
+   */
+  fingers: z.array(z.number().int().min(0).max(5).nullable()).max(LIMITS_EXCERPT.pitchesPerNote).optional(),
 });
 export type ExcerptNote = z.infer<typeof ExcerptNoteSchema>;
 
@@ -52,5 +92,12 @@ export const ExcerptSchema = z.object({
   tempoMarks: z.array(z.object({ start: z.number().min(0), bpm: z.number().min(10).max(500) })).max(200),
   measures: z.array(ExcerptMeasureSchema).min(1).max(LIMITS_EXCERPT.measures),
   notes: z.array(ExcerptNoteSchema).max(LIMITS_EXCERPT.notes),
+  /**
+   * For tab parts: open strings as MIDI numbers (sounding pitch), lowest first as <lab-tab>'s
+   * `tuning` takes them, so string 1 (the highest) is the last.
+   */
+  tuning: z.array(z.number().int().min(0).max(127)).min(1).max(12).optional(),
+  /** For tab parts: the capo's fret. */
+  capo: z.number().int().min(0).max(24).optional(),
 });
 export type Excerpt = z.infer<typeof ExcerptSchema>;

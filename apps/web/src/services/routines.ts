@@ -1,5 +1,7 @@
 import type { SessionResult, SettingValues, Tool } from "@practice-lab/protocol";
-import { loadTemplate } from "../library/templates";
+import { RETIRED_KEYS, RETIRED_PRESETS, TEMPLATES, loadTemplate } from "../library/templates";
+
+const TEMPLATE_FILES = new Set(TEMPLATES.map((t) => t.file));
 import type { LessonRecord } from "./lessons";
 import type { OwnedRecord } from "./records";
 import type { ToolRepository } from "./tools";
@@ -68,6 +70,17 @@ export function newRoutine(ownerId: string, title = "New routine", drills: Drill
   return { id: `routine-${crypto.randomUUID().slice(0, 12)}`, ownerId, title, drills, lessonId, createdAt: now, updatedAt: now, lastPracticedAt: null };
 }
 
+/** A drill's preset settings, plus what a merged template needs to open as the retired one did. */
+export function drillSettings(drill: Pick<Drill, "source" | "settings">): SettingValues | null {
+  const file = drill.source.kind === "template" && !TEMPLATE_FILES.has(drill.source.file) ? drill.source.file : null;
+  if (!file) return drill.settings;
+  const keys = RETIRED_KEYS[file] ?? {};
+  const renamed: SettingValues = {};
+  for (const [key, value] of Object.entries(drill.settings ?? {})) renamed[keys[key] ?? key] = value;
+  const extra = RETIRED_PRESETS[file];
+  return extra || drill.settings ? { ...(extra ?? {}), ...renamed } : null;
+}
+
 export function newDrill(source: DrillSource, title: string, minutes = 5, settings: SettingValues | null = null, goal = ""): Drill {
   return { id: shortId(), source, title, minutes, settings, goal };
 }
@@ -91,7 +104,7 @@ export function starterRoutine(ownerId: string): RoutineRecord {
   return newRoutine(ownerId, "10-minute warm-up", [
     newDrill({ kind: "template", file: "interval-ear" }, "Interval Ear Trainer", 2, { direction: "up", focus: "all", sound: "piano" }, "Name each interval before replaying"),
     newDrill({ kind: "template", file: "rhythm-reading" }, "Rhythm Reading", 3, { bpm: 72, speed: "100", level: "1", mode: "practice", passage: 1, scan: 8 }, "A clean run under 30 ms average"),
-    newDrill({ kind: "template", file: "chord-play-along" }, "Chord Play-Along", 5, { progression: "C G Am F", bpm: 80, barsPerChord: 1, drums: "pop", style: "sustain", sound: "piano", loop: false, loopFrom: 1, loopTo: 2, loopRepeat: "4", rampStep: 0, rampTo: 120, speed: "100", keys: "off" }, "Change on the downbeat without stopping"),
+    newDrill({ kind: "template", file: "chord-play-along" }, "Chord Play-Along", 5, { progression: "C G Am F", bpm: 80, barsPerChord: 1, drums: "pop", style: "sustain", sound: "piano", loop: false, loopFrom: 1, loopTo: 2, loopRepeat: "4", rampStep: 0, rampTo: 120, speed: "100", keys: "off", bass: "roots", chords: true }, "Change on the downbeat without stopping"),
   ]);
 }
 
