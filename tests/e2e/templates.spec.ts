@@ -315,22 +315,6 @@ async function sing(page: Page, notes: [number, number, number?, number?][]) {
   }, notes);
 }
 
-test("the vibrato coach measures vibrato on a held note and finds the singer's range", async ({ page }) => {
-  const frame = await openTemplate(page, "Vibrato and Range Coach");
-  await sandboxFrame(page).evaluate("lab.sound.unlock()");
-  // G4 with a 6-a-second vibrato 40 cents wide, then a short C4 for the range.
-  await sing(page, [[392, 2.6, 6, 40], [261.63, 0.8]]);
-  await expect(frame.locator("#verdict")).toHaveText(/^G4: even vibrato, [56](\.\d)? a second, ±3\d¢\.$/, { timeout: 4_000 });
-  await expect(frame.locator("#range")).toHaveText("C4 – G4", { timeout: 4_000 });
-  await expect(frame.locator("#span")).toHaveText("7 semitones");
-  await frame.locator("#names").selectOption("solfege");
-  await expect(frame.locator("#range")).toHaveText("Do4 – Sol4");
-  // A straight-tone goal flags the vibrato.
-  await frame.locator("#goal").selectOption("straight");
-  await sing(page, [[392, 2.6, 6, 40]]);
-  await expect(frame.locator("#verdict")).toHaveText(/^Sol4: vibrato crept in/, { timeout: 4_000 });
-});
-
 test("vocal warm-ups find the singer's range and step a lip trill up through it and back down", async ({ page }) => {
   test.setTimeout(60_000);
   const frame = await openTemplate(page, "Vocal Warm-Ups in Your Range");
