@@ -1,3 +1,5 @@
+import { practiceSlug } from "../library/practice-routes";
+
 /**
  * The admin page's change log: the commits in this build, read from git when the app is built
  * (apps/web/changelog-plugin.ts, shown by Changelog.tsx), grouped by day, with the newest ones highlighted.
@@ -10,12 +12,68 @@ export interface ChangeEntry {
   subject: string;
   /** The commit message's body, without trailers such as Co-Authored-By. */
   body: string;
+  /** The one page this change is about, when there is one (see `linkFor`). */
+  link?: string;
 }
 
 const FIELD = "\u001f";
 const RECORD = "\u001e";
-/** `git log --format=` for `parseGitLog`. */
-export const GIT_LOG_FORMAT = `%h${FIELD}%cI${FIELD}%s${FIELD}%b${RECORD}`;
+/**
+ * `git log --format=` for `parseGitLog`. Run with `--name-only`: the changed files follow each
+ * record's last field, so the record mark comes first.
+ */
+export const GIT_LOG_FORMAT = `${RECORD}%h${FIELD}%cI${FIELD}%s${FIELD}%b${FIELD}`;
+
+/** A commit can name its page itself with a body line such as `Link: /community`. */
+const LINK_LINE = /^Link:\s*(\/\S*)\s*$/im;
+
+/** Files that say nothing about where a change shows: notes, tests and the lockfile. */
+const NEUTRAL = [/^docs\//, /\.md$/, /^tests\//, /\.test\.tsx?$/, /(^|\/)package-lock\.json$/, /^test-results\//];
+
+/** Web app files that belong to exactly one page; anything else (shared code, the Worker) has none. */
+const PAGES: [RegExp, string][] = [
+  [/^apps\/web\/src\/admin\//, "/admin"],
+  [/^apps\/web\/src\/community\/(CommunityPage|PublishPanel)\b/, "/community"],
+  [/^apps\/web\/src\/app\/SettingsPage\b/, "/settings"],
+  [/^apps\/web\/src\/app\/AboutPage\b/, "/about"],
+  [/^apps\/web\/src\/app\/FeedbackPage\b/, "/feedback"],
+  [/^apps\/web\/src\/app\/StartPage\b/, "/guides"],
+  [/^apps\/web\/src\/guides\//, "/guides"],
+  [/^apps\/web\/src\/calendar\//, "/calendar"],
+  [/^apps\/web\/src\/lessons\//, "/lessons"],
+  [/^apps\/web\/src\/live\//, "/live"],
+  [/^apps\/web\/src\/videos\//, "/videos"],
+  [/^apps\/web\/src\/library\/YouTubeLibraryPage\b/, "/videos"],
+  [/^apps\/web\/src\/library\/LibraryPage\b/, "/"],
+  [/^apps\/web\/src\/library\/TemplatesPage\b/, "/templates"],
+  [/^apps\/web\/src\/library\/YourToolsPage\b/, "/tools"],
+  [/^apps\/web\/src\/workshop\//, "/new"],
+];
+
+/** The page one changed file belongs to: "" for a file that doesn't count, null for none. */
+export function pageOf(file: string): string | null {
+  if (NEUTRAL.some((pattern) => pattern.test(file))) return "";
+  // A practice template: its public page, or its catalog page when it has none.
+  const template = /^templates\/([a-z0-9-]+)\.html$/.exec(file);
+  if (template) {
+    const slug = practiceSlug(template[1]!);
+    return slug ? `/practice/${slug}` : `/templates/${template[1]}`;
+  }
+  return PAGES.find(([pattern]) => pattern.test(file))?.[1] ?? null;
+}
+
+/**
+ * Where to see a change: the body's `Link: /path` line if it has one, otherwise the page every
+ * changed file belongs to. A change spread over several pages, or touching shared code, has none.
+ */
+export function linkFor(body: string, files: readonly string[]): string | undefined {
+  const named = LINK_LINE.exec(body)?.[1];
+  if (named) return named;
+  const pages = new Set(files.map(pageOf).filter((page) => page !== ""));
+  if (pages.size !== 1) return undefined;
+  const [page] = pages;
+  return page ?? undefined;
+}
 
 const TRAILER = /^(?:Co-Authored-By|Signed-off-by|Reviewed-by|Generated-by):.*$/gim;
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
@@ -26,12 +84,15 @@ export function parseGitLog(output: string): ChangeEntry[] {
     .map((record) => record.replace(/^\n+/, ""))
     .filter((record) => record.includes(FIELD))
     .map((record) => {
-      const [hash = "", date = "", subject = "", body = ""] = record.split(FIELD);
+      const [hash = "", date = "", subject = "", body = "", fileList = ""] = record.split(FIELD);
+      const files = fileList.split("\n").map((file) => file.trim()).filter(Boolean);
+      const link = linkFor(body, files);
       return {
         hash: hash.trim(),
         date: date.trim(),
         subject: subject.trim().replace(EMAIL, "[email]"),
-        body: body.replace(TRAILER, "").replace(EMAIL, "[email]").replace(/🤖 Generated with.*$/gm, "").trim().slice(0, 600),
+        body: body.replace(TRAILER, "").replace(LINK_LINE, "").replace(EMAIL, "[email]").replace(/🤖 Generated with.*$/gm, "").trim().slice(0, 600),
+        ...(link ? { link } : {}),
       };
     });
 }
