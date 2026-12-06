@@ -144,7 +144,6 @@ _Last updated: 6 December 2026, 15:12 UTC._
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
 - Bryan / Mac, desktop app (Claude, deploy guard): branch `claude/deploy-guard-ba3d0b`. `scripts/deploy.mjs`, `scripts/deploy-guard.mjs` (new) and its test, deploy markers in `scripts/build-prod.mjs` (sandbox `deploy-meta.json`) and the Worker (`GET /deploy-meta`), the deploy rule in Working rules, `CLAUDE.md`, `docs/plans/rollback.md` intro, `docs/handoff.md`. No deploy.
-- Bryan / Mac, desktop app (Claude, announcement link): optional button link on the site announcement: `services/announcement.ts`, `services/moderation.ts`, `app/AnnouncementBanner.tsx`, Announcement section in `admin/AdminPage.tsx`, `firestore.rules` (announcements/current); deploying rules and app.
 
 
 
@@ -324,6 +323,11 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 - Payments, refunds and purchases on the live site happen only when the person clearly says so.
 
 ## Log
+
+### 6 December 2026 · Bryan / Mac, desktop app (Claude) (announcement button)
+
+- The site announcement can carry a button (`linkText`, `link`: a path on this site only, checked in the app and in `firestore.rules`); the admin form starts with Give feedback → `/feedback?reward` (`6bce225`). Rules released ~19:23 UTC; app deployed from `8d3c7d9` at 19:25 UTC (rollback row added). That build also restored the modals release (`e92390f`), which the Community-picture deploy `98b74c7` (built from `a8be41b`) had dropped. It does **not** include SDK wave 1 (`e32d887`): that session's own deploy was refused by its permission check, so its app side is still waiting for Bryan.
+- The live announcement has no button until an admin presses Publish announcement again (the fields are filled in). Checked: unit test, e2e `feedback.spec.ts` "announcement can carry a button", live release `8d3c7d9`.
 
 ### 6 December 2026 · Bryan / Mac, desktop app (Claude) (misc: Community print, modals)
 
