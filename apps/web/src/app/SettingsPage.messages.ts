@@ -8,6 +8,8 @@ export const SETTINGS = {
   meta: { title: "Settings | Practice Lab", description: "Your Practice Lab preferences." },
   title: "Settings",
   savedGuest: "Saved in this browser.",
+  /** The iOS and Android app. */
+  savedGuestApp: "Saved on this device.",
   savedAccount: "Saved to your account, so they follow you to any device.",
   savesAsYouGo: "Changes save as you make them.",
   backToSettings: "← All settings",
@@ -22,6 +24,8 @@ export const SETTINGS = {
   beta: {
     title: "Beta features",
     intro: "Pages that are still being finished. Turn one on and it appears in the sidebar under More.",
+    /** The iOS and Android app, where the sidebar is the menu behind the top bar's ☰ button. */
+    introApp: "Pages that are still being finished. Turn one on and it appears in the menu (☰) under More.",
     features: {
       lessons: { label: "Lessons", body: "Notes and a practice plan from a lesson transcript." },
       live: { label: "Live lessons", body: "Teach or take a lesson live, with video and shared tools." },

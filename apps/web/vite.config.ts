@@ -63,6 +63,23 @@ function leaveOutOfNative(): Plugin {
   };
 }
 
+/** The reverse for the website: the app's native shell (src/native/shell.ts, Capacitor plugins) becomes empty. */
+function leaveOutOfWebsite(): Plugin {
+  const stub = "\0practice-lab:native-only";
+  return {
+    name: "practice-lab:leave-out-of-website",
+    apply: (_config, env) => env.command === "build" && process.env.VITE_TARGET !== "native",
+    enforce: "pre",
+    async resolveId(source, importer, options) {
+      const resolved = await this.resolve(source, importer, { ...options, skipSelf: true });
+      return resolved?.id.endsWith("/src/native/shell.ts") ? stub : null;
+    },
+    load(id) {
+      return id === stub ? "export const startNativeShell = () => {}; export const hideSplash = () => {};" : null;
+    },
+  };
+}
+
 /** Templates live outside this app's root, so Vite won't notice new ones unless told to watch them. */
 function watchTemplates(): Plugin {
   return {
@@ -77,6 +94,7 @@ export default defineConfig({
   plugins: [
     react(),
     leaveOutOfNative(),
+    leaveOutOfWebsite(),
     templateManifests(),
     // The admin page's change log: this checkout's recent commits.
     changelog(),

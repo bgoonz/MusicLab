@@ -8,6 +8,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App, preloadPage } from "./app/App";
 import { createPlatform } from "./app/services";
+import { IS_NATIVE } from "./platform";
 
 /** The longest the pre-rendered page waits for the app before the app draws anyway. */
 const START_WAIT_MS = 4000;
@@ -25,6 +26,9 @@ window.addEventListener("vite:preloadError", (event) => {
 
 const platform = createPlatform();
 
+// The iOS and Android app only (a build-time constant, so the website's bundle has none of this).
+const native = IS_NATIVE ? import("./native/shell").then((shell) => { shell.startNativeShell(); return shell; }) : undefined;
+
 // The page on screen is the pre-rendered one (index.html). React replaces it on the first render, so
 // render once React can draw the same page: when Firebase knows who's signed in (read from this
 // device) and this address's page code is here. Until then the pre-rendered page stays visible.
@@ -39,4 +43,5 @@ void Promise.race([ready, waited]).then(() => {
       <App platform={platform} />
     </StrictMode>,
   );
+  void native?.then((shell) => requestAnimationFrame(() => shell.hideSplash()));
 });

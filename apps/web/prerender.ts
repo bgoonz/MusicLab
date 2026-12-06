@@ -157,6 +157,9 @@ export function publicPages(options: { templatesDir: string; siteUrl?: string; a
         image: site ? `${site}/social/home.jpg` : undefined,
         jsonLd: homeJsonLd(site),
       }));
+      // The app draws edge to edge, under the status bar and home bar; the page pads itself with
+      // env(safe-area-inset-*). The website keeps the browser's default.
+      if (options.native) out = out.replace('content="width=device-width, initial-scale=1"', 'content="width=device-width, initial-scale=1, viewport-fit=cover"');
       if (options.analyticsToken) {
         const beacon = JSON.stringify({ token: options.analyticsToken, spa: true });
         out = out.replace("</body>", `  <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='${escape(beacon)}'></script>\n  </body>`);

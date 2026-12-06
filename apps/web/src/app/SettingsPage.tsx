@@ -18,6 +18,7 @@ import styles from "./SettingsPage.module.css";
 import { SETTINGS as T } from "./SettingsPage.messages";
 import { Text } from "./RichText";
 import { IS_NATIVE } from "../platform";
+import { FEEDBACK_FORM } from "./ContactForm";
 
 const c = classes(styles);
 
@@ -136,7 +137,7 @@ export function SettingsPage() {
       <div>
         <h1>{T.title}</h1>
         <p className={c("muted")}>
-          {user.isGuest ? T.savedGuest : T.savedAccount}{" "}{T.savesAsYouGo}
+          {user.isGuest ? (IS_NATIVE ? T.savedGuestApp : T.savedGuest) : T.savedAccount}{" "}{T.savesAsYouGo}
         </p>
       </div>
       <div className={c("settings-layout")}>
@@ -148,7 +149,7 @@ export function SettingsPage() {
         <div className={c("settings-sections")}>
           <section id="beta" className={c("settings-section")} aria-labelledby="beta-title" data-testid="beta-features">
             <h2 id="beta-title">{T.beta.title}</h2>
-            <p className={c("muted small")}>{T.beta.intro}</p>
+            <p className={c("muted small")}>{IS_NATIVE ? T.beta.introApp : T.beta.intro}</p>
             <div className={c("settings-grid")}>
               {BETA_FEATURES.map((name) => (
                 <label key={name} className={c("inline")}>
@@ -384,6 +385,20 @@ export function SettingsPage() {
               </span>
               <span aria-hidden="true">→</span>
             </Link>
+          )}
+
+          {/* The app has no site footer, so its About, Guides, terms and privacy links live here. */}
+          {IS_NATIVE && (
+            <section id="about" className={c("settings-section")} aria-labelledby="about-title" data-testid="app-about">
+              <h2 id="about-title">About</h2>
+              <nav className={c("app-links")} aria-label="About Practice Lab">
+                <Link to="/about">About Practice Lab</Link>
+                <Link to="/guides">Guides</Link>
+                {FEEDBACK_FORM && <Link to="/feedback" state={{ from: "/settings" }}>Send feedback</Link>}
+                <Link to="/terms">Terms of use</Link>
+                <Link to="/privacy">Privacy policy</Link>
+              </nav>
+            </section>
           )}
 
           {dialog}

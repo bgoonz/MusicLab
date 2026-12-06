@@ -10,6 +10,7 @@ import { FEEDBACK_FORM } from "./ContactForm";
 import { lazyRoute, type LazyRoute } from "./lazy-route";
 import { BuildNotice } from "../history/BuildHistory";
 import { Sidebar } from "./Sidebar";
+import { TabBar } from "./TabBar";
 import { AiProvider } from "./ai";
 import { DatabaseRoute, ServicesProvider, type Platform } from "./services";
 import { SettingsProvider } from "./settings";
@@ -261,8 +262,9 @@ export function App({ platform }: { platform: Platform }) {
               </div>
               <PaidLimitNotice />
               <Help />
-              <Footer />
+              {!IS_NATIVE && <Footer />}
               </div>
+              {IS_NATIVE && <TabBar />}
             </div>
           </BrowserRouter>
         </AiProvider>
