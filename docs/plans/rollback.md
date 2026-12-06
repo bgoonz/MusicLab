@@ -39,6 +39,7 @@ updated stays updated after a rollback, and that's harmless.
 
 | When (UTC) | What | Part | New live | Roll back to | Data or coupling notes |
 |---|---|---|---|---|---|
+| 6 Dec ~02:40 | Basic Pitch: `lab.takes.transcribe`, `lab.looper.transcribe`, `lab.theory.chordsIn`, Looper Pedal v2 | sandbox, app | see the handoff log | sandbox `fac8e20c`, app `6ace3a6` | Roll back together (the SDK on the sandbox sends a request an older app refuses). No stored data changes; the model files under `/models/basic-pitch/` can stay. |
 | 6 Dec 02:17 | Pop progression quiz, more genres (other session) | sandbox, app | sandbox `fac8e20c`, app `6ace3a6` | sandbox `547745b0`, app `562e0c2` | Pop trainer template v3 (no data change recorded by that session). |
 | 6 Dec 02:16 | `<lab-sheet>` and the Score Player template | sandbox, app | sandbox `547745b0`, app `562e0c2` | sandbox `1da3d8d0`, app: the release before it in the Firebase history (the Twelve-Tone Matrix removal, `5ca19e8`, deployed by another session) | Roll back together: the lesson Scores section expects the new score page's controls, though the old page still draws. Score Player saves only in its own tool data. |
 | 6 Dec ~01:50 | Lesson scores (OSMD) | sandbox, app | sandbox `1da3d8d0`, app `2679d3a` | sandbox `cc9f0363`, app `93e5ce9` | Scores live in a new IndexedDB store on each device; an older app ignores it. |

@@ -32,6 +32,7 @@ Keep it short: replace stale lines instead of adding to them, and trim log entri
 - **Chromatic tuner:** live in `f765686` (sandbox and hosting). Page `/practice/chromatic-tuner`. Tools that hear an instrument have Open tuner, a popup that closes when you click outside. Shows whole cents, as hardware tuners do (template v2); low notes in noise no longer read sharp.
 - **Practice randomizer:** live in hosting `702925c` and the sandbox deploy from that commit. `lab.randomizer` rolls a progression, a one-bar rhythm and a lick. `/practice/random-chord-progression` returned 200. The roll was not tried in a browser on the live site.
 - **FSRS spaced repetition:** live in hosting `71ed4b8` (FSRS code in `fc54af7`) and the sandbox deploy from `fc54af7` (preview `67f83208.practice-lab-sandbox.pages.dev`). `lab.review`'s schedule replays history through FSRS-7 (`ts-fsrs` 6, in `packages/sdk/src/spaced.ts`) instead of fixed Leitner boxes; boxes 1–5 now mean how long an item waits (≤2 days, ≤week, ≤month, longer). Tools get `lab.spaced`. The Spaced-Repetition Quiz is template v2 and carries old `[box, dueDay]` saves over. Checked live: a new card answered right said "Box 3: back in 5 days".
+- **Notes from recordings (Basic Pitch):** commit `d375494`. The app runs Spotify's Basic Pitch (TensorFlow.js, one lazy ~1 MB chunk, model at `/models/basic-pitch/`) on audio it holds and gives tools only notes: `lab.takes.transcribe`, `lab.looper.transcribe`; `lab.theory.chordsIn` names chords; the Looper Pedal (v2) has Show the notes. Not yet for `lab.media` (Transcribe by Ear) or the live microphone. Rollback: [plans/rollback.md](plans/rollback.md).
 - **Scores that play (`<lab-sheet>`):** live in hosting `6ace3a6` (code `562e0c2`) and the sandbox deploy from `6ace3a6` (preview `fac8e20c.practice-lab-sandbox.pages.dev`). The SDK element `<lab-sheet controls picker wait>` draws a musician's MusicXML with OpenSheetMusicDisplay (lazy chunk, ~1.4 MB, from the sandbox origin; stubbed out of exported tool files) and plays it through `lab.sound` with a cursor: bar range, loop, speed 25–200%, speed trainer, count-in, click, mute parts, `move` events with the notes, and wait mode on MIDI. New template **Score Player** (`/practice/musicxml-score-player`). The lesson Scores section (sandbox `score.html`) uses the same engine with a small built-in synth and scrolls the page to follow the cursor. Plan and what's left: [plans/score-player.md](plans/score-player.md). The .mxl reader moved to `packages/sdk/src/zip.ts`.
 - **Lesson scores (OSMD):** live in hosting `2679d3a` and the sandbox deploy from it. A lesson's Scores section takes MusicXML or `.mxl` (five per lesson), kept in IndexedDB on the device only, so not in data export or on other devices. Drawn by OpenSheetMusicDisplay 3.0 on the sandbox's `score.html` (own CSP). A Soundslice-like player built on it is planned in [plans/score-player.md](plans/score-player.md), not started.
 - **New practice pages:** Chord Progression Ear Trainer (`/practice/pop-chord-progression-ear-training`) quizzes 49 progressions across pop, rock, jazz, blues, classical, country, Latin, gospel, film, funk, hip-hop and reggae. Live in hosting `6ace3a6`. Scale Ear Trainer v2 adds Locrian, whole tone, both octatonics and hexatonic (`93e5ce9`). The Twelve-Tone Row Matrix is out of the catalog. `/practice/twelve-tone-matrix`, `/templates/twelve-tone-matrix` and its edit page return 301 to `/templates`.
@@ -129,7 +130,6 @@ _Last updated: 6 December 2026, 02:20 UTC._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Bryan / Mac, desktop app (Opus): Score Player phase 1 on the score page: `apps/sandbox/src/score*.ts`, `apps/sandbox/score.html`, `apps/web/src/lessons/ScoreFrame.tsx`, `tests/e2e/lesson-scores.spec.ts`.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Open tasks
@@ -295,6 +295,12 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 ### 5 December 2026 · Bryan / Mac, Cursor (Grok) (Open Music Theory proposal)
 
 - New proposal [open-music-theory.md](proposals/open-music-theory.md), from a crawl of OMT2's contents, workbook, and the chapters a checker would encode. Every chapter is mapped to a drill. Forty-seven fit today's SDK; six wait on an imported score. Indexed from the proposals README. Not committed. No app code.
+
+### 5 December 2026 · Bryan / Mac, desktop app (Opus) (Basic Pitch, rollback plan)
+
+- Started [plans/rollback.md](plans/rollback.md) at the owner's request; `CLAUDE.md` now asks for a row before every deploy.
+- Basic Pitch for takes and loops (see Current state). Checked: typecheck, 885 unit tests; browser tests for a synthesized chord and melody (all notes heard), the Looper hearing the test microphone's A4, templates, takes and media.
+- **Already failing before this work** (they fail the same way on a clean worktree of the commit before it): `media.spec.ts` "<lab-lanes source=\"media\"> follows the musician's file" (playhead stays on Bar 1) and `takes.spec.ts` "Sing-Back records each answer" (Hear me never appears). Not investigated.
 
 ### 5 December 2026 · Bryan / Mac, desktop app (Opus) (`<lab-sheet>` and the Score Player)
 
