@@ -46,6 +46,31 @@ export function createTheory() {
       return octaves > 0 ? `${base} + ${octaves} octave${octaves > 1 ? "s" : ""}` : base;
     },
 
+    /**
+     * Notes that start together, named as chords: from lab.takes.transcribe or lab.looper.transcribe
+     * ({ midi, time, velocity }). Notes starting within `window` seconds of the first are one group;
+     * quieter than `minVelocity` are left out (overtones a recording adds). → [{ time, midi, names }],
+     * `names` from tonal's Chord.detect, best first, the lowest note as the bass ([] for a single note).
+     */
+    chordsIn(notes: readonly { midi: number; time: number; velocity?: number }[], options: { window?: number; minVelocity?: number } = {}) {
+      const window = options.window ?? 0.12;
+      const minVelocity = options.minVelocity ?? 0.25;
+      const heard = notes.filter((n) => (n.velocity ?? 1) >= minVelocity).slice().sort((a, b) => a.time - b.time);
+      const groups: { time: number; midi: number[]; names: string[] }[] = [];
+      for (const note of heard) {
+        const last = groups[groups.length - 1];
+        if (last && note.time - last.time <= window) {
+          if (!last.midi.includes(note.midi)) last.midi.push(note.midi);
+        } else groups.push({ time: note.time, midi: [note.midi], names: [] });
+      }
+      for (const group of groups) {
+        group.midi.sort((a, b) => a - b);
+        const classes = [...new Set(group.midi.map((m) => Tonal.Note.pitchClass(Tonal.Note.fromMidiSharps(m))))];
+        group.names = classes.length > 1 ? Tonal.Chord.detect(classes) : [];
+      }
+      return groups;
+    },
+
     /** Note name of a MIDI number: noteName(61) → "C#4", noteName(61, { flats: true }) → "Db4". */
     noteName(midi: number, options: { flats?: boolean; octave?: boolean } = {}): string {
       // tonal's fromMidi spells black keys with flats; fromMidiSharps with sharps.

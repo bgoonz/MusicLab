@@ -1,13 +1,13 @@
 <script type="application/lab-manifest">
 {
   "id": "looper",
-  "version": 1,
+  "version": 2,
   "sdkVersion": "0",
   "title": "Looper Pedal",
   "description": "A looper like a pedal on the floor: record from a microphone, an audio interface, a MIDI keyboard or an audio file, stack overdubs, and save the mix as a WAV.",
   "category": "Play-along",
   "permissions": ["record"],
-  "instructions": "Allow the microphone and choose the input your instrument is plugged into (an audio interface, for a guitar). Pick the interface's input channel, or all inputs mixed, and press Check input to set its gain. Or record a MIDI keyboard, or add an audio file. Then set the tempo and the loop's length and press Record (or the space bar): after a bar of count-in the first layer records for that many bars and starts looping. Press Overdub to add a layer; it records one pass (or as many as you choose). Choose Free length to end the first layer with Finish loop. Mute, turn down or delete any layer; Undo and Redo step through them. Half speed and Reverse change how the loop plays. Wear headphones, or the microphone records the loop again in each overdub. Measure this device's microphone delay once (Settings, Microphone timing) so layers land on the beat.",
+  "instructions": "Allow the microphone and choose the input your instrument is plugged into (an audio interface, for a guitar). Pick the interface's input channel, or all inputs mixed, and press Check input to set its gain. Or record a MIDI keyboard, or add an audio file. Then set the tempo and the loop's length and press Record (or the space bar): after a bar of count-in the first layer records for that many bars and starts looping. Press Overdub to add a layer; it records one pass (or as many as you choose). Choose Free length to end the first layer with Finish loop. Mute, turn down or delete any layer; Undo and Redo step through them. Half speed and Reverse change how the loop plays. Wear headphones, or the microphone records the loop again in each overdub. Measure this device's microphone delay once (Settings, Microphone timing) so layers land on the beat. Press Show the notes to see the chords and notes the app hears in the loop.",
   "settings": [
     { "key": "bpm", "label": "Tempo", "type": "number", "default": 90, "min": 40, "max": 240, "unit": "BPM" },
     { "key": "bars", "label": "Loop length", "type": "select", "default": "2",
@@ -36,6 +36,7 @@
   .bar i { position: absolute; inset: 0; background-image: repeating-linear-gradient(90deg, transparent 0 calc(var(--beat, 100%) - 2px), rgb(0 0 0 / 0.18) calc(var(--beat, 100%) - 2px) var(--beat, 100%)); }
   .transport { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: stretch; }
   .pedal { min-width: 200px; min-height: 64px; font-size: 1.2rem; }
+  .heard p { margin: 6px 0 0; }
   .transport-button { min-width: 110px; min-height: 64px; font-size: 1.05rem; }
   .keys { text-align: center; font-size: 0.85rem; margin: 0; }
   kbd { font: inherit; font-size: 0.8rem; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--lab-line, #ccc); }
@@ -99,8 +100,14 @@
     <button id="half" aria-pressed="false" disabled>Half speed</button>
     <button id="reverse" aria-pressed="false" disabled>Reverse</button>
     <button id="clear" disabled>Clear</button>
+    <button id="transcribe" disabled>Show the notes</button>
   </div>
   <p class="message" id="message" role="status"></p>
+  <div class="lab-card heard" id="heard" hidden>
+    <span class="lab-label">Notes heard in the loop</span>
+    <p id="heard-chords"></p>
+    <p class="lab-muted" id="heard-notes"></p>
+  </div>
   <p class="lab-muted keys">Keys: <kbd>Space</kbd> record / overdub · <kbd>Enter</kbd> play / stop · <kbd>Z</kbd> undo · <kbd>Shift</kbd>+<kbd>Z</kbd> redo · <kbd>T</kbd> tap tempo</p>
 
   <div class="setup-grid">
@@ -575,6 +582,7 @@
     $("redo").disabled = !state.redo || recording;
     $("clear").disabled = state.status === "empty" && !state.redo;
     for (const id of ["half", "reverse", "save", "keep"]) $(id).disabled = !has || recording;
+    $("transcribe").disabled = !has || recording || transcribing;
     $("half").setAttribute("aria-pressed", String(state.speed === 0.5));
     $("reverse").setAttribute("aria-pressed", String(state.reverse));
     $("volume").value = state.volume;
@@ -618,6 +626,34 @@
     requestAnimationFrame(tick);
   }
   requestAnimationFrame(tick);
+
+  // ---------- the notes in the loop (heard by the app; several at once, so chords too) ----------
+
+  let transcribing = false;
+  $("transcribe").addEventListener("click", async () => {
+    transcribing = true;
+    render(lab.looper.state);
+    $("heard").hidden = false;
+    $("heard-chords").textContent = "Listening to the loop… the first time takes a few seconds.";
+    $("heard-notes").textContent = "";
+    try {
+      const { notes } = await lab.looper.transcribe();
+      const groups = lab.theory.chordsIn(notes);
+      if (!groups.length) {
+        $("heard-chords").textContent = "No clear notes in the loop. Try a layer with less noise, or louder.";
+      } else {
+        const name = (g) => g.names[0] ?? lab.theory.noteName(g.midi[0]);
+        $("heard-chords").textContent = groups.map((g) => `${g.time.toFixed(1)}s ${name(g)}`).join(" · ");
+        $("heard-notes").textContent = `${notes.length} notes, lowest ${lab.theory.noteName(Math.min(...notes.map((n) => n.midi)))}, highest ${lab.theory.noteName(Math.max(...notes.map((n) => n.midi)))}. Chord names are a guess from the notes that start together.`;
+        lab.announce(`Heard ${groups.length} ${groups.length === 1 ? "chord or note" : "chords and notes"}.`);
+      }
+    } catch (error) {
+      $("heard-chords").textContent = error.message;
+    } finally {
+      transcribing = false;
+      render(lab.looper.state);
+    }
+  });
 
   // ---------- what happened ----------
 

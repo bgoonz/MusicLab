@@ -234,6 +234,11 @@ await lab.takes.play(take, { at: t + 1.5 });
   rate, refStart, tool, mine }`. `list({ all: true })` adds the musician's takes from other tools
   (`mine: false`; not for community tools, which only ever see their own).
 - `get(take)` → the summary with `data`; `peaks(take)` → 200 levels 0–1 for drawing it.
+- `transcribe(take, { from, to })` → `{ notes: [{ midi, time, duration, velocity }], seconds, truncated }`:
+  the notes the app hears in the take (several at once, so chords too; Spotify's Basic Pitch). Times are
+  seconds of the take's music, as `play` takes them. At most 90 s per call; the first call loads the
+  model (a few seconds, once). The tool still never gets the audio. Name chords with
+  `lab.theory.chordsIn(notes)`.
 - `rename(take, name)`, `note(take, text)`, `setData(take, data)`: this tool's own takes only.
 - `remove(take)` → `true` if deleted, and `save(take)` → `{ saved, name }` (a `.webm` or `.m4a`
   file): the app asks the musician first, one question at a time, and pauses after a Cancel.
@@ -288,6 +293,9 @@ lab.looper.onChange((state) => {
 - `setSpeed(0.5 | 1)` (half speed is an octave down), `setReverse(boolean)`, `setVolume(0–1)` for the
   whole loop. Overdubs only record at normal speed, forwards.
 - `peaks(layer)` → 120 levels 0–1 across the loop, for drawing it (kept per layer).
+- `transcribe(layer?)` → `{ notes: [{ midi, time, duration, velocity }], seconds, truncated }`: the notes
+  in one layer, or in the loop as it sounds (unmuted layers, forwards, normal speed) without one; times
+  from the loop's start. As `lab.takes.transcribe`.
 - `save({ name, passes })` → `{ saved, name }`: the mix as heard (mutes, volumes, speed, direction) as
   a WAV, `passes` times through (1–8); the app asks the musician first.
 - `keep({ name, layers })` → `{ ids }`: keeps the mix, and with `layers: true` each layer, as takes on
@@ -620,6 +628,9 @@ All of [tonal](https://github.com/tonaljs/tonal) (`Note`, `Chord`, `Scale`, `Int
 - `scaleNotes("A minor pentatonic", 3, octaves = 1)` gives `["A3","C4","D4","E4","G4","A4"]`
 - `intervalName(7)` gives `"perfect 5th"`
 - `noteName(61, { flats: true, octave: false })` gives `"Db"`
+- `chordsIn(notes, { window = 0.12, minVelocity = 0.25 })` groups transcribed notes that start together
+  and names them: `[{ time, midi: [60, 64, 67], names: ["CM", …] }]` (`names` is `[]` for a single
+  note). Quiet notes, usually overtones, are left out.
 
 ## `lab.voicings`: chord shapes for real instruments
 

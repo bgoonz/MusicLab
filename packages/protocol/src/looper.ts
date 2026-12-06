@@ -72,6 +72,8 @@ export const LooperRequestSchema = z.discriminatedUnion("action", [
   /** The whole loop's volume, 0–1. */
   z.object({ action: z.literal("volume"), volume }),
   z.object({ action: z.literal("peaks"), id: LayerIdSchema }),
+  /** The notes in one layer, or in the loop as heard (unmuted layers), heard by the app; never the audio. */
+  z.object({ action: z.literal("transcribe"), id: LayerIdSchema.optional() }),
   /** Save the mixed loop as a WAV file; the app asks the musician first. */
   z.object({ action: z.literal("save"), name: name.optional(), passes: z.number().int().min(1).max(LOOPER_LIMITS.maxSavePasses).optional() }),
   /** Keep the mixed loop (and with `layers`, each layer) as takes on this device (lab.takes). */

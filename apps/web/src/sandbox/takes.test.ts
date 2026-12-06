@@ -11,6 +11,7 @@ function fakeEnv(options: { refuseMic?: boolean } = {}) {
   const tracks: { stopped: boolean }[] = [];
   const recorders: (MediaRecorderLike & { chunk(bytes: number): void })[] = [];
   const audios: (AudioLike & { played: number[] })[] = [];
+  const transcribed: { from?: number; to?: number; offset?: number }[] = [];
   const env: TakeEnv = {
     now: () => now,
     async openInput() {
@@ -42,6 +43,10 @@ function fakeEnv(options: { refuseMic?: boolean } = {}) {
     objectUrl: () => "blob:take",
     revokeUrl: () => {},
     peaks: async () => Array.from({ length: 10 }, (_, i) => i / 10),
+    async transcribe(_blob: Blob, options: { from?: number; to?: number; offset?: number }) {
+      transcribed.push(options);
+      return { notes: [{ midi: 60, time: 0.5, duration: 0.25, velocity: 0.7 }], seconds: 2, truncated: false };
+    },
     latencyMs: () => 50,
     setTimeout: (fn, ms) => { const id = nextTimer++; timers.set(id, { at: now + ms, fn }); return id; },
     clearTimeout: (id) => { timers.delete(id); },
@@ -61,7 +66,7 @@ function fakeEnv(options: { refuseMic?: boolean } = {}) {
     }
     now = until;
   };
-  return { env, advance, tracks, recorders, audios };
+  return { env, advance, tracks, recorders, audios, transcribed };
 }
 
 function setup(options: { owner?: string; refuseMic?: boolean; answer?: boolean; takes?: StoredTake[] } = {}) {
@@ -210,6 +215,16 @@ describe("the app's take recorder", () => {
     expect(await no.host.handle({ action: "remove", id: take.id }, false)).toBe(false);
     expect(no.questions).toHaveLength(1);
     expect(await no.store.get(take.id)).toBeDefined();
+  });
+
+  it("transcribes a take's music, skipping its count-in, and gives back only notes", async () => {
+    const take = stored("take-mine0001", "sing-back", { offset: 2 });
+    const { host, transcribed } = setup({ takes: [take] });
+    const result = await host.handle({ action: "transcribe", id: take.id, from: 1, to: 3 }, false);
+    expect(transcribed).toEqual([{ from: 3, to: 5, offset: -2 }]);
+    expect(result).toEqual({ notes: [{ midi: 60, time: 0.5, duration: 0.25, velocity: 0.7 }], seconds: 2, truncated: false });
+    await host.handle({ action: "transcribe", id: take.id }, false);
+    expect(transcribed[1]).toEqual({ from: 2, to: undefined, offset: -2 });
   });
 
   it("keeps a note and the tool's own data with a take", async () => {

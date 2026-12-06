@@ -6,6 +6,7 @@ import {
   type LooperSources,
   type LooperState,
   type RequestMethod,
+  type Transcription,
 } from "@practice-lab/protocol";
 import { clickCountIn, countInBeats } from "./count-in";
 
@@ -201,6 +202,14 @@ export function createLooper(
       await send({ action: "volume", volume });
     },
     /** A layer's loudness (0–1) in 120 slices across the loop, for drawing it. */
+    /**
+     * The notes in one layer, or in the loop as it sounds (unmuted layers) without one: { notes: [{ midi,
+     * time, duration, velocity }], seconds, truncated }, times in seconds from the loop's start. Heard by
+     * the app, several notes at once; the first call loads the model (a few seconds).
+     */
+    async transcribe(layer?: LayerRef): Promise<Transcription> {
+      return (await send(layer === undefined ? { action: "transcribe" } : { action: "transcribe", id: idOf(layer) })) as Transcription;
+    },
     peaks(layer: LayerRef): Promise<number[]> {
       const id = idOf(layer);
       let cached = peaks.get(id);

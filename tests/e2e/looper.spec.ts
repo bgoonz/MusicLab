@@ -116,6 +116,11 @@ test("Looper Pedal records a loop in bars, overdubs, mutes, undoes, saves a WAV 
   await frame.getByRole("button", { name: "Redo" }).click();
   await expect(frame.getByRole("listitem")).toHaveCount(2);
 
+  // The notes in the loop as it sounds (layer 2; layer 1 is muted): the test microphone's A4 bursts.
+  await frame.getByRole("button", { name: "Show the notes" }).press("Enter");
+  await expect(frame.locator("#heard-chords")).toContainText("A4", { timeout: 60_000 });
+  await expect(frame.locator("#heard-notes")).toContainText("lowest A4");
+
   await frame.getByRole("button", { name: "Half speed" }).click();
   await expect(frame.getByRole("button", { name: "Half speed" })).toHaveAttribute("aria-pressed", "true");
   await frame.getByRole("button", { name: "Reverse" }).click();

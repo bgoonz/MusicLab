@@ -73,6 +73,11 @@ turns a recording into notes, several at once, in the browser through TensorFlow
 - **Proposal:** the model behind [listening 2](sdk-listening-and-analysis.md#2-polyphonic-and-chord-detection-from-the-microphone-12-surveyed-tools)
   (chords from the mic) and transcription of takes for Transcribe Helper and the Looper. Load it only
   when a tool asks for it; it is heavy.
+- **Status: built** (5 December 2026): the app runs Basic Pitch (TensorFlow.js 3, model in
+  `apps/web/public/models/basic-pitch`, one lazy ~1 MB chunk) on audio it already holds and gives tools
+  only the notes: `lab.takes.transcribe(take, { from, to })` and `lab.looper.transcribe(layer?)`, up to
+  90 s a call. `lab.theory.chordsIn(notes)` names chords. The Looper Pedal (v2) has Show the notes. Not
+  yet: the musician's own file in `lab.media` (Transcribe by Ear), and live chords from the microphone.
 
 ### 5. pitchy to check our pitch detection
 
@@ -127,4 +132,4 @@ turns a recording into notes, several at once, in the browser through TensorFlow
 1. ~~ts-fsrs in `services/review.ts`~~ (live).
 2. ~~pitchy and pitchfinder against our YIN~~ (done; ours kept).
 3. ~~OSMD for lesson scores~~ (live); alphaTab when Guitar Pro import is next.
-4. Basic Pitch only when chords from the mic are next.
+4. ~~Basic Pitch~~ (built for takes and loops; `lab.media` and the live microphone next).

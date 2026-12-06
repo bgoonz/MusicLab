@@ -68,6 +68,7 @@ function fakeEnv(signal: (heardFrame: number) => number = () => 0.25) {
       return gain;
     },
   };
+  const transcribed: { samples: Float32Array; sampleRate: number }[] = [];
   const env: LooperEnv = {
     now: () => now,
     context: async () => context,
@@ -88,6 +89,10 @@ function fakeEnv(signal: (heardFrame: number) => number = () => 0.25) {
     },
     async pickFile() {
       return chosen.file;
+    },
+    async transcribe(samples, sampleRate) {
+      transcribed.push({ samples: samples.slice(), sampleRate });
+      return { notes: [{ midi: 64, time: 0, duration: 1, velocity: 0.5 }], seconds: samples.length / sampleRate, truncated: false };
     },
     setInterval: (fn, ms) => { const id = nextTimer++; timers.set(id, { at: now + ms, fn, every: ms }); return id; },
     clearInterval: (id) => { timers.delete(id); },
@@ -111,7 +116,7 @@ function fakeEnv(signal: (heardFrame: number) => number = () => 0.25) {
       }
     }
   };
-  return { env, context, advance, sources, gains, mics, chosen, now: () => now };
+  return { env, context, advance, sources, gains, mics, chosen, transcribed, now: () => now };
 }
 
 function setup(options: { signal?: (heardFrame: number) => number; save?: boolean } = {}) {
@@ -135,6 +140,21 @@ const phase = (source: FakeSource, time: number, frames: number) => Math.round((
 const playing = (sources: FakeSource[]) => sources.filter((s) => s.started && s.stoppedAt === null);
 
 describe("the app's looper", () => {
+  it("transcribes one layer, or the layers that sound, and refuses before there's a loop", async () => {
+    const { host, advance, transcribed } = setup({ signal: () => 0.25 });
+    await expect(host.handle({ action: "transcribe" }, false)).rejects.toThrow("no loop");
+    const { id } = (await host.handle({ action: "record", startAt: BASE + 1_000, bars: 1, bpm: 120, beatsPerBar: 4 }, true)) as { id: string };
+    advance(3_300);
+    const result = await host.handle({ action: "transcribe", id }, false);
+    expect(result).toMatchObject({ notes: [{ midi: 64 }], truncated: false });
+    expect(transcribed[0]!.sampleRate).toBe(RATE);
+    expect(transcribed[0]!.samples).toHaveLength(2_000);
+    await host.handle({ action: "layer", id, muted: true }, false);
+    await host.handle({ action: "transcribe" }, false);
+    // A muted layer isn't heard, so the mix is silent.
+    expect(transcribed[1]!.samples.every((sample) => sample === 0)).toBe(true);
+  });
+
   it("records only after the musician pressed something in the tool", async () => {
     const { host } = setup();
     await expect(host.handle({ action: "record", bars: 1, bpm: 120 }, false)).rejects.toThrow(/button the musician presses/);

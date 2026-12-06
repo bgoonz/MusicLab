@@ -11,6 +11,7 @@ import {
   type LooperRequest,
   type LooperSources,
   type LooperState,
+  type Transcription,
 } from "@practice-lab/protocol";
 import { parseMidiMessage } from "@practice-lab/sdk/analysis";
 import { encodeWav as encodePcmWav } from "@practice-lab/sdk/wav";
@@ -18,6 +19,7 @@ import { bucketPeaks } from "../services/peaks";
 import { addWorklet, isNoMicrophone, mediaDevicesOrThrow, rawAudio, stopTracks } from "../services/raw-mic";
 import { inputConstraints } from "../services/record-input";
 import type { StoredTake, TakeStore } from "../services/tool-takes";
+import { SAMPLE_RATE as TRANSCRIBE_RATE, transcribeSamples } from "./transcribe";
 
 /**
  * lab.looper on the app's side: a looper pedal on the app's own AudioContext. The app opens the
@@ -88,6 +90,8 @@ export interface LooperEnv {
   openMidi(context: LooperContext, onSamples: (frame: number, samples: Float32Array) => void): Promise<MicCapture>;
   /** The musician's audio file, or null if they cancelled. Mono samples at `sampleRate`. */
   pickFile(): Promise<{ samples: Float32Array; sampleRate: number } | null>;
+  /** The notes in mono samples (transcribe.ts). */
+  transcribe(samples: Float32Array, sampleRate: number): Promise<Transcription>;
   setInterval(fn: () => void, ms: number): number;
   clearInterval(id: number): void;
 }
@@ -346,6 +350,8 @@ export class LooperHost {
         return null;
       case "peaks":
         return layerPeaks(this.#find(request.id).data, LOOPER_LIMITS.peaks);
+      case "transcribe":
+        return this.transcribe(request.id);
       case "save":
         return this.save(request.name, request.passes);
       case "keep":
@@ -959,6 +965,22 @@ export class LooperHost {
     return { samples, sampleRate: Math.round(this.#ctx.sampleRate * this.#speed) };
   }
 
+  /** The notes in one layer, or in every layer that sounds now, forwards at normal speed. */
+  async transcribe(id?: string): Promise<Transcription> {
+    if (this.#recording) throw new Error("Finish recording before transcribing the loop.");
+    if (!this.#frames || !this.#layers.length || !this.#ctx) throw new Error("There's no loop to transcribe yet.");
+    let samples: Float32Array;
+    if (id) samples = this.#find(id).data;
+    else {
+      samples = new Float32Array(this.#frames);
+      for (const layer of this.#layers) {
+        if (layer.muted || layer.volume === 0) continue;
+        for (let i = 0; i < samples.length; i++) samples[i] = samples[i]! + layer.data[i]! * layer.volume;
+      }
+    }
+    return this.#o.env.transcribe(samples, this.#ctx.sampleRate);
+  }
+
   async save(name?: string, passes = 1): Promise<{ saved: boolean; name: string }> {
     if (this.#recording) throw new Error("Finish recording before saving the loop.");
     if (this.#busy) throw new Error("Already saving. Wait for an answer.");
@@ -1296,6 +1318,9 @@ export function browserLooperEnv(latencyMs: () => number): LooperEnv {
           for (const input of access.inputs.values()) input.onmidimessage = null;
         },
       };
+    },
+    transcribe(samples, sampleRate) {
+      return transcribeSamples(resampleMono(samples, sampleRate, TRANSCRIBE_RATE, Math.ceil(samples.length * TRANSCRIBE_RATE / sampleRate)));
     },
     pickFile() {
       const input = document.createElement("input");

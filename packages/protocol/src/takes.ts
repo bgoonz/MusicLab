@@ -110,6 +110,8 @@ export const TakesRequestSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("remove"), id: TakeIdSchema }),
   /** Save the take as a file; the app asks the musician first. */
   z.object({ action: z.literal("save"), id: TakeIdSchema }),
+  /** The notes in the take (or seconds `from`–`to` of its music), heard by the app; never the audio. */
+  z.object({ action: z.literal("transcribe"), id: TakeIdSchema, from: seconds.optional(), to: seconds.optional() }),
 ]);
 export type TakesRequest = z.infer<typeof TakesRequestSchema>;
 export type TakesAction = TakesRequest["action"];

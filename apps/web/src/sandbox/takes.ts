@@ -7,11 +7,13 @@ import {
   type TakeSummary,
   type TakesRequest,
   type TakesState,
+  type Transcription,
 } from "@practice-lab/protocol";
 import { bucketPeaks, roundPeak } from "../services/peaks";
 import { isNoMicrophone } from "../services/raw-mic";
 import { loadRecordInput, openRecordInput } from "../services/record-input";
 import { summarizeTake, type StoredTake, type TakeStore } from "../services/tool-takes";
+import { transcribeBlob } from "./transcribe";
 
 /**
  * lab.takes on the app's side. The app opens the microphone, records with MediaRecorder, keeps
@@ -36,6 +38,8 @@ export interface TakeEnv {
   objectUrl(blob: Blob): string;
   revokeUrl(url: string): void;
   peaks(blob: Blob): Promise<number[]>;
+  /** The notes in seconds `from`–`to` of the file, each time plus `offset` (transcribe.ts). */
+  transcribe(blob: Blob, options: { from?: number; to?: number; offset?: number }): Promise<Transcription>;
   /** This device's microphone latency in ms. */
   latencyMs(): number;
   setTimeout(fn: () => void, ms: number): number;
@@ -175,6 +179,15 @@ export class TakeHost {
         const ok = await this.#ask({ title: `Delete “${take.name}”?`, body: `“${this.#o.toolTitle}” wants to delete this take from your device. This can't be undone.`, action: "Delete", tone: "danger" });
         if (ok) await this.remove(take.id);
         return ok;
+      }
+      case "transcribe": {
+        const take = await this.#visible(request.id);
+        // The request is in the take's music; the file starts with the count-in.
+        return this.#o.env.transcribe(take.blob, {
+          from: take.offset + (request.from ?? 0),
+          to: request.to === undefined ? undefined : take.offset + request.to,
+          offset: -take.offset,
+        });
       }
       case "save": {
         const take = await this.#visible(request.id);
@@ -498,6 +511,7 @@ export function browserTakeEnv(latencyMs: () => number, waveform: (channels: Flo
       const buffer = await context.decodeAudioData(await blob.arrayBuffer());
       return waveform(Array.from({ length: buffer.numberOfChannels }, (_, i) => buffer.getChannelData(i)), TAKES_LIMITS.peaks * 4);
     },
+    transcribe: (blob, options) => transcribeBlob(blob, options),
     latencyMs,
     setTimeout: (fn, ms) => window.setTimeout(fn, ms),
     clearTimeout: (id) => window.clearTimeout(id),

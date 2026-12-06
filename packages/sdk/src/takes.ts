@@ -9,6 +9,7 @@ import {
   type TakeSummary,
   type TakesRequest,
   type TakesState,
+  type Transcription,
 } from "@practice-lab/protocol";
 import { clickCountIn, countInBeats } from "./count-in";
 
@@ -164,6 +165,14 @@ export function createTakes(
     /** Save a take as an audio file; the app asks the musician first. Resolves to { saved, name }. */
     async save(take: TakeRef): Promise<{ saved: boolean; name: string }> {
       return (await send({ action: "save", id: idOf(take) })) as { saved: boolean; name: string };
+    },
+    /**
+     * The notes in a take, heard by the app (several at once, so chords too): { notes: [{ midi, time,
+     * duration, velocity }], seconds, truncated }. Times are seconds of the take's music, as in play().
+     * `from`/`to` pick a part; at most 90 s at a time. The first call loads the model (a few seconds).
+     */
+    async transcribe(take: TakeRef, options: { from?: number; to?: number } = {}): Promise<Transcription> {
+      return (await send({ action: "transcribe", id: idOf(take), ...options })) as Transcription;
     },
     /** The recorder and player: { status: "idle" | "waiting" | "recording" | "playing", take, time, count }. */
     get state(): TakesState { return state; },
