@@ -28,6 +28,7 @@ Keep it short: replace stale lines instead of adding to them, and trim log entri
 
 ## Current state
 
+- **Friction pass over the templates (live 6 December ~20:35 UTC, app `d5a60e5`; rollback: app `d1ac8e6`):** 33 templates from `docs/plans/friction-review.md` section 6: Start/Play at the top that becomes Stop, extra settings in a closed `<details class="lab-card" id="advanced">`, labelled selects, defaults matching each tool's "Try this", quizzes wait for Next after a wrong answer, Score Player sample score, one set of loop controls in Video Loop Practice, no sideways scroll at 390px. Tab Riff Trainer v4 re-applies Start-at-top and one Start/Stop on top of v3's editor. `sandbox/MicTiming.tsx`: the mic-timing line waits until the tool opens the mic. `RETIRED_KEYS` maps YouTube Practice's `video` to `link`. Specs `tests/e2e/friction-*.spec.ts` replace the old template tests. Live checks: Polyrhythm opens on "The low voice" with no console errors; Score Player shows "Try a sample score". Not checked: real mic, audio, MIDI, dark theme, real video sites. Default changes returning users may notice: Polyrhythm `play: "none"` saved without `listenFirst` opens on the low voice; Intonation Drone's long-tone timer starts off.
 - **Change log links** (`8591417`, committed, not deployed: Bryan said to wait and let it ship with the next app deploy of `main`, after the mobile-app and tab-import sessions are ready): admin → Change log entries link to the one page a commit changed (from `git log --name-only`; `pageOf`/`linkFor` in `admin/change-log.ts`), or to a `Link: /path` line in the commit body. 6 of the last 40 site commits link; the rest touch several areas or shared code.
 - **Tab import and Tab Riff Trainer v3** (live 6 December ~20:10 UTC, from `main` `d1ac8e6`): app `d1ac8e6`, sandbox `e2d2471f`, Worker `b7595278-3068-4cf8-bd50-6619879e30b5` (rollback: sandbox `9a47ee1a`, app `8f63deb`, Worker `7c88ee0f-5860-4c2a-8bcd-287d7f9775b2`; no migrations). The passage picker imports Guitar Pro (GP3/4/5, GPX, GP7/8, `.gtp`, through `@coderline/alphatab/core`, its own chunk loaded only for a GP file) and text tab (`.txt`/`.tab`, or Paste tab); excerpt frets add vibrato, dead notes (`mute`), palm mutes and harmonics. `<lab-tab>` wraps into numbered lines (`bars-per-line`, `numbers="false"`), with `loop()`, `cursor()`, `pick` and the letters v x m n. Tab Riff Trainer v3: Practice/Edit modes, a tab editor (fret keys and keypad, technique letters and buttons, add/remove bars, grid, instrument, undo, Edit as text), My riffs saved with the tool, tap a bar to loop it, bars per line, speed trainer, click and count-in switches, four sounds, five new practice riffs. The app build is current `main`, so it also carries the merged duplicate templates (`399e277`). Live check: `/templates/tab-riff-trainer` imports `riff.gp5` (parts Lead Guitar and Bass, "From your score", bends, H/P, slide, vibrato, P.M., x, <12>) with no console errors. Not checked by ear, on a real phone, or with real Guitar Pro or web tab files. Not pushed. Not read: Power Tab `.ptb`, TuxGuitar `.tg` (no maintained JS reader).
 
@@ -149,7 +150,6 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Bryan / Mac, desktop app (Claude, friction pass): **on `main` as `145f508`, not deployed yet** (waiting for Bryan's OK to deploy the app). Per-tool friction fixes in 33 templates, Tab Riff Trainer v4, `sandbox/MicTiming.tsx`, `RETIRED_KEYS`, `tests/e2e/friction-*.spec.ts`. The rollback row for it is already in `plans/rollback.md`; anyone deploying the app from `main` ships this too.
 
 
 
@@ -342,6 +342,12 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
   `docs/plans/rollback.md` row first, as always.
 
 ## Log
+
+### 6 December 2026 · Bryan / Mac, desktop app (Claude) (friction pass)
+
+- Nine agents each took a group of templates from the friction review; integrated, replaced the old tests, refreshed share images, merged `main` (took the other session's Tab Riff Trainer v3 and re-applied the two fixes), rollback row, deployed app `d5a60e5` (Bryan approved). Full e2e: 350 passed; failing before this change too: `calendar.spec.ts` 45/102/172/236 (also fail on `90b6697`, likely date-dependent), `generate.spec.ts:84`, `media.spec.ts:128` (`<lab-lanes source="media">`).
+- **Test gotcha:** a click in the tool frame right after something grows it (opening Advanced, adding answer buttons) can miss while the frame resizes. The new specs open Advanced and press buttons by keyboard (`press("Enter")`, `press("Space")`).
+- Follow-ups: `<lab-tempo>`'s button still says "Tap" (SDK, needs a sandbox deploy; Gap Click Ramp, Groove Pads and Rhythm Reading relabel it themselves); Looper keeps its Input section as a separate disclosure next to Advanced.
 
 ### 6 December 2026 · Bryan / Mac, desktop app (Claude) (Capacitor app, branch `capacitor-app`)
 - The iOS and Android apps build and run in the simulator and emulator. Commits on `capacitor-app`: native-only
