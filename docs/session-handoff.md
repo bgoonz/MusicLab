@@ -93,6 +93,7 @@ _Last updated: 6 December 2026, 15:12 UTC._
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
 
+- Bryan / Mac, desktop app (Claude, iPhone website review): `docs/plans/iphone-review.md` (new), `tests/e2e/iphone-*.spec.ts` (new), mobile fixes in `apps/web/src/global.css` and shared app components (`app/*.module.css`, page-tip/icon buttons), `packages/sdk/src/ui/styles.ts`, template CSS where needed. Will deploy sandbox + app.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 - Bryan / Mac, desktop app (Claude, Capacitor app): branch `capacitor-app` in a worktree, merged into main 6 December; more work continues there. Everything app-only sits behind `IS_NATIVE` (`apps/web/src/platform.ts`) or in `apps/web/src/native/` and `apps/mobile/`; the website build has none of it. Shared files it touches: `app/App.tsx`, `app/settings.tsx`, `app/SettingsPage*`, `app/PageBack.tsx`, `app/Sidebar.module.css`, `global.css`, `main.tsx`, `vite.config.ts`, `prerender.ts`, the Library/Templates/Your tools/Community pages, `package-lock.json`. No deploy.
 
