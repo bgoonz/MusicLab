@@ -345,8 +345,14 @@ export class SandboxController {
   #startWatchdog() {
     const { intervalMs, timeoutMs } = this.#options.watchdog;
     this.#lastPong = performance.now();
+    let lastTick = performance.now();
     this.#timers.push(window.setInterval(() => {
-      if (performance.now() - this.#lastPong > timeoutMs) {
+      const now = performance.now();
+      // This page was busy itself (Basic Pitch hearing a recording, say): the tool's answers couldn't
+      // be read meanwhile, so don't count that time against it.
+      if (now - lastTick > intervalMs * 2) this.#lastPong = now;
+      lastTick = now;
+      if (now - this.#lastPong > timeoutMs) {
         this.#halt("unresponsive", `The tool stopped responding for over ${Math.round(timeoutMs / 1000)} seconds and was stopped.`);
         return;
       }

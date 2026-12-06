@@ -1,24 +1,54 @@
 import { TRANSCRIBE_LIMITS, type TranscribedNote, type Transcription } from "@practice-lab/protocol";
+import type { TranscribeAnswer, TranscribeJob } from "./transcribe-worker";
 
 /**
  * Notes in a recording the app holds (a take, a loop), heard by Spotify's Basic Pitch (Apache-2.0):
  * a small neural network that hears several notes at once, run with TensorFlow.js. Both load the
- * first time a tool asks (about 2 MB with the model), so nobody else pays for them. Tools get the
- * notes only, never the audio.
+ * first time a tool asks (about 2 MB with the model), so nobody else pays for them, and run in a
+ * worker so the page and the tool keep going meanwhile. Tools get the notes only, never the audio.
  */
 
 /** Basic Pitch's sample rate. */
 export const SAMPLE_RATE = 22_050;
 const MODEL_URL = "/models/basic-pitch/model.json";
 
-type BasicPitchModule = typeof import("@spotify/basic-pitch");
-let loaded: Promise<{ module: BasicPitchModule; model: InstanceType<BasicPitchModule["BasicPitch"]> }> | null = null;
+/** The worker running the model (transcribe-worker.ts), started the first time a tool asks. */
+let worker: Worker | null = null;
+let jobs = 0;
+const waiting = new Map<number, { resolve: (events: BasicPitchEvent[]) => void; reject: (error: Error) => void }>();
+type BasicPitchEvent = { startTimeSeconds: number; durationSeconds: number; pitchMidi: number; amplitude: number };
 
-function load() {
-  loaded ??= import("@spotify/basic-pitch").then((module) => ({ module, model: new module.BasicPitch(MODEL_URL) }));
-  // A failed load (offline, say) can be tried again later.
-  loaded.catch(() => { loaded = null; });
-  return loaded;
+function startWorker() {
+  if (worker) return worker;
+  const started = new Worker(new URL("./transcribe-worker.ts", import.meta.url), { type: "module" });
+  started.onmessage = (event: MessageEvent<TranscribeAnswer>) => {
+    const job = waiting.get(event.data.id);
+    if (!job) return;
+    waiting.delete(event.data.id);
+    if ("error" in event.data) job.reject(new Error(`Couldn't hear the notes: ${event.data.error}`));
+    else job.resolve(event.data.events);
+  };
+  started.onerror = (event) => {
+    // The worker itself failed (its script didn't load, say): fail what's waiting and start afresh next time.
+    event.preventDefault();
+    for (const job of waiting.values()) job.reject(new Error("Couldn't load the note model. Check the connection and try again."));
+    waiting.clear();
+    started.terminate();
+    if (worker === started) worker = null;
+  };
+  worker = started;
+  return started;
+}
+
+/** Basic Pitch's note events for mono samples at SAMPLE_RATE, heard in the worker. */
+function runModel(samples: Float32Array): Promise<BasicPitchEvent[]> {
+  const id = ++jobs;
+  const copy = samples.slice();
+  return new Promise((resolve, reject) => {
+    waiting.set(id, { resolve, reject });
+    const job: TranscribeJob = { id, modelUrl: new URL(MODEL_URL, location.href).href, samples: copy };
+    startWorker().postMessage(job, [copy.buffer]);
+  });
 }
 
 /** Mono samples at Basic Pitch's rate: decodeAudioData resamples to the context's rate. */
@@ -66,12 +96,7 @@ export async function transcribeSamples(samples: Float32Array, options: { from?:
   const part = sliceSeconds(samples, options.from, options.to);
   const seconds = part.length / SAMPLE_RATE;
   if (part.length < SAMPLE_RATE * 0.1) return { notes: [], seconds, truncated: false };
-  const { module, model } = await load();
-  const frames: number[][] = [];
-  const onsets: number[][] = [];
-  const contours: number[][] = [];
-  await model.evaluateModel(part, (f, o, c) => { frames.push(...f); onsets.push(...o); contours.push(...c); }, () => {});
-  const events = module.noteFramesToTime(module.addPitchBendsToNoteEvents(contours, module.outputToNotesPoly(frames, onsets, 0.25, 0.25, 5)));
+  const events = await runModel(part);
   const notes = toNotes(events, (options.from ?? 0) + (options.offset ?? 0));
   const truncated = notes.length > TRANSCRIBE_LIMITS.maxNotes;
   return { notes: notes.slice(0, TRANSCRIBE_LIMITS.maxNotes), seconds: Math.round(seconds * 1000) / 1000, truncated };
