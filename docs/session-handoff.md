@@ -102,11 +102,9 @@ _Every unfinished piece of work that isn't merged into `main`: branches, worktre
 session that stops with unfinished work lists it here with its branch and next step. Never delete a branch,
 worktree or stash without Bryan's OK. Cleaned up 6 December ~22:50 UTC with Bryan's OK (see below)._
 
-**Unmerged branches**
-
-| Branch (worktree) | What it is | Last commit | Status | Next step |
-|---|---|---|---|---|
-| `capacitor-app` (`.claude/worktrees/capacitor-app`) | iOS and Android apps ([plan](plans/capacitor-app.md)) | 6 Dec | **In progress.** Code merged into `main` 6 Dec; 1 handoff-only commit ahead | Native sign-in, then the plan's spike on real phones (open task 13) |
+**Unmerged branches:** none. `capacitor-app` was removed 6 December with Bryan's OK: all its code is on `main`;
+its one handoff-only commit `e0b13d3` is in `~/Documents/Practice Lab backups/2026-12-06-capacitor-app.bundle`
+(its `.claude/launch.json` beside it). Start new app work from a fresh worktree of `main`.
 
 **Stashes:** none.
 
