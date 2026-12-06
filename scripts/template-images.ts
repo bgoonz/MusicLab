@@ -206,6 +206,7 @@ const prepare: Partial<Record<string, (page: Page, frame: Frame) => Promise<void
     await expect(frame.locator("#notes li.good")).toHaveCount(1);
   },
   "looper": async (page, frame) => {
+    await frame.locator("#input-details summary").press("Enter");
     await frame.locator("#src-file").press("Enter");
     for (const [index, name] of ["Guitar phrase.wav", "Harmony.wav"].entries()) {
       const picker = page.waitForEvent("filechooser");
