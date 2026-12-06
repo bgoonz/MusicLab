@@ -1,3 +1,4 @@
+import { ENABLE_TAB_RIFF_TRAINER } from "../../templates/feature-flags";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
@@ -585,6 +586,7 @@ test("the key signature writer checks the signature written, names the key writt
 });
 
 test("the tab riff trainer drops each riff note onto its fret and lights the tab as it loops", async ({ page }) => {
+  test.skip(!ENABLE_TAB_RIFF_TRAINER, "Tab Riff Trainer is off in the default build");
   const frame = await openTemplate(page, "Tab Riff Trainer");
   const sandbox = page.frames().find((f) => f.url().startsWith(SANDBOX_ORIGIN))!;
   // It takes a score passage, so the passage picker appears above it; wait for it so clicks land.
@@ -639,6 +641,7 @@ test("the practice randomizer rolls a new progression and counts in", async ({ p
 });
 
 test("the tab riff trainer's editor writes tab from keys and the keypad, adds bars and saves riffs", async ({ page }) => {
+  test.skip(!ENABLE_TAB_RIFF_TRAINER, "Tab Riff Trainer is off in the default build");
   const frame = await openTemplate(page, "Tab Riff Trainer");
   await expect(page.getByTestId("excerpt-picker")).toBeVisible();
   await frame.locator("#riff").selectOption("custom");
@@ -696,6 +699,7 @@ test("the tab riff trainer's editor writes tab from keys and the keypad, adds ba
 });
 
 test("the tab riff trainer sets bars per line, loops the bars you tap and speeds up each loop", async ({ page }) => {
+  test.skip(!ENABLE_TAB_RIFF_TRAINER, "Tab Riff Trainer is off in the default build");
   const frame = await openTemplate(page, "Tab Riff Trainer");
   await expect(page.getByTestId("excerpt-picker")).toBeVisible();
   const tab = frame.locator("#tab");

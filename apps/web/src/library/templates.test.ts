@@ -1,3 +1,6 @@
+import { ENABLE_TAB_RIFF_TRAINER } from "../../../../templates/feature-flags";
+import { practiceFile, practiceSlug } from "./practice-routes";
+import { pageBySlug } from "./seo";
 import { describe, expect, it } from "vitest";
 import { TEMPLATES, loadTemplate, loadTemplateSources, loadedTemplate } from "./templates";
 
@@ -20,6 +23,15 @@ describe("templates: manifests up front, HTML on demand", () => {
     const tool = await loadTemplate(file);
     expect(loadedTemplate(file)).toBe(tool);
     expect(await loadTemplate(file)).toBe(tool);
+  });
+
+  it.skipIf(ENABLE_TAB_RIFF_TRAINER)("keeps the unfinished tab riff trainer out of practice pages, direct loads and builder examples", async () => {
+    expect(TEMPLATES.some(({ file }) => file === "tab-riff-trainer")).toBe(false);
+    expect(practiceFile("guitar-tab-riff-trainer")).toBeUndefined();
+    expect(practiceSlug("tab-riff-trainer")).toBeUndefined();
+    expect(pageBySlug("guitar-tab-riff-trainer")).toBeUndefined();
+    expect(await loadTemplate("tab-riff-trainer")).toBeNull();
+    expect((await loadTemplateSources()).some(({ file }) => file === "tab-riff-trainer")).toBe(false);
   });
 
   it("gives every template's file to the in-browser builder", async () => {

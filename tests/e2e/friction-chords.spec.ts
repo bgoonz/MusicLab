@@ -1,3 +1,4 @@
+import { ENABLE_TAB_RIFF_TRAINER } from "../../templates/feature-flags";
 import { expect, test, type Page } from "@playwright/test";
 import type {} from "../../packages/sdk/src/index"; // window.lab typing
 import { status, toolFrame } from "./helpers";
@@ -29,7 +30,7 @@ const overflow = (page: Page) =>
 const TOOLS = [
   { file: "chord-change-minute", title: "Chord-Change Minute", primary: "#start", advanced: true },
   { file: "chord-voicing-lab", title: "Chord Voicing Lab", primary: "lab-play-button button", advanced: true },
-  { file: "tab-riff-trainer", title: "Tab Riff Trainer", primary: "#start", advanced: false },
+  ...(ENABLE_TAB_RIFF_TRAINER ? [{ file: "tab-riff-trainer", title: "Tab Riff Trainer", primary: "#start", advanced: false }] : []),
 ];
 
 for (const tool of TOOLS) {
@@ -151,6 +152,7 @@ test("the chord voicing lab plays from the top, marks only the shape and keeps t
 });
 
 test("the tab riff trainer's Start becomes Stop and back", async ({ page }) => {
+  test.skip(!ENABLE_TAB_RIFF_TRAINER, "Tab Riff Trainer is off in the default build");
   const frame = await openTool(page, "tab-riff-trainer", "Tab Riff Trainer");
   await expect(page.getByTestId("excerpt-picker")).toBeVisible();
   const start = frame.locator("#start");

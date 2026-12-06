@@ -1,3 +1,4 @@
+import { isTemplateAvailable } from "../../../templates/feature-flags";
 import type { GeneratorSources } from "@practice-lab/generator";
 import reference from "../../../packages/sdk/REFERENCE.md?raw";
 import conventions from "../../../templates/README.md?raw";
@@ -9,5 +10,7 @@ const files = import.meta.glob<string>("../../../templates/*.html", { query: "?r
 export const sources: GeneratorSources = {
   reference,
   conventions,
-  templates: Object.entries(files).map(([path, source]) => ({ file: path.replace(/^.*\//, ""), source })),
+  templates: Object.entries(files)
+    .map(([path, source]) => ({ file: path.replace(/^.*\//, ""), source }))
+    .filter(({ file }) => isTemplateAvailable(file.slice(0, -5))),
 };

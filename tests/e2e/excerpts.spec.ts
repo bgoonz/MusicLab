@@ -1,3 +1,4 @@
+import { ENABLE_TAB_RIFF_TRAINER } from "../../templates/feature-flags";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { runTool, status, toolFile, toolFrame } from "./helpers";
@@ -53,6 +54,7 @@ test("import a MusicXML passage and sight-read it in one take in Rhythm Reading"
 });
 
 test("a score's own strings, frets and techniques reach the Tab Riff Trainer", async ({ page }) => {
+  test.skip(!ENABLE_TAB_RIFF_TRAINER, "Tab Riff Trainer is off in the default build");
   await page.goto("/templates/tab-riff-trainer");
   await importPassage(page, "tab.musicxml", "1", "2");
   const frame = toolFrame(page);
@@ -69,6 +71,7 @@ test("a score's own strings, frets and techniques reach the Tab Riff Trainer", a
 });
 
 test("a Guitar Pro file's tracks, strings, frets and techniques reach the Tab Riff Trainer", async ({ page }) => {
+  test.skip(!ENABLE_TAB_RIFF_TRAINER, "Tab Riff Trainer is off in the default build");
   await page.goto("/templates/tab-riff-trainer");
   await page.getByTestId("excerpt-file").setInputFiles(fixture("riff.gp5"));
   // One part per track; the drum track is left out.
@@ -106,6 +109,7 @@ test("a Guitar Pro file's tracks, strings, frets and techniques reach the Tab Ri
 });
 
 test("paste text tab and practice it in the Tab Riff Trainer", async ({ page }) => {
+  test.skip(!ENABLE_TAB_RIFF_TRAINER, "Tab Riff Trainer is off in the default build");
   await page.goto("/templates/tab-riff-trainer");
   await page.getByTestId("excerpt-paste").click();
   await page.getByTestId("excerpt-paste-text").fill("Hello, these are just words");

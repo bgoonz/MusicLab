@@ -1,3 +1,4 @@
+import { isPublishedToolAvailable } from "../../../../templates/feature-flags";
 import type { Category, Tool } from "@practice-lab/protocol";
 import type { Firestore } from "firebase/firestore";
 import { openDB, type IDBPDatabase } from "idb";
@@ -119,10 +120,11 @@ export class FirestoreCommunity implements CommunityRepository {
   async list() {
     const [db, { getDocs, query, collection, orderBy, limit }] = await Promise.all([this.loadDb(), import("firebase/firestore")]);
     const snapshot = await getDocs(query(collection(db, "community"), orderBy("updatedAt", "desc"), limit(200)));
-    return snapshot.docs.map((d) => d.data() as PublishedTool);
+    return snapshot.docs.filter((doc) => isPublishedToolAvailable(doc.id)).map((doc) => doc.data() as PublishedTool);
   }
 
   async get(id: string) {
+    if (!isPublishedToolAvailable(id)) return null;
     const [db, { getDoc, doc }] = await Promise.all([this.loadDb(), import("firebase/firestore")]);
     const snapshot = await getDoc(doc(db, "community", id));
     return snapshot.exists() ? (snapshot.data() as PublishedTool) : null;
@@ -210,10 +212,13 @@ export class DeviceCommunity implements CommunityRepository {
   }
 
   async list() {
-    return ((await (await this.#db).getAll("community")) as PublishedTool[]).sort((a, b) => b.updatedAt - a.updatedAt);
+    return ((await (await this.#db).getAll("community")) as PublishedTool[])
+      .filter(({ id }) => isPublishedToolAvailable(id))
+      .sort((a, b) => b.updatedAt - a.updatedAt);
   }
 
   async get(id: string) {
+    if (!isPublishedToolAvailable(id)) return null;
     return ((await (await this.#db).get("community", id)) as PublishedTool | undefined) ?? null;
   }
 

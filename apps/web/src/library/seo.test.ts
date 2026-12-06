@@ -1,3 +1,4 @@
+import { isTemplateAvailable } from "../../../../templates/feature-flags";
 import { readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { GUIDE_SLUGS } from "../guides/slugs";
@@ -5,7 +6,7 @@ import { ABOUT_DETAIL, COMMUNITY_DETAIL, GUIDES_DETAIL, HOME_DETAIL, PRIVACY_DET
 import { PRACTICE_PAGES, practicePageTitle, relatedPages } from "./seo";
 import { homeJsonLd, practiceJsonLd } from "../../prerender.ts";
 
-const templates = readdirSync("templates").filter((f) => f.endsWith(".html")).map((f) => f.replace(/\.html$/, ""));
+const templates = readdirSync("templates").filter((f) => f.endsWith(".html")).map((f) => f.replace(/\.html$/, "")).filter(isTemplateAvailable);
 
 describe("public practice pages", () => {
   it("has exactly one page per built-in tool, with unique readable slugs", () => {

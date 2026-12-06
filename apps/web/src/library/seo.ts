@@ -1,3 +1,4 @@
+import { isTemplateAvailable } from "../../../../templates/feature-flags";
 import { practiceRoute } from "./practice-routes";
 import { practiceDetail } from "./search-details";
 
@@ -421,7 +422,7 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
   },
 ];
 
-export const PRACTICE_PAGES: PracticePage[] = PRACTICE_PAGE_SOURCES.map((page) => ({
+export const PRACTICE_PAGES: PracticePage[] = PRACTICE_PAGE_SOURCES.filter(({ file }) => isTemplateAvailable(file)).map((page) => ({
   ...page,
   detail: practiceDetail(page.file),
 }));

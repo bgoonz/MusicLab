@@ -1,3 +1,5 @@
+import { isTemplateAvailable } from "../../../../templates/feature-flags";
+
 /** Public practice URLs shared by the router, template cards and pre-rendered pages. */
 const slugs = {
   "video-loop-practice": "loop-tiktok-instagram-video",
@@ -47,7 +49,7 @@ export function practiceRoute(file: keyof typeof slugs) {
   return { file, slug: slugs[file] };
 }
 
-const routes = Object.entries(slugs);
+const routes = Object.entries(slugs).filter(([file]) => isTemplateAvailable(file));
 export const practiceFile = (slug: string) => routes.find(([, value]) => value === slug)?.[0];
 const byFile = new Map<string, string>(routes);
 export const practiceSlug = (file: string) => byFile.get(file);

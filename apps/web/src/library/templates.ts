@@ -1,3 +1,4 @@
+import { isTemplateAvailable } from "../../../../templates/feature-flags";
 import { CATEGORIES, ToolManifestSchema, parseToolFile, type Category, type Tool, type ToolManifest } from "@practice-lab/protocol";
 
 /**
@@ -21,6 +22,7 @@ const sources = import.meta.glob<string>("../../../../templates/*.html", { query
 const fileOf = (path: string) => path.replace(/^.*\/|\.html$/g, "");
 
 export const TEMPLATES: Template[] = Object.entries(manifests)
+  .filter(([path]) => isTemplateAvailable(fileOf(path)))
   .map(([path, value]) => {
     const file = fileOf(path);
     let tool: Template["tool"] = null;
@@ -34,7 +36,9 @@ export const TEMPLATES: Template[] = Object.entries(manifests)
   })
   .sort((a, b) => (a.tool?.manifest.title ?? a.file).localeCompare(b.tool?.manifest.title ?? b.file));
 
-const loaders = new Map(Object.entries(sources).map(([path, load]) => [fileOf(path), load]));
+const loaders = new Map(Object.entries(sources)
+  .map(([path, load]) => [fileOf(path), load] as const)
+  .filter(([file]) => isTemplateAvailable(file)));
 const loading = new Map<string, Promise<Tool | null>>();
 const loaded = new Map<string, Tool | null>();
 
