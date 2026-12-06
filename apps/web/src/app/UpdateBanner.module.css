@@ -1,6 +1,7 @@
 .update-banner {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px;
-  padding: 8px 16px; font-size: 14px; color: var(--ink); text-align: center;
+  /* The right padding keeps the buttons clear of the page's Share and ? buttons (.page-actions). */
+  padding: 8px 132px 8px 16px; font-size: 14px; color: var(--ink); text-align: center;
   background: color-mix(in srgb, var(--accent) 14%, var(--surface)); border-bottom: 1px solid var(--line);
 }
 .change { display: block; font-weight: 600; }
