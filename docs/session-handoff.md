@@ -135,7 +135,6 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 
 
-- Bryan / Mac, desktop app (Score Player deploy): app then sandbox from a clean worktree at `dd04211` (`.claude/worktrees/deploy-score-full-page`). The side session's uncommitted tool bar is not in it. **⚠️ Already live (15:38 UTC): the side session deployed `62adb7d` (sandbox `5a1405f6` + app), which includes `f164dba`. Deploying `dd04211`/`f164dba` now would take Full screen and Reset off the live site. Skip this deploy, or deploy from current `main`.**
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 - Bryan / Mac, desktop app (Opus, Basic Pitch session): making the Looper Pedal easier, from open-source loopers (`templates/looper.html`, maybe `packages/sdk/src/looper.ts`, `apps/web/src/sandbox/looper.ts`, `tests/e2e/looper.spec.ts`), then a deploy.
 
@@ -212,7 +211,7 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
     `4cd2d3f`. The new Keyboard Note Finder mode, Accidental Helper and Echo a Phrase shipped in `641e2c0`.
     See [plans/easy-wins.md](plans/easy-wins.md).
 22. **Guitar Pro import (alphaTab):** spike done, see [plans/alphatab-spike.md](plans/alphatab-spike.md). Use alphaTab as a lazy-loaded file reader in the host (~242 KiB Brotli, parsing only), not its player. Next: try real `.gp5`/`.gpx`/`.gp` files, then the build (optional `frets` on `ExcerptNote`, `excerpts/guitar-pro.ts`, Tab Riff Trainer and Chart Play-Along).
-23. **Score Player on phones, Pages and full page:** committed, not deployed (sandbox + app both change: `lab.view` is new in the protocol). Checked in Playwright (WebKit iPhone 13 and Chromium) and `score-player.spec.ts`. A person should try it on a real iPhone: Full page, scrolling with the cursor, pinch zoom on Pages.
+23. **Score Player on phones, Pages and full page:** live in app `f164dba` and sandbox `d787201a` (6 December). Checked live in WebKit at iPhone 13 size: full page with the Exit bar, playing with the cursor, Exit. The Worker still has the old `REFERENCE.md` (AI builder won't know `lab.view` until a Worker deploy). Checked in Playwright (WebKit iPhone 13 and Chromium) and `score-player.spec.ts`. A person should try it on a real iPhone: Full page, scrolling with the cursor, pinch zoom on Pages.
 
 ## Decisions and gotchas
 
@@ -318,7 +317,8 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 - Score Player template: the keyboard no longer shows when its setting is off (`[hidden]`), and Pages is remembered.
 - The side session "Full screen + Reset on every tool" builds on `full-page.tsx`; its `tool-bar.tsx`, `ToolFrame` bar and CSS stay uncommitted (only my `ToolFrame.tsx` hunks were committed).
 - `REFERENCE.md` documents `lab.view` and the new `<lab-sheet>` options; the AI builder reads it from the Worker, so it sees them after the next Worker deploy.
-- Not done: a real iPhone, deploy (sandbox, app, then Worker for the docs).
+- **Deployed** from a clean worktree: app `f164dba` (`/deploy-meta.json` checked) and sandbox `d787201a` (new SDK bundle checked live). Rollback row in `plans/rollback.md`. Live check (WebKit, iPhone 13 size): Pages, full page, play with the cursor, Exit.
+- Not done: a real iPhone; a Worker deploy so the AI builder reads the new `REFERENCE.md`.
 
 ### 6 December 2026 · Bryan / Mac, Codex (Open tuner button)
 
