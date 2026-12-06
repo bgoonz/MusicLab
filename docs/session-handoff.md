@@ -133,6 +133,8 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- Bryan / Mac, Codex (tuner button Hosting release): deploy committed `b702894` from a clean checkout; shared toolbar/full-page work stays outside this release.
+
 
 - Bryan / Mac, desktop app (Score Player layout + iPhone): `packages/sdk/src/sheet.ts`, `packages/sdk/src/ui/elements/sheet.ts`, `templates/score-player.html`, sandbox `score.html`/`src/score.ts` if needed, `docs/plans/score-player.md`, sheet tests; plus full page (`lab.view`): `packages/protocol/src/messages.ts`, new `packages/sdk/src/view.ts`, `apps/web/src/sandbox/controller.ts`, new `apps/web/src/sandbox/full-page.*`, and **a few separate lines in `ToolFrame.tsx`** (Codex has that file open for the tuner button; I commit only my hunks). No deploy.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
