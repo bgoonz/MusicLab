@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router";
-import type { Tool } from "@practice-lab/protocol";
+import { Link, useNavigate } from "react-router";
+import { ToolFileError, type Tool } from "@practice-lab/protocol";
+import { Icon } from "../app/icons";
 import { classes } from "../app/classes";
 import { usePageMeta } from "../app/page-meta";
 import { useServices } from "../app/services";
 import { IS_NATIVE } from "../platform";
 import { lastOpened } from "../services/recent";
 import type { ToolRecord } from "../services/tools";
-import { downloadAllTools } from "./files";
+import { downloadAllTools, importToolFile } from "./files";
 import { matchesQuery } from "./TemplatesPage";
 import { TEMPLATES } from "./templates";
 import { byNewest, toolSource } from "./shelf";
@@ -21,11 +22,14 @@ const TEMPLATE_IDS = new Set(TEMPLATES.flatMap((t) => (t.tool ? [t.tool.manifest
 /** Every tool you've made, newest first. The Library shows a short preview of this list. */
 export function YourToolsPage() {
   usePageMeta("Your tools | Practice Lab", IS_NATIVE ? "Every practice tool in your account." : "Every practice tool you've built, customized or imported.", { index: false });
+  const navigate = useNavigate();
   const { tools, user } = useServices();
   const [mine, setMine] = useState<ToolRecord[] | null>(null);
   const [query, setQuery] = useState("");
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
+  const [importError, setImportError] = useState("");
+  const fileInput = useRef<HTMLInputElement>(null);
   const exportLock = useRef(false);
   const opened = useMemo(() => lastOpened(user.id), [user.id]);
 
@@ -37,6 +41,19 @@ export function YourToolsPage() {
   }, [tools]);
 
   const shown = (mine ?? []).filter((tool) => matchesQuery(query, tool.title, tool.description, tool.category)).sort(byNewest);
+
+  async function onImport(file: File | undefined) {
+    if (!file) return;
+    setImportError("");
+    try {
+      const record = await importToolFile(file, tools, TEMPLATE_IDS);
+      navigate(`/t/${record.id}`);
+    } catch (error) {
+      setImportError(error instanceof ToolFileError ? `That isn't a valid tool file. ${error.message}` : (error as Error).message);
+    } finally {
+      if (fileInput.current) fileInput.current.value = "";
+    }
+  }
 
   async function exportAll() {
     const list = mine;
@@ -69,6 +86,15 @@ export function YourToolsPage() {
             {IS_NATIVE ? "Every tool in your account, newest first." : "Every tool you've built, customized or imported, newest first."}
             {mine !== null && <span className={c("count")}> {mine.length} {mine.length === 1 ? "tool" : "tools"}.</span>}
           </p>
+          {!IS_NATIVE && (
+            <div className={c("actions")}>
+              <button type="button" className="row" onClick={() => fileInput.current?.click()}>
+                <Icon name="download" size={16} /> Import tool file
+              </button>
+              <input ref={fileInput} type="file" accept=".html,text/html" hidden data-testid="import-file" onChange={(event) => void onImport(event.target.files?.[0])} />
+              {importError && <p className="error" role="alert">{importError}</p>}
+            </div>
+          )}
           {mine !== null && mine.length > 0 && (
             <div className={c("actions")}>
               <button type="button" data-testid="export-all-tools" disabled={exporting} aria-busy={exporting} onClick={() => void exportAll()}>

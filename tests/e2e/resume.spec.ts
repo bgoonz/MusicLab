@@ -7,13 +7,15 @@ import { runTool, toolFile } from "./helpers";
 test("a first visit offers templates, and the Templates page says when each was last practiced", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByTestId("browse-templates")).toBeVisible();
-  // The prompt is labelled by the question, not by its example text.
+  await expect(page.getByPlaceholder("e.g. Practice switching between G, C and D chords with a countdown")).toBeVisible();
+  await expect(page.getByText("Try an example")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Start from a template" })).toHaveCount(1);
   await expect(page.getByTestId("hero-prompt")).toHaveAccessibleName("What do you want to practice?");
 
   await page.goto("/practice/interval-ear-training");
   await page.locator("main h1").first().waitFor();
   await page.goto("/");
-  await page.getByTestId("all-templates-link").click();
+  await page.getByTestId("browse-templates").click();
   await expect(page).toHaveURL(/\/templates$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Templates");
   await expect(page.getByRole("link", { name: /Interval Ear/ }).filter({ hasText: "Practiced" })).toHaveCount(1);
@@ -23,7 +25,7 @@ test("a first visit offers templates, and the Templates page says when each was 
   await expect(page.getByTestId("all-templates")).toContainText("Chord Quality Ear Trainer");
 });
 
-test("the Library previews the five you use most and the five newest, and Show more opens every tool", async ({ page }) => {
+test("the Library previews the five newest tools and links to the full list", async ({ page }) => {
   test.setTimeout(180_000);
   for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]) {
     await runTool(page, toolFile(`shelf-drill-${n}abc123`, `<p>${n}</p>`, { title: `Shelf Drill ${n}`, category: "Rhythm" }));
@@ -49,26 +51,8 @@ test("the Library previews the five you use most and the five newest, and Show m
 
   const shelf = page.getByTestId("my-tools");
   const titles = shelf.locator("[data-testid=tool-card] strong");
-  await expect(titles).toHaveText([
-    "Shelf Drill 1",
-    "Shelf Drill 2",
-    "Shelf Drill 11",
-    "Shelf Drill 10",
-    "Shelf Drill 9",
-    "Shelf Drill 8",
-    "Shelf Drill 7",
-    "Shelf Drill 6",
-    "Shelf Drill 5",
-    "Shelf Drill 4",
-  ]);
-  const more = page.getByTestId("show-more-tools");
-  await expect(more).toHaveText(/Show 1 more/);
-  // A search shows every match and hides the link.
-  await page.getByTestId("library-search").fill("shelf");
-  await expect(shelf.getByTestId("tool-card")).toHaveCount(11);
-  await expect(more).toHaveCount(0);
-  await page.getByTestId("library-search").fill("");
-  await expect(titles).toHaveCount(10);
+  await expect(titles).toHaveText([11, 10, 9, 8, 7].map((n) => `Shelf Drill ${n}`));
+  const more = page.getByRole("link", { name: "Go to the rest of your tools" });
 
   await more.click();
   await expect(page).toHaveURL(/\/tools$/);
@@ -79,20 +63,19 @@ test("the Library previews the five you use most and the five newest, and Show m
   await expect(all).toContainText("Shelf Drill 3");
 });
 
-test("search filters your tools and templates; cards show source, practice and a ⋯ menu", async ({ page }) => {
+test("the full list supports search, and cards show source, practice and a ⋯ menu", async ({ page }) => {
   await runTool(page, toolFile("my-drill-abc123", `<p>a</p>`, { title: "Quokka Drill", category: "Rhythm" }));
   await page.goto("/");
   const card = page.getByTestId("tool-card").filter({ hasText: "Quokka Drill" });
   await expect(card.getByTestId("card-practiced")).toHaveText("Not practiced on this device yet");
   await expect(card.getByTestId("card-source")).toHaveCount(0);
 
-  await page.getByTestId("library-search").fill("quokka");
-  await expect(page.getByTestId("tool-card")).toHaveCount(1);
-  await expect(page.getByText("No templates match “quokka”.")).toBeVisible();
-  await page.getByTestId("library-search").fill("interval");
+  await page.getByTestId("show-more-tools").click();
+  await page.getByTestId("tools-search").fill("quokka");
+  await expect(card).toBeVisible();
+  await page.getByTestId("tools-search").fill("interval");
   await expect(page.getByText("None of your tools match “interval”.")).toBeVisible();
-  await expect(page.getByRole("link", { name: /Interval Ear/ })).toBeVisible();
-  await page.getByTestId("library-search").fill("");
+  await page.getByTestId("tools-search").fill("");
 
   await card.getByTestId("card-menu").click();
   await expect(card.getByRole("menuitem")).toHaveText(["Change with AI or see versions", "Publish to the community…", "Export tool file"]);

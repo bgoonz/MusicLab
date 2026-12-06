@@ -133,13 +133,13 @@ test("tools export to a file, import back as a new version, and can be deleted",
   expect(readFileSync(path, "utf8")).toContain('"title": "Shareable Drill"');
 
   // Importing a file for a tool you already have adds a version to it.
-  await page.goto("/");
+  await page.goto("/tools");
   await page.getByTestId("import-file").setInputFiles(path);
   await expect(page).toHaveURL(/\/t\/shareable-drill$/);
   await expect(page.getByText(/Version 2 of 2/)).toBeVisible();
 
   // Importing a template's file makes your own copy instead.
-  await page.goto("/");
+  await page.goto("/tools");
   await page.getByTestId("import-file").setInputFiles({
     name: "gap-click-ramp.html",
     mimeType: "text/html",
@@ -148,7 +148,7 @@ test("tools export to a file, import back as a new version, and can be deleted",
   await expect(page).toHaveURL(/\/t\/gap-click-ramp-[0-9a-f]{6}$/);
 
   // A file that isn't a tool is refused with a reason.
-  await page.goto("/");
+  await page.goto("/tools");
   await page.getByTestId("import-file").setInputFiles({ name: "notes.html", mimeType: "text/html", buffer: Buffer.from("<p>just notes</p>") });
   await expect(page.getByRole("alert")).toContainText("isn't a valid tool file");
 
