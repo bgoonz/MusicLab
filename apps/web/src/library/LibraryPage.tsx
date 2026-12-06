@@ -14,7 +14,7 @@ import type { ToolRecord } from "../services/tools";
 import { suggestPublished, type PublishedTool } from "../services/community";
 import { importToolFile } from "./files";
 import { HOME_DESCRIPTION, HOME_TITLE, PAGE_ART } from "./site-meta";
-import { TEMPLATES } from "./templates";
+import { TEMPLATES, templateManifest } from "./templates";
 import { matchesQuery as matches, searchTemplates, templatePath } from "./TemplatesPage";
 import { matchTemplate } from "./template-match";
 import { shelfPreview, toolSource } from "./shelf";
@@ -313,7 +313,7 @@ export function LibraryPage() {
 
 const FEATURED_BARS = [1, 2, 3, 4, 5, 6, 7, 8];
 const SILENT_BARS = new Set([3, 4, 7, 8]);
-const titleOf = (file: string) => TEMPLATES.find((t) => t.file === file)?.tool?.manifest;
+const titleOf = (file: string) => templateManifest(file);
 
 /** Three ready-made tools up front: the gap-click metronome, an ear trainer, and lesson notes. */
 function FeaturedTemplates({ path, aiOff }: { path: (file: string) => string; aiOff: boolean }) {

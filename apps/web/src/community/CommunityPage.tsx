@@ -72,6 +72,10 @@ export function CommunityPage() {
       if (level && tool.level && tool.level !== level) return false;
       const haystack = `${tool.title} ${tool.description} ${tool.ownerName} ${tool.category} ${tool.instrument ?? ""} ${tool.level ?? ""}`.toLowerCase();
       return words.every((word) => haystack.includes(word));
+    }).filter((tool, _, all) => {
+      // The same person publishing a tool again under the same title shows once: their latest.
+      const key = `${tool.ownerId}\u0000${tool.title.trim().toLowerCase()}`;
+      return !all.some((other) => other !== tool && `${other.ownerId}\u0000${other.title.trim().toLowerCase()}` === key && other.updatedAt > tool.updatedAt);
     });
     if (sort === "top") {
       const score = (id: string) => rankScore(ratings[id]);
@@ -114,7 +118,7 @@ export function CommunityPage() {
         </div>
         <img className={c("search-art intro-art")} src={PAGE_ART.community} alt="Six hands playing piano, guitar, trumpet, snare drum, violin and double bass, printed in charcoal and yellow" width={1200} height={630} decoding="async" />
         <p className={c("lede")}>
-          Open one and practice right away, rate it out of 10, or add your own copy to your library and make it yours.
+          Open one and practice, or add a copy to your library.
           {community.scope === "device" && " Accounts aren't set up here, so this catalog lives on this device."}
         </p>
         <a href="#publish" className={c("button publish-link")}><Icon name="upload" size={18} /> Publish one of your tools</a>
@@ -136,6 +140,11 @@ export function CommunityPage() {
               {CATEGORIES.map((cat) => <option key={cat} value={cat}>{cat}</option>)}
             </select>
           </label>
+        </div>
+        {/* Category and search cover most visits; the rest fold away until wanted (open when one is set). */}
+        <details className={c("more-filters")} open={Boolean(instrument || level || sort !== "new") || undefined}>
+          <summary>More filters</summary>
+          <div className={c("finder-filters")}>
           <label>Instrument
             <select value={instrument} data-testid="community-instrument" onChange={(event) => setParam("instrument", event.target.value)}>
               <option value="">Any instrument</option>
@@ -154,7 +163,8 @@ export function CommunityPage() {
               <option value="top">Top rated</option>
             </select>
           </label>
-        </div>
+          </div>
+        </details>
       </form>
 
       {error && <p className={c("error")} role="alert">Couldn't load the community: {error}</p>}
@@ -229,8 +239,9 @@ function CommunityCard({ tool, summary, mine, removing, onAdd, onUnpublish }: {
 
 /** The big score in a card's corner: "9.0/10" over "12 ratings". */
 function Score({ summary }: { summary: RatingSummary | undefined }) {
-  if (!summary) return <span className={c("score none")}>…</span>;
-  if (!summary.count) return <span className={c("score none")}>No ratings yet</span>;
+  if (!summary) return null;
+  // Unrated is the usual case; saying so on every card is noise.
+  if (!summary.count) return null;
   return (
     <span className={c("score")} aria-label={`Rated ${formatRating(summary.average)} out of ${RATING_MAX} by ${summary.count} ${summary.count === 1 ? "person" : "people"}`}>
       <span className={c("score-value")}>{formatRating(summary.average)}<span>/{RATING_MAX}</span></span>

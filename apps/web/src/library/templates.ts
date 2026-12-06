@@ -38,8 +38,29 @@ const loaders = new Map(Object.entries(sources).map(([path, load]) => [fileOf(pa
 const loading = new Map<string, Promise<Tool | null>>();
 const loaded = new Map<string, Tool | null>();
 
+/**
+ * Templates merged into another one (6 December 2026). Saved routines, lesson plans and links that name
+ * the old file open the tool it became.
+ */
+export const RETIRED_TEMPLATES: Readonly<Record<string, string>> = {
+  "youtube-practice": "video-loop-practice",
+  "silent-bar-drift": "gap-click-ramp",
+  "note-reading-race": "note-reader",
+  "chart-play-along": "chord-play-along",
+  "tuner-long-tones": "chromatic-tuner",
+  "pitch-match": "sing-back",
+  "media-speed-trainer": "transcribe-helper",
+};
+
+/** The template a file name means now: itself, or the one it was merged into. */
+export const currentTemplate = (file: string) => (loaders.has(file) ? file : RETIRED_TEMPLATES[file] ?? file);
+
+/** A template's manifest by file name, following merged templates. */
+export const templateManifest = (file: string) => TEMPLATES.find((t) => t.file === currentTemplate(file))?.tool?.manifest;
+
 /** A template's whole tool (manifest and HTML), loaded the first time; null when there's no valid template by that name. */
-export function loadTemplate(file: string): Promise<Tool | null> {
+export function loadTemplate(name: string): Promise<Tool | null> {
+  const file = currentTemplate(name);
   let tool = loading.get(file);
   if (!tool) {
     const load = loaders.get(file);
@@ -62,7 +83,7 @@ export function loadTemplate(file: string): Promise<Tool | null> {
 
 /** The template's tool if loadTemplate() has already loaded it, so a page can draw it without waiting; undefined until then. */
 export function loadedTemplate(file: string): Tool | null | undefined {
-  return loaded.get(file);
+  return loaded.get(currentTemplate(file));
 }
 
 /** Every template's file, for building tools in the browser (the AI prompt includes them). */
