@@ -10,6 +10,12 @@
  *   "3@5+2@4+0@3:2"   a chord, two beats long
  *   "z" a rest, "|" a bar line
  *
+ * After the string, letters mark how a note is played (as in lab.excerpt's `frets`):
+ *
+ *   "7@3b"     bent up a whole step ("7@3b1" a half step, "b3" three semitones, "b0.5" a quarter tone)
+ *   "5@3h"     hammer-on to the next note on string 3; "7@3p" a pull-off
+ *   "5@3s"     slide to the next note on string 3
+ *
  * Pitches are in sounding pitch, as <lab-fretboard> takes them (guitar's open low E is E2); with
  * `written`, they are as guitar music is written, an octave higher (as <lab-staff tab> takes them).
  * Frets count from the capo, as tab is written.
@@ -27,6 +33,31 @@ export interface TabPosition {
   fret: number;
   /** Sounding pitch. */
   midi: number;
+  /** Bent up by this many semitones (2 is a whole step). */
+  bend?: number;
+  /** Hammer-on, pull-off or slide from this note to the next one on the same string. */
+  hammer?: true;
+  pull?: true;
+  slide?: true;
+}
+
+/** The technique letters after a string number, e.g. "b", "b1", "h", "bs". Null if they can't be read. */
+function techniques(text: string): Pick<TabPosition, "bend" | "hammer" | "pull" | "slide"> | null {
+  const result: Pick<TabPosition, "bend" | "hammer" | "pull" | "slide"> = {};
+  const pattern = /b(\d+(?:\.\d+)?)?|[hps]/gy;
+  let match: RegExpExecArray | null;
+  let read = 0;
+  while ((match = pattern.exec(text))) {
+    read = pattern.lastIndex;
+    if (match[0][0] === "b") {
+      const bend = match[1] === undefined ? 2 : Number(match[1]);
+      if (!(bend >= 0.25 && bend <= 5) || result.bend !== undefined) return null;
+      result.bend = bend;
+    } else if (match[0] === "h") result.hammer = true;
+    else if (match[0] === "p") result.pull = true;
+    else result.slide = true;
+  }
+  return read === text.length ? result : null;
 }
 
 export type TabToken =
@@ -107,13 +138,16 @@ export function parseTab(text: string | null | undefined, options: TabOptions = 
     let ok = parts.length > 0;
     for (const part of parts) {
       const [what = "", on] = part.split("@");
-      const string = on === undefined ? null : Number(on);
-      if (string !== null && !(Number.isInteger(string) && string >= 1 && string <= tuning.length)) { ok = false; break; }
+      const onMatch = on === undefined ? null : /^(\d+)(.*)$/.exec(on);
+      if (on !== undefined && !onMatch) { ok = false; break; }
+      const string = onMatch ? Number(onMatch[1]) : null;
+      const how = techniques(onMatch?.[2] ?? "");
+      if (!how || (string !== null && !(Number.isInteger(string) && string >= 1 && string <= tuning.length))) { ok = false; break; }
       if (/^\d+$/.test(what)) {
         // A fret number needs its string.
         const fret = Number(what);
         if (string === null || fret > MAX_FRET) { ok = false; break; }
-        positions.push({ string, fret, midi: openPitch(tuning, string, capo)! + fret });
+        positions.push({ string, fret, midi: openPitch(tuning, string, capo)! + fret, ...how });
         taken.add(string);
         continue;
       }
@@ -127,7 +161,7 @@ export function parseTab(text: string | null | undefined, options: TabOptions = 
       }
       const fret = midi - openPitch(tuning, string, capo)!;
       if (fret < 0 || fret > MAX_FRET) { ok = false; break; }
-      positions.push({ string, fret, midi });
+      positions.push({ string, fret, midi, ...how });
       taken.add(string);
     }
     if (!ok) continue;
@@ -141,18 +175,69 @@ export function parseTab(text: string | null | undefined, options: TabOptions = 
   return tokens;
 }
 
+/** One position as text: "3@6", "7@3b", "5@3h". */
+export function positionText(p: TabPosition) {
+  const bend = p.bend === undefined ? "" : p.bend === 2 ? "b" : `b${p.bend}`;
+  return `${p.fret}@${p.string}${bend}${p.hammer ? "h" : ""}${p.pull ? "p" : ""}${p.slide ? "s" : ""}`;
+}
+
 /** Back to text, every note as fret@string: "3@6 0@5+2@4:2 | z". */
 export function formatTab(tokens: readonly TabToken[]) {
   return tokens
     .map((token) => {
       if (token.kind === "bar") return "|";
       const length = token.beats === 1 ? "" : `:${formatLength(token.beats)}`;
-      return (token.kind === "rest" ? "z" : token.positions.map((p) => `${p.fret}@${p.string}`).join("+")) + length;
+      return (token.kind === "rest" ? "z" : token.positions.map(positionText).join("+")) + length;
     })
     .join(" ");
 }
 
-/** "string 6 fret 3" or "string 3 open": how a screen reader should say one position. */
-export function speakPosition(position: TabPosition) {
-  return `string ${position.string} ${position.fret === 0 ? "open" : `fret ${position.fret}`}`;
+/**
+ * The next note on the same string after token `index`, for a hammer-on, pull-off or slide to land
+ * on (bar lines are passed over; a rest ends the phrase). Null when there is none.
+ */
+export function nextOnString(tokens: readonly TabToken[], index: number, string: number): { index: number; position: TabPosition } | null {
+  for (let i = index + 1; i < tokens.length; i++) {
+    const token = tokens[i]!;
+    if (token.kind === "bar") continue;
+    if (token.kind === "rest") return null;
+    const position = token.positions.find((p) => p.string === string);
+    return position ? { index: i, position } : null;
+  }
+  return null;
+}
+
+/** "a whole step", "a half step", "3 semitones". */
+export function bendName(semitones: number) {
+  if (semitones === 2) return "a whole step";
+  if (semitones === 1) return "a half step";
+  if (semitones === 0.5) return "a quarter step";
+  if (semitones === 3) return "a step and a half";
+  return `${semitones} semitones`;
+}
+
+/** The bend's label over the tab, as guitarists write it: "full", "½", "1½", "¼". */
+export function bendLabel(semitones: number) {
+  const steps = semitones / 2;
+  if (steps === 1) return "full";
+  const whole = Math.floor(steps);
+  const rest = steps - whole;
+  const fraction = rest === 0.5 ? "½" : rest === 0.25 ? "¼" : rest === 0.75 ? "¾" : rest ? String(Math.round(rest * 100) / 100).replace(/^0/, "") : "";
+  return `${whole || !fraction ? whole : ""}${fraction}`;
+}
+
+/**
+ * "string 6 fret 3" or "string 3 open": how a screen reader should say one position, with its
+ * technique ("string 2 fret 7, bent up a whole step", "string 3 fret 5, hammer-on to fret 7").
+ * `next` is where a hammer-on, pull-off or slide lands (see nextOnString).
+ */
+export function speakPosition(position: TabPosition, next?: TabPosition | null) {
+  const fret = (f: number) => (f === 0 ? "open" : `fret ${f}`);
+  const words = [`string ${position.string} ${fret(position.fret)}`];
+  if (position.bend !== undefined) words.push(`bent up ${bendName(position.bend)}`);
+  const to = next ? ` to ${next.fret === 0 ? "the open string" : `fret ${next.fret}`}` : "";
+  if (position.hammer) words.push(`hammer-on${to}`);
+  if (position.pull) words.push(`pull-off${to}`);
+  if (position.slide) words.push(next ? `slide ${next.fret >= position.fret ? "up" : "down"}${to}` : "slide");
+  return words.join(", ");
 }

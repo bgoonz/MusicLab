@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatTab, parseTab, speakPosition, tabTuning } from "./tab-model";
+import { bendLabel, formatTab, nextOnString, parseTab, speakPosition, tabTuning } from "./tab-model";
 
 describe("tab model", () => {
   it("takes fret@string pairs, numbering strings from the top", () => {
@@ -46,5 +46,34 @@ describe("tab model", () => {
   it("says a position aloud", () => {
     expect(speakPosition({ string: 6, fret: 3, midi: 43 })).toBe("string 6 fret 3");
     expect(speakPosition({ string: 3, fret: 0, midi: 55 })).toBe("string 3 open");
+  });
+
+  it("reads bends, hammer-ons, pull-offs and slides after the string", () => {
+    expect(formatTab(parseTab("7@3b 7@3b1 7@2b3 5@3h 7@3p 5@3s 7@3 G3@4bs 9@1b0.5"))).toBe("7@3b 7@3b1 7@2b3 5@3h 7@3p 5@3s 7@3 5@4bs 9@1b0.5");
+    expect(parseTab("5@3h")[0]).toEqual({ kind: "note", positions: [{ string: 3, fret: 5, midi: 60, hammer: true }], beats: 1 });
+    expect(parseTab("7@2b1:2")[0]).toMatchObject({ positions: [{ bend: 1 }], beats: 2 });
+    // A chord can carry one per string.
+    expect(formatTab(parseTab("5@3h+5@2"))).toBe("5@2+5@3h");
+    // Unknown letters, a bend too far, or two bends are skipped like other words it can't read.
+    expect(formatTab(parseTab("5@3x 5@3b9 5@3bb 5@3h2 5@ 5@h"))).toBe("");
+  });
+
+  it("finds where a hammer-on, pull-off or slide lands, across a bar line but not a rest", () => {
+    const tokens = parseTab("5@3h | 7@3p+5@2 5@3s z 9@3");
+    expect(nextOnString(tokens, 0, 3)).toEqual({ index: 2, position: { string: 3, fret: 7, midi: 62, pull: true } });
+    expect(nextOnString(tokens, 2, 3)).toMatchObject({ index: 3, position: { fret: 5 } });
+    expect(nextOnString(tokens, 3, 3)).toBeNull(); // a rest
+    expect(nextOnString(tokens, 2, 2)).toBeNull(); // the next note isn't on string 2
+  });
+
+  it("says each technique aloud, and labels bends as guitarists write them", () => {
+    expect(speakPosition({ string: 2, fret: 7, midi: 66, bend: 2 })).toBe("string 2 fret 7, bent up a whole step");
+    expect(speakPosition({ string: 2, fret: 7, midi: 66, bend: 1 })).toBe("string 2 fret 7, bent up a half step");
+    expect(speakPosition({ string: 3, fret: 5, midi: 60, hammer: true }, { string: 3, fret: 7, midi: 62 })).toBe("string 3 fret 5, hammer-on to fret 7");
+    expect(speakPosition({ string: 3, fret: 2, midi: 57, pull: true }, { string: 3, fret: 0, midi: 55 })).toBe("string 3 fret 2, pull-off to the open string");
+    expect(speakPosition({ string: 3, fret: 7, midi: 62, slide: true }, { string: 3, fret: 5, midi: 60 })).toBe("string 3 fret 7, slide down to fret 5");
+    expect(speakPosition({ string: 3, fret: 5, midi: 60, slide: true }, { string: 3, fret: 9, midi: 64 })).toBe("string 3 fret 5, slide up to fret 9");
+    expect(speakPosition({ string: 3, fret: 5, midi: 60, slide: true })).toBe("string 3 fret 5, slide");
+    expect([2, 1, 3, 0.5, 4].map(bendLabel)).toEqual(["full", "½", "1½", "¼", "2"]);
   });
 });

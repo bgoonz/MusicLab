@@ -712,6 +712,51 @@ test("the vibrato coach measures vibrato on a held note and finds the singer's r
   await expect(frame.locator("#verdict")).toHaveText(/^Sol4: vibrato crept in/, { timeout: 4_000 });
 });
 
+test("vocal warm-ups find the singer's range and step a lip trill up through it and back down", async ({ page }) => {
+  test.setTimeout(60_000);
+  const frame = await openTemplate(page, "Vocal Warm-Ups in Your Range");
+  const sandbox = sandboxFrame(page);
+  await sandbox.evaluate("lab.sound.unlock()");
+  // Sing the range in; the fake microphone's own A4 bursts stay out of it.
+  await sandbox.evaluate("lab.mic.start = async () => {}");
+  await frame.locator("#find").press("Enter");
+  await sing(page, [[146.83, 1.2], [329.63, 1.2]]); // D3, then E4
+  await expect(frame.locator("#heard-range")).toHaveText("D3 – E4");
+  await frame.locator("#use").press("Enter");
+  await expect(frame.locator("#low")).toHaveValue("50");
+  await expect(frame.locator("#high")).toHaveValue("64");
+  // A lip trill 1-3-5-3-1 spans a fifth, so the keys run D up to A (A3–C♯4–E4) and back: 8 up, 7 down.
+  await expect(frame.locator("#key")).toHaveText("D major");
+  await expect(frame.locator("#notes li")).toHaveText(["D3", "F♯3", "A3", "F♯3", "D3"]);
+  await expect(frame.locator("#step")).toHaveText("Step 1 of 15 · going up");
+  await frame.locator("#next").press("Enter");
+  await expect(frame.locator("#key")).toHaveText("E♭ major");
+  await expect(frame.locator("#notes li")).toHaveText(["E♭3", "G3", "B♭3", "G3", "E♭3"]);
+
+  // A siren needs an octave: in D3–B3 it doesn't fit.
+  await frame.locator("#high").selectOption("59");
+  await frame.locator("#exercise").selectOption("siren");
+  await expect(frame.locator("#phase")).toHaveText(/^This pattern spans 12 semitones, and your range is 9\./);
+  await expect(frame.locator("#start")).toBeDisabled();
+  await expect.poll(() => sandbox.evaluate("lab.load()")).toMatchObject({ low: 50, high: 59, exercise: "siren", voice: "mine" });
+
+  // The trill in D3–B3: D, E♭ and E up, then E♭ and D down, played through by itself.
+  await frame.locator("#exercise").selectOption("trill");
+  await frame.locator("#mode").selectOption("together");
+  await sandbox.evaluate("document.getElementById('bpm').value = 160");
+  await expect(frame.locator("#step")).toHaveText("Step 1 of 5 · going up");
+  await frame.locator("#start").press("Enter");
+  await expect(frame.locator("#start")).toHaveText("Stop");
+  await expect(frame.locator("#phase")).toHaveText("Sing along now.", { timeout: 4_000 });
+  await expect(frame.locator("#notes li.on")).toHaveCount(1, { timeout: 4_000 });
+  await expect(frame.locator("#step")).toHaveText("Step 3 of 5 · top of your range", { timeout: 10_000 });
+  await expect(frame.locator("#notes li")).toHaveText(["E3", "G♯3", "B3", "G♯3", "E3"]);
+  await expect(frame.locator("#step")).toHaveText("Step 4 of 5 · coming down", { timeout: 5_000 });
+  await expect(frame.locator("#phase")).toHaveText("Done: up to E major and back down. Nice warm-up.", { timeout: 10_000 });
+  await expect(frame.locator("#start")).toHaveText("Start");
+  await expect(frame.locator("#session")).toHaveText("5 steps sung this session.");
+});
+
 test("the polyrhythm trainer lays out 3 against 2 and scores the voice you play", async ({ page }) => {
   const frame = await openTemplate(page, "Polyrhythm Trainer");
   const sandbox = sandboxFrame(page);
@@ -1181,6 +1226,8 @@ test("the key signature writer checks the signature written, names the key writt
 test("the tab riff trainer drops each riff note onto its fret and lights the tab as it loops", async ({ page }) => {
   const frame = await openTemplate(page, "Tab Riff Trainer");
   const sandbox = page.frames().find((f) => f.url().startsWith(SANDBOX_ORIGIN))!;
+  // It takes a score passage, so the passage picker appears above it; wait for it so clicks land.
+  await expect(page.getByTestId("excerpt-picker")).toBeVisible();
   // The pentatonic box: sixteen notes of tab on six strings.
   await expect(frame.locator("lab-tab .lab-tab-note text")).toHaveCount(16);
   await expect(frame.locator("lab-fretboard .lab-fret[data-string='5']")).toHaveCount(13);
