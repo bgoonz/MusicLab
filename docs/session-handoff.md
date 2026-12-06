@@ -32,13 +32,13 @@ Keep it short: replace stale lines instead of adding to them, and trim log entri
 - **Chromatic tuner:** live in `f765686` (sandbox and hosting). Page `/practice/chromatic-tuner`. Tools that hear an instrument have Open tuner, a popup that closes when you click outside. Shows whole cents, as hardware tuners do (template v2); low notes in noise no longer read sharp.
 - **Practice randomizer:** live in hosting `702925c` and the sandbox deploy from that commit. `lab.randomizer` rolls a progression, a one-bar rhythm and a lick. `/practice/random-chord-progression` returned 200. The roll was not tried in a browser on the live site.
 - **FSRS spaced repetition:** live in hosting `71ed4b8` (FSRS code in `fc54af7`) and the sandbox deploy from `fc54af7` (preview `67f83208.practice-lab-sandbox.pages.dev`). `lab.review`'s schedule replays history through FSRS-7 (`ts-fsrs` 6, in `packages/sdk/src/spaced.ts`) instead of fixed Leitner boxes; boxes 1–5 now mean how long an item waits (≤2 days, ≤week, ≤month, longer). Tools get `lab.spaced`. The Spaced-Repetition Quiz is template v2 and carries old `[box, dueDay]` saves over. Checked live: a new card answered right said "Box 3: back in 5 days".
-- **Notes from recordings (Basic Pitch):** commit `d375494`. The app runs Spotify's Basic Pitch (TensorFlow.js, one lazy ~1 MB chunk, model at `/models/basic-pitch/`) on audio it holds and gives tools only notes: `lab.takes.transcribe`, `lab.looper.transcribe`; `lab.theory.chordsIn` names chords; the Looper Pedal (v2) has Show the notes. `lab.media.transcribe` (commit `9cc40d0`) hears the musician's own file, the looped passage by default; Transcribe by Ear (v3) has Guess the notes. Not yet for the live microphone. Rollback: [plans/rollback.md](plans/rollback.md).
+- **Notes from recordings (Basic Pitch):** commit `d375494`. The app runs Spotify's Basic Pitch (TensorFlow.js, one lazy ~1 MB chunk, model at `/models/basic-pitch/`) on audio it holds and gives tools only notes: `lab.takes.transcribe`, `lab.looper.transcribe`; `lab.theory.chordsIn` names chords; the Looper Pedal (v2) has Show the notes. `lab.media.transcribe` (commit `9cc40d0`) hears the musician's own file, the looped passage by default; Transcribe by Ear (v3) has Guess the notes. The model runs in a Web Worker (`transcribe-worker.ts`, commit `1a224a5`) so the page never freezes. Not yet for the live microphone. Rollback: [plans/rollback.md](plans/rollback.md).
 - **Scores that play (`<lab-sheet>`):** live in hosting `6ace3a6` (code `562e0c2`) and the sandbox deploy from `6ace3a6` (preview `fac8e20c.practice-lab-sandbox.pages.dev`). The SDK element `<lab-sheet controls picker wait>` draws a musician's MusicXML with OpenSheetMusicDisplay (lazy chunk, ~1.4 MB, from the sandbox origin; stubbed out of exported tool files) and plays it through `lab.sound` with a cursor: bar range, loop, speed 25–200%, speed trainer, count-in, click, mute parts, `move` events with the notes, and wait mode on MIDI. New template **Score Player** (`/practice/musicxml-score-player`). The lesson Scores section (sandbox `score.html`) uses the same engine with a small built-in synth and scrolls the page to follow the cursor. Plan and what's left: [plans/score-player.md](plans/score-player.md). The .mxl reader moved to `packages/sdk/src/zip.ts`.
 - **Lesson scores (OSMD):** live in hosting `2679d3a` and the sandbox deploy from it. A lesson's Scores section takes MusicXML or `.mxl` (five per lesson), kept in IndexedDB on the device only, so not in data export or on other devices. Drawn by OpenSheetMusicDisplay 3.0 on the sandbox's `score.html` (own CSP). A Soundslice-like player built on it is planned in [plans/score-player.md](plans/score-player.md), not started.
 - **New practice pages:** Chord Progression Ear Trainer (`/practice/pop-chord-progression-ear-training`) quizzes 49 progressions across pop, rock, jazz, blues, classical, country, Latin, gospel, film, funk, hip-hop and reggae. Live in hosting `6ace3a6`. Scale Ear Trainer v2 adds Locrian, whole tone, both octatonics and hexatonic (`93e5ce9`). The Twelve-Tone Row Matrix is out of the catalog. `/practice/twelve-tone-matrix`, `/templates/twelve-tone-matrix` and its edit page return 301 to `/templates`.
 - **Newest template box:** live in hosting `6ace3a6`. The Templates page features the template file added most recently. That is the Score Player.
 
-_Last updated: 6 December 2026, 02:20 UTC._
+_Last updated: 6 December 2026, 03:05 UTC._
 
 - **Free AI is capped at $15** for the launch period through 31 December 2026, then **$15 each month**, on its own
   OpenRouter key ("MusicLab", $20/month limit). That monthly cap is the shared pool only. Each account's free
@@ -131,7 +131,6 @@ _Last updated: 6 December 2026, 02:20 UTC._
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
-- Bryan / Mac, desktop app (Opus, Basic Pitch session): `lab.media.transcribe` and Transcribe by Ear v3 (`media-transcribe.ts`, `ToolFrame.tsx`, `MediaPanel.tsx`, `controller.ts`, SDK `media.ts`), then a sandbox + hosting deploy after the reload-banner deploy is live.
 
 ## Open tasks
 
@@ -301,6 +300,13 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 ### 5 December 2026 · Bryan / Mac, Cursor (Grok) (Open Music Theory proposal)
 
 - New proposal [open-music-theory.md](proposals/open-music-theory.md), from a crawl of OMT2's contents, workbook, and the chapters a checker would encode. Every chapter is mapped to a drill. Forty-seven fit today's SDK; six wait on an imported score. Indexed from the proposals README. Not committed. No app code.
+
+### 6 December 2026 · Bryan / Mac, desktop app (Opus) (Basic Pitch for the musician's own file, worker)
+
+- `lab.media.transcribe({ from, to })` (`9cc40d0`): the app decodes the file open in its media player once and hears the looped passage (or a range); 90 s at most, and a whole long file with no loop is refused with a message. Transcribe by Ear v3 has Guess the notes (lights them on its keyboard, Add to my notes).
+- **Bug found live and fixed (`1a224a5`):** the first transcription on a page (loading and compiling the model on the main thread) blocked it for over 4 s, and the watchdog stopped the tool ("stopped responding"). This hit `lab.takes`/`lab.looper.transcribe` too since `fd4320f`. Basic Pitch now runs in a Web Worker. TensorFlow.js 3's `setTimeoutCustom` reads `window`, so the worker declares `window = undefined`. The watchdog also no longer counts time when its own timer fired late. Checked live on a fresh page: Am heard, no long tasks on the page.
+- Deploys, each from a clean worktree after a rollback row: sandbox `dc13117a` + app `14cfa41` (after the reload-banner deploy `ab6eb7e` was live, which it includes), then app `1a224a5`. Live `/deploy-meta.json` reads `1a224a5`.
+- Checked: typecheck, 890 unit tests, browser tests for transcription (chord, melody, Looper, Transcribe by Ear) and the media, looper, takes and templates suites. Under 4+ parallel workers some mic-timing template tests fail, but they pass alone. The two failures already noted below are unchanged.
 
 ### 5 December 2026 · Bryan / Mac, desktop app (Opus) (Basic Pitch, rollback plan)
 
