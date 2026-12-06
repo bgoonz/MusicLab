@@ -33,10 +33,10 @@ Keep it short: replace stale lines instead of adding to them, and trim log entri
 - **Practice randomizer:** live in hosting `702925c` and the sandbox deploy from that commit. `lab.randomizer` rolls a progression, a one-bar rhythm and a lick. `/practice/random-chord-progression` returned 200. The roll was not tried in a browser on the live site.
 - **FSRS spaced repetition:** live in hosting `71ed4b8` (FSRS code in `fc54af7`) and the sandbox deploy from `fc54af7` (preview `67f83208.practice-lab-sandbox.pages.dev`). `lab.review`'s schedule replays history through FSRS-7 (`ts-fsrs` 6, in `packages/sdk/src/spaced.ts`) instead of fixed Leitner boxes; boxes 1–5 now mean how long an item waits (≤2 days, ≤week, ≤month, longer). Tools get `lab.spaced`. The Spaced-Repetition Quiz is template v2 and carries old `[box, dueDay]` saves over. Checked live: a new card answered right said "Box 3: back in 5 days".
 - **Lesson scores (OSMD):** live in hosting `2679d3a` and the sandbox deploy from it. A lesson's Scores section takes MusicXML or `.mxl` (five per lesson), kept in IndexedDB on the device only, so not in data export or on other devices. Drawn by OpenSheetMusicDisplay 3.0 on the sandbox's `score.html` (own CSP). A Soundslice-like player built on it is planned in [plans/score-player.md](plans/score-player.md), not started.
-- **New practice pages:** Pop Progression Ear Trainer (`/practice/pop-chord-progression-ear-training`, v2), live since `3f380f8`/`96b86b2`. Scale Ear Trainer v2 adds Locrian, whole tone, both octatonics and hexatonic (`93e5ce9`). The Twelve-Tone Row Matrix is out of the catalog. `/practice/twelve-tone-matrix`, `/templates/twelve-tone-matrix` and its edit page redirect to `/templates` after the hosting deploy.
-- **Newest template box:** the Templates page features the template file added most recently. With the matrix gone, that is the Pop Progression Ear Trainer.
+- **New practice pages:** Pop Progression Ear Trainer (`/practice/pop-chord-progression-ear-training`, v2), live since `3f380f8`/`96b86b2`. Scale Ear Trainer v2 adds Locrian, whole tone, both octatonics and hexatonic (`93e5ce9`). The Twelve-Tone Row Matrix is out of the catalog, live in hosting `5ca19e8`. `/practice/twelve-tone-matrix`, `/templates/twelve-tone-matrix` and its edit page return 301 to `/templates`.
+- **Newest template box:** live in hosting `5ca19e8`. The Templates page features the template file added most recently. With the matrix gone, that is the Pop Progression Ear Trainer.
 
-_Last updated: 5 December 2026. Firebase Hosting was last checked on 6 December, 00:45 UTC._
+_Last updated: 6 December 2026, 02:02 UTC._
 
 - **Free AI is capped at $15** for the launch period through 31 December 2026, then **$15 each month**, on its own
   OpenRouter key ("MusicLab", $20/month limit). That monthly cap is the shared pool only. Each account's free
@@ -44,10 +44,11 @@ _Last updated: 5 December 2026. Firebase Hosting was last checked on 6 December,
   on one counter. Paid AI runs on `OPENROUTER_PAID_KEY`. ⚠️ the paid key "MusicLabPaidAutoTopUp" has a **$300 total**
   limit (not monthly) and **expires 31 May 2027**; when either runs out, paid AI stops for paying customers. See
   [credits.md](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
-- **Git:** library attach commit `0e0a5f8` is on local `main`. This handoff note sits on top of it. Not pushed (`origin/main` is still `9d8941b`). The exposure-plan notes and `.gitignore` stayed uncommitted.
-- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` reads **`0e0a5f8`**
-  (6 December, 00:45 UTC). A saved video can be attached to a lesson or routine from the YouTube library, and a lesson plays that video on the page. The library chunk is `YouTubeLibraryPage-CPVg5jWL.js`. The main bundle is `index-D3UQ2U2l.js`.
-  **Worker** is still `e350be3`. **Sandbox** was not redeployed; it remains the `702925c` deploy (preview `e3ad1e79.practice-lab-sandbox.pages.dev`).
+- **Git:** hosting release `5ca19e8` is on local `main`. This handoff note sits on top of it. Not pushed. The Open Music Theory proposal, the Score Player edits, and the pop-schema work stayed uncommitted.
+- **Live site** (https://practicelabmusic.com, Firebase Hosting): `/deploy-meta.json` reads **`5ca19e8`**
+  (6 December, 02:02 UTC). The Twelve-Tone Row Matrix is gone, and the three old addresses redirect to `/templates`. The sitemap does not list the page. The Templates page features the Pop Progression Ear Trainer. The main bundle is `index-C46XyBVh.js`.
+  **Worker** version **`6d5ccc58-b300-4809-a388-720b6b3a622f`** from `5ca19e8`. No new D1 migration. **Sandbox** was not redeployed.
+  Before this paragraph was rewritten, it recorded Hosting `0e0a5f8` (6 December, 00:45 UTC): a saved video can be attached to a lesson or routine from the YouTube library, and a lesson plays that video on the page. The library chunk was `YouTubeLibraryPage-CPVg5jWL.js`. The main bundle was `index-D3UQ2U2l.js`. Worker was `e350be3`. Sandbox remained the `702925c` deploy (preview `e3ad1e79.practice-lab-sandbox.pages.dev`). Later releases through lesson scores `2679d3a` are in the bullets above and in the log.
   Before it Hosting was **`9d8941b`**
   (6 December, 00:26 UTC). The Templates page features the most recently added template, Random Chord Progression and Rhythm. The main bundle was `index-2ckkFHAd.js`. That release includes the dialog backdrop (`702925c`) and the practice randomizer (`4a0763f`).
   Before it Hosting was **`702925c`**
@@ -130,6 +131,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 - Bryan / Mac, desktop app (Opus): Score Player phase 1 on the score page: `apps/sandbox/src/score*.ts`, `apps/sandbox/score.html`, `apps/web/src/lessons/ScoreFrame.tsx`, `tests/e2e/lesson-scores.spec.ts`.
 
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
+- Bryan / Mac, T3 (Grok, pop progressions): more schemas in `templates/pop-schema-ear.html`, its practice-page copy, then a hosting deploy.
 
 ## Open tasks
 
@@ -285,7 +287,7 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 
 ### 5 December 2026 · Bryan / Mac, T3 (Grok) (remove the twelve-tone matrix)
 
-- Removed the Twelve-Tone Row Matrix from the catalog. The practice page, template, search match, pictures and the browser test are gone. The old addresses redirect to `/templates`. The Templates page now features the Pop Progression Ear Trainer. Checked locally: the list and a "twelve tone" search omit it, and both old addresses say the page is missing. Typecheck, 876 unit tests and 129 Worker tests passed. The public Playwright file did not run: the sandbox build in this folder is broken by an uncommitted `score-player` import that is not part of this change. Hosting and Worker deploy follow from a clean worktree.
+- Removed the Twelve-Tone Row Matrix from the catalog. The practice page, template, search match, pictures and the browser test are gone. The old addresses redirect to `/templates`. The Templates page now features the Pop Progression Ear Trainer. Checked locally: the list and a "twelve tone" search omit it, and both old addresses say the page is missing. Typecheck, 876 unit tests and 129 Worker tests passed. The public Playwright file did not run: the sandbox build in this folder is broken by an uncommitted `score-player` import that is not part of this change. Deployed from a clean worktree of `5ca19e8`: Worker `6d5ccc58-b300-4809-a388-720b6b3a622f` (no new migration) and Hosting. Live `/deploy-meta.json` reads `5ca19e8` (6 December, 02:02 UTC). The three old addresses return 301 to `/templates`, and the sitemap has no twelve-tone URL. Sandbox was not redeployed. Not pushed.
 
 ### 5 December 2026 · Bryan / Mac, Cursor (Grok) (Open Music Theory proposal)
 
