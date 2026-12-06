@@ -296,13 +296,11 @@ export function excerptFrom(part: ParsedPart, title: string, from = 0, to = part
   };
 }
 
-/** Read an imported file: .musicxml / .xml text, or compressed .mxl. */
-/** The largest score file read (compressed or not), and the most MusicXML text parsed. */
+/** The largest score file read (compressed or not), and the most MusicXML or tab text parsed. */
 export const SCORE_FILE_LIMITS = { fileBytes: 20 * 1024 * 1024, textChars: 50 * 1024 * 1024 };
 
-export async function readScoreFile(file: { name: string; size?: number; arrayBuffer(): Promise<ArrayBuffer> }): Promise<ParsedScore> {
-  return parseMusicXml(await readScoreText(file));
-}
+/** Read an imported file: MusicXML (.musicxml, .xml, .mxl), Guitar Pro or text tab (see read-score.ts). */
+export { readScoreFile } from "./read-score";
 
 /** The MusicXML text of an imported file, unzipped when it's .mxl, within the same limits. */
 export async function readScoreText(file: { name: string; size?: number; arrayBuffer(): Promise<ArrayBuffer> }): Promise<string> {
