@@ -19,11 +19,11 @@ const previews: Record<string, [headline: string, crop: string]> = {
   "video-loop-practice": ["Loop a short video passage", ".setup"],
   "song-chord-map": ["Follow the changes in your recording", ".song-map"],
   "transcribe-helper": ["Mark phrases and play them by ear", "#markers, lab-keyboard"],
-  "gap-click-ramp": ["Keep the beat when the click drops out", ".ramp > .lab-center, .settings"],
+  "gap-click-ramp": ["Keep the beat when the click drops out", ".ramp > .lab-center, #pad"],
   "offbeat-click-ladder": ["Hold the beat against an offbeat click", ".stage"],
   "metric-modulation-metronome": ["Hear the next tempo before it starts", ".stage"],
   "tempo-switch-practice": ["Find your cleanest tempo", ".stage, #summary"],
-  "chord-play-along": ["Play along with a chord progression", ".now, #strip, .controls"],
+  "chord-play-along": ["Play along with a chord progression", ".now, #grid"],
   "groove-pads": ["Build a beat on a 16-step grid", ".controls, #pads"],
   "rhythm-reading": ["Read a rhythm, then tap it", ".score-card, #pad"],
   "interval-ear": ["Hear two notes and name the interval", "#feedback, #choices"],
@@ -31,7 +31,7 @@ const previews: Record<string, [headline: string, crop: string]> = {
   "roman-numeral-decoder": ["Turn Roman numerals into chords", ".question, .answers"],
   "scale-ear": ["Tell a scale or mode by ear", "#feedback, #notes, #choices"],
   "vibrato-range-coach": ["See your vibrato as you sing", ".live, .stats"],
-  "chromatic-tuner": ["Tune any instrument", "#tuner, .settings"],
+  "chromatic-tuner": ["Tune any instrument", "#tuner, .controls"],
   "intonation-drone": ["Tune against a steady drone", "#orb, #phase, #play"],
   "intonation-long-tones": ["Track tuning across the notes you hold", ".top, #map"],
   "note-reader": ["Find the written note on the keys", ".staff-card, lab-keyboard"],
@@ -183,11 +183,12 @@ const prepare: Partial<Record<string, (page: Page, frame: Frame) => Promise<void
   },
   "intonation-long-tones": startTuner,
   "chromatic-tuner": async (_, frame) => {
-    await frame.locator(".lab-tuner-start").click();
+    await frame.locator("#listen").click();
     await expect(frame.locator(".lab-tuner-note strong")).toHaveText(/^A4$/, { timeout: 9000 });
     await expect(frame.locator(".lab-tuner-cents")).toHaveText(/¢$/);
   },
   "sing-back": async (_, frame) => {
+    await frame.locator("#mode").selectOption("interval");
     await frame.locator("#next").press("Enter");
     await expect(frame.locator("#prompt")).toHaveText(/^Now sing it/);
     // Pass two example readings through the tool's regular score and notation renderer.
