@@ -149,7 +149,7 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Bryan / Mac, desktop app (Claude, friction pass): branch `claude/friction-tool-passes` in `.claude/worktrees/merge-templates`. Per-tool friction fixes from `docs/plans/friction-review.md` section 6 in 33 templates (one Start at the top, the rest under a closed Advanced), `sandbox/MicTiming.tsx` (line waits for the mic), `library/templates.ts` (`RETIRED_KEYS`), new `tests/e2e/friction-*.spec.ts`, replaced old template tests, share images. Will deploy the app (Bryan approved).
+- Bryan / Mac, desktop app (Claude, friction pass): **on `main` as `145f508`, not deployed yet** (waiting for Bryan's OK to deploy the app). Per-tool friction fixes in 33 templates, Tab Riff Trainer v4, `sandbox/MicTiming.tsx`, `RETIRED_KEYS`, `tests/e2e/friction-*.spec.ts`. The rollback row for it is already in `plans/rollback.md`; anyone deploying the app from `main` ships this too.
 
 
 
