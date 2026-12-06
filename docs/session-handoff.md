@@ -130,6 +130,7 @@ _Last updated: 6 December 2026, 03:05 UTC._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- Bryan / Mac, Codex desktop (metronome templates): new template files and browser tests, catalog practice routes and artwork, then Hosting. Deploy from a clean checkout and coordinate with the mic-chords release.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 - Bryan / Mac, desktop app (side session, mic chords): `lab.takes.listen` — `packages/protocol/src/takes.ts`, `apps/web/src/sandbox/takes.ts`, `TakesPanel.tsx`, `packages/sdk/src/takes.ts`, `REFERENCE.md`, one template, an e2e test; then deploy sandbox + app.
 
