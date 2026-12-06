@@ -49,6 +49,12 @@ are tabled in [autonomous tasks](../history/autonomous-tasks.md#where-each-task-
 |---|---|
 | [Open-source projects to learn from](open-source-inspiration.md) | Open-source practice apps and libraries (FSRS, alphaTab, OSMD, Basic Pitch, Strudel…), their licences, and what each could teach us |
 
+## Curricula
+
+| Doc | Covers |
+|---|---|
+| [Open Music Theory](open-music-theory.md) | Every OMT2 chapter mapped to a practice drill, with modes and the rules a checker would encode |
+
 ## The December 2026 survey: gaps then, status now
 
 The [practice tools survey](../ideation/reports/Music%20practice%20tools%20survey.md) looked at 115
