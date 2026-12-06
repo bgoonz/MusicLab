@@ -1,16 +1,16 @@
 <script type="application/lab-manifest">
 {
   "id": "scale-ear",
-  "version": 1,
+  "version": 2,
   "sdkVersion": "0",
   "title": "Scale & Mode Ear Trainer",
-  "description": "Hear a scale played from a random root and name it, from major and minor up to modes, pentatonics and the blues scale.",
+  "description": "Hear a scale played from a random root and name it, from major and minor up to modes, pentatonics, the blues scale and the symmetric collections: whole tone, octatonic and hexatonic.",
   "category": "Ear training",
   "instructions": "Pick the scales you're working on, then listen for the color of each one. A drone on the root can help you hear each note's relation to home.",
   "review": true,
   "settings": [
     { "key": "scales", "label": "Scales", "type": "select", "default": "basics",
-      "options": [{ "value": "basics", "label": "Major, minor and pentatonics" }, { "value": "minors", "label": "The three minors" }, { "value": "modes", "label": "The modes" }, { "value": "blues", "label": "Pentatonics and blues" }, { "value": "all", "label": "Everything" }] },
+      "options": [{ "value": "basics", "label": "Major, minor and pentatonics" }, { "value": "minors", "label": "The three minors" }, { "value": "modes", "label": "The modes" }, { "value": "blues", "label": "Pentatonics and blues" }, { "value": "collections", "label": "Whole tone, octatonic, hexatonic" }, { "value": "all", "label": "Everything" }] },
     { "key": "drone", "label": "Drone on the root", "type": "boolean", "default": false }
   ]
 }
@@ -63,9 +63,15 @@
     { name: "Phrygian", scale: "phrygian", on: false },
     { name: "Lydian", scale: "lydian", on: false },
     { name: "Mixolydian", scale: "mixolydian", on: false },
+    { name: "Locrian", scale: "locrian", on: false },
     { name: "Major pentatonic", scale: "major pentatonic", on: true },
     { name: "Minor pentatonic", scale: "minor pentatonic", on: true },
     { name: "Blues", scale: "blues", on: false },
+    // Symmetric collections (Open Music Theory's "collections" chapter): each repeats within the octave.
+    { name: "Whole tone", scale: "whole tone", on: false },
+    { name: "Octatonic (half-whole)", scale: "half-whole diminished", on: false },
+    { name: "Octatonic (whole-half)", scale: "diminished", on: false },
+    { name: "Hexatonic", scale: "augmented", on: false },
   ];
   const $ = (id) => document.getElementById(id);
   lab.sound.load("piano");
@@ -76,8 +82,9 @@
   const SCALE_SETS = {
     basics: ["major", "minor", "major pentatonic", "minor pentatonic"],
     minors: ["minor", "harmonic minor", "melodic minor"],
-    modes: ["major", "dorian", "phrygian", "lydian", "mixolydian", "minor"],
+    modes: ["major", "dorian", "phrygian", "lydian", "mixolydian", "minor", "locrian"],
     blues: ["major pentatonic", "minor pentatonic", "blues"],
+    collections: ["major", "whole tone", "half-whole diminished", "diminished", "augmented"],
     all: SCALES.map((s) => s.scale),
   };
   // Scales missed in recent sessions come back about half the time.
