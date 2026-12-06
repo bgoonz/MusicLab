@@ -43,14 +43,13 @@ test("the note reader's first screen shows the staff and the answer keys, with A
   await expect(frame.locator("#advanced select#input")).toBeHidden();
   await expect(frame.getByRole("button", { name: "Race" })).toBeVisible();
   await expect(frame.locator("#feedback")).toHaveText("Find this note on the keyboard.");
-  // The answer keyboard is on the first screen, without scrolling (not counting a site-wide
-  // announcement, which comes and goes with the live site's data).
+  // The answer keyboard is on the first screen, without scrolling (not counting site-wide
+  // banners, which come and go with the live site's data).
   const whiteKey = frame.locator("lab-keyboard .lab-key.white").first();
-  const banner = page.getByTestId("announcement");
   await expect.poll(async () => {
     const box = (await whiteKey.boundingBox())!;
-    const announcement = (await banner.count()) ? (await banner.boundingBox())?.height ?? 0 : 0;
-    return box.y + box.height - announcement;
+    const banners = await page.locator("[data-site-banner]").evaluateAll((els) => els.reduce((sum, el) => sum + el.getBoundingClientRect().height, 0));
+    return box.y + box.height - banners;
   }).toBeLessThanOrEqual(800);
 });
 
