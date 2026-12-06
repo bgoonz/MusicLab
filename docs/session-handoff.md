@@ -344,6 +344,13 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 
 ## Log
 
+### 6 December 2026 · Bryan / Mac, desktop app (Opus, orchestrator) (app origins, Tap tempo, main sync)
+
+- App origins for the iOS/Android apps (`1f22431`): sandbox `f3aec297` then Worker `d87e2a1e-754e-4fec-bbed-2d5ec8c4bff2`, from `bb8476d`. Tool frames now load in the iPhone simulator (Capacitor session checked).
+- Tap tempo label (`836aefe`) and the app-only empty-Community wording (`a4471f4`): sandbox `6d633939`, app `0b1de22` (20:47 UTC). Live now matches `main` for app, sandbox and Worker. Rollback rows `bb8476d`, `0b1de22`.
+- The shared folder needed `npm install` (alphaTab, Capacitor packages) before the app would build; done, lockfile unchanged.
+- Not pushed to GitHub.
+
 ### 6 December 2026 · Bryan / Mac, desktop app (Claude) (friction pass)
 
 - Nine agents each took a group of templates from the friction review; integrated, replaced the old tests, refreshed share images, merged `main` (took the other session's Tab Riff Trainer v3 and re-applied the two fixes), rollback row, deployed app `d5a60e5` (Bryan approved). Full e2e: 350 passed; failing before this change too: `calendar.spec.ts` 45/102/172/236 (also fail on `90b6697`, likely date-dependent), `generate.spec.ts:84`, `media.spec.ts:128` (`<lab-lanes source="media">`).
