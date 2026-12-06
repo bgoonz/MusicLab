@@ -30,7 +30,7 @@ const previews: Record<string, [headline: string, crop: string]> = {
   "chord-quality-ear": ["Hear a chord and name its quality", "#feedback, #choices"],
   "roman-numeral-decoder": ["Turn Roman numerals into chords", ".question, .answers"],
   "scale-ear": ["Tell a scale or mode by ear", "#feedback, #notes, #choices"],
-  "vibrato-range-coach": ["See your vibrato as you sing", ".live, .stats"],
+  "vibrato-range-coach": ["Hear a note, hold it, see your vibrato", "#round, .meters"],
   "vocal-warm-ups": ["Warm up in your own range", ".now"],
   "chromatic-tuner": ["Tune any instrument", "#tuner, .controls"],
   "intonation-drone": ["Tune against a steady drone", "#orb, #phase, #play"],
@@ -179,8 +179,8 @@ const prepare: Partial<Record<string, (page: Page, frame: Frame) => Promise<void
     await expect(frame.locator("#chords button")).toHaveCount(4);
   },
   "vibrato-range-coach": async (_, frame) => {
-    await frame.locator("#listen").press("Enter");
-    await expect(frame.locator("#held")).toHaveText(/^[3-8]\.\d s$/, { timeout: 10000 });
+    await frame.locator("#go").press("Enter");
+    await expect(frame.locator("#prompt")).toHaveText(/^Now sing/, { timeout: 10000 });
   },
   "vocal-warm-ups": async (_, frame) => {
     await frame.locator("#voice").selectOption("alto");
