@@ -21,7 +21,7 @@ type State =
  * Microphone timing, for tools that judge timing by ear. Every device takes a little time to hear a
  * sound; measuring it once (8 clicks, about 7 seconds) lets tools judge timing accurately. Nothing
  * shows until such a tool first opens the mic; then a one-time tip offers to calibrate. Once
- * measured it's one quiet line with Recalibrate. Tools that only listen for pitch never show it.
+ * measured it's one quiet line with Recalibrate, also only once the mic has opened. Tools that only listen for pitch never show it.
  * The result is kept for this device (every device and microphone has its own delay).
  */
 export function MicTiming({ controller, timing, listening }: { controller: () => SandboxController | null; timing: boolean; listening: boolean }) {
@@ -70,7 +70,9 @@ export function MicTiming({ controller, timing, listening }: { controller: () =>
       </div>
     );
   }
-  if (!timing) return null;
+  // Nothing until the tool has opened the mic: a tool that can also take taps (Trade Fours, Gap Click
+  // Ramp) shouldn't talk about the microphone while the player is tapping.
+  if (!timing || !heard) return null;
   if (latency) {
     return (
       <div className={c("mic-timing quiet")} data-testid="mic-timing">
@@ -81,7 +83,7 @@ export function MicTiming({ controller, timing, listening }: { controller: () =>
       </div>
     );
   }
-  if (later || !heard) return null;
+  if (later) return null;
   return (
     <div className={c("mic-timing prompt")} data-testid="mic-timing">
       <span>
