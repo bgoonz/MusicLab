@@ -27,12 +27,12 @@ more on phones**.
 
 | # | Problem | Fix | Severity |
 |---|---|---|---|
-| S1 | The feedback banner (~50 words) sits on every page and takes ~25–40% of a phone screen. Share and ? overlap its text. | Show it once (home only), one line, or as a small "Feedback" chip. Remember Dismiss for good. | High |
-| S2 | **Customize with AI** is a filled brand-colour button above the tool. It is the loudest thing on the page, ahead of Play. | Make it an outline button, placed under or beside the tool (as phone already does). | High |
-| S3 | The mic/MIDI/files privacy paragraph (20–40 words) and "Free, no account needed" (sometimes said twice) sit above the tool. | Shrink to the existing "Uses the microphone" badge with a "Details" popover. Say "Free" once. | High |
-| S4 | The red **Listening / Stop mic** pill (and the looper's recording pill) covers Reset and Full screen. Seen by all four reviewers. | Give the pill its own slot in the bar, left of Reset, never on top. | High |
+| S1 | The feedback banner (~50 words) sits on every page and takes ~25–40% of a phone screen. Share and ? overlap its text. | **Done** (`7e5241c`): one line with More; Share and ? sit below the banners. The banner files are now with the feedback-rewards session (redesign). | High |
+| S2 | **Customize with AI** is a filled brand-colour button above the tool. It is the loudest thing on the page, ahead of Play. | **Done** (`572c927`): outline button; Community's Add a copy too. | High |
+| S3 | The mic/MIDI/files privacy paragraph (20–40 words) and "Free, no account needed" (sometimes said twice) sit above the tool. | **Done** (`572c927`): notes fold into the How to practice line; the badge stays by the title; the extra "Free, no account needed" line is gone. | High |
+| S4 | The red **Listening / Stop mic** pill (and the looper's recording pill) covers Reset and Full screen. Seen by all four reviewers. | **Done** (`572c927`): the pill sits in the bar's row. On phones the bar wraps to three rows while listening. | High |
 | S5 | Page and tool duplicate controls: two Resets (timer, video loop), Stop mic next to the tool's Stop listening, the host media player next to the tool's own loop/speed/transpose controls. | Rule: if the host provides it, the tool doesn't (or the host hides its copy for that tool). | High |
-| S6 | **Open tuner** shows on tools where it doesn't fit (Tuner itself, Trade Fours, Note Reader, Wait-mode piano) and is missing on the drone. On phone it wraps the bar to two rows. | Show it only on pitched-instrument tools that use the mic and have no tuner of their own. | Med |
+| S6 | **Open tuner** shows on tools where it doesn't fit (Tuner itself, Trade Fours, Note Reader, Wait-mode piano) and is missing on the drone. On phone it wraps the bar to two rows. | **Done** (`572c927`): microphone/record tools only, minus pitch-showing and rhythm tools; added to the drone. | Med |
 | S7 | The "I hate AI" corner ribbon covers the bottom-right of tools on every page (answer buttons, dropdowns, volume). | **Done** in `8cce5f9` (another session, live in app `8cce5f9`): the ribbon is gone; No AI stays in Settings. | — |
 | S8 | Page title differs from the card name (card "Gap Click Ramp", page "Metronome with Silent Bars – Gap Click Trainer"). | Use the card name as the H1; keep the SEO phrase in the `<title>` only. | Low |
 | S9 | Full screen opens a view labelled "Exit full page" with a doubled bar. | One name ("Full screen" / "Exit full screen"), one bar. | Low |
@@ -45,9 +45,9 @@ its Play/Start as the only filled button. Everything else ("How to practice", Cu
 
 | # | Problem | Fix | Severity |
 |---|---|---|---|
-| L1 | **Signed out, Build tool leads to a page that says "Designing your tool…" forever**, with "Building tools needs an OpenRouter API key" right under it. No request is sent. Verified live. | Signed-out click: show a sign-in prompt in place ("Sign in to get 12 free builds") before leaving the page. Never show a spinner that isn't working. | High |
+| L1 | Signed out, a build is the visitor's one free trial build (one per network), but the page says "Building tools needs an OpenRouter API key" under "Designing your tool…". (The first review called this a dead end; it was a slow build in progress: the browser pane doesn't list streaming requests.) | **Done** (`572c927`): the line says "One free build to try, no account needed. Sign in for more." | Med |
 | L2 | ~70 words of intro, plus a second button ("Try a two-minute timing drill") competing with Build tool. | Headline + the input box. Move the paragraph and the lesson-notes link under "How it works". | Med |
-| L3 | The pre-rendered page says "needs an OpenRouter key. Add a key"; after load it changes to "Sign in to get 12 free AI tool builds". First-time visitors see jargon flash. | Pre-render the signed-out wording. Never say "OpenRouter" to someone who hasn't asked for a key. | Med |
+| L3 | The pre-rendered page says "needs an OpenRouter key. Add a key"; after load it changes to "Sign in to get 12 free AI tool builds". First-time visitors see jargon flash. | **Done** (`572c927`) where sign-in is available: "Sign in to get free AI tool builds" until the count loads. | Med |
 | L4 | Template cards are inconsistent: "Use template" on one, "Use" on others; each has two buttons. | One label ("Open"), Customize as a quiet link. | Low |
 | L5 | "Your tools 0 tools" with search and Import showing for someone who has none. | Empty state: one line + one button ("Open a template"). Show search/import once there's something. | Low |
 | L6 | For returning users, their own tools aren't first. | When signed in with tools, show "Continue practising" (recent tools) at the top, then the build box. | Med |
@@ -172,6 +172,27 @@ Practice, Vibrato coach (Start→Stop)**.
 
 Not checked: real audio, real pitch detection, MIDI, signed-in Library, opening real files in Song Chord Map and
 Transcribe. Screenshots from the review are in the session scratchpad and are not kept.
+
+## 8. Templates that overlap (for Bryan to decide)
+
+Nothing removed. Candidates, strongest first:
+
+| Template | Overlaps with | Why | Suggestion |
+|---|---|---|---|
+| YouTube Passage Practice | Video Loop Practice | Both loop a YouTube passage and count reps; Video Loop also takes TikTok/Facebook/Instagram and has a rep goal and gap. | Remove; redirect its page to Video Loop. |
+| Gap Click Ramp (Metronome with Silent Bars) | Silent-Bar Drift Trainer | Same exercise (click drops out), but Gap Click can't hear you, so it can't tell you where you landed. Silent-Bar Drift measures it. | Remove, or make it Silent-Bar Drift's simple mode. It's the featured two-minute drill and reports pilot events, so the funnel would need to move. |
+| Note Reading Race | Note Reader | The race is Note Reader with a timer and a score. | Fold in as a "Race" mode. |
+| Chord Play-Along | Chord Chart Play-Along | Both: a band plays your chords. One takes a typed progression, the other a chart with sections and repeats. | One play-along that accepts either. |
+| Tuner & Long Tones | Chromatic Tuner, Long Tones: Intonation Map | A tuner plus a hold timer, between a plain tuner and the full long-tone map. | Remove, or make "Hold" a tuner mode. |
+| Pitch Match | Sing-Back Intervals and Melodies | Pitch Match is Sing-Back with one note (it also accepts an instrument). | Keep if instrumentalists use it; otherwise a one-note level in Sing-Back. |
+| Media Speed Trainer | Transcribe by Ear | Both loop your own recording slowed down; the trainer adds a speed ladder. | Fold the ladder into Transcribe. |
+| Accidental Helper | Key Signature Writer | Narrow drill on sharps/flats in a key. | Keep as is, or a mode of Key Signatures. |
+
+Not duplicates, despite similar names: Interval Ear vs Sing-Back (naming vs singing); Rhythm Reading, Echo a
+Phrase and Trade Fours; Offbeat Click Ladder, Metric Modulation and Tempo Switch. "Practice Randomizer" is
+really a random chord progression tool; its name hides that.
+
+Usage numbers (opens per template) would settle most of these; check analytics before removing any.
 
 ## Sources
 

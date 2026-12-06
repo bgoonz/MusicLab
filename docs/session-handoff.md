@@ -142,7 +142,6 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 
 
-- Bryan / Mac, desktop app (Claude, friction fixes): tool page shell (`library/PracticePage.*`, `community/CommunityToolPage.*`, `sandbox/tool-bar.tsx`, mic pill), site banners (`app/AnnouncementBanner.tsx`, `PromotionBanner.tsx`, `global.css` banner rules, page actions), signed-out Build tool (`workshop/`). No templates, no deploy.
 - Bryan / Mac, desktop app (Claude, SDK wave 1 release): merging `claude/sdk-wave-1-ef044c` into `main`, a row in `docs/plans/rollback.md`, deploying sandbox, app and Worker from a clean worktree of current `main` (approved by Bryan).
 - Bryan / Mac, desktop app (Claude, misc tasks): Community hero swapped to a two-colour print and made full width (`public/social/community.jpg`, `community/CommunityPage.tsx` + `.module.css`). Done in the working tree, checked in the dev server at 1440px and on a phone; **not committed or deployed** yet. The jpg is also the page's share image.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
@@ -227,7 +226,7 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
     See [plans/easy-wins.md](plans/easy-wins.md).
 22. **Guitar Pro import (alphaTab):** spike done, see [plans/alphatab-spike.md](plans/alphatab-spike.md). Use alphaTab as a lazy-loaded file reader in the host (~242 KiB Brotli, parsing only), not its player. Next: try real `.gp5`/`.gpx`/`.gp` files, then the build (optional `frets` on `ExcerptNote`, `excerpts/guitar-pro.ts`, Tab Riff Trainer and Chart Play-Along).
 23. **Score Player on phones, Pages and full page:** live in app `f164dba` and sandbox `d787201a` (6 December). Checked live in WebKit at iPhone 13 size: full page with the Exit bar, playing with the cursor, Exit. The Worker still has the old `REFERENCE.md` (AI builder won't know `lab.view` until a Worker deploy). Checked in Playwright (WebKit iPhone 13 and Chromium) and `score-player.spec.ts`. A person should try it on a real iPhone: Full page, scrolling with the cursor, pinch zoom on Pages.
-24. **Friction review** ([plans/friction-review.md](plans/friction-review.md)): suggestions for Library, Community, Templates and all 46 tools, ranked. Start with the page shell (banner, Customize with AI, privacy notes, mic pill over Reset/Full screen) and the signed-out Build tool dead end (spins on "Designing your tool…" with no request sent). Nothing implemented. Navigation is another session's.
+24. **Friction review** ([plans/friction-review.md](plans/friction-review.md)): ranked suggestions for Library, Community, Templates and all 46 tools. Page-shell fixes are on `main`, not deployed (`7e5241c`, `572c927`; see below). Still to do: Templates/Community first screens, shared "More options" and Start→Stop in the SDK, per-tool items. Section 8 lists overlapping templates for Bryan to decide on.
 
 ## Decisions and gotchas
 
@@ -318,6 +317,12 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 - Payments, refunds and purchases on the live site happen only when the person clearly says so.
 
 ## Log
+
+### 6 December 2026 · Bryan / Mac, desktop app (Claude) (friction fixes)
+
+- On `main`, **not deployed**: banners one line with More, Share and ? below banners (`7e5241c`, then handed to the feedback-rewards session, which is redesigning the banners); tool pages put the tool first (`572c927`): Customize with AI / Add a copy secondary, usage notes folded into How to practice, listening/recording pills in the tool bar's row, Open tuner only on acoustic mic tools (+ drone), visitor trial build line fixed.
+- Correction to the review: signed-out Build tool is **not** a dead end; it's the visitor trial build (one per network). I spent this network's trial checking it.
+- Tests: typecheck, unit tests; e2e resume/community/input/public/templates/looper/takes/full-screen pass except `takes.spec.ts:118` (known) and `templates.spec.ts:32` (YouTube "Mark rep" in a hidden frame; also fails on `main` without these changes). Checked locally by screenshot; not on the live site.
 
 ### 6 December 2026, ~19:30 UTC — Bryan / Mac, desktop app (Claude, SDK wave 1)
 
