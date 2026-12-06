@@ -5,6 +5,11 @@ A spike, 6 December 2026. Answers decision 3 in [score-player.md](score-player.m
 [open-source inspiration 2](../proposals/open-source-inspiration.md#2-alphatab-for-tab-scores-and-guitar-pro-files).
 Nothing in the app changed. The code ran in a scratch folder against `@coderline/alphatab` 1.9.0.
 
+**Status, 6 December 2026: built** on branch `claude/tab-import` (not deployed):
+`apps/web/src/excerpts/guitar-pro.ts` reads GP3/4/5, GPX, GP7/8 and `.gtp` through
+`@coderline/alphatab/core`, loaded on demand; `text-tab.ts` reads plain text tab; the passage picker
+imports both and has Paste tab. Not yet tried on real files from Guitar Pro or the web.
+
 ## Answer
 
 **Use alphaTab as a file reader in the host, not as a renderer or player.** It turns a Guitar Pro file

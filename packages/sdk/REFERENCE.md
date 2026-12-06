@@ -936,8 +936,18 @@ lab.clock.on("stop", () => {
 
 ## `lab.excerpt`: a passage of real music
 
-Musicians import MusicXML (.musicxml or .mxl, exported from MuseScore, Sibelius, Finale, Dorico)
-in the app, choose a part (or one hand of a piano part) and bars, and pick that passage for a tool.
+Musicians import a score in the app's passage picker, above the tool, choose a part (or one hand of
+a piano part) and bars, and pick that passage for a tool. The picker reads:
+
+- MusicXML (`.musicxml`, `.xml`, compressed `.mxl`) exported from MuseScore, Sibelius, Finale or Dorico;
+- Guitar Pro (`.gp3`, `.gp4`, `.gp5`, `.gpx`, `.gp` from Guitar Pro 7/8, `.gtp`), one part per track
+  (drum tracks are left out);
+- plain text tab (`.txt`, `.tab`), or text tab pasted straight into the picker.
+
+Guitar Pro and text tab always fill `notes[i].frets`, `tuning` and `capo` (when there is one);
+MusicXML fills them when the file has tab data. Text tab has no rhythm of its own, so its notes are
+placed by column on a 16th (or triplet) grid, in 4/4 unless the text names a meter.
+
 Declare `"excerpt": true` in the manifest to be offered one. `lab.excerpt` is then the chosen
 passage, or `null` when there is none: **always keep the tool's own material for that case.**
 
