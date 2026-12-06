@@ -1,4 +1,4 @@
-import type { PREFERRED_SOUNDS, THEME_MODES } from "@practice-lab/protocol";
+import type { BetaFeature, PREFERRED_SOUNDS, THEME_MODES } from "@practice-lab/protocol";
 
 /**
  * The words of Settings (SettingsPage.tsx); Plan & billing has its own in Credits.messages.ts.
@@ -15,8 +15,19 @@ export const SETTINGS = {
 
   nav: {
     label: "Settings sections",
-    sections: { account: "Account", practice: "Practice", ai: "AI", appearance: "Appearance", data: "Your data", danger: "Delete" },
+    sections: { beta: "Beta features", account: "Account", practice: "Practice", ai: "AI", appearance: "Appearance", data: "Your data", danger: "Delete" },
     billing: "Plan & billing",
+  },
+
+  beta: {
+    title: "Beta features",
+    intro: "Pages that are still being finished. Turn one on and it appears in the sidebar under More.",
+    features: {
+      lessons: { label: "Lessons", body: "Notes and a practice plan from a lesson transcript." },
+      live: { label: "Live lessons", body: "Teach or take a lesson live, with video and shared tools." },
+      videos: { label: "YouTube library", body: "Save YouTube videos to loop, slow down and attach to lessons." },
+      calendar: { label: "Calendar", body: "Plan practice by the day and see what's due." },
+    } satisfies Record<BetaFeature, { label: string; body: string }>,
   },
 
   account: {

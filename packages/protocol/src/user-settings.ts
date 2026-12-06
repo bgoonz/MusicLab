@@ -14,7 +14,19 @@ export type ThemeMode = (typeof THEME_MODES)[number];
 /** Sounds a musician can prefer; a tool uses it only where it offers that sound. */
 export const PREFERRED_SOUNDS = ["piano", "electric-piano", "organ", "nylon-guitar", "strings", "violin", "flute", "alto-sax"] as const;
 
+/**
+ * Pages that are switched off until the musician turns them on under Settings → Beta features.
+ * Off, they're left out of the sidebar (the pages still open from a link).
+ */
+export const BETA_FEATURES = ["lessons", "live", "videos", "calendar"] as const;
+export type BetaFeature = (typeof BETA_FEATURES)[number];
+
 export const UserSettingsSchema = z.object({
+  // Beta features
+  /** Beta pages the musician has turned on; unknown names are dropped. */
+  betaFeatures: z.array(z.string()).max(20).catch([])
+    .transform((names) => BETA_FEATURES.filter((name) => names.includes(name))),
+
   // Practice
   /** Starting tempo for tools with a tempo setting, or null for each tool's own. */
   defaultTempo: z.number().int().min(40).max(300).nullable().catch(null),

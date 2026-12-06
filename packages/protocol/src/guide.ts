@@ -475,9 +475,9 @@ export const SIDEBAR: { main: readonly { to: string; label: string }[]; more: re
   main: [
     { to: "/", label: "Library" },
     { to: "/community", label: "Community" },
+    { to: "/templates", label: "Templates" },
   ],
   more: [
-    { to: "/templates", label: "Templates" },
     { to: "/calendar", label: "Calendar" },
     { to: "/lessons", label: "Lessons" },
     { to: "/videos", label: "YouTube library" },

@@ -39,8 +39,30 @@ export async function practiceOverASecond(page: Page) {
   await expect.poll(secondsLeft, { timeout: 5_000 }).toBeLessThanOrEqual(first - 2);
 }
 
-/** Opens a page from the sidebar, opening More first when the link sits under it (Calendar, Lessons, …). */
+/** The sidebar's beta pages and their Settings → Beta features names. */
+const BETA_PAGES: Record<string, string> = { Calendar: "calendar", Lessons: "lessons", "YouTube library": "videos", "Live lessons": "live" };
+
+/**
+ * Opens a page from the sidebar, opening More first when the link sits under it (Calendar, Lessons, …).
+ * A beta page is turned on first (as a guest, in this browser's saved settings), since More lists only those.
+ */
 export async function openFromSidebar(page: Page, name: string) {
+  const beta = BETA_PAGES[name];
+  if (beta) {
+    const turnedOn = await page.evaluate((feature) => {
+      const settings = JSON.parse(localStorage.getItem("practice-lab:settings") ?? "{}") as { betaFeatures?: string[] };
+      if (settings.betaFeatures?.includes(feature)) return false;
+      localStorage.setItem("practice-lab:settings", JSON.stringify({ ...settings, betaFeatures: [...(settings.betaFeatures ?? []), feature] }));
+      return true;
+    }, beta);
+    if (turnedOn) {
+      // The reload closes the phone menu; open it again if the test had it open.
+      const menu = page.getByTestId("menu-button");
+      const menuWasOpen = (await menu.getAttribute("aria-expanded")) === "true";
+      await page.reload();
+      if (menuWasOpen) await menu.click();
+    }
+  }
   const more = page.getByTestId("all-pages-button");
   if ((await more.getAttribute("aria-expanded")) !== "true") await more.click();
   await page.getByRole("link", { name, exact: true }).first().click();

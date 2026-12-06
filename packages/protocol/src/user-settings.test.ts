@@ -13,6 +13,12 @@ describe("user settings", () => {
     expect(parseUserSettings(null)).toEqual(DEFAULT_USER_SETTINGS);
   });
 
+  it("keeps only known beta features, in their own order, and starts with none", () => {
+    expect(DEFAULT_USER_SETTINGS.betaFeatures).toEqual([]);
+    expect(parseUserSettings({ betaFeatures: ["calendar", "nope", "lessons"] }).betaFeatures).toEqual(["lessons", "calendar"]);
+    expect(parseUserSettings({ betaFeatures: "lessons" }).betaFeatures).toEqual([]);
+  });
+
   it("turns preferences into tool setting defaults and AI context", () => {
     expect(settingDefaultsFromPreferences({ defaultTempo: 96, clef: "bass", sound: null })).toEqual({ bpm: 96, clef: "bass" });
     expect(aboutTheMusician({ instrument: " guitar ", generationInstructions: "Beginner." })).toBe("Instrument: guitar.\nBeginner.");

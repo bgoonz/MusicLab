@@ -1,6 +1,8 @@
+import type { BetaFeature } from "@practice-lab/protocol";
 import type { IconName } from "./icons";
 
-export type NavItem = { to: string; label: string; icon: IconName; end?: boolean; testId?: string };
+/** `beta`: listed only when the musician turns that beta feature on in Settings. */
+export type NavItem = { to: string; label: string; icon: IconName; end?: boolean; testId?: string; beta?: BetaFeature };
 
 /**
  * The sidebar's pages and the names it gives them. Tips and Guides call pages by these same names
@@ -9,15 +11,15 @@ export type NavItem = { to: string; label: string; icon: IconName; end?: boolean
 export const MAIN_NAV: readonly NavItem[] = [
   { to: "/", label: "Library", icon: "library", end: true },
   { to: "/community", label: "Community", icon: "community" },
+  { to: "/templates", label: "Templates", icon: "templates" },
 ];
 
-/** The pages under More. */
+/** The pages under More, which shows only once a beta feature is turned on in Settings. */
 export const MORE_NAV: readonly NavItem[] = [
-  { to: "/templates", label: "Templates", icon: "templates" },
-  { to: "/calendar", label: "Calendar", icon: "calendar" },
-  { to: "/lessons", label: "Lessons", icon: "lessons" },
-  { to: "/videos", label: "YouTube library", icon: "video" },
-  { to: "/live", label: "Live lessons", icon: "live" },
+  { to: "/calendar", label: "Calendar", icon: "calendar", beta: "calendar" },
+  { to: "/lessons", label: "Lessons", icon: "lessons", beta: "lessons" },
+  { to: "/videos", label: "YouTube library", icon: "video", beta: "videos" },
+  { to: "/live", label: "Live lessons", icon: "live", beta: "live" },
   { to: "/audio", label: "Your audio", icon: "audio" },
   { to: "/discover", label: "Discover", icon: "discover" },
 ];

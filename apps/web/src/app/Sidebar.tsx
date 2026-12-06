@@ -7,6 +7,7 @@ import { classes } from "./classes";
 import { isHiddenPath, useHiddenPaths } from "./features";
 import { Icon } from "./icons";
 import { MAIN_NAV, MORE_NAV, type NavItem } from "./nav";
+import { useUserSettings } from "./settings";
 import { useTheme } from "./theme";
 import styles from "./Sidebar.module.css";
 
@@ -32,7 +33,10 @@ export function Sidebar() {
     return () => document.removeEventListener("keydown", onKey);
   }, [menuOpen]);
 
-  const more = MORE_NAV.filter((item) => !isHiddenPath(item.to, hidden));
+  const { settings } = useUserSettings();
+  const beta = settings.betaFeatures;
+  // More appears only once the musician turns on a beta feature in Settings.
+  const more = beta.length === 0 ? [] : MORE_NAV.filter((item) => !isHiddenPath(item.to, hidden) && (!item.beta || beta.includes(item.beta)));
 
   const onMorePage = more.some((item) => location.pathname === item.to || location.pathname.startsWith(`${item.to}/`));
   const [moreOpen, setMoreOpen] = useState(() => onMorePage || localStorage.getItem(MORE_KEY) === "open");
@@ -78,13 +82,17 @@ export function Sidebar() {
       <div className={c("menu")} id="main-menu">
         <nav className={c("nav")} aria-label="Main">
           {MAIN_NAV.map(link)}
-          <button type="button" className={c(`more-button${moreOpen ? " open" : ""}`)} aria-expanded={moreOpen} aria-controls="more-pages" data-testid="all-pages-button" onClick={toggleMore}>
-            <Icon name="more" />
-            <span>More</span>
-          </button>
-          <div id="more-pages" className={c("more")} hidden={!moreOpen} data-testid="all-pages">
-            {more.map(link)}
-          </div>
+          {more.length > 0 && (
+            <>
+              <button type="button" className={c(`more-button${moreOpen ? " open" : ""}`)} aria-expanded={moreOpen} aria-controls="more-pages" data-testid="all-pages-button" onClick={toggleMore}>
+                <Icon name="more" />
+                <span>More</span>
+              </button>
+              <div id="more-pages" className={c("more")} hidden={!moreOpen} data-testid="all-pages">
+                {more.map(link)}
+              </div>
+            </>
+          )}
         </nav>
         <div className={c("bottom")}>
           {FEEDBACK_FORM && (

@@ -1,4 +1,4 @@
-import { DEFAULT_PLANNER_MODEL, EFFORTS, PREFERRED_SOUNDS, THEME_MODES, type UserSettings } from "@practice-lab/protocol";
+import { BETA_FEATURES, DEFAULT_PLANNER_MODEL, EFFORTS, PREFERRED_SOUNDS, THEME_MODES, type UserSettings } from "@practice-lab/protocol";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { usePageMeta } from "./page-meta";
@@ -143,6 +143,25 @@ export function SettingsPage() {
         </nav>
 
         <div className={c("settings-sections")}>
+          <section id="beta" className={c("settings-section")} aria-labelledby="beta-title" data-testid="beta-features">
+            <h2 id="beta-title">{T.beta.title}</h2>
+            <p className={c("muted small")}>{T.beta.intro}</p>
+            <div className={c("settings-grid")}>
+              {BETA_FEATURES.map((name) => (
+                <label key={name} className={c("inline")}>
+                  <input type="checkbox" checked={settings.betaFeatures.includes(name)} data-testid={`beta-${name}`}
+                    onChange={(event) => set("betaFeatures")(event.target.checked
+                      ? BETA_FEATURES.filter((n) => n === name || settings.betaFeatures.includes(n))
+                      : settings.betaFeatures.filter((n) => n !== name))} />
+                  <span>
+                    <strong>{T.beta.features[name].label}</strong>
+                    <span className={c("muted small")}> — {T.beta.features[name].body}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </section>
+
           <section id="account" className={c("settings-section")} aria-labelledby="account-title">
             <h2 id="account-title">{T.account.title}</h2>
             {user.isGuest ? (
