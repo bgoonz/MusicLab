@@ -5,9 +5,11 @@ import { useServices } from "../app/services";
 import { useUserSettings } from "../app/settings";
 import { lastOpened } from "../services/recent";
 import { timeAgo } from "./files";
-import { practiceSlug } from "./practice-routes";
+import { practiceSlug, templateImageSrc } from "./practice-routes";
+import addedAt from "virtual:practice-lab-template-added";
 import { CARD_IMAGE_HEIGHT, CARD_IMAGE_WIDTH, cardImageSrc } from "./card-art";
 import { PAGE_ART, TEMPLATES_DESCRIPTION, TEMPLATES_TITLE } from "./site-meta";
+import { newestTemplate } from "./template-added";
 import { TEMPLATES, groupByCategory } from "./templates";
 import { tagFor } from "./ToolCard";
 import { classes } from "../app/classes";
@@ -50,6 +52,10 @@ export function TemplatesPage() {
     ...group,
     templates: group.templates.filter((t) => matchesQuery(query, t.tool?.manifest.title ?? t.file, t.tool?.manifest.description, group.category)),
   })).filter((group) => group.templates.length > 0);
+  const newest = newestTemplate(TEMPLATES, addedAt);
+  const newestManifest = newest?.tool?.manifest;
+  const newestAdded = newest ? addedAt[newest.file] : undefined;
+  const showNewest = Boolean(newest && newestManifest && newestAdded && matchesQuery(query, newestManifest.title, newestManifest.description, newestManifest.category));
 
   function search(text: string) {
     setQuery(text);
@@ -65,13 +71,18 @@ export function TemplatesPage() {
           <img className="search-art" src={PAGE_ART.templates} alt="Screenshots of a drum machine, a guitar tab trainer, a timing test, and a looper" width={1200} height={630} decoding="async" />
           <p className={c("lede")}>Ready-made practice tools. Use one as it is, or customize it for what you’re working on.</p>
         </div>
-        <div className={c("search")} role="search">
-          <label htmlFor="template-search">Search templates</label>
-          <svg className={c("search-icon")} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-            <circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" />
-          </svg>
-          <input id="template-search" type="search" data-testid="template-search" value={query} onChange={(event) => search(event.target.value)}
-            placeholder="Metronome, ear training, theory…" />
+        <div className={c("side")}>
+          {showNewest && newest && newestManifest && newestAdded && (
+            <NewestTemplate file={newest.file} title={newestManifest.title} description={newestManifest.description} category={newestManifest.category} added={newestAdded} />
+          )}
+          <div className={c("search")} role="search">
+            <label htmlFor="template-search">Search templates</label>
+            <svg className={c("search-icon")} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" />
+            </svg>
+            <input id="template-search" type="search" data-testid="template-search" value={query} onChange={(event) => search(event.target.value)}
+              placeholder="Metronome, ear training, theory…" />
+          </div>
         </div>
       </div>
 
@@ -116,3 +127,21 @@ export function TemplatesPage() {
 }
 
 const slug = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+
+/** The template whose file was added most recently, beside the page intro. */
+function NewestTemplate({ file, title, description, category, added }: { file: string; title: string; description: string; category: string; added: number }) {
+  const image = templateImageSrc(file);
+  return (
+    <article className={c("featured")} data-testid="newest-template" aria-labelledby="newest-template-title">
+      <div className={c("pills")}>
+        <span className={c("pill newest")}>Newest</span>
+        <span className={c("pill")}>{category}</span>
+      </div>
+      {image ? <img className={c("featured-art")} src={image} alt="" width={1200} height={630} decoding="async" /> : null}
+      <h2 id="newest-template-title">{title}</h2>
+      <p className={c("blurb")}>{description}</p>
+      <p className={c("meta")}>Added {timeAgo(added)}</p>
+      <Link to={templatePath(file)} className={c("use")}>Use template<span className="sr-only">: {title}</span></Link>
+    </article>
+  );
+}

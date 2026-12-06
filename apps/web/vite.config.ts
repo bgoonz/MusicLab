@@ -5,6 +5,7 @@ import { defineConfig, type Plugin } from "vite";
 import { publicPages } from "./prerender.ts";
 import { templateManifests } from "./template-manifests.ts";
 import { changelog } from "./changelog-plugin.ts";
+import { templateAdded } from "./template-added-plugin.ts";
 
 const TEMPLATES = fileURLToPath(new URL("../../templates", import.meta.url));
 const BENCH_RESULTS = fileURLToPath(new URL("../../bench/results", import.meta.url));
@@ -56,6 +57,7 @@ export default defineConfig({
     templateManifests(),
     // The admin page's change log: this checkout's recent commits.
     changelog(),
+    templateAdded(),
     watchTemplates(),
     benchFiles(),
     // Set by scripts/build-prod.mjs from deploy.json.
