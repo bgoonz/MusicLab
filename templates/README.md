@@ -10,6 +10,9 @@ Starter tools written against the [Practice SDK](../packages/sdk/REFERENCE.md). 
 | Template | Category | Shows |
 |---|---|---|
 | `gap-click-ramp` | Metronome | `onBeat`, count-in, `setBpm(bpm, time)` on a downbeat, silent bars, saving a best |
+| `offbeat-click-ladder` | Metronome | `every("16n")` plays an offbeat with an optional reference beat for the first bar, then returns to quarter notes after the round |
+| `metric-modulation-metronome` | Metronome | `setTempoMap` inside a looping `setRange`, audio-clock cues spaced at the upcoming tempo, and guide reduction by pass |
+| `tempo-switch-practice` | Metronome | Shuffling a set of tempos without replacement, count-in-only playback, and per-tempo self-ratings reported with `lab.result` |
 | `silent-bar-drift` | Rhythm | Silent bars measured with `lab.score.drift` (rushing or dragging per beat, where the player was when the click came back), scoring a cycle one beat after it ends, taps and mic onsets, a per-beat early/late chart |
 | `chord-play-along` | Play-along | Parsing chord symbols, `chord`/`note` on the clock, comping patterns, next-chord preview, looping the hard part with `setRange` (bars picked by clicking chords, repeat count, tempo ramp per pass), `lab.clock.speed`, through the keys with `lab.patterns.transposeChord` |
 | `chart-play-along` | Play-along | `lab.charts.parse` (sections, repeats, endings, shared bars) with its error shown as typed, `lab.band({ chart, bass: "walking" })`, `setMeter(3)` for a waltz groove, section styles (`[B: bossa]`) and time signatures (`| 3/4 Dm7 |`, `chart.meterMap` to `setTempoMap`), muting `band.parts` so the player takes the bass or the chords |

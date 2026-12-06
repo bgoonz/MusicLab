@@ -6,6 +6,9 @@ import type { Template } from "./templates";
  */
 const SYNONYMS: Record<string, string[]> = {
   "gap-click-ramp": ["metronome", "click", "drops out", "drop out", "silent bars", "silent", "inner pulse", "inner time", "keep time", "speeds up", "tempo ramp", "gap"],
+  "offbeat-click-ladder": ["offbeat click", "displaced click", "click displacement", "click on the and", "offbeat click metronome"],
+  "metric-modulation-metronome": ["metric modulation", "tempo pivot", "new quarter note", "metric modulation metronome"],
+  "tempo-switch-practice": ["random tempo", "shuffled tempos", "switch tempos", "alternating tempos", "three tempo"],
   "chord-quality-ear": ["chord quality", "major 7", "maj7", "dominant 7", "dom7", "minor 7", "diminished", "augmented", "hear chords", "chord ear"],
   "interval-ear": ["intervals", "interval", "ear training", "name the distance", "perfect fifth", "major third"],
   "scale-ear": ["scales by ear", "modes", "dorian", "mixolydian", "pentatonic", "blues scale"],

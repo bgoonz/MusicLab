@@ -1,0 +1,164 @@
+<script type="application/lab-manifest">
+{
+  "id": "metric-modulation-metronome",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Metric Modulation Metronome",
+  "description": "Rehearse a tempo change by hearing the new beat inside the old one. Hear the full guide, then fewer cues, then make the change on your own.",
+  "category": "Metronome",
+  "instructions": "Tap the starting beat. The quieter wood clicks preview the spacing of the new beat. When the tempo changes, follow that spacing. Each round returns to the starting tempo so you can rehearse the same transition again.",
+  "settings": [
+    { "key": "bpm", "label": "Starting tempo", "type": "number", "default": 90, "min": 40, "max": 180, "unit": "BPM" },
+    { "key": "pivot", "label": "Old note that becomes the new beat", "type": "select", "default": "dotted-quarter", "options": [
+      { "value": "dotted-quarter", "label": "Dotted quarter (slower)" }, { "value": "dotted-eighth", "label": "Dotted eighth (faster)" },
+      { "value": "quarter-triplet", "label": "Quarter-note triplet (faster)" }, { "value": "eighth", "label": "Eighth note (double time)" }
+    ] },
+    { "key": "bars", "label": "Bars per tempo", "type": "number", "default": 2, "min": 1, "max": 8, "unit": "bars" },
+    { "key": "guide", "label": "Pivot guide", "type": "select", "default": "fade", "options": [
+      { "value": "fade", "label": "Fade over three rounds" }, { "value": "full", "label": "Guide every round" }, { "value": "off", "label": "No guide" }
+    ] }
+  ]
+}
+</script>
+
+<style>
+  .modulation { display: grid; gap: 16px; }
+  .stage { text-align: center; gap: 12px; }
+  .stage h2, .stage p { margin: 0; }
+  .tempos { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; width: min(100%, 390px); margin-inline: auto; }
+  .tempo { display: grid; gap: 2px; padding: 8px 4px; border: 1px solid var(--lab-line); border-radius: 8px; }
+  .tempo.active { border-color: var(--lab-accent); }
+  .tempo strong { font-size: clamp(1.05rem, 4vw, 1.4rem); font-variant-numeric: tabular-nums; }
+  .phase { font-size: 1.2rem; font-weight: 700; }
+  .settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 12px; min-width: 0; margin: 0; }
+  .settings label { display: grid; gap: 4px; min-width: 0; }
+  .settings input, .settings select { width: 100%; min-width: 0; }
+  lab-play-button { align-self: center; }
+  lab-play-button[hidden] { display: none; }
+  #hint { min-height: 2.8em; }
+</style>
+
+<div class="modulation">
+  <div class="lab-card lab-stack stage">
+    <div class="tempos">
+      <div class="tempo" id="from"><span class="lab-label">Starting beat</span><strong id="old-bpm">90 BPM</strong></div>
+      <span aria-hidden="true">→</span>
+      <div class="tempo" id="to"><span class="lab-label">New beat</span><strong id="new-bpm">60 BPM</strong></div>
+    </div>
+    <p id="relationship">Old dotted quarter = new quarter</p>
+    <h2 class="phase" id="phase" role="status">Ready for count-in</h2>
+    <p class="lab-muted" id="hint">The wood clicks preview the new beat before the change.</p>
+    <lab-play-button clock count-in="1" hidden></lab-play-button>
+  </div>
+  <fieldset class="lab-card settings" id="settings" aria-label="Metronome settings" disabled>
+    <label><span class="lab-label">Starting tempo (BPM)</span><input id="bpm" type="number" min="40" max="180" value="90"></label>
+    <label><span class="lab-label">Old note that becomes the new beat</span><select id="pivot">
+      <option value="dotted-quarter">Dotted quarter (slower)</option><option value="dotted-eighth">Dotted eighth (faster)</option>
+      <option value="quarter-triplet">Quarter-note triplet (faster)</option><option value="eighth">Eighth note (double time)</option>
+    </select></label>
+    <label><span class="lab-label">Bars per tempo</span><input id="bars" type="number" min="1" max="8" value="2"></label>
+    <label><span class="lab-label">Pivot guide</span><select id="guide">
+      <option value="fade">Fade over three rounds</option><option value="full">Guide every round</option><option value="off">No guide</option>
+    </select></label>
+  </fieldset>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const bpmInput = $("bpm"), barsInput = $("bars"), pivot = $("pivot"), guide = $("guide");
+  const settings = $("settings"), phase = $("phase"), hint = $("hint");
+  // Each pivot lasts numerator / denominator of an old quarter note.
+  const pivots = {
+    "dotted-quarter": { note: "dotted quarter", numerator: 3, denominator: 2 },
+    "dotted-eighth": { note: "dotted eighth", numerator: 3, denominator: 4 },
+    "quarter-triplet": { note: "quarter-note triplet", numerator: 2, denominator: 3 },
+    eighth: { note: "eighth note", numerator: 1, denominator: 2 },
+  };
+  const formatBpm = (bpm) => `${Number(bpm.toFixed(2))} BPM`;
+  let config, nextBpm, reps = 0;
+
+  function readNumber(input, fallback) {
+    const value = Number.isFinite(input.valueAsNumber) ? input.valueAsNumber : fallback;
+    return Math.min(+input.max, Math.max(+input.min, Math.round(value)));
+  }
+
+  function apply() {
+    config = { bpm: readNumber(bpmInput, 90), bars: readNumber(barsInput, 2), pivot: pivot.value, guide: guide.value };
+    bpmInput.value = config.bpm;
+    barsInput.value = config.bars;
+    const { note, numerator, denominator } = pivots[config.pivot];
+    nextBpm = config.bpm * denominator / numerator;
+    $("old-bpm").textContent = formatBpm(config.bpm);
+    $("new-bpm").textContent = formatBpm(nextBpm);
+    $("relationship").textContent = `Old ${note} = new quarter`;
+    lab.clock.bpm = config.bpm;
+    lab.clock.setTempoMap([{ bar: 0, bpm: config.bpm }, { bar: config.bars, bpm: nextBpm }]);
+    lab.clock.setRange({ bars: config.bars * 2 });
+  }
+
+  const play = document.querySelector("lab-play-button");
+  lab.load().then((saved) => {
+    const values = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
+    for (const input of [bpmInput, barsInput, pivot, guide]) input.value = values[input.id];
+    apply();
+    settings.disabled = false;
+    play.hidden = false;
+  });
+  settings.addEventListener("change", () => { apply(); lab.save(config); });
+  lab.clock.on("start", () => { settings.disabled = true; });
+  lab.clock.on("stop", () => {
+    settings.disabled = false;
+    phase.textContent = "Ready for count-in";
+    hint.textContent = "The wood clicks preview the new beat before the change.";
+    $("from").classList.remove("active");
+    $("to").classList.remove("active");
+  });
+
+  function guidePulses(pass) {
+    if (config.guide === "off" || (config.guide === "fade" && pass >= 2)) return 0;
+    if (config.guide !== "fade" || pass === 0) return Infinity;
+    const { numerator, denominator } = pivots[config.pivot];
+    return Math.min(2, Math.floor(4 * denominator / numerator) - 1);
+  }
+
+  function playGuide(time, beat, limit) {
+    const { numerator, denominator } = pivots[config.pivot];
+    // Count back from the new downbeat. Integer steps keep cues on the same grid even at fractional BPM.
+    const stepsToPivot = (4 - beat) * denominator;
+    const firstPulse = Math.min(limit, Math.floor(stepsToPivot / numerator));
+    for (let pulse = firstPulse; pulse > 0; pulse--) {
+      const stepsFromBeat = stepsToPivot - pulse * numerator;
+      if (stepsFromBeat >= denominator) break;
+      lab.sound.click(time + (stepsFromBeat / denominator) * (60 / config.bpm), { sound: "wood", volume: 0.5 });
+    }
+  }
+
+  lab.clock.onBeat(({ time, bar, beat, pass, countingIn, ui }) => {
+    if (countingIn) {
+      if (beat === 0) ui(() => { phase.textContent = "Count-in"; });
+      return;
+    }
+    const atNewTempo = bar >= config.bars;
+    const atPivotBar = bar === config.bars - 1;
+    const limit = guidePulses(pass);
+    lab.sound.click(time, { accent: beat === 0 });
+    if (atPivotBar) playGuide(time, beat, limit);
+    if (beat !== 0) return;
+
+    ui(() => {
+      const nextPhase = atNewTempo ? "New tempo" : "Starting tempo";
+      if (phase.textContent !== nextPhase) phase.textContent = nextPhase;
+      $("from").classList.toggle("active", !atNewTempo);
+      $("to").classList.toggle("active", atNewTempo);
+      const guideText = limit === 0 ? "Find the new beat without a guide."
+        : limit < Infinity ? `Listen for ${limit === 1 ? "one wood click" : "two wood clicks"} before the change.`
+          : "Follow the wood clicks into the new beat.";
+      hint.textContent = atNewTempo ? "Hold the new spacing until the starting tempo returns."
+        : atPivotBar ? guideText : `Round ${pass + 1} · The tempo changes after bar ${config.bars}.`;
+      if (bar === 0 && pass > 0) {
+        reps += 1;
+        lab.result({ summary: `${reps} tempo ${reps === 1 ? "transition" : "transitions"} rehearsed`, reps, measurements: { "starting BPM": config.bpm, "new BPM": nextBpm } });
+      }
+    });
+  }, { duringCountIn: true });
+</script>

@@ -20,6 +20,9 @@ const previews: Record<string, [headline: string, crop: string]> = {
   "media-speed-trainer": ["Slow down a recording and loop it", ".wave, .fields, #status"],
   "transcribe-helper": ["Mark phrases and play them by ear", "#markers, lab-keyboard"],
   "gap-click-ramp": ["Keep the beat when the click drops out", ".ramp > .lab-center, .settings"],
+  "offbeat-click-ladder": ["Hold the beat against an offbeat click", ".stage"],
+  "metric-modulation-metronome": ["Hear the next tempo before it starts", ".stage"],
+  "tempo-switch-practice": ["Find your cleanest tempo", ".stage, #summary"],
   "silent-bar-drift": ["See if you rush or drag", "#verdict, #chart, .legend"],
   "chord-play-along": ["Play along with a chord progression", ".now, #strip, .controls"],
   "chart-play-along": ["Follow a jazz chart bar by bar", ".now, #grid"],
@@ -107,6 +110,17 @@ const startBacking = (chord: string) => async (_: Page, frame: Frame) => {
   await expect(frame.locator(chord)).toHaveText(/^[A-G]/, { timeout: 9000 });
 };
 const prepare: Partial<Record<string, (page: Page, frame: Frame) => Promise<void>>> = {
+  "offbeat-click-ladder": async (_, frame) => {
+    await frame.locator("lab-play-button button").press("Enter");
+    await expect(frame.locator("#phase")).toHaveText("Click on &", { timeout: 9_000 });
+  },
+  "tempo-switch-practice": async (_, frame) => {
+    await frame.locator("#bars").fill("1");
+    await frame.locator("#bars").press("Tab");
+    await frame.locator("#next").press("Enter");
+    await expect(frame.locator("#clean")).toBeVisible({ timeout: 9_000 });
+    await frame.locator("#clean").press("Enter");
+  },
   "youtube-practice": async (_, frame) => {
     await frame.locator("#video").fill("https://youtu.be/M7lc1UVf-VE");
     await frame.locator("#start").fill("12");
