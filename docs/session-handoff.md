@@ -145,6 +145,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 
 - Bryan / Mac, desktop app (Claude, SDK wave 1 release): merging `claude/sdk-wave-1-ef044c` into `main`, a row in `docs/plans/rollback.md`, deploying sandbox, app and Worker from a clean worktree of current `main` (approved by Bryan).
+- Bryan / Mac, desktop app (Claude, misc tasks): one reusable Modal and Popover that close on a click outside or Escape; moving every modal and pop-up onto them (`app/Modal.tsx`, `app/Popover.tsx` new; `ConfirmDialog`, `PaidLimitNotice`, `KeySettings`, `SignInCard`, `Account`, `AiOptions`, `PageTip`, `PageShare`, `calendar/Menu`, `calendar/AddToCalendar`, `sandbox/TunerDialog`, `videos/YouTubePlayer`, `workshop/ModelGuide`). No deploy.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 - Bryan / Mac, desktop app (Claude, Capacitor app): branch `capacitor-app` in a worktree. `apps/web/src/platform.ts` (new), native build target in `scripts/build-prod.mjs`, native route/AI exclusions in `app/App.tsx` and `app/settings.tsx`, `siteUrl()` in `live/LiveRoomPage.tsx` and `practice/SharePanel.tsx`, `apps/mobile/` (new), `package-lock.json`. No deploy.
 
