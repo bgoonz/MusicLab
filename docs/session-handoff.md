@@ -92,7 +92,6 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Bryan / Mac, desktop app (Claude, bug hunt 4): branch `claude/bug-hunt-832d26` plus helper worktrees. Fixing the third pass AA–AL (Bryan: "do this pass now"): Worker `app.ts`/`ledger.ts`/`store.ts`, `firestore.rules` (community entries), app `SettingsPage`, `firebase-auth.ts`, `shared-routines.ts`, `data.ts`, `move.ts`, `LibraryPage`, `community.ts`, `prerender-snapshots.ts`, `sandbox/ToolFrame.tsx`, `ConfirmDialog.tsx`, `RecordInputPicker.tsx`, `AudioPracticePage.tsx`, sandbox `run.ts`, SDK `input/mic.ts`/`midi.ts`. Will deploy.
 
 
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
@@ -132,7 +131,7 @@ proposals are ranked in [proposals](proposals/README.md).
 
 - **Feedback rewards, try it live:** deployed (see Current state); the banner is off until an admin turns it on in Admin → Feedback rewards. Signed in as staff: turn the banner on, send feedback from a second account, award it, and check that account's credits in Settings › Plan & billing. Bryan may want to remove the current announcement, which already asks for feedback by email for credits. Signed-in flows were only covered by Worker tests.
 
-- **Bug hunt follow-ups (7 December):** still open in [bug-hunt-2026-12-06.md](plans/bug-hunt-2026-12-06.md): A, B, F, G, K, L from the first pass (A and B touch refunds), M, N, S, Y from the second (M and N: the paid-AI stop check can miss the paid key's own $300 limit), and the third pass's AA–AL, the bigger ones: account deletion can wipe data and leave the account (AA), shared routines and students' recaps are never deleted (AB), a tool the app stops keeps recording with its sign hidden (AC), the Workshop's replace button always fails on CORS (AD, one line), builds past 15 minutes are reclaimed mid-run (AE, money), the visitor trial can drain the free budget (AF), unvalidated community entries can blank /community (AG). Bryan decides which to fix.
+- **Bug hunt follow-ups (7 December):** still open in [bug-hunt-2026-12-06.md](plans/bug-hunt-2026-12-06.md): A, B, F, G, K, L from the first pass (A and B touch refunds), M, N, S, Y from the second (M and N: the paid-AI stop check can miss the paid key's own $300 limit). The third pass (AA–AL) is fixed; left from it: the community takes restriction lost on copy (needs a "from the community" flag), takes keyed by device not account, limited-use App Check tokens. Bryan decides which to fix.
 
 - **Polyrhythm release:** the template v2 keyboard fix stayed in the hosting release `d4b085b` (it was in `3235b33`). Existing saved copies still need an explicit update rather than being overwritten. Space and F/J were verified in the release tests, and the live script matches that build; they were not replayed in a browser on the production page.
 
@@ -326,6 +325,11 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 They are in [rules.md](rules.md).
 
 ## Log
+
+### 7 December 2026 · Bryan / Mac, desktop app (Claude, bug hunt 4)
+
+- Fixed the third pass AA–AL and the smaller items (Bryan: "Can you do this pass now?"); table in [bug-hunt-2026-12-06.md](plans/bug-hunt-2026-12-06.md#third-pass-the-bigger-problems-same-day). Four fixers in their own worktrees, merged here. Rules change: community entries checked whole (AG), a share's owner may delete its recaps (AB). Worker: `VISITOR_DAILY_BUILDS = "100"` (new var), runs stop at 12 minutes. New app dependency: `zod` in `apps/web` (run `npm install` after merging).
+- Tests: typecheck, 1095 unit, 160 Worker; e2e 432 passed, 7 failed (two need `.env.local`; four passed alone; rhythm one-take is the known timing flake, 3 of 4 alone). Not checked in a browser: the re-sign-in popup before account deletion, Stop sharing (both need a real sign-in).
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude, admin panel)
 
