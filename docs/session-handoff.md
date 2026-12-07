@@ -106,7 +106,6 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 
 
-- Bryan / Mac, desktop app (Claude, template competitor research): worktree `.claude/worktrees/template-competitors` on `claude/template-competitors`: `docs/plans/template-competitor-research.md` (new), `templates/*.html` (the ones the doc lists), `packages/sdk`, new `tests/e2e/competitor-*.spec.ts`.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Work in progress
@@ -116,6 +115,8 @@ _Who is changing what right now. One line per session; remove yours when you've 
 _Every unfinished piece of work that isn't merged into `main`: branches, worktrees with changes, stashes. A
 session that stops with unfinished work lists it here with its branch and next step. Never delete a branch,
 worktree or stash without Bryan's OK. Cleaned up 6 December ~22:50 UTC with Bryan's OK (see below)._
+
+**`claude/template-competitors`** (worktree `.claude/worktrees/template-competitors`, commit `86e9b85`, from `main` `47227a7`; no overlap with newer `main` commits): competitor research for the templates. Triage, sources and changes in [template-competitor-research.md](plans/template-competitor-research.md). SDK: `lab.tally`, `<lab-accuracy>`, `<lab-beats editable>`. Eight templates bumped (interval, chord quality, functional and scale ear; Fretboard Finder; Intonation Drone; Gap Click Ramp; Groove Pads). Tests: typecheck, vitest, Worker tests, new `competitor-templates.spec.ts` plus the friction specs. **Next:** Bryan or the orchestrator reviews, merges, then deploys sandbox, Worker and app together (SDK change). Not merged, pushed or deployed.
 
 **Unmerged branches:** none of this session's (`claude/admin-panel` is merged in `c6b65fe`; its worktree `.claude/worktrees/admin-panel` can go once Bryan OKs it). Others: `capacitor-app` was removed 6 December with Bryan's OK: all its code is on `main`;
 its one handoff-only commit `e0b13d3` is in `~/Documents/Practice Lab backups/2026-12-06-capacitor-app.bundle`
@@ -348,6 +349,11 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 They are in [rules.md](rules.md).
 
 ## Log
+
+### 7 December 2026 · Bryan / Mac, desktop app (Claude, template competitor research)
+
+- Triaged all 41 templates (8 worth improving, 33 left alone, a reason for each), researched competitors and open-source trainers, and built the improvements on `claude/template-competitors` (`86e9b85`). See [template-competitor-research.md](plans/template-competitor-research.md). Not merged or deployed. Not checked: real audio by ear, real pitch detection beyond the fake A4 mic, iPhone WebKit, MIDI.
+- Gotcha: `lab.sound.drone` takes `"221.000Hz"` strings for exact frequencies; bare numbers below 128 are MIDI, so low pure-tuned drone notes must use the `Hz` form.
 
 ### 7 December 2026 · Bryan / Mac, desktop app (orchestrator: paid hold decisions live)
 
