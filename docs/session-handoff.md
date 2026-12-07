@@ -91,7 +91,6 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Bryan / Mac, desktop app (Claude, bug hunt 3): branch `claude/bug-hunt-832d26`. Fixing C, D, E, H, I, J, O, T (Bryan's OK): `services/records.ts`, `CalendarPage.module.css`, `excerpts/musicxml.ts`, `excerpts/read-score.ts`, SDK `clock.ts`, `theory.ts`, `sound.ts`, `voicings.ts`, `notation.ts`, Worker `community-image.ts`, and tests; third bug pass. Will deploy.
 
 
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
@@ -131,7 +130,7 @@ proposals are ranked in [proposals](proposals/README.md).
 
 - **Feedback rewards, try it live:** deployed (see Current state); the banner is off until an admin turns it on in Admin → Feedback rewards. Signed in as staff: turn the banner on, send feedback from a second account, award it, and check that account's credits in Settings › Plan & billing. Bryan may want to remove the current announcement, which already asks for feedback by email for credits. Signed-in flows were only covered by Worker tests.
 
-- **Bug hunt follow-ups (7 December):** still open in [bug-hunt-2026-12-06.md](plans/bug-hunt-2026-12-06.md#not-fixed): A–L from the first pass (two touch refunds, A and B) and M, N, O, S, T, Y from the second (M and N: the paid-AI stop check can miss the paid key's own $300 limit). Bryan decides which to fix.
+- **Bug hunt follow-ups (7 December):** still open in [bug-hunt-2026-12-06.md](plans/bug-hunt-2026-12-06.md): A, B, F, G, K, L from the first pass (A and B touch refunds), M, N, S, Y from the second (M and N: the paid-AI stop check can miss the paid key's own $300 limit), and the third pass's AA–AL, the bigger ones: account deletion can wipe data and leave the account (AA), shared routines and students' recaps are never deleted (AB), a tool the app stops keeps recording with its sign hidden (AC), the Workshop's replace button always fails on CORS (AD, one line), builds past 15 minutes are reclaimed mid-run (AE, money), the visitor trial can drain the free budget (AF), unvalidated community entries can blank /community (AG). Bryan decides which to fix.
 
 - **Polyrhythm release:** the template v2 keyboard fix stayed in the hosting release `d4b085b` (it was in `3235b33`). Existing saved copies still need an explicit update rather than being overwritten. Space and F/J were verified in the release tests, and the live script matches that build; they were not replayed in a browser on the production page.
 
@@ -324,6 +323,11 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 They are in [rules.md](rules.md).
 
 ## Log
+
+### 7 December 2026 · Bryan / Mac, desktop app (Claude, bug hunt 3)
+
+- Fixed C, D, E, H, I, J, O, T from the first two passes (Bryan's OK), each with a test that fails before: guest weeks merge into the account's (C), month grid fits beside the planner (D), UTF-16 MusicXML (E), speed never changes the written tempo (H; the played tempo may now be 5–800), swing keeps x/8 beats (I), notes spelled as the key does (J, new `packages/sdk/src/spelling.ts`), community image cache ignores query strings (O), triplets as ABC tuplets (T). Third pass for bigger problems: AA–AL in [bug-hunt-2026-12-06.md](plans/bug-hunt-2026-12-06.md#third-pass-the-bigger-problems-same-day).
+- Tests: typecheck, 1024 unit, 141 Worker; e2e 419 passed, 6 failed (two need `.env.local`; three passed alone; the tall Workshop preview is the known lost-click flake, 2 of 3 alone). After `git merge main` a worktree needs `npm install` (AG Grid arrived as a new dependency; `admin-grids.spec.ts` fails without it).
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude, AG Grid tables)
 
