@@ -20,13 +20,14 @@ others' conversations. This file is how they know where things stand.
 
 ## Current state
 
-- **Live now (6 December, ~22:30 UTC):** app `3d50a63`, sandbox `6d633939`, Worker
+- **Live now (7 December, ~00:05 UTC):** app `3e5a31e`, sandbox `658d63bd` (built from `9a753b3`), Worker
   `2586018b-43f8-498d-945f-3501d416ba5e`, all built from `main`. D1 migrations through `0013`.
   [Rollback](rollback.md) records the release. `BILLING_LIVE = "true"` and `APP_CHECK = "true"`;
   admin chat spends up to `ADMIN_CHAT_MONTHLY_USD` ($10) a month. Not pushed to GitHub.
   The release-by-release history that used to sit here is in the
   [session log, 1–4 December](history/session-log-2026-12-01-to-04.md).
 
+- **iPhone website fixes** (live 7 December ~00:05 UTC: app `3e5a31e`, sandbox `d8aaa406` then `658d63bd`; rollback: app `3d50a63`, sandbox `6d633939`): a WebKit review of every page, tool and pop-up on three iPhones, [iphone-review.md](plans/iphone-review.md). On touch screens the "?" buttons are round again (the 44px `min-height` had made them ovals) with an invisible 44px ring, fields are 16px+ so Safari doesn't zoom, selects and fields drop iOS's native look (drawn chevron), the menu covers Share and "?", page tops leave them room, ratings wrap 5+5; SDK Tap tempo stays in its pill, Advanced is finger-sized; Scale ear no sideways scroll. Tool frames no longer throw a SyntaxError in Safari on the `capacitor://localhost` origin (`de0a14d`). Check: `tests/e2e/iphone.spec.ts` (WebKit, 63 tests). Not checked on a real iPhone.
 - **Vibrato and Range Coach v3** (live 6 December 20:42 UTC: app `96c4fa3`, Worker `6b039d4f-5613-48c6-951d-875b80120cf0`; rollback: app `d5a60e5`, Worker `b7595278-3068-4cf8-bd50-6619879e30b5`; not yet sung into a real microphone): a guided round. Choose even vibrato or straight tone, Play my note (piano; mic readings ignored while it sounds), sing it back on "ah" until a bar fills (3 s), then plain-word meters (speed slow/even/fast, width narrow/even/wide, steadiness, on the note flat/on it/sharp), a tip, and Next note a half step up (turning at the top of the range). A too-short try or a wrong note is named, not scored. Find my range is two steps (slide down, slide up) and starts notes a third of the way up. Play my note, the note (− / +), Find my range and the goal sit at the top; voice, hold time, note names and an optional drone while singing (headphones) are under a closed Advanced, as in the friction pass. v3 on top of the friction pass's v2. Page copy in `seo.ts`/`search-details.ts`, `template-images.ts` updated; its e2e is in `friction-intonation.spec.ts` (stubs `lab.mic.start` so the fake mic's A4 stays out).
 - **Friction pass over the templates (live 6 December ~20:35 UTC, app `d5a60e5`; rollback: app `d1ac8e6`):** 33 templates from `docs/plans/friction-review.md` section 6: Start/Play at the top that becomes Stop, extra settings in a closed `<details class="lab-card" id="advanced">`, labelled selects, defaults matching each tool's "Try this", quizzes wait for Next after a wrong answer, Score Player sample score, one set of loop controls in Video Loop Practice, no sideways scroll at 390px. Tab Riff Trainer v4 re-applies Start-at-top and one Start/Stop on top of v3's editor. `sandbox/MicTiming.tsx`: the mic-timing line waits until the tool opens the mic. `RETIRED_KEYS` maps YouTube Practice's `video` to `link`. Specs `tests/e2e/friction-*.spec.ts` replace the old template tests. Live checks: Polyrhythm opens on "The low voice" with no console errors; Score Player shows "Try a sample score". Not checked: real mic, audio, MIDI, dark theme, real video sites. Default changes returning users may notice: Polyrhythm `play: "none"` saved without `listenFirst` opens on the low voice; Intonation Drone's long-tone timer starts off.
 - **Change log links** (`8591417`, live in app `d5a60e5`, 6 December 20:34 UTC, with that release's other work; its rollback row notes it): admin → Change log entries link to the one page a commit changed (from `git log --name-only`; `pageOf`/`linkFor` in `admin/change-log.ts`), or to a `Link: /path` line in the commit body. 6 of the last 40 site commits link; the rest touch several areas or shared code.
@@ -93,7 +94,6 @@ _Last updated: 6 December 2026, 15:12 UTC._
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
 
-- Bryan / Mac, desktop app (Claude, iPhone website review): `docs/plans/iphone-review.md` (new), `tests/e2e/iphone-*.spec.ts` (new), mobile fixes in `apps/web/src/global.css` and shared app components (`app/*.module.css`, page-tip/icon buttons), `packages/sdk/src/ui/styles.ts`, template CSS where needed. Will deploy sandbox + app.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 - Bryan / Mac, desktop app (Claude, Capacitor app): branch `capacitor-app` in a worktree, merged into main 6 December; more work continues there. Everything app-only sits behind `IS_NATIVE` (`apps/web/src/platform.ts`) or in `apps/web/src/native/` and `apps/mobile/`; the website build has none of it. Shared files it touches: `app/App.tsx`, `app/settings.tsx`, `app/SettingsPage*`, `app/PageBack.tsx`, `app/Sidebar.module.css`, `global.css`, `main.tsx`, `vite.config.ts`, `prerender.ts`, the Library/Templates/Your tools/Community pages, `package-lock.json`. No deploy.
 
@@ -212,6 +212,8 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 
 ## Decisions and gotchas
 
+- **Touch-size minimums make round buttons ovals.** `global.css` and the SDK give every button `min-height: 44px` under `pointer: coarse`. A small round icon button needs `min-height: 0` (plus `aspect-ratio: 1; flex: none`) and an invisible `::after` ring for its target, as `.page-tip-mark` has. Fields under 16px zoom Safari; `global.css` forces 16px on touch screens (with `!important`).
+- **Safari throws on `postMessage` to an origin it can't parse** (`capacitor://localhost`): broadcast to each allowed origin in its own `try` (`apps/sandbox/src/run.ts` `postTo`). In the iOS app the frame's first "ready" can't reach the capacitor origin this way; the app should speak first.
 - **Mobile apps leave out AI (Bryan, 6 December):** the iOS and Android apps ship Library, Community and Templates; Calendar, Lessons, YouTube library and Live lessons only behind Settings → Beta features; the AI builder and every other AI feature are left out of the native build at build time. Details in [capacitor-app.md](plans/capacitor-app.md#what-the-app-ships-bryans-scope-6-december).
 - **Sing-Back e2e fails on `main` (6 December):** `tests/e2e/takes.spec.ts:118` fails every run, both before and after Looper Pedal v3 (checked at `9d94616` in a clean worktree): after Next there is no "Recording a take" sign, or no Hear me button. Not investigated. It isn't `lab.takes.listen` (`890146d`): the Basic Pitch worker session (`1a224a5`) already saw it fail on a clean worktree of the commit before its own, and in failed runs the take is still recording at 0:15 (Sing-Back never ends the answer by itself). Under 6 workers, a few template tests (metronome, groove pads, rhythm reading) also lose presses into the frame; they pass with 2 workers.
 - **Tests in a clean worktree with linked `node_modules` (6 December):** `packages/protocol/src/secrets.test.ts` fails there (the linked workspace package is the main folder's copy, so the module identity check differs) and passes in the main folder. Not a real failure.
@@ -291,6 +293,13 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 They are in [rules.md](rules.md).
 
 ## Log
+
+### 7 December 2026 · Bryan / Mac, desktop app (Claude, iPhone website review)
+
+- Reviewed every page (24), all 40 public templates and 11 pop-up flows in Playwright WebKit as iPhone SE, 15, 15 Pro Max and 15 landscape, light and dark: 295 screenshots, all looked at (in the shared notes folder `iphone-review/`). 26 findings in [iphone-review.md](plans/iphone-review.md); 16 fixed (`20c0a31`, `de0a14d`), the rest explained.
+- Deployed with Bryan's OK (given in the orchestrator's brief, his words quoted there): sandbox `d8aaa406` and app from `3e5a31e`, then sandbox `658d63bd` from `9a753b3` for the Safari postMessage fix. Rollback rows in [rollback.md](rollback.md). Worker unchanged (`REFERENCE.md` didn't change).
+- Checks: typecheck, 988 unit tests, new `tests/e2e/iphone.spec.ts` (63, WebKit), `mobile`, `page-share`, `help`, `settings`, `community`, `metronomes`, `friction-*`, `guidance`, `library`, `sandbox`, `score-player`, `lesson-scores` specs. `friction-rhythm.spec.ts:208` and `friction-ear.spec.ts:187` failed once each under load and passed on rerun. Live WebKit check (iPhone SE) on Library, Settings, three tools: round "?", no overflow, 16px fields, no page errors. Desktop unchanged (checked at 1280px). Not checked: a real iPhone, Safari's toolbar, signed-in pages, the feedback form.
+- Left for later (low): landscape banners take ~190 of 343px; faint disabled answer buttons; empty space in a few tool frames; calendar "warm-up" hyphen break. Untyped `<input>`s in tools keep the native look.
 
 ### 6 December 2026 · Bryan / Mac, Codex (hide unfinished riff trainer)
 

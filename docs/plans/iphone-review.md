@@ -17,7 +17,7 @@ fixed. Bryan's report: "the question mark icon is an oval rather than a circle, 
   reviewing session, the 40 tools by two reviewer agents, with the main claims re-checked).
 - **Measured in every view, page and tool frame:** sideways overflow, elements past the right edge,
   fields under 16px, round buttons that aren't round, buttons under 32px, selects with the native look,
-  console errors (none, apart from the local Worker not running).
+  console errors (none locally; the live check found item 26).
 - **Not covered:** a real iPhone (Playwright WebKit renders native controls the macOS way, so the native
   select and date styling was judged from what iOS is known to do); Safari's toolbar showing and hiding;
   signed-in pages (Your tools with tools, Publish, Admin content); the feedback form, which isn't set up
@@ -55,6 +55,7 @@ Screenshot names are `<page>--<view>.png` (views: `i15`, `se`, `i15-dark`, `max`
 | 23 | Piano tools | Black keys are 18–24px wide. | `practice-piano-keyboard-notes--se` | Low | Not fixed: a real keyboard's proportions; the keyboard already shows one octave at a time on phones. |
 | 24 | Polyrhythm | The first dot on "your" row (thick dashed border) looks broken in WebKit. | `practice-polyrhythm-trainer--i15` | Low | Not fixed (how WebKit draws a thick dashed circle). |
 | 25 | Library, Templates | Some card pictures are blank in full-page screenshots. | `templates--i15` | — | Not a bug: lazy-loaded images below the fold. |
+| 26 | Every practice page (Safari only) | The tool frame threw `SyntaxError: The string did not match the expected pattern` while loading: its "ready" broadcast to each allowed origin hit `capacitor://localhost`, which WebKit rejects. Found in the live check. | live `practice-*` | Med | Fixed (`de0a14d`): each post is tried on its own. |
 
 No page or tool scrolled sideways at 375px other than item 12, and no console errors came up.
 
@@ -70,3 +71,8 @@ Desktop (Chromium, 1280px) checked on the drum machine, Polyrhythm and Scale ear
 every available template's `/practice` page (page and tool frame); the "?" and the model-guide "?" are
 round; no field under 16px on Settings, Workshop, Add a lesson, Templates, Community, a practice page and
 inside a tool.
+
+## Release
+
+Live 7 December 2026: app `3e5a31e` (Firebase Hosting), sandbox `d8aaa406` (from `3e5a31e`), then
+`658d63bd` (from `9a753b3`, item 26). Rollback: app `3d50a63`, sandbox `6d633939`.
