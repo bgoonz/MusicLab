@@ -323,3 +323,17 @@ test("Add to my calendar downloads the planned days as practice-lab.ics", async 
   expect(unfolded).toContain(`DTSTART:${compact(nextMonday)}T073000\r\nDURATION:PT10M\r\nSUMMARY:10-minute warm-up\r\nEND:VEVENT`);
   expect(text.trimEnd().endsWith("END:VCALENDAR")).toBe(true);
 });
+
+test("the month view fits all seven days beside the planner on a desktop screen", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/calendar");
+  await page.getByTestId("month-view").click();
+  const grid = page.getByTestId("month");
+  await expect(grid).toBeVisible();
+  // The planner sits beside the month at this width.
+  const [gridBox, plannerBox] = await Promise.all([grid.boundingBox(), page.getByTestId("planner").boundingBox()]);
+  expect(plannerBox!.x).toBeGreaterThan(gridBox!.x);
+  // Nothing to scroll sideways: Sunday's column is in view.
+  const overflow = await grid.evaluate((e) => e.parentElement!.scrollWidth - e.parentElement!.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+});

@@ -87,7 +87,8 @@
 /* Month */
 .month > p { padding: 0 var(--space-5) var(--space-4); }
 .month-scroll { overflow-x: auto; padding: 0 var(--space-5) var(--space-3); }
-.month-grid { min-width: 720px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-1h); }
+/* Narrow enough to fit beside the planner (the main column is at least 540px), so Sunday is never cut off on a desktop. */
+.month-grid { min-width: 490px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-1h); }
 .month-weekday { font-family: var(--mono); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.06em; color: var(--subtle); padding: 0 var(--space-2) var(--space-1); }
 .month-cell {
   display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: var(--space-1h); min-height: 116px; padding: var(--space-2);
@@ -129,6 +130,8 @@
 .mini-month .legend { font-size: var(--text-xs); }
 
 @media (max-width: 720px) {
+  /* Phones keep roomy cells and scroll the month sideways. */
+  .month-grid { min-width: 720px; }
   .view-switch { margin-left: 0; }
   .day-card { grid-template-columns: 44px minmax(0, 1fr) auto; column-gap: var(--space-3); padding: var(--space-3); }
   .day-number { width: 36px; height: 36px; font-size: var(--text-lg); }
