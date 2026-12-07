@@ -101,6 +101,7 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
+- **Hold (orchestrator, 7 Dec ~21:30):** don't deploy the sandbox, Worker or app from `main`. The competitor research merge `f1625318` has two failing browser tests (`templates.spec.ts:394`, `competitor-templates.spec.ts:233`); "Improve templates and SDK from competitor research" is fixing them on `claude/template-competitors`. The orchestrator lifts this when the fix is merged and deployed.
 
 
 
@@ -109,7 +110,8 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 ## Work in progress
 
-- `claude/search-images-ff66df` (worktree `brave-feistel-9b2bd8`): robots `max-image-preview:large` + image sitemap. Done and tested; next: orchestrator reviews, merges, deploys.
+- **Merged and deployed 7 Dec:** `claude/search-images-ff66df` (`ea645dfe`, app `e177d6b5`), `claude/paid-hold` (Worker `d2f90a16`), `claude/reported-out-of-search` (rules + app `17133f4e`), `claude/ux-decisions-893fcf` and `claude/live-float` (`46cf27fb`). Branches kept.
+- **`claude/ui-polish-ac8530`** (worktree `.claude/worktrees/ui-polish-ac8530`, 5 commits, not merged): "Make the UI impeccable on mobile and desktop" (started by Misc tasks), still working and waiting for Bryan's answer.
 
 - **Merged, worktree kept while its session is open:** `claude/live-precall` (worktree `.claude/worktrees/ag-grid-tables-fe8e7a`, Live lessons session) and `claude/community-seo` (worktree `.claude/worktrees/brave-feistel-9b2bd8`, Exposure session). Both are live. Remove each when its session is archived.
 
@@ -117,7 +119,7 @@ _Every unfinished piece of work that isn't merged into `main`: branches, worktre
 session that stops with unfinished work lists it here with its branch and next step. Never delete a branch,
 worktree or stash without Bryan's OK. Cleaned up 6 December ~22:50 UTC with Bryan's OK (see below)._
 
-**`claude/template-competitors`** (worktree `.claude/worktrees/template-competitors`, commits `86e9b85` and `e34656c` (interval and chord ear v4: fixed root, auto-advance), from `main` `47227a7`; no overlap with newer `main` commits): competitor research for the templates. Triage, sources and changes in [template-competitor-research.md](plans/template-competitor-research.md). SDK: `lab.tally`, `<lab-accuracy>`, `<lab-beats editable>`. Eight templates bumped (interval, chord quality, functional and scale ear; Fretboard Finder; Intonation Drone; Gap Click Ramp; Groove Pads). Tests: typecheck, vitest, Worker tests, new `competitor-templates.spec.ts` plus the friction specs. **Next:** Bryan or the orchestrator reviews, merges, then deploys sandbox, Worker and app together (SDK change). Not merged, pushed or deployed.
+**`claude/template-competitors`** (MERGED into `main` 7 Dec as `f1625318`, NOT deployed: two browser tests to fix first, see In flight) (worktree `.claude/worktrees/template-competitors`, commits `86e9b85` and `e34656c` (interval and chord ear v4: fixed root, auto-advance), from `main` `47227a7`; no overlap with newer `main` commits): competitor research for the templates. Triage, sources and changes in [template-competitor-research.md](plans/template-competitor-research.md). SDK: `lab.tally`, `<lab-accuracy>`, `<lab-beats editable>`. Eight templates bumped (interval, chord quality, functional and scale ear; Fretboard Finder; Intonation Drone; Gap Click Ramp; Groove Pads). Tests: typecheck, vitest, Worker tests, new `competitor-templates.spec.ts` plus the friction specs. **Next:** Bryan or the orchestrator reviews, merges, then deploys sandbox, Worker and app together (SDK change). Not merged, pushed or deployed.
 
 **Unmerged branches:** none of this session's (`claude/admin-panel` is merged in `c6b65fe`; its worktree `.claude/worktrees/admin-panel` can go once Bryan OKs it). Others: `capacitor-app` was removed 6 December with Bryan's OK: all its code is on `main`;
 its one handoff-only commit `e0b13d3` is in `~/Documents/Practice Lab backups/2026-12-06-capacitor-app.bundle`
@@ -356,6 +358,14 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 They are in [rules.md](rules.md).
 
 ## Log
+
+### 7 December 2026 · Bryan / Mac, desktop app (orchestrator: cleanup)
+
+- Bryan defined "cleanup": deploy, document, push and archive, for every sub chat (saved to memory).
+- Merged `claude/template-competitors` as `f1625318`. Typecheck, 1,238 unit tests and 198 Worker tests pass. Playwright: 488 passed, 4 failed. Two passed on rerun; two fail every time (`templates.spec.ts:394` reads the old `current.degree`, and `competitor-templates.spec.ts:233` can't tick `#fixed`). Sent back to its session. **Not deployed**: a hold is in In flight.
+- Archived "UX decisions" and "Live lessons" (both merged and live). "Google thumbnails" is open on Bryan's screen, so the app kept it. Still open: Misc tasks (the parent session), "Improve templates and SDK from competitor research" (fixing), and "Make the UI impeccable" (waiting for Bryan). Exposure, Monetization and "Find why AI builds fail" were already archived.
+- Pushed `main` to GitHub (Bryan: cleanup includes push).
+- Bryan to do: Search Console (resubmit the sitemap, request indexing for the homepage and `/guides`), a two-device live lesson with the pop-out window, "Sign in to keep your score" with a real sign-in, and Cloudflare Email Routing for the alert email.
 
 ### 7 December 2026 · Bryan / Mac, desktop app (orchestrator: search thumbnails live)
 
