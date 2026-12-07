@@ -1,5 +1,6 @@
 import { Chord, Note } from "tonal";
 import { splitSlash } from "./chord-symbol";
+import { spellMidi } from "./spelling";
 
 /**
  * Instrument voicings: keyboard inversions within a range, guitar chord shapes, and choosing the
@@ -14,6 +15,20 @@ const midiOf = (note: string | number) => {
   return midi;
 };
 const chroma = (pc: string) => Note.chroma(pc);
+
+/** How a chord symbol spells each pitch class (0–11): "A" → 1 is "C#"; a slash bass as written. */
+function spellings(symbol: string): Map<number, string> {
+  const [main, slash] = splitSlash(symbol);
+  const names = new Map<number, string>();
+  for (const pc of Chord.get(main!).notes) names.set(chroma(pc), pc);
+  const bass = slash ? Note.get(slash).pc : "";
+  if (bass) names.set(chroma(bass), bass);
+  return names;
+}
+const spellIn = (names: Map<number, string>, midi: number) => {
+  const pc = names.get(((midi % 12) + 12) % 12);
+  return pc ? spellMidi(pc, midi) : Note.fromMidi(midi);
+};
 
 /** Pitch classes (0–11) of a chord symbol and its bass (the root, or the slash bass). */
 export function chordParts(symbol: string): { root: number; bass: number; tones: number[]; fifth: number | null } {
@@ -59,7 +74,8 @@ export function keyboard(symbol: string, options: KeyboardOptions = {}): string[
   let shift = 0;
   while (notes[0]! + shift < low) shift += 12;
   while (notes.at(-1)! + shift > high && notes[0]! + shift - 12 >= low) shift -= 12;
-  return notes.map((midi) => Note.fromMidi(midi + shift));
+  const names = spellings(symbol);
+  return notes.map((midi) => spellIn(names, midi + shift));
 }
 
 /** Every inversion of a chord that fits the range, lowest first. */
@@ -112,6 +128,7 @@ export function guitar(symbol: string, options: GuitarOptions = {}): GuitarShape
   const maxSpan = options.maxSpan ?? 4;
   const rootInBass = options.rootInBass ?? true;
   const { tones, bass, fifth } = chordParts(symbol);
+  const names = spellings(symbol);
   const required = tones.length >= 4 && fifth !== null ? tones.filter((t) => t !== fifth) : tones;
   // Four strings or fewer (ukulele, mandolin pairs): every string sounds.
   const minStrings = tuning.length <= 4 ? tuning.length : Math.min(tuning.length, Math.max(3, required.length));
@@ -164,7 +181,7 @@ export function guitar(symbol: string, options: GuitarOptions = {}): GuitarShape
     const openHighUp = low >= 5 ? frets.filter((f) => f === 0).length : 0;
     const cost = span + low * 0.3 + fingers * 0.4 - sounding.length * 0.6 + mutedLow * 0.6 + mutedHigh * 1.5 + openHighUp + (atLow > 1 ? 0.8 : 0);
     const key = frets.join(",");
-    if (!found.has(key)) found.set(key, { frets, notes: [...sounding].sort((a, b) => a - b).map((m) => Note.fromMidi(m)), position: low, span, cost });
+    if (!found.has(key)) found.set(key, { frets, notes: [...sounding].sort((a, b) => a - b).map((m) => spellIn(names, m)), position: low, span, cost });
   }
 
   return [...found.values()].sort((a, b) => a.cost - b.cost).slice(0, options.limit ?? 12).map(({ cost: _cost, ...shape }) => shape);

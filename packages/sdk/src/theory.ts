@@ -1,5 +1,6 @@
 import * as Tonal from "tonal";
 import { chordTimeline } from "./chord-timeline";
+import { spellMidi } from "./spelling";
 import { voiceChord } from "./sound";
 
 const INTERVAL_NAMES = [
@@ -27,14 +28,14 @@ export function createTheory() {
           let midi = Tonal.Note.midi(`${pc}${octave + o}`) ?? 60;
           while (midi <= previous) midi += 12;
           previous = midi;
-          result.push(Tonal.Note.fromMidi(midi));
+          result.push(spellMidi(pc, midi));
         }
       }
       const top = Tonal.Note.midi(`${scale.notes[0]}${octave + octaves}`);
       if (top !== null) {
         let midi = top;
         while (midi <= previous) midi += 12;
-        result.push(Tonal.Note.fromMidi(midi));
+        result.push(spellMidi(scale.notes[0]!, midi));
       }
       return result;
     },

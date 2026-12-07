@@ -82,3 +82,12 @@ describe("voice leading", () => {
     expect(Math.max(...shapes.map((s) => s.position)) - Math.min(...shapes.map((s) => s.position))).toBeLessThanOrEqual(5);
   });
 });
+
+describe("keyboard voicings spell notes in the chord", () => {
+  it("uses the chord's own sharps and flats", () => {
+    expect(keyboard("A")).toEqual(["A4", "C#5", "E5"]);
+    expect(keyboard("Bb")).toEqual(["Bb4", "D5", "F5"]);
+    expect(keyboard("D/F#")).toEqual(["F#4", "D5", "A5"]);
+    expect(guitar("E")[0]!.notes).toContain("G#3");
+  });
+});

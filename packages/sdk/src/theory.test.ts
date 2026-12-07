@@ -46,3 +46,17 @@ describe("chordsIn", () => {
     expect(groups[2]!.names).toEqual([]);
   });
 });
+
+describe("spelling in the key", () => {
+  it("names scale and chord notes as the key spells them", () => {
+    expect(theory.scaleNotes("A major", 3)).toEqual(["A3", "B3", "C#4", "D4", "E4", "F#4", "G#4", "A4"]);
+    expect(theory.scaleNotes("Eb major", 4)).toEqual(["Eb4", "F4", "G4", "Ab4", "Bb4", "C5", "D5", "Eb5"]);
+    expect(theory.scaleNotes("C# minor pentatonic", 3, 2).slice(0, 3)).toEqual(["C#3", "E3", "F#3"]);
+    expect(theory.chordNotes("A", 3)).toEqual(["A3", "C#4", "E4"]);
+    expect(theory.chordNotes("F#m7", 3)).toEqual(["F#3", "A3", "C#4", "E4"]);
+    expect(theory.chordNotes("Db", 4)).toEqual(["Db4", "F4", "Ab4"]);
+    // Octaves follow the pitch, not the letter: B# sits just above B.
+    expect(theory.chordNotes("G#", 3)).toEqual(["G#3", "B#3", "D#4"]);
+    expect(theory.Note.midi(theory.chordNotes("G#", 3)[1]!)).toBe(60);
+  });
+});

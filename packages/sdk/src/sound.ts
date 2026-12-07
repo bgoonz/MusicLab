@@ -1,6 +1,7 @@
 import * as Tone from "tone";
 import { Chord, Note } from "tonal";
 import { createCancelable } from "./cancelable";
+import { spellMidi } from "./spelling";
 import { createEffects, type Effects, type EffectsInput, type FxFactory } from "./effects";
 import { createSampleLibrary } from "./samples";
 import { DRUM_KIT, SAMPLED_INSTRUMENTS, type SampledDrum, type SampledInstrumentId } from "./sound-catalog";
@@ -109,7 +110,7 @@ export function voiceChord(symbol: string, octave = 3): string[] {
     let midi = Note.midi(`${pc}${octave}`) ?? 60;
     while (midi <= previous) midi += 12;
     previous = midi;
-    voiced.push(Note.fromMidi(midi));
+    voiced.push(spellMidi(pc, midi));
   }
   return voiced;
 }
