@@ -218,6 +218,11 @@ a.button.disabled { opacity: 0.5; pointer-events: none; }
 }
 /* Phones: dialogs come up from the bottom as sheets, within thumb reach, and never taller than the
    visible screen (in-app browsers and Chrome's bottom bar leave less of it). */
+/* Phones held sideways (about 340px of height): a dialog scrolls inside the screen instead of running
+   past its bottom edge. */
+@media (max-height: 500px) {
+  dialog:modal { max-height: calc(100dvh - 16px); overflow: auto; }
+}
 @media (max-width: 640px) {
   dialog:modal {
     width: 100%; max-width: 100%; margin: auto 0 0; max-height: calc(100dvh - 16px);

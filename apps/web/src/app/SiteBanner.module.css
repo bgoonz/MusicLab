@@ -40,6 +40,12 @@
   .body { line-height: 1.35; }
   .action :global(a.button), .action button { position: relative; padding: 5px 12px; font-size: 13px; min-height: 32px; }
   .action :global(a.button)::after, .action button::after { content: ""; position: absolute; inset: -6px -2px; }
+  /* Opened with More: the text takes the row (icon, text, ×) and the action moves under it, instead of
+     squeezing the text into a narrow column beside the button. */
+  .inner:has(:global(.announcement-text:not(.clamped))) { flex-wrap: wrap; align-items: flex-start; row-gap: 6px; }
+  .inner:has(:global(.announcement-text:not(.clamped))) .body { flex: 1 1 calc(100% - 76px); }
+  .inner:has(:global(.announcement-text:not(.clamped))) .close { order: 1; }
+  .inner:has(:global(.announcement-text:not(.clamped))) .action { order: 2; margin-left: 32px; margin-bottom: 4px; }
 }
 /* Touch screens: More and × keep their size (the 44px minimum pushed the text below the icon's line); an
    invisible ring makes each a finger-sized target. */
