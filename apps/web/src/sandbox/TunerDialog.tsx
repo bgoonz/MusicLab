@@ -5,6 +5,7 @@ import { Modal } from "../app/Modal";
 import { classes } from "../app/classes";
 import { loadTemplate } from "../library/templates";
 import { ToolFrame } from "./ToolFrame";
+import { Button } from "../ui";
 import styles from "./ToolFrame.module.css";
 
 const c = classes(styles);
@@ -28,7 +29,7 @@ export function TunerDialog({ theme, progress, onClose }: { theme: Theme; progre
     <Modal className={c("tuner-dialog")} aria-labelledby="tuner-dialog-title" data-testid="tuner-dialog" onClose={onClose}>
       <div className={c("tuner-dialog-bar")}>
         <h2 id="tuner-dialog-title">Tuner</h2>
-        <button type="button" onClick={onClose}>Close</button>
+        <Button size="sm" onClick={onClose}>Close</Button>
       </div>
       {missing && <p>The tuner couldn't be opened.</p>}
       {tool && <ToolFrame tool={tool} theme={theme} progress={progress} toolbar={false} />}

@@ -4,6 +4,7 @@ import { useServices } from "../app/services";
 import type { LessonRecord } from "../services/lessons";
 import { usePageMeta } from "../app/page-meta";
 import { classes } from "../app/classes";
+import { ButtonLink, EmptyState, Notice, PageHeader } from "../ui";
 import styles from "./LessonsPage.module.css";
 
 const c = classes(styles);
@@ -33,27 +34,24 @@ export function LessonsPage() {
 
   return (
     <main className={c("page lessons")}>
-      <div className={c("tool-head")}>
-        <div>
-          <h1>Lessons</h1>
-          <p className={c("muted")}>Your lesson notes and what to practice from each one.</p>
-        </div>
-        <div className={c("row")}>
-          <Link to="/live" className={c("button")} data-testid="live-lesson">Start a live lesson</Link>
-          <Link to="/lessons/new" className={c("button primary")} data-testid="new-lesson">Add a lesson</Link>
-        </div>
-      </div>
+      <PageHeader
+        title="Lessons"
+        lede="Your lesson notes and what to practice from each one."
+        actions={<>
+          <ButtonLink to="/live" data-testid="live-lesson">Start a live lesson</ButtonLink>
+          <ButtonLink to="/lessons/new" variant="primary" data-testid="new-lesson">Add a lesson</ButtonLink>
+        </>}
+      />
 
       {error && (
-        <p className={c("error")} role="alert">
+        <Notice tone="bad" role="alert">
           Couldn't load your lessons: {error} <button type="button" onClick={() => setAttempt((n) => n + 1)}>Try again</button>
-        </p>
+        </Notice>
       )}
       {list === null ? <p className={c("muted")} role="status">Loading your lessons…</p> : list.length === 0 ? (
-        <div className={c("empty-shelf muted")}>
-          <p>Paste the transcript of a lesson, or your notes from it. AI tidies it up into notes and a practice plan, and builds tools for the plan.</p>
-          <p><Link to="/lessons/new">Add your first lesson</Link></p>
-        </div>
+        <EmptyState action={<Link to="/lessons/new">Add your first lesson</Link>}>
+          Paste the transcript of a lesson, or your notes from it. AI tidies it up into notes and a practice plan, and builds tools for the plan.
+        </EmptyState>
       ) : (
         <div className={c("cards")} data-testid="lesson-list">
           {list.map((lesson) => {

@@ -18,27 +18,19 @@
 </script>
 
 <style>
-  .ear { display: grid; gap: 20px; max-width: 680px; margin: 0 auto; }
-  .stats { display: flex; justify-content: center; gap: 32px; }
-  .stats div { text-align: center; }
-  .stats strong { display: block; font-size: 1.6rem; font-variant-numeric: tabular-nums; }
-  .choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
-  .choices button { border-radius: 12px; padding: 12px 8px; }
-  .feedback { min-height: 1.5em; font-weight: 600; text-align: center; }
-  .types { display: flex; flex-wrap: wrap; gap: 6px 16px; }
-  .types label { display: flex; gap: 6px; align-items: center; font-size: 0.9rem; }
-  .field { display: flex; gap: 6px; align-items: center; }
-  #advanced summary { cursor: pointer; font-weight: 600; }
-  /* Phones: tighter rhythm, and answers as thumb-sized pads two to a row. */
+  .ear { display: grid; gap: var(--lab-space-5); max-width: 680px; margin: 0 auto; }
+  .lab-choices { --lab-choice-min: 140px; }
+  .types { display: flex; flex-wrap: wrap; gap: var(--lab-space-1h) var(--lab-space-4); }
+  .types label { display: flex; gap: var(--lab-space-1h); align-items: center; font-size: var(--lab-text-md); }
+  .field { display: flex; gap: var(--lab-space-1h); align-items: center; }
+  /* Phones: a tighter rhythm. */
   @media (max-width: 520px) {
-    .ear { gap: 16px; }
-    .choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .choices button { min-height: 52px; }
+    .ear { gap: var(--lab-space-4); }
   }
 </style>
 
 <div class="ear">
-  <div class="stats">
+  <div class="lab-stats">
     <div><span class="lab-label">Score</span><strong id="score">0 / 0</strong></div>
     <div><span class="lab-label">Streak</span><strong id="streak">0</strong></div>
     <div><span class="lab-label">Best streak</span><strong id="best">0</strong></div>
@@ -64,11 +56,11 @@
       </select>
     </label>
   </div>
-  <div class="feedback" id="feedback" role="status"></div>
-  <div class="choices" id="choices"></div>
+  <div class="lab-feedback" id="feedback" role="status"></div>
+  <div class="lab-choices" id="choices"></div>
   <details class="lab-card" id="advanced">
     <summary>Advanced</summary>
-    <p class="lab-label" style="margin: 12px 0 8px">Chord types (at least two)</p>
+    <p class="lab-label" style="margin: 0 0 var(--lab-space-2)">Chord types (at least two)</p>
     <div class="types" id="types"></div>
   </details>
 </div>
@@ -182,7 +174,7 @@
     answered = false;
     buildChoices();
     $("feedback").textContent = "What kind of chord is this?";
-    $("feedback").className = "feedback";
+    $("feedback").className = "lab-feedback";
     $("start").textContent = "Next";
     $("start").disabled = true;
     $("replay").hidden = false;
@@ -211,7 +203,7 @@
     });
     const chordName = `${current.root} ${current.quality.name.toLowerCase()}`;
     $("feedback").textContent = right ? `Correct: ${chordName}.` : `That was ${chordName}.`;
-    $("feedback").className = `feedback ${right ? "lab-good" : "lab-bad"}`;
+    $("feedback").className = `lab-feedback ${right ? "lab-good" : "lab-bad"}`;
     $("start").disabled = false;
     render();
   }

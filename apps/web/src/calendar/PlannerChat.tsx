@@ -13,6 +13,7 @@ import { AiUsage } from "../app/free-ai";
 import { RequestError } from "../app/RequestError";
 import { ServerError } from "../services/paid-limit";
 import { classes } from "../app/classes";
+import { Button, Card } from "../ui";
 import styles from "./PlannerChat.module.css";
 
 const c = classes(styles);
@@ -162,7 +163,7 @@ export function PlannerChat({ today, week, onWeekChange, onDataChange, routines 
   }
 
   return (
-    <aside className={c("planner")} aria-labelledby="planner-title" data-testid="planner">
+    <Card as="aside" tone="panel" pad="lg" className={c("planner")} aria-labelledby="planner-title" data-testid="planner">
       <div className={c("planner-head")}>
         <h2 id="planner-title"><Icon name="planner" size={22} /> Practice planner</h2>
         <AiOptions kind="assist" model="planner" />
@@ -183,8 +184,8 @@ export function PlannerChat({ today, week, onWeekChange, onDataChange, routines 
                     <span>{describeAction(proposal.action, routines)}</span>
                     {proposal.status === "proposed" ? (
                       <div className={c("row")}>
-                        <button type="button" className={c("primary small-button")} disabled={busy !== null} onClick={() => void decide(message.at, [index], true)}>Accept</button>
-                        <button type="button" className={c("small-button")} disabled={busy !== null} onClick={() => void decide(message.at, [index], false)}>Skip</button>
+                        <Button variant="primary" size="sm" disabled={busy !== null} onClick={() => void decide(message.at, [index], true)}>Accept</Button>
+                        <Button size="sm" disabled={busy !== null} onClick={() => void decide(message.at, [index], false)}>Skip</Button>
                       </div>
                     ) : (
                       <span className={c(`proposal-status ${proposal.status}`)}>
@@ -195,10 +196,10 @@ export function PlannerChat({ today, week, onWeekChange, onDataChange, routines 
                   </div>
                 ))}
                 {message.actions.filter((a) => a.status === "proposed").length > 1 && (
-                  <button type="button" className={c("small-button")} data-testid="accept-all" disabled={busy !== null}
+                  <Button size="sm" data-testid="accept-all" disabled={busy !== null}
                     onClick={() => void decide(message.at, message.actions!.map((_, i) => i), true)}>
                     Accept all
-                  </button>
+                  </Button>
                 )}
               </div>
             )}
@@ -222,13 +223,13 @@ export function PlannerChat({ today, week, onWeekChange, onDataChange, routines 
               onChange={(event) => setText(event.target.value)}
               onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void send(); } }} />
             {busy && abort.current ? (
-              <button type="button" onClick={() => abort.current?.abort()}>Cancel</button>
+              <Button onClick={() => abort.current?.abort()}>Cancel</Button>
             ) : (
-              <button type="submit" className={c("primary")} data-testid="planner-send" disabled={!text.trim() || busy !== null || !week}>Send</button>
+              <Button type="submit" variant="primary" data-testid="planner-send" disabled={!text.trim() || busy !== null || !week}>Send</Button>
             )}
           </form>
         </>
       )}
-    </aside>
+    </Card>
   );
 }

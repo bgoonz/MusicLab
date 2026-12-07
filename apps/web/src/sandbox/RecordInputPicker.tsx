@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { classes } from "../app/classes";
 import { DEFAULT_RECORD_INPUT, listRecordInputs, loadRecordInput, openRecordInput, saveRecordInput, type OpenInput, type RecordInput } from "../services/record-input";
+import { Field } from "../ui";
 import styles from "./RecordInputPicker.module.css";
 
 const c = classes(styles);
@@ -93,8 +94,7 @@ export function RecordInputPicker({ busy }: { busy: boolean }) {
       <p className={c("muted")}>Takes are recorded from this input. For a guitar, choose your audio interface and the input it's plugged into.</p>
       <div className={c("row")}>
         {devices ? (
-          <label>
-            <span>Input device</span>
+          <Field label="Input device">
             <select
               value={devices.some((d) => d.id === input.deviceId) ? input.deviceId : ""}
               disabled={busy}
@@ -106,17 +106,16 @@ export function RecordInputPicker({ busy }: { busy: boolean }) {
               <option value="">Default microphone</option>
               {devices.map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}
             </select>
-          </label>
+          </Field>
         ) : (
           <button type="button" onClick={() => void showInputs()} disabled={busy}>Show inputs</button>
         )}
-        <label>
-          <span>Input channel</span>
+        <Field label="Input channel">
           <select value={input.channel} disabled={busy} onChange={(event) => choose({ ...input, channel: Number(event.target.value) })}>
             <option value={0}>All inputs, mixed</option>
             {CHANNELS.map((n) => <option key={n} value={n}>Input {n}</option>)}
           </select>
-        </label>
+        </Field>
       </div>
       <div className={c("row")}>
         <button type="button" onClick={() => void check()} disabled={busy} aria-pressed={checking}>{checking ? "Stop checking" : "Check input"}</button>
@@ -128,7 +127,7 @@ export function RecordInputPicker({ busy }: { busy: boolean }) {
           : checking ? "Play a few notes: set the gain so the bar moves well but doesn't reach the end."
           : ""}
       </p>
-      {error && <p className={c("error")} role="alert">{error}</p>}
+      {error && <p className={c("error input-error")} role="alert">{error}</p>}
     </details>
   );
 }

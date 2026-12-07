@@ -2,6 +2,7 @@ import { doc, getDoc, type Firestore } from "firebase/firestore";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { useServices } from "../app/services";
 import { classes } from "../app/classes";
+import { Card } from "../ui";
 import { useConfirm } from "../app/ConfirmDialog";
 import { timeAgo } from "../library/files";
 import { DEFAULT_PROMOTION, PROMOTION_LIMITS, PROMOTION_LINK, effectivePromotion, promotionLive, type Promotion } from "../services/announcement";
@@ -28,7 +29,7 @@ const TOPIC: Record<AdminRewardFeedback["topic"], string> = { promotion: "Banner
  */
 export function FeedbackRewards({ db }: { db: Firestore }) {
   return (
-    <section id="rewards" className={c("admin-section")} aria-labelledby="rewards-title">
+    <Card as="section" pad="lg" id="rewards" className={c("admin-card")} aria-labelledby="rewards-title">
       <h2 id="rewards-title">Feedback rewards</h2>
       <p className={c("muted small")}>
         Ask for feedback in a banner, then award credits for the feedback you use. Credits are spent on paid AI, so they come out of the
@@ -36,7 +37,7 @@ export function FeedbackRewards({ db }: { db: Firestore }) {
       </p>
       <PromotionEditor db={db} />
       <RewardList db={db} />
-    </section>
+    </Card>
   );
 }
 
@@ -71,17 +72,17 @@ function PromotionEditor({ db }: { db: Firestore }) {
         {live ? "Showing now" : "Not showing"}{current ? "" : " (the default text: nothing saved yet)"}. It shows to everyone, signed in or not, and sits at the top of every page and links to the feedback form (<a href={PROMOTION_LINK} target="_blank" rel="noreferrer">{PROMOTION_LINK}</a>).
         Signed-out visitors are asked to sign in when they press the button, then land on the form. Saving shows it again to people who dismissed it.
       </p>
-      <label className={c("admin-field")}>
-        <span>Text</span>
+      <label className={c("field")}>
+        <span className={c("field-label")}>Text</span>
         <textarea rows={2} maxLength={PROMOTION_LIMITS.text} value={text} data-testid="promotion-text" onChange={(event) => setText(event.target.value)} />
       </label>
-      <label className={c("admin-field")}>
-        <span>Link text</span>
+      <label className={c("field")}>
+        <span className={c("field-label")}>Link text</span>
         <input type="text" maxLength={PROMOTION_LIMITS.linkText} value={linkText} data-testid="promotion-link-text" onChange={(event) => setLinkText(event.target.value)} />
       </label>
       <div className={c("row")}>
         <button type="button" className={c("primary")} disabled={!text.trim()} data-testid="promotion-publish" onClick={() => void save(true)}>{live ? "Update banner" : "Show banner"}</button>
-        {live && <button type="button" className={c("quiet-danger")} data-testid="promotion-hide" onClick={() => void save(false)}>Hide banner</button>}
+        {live && <button type="button" className={c("danger")} data-testid="promotion-hide" onClick={() => void save(false)}>Hide banner</button>}
       </div>
       {message && <p className={c("small")} role="status">{message}</p>}
     </div>
@@ -207,8 +208,8 @@ function RewardList({ db }: { db: Firestore }) {
                             <p className={c("small good")}>Awarded {item.awardedCredits ?? ""} credits{item.decidedAt ? ` ${timeAgo(item.decidedAt)}` : ""}.</p>
                           ) : (
                             <div className={c("row")}>
-                              <label className={c("admin-field inline")}>
-                                <span>Credits</span>
+                              <label className={c("field inline-field")}>
+                                <span className={c("field-label")}>Credits</span>
                                 <input type="number" min={1} max={max} step={1} value={credits[item.id] ?? String(fallback)} data-testid="reward-credits" onChange={(event) => setCredits((current) => ({ ...current, [item.id]: event.target.value }))} />
                               </label>
                               <button type="button" className={c("primary")} disabled={!valid || busy === item.id} data-testid="reward-award" onClick={() => void award(item, amount)}>

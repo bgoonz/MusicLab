@@ -5,6 +5,7 @@ import { maskKey } from "../services/secrets";
 import { FreeAiNote } from "./free-ai";
 import { classes } from "./classes";
 import { Modal } from "./Modal";
+import { Button, IconButton } from "../ui";
 import styles from "./KeySettings.module.css";
 
 const c = classes(styles);
@@ -72,8 +73,8 @@ export function KeySettings({ savedKey, server, freeMessage, free, freeOffer, on
           <div className={c("key-saved")}>
             <span>Using your key <code data-help-private>{maskKey(savedKey)}</code></span>
             <div className={c("row")}>
-              <button type="button" disabled={busy} onClick={() => void test(savedKey)}>Test</button>
-              <button type="button" disabled={busy} onClick={() => { void onRemove(); setMessage({ tone: "info", text: "Key removed from this browser." }); }}>Remove</button>
+              <Button disabled={busy} onClick={() => void test(savedKey)}>Test</Button>
+              <Button disabled={busy} onClick={() => { void onRemove(); setMessage({ tone: "info", text: "Key removed from this browser." }); }}>Remove</Button>
             </div>
           </div>
         ) : (
@@ -126,7 +127,7 @@ export function KeySettings({ savedKey, server, freeMessage, free, freeOffer, on
             void save();
           }}
         >
-          <label htmlFor="key-input">{savedKey ? "Replace with a new key" : "Your key"}</label>
+          <label className="field-label" htmlFor="key-input">{savedKey ? "Replace with a new key" : "Your key"}</label>
           <div className={c("row")}>
             <input
               id="key-input"
@@ -138,7 +139,7 @@ export function KeySettings({ savedKey, server, freeMessage, free, freeOffer, on
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
             />
-            <button type="submit" className={c("primary")} disabled={busy || !draft.trim()}>Save</button>
+            <Button type="submit" variant="primary" disabled={busy || !draft.trim()}>Save</Button>
           </div>
         </form>
 
@@ -158,7 +159,7 @@ export function KeySettings({ savedKey, server, freeMessage, free, freeOffer, on
     <Modal className={c("modal")} aria-labelledby="key-title" onClose={() => onClose?.()}>
       <div className={c("modal-head")}>
         <h2 id="key-title">OpenRouter API key</h2>
-        <button type="button" aria-label="Close" onClick={onClose}>×</button>
+        <IconButton label="Close" ghost className={c("close")} onClick={onClose}>×</IconButton>
       </div>
       {content}
     </Modal>

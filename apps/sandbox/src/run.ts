@@ -16,6 +16,7 @@ import {
   type Tool,
 } from "@practice-lab/protocol";
 import { installLab } from "@practice-lab/sdk";
+import "./fonts.css";
 
 declare const __APP_ORIGINS__: string[];
 

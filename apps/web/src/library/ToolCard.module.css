@@ -1,25 +1,28 @@
 /* One of your tools, as a row in the library list: a square tag, the title and its history, then actions. */
+/* The list of rows: pulled out by the row's padding, so the tags line up with the text above. */
+.tool-list { list-style: none; margin: 0 calc(-1 * var(--space-2)); padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-0); }
 /* A grid row: the link (tag and text) and the ⋯ menu, with the published badge, if any, under the text. */
-.tool-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 6px; min-width: 0; border-radius: 12px; padding-right: 6px; }
-.card-status { grid-column: 1; grid-row: 2; padding: 0 10px 10px 68px; margin-top: -6px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tool-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-1h); min-width: 0; border-radius: var(--radius); padding-right: var(--space-1h); }
+/* Indented to the text: the row's padding, the 44px tag (or 84px picture) and the gap after it. */
+.card-status { grid-column: 1; grid-row: 2; padding: 0 var(--space-2) var(--space-2) calc(var(--space-2) + 44px + var(--space-3)); margin-top: calc(-1 * var(--space-1h)); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tool-card:hover, .tool-card:focus-within { background: var(--surface-2); }
-.card-link { grid-column: 1; grid-row: 1; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 10px; min-height: 44px; color: var(--ink); text-decoration: none; }
+.card-link { grid-column: 1; grid-row: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2); min-height: 44px; color: var(--ink); text-decoration: none; }
 .tool-tag {
-  flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 11px;
-  background: var(--surface-2); border: 1px solid var(--line); font-family: var(--mono); font-size: 11px; font-weight: 500;
+  flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--radius);
+  background: var(--surface-2); border: 1px solid var(--line); font-family: var(--mono); font-size: var(--text-xs); font-weight: 500;
   letter-spacing: 0.04em; color: var(--muted);
 }
 .tool-card:hover .tool-tag { background: var(--surface); }
 /* A tool built with AI shows a picture of itself instead of the label square (800 × 420, cropped to fit). */
-.tool-picture { flex: none; width: 84px; height: 44px; border-radius: 8px; object-fit: cover; object-position: top left; border: 1px solid var(--line); background: var(--surface-2); }
-.with-picture .card-status { padding-left: 108px; }
+.tool-picture { flex: none; width: 84px; height: 44px; border-radius: var(--radius-sm); object-fit: cover; object-position: top left; border: 1px solid var(--line); background: var(--surface-2); }
+.with-picture .card-status { padding-left: calc(var(--space-2) + 84px + var(--space-3)); }
 .tool-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.tool-text strong { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tool-text strong { font-size: var(--text-base); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Each line stays on one line; long titles and histories end in "…" (the full text is in the title tooltip). */
-.tool-line { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13px; color: var(--subtle); line-height: 1.4; }
+.tool-line { display: flex; align-items: center; gap: var(--space-2); min-width: 0; font-size: var(--text-sm); color: var(--subtle); line-height: 1.4; }
 .tool-line > .clip { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.card-actions { grid-column: 2; grid-row: 1 / span 2; display: flex; align-items: center; gap: 4px; }
-.published-badge { font-size: 12px; color: var(--muted); text-decoration: none; white-space: nowrap; }
+.card-actions { grid-column: 2; grid-row: 1 / span 2; display: flex; align-items: center; gap: var(--space-1); }
+.published-badge { font-size: var(--text-xs); color: var(--muted); text-decoration: none; white-space: nowrap; }
 .published-badge:hover { color: var(--ink); }
-.source-label { flex: none; white-space: nowrap; padding: 1px 8px; border-radius: 999px; background: var(--surface-2); color: var(--muted); font-weight: 500; font-size: 11px; }
+.source-label { flex: none; }
 .tool-card:hover .source-label { background: var(--surface); }

@@ -18,17 +18,13 @@
 </script>
 
 <style>
-  .decoder { display: grid; gap: 18px; }
-  .question { display: grid; justify-items: center; gap: 4px; text-align: center; }
-  .question .numeral { font-size: 4rem; line-height: 1; font-weight: 700; }
-  .answers { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
-  .answers button { font-size: 1.15rem; padding: 12px 8px; }
-  .feedback { min-height: 1.5em; font-weight: 600; text-align: center; }
-  .tally { font-variant-numeric: tabular-nums; }
+  .decoder { display: grid; gap: var(--lab-space-4); }
+  .question { display: grid; justify-items: center; gap: var(--lab-space-1); text-align: center; }
+  .lab-choices { --lab-choice-min: 110px; --lab-choice-min-phone: 28%; }
+  .lab-choices > button { font-size: var(--lab-text-xl); }
   /* Phones: answers three to a row so all seven fit under the numeral. */
   @media (max-width: 520px) {
-    .answers { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .answers button { min-height: 52px; padding: 10px 4px; }
+    .lab-choices > button { padding: var(--lab-space-2) var(--lab-space-1); }
   }
 </style>
 
@@ -44,15 +40,15 @@
       <label class="lab-row" style="gap: 6px"><input type="checkbox" id="sevenths" /> Sevenths</label>
       <label class="lab-row" style="gap: 6px"><input type="checkbox" id="accidentalKeys" /> All keys</label>
     </div>
-    <span class="tally"><span class="lab-label">Streak</span> <strong id="streak">0</strong> · <span class="lab-label">Best</span> <strong id="best">0</strong></span>
+    <span class="tally lab-num"><span class="lab-label">Streak</span> <strong id="streak">0</strong> · <span class="lab-label">Best</span> <strong id="best">0</strong></span>
   </div>
   <div class="question">
     <span class="lab-label" id="key">In C major</span>
-    <span class="numeral" id="prompt">V</span>
+    <span class="numeral lab-readout" id="prompt">V</span>
     <span class="lab-muted" id="hint">Which chord is it?</span>
   </div>
-  <div class="answers" id="answers"></div>
-  <div class="feedback" id="feedback" role="status"></div>
+  <div class="lab-choices" id="answers"></div>
+  <div class="lab-feedback" id="feedback" role="status"></div>
   <div class="lab-row" style="justify-content: center; flex-wrap: wrap"><button class="lab-primary" id="next" hidden>Next</button><button id="hear">Hear the progression I – this chord – I</button></div>
 </div>
 

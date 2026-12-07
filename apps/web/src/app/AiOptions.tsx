@@ -120,7 +120,7 @@ export function AiOptions({ kind, model = "tool" }: { kind: "build" | "assist"; 
         <span className={c("options-current")}>{PAYER_LABEL[ai.payer]}</span>
       </button>
       {open && (
-        <div className={c("panel")} ref={panelRef} role="dialog" aria-labelledby={titleId} data-testid="ai-options-panel" data-ai-options-panel>
+        <div className={c("panel pop-surface")} ref={panelRef} role="dialog" aria-labelledby={titleId} data-testid="ai-options-panel" data-ai-options-panel>
           <p id={titleId} className={c("panel-title")}>How this request runs</p>
           <div className={c("choices")} role="radiogroup" aria-label="Who pays">
             <label className={c("choice")}>
@@ -146,7 +146,7 @@ export function AiOptions({ kind, model = "tool" }: { kind: "build" | "assist"; 
             </label>
           </div>
           {ai.payer === "key" && (
-            <button type="button" className={c("key-link")} data-testid="ai-key" onClick={ai.openKeySettings}>
+            <button type="button" className={c("key-link button-sm")} data-testid="ai-key" onClick={ai.openKeySettings}>
               {ai.keySource === "browser" ? "Your key" : ai.keySource === "server" ? "Server key" : "Add API key"}
             </button>
           )}

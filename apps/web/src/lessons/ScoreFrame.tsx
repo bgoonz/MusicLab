@@ -39,6 +39,6 @@ export function ScoreFrame({ xml, title, theme }: { xml: string; title: string; 
   return (
     <iframe ref={frame} key={`${theme}-${xml.length}`} src={src} title={`Score: ${title}`} data-testid="score-frame" data-state={state}
       sandbox="allow-scripts allow-same-origin" referrerPolicy="no-referrer"
-      style={{ width: "100%", height, border: "1px solid var(--line, #8883)", borderRadius: 12, background: theme === "dark" ? "#1b1d22" : "#fff" }} />
+      style={{ width: "100%", height, border: "1px solid var(--line)", borderRadius: "var(--radius)", background: "var(--surface)" }} />
   );
 }

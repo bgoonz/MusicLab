@@ -1,58 +1,63 @@
 .live-home { max-width: 880px; }
-.live-panel { display: grid; gap: 8px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
-.live-panel h2, .live-home h2 { font-size: 16px; }
-.live-panel input, .live-invite input { padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-size: 15px; }
-.live-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
-.live-list li { display: flex; flex-direction: column; gap: 2px; }
+.live-list { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--space-2); }
+.live-list li { display: flex; flex-direction: column; gap: var(--space-0); }
 
 .live-room { max-width: 1280px; }
-.live-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+.live-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--space-4); align-items: start; }
 @media (max-width: 900px) { .live-layout { grid-template-columns: 1fr; } }
 
-.stage { position: relative; aspect-ratio: 16 / 9; background: #000; border-radius: 12px; overflow: hidden; }
-.stage video { width: 100%; height: 100%; object-fit: contain; background: #000; }
-.stage-empty { position: absolute; inset: 0; display: grid; place-items: center; color: #ccc; text-align: center; padding: 24px; }
-.self { position: absolute; right: 12px; bottom: 12px; width: 24%; min-width: 120px; aspect-ratio: 16 / 9; border-radius: 8px; overflow: hidden; border: 2px solid rgba(255, 255, 255, 0.6); background: #111; }
+/* The video stage is black in both themes, like a video player. --stage-* fall back to their values until
+   they're tokens in :root. */
+.stage { position: relative; aspect-ratio: 16 / 9; background: var(--stage-bg, #000); border-radius: var(--radius); overflow: hidden; }
+.stage video { width: 100%; height: 100%; object-fit: contain; background: var(--stage-bg, #000); }
+.stage-empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--stage-muted, #c4c4c4); text-align: center; padding: var(--space-6); }
+.self {
+  position: absolute; right: var(--space-3); bottom: var(--space-3); width: 24%; min-width: 120px; aspect-ratio: 16 / 9; border-radius: var(--radius-sm); overflow: hidden;
+  border: 2px solid color-mix(in srgb, var(--stage-ink, #eee) 60%, transparent); background: var(--stage-bar, #111);
+}
 .self video { transform: scaleX(-1); }
-.play-blocked { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0, 0, 0, 0.55); }
+.play-blocked { position: absolute; inset: 0; display: grid; place-items: center; background: var(--backdrop); }
 
 /* The call (video and its controls); full screen shows only this, above everything else on the page
    (the AI-off ribbon is 1000). */
-.call { display: grid; gap: 12px; }
+.call { display: grid; gap: var(--space-3); }
 .call.full {
   position: fixed; inset: 0; z-index: 2000; display: flex; flex-direction: column; gap: 0;
-  width: 100%; height: 100%; background: #000; color: #eee; color-scheme: dark;
+  width: 100%; height: 100%; background: var(--stage-bg, #000); color: var(--stage-ink, #eee); color-scheme: dark;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 .call.full .stage { flex: 1; min-height: 0; aspect-ratio: auto; border-radius: 0; }
-.call.full .controls { padding: 8px 12px; background: #111; }
-.call.full .muted { color: #b5b5b5; }
+.call.full .controls { padding: var(--space-2) var(--space-3); background: var(--stage-bar, #111); }
+.call.full :global(.muted) { color: var(--stage-muted, #c4c4c4); }
 .call.full .controls + .controls { padding-top: 0; }
-.exit-full { position: absolute; top: calc(12px + env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left)); z-index: 3; }
-.full-notice { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); z-index: 3; color: inherit; background: rgba(0, 0, 0, 0.7); }
+.exit-full { position: absolute; top: calc(var(--space-3) + env(safe-area-inset-top)); left: calc(var(--space-3) + env(safe-area-inset-left)); z-index: 3; }
+.call.full .full-notice {
+  position: absolute; top: calc(var(--space-3) + env(safe-area-inset-top)); right: calc(var(--space-3) + env(safe-area-inset-right)); z-index: 3;
+  color: inherit; background: color-mix(in srgb, var(--stage-bg, #000) 70%, transparent);
+}
+.call.full .full-notice :global(.notice-body) { color: var(--stage-ink, #eee); }
 
-.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.controls { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
 .controls .on { border-color: var(--accent); }
-.status { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+.bpm { width: 70px; }
+.status { display: inline-flex; align-items: center; gap: var(--space-1h); font-size: var(--text-sm); }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
-.dot.good { background: var(--good, #2a9d55); }
-.dot.warn { background: #d9a400; }
+.dot.good { background: var(--good); }
+.dot.warn { background: var(--warn); }
 .dot.bad { background: var(--bad); }
-.rec-dot { width: 10px; height: 10px; border-radius: 50%; background: #e0312f; animation: pulse 1.2s ease-in-out infinite; }
+.rec-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--rec); animation: pulse 1.2s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: 0.35; } }
 
-.banner { padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-size: 14px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.banner.recording { border-color: #e0312f; }
+/* Someone is recording: a notice with the recording colour. */
+:global(.notice).rec-notice { border-color: var(--rec); }
 
-.side { display: grid; gap: 12px; }
-.transcript { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
-.transcript h2, .recording h2 { font-size: 15px; }
-.lines { max-height: 380px; overflow-y: auto; display: grid; gap: 6px; font-size: 14px; line-height: 1.45; }
+.side { display: grid; gap: var(--space-3); }
+.transcript h2, .recording h2 { font-size: var(--text-xl); }
+.lines { max-height: 380px; overflow-y: auto; display: grid; gap: var(--space-1h); font-size: var(--text-md); line-height: 1.45; }
 .lines p { margin: 0; }
 .interim { color: var(--muted); font-style: italic; }
-.recording { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
-.live-invite { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-.live-invite input { flex: 1; min-width: 220px; font-size: 13px; }
+.live-invite { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; flex: 1 1 320px; }
+.live-invite input { flex: 1; min-width: 220px; font-size: var(--text-sm); }
 /* Touch screens: the call's controls stay clear of the phone's home bar and rounded corners (env() is 0
    on the website, which doesn't use viewport-fit=cover). */
 @media (pointer: coarse) {

@@ -41,41 +41,33 @@
 </script>
 
 <style>
-  .roll { display: grid; gap: 16px; }
+  .roll { display: grid; gap: var(--lab-space-4); }
   .roll > * { min-width: 0; }
-  .shot { display: grid; gap: 12px; }
-  .heading { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; flex-wrap: wrap; }
-  .heading h2 { margin: 0; font-size: 1.35rem; }
-  .chords { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 8px; }
-  .chord { display: grid; gap: 2px; justify-items: center; padding: 10px 8px; border-radius: 12px; background: var(--lab-surface-2); border: 2px solid transparent; font: inherit; color: inherit; }
-  .chord .numeral { font: 600 0.85rem var(--lab-mono); color: var(--lab-muted); }
-  .chord strong { font-size: 1.55rem; line-height: 1.1; }
-  .chord small { color: var(--lab-muted); font-size: 0.75rem; }
+  .shot { display: grid; gap: var(--lab-space-3); }
+  .heading { display: flex; justify-content: space-between; gap: var(--lab-space-3); align-items: baseline; flex-wrap: wrap; }
+  .heading h2 { margin: 0; }
+  /* The chords (lab-tiles): the one sounding is filled; a locked one is outlined. */
+  .chords { --lab-tile-min: 104px; }
+  .chord .numeral { font: 600 var(--lab-text-sm) var(--lab-mono); }
   .chord.locked { border-color: var(--lab-accent); }
   /* Each chord says it can be locked; a locked one says so. */
-  .chord .lock { margin-top: 4px; padding: 1px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 600; border: 1px solid color-mix(in srgb, var(--lab-muted) 60%, transparent); color: var(--lab-muted); }
+  .chord .lock { margin-top: var(--lab-space-1); padding: 1px var(--lab-space-2); border-radius: var(--lab-radius-pill); font-size: var(--lab-text-xs); font-weight: 600; border: 1px solid color-mix(in srgb, var(--lab-muted) 60%, transparent); color: var(--lab-muted); }
   .chord.locked .lock { background: var(--lab-accent); border-color: var(--lab-accent); color: var(--lab-accent-ink); }
   .chord.now .lock { color: inherit; border-color: currentColor; }
-  .again { padding: 2px 10px; font-size: 0.85rem; white-space: nowrap; }
-  .rhythm-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
-  .chord.now { background: var(--lab-accent); color: var(--lab-accent-ink); }
-  .chord.now .numeral, .chord.now small { color: inherit; }
+  .again { padding: var(--lab-space-0) var(--lab-space-3); font-size: var(--lab-text-sm); white-space: nowrap; }
+  .rhythm-head { display: flex; justify-content: space-between; align-items: center; gap: var(--lab-space-2); margin-bottom: var(--lab-space-1); }
   .grid { display: flex; gap: 3px; }
-  .cell { flex: 1; min-width: 0; height: 46px; border-radius: 6px; background: var(--lab-surface-2); }
+  .cell { flex: 1; min-width: 0; height: 46px; border-radius: var(--lab-space-1h); background: var(--lab-surface-2); }
   .cell span { display: block; height: 100%; border-radius: inherit; }
   .cell.hit span { background: var(--lab-accent); }
   .cell.hold span { background: var(--lab-accent); opacity: 0.4; }
-  .cell.now { outline: 2px solid var(--lab-text); outline-offset: 1px; }
-  .lick { margin: 0; font: 600 1.05rem var(--lab-mono); letter-spacing: 0.01em; }
-  #advanced summary { cursor: pointer; font-weight: 600; }
-  #advanced[open] summary { margin-bottom: 12px; }
-  .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; align-items: end; }
-  .options label { display: grid; gap: 6px; }
-  .options select, .options input { width: 100%; }
+  .cell.now { outline: 2px solid var(--lab-ink); outline-offset: 1px; }
+  .lick { margin: 0; font: 600 var(--lab-text-lg) var(--lab-mono); letter-spacing: 0.01em; }
+  .lab-settings { --lab-settings-min: 140px; }
   .status { min-height: 1.3em; }
   /* Phones: settings one to a row so no select is cut off; chords two to a row, no orphan. */
   @media (max-width: 520px) {
-    .options { grid-template-columns: minmax(0, 1fr); }
+    .lab-settings { grid-template-columns: minmax(0, 1fr); }
     .chords { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 </style>
@@ -95,7 +87,7 @@
         <button class="again" id="roll-chords" type="button">New chords</button>
       </span>
     </div>
-    <div class="chords" id="chords" role="group" aria-label="Chords. Activate one to lock it."></div>
+    <div class="chords lab-tiles" id="chords" role="group" aria-label="Chords. Activate one to lock it."></div>
     <div>
       <div class="rhythm-head">
         <span class="lab-label" id="rhythm-label">Rhythm (filled: play; pale: hold)</span>
@@ -106,7 +98,7 @@
     <p class="lick" id="lick"></p>
   </div>
 
-  <div class="lab-card options">
+  <div class="lab-card lab-settings">
     <label><span class="lab-label">Key</span><select id="key"></select></label>
     <label><span class="lab-label">Mode</span>
       <select id="mode"><option value="major">Major</option><option value="minor">Minor</option></select>
@@ -126,7 +118,7 @@
 
   <details class="lab-card" id="advanced">
     <summary>Advanced</summary>
-    <div class="options">
+    <div class="lab-settings">
       <label><span class="lab-label">How many chords</span>
         <select id="bars"><option value="2">2</option><option value="4">4</option><option value="8">8</option></select>
       </label>

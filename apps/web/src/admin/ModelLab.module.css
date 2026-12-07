@@ -1,18 +1,18 @@
-.bench-new { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+.bench-new { border: 1px solid var(--line); border-radius: var(--radius); padding: var(--space-2) var(--space-3); }
 .bench-new summary { cursor: pointer; font-weight: 600; }
-.bench-new-body { display: grid; gap: 12px; margin-top: 10px; }
-.bench-new textarea, .bench-new input[type="text"] { padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-size: 14px; }
+.bench-new-body { display: grid; gap: var(--space-3); margin-top: var(--space-2); }
+/* Fields are the shared field look. */
 .bench-new input[type="text"] { min-width: 280px; }
-.bench-table-wrap { overflow-x: auto; }
+.bench-table-wrap { overflow-x: auto; max-width: 100%; }
 .bench-table { display: table; min-width: 900px; }
 .bench-table th, .bench-table td { vertical-align: top; }
 .bench-prompt { min-width: 180px; max-width: 240px; font-weight: 500; color: var(--ink); }
 .bench-cell { min-width: 150px; }
 .bench-cell.open { background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
-.bench-cell :global(.row) { margin: 6px 0; }
-.bench-score { display: grid; gap: 4px; }
-.bench-score select, .bench-score input { font-size: 12px; padding: 3px 6px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); }
-.bench-play { display: grid; gap: 8px; padding: 12px; border-radius: 12px; border: 1px solid var(--accent); }
-.bench-stage { height: 560px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
-.bench-code { max-height: 560px; overflow: auto; margin: 0; padding: 12px; border-radius: 12px; background: var(--surface-2); font: 12px/1.5 var(--mono); white-space: pre-wrap; }
-.bench-table-wrap { max-width: 100%; }
+.bench-cell :global(.row) { margin: var(--space-1h) 0; }
+.bench-score { display: grid; gap: var(--space-1); }
+/* Small controls inside a busy table. */
+.bench-score select, .bench-score input { font-size: var(--text-xs); padding: var(--space-0) var(--space-1h); border-radius: var(--radius-sm); }
+.bench-play { display: grid; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius); border: 1px solid var(--accent); }
+.bench-stage { height: 560px; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.bench-code { max-height: 560px; overflow: auto; margin: 0; padding: var(--space-3); border-radius: var(--radius); background: var(--surface-2); font: var(--text-xs)/1.5 var(--mono); white-space: pre-wrap; }

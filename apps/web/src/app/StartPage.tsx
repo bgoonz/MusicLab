@@ -6,6 +6,7 @@ import { workflowsFor } from "./tour";
 import { classes } from "./classes";
 import { Icon, type IconName } from "./icons";
 import styles from "../guides/GuidesPage.module.css";
+import { Card, Section } from "../ui";
 
 const c = classes(styles);
 
@@ -30,11 +31,8 @@ export function HowItFits() {
 
   return (
     <div className={c("start-page")} data-testid="start-page">
-      <section className={c("section")} aria-labelledby="loop-title">
-        <div className={c("section-head")}>
-          <h2 id="loop-title">How do I plan and track my practice?</h2>
-          <p>Choose tools from the Library, give each drill a time limit in a routine, and schedule that routine on the calendar. Finished sessions are logged there.</p>
-        </div>
+      <Section headingId="loop-title" title="How do I plan and track my practice?"
+        sub="Choose tools from the Library, give each drill a time limit in a routine, and schedule that routine on the calendar. Finished sessions are logged there.">
         <ol className={c("loop")}>
           {LOOP.map((step, index) => (
             <li key={step.label}>
@@ -47,16 +45,13 @@ export function HowItFits() {
             </li>
           ))}
         </ol>
-      </section>
+      </Section>
 
-      <section className={c("section")} aria-labelledby="paths-title">
-        <div className={c("section-head")}>
-          <h2 id="paths-title">Where should I start?</h2>
-          <p>For daily practice, start with a short routine. If you take lessons, start by adding notes from your latest lesson.</p>
-        </div>
+      <Section headingId="paths-title" title="Where should I start?"
+        sub="For daily practice, start with a short routine. If you take lessons, start by adding notes from your latest lesson.">
         <div className={c("paths")}>
           {workflows.map((workflow) => (
-            <section key={workflow.id} className={c("path")} aria-labelledby={`wf-${workflow.id}`} data-testid={`workflow-${workflow.id}`}>
+            <Card as="section" pad="lg" className={c("path")} key={workflow.id} aria-labelledby={`wf-${workflow.id}`} data-testid={`workflow-${workflow.id}`}>
               <div className={c("path-head")}>
                 <span className={c("path-icon")}><Icon name={PATH_ICONS[workflow.id] ?? "guides"} /></span>
                 <div>
@@ -76,10 +71,10 @@ export function HowItFits() {
                   </li>
                 ))}
               </ol>
-            </section>
+            </Card>
           ))}
         </div>
-      </section>
+      </Section>
     </div>
   );
 }
@@ -88,7 +83,7 @@ export function HowItFits() {
 export function GoodToKnow() {
   const aiOff = useAiOff();
   return (
-    <section className={c("notes")} aria-labelledby="notes-title">
+    <Card as="section" tone="muted" pad="lg" className={c("notes")} aria-labelledby="notes-title">
       <h2 id="notes-title">Good to know</h2>
       <ul>
         <li>
@@ -104,6 +99,6 @@ export function GoodToKnow() {
           : <li>Rather not use AI? Turn on <Link to="/settings#ai">No AI</Link> and the site works without any AI features.</li>}
         <li>The <strong>?</strong> in the top-right corner of each page says what it's for and what it works with. You can turn these off in Settings.</li>
       </ul>
-    </section>
+    </Card>
   );
 }

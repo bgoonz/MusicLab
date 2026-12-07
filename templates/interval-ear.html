@@ -20,31 +20,23 @@
 </script>
 
 <style>
-  .ear { display: grid; gap: 20px; max-width: 640px; margin: 0 auto; }
-  .stats { display: flex; justify-content: center; gap: 32px; }
-  .stats div { text-align: center; }
-  .stats strong { display: block; font-size: 1.6rem; font-variant-numeric: tabular-nums; }
-  .choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
-  .choices button { border-radius: 12px; padding: 12px 8px; }
-  .feedback { min-height: 1.5em; font-weight: 600; text-align: center; }
-  .pick { border: 1px solid var(--lab-line); border-radius: 12px; padding: 10px 14px; }
-  .pick > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 12px; }
-  .pick label { display: flex; gap: 6px; align-items: center; }
-  /* Phones: Start (and Replay) get their own row above the settings; answers are thumb-sized pads. */
+  .ear { display: grid; gap: var(--lab-space-5); max-width: 640px; margin: 0 auto; }
+  .pick { border: 1px solid var(--lab-line); border-radius: var(--lab-radius); padding: var(--lab-space-2) var(--lab-space-3); }
+  .pick > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--lab-space-1h) var(--lab-space-3); }
+  .pick label { display: flex; gap: var(--lab-space-1h); align-items: center; }
+  /* Phones: Start (and Replay) get their own row above the settings. */
   @media (max-width: 520px) {
-    .ear { gap: 16px; }
+    .ear { gap: var(--lab-space-4); }
     #start, #replay { flex: 1 1 40%; max-width: 280px; }
-    .ear > .lab-row { row-gap: 10px; }
+    .ear > .lab-row { row-gap: var(--lab-space-2); }
     .ear > .lab-row select { flex: 1 1 40%; min-width: 0; }
     #focus { flex-basis: 100%; order: 1; }
     #direction, #sound { order: 2; }
-    .choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .choices button { min-height: 52px; }
   }
 </style>
 
 <div class="ear">
-  <div class="stats">
+  <div class="lab-stats">
     <div><span class="lab-label">Score</span><strong id="score">0 / 0</strong></div>
     <div><span class="lab-label">Streak</span><strong id="streak">0</strong></div>
     <div><span class="lab-label">Best streak</span><strong id="best">0</strong></div>
@@ -76,8 +68,8 @@
     <legend class="lab-label">Practice these intervals (at least two)</legend>
     <div id="pick-list"></div>
   </fieldset>
-  <div class="feedback" id="feedback" role="status"></div>
-  <div class="choices" id="choices"></div>
+  <div class="lab-feedback" id="feedback" role="status"></div>
+  <div class="lab-choices" id="choices"></div>
 </div>
 
 <script>
@@ -210,7 +202,7 @@
     for (const button of $("choices").children) if (Number(button.dataset.semitones) === current.interval.semitones) button.hidden = false;
     answered = false;
     $("feedback").textContent = "Which interval was that?";
-    $("feedback").className = "feedback";
+    $("feedback").className = "lab-feedback";
     for (const button of $("choices").children) {
       button.disabled = false;
       button.classList.remove("lab-correct", "lab-wrong");
@@ -241,7 +233,7 @@
     report();
     $("choices").querySelector(`[data-semitones="${current.interval.semitones}"]`).classList.add("lab-correct");
     $("feedback").textContent = isRight ? "Correct!" : `That was a ${current.interval.name}.`;
-    $("feedback").className = `feedback ${isRight ? "lab-good" : "lab-bad"}`;
+    $("feedback").className = `lab-feedback ${isRight ? "lab-good" : "lab-bad"}`;
     for (const choice of $("choices").children) choice.disabled = true;
     $("start").disabled = false;
     render();

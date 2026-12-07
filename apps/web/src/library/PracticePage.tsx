@@ -18,6 +18,7 @@ import { SKILL_NAMES, pageBySlug, practiceImageSrc, practicePageTitle, relatedPa
 import { TEMPLATES } from "./templates";
 import { useTemplateTool } from "./useTemplate";
 import { classes } from "../app/classes";
+import { ButtonLink, PageHeader } from "../ui";
 import styles from "./PracticePage.module.css";
 
 const c = classes(styles);
@@ -51,8 +52,7 @@ export function PracticePage() {
   if (!page || !manifest || tool === null) {
     return (
       <main className={c("page narrow")}>
-        <h1>Not found</h1>
-        <p className={c("muted")}>That practice page doesn't exist. <Link to="/">See all tools</Link>.</p>
+        <PageHeader title="Not found" lede={<>That practice page doesn't exist. <Link to="/">See all tools</Link>.</>} />
       </main>
     );
   }
@@ -70,7 +70,7 @@ export function PracticePage() {
         </div>
         <div className={c("row")}>
           {/* Secondary: the tool's own Start is the page's main action. */}
-          {!IS_NATIVE && <Link to={`/templates/${page.file}/edit`} className={c("button")}>{aiOff ? "Customize" : "Customize with AI"}</Link>}
+          {!IS_NATIVE && <ButtonLink to={`/templates/${page.file}/edit`}>{aiOff ? "Customize" : "Customize with AI"}</ButtonLink>}
         </div>
       </div>
       <ToolIntro permissions={manifest.permissions} instructions={manifest.instructions} />

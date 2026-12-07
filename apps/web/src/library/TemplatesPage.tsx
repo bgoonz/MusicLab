@@ -13,6 +13,8 @@ import { newestTemplate } from "./template-added";
 import { TEMPLATES, groupByCategory } from "./templates";
 import { tagFor } from "./ToolCard";
 import { classes } from "../app/classes";
+import { Badge, ButtonLink, EmptyState, PageHeader, Section } from "../ui";
+import { SearchField } from "./SearchField";
 import styles from "./TemplatesPage.module.css";
 
 const c = classes(styles);
@@ -65,37 +67,30 @@ export function TemplatesPage() {
   return (
     <main className={c("page templates-page")}>
       {/* Search first: the page is for finding a tool, so nothing decorative comes before it. */}
-      <div className={c("head")}>
-        <p className={c("crumbs")}><Link to="/">Library</Link> / Templates</p>
-        <h1>Templates</h1>
-        <p className={c("lede")}>Ready-made practice tools. Open one and press Start.</p>
-        <div className={c("search")} role="search">
-          <label htmlFor="template-search" className="sr-only">Search templates</label>
-          <svg className={c("search-icon")} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-            <circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" />
-          </svg>
-          <input id="template-search" type="search" data-testid="template-search" value={query} onChange={(event) => search(event.target.value)}
-            placeholder="Search: metronome, ear training, theory…" />
-        </div>
+      <PageHeader
+        className={c("head")}
+        crumbs={[{ label: "Library", to: "/" }, { label: "Templates" }]}
+        title="Templates"
+        lede="Ready-made practice tools. Open one and press Start."
+      >
+        <SearchField id="template-search" label="Search templates" hideLabel className={c("search")} data-testid="template-search" value={query} onChange={search}
+          placeholder="Search: metronome, ear training, theory…" />
         {!query && (
           <nav className={c("jump")} aria-label="Categories">
             {GROUPS.map((group) => (
-              <a key={group.category} href={`#${slug(group.category)}`} className={c("jump-link")}>
+              <ButtonLink key={group.category} href={`#${slug(group.category)}`} size="sm" className={c("jump-link")}>
                 {group.category} <span>{group.templates.length}</span>
-              </a>
+              </ButtonLink>
             ))}
           </nav>
         )}
-      </div>
+      </PageHeader>
 
       <div className={c("groups")} data-testid="all-templates">
-        {shownGroups.length === 0 && <p className={c("empty")}>No templates match “{query}”.</p>}
+        {shownGroups.length === 0 && <EmptyState>No templates match “{query}”.</EmptyState>}
         {shownGroups.map((group) => (
-          <section key={group.category} className={c("group")} id={slug(group.category)} aria-labelledby={`${slug(group.category)}-title`}>
-            <h2 id={`${slug(group.category)}-title`}>
-              <span className={c("group-tag")} aria-hidden="true">{tagFor(group.category)}</span>
-              {group.category}
-            </h2>
+          <Section key={group.category} className={c("group")} id={slug(group.category)} headingId={`${slug(group.category)}-title`}
+            title={<><span className={c("group-tag")} aria-hidden="true">{tagFor(group.category)}</span>{group.category}</>}>
             <div className={c(cardsClass)}>
               {group.templates.map((template) => {
                 const at = Math.max(opened.get(templatePath(template.file)) ?? 0, opened.get(`/templates/${template.file}`) ?? 0);
@@ -104,14 +99,14 @@ export function TemplatesPage() {
                 return (
                   <Link key={template.file} to={templatePath(template.file)} className={c("card template")}>
                     {image ? <img className="card-art" src={image} alt="" width={CARD_IMAGE_WIDTH} height={CARD_IMAGE_HEIGHT} loading="lazy" decoding="async" /> : null}
-                    <strong>{title}{template.file === newestFile && <span className={c("new")}>New</span>}</strong>
+                    <strong>{title}{template.file === newestFile && <Badge tone="highlight" className={c("new")}>New</Badge>}</strong>
                     <span className={c("card-description")}>{template.tool?.manifest.description}</span>
                     {at ? <span className={c("card-meta")}>Practiced {timeAgo(at)}</span> : null}
                   </Link>
                 );
               })}
             </div>
-          </section>
+          </Section>
         ))}
       </div>
     </main>

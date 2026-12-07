@@ -19,30 +19,27 @@
 </script>
 
 <style>
-  [hidden] { display: none !important; }
-  .riff { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+  .riff { display: grid; gap: var(--lab-space-3); grid-template-columns: minmax(0, 1fr); }
   .riff select { max-width: 100%; }
   #riff { min-width: 0; flex: 1 1 12rem; }
   .bar-row > label:first-child:has(#riff) { flex: 1 1 14rem; min-width: 0; }
-  .bar-row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
-  .bar-row label { display: inline-flex; gap: 6px; align-items: center; }
+  .bar-row { display: flex; flex-wrap: wrap; gap: var(--lab-space-2) var(--lab-space-3); align-items: center; }
+  .bar-row label { display: inline-flex; gap: var(--lab-space-1h); align-items: center; }
   .bar-row select, .bar-row input[type=number] { min-height: 44px; }
-  .seg { display: inline-flex; border: 1px solid var(--lab-line); border-radius: 999px; overflow: hidden; }
-  .seg button { border: 0; border-radius: 0; min-height: 40px; padding: 0 16px; background: transparent; }
-  .seg button[aria-pressed="true"] { background: var(--lab-accent); color: var(--lab-on-accent, #fff); }
-  #custom { width: 100%; font-family: ui-monospace, monospace; min-height: 44px; }
+  .seg > button { min-height: 40px; }
+  #custom { width: 100%; font-family: var(--lab-mono); min-height: 44px; }
   lab-tab { min-height: 60px; }
   lab-tab:focus { outline: none; }
   lab-tab:focus-visible { outline: 2px solid var(--lab-accent); outline-offset: 2px; }
   .editing lab-tab { cursor: text; }
-  .editor { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--lab-line); border-radius: 12px; }
-  .keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
-  .keys button { min-height: 44px; min-width: 44px; padding: 0 6px; font-variant-numeric: tabular-nums; }
-  .keys button[aria-pressed="true"] { background: var(--lab-accent); color: var(--lab-on-accent, #fff); border-color: var(--lab-accent); }
-  .hint { font-size: 0.85rem; color: var(--lab-muted); margin: 0; }
+  .editor { display: grid; gap: var(--lab-space-2); padding: var(--lab-space-3); }
+  .keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: var(--lab-space-1h); }
+  .keys button { min-height: 44px; min-width: 44px; padding: 0 var(--lab-space-1h); font-variant-numeric: tabular-nums; }
+  .keys button[aria-pressed="true"] { background: var(--lab-accent); color: var(--lab-accent-ink); border-color: var(--lab-accent); }
+  .hint { font-size: var(--lab-text-sm); color: var(--lab-muted); margin: 0; }
   lab-note-highway { height: 150px; }
   .status { min-height: 1.5em; font-weight: 600; }
-  .loopnote { font-size: 0.9rem; color: var(--lab-muted); }
+  .loopnote { font-size: var(--lab-text-md); color: var(--lab-muted); }
   details summary { cursor: pointer; min-height: 32px; }
 </style>
 
@@ -53,7 +50,7 @@
   </div>
   <div class="bar-row">
     <label>Riff <select id="riff"></select></label>
-    <div class="seg" role="group" aria-label="Mode">
+    <div class="seg lab-segmented" role="group" aria-label="Mode">
       <button id="mode-practice" aria-pressed="true">Practice</button>
       <button id="mode-edit" aria-pressed="false">Edit</button>
     </div>
@@ -69,7 +66,7 @@
   </div>
 
   <lab-tab id="tab" tabindex="0"></lab-tab>
-  <div class="editor" id="editor" hidden>
+  <div class="editor lab-card" id="editor" hidden>
     <div class="bar-row">
       <label>Bars <button id="bar-less" aria-label="One bar fewer">−</button> <strong id="bar-count">2</strong> <button id="bar-more" aria-label="One bar more">+</button></label>
       <label>Grid <select id="grid"><option value="1">Quarter notes</option><option value="0.5" selected>Eighth notes</option><option value="0.25">Sixteenth notes</option><option value="0.3333333333333333">Eighth-note triplets</option></select></label>

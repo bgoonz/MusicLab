@@ -1,28 +1,11 @@
 /* lab.takes: the tool's takes, under it, kept on this device. */
-.takes-panel { margin-top: 8px; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); }
+.takes-panel { margin-top: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); }
 .takes-panel summary { cursor: pointer; font-weight: 600; }
 .muted { color: var(--muted); font-weight: 400; }
-.takes-list { display: grid; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
-.take-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; padding: 4px 0; border-top: 1px solid var(--line); }
+.takes-list { display: grid; gap: var(--space-1h); margin: var(--space-2) 0 0; padding: 0; list-style: none; }
+.take-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); min-width: 0; padding: var(--space-1) 0; border-top: 1px solid var(--line); }
 .take-name { overflow-wrap: anywhere; }
-.take-meta { font-size: 0.85rem; font-variant-numeric: tabular-nums; }
-.take-note { flex-basis: 100%; font-size: 0.85rem; }
-.take-actions { display: flex; flex-wrap: wrap; gap: 4px; margin-left: auto; }
-.take-actions button { padding: 2px 10px; min-height: 32px; }
-.danger-link { color: var(--danger, #b42318); }
-.error { color: var(--danger, #b42318); margin: 6px 0 0; }
-
-/* Drawn by the app, so a tool can't hide that it's recording. */
-.recording {
-  position: absolute; top: 10px; left: 10px; z-index: 2;
-  display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 12px; border-radius: 999px;
-  font-size: 13px; font-weight: 600; color: #fff; background: #b42318;
-  box-shadow: 0 4px 14px rgb(0 0 0 / 0.2); font-variant-numeric: tabular-nums;
-}
-.recording button { padding: 2px 10px; font-size: 12px; color: #b42318; background: #fff; border: 0; }
-.recording-dot { width: 10px; height: 10px; border-radius: 50%; background: #fff; animation: pulse 1.2s ease-in-out infinite; }
-@keyframes pulse { 50% { opacity: 0.3; } }
-/* Phones: under the listening sign (top right) instead of beside it. */
-@media (max-width: 640px) {
-  .recording { top: 48px; left: auto; right: 10px; }
-}
+.take-meta { font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+.take-note { flex-basis: 100%; font-size: var(--text-sm); }
+.take-actions { display: flex; flex-wrap: wrap; gap: var(--space-1); margin-left: auto; }
+.takes-error { margin: var(--space-1h) 0 0; }

@@ -1,12 +1,13 @@
 import { describeCode, verifyCode } from "../services/completion-codes";
 import { FREE_API } from "../services/generation";
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import { useServices } from "../app/services";
 import { usePageMeta } from "../app/page-meta";
 import { TEMPLATES } from "../library/templates";
 import { getShared, importShared, listRecaps, type SharedRecap, type SharedRoutine } from "../services/shared-routines";
 import { classes } from "../app/classes";
+import { Button, EmptyState, Field, Notice, PageHeader, Section } from "../ui";
 
 const c = classes();
 
@@ -62,8 +63,7 @@ export function SharedRoutinePage() {
   if (!shared) {
     return (
       <main className={c("page narrow")}>
-        <h1>Routine not found</h1>
-        <p className={c("muted")}>{error || "This link doesn't lead to a shared routine. Ask whoever sent it for a new one."}</p>
+        <PageHeader title="Routine not found" lede={error || "This link doesn't lead to a shared routine. Ask whoever sent it for a new one."} />
       </main>
     );
   }
@@ -83,12 +83,10 @@ export function SharedRoutinePage() {
 
   return (
     <main className={c("page narrow")}>
-      <div>
-        <p className={c("crumbs")}><Link to="/calendar">Calendar</Link></p>
-        <h1>{shared.title}</h1>
+      <PageHeader crumbs={[{ label: "Calendar", to: "/calendar" }]} title={shared.title}>
         <p className={c("muted small")}>Shared by {shared.ownerName} · {shared.drills.reduce((sum, d) => sum + d.minutes, 0)} min</p>
-      </div>
-      {shared.note && <p className={c("banner")}>{shared.note}</p>}
+      </PageHeader>
+      {shared.note && <Notice>{shared.note}</Notice>}
       <ol data-testid="shared-drills">
         {shared.drills.map((drill, i) => (
           <li key={i}>
@@ -100,13 +98,11 @@ export function SharedRoutinePage() {
       </ol>
 
       {mine ? (
-        <section aria-labelledby="recaps-title">
-          <h2 id="recaps-title">Recaps from students</h2>
-          <p className={c("muted small")}>
-            Students send these when they finish this routine and choose to share. You see titles, time and each drill's result, never their saved progress.
-            A completion code is a signed time report of time with the routine open—not proof they practiced.
-          </p>
-          {recaps === null ? null : recaps.length === 0 ? <p className={c("muted")}>None yet.</p> : (
+        <Section title="Recaps from students" headingId="recaps-title" sub={<>
+          Students send these when they finish this routine and choose to share. You see titles, time and each drill's result, never their saved progress.
+          A completion code is a signed time report of time with the routine open—not proof they practiced.
+        </>}>
+          {recaps === null ? null : recaps.length === 0 ? <EmptyState>None yet.</EmptyState> : (
             <ul data-testid="shared-recaps">
               {recaps.map((recap) => (
                 <li key={recap.id}>
@@ -125,23 +121,22 @@ export function SharedRoutinePage() {
             </ul>
           )}
           <form className={c("row wrap")} onSubmit={(event) => { event.preventDefault(); void checkPasted(); }}>
-            <label className={c("small")} style={{ flex: 1 }}>
-              <span>Check a completion code (signed time report) a student sent you</span>
+            <Field label="Check a completion code (signed time report) a student sent you" className={c("grow")}>
               <input value={pasted} onChange={(event) => { setPasted(event.target.value); setPastedResult(null); }} placeholder="Paste the code" data-testid="check-code-input" />
-            </label>
-            <button type="submit" disabled={!pasted.trim()}>Check</button>
+            </Field>
+            <Button type="submit" disabled={!pasted.trim()}>Check</Button>
           </form>
           {pastedResult && <p className={c(pastedResult.ok ? "small" : "small error")} data-testid="check-code-result">{pastedResult.ok ? "✓ " : ""}{pastedResult.text}</p>}
-        </section>
+        </Section>
       ) : (
         <div className={c("row")}>
-          <button type="button" className={c("primary")} disabled={busy} data-testid="add-shared" onClick={() => void add()}>
+          <Button variant="primary" disabled={busy} data-testid="add-shared" onClick={() => void add()}>
             {busy ? "Adding…" : "Add to my routines"}
-          </button>
-          {user.isGuest && auth.canSignIn && <span className={c("muted small")}>Saved on this device. <button type="button" className={c("link")} onClick={() => void auth.signIn().catch(() => {})}>Sign in</button> to send recaps to {shared.ownerName}.</span>}
+          </Button>
+          {user.isGuest && auth.canSignIn && <span className={c("muted small")}>Saved on this device. <Button variant="link" onClick={() => void auth.signIn().catch(() => {})}>Sign in</Button> to send recaps to {shared.ownerName}.</span>}
         </div>
       )}
-      {error && <p className={c("error")} role="alert">{error}</p>}
+      {error && <Notice tone="bad" role="alert">{error}</Notice>}
     </main>
   );
 }

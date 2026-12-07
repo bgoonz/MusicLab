@@ -12,6 +12,7 @@ import { RequestError } from "../app/RequestError";
 import { PromptPictures, type PromptImageControls } from "./PromptPictures";
 import { promptWithPictures } from "./prompt-images";
 import { classes } from "../app/classes";
+import { Button, Card } from "../ui";
 import styles from "./AiBar.module.css";
 
 const c = classes(styles);
@@ -83,7 +84,7 @@ export function AiBar(props: AiBarProps) {
   const refine = () => (needAi ? needAi() : props.onRefine(requestText, pictures.images));
 
   return (
-    <section className={c("ai-bar")} aria-label="Build with AI" data-ai-bar>
+    <Card as="section" className={c("ai-bar")} aria-label="Build with AI" data-ai-bar>
       <div className={c("ai-input")} onDragOver={pictures.onDragOver} onDrop={pictures.onDrop}>
         <textarea
           data-testid="ai-prompt"
@@ -134,30 +135,30 @@ export function AiBar(props: AiBarProps) {
       <div className={c("ai-actions")}>
         <div className={c("row")}>
           {state.busy ? (
-            <button type="button" onClick={props.onCancel}>Cancel</button>
+            <Button onClick={props.onCancel}>Cancel</Button>
           ) : (
             // The main action fits the workspace: Build on an empty one, Change on an existing tool.
             props.hasTool ? (
               <>
-                <button type="button" className={c("primary")} data-testid="ai-refine" disabled={!canGenerate} onClick={refine}>
+                <Button variant="primary" data-testid="ai-refine" disabled={!canGenerate} onClick={refine}>
                   Change this tool
-                </button>
-                <button type="button" data-testid="ai-create" disabled={!canGenerate} onClick={create}>
+                </Button>
+                <Button data-testid="ai-create" disabled={!canGenerate} onClick={create}>
                   Build a new tool instead
-                </button>
+                </Button>
                 {props.publish && (
                   <PublishPanel key={props.publish.version.id} inline record={props.publish.record} version={props.publish.version} />
                 )}
               </>
             ) : (
-              <button type="button" className={c("primary")} data-testid="ai-create" disabled={!canGenerate} onClick={create}>
+              <Button variant="primary" data-testid="ai-create" disabled={!canGenerate} onClick={create}>
                 Build tool
-              </button>
+              </Button>
             )
           )}
-          <button type="button" className={c("link")} onClick={() => setShowLesson(!showLesson)}>
+          <Button variant="link" onClick={() => setShowLesson(!showLesson)}>
             {showLesson ? "Hide lesson notes" : "+ Lesson notes"}
-          </button>
+          </Button>
         </div>
 
         <div className={c("row ai-settings")}>
@@ -180,6 +181,6 @@ export function AiBar(props: AiBarProps) {
         {selected && !state.busy && !state.usage && ownKey && price(selected) && <span className={c("muted usage")}>{selected.name} · {price(selected)}</span>}
       </div>
       <AiUsage kind="build" />
-    </section>
+    </Card>
   );
 }

@@ -17,29 +17,22 @@
 </script>
 
 <style>
-  .ear { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; max-width: 680px; margin: 0 auto; }
-  .stats { display: flex; justify-content: center; gap: 32px; }
-  .stats div { text-align: center; }
-  .stats strong { display: block; font-size: 1.6rem; font-variant-numeric: tabular-nums; }
-  .choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-  .choices button { border-radius: 12px; padding: 12px 8px; }
-  .feedback { min-height: 1.5em; font-weight: 600; text-align: center; }
+  .ear { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--lab-space-5); max-width: 680px; margin: 0 auto; }
+  .lab-choices { --lab-choice-min: 150px; }
   .notes { min-height: 1.4em; text-align: center; font-family: var(--lab-mono); color: var(--lab-muted); }
-  .types { display: flex; flex-wrap: wrap; gap: 6px 16px; }
-  .types label { display: flex; gap: 6px; align-items: center; font-size: 0.9rem; }
-  .field { display: flex; gap: 6px; align-items: center; min-width: 0; max-width: 100%; }
+  .types { display: flex; flex-wrap: wrap; gap: var(--lab-space-1h) var(--lab-space-4); }
+  .types label { display: flex; gap: var(--lab-space-1h); align-items: center; font-size: var(--lab-text-md); }
+  .field { display: flex; gap: var(--lab-space-1h); align-items: center; min-width: 0; max-width: 100%; }
   .field select { min-width: 0; }
-  #advanced summary { cursor: pointer; font-weight: 600; }
-  .settings { display: grid; gap: 12px; margin-top: 12px; }
+  .settings { display: grid; gap: var(--lab-space-3); }
   /* Phones: less space between the parts so the answers sit closer to Start. */
   @media (max-width: 520px) {
-    .ear { gap: 14px; }
-    .choices button { min-height: 52px; }
+    .ear { gap: var(--lab-space-3); }
   }
 </style>
 
 <div class="ear">
-  <div class="stats">
+  <div class="lab-stats">
     <div><span class="lab-label">Score</span><strong id="score">0 / 0</strong></div>
     <div><span class="lab-label">Streak</span><strong id="streak">0</strong></div>
     <div><span class="lab-label">Best streak</span><strong id="best">0</strong></div>
@@ -63,9 +56,9 @@
     </label>
     <label class="field"><input type="checkbox" id="drone" checked /> Root drone</label>
   </div>
-  <div class="feedback" id="feedback" role="status"></div>
+  <div class="lab-feedback" id="feedback" role="status"></div>
   <div class="notes" id="notes"></div>
-  <div class="choices" id="choices"></div>
+  <div class="lab-choices" id="choices"></div>
   <details class="lab-card" id="advanced">
     <summary>Advanced</summary>
     <div class="settings">
@@ -205,7 +198,7 @@
     answered = false;
     buildChoices();
     $("feedback").textContent = "Which scale was that?";
-    $("feedback").className = "feedback";
+    $("feedback").className = "lab-feedback";
     $("notes").textContent = "";
     $("start").textContent = "Next";
     $("start").disabled = true;
@@ -234,7 +227,7 @@
       choice.disabled = true;
     });
     $("feedback").textContent = right ? `Correct: ${current.root} ${current.scale.name.toLowerCase()}.` : `That was ${current.root} ${current.scale.name.toLowerCase()}.`;
-    $("feedback").className = `feedback ${right ? "lab-good" : "lab-bad"}`;
+    $("feedback").className = `lab-feedback ${right ? "lab-good" : "lab-bad"}`;
     $("notes").textContent = lab.theory.scaleNotes(`${current.root} ${current.scale.scale}`, 3).map((n) => lab.theory.Note.pitchClass(n)).join(" ");
     $("start").disabled = false;
     render();

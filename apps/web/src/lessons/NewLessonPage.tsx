@@ -1,6 +1,6 @@
 import { LESSON_LIMITS } from "@practice-lab/protocol";
 import { useRef, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { useServices } from "../app/services";
 import { newLesson, today } from "../services/lessons";
 import { tidyTranscript } from "./transcript";
@@ -10,6 +10,7 @@ import { AiOptions } from "../app/AiOptions";
 import { AiUsage } from "../app/free-ai";
 import { useAiOff } from "../app/settings";
 import { classes } from "../app/classes";
+import { Button, Field, FieldRow, Notice, PageHeader } from "../ui";
 import styles from "./NewLessonPage.module.css";
 
 const c = classes(styles);
@@ -71,32 +72,30 @@ export function NewLessonPage() {
 
   return (
     <main className={c("page lesson-new")}>
-      <div>
-        <p className={c("crumbs")}><Link to="/lessons">Lessons</Link></p>
-        <h1>Add a lesson</h1>
-        <p className={c("muted")}>
+      <PageHeader
+        crumbs={[{ label: "Lessons", to: "/lessons" }]}
+        title="Add a lesson"
+        lede={<>
           Paste a transcript of your lesson (from Zoom, a voice recorder or a transcription app) or your own notes.{" "}
           {aiOff
             ? "Save it as it is, then add what to practice yourself with Edit."
             : "AI cleans it up into organized notes and a practice plan, and you can build a practice tool for anything in the plan."}
-        </p>
-      </div>
+        </>}
+      />
 
-      <div className={c("lesson-fields")}>
-        <label>
-          <span>Lesson date</span>
+      <FieldRow>
+        <Field label="Lesson date" className={c("date-field")}>
           <input type="date" disabled={busy} value={lessonDate} max={today()} onChange={(event) => setLessonDate(event.target.value || today())} />
-        </label>
-        <label className={c("grow")}>
-          <span>Title <span className={c("muted")}>(optional, AI suggests one)</span></span>
+        </Field>
+        <Field label={<>Title <span className={c("muted")}>(optional, AI suggests one)</span></>} className={c("title-field")}>
           <input type="text" disabled={busy} maxLength={120} value={title} placeholder="Guitar with Sam: barre chords" data-testid="lesson-title" onChange={(event) => setTitle(event.target.value)} />
-        </label>
-      </div>
+        </Field>
+      </FieldRow>
 
-      <label className={c("lesson-paste")}>
-        <span className={c("row spread")}>
+      <label className={c("field lesson-paste")}>
+        <span className={c("row spread field-label")}>
           <span>Transcript or notes</span>
-          <button type="button" className={c("link")} onClick={() => fileInput.current?.click()}>Open a text or caption file</button>
+          <Button variant="link" onClick={() => fileInput.current?.click()}>Open a text or caption file</Button>
         </span>
         <textarea
           disabled={busy}
@@ -115,21 +114,21 @@ export function NewLessonPage() {
 
       <div className={c("row")}>
         {cleanup.state.busy ? (
-          <button type="button" onClick={cleanup.cancel}>Cancel</button>
+          <Button onClick={cleanup.cancel}>Cancel</Button>
         ) : (
           <>
             {!aiOff && (
-              <button type="button" className={c("primary")} data-testid="lesson-cleanup" disabled={!canSave} onClick={() => void save(true)}>
+              <Button variant="primary" data-testid="lesson-cleanup" disabled={!canSave} onClick={() => void save(true)}>
                 Clean up with AI
-              </button>
+              </Button>
             )}
             {!aiOff && <AiOptions kind="assist" />}
-            <button type="button" className={c(aiOff ? "primary" : "")} data-testid="lesson-save-raw" disabled={!canSave} onClick={() => void save(false)}>{aiOff ? "Save lesson" : "Save without AI"}</button>
+            <Button variant={aiOff ? "primary" : "secondary"} data-testid="lesson-save-raw" disabled={!canSave} onClick={() => void save(false)}>{aiOff ? "Save lesson" : "Save without AI"}</Button>
           </>
         )}
         <CleanupStatus state={cleanup.state} onReplace={cleanup.replaceRunning} />
       </div>
-      {saveError && <p className={c("error")} role="alert">{saveError}</p>}
+      {saveError && <Notice tone="bad" role="alert">{saveError}</Notice>}
       <AiUsage kind="assist" />
       <p className={c("muted small")}>
         The lesson is saved {!user.isGuest ? "to your account" : auth.canSignIn ? "on this device (sign in to keep it in your account)" : "on this device"}.{aiOff ? "" : " With AI cleanup, the text is sent to OpenRouter and the model you chose."}

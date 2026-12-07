@@ -1,5 +1,5 @@
 import { IS_NATIVE } from "../platform";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { useAi } from "../app/ai";
 import { AiUsage } from "../app/free-ai";
@@ -17,7 +17,8 @@ import { TEMPLATES } from "./templates";
 import { templatePath } from "./TemplatesPage";
 import { matchTemplate } from "./template-match";
 import { byNewest, toolSource } from "./shelf";
-import { ToolCard } from "./ToolCard";
+import { ToolCard, ToolList } from "./ToolCard";
+import { Button, ButtonLink, Card, EmptyState, Notice, PageHeader } from "../ui";
 import { Icon } from "../app/icons";
 import { classes } from "../app/classes";
 import { PromptPictures, usePromptImages } from "../workshop/PromptPictures";
@@ -99,12 +100,12 @@ export function LibraryPage() {
 
   const preview = [...(mine ?? [])].sort(byNewest).slice(0, PREVIEW_COUNT);
   const startFromTemplate = (
-    <Link to="/templates" className={c("button browse")} data-testid="browse-templates">Start from a template</Link>
+    <ButtonLink to="/templates" className={c("browse")} data-testid="browse-templates">Start from a template</ButtonLink>
   );
   const firstDrill = user.isGuest && (
-    <Link to={templatePath("gap-click-ramp")} className={c("button primary browse")}>
-      <Icon name="play" size={16} /> Try a two-minute timing drill
-    </Link>
+    <ButtonLink to={templatePath("gap-click-ramp")} variant="primary" className={c("browse")} icon={<Icon name="play" size={16} />}>
+      Try a two-minute timing drill
+    </ButtonLink>
   );
 
   return (
@@ -112,30 +113,33 @@ export function LibraryPage() {
       <section className={c("build")} aria-label={aiOff ? "Practice tools" : "Build a practice tool"}>
         {aiOff ? (
           <div className={c("hero")} data-testid="hero-no-ai">
-            <div className={c("hero-intro")}>
-              <p className={c("eyebrow")}>Practice tools</p>
-              <h1 id="hero-title">What do you want to practice?</h1>
-              <p className={c("hero-lede")}>
+            <PageHeader
+              className={c("hero-intro")}
+              eyebrow="Practice tools"
+              title="What do you want to practice?"
+              titleId="hero-title"
+              lede={<>
                 Pick a ready-made tool, open your own, or find one in the <Link to="/community">community</Link>.{" "}
                 {lessons && <>Had a lesson? <Link to="/lessons/new">Keep your notes</Link> next to your practice.{" "}</>}New here?{" "}
                 <Link to="/guides" data-testid="hero-start">See how it all fits together</Link>.
-              </p>
-            </div>
+              </>}
+            />
             {firstDrill}
             {startFromTemplate}
           </div>
         ) : (
           <div className={c("hero")}>
-            <div className={c("hero-intro")}>
-              <p className={c("eyebrow")}>Build a practice tool</p>
-              <h1>Say what you’re working on. Get a tool built for it.</h1>
-              <p className={c("hero-lede")} id="hero-help">
+            <PageHeader
+              className={c("hero-intro")}
+              eyebrow="Build a practice tool"
+              title="Say what you’re working on. Get a tool built for it."
+              lede={<span id="hero-help">
                 Describe a drill and get a tool you can use right away.{" "}
                 <Link to="/guides" data-testid="hero-start">How it works</Link>
-              </p>
-            </div>
+              </span>}
+            />
             {firstDrill}
-            <form className={c("hero-form")} onSubmit={(event) => { event.preventDefault(); build(); }} onDragOver={pictures.onDragOver} onDrop={pictures.onDrop}>
+            <Card as="form" className={c("hero-form")} onSubmit={(event: FormEvent) => { event.preventDefault(); build(); }} onDragOver={pictures.onDragOver} onDrop={pictures.onDrop}>
               <label htmlFor="hero-prompt" id="hero-title">What do you want to practice?</label>
               <textarea
                 id="hero-prompt"
@@ -155,12 +159,12 @@ export function LibraryPage() {
               />
               <PromptPictures images={pictures.images} error={pictures.error} busy={pictures.busy} add={pictures.add} remove={pictures.remove} />
               <div className={c("hero-actions")}>
-                <Link to="/lessons/new" className={c("button")}><Icon name="lessons" size={18} /> Paste lesson notes</Link>
-                <button type="submit" className={c("primary")} data-testid="hero-build" disabled={pictures.busy || !promptWithPictures(prompt, pictures.images.length)}>
+                <ButtonLink to="/lessons/new" icon={<Icon name="lessons" size={18} />}>Paste lesson notes</ButtonLink>
+                <Button type="submit" variant="primary" size="lg" className={c("build-button")} data-testid="hero-build" disabled={pictures.busy || !promptWithPictures(prompt, pictures.images.length)}>
                   Build tool <Icon name="arrow" size={18} />
-                </button>
+                </Button>
               </div>
-            </form>
+            </Card>
             <TemplateSuggestion request={prompt} onBuildAnyway={() => build()} />
             <CommunitySuggestions request={prompt} />
             {startFromTemplate}
@@ -168,38 +172,35 @@ export function LibraryPage() {
           </div>
         )}
 
-        <aside className={c("shelf-card")} aria-labelledby="mine-title">
+        <Card as="aside" pad="lg" className={c("shelf-card")} aria-labelledby="mine-title">
           <div className={c("shelf-card-head")}>
-            <div>
-              <h2 id="mine-title">Your tools</h2>
-              {mine !== null && <span className={c("count")}>{mine.length} {mine.length === 1 ? "tool" : "tools"}</span>}
-            </div>
+            <h2 id="mine-title">Your tools</h2>
+            {mine !== null && <span className={c("count")}>{mine.length} {mine.length === 1 ? "tool" : "tools"}</span>}
           </div>
           {mine === null ? <p className={c("muted")} role="status">Loading your tools…</p> : mine.length === 0 ? (
-            <p className={c("empty")}>{IS_NATIVE ? "Tools you save are kept here, with every version." : "Tools you build, customize or import are saved here, with every version."}</p>
+            <EmptyState>{IS_NATIVE ? "Tools you save are kept here, with every version." : "Tools you build, customize or import are saved here, with every version."}</EmptyState>
           ) : (
-            <div className={c("tool-list")} data-testid="my-tools" id="my-tools">
+            <ToolList data-testid="my-tools" id="my-tools">
               {preview.map((tool) => (
                 <ToolCard key={tool.id} tool={tool} source={toolSource(tool.basedOn, TEMPLATE_IDS)} lastPracticed={opened.get(`/t/${tool.id}`)} />
               ))}
-            </div>
+            </ToolList>
           )}
-          <Link to="/tools" className={c("show-more button")} data-testid="show-more-tools">
+          <ButtonLink to="/tools" className={c("show-more")} data-testid="show-more-tools">
             Go to the rest of your tools <Icon name="arrow" size={16} />
-          </Link>
-        </aside>
+          </ButtonLink>
+        </Card>
       </section>
 
       {deviceCount > 0 && (
-        <div className={c("banner row")} data-testid="move-banner">
-          <span>
-            {deviceCount === 1 ? "1 item is" : `${deviceCount} items are`} saved only on this device from before you signed in.
-          </span>
-          <button type="button" className={c("primary")} disabled={moving !== null && !moving.startsWith("Couldn't")} onClick={() => void moveToAccount()}>
+        <Notice data-testid="move-banner" action={<>
+          <Button variant="primary" disabled={moving !== null && !moving.startsWith("Couldn't")} onClick={() => void moveToAccount()}>
             Move to my account
-          </button>
+          </Button>
           {moving && <span className={c("muted small")}>{moving}</span>}
-        </div>
+        </>}>
+          {deviceCount === 1 ? "1 item is" : `${deviceCount} items are`} saved only on this device from before you signed in.
+        </Notice>
       )}
     </main>
   );
@@ -219,15 +220,15 @@ function TemplateSuggestion({ request, onBuildAnyway }: { request: string; onBui
   const found = useMemo(() => matchTemplate(TEMPLATES, debounced), [debounced]);
   if (!found?.tool || dismissed === found.file || !request.trim()) return null;
   return (
-    <div className={c("template-suggestion")} role="status" data-testid="template-suggestion">
+    <Notice role="status" data-testid="template-suggestion">
       <p><strong>{found.tool.manifest.title}</strong> already does this. {found.tool.manifest.description}</p>
-      <div className={c("row")}>
-        <Link to={templatePath(found.file)} className={c("button primary")} data-testid="template-suggestion-open">
+      <div className={c("row suggestion-actions")}>
+        <ButtonLink to={templatePath(found.file)} variant="primary" data-testid="template-suggestion-open">
           Open it <span className={c("suggestion-note")}>free, no sign-in</span>
-        </Link>
-        <button type="button" data-testid="template-suggestion-build" onClick={() => { setDismissed(found.file); onBuildAnyway(); }}>Build my own anyway</button>
+        </ButtonLink>
+        <Button data-testid="template-suggestion-build" onClick={() => { setDismissed(found.file); onBuildAnyway(); }}>Build my own anyway</Button>
       </div>
-    </div>
+    </Notice>
   );
 }
 

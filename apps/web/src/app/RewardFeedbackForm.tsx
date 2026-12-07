@@ -9,6 +9,7 @@ import { deliverFeedback } from "./public-feedback";
 import { useServices } from "./services";
 import { explainSignInError } from "./sign-in-error";
 import styles from "./ContactForm.module.css";
+import { Button, Card, Field, Notice, Section } from "../ui";
 
 const c = classes(styles);
 
@@ -41,7 +42,7 @@ export function RewardFeedbackForm({ topic, page, intro, initialMessage = "", se
         {intro}
         <p>Sign in first, so the credits reach your account.</p>
         <div className={c("row")}>
-          <button type="button" className={c("primary")} data-testid="reward-sign-in" onClick={() => { setSignInError(""); auth.signIn().catch((e: unknown) => setSignInError(explainSignInError(e) ?? "")); }}>Sign in</button>
+          <Button variant="primary" data-testid="reward-sign-in" onClick={() => { setSignInError(""); auth.signIn().catch((e: unknown) => setSignInError(explainSignInError(e) ?? "")); }}>Sign in</Button>
         </div>
         {signInError && <p className={c("error")} role="alert">{signInError}</p>}
       </div>
@@ -70,32 +71,30 @@ export function RewardFeedbackForm({ topic, page, intro, initialMessage = "", se
     <>
       <form className={c("feedback-form")} onSubmit={(event) => { event.preventDefault(); void send(); }}>
         {intro}
-        {state.kind === "sent" && <div className={c("feedback-sent")} role="status">{sent}</div>}
-        <label>
-          <span>Your feedback</span>
+        {state.kind === "sent" && <Notice tone="good" className={c("feedback-sent")} role="status">{sent}</Notice>}
+        <Field label="Your feedback">
           <textarea required rows={8} maxLength={5000} value={message} data-testid="reward-message" onChange={(event) => { setMessage(event.target.value); if (state.kind === "sent") setState({ kind: "idle" }); }} />
-        </label>
+        </Field>
         <div className={c("row")}>
-          <button type="submit" className={c("primary")} data-testid="reward-send" disabled={state.kind === "sending" || !message.trim()}>
+          <Button type="submit" variant="primary" data-testid="reward-send" disabled={state.kind === "sending" || !message.trim()}>
             {state.kind === "sending" ? "Sending…" : sendLabel}
-          </button>
+          </Button>
           {state.kind === "error" && <span className={c("error")} role="alert">Couldn't send: {state.message}</span>}
         </div>
         <p className={c("muted small")}>Your account is attached so the credits reach you. Only the people who run Practice Lab read it; it isn't posted anywhere.</p>
       </form>
       {mine && mine.length > 0 && (
-        <section aria-labelledby="reward-mine-title" data-testid="reward-mine">
-          <h2 id="reward-mine-title">Your feedback</h2>
+        <Section title="Your feedback" headingId="reward-mine-title" data-testid="reward-mine">
           <ul className={c("reward-mine")}>
             {mine.map((item) => (
-              <li key={item.id}>
+              <Card as="li" pad="sm" key={item.id}>
                 <span className={c("muted small")}>{timeAgo(item.createdAt)} · {item.status === "awarded" && item.awardedCredits ? `Used: ${item.awardedCredits} credits added` : STATUS[item.status]}</span>
                 <p>{item.message.length > 200 ? `${item.message.slice(0, 199)}…` : item.message}</p>
-              </li>
+              </Card>
             ))}
           </ul>
           <p className={c("muted small")}>Credits you're given show in <Link to="/settings#billing">Settings › Plan &amp; billing</Link>.</p>
-        </section>
+        </Section>
       )}
     </>
   );

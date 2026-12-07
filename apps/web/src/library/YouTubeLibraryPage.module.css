@@ -1,28 +1,23 @@
 .video-library { max-width: 880px; }
-.video-library h1 { margin-bottom: 6px; }
-.video-card { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
-.video-card h2, .saved-videos h2 { margin: 0; font-size: 18px; }
-.video-form, .saved-videos, .video-list { display: grid; gap: 12px; }
+/* The same heading size as the playlists above (VideoResources). */
+.saved-videos h2 { margin: 0; font-size: var(--text-xl); }
+.video-form, .saved-videos, .video-list { display: grid; gap: var(--space-3); }
 .video-list { margin: 0; padding: 0; list-style: none; }
-.video-fields { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 12px; }
-.video-form label, .category-filter { display: grid; gap: 4px; font-size: 13px; font-weight: 500; }
-.video-form input, .category-filter select, .category-filter input { width: 100%; min-width: 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: inherit; font: inherit; font-size: 16px; }
-.category-filter { min-width: 0; max-width: 100%; }
-.saved-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.video-fields { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--space-3); }
+.category-filter { max-width: 100%; }
+.saved-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .video-open {
-  display: flex; align-items: center; gap: 12px; flex: 1 1 220px; min-width: 0; max-width: 100%;
+  display: flex; align-items: center; gap: var(--space-3); flex: 1 1 220px; min-width: 0; max-width: 100%;
   padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
 }
-.video-copy { display: grid; gap: 2px; min-width: 0; }
+.video-copy { display: grid; gap: var(--space-0); min-width: 0; }
 .video-name { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; color: var(--muted); }
 .video-open:hover .video-name { color: var(--ink); }
 
-@media (max-width: 560px) {
+@media (max-width: 520px) {
   .video-fields { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 720px) {
-  .video-form label, .category-filter { font-size: 14px; }
-  .video-form input { min-height: 44px; }
-  .video-form button:global(.primary), .video-form button[type="submit"] { width: 100%; min-height: 48px; }
+  .save-button { width: 100%; min-height: 48px; }
   .saved-row > :not(.video-open) { flex: 1 1 auto; }
 }

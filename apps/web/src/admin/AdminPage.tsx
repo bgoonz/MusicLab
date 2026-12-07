@@ -45,6 +45,7 @@ import { FeedbackRewards } from "./FeedbackRewards";
 import { SERVICE_GROUPS, servicesFor, type Service } from "./services";
 import { FEEDBACK_FORM } from "../app/ContactForm";
 import { classes } from "../app/classes";
+import { Card, PageHeader } from "../ui";
 import { useConfirm } from "../app/ConfirmDialog";
 import styles from "./AdminPage.module.css";
 
@@ -68,17 +69,13 @@ export function AdminPage() {
   if (!isAdmin || !db) {
     return (
       <main className={c("page narrow")}>
-        <h1>Admins only</h1>
-        <p className={c("muted")}>This page is for the people who run Practice Lab. <Link to="/">Back to the library</Link>.</p>
+        <PageHeader size="small" title="Admins only" lede={<>This page is for the people who run Practice Lab. <Link to="/">Back to the library</Link>.</>} />
       </main>
     );
   }
   return (
     <main className={c("page admin-page")} data-help-private>
-      <div>
-        <h1>Admin</h1>
-        <p className={c("muted small")}>Read straight from Firestore. Counts cost one read per 1,000 documents.</p>
-      </div>
+      <PageHeader size="small" title="Admin" lede="Read straight from Firestore. Counts cost one read per 1,000 documents." />
       <nav className={c("admin-nav")} aria-label="Admin sections">
         {SECTIONS.map(([id, label]) => <a key={id} href={`#${id}`}>{label}</a>)}
       </nav>
@@ -139,7 +136,7 @@ function Admins({ db }: { db: Firestore }) {
   }
 
   return (
-    <section id="admins" className={c("admin-section")} aria-labelledby="admins-title">
+    <Card as="section" pad="lg" id="admins" className={c("admin-card")} aria-labelledby="admins-title">
       {dialog}
       <h2 id="admins-title">Admins</h2>
       <p className={c("muted small")}>People who can open this page, by the email of the Google account they sign in with.</p>
@@ -160,7 +157,7 @@ function Admins({ db }: { db: Firestore }) {
         <button type="submit" disabled={!draft.trim() || emails === null}>Add admin</button>
       </form>
       {message && <p className={c("small")} role="status">{message}</p>}
-    </section>
+    </Card>
   );
 }
 
@@ -176,7 +173,7 @@ function Stat({ label, load }: { label: string; load: () => Promise<number> }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
-    <div className={c("stat")} title={error || undefined}>
+    <div className={c("ui-card tone-muted pad-sm stat")} title={error || undefined}>
       <span className={c("stat-value")}>{error ? "!" : value === null ? "…" : value.toLocaleString()}</span>
       <span className={c("stat-label")}>{label}</span>
       {error && <span className={c("error small")}>{error.slice(0, 120)}</span>}
@@ -189,7 +186,7 @@ const countOf = (q: Query) => () => getCountFromServer(q).then((s) => s.data().c
 function Usage({ db }: { db: Firestore }) {
   const users = collection(db, "users");
   return (
-    <section id="usage" className={c("admin-section")} aria-labelledby="usage-title">
+    <Card as="section" pad="lg" id="usage" className={c("admin-card")} aria-labelledby="usage-title">
       <h2 id="usage-title">Usage</h2>
       <div className={c("stats")}>
         <Stat label="Accounts" load={countOf(users)} />
@@ -209,7 +206,7 @@ function Usage({ db }: { db: Firestore }) {
       </div>
       <PageHelpUsage />
       <p className={c("muted small")}>Guests (no account) aren't counted here; their data stays in their browser. Visits from everyone are under Analytics.</p>
-    </section>
+    </Card>
   );
 }
 
@@ -276,7 +273,7 @@ function Analytics({ db }: { db: Firestore }) {
   const pct = (part: number, whole: number) => (whole ? `${Math.round((part / whole) * 100)}%` : "–");
 
   return (
-    <section id="analytics" className={c("admin-section")} aria-labelledby="analytics-title">
+    <Card as="section" pad="lg" id="analytics" className={c("admin-card")} aria-labelledby="analytics-title">
       <h2 id="analytics-title">Analytics, last 30 days</h2>
       {error && <p className={c("error")}>{error}</p>}
       {days === null && !error ? <p className={c("muted")}>Loading…</p> : days && (
@@ -344,7 +341,7 @@ function Analytics({ db }: { db: Firestore }) {
           )}
         </>
       )}
-    </section>
+    </Card>
   );
 }
 
@@ -373,7 +370,7 @@ function Users({ db }: { db: Firestore }) {
   useEffect(() => { void load(null); }, [db]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <section id="users" className={c("admin-section")} aria-labelledby="users-title">
+    <Card as="section" pad="lg" id="users" className={c("admin-card")} aria-labelledby="users-title">
       <h2 id="users-title">Accounts</h2>
       {error && <p className={c("error")}>{error}</p>}
       <table className={c("admin-table users")}>
@@ -386,7 +383,7 @@ function Users({ db }: { db: Firestore }) {
       </table>
       {rows.length === 0 && !error && <p className={c("muted small")}>No accounts have signed in since profiles were added.</p>}
       {more && rows.length > 0 && <button type="button" onClick={() => void load(cursor)}>Load more</button>}
-    </section>
+    </Card>
   );
 }
 
@@ -510,7 +507,7 @@ function Moderation({ db }: { db: Firestore }) {
   }
 
   return (
-    <section id="moderation" className={c("admin-section")} aria-labelledby="moderation-title">
+    <Card as="section" pad="lg" id="moderation" className={c("admin-card")} aria-labelledby="moderation-title">
       {dialog}
       <h2 id="moderation-title">Moderation</h2>
       {message && <p className={c("small")} role="status">{message}</p>}
@@ -529,7 +526,7 @@ function Moderation({ db }: { db: Firestore }) {
                 </div>
                 <div className={c("row")}>
                   <button type="button" onClick={() => void dismiss(report)}>Dismiss</button>
-                  {entry && <button type="button" className={c("quiet-danger")} onClick={() => void unpublish(entry.id, entry.title, report.id)}>Unpublish</button>}
+                  {entry && <button type="button" className={c("danger")} onClick={() => void unpublish(entry.id, entry.title, report.id)}>Unpublish</button>}
                 </div>
               </li>
             );
@@ -545,9 +542,9 @@ function Moderation({ db }: { db: Firestore }) {
                 <Link to={`/community/${entry.id}`}>{entry.title}</Link> <span className={c("muted small")}>by {entry.ownerName} · v{entry.version} · {timeAgo(entry.updatedAt)}</span>
               </div>
               <div className={c("row")}>
-                <button type="button" className={c("quiet-danger small-button")} onClick={() => void moderate(entry, "warned")}>Warn publisher…</button>
-                <button type="button" className={c("quiet-danger small-button")} onClick={() => void moderate(entry, "banned")}>Ban publisher…</button>
-                <button type="button" className={c("quiet-danger small-button")} onClick={() => void unpublish(entry.id, entry.title)}>Unpublish</button>
+                <button type="button" className={c("danger button-sm")} onClick={() => void moderate(entry, "warned")}>Warn publisher…</button>
+                <button type="button" className={c("danger button-sm")} onClick={() => void moderate(entry, "banned")}>Ban publisher…</button>
+                <button type="button" className={c("danger button-sm")} onClick={() => void unpublish(entry.id, entry.title)}>Unpublish</button>
               </div>
             </li>
           ))}
@@ -567,7 +564,7 @@ function Moderation({ db }: { db: Firestore }) {
           ))}
         </ul>
       )}
-    </section>
+    </Card>
   );
 }
 
@@ -611,35 +608,35 @@ function Announcements({ db }: { db: Firestore }) {
   }
 
   return (
-    <section id="announcements" className={c("admin-section")} aria-labelledby="announcements-title">
+    <Card as="section" pad="lg" id="announcements" className={c("admin-card")} aria-labelledby="announcements-title">
       <h2 id="announcements-title">Announcement</h2>
       <p className={c("muted small")}>
         One banner at the top of every page, for maintenance or news. {announcementLive(current) ? "Showing now." : "Nothing showing."}
       </p>
-      <label className={c("admin-field")}>
-        <span>Text</span>
+      <label className={c("field")}>
+        <span className={c("field-label")}>Text</span>
         <textarea rows={2} maxLength={MODERATION_LIMITS.announcement} value={text} data-testid="announcement-text" onChange={(event) => setText(event.target.value)} />
       </label>
       <div className={c("row")}>
-        <label className={c("admin-field")}>
-          <span>Style</span>
+        <label className={c("field")}>
+          <span className={c("field-label")}>Style</span>
           <select value={tone} onChange={(event) => setTone(event.target.value as Announcement["tone"])}>
             <option value="info">Information</option>
             <option value="warning">Warning</option>
           </select>
         </label>
-        <label className={c("admin-field")}>
-          <span>Hide after (optional)</span>
+        <label className={c("field")}>
+          <span className={c("field-label")}>Hide after (optional)</span>
           <input type="datetime-local" value={until} onChange={(event) => setUntil(event.target.value)} />
         </label>
       </div>
       <div className={c("row")}>
-        <label className={c("admin-field")}>
-          <span>Button text (optional)</span>
+        <label className={c("field")}>
+          <span className={c("field-label")}>Button text (optional)</span>
           <input type="text" maxLength={40} value={linkText} placeholder="Give feedback" data-testid="announcement-link-text" onChange={(event) => setLinkText(event.target.value)} />
         </label>
-        <label className={c("admin-field")}>
-          <span>Button opens (a page on this site)</span>
+        <label className={c("field")}>
+          <span className={c("field-label")}>Button opens (a page on this site)</span>
           <input type="text" maxLength={200} value={link} placeholder="/feedback?reward" data-testid="announcement-link" onChange={(event) => setLink(event.target.value)} />
         </label>
       </div>
@@ -649,10 +646,10 @@ function Announcements({ db }: { db: Firestore }) {
       </p>
       <div className={c("row")}>
         <button type="button" className={c("primary")} disabled={!text.trim() || !linkOk} onClick={() => void save(false)}>Publish announcement</button>
-        {current && <button type="button" className={c("quiet-danger")} onClick={() => void save(true)}>Remove</button>}
+        {current && <button type="button" className={c("danger")} onClick={() => void save(true)}>Remove</button>}
       </div>
       {message && <p className={c("small")} role="status">{message}</p>}
-    </section>
+    </Card>
   );
 }
 
@@ -678,7 +675,7 @@ function FlagsSection({ db }: { db: Firestore }) {
   const known = (flag: string) => flag in UNFINISHED;
 
   return (
-    <section id="flags" className={c("admin-section")} aria-labelledby="flags-title">
+    <Card as="section" pad="lg" id="flags" className={c("admin-card")} aria-labelledby="flags-title">
       <h2 id="flags-title">Feature flags</h2>
       <p className={c("muted small")}>
         These are the switches the app already reads. Check a box to turn that feature on for everyone, and uncheck it to hide it again. Everyone sees the change within seconds, with no deploy. A feature stays hidden until its box is checked.
@@ -720,7 +717,7 @@ function FlagsSection({ db }: { db: Firestore }) {
                 <span className={c("muted small")}>Added by name. The app only notices it when some code reads this exact name.</span>
               </span>
             </label>
-            <button type="button" className={c("quiet-danger small-button")} onClick={() => { const { [flag]: _gone, ...rest } = flags; void save(rest, `Removed ${flag}.`); }}>Remove</button>
+            <button type="button" className={c("danger button-sm")} onClick={() => { const { [flag]: _gone, ...rest } = flags; void save(rest, `Removed ${flag}.`); }}>Remove</button>
           </li>
         ))}
       </ul>
@@ -733,7 +730,7 @@ function FlagsSection({ db }: { db: Firestore }) {
       </form>
       <p className={c("muted small")}>Add a name only when the app already reads it. A name that isn't in the list above does nothing until the code looks for it.</p>
       {message && <p className={c("small")} role="status">{message}</p>}
-    </section>
+    </Card>
   );
 }
 
@@ -808,7 +805,7 @@ function Health() {
   }, []);
 
   return (
-    <section id="health" className={c("admin-section")} aria-labelledby="health-title">
+    <Card as="section" pad="lg" id="health" className={c("admin-card")} aria-labelledby="health-title">
       <h2 id="health-title">Deployment health</h2>
       <table className={c("admin-table")}>
         <tbody>
@@ -837,7 +834,7 @@ function Health() {
         <li><a href="https://search.google.com/search-console" target="_blank" rel="noreferrer">Google Search Console</a></li>
         <li><a href="https://ads.reddit.com/account/k4qec00ld4x1/dashboard?context_business_id=7c8a9d42-e4a4-4dbe-9a4f-db95a4361544" target="_blank" rel="noreferrer">Reddit Ads</a></li>
       </ul>
-    </section>
+    </Card>
   );
 }
 
@@ -884,7 +881,7 @@ function Services() {
   };
 
   return (
-    <section id="services" className={c("admin-section")} aria-labelledby="services-title">
+    <Card as="section" pad="lg" id="services" className={c("admin-card")} aria-labelledby="services-title">
       <h2 id="services-title">Services and tools</h2>
       <p className={c("muted small")}>
         Everything Practice Lab is built and run with, and where to manage it. Links open each service's own dashboard (sign in there with the
@@ -899,12 +896,12 @@ function Services() {
             <h3>{group}</h3>
             <ul className={c("admin-list")} data-testid={`services-${group}`}>
               {items.map((service) => (
-                <li key={service.name} style={{ alignItems: "flex-start" }}>
-                  <div style={{ display: "grid", gap: 2, flex: 1, minWidth: 0 }}>
+                <li key={service.name} className={c("service")}>
+                  <div className={c("service-copy")}>
                     <strong>{service.name}</strong>
                     <span className={c("small")}>{service.usedFor}</span>
                     {service.details && <span className={c("muted small")}>{service.details.join(" · ")}</span>}
-                    <span className={c("row small")} style={{ gap: 10 }}>
+                    <span className={c("row small service-links")}>
                       {service.links.map((link) => <a key={link.url} href={link.url} target="_blank" rel="noreferrer">{link.label}</a>)}
                     </span>
                   </div>
@@ -915,6 +912,6 @@ function Services() {
           </div>
         );
       })}
-    </section>
+    </Card>
   );
 }

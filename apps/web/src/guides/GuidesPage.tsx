@@ -11,6 +11,7 @@ import { RichText, Text } from "../app/RichText";
 import { GUIDES_PAGE as T } from "./messages";
 import { GUIDES, guideBySlug, type Guide } from "./guides";
 import styles from "./GuidesPage.module.css";
+import { Card, PageHeader, Section } from "../ui";
 
 const c = classes(styles);
 
@@ -19,12 +20,12 @@ function GuideCards({ audience }: { audience: Guide["audience"] }) {
     <ul className={c("guide-list")} data-testid={`guides-${audience}`}>
       {GUIDES.filter((g) => g.audience === audience).map((guide) => (
         <li key={guide.slug}>
-          <Link to={`/guides/${guide.slug}`} className={c("guide-card")}>
+          <Card as={Link} interactive to={`/guides/${guide.slug}`} className={c("guide-card")}>
             <img className={c("guide-art")} src={guideArt(guide.slug)} alt="" width={1200} height={630} loading="lazy" decoding="async" />
             <strong>{guide.title}</strong>
             <span>{guide.summary}</span>
             <Icon name="arrow" size={18} />
-          </Link>
+          </Card>
         </li>
       ))}
     </ul>
@@ -41,43 +42,29 @@ export function GuidesPage() {
   );
   return (
     <main className={c("page guides")}>
-      <header className={c("head")}>
-        <p className={c("eyebrow")}>{T.eyebrow}</p>
-        <h1>{T.title}</h1>
+      <PageHeader className={c("head")} eyebrow={T.eyebrow} title={T.title}
+        lede={<><Text>{T.lede}</Text>{aiOff ? T.ledeEnd.aiOff : T.ledeEnd.aiOn}</>}>
         <img className="search-art" src={PAGE_ART.guides} alt="An open practice notebook beside a metronome" width={1200} height={630} decoding="async" />
-        <p className={c("lede")}>
-          <Text>{T.lede}</Text>
-          {aiOff ? T.ledeEnd.aiOff : T.ledeEnd.aiOn}
-        </p>
-      </header>
+      </PageHeader>
       <HowItFits />
       {!aiOff && GUIDES_FAQ.map(({ question, answer, slug, label }) => (
-        <section key={slug} className={c("section-head")} aria-labelledby={`faq-${slug}`}>
-          <h2 id={`faq-${slug}`}>{question}</h2>
-          <p>{answer}</p>
+        <Section key={slug} headingId={`faq-${slug}`} title={question} sub={answer}>
           <p><Link to={`/guides/${slug}`}>{label}</Link></p>
-        </section>
+        </Section>
       ))}
-      <section className={c("section")} aria-labelledby="guides-musicians">
-        <div className={c("section-head")}>
-          <h2 id="guides-musicians">{T.musicians.title}</h2>
-          <p>{T.musicians.intro}</p>
-        </div>
+      <Section headingId="guides-musicians" title={T.musicians.title} sub={T.musicians.intro}>
         <GuideCards audience="musicians" />
-      </section>
-      <section className={c("section")} aria-labelledby="glossary-title">
-        <div className={c("section-head")}>
-          <h2 id="glossary-title">{T.glossaryTitle}</h2>
-        </div>
+      </Section>
+      <Section headingId="glossary-title" title={T.glossaryTitle}>
         <dl className={c("glossary")} data-testid="glossary">
           {GLOSSARY.map(({ term, meaning }) => (
-            <div key={term}>
+            <Card pad="sm" key={term}>
               <dt>{term}</dt>
               <dd>{meaning}</dd>
-            </div>
+            </Card>
           ))}
         </dl>
-      </section>
+      </Section>
       <div className={c("extras")}>
         <GoodToKnow />
         <section className={c("dev")} aria-labelledby="guides-developers">
@@ -97,18 +84,16 @@ export function GuidePage() {
   if (!guide) {
     return (
       <main className={c("page narrow")}>
-        <h1>{T.notFound.title}</h1>
-        <p className={c("muted")}><Link to="/guides">{T.notFound.back}</Link></p>
+        <PageHeader title={T.notFound.title} lede={<Link to="/guides">{T.notFound.back}</Link>} />
       </main>
     );
   }
   const others = GUIDES.filter((g) => g.slug !== guide.slug && g.audience === guide.audience);
   return (
     <main className={c("page narrow guide")} data-testid="guide">
-      <p className={c("crumbs")}><Link to="/guides">Guides</Link></p>
-      <h1>{guide.title}</h1>
-      <img className="search-art" src={guideArt(guide.slug)} alt={guide.title} width={1200} height={630} decoding="async" />
-      <p className={c("muted")}>{guide.summary}</p>
+      <PageHeader crumbs={[{ label: "Guides", to: "/guides" }]} title={guide.title} lede={guide.summary}>
+        <img className="search-art" src={guideArt(guide.slug)} alt={guide.title} width={1200} height={630} decoding="async" />
+      </PageHeader>
       <RichText blocks={guide.body} />
       {others.length > 0 && (
         <nav aria-label="More guides">

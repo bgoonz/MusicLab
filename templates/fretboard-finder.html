@@ -16,17 +16,15 @@
 </script>
 
 <style>
-  .finder { display: grid; gap: 14px; }
+  .finder { display: grid; gap: var(--lab-space-3); }
   .finder > * { min-width: 0; }
   .question { justify-content: space-between; align-items: center; min-height: 44px; }
-  .names { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; }
-  .names button { padding: 10px 0; border-radius: 10px; }
-  @media (max-width: 640px) { .names { grid-template-columns: repeat(6, 1fr); } }
-  .feedback { min-height: 1.5em; font-weight: 600; flex: 1 1 14em; }
-  #advanced summary { cursor: pointer; font-weight: 600; }
-  #advanced[open] summary { margin-bottom: 12px; }
-  /* On a phone the whole neck fits the screen instead of scrolling sideways. */
+  .lab-choices { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--lab-space-1h); }
+  .lab-choices > button { padding: var(--lab-space-2) 0; }
+  #feedback { flex: 1 1 14em; text-align: start; }
+  /* On a phone the names wrap to two rows and the whole neck fits the screen instead of scrolling sideways. */
   @media (max-width: 640px) {
+    .lab-choices { grid-template-columns: repeat(6, minmax(0, 1fr)); }
     #neck .lab-frets, #neck .lab-inlays { min-width: 0; }
     #neck .lab-fret span { min-width: 18px; height: 18px; }
   }
@@ -34,11 +32,11 @@
 
 <div class="finder">
   <div class="lab-row question">
-    <div class="feedback" id="feedback" role="status">What note is this?</div>
+    <div class="lab-feedback" id="feedback" role="status">What note is this?</div>
     <button class="lab-primary" id="next" hidden>Next</button>
-    <span><span class="lab-label">Streak</span> <strong id="streak">0</strong> · <span class="lab-label">Best</span> <strong id="best">0</strong></span>
+    <span class="lab-num"><span class="lab-label">Streak</span> <strong id="streak">0</strong> · <span class="lab-label">Best</span> <strong id="best">0</strong></span>
   </div>
-  <div class="names" id="names" role="group" aria-label="Note names"></div>
+  <div class="lab-choices" id="names" role="group" aria-label="Note names"></div>
   <lab-fretboard id="neck" frets="12"></lab-fretboard>
   <details class="lab-card" id="advanced">
     <summary>Advanced</summary>
@@ -111,7 +109,7 @@
     neck.clear();
     neck.mark(position, "active");
     $("feedback").textContent = "What note is this?";
-    $("feedback").className = "feedback";
+    $("feedback").className = "lab-feedback";
     $("next").hidden = true;
     for (const button of $("names").children) button.classList.remove("lab-correct", "lab-wrong");
     if ($("play").checked) lab.sound.note(current.midi, "4n", undefined, { instrument: "nylon-guitar" });
@@ -135,7 +133,7 @@
     neck.mark(correctName, "hint");
     neck.mark(current, right ? "good" : "bad");
     $("feedback").textContent = right ? `Yes, ${correctName}. Here is every ${correctName} on the neck.` : `That was ${correctName}. Here is every ${correctName} on the neck.`;
-    $("feedback").className = `feedback ${right ? "lab-good" : "lab-bad"}`;
+    $("feedback").className = `lab-feedback ${right ? "lab-good" : "lab-bad"}`;
     $("streak").textContent = streak;
     $("best").textContent = best;
     $("next").hidden = false;

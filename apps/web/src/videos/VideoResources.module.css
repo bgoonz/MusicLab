@@ -1,22 +1,19 @@
-.section, .form, .video-list, .playlist-body { display: grid; gap: 12px; min-width: 0; }
-.section { padding-top: 8px; }
-.section h2, .playlist-head h3 { margin: 0; font-size: 18px; overflow-wrap: anywhere; }
-.playlist-head h3 { font-size: 16px; }
+/* Sections are the shared Section, each video or playlist a Card, the fields the shared Field. */
+.form, .video-list, .playlist-body { display: grid; gap: var(--space-3); min-width: 0; }
+.section { padding-top: var(--space-2); min-width: 0; }
+.section :global(.ui-section-head) h2 { overflow-wrap: anywhere; }
+.playlist-head h3 { margin: 0; font-size: var(--text-lg); overflow-wrap: anywhere; }
 .video-list { padding: 0; margin: 0; list-style: none; }
-.card { display: grid; gap: 12px; min-width: 0; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
 .video-link { text-align: left; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
-button.with-thumb { display: inline-flex; align-items: center; gap: 10px; max-width: 100%; text-decoration: none; }
+button.with-thumb { display: inline-flex; align-items: center; gap: var(--space-2); max-width: 100%; text-decoration: none; }
 button.with-thumb span { text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
-.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 12px; }
-.form label, .picker label { display: grid; gap: 4px; min-width: 0; font-size: 13px; font-weight: 500; }
-.form input, .form select, .picker select { width: 100%; min-width: 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: inherit; font: inherit; font-size: 16px; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: var(--space-3); }
 .picker { align-items: end; }
-.picker label { flex: 1 1 220px; }
-.practice-player { width: min(850px, calc(100% - 24px)); max-height: 92dvh; padding: clamp(12px, 3vw, 24px); overflow: auto; border: 1px solid var(--line); border-radius: 16px; color: var(--ink); background: var(--surface); }
-.practice-player h2 { margin: 0 0 8px; overflow-wrap: anywhere; }
-.practice-player > :global(.row) { margin-top: 12px; }
-.practice-player::backdrop { background: rgb(0 0 0 / .65); }
+.picker > :global(.field) { flex: 1 1 220px; }
+/* The dialog's box is the shared one; this sets its width and lets a tall video scroll. */
+.practice-player { width: min(850px, calc(100% - 24px)); max-height: 92dvh; overflow: auto; }
+.practice-player h2 { margin: 0 0 var(--space-2); overflow-wrap: anywhere; }
+.practice-player > :global(.row) { margin-top: var(--space-3); }
 @media (max-width: 720px) {
-  .form label, .picker label { font-size: 14px; }
   .form button:global(.primary), .form button[type="submit"] { width: 100%; min-height: 48px; }
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { afterStartup } from "../services/after-startup";
 import { classes } from "./classes";
+import { Button } from "../ui";
 import styles from "./UpdateBanner.module.css";
 
 const c = classes(styles);
@@ -67,10 +68,9 @@ export function UpdateBanner() {
         A new version of Practice Lab is available.
         {update.change ? <strong className={c("change")}>{update.change}</strong> : null}
       </span>
-      <button type="button" className={c("primary small-button")} onClick={() => location.reload()}>Reload</button>
-      <button
-        type="button"
-        className="link"
+      <Button variant="primary" size="sm" onClick={() => location.reload()}>Reload</Button>
+      <Button
+        variant="link"
         onClick={() => {
           try {
             localStorage.setItem(DISMISSED, commit);
@@ -81,7 +81,7 @@ export function UpdateBanner() {
         }}
       >
         Dismiss
-      </button>
+      </Button>
     </div>
   );
 }

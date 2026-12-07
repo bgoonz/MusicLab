@@ -3,6 +3,7 @@ import { FREE_API } from "../services/generation";
 import { classes } from "./classes";
 import { deliverFeedback, messageHasSecret, type FeedbackDelivery } from "./public-feedback";
 import styles from "./ContactForm.module.css";
+import { Button, Field, Notice } from "../ui";
 
 const c = classes(styles);
 
@@ -73,29 +74,27 @@ export function ContactForm({ subject, page = "", intro, messageLabel = "Message
     >
       {intro}
       {state.kind === "sent" && state.delivery.email.ok && (
-        <div className={c("feedback-sent")} role="status">
+        <Notice tone="good" className={c("feedback-sent")} role="status">
           {sent}
           {state.delivery.issue?.ok && <p data-testid="feedback-issue">Also filed as public GitHub issue #{state.delivery.issue.number}.</p>}
           {state.delivery.issue && !state.delivery.issue.ok && <p data-testid="feedback-issue-error">The public issue wasn't filed: {state.delivery.issue.error} The email still went through.</p>}
-        </div>
+        </Notice>
       )}
       {state.kind === "sent" && !state.delivery.email.ok && state.delivery.issue?.ok && (
-        <div className={c("feedback-sent")} role="status">
+        <Notice tone="good" className={c("feedback-sent")} role="status">
           <p data-testid="feedback-issue">Filed as public GitHub issue #{state.delivery.issue.number}. The email didn't send: {state.delivery.email.error}</p>
-        </div>
+        </Notice>
       )}
-      <label>
-        <span>{messageLabel}</span>
+      <Field label={messageLabel}>
         <textarea required rows={7} maxLength={5000} value={message} data-testid="feedback-message" onChange={(event) => { setMessage(event.target.value); if (state.kind === "sent") setState({ kind: "idle" }); }} />
-      </label>
-      <label>
-        <span>Your email <span className={c("muted")}>(optional, if you'd like a reply)</span></span>
+      </Field>
+      <Field label={<>Your email <span className={c("muted")}>(optional, if you'd like a reply)</span></>}>
         <input type="email" maxLength={200} value={email} autoComplete="email" onChange={(event) => setEmail(event.target.value)} />
-      </label>
+      </Field>
       <div className={c("row")}>
-        <button type="submit" className={c("primary")} data-testid="feedback-send" disabled={state.kind === "sending" || !message.trim()}>
+        <Button type="submit" variant="primary" data-testid="feedback-send" disabled={state.kind === "sending" || !message.trim()}>
           {state.kind === "sending" ? "Sending…" : sendLabel}
-        </button>
+        </Button>
         {state.kind === "error" && <span className={c("error")} role="alert">Couldn't send: {state.message}</span>}
       </div>
       {fileIssue && messageHasSecret(message) && (

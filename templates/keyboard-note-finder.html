@@ -17,15 +17,12 @@
 </script>
 
 <style>
-  .finder { display: grid; gap: 12px; }
-  .target { display: grid; justify-items: center; gap: 2px; }
-  .target strong { font-size: 4rem; line-height: 1; }
-  .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-  .feedback { min-height: 1.5em; font-weight: 600; text-align: center; }
-  .sprint { font-variant-numeric: tabular-nums; font-weight: 700; }
-  .names { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; }
-  .names button { font-size: 1.25rem; padding: 12px 8px; }
-  .names[hidden] { display: none; }
+  .finder { display: grid; gap: var(--lab-space-3); }
+  .target { display: grid; justify-items: center; gap: var(--lab-space-0); }
+  .top { display: flex; justify-content: space-between; align-items: center; gap: var(--lab-space-3); flex-wrap: wrap; }
+  .sprint { font-weight: 700; }
+  .lab-choices { --lab-choice-min: 72px; --lab-choice-min-phone: 72px; }
+  .lab-choices > button { font-size: var(--lab-text-xl); }
 </style>
 
 <div class="finder">
@@ -48,11 +45,11 @@
   </div>
   <div class="target">
     <span class="lab-label" id="mode">Find</span>
-    <strong id="note">C</strong>
-    <span class="sprint" id="clock"></span>
+    <strong class="lab-readout" id="note">C</strong>
+    <span class="sprint lab-num" id="clock"></span>
   </div>
-  <div class="feedback" id="feedback" role="status">Press any matching key.</div>
-  <div class="names" id="names" hidden></div>
+  <div class="lab-feedback" id="feedback" role="status">Press any matching key.</div>
+  <div class="lab-choices" id="names" hidden></div>
   <div class="lab-center"><button class="lab-primary" id="next" hidden>Next</button></div>
   <div id="keys-host"></div>
 </div>
@@ -141,7 +138,7 @@
     $("note").textContent = pretty(name);
     $("mode").textContent = sprint ? "Sprint: find" : "Find";
     $("feedback").textContent = sprint ? `${sprint.score} found` : "Press any matching key.";
-    $("feedback").className = "feedback";
+    $("feedback").className = "lab-feedback";
   }
 
   function showName(midi) {
@@ -152,7 +149,7 @@
     $("note").textContent = "?";
     $("mode").textContent = sprint ? "Sprint: name" : "Name";
     $("feedback").textContent = sprint ? `${sprint.score} named` : "Name the lit key.";
-    $("feedback").className = "feedback";
+    $("feedback").className = "lab-feedback";
   }
 
   function next() {
@@ -197,7 +194,7 @@
     }
     $("streak").textContent = streak;
     $("feedback").textContent = shown;
-    $("feedback").className = "feedback lab-bad";
+    $("feedback").className = "lab-feedback lab-bad";
     report();
   }
 
@@ -212,7 +209,7 @@
       next();
       if (!sprint) {
         $("feedback").textContent = `Yes, ${name}.`;
-        $("feedback").className = "feedback lab-good";
+        $("feedback").className = "lab-feedback lab-good";
       }
     } else {
       wrongAnswer(`That's ${pretty(event.detail.pitchClass)}.`);
@@ -228,7 +225,7 @@
       next();
       if (!sprint) {
         $("feedback").textContent = `Yes, ${name}.`;
-        $("feedback").className = "feedback lab-good";
+        $("feedback").className = "lab-feedback lab-good";
       }
       return;
     }
@@ -252,7 +249,7 @@
     $("sprint").textContent = "Stop";
     $("sprint").setAttribute("aria-pressed", "true");
     $("feedback").textContent = "Go!";
-    $("feedback").className = "feedback";
+    $("feedback").className = "lab-feedback";
     next();
     sprint.timer = setInterval(() => {
       const left = Math.max(0, Math.ceil((sprint.endsAt - performance.now()) / 1000));
@@ -274,7 +271,7 @@
     if (locked) $("next").hidden = false;
     if (stopped) {
       $("feedback").textContent = `Sprint stopped: ${score} ${score === 1 ? "note" : "notes"}.`;
-      $("feedback").className = "feedback";
+      $("feedback").className = "lab-feedback";
       return;
     }
     const record = score > best;
@@ -284,7 +281,7 @@
     report();
     $("best").textContent = best;
     $("feedback").textContent = record ? `New best: ${score} notes in 60 seconds!` : `${score} notes. Best: ${best}.`;
-    $("feedback").className = `feedback ${record ? "lab-good" : ""}`;
+    $("feedback").className = `lab-feedback ${record ? "lab-good" : ""}`;
     lab.sound.sequence(record ? ["C5", "E5", "G5", "C6"] : ["G4", "C5"], { gap: 0.12, duration: 0.4 });
   }
 

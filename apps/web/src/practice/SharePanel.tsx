@@ -6,6 +6,7 @@ import { shareOf, shareRoutine, SHARE_LIMITS, type SharedRoutine } from "../serv
 import { classes } from "../app/classes";
 import { hasVideoResources } from "../services/youtube-library";
 import { siteUrl } from "../platform";
+import { Button, Card, Field } from "../ui";
 
 const c = classes();
 
@@ -35,7 +36,7 @@ export function SharePanel({ routine, flush }: { routine: RoutineRecord; flush: 
   if (user.isGuest) {
     return (
       <p className={c("muted small")}>
-        <button type="button" className={c("link")} onClick={() => void auth.signIn().catch(() => {})}>Sign in</button> to share this routine with a student.
+        <Button variant="link" onClick={() => void auth.signIn().catch(() => {})}>Sign in</Button> to share this routine with a student.
       </p>
     );
   }
@@ -70,30 +71,28 @@ export function SharePanel({ routine, flush }: { routine: RoutineRecord; flush: 
   }
 
   return (
-    <section className={c("banner")} data-testid="share-panel" aria-label="Share this routine">
+    <Card as="section" tone="accent" pad="sm" data-testid="share-panel" aria-label="Share this routine">
       <p className={c("small")}>
         Anyone with the link can add a copy of this routine, with each drill's settings, minutes and goal. Drills on your own tools
         need the tool published to the community. Students choose whether to send you their recap; when they finish, they can include a completion code—a signed time report of time with the routine open, not proof they practiced.
       </p>
       {hasVideoResources(routine) && <p className={c("small muted")}>Your video links and playlists stay private when you share this routine.</p>}
       {routine.drills.length > 1 && (
-        <label>
-          <span className={c("small")}>Share</span>{" "}
+        <Field label="Share">
           <select value={only} data-testid="share-only" onChange={(event) => setOnly(event.target.value)}>
             <option value="">The whole routine</option>
             {routine.drills.map((d) => <option key={d.id} value={d.id}>Just “{d.title}”</option>)}
           </select>
-        </label>
+        </Field>
       )}
-      <label className={c("grow")}>
-        <span className={c("small")}>Note for your student (optional)</span>
+      <Field label="Note for your student (optional)">
         <textarea rows={2} maxLength={SHARE_LIMITS.note} value={note} placeholder="Twice before Thursday. Start slow." onChange={(event) => setNote(event.target.value)} />
-      </label>
+      </Field>
       <div className={c("row")}>
-        <button type="button" className={c("primary")} disabled={busy || !routine.drills.length} data-testid="create-share" onClick={() => void share()}>
+        <Button variant="primary" disabled={busy || !routine.drills.length} data-testid="create-share" onClick={() => void share()}>
           {busy ? "Sharing…" : shared ? "Update the shared copy" : "Create a link"}
-        </button>
-        <button type="button" onClick={() => setOpen(false)}>Close</button>
+        </Button>
+        <Button onClick={() => setOpen(false)}>Close</Button>
       </div>
       {shared && (
         <div className={c("row")}>
@@ -103,6 +102,6 @@ export function SharePanel({ routine, flush }: { routine: RoutineRecord; flush: 
         </div>
       )}
       {error && <p className={c("error small")} role="alert">{error}</p>}
-    </section>
+    </Card>
   );
 }

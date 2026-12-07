@@ -1,18 +1,18 @@
 .tool-frame { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; }
 /* The app's bar above every tool (tool-bar.tsx): Open tuner where offered, then Reset and Full screen. */
 .tool-bar {
-  display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 12px; margin: 0; flex: none;
+  display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); padding: var(--space-2) var(--space-3); margin: 0; flex: none;
   border-bottom: 1px solid var(--line); background: var(--surface-2);
 }
 .tool-bar-gap { flex: 1; }
 /* Full page: one row with the tool's name, Reset and Exit full page, under the phone's status bar. */
 .tool-bar.tool-bar-full-page {
   flex-wrap: nowrap; min-height: 52px;
-  padding-top: max(8px, env(safe-area-inset-top));
-  padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right));
+  padding-top: max(var(--space-2), env(safe-area-inset-top));
+  padding-left: max(var(--space-3), env(safe-area-inset-left)); padding-right: max(var(--space-3), env(safe-area-inset-right));
 }
 .tool-bar-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 0 1 auto; }
-.tool-bar-full-page .tool-bar-gap { flex: 1 0 0; min-width: 4px; }
+.tool-bar-full-page .tool-bar-gap { flex: 1 0 0; min-width: var(--space-1); }
 /* Listening and recording signs sit in the bar's row (left), not floating over its buttons. */
 .tool-bar-status { display: contents; }
 .tool-bar-status > * { position: static !important; inset: auto !important; box-shadow: none !important; margin: 0 !important; }
@@ -20,32 +20,25 @@
 .tool-frame[data-full-page] { z-index: 10000; }
 /* Full page: the tool takes whatever the Exit bar and this bar leave, whatever height it reported. */
 .tool-frame[data-full-page] .tool-frame-host { flex: 1 1 auto; height: auto; min-height: 0; }
-.tool-bar-button {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  min-height: 44px; font-size: 14px; font-weight: 600;
-}
-.tool-bar-button svg { width: 18px; height: 18px; flex: none; }
+/* Reset, Full screen, Open tuner: small buttons (ui/Button size="sm") with an icon. */
+.tool-bar-button { justify-content: center; }
+.tool-bar-button svg { width: 16px; height: 16px; }
 /* Phones: one slim row (Open tuner, Reset, Full screen fit side by side at 375px), so the tool starts sooner. */
 @media (max-width: 520px) {
-  .tool-bar { gap: 6px; padding: 6px 8px; flex-wrap: nowrap; }
-  .tool-bar-button { gap: 6px; padding: 6px 10px; font-size: 13px; white-space: nowrap; }
-  .tool-bar-button svg { width: 16px; height: 16px; }
+  .tool-bar { gap: var(--space-1h); padding: var(--space-1h) var(--space-2); flex-wrap: nowrap; }
+  .tool-bar-button { gap: var(--space-1h); padding: var(--space-1h) var(--space-2); white-space: nowrap; }
 }
-.tuner-dialog {
-  width: min(720px, calc(100% - 32px)); max-height: calc(100dvh - 32px); overflow: auto;
-  padding: 16px 18px 20px; border-radius: 16px; border: 1px solid var(--line);
-  background: var(--surface); color: var(--ink); box-shadow: 0 24px 64px rgb(0 0 0 / 0.28);
-}
-.tuner-dialog::backdrop { background: rgb(0 0 0 / 0.45); }
-.tuner-dialog-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
-.tuner-dialog-bar h2 { margin: 0; font-size: 1.15rem; }
+/* The box, shadow and backdrop are every dialog's (global.css); this sets only its size. */
+.tuner-dialog { width: min(720px, calc(100% - 32px)); max-height: calc(100dvh - 32px); overflow: auto; padding: var(--space-4) var(--space-5) var(--space-5); }
+.tuner-dialog-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-2); }
+.tuner-dialog-bar h2 { margin: 0; font-size: var(--text-xl); }
 .tuner-dialog .tool-frame { height: auto; }
 .tuner-dialog .tool-frame-host { flex: none; height: var(--content-height, 560px); min-height: 480px; }
 .tool-frame-host { position: relative; width: 100%; flex: 1; min-height: 0; }
-.youtube-panel { padding: 8px; display: grid; justify-items: center; gap: 8px; border-bottom: 1px solid var(--line); }
-.youtube-actions { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; }
-.youtube-size { display: inline-flex; align-items: center; gap: 6px; font-size: 0.875rem; }
-.youtube-size input { width: 100px; accent-color: var(--accent); }
+.youtube-panel { padding: var(--space-2); display: grid; justify-items: center; gap: var(--space-2); border-bottom: 1px solid var(--line); }
+.youtube-actions { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: var(--space-2); }
+.youtube-size { display: inline-flex; align-items: center; gap: var(--space-1h); font-size: var(--text-md); }
+.youtube-size input { width: 100px; }
 .youtube-player { display: block; width: min(100%, 680px); height: var(--youtube-height); border: 0; }
 @media (width < 1000px) {
   .tool-frame:has(.youtube-player) { overflow-y: auto; }
@@ -62,41 +55,34 @@
   :global(.tool-stage) .tool-frame:has(.youtube-player) .tool-frame-host { flex: 1 1 0; width: auto; min-width: 0; }
 }
 .tool-frame-failure {
-  position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 10px;
-  padding: 24px; text-align: center; background: var(--surface);
+  position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: var(--space-3);
+  padding: var(--space-6); text-align: center; background: var(--surface);
 }
-.tool-frame-failure strong { font-size: 18px; }
+.tool-frame-failure strong { font-family: var(--display); font-size: var(--text-xl); }
 .tool-frame-failure p { color: var(--muted); max-width: 46ch; }
-.listening {
-  position: absolute; top: 10px; right: 10px; z-index: 2;
-  display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 12px; border-radius: 999px;
-  font-size: 13px; font-weight: 600; color: #fff; background: #b42318;
-  box-shadow: 0 4px 14px rgb(0 0 0 / 0.2);
-}
-.listening button { padding: 2px 10px; font-size: 12px; color: #b42318; background: #fff; border: 0; }
+/* Why the tool asks for the microphone, beside the browser's own prompt (the listening and recording
+   signs are StatusPill.tsx). */
 .mic-purpose {
-  position: absolute; top: 10px; left: 10px; right: 10px; z-index: 3; max-width: 60ch; margin: 0 auto;
-  padding: 10px 14px; border-radius: 12px; font-size: 14px; line-height: 1.4;
+  position: absolute; top: var(--space-2); left: var(--space-2); right: var(--space-2); z-index: 3; max-width: 60ch; margin: 0 auto;
+  padding: var(--space-2) var(--space-3); border-radius: var(--radius); font-size: var(--text-md); line-height: 1.4;
   color: var(--ink); background: var(--surface); border: 1px solid var(--line-strong);
-  box-shadow: 0 4px 14px rgb(0 0 0 / 0.2);
+  box-shadow: var(--shadow-pop);
 }
-.listening-dot { width: 8px; height: 8px; border-radius: 50%; background: #fff; animation: pulse 1.2s ease-in-out infinite; }
 /* On a page, the frame grows to the tool's own height (reported by the sandbox), so the page scrolls
    and the tool never shows a scrollbar of its own. Until the tool reports, it gets most of the screen. */
 :global(.tool-stage) .tool-frame { height: auto; }
 :global(.tool-stage) .tool-frame-host { flex: none; height: var(--content-height, max(420px, calc(100dvh - 290px))); min-height: 240px; }
-@keyframes pulse { 50% { opacity: 0.3; } }
 
 /* lab.media: the musician's own audio or video file, played by the app above the tool. */
-.media-panel { display: grid; gap: 8px; margin-bottom: 8px; }
+.media-panel { display: grid; gap: var(--space-2); margin-bottom: var(--space-2); }
 .media-panel-drop { outline: 2px dashed var(--accent); outline-offset: -4px; }
 .media-open { justify-self: start; cursor: pointer; }
-.media-video { display: block; width: min(100%, 640px); max-height: 360px; justify-self: center; border-radius: 10px; background: #000; }
+.media-video { display: block; width: min(100%, 640px); max-height: 360px; justify-self: center; border-radius: var(--radius); background: var(--panel); }
 .media-hidden { display: none; }
 .media-mirror { transform: scaleX(-1); }
 .media-name { max-width: 24ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .media-wave {
-  position: relative; height: 48px; border-radius: 8px; cursor: pointer; overflow: hidden;
+  position: relative; height: 48px; border-radius: var(--radius-sm); cursor: pointer; overflow: hidden;
   background: color-mix(in srgb, var(--ink) 5%, var(--surface));
 }
 .media-wave:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

@@ -1189,6 +1189,27 @@ classes: `lab-card`, `lab-row`, `lab-stack`, `lab-center`, `lab-grid`, `lab-big`
 Theme colours are CSS variables (`--lab-accent`, `--lab-ink`, `--lab-surface`, …) that follow
 light/dark mode.
 
+Use these for the parts most tools share, instead of styling your own; keep only layout that's truly yours:
+
+- `.lab-settings`: a grid of `<label>`s, each the label text then its `select`/`input` (checkbox labels sit inline; `.lab-wide` spans the row; `--lab-settings-min` sets the column width).
+- `<details class="lab-card" id="advanced"><summary>Advanced</summary>…</details>`: the folded settings card; the summary is styled and spaced for you.
+- `.lab-feedback`: the line that says right or wrong, centred and bold, keeping its height while empty (add `lab-good`/`lab-bad` for colour).
+- `.lab-stats`: a row of numbers, each `<div><span class="lab-label">Streak</span><strong>4</strong></div>`.
+- `.lab-readout`: one big note, numeral or time (`.lab-readout-md`, `.lab-readout-sm` or `--lab-readout-size` for smaller).
+- `.lab-choices`: a grid of answer buttons, two to a row on a phone (`--lab-choice-min`, `--lab-choice-min-phone` set the column width).
+- `.lab-pad`: one big tap target (tap along, "I played it"); `.hit` or `aria-pressed="true"` lights it.
+- `.lab-chips`: toggles that stay on, `button[aria-pressed]` or `<label>` around a checkbox or radio; `.lab-segmented` for one of a few.
+- `.lab-progress`: a bar that fills, `<div class="lab-progress"><span style="width: 40%"></span></div>` (or set `--lab-progress`).
+- `.lab-tiles`: a strip of steps (chords, bars, levels), each child a tile with a `strong` and a `small`; `.now` is filled, `.next` outlined.
+- `.lab-num`: numbers that don't jiggle as they change (tabular figures).
+- `.lab-sr-only`: text for screen readers only. Anything `hidden` stays hidden, whatever its display.
+
+Theme sizes match the site: `--lab-space-1`…`-12` (4px steps), `--lab-radius-sm/-/-lg/-xl/-pill`
+(8, 12, 16, 20 px, round), `--lab-text-xs`…`-3xl` (12 to 28 px), `--lab-shadow-sm/-/-pop`, fonts
+`--lab-font`, `--lab-display` (headings, readouts) and `--lab-mono` (labels). Colours add
+`--lab-line-strong`, `--lab-subtle`, `--lab-sunken`, `--lab-warn`, `--lab-accent-hover`, and
+`--lab-good-ink`/`--lab-bad-ink`/`--lab-warn-ink` for text on a good, bad or warn fill.
+
 | Element | Attributes | API / events |
 |---|---|---|
 | `<lab-play-button clock count-in="1" play-label="Start drone" stop-label="Stop drone">` | `clock` controls `lab.clock`; otherwise emits `toggle`. Labels name the button in each state (default Play / Stop) | `.playing` |
