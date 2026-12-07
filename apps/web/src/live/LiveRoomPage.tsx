@@ -19,9 +19,11 @@ import { downloadBlob } from "../services/download";
 import { toDateKey } from "../services/calendar";
 import { CleanupStatus, useLessonCleanup } from "../lessons/useCleanup";
 import { LiveGate } from "./LivePage";
-import { useCall, type CallStats, type CallStatus, type Devices } from "./useCall";
+import { SMOOTH_BUFFER_MS, useCall, type CallStats, type CallStatus } from "./useCall";
 import { closeLiveAudio, liveAudio, resumeLiveAudio } from "./audio";
 import { createScreenAwake } from "../sandbox/wake-lock";
+import { DevicePicker, LevelMeter } from "./MicLevel";
+import { PreCallCheck } from "./PreCallCheck";
 import { useTranscriber } from "./useTranscriber";
 import { useIceServers, type RelayOffer } from "./useIceServers";
 import { toCredits } from "../app/Credits";
@@ -68,6 +70,8 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
   const [problem, setProblem] = useState("");
   const [session, setSession] = useState(newSessionId);
   const [claimed, setClaimed] = useState(false);
+  /** Whether this person has done the pre-call check (a tab that was already in the call has). */
+  const [checked, setChecked] = useState(() => Boolean(lastSession(roomId, user.id)));
   /**
    * Set when this account's side of the room is already open on another page (another device or tab):
    * usually someone opened the link signed in to the other person's account. This page asks before
@@ -100,6 +104,8 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
         setElsewhere(null);
         setRole(result.role);
         setRoom(result.room);
+        // The other side isn't offered a call until this person has checked their sound and joined.
+        if (result.room.status === "open" && !checked) return;
         if (result.room.status === "open") {
           await claimSession(db, roomId, result.role, session);
           rememberSession(roomId, user.id, session);
@@ -108,7 +114,7 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
       })
       .catch((e: unknown) => live && setProblem(`Couldn't open the lesson: ${(e as Error).message}`));
     return () => { live = false; };
-  }, [db, roomId, user, session, takeOver]);
+  }, [db, roomId, user, session, takeOver, checked]);
 
   useEffect(() => {
     if (!role) return;
@@ -247,6 +253,7 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
 
   /** Take the call back in this tab: a new session id makes the other side reconnect to it. */
   function rejoin() {
+    setChecked(true);
     setLeft(false);
     setTakeOver(true);
     setSession(newSessionId());
@@ -308,6 +315,29 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
   const other = role === "host" ? room.guestName : room.hostName;
   const inviteLink = siteUrl(`/live/${room.id}`);
 
+  if (room.status === "open" && !checked && !left) {
+    return (
+      <main className={c("page live-room")}>
+        <header className={c("page-header")}>
+          <div className={c("page-header-text")}>
+            <p className={c("crumbs")}><Link to="/live">Live lessons</Link></p>
+            <h1 data-help-private>{room.title}</h1>
+          </div>
+        </header>
+        {role === "host" && !room.guestId && (
+          <Notice action={<span className={c("live-invite grow")}><input readOnly value={inviteLink} aria-label="Lesson link" data-help-private onFocus={(event) => event.currentTarget.select()} /><CopyLink link={inviteLink} title={room.title} /></span>}>
+            Send this link to your student or teacher:
+          </Notice>
+        )}
+        <PreCallCheck
+          room={room} role={role} music={music} setMusic={setMusic}
+          audioInput={call.audioInput} videoInput={call.videoInput} setAudioInput={call.setAudioInput} setVideoInput={call.setVideoInput}
+          onJoin={() => setChecked(true)}
+        />
+      </main>
+    );
+  }
+
   return (
     <main className={c("page live-room")}>
       {dialog}
@@ -321,6 +351,11 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
         {!ended && <div className={c("page-header-actions")}><StatusLine status={call.status} stats={call.stats} other={other} everConnected={call.everConnected} /></div>}
       </header>
       {!ended && <RelayNote relay={relay} failed={call.status === "failed"} />}
+      {!ended && call.canSmooth && !call.smooth && call.status === "connected" && (call.stats?.glitchPct ?? 0) > 2 && (
+        <p className={c("muted small")} role="status" data-testid="live-smooth-tip">
+          Their sound breaking up? Turn on <strong>Smoother sound</strong> under Microphone, camera and sound: it adds a little delay.
+        </p>
+      )}
       {!ended && call.videoReduced && (
         <p className={c("muted small")} role="status" data-testid="live-video-reduced">Your video is being sent smaller for now, so the sound stays clear.</p>
       )}
@@ -367,7 +402,7 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
                     <span className={c("rec-dot")} aria-hidden="true" /> <span data-help-private>{room.recordingBy}</span> is recording this lesson.
                   </Notice>
                 )}
-                <Stage remote={call.remote} local={call.local} cameraOn={call.cameraOn} status={call.status} other={other} sharing={call.sharing} volume={volume} />
+                <Stage remote={call.remote} local={call.local} cameraOn={call.cameraOn} status={call.status} other={other} sharing={call.sharing} volume={volume} micOn={call.micOn} onUnmute={call.toggleMic} />
                 <div className={c("controls")}>
                   <button type="button" aria-pressed={!call.micOn} title="M" data-testid="live-mute" onClick={call.toggleMic}>{call.micOn ? "Mute" : "Unmute"}</button>
                   <button type="button" aria-pressed={!call.cameraOn} title="V" onClick={call.toggleCamera}>{call.cameraOn ? "Camera off" : "Camera on"}</button>
@@ -667,10 +702,13 @@ const StatusLine = memo(function StatusLine({ status, stats, other, everConnecte
   );
 });
 
-const Stage = memo(function Stage({ remote, local, cameraOn, status, other, sharing, volume }: {
+const Stage = memo(function Stage({ remote, local, cameraOn, status, other, sharing, volume, micOn, onUnmute }: {
   remote: MediaStream | null; local: MediaStream | null; cameraOn: boolean; status: CallStatus; other: string | null; sharing: boolean; volume: number;
+  micOn: boolean; onUnmute: () => void;
 }) {
   const remoteRef = useRef<HTMLVideoElement>(null);
+  /** Talking or playing while muted: say so, with the way out. */
+  const [mutedSound, setMutedSound] = useState(false);
   const localRef = useRef<HTMLVideoElement>(null);
   const [blocked, setBlocked] = useState(false);
 
@@ -710,50 +748,16 @@ const Stage = memo(function Stage({ remote, local, cameraOn, status, other, shar
       <div className={c("self")} hidden={!local || (!cameraOn && !sharing)}>
         {/* Your own picture is mirrored like a mirror; a shared screen isn't, so its text reads. */}
         <video ref={localRef} autoPlay playsInline muted className={c(sharing && "unmirrored")} />
-        <LevelMeter stream={local} />
+        <LevelMeter stream={local} muted={!micOn} onMutedSound={setMutedSound} />
       </div>
+      {mutedSound && !micOn && (
+        <div className={c("muted-hint")} role="status" data-testid="live-muted-hint">
+          You're muted. <Button size="sm" onClick={onUnmute}>Unmute (M)</Button>
+        </div>
+      )}
     </div>
   );
 });
-
-/**
- * Your microphone's level, as a thin bar on your picture: proof the other person can hear you, and
- * a guide to setting an interface's gain. Drawn straight onto the element (no React state) while
- * the page is visible, from the lesson's shared audio context.
- */
-function LevelMeter({ stream }: { stream: MediaStream | null }) {
-  const bar = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    if (!stream?.getAudioTracks().length) return;
-    const { context } = liveAudio();
-    const source = context.createMediaStreamSource(new MediaStream(stream.getAudioTracks()));
-    const analyser = context.createAnalyser();
-    analyser.fftSize = 512;
-    source.connect(analyser);
-    const data = new Float32Array(analyser.fftSize);
-    let frame = 0;
-    let shown = -1;
-    const tick = () => {
-      frame = requestAnimationFrame(tick);
-      analyser.getFloatTimeDomainData(data);
-      let peak = 0;
-      for (const v of data) peak = Math.max(peak, Math.abs(v));
-      // dB from -60 to 0 across the bar; only touch the DOM when it moves visibly.
-      const level = Math.round(Math.max(0, Math.min(1, (20 * Math.log10(peak || 1e-6) + 60) / 60)) * 50) / 50;
-      if (level !== shown && bar.current) {
-        shown = level;
-        bar.current.style.transform = `scaleX(${level})`;
-        bar.current.dataset.clip = peak > 0.98 ? "true" : "false";
-      }
-    };
-    tick();
-    return () => {
-      cancelAnimationFrame(frame);
-      source.disconnect();
-    };
-  }, [stream]);
-  return <span className={c("level")} aria-hidden="true"><span ref={bar} /></span>;
-}
 
 /** Microphone and camera pickers (an audio interface is often not the default), detail mode and their volume. */
 function CallSettings({ call, volume, setVolume }: { call: ReturnType<typeof useCall>; volume: number; setVolume: (v: number) => void }) {
@@ -767,27 +771,18 @@ function CallSettings({ call, volume, setVolume }: { call: ReturnType<typeof use
           Their volume
           <input type="range" min={0} max={1} step={0.05} value={volume} onChange={(event) => setVolume(Number(event.target.value))} />
         </label>
+        {call.canSmooth && (
+          <label className={c("small row")}>
+            <input type="checkbox" checked={call.smooth} data-testid="live-smooth" onChange={(event) => call.setSmooth(event.target.checked)} />
+            Smoother sound: hold their sound back a little (about {SMOOTH_BUFFER_MS} ms) to hide gaps on an uneven network
+          </label>
+        )}
         <label className={c("small row")}>
           <input type="checkbox" checked={call.detail} onChange={(event) => call.setDetail(event.target.checked)} />
           Show detail: keep the picture sharp (sheet music, fingering) and let the frame rate drop instead
         </label>
       </div>
     </details>
-  );
-}
-
-function DevicePicker({ label, kind, devices, value, onChange }: { label: string; kind: keyof Devices; devices: Devices; value: string | null; onChange: (id: string | null) => void }) {
-  const list = devices[kind];
-  if (!list.length) return null;
-  const known = list.some((d) => d.deviceId === value);
-  return (
-    <label className={c("small")}>
-      {label}
-      <select data-help-private value={known ? value ?? "" : ""} onChange={(event) => onChange(event.target.value || null)}>
-        <option value="">Default</option>
-        {list.filter((d) => d.deviceId && d.deviceId !== "default").map((d) => <option key={d.deviceId} value={d.deviceId}>{d.label}</option>)}
-      </select>
-    </label>
   );
 }
 

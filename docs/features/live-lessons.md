@@ -169,11 +169,36 @@ a real network drop, a real unplugged device, screen share (it needs a person to
 playing early by `outputLatency`.
 
 **Left for later:**
-- A pre-call check (device test before joining).
-- A latency/smoothness choice through `receiver.jitterBufferTarget` (Chromium only).
-- A "you're muted" hint while you're talking.
 - Turning video off automatically on very poor networks.
 - Compositing the recording in a worker (`MediaStreamTrackProcessor`, Chromium only).
+
+## Follow-on (7 December 2026)
+
+- **Pre-call check** (`PreCallCheck.tsx`). The first time a page opens an open lesson, it shows:
+  - your picture and a level meter;
+  - the microphone and camera pickers (the same saved choice the call uses);
+  - music mode;
+  - **Play a test sound**: in music mode it should be heard in the headphones, not the room;
+  - whether the other person is already there.
+
+  The page claims its side of the room only on **Join the lesson**, so the other person isn't called while
+  you're still checking. The preview stops its tracks before the call opens them, because some interfaces allow
+  only one user. A reload, **Rejoin** or **Use it here instead** skips the check, since this tab's session id is
+  already in `sessionStorage`. A new device taking the lesson over sees it.
+- **"You're muted"** (`MicLevel.tsx`). The level meter listens to a clone of the microphone track, which stays
+  enabled. Muting only silences the track the call sends, so the meter still hears you. Sound above about
+  -20 dBFS for 0.4 s while muted shows "You're muted" with an **Unmute (M)** button over the call. It goes away
+  4 s after the sound stops, or on unmute. While muted, the meter shows no level.
+- **Smoother sound.** This is a checkbox under *Microphone, camera and sound*, off by default and remembered on
+  this device. It sets `jitterBufferTarget` to 200 ms on both receivers, so the other person's audio and video are
+  held back together. Browsers already choose the smallest buffer that copes, so this setting can only add delay;
+  "lower delay" is already the default. It's shown where `RTCRtpReceiver` has `jitterBufferTarget` (Chrome, Edge,
+  Firefox; not Safari). When more than 2 % of their audio is being made up, a tip under the header points to the
+  setting.
+- **Tests:** every live e2e test now passes through the check (`joinCall`, `startLesson`). Three new tests cover:
+  - the check: the level, the devices, nobody called until you join, and a reload skipping it;
+  - the muted hint, fed a steady tone;
+  - smoother sound: the receivers' targets, remembered across a reload.
 
 ## Known gaps
 
