@@ -65,7 +65,7 @@ export function AboutPage() {
 
       <Section title={ABOUT_FAQ.cost.question}>
         <p>{ABOUT_FAQ.cost.answer}</p>
-        <p><Link to="/templates">Browse the free practice tools</Link></p>
+        <p><Link to="/pricing" data-testid="about-pricing">See pricing</Link> · <Link to="/templates">Browse the free practice tools</Link></p>
       </Section>
 
       <Section title="Your data">

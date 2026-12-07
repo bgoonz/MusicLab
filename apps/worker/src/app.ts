@@ -119,7 +119,7 @@ const REFUSALS: Record<FreeRefusal, { status: 401 | 403 | 409 | 503; message: (d
     message: ({ kind, limit, model }) =>
       kind === "assist"
         ? `You've used your ${limit} free AI requests for lesson notes and the planner. Add your own OpenRouter key to keep using them.`
-        : `You've used all your free AI: your tool builds and their fixes, and then your ${limit} free requests on ${model}. Add your own OpenRouter key to keep building.`,
+        : "You've used your free tool builds (or this tool's free fixes). Buy credits in Settings › Plan & billing, from $5, or add your own OpenRouter key to keep building.",
   },
   busy: { status: 409, message: () => "One of your free AI requests is already running. Wait for it to finish, then try again." },
   failing: {
@@ -254,8 +254,9 @@ async function relayCredential(turn: NonNullable<FreeAppDeps["turn"]>, seconds: 
  * budget shared by everyone (the shared pool is capped per month; a person's own allowance is not):
  * - a set number of tool builds, the first few on the best model and the rest on a cheaper one
  *   (FREE_TIERS), plus a couple of error fixes per build;
- * - a set number of requests for everything else, lesson notes and the planner (FREE_ASSISTS), which
- *   tool builds and fixes also fall back to once their own allowance is used up.
+ * - a set number of requests for everything else, lesson notes and the planner (FREE_ASSISTS). Tool
+ *   builds and fixes don't fall back onto these (decided 7 December): once the free builds are used,
+ *   building moves to credits or the musician's own key.
  *
  *   GET  /free/offer     → FreeOffer (no sign-in needed)
  *   GET  /free/status    → FreeStatus
@@ -283,7 +284,8 @@ export function createFreeApp(deps: FreeAppDeps) {
 
   // What every account gets, for people who haven't signed in yet. Public: it's the same for everyone.
   app.get("/free/offer", (c) => {
-    const offer: FreeOffer = { limit: config.limits.builds, tiers: config.tiers, assists: config.assists };
+    const packs = purchasesAreOpen("") ? config.billing.packs.map(({ id, priceCents, creditMicro }) => ({ id, priceCents, creditMicro })) : [];
+    const offer: FreeOffer = { limit: config.limits.builds, tiers: config.tiers, assists: config.assists, packs };
     c.header("Cache-Control", "public, max-age=300");
     return c.json(offer);
   });
@@ -319,8 +321,8 @@ export function createFreeApp(deps: FreeAppDeps) {
       store.budget(period),
       billingFor(uid) && deps.ledger ? deps.ledger.balance(uid) : null,
     ]);
-    // The next tool build's model: its tier while builds are left, then the backup model.
-    const next = usage.builds < config.limits.builds ? tierFor(config.tiers, usage.builds) : config.assists;
+    // The next tool build's model: its tier while builds are left, then the last tier's (fixes use the model that made the tool).
+    const next = tierFor(config.tiers, usage.builds);
     const status: FreeStatus = {
       limit: config.limits.builds,
       used: Math.min(usage.builds, config.limits.builds),
@@ -328,6 +330,7 @@ export function createFreeApp(deps: FreeAppDeps) {
       budgetOpen: budget.spentMicro + budget.reservedMicro + toMicro(config.reserveUsd) <= capMicro,
       paused: usage.failures >= config.limits.failures,
       repairsPerBuild: config.limits.repairsPerBuild,
+      repairsRemaining: Math.max(0, Math.min(usage.builds, config.limits.builds) * config.limits.repairsPerBuild - usage.repairs),
       tiers: config.tiers,
       model: next.model,
       effort: next.effort,
@@ -576,7 +579,8 @@ export function createFreeApp(deps: FreeAppDeps) {
         uid: c.get("uid"),
         pack,
         automaticTax: config.billing.automaticTax,
-        successUrl: `${origin}/settings?credits=bought#billing`,
+        // The pack and its price ride along for the app's Google Analytics `purchase` event (purchase-measurement.ts).
+        successUrl: `${origin}/settings?credits=bought&pack=${encodeURIComponent(pack.id)}&cents=${pack.priceCents}#billing`,
         cancelUrl: `${origin}/settings?credits=cancelled#billing`,
       });
       // What was sold, so the payment can be checked against it when Stripe reports it paid.
@@ -602,7 +606,7 @@ export function createFreeApp(deps: FreeAppDeps) {
     chosen?: { model?: string; effort?: Effort; payWith?: "free" | "credits" },
   ) {
     const uid = c.get("uid");
-    let kind = requested;
+    const kind = requested;
     const at = now();
     const { period, capMicro, resetsAt } = budgetPeriod(config, at);
     const asked = kind;
@@ -613,7 +617,7 @@ export function createFreeApp(deps: FreeAppDeps) {
       if (billingFor(uid) && deps.ledger) return paidRun(c, work, failure, chosen);
       return c.json({ error: "Paid credits aren't available for this account. Buy credits in Settings, or choose free AI or your own key.", code: "no_credits" }, 402);
     }
-    let reserveMicro = toMicro(visitor || kind === "assist" ? config.assistReserveUsd : config.reserveUsd);
+    const reserveMicro = toMicro(visitor || kind === "assist" ? config.assistReserveUsd : config.reserveUsd);
     const id = newId();
     const wantsReplace = c.req.header("X-Replace-Running") === "1";
     // Visitors' trial builds, all together, are capped per UTC day (VISITOR_DAILY_BUILDS).
@@ -622,13 +626,6 @@ export function createFreeApp(deps: FreeAppDeps) {
     let begun = await begin();
     if (visitor && !begun.ok && (begun.reason === "used_up" || begun.reason === "failing")) {
       return c.json({ error: "This network’s visitor trial has been used. Sign in for more free builds.", code: "signed_out" }, 401);
-    }
-    // Out of tool builds, or of fixes for this build: carry on with the free requests on the backup
-    // model (FREE_ASSISTS) before saying everything's used up.
-    if (!begun.ok && begun.reason === "used_up" && kind !== "assist") {
-      kind = "assist";
-      reserveMicro = toMicro(config.assistReserveUsd);
-      begun = await begin();
     }
     // Choosing free AI never falls through onto paid credits. Omitting payWith keeps the old order.
     if (!begun.ok && begun.reason === "used_up" && chosen?.payWith !== "free" && billingFor(uid) && deps.ledger) return paidRun(c, work, failure, chosen);

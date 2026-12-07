@@ -140,11 +140,12 @@ export function LibraryPage() {
           <div className={c("hero")}>
             <PageHeader
               className={c("hero-intro")}
-              eyebrow="Build a practice tool"
-              title="Say what you’re working on. Get a tool built for it."
+              eyebrow="Lesson → tools → routine → calendar"
+              title="From lesson notes to a daily routine, in minutes."
               lede={<span id="hero-help">
-                Describe a drill and get a tool you can use right away.{" "}
-                <Link to="/guides" data-testid="hero-start">How it works</Link>
+                Paste what your teacher told you, or describe one drill. Practice Lab builds the tools, times them into a
+                routine and puts it on your practice calendar, then recaps how it went.{" "}
+                <Link to="/guides/lessons-to-routines" data-testid="hero-start">How it works</Link>
               </span>}
             />
             {firstDrill}
