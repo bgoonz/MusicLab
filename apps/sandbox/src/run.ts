@@ -17,6 +17,7 @@ import {
 } from "@practice-lab/protocol";
 import { installLab } from "@practice-lab/sdk";
 import "./fonts.css";
+import { requestTimeout } from "./request-timeouts";
 
 declare const __APP_ORIGINS__: string[];
 
@@ -165,18 +166,13 @@ document.addEventListener("securitypolicyviolation", (event) => {
 let nextRequestId = 1;
 const pending = new Map<number, { resolve: (value: unknown) => void; reject: (error: Error) => void }>();
 
-// Measuring latency plays clicks for several seconds, and may wait for a microphone prompt; saving a
-// file waits for the musician to answer the app's "Save …?" dialog.
-// lab.takes and lab.looper may wait for the microphone prompt, or for the musician to answer "Save …?" / "Delete …?".
-const REQUEST_TIMEOUTS: Partial<Record<RequestMethod, number>> = { "latency.calibrate": 60_000, "file.export": 600_000, takes: 600_000, looper: 600_000 };
-
 function request(method: RequestMethod, params?: unknown): Promise<unknown> {
   const id = nextRequestId++;
   return new Promise((resolve, reject) => {
     const timer = window.setTimeout(() => {
       pending.delete(id);
       reject(new Error(`${method} timed out`));
-    }, REQUEST_TIMEOUTS[method] ?? 10_000);
+    }, requestTimeout(method));
     pending.set(id, {
       resolve: (value) => { window.clearTimeout(timer); resolve(value); },
       reject: (error) => { window.clearTimeout(timer); reject(error); },

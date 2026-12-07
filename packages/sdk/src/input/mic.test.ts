@@ -61,3 +61,52 @@ describe("lab.tuning.set", () => {
     expect(tuning.current).toBeNull();
   });
 });
+
+describe("lab.mic.stop and lab.midi.stop", () => {
+  const hostWith = (permissions: string[], start: () => Promise<unknown>) => {
+    const sent: [string, unknown][] = [];
+    return {
+      sent,
+      host: {
+        permissions,
+        request: (method: string, params?: unknown) => {
+          sent.push([method, params]);
+          return method === "input.start" ? start() : Promise.resolve(undefined);
+        },
+        onInput: () => {},
+      },
+    };
+  };
+
+  it("always asks the app to stop the mic, even after a start that timed out", async () => {
+    const { host, sent } = hostWith(["microphone"], () => Promise.reject(new Error("input.start timed out")));
+    const mic = createMic(host);
+    await expect(mic.start()).rejects.toThrow("timed out");
+    expect(mic.active).toBe(false);
+    await mic.stop();
+    expect(sent).toContainEqual(["input.stop", { source: "microphone" }]);
+  });
+
+  it("always asks the app to stop MIDI, and a start that finishes after stop() doesn't turn it back on", async () => {
+    const { createMidi } = await import("./midi");
+    let finishStart = () => {};
+    const { host, sent } = hostWith(["midi"], () => new Promise<void>((resolve) => { finishStart = resolve; }));
+    const midi = createMidi(host);
+    const starting = midi.start();
+    await midi.stop();
+    expect(sent).toContainEqual(["input.stop", { source: "midi" }]);
+    finishStart();
+    await starting;
+    expect(midi.active).toBe(false);
+    await midi.stop();
+    expect(sent.filter(([method]) => method === "input.stop")).toHaveLength(2);
+  });
+
+  it("does nothing without the permission (there's nothing to stop)", async () => {
+    const { host, sent } = hostWith([], () => Promise.resolve());
+    await createMic(host).stop();
+    const { createMidi } = await import("./midi");
+    await createMidi(host).stop();
+    expect(sent).toEqual([]);
+  });
+});

@@ -35,7 +35,6 @@ function isCalibrationResult(value: unknown): value is CalibrationResult {
  */
 export function createMic(host: InputHost, tuning: () => TuningOptions | null = () => null) {
   let active = false;
-  let starting = false;
   let generation = 0;
   const chordListeners = new Set<(midi: readonly number[]) => void>();
   let level = 0;
@@ -100,19 +99,18 @@ export function createMic(host: InputHost, tuning: () => TuningOptions | null = 
       }
       if (active) return;
       const requested = generation;
-      starting = true;
-      try {
-        await host.request("input.start", { source: "microphone", ...(options.chords ? { chords: true } : {}) });
-        if (requested === generation) setActive(true);
-      } finally {
-        if (requested === generation) starting = false;
-      }
+      await host.request("input.start", { source: "microphone", ...(options.chords ? { chords: true } : {}) });
+      // Not if stop() was called meanwhile.
+      if (requested === generation) setActive(true);
     },
 
+    /**
+     * Stop listening. Always asks the app, even when `active` is false: a start that timed out while
+     * the browser's prompt was open can still have opened the microphone.
+     */
     async stop() {
-      if (!active && !starting) return;
+      if (!host.permissions.includes("microphone")) return;
       generation++;
-      starting = false;
       await host.request("input.stop", { source: "microphone" });
       setActive(false);
     },
