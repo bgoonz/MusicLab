@@ -141,7 +141,7 @@ and flushes on `pagehide` so a half-typed value is never lost.
 | `/today` | → `/calendar` | — | Permanent redirect |
 | `/routines/:id` · `…/play` | `RoutinePage` / `PlayRoutinePage` | no | Play runs the drill timer (`services/drill-timer.ts`) |
 | `/shared/:shareId` | `SharedRoutinePage` | no | A routine a teacher shared by link |
-| `/live` · `/live/:roomId` | `LivePage` / `LiveRoomPage` | no | Live lessons |
+| `/live` · `/live/:roomId` | `LivePage` / `LiveRoomPage` | no | Live lessons (a lesson in progress stays in `LiveDockHost`, outside the routes, and floats on other pages) |
 | `/audio` | `AudioPracticePage` | no | Behind the `audio` feature flag |
 | `/lessons` · `/lessons/new` · `/lessons/:id` | lesson pages | no | |
 | `/videos` | `YouTubeLibraryPage` | no | Saved YouTube links and ordered playlists; lessons and routines attach from here |

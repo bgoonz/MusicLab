@@ -1,5 +1,6 @@
 import { LESSON_LIMITS } from "@practice-lab/protocol";
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link, useNavigate, useParams } from "react-router";
 import type { Firestore } from "firebase/firestore";
 import { useServices } from "../app/services";
@@ -7,6 +8,9 @@ import { useAiOff } from "../app/settings";
 import { usePageMeta } from "../app/page-meta";
 import { classes } from "../app/classes";
 import { useConfirm } from "../app/ConfirmDialog";
+import { setLiveCallInProgress, useLiveDock, type DockView } from "../app/live-dock";
+import { FloatingCall } from "./FloatingCall";
+import { Stage } from "./Stage";
 import type { AppUser } from "../services/auth";
 import { newLesson } from "../services/lessons";
 import {
@@ -40,7 +44,30 @@ const c = classes(styles);
 export function LiveRoomPage() {
   usePageMeta("Live lesson | Practice Lab", "", { index: false });
   const { roomId = "" } = useParams();
-  return <LiveGate>{(db, user) => <Room key={`${roomId}:${user.id}`} db={db} roomId={roomId} user={user} />}</LiveGate>;
+  return <LiveGate>{(db, user) => <RoomSlot db={db} roomId={roomId} user={user} />}</LiveGate>;
+}
+
+/**
+ * The lesson's place on its page. The call itself is handed to the app's live dock (app/live-dock.tsx),
+ * which keeps it going when you go to another page; there it shows as a small window you can move.
+ * Coming back draws it here again, with nothing lost.
+ */
+function RoomSlot({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUser }) {
+  const dock = useLiveDock();
+  const key = `${roomId}:${user.id}`;
+  const [slot, setSlot] = useState<HTMLDivElement | null>(null);
+  useLayoutEffect(() => {
+    if (!dock) return;
+    dock.open({ key, userId: user.id, render: (view) => <Room key={key} db={db} roomId={roomId} user={user} view={view} /> });
+    return () => dock.leave(key);
+  }, [dock, key, db, roomId, user]);
+  useLayoutEffect(() => {
+    dock?.setSlot(key, slot);
+    return () => dock?.setSlot(key, null);
+  }, [dock, key, slot]);
+  // Without the dock (a test rendering the page alone), the lesson lives and ends with the page.
+  if (!dock) return <Room key={key} db={db} roomId={roomId} user={user} view={null} />;
+  return <div ref={setSlot} style={{ display: "contents" }} />;
 }
 
 /** This tab's last session id for a room (kept across reloads), so a reload isn't mistaken for another device. */
@@ -60,7 +87,8 @@ function rememberSession(roomId: string, userId: string, session: string) {
   }
 }
 
-function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUser }) {
+function Room({ db, roomId, user, view }: { db: Firestore; roomId: string; user: AppUser; view: DockView | null }) {
+  const onPage = view?.onPage ?? true;
   const { confirm, dialog } = useConfirm();
   const navigate = useNavigate();
   const { lessons, auth } = useServices();
@@ -171,7 +199,7 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
   // M mutes, V turns the camera on and off (not while typing).
   const { toggleMic, toggleCamera } = call;
   useEffect(() => {
-    if (!active) return;
+    if (!active || !onPage) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey || event.repeat) return;
       const target = event.target as HTMLElement | null;
@@ -183,7 +211,7 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [active, toggleMic, toggleCamera]);
+  }, [active, onPage, toggleMic, toggleCamera]);
 
   // Recording starts only once the other person has been told: the notice is written first, and if
   // it can't be, nothing is recorded. When recording stops, the notice is cleared.
@@ -213,8 +241,8 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
   // Full screen ends with the call, so the lesson's end isn't hidden behind it.
   const exitFullScreen = fullScreen.exit;
   useEffect(() => {
-    if (!active) void exitFullScreen();
-  }, [active, exitFullScreen]);
+    if (!active || !onPage) void exitFullScreen();
+  }, [active, onPage, exitFullScreen]);
 
   // The recording stops with the call.
   useEffect(() => {
@@ -278,6 +306,67 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
     }
   }
 
+  // --- Away from the lesson's page ---
+  // A call that has started keeps going in a small window while you use the rest of the site (and
+  // stays there after it ends, until closed, so the end isn't a surprise). Anything before that (the
+  // sound check, a link that didn't work) just closes.
+  const [wasActive, setWasActive] = useState(false);
+  useEffect(() => {
+    if (active) setWasActive(true);
+  }, [active]);
+  const inProgress = active || recorder.recording;
+  useEffect(() => {
+    setLiveCallInProgress(inProgress);
+    return () => setLiveCallInProgress(false);
+  }, [inProgress]);
+  const closeRef = useRef(view?.close);
+  closeRef.current = view?.close;
+  const floating = !onPage && (wasActive || inProgress);
+  useEffect(() => {
+    if (!onPage && !wasActive && !inProgress) closeRef.current?.();
+  }, [onPage, wasActive, inProgress]);
+
+  async function endFromWindow() {
+    if (role === "host" && !(await confirm({
+      title: "End the lesson?",
+      body: <p>This ends the call for both of you.</p>,
+      action: "End lesson",
+      tone: "danger",
+    }))) return;
+    await end();
+  }
+
+  if (!onPage) {
+    if (!floating || !room || !role) return null;
+    const otherName = role === "host" ? room.guestName : room.hostName;
+    return createPortal(
+      <>
+        {dialog}
+        <FloatingCall
+          roomId={roomId}
+          title={room.title}
+          other={otherName}
+          role={role}
+          call={call}
+          active={active}
+          ended={room.status === "ended" ? "ended" : left ? "left" : superseded ? "elsewhere" : null}
+          volume={volume}
+          recording={recorder.recording}
+          otherRecording={room.recordingBy && !recorder.recording ? room.recordingBy : null}
+          metronome={metronome.running ? { bpm: metronome.bpm, stop: metronome.stop } : null}
+          onEnd={() => void endFromWindow()}
+          onClose={() => closeRef.current?.()}
+        />
+      </>,
+      document.body,
+    );
+  }
+  // On the page, the lesson draws into the page's slot (until the slot is there, nothing).
+  if (view && !view.slot) return null;
+  const page = renderPage();
+  return view?.slot ? createPortal(page, view.slot) : page;
+
+  function renderPage() {
   if (problem && !room) {
     return (
       <main className={c("page narrow")}>
@@ -544,6 +633,7 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
       </div>
     </main>
   );
+  }
 }
 
 /** How often a call that isn't connected yet checks the room on the server. */
@@ -704,63 +794,6 @@ const StatusLine = memo(function StatusLine({ status, stats, other, everConnecte
           </span>
         )}
       </span>
-    </div>
-  );
-});
-
-const Stage = memo(function Stage({ remote, local, cameraOn, status, other, sharing, volume, micOn, onUnmute }: {
-  remote: MediaStream | null; local: MediaStream | null; cameraOn: boolean; status: CallStatus; other: string | null; sharing: boolean; volume: number;
-  micOn: boolean; onUnmute: () => void;
-}) {
-  const remoteRef = useRef<HTMLVideoElement>(null);
-  /** Talking or playing while muted: say so, with the way out. */
-  const [mutedSound, setMutedSound] = useState(false);
-  const localRef = useRef<HTMLVideoElement>(null);
-  const [blocked, setBlocked] = useState(false);
-
-  useEffect(() => {
-    const video = remoteRef.current;
-    if (!video || video.srcObject === remote) return;
-    video.srcObject = remote;
-    if (remote) video.play().then(() => setBlocked(false)).catch(() => setBlocked(true));
-  }, [remote]);
-
-  useEffect(() => {
-    if (remoteRef.current) remoteRef.current.volume = volume;
-  }, [volume]);
-
-  useEffect(() => {
-    const video = localRef.current;
-    if (video && video.srcObject !== local) video.srcObject = local;
-  }, [local]);
-
-  return (
-    <div className={c("stage")}>
-      <video ref={remoteRef} autoPlay playsInline data-testid="remote-video" />
-      {!remote && (
-        <div className={c("stage-empty")}>
-          {status === "waiting" ? <>Waiting for <span data-help-private>{other ?? "the other person"}</span> to join…</>
-            : status === "left" ? <><span data-help-private>{other ?? "The other person"}</span> left. Waiting for them to come back…</>
-            : status === "starting" ? "Starting your camera…" : "Connecting…"}
-        </div>
-      )}
-      {blocked && (
-        <div className={c("play-blocked")}>
-          <Button variant="primary" onClick={() => { resumeLiveAudio(); void remoteRef.current?.play().then(() => setBlocked(false)).catch(() => {}); }}>
-            Click to hear <span data-help-private>{other ?? "the other person"}</span>
-          </Button>
-        </div>
-      )}
-      <div className={c("self")} hidden={!local || (!cameraOn && !sharing)}>
-        {/* Your own picture is mirrored like a mirror; a shared screen isn't, so its text reads. */}
-        <video ref={localRef} autoPlay playsInline muted className={c(sharing && "unmirrored")} />
-        <LevelMeter stream={local} muted={!micOn} onMutedSound={setMutedSound} />
-      </div>
-      {mutedSound && !micOn && (
-        <div className={c("muted-hint")} role="status" data-testid="live-muted-hint">
-          You're muted. <Button size="sm" onClick={onUnmute}>Unmute (M)</Button>
-        </div>
-      )}
     </div>
   );
 });

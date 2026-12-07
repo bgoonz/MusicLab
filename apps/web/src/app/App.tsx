@@ -15,6 +15,7 @@ import { Sidebar } from "./Sidebar";
 import { TabBar } from "./TabBar";
 import { AiProvider } from "./ai";
 import { DatabaseRoute, ServicesProvider, type Platform } from "./services";
+import { LiveDockHost, LiveDockProvider, liveCallInProgress } from "./live-dock";
 import { SettingsProvider } from "./settings";
 import { ThemeProvider } from "./theme";
 import { usePageMeta } from "./page-meta";
@@ -186,7 +187,8 @@ function ReloadOnNavigate() {
   const { pathname } = useLocation();
   const first = useRef(pathname);
   useLayoutEffect(() => {
-    if (pathname !== first.current && isNewerBuildLive()) recoverFromStaleChunk();
+    // Not during a live lesson: the reload would hang up the call that follows you around the site.
+    if (pathname !== first.current && isNewerBuildLive() && !liveCallInProgress()) recoverFromStaleChunk();
   }, [pathname]);
   return null;
 }
@@ -249,6 +251,7 @@ export function App({ platform }: { platform: Platform }) {
       <ThemeProvider>
         <AiProvider>
           <BrowserRouter>
+          <LiveDockProvider>
             <ScrollToTop />
             {!IS_NATIVE && <ReloadOnNavigate />}
             <div className={`${c("app")} app`}>
@@ -318,11 +321,13 @@ export function App({ platform }: { platform: Platform }) {
               </PageErrorBoundary>
               </div>
               <PaidLimitNotice />
+              <LiveDockHost />
               <Help />
               {!IS_NATIVE && <Footer />}
               </div>
               {IS_NATIVE && <TabBar />}
             </div>
+          </LiveDockProvider>
           </BrowserRouter>
         </AiProvider>
       </ThemeProvider>

@@ -28,6 +28,9 @@ A one-to-one video lesson inside Practice Lab, on the `feature/live-lessons` bra
 |---|---|
 | `apps/web/src/live/LivePage.tsx` | `/live`: start a lesson, join from a link, past lessons; the sign-in gate |
 | `apps/web/src/live/LiveRoomPage.tsx` | `/live/:roomId`: the call, transcript, saving, recording |
+| `apps/web/src/app/live-dock.tsx` | Holds the lesson outside the routes, so it keeps going on other pages |
+| `apps/web/src/live/FloatingCall.tsx` | The small movable window the call shows in away from its page |
+| `apps/web/src/live/Stage.tsx` | The call's picture (theirs large, yours in the corner), on the page and in the window |
 | `apps/web/src/live/useCall.ts` | Camera and mic, music mode, the peer connection, stats |
 | `apps/web/src/live/useTranscriber.ts` | Browser speech recognition, restarted when the browser ends a session |
 | `apps/web/src/live/useRecorder.ts` | Compositing, mixing, `MediaRecorder`, writing pieces |
@@ -199,6 +202,46 @@ playing early by `outputLatency`.
   - the check: the level, the devices, nobody called until you join, and a reload skipping it;
   - the muted hint, fed a steady tone;
   - smoother sound: the receivers' targets, remembered across a reload.
+
+## The call follows you around the site (7 December 2026)
+
+Bryan asked for this: with a lesson going, open another page (a tool, your Lessons, the calendar) and the call keeps
+running in a small window you can move around.
+
+- **How.** The lesson's page no longer owns the call. `RoomSlot` hands it to the live dock (`app/live-dock.tsx`),
+  which the app renders once, outside `<Routes>`. On the lesson's page the call draws itself into the page through
+  a portal, as before. Anywhere else, `FloatingCall` shows it as a small window. The peer connection, data
+  channel, transcript, recording, shared click and wake lock carry on as they were: nothing is torn down on
+  navigation. The dock imports no live-lesson code; the room's chunk passes in how to draw it, so the first visit
+  to the site loads nothing extra.
+- **When it floats.** Only a lesson that has started (connected, or waiting for the other person) or is recording.
+  Leaving during the sound check, the "already open elsewhere" question or a broken link closes it, camera and all,
+  as before. If the call ends while you're away (you leave, the host ends it, or it moves to another device), the
+  window says so, with **Open the lesson** (to save the transcript with AI) and **Close**.
+- **The window.** It shows the other person, with their sound, and your picture with the level meter and the
+  "you're muted" hint. Below that are **Mute**, **Camera**, **Back to lesson** and **End** (host, which asks first)
+  or **Leave** (guest). It also shows a running shared click, with **Stop**, and who is recording. Drag it by its
+  bar, or focus the bar and use the arrow keys (Shift for bigger steps). It stays on screen when the window
+  resizes, and double-clicking the bar goes back to the lesson. The fold button hides the picture but keeps the
+  `<video>` element, so their sound keeps playing. Where it sits and whether it's folded are remembered
+  (`practice-lab:live-window`). It opens above the phone tab bar.
+- **Changed on purpose.** The M and V keys work only on the lesson's page, so they don't fire while you type on
+  another page. Full screen ends when you leave the page. The app's "newer version, reload on the next page
+  change" (`ReloadOnNavigate`) waits while a lesson is in progress, because the reload would hang up. Signing out
+  ends the lesson. Opening a different lesson's page ends the one before, since only one call at a time is
+  supported. If the lesson crashes, it closes instead of taking down the app (`DockBoundary`). Without
+  `LiveDockProvider` (a page rendered alone in a test), the room behaves as before.
+- **Tests** (`tests/live/live-lesson.spec.ts`):
+  - the call goes to another page and back on the same peer connection;
+  - mute from the window, and M doing nothing there;
+  - drag, kept on screen, and remembered on the next page;
+  - folding keeps the sound playing;
+  - **Back to lesson** returns still muted;
+  - the guest leaves from the window and the host is told;
+  - leaving during the sound check leaves no window.
+- **Not checked:** a real phone (dragging with a finger is wired through pointer events and `touch-action: none`)
+  and Safari's autoplay when the video element moves between the page and the window. If Safari blocks it, the
+  existing "Click to hear" button appears.
 
 ## Known gaps
 

@@ -100,3 +100,33 @@
 .precall-controls { display: grid; gap: var(--space-3); }
 .precall-controls label:not(.row) { display: grid; gap: var(--space-1); }
 .precall-controls select { width: 100%; }
+
+/* The lesson in a small window while you use the rest of the site (FloatingCall). It opens in the
+   bottom-right corner, above the phone tab bar; once dragged, it's placed by left/top. Above the page
+   help panel (40), below full screen (2000) and dialogs. */
+.float {
+  position: fixed; right: var(--space-4); bottom: calc(var(--tab-bar-height, 0px) + var(--space-4)); z-index: 50;
+  width: min(372px, calc(100vw - 16px)); display: grid; gap: var(--space-2); padding: var(--space-2);
+  background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); border-radius: var(--radius); box-shadow: var(--shadow-pop);
+}
+.float-bar {
+  display: flex; align-items: center; gap: var(--space-2); min-width: 0; cursor: grab; touch-action: none; user-select: none;
+  -webkit-user-select: none; padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2); margin: calc(-1 * var(--space-1));
+  border-radius: var(--radius-sm, 6px);
+}
+.float-bar:active { cursor: grabbing; }
+.float-bar:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.float-title { display: grid; min-width: 0; flex: 1; line-height: 1.25; }
+.float-title > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.float-stage[hidden] { display: none; }
+.float .self { width: 30%; min-width: 72px; right: var(--space-1h); bottom: var(--space-1h); }
+.float .stage-empty { padding: var(--space-3); font-size: var(--text-sm); }
+.float-controls { display: flex; flex-wrap: wrap; gap: var(--space-1h); align-items: center; }
+.float-controls > p { flex-basis: 100%; margin: 0; }
+.float-controls button { font-size: var(--text-sm); }
+.float-note { display: flex; align-items: center; gap: var(--space-1h); margin: 0; }
+.float.folded { width: min(280px, calc(100vw - 16px)); }
+@media (prefers-reduced-motion: no-preference) {
+  .float { animation: float-in 160ms ease-out; }
+  @keyframes float-in { from { opacity: 0; transform: translateY(8px); } }
+}
