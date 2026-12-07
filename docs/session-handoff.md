@@ -97,6 +97,7 @@ _Last updated: 6 December 2026, 15:12 UTC._
 ## In flight
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
+- Claude / Mac, desktop app (visitor trial on Opus high): `apps/worker/wrangler.toml` `VISITOR_TIER`, rollback row, Worker deploy (Bryan's OK).
 - Claude / Mac, desktop app (misc tasks, easy win): change log on the dev admin System group (`apps/web/src/admin/DevAdminPage.tsx`) and an e2e test (`tests/e2e/admin-panel.spec.ts`). Not deploying.
 - Bryan / Mac, desktop app (Claude, UX quick wins from the research list, branch `claude/quick-wins` in `.claude/worktrees/mobile-performance-12aa5f`): SDK elements `play-button`, `tempo`, `pads`, `pitch-trace` and styles; host `ToolFrame`/controller resize, skip link, full-screen label, Reset dialog, wake lock; templates `tab-riff-trainer`, `interval-ear`, `chromatic-tuner`, `gap-click`, `spaced-repetition-quiz`, `sing-back`, `improv-jam-tracks`. Not deploying without Bryan.
 
