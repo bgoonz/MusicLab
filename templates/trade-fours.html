@@ -25,18 +25,16 @@
 </script>
 
 <style>
-  .trade { display: grid; gap: 14px; }
-  .controls { display: grid; grid-template-columns: auto 1fr; gap: 24px; align-items: center; }
-  /* Start / Stop in words, not only an icon. */
-  #play .lab-play { width: auto; min-width: 120px; padding: 0 22px; grid-auto-flow: column; gap: 8px; border-radius: 32px; font-weight: 700; font-size: 1.1rem; }
-  #play .lab-play::after { content: attr(aria-label); }
-  #advanced summary { cursor: pointer; font-weight: 600; }
-  #advanced .options { margin-top: 12px; }
-  .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
-  .options label { display: grid; gap: 6px; }
-  .options select { width: 100%; }
-  .turn { display: grid; justify-items: center; gap: 4px; min-height: 96px; align-content: center; }
-  .turn strong { font-size: 2.2rem; line-height: 1.1; }
+  .trade { display: grid; gap: var(--lab-space-4); }
+  .controls { display: grid; grid-template-columns: auto 1fr; gap: var(--lab-space-6); align-items: center; }
+  /* Start / Stop in words under the round play button, not only an icon. */
+  #play .lab-play { position: relative; margin-bottom: var(--lab-space-6); }
+  #play .lab-play::after {
+    content: attr(aria-label); position: absolute; top: calc(100% + var(--lab-space-1h)); left: 50%; transform: translateX(-50%);
+    color: var(--lab-ink); font-size: var(--lab-text-md); font-weight: 600; white-space: nowrap;
+  }
+  .options { --lab-settings-min: 150px; }
+  .turn { display: grid; justify-items: center; gap: var(--lab-space-1); min-height: 96px; align-content: center; }
   .turn.you strong { color: var(--lab-accent); }
   /* Each phase looks different, not just by color: count-in is dashed, the bandmate's turn is
      filled, and yours has a solid accent border. */
@@ -44,16 +42,14 @@
   .turn[data-phase="count"] { border-style: dashed; border-color: var(--lab-line); }
   .turn[data-phase="band"] { background: var(--lab-surface-2); }
   .turn[data-phase="you"] { border-color: var(--lab-accent); background: var(--lab-accent-soft); }
-  .turn #who::before { margin-right: 6px; }
+  .turn #who::before { margin-right: var(--lab-space-1h); }
   .turn[data-phase="count"] #who::before { content: "⏱" / ""; }
   .turn[data-phase="band"] #who::before { content: "♪" / ""; }
   .turn[data-phase="you"] #who::before { content: "●" / ""; }
-  .pad { width: 100%; height: 72px; border-radius: 18px; font-size: 1.2rem; font-weight: 700; background: var(--lab-surface-2); touch-action: manipulation; }
-  .pad.hit { background: var(--lab-good-soft); }
-  .trades { display: grid; gap: 6px; }
+  .trades { display: grid; gap: var(--lab-space-1h); }
   .trades:has(#trades:empty) { display: none; }
-  .trades li { display: grid; grid-template-columns: 4.5em 3em 1fr; gap: 10px; align-items: center; font-variant-numeric: tabular-nums; }
-  .trades ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; max-height: 240px; overflow: auto; }
+  .trades li { display: grid; grid-template-columns: 4.5em 3em 1fr; gap: var(--lab-space-2); align-items: center; font-variant-numeric: tabular-nums; }
+  .trades ol { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--lab-space-1h); max-height: 240px; overflow: auto; }
   .bar-score { font-family: var(--lab-mono); font-weight: 700; text-align: right; }
   @media (max-width: 640px) { .controls { grid-template-columns: 1fr; justify-items: center; } }
 </style>
@@ -63,9 +59,9 @@
     <lab-play-button id="play" clock count-in="1" play-label="Start" stop-label="Stop"></lab-play-button>
     <lab-tempo clock min="50" max="200" value="96"></lab-tempo>
   </div>
-  <div class="lab-card turn" id="turn" data-phase="ready"><span class="lab-label" id="who">Ready</span><strong id="what">Press Start</strong><span class="lab-muted" id="detail">&nbsp;</span></div>
-  <button class="pad" id="pad">Tap (space)</button>
-  <div class="lab-card options">
+  <div class="lab-card turn" id="turn" data-phase="ready"><span class="lab-label" id="who">Ready</span><strong class="lab-readout lab-readout-sm" id="what">Press Start</strong><span class="lab-muted" id="detail">&nbsp;</span></div>
+  <button class="pad lab-pad" id="pad">Tap (space)</button>
+  <div class="lab-card options lab-settings">
     <label><span class="lab-label">Mode</span>
       <select id="mode"><option value="echo">Echo the phrase</option><option value="answer">Answer with your own</option></select></label>
     <label><span class="lab-label">Bars each</span>
@@ -79,7 +75,7 @@
   </div>
   <details class="lab-card" id="advanced">
     <summary>Advanced</summary>
-    <div class="options">
+    <div class="options lab-settings">
       <label><span class="lab-label">Rhythms</span>
         <select id="level"><option value="1">Quarters and eighths</option><option value="2">Syncopated eighths</option><option value="3">Sixteenths</option></select></label>
       <label><span class="lab-label">Band</span>

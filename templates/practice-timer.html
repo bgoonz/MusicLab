@@ -16,22 +16,19 @@
 </script>
 
 <style>
-  .timer { display: grid; gap: 20px; }
-  .clock { display: grid; justify-items: center; gap: 12px; }
-  .time { font-size: 4.5rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .timer { display: grid; gap: var(--lab-space-5); }
+  .clock { display: grid; justify-items: center; gap: var(--lab-space-3); }
   .time.done { color: var(--lab-good); }
-  .bar { width: min(420px, 100%); height: 8px; border-radius: 4px; background: var(--lab-surface-2); overflow: hidden; }
-  .bar span { display: block; height: 100%; width: 0; background: var(--lab-accent); transition: width 0.2s linear; }
-  .reps { display: flex; align-items: center; gap: 16px; }
-  .reps strong { font-size: 2rem; min-width: 2ch; text-align: center; font-variant-numeric: tabular-nums; }
-  .settings { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; align-items: end; }
-  .settings label { display: grid; gap: 6px; }
-  #reset[hidden] { display: none; }
-  #advanced summary { cursor: pointer; font-weight: 600; }
-  #advanced label { display: grid; gap: 6px; margin-top: 12px; max-width: 240px; }
+  .bar { width: min(420px, 100%); }
+  .reps { display: flex; align-items: center; gap: var(--lab-space-4); }
+  .reps strong { font: 700 var(--lab-text-3xl)/1.1 var(--lab-display); min-width: 2ch; text-align: center; }
+  .settings { grid-template-columns: 2fr 1fr; }
+  #advanced label { display: grid; gap: var(--lab-space-1h); max-width: 240px; }
   @media (max-width: 640px) { .settings { grid-template-columns: 1fr; } }
-  .log { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-  .log li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--lab-line); font-size: 0.9rem; }
+  .log-head { justify-content: space-between; margin-bottom: var(--lab-space-2); }
+  .log-head h3 { margin: 0; }
+  .log { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--lab-space-1h); }
+  .log li { display: flex; justify-content: space-between; gap: var(--lab-space-3); padding: var(--lab-space-2) 0; border-bottom: 1px solid var(--lab-line); font-size: var(--lab-text-md); }
   .log li span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* Touch screens: the one-symbol buttons are circles, not wide pills. */
   @media (pointer: coarse) { #minus, #plus { padding: 0; } }
@@ -39,8 +36,8 @@
 
 <div class="timer">
   <div class="clock">
-    <div class="time" id="time">10:00</div>
-    <div class="bar"><span id="progress"></span></div>
+    <div class="time lab-readout" id="time">10:00</div>
+    <div class="bar lab-progress"><span id="progress"></span></div>
     <div class="lab-row">
       <button class="lab-primary" id="start">Start</button>
       <button id="reset" hidden>Reset timer</button>
@@ -48,12 +45,12 @@
     <div class="reps">
       <span class="lab-label">Clean reps</span>
       <button id="minus" aria-label="Remove a rep">−</button>
-      <strong id="reps">0</strong>
+      <strong class="lab-num" id="reps">0</strong>
       <button id="plus" aria-label="Add a rep">+1</button>
     </div>
   </div>
 
-  <div class="lab-card settings">
+  <div class="lab-card settings lab-settings">
     <label><span class="lab-label">Goal for this block</span>
       <input type="text" id="goal" placeholder="e.g. bars 12–16 clean at 80 BPM" />
     </label>
@@ -61,8 +58,8 @@
   </div>
 
   <div class="lab-card">
-    <div class="lab-row" style="justify-content: space-between; margin-bottom: 8px">
-      <h3 style="margin: 0">Recent sessions</h3>
+    <div class="lab-row log-head">
+      <h3>Recent sessions</h3>
       <span class="lab-muted" id="week"></span>
     </div>
     <ul class="log" id="log"></ul>

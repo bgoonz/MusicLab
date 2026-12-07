@@ -24,63 +24,57 @@
 </script>
 
 <style>
-  .rhythm { display: grid; gap: 18px; }
-  .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .rhythm { display: grid; gap: var(--lab-space-4); }
+  .top { display: flex; justify-content: space-between; align-items: center; gap: var(--lab-space-3); flex-wrap: wrap; }
   .score-card { display: grid; place-items: center; min-height: 150px; }
   lab-staff { width: 100%; max-width: 560px; }
-  .phase { text-align: center; font-weight: 600; min-height: 1.5em; }
-  .pad {
-    width: 100%; height: 96px; border-radius: 18px; font-size: 1.3rem; font-weight: 700;
-    background: var(--lab-surface-2); touch-action: manipulation;
-  }
-  .pad.hit { background: var(--lab-good-soft); border-color: var(--lab-good); }
-  .pad.miss { background: var(--lab-bad-soft); border-color: var(--lab-bad); }
-  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; text-align: center; }
-  .stats strong { display: block; font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+  #pad.hit { background: var(--lab-good-soft); border-color: var(--lab-good); }
+  #pad.miss { background: var(--lab-bad-soft); border-color: var(--lab-bad); }
+  /* lab-stats, four across (two on phones). */
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); }
   .last { text-align: center; font-family: var(--lab-mono); min-height: 1.4em; }
-  .mic-timing { display: none; justify-content: center; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 0.9rem; }
+  .mic-timing { display: none; justify-content: center; align-items: center; gap: var(--lab-space-2); flex-wrap: wrap; font-size: var(--lab-text-md); }
   .mic-timing.on { display: flex; }
+  .replay-row { justify-content: center; }
 
   /* One row per tapping bar: written notes as ticks, played notes as dots offset early/late. */
-  .timeline { display: grid; gap: 6px; }
-  .tl-row { display: grid; grid-template-columns: 3.2em 1fr 3.4em; align-items: center; gap: 8px; }
-  .tl-bar { font-size: 0.8rem; color: var(--lab-muted); }
-  .tl-score { font-family: var(--lab-mono); font-size: 0.85rem; text-align: right; }
-  .tl-track { position: relative; height: 34px; border-radius: 8px; background: var(--lab-surface-2); }
+  .timeline { display: grid; gap: var(--lab-space-1h); }
+  .tl-row { display: grid; grid-template-columns: 3.2em 1fr 3.4em; align-items: center; gap: var(--lab-space-2); }
+  .tl-bar { font-size: var(--lab-text-xs); color: var(--lab-muted); }
+  .tl-score { font-family: var(--lab-mono); font-size: var(--lab-text-sm); text-align: right; }
+  .tl-track { position: relative; height: 34px; border-radius: var(--lab-radius-sm); background: var(--lab-surface-2); }
   .tl-beat { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--lab-line); }
   .tl-tick { position: absolute; top: 5px; width: 2px; height: 14px; margin-left: -1px; background: var(--lab-muted); opacity: 0.6; }
   .tl-dot {
     position: absolute; top: 7px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%;
     background: var(--lab-muted); border: 2px solid transparent;
   }
-  .tl-dot.good { background: var(--lab-good); }
-  .tl-dot.ok { background: var(--lab-accent); }
-  .tl-dot.off { background: var(--lab-bad); }
-  .tl-dot.missed { background: transparent; border-color: var(--lab-bad); }
-  .tl-dot.extra { background: var(--lab-bad); border-radius: 2px; transform: rotate(45deg); }
+  /* The dots, and the legend's swatches of them. */
+  :is(.tl-dot, .legend i).good { background: var(--lab-good); }
+  :is(.tl-dot, .legend i).ok { background: var(--lab-accent); }
+  :is(.tl-dot, .legend i).off { background: var(--lab-bad); }
+  :is(.tl-dot, .legend i).missed { background: transparent; border: 2px solid var(--lab-bad); }
+  :is(.tl-dot, .legend i).extra { background: var(--lab-bad); border-radius: var(--lab-space-0); transform: rotate(45deg); }
+  /* The early/late figure under each dot stays smaller than --lab-text-xs so it fits under the dot in the 34px track. */
   .tl-ms { position: absolute; bottom: 1px; transform: translateX(-50%); font-size: 0.62rem; font-family: var(--lab-mono); color: var(--lab-muted); white-space: nowrap; }
-  .legend { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; font-size: 0.8rem; color: var(--lab-muted); }
+  .legend { display: flex; gap: var(--lab-space-3); justify-content: center; flex-wrap: wrap; font-size: var(--lab-text-xs); color: var(--lab-muted); }
+  .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: var(--lab-space-1); vertical-align: -1px; }
   .best-line { text-align: center; margin: 0; }
-  .take-row { display: flex; gap: 12px; align-items: end; flex-wrap: wrap; }
-  .take-row label { display: grid; gap: 6px; }
+  .take-row { display: flex; gap: var(--lab-space-3); align-items: end; flex-wrap: wrap; }
+  .take-row label { display: grid; gap: var(--lab-space-1h); }
   .take-row input { width: 5.5em; }
-  #advanced summary { cursor: pointer; font-weight: 600; }
-  .settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-top: 16px; }
-  .settings > label { display: grid; gap: 6px; }
-  .settings select { width: 100%; }
-  lab-tempo .lab-tempo-tap { white-space: nowrap; }
+  .settings { --lab-settings-min: 200px; }
   [data-mode="practice"] .one-take-only, [data-mode="one-take"] .practice-only { display: none !important; }
   #passage-score { min-height: 120px; }
   [data-source="excerpt"] .generated-only, [data-source="generated"] .excerpt-only { display: none !important; }
-  .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
   /* Phones: play, tempo and New rhythm stack centred the same way at every width; score in 2 x 2;
      the timing rows give the track more of the width. */
   @media (max-width: 520px) {
     .top, .top > .lab-row { justify-content: center; }
     .top > .lab-row { width: 100%; }
-    .stats { grid-template-columns: repeat(2, 1fr); row-gap: 14px; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
     .last:empty { display: none; }
-    .tl-row { grid-template-columns: 2.8em 1fr 2.8em; gap: 6px; }
+    .tl-row { grid-template-columns: 2.8em 1fr 2.8em; gap: var(--lab-space-1h); }
   }
 </style>
 
@@ -103,25 +97,25 @@
     </div>
     <lab-score id="passage-score" clock start-bar="0" scale="1.2"></lab-score>
   </div>
-  <div class="phase" id="phase">Press play, listen once, then tap.</div>
-  <button class="pad" id="pad">Tap the rhythm (Space)</button>
+  <div class="phase lab-feedback" id="phase">Press play, listen once, then tap.</div>
+  <button class="pad lab-pad" id="pad">Tap the rhythm (Space)</button>
   <div class="last" id="last"></div>
   <div class="mic-timing lab-muted" id="mic-timing">
     <span id="latency"></span>
     <button id="calibrate">Measure mic timing</button>
   </div>
-  <div class="lab-row" style="justify-content: center"><button id="replay" disabled>Hear your timing</button><span class="lab-muted" id="replay-note"></span></div>
+  <div class="lab-row replay-row"><button id="replay" disabled>Hear your timing</button><span class="lab-muted" id="replay-note"></span></div>
   <div class="lab-card lab-stack practice-only">
     <div class="timeline" id="timeline"></div>
     <div class="legend">
-      <span><i style="background: var(--lab-good)"></i>within 30 ms</span>
-      <span><i style="background: var(--lab-accent)"></i>within 60 ms</span>
-      <span><i style="background: var(--lab-bad)"></i>further off</span>
-      <span><i style="border: 2px solid var(--lab-bad)"></i>missed</span>
-      <span><i style="background: var(--lab-bad); border-radius: 1px; transform: rotate(45deg)"></i>extra</span>
+      <span><i class="good"></i>within 30 ms</span>
+      <span><i class="ok"></i>within 60 ms</span>
+      <span><i class="off"></i>further off</span>
+      <span><i class="missed"></i>missed</span>
+      <span><i class="extra"></i>extra</span>
     </div>
   </div>
-  <div class="stats lab-card">
+  <div class="stats lab-stats lab-card">
     <div><span class="lab-label">Hits</span><strong id="hits">–</strong></div>
     <div><span class="lab-label">Missed</span><strong id="missed">–</strong></div>
     <div><span class="lab-label">Avg error</span><strong id="avg">–</strong></div>
@@ -131,7 +125,7 @@
 
   <details class="lab-card" id="advanced">
     <summary>Advanced</summary>
-    <div class="settings">
+    <div class="settings lab-settings">
       <label><span class="lab-label">Mode</span>
         <select id="mode">
           <option value="practice">Practice one bar</option>

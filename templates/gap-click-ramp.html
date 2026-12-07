@@ -23,37 +23,32 @@
 </script>
 
 <style>
-  .ramp { display: grid; gap: 20px; }
-  .state { font-variant-numeric: tabular-nums; font-weight: 600; min-height: 1.5em; }
+  .ramp { display: grid; gap: var(--lab-space-5); }
   .state.silent { color: var(--lab-muted); }
-  .pad { width: 100%; min-height: 96px; font-size: 1.2rem; touch-action: manipulation; }
-  .verdict { font-weight: 600; margin: 0; }
   .verdict:empty, #summary:empty { display: none; }
-  lab-tempo .lab-tempo-tap { white-space: nowrap; }
   /* One column per beat of the last cycle: up = late, down = early. */
-  .chart { display: flex; align-items: center; gap: 4px; height: 120px; border-block: 1px solid var(--lab-line); position: relative; }
+  .chart { display: flex; align-items: center; gap: var(--lab-space-1); height: 120px; border-block: 1px solid var(--lab-line); position: relative; }
   .chart::after { content: ""; position: absolute; inset-inline: 0; top: 50%; border-top: 1px dashed var(--lab-muted); }
   .col { flex: 1; height: 100%; position: relative; }
   .col.silent { background: color-mix(in srgb, var(--lab-muted) 12%, transparent); }
-  .bar { position: absolute; left: 20%; right: 20%; background: var(--lab-accent); border-radius: 2px; }
+  .bar { position: absolute; left: 20%; right: 20%; background: var(--lab-accent); border-radius: var(--lab-space-0); }
   .col.none .bar { display: none; }
-  .legend { display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: space-between; font-size: 0.85rem; }
-  #advanced summary { cursor: pointer; font-weight: 600; }
-  .settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 20px; margin-top: 16px; }
+  .legend { display: flex; flex-wrap: wrap; gap: var(--lab-space-1) var(--lab-space-3); justify-content: space-between; font-size: var(--lab-text-sm); }
+  .settings { --lab-settings-min: 180px; }
 </style>
 
 <div class="ramp">
   <div class="lab-center">
     <lab-beats id="beats"></lab-beats>
-    <div class="state" id="state">Press play. You get one bar of count-in.</div>
+    <div class="state lab-feedback lab-num" id="state">Press play. You get one bar of count-in.</div>
     <lab-play-button clock count-in="1"></lab-play-button>
     <lab-tempo clock min="40" max="220" value="80"></lab-tempo>
   </div>
 
-  <button type="button" class="pad" id="pad" disabled>Tap the beat (Space)</button>
+  <button type="button" class="pad lab-pad" id="pad" disabled>Tap the beat (Space)</button>
 
   <div class="lab-stack">
-    <p class="verdict" id="verdict" role="status"></p>
+    <p class="verdict lab-feedback" id="verdict" role="status"></p>
     <div id="results" hidden>
       <div class="chart" id="chart" aria-hidden="true"></div>
       <div class="legend lab-muted"><span>Shaded: silent beats</span><span>Above the line: late · below: early</span></div>
@@ -63,18 +58,18 @@
 
   <details class="lab-card" id="advanced">
     <summary>Advanced</summary>
-    <div class="settings">
+    <div class="settings lab-settings">
       <lab-slider id="on" label="Clicks on" min="1" max="8" value="2" unit="bars"></lab-slider>
       <lab-slider id="off" label="Silent" min="0" max="8" value="2" unit="bars"></lab-slider>
       <lab-slider id="step" label="Speed up each cycle by" min="0" max="10" value="0" unit="BPM"></lab-slider>
-      <label class="lab-stack" style="gap: 6px"><span class="lab-label">Count-in</span>
+      <label><span class="lab-label">Count-in</span>
         <select id="countIn">
           <option value="0">None</option>
           <option value="1">1 bar</option>
           <option value="2">2 bars</option>
         </select>
       </label>
-      <label class="lab-stack" style="gap: 6px"><span class="lab-label">Click sound</span>
+      <label><span class="lab-label">Click sound</span>
         <select id="clickSound">
           <option value="beep">Beep</option>
           <option value="woodblock">Woodblock</option>
@@ -82,7 +77,7 @@
           <option value="rim">Rim click</option>
         </select>
       </label>
-      <label class="lab-stack" style="gap: 6px"><span class="lab-label">How you play the beat</span>
+      <label><span class="lab-label">How you play the beat</span>
         <select id="input">
           <option value="tap">Tap the pad or Space</option>
           <option value="mic">Clap or play (microphone)</option>

@@ -20,23 +20,22 @@
 </script>
 
 <style>
-  [hidden] { display: none !important; }
-  .groove { display: grid; gap: 20px; }
-  .controls { display: grid; grid-template-columns: auto 1fr 1fr; gap: 24px; align-items: center; }
+  .groove { display: grid; gap: var(--lab-space-5); }
+  .controls { display: grid; grid-template-columns: auto 1fr 1fr; gap: var(--lab-space-6); align-items: center; }
   @media (max-width: 640px) { .controls { grid-template-columns: 1fr; justify-items: center; } }
-  .dropout { display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: center; }
-  .dropout .state { font-weight: 700; font-size: 1.1rem; }
+  .field { display: grid; gap: var(--lab-space-1h); }
+  .dropout { display: grid; grid-template-columns: auto 1fr auto; gap: var(--lab-space-4); align-items: center; }
+  .dropout .live { gap: var(--lab-space-1); }
+  .dropout .state { font-weight: 700; font-size: var(--lab-text-xl); }
   .dropout .state.out { color: var(--lab-accent); }
   #tap { min-width: 120px; min-height: 52px; }
   #tap.hit { background: var(--lab-good-soft); }
   .drift { font-family: var(--lab-mono); min-height: 1.4em; }
-  .save { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 16px; }
-  #advanced summary { cursor: pointer; font-weight: 600; }
-  lab-tempo .lab-tempo-tap { white-space: nowrap; }
+  .save { display: flex; flex-wrap: wrap; gap: var(--lab-space-2); align-items: center; }
   @media (max-width: 640px) { .dropout { grid-template-columns: 1fr; } }
   /* Phones: swing and the groove picker use the card's width instead of a narrow centred column. */
   @media (max-width: 520px) {
-    .controls { gap: 18px; }
+    .controls { gap: var(--lab-space-4); }
     .controls > .lab-stack { justify-self: stretch; }
     #preset { width: 100%; }
   }
@@ -48,7 +47,7 @@
     <lab-tempo clock min="50" max="180" value="92"></lab-tempo>
     <div class="lab-stack">
       <lab-slider id="swing" label="Swing" min="0" max="80" value="0" unit="%"></lab-slider>
-      <label class="lab-stack" style="gap: 6px"><span class="lab-label">Load a groove</span>
+      <label class="field"><span class="lab-label">Load a groove</span>
         <select id="preset">
           <option value="">Choose…</option>
           <option value="rock">Rock</option>
@@ -61,7 +60,7 @@
   </div>
   <lab-pads id="pads" rows="Kick,Snare,Hat,Open hat,Rim" steps="16"></lab-pads>
   <div class="lab-card dropout">
-    <label class="lab-stack" style="gap: 6px"><span class="lab-label">The band drops out</span>
+    <label class="field"><span class="lab-label">The band drops out</span>
       <select id="dropout">
         <option value="off">Never</option>
         <option value="3-1">1 bar in 4</option>
@@ -69,7 +68,7 @@
         <option value="4-4">4 bars in 8</option>
       </select>
     </label>
-    <div class="lab-stack" style="gap: 4px" id="dropout-live" hidden>
+    <div class="lab-stack live" id="dropout-live" hidden>
       <span class="state" id="state">Band playing</span>
       <span class="drift lab-muted" id="drift" role="status">Keep tapping the beat while it's silent.</span>
     </div>
