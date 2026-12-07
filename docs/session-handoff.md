@@ -96,7 +96,6 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 - Claude / Mac, desktop app (funnel and checkout): worktree `.claude/worktrees/funnel-checkout`, branch `claude/funnel-checkout`: funnel Analytics events (`apps/web/src/services/firebase.ts`, new `services/funnel.ts`, sign-in, build, checkout call sites), visitor trial build on Opus (`apps/worker/src/app.ts`, `wrangler.toml`), a direct buy button where free builds run out (`apps/web/src/app/free-ai.tsx`, `Credits.tsx`). For Bryan's review; not deploying.
-- Claude / Mac, desktop app (misc tasks): design-system accent from blue to black (`apps/web/src/global.css`, `packages/sdk/src/ui/styles.ts`, `apps/sandbox/src/youtube.css`, `templates/looper.html` fallback, `apps/web/public/lab-standalone.js` rebuild) and smaller admin tabs (`apps/web/src/admin/AdminPage.module.css`).
 
 
 
@@ -356,6 +355,9 @@ They are in [rules.md](rules.md).
 - Bryan: the editor panel should sit next to what's being edited, and the tool should be more intuitive. Built on `claude/tab-editor-palette`, merged `main` twice (waited for the monetization app deploy to land first), fast-forwarded `main`, rollback row, deployed sandbox, app, Worker with Bryan's OK.
 - Tests: typecheck, 1101 unit, 161 Worker, the trainer/tab/excerpt e2e. New e2e: palette position and moves in the editor test; `<lab-tab>` room test in `notation.spec.ts`. Flaky under 2 workers, pass alone: rhythm reading marks, spaced-repetition quiz; the bars-per-line test now retries its "Play the whole riff" tap.
 - A local dev server for Bryan may still run on ports 5203/5204 from `.claude/worktrees/mobile-performance-12aa5f` (untracked `.claude/launch.json` entry `riff-local`).
+
+### 7 December 2026 · Bryan / Mac, desktop app (Claude, misc tasks: black accent)
+- Bryan: "I don't like this blue color in our design system. Can you make it black. Also I think the size of the button is slightly too big." Committed (not deployed): `--accent` black `#16181d` (dark: `#f1f1ec`) in `global.css`, the SDK `--lab-*` mirror (tools; needs a sandbox deploy too), `youtube.css`, the looper fallback; admin tabs 36px, small text. Typecheck and 1,124 unit tests pass; checked home and dev admin (light, dark) and three tools by screenshot. Deploy needs app + sandbox, with Bryan's OK.
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude, misc tasks: change log table)
 - Bryan: "Changelog in admin should be a paginated table. Fix and deploy." `3c6b853`: the admin Change log (System) is now one `ui/DataGrid` row per commit (When, Change with New badge and page link, Commit, Details opening the message under the table), 25 a page, with a search box; new and last-7-day rows highlighted; handoff/rollback notes still behind the checkbox. Typecheck and 1,101 unit tests pass; checked in a dev server (paging, Details, no console errors). App `3c6b853` deploy-meta did not carry it (the commit landed mid-build); it went live in the Tab Riff release, app `b123dee` (~06:33 UTC); the live `AdminPage` chunk has `changelog-table`. No own deploy or rollback row. Not checked signed in as staff on the live site.
