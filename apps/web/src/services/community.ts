@@ -1,8 +1,9 @@
 import { isPublishedToolAvailable } from "../../../../templates/feature-flags";
-import type { Category, Tool } from "@practice-lab/protocol";
+import { CATEGORIES, ToolSchema, type Category, type Tool } from "@practice-lab/protocol";
 import type { Firestore } from "firebase/firestore";
 import { openDB, type IDBPDatabase } from "idb";
 import type { AppUser } from "./auth";
+import { z } from "zod";
 import { showableImage, type ToolRecord, type ToolVersionRecord } from "./tools";
 
 /**
@@ -35,6 +36,78 @@ export interface PublishedTool {
   image?: string;
   publishedAt: number;
   updatedAt: number;
+}
+
+/**
+ * Instruments and levels a publisher can tag a tool with; empty means any. firestore.rules repeats
+ * these lists (validPublished): change both.
+ */
+export const INSTRUMENTS = ["piano and keys", "guitar", "bass", "voice", "strings", "winds and brass", "drums and percussion"] as const;
+export const LEVELS = ["beginner", "intermediate", "advanced"] as const;
+
+/**
+ * What a community entry must look like before the app shows it. Entries come from other people's
+ * accounts, so one with the wrong shape (say `instrument: 7`) is dropped rather than crashing the
+ * Community page for everyone (bug hunt AG).
+ */
+const PublishedToolSchema = z.object({
+  id: z.string().min(1).max(200),
+  ownerId: z.string().min(1).max(200),
+  ownerName: z.string().max(40),
+  toolId: z.string().min(1).max(100),
+  version: z.number().int().min(1),
+  title: z.string().max(80),
+  description: z.string().max(300),
+  category: z.enum(CATEGORIES),
+  instrument: z.enum(INSTRUMENTS).optional(),
+  level: z.enum(LEVELS).optional(),
+  tool: ToolSchema,
+  image: z.string().max(400_000).optional(),
+  publishedAt: z.number().int().nonnegative(),
+  updatedAt: z.number().int().nonnegative(),
+});
+
+/** How far ahead of this device's clock an entry's updatedAt may be before it's ignored. */
+const FUTURE_SLACK_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * A stored community entry, checked: null when it isn't a valid entry, its id doesn't match the
+ * document's, or it claims to be updated in the future (which would pin it to the top of the list).
+ */
+export function parsePublished(id: string, data: unknown, now = Date.now()): PublishedTool | null {
+  const parsed = PublishedToolSchema.safeParse(data);
+  if (!parsed.success || parsed.data.id !== id || parsed.data.updatedAt > now + FUTURE_SLACK_MS) return null;
+  return parsed.data;
+}
+
+/** Valid entries of a list, in order; bad ones are left out. */
+export function validPublished(entries: { id: string; data: unknown }[], now = Date.now()): PublishedTool[] {
+  return entries.flatMap(({ id, data }) => parsePublished(id, data, now) ?? []);
+}
+
+/**
+ * For the admin's moderation lists: a valid entry as it is, or a bad one as a safe stand-in that
+ * shows its id, so an admin can still find and unpublish it.
+ */
+export function forModeration(id: string, data: unknown): PublishedTool {
+  const valid = parsePublished(id, data, Number.POSITIVE_INFINITY);
+  if (valid) return valid;
+  const raw = (data && typeof data === "object" ? data : {}) as Record<string, unknown>;
+  const text = (value: unknown) => (typeof value === "string" ? value : "");
+  const time = (value: unknown) => (typeof value === "number" && Number.isFinite(value) ? value : 0);
+  return {
+    id,
+    ownerId: text(raw.ownerId),
+    ownerName: text(raw.ownerName).slice(0, 40) || "(unknown)",
+    toolId: text(raw.toolId),
+    version: typeof raw.version === "number" && Number.isFinite(raw.version) ? raw.version : 0,
+    title: `(invalid entry) ${text(raw.title).slice(0, 80) || id}`,
+    description: "",
+    category: CATEGORIES[0],
+    tool: { manifest: { id: "invalid", version: 1, sdkVersion: "0", title: "Invalid entry", description: "", category: CATEGORIES[0], permissions: [] }, html: "" },
+    publishedAt: time(raw.publishedAt),
+    updatedAt: time(raw.updatedAt),
+  };
 }
 
 export interface Review {
@@ -120,14 +193,14 @@ export class FirestoreCommunity implements CommunityRepository {
   async list() {
     const [db, { getDocs, query, collection, orderBy, limit }] = await Promise.all([this.loadDb(), import("firebase/firestore")]);
     const snapshot = await getDocs(query(collection(db, "community"), orderBy("updatedAt", "desc"), limit(200)));
-    return snapshot.docs.filter((doc) => isPublishedToolAvailable(doc.id)).map((doc) => doc.data() as PublishedTool);
+    return validPublished(snapshot.docs.filter((doc) => isPublishedToolAvailable(doc.id)).map((doc) => ({ id: doc.id, data: doc.data() })));
   }
 
   async get(id: string) {
     if (!isPublishedToolAvailable(id)) return null;
     const [db, { getDoc, doc }] = await Promise.all([this.loadDb(), import("firebase/firestore")]);
     const snapshot = await getDoc(doc(db, "community", id));
-    return snapshot.exists() ? (snapshot.data() as PublishedTool) : null;
+    return snapshot.exists() ? parsePublished(id, snapshot.data()) : null;
   }
 
   async publish(entry: Omit<PublishedTool, "publishedAt" | "updatedAt">) {
@@ -212,14 +285,15 @@ export class DeviceCommunity implements CommunityRepository {
   }
 
   async list() {
-    return ((await (await this.#db).getAll("community")) as PublishedTool[])
-      .filter(({ id }) => isPublishedToolAvailable(id))
+    const all = (await (await this.#db).getAll("community")) as { id: string }[];
+    return validPublished(all.filter(({ id }) => isPublishedToolAvailable(id)).map((data) => ({ id: data.id, data })))
       .sort((a, b) => b.updatedAt - a.updatedAt);
   }
 
   async get(id: string) {
     if (!isPublishedToolAvailable(id)) return null;
-    return ((await (await this.#db).get("community", id)) as PublishedTool | undefined) ?? null;
+    const data: unknown = await (await this.#db).get("community", id);
+    return data === undefined ? null : parsePublished(id, data);
   }
 
   async publish(entry: Omit<PublishedTool, "publishedAt" | "updatedAt">) {
@@ -274,10 +348,6 @@ export class DeviceCommunity implements CommunityRepository {
 /** Ratings shown as "8.4". */
 export const formatRating = (value: number | null) => (value === null ? "–" : (Math.round(value * 10) / 10).toFixed(1));
 
-/** Publish (or republish) one version of a tool the user built, under the name they chose. */
-/** Instruments and levels a publisher can tag a tool with; empty means any. */
-export const INSTRUMENTS = ["piano and keys", "guitar", "bass", "voice", "strings", "winds and brass", "drums and percussion"] as const;
-export const LEVELS = ["beginner", "intermediate", "advanced"] as const;
 
 /**
  * Published tools that look like what someone is about to build: each word of the request found in
@@ -297,6 +367,7 @@ export function suggestPublished(tools: PublishedTool[], request: string, limit 
   return scored.filter((s) => s.score >= needed).sort((a, b) => b.score - a.score).slice(0, limit).map((s) => s.tool);
 }
 
+/** Publish (or republish) one version of a tool the user built, under the name they chose. */
 export function publishVersion(community: CommunityRepository, user: AppUser, record: ToolRecord, version: ToolVersionRecord, name = publicName(user), tags: { category?: Category; instrument?: string; level?: string } = {}) {
   return community.publish({
     id: publishedId(user.id, record.id),

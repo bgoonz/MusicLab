@@ -1,7 +1,8 @@
 import "fake-indexeddb/auto";
 import { describe, expect, it } from "vitest";
 import { parseToolFile } from "@practice-lab/protocol";
-import { DeviceCommunity, communityKey, publishedId, templateKey } from "./community";
+import { openDB } from "idb";
+import { DeviceCommunity, communityKey, forModeration, parsePublished, publishedId, templateKey, validPublished } from "./community";
 
 const tool = parseToolFile(`<script type="application/lab-manifest">{"id":"drill-abc","version":2,"sdkVersion":"0","title":"Drill","description":"A drill.","category":"Rhythm"}</script><p>x</p>`);
 let n = 0;
@@ -32,5 +33,45 @@ describe("community", () => {
     await expect(community.saveReview({ toolKey: key, uid: "c", name: "C", rating: 7.5, text: "" })).rejects.toThrow(/whole numbers/);
     await community.removeAllBy("a");
     expect(await community.summary(key)).toEqual({ average: 6, count: 1 });
+  });
+
+  describe("checking entries from other accounts (bug hunt AG)", () => {
+    const now = 1_800_000_000_000;
+    const good = { id: "uid123abc4-drill-abc", ownerId: "Uid_123ABC456xyz", ownerName: "Sam", toolId: "drill-abc", version: 2, title: "Drill", description: "A drill.", category: "Rhythm", instrument: "guitar", level: "beginner", tool, publishedAt: now - 1000, updatedAt: now - 1000 };
+
+    it("keeps a good entry and drops one with a bad instrument instead of crashing", () => {
+      expect(parsePublished(good.id, good, now)?.title).toBe("Drill");
+      expect(parsePublished(good.id, { ...good, instrument: 7 }, now)).toBeNull();
+      const kept = validPublished([{ id: good.id, data: good }, { id: "bad-one", data: { ...good, id: "bad-one", instrument: 7 } }], now);
+      expect(kept.map((e) => e.id)).toEqual([good.id]);
+    });
+
+    it("drops entries of the wrong shape, with a different id, or dated in the future", () => {
+      for (const bad of [
+        null, "x", {}, { ...good, category: "Nope" }, { ...good, level: "expert" }, { ...good, title: 5 },
+        { ...good, version: "2" }, { ...good, tool: { html: "<p>x</p>" } }, { ...good, updatedAt: "soon" },
+        { ...good, updatedAt: now + 7 * 24 * 60 * 60 * 1000 }, { ...good, updatedAt: Number.MAX_SAFE_INTEGER },
+      ]) expect(parsePublished(good.id, bad, now)).toBeNull();
+      expect(parsePublished("someone-else", good, now)).toBeNull();
+    });
+
+    it("leaves a bad entry out of the device catalog's list and get", async () => {
+      const name = `community-${++n}`;
+      const community = new DeviceCommunity(name);
+      await community.publish({ ...good, category: "Rhythm" as const, instrument: undefined, level: undefined });
+      const db = await openDB(name, 1);
+      await db.put("community", { ...good, id: "bad-entry", instrument: 7 });
+      db.close();
+      expect((await community.list()).map((e) => e.id)).toEqual([good.id]);
+      expect(await community.get("bad-entry")).toBeNull();
+    });
+
+    it("shows a bad entry to admins as a safe stand-in they can unpublish", () => {
+      const entry = forModeration("bad-entry", { ...good, instrument: 7, title: { evil: true } });
+      expect(entry.id).toBe("bad-entry");
+      expect(entry.ownerId).toBe(good.ownerId);
+      expect(entry.title).toBe("(invalid entry) bad-entry");
+      expect(forModeration(good.id, good).title).toBe("Drill");
+    });
   });
 });

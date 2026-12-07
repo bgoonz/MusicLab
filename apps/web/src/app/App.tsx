@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { PageBack } from "./PageBack";
+import { PageErrorBoundary } from "./PageErrorBoundary";
 import { useFeature, type UnfinishedFeature } from "./features";
 import { BrowserRouter, Link, Navigate, Route, Routes, matchPath, useLocation, useNavigationType } from "react-router";
 import { LibraryPage } from "../library/LibraryPage";
@@ -213,6 +214,7 @@ export function App({ platform }: { platform: Platform }) {
               <div className={c("page-area")}>
               <PageBack />
               <div className="page-actions"><PageShare /><PageTip /></div>
+              <PageErrorBoundary>
               <Suspense fallback={<main className="page" aria-busy="true" />}>
               <Routes>
                 <Route path="/" element={<LibraryPage />} />
@@ -260,6 +262,7 @@ export function App({ platform }: { platform: Platform }) {
                 <Route path="*" element={<NotFound />} />
               </Routes>
               </Suspense>
+              </PageErrorBoundary>
               </div>
               <PaidLimitNotice />
               <Help />
