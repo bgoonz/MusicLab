@@ -140,3 +140,9 @@ expires 31 May 2027). Like every grant, it isn't refundable.
 ## Checks
 
 `apps/worker/src/ledger.test.ts` runs the real SQL on Node's SQLite: idempotent purchases, holds capped and settled once, insufficient holds, free failures and expiry, and refusing negative balances.
+
+## Funnel events, inline buy button, Opus visitor trial (7 December 2026)
+
+- **Funnel events** (`apps/web/src/services/funnel.ts`, Google Analytics on the live site only): `sign_up` / `login`, `build_start` / `build_done` / `build_failed` (mode, who pays: visitor, free, credits, browser or server key; a failure's code, never its message), `free_builds_used` (once a tab), `begin_checkout` (pack, price, where: `settings` or `free_builds_used`), `checkout_cancelled`, and `purchase` (`purchase-measurement.ts`). No account, email, prompt or payment detail is sent.
+- **Inline buy button** (`app/BuyCredits.tsx`): where a signed-in person's free builds run out, "Buy 500 credits, $5.00" goes straight to Stripe Checkout for the smallest pack on sale (`GET /free/offer` packs), with "Other packs" linking to Plan & billing. Not in the iOS and Android apps.
+- **Visitor trial on Opus:** a signed-out visitor's one trial build uses `VISITOR_TIER` (`anthropic/claude-opus-5.5:medium:1`) instead of the DeepSeek assists model, and `VISITOR_DAILY_BUILDS` went from 100 to 10 so trials can't use up the $15 month in a day.

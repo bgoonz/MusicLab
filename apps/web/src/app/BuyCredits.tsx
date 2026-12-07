@@ -1,0 +1,54 @@
+import type { FreeOffer } from "@practice-lab/protocol";
+import { useState } from "react";
+import { Link } from "react-router";
+import { IS_NATIVE } from "../platform";
+import { startCheckout } from "../services/billing";
+import { checkoutParams, reportFunnel } from "../services/funnel";
+import { Button } from "../ui";
+import { estimatedBuilds, money } from "./credit-math";
+import { useServices } from "./services";
+
+/** The smallest pack on sale, from the public offer; null when sales are closed or the offer hasn't loaded. */
+export function starterPack(offer: Pick<FreeOffer, "packs"> | null) {
+  const packs = offer?.packs ?? [];
+  return packs.length ? packs.reduce((a, b) => (b.priceCents < a.priceCents ? b : a)) : null;
+}
+
+/**
+ * "Buy 500 credits, $5.00": straight to Stripe Checkout for the smallest pack, from where the free
+ * builds run out, instead of a trip to Settings. Falls back to a Plan & billing link when no pack is on
+ * sale (or in the iOS and Android apps, which never sell). The caller warms App Check (useWarmAppCheck).
+ */
+export function BuyCreditsButton({ offer, placement }: { offer: FreeOffer | null; placement: string }) {
+  const { auth } = useServices();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const pack = IS_NATIVE ? null : starterPack(offer);
+  if (!pack) return <Link to="/settings#billing">Buy credits</Link>;
+
+  async function buy() {
+    if (!pack) return;
+    setBusy(true);
+    setError("");
+    reportFunnel("begin_checkout", checkoutParams(pack, placement));
+    try {
+      location.assign(await startCheckout(await auth.idToken(), pack.id, (status) => `Checkout didn't open (the server answered ${status}).`));
+    } catch (e) {
+      setError((e as Error).message);
+      setBusy(false);
+    }
+  }
+
+  const builds = estimatedBuilds(pack.creditMicro);
+  return (
+    <span data-testid="buy-credits-inline">
+      <Button size="sm" variant="primary" disabled={busy} data-testid="buy-credits-now" onClick={() => void buy()}>
+        {busy ? "Opening checkout…" : `Buy ${(pack.priceCents).toLocaleString()} credits, ${money(pack.priceCents)}`}
+      </Button>{" "}
+      <span className="muted small">
+        About {builds} more builds. <Link to="/settings#billing">Other packs</Link>
+      </span>
+      {error && <span role="alert" className="small"> {error}</span>}
+    </span>
+  );
+}

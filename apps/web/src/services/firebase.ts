@@ -1,6 +1,7 @@
 import { initializeApp, type FirebaseApp, type FirebaseOptions } from "firebase/app";
 import { setAppCheckApp } from "./app-check";
 import type { Firestore } from "firebase/firestore";
+import { connectFunnel } from "./funnel";
 import { createGapClickMeasurement } from "./gap-click-measurement";
 import { purchaseEventParams, type PurchaseReturn } from "./purchase-measurement";
 
@@ -71,6 +72,14 @@ export function connectFirebase(config: FirebaseOptions): FirebaseHandles {
     throw error;
   });
   handles = { app, loadAuth, loadDb };
+  // The visit-to-purchase events (funnel.ts) go to Google Analytics on the live site only.
+  if (liveMeasurement && app.options.measurementId) {
+    connectFunnel((event, params) => {
+      void startGoogleAnalytics(app).then((google) => {
+        if (google) google.logEvent(google.analytics, event as string, params);
+      }).catch(() => { /* measurement is best effort */ });
+    });
+  }
   return handles;
 }
 

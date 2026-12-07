@@ -7,6 +7,7 @@ import {
   connectAuthEmulator,
   createUserWithEmailAndPassword,
   deleteUser,
+  getAdditionalUserInfo,
   indexedDBLocalPersistence,
   initializeAuth,
   onAuthStateChanged,
@@ -19,6 +20,7 @@ import {
   type User,
 } from "firebase/auth";
 import { guestUser, opensPopupsOnlyOnClick, type AppUser, type LoadedAuth } from "./auth";
+import { reportFunnel } from "./funnel";
 
 /**
  * Firebase Auth and Google sign-in, in their own chunk: loaded by DeferredAuthService (auth.ts) at
@@ -165,7 +167,8 @@ export class FirebaseAuthService implements LoadedAuth {
   async signIn() {
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({ prompt: "select_account" });
-    await signInWithPopup(this.auth, provider, sharedPopupResolver());
+    const result = await signInWithPopup(this.auth, provider, sharedPopupResolver());
+    reportFunnel(getAdditionalUserInfo(result)?.isNewUser ? "sign_up" : "login", { method: "google" });
   }
 
   async signOut() {

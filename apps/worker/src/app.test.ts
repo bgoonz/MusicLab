@@ -119,6 +119,20 @@ describe("free builds", () => {
     expect(t.calls).toHaveLength(1);
     expect((await t.status("ann")).remaining).toBe(12);
   });
+
+  it("builds a visitor's trial on VISITOR_TIER, falling back to the assists model when it's unset", async () => {
+    const visit = (t: ReturnType<typeof setup>) => t.app.request("/free/generate", {
+      method: "POST",
+      headers: { Origin: APP, "Content-Type": "application/json", "CF-Connecting-IP": "192.0.2.9", "X-Firebase-AppCheck": "visitor-check" },
+      body: JSON.stringify({ mode: "create", prompt: "a drone", model: "openai/gpt-6.2-sol" }),
+    });
+    const opus = setup({ config: { visitor: { model: "anthropic/claude-opus-5.5", effort: "medium", builds: 1 } } });
+    expect((await visit(opus)).status).toBe(200);
+    expect(opus.calls.at(-1)).toMatchObject({ model: "anthropic/claude-opus-5.5", effort: "medium" });
+    const fallback = setup();
+    await (await visit(fallback)).text();
+    expect(fallback.calls.at(-1)).toMatchObject({ model: "deepseek/deepseek-v4.1-flash" });
+  });
   it("gives one visitor trial per IPv6 /64, and treats an IPv4-mapped address as the IPv4 one (bug hunt AF)", async () => {
     const t = setup();
     const visit = (ip: string) => visitFrom(t.app, ip);
