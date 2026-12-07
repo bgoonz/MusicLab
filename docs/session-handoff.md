@@ -101,7 +101,6 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
-- **Hold (orchestrator, 7 Dec ~22:10): don't merge into or deploy `main` until the orchestrator's combined release is out.** It covers the competitor-research fixes (`c7de5a18`), UI polish (`ceb1f337`) and status visibility (`9cbe52c7`), and the full test run is going now. A merge in the middle of a run makes its results meaningless.
 
 
 
@@ -365,6 +364,12 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 They are in [rules.md](rules.md).
 
 ## Log
+
+### 7 December 2026 · Bryan / Mac, desktop app (orchestrator: combined release live; hold lifted)
+
+- The competitor-research test fixes (`f6fea916`, merged `c7de5a18`) came in alongside UI polish (`ceb1f337`) and Codex's status visibility (`9cbe52c7`). The first full run overlapped the Codex merge, so I reran it on `061d65ae`. Typecheck and 1,239 unit tests pass. Playwright: 490 passed, and 3 `timing.spec.ts` tests failed under load but passed alone twice each.
+- **Deployed** sandbox `519927e0`, Worker `13d58a65-6597-439c-b058-3602ba69f76b`, then the app from `ef6c90ac` (live `deploy-meta.json` shows it; only docs changed since the tested commit). IndexNow sent 6 pages. Checked live: the home, templates, community, practice and guides pages load, the Worker's `/free/offer` answers, and the sandbox serves `/run`. The deploy hold is lifted.
+- For Bryan ([human-tasks.md](human-tasks.md) A12): sign in and open the four tools that still have no picture.
 
 ### 7 December 2026 · Bryan / Mac, Codex desktop (loading and status visibility)
 

@@ -405,4 +405,4 @@ So these don't come back onto the list:
 - **Stripe live:** NJ registration, Stripe Tax, App Check, live keys and webhook, and a real $5 purchase and refund.
 - **Java (openjdk@21) is installed**, so the rules and live-lesson emulator tests run without you.
 - **"No sound" on your iPhone** was Bluetooth headphones, not a bug.
-- **Waiting on a session, not you:** the competitor-research templates, merged but held on two failing tests. Its session is fixing them, and the orchestrator deploys when they pass.
+- **Competitor-research templates, UI polish and status visibility:** live 7 Dec (app `ef6c90ac`).
