@@ -35,12 +35,12 @@ describe("tool pictures", () => {
     expect(wantsThumbnail(pictured, { id: "x", kind: "changed" })).toBe(true);
   });
 
-  it("wants a picture of any tool with none yet, except a template copy", async () => {
+  it("wants a picture of any tool with none yet, copies included", async () => {
     const tools = repo();
     const { record, version } = await tools.addVersion({ tool: tool("drill-2"), label: "Imported", kind: "imported" });
     expect(wantsThumbnail(record, version)).toBe(true);
     expect(wantsThumbnail(record, { id: "y", kind: "edited" })).toBe(true);
-    expect(wantsThumbnail(record, { id: "z", kind: "copied" })).toBe(false);
+    expect(wantsThumbnail(record, { id: "z", kind: "copied" })).toBe(true);
   });
 
   it("keeps the last picture when a new version is saved", async () => {
