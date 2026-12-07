@@ -336,6 +336,8 @@ They are in [rules.md](rules.md).
 
 ## Log
 
+- **7 December 2026 · Mac, Claude (orchestrator): refund fix live.** Merged `claude/refund-fix-3050b4` (`d9059db`, Bryan: "Merge and deploy"): paid credit is spent first, so refunds pay back only unused purchased credit (bug hunt A); a won dispute's restored credit counts in refund accounting (bug hunt B). Worker `b225e87d-3afb-45eb-8e3e-ff26ea403b0c` (rollback row; roll back to `b03f7772`). Typecheck and Worker tests (184) passed on merged main. Not pushed.
+
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude) (refund fix, bug hunt A and B)
 
 - On `claude/refund-fix-3050b4` (`52ec712`): **paid credit is spent first** (Bryan, 7 December). Refunds, automatic and the `refund_requests` fallback, are capped at the paid credit left (`CreditLedger.paidCreditMicro` / `refundableMicro`), so granted credit is never refunded as cash (A). A won dispute restores credit as a positive `refund` under `pi_…:dispute-won`, so a later dashboard or in-app refund takes it back (B). Rule and worked example in [credits.md](features/credits.md).
