@@ -164,7 +164,7 @@ function notesOf(at: AT, staff: AlphaTab.model.Staff, bars: { start: number; len
         }
         if (beat.hasWhammyBar) leaveOut(left, "whammy-bar dip");
         if (beat.tap) leaveOut(left, "tapped note");
-        if (beat.slap || beat.pop) leaveOut(left, "slap or pop");
+        if (beat.slap || beat.pop) leaveOut(left, "slapped or popped note");
         // displayStart/displayDuration: as written (playback shortens a beat a grace note steals from).
         const offset = beat.displayStart / TICKS_PER_QUARTER;
         if (offset >= span.length - EPSILON) continue; // past the bar line of an overfull bar

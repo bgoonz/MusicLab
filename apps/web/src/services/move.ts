@@ -33,7 +33,9 @@ export async function moveDeviceTools(
     const taken = !resumed && (await to.tools.get(record.id)) !== null;
     const id = resumed ? earlier : taken ? newToolId(record.title) : record.id;
     if (id !== record.id) renamed.set(record.id, id);
-    let currentNumber = versions.length;
+    // The guest's selected version; on a resume, its number in the earlier copy (same order).
+    const selected = versions.findIndex((v) => v.id === record.currentVersionId);
+    let currentNumber = resumed && selected >= 0 ? existing[selected]!.number : versions.length;
     for (const version of resumed ? [] : versions) {
       const { version: saved } = await to.tools.addVersion({
         tool: { ...version.tool, manifest: { ...version.tool.manifest, id } },

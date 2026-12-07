@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { InputEvent } from "@practice-lab/protocol";
 import { createTakes } from "./takes";
+import { countInBeats } from "./count-in";
 
 function setup(allowed = true, answer: (params: { action: string }) => unknown = () => null) {
   const requests: [string, unknown][] = [];
@@ -16,6 +17,34 @@ function setup(allowed = true, answer: (params: { action: string }) => unknown =
   });
   return { takes, requests, clicks, emit: (event: InputEvent) => listener(event) };
 }
+
+describe("lab.takes count-in follows what's played (bug hunt K)", () => {
+  it("clicks at the played tempo in the meter's beats, and keeps the written tempo with the take", async () => {
+    const requests: unknown[] = [];
+    const clicks: number[] = [];
+    const takes = createTakes(true, async (_method, params) => { requests.push(params); return { id: "take-abcd1234", startAt: 0 }; }, () => {}, {
+      now: () => 10,
+      toWall: (time) => time * 1000,
+      fromWall: (ms) => ms / 1000,
+      bpm: () => 100,
+      // Practice speed 0.75 in 6/8: 100 × 0.75 × 8/4 = 150 eighths a minute, 0.4 s apart.
+      countInBpm: () => 100 * 0.75 * 2,
+      click: (time) => clicks.push(time),
+    });
+    await takes.record({ countIn: 2 });
+    expect(clicks[1]! - clicks[0]!).toBeCloseTo(0.4);
+    expect(requests[0]).toMatchObject({ bpm: 100 });
+  });
+});
+
+describe("countInBeats (bug hunt L)", () => {
+  it("treats a value that isn't a number as no count-in", () => {
+    expect(countInBeats(Number.NaN)).toBe(0);
+    expect(countInBeats(Number.POSITIVE_INFINITY)).toBe(0);
+    expect(countInBeats(4.7)).toBe(4);
+    expect(countInBeats(20)).toBe(8);
+  });
+});
 
 describe("lab.takes", () => {
   it("needs the record permission", async () => {

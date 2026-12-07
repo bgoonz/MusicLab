@@ -76,6 +76,22 @@ describe("moveDeviceTools", () => {
     expect(await device.tools.list()).toEqual([]);
   });
 
+  it("keeps the selected version when resuming a move stopped before it was selected (bug hunt G)", async () => {
+    const device = store("guest-5");
+    const account = store("uid-5");
+    await device.tools.addVersion({ tool: tool("drill", "Drill", "v1"), label: "Built", kind: "created" });
+    await device.tools.addVersion({ tool: tool("drill", "Drill", "v2"), label: "Changed", kind: "changed" });
+    await device.tools.setCurrent("drill", (await device.tools.versions("drill"))[0]!.id); // the guest went back to v1
+    // The first attempt copies both versions, then stops before selecting v1.
+    const originalSetCurrent = account.tools.setCurrent.bind(account.tools);
+    account.tools.setCurrent = async () => { throw new Error("network"); };
+    await expect(moveDeviceTools(device, account)).rejects.toThrow("network");
+    account.tools.setCurrent = originalSetCurrent;
+    await moveDeviceTools(device, account);
+    expect((await account.tools.versions("drill")).length).toBe(2);
+    expect((await account.tools.current("drill"))?.tool.html).toContain("v1");
+  });
+
   it("recognizes a copy under the same id from an earlier attempt", async () => {
     const device = store("guest-4");
     const account = store("uid-4");

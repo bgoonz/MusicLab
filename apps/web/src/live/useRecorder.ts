@@ -41,6 +41,8 @@ export const canSaveToFolder = () => Boolean(directoryPicker());
 interface Session {
   recorder: MediaRecorder;
   audio: AudioContext;
+  /** The metronome's bus the click is taken from (kept: the shared context may be gone at stop). */
+  clickBus: GainNode;
   click: GainNode;
   destination: MediaStreamAudioDestinationNode;
   sources: { local: MediaStreamAudioSourceNode | null; remote: MediaStreamAudioSourceNode | null };
@@ -219,7 +221,7 @@ export function useRecorder({ local, remote, title, roomId }: { local: MediaStre
     if (target === "browser") await startRecording({ id: recordingId, roomId, title, mimeType, startedAt: Date.now() });
 
     const s: Session = {
-      recorder, audio, click, destination, sources: { local: null, remote: null }, videos, timer,
+      recorder, audio, clickBus, click, destination, sources: { local: null, remote: null }, videos, timer,
       writes: Promise.resolve(), pieces: 0, mimeType, target, folder, recordingId, baseName,
     };
     session.current = s;
@@ -267,7 +269,8 @@ export function useRecorder({ local, remote, title, roomId }: { local: MediaStre
       s.timer.stop();
       s.sources.local?.disconnect();
       s.sources.remote?.disconnect();
-      try { liveAudio().clickBus.disconnect(s.click); } catch { /* already apart */ }
+      // Not liveAudio(): if the page closed the shared context, that would open a new one.
+      try { s.clickBus.disconnect(s.click); } catch { /* already apart */ }
       s.click.disconnect();
       s.destination.disconnect();
       s.videos.local.srcObject = null;
