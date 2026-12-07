@@ -43,6 +43,20 @@ Amounts are integers in millionths of a US dollar of **model cost** (what OpenRo
   `npx wrangler d1 execute practice-lab-free --remote --command "SELECT * FROM refund_requests WHERE status = 'open'"`
   `npx wrangler d1 execute practice-lab-free --remote --command "UPDATE refund_requests SET status = 'done', done_at = unixepoch() * 1000 WHERE id = '…'"`
   Credit from a `grant` isn't money, so it isn't refunded. Used credit isn't refundable.
+- **Paid credit is spent first (decided 7 December, bug hunt A).** When an account has both purchased and
+  granted credit (staff awards, feedback rewards), spending uses the purchased credit first, and only
+  purchased credit is refunded. A refund is capped at what was bought, less what was already refunded, less
+  the purchased credit already spent (and less any credit a request in progress is holding). `CreditLedger.paidCreditMicro`
+  replays the account's ledger in the order it was written into two pools: a purchase adds to paid; a grant
+  or a positive adjustment adds to granted; usage, a refund and a negative adjustment take from paid first,
+  then from granted; a positive refund (`…:undo`, `…:dispute-won`) puts paid credit back. Credit spent
+  before anything was bought came from grants, so it doesn't reduce a later purchase's refund.
+  `refundableMicro` (paid left, less reserved, at most what's available) caps both `refundToCards` and a
+  `refund_requests` fallback.
+  Worked example: buy the $5 pack (2.5M), staff award 2.5M, spend 1M. The 1M came from the pack, so 1.5M is
+  refundable: $3.00 back to the card, and 2.5M of granted credit stays on the balance. Spend 2.5M instead,
+  and nothing is refundable. With two $5 packs, a 1M grant and 3M spent, 2M of paid credit is left; it's
+  refunded from the newest payment ($4.00), and the 1M grant stays.
 - **Memberships, when they come: cancel any time, no refund for the current period.** Cancelling stops the next charge, the period already paid for isn't refunded, and the membership works until it ends. Settings › Plan & billing and the terms already say so.
 - **Sales tax: Stripe Tax** (`STRIPE_TAX = "true"`). Keep your tax registrations configured in the Stripe dashboard.
   The listed pack price is the total charged. Stripe calculates the included tax from the buyer's address
@@ -60,7 +74,7 @@ Amounts are integers in millionths of a US dollar of **model cost** (what OpenRo
 ## Safeguards (security audit, 1 December)
 
 - **Atomic ledger.** A hold, a settlement and a refund request are each one D1 transaction, and the database refuses reserved credit above the balance (migration 0007).
-- **Payments reconciled.** Checkout records what it sold (`stripe_checkouts`); a paid session adds credit only when it matches. Each webhook event is handled once (`stripe_events`), one payment at a time (`payment_locks`). A refund or dispute that arrives before its purchase is answered 503 so Stripe retries. Disputes take credit back and a won dispute restores it. Credit that was already spent is recorded in `credit_shortfalls` (migration 0008); check it with
+- **Payments reconciled.** Checkout records what it sold (`stripe_checkouts`); a paid session adds credit only when it matches. Each webhook event is handled once (`stripe_events`), one payment at a time (`payment_locks`). A refund or dispute that arrives before its purchase is answered 503 so Stripe retries. Disputes take credit back and a won dispute restores it, as a positive `refund` entry under `pi_…:dispute-won` (before 7 December it was an `adjustment`, which `refundedFor` missed: bug hunt B), so a later refund of the same payment takes it back. Credit that was already spent is recorded in `credit_shortfalls` (migration 0008); check it with
   `npx wrangler d1 execute practice-lab-free --remote --command "SELECT * FROM credit_shortfalls WHERE resolved_at IS NULL"`
 - **Paid AI bounded.** Only `PAID_MODELS`, at most `PAID_MAX_TOKENS` per call, no new call after half the hold is spent, one paid request per account at a time, and each hold records the real upstream cost (migration 0009).
 - **OpenRouter credit.** Customers' credit all draws on one OpenRouter balance, kept funded by OpenRouter's **auto top-up** (its credit settings charge a saved card when the balance falls below a threshold); set that threshold above `UPSTREAM_LOW_USD`. Decided 2 December: the Worker doesn't buy OpenRouter credit itself. OpenRouter's machine-payment API (`POST /api/v1/credits/purchases`) would need a management key that can spend money stored in an internet-facing Worker, and adds a fee and a failure point to every pack. The Worker reads the remaining credit (`GET /free/upstream`, shown on the admin page): below `UPSTREAM_LOW_USD` it warns, at `UPSTREAM_STOP_USD` paid AI pauses. To read the account balance it needs a management key (`npx wrangler secret put OPENROUTER_MANAGEMENT_KEY`, created under OpenRouter → Settings → Management keys); without one it uses the API key's own credit limit, if the key has one.

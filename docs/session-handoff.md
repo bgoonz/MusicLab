@@ -103,6 +103,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 ## Work in progress
 
+- **`claude/refund-fix-3050b4`** (worktree `.claude/worktrees/bug-hunt-832d26`): bug-hunt A and B fixed in the Worker (`52ec712`), docs updated; not merged, not deployed. Next: Bryan reviews; on his own yes, merge into `main`, add a rollback row, `node scripts/deploy.mjs worker`.
 - **`claude/admin-decisions`**: merged into `main` (`23a99c8`) and live. The worktree `.claude/worktrees/admin-decisions` is still there (its `node_modules` are symlinks); delete it and the branch only with Bryan's OK.
 
 _Every unfinished piece of work that isn't merged into `main`: branches, worktrees with changes, stashes. A
@@ -140,7 +141,7 @@ proposals are ranked in [proposals](proposals/README.md).
 
 - **Feedback rewards, try it live:** deployed (see Current state); the banner is off until an admin turns it on in Admin → Feedback rewards. Signed in as staff: turn the banner on, send feedback from a second account, award it, and check that account's credits in Settings › Plan & billing. Bryan may want to remove the current announcement, which already asks for feedback by email for credits. Signed-in flows were only covered by Worker tests.
 
-- **Bug hunt follow-ups (7 December):** still open in [bug-hunt-2026-12-06.md](plans/bug-hunt-2026-12-06.md): A, B, F, G, K, L from the first pass (A and B touch refunds), S, Y from the second (M and N, the paid key's own $300 limit, fixed in the admin decisions release). The third pass (AA–AL) is fixed; left from it: the community takes restriction lost on copy (needs a "from the community" flag), takes keyed by device not account, limited-use App Check tokens. Bryan decides which to fix.
+- **Bug hunt follow-ups (7 December):** still open in [bug-hunt-2026-12-06.md](plans/bug-hunt-2026-12-06.md): F, G, K, L from the first pass (A and B, refunds, fixed on `claude/refund-fix-3050b4`, waiting for Bryan's review), S, Y from the second (M and N, the paid key's own $300 limit, fixed in the admin decisions release). The third pass (AA–AL) is fixed; left from it: the community takes restriction lost on copy (needs a "from the community" flag), takes keyed by device not account, limited-use App Check tokens. Bryan decides which to fix.
 
 - **Polyrhythm release:** the template v2 keyboard fix stayed in the hosting release `d4b085b` (it was in `3235b33`). Existing saved copies still need an explicit update rather than being overwritten. Space and F/J were verified in the release tests, and the live script matches that build; they were not replayed in a browser on the production page.
 
@@ -334,6 +335,11 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 They are in [rules.md](rules.md).
 
 ## Log
+
+### 7 December 2026 · Bryan / Mac, desktop app (Claude) (refund fix, bug hunt A and B)
+
+- On `claude/refund-fix-3050b4` (`52ec712`): **paid credit is spent first** (Bryan, 7 December). Refunds, automatic and the `refund_requests` fallback, are capped at the paid credit left (`CreditLedger.paidCreditMicro` / `refundableMicro`), so granted credit is never refunded as cash (A). A won dispute restores credit as a positive `refund` under `pi_…:dispute-won`, so a later dashboard or in-app refund takes it back (B). Rule and worked example in [credits.md](features/credits.md).
+- Tests fail before (6 of 8 new app tests) and pass after; typecheck, root vitest (1124) and Worker vitest (184) pass. Not merged or deployed: waiting for Bryan's review. Not checked: live D1 for won disputes already written as an `adjustment` (`refundedFor` and the replay count them anyway).
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude) (admin decisions)
 
