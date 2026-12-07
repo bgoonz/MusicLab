@@ -28,7 +28,7 @@ export const BILLING = {
   credits: {
     label: "Credits",
     loading: "…",
-    balance: (builds: number) => `About ${builds} tool builds on Claude Opus 5.5. Credits never expire.`,
+    balance: (builds: number) => `About ${builds} tool builds on Claude Opus 5.5 at medium effort. Credits never expire.`,
     none: "Credits pay for AI once your free allowance is used. They never expire.",
     out: "You're out of credits.",
   },

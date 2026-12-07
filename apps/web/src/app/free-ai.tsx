@@ -28,9 +28,14 @@ function tierList(tiers: { model: string; builds: number }[]) {
   return tiers.map((tier, i) => `${i === 0 ? (tiers.length > 1 ? "the first " : "") : "then "}${tier.builds} on ${withTag(tier.model)}`).join(", ");
 }
 
+/** After "N free AI tool builds": " on Claude Opus 5.5 (best quality)" for one model, else ": the first 2 on …, then …". */
+export function buildsOn(tiers: { model: string; builds: number }[]) {
+  return tiers.length === 1 ? ` on ${withTag(tiers[0]!.model)}` : `: ${tierList(tiers)}`;
+}
+
 /** "2 free AI tool builds on Claude Opus 5.5 (best quality)", for the pricing page. */
 export function freeBuildsSummary(offer: FreeOffer) {
-  return `${sum(offer.tiers)} free AI tool ${sum(offer.tiers) === 1 ? "build" : "builds"}: ${tierList(offer.tiers)}`;
+  return `${sum(offer.tiers)} free AI tool ${sum(offer.tiers) === 1 ? "build" : "builds"}${buildsOn(offer.tiers)}`;
 }
 
 /** The whole offer, point by point, for "How free AI works". */
@@ -38,7 +43,7 @@ export function explainFree(offer: FreeOffer & { repairsPerBuild?: number }) {
   const fixes = offer.repairsPerBuild ?? 2;
   const backup = modelName(offer.assists.model);
   return [
-    `Every account gets ${sum(offer.tiers)} free AI tool builds: ${tierList(offer.tiers)}. Building or changing a tool counts as one.`,
+    `Every account gets ${sum(offer.tiers)} free AI tool builds${buildsOn(offer.tiers)}. Building or changing a tool counts as one.`,
     `Fixing errors in a tool the free AI made for you is free: ${fixes} fixes per build, on the model that built it. Fixing any other tool (a template, or one you've edited) counts as a build.`,
     `You also get ${offer.assists.builds} free AI requests on ${backup} for lesson notes and the practice planner. They don't cover building: after your free builds, build with paid credits (packs from $5) or your own OpenRouter key.`,
     "Requests that fail don't use up anything, but after several, free AI pauses for your account.",

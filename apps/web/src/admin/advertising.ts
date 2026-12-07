@@ -1,12 +1,12 @@
 /** Manual audit only. Never present these values as live Google Ads API data. */
 export const ADS_REVIEW = {
-  checked: "December 5, 2026",
+  checked: "December 7, 2026",
   account: "541-016-8637",
   campaign: "Practice Lab Campaign",
   budget: "$50 campaign total",
   dates: "December 5–30, 2026 (Google Ads account time zone: GMT)",
-  status: "Enabled · Eligible (Learning)",
-  delivery: "Billing blocker cleared on recheck · Ad pending review",
+  status: "Enabled · Serving (283 impressions, 0 clicks, $0 by Dec 7)",
+  delivery: "Google Search only · Maximize clicks, $1.25 max CPC · AI Max off",
 };
 const ads = "https://ads.google.com/aw";
 const account = "ocid=667684736";
@@ -19,10 +19,10 @@ export const ADS_LINKS = [
   { label: "Management runbook", url: "https://github.com/bgoonz/MusicLab/blob/main/docs/features/google-ads.md" },
 ];
 export const ADS_ISSUES = [
-  { title: "Billing updated; backup assignment needs confirmation", detail: "After the owner updated payment methods, a fresh billing page no longer showed the account billing blocker. Summary lists a $10 manual payment on Dec 5, $0 balance and no upcoming payment. Settings still showed No backup payment method; adding a method does not confirm its backup assignment. Ad review is still pending." },
-  { title: "Ad is under review", detail: "The enabled responsive search ad is Pending / Under review and cannot run yet. Ad strength is Poor; that score is a copy recommendation, not a disapproval." },
-  { title: "Traffic extends beyond Google Search", detail: "Search partners and Display Network are checked, and AI Max is on. Review these before spending the small pilot budget; they differ from the earlier Search-only plan." },
-  { title: "Bidding and measurement need review", detail: "Target ROAS is 200% and the account-default goal is Page views. Confirm the goal fires correctly and has meaningful values before relying on return-based bidding. A page view is not a completed practice or purchase." },
-  { title: "Copy and destination need a final pass", detail: "Published copy differs from the draft and includes AI and faster-improvement claims. The ad table links to http://www.practicelabmusic.com/. Confirm the final HTTPS destination and redirects in Ads; review every asset combination for accuracy." },
+  { title: "No clicks yet", detail: "283 impressions and 0 clicks by Dec 7 under the old settings. On Dec 7 the campaign moved to Google Search only (Search partners and Display off), Maximize clicks with a $1.25 max CPC, and AI Max off. Recheck clicks and cost after a few days on the new settings." },
+  { title: "Conversions are practice and purchases", detail: "GA4 property 566350845 is linked (personalized advertising off, auto-tagging on). Primary conversions: practice_activated (once per session) and purchase (live Dec 7). The old About Us page-view action is secondary. begin_checkout and free_builds_used reach GA4 from Dec 7 and can be marked as key events there." },
+  { title: "Ad strength is Poor", detail: "The responsive search ad is serving; Poor is a copy recommendation, not a disapproval. More distinct headlines and descriptions would raise it. Published copy includes AI and faster-improvement claims: review every combination for accuracy." },
+  { title: "Destination is still http://www.", detail: "The ad links to http://www.practicelabmusic.com/. Point it at the HTTPS address, ideally a drill page such as /practice/metronome-with-silent-bars, where visitors already start." },
+  { title: "Backup payment assignment needs confirmation", detail: "A fresh billing page on Dec 5 showed no billing blocker, a $10 manual payment and $0 balance. Settings still showed No backup payment method; adding a method does not confirm its backup assignment." },
   { title: "Payment profile scope remains unverified", detail: "This Ads balance does not establish the balance of linked Google Cloud accounts. Verify the payments profile and linked Cloud billing account before treating the card as isolated from other Google services." },
 ];
