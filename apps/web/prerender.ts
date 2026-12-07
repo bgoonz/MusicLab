@@ -143,13 +143,22 @@ export function practiceJsonLd(page: PracticePage, site: string) {
   };
 }
 
+/**
+ * The app shell with a page's head tags and pre-rendered markup in place. The replacements are
+ * functions, so `$&`, `` $` `` or `$'` in a page's text (a community tool's title, say) stays literal
+ * instead of being read as a replacement pattern.
+ */
+export function fillShell(shell: string, pageMeta: RegExp, head: string, root: string) {
+  return shell.replace(pageMeta, () => head).replace('<div id="root"></div>', () => `<div id="root">${root}</div>`);
+}
+
 export function publicPages(options: { templatesDir: string; siteUrl?: string; analyticsToken?: string; native?: boolean }): Plugin {
   const site = options.siteUrl?.replace(/\/$/, "");
   return {
     name: "practice-lab:public-pages",
     apply: "build",
     transformIndexHtml(html) {
-      let out = html.replace(/<title>[\s\S]*?<\/title>/, headTags({
+      let out = html.replace(/<title>[\s\S]*?<\/title>/, () => headTags({
         // The iOS and Android app has no AI builder, so its page head doesn't promise one.
         title: options.native ? APP_HOME_TITLE : HOME_TITLE,
         description: options.native ? APP_HOME_DESCRIPTION : HOME_DESCRIPTION,
