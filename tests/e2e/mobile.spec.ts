@@ -49,7 +49,12 @@ test("on a phone a tall tool grows the page instead of scrolling inside its fram
   await page.goto("/practice/chord-progression-play-along");
   const frame = page.locator(".tool-stage").getByTestId("tool-frame");
   // With Advanced open the play-along is about twice the screen's height; the frame follows it.
-  await page.frameLocator('iframe[data-testid="tool-iframe"]').locator("#advanced summary").click();
+  // A click while the frame is still sizing itself to the tool can miss, so retry until Advanced is open.
+  const advanced = page.frameLocator('iframe[data-testid="tool-iframe"]').locator("#advanced");
+  await expect(async () => {
+    if ((await advanced.getAttribute("open")) === null) await advanced.locator("summary").click();
+    expect(await advanced.getAttribute("open")).not.toBeNull();
+  }).toPass();
   await expect.poll(async () => (await frame.boundingBox())?.height ?? 0, { timeout: 10_000 }).toBeGreaterThan(1_000);
   const overflow = await page.frameLocator('iframe[data-testid="tool-iframe"]').locator("html").evaluate((el) => el.scrollHeight - el.clientHeight);
   expect(overflow).toBeLessThanOrEqual(1);
