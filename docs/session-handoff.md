@@ -93,7 +93,6 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Bryan / Mac, desktop app (Claude, bug hunt 2): branch `claude/bug-hunt-832d26`. Fixes in `apps/web/src/services/takes.ts`, `apps/web/src/practice/PlayRoutinePage.tsx`, `packages/sdk/src/{notation,excerpt,patterns,bass,parts,random}.ts` and their tests; investigating audio that keeps playing after Stop/Reset in tools. Will deploy (Bryan's OK).
 
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 - Bryan / Mac, desktop app (Claude, Capacitor app): branch `capacitor-app` in a worktree, merged into main 6 December; more work continues there. Everything app-only sits behind `IS_NATIVE` (`apps/web/src/platform.ts`) or in `apps/web/src/native/` and `apps/mobile/`; the website build has none of it. Shared files it touches: `app/App.tsx`, `app/settings.tsx`, `app/SettingsPage*`, `app/PageBack.tsx`, `app/Sidebar.module.css`, `global.css`, `main.tsx`, `vite.config.ts`, `prerender.ts`, the Library/Templates/Your tools/Community pages, `package-lock.json`. No deploy.
@@ -131,7 +130,7 @@ proposals are ranked in [proposals](proposals/README.md).
 
 - **Feedback rewards, try it live:** deployed (see Current state); the banner is off until an admin turns it on in Admin → Feedback rewards. Signed in as staff: turn the banner on, send feedback from a second account, award it, and check that account's credits in Settings › Plan & billing. Bryan may want to remove the current announcement, which already asks for feedback by email for credits. Signed-in flows were only covered by Worker tests.
 
-- **Bug hunt follow-ups (7 December):** 12 bugs written up, not fixed, in [bug-hunt-2026-12-06.md](plans/bug-hunt-2026-12-06.md#not-fixed); two touch refunds (A, B). Bryan decides which to fix.
+- **Bug hunt follow-ups (7 December):** still open in [bug-hunt-2026-12-06.md](plans/bug-hunt-2026-12-06.md#not-fixed): A–L from the first pass (two touch refunds, A and B) and M, N, O, S, T, Y from the second (M and N: the paid-AI stop check can miss the paid key's own $300 limit). Bryan decides which to fix.
 
 - **Polyrhythm release:** the template v2 keyboard fix stayed in the hosting release `d4b085b` (it was in `3235b33`). Existing saved copies still need an explicit update rather than being overwritten. Space and F/J were verified in the release tests, and the live script matches that build; they were not replayed in a browser on the production page.
 
@@ -215,6 +214,13 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 
 ## Decisions and gotchas
 
+- **Stop goes through `lab.sound.cancelScheduled()` (7 Dec):** sounds asked for more than 0.15 s ahead reach Web Audio
+  only ~0.1 s before they're due (`packages/sdk/src/cancelable.ts`), and everything but drones plays through a music bus
+  that Stop fades out. Code that schedules audio some other way won't be cut by Stop. An engine made inside
+  `Tone.Offline` (lab.render.wav) hands everything over at once, since offline timers don't run.
+- **Headless Chromium's audio clock can stall on this Mac (7 Dec):** `AudioContext.currentTime` barely moved, so every
+  tool's Play hung ("Ready") in e2e. Running with `launchOptions.args: ["--disable-audio-output"]` (a temporary config
+  that spreads `playwright.config.ts`) uses Chromium's fake output, which keeps time; analysers still hear the graph.
 - **Local runs use the real Firestore (7 Dec):** the shared folder's `apps/web/.env.local` points the dev
   server at the live Firebase project, so big screenshot sweeps or e2e runs spend the live site's
   Firestore quota (ratings load on every tool page). Keep sweeps small, or run them from a clean worktree
@@ -308,6 +314,19 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 They are in [rules.md](rules.md).
 
 ## Log
+
+### 7 December 2026 · Bryan / Mac, desktop app (Claude, bug hunt 2)
+
+- Second bug-hunt pass (Worker, SDK, app services) plus Bryan's report that audio played on after Stop or Reset.
+  Report: [bug-hunt-2026-12-06.md](plans/bug-hunt-2026-12-06.md#second-pass-same-day). Merged as `c8387b2`; rollback
+  row `e836d96`. Deployed sandbox, app (from the main checkout, which has `.env.local`) and Worker
+  (`9d6aa8b2-d3b9-4339-b314-e988e4da5704`) from `e836d96`, ~03:15 UTC; the design-system session then redeployed the
+  sandbox and app from later `main` commits that contain it. Live check: `tests/e2e/stop-silence.spec.ts` against
+  practicelabmusic.com passes.
+- Fixed, each with a test that fails before: Stop/pause silence tools at once (Z); offline render kept working (`8e9ff54`;
+  Groove Pads' e2e now checks the WAV has sound); routine Save after the routine is deleted (Q) and skipped last drill
+  (R); `0:60.0` times (P); 6/9 chords, `pattern.slice` durations, G#m/D#m/A#m, `pickNew` (U–X). T (thirds in ABC) needs
+  tuplets, not done. Not pushed.
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Opus, orchestrator) (bug hunt deploy)
 
