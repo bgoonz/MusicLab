@@ -58,6 +58,35 @@ describe("CreditLedger", () => {
     expect(await l.balance("u")).toEqual({ balanceMicro: 500_000, reservedMicro: 0, availableMicro: 500_000 });
   });
 
+  it("charges a request that settles after its hold expired, once, capped at the hold and the credit available", async () => {
+    const l = ledger();
+    await l.credit({ uid: "u", kind: "grant", amountMicro: 1_000_000, now: 1 });
+    await l.hold({ id: "slow", uid: "u", amountMicro: 400_000, now: 2 });
+    await l.expireStale(3 + HOLD_TIMEOUT_MS);
+    // Without `late` (e.g. the relay, which then hands nothing over) an expired hold stays uncharged.
+    expect(await l.settle({ id: "slow", costMicro: 300_000, ok: true, now: 4 + HOLD_TIMEOUT_MS })).toBeNull();
+    expect(await l.settle({ id: "slow", costMicro: 900_000, upstreamMicro: 900_000, ok: true, now: 4 + HOLD_TIMEOUT_MS, late: true })).toEqual({ chargedMicro: 400_000 });
+    expect(await l.settle({ id: "slow", costMicro: 900_000, ok: true, now: 5 + HOLD_TIMEOUT_MS, late: true })).toBeNull();
+    expect(await l.balance("u")).toEqual({ balanceMicro: 600_000, reservedMicro: 0, availableMicro: 600_000 });
+    expect((await l.history("u"))[0]).toMatchObject({ kind: "usage", amountMicro: -400_000, balanceAfterMicro: 600_000, ref: "slow" });
+
+    // Credit another hold has reserved isn't taken.
+    await l.hold({ id: "slow2", uid: "u", amountMicro: 400_000, now: 10 + HOLD_TIMEOUT_MS });
+    await l.expireStale(11 + 2 * HOLD_TIMEOUT_MS);
+    await l.hold({ id: "other", uid: "u", amountMicro: 500_000, now: 12 + 2 * HOLD_TIMEOUT_MS });
+    expect(await l.settle({ id: "slow2", costMicro: 300_000, ok: true, now: 13 + 2 * HOLD_TIMEOUT_MS, late: true })).toEqual({ chargedMicro: 100_000 });
+    expect(await l.balance("u")).toEqual({ balanceMicro: 500_000, reservedMicro: 500_000, availableMicro: 0 });
+
+    // A late failure is charged nothing.
+    const m = ledger();
+    await m.credit({ uid: "u", kind: "grant", amountMicro: 1_000_000, now: 1 });
+    await m.hold({ id: "h", uid: "u", amountMicro: 400_000, now: 2 });
+    await m.expireStale(3 + HOLD_TIMEOUT_MS);
+    expect(await m.settle({ id: "h", costMicro: 300_000, ok: false, now: 4 + HOLD_TIMEOUT_MS, late: true })).toEqual({ chargedMicro: 0 });
+    expect(await m.settle({ id: "h", costMicro: 300_000, ok: true, now: 5 + HOLD_TIMEOUT_MS, late: true })).toBeNull();
+    expect((await m.balance("u")).balanceMicro).toBe(1_000_000);
+  });
+
   it("refuses refunds and adjustments that would take the balance below zero", async () => {
     const l = ledger();
     await l.credit({ uid: "u", kind: "purchase", amountMicro: 100, ref: "evt_1", now: 1 });

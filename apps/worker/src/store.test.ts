@@ -17,13 +17,34 @@ describe("free runs are counted once", () => {
     expect((await store.usage("u")).builds).toBe(1);
   });
 
-  it("a late finish after the reclaimer closed the run isn't counted again", async () => {
+  it("a late finish after the reclaimer closed the run records what really happened, once", async () => {
     const store = new FreeStore(d1());
     await begin(store, "r1", 1);
     await store.reclaimStale(2 + RUN_TIMEOUT_MS);
-    await store.finish({ id: "r1", uid: "u", kind: "build", period: "p", reserveMicro: 1_000_000, costMicro: 200_000, ok: true, now: 3 + RUN_TIMEOUT_MS });
     expect(await store.budget("p")).toEqual({ spentMicro: 1_000_000, reservedMicro: 0 });
-    expect((await store.usage("u")).builds).toBe(0);
+    expect(await store.usage("u")).toMatchObject({ builds: 0, failures: 1 });
+    const late = { id: "r1", uid: "u", kind: "build" as const, period: "p", reserveMicro: 1_000_000, costMicro: 200_000, ok: true, model: "m", outputHash: "h1", now: 3 + RUN_TIMEOUT_MS };
+    await store.finish(late);
+    expect(await store.budget("p")).toEqual({ spentMicro: 200_000, reservedMicro: 0 });
+    expect(await store.usage("u")).toMatchObject({ builds: 1, failures: 0 });
+    expect(await store.madeBy("u", "h1")).toBe("m");
+    expect(await store.owns("u", "r1")).toBe(false);
+    // A second late finish (or the reclaimer again) changes nothing.
+    await store.finish({ ...late, costMicro: 900_000 });
+    await store.reclaimStale(10 + 2 * RUN_TIMEOUT_MS);
+    expect(await store.budget("p")).toEqual({ spentMicro: 200_000, reservedMicro: 0 });
+    expect(await store.usage("u")).toMatchObject({ builds: 1, failures: 0 });
+  });
+
+  it("a late failed finish keeps the failure, charges the real cost, and leaves a newer run's slot alone", async () => {
+    const store = new FreeStore(d1());
+    await begin(store, "r1", 1);
+    await store.reclaimStale(2 + RUN_TIMEOUT_MS);
+    expect(await begin(store, "r2", 3 + RUN_TIMEOUT_MS)).toEqual({ ok: true });
+    await store.finish({ id: "r1", uid: "u", kind: "build", period: "p", reserveMicro: 1_000_000, costMicro: 300_000, ok: false, error: "Generation failed", now: 4 + RUN_TIMEOUT_MS });
+    expect(await store.budget("p")).toEqual({ spentMicro: 300_000, reservedMicro: 1_000_000 });
+    expect(await store.usage("u")).toMatchObject({ builds: 0, failures: 1 });
+    expect(await store.owns("u", "r2")).toBe(true);
   });
 
   it("refuses a run past the budget without leaving a reservation", async () => {

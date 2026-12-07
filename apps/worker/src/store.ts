@@ -46,8 +46,15 @@ export interface BudgetUsage {
 
 export type BeginResult = { ok: true } | { ok: false; reason: "used_up" | "busy" | "budget" | "failing" };
 
-/** How long a run may hold its user's slot and its budget reservation before it's presumed dead. */
+/**
+ * How long a run may hold its user's slot and its budget reservation before it's presumed dead.
+ * Runs are stopped well before this (RUN_DEADLINE_MS in app.ts); one that still finishes after being
+ * reclaimed is corrected by finishLate.
+ */
 export const RUN_TIMEOUT_MS = 15 * 60_000;
+
+/** The settle token prefix of a run the reclaimer closed (a late finish may still correct it). */
+const RECLAIMED = "reclaimed:";
 
 export class FreeStore {
   constructor(private readonly db: D1Database) {}
@@ -143,14 +150,17 @@ export class FreeStore {
     return row?.busyRun === runId;
   }
 
-  /** Settle a run: charge what it cost, free the reservation and the user's slot, and count it if it worked. */
-  async finish(run: { id: string; uid: string; kind: RunKind; period: string; reserveMicro: number; costMicro: number; ok: boolean; title?: string; error?: string; model?: string; outputHash?: string; now: number; releaseUser?: boolean }) {
+  /**
+   * Settle a run: charge what it cost, free the reservation and the user's slot, and count it if it worked.
+   * A run the reclaimer already closed while it was still running is corrected instead (finishLate).
+   */
+  async finish(run: { id: string; uid: string; kind: RunKind; period: string; reserveMicro: number; costMicro: number; ok: boolean; title?: string; error?: string; model?: string; outputHash?: string; now: number; releaseUser?: boolean }, reclaiming = false) {
     const counter = ({ build: "builds", repair: "repairs", assist: "assists" } as const)[run.kind];
     // One transaction: claim the run (only while it's open) with a token, then charge the budget and
     // count the run only if this call made the claim. A late finish and the reclaimer can't both count it.
-    const token = crypto.randomUUID();
+    const token = `${reclaiming ? RECLAIMED : ""}${crypto.randomUUID()}`;
     const claimedHere = "EXISTS (SELECT 1 FROM free_runs WHERE id = ? AND settle_token = ?)";
-    await this.db.batch([
+    const [claimed] = await this.db.batch([
       this.db
         .prepare("UPDATE free_runs SET finished_at = ?, ok = ?, cost_micro = ?, title = ?, error = ?, model = COALESCE(?, model), output_hash = ?, settle_token = ? WHERE id = ? AND finished_at IS NULL")
         .bind(run.now, run.ok ? 1 : 0, run.costMicro, run.title ?? null, run.error?.slice(0, 500) ?? null, run.model ?? null, run.outputHash ?? null, token, run.id),
@@ -167,6 +177,41 @@ export class FreeStore {
         )
         .bind(run.releaseUser === false ? 0 : 1, run.id, run.releaseUser === false ? 0 : 1, run.id, run.ok ? 1 : 0, run.ok ? 0 : 1, run.uid, run.id, token),
     ]);
+    if (claimed?.meta.changes !== 1 && !reclaiming) await this.finishLate(run);
+  }
+
+  /**
+   * The finish of a run the reclaimer closed while it was still running (bug hunt AE). The reclaimer
+   * charged the budget the whole reservation, counted a failure and kept no result; this puts in the
+   * real cost, outcome, title and fingerprint (so a fix of the tool is still a fix), counts it as a
+   * build and not a failure if it worked, and frees the user's slot if the run still holds it. One
+   * transaction, claimed once: the reclaimer's token is replaced, so a second late finish changes nothing.
+   */
+  private async finishLate(run: { id: string; uid: string; kind: RunKind; period: string; costMicro: number; ok: boolean; title?: string; error?: string; model?: string; outputHash?: string; now: number }) {
+    const counter = ({ build: "builds", repair: "repairs", assist: "assists" } as const)[run.kind];
+    const token = crypto.randomUUID();
+    const reclaimed = `EXISTS (SELECT 1 FROM free_runs WHERE id = ?2 AND substr(settle_token, 1, ${RECLAIMED.length}) = '${RECLAIMED}')`;
+    await this.db.batch([
+      // What the reclaimer charged is the run's whole reservation: swap it for the real cost.
+      this.db
+        .prepare(`UPDATE free_budget SET spent_micro = MAX(0, spent_micro + ?1 - (SELECT reserved_micro FROM free_runs WHERE id = ?2)) WHERE period = ?3 AND ${reclaimed}`)
+        .bind(run.costMicro, run.id, run.period),
+      this.db
+        .prepare(
+          `UPDATE free_users SET
+             busy_until = CASE WHEN busy_run = ?2 THEN 0 ELSE busy_until END,
+             busy_run = CASE WHEN busy_run = ?2 THEN NULL ELSE busy_run END,
+             ${counter} = ${counter} + ?3, failures = MAX(0, failures - ?3)
+           WHERE uid = ?1 AND ${reclaimed}`,
+        )
+        .bind(run.uid, run.id, run.ok ? 1 : 0),
+      this.db
+        .prepare(
+          `UPDATE free_runs SET finished_at = ?3, ok = ?4, cost_micro = ?5, title = ?6, error = ?7, model = COALESCE(?8, model), output_hash = ?9, settle_token = ?1
+           WHERE id = ?2 AND ${reclaimed}`,
+        )
+        .bind(token, run.id, run.now, run.ok ? 1 : 0, run.costMicro, run.title ?? null, run.error?.slice(0, 500) ?? null, run.model ?? null, run.outputHash ?? null),
+    ]);
   }
 
   /** Runs that never settled (the Worker was stopped): charge their whole reservation and close them. */
@@ -178,7 +223,7 @@ export class FreeStore {
         .first<{ id: string; uid: string; kind: RunKind; period: string; reserveMicro: number }>();
       if (!stale) return;
       // The user's slot expired on its own and may belong to a newer run by now, so leave it.
-      await this.finish({ ...stale, costMicro: stale.reserveMicro, ok: false, error: "Timed out", now, releaseUser: false });
+      await this.finish({ ...stale, costMicro: stale.reserveMicro, ok: false, error: "Timed out", now, releaseUser: false }, true);
     }
   }
 }

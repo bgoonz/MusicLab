@@ -97,6 +97,8 @@ export interface FreeAppDeps {
   adminChat?: { chat: ChatModel; context: AdminContext };
   /** Feedback that can earn credits (the promotion banner, the paid-limit report); staff award it. */
   rewardFeedback?: RewardFeedbackStore;
+  /** How long a request may run before it's stopped (tests shorten it). Default RUN_DEADLINE_MS. */
+  runDeadlineMs?: number;
 }
 
 type Env = { Variables: { uid: string; visitor: boolean } };
@@ -144,6 +146,16 @@ const SLOT_CHECK_MS = 1_000;
 
 /** Sent to the request that lost its slot because a newer one started. */
 const REPLACED_MESSAGE = "Stopped because a newer request started.";
+
+/**
+ * The longest a request runs before it's stopped (bug hunt AE). Comfortably under the 15 minutes
+ * after which a hold (ledger.ts HOLD_TIMEOUT_MS) or a free run (store.ts RUN_TIMEOUT_MS) is presumed
+ * dead and released by the next request, so a request that's still running is never reclaimed.
+ */
+export const RUN_DEADLINE_MS = 12 * 60_000;
+
+/** Sent to a request stopped at RUN_DEADLINE_MS. */
+const TIMED_OUT_MESSAGE = "This request took too long and was stopped. Try again, or ask for a smaller change.";
 
 /** Credit to take back when `refundedCents` of a `paidCents` payment has been refunded. */
 export function refundCredit(creditMicro: number, paidCents: number, refundedCents: number) {
@@ -668,7 +680,8 @@ export function createFreeApp(deps: FreeAppDeps) {
     const tier: FreeTier = { model, effort: options.effort ?? requested?.effort ?? "medium", builds: 0 };
     c.header("X-Paid", "1");
     return respond(c, tier, work, failure, holdMicro, async (outcome, costMicro) => {
-      await ledger.settle({ id: holdId, costMicro, upstreamMicro: costMicro, ok: outcome.ok, now: now().getTime() });
+      // `late`: if the hold expired meanwhile, a delivered result is still charged (capped at the hold).
+      await ledger.settle({ id: holdId, costMicro, upstreamMicro: costMicro, ok: outcome.ok, now: now().getTime(), late: true });
     }, { stopAtUsd: holdUsd / 2, maxTokens: options.maxTokens ?? config.billing.paidMaxTokens }, deps.paidChat ?? deps.chat, true);
   }
 
@@ -729,19 +742,36 @@ export function createFreeApp(deps: FreeAppDeps) {
           // The client already closed the stream.
         }
       };
+      // The hard deadline: stop the work (and stop waiting for it) before its hold or run can time out.
+      let timedOut = false;
+      let deadline: ReturnType<typeof setTimeout> | undefined;
+      const overdue = new Promise<never>((_resolve, reject) => {
+        deadline = setTimeout(() => {
+          timedOut = true;
+          controller.abort();
+          reject(new Error(TIMED_OUT_MESSAGE));
+        }, deps.runDeadlineMs ?? RUN_DEADLINE_MS);
+      });
+      overdue.catch(() => {});
       try {
-        const { title, outputHash } = await work(tier, chat, controller.signal, send);
+        const { title, outputHash } = await Promise.race([work(tier, chat, controller.signal, send), overdue]);
         if (await lostSlot()) await tellReplaced();
         else outcome = { ok: true, title, outputHash };
       } catch (error) {
-        if (replaced || await lostSlot()) await tellReplaced();
-        else {
+        if (replaced || (!timedOut && await lostSlot())) await tellReplaced();
+        else if (timedOut) {
+          // Settled like any stopped request; the call that was cut off may still be billed upstream.
+          totals.unknown = true;
+          outcome = { ok: false, error: TIMED_OUT_MESSAGE };
+          await send({ type: "error", message: TIMED_OUT_MESSAGE } as unknown as E).catch(() => {});
+        } else {
           const limited = paid && isSpendingLimit(error);
           const message = limited ? PAID_LIMIT : failureMessage(error, failure);
           outcome = { ok: false, error: message };
           if (!controller.signal.aborted) await send({ type: "error", message, ...(limited ? { code: "paid_limit" } : {}) } as unknown as E);
         }
       } finally {
+        clearTimeout(deadline);
         watchAbort.abort();
         await watch?.catch(() => {});
         // Charge what OpenRouter reported; if a call's cost is unknown, charge the whole reservation.
