@@ -71,6 +71,13 @@ export function readZip(bytes: Uint8Array): ZipEntry[] {
   return entries;
 }
 
+/** A MusicXML file's text: UTF-16 when it starts with a UTF-16 byte order mark (some notation programs save it that way), otherwise UTF-8. */
+export function xmlText(bytes: Uint8Array): string {
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder("utf-16le").decode(bytes);
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return new TextDecoder("utf-16be").decode(bytes);
+  return new TextDecoder().decode(bytes);
+}
+
 /** The MusicXML text inside an .mxl: the file META-INF/container.xml points to, or the first .xml/.musicxml. */
 export async function musicXmlFromMxl(bytes: Uint8Array): Promise<string> {
   const entries = readZip(bytes);
@@ -81,5 +88,5 @@ export async function musicXmlFromMxl(bytes: Uint8Array): Promise<string> {
   const entry = (target && entries.find((e) => e.name === target))
     ?? entries.find((e) => !e.name.startsWith("META-INF/") && /\.(musicxml|xml)$/i.test(e.name));
   if (!entry) throw new Error("This .mxl file has no MusicXML score in it.");
-  return decoder.decode(await entry.read());
+  return xmlText(await entry.read());
 }

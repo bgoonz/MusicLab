@@ -88,7 +88,8 @@ export async function sheetText(input: string | Blob | ArrayBuffer | Uint8Array)
     const { musicXmlFromMxl } = await import("./zip");
     return musicXmlFromMxl(bytes);
   }
-  return new TextDecoder().decode(bytes);
+  const { xmlText } = await import("./zip");
+  return xmlText(bytes);
 }
 
 export interface Sheet {

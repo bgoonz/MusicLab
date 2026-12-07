@@ -1,6 +1,6 @@
 import { deflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { ZIP_LIMITS, readZip } from "./zip";
+import { ZIP_LIMITS, musicXmlFromMxl, readZip, xmlText } from "./zip";
 
 /** A one-file ZIP archive, deflated. */
 function zipOf(name: string, content: Uint8Array) {
@@ -33,4 +33,14 @@ describe("reading .mxl archives safely", () => {
     const [entry] = readZip(zipOf("score.xml", bomb));
     await expect(entry!.read()).rejects.toThrow(/too large once unpacked/);
   });
+
+  it("reads a UTF-16 score inside an .mxl, and UTF-16 text with a byte order mark", async () => {
+    const xml = '<?xml version="1.0" encoding="UTF-16"?><score-partwise/>';
+    const le = new Uint8Array([0xff, 0xfe, ...Buffer.from(xml, "utf16le")]);
+    expect(await musicXmlFromMxl(zipOf("score.musicxml", le))).toContain("<score-partwise/>");
+    const be = Buffer.from(le); be.swap16();
+    expect(xmlText(new Uint8Array(be))).toContain("<score-partwise/>");
+    expect(xmlText(new TextEncoder().encode(xml))).toBe(xml);
+  });
 });
+
