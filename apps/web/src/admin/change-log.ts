@@ -98,10 +98,11 @@ export function parseGitLog(output: string): ChangeEntry[] {
 }
 
 /**
- * Notes between sessions (docs/session-handoff.md), not changes to the site: "Handoff: …",
- * "session handoff", and the "Record the … deploy." commits that only update the notes.
+ * Notes between sessions, not changes to the site: "Handoff: …", "session handoff", the
+ * "Record the … deploy." commits that only update the notes, and "Rollback row: …" commits that
+ * only add a row to docs/rollback.md before a deploy (Bryan asked to keep those out, 7 December).
  */
-export const isHandoffNote = (entry: ChangeEntry) => /^(handoff\b|session handoff\b|record the\b)/i.test(entry.subject);
+export const isHandoffNote = (entry: ChangeEntry) => /^(handoff\b|session handoff\b|record the\b|rollback rows?\b)/i.test(entry.subject);
 
 /**
  * The newest commit the admin change log shows by default: handoff notes stay hidden there,

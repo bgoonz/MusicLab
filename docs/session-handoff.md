@@ -91,6 +91,7 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- Claude / Mac, desktop app (admin panel build): worktree `.claude/worktrees/admin-panel`, branch `claude/admin-panel`, building [the admin panel proposal](proposals/admin-panel.md) for Bryan to review: `apps/web/src/admin/*`, new staff routes in `apps/worker/src/app.ts` (+ a new `apps/worker/src/admin-*.ts`), tests. Not merged or deployed without Bryan's OK.
 
 
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
@@ -219,6 +220,7 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 
 ## Decisions and gotchas
 
+- **Rollback commits (7 Dec):** start the subject with `Rollback row` (or `Handoff`): the admin change log hides those as notes (`isHandoffNote` in `apps/web/src/admin/change-log.ts`), as Bryan asked.
 - **Tables use `DataGrid`** (`apps/web/src/ui/DataGrid.tsx`; import from `ui/DataGrid`, not `ui/index`, so the grid stays lazy). Build columns in `useMemo` and use `initialSort`, not `sort`, or a re-render resets the user's sort; keep callbacks stable. AG Grid v36 DOM has no `.ag-center-cols-container`: in e2e use `.ag-row` for data rows and `.ag-cell-last-left-pinned` for the pinned column. Community has no master/detail, so row details go in a panel under the grid.
 - **Design system (7 Dec):** style new UI with `apps/web/src/ui` components and the tokens in [design-system.md](design-system.md), and tools with the SDK `lab-*` classes; no raw colours, radii, font sizes or shadows in modules or templates. Old SDK class names are never removed (AI-made tools use them).
 - **Agent worktrees (7 Dec):** `isolation: worktree` agents start at an old commit (`44ec3f6` here), not `main`'s tip: tell them to reset to `main` first. Symlinking the main checkout's `node_modules` makes `@practice-lab/*` (SDK, protocol) resolve to the main checkout, so an agent changing the SDK sees main's copy in its sandbox build, and `packages/protocol/src/secrets.test.ts` fails there (passes in the main checkout).

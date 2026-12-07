@@ -67,7 +67,7 @@ export function Changelog() {
           : (
             <>
               <label className={c("inline small")}>
-                <input type="checkbox" checked={showNotes} onChange={(event) => setShowNotes(event.target.checked)} /> Show handoff notes
+                <input type="checkbox" checked={showNotes} onChange={(event) => setShowNotes(event.target.checked)} /> Show handoff and rollback notes
               </label>
               <div className={c("days")}>
                 {shown.map((day, i) => (

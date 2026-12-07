@@ -58,6 +58,9 @@ describe("change log", () => {
     expect(isHandoffNote({ hash: "", date: "", subject: "Add YouTube playlists", body: "" })).toBe(false);
     expect(isHandoffNote({ hash: "", date: "", subject: "session handoff", body: "" })).toBe(true);
     expect(isHandoffNote({ hash: "", date: "", subject: "Record the Basic Pitch work and its rollback.", body: "" })).toBe(true);
+    expect(isHandoffNote({ hash: "", date: "", subject: "Rollback row: design system checks (app)", body: "" })).toBe(true);
+    expect(isHandoffNote({ hash: "", date: "", subject: "Rollback row and handoff: bug hunt 3's app shipped", body: "" })).toBe(true);
+    expect(isHandoffNote({ hash: "", date: "", subject: "Roll back the tuner change", body: "" })).toBe(false);
   });
 
   it("picks the newest change the admin log would show", () => {
