@@ -576,7 +576,8 @@ export function createFreeApp(deps: FreeAppDeps) {
         uid: c.get("uid"),
         pack,
         automaticTax: config.billing.automaticTax,
-        successUrl: `${origin}/settings?credits=bought#billing`,
+        // The pack and its price ride along for the app's Google Analytics `purchase` event (purchase-measurement.ts).
+        successUrl: `${origin}/settings?credits=bought&pack=${encodeURIComponent(pack.id)}&cents=${pack.priceCents}#billing`,
         cancelUrl: `${origin}/settings?credits=cancelled#billing`,
       });
       // What was sold, so the payment can be checked against it when Stripe reports it paid.

@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { FREE_API } from "../services/generation";
 import { workerFetch } from "../services/worker-request";
+import { reportCreditPurchase } from "../services/firebase";
+import { purchaseFromReturn, withoutPurchaseDetails } from "../services/purchase-measurement";
 import { useAi, useFreeOffer } from "./ai";
 import { useConfirm } from "./ConfirmDialog";
 import { explainFree } from "./free-ai";
@@ -81,6 +83,15 @@ export function BillingPanel() {
   const [refund, setRefund] = useState<"idle" | "busy" | RefundResult>("idle");
   const { confirm, dialog } = useConfirm();
   const returned = new URLSearchParams(location.search).get("credits");
+
+  // Back from Stripe with a pack bought: count it once for Google Analytics (and the Google Ads conversion),
+  // then drop the pack and price from the address so a reload or a copied link doesn't count it again.
+  useEffect(() => {
+    const purchase = purchaseFromReturn(location.search);
+    if (!purchase) return;
+    reportCreditPurchase(purchase);
+    history.replaceState(history.state, "", `${location.pathname}${withoutPurchaseDetails(location.search)}${location.hash}`);
+  }, []);
 
   useEffect(() => {
     if (!FREE_API || user.isGuest) { setLoaded(true); return; }

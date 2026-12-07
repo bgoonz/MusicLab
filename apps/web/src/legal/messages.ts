@@ -7,7 +7,7 @@ import type { Block } from "../app/rich-text";
  */
 
 /** Last changed date shown on both pages. Update it when the text changes. */
-export const LEGAL_UPDATED = "4 December 2026";
+export const LEGAL_UPDATED = "7 December 2026";
 
 export interface LegalSection {
   heading: string;
@@ -151,7 +151,7 @@ export const PRIVACY: LegalDocument = {
             "**Community:** if you publish a tool, its code, title and description, and your first name are public. Ratings and reviews are public too.",
             "**Feedback:** if you use the feedback form, your message and any email address you type are sent to our form service (Formspree) so we can reply. Messages from the Send feedback page (not your email) are also posted as public issues on Practice Lab's GitHub repository so requests can be tracked. A message that looks like a key or token is not posted there. Security reports belong on the [About page form](/about#contact), which is emailed and is not posted on GitHub.",
             "**Usage counts:** the live site records anonymous daily totals, such as how many visits came from search, how many tools were opened, and how many practice sessions were finished. These counts have no account ids, email addresses or text.",
-            "**Google Analytics:** the live web app uses Google Analytics for site measurement. It collects usage data such as pages viewed, referral information, and browser and device information. For the public silent-bar metronome, we also measure whether the drill starts and whether it completes a cycle with an audible and a silent part.",
+            "**Google Analytics:** the live web app uses Google Analytics for site measurement. It collects usage data such as pages viewed, referral information, and browser and device information. For the public silent-bar metronome, we also measure whether the drill starts and whether it completes a cycle with an audible and a silent part. When you buy a credit pack, we record that a pack was bought and its price, without your name, email or payment details. Google Analytics is linked to our Google Ads account so we can see which of our ads lead to practice or a purchase; we don't use it for personalized advertising.",
           ],
         },
       ],
