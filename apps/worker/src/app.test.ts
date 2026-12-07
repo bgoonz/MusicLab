@@ -856,6 +856,137 @@ describe("buying and spending credits", () => {
     expect((await ledger.balance("a")).balanceMicro).toBe(1_500_000);
   });
 
+  describe("refunds pay back only purchased credit; paid credit is spent first (bug hunt A, B)", () => {
+    /** Stripe with any number of $5 checkouts (cs_N → pi_N) and refunds that succeed unless `refuse`. */
+    const stripe = (refuse = false) => {
+      let sessions = 0;
+      const refunds: { pi: string; cents: number }[] = [];
+      const refundedOf = (pi: string) => refunds.filter((r) => r.pi === pi).reduce((s, r) => s + r.cents, 0);
+      const fetcher = (async (url: string, init?: RequestInit) => {
+        if (url.includes("/checkout/sessions")) return Response.json({ id: `cs_${++sessions}`, url: "https://checkout.stripe.com/pay" });
+        const charge = /\/v1\/charges\?payment_intent=([^&]+)/.exec(url);
+        if (charge) return Response.json({ data: [{ amount: 500, amount_refunded: refundedOf(charge[1]!), currency: "usd", paid: true, status: "succeeded" }] });
+        if (url.endsWith("/v1/refunds")) {
+          if (refuse) return Response.json({ error: { message: "Charge is too old to refund" } }, { status: 400 });
+          const body = new URLSearchParams(String(init?.body));
+          refunds.push({ pi: body.get("payment_intent")!, cents: Number(body.get("amount")) });
+          return Response.json({ id: `re_${refunds.length}`, status: "succeeded" });
+        }
+        return new Response("not found", { status: 404 });
+      }) as unknown as typeof fetch;
+      return { fetcher, refunds, refundedOf };
+    };
+    const world = (refuse = false) => {
+      const { ledger, payments } = books();
+      const s = stripe(refuse);
+      const t = live(ledger, s.fetcher, payments);
+      let n = 0;
+      let at = 1_000;
+      const buy = async () => {
+        n += 1;
+        await t.request("/free/checkout", { user: "a", body: { pack: "small" } });
+        const event = { id: `evt_p${n}`, type: "checkout.session.completed", data: { object: { id: `cs_${n}`, payment_status: "paid", payment_intent: `pi_${n}`, amount_subtotal: 500, amount_total: 500, currency: "usd", metadata: { pack_price_is_total: "true" } } } };
+        expect((await webhook(t.app, event)).status).toBe(200);
+      };
+      const grant = async (amountMicro: number) => { await ledger.credit({ uid: "a", kind: "grant", amountMicro, ref: `feedback:${++at}`, now: at }); };
+      const spend = async (amountMicro: number) => {
+        const id = `h${++at}`;
+        expect(await ledger.hold({ id, uid: "a", amountMicro, now: at })).toEqual({ ok: true });
+        await ledger.settle({ id, costMicro: amountMicro, ok: true, now: at });
+      };
+      const refund = async () => {
+        const response = await t.request("/free/credits/refund", { user: "a", body: { reason: "requested" } });
+        return { status: response.status, body: (await response.json()) as Record<string, unknown> };
+      };
+      const balance = async () => (await ledger.balance("a")).balanceMicro;
+      return { t, ledger, payments, stripe: s, buy, grant, spend, refund, balance };
+    };
+
+    it("after partial spending, refunds the unspent purchased credit", async () => {
+      const w = world();
+      await w.buy();
+      await w.spend(1_000_000);
+      expect((await w.refund()).body).toMatchObject({ refundedMicro: 1_500_000, refundedCents: 300 });
+      expect(await w.balance()).toBe(0);
+    });
+
+    it("a purchase plus a grant: spending uses the purchase first, and the grant is never refunded", async () => {
+      const w = world();
+      await w.buy();
+      await w.grant(2_500_000);
+      await w.spend(2_500_000);
+      const r = await w.refund();
+      expect(r.status).toBe(400);
+      expect(w.stripe.refunds).toEqual([]);
+      expect(await w.balance()).toBe(2_500_000);
+    });
+
+    it("a purchase plus a grant after partial spending: refunds only what's left of the purchase", async () => {
+      const w = world();
+      await w.grant(2_500_000);
+      await w.buy();
+      await w.spend(1_000_000);
+      expect((await w.refund()).body).toMatchObject({ refundedMicro: 1_500_000, refundedCents: 300, pendingMicro: 0 });
+      expect(await w.balance()).toBe(2_500_000);
+      // Asking again finds no paid credit.
+      expect((await w.refund()).status).toBe(400);
+    });
+
+    it("grant credit spent before anything was bought doesn't reduce a later purchase's refund", async () => {
+      const w = world();
+      await w.grant(1_000_000);
+      await w.spend(1_000_000);
+      await w.buy();
+      expect((await w.refund()).body).toMatchObject({ refundedMicro: 2_500_000, refundedCents: 500 });
+    });
+
+    it("two purchases: spending uses paid credit first, the refund comes from the newest payment", async () => {
+      const w = world();
+      await w.buy();
+      await w.grant(1_000_000);
+      await w.buy();
+      await w.spend(3_000_000);
+      expect((await w.refund()).body).toMatchObject({ refundedMicro: 2_000_000, refundedCents: 400 });
+      expect(w.stripe.refunds).toEqual([{ pi: "pi_2", cents: 400 }]);
+      expect(await w.balance()).toBe(1_000_000);
+    });
+
+    it("a refund that falls back to a person sets aside only purchased credit", async () => {
+      const w = world(true);
+      await w.buy();
+      await w.grant(2_500_000);
+      await w.spend(1_000_000);
+      expect((await w.refund()).body).toMatchObject({ refundedCents: 0, pendingMicro: 1_500_000 });
+      expect(await w.balance()).toBe(2_500_000);
+    });
+
+    const disputeWon = async (w: ReturnType<typeof world>) => {
+      await webhook(w.t.app, { id: "evt_d", type: "charge.dispute.created", data: { object: { payment_intent: "pi_1", amount: 500 } } });
+      expect(await w.balance()).toBe(0);
+      await webhook(w.t.app, { id: "evt_w", type: "charge.dispute.closed", data: { object: { payment_intent: "pi_1", status: "won" } } });
+      expect(await w.balance()).toBe(2_500_000);
+      expect(await w.ledger.refundedFor("pi_1")).toBe(0);
+    };
+
+    it("a won dispute, then a full refund from the Stripe dashboard, takes the credit back", async () => {
+      const w = world();
+      await w.buy();
+      await disputeWon(w);
+      await webhook(w.t.app, { id: "evt_r", type: "charge.refunded", data: { object: { payment_intent: "pi_1", amount: 500, amount_refunded: 500 } } });
+      expect(await w.balance()).toBe(0);
+      expect(await w.payments.openShortfalls()).toEqual([]);
+    });
+
+    it("a won dispute, then an in-app refund request, refunds the purchase", async () => {
+      const w = world();
+      await w.buy();
+      await disputeWon(w);
+      expect((await w.refund()).body).toMatchObject({ refundedMicro: 2_500_000, refundedCents: 500 });
+      expect(w.stripe.refunds).toEqual([{ pi: "pi_1", cents: 500 }]);
+      expect(await w.balance()).toBe(0);
+    });
+  });
+
   it("runs on credit once the free allowance is used up, and refuses without enough", async () => {
     const ledger = new CreditLedger(d1());
     const s = live(ledger);

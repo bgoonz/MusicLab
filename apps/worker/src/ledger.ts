@@ -97,32 +97,76 @@ export class CreditLedger {
   }
 
   /**
-   * Take all of an account's unused credit off its balance and record a refund request (decision 13).
-   * Credit held by a request in progress stays. Null when there's nothing to refund.
+   * Take an account's unused paid credit off its balance and record a refund request (decision 13),
+   * for a person to refund by hand. Only purchased credit is set aside (refundableMicro); granted
+   * credit stays on the balance. Credit held by a request in progress stays. Null when there's
+   * nothing to refund.
    */
   async requestRefund(request: { uid: string; reason: string; now: number }): Promise<{ id: string; amountMicro: number } | null> {
+    const cap = await this.refundableMicro(request.uid);
+    if (cap <= 0) return null;
     const id = this.newId();
     // One transaction: the request, its ledger entry and the debit are all computed from the same
     // row, so a hold starting at the same moment can't leave the balance below what's reserved.
-    const unused = "SELECT uid, balance_micro - reserved_micro AS amount, reserved_micro FROM credit_accounts WHERE uid = ?1 AND balance_micro > reserved_micro";
+    const unused = "SELECT uid, MIN(balance_micro - reserved_micro, ?5) AS amount, balance_micro FROM credit_accounts WHERE uid = ?1 AND balance_micro > reserved_micro";
     const [made] = await this.db.batch([
       this.db
         .prepare(`INSERT INTO refund_requests (id, uid, amount_micro, reason, created_at) SELECT ?2, uid, amount, ?3, ?4 FROM (${unused})`)
-        .bind(request.uid, id, request.reason.slice(0, 300), request.now),
+        .bind(request.uid, id, request.reason.slice(0, 300), request.now, cap),
       this.db
         .prepare(
           `INSERT INTO credit_entries (id, uid, kind, amount_micro, balance_after_micro, ref, note, created_at)
-           SELECT ?2, uid, 'adjustment', -amount, reserved_micro, 'refund-request:' || ?3, 'Unused credit set aside to refund', ?4 FROM (${unused})
+           SELECT ?2, uid, 'adjustment', -amount, balance_micro - amount, 'refund-request:' || ?3, 'Unused credit set aside to refund', ?4 FROM (${unused})
            WHERE EXISTS (SELECT 1 FROM refund_requests WHERE id = ?3)`,
         )
-        .bind(request.uid, this.newId(), id, request.now),
+        .bind(request.uid, this.newId(), id, request.now, cap),
       this.db
-        .prepare("UPDATE credit_accounts SET balance_micro = reserved_micro, updated_at = ?2 WHERE uid = ?1 AND EXISTS (SELECT 1 FROM refund_requests WHERE id = ?3)")
+        .prepare("UPDATE credit_accounts SET balance_micro = balance_micro - (SELECT amount_micro FROM refund_requests WHERE id = ?3), updated_at = ?2 WHERE uid = ?1 AND EXISTS (SELECT 1 FROM refund_requests WHERE id = ?3)")
         .bind(request.uid, request.now, id),
     ]);
     if (made?.meta.changes !== 1) return null;
     const row = await this.db.prepare("SELECT amount_micro AS amountMicro FROM refund_requests WHERE id = ?").bind(id).first<{ amountMicro: number }>();
     return row ? { id, amountMicro: row.amountMicro } : null;
+  }
+
+  /**
+   * How much of an account's balance is purchased (paid) credit, under the rule "paid credit is
+   * spent first" (decided 7 December). The ledger is replayed in the
+   * order it was written (rowid; entries are never edited or deleted) into two pools:
+   * - purchase adds to paid; grant and a positive adjustment add to granted (credit Practice Lab gave);
+   * - usage, a negative adjustment (a refund request, a correction) and a refund take from paid
+   *   first, then from granted;
+   * - a positive refund (a cancelled automatic refund `…:undo`, a won dispute `…:dispute-won`) puts
+   *   paid credit back. So does a won dispute written before 7 December as an adjustment.
+   */
+  async paidCreditMicro(uid: string): Promise<number> {
+    const { results } = await this.db
+      .prepare("SELECT kind, amount_micro AS amountMicro, ref FROM credit_entries WHERE uid = ? ORDER BY rowid")
+      .bind(uid)
+      .all<{ kind: CreditKind; amountMicro: number; ref: string | null }>();
+    let paid = 0;
+    let granted = 0;
+    for (const { kind, amountMicro, ref } of results ?? []) {
+      if (amountMicro < 0) {
+        const fromPaid = Math.min(paid, -amountMicro);
+        paid -= fromPaid;
+        granted = Math.max(0, granted - (-amountMicro - fromPaid));
+      } else if (kind === "purchase" || kind === "refund" || (kind === "adjustment" && ref?.endsWith(":dispute-won"))) {
+        paid += amountMicro;
+      } else {
+        granted += amountMicro;
+      }
+    }
+    return paid;
+  }
+
+  /**
+   * Unused paid credit that may be refunded: the paid credit left, less what open requests have
+   * reserved (a request in progress spends paid credit first too), and never more than is available.
+   */
+  async refundableMicro(uid: string): Promise<number> {
+    const [paid, { reservedMicro, availableMicro }] = await Promise.all([this.paidCreditMicro(uid), this.balance(uid)]);
+    return Math.max(0, Math.min(availableMicro, paid - reservedMicro));
   }
 
   /** Hold credit for a paid request, or say there isn't enough available. */
@@ -349,7 +393,6 @@ export class CreditLedger {
       .first<CreditEntry>();
   }
 
-  /** Credit already taken back for a payment (refund entries whose ref starts with it). */
   /** An account's purchases, newest first (each one's `ref` is its Stripe payment). */
   async purchases(uid: string): Promise<CreditEntry[]> {
     const { results } = await this.db
@@ -359,10 +402,15 @@ export class CreditLedger {
     return results ?? [];
   }
 
+  /**
+   * Credit already taken back for a payment: refund entries whose ref starts with "<payment>:", net
+   * of the positive ones that put credit back (`…:undo`, `…:dispute-won`). A won dispute recorded
+   * before 7 December was an adjustment, so that one is counted too.
+   */
   async refundedFor(paymentRef: string): Promise<number> {
     const row = await this.db
-      .prepare("SELECT COALESCE(SUM(-amount_micro), 0) AS total FROM credit_entries WHERE kind = 'refund' AND ref LIKE ? ESCAPE '\\'")
-      .bind(`${paymentRef.replace(/[\\%_]/g, (m) => `\\${m}`)}:%`)
+      .prepare("SELECT COALESCE(SUM(-amount_micro), 0) AS total FROM credit_entries WHERE ref LIKE ?1 ESCAPE '\\' AND (kind = 'refund' OR (kind = 'adjustment' AND ref = ?2))")
+      .bind(`${paymentRef.replace(/[\\%_]/g, (m) => `\\${m}`)}:%`, `${paymentRef}:dispute-won`)
       .first<{ total: number }>();
     return row?.total ?? 0;
   }

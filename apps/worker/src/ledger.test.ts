@@ -109,6 +109,54 @@ describe("refundedFor", () => {
   });
 });
 
+describe("paid credit is spent first (bug hunt A, decided 7 December)", () => {
+  it("replays the ledger into paid and granted credit", async () => {
+    const l = ledger();
+    await l.credit({ uid: "u", kind: "grant", amountMicro: 1_000_000, now: 1 });
+    await l.hold({ id: "h1", uid: "u", amountMicro: 500_000, now: 2 });
+    await l.settle({ id: "h1", costMicro: 500_000, ok: true, now: 3 }); // no paid credit yet: from the grant
+    await l.credit({ uid: "u", kind: "purchase", amountMicro: 2_500_000, ref: "pi_1", now: 4 });
+    expect(await l.paidCreditMicro("u")).toBe(2_500_000);
+    await l.hold({ id: "h2", uid: "u", amountMicro: 2_700_000, now: 5 });
+    await l.settle({ id: "h2", costMicro: 2_700_000, ok: true, now: 6 }); // 2.5M paid, then 0.2M granted
+    expect(await l.paidCreditMicro("u")).toBe(0);
+    expect((await l.balance("u")).balanceMicro).toBe(300_000);
+    expect(await l.refundableMicro("u")).toBe(0);
+  });
+
+  it("puts paid credit back for an undone refund and a won dispute, and keeps open holds out", async () => {
+    const l = ledger();
+    await l.credit({ uid: "u", kind: "purchase", amountMicro: 2_500_000, ref: "pi_1", now: 1 });
+    await l.credit({ uid: "u", kind: "grant", amountMicro: 1_000_000, now: 2 });
+    await l.credit({ uid: "u", kind: "refund", amountMicro: -2_500_000, ref: "pi_1:dispute", now: 3 });
+    expect(await l.paidCreditMicro("u")).toBe(0);
+    await l.credit({ uid: "u", kind: "refund", amountMicro: 2_500_000, ref: "pi_1:dispute-won", now: 4 });
+    expect(await l.paidCreditMicro("u")).toBe(2_500_000);
+    expect(await l.refundedFor("pi_1")).toBe(0);
+    await l.hold({ id: "h", uid: "u", amountMicro: 1_000_000, now: 5 });
+    expect(await l.refundableMicro("u")).toBe(1_500_000);
+  });
+
+  it("counts a won dispute written as an adjustment before the fix", async () => {
+    const l = ledger();
+    await l.credit({ uid: "u", kind: "purchase", amountMicro: 2_500_000, ref: "pi_1", now: 1 });
+    await l.credit({ uid: "u", kind: "refund", amountMicro: -2_500_000, ref: "pi_1:dispute", now: 2 });
+    await l.credit({ uid: "u", kind: "adjustment", amountMicro: 2_500_000, ref: "pi_1:dispute-won", now: 3 });
+    expect(await l.refundedFor("pi_1")).toBe(0);
+    expect(await l.paidCreditMicro("u")).toBe(2_500_000);
+  });
+
+  it("a refund request sets aside only paid credit and leaves the grant", async () => {
+    const l = ledger();
+    await l.credit({ uid: "u", kind: "purchase", amountMicro: 2_500_000, ref: "pi_1", now: 1 });
+    await l.credit({ uid: "u", kind: "grant", amountMicro: 2_500_000, now: 2 });
+    expect((await l.requestRefund({ uid: "u", reason: "requested", now: 3 }))?.amountMicro).toBe(2_500_000);
+    expect(await l.balance("u")).toEqual({ balanceMicro: 2_500_000, reservedMicro: 0, availableMicro: 2_500_000 });
+    expect((await l.history("u", 1))[0]).toMatchObject({ kind: "adjustment", amountMicro: -2_500_000, balanceAfterMicro: 2_500_000 });
+    expect(await l.requestRefund({ uid: "u", reason: "requested", now: 4 })).toBeNull();
+  });
+});
+
 describe("requestRefund (decision 13)", () => {
   it("sets aside unused credit, keeps held credit, and records the request", async () => {
     let n = 0;

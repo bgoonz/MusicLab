@@ -497,8 +497,10 @@ export function createFreeApp(deps: FreeAppDeps) {
   });
 
   /**
-   * Refund an account's unused credit to the cards that paid for it, newest purchase first, each
-   * payment's share of what it charged (sales tax included). The credit comes off first, so it
+   * Refund an account's unused paid credit to the cards that paid for it, newest purchase first, each
+   * payment's share of what it charged (sales tax included). Paid credit is spent first (decided 7
+   * December), so what's refundable is the paid credit left (ledger.refundableMicro); granted credit
+   * is never refunded. The credit comes off first, so it
    * can't be spent while the refund runs; if Stripe refuses, it's put back. The entry is a `refund`
    * under the payment's `pi:` ref prefix, so when Stripe's charge.refunded webhook follows,
    * refundedFor() already counts it and the webhook finds nothing left to take.
@@ -508,7 +510,7 @@ export function createFreeApp(deps: FreeAppDeps) {
     const payments = deps.payments!;
     const send = deps.stripe!.fetch ?? fetch;
     const secretKey = deps.stripe!.secretKey;
-    let left = (await ledger.balance(uid)).availableMicro;
+    let left = await ledger.refundableMicro(uid);
     const refunds: { paymentIntent: string; cents: number; currency: string; micro: number }[] = [];
     let failed = false;
     for (const purchase of await ledger.purchases(uid)) {
@@ -1233,9 +1235,11 @@ export function createFreeApp(deps: FreeAppDeps) {
         return await done();
       }
       if (event.type === "charge.dispute.closed" && object.status === "won" && pi) {
-        // The dispute was decided for us: give back the credit it took.
+        // The dispute was decided for us: give back the credit it took. A positive refund under the
+        // payment's "pi:" prefix, like the ":undo" entries, so refundedFor() nets the dispute to zero
+        // and a later refund (dashboard or in-app) can take this credit back.
         const taken = await ledger.refundEntry(`${pi}:dispute`);
-        if (taken) await ledger.credit({ uid: taken.uid, kind: "adjustment", amountMicro: -taken.amountMicro, ref: `${pi}:dispute-won`, note: "Dispute won; credit restored", now: at });
+        if (taken) await ledger.credit({ uid: taken.uid, kind: "refund", amountMicro: -taken.amountMicro, ref: `${pi}:dispute-won`, note: "Dispute won; credit restored", now: at });
         return await done();
       }
       return await done("Not handled.");
