@@ -105,6 +105,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 
 
+- Bryan / Mac, desktop app (Claude, template competitor research): worktree `.claude/worktrees/template-competitors` on `claude/template-competitors`: `docs/plans/template-competitor-research.md` (new), `templates/*.html` (the ones the doc lists), `packages/sdk`, new `tests/e2e/competitor-*.spec.ts`.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Work in progress
