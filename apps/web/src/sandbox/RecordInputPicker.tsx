@@ -3,6 +3,7 @@ import { classes } from "../app/classes";
 import { DEFAULT_RECORD_INPUT, listRecordInputs, loadRecordInput, openRecordInput, saveRecordInput, type OpenInput, type RecordInput } from "../services/record-input";
 import { Field } from "../ui";
 import styles from "./RecordInputPicker.module.css";
+import { InputCheck } from "./input-check";
 
 const c = classes(styles);
 
@@ -21,15 +22,17 @@ export function RecordInputPicker({ busy }: { busy: boolean }) {
   const [input, setInput] = useState<RecordInput>(loadRecordInput);
   const [devices, setDevices] = useState<{ id: string; label: string }[] | null>(null);
   const [checking, setChecking] = useState(false);
+  const [opening, setOpening] = useState(false);
   const [level, setLevel] = useState(0);
   const [channels, setChannels] = useState(0);
   const [error, setError] = useState("");
-  const open = useRef<OpenInput | null>(null);
+  // One input at a time; one that opens after Stop (or after the panel closed) is shut at once.
+  const open = useRef(new InputCheck<OpenInput>());
 
   const stopCheck = () => {
-    open.current?.stop();
-    open.current = null;
+    open.current.stop();
     setChecking(false);
+    setOpening(false);
     setLevel(0);
   };
   useEffect(() => stopCheck, []);
@@ -40,9 +43,10 @@ export function RecordInputPicker({ busy }: { busy: boolean }) {
     let frame = 0;
     const started = performance.now();
     const loop = () => {
-      if (!open.current) return;
+      const input = open.current.current;
+      if (!input) return;
       if (performance.now() - started > CHECK_MS) return stopCheck();
-      setLevel(open.current.level());
+      setLevel(input.level());
       frame = requestAnimationFrame(loop);
     };
     frame = requestAnimationFrame(loop);
@@ -75,13 +79,18 @@ export function RecordInputPicker({ busy }: { busy: boolean }) {
   const check = async () => {
     setError("");
     if (checking) return stopCheck();
+    if (open.current.opening) return;
+    setOpening(true);
     try {
-      const opened = await openRecordInput(input, { meter: true });
-      open.current = opened;
+      const opened = await open.current.start(() => openRecordInput(input, { meter: true }));
+      // Stopped, or the panel closed, while the browser asked: nothing is left open.
+      if (!opened) return;
+      setOpening(false);
       setChannels(opened.channels);
       setChecking(true);
       if (!devices) listRecordInputs(false).then(setDevices, () => {});
     } catch (e) {
+      setOpening(false);
       problem(e);
     }
   };
@@ -118,7 +127,7 @@ export function RecordInputPicker({ busy }: { busy: boolean }) {
         </Field>
       </div>
       <div className={c("row")}>
-        <button type="button" onClick={() => void check()} disabled={busy} aria-pressed={checking}>{checking ? "Stop checking" : "Check input"}</button>
+        <button type="button" onClick={() => void check()} disabled={busy || opening} aria-pressed={checking}>{checking ? "Stop checking" : "Check input"}</button>
         <meter className={c("meter")} min={0} max={1} low={0.25} high={0.9} optimum={0.5} value={level} aria-label="Input level" data-testid="record-input-level" />
       </div>
       <p className={c("muted")} role="status">
