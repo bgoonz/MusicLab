@@ -5,6 +5,7 @@ import { AccountResults, AccountView, type AccountFirestore, type AdminAccountRe
 import { HomeView } from "./AdminHome";
 import { MoneyView, type AdminMoney } from "./AdminMoney";
 import { SetupView } from "./SetupStatus";
+import { Changelog } from "./Changelog";
 import type { AdminLogEntry } from "./audit-log";
 import { attentionItems, GROUPS, type AdminOverview, type GroupId } from "./home";
 import styles from "./AdminPage.module.css";
@@ -103,7 +104,7 @@ export default function DevAdminPage() {
           <AccountView uid={accountWorker.uid} store={accountStore} worker={accountWorker} />
         </>
       )}
-      {group === "system" && <SetupView overview={overview} checks={{ topup: { at: NOW - 4 * D, by: "admin@example.com" } }} onTick={() => undefined} />}
+      {group === "system" && <><SetupView overview={overview} checks={{ topup: { at: NOW - 4 * D, by: "admin@example.com" } }} onTick={() => undefined} /><Changelog /></>}
       {!["home", "money", "system", "people"].includes(group) && <p className={c("muted")}>This group shows the existing sections (people, messages, growth); see /dev/grids for their tables.</p>}
     </main>
   );
