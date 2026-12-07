@@ -1,0 +1,54 @@
+# Design system
+
+One look for the whole site and every practice tool. Started 7 December 2026 from two audits
+(the app had ~30 font sizes, 16 corner radii, 19 shadows, ~20 copies of the button and 81 card rules;
+tools had their own copy of the colours, 16 radii and 30 font sizes).
+
+**The rule:** a page or tool uses the shared pieces and the tokens below. It doesn't style its own button,
+card, header, field, badge, notice or empty state, and doesn't write raw colours, radii, font sizes or
+shadows. A module keeps only layout (grid, order, widths) and what is truly unique to that page.
+
+## Tokens (`apps/web/src/global.css`, `:root`)
+
+| Kind | Tokens |
+|---|---|
+| Colour | `--bg --surface --surface-2 --sunken --ink --muted --subtle --line --line-strong --accent --accent-hover --accent-ink --highlight --highlight-ink --good --good-soft --good-line --warn --bad --danger --rec --rec-ink --star --backdrop --art-placeholder --panel-*` (all have dark values) |
+| Space (4px grid) | `--space-0` 2 · `-1` 4 · `-1h` 6 · `-2` 8 · `-3` 12 · `-4` 16 · `-5` 20 · `-6` 24 · `-8` 32 · `-10` 40 · `-12` 48 |
+| Corners | `--radius-sm` 8 (thumbnails, small chips) · `--radius` 12 (buttons, fields, small cards) · `--radius-lg` 16 (cards, dialogs) · `--radius-xl` 20 (big stages, admin sections) · `--radius-pill` |
+| Type | `--text-xs` 12 · `-sm` 13 · `-md` 14 · `-base` 15 (body) · `-lg` 16 · `-xl` 18 · `-2xl` 22 · `-3xl` 28 · `--title-page` · `--title-tool` · `--title-section` 24 |
+| Shadow | `--shadow-sm` (a picked segment) · `--shadow` (a card lifted on hover) · `--shadow-pop` (menus, popovers) · `--shadow-modal` (dialogs) |
+| Fonts | body Inter · `--display` Space Grotesk (headings, card titles) · `--mono` JetBrains Mono (eyebrows, badges, numbers that tick) |
+
+## Components (`apps/web/src/ui/`)
+
+| Component | Use for | Classes it emits |
+|---|---|---|
+| `Button`, `ButtonLink` (`variant` secondary/primary/danger/ghost/link, `size` sm/md/lg, `block`, `icon`) | every button and button-looking link. One primary per view. | `button` `.primary .danger .ghost .link .button-sm .button-lg .button-block`; links add `.button` |
+| `IconButton` (`label`, `size`, `ghost`) | "?", ×, ⋯, icon-only toolbar buttons. Stays round on phones with a 44px ring. | `.icon-button .icon-sm .icon-lg` |
+| `Card` (`as`, `tone` plain/sunken/muted/accent/panel, `pad` sm/md/lg, `interactive`) | any box with a surface and a border | `.ui-card .tone-* .pad-* .interactive` |
+| `Section` (`title`, `sub`, `action`) | an h2 with a "See all" and its content | `.ui-section .ui-section-head` |
+| `PageHeader` (`title`, `eyebrow`, `crumbs`, `lede`, `actions`, `size` page/tool/small) | the top of every page | `.page-header .crumbs .eyebrow .lede .page-header-actions` |
+| `Field`, `FieldRow` (`label`, `hint`, `error`) | every labelled input, select, textarea | `.field .field-label .field-hint .field-error .field-row` |
+| `Badge` (`tone` neutral/accent/good/warn/bad/rec/highlight) | categories, "Beta", "New", "Recording" | `.badge .tone-*` |
+| `Notice` (`tone` info/good/warn/bad, `action`, `role`) | a message on the page | `.notice .tone-*` |
+| `EmptyState` (`title`, `action`) | nothing here yet | `.empty-state` |
+| `Segmented` (`label`, `options`, `value`, `onChange`) | one-of-a-few choices | `.segmented` |
+
+Dialogs use `app/Modal.tsx` and get the shared box, shadow and backdrop from `global.css`; their module
+sets only width and layout. Pop-ups use `app/Popover.tsx` and the `.pop-surface` class.
+
+Older global classes still work and now match: `.card`/`.cards` (tool tiles), `.tag` (≈ neutral badge),
+`.banner` (≈ info notice), `.empty-shelf` (≈ empty state), `.small-button` (= `.button-sm`), `.tool-head`.
+
+## Tools (`packages/sdk/src/ui/styles.ts`)
+
+The SDK's `--lab-*` variables mirror the app's tokens (same colours light and dark, same space, radius and
+type scale). Templates use the SDK classes (`lab-card`, `lab-primary`, `lab-readout`, `lab-choices`,
+`lab-feedback`, `lab-stats`, …) and keep only layout that is truly theirs. Old SDK class names are never
+removed: AI-made copies of templates still use them.
+
+## Checking
+
+Screenshots before and after, desktop (1280, light and dark) and iPhone, with the harness in
+`.cache/iphone/` (`VIEWS=desk,desk-dark,i15,i15-dark`), from a clean worktree (local runs use the real
+Firestore).
