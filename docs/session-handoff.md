@@ -98,6 +98,7 @@ _Last updated: 6 December 2026, 15:12 UTC._
 ## In flight
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
+- Bryan / Mac, desktop app (Claude, UX batch 3 from `ux-research/RANKED.md`: mic level meter and pre-prompt note, guitar import on `/practice/` pages and neck on phones, leftover quick wins; branch `claude/ux-batch-3` in `.claude/worktrees/mobile-performance-12aa5f`): SDK input/fretboard/styles, host practice page and mic prompt, templates `tab-riff-trainer`, mic templates. Not deploying.
 
 
 
