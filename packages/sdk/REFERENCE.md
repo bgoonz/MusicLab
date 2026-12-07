@@ -764,7 +764,7 @@ button while it's on.
 
 | API | |
 |---|---|
-| `await lab.mic.start()` / `lab.mic.stop()` / `lab.mic.active` | Start or stop listening. `start` throws a readable error if the user refuses. |
+| `await lab.mic.start()` / `lab.mic.stop()` / `lab.mic.active` | Start or stop listening. `start` throws a readable error if the user refuses, and waits up to a minute for the browser's prompt. `stop()` always turns the microphone off, even if `active` is false (say, after a `start` that failed). |
 | `await lab.mic.start({ chords: true })` / `lab.mic.onChordPitches(cb)` | Start in polyphonic mode to receive simultaneous MIDI pitches roughly every 80 ms, including an empty array during silence. This mode runs until stopped, sends pitches only, and replaces the single-pitch, level and onset readings for that session. Stop before changing modes. |
 | `lab.mic.onPitch(cb)` | ~40 times a second while a clear pitch sounds: `{ hz, note, midi, cents, clarity, time }`. `cents` is from the nearest note (−50…+50) at A4 = 440, equal temperament; after `lab.tuning.set(…)` they follow that tuning and readings also carry `name` (written pitch, named as asked) and `written` (MIDI). `note` and `midi` stay sounding pitch. |
 | `lab.mic.onOnset(cb)` | Each attack (clap, pluck, tongued or struck note): `{ time, level }`. |
@@ -800,7 +800,8 @@ that play sound while listening, or the microphone hears the speakers too.
 
 ## `lab.midi`: MIDI keyboards
 
-Needs `"permissions": ["midi"]`. Call `await lab.midi.start()` from a click.
+Needs `"permissions": ["midi"]`. Call `await lab.midi.start()` from a click; `await lab.midi.stop()`
+always stops receiving notes, even if `lab.midi.active` is false.
 
 | API | |
 |---|---|

@@ -1,6 +1,7 @@
 import { AUDIO_PEAKS, MEDIA_ACCEPT, MEDIA_TRANSPOSE, applyMarkerControl, markerLoop, newMarkerId, tidyMarkers, type Marker, type MediaControl, type MediaFocus, type MediaOffer, type MediaState, type MediaTrainer } from "@practice-lab/protocol";
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { clampLoop, formatTime, waveformPeaks } from "../services/takes";
+import { decodeAudio } from "../services/decode-audio";
 import { classes } from "../app/classes";
 import { createMediaGraph, type MediaGraph } from "./mediaGraph";
 import { MarkerList, MarkerTicks } from "./MarkerList";
@@ -111,9 +112,8 @@ export function MediaPanel({ offer, mode, commands, onState, onFile, onClose }: 
     sentPeaks.current = false;
     if (chosen.size > PEAKS_MAX_BYTES) return;
     try {
-      const context = new AudioContext();
-      const buffer = await context.decodeAudioData(await chosen.arrayBuffer());
-      void context.close();
+      // Its context is closed even when the sound can't be decoded.
+      const buffer = await decodeAudio(chosen.arrayBuffer());
       setPeaks(waveformPeaks(Array.from({ length: buffer.numberOfChannels }, (_, i) => buffer.getChannelData(i)), AUDIO_PEAKS).map((p) => Math.min(1, p)));
     } catch {
       // Some videos' sound can't be decoded here; they still play, just without a waveform.

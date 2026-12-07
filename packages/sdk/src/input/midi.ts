@@ -12,6 +12,7 @@ export interface TimedMidiNote extends MidiNoteEvent {
 /** MIDI keyboard input, received by the app and forwarded as note events. */
 export function createMidi(host: InputHost) {
   let active = false;
+  let generation = 0;
   let inputs: string[] = [];
   const held = new Set<number>();
   const listeners = new Set<(note: TimedMidiNote) => void>();
@@ -50,13 +51,21 @@ export function createMidi(host: InputHost) {
     async start() {
       if (!host.permissions.includes("midi")) throw new Error('This tool needs "midi" in its manifest permissions to use lab.midi.');
       if (active) return;
+      const requested = generation;
       await host.request("input.start", { source: "midi" });
+      // Not if stop() was called meanwhile.
+      if (requested !== generation) return;
       active = true;
       changed();
     },
 
+    /**
+     * Stop receiving notes. Always asks the app, even when `active` is false: a start that timed out
+     * while the browser's prompt was open can still have opened MIDI.
+     */
     async stop() {
-      if (!active) return;
+      if (!host.permissions.includes("midi")) return;
+      generation++;
       await host.request("input.stop", { source: "midi" });
       active = false;
       held.clear();

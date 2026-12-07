@@ -140,6 +140,24 @@ const phase = (source: FakeSource, time: number, frames: number) => Math.round((
 const playing = (sources: FakeSource[]) => sources.filter((s) => s.started && s.stoppedAt === null);
 
 describe("the app's looper", () => {
+  it("makes one AudioContext when two actions start at once", async () => {
+    const { env, context, host, chosen } = setup();
+    const made: { closed: number }[] = [];
+    // Each call makes its own context, created after a pause, as the browser's would be.
+    env.context = async () => {
+      await Promise.resolve();
+      const made1 = { ...context, closed: 0, close: async () => { made1.closed++; } };
+      Object.defineProperty(made1, "currentTime", { get: () => context.currentTime });
+      made.push(made1);
+      return made1;
+    };
+    chosen.file = { samples: new Float32Array(RATE * 2).fill(0.2), sampleRate: RATE };
+    await Promise.all([host.monitor(), host.loadFile()]);
+    expect(made).toHaveLength(1);
+    host.dispose();
+    expect(made[0]!.closed).toBe(1);
+  });
+
   it("transcribes one layer, or the layers that sound, and refuses before there's a loop", async () => {
     const { host, advance, transcribed } = setup({ signal: () => 0.25 });
     await expect(host.handle({ action: "transcribe" }, false)).rejects.toThrow("no loop");

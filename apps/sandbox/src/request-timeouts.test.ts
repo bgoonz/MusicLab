@@ -1,0 +1,16 @@
+import { describe, expect, it } from "vitest";
+import { DEFAULT_REQUEST_TIMEOUT_MS, requestTimeout } from "./request-timeouts";
+
+describe("requestTimeout", () => {
+  it("lets lab.mic.start / lab.midi.start wait as long as the browser's prompt may be open", () => {
+    expect(requestTimeout("input.start")).toBe(60_000);
+    expect(requestTimeout("latency.calibrate")).toBe(60_000);
+  });
+
+  it("keeps the default for quick requests and long waits for the app's questions", () => {
+    expect(requestTimeout("input.stop")).toBe(DEFAULT_REQUEST_TIMEOUT_MS);
+    expect(requestTimeout("storage.load")).toBe(DEFAULT_REQUEST_TIMEOUT_MS);
+    expect(requestTimeout("file.export")).toBe(600_000);
+    expect(requestTimeout("takes")).toBe(600_000);
+  });
+});

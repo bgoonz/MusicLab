@@ -84,3 +84,37 @@ test("Looper Pedal fits a 390 px phone without sideways scrolling", async ({ pag
   const overflow = await toolRealm(page).evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test("a tool that stops responding stops its loop: the app's AudioContexts close", async ({ page }) => {
+  // The app's own contexts (the page, not the tool's frame), to see the loop has stopped playing.
+  await page.addInitScript(() => {
+    if (window.top !== window) return;
+    const contexts: AudioContext[] = [];
+    const Original = window.AudioContext;
+    window.AudioContext = class extends Original {
+      constructor(options?: AudioContextOptions) {
+        super(options);
+        contexts.push(this);
+      }
+    };
+    (window as unknown as { runningContexts: () => number }).runningContexts = () => contexts.filter((context) => context.state !== "closed").length;
+  });
+  const runningContexts = () => page.evaluate(() => (window as unknown as { runningContexts: () => number }).runningContexts());
+  await runTool(page, toolFile("looper-freeze", `
+    <button id="record">Record</button>
+    <button id="freeze">Freeze</button>
+    <pre id="out"></pre>
+    <script>
+      document.getElementById("record").onclick = () => lab.looper.record({ bars: 1, bpm: 240 }).then(() => { document.getElementById("out").textContent = "started"; });
+      document.getElementById("freeze").onclick = () => setTimeout(() => { while (true) {} }, 200);
+    </script>`, { permissions: ["record"] }));
+  const frame = toolFrame(page);
+  await frame.getByRole("button", { name: "Record" }).click();
+  await expect(frame.locator("#out")).toHaveText("started");
+  await expect(page.getByTestId("looper-panel")).toContainText("1 layer", { timeout: 8_000 });
+  expect(await runningContexts()).toBeGreaterThan(0);
+  await frame.getByRole("button", { name: "Freeze" }).click();
+  await expect(page.getByRole("alert")).toContainText("stopped responding", { timeout: 15_000 });
+  // The loop's Stop is hidden with the tool, so the loop must stop too.
+  await expect.poll(runningContexts, { timeout: 5_000 }).toBe(0);
+});
