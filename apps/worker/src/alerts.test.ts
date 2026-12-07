@@ -1,0 +1,76 @@
+import { describe, expect, it } from "vitest";
+import type { AdminOverview } from "./admin-reports";
+import { alertLines, alertText, daysUntil, rawEmail, runDailyAlert } from "./alerts";
+
+const quiet: AdminOverview = {
+  refunds: { open: 0, openMicro: 0 },
+  shortfalls: { open: 0, openMicro: 0 },
+  rewardFeedback: { new: 2 },
+  purchases30d: { count: 0, cents: 0 },
+  outstandingMicro: 0,
+  lastStripeEventAt: null,
+  relay7d: { holds: 0, chargedMicro: 0 },
+  disputes: { open: 0 },
+};
+const budget = { period: "2026-12", spentMicro: 1_000_000, reservedMicro: 0, capMicro: 15_000_000 };
+const now = Date.parse("2026-12-07T13:00:00Z");
+
+describe("daily alert", () => {
+  it("says nothing on a quiet day (new feedback alone isn't worth an email)", () => {
+    expect(alertLines({ reports: quiet, budget, upstream: null, now })).toEqual([]);
+  });
+
+  it("lists what's wrong, worst first", () => {
+    const lines = alertLines({
+      reports: { ...quiet, refunds: { open: 1, openMicro: 5_000_000 }, disputes: { open: 2 } },
+      budget: { ...budget, spentMicro: 12_500_000 },
+      upstream: { level: "low", remainingUsd: 4.5, accountUsd: null, keyUsd: 4.5, checkedAt: now },
+      now,
+    });
+    expect(lines[0]).toContain("1 refund request to refund");
+    expect(lines.join("\n")).toContain("2 card disputes");
+    expect(lines.join("\n")).toContain("Free AI is 83% used");
+    expect(lines.join("\n")).toContain("$4.50 left");
+    expect(lines.at(-1)).toContain("2 feedback messages");
+  });
+
+  it("reminds about the paid key only on the reminder days, then daily from the day it expires", () => {
+    const day = (iso: string) => alertLines({ reports: quiet, budget, upstream: null, now: Date.parse(`${iso}T13:00:00Z`) });
+    expect(daysUntil("2027-05-31", Date.parse("2027-04-01T13:00:00Z"))).toBe(60);
+    expect(day("2027-04-01")[0]).toContain("expires in 60 days");
+    expect(day("2027-04-02")).toEqual([]);
+    expect(day("2027-05-24")[0]).toContain("expires in 7 days");
+    expect(day("2027-05-31")[0]).toContain("expires today");
+    expect(day("2027-06-01")[0]).toContain("expired");
+    expect(day("2027-06-02")[0]).toContain("expired");
+  });
+
+  it("emails only when something's wrong, and logs when there's no email binding", async () => {
+    const sent: string[] = [];
+    const logs: string[] = [];
+    const deps = {
+      overview: async () => quiet,
+      budget: async () => budget,
+      adminUrl: "https://example.test/admin",
+      send: async (subject: string) => void sent.push(subject),
+      log: (line: string) => void logs.push(line),
+    };
+    expect(await runDailyAlert(deps, new Date(now))).toEqual([]);
+    expect(sent).toEqual([]);
+    await runDailyAlert({ ...deps, overview: async () => ({ ...quiet, rewardFeedback: { new: 0 }, shortfalls: { open: 1, openMicro: 2_000_000 } }) }, new Date(now));
+    expect(sent).toEqual(["Practice Lab: 1 credit shortfall to resolve ($2.00)."]);
+    const { send: _send, ...noEmail } = deps;
+    await runDailyAlert({ ...noEmail, overview: async () => ({ ...quiet, disputes: { open: 1 } }) }, new Date(now));
+    expect(logs.at(-1)).toContain("not sent");
+    // A failing upstream check doesn't stop the rest.
+    expect(await runDailyAlert({ ...deps, upstream: async () => { throw new Error("down"); } }, new Date(now))).toEqual([]);
+  });
+
+  it("builds a plain-text email", () => {
+    const { subject, text } = alertText(["One.", "Two."], "https://example.test/admin");
+    expect(subject).toBe("Practice Lab: 2 things need you");
+    const raw = rawEmail("alerts@example.test", "owner@example.test", subject, text, new Date(now));
+    expect(raw).toContain("Subject: Practice Lab: 2 things need you\r\n");
+    expect(raw).toContain("- One.\r\n- Two.\r\n");
+  });
+});

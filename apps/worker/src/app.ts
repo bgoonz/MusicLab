@@ -1,3 +1,4 @@
+import { submitIndexNow } from "./indexnow";
 import { PAID_KEY, type AdminReports } from "./admin-reports";
 import {
   OpenRouterError,
@@ -101,6 +102,8 @@ export interface FreeAppDeps {
   rewardFeedback?: RewardFeedbackStore;
   /** Read-only D1 numbers for the admin page's Home and Money (staff only). */
   adminReports?: AdminReports;
+  /** IndexNow: the public key (its file is served at /<key>.txt on the site). */
+  indexNow?: { key: string; fetch?: typeof fetch };
   /** Which secrets and settings are in place, as yes/no only (never values), for the admin Setup list. */
   setup?: Readonly<Record<string, boolean>>;
   /** How long a request may run before it's stopped (tests shorten it). Default RUN_DEADLINE_MS. */
@@ -909,12 +912,45 @@ export function createFreeApp(deps: FreeAppDeps) {
     return c.json({
       freeBudget: { period, capMicro, resetsAt, ...budget },
       adminChat: { spentMicro: chatBudget.spentMicro, capUsd: config.adminChat.monthlyCapUsd },
-      upstream: { level: credit?.level ?? "unknown", remainingUsd: credit?.remainingUsd ?? null, lowUsd: config.billing.upstreamLowUsd, stopUsd: config.billing.upstreamStopUsd },
+      upstream: { level: credit?.level ?? "unknown", remainingUsd: credit?.remainingUsd ?? null, accountUsd: credit?.accountUsd ?? null, keyUsd: credit?.keyUsd ?? null, lowUsd: config.billing.upstreamLowUsd, stopUsd: config.billing.upstreamStopUsd },
       paidKey: PAID_KEY,
       billingLive: config.billing.live,
       setup: deps.setup ?? {},
+      // The Worker's staff list (STAFF_UIDS), shown read-only on the Admins card (Bryan, 7 December).
+      staff: deps.staff ?? [],
       reports,
     });
+  });
+
+  // Close an open refund request once it's refunded in Stripe. Moves no money (Bryan, 7 December).
+  app.post("/free/admin/refunds/done", bodyLimit({ maxSize: 4 * 1024 }), async (c) => {
+    const refused = staffOnly(c);
+    if (refused) return refused;
+    if (!deps.adminReports) return c.json({ error: "Not set up." }, 503);
+    const input = (await c.req.json().catch(() => null)) as { id?: unknown } | null;
+    if (typeof input?.id !== "string" || !input.id || input.id.length > 100) return c.json({ error: "Send the refund request's id." }, 400);
+    const done = await deps.adminReports.markRefundDone(input.id, now().getTime());
+    return done ? c.json({ done: true }) : c.json({ error: "That request isn't open." }, 409);
+  });
+
+  // One account's credit, free use, payments and feedback (the admin account page).
+  app.get("/free/admin/account", async (c) => {
+    c.header("Cache-Control", "no-store");
+    const refused = staffOnly(c);
+    if (refused) return refused;
+    if (!deps.adminReports) return c.json({ enabled: false });
+    const uid = c.req.query("uid") ?? "";
+    if (!/^[A-Za-z0-9_-]{1,128}$/.test(uid)) return c.json({ error: "Send an account id." }, 400);
+    return c.json({ enabled: true, ...(await deps.adminReports.account(uid)) });
+  });
+
+  // Tell search engines (IndexNow: Bing, Yandex and others) about the site's pages, from its sitemap.
+  app.post("/free/admin/indexnow", async (c) => {
+    const refused = staffOnly(c);
+    if (refused) return refused;
+    if (!deps.indexNow) return c.json({ error: "IndexNow isn't set up (INDEXNOW_KEY)." }, 503);
+    const result = await submitIndexNow({ ...deps.indexNow, site: config.appOrigins[0] ?? "" });
+    return c.json(result, result.ok ? 200 : 502);
   });
 
   app.get("/free/admin/money", async (c) => {

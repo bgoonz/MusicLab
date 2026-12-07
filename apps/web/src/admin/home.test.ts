@@ -44,7 +44,7 @@ describe("admin Home", () => {
     const items = attentionItems({
       overview: overview(
         { freeBudget: { period: "2026-12", capMicro: 15_000_000, spentMicro: 12_500_000, reservedMicro: 0, resetsAt: "" }, setup: { paidKey: true, relay: false } },
-        { refunds: { open: 1, openMicro: 4_000_000 }, rewardFeedback: { new: 3 } },
+        { refunds: { open: 1, openMicro: 4_000_000 }, rewardFeedback: { new: 3 }, disputes: { open: 1 } },
       ),
       openReports: 2,
       sandboxOk: true,
@@ -53,6 +53,7 @@ describe("admin Home", () => {
     });
     expect(items.map((i) => [i.id, i.tone])).toEqual([
       ["refunds", "danger"],
+      ["disputes", "danger"],
       ["free", "warning"],
       ["reports", "warning"],
       ["rewards", "info"],
@@ -60,7 +61,8 @@ describe("admin Home", () => {
       ["ads", "info"],
     ]);
     expect(items[0]!.text).toContain("1 refund request");
-    expect(items[1]!.text).toContain("83%");
+    expect(items[1]!.text).toContain("1 card dispute");
+    expect(items[2]!.text).toContain("83%");
   });
 
   it("warns as the paid key's expiry nears, and when it has passed", () => {

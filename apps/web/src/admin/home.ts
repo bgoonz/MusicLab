@@ -21,10 +21,13 @@ export const groupOf = (param: string | undefined): GroupId | null =>
 export interface AdminOverview {
   freeBudget: { period: string; capMicro: number; spentMicro: number; reservedMicro: number; resetsAt: string };
   adminChat: { spentMicro: number; capUsd: number };
-  upstream: { level: "ok" | "low" | "out" | "unknown"; remainingUsd: number | null; lowUsd: number; stopUsd: number };
+  /** remainingUsd is the smaller of the account's credit (accountUsd) and what's left of the paid key's limit (keyUsd). */
+  upstream: { level: "ok" | "low" | "out" | "unknown"; remainingUsd: number | null; accountUsd?: number | null; keyUsd?: number | null; lowUsd: number; stopUsd: number };
   paidKey: { limitUsd: number; expiresOn: string };
   billingLive: boolean;
   setup: Partial<Record<SetupKey, boolean>>;
+  /** The Worker's staff list (STAFF_UIDS): Firebase uids that see payments and Worker numbers. */
+  staff?: string[];
   reports: {
     refunds: { open: number; openMicro: number };
     shortfalls: { open: number; openMicro: number };
@@ -33,6 +36,8 @@ export interface AdminOverview {
     outstandingMicro: number;
     lastStripeEventAt: number | null;
     relay7d: { holds: number; chargedMicro: number };
+    /** Card disputes Stripe opened that haven't closed. */
+    disputes?: { open: number };
   } | null;
 }
 
@@ -63,7 +68,7 @@ export type Tone = "danger" | "warning" | "info";
 export interface AttentionItem { id: string; tone: Tone; text: string; group: GroupId }
 
 const DAY = 86_400_000;
-export const usd = (micro: number) => `$${(micro / 1e6).toFixed(2)}`;
+export const usd = (micro: number) => `${micro < 0 ? "−" : ""}$${(Math.abs(micro) / 1e6).toFixed(2)}`;
 
 /** Whole days from `now` to the end of `isoDay` (UTC); negative once it has passed. */
 export function daysUntil(isoDay: string, now: number): number {
@@ -92,6 +97,7 @@ export function attentionItems({ overview, openReports, sandboxOk, adsCheckedAt,
   if (overview) {
     const r = overview.reports;
     if (r?.refunds.open) add("refunds", "danger", `${plural(r.refunds.open, "refund request")} to make by hand in Stripe (${usd(r.refunds.openMicro)} of credit).`, "money");
+    if (r?.disputes?.open) add("disputes", "danger", `${plural(r.disputes.open, "card dispute")} open: answer in Stripe before its deadline.`, "money");
     if (r?.shortfalls.open) add("shortfalls", "danger", `${plural(r.shortfalls.open, "credit shortfall")} to resolve (${usd(r.shortfalls.openMicro)}).`, "money");
 
     const { spentMicro, reservedMicro, capMicro } = overview.freeBudget;

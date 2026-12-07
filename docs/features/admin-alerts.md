@@ -1,0 +1,41 @@
+# Admin alerts (daily email)
+
+Bryan's decision of 7 December 2026: **one email a day, only when something needs him.** The Worker's cron
+(`[triggers] crons = ["0 13 * * *"]` in `apps/worker/wrangler.toml`, 13:00 UTC = 8 or 9 am New York) runs
+`runDailyAlert` in `apps/worker/src/alerts.ts`. On a quiet day nothing is sent.
+
+## What it checks
+
+| Check | When it's in the email |
+|---|---|
+| Refund requests | Any open (an automatic refund failed; refund in Stripe, then **Mark refunded** under Admin › Money) |
+| Credit shortfalls | Any open |
+| Card disputes | Any open (answer in Stripe before its deadline) |
+| Free AI budget | 80 % used or more ($15 a month) |
+| OpenRouter | Credit low or out (the smaller of the account balance and what's left of the paid key's $300) |
+| Paid key expiry | Exactly 60, 30, 14 and 7 days before 31 May 2027, then every day from that day |
+| Reward feedback | Added as an "Also" line when the email goes out anyway; never sends one on its own |
+
+The same checks are on the admin Home's "Needs attention", which also has the sandbox and community reports.
+
+## Turning the email on (once)
+
+Until this is done the check runs and only logs (`npx wrangler tail` shows "not sent").
+
+1. Cloudflare dashboard › practicelabmusic.com › **Email › Email Routing**: enable it (it adds MX and SPF records;
+   the domain sends no other mail, so nothing breaks).
+2. Under **Destination addresses**, add the address the alert should go to and click the link Cloudflare emails.
+3. In `apps/worker/wrangler.toml`, add the binding (no address in the repo):
+
+   ```toml
+   [[send_email]]
+   name = "ALERT_EMAIL"
+   ```
+
+4. Set where it goes and comes from, as secrets so no address is committed:
+   `npx wrangler secret put ALERT_TO` (the verified address) and
+   `npx wrangler secret put ALERT_FROM` (any address at practicelabmusic.com, for example `alerts@…`).
+5. Deploy the Worker (`node scripts/deploy.mjs worker`, with a rollback row).
+
+To test without waiting a day: `npx wrangler dev --test-scheduled`, then open
+`http://localhost:8787/__scheduled?cron=0+13+*+*+*`.
