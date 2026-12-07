@@ -96,6 +96,7 @@ _Last updated: 6 December 2026, 15:12 UTC._
 ## In flight
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
+- Claude / Mac, desktop app (exposure, branch `claude/exposure-3fb68e` in `.claude/worktrees/brave-feistel-9b2bd8`): About page tools-first redesign (`apps/web/src/app/AboutPage.tsx`, `.module.css`), a crawlable "About Practice Lab Music" block on the guest home page (`apps/web/src/library/LibraryPage.tsx`, its CSS). Not deploying without Bryan.
 - Bryan / Mac, desktop app (Claude, SDK tab fixes, branch `claude/sdk-tab-fixes` in `.claude/worktrees/mobile-performance-12aa5f`): pitch glide on `part.note`/`lab.sound` (`packages/sdk/src/sound.ts`, `parts.ts`), dead-note sound, `<lab-tab>` notes caching and cursor scrolling (`ui/elements/tab.ts`), import skipped-items notice (`apps/web/src/excerpts/{guitar-pro,text-tab,ExcerptPicker}`), Tab Riff Trainer sound, REFERENCE.md. Four read-only research agents write to the shared notes folder `ux-research/`. Not deploying without Bryan.
 - Claude / Mac, desktop app (funnel and checkout): worktree `.claude/worktrees/funnel-checkout`, branch `claude/funnel-checkout`: funnel Analytics events (`apps/web/src/services/firebase.ts`, new `services/funnel.ts`, sign-in, build, checkout call sites), visitor trial build on Opus (`apps/worker/src/app.ts`, `wrangler.toml`), a direct buy button where free builds run out (`apps/web/src/app/free-ai.tsx`, `Credits.tsx`). For Bryan's review; not deploying.
 
