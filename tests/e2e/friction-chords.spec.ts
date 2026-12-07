@@ -156,8 +156,10 @@ test("the tab riff trainer's Start becomes Stop and back", async ({ page }) => {
   const frame = await openTool(page, "tab-riff-trainer", "Tab Riff Trainer");
   await expect(page.getByTestId("excerpt-picker")).toBeVisible();
   const start = frame.locator("#start");
-  await frame.locator("#sound").uncheck();
-  await start.click();
+  // Space, not a click: a click can miss while the tool frame grows.
+  await frame.locator("#sound").press("Space");
+  await expect(frame.locator("#sound")).not.toBeChecked();
+  await start.press("Enter");
   await expect(start).toHaveText("Stop");
   await expect(start).toHaveAttribute("aria-pressed", "true");
   await expect(frame.locator("#status")).toContainText("Loop 1 at 70 BPM", { timeout: 6_000 });

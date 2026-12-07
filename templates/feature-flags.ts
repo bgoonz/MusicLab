@@ -1,5 +1,5 @@
 /** Keep unfinished built-in tools out of public releases and generator examples. */
-export const ENABLE_TAB_RIFF_TRAINER: boolean = false;
+export const ENABLE_TAB_RIFF_TRAINER: boolean = true;
 
 export const isTemplateAvailable = (file: string) => ENABLE_TAB_RIFF_TRAINER || file !== "tab-riff-trainer";
 
