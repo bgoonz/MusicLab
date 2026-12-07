@@ -106,6 +106,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 
 - Bryan / Mac, desktop app (Claude, template competitor research): worktree `.claude/worktrees/template-competitors` on `claude/template-competitors`: `docs/plans/template-competitor-research.md` (new), `templates/*.html` (the ones the doc lists), `packages/sdk`, new `tests/e2e/competitor-*.spec.ts`.
+- Bryan / Mac, desktop app (Claude, paid-hold decisions, branch `claude/paid-hold` in `.claude/worktrees/paid-hold`): `apps/worker/src/` (`app.ts` metered/paidRun, `config.ts`, `store.ts` visitor cap, `ledger.ts` if needed, tests), `docs/features/credits.md`, `docs/plans/build-reliability.md`, `docs/code-architecture/08-ai-generation.md`. Not deploying; the orchestrator merges.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Work in progress
