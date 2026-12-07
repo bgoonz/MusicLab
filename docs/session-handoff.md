@@ -101,12 +101,11 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
-- **Hold (orchestrator, 7 Dec ~21:30):** don't deploy the sandbox, Worker or app from `main`. The competitor research merge `f1625318` has two failing browser tests (`templates.spec.ts:394`, `competitor-templates.spec.ts:233`); "Improve templates and SDK from competitor research" is fixing them on `claude/template-competitors`. The orchestrator lifts this when the fix is merged and deployed.
+- **Hold (orchestrator, 7 Dec ~21:30):** don't deploy the sandbox, Worker or app from `main`. The competitor research merge `f1625318` has two failing browser tests (`templates.spec.ts:394`, `competitor-templates.spec.ts:233`); "Improve templates and SDK from competitor research" is fixing them on `claude/template-competitors`. The orchestrator lifts this when the fix is merged and deployed. **The combined app deploy must also carry `3faa54e1`** (admin change log moved to Home, merged 7 Dec, not deployed).
 
 
 
 
-- Bryan / Mac, desktop app (Claude, admin change log to home): `apps/web/src/admin/DevAdminPage.tsx`, `tests/e2e/admin-panel.spec.ts`; then app deploy (branch `claude/angry-kapitsa-ef0746`).
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Work in progress
@@ -360,6 +359,10 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 They are in [rules.md](rules.md).
 
 ## Log
+
+### 7 December 2026 · Bryan / Mac, desktop app (Claude) (admin change log on Home)
+
+- The admin change log moved from System to the bottom of the admin **Home**, open to start with (`AdminHome.tsx` renders it in `HomeView`, so `/admin` and `/dev/admin` both show it; `#changes` links go to Home). Behaviour unchanged: paged, searchable DataGrid, New badge, notes checkbox, Details. `admin-panel.spec.ts` opens it from Home, and the layout test waits for its table before the Home shot. Typecheck, 1,239 unit tests and all 6 `admin-panel.spec.ts` tests pass. Commit `df393d2c`, merged as `3faa54e1`. **Not deployed**: held by the orchestrator's hold; its combined app deploy carries it. Phones: the grid pins the date and scrolls the rest sideways (the DataGrid's design, as it was under System).
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude) (UI polish, branch only)
 
