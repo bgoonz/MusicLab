@@ -204,6 +204,11 @@ export function ExcerptPicker({ toolKey, onChange }: { toolKey: string; onChange
               onChange={(event) => setEditing({ ...editing, title: event.target.value } as Editing)} />
           </Field>
           <span className={c("muted small")}>{editingPart.measures.length} bars in all; {noteCount} notes chosen.</span>
+          {editingPart.skipped?.length ? (
+            <p className={c("muted small")} data-testid="excerpt-skipped">
+              Not in the passage: {editingPart.skipped.join(", ")}. The rest plays as written.
+            </p>
+          ) : null}
           <div className={c("row")}>
             <Button variant="primary" data-testid="excerpt-save" disabled={busy || noteCount === 0} onClick={() => void save()}>Use these bars</Button>
             <Button onClick={() => setEditing(null)}>Cancel</Button>

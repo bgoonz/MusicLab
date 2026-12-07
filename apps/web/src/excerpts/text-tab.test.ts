@@ -295,3 +295,18 @@ E|-----|`);
     expect(parseTextTab("e|--0--|\nB|-----|\nG|-----|\nD|-----|", "riff").title).toBe("riff");
   });
 });
+
+describe("what a text tab leaves out", () => {
+  it("lists repeats, bend releases and tapping, and nothing for plain tab", () => {
+    const part = only([
+      "e|-----------------|",
+      "B|--------t12p5----|",
+      "G|---7b9r7---------|  x2",
+      "D|-----------------|",
+      "A|-----------------|",
+      "E|-0---------------|",
+    ].join("\n"));
+    expect(part.skipped).toEqual(["repeats (bars play once, in order)", "1 tapped note", "1 bend release"]);
+    expect(only("e|--0--|\nB|-----|\nG|-----|\nD|-----|\nA|-----|\nE|-----|").skipped).toBeUndefined();
+  });
+});

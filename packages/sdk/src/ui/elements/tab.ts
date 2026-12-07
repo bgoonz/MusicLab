@@ -32,6 +32,7 @@ export function tab() {
     #loop: { from: number; to: number } | null = null;
     #width = 0;
     #notesKey = "";
+    #notesCache: { positions: TabPosition[]; midi: number[]; beats: number; rest: boolean; bar: number }[] | null = null;
     /** Empty room (CSS px) kept under the cursor's line, for an editing palette; the line it's under. */
     #room = 0;
     #roomLine = -1;
@@ -60,14 +61,16 @@ export function tab() {
     /**
      * Notes and rests in order (bar lines left out): { positions: [{ string, fret, midi, bend?, hammer?,
      * pull?, slide?, vibrato?, mute?, palmMute?, harmonic? }], midi, beats, rest, bar }. `bar` counts from 0.
+     * The same array until the notes change, so `tab.notes[i]` is cheap; copy a note before changing it.
      */
     get notes() {
+      if (this.#notesCache) return this.#notesCache;
       let index = 0;
-      return this.#tokens.flatMap((token) => {
+      return (this.#notesCache = this.#tokens.flatMap((token) => {
         if (token.kind === "bar") return [];
         const positions = token.kind === "note" ? token.positions.map((p) => ({ ...p })) : [];
         return [{ positions, midi: positions.filter((p) => !p.mute).map((p) => p.midi), beats: token.beats, rest: token.kind === "rest", bar: this.#barOf[index++] ?? 0 }];
-      });
+      }));
     }
     /** Number of bars. */
     get bars() {
@@ -140,7 +143,7 @@ export function tab() {
       const notesKey = [this.getAttribute("notes"), this.#tuning(), this.getAttribute("capo"), this.hasAttribute("written")].join("|");
       this.#tokens = parseTab(this.getAttribute("notes"), { tuning: this.#tuning(), capo: numberAttr(this, "capo", 0), written: this.hasAttribute("written") });
       // New notes clear the marks; a redraw for a new width keeps them.
-      if (notesKey !== this.#notesKey) { this.#marks.clear(); this.#notesKey = notesKey; }
+      if (notesKey !== this.#notesKey) { this.#marks.clear(); this.#notesKey = notesKey; this.#notesCache = null; }
       const tokens = this.#tokens;
       const strings = tuning.length;
       const scale = numberAttr(this, "scale", 1.4);

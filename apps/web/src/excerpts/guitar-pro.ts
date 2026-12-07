@@ -97,7 +97,8 @@ function scoreFrom(at: AT, score: AlphaTab.model.Score, fallbackTitle: string): 
       if (staff.isPercussion) continue;
       const tuning = staff.isStringed ? [...staff.tuning].reverse() : [];
       const isTab = tuning.length >= 1 && tuning.length <= 12 && tuning.every((midi) => midi > 0 && midi <= 127);
-      const notes = notesOf(at, staff, bars, isTab ? tuning.length : 0);
+      const left = new Map<string, number>();
+      const notes = notesOf(at, staff, bars, isTab ? tuning.length : 0, left);
       if (!notes.length) continue;
       const several = track.staves.length > 1;
       const measures: ParsedMeasure[] = bars.map((bar, i) => {
@@ -122,6 +123,7 @@ function scoreFrom(at: AT, score: AlphaTab.model.Score, fallbackTitle: string): 
         tempoMarks,
         ...(isTab ? { tuning } : {}),
         ...(isTab && staff.capo > 0 && staff.capo <= 24 ? { capo: staff.capo } : {}),
+        ...skippedOf(score, left),
       });
     }
   }
@@ -131,8 +133,21 @@ function scoreFrom(at: AT, score: AlphaTab.model.Score, fallbackTitle: string): 
   return { title: (score.title.trim() || fallbackTitle).slice(0, 120), parts };
 }
 
+/** Words for what the passage leaves out: the score's repeats, then what notesOf counted in `left`. */
+function skippedOf(score: AlphaTab.model.Score, left: Map<string, number>): { skipped?: string[] } {
+  const skipped: string[] = [];
+  const repeats = score.masterBars.some((bar) => bar.isRepeatStart || bar.repeatCount > 0);
+  const endings = score.masterBars.some((bar) => bar.alternateEndings > 0);
+  if (repeats || endings) skipped.push(`${repeats && endings ? "repeats and alternate endings" : repeats ? "repeats" : "alternate endings"} (bars play once, in order)`);
+  for (const [what, count] of left) skipped.push(count === 1 ? `1 ${what}` : `${count} ${what}s`);
+  return skipped.length ? { skipped } : {};
+}
+
+/** Count one thing the passage leaves out (singular name; skippedOf adds the "s"). */
+const leaveOut = (left: Map<string, number>, what: string) => left.set(what, (left.get(what) ?? 0) + 1);
+
 /** Every note of one staff, ties joined, as timed pitches grouped into chords. */
-function notesOf(at: AT, staff: AlphaTab.model.Staff, bars: { start: number; length: number }[], stringCount: number) {
+function notesOf(at: AT, staff: AlphaTab.model.Staff, bars: { start: number; length: number }[], stringCount: number, left: Map<string, number>) {
   const pitches: TimedPitch[] = [];
   /** The timed pitch each alphaTab note became (a tie's destination maps to its origin's). */
   const made = new Map<Note, TimedPitch>();
@@ -142,7 +157,14 @@ function notesOf(at: AT, staff: AlphaTab.model.Staff, bars: { start: number; len
     const barEnd = span.start + span.length;
     for (const voice of bar.voices) {
       for (const beat of voice.beats) {
-        if (beat.isEmpty || beat.isRest || beat.graceType !== at.model.GraceType.None) continue;
+        if (beat.isEmpty || beat.isRest) continue;
+        if (beat.graceType !== at.model.GraceType.None) {
+          for (const _ of beat.notes) leaveOut(left, "grace note");
+          continue;
+        }
+        if (beat.hasWhammyBar) leaveOut(left, "whammy-bar dip");
+        if (beat.tap) leaveOut(left, "tapped note");
+        if (beat.slap || beat.pop) leaveOut(left, "slap or pop");
         // displayStart/displayDuration: as written (playback shortens a beat a grace note steals from).
         const offset = beat.displayStart / TICKS_PER_QUARTER;
         if (offset >= span.length - EPSILON) continue; // past the bar line of an overfull bar
@@ -162,6 +184,11 @@ function notesOf(at: AT, staff: AlphaTab.model.Staff, bars: { start: number; len
           }
           const midi = note.realValue;
           if (!Number.isFinite(midi)) continue;
+          if (stringCount) {
+            if (note.isLetRing) leaveOut(left, "let-ring note");
+            if (note.harmonicType !== at.model.HarmonicType.None && note.harmonicType !== at.model.HarmonicType.Natural) leaveOut(left, "artificial or tapped harmonic");
+            if (note.isTrill) leaveOut(left, "trill");
+          }
           const pitch: TimedPitch = {
             start,
             length: round(Math.max(0, end - start)),

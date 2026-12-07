@@ -104,6 +104,43 @@ test("loads sampled instruments and drums from the sandbox's sound library", asy
   await expect(consolePanel(page).locator("li.error, li.warn")).toHaveCount(0);
 });
 
+test("lab.sound glides a note's pitch (sampled and synth) and plays a dead note as a short scratch", async ({ page }) => {
+  await runTool(page, toolFile("glide", `
+    <output id="result">rendering</output>
+    <script>
+      // Mono samples of a 16-bit stereo WAV (44-byte header), left channel.
+      const samples = (wav) => { const view = new DataView(wav.buffer, wav.byteOffset); const out = []; for (let i = 44; i + 1 < wav.length; i += 4) out.push(view.getInt16(i, true) / 32768); return out; };
+      // Zero crossings per second between two times: twice the pitch, near enough.
+      const rate = (data, from, to) => { let n = 0; for (let i = Math.round(from * 44100) + 1; i < to * 44100; i++) if ((data[i - 1] < 0) !== (data[i] < 0)) n++; return n / (to - from); };
+      const level = (data, from, to) => { let peak = 0; for (let i = Math.round(from * 44100); i < to * 44100; i++) peak = Math.max(peak, Math.abs(data[i])); return peak; };
+      (async () => {
+        await lab.sound.load("piano");
+        const out = [];
+        for (const instrument of ["keys", "piano"]) {
+          const wav = await lab.render.wav({ seconds: 1.2, instruments: [instrument] }, (sound) => {
+            sound.note("C3", 1, 0, { instrument, glide: { to: "C4", after: 0.3, over: 0.1 } });
+          });
+          const data = samples(wav);
+          out.push(instrument + ":" + (rate(data, 0.6, 0.9) / rate(data, 0.05, 0.25)).toFixed(1));
+        }
+        const dead = samples(await lab.render.wav({ seconds: 0.6 }, (sound) => sound.note("E2", "2n", 0, { instrument: "keys", muted: true })));
+        out.push("dead:" + (level(dead, 0, 0.05) > 0.01) + "," + (level(dead, 0.25, 0.6) < 0.01));
+        document.getElementById("result").textContent = out.join(" ");
+      })().catch((e) => { document.getElementById("result").textContent = "failed: " + e.message; });
+    </script>`));
+  const result = toolFrame(page).locator("#result");
+  await expect(result).not.toHaveText("rendering", { timeout: 20_000 });
+  const [keys, piano, dead] = (await result.textContent())!.split(" ");
+  // An octave up doubles the pitch (crossings per second include overtones, so allow some slack).
+  for (const [name, ratio] of [keys, piano].map((item) => item!.split(":"))) {
+    expect(Number(ratio), `${name} glides an octave`).toBeGreaterThan(1.6);
+    expect(Number(ratio), `${name} glides an octave`).toBeLessThan(2.5);
+  }
+  expect(dead).toBe("dead:true,true");
+  await openCode(page);
+  await expect(consolePanel(page).locator("li.error")).toHaveCount(0);
+});
+
 test("kills a tool that navigates its own frame", async ({ page }) => {
   await runTool(page, toolFile("self-navigation", `<script>setTimeout(() => { location.href = "${APP_ORIGIN}/?escaped"; }, 300);</script>`), "navigated");
   await expect(page.getByRole("alert")).toContainText("tried to leave the sandbox");

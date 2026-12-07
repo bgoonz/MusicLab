@@ -43,6 +43,8 @@ export interface ParsedPart {
   /** Open strings (MIDI, lowest first) and capo, when the part is written for tab. */
   tuning?: number[];
   capo?: number;
+  /** What the file has that the passage leaves out, in words for the musician ("2 grace notes"). */
+  skipped?: string[];
 }
 
 export interface ParsedScore {

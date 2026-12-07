@@ -498,8 +498,8 @@ Durations are Tone times (`"8n"`, `"2n"`) or seconds. `time` defaults to now.
 | API | |
 |---|---|
 | `click(time?, { accent, volume, sound })` | Metronome click. `sound`: `"beep"` (default) or `"wood"` (synthesized), `"woodblock"`, `"claves"`, `"rim"` (sampled). |
-| `note(pitch, duration?, time?, { instrument, velocity })` | One note. The default instrument is `"piano"`. Pitch is a note name (`"A4"`), a MIDI number, a frequency of 128 or more, or a frequency written `"82.4Hz"` (a bare number below 128 is a MIDI note, so a bass string at a reference other than 440 is written with `Hz`). |
-| `notes(pitches, duration?, time?, opts)` | Several notes at once. |
+| `note(pitch, duration?, time?, { instrument, velocity, glide, muted })` | One note. The default instrument is `"piano"`. Pitch is a note name (`"A4"`), a MIDI number, a frequency of 128 or more, or a frequency written `"82.4Hz"` (a bare number below 128 is a MIDI note, so a bass string at a reference other than 440 is written with `Hz`). `glide: { to, after?, over? }` slides the pitch to `to` (a bend, slide or slur), starting `after` seconds into the note (default 0) and taking `over` seconds (default 0.08). `muted: true` plays a dead note: a short scratch with a hint of pitch. |
+| `notes(pitches, duration?, time?, opts)` | Several notes at once (`muted` works here too; `glide` is for `note` only). |
 | `chord("Cmaj7" \| pitches, duration?, time?, { octave, instrument })` | A chord from a symbol, voiced upward. |
 | `sequence(items, { gap, duration, time, instrument })` | Melody or arpeggio; `null` is a rest, a nested array is a chord. Returns the end time. |
 | `drum(name, time?, { velocity })` | A hit from the sampled drum kit (names below). A closed hi-hat cuts off an open one. |
@@ -1309,7 +1309,8 @@ hear each note as "string 6 fret 3", with its technique: "string 2 fret 7, bent 
 changes), never splitting a bar unless one bar is wider than a line. `bars-per-line="4"` puts
 exactly that many bars on each line. With more than one line, each line starts with its bar
 number (`numbers="false"` hides them). `.bars` is the number of bars, `.lines` how many lines are
-drawn now, and each of `.notes` has its `bar` (from 0).
+drawn now, and each of `.notes` has its `bar` (from 0). `.notes` is the same array until the notes
+change, so reading `tab.notes[i]` in a loop is cheap; copy a note before changing it.
 
 **Practice and editing.** `.loop(from, to)` shades bars `from`–`to` (from 0) as a loop; `.loop(null)`
 clears it. `.cursor(index, string)` draws an editing cursor on note `index`, string `string`, and
@@ -1334,6 +1335,9 @@ const now = lab.clock.now() + 0.1;
 riff.notes.forEach((note, i) => { if (!note.rest) lab.sound.notes(note.midi, "8n", now + i * 0.5, { instrument: "nylon-guitar" }); });
 riff.highlight(2); // "active"; or riff.highlight(2, "good")
 riff.show("5@3h 7@3p 5@3 7@2b:2 | 5@3s 9@3:2"); // a lick with a hammer-on, pull-off, bend and slide
+// A bend heard as one note gliding up to its target; a dead note as a scratch:
+lab.sound.note(64, 1, now, { instrument: "nylon-guitar", glide: { to: 66, after: 0.1, over: 0.2 } });
+lab.sound.note(40, 0.05, now + 1, { instrument: "nylon-guitar", muted: true });
 riff.addEventListener("pick", ({ detail }) => riff.loop(detail.bar)); // tap a bar to loop it
 ```
 

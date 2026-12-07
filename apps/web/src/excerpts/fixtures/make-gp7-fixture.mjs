@@ -1,4 +1,4 @@
-// Writes drop-d.gp (Guitar Pro 7) for guitar-pro.test.ts and the e2e test, from alphaTex with
+// Writes drop-d.gp and extras.gp (Guitar Pro 7) for guitar-pro.test.ts and the e2e test, from alphaTex with
 // alphaTab's own Gp7Exporter. Run from the repo root: node apps/web/src/excerpts/fixtures/make-gp7-fixture.mjs
 //
 // One guitar in drop D (D2 A2 D3 G3 B3 E4), no capo, 90 BPM, E minor:
@@ -27,3 +27,15 @@ const score = alphaTab.importer.ScoreLoader.loadAlphaTex(tex, settings);
 const bytes = new alphaTab.exporter.Gp7Exporter().export(score, settings);
 writeFileSync(new URL("./drop-d.gp", import.meta.url), bytes);
 console.log("wrote drop-d.gp", bytes.length, "bytes");
+
+// extras.gp: what the import leaves out, for the "Not in the passage" note. One guitar, standard
+// tuning. Bar 1 opens a repeat: a grace note into 5 on string 3, 7 let ring, 5 tapped, an
+// artificial harmonic at 12 on string 2. Bar 2 closes the repeat (play twice): a whammy-bar dip on
+// 5, then 5 and a half rest.
+const extras = `\\title "Extras"
+\\track "Lead"
+\\staff {tabs}
+\\ro 3.3{gr}.16 5.3.4 7.3{lr}.4 5.3{tt}.4 12.2{ah}.4 | \\rc 2 5.3{tb (0 -4 0)}.4 5.3.4 r.2`;
+const extrasBytes = new alphaTab.exporter.Gp7Exporter().export(alphaTab.importer.ScoreLoader.loadAlphaTex(extras, settings), settings);
+writeFileSync(new URL("./extras.gp", import.meta.url), extrasBytes);
+console.log("wrote extras.gp", extrasBytes.length, "bytes");
