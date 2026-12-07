@@ -18,6 +18,11 @@ export interface FreeConfig {
   reserveUsd: number;
   /** The same for a lesson-notes or planner request, which costs far less. */
   assistReserveUsd: number;
+  /**
+   * Signed-out visitors' trial builds, all visitors together, per UTC day (VISITOR_DAILY_BUILDS), so
+   * a script with many addresses can't spend the shared free budget in a day (bug hunt AF).
+   */
+  visitorDailyBuilds: number;
   /** The low-cost model for the publish-time check, as model:effort (MODERATION_MODEL). */
   moderation: { model: string; effort: FreeTier["effort"] };
   firebaseProjectId: string;
@@ -90,6 +95,7 @@ export function readConfig(env: Record<string, unknown>): FreeConfig {
     launchEnds: String(env.LAUNCH_ENDS ?? ""),
     reserveUsd: number("RESERVE_USD", 1),
     assistReserveUsd: number("ASSIST_RESERVE_USD", 0.05),
+    visitorDailyBuilds: number("VISITOR_DAILY_BUILDS", 100),
     moderation: moderationModel(String(env.MODERATION_MODEL ?? ""), assists[0]!.model),
     firebaseProjectId: projectId,
     appOrigins: String(env.APP_ORIGINS ?? "").split(",").map((o) => o.trim()).filter(Boolean),

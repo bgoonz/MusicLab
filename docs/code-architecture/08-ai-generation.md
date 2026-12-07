@@ -163,9 +163,10 @@ both at $15 through December means spending already recorded this month stays on
 ### The visitor trial
 
 A request with **no `Authorization` header** but a valid App Check token may run one
-`POST /free/generate` with `mode: "create"`, keyed `visitor:{sha256(ip)}`. It gets
+`POST /free/generate` with `mode: "create"`, keyed `visitor:{sha256(network)}`, where the network is the IPv4 address or the IPv6 /64 (`visitor.ts`). It gets
 `{ ...limits, builds: 1, failures: 1 }`, always the assist model, and the assist reservation.
-Changing or fixing a tool answers `signed_out`. It spends the same shared free budget.
+Changing or fixing a tool answers `signed_out`. It spends the same shared free budget, and all visitors together get at
+most `VISITOR_DAILY_BUILDS` (100) trial builds a UTC day (`visitor_daily_limit`, 429).
 
 ### Two keys, two kinds of cap
 

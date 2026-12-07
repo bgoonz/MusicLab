@@ -21,7 +21,7 @@ The fourth one is a different axis: a tool has no identity at all. See
 |---|---|---|
 | **Guest** | `guest-{uuid}` | `guestUser()` in `services/auth.ts`, created on first use and kept in `localStorage["practice-lab:guest-id"]` |
 | **Account** | Firebase `uid` | Google sign-in; opaque, never an email address |
-| **Visitor trial** | `visitor:{sha256(ip)}` | The Worker only (`apps/worker/src/app.ts`), for the one signed-out trial build |
+| **Visitor trial** | `visitor:{sha256(network)}` (IPv4 address or IPv6 /64) | The Worker only (`apps/worker/src/app.ts`), for the one signed-out trial build |
 
 **IDs are opaque.** An email address is never used as a key, a document id, or a foreign key —
 `isAdmin()` in `firestore.rules` is the single deliberate exception, and only as an allowlist.
@@ -317,7 +317,7 @@ startup.
 |---|---|---|
 | Signed-in account | A valid ID token | Free AI, credits, the relay, the publish check, completion codes |
 | **Staff** | `uid ∈ STAFF_UIDS` (a Wrangler **secret**, so ids stay out of the repo) | `/free/help/stats`, `GET`/`POST /free/admin/chat`, the exact OpenRouter balance, and buying credit while `BILLING_LIVE = "false"` |
-| Visitor | No `Authorization`, a valid App Check token, `POST /free/generate` with `mode: "create"` | One trial build, keyed `visitor:{sha256(ip)}`, on the assist model with `builds: 1, failures: 1` |
+| Visitor | No `Authorization`, a valid App Check token, `POST /free/generate` with `mode: "create"` | One trial build, keyed `visitor:{sha256(network)}` (IPv4 address or IPv6 /64), on the assist model with `builds: 1, failures: 1` |
 
 Note the split: **admin** (Firestore, by verified email) and **staff** (the Worker, by uid) are
 different lists for different systems. An admin can read the dashboard; a staff uid can spend the

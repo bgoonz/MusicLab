@@ -90,6 +90,16 @@ function setup(options: { config?: Partial<FreeConfig>; reply?: string | ((reque
   return { request, status, build, assist, calls, store, app, setClock: (next: Date) => { clock = next; } };
 }
 
+/** A signed-out visitor's build from `ip`, read to the end. */
+async function visitFrom(app: ReturnType<typeof createFreeApp>, ip: string) {
+  const response = await app.request("/free/generate", {
+    method: "POST",
+    headers: { Origin: APP, "Content-Type": "application/json", "CF-Connecting-IP": ip, "X-Firebase-AppCheck": "visitor-check" },
+    body: JSON.stringify({ mode: "create", prompt: "a drone" }),
+  });
+  return { status: response.status, body: await response.text() };
+}
+
 describe("free builds", () => {
   it("gives a verified visitor one build without using their account allowance", async () => {
     const t = setup();
@@ -106,6 +116,32 @@ describe("free builds", () => {
     expect(t.calls).toHaveLength(1);
     expect((await t.status("ann")).remaining).toBe(12);
   });
+  it("gives one visitor trial per IPv6 /64, and treats an IPv4-mapped address as the IPv4 one (bug hunt AF)", async () => {
+    const t = setup();
+    const visit = (ip: string) => visitFrom(t.app, ip);
+    expect((await visit("2001:db8:a:b::1")).status).toBe(200);
+    expect((await visit("2001:db8:a:b:ffff::2")).status).toBe(401);
+    expect((await visit("2001:0db8:000a:000b:1:2:3:4")).status).toBe(401);
+    expect((await visit("2001:db8:a:c::1")).status).toBe(200);
+    expect((await visit("192.0.2.1")).status).toBe(200);
+    expect((await visit("::ffff:192.0.2.1")).status).toBe(401);
+  });
+
+  it("caps visitor trial builds for the whole service per UTC day (bug hunt AF)", async () => {
+    const t = setup({ config: { visitorDailyBuilds: 2 }, now: new Date("2026-12-05T23:00:00Z") });
+    const visit = (ip: string) => visitFrom(t.app, ip);
+    expect((await visit("192.0.2.1")).status).toBe(200);
+    expect((await visit("192.0.2.2")).status).toBe(200);
+    const refused = await visit("192.0.2.3");
+    expect(refused.status).toBe(429);
+    expect(JSON.parse(refused.body)).toMatchObject({ code: "visitor_daily_limit", error: expect.stringContaining("Sign in") });
+    expect(t.calls).toHaveLength(2);
+    // A refused visitor didn't use their trial, and signed-in accounts aren't affected.
+    expect((await t.build("ann")).events?.at(-1)).toMatchObject({ type: "tool" });
+    t.setClock(new Date("2026-12-06T00:00:01Z"));
+    expect((await visit("192.0.2.3")).status).toBe(200);
+  });
+
   it("gives a signed-in user 2 builds on Opus, then 10 on GPT, whatever model they asked for", async () => {
     const t = setup();
     expect(await t.status("ann")).toMatchObject({

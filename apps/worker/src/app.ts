@@ -34,7 +34,8 @@ import { stream } from "hono/streaming";
 import type { z } from "zod";
 import type { VerifyAppCheck, VerifyToken } from "./auth";
 import { budgetPeriod, tierFor, toMicro, type FreeConfig } from "./config";
-import type { FreeStore, RunKind } from "./store";
+import { VISITOR_PREFIX, type FreeStore, type RunKind } from "./store";
+import { visitorNetwork } from "./visitor";
 import { RELAY_PREFIX, type CreditLedger } from "./ledger";
 import type { PaymentRecords } from "./payments";
 import type { UpstreamCredit } from "./upstream";
@@ -294,7 +295,8 @@ export function createFreeApp(deps: FreeAppDeps) {
       if (!appToken || !deps.verifyAppCheck || !(await deps.verifyAppCheck(appToken))) {
         return c.json({ error: APP_CHECK_FAILED, code: "app_check" }, 403);
       }
-      c.set("uid", `visitor:${await fingerprint(ip)}`);
+      // One trial per network: an IPv4 address, or an IPv6 /64 (visitor.ts).
+      c.set("uid", `${VISITOR_PREFIX}${await fingerprint(visitorNetwork(ip))}`);
       c.set("visitor", true);
       return next();
     }
@@ -609,7 +611,9 @@ export function createFreeApp(deps: FreeAppDeps) {
     let reserveMicro = toMicro(visitor || kind === "assist" ? config.assistReserveUsd : config.reserveUsd);
     const id = newId();
     const wantsReplace = c.req.header("X-Replace-Running") === "1";
-    const begin = (replace = false) => store.begin({ id, uid, kind, period, capMicro, reserveMicro, limits, now: at.getTime(), replace });
+    // Visitors' trial builds, all together, are capped per UTC day (VISITOR_DAILY_BUILDS).
+    const visitorCap = visitor ? { since: Date.UTC(at.getUTCFullYear(), at.getUTCMonth(), at.getUTCDate()), max: config.visitorDailyBuilds } : undefined;
+    const begin = (replace = false) => store.begin({ id, uid, kind, period, capMicro, reserveMicro, limits, now: at.getTime(), replace, ...(visitorCap ? { visitorCap } : {}) });
     let begun = await begin();
     if (visitor && !begun.ok && (begun.reason === "used_up" || begun.reason === "failing")) {
       return c.json({ error: "This network’s visitor trial has been used. Sign in for more free builds.", code: "signed_out" }, 401);
@@ -627,11 +631,15 @@ export function createFreeApp(deps: FreeAppDeps) {
     // the run that had it notices and stops.
     if (!begun.ok && begun.reason === "busy" && wantsReplace) begun = await begin(true);
     if (!begun.ok) {
-      const refusal = REFUSALS[begun.reason];
+      const reason = begun.reason;
+      if (reason === "visitor_cap") {
+        return c.json({ error: "Today's visitor trial builds have all been used. Sign in for your own free builds, or try again tomorrow.", code: "visitor_daily_limit" }, 429);
+      }
+      const refusal = REFUSALS[reason];
       return c.json({
         error: refusal.message({ kind: asked, limit: config.limits.assists, model: config.assists.model.replace(/^.*\//, ""), resetsAt }),
-        code: begun.reason,
-        ...(begun.reason === "busy" ? { replaceable: true } : {}),
+        code: reason,
+        ...(reason === "busy" ? { replaceable: true } : {}),
       }, refusal.status);
     }
 

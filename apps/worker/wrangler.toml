@@ -42,6 +42,10 @@ MONTHLY_CAP_USD = "15"
 # build measured $0.66 on 2026-11-30, so this holds a little more than that.
 RESERVE_USD = "1"
 ASSIST_RESERVE_USD = "0.05"
+# Signed-out visitors get one trial build per network (an IPv4 address or an IPv6 /64). All visitors
+# together get at most this many a UTC day, so a script with many addresses can't spend the month's
+# free budget in a day.
+VISITOR_DAILY_BUILDS = "100"
 # Paid credits (phase 19). On since 2 December 2026, with live Stripe keys (STRIPE_SECRET_KEY, a "full access
 # except sensitive operations" key, and STRIPE_WEBHOOK_SECRET for "Practice Lab Worker (live)"); webhook URL:
 # /stripe/webhook. "false" limits buying to STAFF_UIDS.
