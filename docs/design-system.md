@@ -14,7 +14,7 @@ shadows. A module keeps only layout (grid, order, widths) and what is truly uniq
 |---|---|
 | Colour | `--bg --surface --surface-2 --sunken --ink --muted --subtle --line --line-strong --accent --accent-hover --accent-ink --highlight --highlight-ink --good --good-soft --good-line --warn --bad --danger --rec --rec-ink --star --backdrop --art-placeholder --panel-*` (all have dark values) |
 | Space (4px grid) | `--space-0` 2 · `-1` 4 · `-1h` 6 · `-2` 8 · `-3` 12 · `-4` 16 · `-5` 20 · `-6` 24 · `-8` 32 · `-10` 40 · `-12` 48 |
-| Corners | `--radius-sm` 8 (thumbnails, small chips) · `--radius` 12 (buttons, fields, small cards) · `--radius-lg` 16 (cards, dialogs) · `--radius-xl` 20 (big stages, admin sections) · `--radius-pill` |
+| Corners | `--radius-xs` 4 (marks inside charts) · `--radius-sm` 8 (thumbnails, small chips) · `--radius` 12 (buttons, fields, small cards) · `--radius-lg` 16 (cards, dialogs) · `--radius-xl` 20 (big stages, admin sections) · `--radius-pill` |
 | Type | `--text-xs` 12 · `-sm` 13 · `-md` 14 · `-base` 15 (body) · `-lg` 16 · `-xl` 18 · `-2xl` 22 · `-3xl` 28 · `--title-page` · `--title-tool` · `--title-section` 24 |
 | Shadow | `--shadow-sm` (a picked segment) · `--shadow` (a card lifted on hover) · `--shadow-pop` (menus, popovers) · `--shadow-modal` (dialogs) |
 | Fonts | body Inter · `--display` Space Grotesk (headings, card titles) · `--mono` JetBrains Mono (eyebrows, badges, numbers that tick) |

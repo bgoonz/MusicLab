@@ -21,7 +21,7 @@ const SHARED_COLOURS = [
   "accent", "accent-hover", "accent-ink", "good", "good-soft", "good-line", "warn", "bad",
 ];
 const SHARED_SCALES = [
-  "radius", "radius-sm", "radius-lg", "radius-xl", "radius-pill",
+  "radius", "radius-xs", "radius-sm", "radius-lg", "radius-xl", "radius-pill",
   "space-0", "space-1", "space-1h", "space-2", "space-3", "space-4", "space-5", "space-6", "space-8", "space-10", "space-12",
   "text-xs", "text-sm", "text-md", "text-base", "text-lg", "text-xl", "text-2xl", "text-3xl",
   "shadow", "shadow-sm", "shadow-pop",

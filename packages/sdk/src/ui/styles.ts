@@ -40,7 +40,7 @@ export const BASE_CSS = String.raw`
   --lab-space-0: 2px; --lab-space-1: 4px; --lab-space-1h: 6px; --lab-space-2: 8px; --lab-space-3: 12px; --lab-space-4: 16px;
   --lab-space-5: 20px; --lab-space-6: 24px; --lab-space-8: 32px; --lab-space-10: 40px; --lab-space-12: 48px;
   /* Corners: small chips and fields, buttons and controls (--lab-radius), cards, big stages and pads, pills. */
-  --lab-radius-sm: 8px; --lab-radius: 12px; --lab-radius-lg: 16px; --lab-radius-xl: 20px; --lab-radius-pill: 999px;
+  --lab-radius-xs: 4px; --lab-radius-sm: 8px; --lab-radius: 12px; --lab-radius-lg: 16px; --lab-radius-xl: 20px; --lab-radius-pill: 999px;
   /* Type: 12 is the smallest; 15 is body text. */
   --lab-text-xs: 12px; --lab-text-sm: 13px; --lab-text-md: 14px; --lab-text-base: 15px; --lab-text-lg: 16px; --lab-text-xl: 18px;
   --lab-text-2xl: 22px; --lab-text-3xl: 28px;
@@ -146,6 +146,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--lab-accent); }
 
 /* The result of the last answer: centred, bold, its line kept so nothing jumps. */
 .lab-feedback { min-height: 1.55em; margin: 0; font-weight: 600; text-align: center; }
+.lab-feedback.lab-feedback-start { text-align: start; }
+.lab-feedback.lab-quiet { font-weight: 400; color: var(--lab-muted); }
 
 /* Numbers in a row, each under a lab-label. */
 .lab-stats { display: flex; justify-content: center; flex-wrap: wrap; gap: var(--lab-space-3) var(--lab-space-8); }

@@ -54,7 +54,7 @@
   --space-0: 2px; --space-1: 4px; --space-1h: 6px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
   --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px; --space-12: 48px;
   /* Corners: small controls and thumbnails, controls and fields (--radius), cards, big stages, pills. */
-  --radius-sm: 8px; --radius-lg: 16px; --radius-xl: 20px; --radius-pill: 999px;
+  --radius-xs: 4px; --radius-sm: 8px; --radius-lg: 16px; --radius-xl: 20px; --radius-pill: 999px;
   /* Type: 12 is the smallest; 15 is body text. Titles scale with the window. */
   --text-xs: 12px; --text-sm: 13px; --text-md: 14px; --text-base: 15px; --text-lg: 16px; --text-xl: 18px;
   --text-2xl: 22px; --text-3xl: 28px;
