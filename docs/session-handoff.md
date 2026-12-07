@@ -76,7 +76,7 @@ _Last updated: 6 December 2026, 15:12 UTC._
 - **Paid AI** may use the 13 recommended models (`PAID_MODELS` in `apps/worker/wrangler.toml`), each request
   capped by a $1 hold (`PAID_HOLD_USD`).
 - **Docs:** the index is [docs/README.md](README.md); working rules are [rules.md](rules.md); finished plans, old log entries, the archived roadmap and the original idea docs are in [history](history/README.md). Reorganized 6 December.
-- **Google Ads, changed Dec 7:** `Practice Lab Campaign` in account `541-016-8637` is enabled and serving (283 impressions, 0 clicks, $0 by Dec 7), **$50 campaign total Dec 5–30 (GMT)**. On Bryan's request it is now **Google Search only** (Search partners and Display off), **Maximize clicks with a $1.25 max CPC**, and **AI Max off**; budget, dates, ads and keywords unchanged. No conversion tracking is set up in Ads. Backup payment assignment remains unconfirmed. The Admin Advertising snapshot (`advertising.ts`) still describes Dec 5. Earlier draft/save-error status is superseded. [Runbook](features/google-ads.md). The Admin Advertising section is live in `d5592f0`. It is a manual snapshot, not API monitoring.
+- **Google Ads, changed Dec 7:** `Practice Lab Campaign` in account `541-016-8637` is enabled and serving (283 impressions, 0 clicks, $0 by Dec 7), **$50 campaign total Dec 5–30 (GMT)**. On Bryan's request it is now **Google Search only** (Search partners and Display off), **Maximize clicks with a $1.25 max CPC**, and **AI Max off**; budget, dates, ads and keywords unchanged. **Conversions (Dec 7):** GA4 property `practice-lab-dev-9d0aa3` (566350845, Bryan's second Google account) is linked to this Ads account (personalized advertising off, auto-tagging on, GA metrics imported); primary conversions are `practice_activated` (GA4 key event, once per session) and `purchase` (needs `claude/purchase-conversion` deployed); the old "About Us" page-view action is secondary. An unrelated 2023 link to `lambda-prep` is still there. Backup payment assignment remains unconfirmed. The Admin Advertising snapshot (`advertising.ts`) still describes Dec 5. Earlier draft/save-error status is superseded. [Runbook](features/google-ads.md). The Admin Advertising section is live in `d5592f0`. It is a manual snapshot, not API monitoring.
 - **Bing Webmaster Tools:** signed-in access to the canonical property worked on 5 December. Sitemaps showed one
   successful import with 70 URLs discovered. The [Bing runbook](features/search-and-indexing.md#bing-webmaster-tools)
   records the reports and public crawl checks; IndexNow is pending.
@@ -96,9 +96,10 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
-- Bryan / Mac, desktop app (Claude, purchase conversion): worktree `.claude/worktrees/purchase-conversion` on `claude/purchase-conversion`: GA4 `purchase` event on return from Stripe (Worker successUrl, Credits.tsx, firebase.ts), privacy policy line. Nothing on `main` until Bryan reviews.
 
 ## Work in progress
+
+- **`claude/purchase-conversion`** (worktree `.claude/worktrees/purchase-conversion`, commit `0c3c493`): GA4 `purchase` event when Stripe returns a buyer to Settings (Worker success URL adds `pack` and `cents`; `services/purchase-measurement.ts`), privacy policy line on Analytics ↔ Ads (legal date 7 December). Typecheck, all unit tests and `settings.spec.ts` pass; the event only fires on the live site, not checked there. Next: Bryan reviews; deploy Worker and app together (the app ignores returns without `pack`).
 
 _Every unfinished piece of work that isn't merged into `main`: branches, worktrees with changes, stashes. A
 session that stops with unfinished work lists it here with its branch and next step. Never delete a branch,
