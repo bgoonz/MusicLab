@@ -1,6 +1,10 @@
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { communityJsonLd, fillShell, llmsTxt, type CommunityFacts } from "./prerender.ts";
-import { PRACTICE_PAGES } from "./src/library/seo.ts";
+import { GUIDE_SLUGS } from "./src/guides/slugs.ts";
+import { SITEMAP_OPEN, communityJsonLd, fillShell, headTags, llmsTxt, pageImagePath, publicPages, sitemapEntry, type CommunityFacts } from "./prerender.ts";
+import { PAGE_ART, PRACTICE_PAGES, guideArt, practiceImageSrc, robotsContent } from "./src/library/seo.ts";
 
 describe("fillShell", () => {
   it("puts community text in the page literally, even with $& $` $' patterns (bug hunt)", () => {
@@ -69,5 +73,70 @@ describe("llmsTxt", () => {
   it("lists indexable community tools only", () => {
     expect(text).toContain(`- [Swing Drill](${SITE}/community/sam-drill-1): Practice swung eighths against a ride pattern.`);
     expect(text).not.toContain("thin-1");
+  });
+});
+
+const robots = (html: string) => [...html.matchAll(/<meta name="robots" content="([^"]*)" \/>/g)].map((m) => m[1]);
+
+describe("robots meta (thumbnails in search)", () => {
+  it("allows large image previews on indexable pages and says noindex otherwise", () => {
+    expect(robotsContent(true)).toBe("max-image-preview:large");
+    expect(robotsContent(false)).toBe("noindex");
+  });
+
+  it("puts exactly one robots tag in a page's head", () => {
+    expect(robots(headTags({ title: "T", description: "D" }))).toEqual(["max-image-preview:large"]);
+    expect(robots(headTags({ title: "T", description: "D", noindex: true }))).toEqual(["noindex"]);
+  });
+
+  it("a pre-rendered community tool carries max-image-preview when indexable, and only noindex when thin or under review", () => {
+    const shell = `<head><!-- page-meta --><title>x</title><!-- /page-meta --></head><body><div id="root"></div></body>`;
+    const meta = /<!-- page-meta -->[\s\S]*?<!-- \/page-meta -->/;
+    // As prerender-snapshots.ts writes a community tool's page: noindex when not indexable.
+    const render = (facts: CommunityFacts) => fillShell(shell, meta, headTags({ title: facts.title, description: facts.description, url: `${SITE}${facts.path}`, jsonLd: communityJsonLd(facts, SITE), noindex: !facts.indexable }), "<h1>x</h1>");
+    const indexable = render(tool());
+    expect(robots(indexable)).toEqual(["max-image-preview:large"]);
+    const hidden = render(tool({ indexable: false }));
+    expect(robots(hidden)).toEqual(["noindex"]);
+    expect(hidden).not.toContain("max-image-preview");
+  });
+});
+
+describe("sitemap images", () => {
+  it("adds an <image:image> per picture, with site paths made absolute", () => {
+    expect(sitemapEntry(SITE, "/about", "2026-12-07", ["/social/about.jpg"])).toBe(
+      `  <url><loc>${SITE}/about</loc><lastmod>2026-12-07</lastmod><image:image><image:loc>${SITE}/social/about.jpg</image:loc></image:image></url>`,
+    );
+    expect(sitemapEntry(SITE, "/community/sam-drill-1", undefined, ["https://api.example.com/community-image/sam-drill-1.jpg?v=2&x=1"])).toContain(
+      "<image:image><image:loc>https://api.example.com/community-image/sam-drill-1.jpg?v=2&amp;x=1</image:loc></image:image>",
+    );
+    expect(sitemapEntry(SITE, "/terms")).toBe(`  <url><loc>${SITE}/terms</loc></url>`);
+  });
+
+  it("uses each page's own og:image picture", () => {
+    expect(pageImagePath("/")).toBe(PAGE_ART.home);
+    expect(pageImagePath("/guides")).toBe(PAGE_ART.guides);
+    expect(pageImagePath("/templates")).toBe(PAGE_ART.templates);
+    for (const slug of GUIDE_SLUGS) expect(pageImagePath(`/guides/${slug}`)).toBe(guideArt(slug));
+    for (const page of PRACTICE_PAGES) expect(pageImagePath(`/practice/${page.slug}`)).toBe(practiceImageSrc(page));
+    for (const path of ["/pricing", "/terms", "/privacy", "/practice/no-such-tool", "/community/sam-drill-1"]) expect(pageImagePath(path)).toBeUndefined();
+  });
+
+  it("the build's sitemap declares the image namespace and lists the pages' pictures", () => {
+    const dir = mkdtempSync(join(tmpdir(), "sitemap-"));
+    try {
+      const plugin = publicPages({ templatesDir: "templates", siteUrl: `${SITE}/` });
+      (plugin.writeBundle as (output: { dir: string }) => void)({ dir });
+      const xml = readFileSync(join(dir, "sitemap.xml"), "utf8");
+      expect(xml).toContain(SITEMAP_OPEN);
+      expect(SITEMAP_OPEN).toContain('xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"');
+      expect(xml).toMatch(new RegExp(`<loc>${SITE}/guides</loc>(<lastmod>[^<]+</lastmod>)?<image:image><image:loc>${SITE}${PAGE_ART.guides}</image:loc></image:image></url>`));
+      const first = PRACTICE_PAGES[0]!;
+      expect(xml).toContain(`<image:loc>${SITE}${practiceImageSrc(first)}</image:loc>`);
+      expect(xml).toMatch(new RegExp(`<loc>${SITE}/pricing</loc>(<lastmod>[^<]+</lastmod>)?</url>`));
+      expect(xml.match(/<image:image>/g)!.length).toBe(5 + GUIDE_SLUGS.length + PRACTICE_PAGES.length);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

@@ -21,9 +21,9 @@ import { createServer } from "node:http";
 import { extname, join, normalize, resolve } from "node:path";
 import { GUIDE_SLUGS } from "./src/guides/slugs";
 import { chromium } from "@playwright/test";
-import { communityJsonLd, fillShell, headTags, homeJsonLd, llmsTxt, practiceJsonLd, sitemapEntry, sitemapUrl, type CommunityFacts } from "./prerender.ts";
+import { communityJsonLd, fillShell, headTags, homeJsonLd, llmsTxt, pageImagePath, practiceJsonLd, sitemapEntry, sitemapUrl, type CommunityFacts } from "./prerender.ts";
 import { ABOUT_FAQ, GUIDES_FAQ } from "./src/app/public-faq.ts";
-import { HOME_DESCRIPTION, HOME_TITLE, PAGE_ART, PRACTICE_PAGES, guideArt, practiceImageSrc } from "./src/library/seo.ts";
+import { HOME_DESCRIPTION, HOME_TITLE, PAGE_ART, PRACTICE_PAGES, guideArt } from "./src/library/seo.ts";
 import { ABOUT_DETAIL, COMMUNITY_DETAIL, GUIDES_DETAIL, PRIVACY_DETAIL, TEMPLATES_DETAIL, TERMS_DETAIL, guideDetail } from "./src/library/search-details.ts";
 
 const [distArg, siteArg] = process.argv.slice(2);
@@ -56,23 +56,27 @@ function faqJsonLd(meta: PageMeta, detail: string, type: "AboutPage" | "Collecti
 }
 
 /** Public pages rendered from the app, with the structured data each one describes. */
-const PAGES: { path: string; image?: string; jsonLd?: (meta: PageMeta) => object }[] = [
-  { path: "/", image: `${site}${PAGE_ART.home}`, jsonLd: () => homeJsonLd(site) },
-  { path: "/about", image: `${site}${PAGE_ART.about}`, jsonLd: (meta) => faqJsonLd(meta, ABOUT_DETAIL, "AboutPage", Object.values(ABOUT_FAQ), `${site}${PAGE_ART.about}`) },
-  { path: "/guides", image: `${site}${PAGE_ART.guides}`, jsonLd: (meta) => faqJsonLd(meta, GUIDES_DETAIL, "CollectionPage", GUIDES_FAQ, `${site}${PAGE_ART.guides}`) },
+const PAGE_LIST: { path: string; jsonLd?: (meta: PageMeta) => object }[] = [
+  { path: "/", jsonLd: () => homeJsonLd(site) },
+  { path: "/about", jsonLd: (meta) => faqJsonLd(meta, ABOUT_DETAIL, "AboutPage", Object.values(ABOUT_FAQ), `${site}${PAGE_ART.about}`) },
+  { path: "/guides", jsonLd: (meta) => faqJsonLd(meta, GUIDES_DETAIL, "CollectionPage", GUIDES_FAQ, `${site}${PAGE_ART.guides}`) },
   ...GUIDE_SLUGS.map((slug) => ({
     path: `/guides/${slug}`,
-    image: `${site}${guideArt(slug)}`,
     jsonLd: ({ title, description, url }: PageMeta) => ({ "@context": "https://schema.org", "@type": "TechArticle", headline: title.split(" · ")[0], description: guideDetail(slug), abstract: description, url, image: `${site}${guideArt(slug)}` }),
   })),
   { path: "/pricing", jsonLd: ({ title, description, url }: PageMeta) => ({ "@context": "https://schema.org", "@type": "WebPage", name: title, description, url }) },
   { path: "/terms", jsonLd: ({ title, description, url }: PageMeta) => ({ "@context": "https://schema.org", "@type": "WebPage", name: title, description: TERMS_DETAIL, abstract: description, url }) },
   { path: "/privacy", jsonLd: ({ title, description, url }: PageMeta) => ({ "@context": "https://schema.org", "@type": "WebPage", name: title, description: PRIVACY_DETAIL, abstract: description, url }) },
-  { path: "/community", image: `${site}${PAGE_ART.community}`, jsonLd: ({ title, description, url }) => ({ "@context": "https://schema.org", "@type": "CollectionPage", name: title, description: COMMUNITY_DETAIL, abstract: description, url, image: `${site}${PAGE_ART.community}` }) },
-  { path: "/templates", image: `${site}${PAGE_ART.templates}`, jsonLd: ({ title, description, url }) => ({ "@context": "https://schema.org", "@type": "CollectionPage", name: title, description: TEMPLATES_DETAIL, abstract: description, url, image: `${site}${PAGE_ART.templates}` }) },
-  // One page per built-in tool, with its own share image.
-  ...PRACTICE_PAGES.map((p) => ({ path: `/practice/${p.slug}`, image: `${site}${practiceImageSrc(p)}`, jsonLd: () => practiceJsonLd(p, site) })),
+  { path: "/community", jsonLd: ({ title, description, url }) => ({ "@context": "https://schema.org", "@type": "CollectionPage", name: title, description: COMMUNITY_DETAIL, abstract: description, url, image: `${site}${PAGE_ART.community}` }) },
+  { path: "/templates", jsonLd: ({ title, description, url }) => ({ "@context": "https://schema.org", "@type": "CollectionPage", name: title, description: TEMPLATES_DETAIL, abstract: description, url, image: `${site}${PAGE_ART.templates}` }) },
+  // One page per built-in tool.
+  ...PRACTICE_PAGES.map((p) => ({ path: `/practice/${p.slug}`, jsonLd: () => practiceJsonLd(p, site) })),
 ];
+/** Each page's own picture, the same one its sitemap entry lists (pageImagePath). */
+const PAGES = PAGE_LIST.map((entry) => {
+  const image = pageImagePath(entry.path);
+  return { ...entry, image: image ? `${site}${image}` : undefined };
+});
 
 const TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json",
@@ -217,7 +221,7 @@ try {
   const listed = published.filter((tool) => tool.indexable);
   if (listed.length) {
     const sitemap = join(dist, "sitemap.xml");
-    const entries = listed.map((tool) => sitemapEntry(site, tool.path, /^\d{4}-\d{2}-\d{2}$/.test(tool.updated) ? tool.updated : undefined)).join("\n");
+    const entries = listed.map((tool) => sitemapEntry(site, tool.path, /^\d{4}-\d{2}-\d{2}$/.test(tool.updated) ? tool.updated : undefined, tool.image ? [tool.image] : [])).join("\n");
     writeFileSync(sitemap, readFileSync(sitemap, "utf8").replace("</urlset>", () => `${entries}\n</urlset>`));
   }
   writeFileSync(join(dist, "llms.txt"), llmsTxt(site, { practice: PRACTICE_PAGES, guides, community: published }));

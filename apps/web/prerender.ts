@@ -4,7 +4,7 @@ import { GUIDE_SLUGS } from "./src/guides/slugs.ts";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
-import { APP_HOME_DESCRIPTION, APP_HOME_TITLE, HOME_DESCRIPTION, HOME_TITLE, PRACTICE_PAGES, SITE_NAME, practiceImageSrc, type PracticePage } from "./src/library/seo.ts";
+import { APP_HOME_DESCRIPTION, APP_HOME_TITLE, HOME_DESCRIPTION, HOME_TITLE, PAGE_ART, PRACTICE_PAGES, SITE_NAME, guideArt, practiceImageSrc, robotsContent, type PracticePage } from "./src/library/seo.ts";
 import { HOME_DETAIL } from "./src/library/search-details.ts";
 
 /**
@@ -35,9 +35,38 @@ export function lastChanged(paths: string[]): string | undefined {
   }
 }
 
-/** One sitemap <url> entry. */
-export const sitemapEntry = (site: string, path: string, lastmod?: string) =>
-  `  <url><loc>${sitemapUrl(site, path)}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ""}</url>`;
+/** The sitemap's opening tag, with the image extension (Google's image sitemaps) for <image:image> entries. */
+export const SITEMAP_OPEN = `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">`;
+
+/**
+ * The page's own picture (its og:image path), for its sitemap entry: the home, About, Guides, Community and
+ * Templates art, each guide's and each built-in tool's. Pages that only borrow the site's picture (Pricing,
+ * Terms, Privacy) have none. A community tool's picture comes from the pre-render instead.
+ */
+export function pageImagePath(path: string): string | undefined {
+  const art: Record<string, string> = { "/": PAGE_ART.home, "/about": PAGE_ART.about, "/guides": PAGE_ART.guides, "/community": PAGE_ART.community, "/templates": PAGE_ART.templates };
+  if (art[path]) return art[path];
+  const guide = /^\/guides\/([\w-]+)$/.exec(path);
+  if (guide) return guideArt(guide[1]!);
+  const practice = /^\/practice\/([\w-]+)$/.exec(path);
+  const page = practice && PRACTICE_PAGES.find((p) => p.slug === practice[1]);
+  return page ? practiceImageSrc(page) : undefined;
+}
+
+/**
+ * One sitemap <url> entry, with an <image:image> for each of the page's pictures (absolute URLs, or paths
+ * on the site), so search can pick the page's picture as its thumbnail.
+ */
+export const sitemapEntry = (site: string, path: string, lastmod?: string, images: string[] = []) =>
+  `  <url><loc>${sitemapUrl(site, path)}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ""}${images
+    .map((image) => `<image:image><image:loc>${escape(image.startsWith("/") ? `${site}${image}` : image)}</image:loc></image:image>`)
+    .join("")}</url>`;
+
+/** A sitemap entry for one of the site's own pages, with its picture when it has one. */
+const ownPageEntry = (site: string, path: string, lastmod?: string) => {
+  const image = pageImagePath(path);
+  return sitemapEntry(site, path, lastmod, image ? [image] : []);
+};
 
 /** The page's title, description, canonical link, share-preview tags and structured data. */
 export function headTags(meta: { title: string; description: string; url?: string; image?: string; jsonLd?: object; noindex?: boolean }) {
@@ -47,7 +76,7 @@ export function headTags(meta: { title: string; description: string; url?: strin
     "<!-- page-meta -->",
     `<title>${escape(meta.title)}</title>`,
     `<meta name="description" content="${escape(meta.description)}" />`,
-    meta.noindex ? `<meta name="robots" content="noindex" />` : "",
+    `<meta name="robots" content="${robotsContent(!meta.noindex)}" />`,
     meta.url ? `<link rel="canonical" href="${escape(meta.url)}" />` : "",
     `<meta property="og:type" content="website" />`,
     `<meta property="og:site_name" content="${escape(SITE_NAME)}" />`,
@@ -294,12 +323,12 @@ export function publicPages(options: { templatesDir: string; siteUrl?: string; a
         // template and copy, the rest by the app's source.
         const appChanged = lastChanged(["apps/web/src"]);
         const entries = [
-          ...["/", "/about", "/pricing", "/community", "/templates"].map((path) => sitemapEntry(site, path, appChanged)),
-          ...PRACTICE_PAGES.map((page) => sitemapEntry(site, `/practice/${page.slug}`, lastChanged([`templates/${page.file}.html`, "apps/web/src/library/seo.ts", "apps/web/src/library/practice-routes.ts"]))),
-          ...["/guides", ...GUIDE_SLUGS.map((slug) => `/guides/${slug}`)].map((path) => sitemapEntry(site, path, lastChanged(["apps/web/src/guides"]))),
-          ...["/terms", "/privacy"].map((path) => sitemapEntry(site, path, appChanged)),
+          ...["/", "/about", "/pricing", "/community", "/templates"].map((path) => ownPageEntry(site, path, appChanged)),
+          ...PRACTICE_PAGES.map((page) => ownPageEntry(site, `/practice/${page.slug}`, lastChanged([`templates/${page.file}.html`, "apps/web/src/library/seo.ts", "apps/web/src/library/practice-routes.ts"]))),
+          ...["/guides", ...GUIDE_SLUGS.map((slug) => `/guides/${slug}`)].map((path) => ownPageEntry(site, path, lastChanged(["apps/web/src/guides"]))),
+          ...["/terms", "/privacy"].map((path) => ownPageEntry(site, path, appChanged)),
         ];
-        writeFileSync(join(dir, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries.join("\n")}\n</urlset>\n`);
+        writeFileSync(join(dir, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n${SITEMAP_OPEN}\n${entries.join("\n")}\n</urlset>\n`);
         writeFileSync(join(dir, "robots.txt"), `User-agent: *\nAllow: /\n\nSitemap: ${site}/sitemap.xml\n`);
       }
     },

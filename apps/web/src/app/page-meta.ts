@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { useLocation } from "react-router";
-import { APP_HOME_DESCRIPTION, APP_HOME_TITLE, HOME_DESCRIPTION, HOME_TITLE, SITE_NAME } from "../library/site-meta";
+import { APP_HOME_DESCRIPTION, APP_HOME_TITLE, HOME_DESCRIPTION, HOME_TITLE, SITE_NAME, robotsContent } from "../library/site-meta";
 import { IS_NATIVE } from "../platform";
 
 const canonicalOrigin = import.meta.env.VITE_SITE_URL?.replace(/\/$/, "");
@@ -60,9 +60,9 @@ function applyPageMeta(title: string, description: string, url: string, index: b
   setHead('meta[property="og:description"]', meta("property", "og:description"), "content", description);
   setHead('meta[property="og:url"]', meta("property", "og:url"), "content", url);
   setHead('link[rel="canonical"]', () => Object.assign(document.createElement("link"), { rel: "canonical" }), "href", url);
-  // Personal and app pages say "noindex" so search engines keep them out of results.
-  if (index) document.head.querySelector('meta[name="robots"]')?.remove();
-  else setHead('meta[name="robots"]', meta("name", "robots"), "content", "noindex");
+  // Personal and app pages say "noindex" so search engines keep them out of results; public pages allow
+  // large image previews, so search can show the page's picture as a thumbnail.
+  setHead('meta[name="robots"]', meta("name", "robots"), "content", robotsContent(index));
 }
 
 /**

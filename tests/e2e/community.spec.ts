@@ -289,7 +289,7 @@ test("a community tool page links related free tools and is offered to search en
   // The publisher's name, as the page shows it, for the structured data's author.
   await expect(entry).toHaveAttribute("data-owner", /\S/);
   await expect(entry.locator("time")).toHaveAttribute("datetime", /^\d{4}-\d{2}-\d{2}$/);
-  await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "max-image-preview:large");
   // Related built-in tools are plain links to their practice pages.
   const related = page.getByTestId("related-practice-links").getByRole("link");
   await expect(related.first()).toHaveAttribute("href", /^\/practice\//);
@@ -325,7 +325,7 @@ test("a reported community tool stays public but leaves search until it has been
   await page.getByTestId("community-list").getByRole("link", { name: /Chord Tone Steps/ }).first().click();
   const entry = page.getByTestId("community-entry");
   await expect(entry).toHaveAttribute("data-indexable", "true");
-  await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "max-image-preview:large");
 
   await page.getByTestId("report").click();
   await page.getByTestId("report-form").getByRole("radio", { name: "Spam or misleading" }).check();

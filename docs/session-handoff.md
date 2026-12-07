@@ -109,6 +109,8 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 ## Work in progress
 
+- `claude/search-images-ff66df` (worktree `brave-feistel-9b2bd8`): robots `max-image-preview:large` + image sitemap. Done and tested; next: orchestrator reviews, merges, deploys.
+
 - **Merged, worktree kept while its session is open:** `claude/live-precall` (worktree `.claude/worktrees/ag-grid-tables-fe8e7a`, Live lessons session) and `claude/community-seo` (worktree `.claude/worktrees/brave-feistel-9b2bd8`, Exposure session). Both are live. Remove each when its session is archived.
 
 _Every unfinished piece of work that isn't merged into `main`: branches, worktrees with changes, stashes. A
@@ -241,6 +243,8 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 24. **Friction review** ([plans/friction-review.md](plans/friction-review.md)): ranked suggestions for Library, Community, Templates and all 46 tools. Page-shell fixes are live in app `a8be41b` (`7e5241c`, `572c927`). Still to do: Templates/Community first screens, shared "More options" and Start→Stop in the SDK, per-tool items. Section 8 lists overlapping templates for Bryan to decide on.
 
 ## Decisions and gotchas
+
+- **Robots meta is never absent now (7 December, `claude/search-images-ff66df`).** Indexable pages carry `<meta name="robots" content="max-image-preview:large">`, others `noindex`, from `robotsContent` in `site-meta.ts`. Tests that checked `toHaveCount(0)` for indexable pages now check the large-preview value. Unrelated: `public.spec.ts` "signed out, you can still pick a rating…" fails on `63ee97fb` too (button says "Post review").
 
 - **Rhythm grids (7 Dec, Bryan):** in `lab.patterns.rhythm()`, `-` after `.` (or at the start) lengthens the rest; it never reaches back to the note before the rest. No template relied on the old reading. See [ux-decisions-2026-12-07.md](plans/ux-decisions-2026-12-07.md).
 - **Keep-score card needs accounts (7 Dec):** "Sign in to keep your score" on public tool pages shows only where Firebase sign-in is set up, so in a worktree without `.env.local` the e2e test only checks that nothing is asked. Run `ux-decisions.spec.ts` in the main checkout to see the card itself.

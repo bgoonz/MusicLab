@@ -102,7 +102,7 @@ description, canonical link, share image, structured data and text before any Ja
   by `apps/web/prerender-snapshots.ts`, which `scripts/build-prod.mjs` runs after the build, so the
   HTML always matches the app's scoped CSS-module class names. The community tools are read from
   Firestore at build time, so a deploy picks up newly published ones.
-- `sitemap.xml` lists all of these (thin community tools excepted); `robots.txt` points to it; `llms.txt` maps them for AI search.
+- `sitemap.xml` lists all of these (thin community tools excepted), with each page's picture as an `<image:image>` entry; `robots.txt` points to it; `llms.txt` maps them for AI search.
 - The home page describes Practice Lab Music in `WebSite`, `Organization` and `WebApplication` data.
   About and Guides use visible answers from a shared content source for their `FAQPage` data.
 
@@ -157,6 +157,27 @@ Everything else is kept out of results:
   plan (a function behind a Hosting rewrite) or turning on Cloudflare's proxy for the domain (a DNS
   change that can upset Firebase's certificate renewal); neither is worth it at today's publishing
   volume. Revisit if tools are published faster than deploys pick them up.
+
+### Thumbnails in search results (branch `claude/search-images-ff66df`, 7 December)
+
+Bryan asked for both on 7 December ("Yes, send it") so Google can show a page's picture beside its result.
+
+- **`<meta name="robots" content="max-image-preview:large">` on every indexable page.** Without a robots
+  rule Google may limit itself to small previews. `robotsContent(index)` in `apps/web/src/library/site-meta.ts`
+  is the one source: `max-image-preview:large` when indexable, `noindex` otherwise. `headTags` in
+  `apps/web/prerender.ts` always writes exactly one robots tag, so the app shell, `shell.html` and every
+  pre-rendered page carry the large-preview rule, while `app.html`, `404.html`, thin community tools and
+  tools under review (`underReview`) still say only `noindex`. In the app, `usePageMeta` sets the same
+  value (it no longer removes the tag on public pages).
+- **Image sitemap.** `sitemap.xml` declares `xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"`
+  and each page with its own picture gets `<image:image><image:loc>…</image:loc></image:image>`: the
+  page's og:image, from `pageImagePath` in `apps/web/prerender.ts` (home, About, Guides, Community and
+  Templates art, each guide's and each built-in tool's `/social/*.jpg`). The pre-render takes og:image
+  from the same function, so the two can't drift. Indexable community tools with a picture
+  (`communityImageUrl`, the Worker's `/community-image/…`) list it too. Pricing, Terms and Privacy only
+  borrow the site's fallback picture, so they have no image entry.
+- Google's favicon in results was checked live and is fine; the generic globe is Google's slow refresh
+  after the 30 November domain move. Requesting re-indexing in Search Console is Bryan's job.
 
 The Templates catalog and practice-page share previews use screenshots of the built-in tools. The
 templates themselves appear on the practice pages alongside crawlable descriptions and instructions.

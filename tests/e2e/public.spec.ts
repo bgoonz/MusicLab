@@ -54,12 +54,23 @@ test("moving between pages in the app updates the canonical link and share tags"
   await page.goto("/practice/interval-ear-training");
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/practice\/interval-ear-training$/);
   await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", /Interval Ear Training/);
+  // Public pages let search show a large thumbnail of the page's picture.
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "max-image-preview:large");
   await page.getByRole("link", { name: /Sing-Back Ear Training/ }).click();
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/practice\/sing-back-intervals-melodies$/);
   await page.getByRole("link", { name: "Practice Lab", exact: true }).first().click();
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/$/);
   await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", "Practice Lab Music · AI Builds Your Practice Tool");
   await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute("content", "Practice Lab Music");
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "max-image-preview:large");
+});
+
+test("a personal page says noindex, and leaving it puts the large-preview rule back", async ({ page }) => {
+  await page.goto("/settings");
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex");
+  await page.goto("/about");
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "max-image-preview:large");
+  await expect(page.locator('meta[name="robots"]')).toHaveCount(1);
 });
 
 test("the admin page is only for admins", async ({ page }) => {
