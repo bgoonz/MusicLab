@@ -91,6 +91,7 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- Bryan / Mac, desktop app (Claude, bug hunt 4): branch `claude/bug-hunt-832d26` plus helper worktrees. Fixing the third pass AA–AL (Bryan: "do this pass now"): Worker `app.ts`/`ledger.ts`/`store.ts`, `firestore.rules` (community entries), app `SettingsPage`, `firebase-auth.ts`, `shared-routines.ts`, `data.ts`, `move.ts`, `LibraryPage`, `community.ts`, `prerender-snapshots.ts`, `sandbox/ToolFrame.tsx`, `ConfirmDialog.tsx`, `RecordInputPicker.tsx`, `AudioPracticePage.tsx`, sandbox `run.ts`, SDK `input/mic.ts`/`midi.ts`. Will deploy.
 - Claude / Mac, desktop app (admin panel build): worktree `.claude/worktrees/admin-panel`, branch `claude/admin-panel`, building [the admin panel proposal](proposals/admin-panel.md) for Bryan to review: `apps/web/src/admin/*`, new staff routes in `apps/worker/src/app.ts` (+ a new `apps/worker/src/admin-*.ts`), tests. Not merged or deployed without Bryan's OK.
 
 
