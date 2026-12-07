@@ -1,0 +1,15 @@
+/* Doubled class: wins over a page's own list styles (the About page indents its lists). */
+.popular.popular {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+}
+.popular-card {
+  display: flex; flex-direction: column; gap: var(--space-1); height: 100%; box-sizing: border-box;
+  padding: var(--space-4); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg);
+  color: var(--ink); text-decoration: none;
+  transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
+}
+.popular-card:hover, .popular-card:focus-visible { border-color: var(--ink); transform: translateY(-1px); box-shadow: var(--shadow); }
+.popular-card strong { font-size: var(--text-lg); }
+.popular-card span { color: var(--muted); font-size: var(--text-md); line-height: 1.45; }
+@media (prefers-reduced-motion: reduce) { .popular-card { transition: none; } .popular-card:hover { transform: none; } }

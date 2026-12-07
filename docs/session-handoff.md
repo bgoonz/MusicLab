@@ -81,6 +81,7 @@ _Last updated: 6 December 2026, 15:12 UTC._
 - **Paid AI** may use the 13 recommended models (`PAID_MODELS` in `apps/worker/wrangler.toml`), each request
   capped by a $1 hold (`PAID_HOLD_USD`).
 - **Docs:** the index is [docs/README.md](README.md); working rules are [rules.md](rules.md); finished plans, old log entries, the archived roadmap and the original idea docs are in [history](history/README.md). Reorganized 6 December.
+- **Google Ads, keywords and ad fixed Dec 7 evening:** clicks were all song-chord lookups from broad `chords`; those broad chord keywords are paused, drill keywords and five negatives added, and the ad now points at the silent-bar drill with silent-bar headlines. Most drill keywords are Not eligible (low search volume), so delivery will drop; see the [runbook](features/google-ads.md) log.
 - **Google Ads, changed Dec 7:** `Practice Lab Campaign` in account `541-016-8637` is enabled and serving (283 impressions, 0 clicks, $0 by Dec 7), **$50 campaign total Dec 5–30 (GMT)**. On Bryan's request it is now **Google Search only** (Search partners and Display off), **Maximize clicks with a $1.25 max CPC**, and **AI Max off**; budget, dates, ads and keywords unchanged. **Conversions (Dec 7):** GA4 property `practice-lab-dev-9d0aa3` (566350845, Bryan's second Google account) is linked to this Ads account (personalized advertising off, auto-tagging on, GA metrics imported); primary conversions are `practice_activated` (GA4 key event, once per session) and `purchase` (live 7 December ~06:30 UTC); the old "About Us" page-view action is secondary. An unrelated 2023 link to `lambda-prep` is still there. Backup payment assignment remains unconfirmed. The Admin Advertising snapshot (`advertising.ts`) still describes Dec 5. Earlier draft/save-error status is superseded. [Runbook](features/google-ads.md). The Admin Advertising section is live in `d5592f0`. It is a manual snapshot, not API monitoring.
 - **Bing Webmaster Tools:** signed-in access to the canonical property worked on 5 December. Sitemaps showed one
   successful import with 70 URLs discovered. The [Bing runbook](features/search-and-indexing.md#bing-webmaster-tools)
@@ -337,6 +338,12 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 They are in [rules.md](rules.md).
 
 ## Log
+
+### 7 December 2026 · Bryan / Mac, desktop app (Claude) (exposure: ads and About page)
+
+- **Google Ads (live, account changes, no spend change):** clicks were song-chord lookups from broad `chords`. Paused all 14 broad chord keywords; added drill keywords (several later turned Eligible; `silent bar metronome` and `metronome that goes silent` stay low-volume), `"online metronome"`, `"metronome online"`, five campaign negatives; the ad now lands on `/practice/metronome-with-silent-bars` with silent-bar headlines. Details in the [Ads runbook](features/google-ads.md) log.
+- **Search Console (Dec 1–5):** About's clicks were brand searches ("practice lab", position ~9). The live home page pre-renders only ~150 words and its h1 doesn't name the site; About has ~490 and does. Hence the home intro block.
+- **Branch `claude/exposure-3fb68e`:** About redesign + guest home intro (see Work in progress). Typecheck, 421 web unit tests, and e2e `about` (new test), `pricing`, `page-share`, `library`, `iphone` passed. Not merged, not deployed, not pushed. The prerendered word count wasn't rechecked with a production build.
 
 - **7 December 2026 · Mac, Claude (orchestrator): SDK tab fixes live.** Merged `claude/sdk-tab-fixes` (`8459738`; Bryan: check and deploy each session's work as it completes): bends and slides glide in pitch (`glide`), dead notes are a scratch (`muted`), `<lab-tab>` caches `notes`, imports list what they skipped, Tab Riff Trainer uses them. Typecheck, 1133 unit, 185 Worker and 39 related browser tests passed on merged main. Sandbox `7c2d5366`, app `465a93d`, Worker `d72d73c3-465b-4aae-b32f-19a50da01349` (rollback row). Not heard on a real phone yet. Not pushed.
 
