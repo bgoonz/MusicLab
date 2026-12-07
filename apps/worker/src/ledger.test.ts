@@ -36,6 +36,18 @@ describe("CreditLedger", () => {
     expect(await l.hold({ id: "h3", uid: "nobody", amountMicro: 1, now: 3 })).toEqual({ ok: false, reason: "insufficient" });
   });
 
+  it("says a paid request lacks credit, not that one is running, when only a page help question is open", async () => {
+    const l = ledger();
+    await l.credit({ uid: "u", kind: "grant", amountMicro: 500_000, now: 1 });
+    // Help and relay holds don't make an exclusive request busy, so they mustn't be named as the reason either.
+    expect(await l.hold({ id: "help:1", uid: "u", amountMicro: 70_000, now: 2 })).toEqual({ ok: true });
+    expect(await l.hold({ id: "turn:1", uid: "u", amountMicro: 70_000, now: 2 })).toEqual({ ok: true });
+    expect(await l.hold({ id: "b1", uid: "u", amountMicro: 1_000_000, now: 3, exclusive: true })).toEqual({ ok: false, reason: "insufficient" });
+    // A build that fits is placed beside them; a second one is busy.
+    expect(await l.hold({ id: "b2", uid: "u", amountMicro: 100_000, now: 3, exclusive: true })).toEqual({ ok: true });
+    expect(await l.hold({ id: "b3", uid: "u", amountMicro: 100_000, now: 3, exclusive: true })).toEqual({ ok: false, reason: "busy" });
+  });
+
   it("charges nothing for a failed request or an expired hold", async () => {
     const l = ledger();
     await l.credit({ uid: "u", kind: "grant", amountMicro: 500_000, now: 1 });

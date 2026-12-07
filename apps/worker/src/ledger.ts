@@ -145,7 +145,7 @@ export class CreditLedger {
         .bind(hold.id, hold.uid, hold.amountMicro, hold.now),
     ]);
     if (made?.meta.changes === 1) return { ok: true };
-    if (hold.exclusive && (await this.db.prepare("SELECT 1 AS yes FROM credit_holds WHERE uid = ? AND settled_at IS NULL AND substr(id, 1, 5) <> 'turn:'").bind(hold.uid).first())) {
+    if (hold.exclusive && (await this.db.prepare("SELECT 1 AS yes FROM credit_holds WHERE uid = ? AND settled_at IS NULL AND substr(id, 1, 5) NOT IN ('turn:', 'help:')").bind(hold.uid).first())) {
       return { ok: false, reason: "busy" };
     }
     return { ok: false, reason: "insufficient" };
