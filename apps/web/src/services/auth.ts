@@ -25,6 +25,14 @@ export interface AuthService {
   onChange(listener: (user: AppUser) => void): () => void;
   signIn(): Promise<void>;
   signOut(): Promise<void>;
+  /**
+   * Make sure the sign-in is recent enough to delete the account, asking Google again (a popup) when it
+   * isn't. Call it first in the click that deletes, before any other await: phones and Safari block a
+   * popup that opens later. Throws when the person cancels or the popup is blocked.
+   */
+  confirmRecentSignIn(): Promise<void>;
+  /** Set up the sign-in popup ahead of a click that may need it (does nothing without accounts). */
+  preparePopup(): void;
   /** Delete the signed-in account itself (its data is deleted first by the caller). */
   deleteAccount(): Promise<void>;
   /** A short-lived token proving who's signed in (for the free-builds API), or null when signed out. */
@@ -62,6 +70,10 @@ export class LocalAuthService implements AuthService {
     throw new Error("Accounts aren't set up for this app.");
   }
   async signOut() {}
+  async confirmRecentSignIn() {
+    throw new Error("There's no account to delete.");
+  }
+  preparePopup() {}
   async deleteAccount() {
     throw new Error("There's no account to delete.");
   }
@@ -110,9 +122,7 @@ function rememberSignedIn(user: AppUser) {
 }
 
 /** What DeferredAuthService needs from the loaded Firebase Auth (firebase-auth.ts). */
-export interface LoadedAuth extends AuthService {
-  preparePopup(): void;
-}
+export type LoadedAuth = AuthService;
 
 /**
  * Firebase Auth, loaded only when needed. A device that was signed in loads it at once, and the app
@@ -198,6 +208,15 @@ export class DeferredAuthService implements AuthService {
 
   async signOut() {
     await (await this.#auth()).signOut();
+  }
+
+  async confirmRecentSignIn() {
+    // Loaded and ready for a signed-in person, so only microtasks run before the popup opens.
+    await (await this.#auth()).confirmRecentSignIn();
+  }
+
+  preparePopup() {
+    void this.#start().then((auth) => auth.preparePopup()).catch(() => {});
   }
 
   async deleteAccount() {

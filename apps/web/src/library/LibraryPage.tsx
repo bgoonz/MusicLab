@@ -6,7 +6,7 @@ import { AiUsage } from "../app/free-ai";
 import { shareImage, usePageMeta } from "../app/page-meta";
 import { useServices } from "../app/services";
 import { useAiOff, useBetaShown } from "../app/settings";
-import { moveDeviceLessons, moveDeviceTools } from "../services/move";
+import { moveDeviceLessons, moveDeviceProgress, moveDeviceTools, otherProgressCount } from "../services/move";
 import { moveCalendarWeeks } from "../services/calendar";
 import { moveRecords } from "../services/records";
 import type { DrillSource } from "../services/routines";
@@ -53,8 +53,12 @@ export function LibraryPage() {
     // Signed in: tools still on this device from guest use can be moved into the account.
     if (!user.isGuest) {
       let active = true;
-      void Promise.all([device.tools.list(), device.lessons.list(), device.routines.list(), device.sessions.list(), device.calendar.list(), device.excerpts.list(), device.videos.list(), device.playlists.list()])
-        .then((lists) => { if (active) setDeviceCount(lists.reduce((count, list) => count + list.length, 0)); });
+      void Promise.all([device.tools.list(), device.lessons.list(), device.routines.list(), device.sessions.list(), device.calendar.list(), device.excerpts.list(), device.videos.list(), device.playlists.list(), device.scores.list()])
+        .then(async (lists) => {
+          // Progress saved by templates and community tools counts too (a guest's own tools' progress moves with them).
+          const progress = await otherProgressCount(device.progress, lists[0].map((tool) => tool.id));
+          if (active) setDeviceCount(lists.reduce((count, list) => count + list.length, progress));
+        });
       return () => { active = false; };
     }
     else setDeviceCount(0);
@@ -74,7 +78,11 @@ export function LibraryPage() {
         if (!(await services.playlists.get(playlist.id))) await services.playlists.save(playlist);
         await device.playlists.remove(playlist.id);
       }
+      // What templates and community tools saved (the guest's own tools' progress moved with them).
+      await moveDeviceProgress(device.progress, services.progress);
       await moveDeviceLessons(device.lessons, services.lessons, renamed);
+      // Lesson scores stay on this device; the account takes them over (lessons keep their ids).
+      await moveRecords(device.scores, services.scores);
       const follow = (source: DrillSource): DrillSource => (source.kind === "tool" && renamed.has(source.id) ? { kind: "tool", id: renamed.get(source.id)! } : source);
       await moveRecords(device.routines, services.routines, (r) => ({ ...r, drills: r.drills.map((d) => ({ ...d, source: follow(d.source) })) }));
       await moveRecords(device.sessions, services.sessions, (s) => ({ ...s, drills: s.drills.map((d) => ({ ...d, source: follow(d.source) })) }));

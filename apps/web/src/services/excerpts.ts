@@ -21,9 +21,39 @@ export interface ExcerptRecord extends OwnedRecord {
   createdAt: number;
 }
 
+/**
+ * Roughly how many bytes Firestore counts for a value (its documented sizes: a string is its UTF-8
+ * length + 1, a number 8, a boolean or null 1, a map its keys + 1 each plus its values, an array its values).
+ */
+export function firestoreSize(value: unknown): number {
+  if (value === null || value === undefined || typeof value === "boolean") return 1;
+  if (typeof value === "number") return 8;
+  if (typeof value === "string") return new TextEncoder().encode(value).length + 1;
+  if (Array.isArray(value)) return value.reduce((sum: number, item) => sum + firestoreSize(item), 0);
+  if (typeof value === "object") {
+    let size = 0;
+    for (const [key, item] of Object.entries(value)) if (item !== undefined) size += key.length + 1 + firestoreSize(item);
+    return size;
+  }
+  return 8;
+}
+
+/** Room for the part in an excerpt document: Firestore's limit is 1 MiB, less the titles and the rest. */
+export const EXCERPT_PART_BYTES = 1_000_000;
+
 /** Keep a part small enough to store: whole when it fits, otherwise just the chosen measures. */
 export function storablePart(part: ParsedPart, from: number, to: number): { source: ParsedPart; from: number; to: number } {
-  if (part.measures.length <= LIMITS_EXCERPT.measures && part.notes.length <= LIMITS_EXCERPT.notes) return { source: part, from, to };
+  const fitsCounts = part.measures.length <= LIMITS_EXCERPT.measures && part.notes.length <= LIMITS_EXCERPT.notes;
+  // A long tab part can be within the counts and still too big for one Firestore document.
+  if (fitsCounts && firestoreSize(part) <= EXCERPT_PART_BYTES) return { source: part, from, to };
+  const chosen = chosenMeasures(part, from, to);
+  if (firestoreSize(chosen.source) > EXCERPT_PART_BYTES) {
+    throw new Error("Those bars hold too much music to save in one passage. Choose fewer bars and try again.");
+  }
+  return chosen;
+}
+
+function chosenMeasures(part: ParsedPart, from: number, to: number): { source: ParsedPart; from: number; to: number } {
   const base = part.measures[from]!.start;
   const end = part.measures[to]!.start + part.measures[to]!.length;
   return {

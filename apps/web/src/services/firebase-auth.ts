@@ -39,6 +39,15 @@ export function startFirebaseAuth(app: FirebaseApp, emulators: string | null) {
   };
 }
 
+/** Firebase's "recent sign-in" window is about 5 minutes; 4 leaves time for the deleting itself. */
+export const RECENT_SIGN_IN_MS = 4 * 60_000;
+
+/** Whether a sign-in at `lastSignInTime` (Firebase's metadata string) is recent enough to delete the account. */
+export function signedInRecently(lastSignInTime: string | undefined, now: number): boolean {
+  const at = lastSignInTime ? Date.parse(lastSignInTime) : NaN;
+  return Number.isFinite(at) && now - at >= 0 && now - at < RECENT_SIGN_IN_MS;
+}
+
 function toAppUser(user: User): AppUser {
   return {
     id: user.uid,
@@ -150,16 +159,19 @@ export class FirebaseAuthService implements LoadedAuth {
     return (await this.auth.currentUser?.getIdToken()) ?? null;
   }
 
+  async confirmRecentSignIn() {
+    const user = this.auth.currentUser;
+    if (!user) throw new Error("You're not signed in.");
+    // Firebase refuses to delete an account signed in more than about 5 minutes ago.
+    if (signedInRecently(user.metadata.lastSignInTime, Date.now())) return;
+    // No await before this: the popup has to open within the click (phones and Safari).
+    await reauthenticateWithPopup(user, new GoogleAuthProvider(), sharedPopupResolver());
+  }
+
   async deleteAccount() {
     const user = this.auth.currentUser;
     if (!user) throw new Error("You're not signed in.");
-    try {
-      await deleteUser(user);
-    } catch (error) {
-      // Google asks for a fresh sign-in before an account can be deleted.
-      if ((error as { code?: string }).code !== "auth/requires-recent-login") throw error;
-      await reauthenticateWithPopup(user, new GoogleAuthProvider(), sharedPopupResolver());
-      await deleteUser(user);
-    }
+    // The caller confirmed a recent sign-in (confirmRecentSignIn) before deleting anything.
+    await deleteUser(user);
   }
 }

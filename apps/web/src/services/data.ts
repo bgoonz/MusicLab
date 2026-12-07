@@ -7,6 +7,7 @@ import type { LessonRecord, LessonRepository } from "./lessons";
 import type { ProgressRepository } from "./progress";
 import type { RecordRepository } from "./records";
 import type { RoutineRecord, SessionRecord } from "./routines";
+import type { ScoreRecord } from "./scores";
 import { newToolId, type ToolRecord, type ToolRepository, type ToolVersionRecord } from "./tools";
 import type { SettingsRepository } from "./user-settings";
 import { isPlaylistId, isSavedVideo, isVideoList, isVideoPlaylist, LINKED_PLAYLIST_MAX, RESOURCE_VIDEO_MAX, toVideoReference, type SavedVideo, type VideoPlaylist, type VideoResources } from "./youtube-library";
@@ -28,6 +29,8 @@ export interface DataStores {
   excerpts?: RecordRepository<ExcerptRecord>;
   videos?: RecordRepository<SavedVideo>;
   playlists?: RecordRepository<VideoPlaylist>;
+  /** Score files attached to lessons (this device only; not exported). */
+  scores?: RecordRepository<ScoreRecord>;
 }
 
 export const EXPORT_FORMAT = "practice-lab-export";
@@ -250,8 +253,10 @@ export async function deleteAllTools(stores: Pick<DataStores, "tools" | "progres
   await stores.progress.clearAll();
 }
 
-export async function deleteAllLessons(stores: Pick<DataStores, "lessons">) {
+/** Every lesson, and the score files attached to them (kept on this device). */
+export async function deleteAllLessons(stores: Pick<DataStores, "lessons" | "scores">) {
   for (const lesson of await stores.lessons.list()) await stores.lessons.remove(lesson.id);
+  for (const score of (await stores.scores?.list()) ?? []) await stores.scores!.remove(score.id);
 }
 
 export async function deleteAllVideos({ videos, playlists }: Pick<DataStores, "videos" | "playlists">) {
@@ -259,18 +264,26 @@ export async function deleteAllVideos({ videos, playlists }: Pick<DataStores, "v
   if (playlists) for (const playlist of await playlists.list()) await playlists.remove(playlist.id);
 }
 
-export async function deleteAllRoutines(stores: Pick<DataStores, "routines" | "sessions" | "calendar">) {
+/**
+ * Every routine, session and calendar week. `unshare` (signed in) first stops every link the person
+ * shared with students, with the recaps sent back, so no share outlives its routine.
+ */
+export async function deleteAllRoutines(stores: Pick<DataStores, "routines" | "sessions" | "calendar">, unshare?: () => Promise<void>) {
+  if (unshare) await unshare();
   for (const routine of await stores.routines.list()) await stores.routines.remove(routine.id);
   for (const session of await stores.sessions.list()) await stores.sessions.remove(session.id);
   for (const week of (await stores.calendar?.list()) ?? []) await stores.calendar!.remove(week.id);
 }
 
-/** Everything stored for this person: tools, progress, lessons, routines, history and settings. */
-export async function deleteEverything(stores: DataStores, community?: { repository: CommunityRepository; uid: string }) {
-  if (community) await community.repository.removeAllBy(community.uid);
+/**
+ * Everything stored for this person: tools, progress, lessons and their scores, routines (and the links
+ * shared from them, through `account.unshare`), history and settings.
+ */
+export async function deleteEverything(stores: DataStores, account?: { repository: CommunityRepository; uid: string; unshare?: () => Promise<void> }) {
+  if (account) await account.repository.removeAllBy(account.uid);
   await deleteAllTools(stores);
   await deleteAllLessons(stores);
-  await deleteAllRoutines(stores);
+  await deleteAllRoutines(stores, account?.unshare);
   await deleteAllVideos(stores);
   for (const excerpt of (await stores.excerpts?.list()) ?? []) await stores.excerpts!.remove(excerpt.id);
   await stores.settings.clear();

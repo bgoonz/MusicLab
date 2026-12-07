@@ -11,6 +11,7 @@ import { classes } from "../app/classes";
 import { Button, Card, Field, PageHeader } from "../ui";
 import styles from "./RoutinePage.module.css";
 import { SharePanel } from "./SharePanel";
+import { unshareRoutine } from "../services/shared-routines";
 import { useConfirm } from "../app/ConfirmDialog";
 import { VideoResources } from "../videos/VideoResources";
 import { hasVideoResources } from "../services/youtube-library";
@@ -28,8 +29,9 @@ export function RoutinePage() {
 function RoutineDetail({ routineId }: { routineId: string }) {
   const { confirm, dialog } = useConfirm();
   usePageMeta("Routine | Practice Lab", "Edit a practice routine.", { index: false });
-  const { routines, tools } = useServices();
+  const { routines, tools, db, user } = useServices();
   const navigate = useNavigate();
+  const [deleteError, setDeleteError] = useState("");
   const [routine, setRoutine] = useState<RoutineRecord | null | undefined>(undefined);
   const [myTools, setMyTools] = useState<ToolRecord[]>([]);
   const [loaded, setLoaded] = useState<Record<string, Tool | null | "loading">>({});
@@ -101,10 +103,18 @@ function RoutineDetail({ routineId }: { routineId: string }) {
   }
 
   async function remove() {
-    if (!routine || !(await confirm({ title: `Delete the routine "${routine.title}"?`, body: <p>Your practice history stays.</p>, action: "Delete routine" }))) return;
+    if (!routine || !(await confirm({ title: `Delete the routine "${routine.title}"?`, body: <p>Your practice history stays. If you shared it with students, the link stops working.</p>, action: "Delete routine" }))) return;
     latest.current = null;
     await flush();
-    await routines.remove(routine.id);
+    setDeleteError("");
+    try {
+      // A share must not outlive its routine (nothing would lead back to it to stop it).
+      if (db && !user.isGuest) await unshareRoutine(db, user.id, routine.id);
+      await routines.remove(routine.id);
+    } catch (error) {
+      setDeleteError(`Couldn't delete the routine: ${(error as Error).message}`);
+      return;
+    }
     navigate("/calendar");
   }
 
@@ -138,6 +148,7 @@ function RoutineDetail({ routineId }: { routineId: string }) {
           <Button variant="danger" onClick={() => void remove()}>Delete</Button>
         </div>
       </div>
+      {deleteError && <p className={c("error small")} role="alert">{deleteError}</p>}
 
       <SharePanel routine={routine} flush={flush} />
       {routine.sharedFrom && <p className={c("muted small")}>From {routine.sharedFrom.ownerName}'s shared routine.</p>}

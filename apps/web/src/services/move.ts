@@ -58,6 +58,30 @@ export async function moveDeviceTools(
 }
 
 /**
+ * Move the rest of what tools saved on this device: templates (`gap-click-ramp`…), community tools
+ * (`community:<id>`) and anything else not moved with a guest tool. An entry the account already has
+ * is kept as the account has it. Each entry leaves the device once handled. Returns how many were copied.
+ * Run after moveDeviceTools, which moves (and renames) the guest's own tools' progress.
+ */
+export async function moveDeviceProgress(from: ProgressRepository, to: ProgressRepository): Promise<number> {
+  let copied = 0;
+  for (const { toolId, data } of await from.list()) {
+    if (data !== null && (await to.load(toolId)) === null) {
+      await to.save(toolId, data);
+      copied += 1;
+    }
+    await from.clear(toolId);
+  }
+  return copied;
+}
+
+/** How many progress entries on the device belong to something other than the guest's own tools (for the move offer). */
+export async function otherProgressCount(progress: ProgressRepository, deviceToolIds: Iterable<string>): Promise<number> {
+  const own = new Set(deviceToolIds);
+  return (await progress.list()).filter((entry) => !own.has(entry.toolId)).length;
+}
+
+/**
  * Move the lessons saved on this device into the account, pointing plan items at the tools'
  * new ids where a tool was renamed while moving. Returns how many were moved.
  */

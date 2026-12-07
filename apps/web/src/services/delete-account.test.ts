@@ -1,0 +1,51 @@
+import { describe, expect, it } from "vitest";
+import { deleteAccountInOrder, SIGN_IN_NOT_CONFIRMED, type AccountDeletionSteps } from "./delete-account";
+import { RECENT_SIGN_IN_MS, signedInRecently } from "./firebase-auth";
+
+function fakeSteps(signIn: () => Promise<void>) {
+  const calls: string[] = [];
+  const steps: AccountDeletionSteps = {
+    confirmSignIn: async () => { calls.push("sign-in"); await signIn(); },
+    deleteData: async () => { calls.push("data"); },
+    requestRefund: async () => { calls.push("refund"); },
+    deleteUser: async () => { calls.push("user"); },
+  };
+  return { calls, steps };
+}
+
+describe("deleteAccountInOrder", () => {
+  it("deletes nothing when the fresh sign-in is cancelled or blocked", async () => {
+    const { calls, steps } = fakeSteps(async () => { throw Object.assign(new Error("closed"), { code: "auth/popup-blocked" }); });
+    await expect(deleteAccountInOrder(steps)).rejects.toThrow(SIGN_IN_NOT_CONFIRMED);
+    expect(calls).toEqual(["sign-in"]);
+  });
+
+  it("signs in again first, then deletes the data, files the refund and deletes the account", async () => {
+    const { calls, steps } = fakeSteps(async () => {});
+    await deleteAccountInOrder(steps);
+    expect(calls).toEqual(["sign-in", "data", "refund", "user"]);
+  });
+
+  it("asks for the sign-in synchronously, before any other await", () => {
+    const { calls, steps } = fakeSteps(() => new Promise(() => {}));
+    void deleteAccountInOrder(steps);
+    expect(calls).toEqual(["sign-in"]);
+  });
+
+  it("still deletes the account when filing the refund fails", async () => {
+    const { calls, steps } = fakeSteps(async () => {});
+    steps.requestRefund = async () => { calls.push("refund"); throw new Error("offline"); };
+    await deleteAccountInOrder(steps);
+    expect(calls).toEqual(["sign-in", "data", "refund", "user"]);
+  });
+});
+
+describe("signedInRecently", () => {
+  const now = Date.parse("2026-12-07T12:00:00Z");
+  it("accepts a sign-in within the window and refuses older, future or unknown ones", () => {
+    expect(signedInRecently(new Date(now - 60_000).toUTCString(), now)).toBe(true);
+    expect(signedInRecently(new Date(now - RECENT_SIGN_IN_MS - 1000).toUTCString(), now)).toBe(false);
+    expect(signedInRecently(new Date(now + 60_000).toUTCString(), now)).toBe(false);
+    expect(signedInRecently(undefined, now)).toBe(false);
+  });
+});

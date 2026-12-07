@@ -1,5 +1,5 @@
 import type { SettingValues } from "@practice-lab/protocol";
-import { collection, doc, getDoc, getDocs, query, setDoc, where, type Firestore } from "firebase/firestore";
+import { collection, deleteDoc, doc, getDoc, getDocs, query, setDoc, where, type Firestore } from "firebase/firestore";
 import type { AppUser } from "./auth";
 import { publishedId, type CommunityRepository } from "./community";
 import { newDrill, newRoutine, type Drill, type RoutineRecord, type SessionRecord } from "./routines";
@@ -13,6 +13,8 @@ import { asNewTool, type ToolRepository } from "./tools";
  * sharedRoutines/{id}: the shared routine (anyone with the link can read it).
  * sharedRoutines/{id}/recaps/{uid}_{sessionId}: recaps students chose to send (the teacher and
  * that student can read them).
+ * Ids are random; a teacher's shares are found by ownerId and routineId. Deleting the routine, all
+ * routines or the account, or "Stop sharing", removes the recaps and then the share (stopSharing).
  *
  * Drills on templates are shared as they are. A drill on one of the teacher's own tools is shared
  * through the community: the tool must be published, and the student gets a copy of the published
@@ -155,6 +157,70 @@ export function recapFrom(session: SessionRecord, user: AppUser, name: string): 
 
 export async function sendRecap(db: Firestore, shareId: string, recap: SharedRecap) {
   await setDoc(doc(db, "sharedRoutines", shareId, "recaps", recap.id), recap);
+}
+
+/** What stopping a share needs from the database; Firestore in the app (firestoreShares), a small fake in tests. */
+export interface ShareStore {
+  /** This owner's shares (id and the routine each was made from). */
+  sharesOf(ownerId: string): Promise<{ id: string; routineId: string }[]>;
+  recapIds(shareId: string): Promise<string[]>;
+  deleteRecap(shareId: string, recapId: string): Promise<void>;
+  deleteShare(shareId: string): Promise<void>;
+}
+
+export function firestoreShares(db: Firestore): ShareStore {
+  return {
+    async sharesOf(ownerId) {
+      const snapshot = await getDocs(query(shares(db), where("ownerId", "==", ownerId)));
+      return snapshot.docs.map((d) => ({ id: d.id, routineId: String((d.data() as Partial<SharedRoutine>).routineId ?? "") }));
+    },
+    async recapIds(shareId) {
+      return (await getDocs(collection(db, "sharedRoutines", shareId, "recaps"))).docs.map((d) => d.id);
+    },
+    deleteRecap: (shareId, recapId) => deleteDoc(doc(db, "sharedRoutines", shareId, "recaps", recapId)),
+    deleteShare: (shareId) => deleteDoc(doc(shares(db), shareId)),
+  };
+}
+
+const storeOf = (db: Firestore | ShareStore): ShareStore => ("deleteShare" in db ? db : firestoreShares(db));
+const denied = (error: unknown) => (error as { code?: string }).code === "permission-denied";
+
+/**
+ * Stop one share: its students' recaps first, then the share, so the link stops working. A recap the
+ * database won't let the teacher delete (permission-denied) is left; once the share is gone nobody but
+ * the student who sent it can read it. Returns how many recaps were left.
+ */
+export async function stopSharing(db: Firestore | ShareStore, shareId: string): Promise<number> {
+  const store = storeOf(db);
+  let left = 0;
+  const recaps = await store.recapIds(shareId).catch((error: unknown) => {
+    if (denied(error)) return [];
+    throw error;
+  });
+  for (const recapId of recaps) {
+    try {
+      await store.deleteRecap(shareId, recapId);
+    } catch (error) {
+      if (!denied(error)) throw error;
+      left += 1;
+    }
+  }
+  await store.deleteShare(shareId);
+  return left;
+}
+
+/** Stop sharing a routine: its link and any single-drill links made from it (`<routineId>--<drillId>`). */
+export async function unshareRoutine(db: Firestore | ShareStore, ownerId: string, routineId: string): Promise<void> {
+  const store = storeOf(db);
+  for (const share of await store.sharesOf(ownerId)) {
+    if (share.routineId === routineId || share.routineId.startsWith(`${routineId}--`)) await stopSharing(store, share.id);
+  }
+}
+
+/** Stop every share this owner made (deleting all routines, or the account). */
+export async function unshareAll(db: Firestore | ShareStore, ownerId: string): Promise<void> {
+  const store = storeOf(db);
+  for (const share of await store.sharesOf(ownerId)) await stopSharing(store, share.id);
 }
 
 /** Recaps students sent for one shared routine, newest first (for its teacher). */
