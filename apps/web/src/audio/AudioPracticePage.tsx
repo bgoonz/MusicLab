@@ -7,6 +7,7 @@ import {
   clampLoop, deleteLoop, deleteTake, fileKey, formatTime, listLoops, listTakes, newId, refTimeFor, saveLoop, saveTake, takeCovers, takeTimeFor, waveformPeaks,
   type SavedLoop, type Take,
 } from "../services/takes";
+import { Button, Card, Notice, PageHeader, Section } from "../ui";
 import styles from "./AudioPracticePage.module.css";
 
 const c = classes(styles);
@@ -63,6 +64,7 @@ export function AudioPracticePage() {
   const reference = useRef<HTMLAudioElement>(null);
   const takeAudio = useRef<HTMLAudioElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
   const takeUrls = useRef(new Map<string, string>());
   const recorder = useRef<{ media: MediaRecorder; stream: MediaStream; started: number; refStart: number; rate: number } | null>(null);
 
@@ -284,19 +286,19 @@ export function AudioPracticePage() {
 
   return (
     <main className={c("page audio-page")}>
-      <div>
-        <h1>Practice with your own audio</h1>
-        <p className={c("muted")}>
+      <PageHeader
+        title="Practice with your own audio"
+        lede={<>
           Open a recording from your device (a song, a teacher's demo, your own playing). It stays on this device. Loop a passage,
           slow it down without changing the pitch, and record takes over it to compare.
-        </p>
-      </div>
+        </>}
+      />
 
-      <label className={c("button primary open-file")}>
+      <Button variant="primary" className={c("open-file")} onClick={() => fileInput.current?.click()}>
         {file ? "Open another file" : "Open an audio file"}
-        <input type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac,.aac" hidden data-testid="audio-file" onChange={(event) => void open(event.target.files?.[0])} />
-      </label>
-      {error && <p className={c("error")} role="alert">{error}</p>}
+      </Button>
+      <input ref={fileInput} type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac,.aac" hidden data-testid="audio-file" onChange={(event) => void open(event.target.files?.[0])} />
+      {error && <Notice tone="bad" role="alert">{error}</Notice>}
 
       {url && (
         <>
@@ -317,7 +319,7 @@ export function AudioPracticePage() {
           <p className={c("muted small")}>Click to jump. Alt-click sets the loop start, Shift-click its end, or use the buttons.</p>
 
           <div className={c("row")}>
-            {playing ? <button type="button" onClick={pause} data-testid="audio-pause">Pause</button> : <button type="button" className={c("primary")} onClick={() => void play()} data-testid="audio-play">Play</button>}
+            {playing ? <button type="button" onClick={pause} data-testid="audio-pause">Pause</button> : <Button variant="primary" onClick={() => void play()} data-testid="audio-play">Play</Button>}
             <span className={c("time")} aria-live="off">{formatTime(position)}</span>
             <button type="button" onClick={() => setLoop(clampLoop(refPosition(), loop?.end ?? Math.min(duration, refPosition() + 4), duration))}>Set A here</button>
             <button type="button" onClick={() => setLoop(clampLoop(loop?.start ?? Math.max(0, refPosition() - 4), refPosition(), duration))}>Set B here</button>
@@ -331,17 +333,16 @@ export function AudioPracticePage() {
               </select>
             </label>
           </div>
-          {loop && <p className={c("small")}>Loop: {formatTime(loop.start)} – {formatTime(loop.end)} <button type="button" className={c("link")} onClick={() => void keepLoop()}>Save this section</button></p>}
+          {loop && <p className={c("small")}>Loop: {formatTime(loop.start)} – {formatTime(loop.end)} <Button variant="link" onClick={() => void keepLoop()}>Save this section</Button></p>}
 
           {loops.length > 0 && (
-            <section aria-labelledby="loops-title">
-              <h2 id="loops-title">Saved sections</h2>
+            <Section title="Saved sections" headingId="loops-title">
               <ul className={c("plain-list")}>
                 {loops.map((saved) => (
                   <li key={saved.id}>
-                    <button type="button" className={c("link")} onClick={() => { setLoop({ start: saved.start, end: saved.end }); setRate(saved.rate); seekTo(saved.start, false); }}>
+                    <Button variant="link" onClick={() => { setLoop({ start: saved.start, end: saved.end }); setRate(saved.rate); seekTo(saved.start, false); }}>
                       {saved.name}
-                    </button>{" "}
+                    </Button>{" "}
                     <span className={c("muted small")}>{formatTime(saved.start)} – {formatTime(saved.end)} · {Math.round(saved.rate * 100)}%</span>{" "}
                     <input
                       type="text"
@@ -351,14 +352,14 @@ export function AudioPracticePage() {
                       maxLength={300}
                       onBlur={(event) => void saveLoop({ ...saved, note: event.target.value }).then(async () => setLoops(await listLoops(key)))}
                     />{" "}
-                    <button type="button" className={c("link")} onClick={() => void deleteLoop(saved.id).then(async () => setLoops(await listLoops(key)))}>Delete</button>
+                    <Button variant="link" onClick={() => void deleteLoop(saved.id).then(async () => setLoops(await listLoops(key)))}>Delete</Button>
                   </li>
                 ))}
               </ul>
-            </section>
+            </Section>
           )}
 
-          <section className={c("takes")} aria-labelledby="takes-title">
+          <Card as="section" className={c("takes")} aria-labelledby="takes-title">
             <h2 id="takes-title">Record, listen, retry</h2>
             <p className={c("muted small")}>
               Wear headphones. A count-in plays, then the reference starts {loop ? "at the loop start" : "where it is"} at {Math.round(rate * 100)}% while
@@ -367,9 +368,9 @@ export function AudioPracticePage() {
             </p>
             <div className={c("row")}>
               {recording === "idle" ? (
-                <button type="button" className={c("primary")} data-testid="record-take" onClick={() => void startRecording()}>Record a take</button>
+                <Button variant="primary" data-testid="record-take" onClick={() => void startRecording()}>Record a take</Button>
               ) : (
-                <button type="button" className={c("danger")} data-testid="stop-take" onClick={() => void stopRecording()}>{recording === "count-in" ? "Counting in…" : "Stop"}</button>
+                <Button variant="danger" data-testid="stop-take" onClick={() => void stopRecording()}>{recording === "count-in" ? "Counting in…" : "Stop"}</Button>
               )}
               <label className={c("row")}>Count-in <input type="number" min={0} max={8} value={countIn} onChange={(event) => setCountIn(Math.max(0, Math.min(8, Number(event.target.value) || 0)))} /> beats</label>
               <label className={c("row")}>at <input type="number" min={40} max={240} value={bpm} onChange={(event) => setBpm(Math.max(40, Math.min(240, Number(event.target.value) || 90)))} /> BPM</label>
@@ -399,7 +400,7 @@ export function AudioPracticePage() {
                     onBlur={(event) => void saveTake({ ...take, note: event.target.value })}
                   />
                   <a href={takeUrl(take)} download={`take-${i + 1}.${take.blob.type.includes("mp4") ? "m4a" : "webm"}`} className={c("small")}>Download</a>
-                  <button type="button" className={c("link")} onClick={() => void deleteTake(take.id).then(async () => { if (source === take.id) setSource("reference"); setTakes(await listTakes(key)); })}>Delete</button>
+                  <Button variant="link" onClick={() => void deleteTake(take.id).then(async () => { if (source === take.id) setSource("reference"); setTakes(await listTakes(key)); })}>Delete</Button>
                 </div>
               ))}
               {takes.length > 0 && (
@@ -408,7 +409,7 @@ export function AudioPracticePage() {
                 </label>
               )}
             </fieldset>
-          </section>
+          </Card>
         </>
       )}
     </main>

@@ -1,6 +1,7 @@
 import { youtubeVideoId } from "@practice-lab/protocol";
 import { useState, type FormEvent } from "react";
 import { VIDEO_TITLE_MAX, type SavedVideo, type VideoReference } from "../services/youtube-library";
+import { Button, Field, Notice } from "../ui";
 import styles from "./VideoResources.module.css";
 
 export function VideoLinkForm({ onSave, busy, destinations }: {
@@ -28,20 +29,20 @@ export function VideoLinkForm({ onSave, busy, destinations }: {
 
   return (
     <form className={styles.form} onSubmit={(event) => void submit(event)}>
-      <label><span>YouTube link</span><input value={link} required maxLength={2048} inputMode="url" disabled={busy}
-        onChange={(event) => setLink(event.target.value)} data-help-private /></label>
+      <Field label="YouTube link"><input value={link} required maxLength={2048} inputMode="url" disabled={busy}
+        onChange={(event) => setLink(event.target.value)} data-help-private /></Field>
       <div className={styles.fields}>
-        <label><span>Video title (optional)</span><input value={title} maxLength={VIDEO_TITLE_MAX} disabled={busy}
-          onChange={(event) => setTitle(event.target.value)} data-help-private /></label>
+        <Field label="Video title (optional)"><input value={title} maxLength={VIDEO_TITLE_MAX} disabled={busy}
+          onChange={(event) => setTitle(event.target.value)} data-help-private /></Field>
         {destinations && destinations.length > 1 && (
-          <label><span>Save to</span><select value={selectedDestination}
+          <Field label="Save to"><select value={selectedDestination}
             disabled={busy} onChange={(event) => setDestination(event.target.value)} data-help-private>
             {destinations.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
-          </select></label>
+          </select></Field>
         )}
       </div>
-      <div><button type="submit" className="primary" disabled={busy}>Save video link</button></div>
-      {error && <p className="error" role="alert">{error}</p>}
+      <div><Button type="submit" variant="primary" disabled={busy}>Save video link</Button></div>
+      {error && <Notice tone="bad" role="alert">{error}</Notice>}
     </form>
   );
 }
@@ -61,11 +62,11 @@ export function SavedVideoPicker({ videos, busy, action, onAdd }: {
       event.preventDefault();
       if (video && !busy && await onAdd(video)) setSelected("");
     }}>
-      <label><span>Saved video</span><select value={video?.id ?? ""} onChange={(event) => setSelected(event.target.value)} disabled={busy} data-help-private>
+      <Field label="Saved video"><select value={video?.id ?? ""} onChange={(event) => setSelected(event.target.value)} disabled={busy} data-help-private>
         <option value="">Choose a video</option>
         {videos.map((entry) => <option key={entry.id} value={entry.id}>{entry.title}{entry.category ? ` (${entry.category})` : ""}</option>)}
-      </select></label>
-      <button type="submit" className="primary" disabled={!video || busy}>{action}</button>
+      </select></Field>
+      <Button type="submit" variant="primary" disabled={!video || busy}>{action}</Button>
     </form>
   );
 }

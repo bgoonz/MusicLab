@@ -1,21 +1,21 @@
-.changelog > summary { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; cursor: pointer; }
-.changelog > summary h2 { display: inline; margin: 0; }
-.badge { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--accent); color: var(--accent-ink, #fff); font-size: 12px; font-weight: 600; white-space: nowrap; }
-.days { display: grid; gap: 8px; margin: 8px 0; }
-.day { border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; }
+/* "N new" labels are the shared .badge (tone-accent). */
+.changelog > summary { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; cursor: pointer; }
+.changelog > summary h2 { display: inline; margin: 0; font-size: var(--text-xl); }
+.days { display: grid; gap: var(--space-2); margin: var(--space-2) 0; }
+.day { border: 1px solid var(--line); border-radius: var(--radius); padding: var(--space-2) var(--space-3); }
 .day.recent { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
-.day > summary { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; cursor: pointer; }
-.entries { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
-.entry { padding: 6px 8px; border-radius: 8px; }
+.day > summary { display: flex; align-items: baseline; gap: var(--space-2); flex-wrap: wrap; cursor: pointer; }
+.entries { list-style: none; margin: var(--space-2) 0 0; padding: 0; display: grid; gap: var(--space-1h); }
+.entry { padding: var(--space-1h) var(--space-2); border-radius: var(--radius-sm); }
 .entry.new { background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
-.entry-line { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.entry-line { display: flex; align-items: baseline; gap: var(--space-2); flex-wrap: wrap; }
 .subject { font-weight: 500; }
 a.subject { color: var(--ink); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
 a.subject:hover { text-decoration-color: currentColor; }
 .body summary { cursor: pointer; color: var(--muted); }
-.body p { margin: 4px 0 0; white-space: pre-wrap; font-size: 13px; color: var(--muted); }
+.body p { margin: var(--space-1) 0 0; white-space: pre-wrap; font-size: var(--text-sm); color: var(--muted); }
 /* Flex summaries lose the browser's triangle; draw one so it's clear they open and close. */
-.changelog > summary::before, .day > summary::before { content: "▸"; display: inline-block; width: 1em; font-size: 16px; color: var(--muted); transition: transform 0.15s; }
+.changelog > summary::before, .day > summary::before { content: "▸"; display: inline-block; width: 1em; font-size: var(--text-lg); color: var(--muted); transition: transform 0.15s; }
 .changelog[open] > summary::before, .day[open] > summary::before { transform: rotate(90deg); }
 .changelog > summary::-webkit-details-marker, .day > summary::-webkit-details-marker { display: none; }
 .changelog > summary, .day > summary { list-style: none; }

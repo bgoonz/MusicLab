@@ -8,9 +8,11 @@ import { ToolFrame } from "../sandbox/ToolFrame";
 import { BENCH_PROMPTS, BENCH_SETUPS, resultKey, runId, setupId, type BenchPrompt, type BenchResult, type BenchRun, type BenchSetup } from "./bench-config";
 import { importRun, listLocalRuns, listRuns, loadLocalRun, loadRun, normalizeRun, saveResult, saveRunMeta, saveScore, type RunSummary } from "./bench-store";
 import { classes } from "../app/classes";
+import { Card } from "../ui";
 import styles from "./ModelLab.module.css";
+import admin from "./AdminPage.module.css";
 
-const c = classes(styles);
+const c = classes(styles, admin);
 
 const SETUPS_KEY = "practice-lab:bench-setups";
 const PARALLEL = 3;
@@ -72,7 +74,7 @@ export function ModelLab({ db }: { db: Firestore }) {
   }
 
   return (
-    <section id="models" className={c("admin-section")} aria-labelledby="models-title">
+    <Card as="section" pad="lg" id="models" className={c("admin-card")} aria-labelledby="models-title">
       <h2 id="models-title">Model comparison</h2>
       <p className={c("muted small")}>
         The same prompts through several models and effort levels. Play each tool, score it from 1 to 10, and compare cost and speed
@@ -107,7 +109,7 @@ export function ModelLab({ db }: { db: Firestore }) {
         ...current,
         results: current.results.map((r) => (resultKey(r.promptId, r.setupId) === resultKey(result.promptId, result.setupId) ? result : r)),
       })} /> : runs?.length ? <p className={c("muted")}>Loading…</p> : null}
-    </section>
+    </Card>
   );
 }
 

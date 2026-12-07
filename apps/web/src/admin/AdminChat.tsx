@@ -2,11 +2,13 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 
 import { useServices } from "../app/services";
 import { Text } from "../app/RichText";
 import { classes } from "../app/classes";
+import { Card } from "../ui";
 import { adminChatInfo, askAdminChat, type AdminChatInfo, type AdminChatUsage } from "../services/admin-chat";
 import { markdownBlocks } from "../app/markdown";
 import styles from "./AdminChat.module.css";
+import admin from "./AdminPage.module.css";
 
-const c = classes(styles);
+const c = classes(styles, admin);
 
 const STORE_KEY = "practice-lab:admin-chat";
 const MODEL_KEY = "practice-lab:admin-chat-model";
@@ -101,7 +103,7 @@ export function AdminChat() {
   }
 
   return (
-    <section id="chat" className={c("admin-section")} aria-labelledby="chat-title" data-testid="admin-chat">
+    <Card as="section" pad="lg" id="chat" className={c("admin-card")} aria-labelledby="chat-title" data-testid="admin-chat">
       <h2 id="chat-title">Ask AI</h2>
       <p className={c("muted small")}>
         Questions about the website, its code and its integrations. The AI has the repo's docs (architecture, features,
@@ -164,7 +166,7 @@ export function AdminChat() {
             </form>
           </>
         )}
-    </section>
+    </Card>
   );
 }
 

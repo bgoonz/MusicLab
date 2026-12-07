@@ -1,27 +1,32 @@
-.admin-nav { display: flex; gap: 6px; flex-wrap: wrap; }
-.admin-nav a { color: var(--muted); text-decoration: none; padding: 6px 12px; border-radius: 999px; background: var(--surface-2); font-size: 14px; }
-.stats { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
-.stat { display: grid; gap: 2px; padding: 12px 14px; border-radius: 12px; background: var(--surface-2); }
-.stat-value { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.stat-label { font-size: 13px; color: var(--muted); }
-.analytics-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+/* Each admin section is a Card pad="lg" (.admin-card); its h2 is the card title. Fields are the shared .field. */
+.admin-card { scroll-margin-top: 80px; }
+.admin-card h2 { font-size: var(--text-xl); }
+.admin-card h3 { margin: var(--space-1) 0 0; font-size: var(--text-base); }
+.admin-card input[type="email"] { min-width: 240px; }
+.admin-nav { display: flex; gap: var(--space-1h); flex-wrap: wrap; }
+.admin-nav a { color: var(--muted); text-decoration: none; padding: var(--space-1h) var(--space-3); border-radius: var(--radius-pill); background: var(--surface-2); font-size: var(--text-md); }
+.stats { display: grid; gap: var(--space-2); grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+/* A stat is a muted Card pad="sm" (the classes, on a div). */
+:global(.ui-card).stat { gap: var(--space-0); }
+.stat-value { font-family: var(--display); font-size: var(--text-2xl); font-weight: 700; font-variant-numeric: tabular-nums; }
+.stat-label { font-size: var(--text-sm); color: var(--muted); }
+.analytics-grid { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
 .user-detail td { background: var(--surface-2); }
-.admin-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.admin-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid var(--line); }
-.flag-list li { align-items: flex-start; }
-.flag-label { display: flex; align-items: flex-start; gap: 10px; min-width: 0; flex: 1; cursor: pointer; }
-.flag-label input { margin-top: 2px; flex: none; }
-.flag-copy { display: grid; gap: 2px; min-width: 0; }
-.admin-links { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; }
-.issue-copy { display: grid; gap: 2px; min-width: 0; }
+.admin-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.admin-list li { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); flex-wrap: wrap; padding: var(--space-2) 0; border-bottom: 1px solid var(--line); }
+.flag-list li, .admin-list li.service { align-items: flex-start; }
+.service-copy { display: grid; gap: var(--space-0); flex: 1; min-width: 0; }
+:global(.row).service-links { gap: var(--space-2); }
+.flag-label { display: flex; align-items: flex-start; gap: var(--space-2); min-width: 0; flex: 1; cursor: pointer; }
+.flag-label input { margin-top: var(--space-0); flex: none; }
+.flag-copy { display: grid; gap: var(--space-0); min-width: 0; }
+.admin-links { margin: 0; padding-left: var(--space-5); display: grid; gap: var(--space-1); font-size: var(--text-md); }
+.issue-copy { display: grid; gap: var(--space-0); min-width: 0; }
 .issue-copy p { margin: 0; color: var(--muted); }
-.quiet-danger { background: transparent; border-color: var(--line); color: var(--bad); }
-.quiet-danger:hover { border-color: var(--bad); }
-.admin-field { display: grid; gap: 4px; font-size: 13px; font-weight: 500; }
-.admin-field textarea, .admin-field select, .admin-field input { padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-size: 14px; font-weight: 400; }
-.admin-subsection { display: grid; gap: 10px; padding-top: 8px; border-top: 1px solid var(--line); }
-.admin-field.inline { grid-auto-flow: column; align-items: center; }
-.admin-field.inline input { width: 90px; }
-.admin-table.rewards { display: block; overflow-x: auto; }
-.reward-detail { display: grid; gap: 8px; }
-.reward-message { margin: 0; white-space: pre-wrap; font-size: 15px; line-height: 1.5; }
+.admin-subsection { display: grid; gap: var(--space-3); padding-top: var(--space-2); border-top: 1px solid var(--line); }
+/* A short number field with its label beside it (Credits [ 5 ]). */
+:global(.field).inline-field { grid-auto-flow: column; align-items: center; gap: var(--space-2); }
+:global(.field).inline-field input { width: 90px; }
+:global(.admin-table).rewards { display: block; overflow-x: auto; }
+.reward-detail { display: grid; gap: var(--space-2); }
+.reward-message { margin: 0; white-space: pre-wrap; font-size: var(--text-base); line-height: 1.5; }

@@ -39,7 +39,7 @@ export function Menu({ label, ariaLabel, className = "", variant = "ghost", alig
         {label}
       </button>
       {open && (
-        <div ref={list} className={c(`pop-menu-list ${side}`)} role="menu" onClick={(event) => { if ((event.target as HTMLElement).closest("[role=menuitem]")) setOpen(false); }}>
+        <div ref={list} className={c(`pop-surface pop-menu-list ${side}`)} role="menu" onClick={(event) => { if ((event.target as HTMLElement).closest("[role=menuitem]")) setOpen(false); }}>
           {children}
         </div>
       )}

@@ -21,6 +21,7 @@ import { dueReview, type ScheduledItem } from "../services/review";
 import { READY_TIMER, drillTimer, timerCounting, timerStatus, type DrillTimer } from "../services/drill-timer";
 import { usePageMeta } from "../app/page-meta";
 import { classes } from "../app/classes";
+import { Badge, Button, ButtonLink, Card, Field, Notice, PageHeader } from "../ui";
 import styles from "./PlayRoutinePage.module.css";
 import { recapFrom, sendRecap } from "../services/shared-routines";
 import { finishPractice, startPractice } from "../services/completion-codes";
@@ -134,18 +135,15 @@ export function PlayRoutinePage() {
   if (routine === undefined) return <main className={c("page")} />;
   if (routine && routine.drills.length === 0 && hasVideoResources(routine)) {
     return <main className={c("page play-routine")}>
-      <div>
-        <p className={c("crumbs")}><Link to={`/routines/${routine.id}`}>Edit routine</Link></p>
-        <h1>{routine.title}</h1>
-      </div>
+      <PageHeader crumbs={[{ label: "Edit routine", to: `/routines/${routine.id}` }]} title={routine.title} />
       <VideoResources resources={routine} kind="routine" />
     </main>;
   }
   if (routine === null || routine.drills.length === 0) {
     return (
       <main className={c("page narrow")}>
-        <h1>{routine ? "This routine has no drills" : "Routine not found"}</h1>
-        <p className={c("muted")}><Link to={routine ? `/routines/${routine.id}` : "/calendar"}>{routine ? "Add some drills" : "Back to the calendar"}</Link></p>
+        <PageHeader title={routine ? "This routine has no drills" : "Routine not found"}
+          lede={<Link to={routine ? `/routines/${routine.id}` : "/calendar"}>{routine ? "Add some drills" : "Back to the calendar"}</Link>} />
       </main>
     );
   }
@@ -202,15 +200,11 @@ export function PlayRoutinePage() {
     const totalSeconds = list.reduce((sum, o) => sum + o.seconds, 0);
     return (
       <main className={c("page recap")}>
-        <div>
-          <p className={c("crumbs")}><Link to="/calendar">Calendar</Link></p>
-          <h1>Nice work</h1>
-          <p className={c("muted")}>{routine.title}: {formatSeconds(totalSeconds)} of practice.</p>
-        </div>
+        <PageHeader crumbs={[{ label: "Calendar", to: "/calendar" }]} title="Nice work" lede={`${routine.title}: ${formatSeconds(totalSeconds)} of practice.`} />
         <SignInNudge />
         <ol className={c("recap-list")} data-testid="recap">
           {list.map((o) => (
-            <li key={o.drillId} className={c(o.skipped ? "skipped" : "")}>
+            <Card as="li" pad="sm" key={o.drillId} className={c(o.skipped ? "skipped" : "")}>
               <div className={c("recap-head")}>
                 <strong>{o.title}</strong>
                 <span className={c("muted small")}>{o.skipped ? "Skipped" : `${formatSeconds(o.seconds)} of ${o.plannedMinutes}:00`}</span>
@@ -233,17 +227,16 @@ export function PlayRoutinePage() {
                 </p>
               ) : null}
               {o.result?.missed?.length ? (
-                <div className={c("row wrap")}>{o.result.missed.slice(0, 8).map((m) => <span key={m} className={c("tag")}>{m}</span>)}</div>
+                <div className={c("row wrap")}>{o.result.missed.slice(0, 8).map((m) => <Badge key={m}>{m}</Badge>)}</div>
               ) : null}
               {!o.skipped && !o.result && <p className={c("muted small")}>This tool doesn't report results.</p>}
-            </li>
+            </Card>
           ))}
         </ol>
-        <label className={c("pick-up-input")}>
-          <span>Where to pick up next time</span>
+        <Field label="Where to pick up next time">
           <textarea rows={3} maxLength={2000} value={pickUp} data-testid="pick-up-note" placeholder="e.g. Rhythm level 2 at 76 BPM; minor 6ths still shaky"
             onChange={(event) => setPickUp(event.target.value)} />
-        </label>
+        </Field>
         {routine.sharedFrom && (
           <label className={c("row small")}>
             <input type="checkbox" checked={sendToTeacher} disabled={user.isGuest} data-testid="send-recap" onChange={(event) => setSendToTeacher(event.target.checked)} />
@@ -260,7 +253,7 @@ export function PlayRoutinePage() {
               you send it, or copy it to send another way.
             </p>
             <div className={c("row")}>
-              <code style={{ overflowWrap: "anywhere", maxWidth: "100%" }}>{proof.code.slice(0, 24)}…</code>
+              <code className={c("proof-code")}>{proof.code.slice(0, 24)}…</code>
               <button type="button" onClick={() => void navigator.clipboard.writeText(proof.code).then(() => setCopied(true)).catch(() => {})}>
                 {copied ? "Copied" : "Copy code"}
               </button>
@@ -268,9 +261,9 @@ export function PlayRoutinePage() {
           </div>
         )}
         <div className={c("row")}>
-          <button type="button" className={c("primary")} data-testid="save-session" disabled={saving} onClick={() => void save()}>Save and finish</button>
-          <button type="button" onClick={() => setPhase("practice")}>Back to the drills</button>
-          <Link to="/calendar" className={c("button")}>Discard</Link>
+          <Button variant="primary" data-testid="save-session" disabled={saving} onClick={() => void save()}>Save and finish</Button>
+          <Button onClick={() => setPhase("practice")}>Back to the drills</Button>
+          <ButtonLink to="/calendar">Discard</ButtonLink>
         </div>
       </main>
     );
@@ -299,12 +292,12 @@ export function PlayRoutinePage() {
                 {counting ? "Pause" : "Resume"}
               </button>
             ) : (
-              <button type="button" className={c("primary")} data-testid="start-drill" onClick={() => setTimer((t) => drillTimer(t, "start"))}>Start drill</button>
+              <Button variant="primary" data-testid="start-drill" onClick={() => setTimer((t) => drillTimer(t, "start"))}>Start drill</Button>
             )}
             <button type="button" onClick={() => advance(true)}>Skip</button>
-            <button type="button" className={c(timer.started ? "primary" : "")} data-testid="next-drill" onClick={() => advance(false)}>
+            <Button variant={timer.started ? "primary" : "secondary"} data-testid="next-drill" onClick={() => advance(false)}>
               {index + 1 < routine.drills.length ? "Next drill" : "Finish"}
-            </button>
+            </Button>
           </div>
         </div>
       </div>
@@ -312,9 +305,9 @@ export function PlayRoutinePage() {
         {routine.drills.map((d, i) => <span key={d.id} className={c(i < index ? "done" : i === index ? "current" : "")} />)}
       </div>
       {timeUp && (
-        <p className={c("banner")} role="status" data-testid="time-up">
+        <Notice role="status" data-testid="time-up">
           Time's up for this drill. Finish your phrase, then go to the {index + 1 < routine.drills.length ? "next drill" : "recap"}.
-        </p>
+        </Notice>
       )}
       {hasVideoResources(routine) && <details className={c("routine-references")} onToggle={(event) => setReferencesOpen(event.currentTarget.open)}>
         <summary>Routine videos and playlists</summary>
@@ -329,7 +322,7 @@ export function PlayRoutinePage() {
           <div className={c("pg-stopped")}><p>This drill's tool couldn't be found. Skip it, or fix the routine.</p></div>
         ) : null}
       </div>
-      <p className={c("muted small")}><button type="button" className={c("link")} onClick={finish}>End the session now</button></p>
+      <p className={c("muted small")}><Button variant="link" onClick={finish}>End the session now</Button></p>
     </main>
   );
 }

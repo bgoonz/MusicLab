@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import { useServices } from "../app/services";
 import { ModelLab } from "./ModelLab";
+import { PageHeader } from "../ui";
 
 /**
  * Local development only (/dev/models): the admin dashboard's model comparison without signing in,
@@ -10,10 +11,8 @@ export default function DevModelsPage() {
   const { db } = useServices();
   return (
     <main className="page admin-page">
-      <div>
-        <h1>Model comparison (local)</h1>
-        <p className="muted small">Development only. The same section is on the <Link to="/admin#models">admin dashboard</Link>, where runs can be saved, scored and re-run.</p>
-      </div>
+      <PageHeader size="small" title="Model comparison (local)"
+        lede={<>Development only. The same section is on the <Link to="/admin#models">admin dashboard</Link>, where runs can be saved, scored and re-run.</>} />
       {db ? <ModelLab db={db} /> : <p className="muted">Firebase isn't configured, so only the admin dashboard's storage is missing; run files still need the dev server.</p>}
     </main>
   );

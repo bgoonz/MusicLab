@@ -7,6 +7,7 @@ import { classes } from "../app/classes";
 import { explainSignInError } from "../app/sign-in-error";
 import type { AppUser } from "../services/auth";
 import { createRoom, listMyRooms, liveExpiry, LIVE_KEEP_DAYS, LIVE_LIMITS, type LiveRoom } from "../services/live";
+import { Button, Card, EmptyState, Notice, PageHeader, Section } from "../ui";
 import styles from "./Live.module.css";
 
 const c = classes(styles);
@@ -18,25 +19,26 @@ export function LiveGate({ children }: { children: (db: Firestore, user: AppUser
   if (!auth.canSignIn || !db) {
     return (
       <main className={c("page narrow")}>
-        <h1>Live lessons</h1>
-        <p className={c("muted")}>
-          Live lessons need accounts, which aren't set up on this copy of the app. Add the Firebase settings to
-          apps/web/.env.local (see docs/setup.md) and reload.
-        </p>
+        <PageHeader
+          title="Live lessons"
+          lede={<>
+            Live lessons need accounts, which aren't set up on this copy of the app. Add the Firebase settings to
+            apps/web/.env.local (see docs/setup.md) and reload.
+          </>}
+        />
       </main>
     );
   }
   if (user.isGuest) {
     return (
       <main className={c("page narrow")}>
-        <h1>Live lessons</h1>
-        <p className={c("muted")}>Sign in to start a video lesson or join one from a link. Both people need to be signed in.</p>
+        <PageHeader title="Live lessons" lede="Sign in to start a video lesson or join one from a link. Both people need to be signed in." />
         <p>
-          <button type="button" className={c("primary")} data-testid="live-sign-in" onClick={() => auth.signIn().catch((e: unknown) => setError(explainSignInError(e) ?? ""))}>
+          <Button variant="primary" data-testid="live-sign-in" onClick={() => auth.signIn().catch((e: unknown) => setError(explainSignInError(e) ?? ""))}>
             Sign in with Google
-          </button>
+          </Button>
         </p>
-        {error && <p className={c("error")} role="alert">{error}</p>}
+        {error && <Notice tone="bad" role="alert">{error}</Notice>}
       </main>
     );
   }
@@ -86,17 +88,17 @@ function LiveHome({ db, user }: { db: Firestore; user: AppUser }) {
 
   return (
     <main className={c("page live-home")}>
-      <div>
-        <p className={c("crumbs")}><Link to="/lessons">Lessons</Link></p>
-        <h1>Live lessons</h1>
-        <p className={c("muted")}>
+      <PageHeader
+        crumbs={[{ label: "Lessons", to: "/lessons" }]}
+        title="Live lessons"
+        lede={<>
           A video call made for music: full-range stereo sound without the speech filters that mute held notes, a live
           transcript, and recording to your computer. When the lesson ends, the transcript becomes a lesson with notes and a
           practice plan.
-        </p>
-      </div>
+        </>}
+      />
 
-      <section className={c("live-panel")} aria-labelledby="start-heading">
+      <Card as="section" aria-labelledby="start-heading">
         <h2 id="start-heading">Start a lesson</h2>
         <div className={c("row")}>
           <input
@@ -110,28 +112,27 @@ function LiveHome({ db, user }: { db: Firestore; user: AppUser }) {
             onChange={(event) => setTitle(event.target.value)}
             onKeyDown={(event) => { if (event.key === "Enter" && !busy) void start(); }}
           />
-          <button type="button" className={c("primary")} disabled={busy} data-testid="live-start" onClick={() => void start()}>
+          <Button variant="primary" disabled={busy} data-testid="live-start" onClick={() => void start()}>
             {busy ? "Starting…" : "Start a live lesson"}
-          </button>
+          </Button>
         </div>
         <p className={c("muted small")}>You'll get a link to send to the other person.</p>
-      </section>
+      </Card>
 
-      <section className={c("live-panel")} aria-labelledby="join-heading">
+      <Card as="section" aria-labelledby="join-heading">
         <h2 id="join-heading">Join with a link</h2>
         <div className={c("row")}>
           <input type="text" className={c("grow")} value={link} placeholder="Paste the lesson link" aria-label="Lesson link" onChange={(event) => setLink(event.target.value)} />
-          <button type="button" disabled={!joinId} onClick={() => joinId && navigate(`/live/${joinId}`)}>Join</button>
+          <Button disabled={!joinId} onClick={() => joinId && navigate(`/live/${joinId}`)}>Join</Button>
         </div>
-      </section>
+      </Card>
 
-      {error && <p className={c("error")} role="alert">{error}</p>}
+      {error && <Notice tone="bad" role="alert">{error}</Notice>}
 
-      <section aria-labelledby="past-heading">
-        <h2 id="past-heading">Your live lessons</h2>
-        <p className={c("muted small")}>Lessons and their transcripts are kept here for {LIVE_KEEP_DAYS} days. Open one and save it to Lessons to keep it.</p>
+      <Section title="Your live lessons" headingId="past-heading"
+        sub={`Lessons and their transcripts are kept here for ${LIVE_KEEP_DAYS} days. Open one and save it to Lessons to keep it.`}>
         {rooms === null ? null : rooms.length === 0 ? (
-          <p className={c("muted")}>None yet.</p>
+          <EmptyState>None yet.</EmptyState>
         ) : (
           <ul className={c("live-list")} data-testid="live-list">
             {rooms.map((room) => {
@@ -150,7 +151,7 @@ function LiveHome({ db, user }: { db: Firestore; user: AppUser }) {
             })}
           </ul>
         )}
-      </section>
+      </Section>
     </main>
   );
 }
