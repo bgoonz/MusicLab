@@ -29,6 +29,7 @@ import { useSharedMetronome } from "./useSharedMetronome";
 import { useFullScreen } from "./useFullScreen";
 import { canRecord, canSaveToFolder, useRecorder } from "./useRecorder";
 import { Button, ButtonLink, Card, Notice, PageHeader } from "../ui";
+import { shouldAutoSave } from "./auto-save";
 import styles from "./Live.module.css";
 import { siteUrl } from "../platform";
 
@@ -240,10 +241,10 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
   // room expires. Nothing is sent to an AI provider unless you choose "Save to Lessons with AI".
   const autoSaved = useRef(false);
   useEffect(() => {
-    if (!ended || autoSaved.current || lessonId || !text.trim()) return;
+    if (!shouldAutoSave({ ended, saving, done: autoSaved.current, lessonId, text })) return;
     autoSaved.current = true;
     void save(false);
-  }, [ended, lessonId, text, save]);
+  }, [ended, saving, lessonId, text, save]);
 
   /** Take the call back in this tab: a new session id makes the other side reconnect to it. */
   function rejoin() {
