@@ -201,7 +201,7 @@ button.link { border: 0; background: none; color: var(--muted); padding: 6px 4px
 button.link:hover { color: var(--ink); }
 input, select, textarea { font: inherit; color: var(--ink); }
 textarea { background: var(--sunken); border: 1px solid var(--line-strong); border-radius: 12px; }
-.app input[type="text"], .app input[type="search"], .app input[type="email"], .app input[type="number"], .app input[type="date"], .app input:not([type]), .app input[type="password"], .app select { background: var(--sunken); border: 1px solid var(--line-strong); border-radius: 12px; padding: 8px 12px; }
+.app input[type="text"], .app input[type="search"], .app input[type="email"], .app input[type="number"], .app input[type="date"], .app input:not([type]), .app input[type="password"], .app input[type="url"], .app input[type="tel"], .app select { background: var(--field-bg); border: 1px solid var(--field-line); border-radius: var(--radius); padding: var(--space-2) var(--space-3); }
 .app input:focus-visible, .app select:focus-visible, .app textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .spinner { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--accent); animation: spin 0.8s linear infinite; }
 .grow { flex: 1; min-width: 0; }
@@ -274,8 +274,6 @@ a.button.disabled { opacity: 0.5; pointer-events: none; }
   }
   /* Small round icon buttons keep their size (the 44px minimum above turned the "?" into an oval); an
      invisible ring around them makes the finger target about 44px instead. */
-  .page-tip-mark { min-height: 0; flex: none; aspect-ratio: 1; position: relative; }
-  .page-tip-mark::after { content: ""; position: absolute; inset: -9px -9px -9px -3px; }
   .page-share-toggle { position: relative; }
   .page-share-toggle::after { content: ""; position: absolute; inset: -9px -3px; }
   /* A link-style button inside a sentence ("Sign in with Google") keeps the line's height, so the
@@ -345,22 +343,22 @@ button svg, a.button svg { flex: none; }
   display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-5);
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); color: var(--ink);
 }
-.ui-card.pad-sm { padding: var(--space-3) var(--space-4); gap: var(--space-2); border-radius: var(--radius); }
-.ui-card.pad-lg { padding: var(--space-6); gap: var(--space-4); border-radius: var(--radius-xl); }
-.ui-card.tone-sunken { background: var(--sunken); }
-.ui-card.tone-muted { background: var(--surface-2); border-color: transparent; }
-.ui-card.tone-accent { background: color-mix(in srgb, var(--accent) 8%, var(--surface)); border-color: color-mix(in srgb, var(--accent) 28%, var(--line)); }
-.ui-card.tone-panel { background: var(--panel); border-color: var(--panel-line); color: var(--panel-ink); }
-.ui-card.tone-panel :is(h2, h3, h4) { color: var(--panel-ink); }
-.ui-card.tone-panel .muted { color: var(--panel-muted); }
+.ui-card:where(.pad-sm) { padding: var(--space-3) var(--space-4); gap: var(--space-2); border-radius: var(--radius); }
+.ui-card:where(.pad-lg) { padding: var(--space-6); gap: var(--space-4); border-radius: var(--radius-xl); }
+.ui-card:where(.tone-sunken) { background: var(--sunken); }
+.ui-card:where(.tone-muted) { background: var(--surface-2); border-color: transparent; }
+.ui-card:where(.tone-accent) { background: color-mix(in srgb, var(--accent) 8%, var(--surface)); border-color: color-mix(in srgb, var(--accent) 28%, var(--line)); }
+.ui-card:where(.tone-panel) { background: var(--panel); border-color: var(--panel-line); color: var(--panel-ink); }
+.ui-card:where(.tone-panel) :is(h2, h3, h4) { color: var(--panel-ink); }
+.ui-card:where(.tone-panel) .muted { color: var(--panel-muted); }
 :where(a).ui-card { text-decoration: none; }
-.ui-card.interactive { transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s; }
-.ui-card.interactive:hover { border-color: var(--ink); color: var(--ink); transform: translateY(-1px); box-shadow: var(--shadow); }
+.ui-card:where(.interactive) { transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s; }
+.ui-card:where(.interactive):hover { border-color: var(--ink); color: var(--ink); transform: translateY(-1px); box-shadow: var(--shadow); }
 .ui-card > :is(h2, h3) { margin: 0; font-size: var(--text-xl); }
 .ui-card > * { min-width: 0; }
 @media (max-width: 720px) {
   .ui-card { padding: var(--space-4); }
-  .ui-card.pad-lg { padding: var(--space-5); }
+  .ui-card:where(.pad-lg) { padding: var(--space-5); }
 }
 
 /* A section of a page: a heading row (title, optional action on the right) and its content. */
@@ -453,11 +451,10 @@ button svg, a.button svg { flex: none; }
 .page-actions { display: flex; align-items: flex-start; gap: 6px; position: absolute; top: 12px; right: var(--gutter); z-index: 15; font-size: 14px; }
 .page-tip { position: relative; }
 .page-share { position: relative; }
-.page-share-toggle { padding: 3px 10px; min-height: 26px; border-radius: 20px; background: var(--surface); border: 1px solid var(--line); color: var(--ink); font-size: 13px; }
+.page-share-toggle { padding: 3px 10px; min-height: 26px; border-radius: var(--radius-pill); background: var(--surface); border: 1px solid var(--line); color: var(--ink); font-size: 13px; }
 .page-share-panel {
   position: absolute; top: calc(100% + 6px); right: 0; width: min(220px, calc(100vw - 56px));
-  display: grid; gap: 2px; padding: 6px; background: var(--surface); color: var(--ink);
-  border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 6px 24px #0002;
+  display: grid; gap: var(--space-0); padding: var(--space-1h);
 }
 .page-share-panel a, .page-share-panel button {
   display: flex; align-items: center; width: 100%; min-height: 40px;
@@ -469,10 +466,9 @@ button svg, a.button svg { flex: none; }
 .page-share-panel [role="status"]:not(:empty) { padding: 4px 10px; color: var(--muted); }
 .page-share-panel input { width: 100%; min-width: 0; }
 .page-tip-mark {
-  display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border-radius: 50%;
-  border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 13px; font-weight: 700; line-height: 1;
+  border-color: var(--line); background: var(--surface); color: var(--muted); font-size: var(--text-sm); font-weight: 700;
 }
-@media (hover: hover) { .page-tip-mark:hover { background: var(--ink); border-color: var(--ink); color: var(--bg); } }
+@media (hover: hover) { .page-tip-mark:hover:not(:disabled) { background: var(--ink); border-color: var(--ink); color: var(--bg); } }
 .page-tip.open .page-tip-mark { background: var(--ink); border-color: var(--ink); color: var(--bg); }
 /* padding-top bridges the gap to the "?" so the pointer can move onto the card without it closing. */
 .page-tip-body {
@@ -480,8 +476,8 @@ button svg, a.button svg { flex: none; }
   display: grid; gap: 8px; isolation: isolate;
 }
 .page-tip-body::before {
-  content: ""; position: absolute; inset: 8px 0 0; z-index: -1; border: 1px solid var(--line); border-radius: 14px;
-  background: var(--surface); box-shadow: 0 12px 32px rgb(0 0 0 / 0.18);
+  content: ""; position: absolute; inset: 8px 0 0; z-index: -1; border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--surface); box-shadow: var(--shadow-pop);
 }
 .page-tip-body > * { margin: 0 16px; }
 .page-tip-body > :first-child { margin-top: 14px; }

@@ -48,12 +48,14 @@ type ButtonLinkProps = Look & Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "hre
   to?: string;
   /** An address outside the app. */
   href?: string;
+  /** Router state passed with `to` (where the person came from, a prefilled form). */
+  state?: unknown;
 };
 
 /** A link that looks like a button: `to` for a page in the app, `href` for anything else. */
-export function ButtonLink({ variant, size, block, icon, className, to, href, children, ...rest }: ButtonLinkProps) {
+export function ButtonLink({ variant, size, block, icon, className, to, href, state, children, ...rest }: ButtonLinkProps) {
   const cls = buttonClass({ variant, size, block, icon }, ["button", className].filter(Boolean).join(" "));
-  if (to !== undefined) return <Link to={to} className={cls} {...rest}>{icon}{children}</Link>;
+  if (to !== undefined) return <Link to={to} state={state} className={cls} {...rest}>{icon}{children}</Link>;
   return <a href={href} className={cls} {...rest}>{icon}{children}</a>;
 }
 
