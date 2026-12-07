@@ -98,7 +98,6 @@ _Last updated: 6 December 2026, 15:12 UTC._
 ## In flight
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
-- Bryan / Mac, desktop app (Claude, UX batch 3 from `ux-research/RANKED.md`: mic level meter and pre-prompt note, guitar import on `/practice/` pages and neck on phones, leftover quick wins; branch `claude/ux-batch-3` in `.claude/worktrees/mobile-performance-12aa5f`): SDK input/fretboard/styles, host practice page and mic prompt, templates `tab-riff-trainer`, mic templates. Not deploying.
 
 
 
@@ -107,6 +106,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 ## Work in progress
 
+- **`claude/ux-batch-3`** (worktree `.claude/worktrees/mobile-performance-12aa5f`, commits `fc61e7a`, `0acc1b9`, `403682e`, `3659d05`, `0a4cb64` on top of `c849b2c`; not merged, not deployed): mic level bar in the listening sign and Sing-Back's "short sounds" vs "nothing heard"; score/tab import on `/practice/` pages; neck pans only when needed; "60% of the song's 100"; string number on falling notes. Next: the orchestrator merges, adds a rollback row, deploys sandbox, Worker (REFERENCE.md) and app, with Bryan's OK.
 - **`claude/ux-batch-2`** (worktree `.claude/worktrees/mobile-performance-12aa5f`, commits `c1eb171`, `672e586`, `4a52b4c`, `ffda621` on top of `bcbabe1`; not merged, not deployed): UX batch 2 from `ux-research/RANKED.md` (count-in on screen, tempo kept after reload, no jumps on phones after Start, K/Space start-stop and 1–9 answers, Space on the page goes to the tool). Next: the orchestrator merges, adds a rollback row, deploys sandbox, Worker (REFERENCE.md) and app, with Bryan's OK.
 - **`claude/community-seo`** (worktree `.claude/worktrees/brave-feistel-9b2bd8`, not merged, not deployed): community tools in web and AI search: quality gate (thin tools `noindex`), richer JSON-LD, sitemap dates, related practice links, `/llms.txt`, IndexNow of changed pages after each app deploy. Next: the orchestrator merges and deploys the app; Bryan's decisions are listed in [search-and-indexing.md](features/search-and-indexing.md#community-tools-in-web-and-ai-search-branch-claudecommunity-seo-7-december).
 - **`claude/live-lessons-9db6f8`**: merged into `main` (`25a66f3`) and live in app `4943c63` (Bryan: "Deploy live lessons"). Worktree `.claude/worktrees/ag-grid-tables-fe8e7a` still there; delete it and the branch only with Bryan's OK.
