@@ -464,6 +464,9 @@ function Moderation({ db }: { db: Firestore }) {
       return [r.publishedId, snapshot.exists() ? forModeration(r.publishedId, snapshot.data()) : null] as const;
     }));
     setTitles(Object.fromEntries(entries));
+    // Reports sent before the under-review mark existed: mark their tools now, so they leave search too.
+    await Promise.all(entries.filter(([, entry]) => entry).map(([id]) =>
+      getDoc(doc(db, "underReview", id)).then((mark) => mark.exists() ? undefined : setDoc(doc(db, "underReview", id), { publishedId: id, since: Date.now() })).catch(() => {})));
   }
   useEffect(() => { void refresh().catch((e: unknown) => setMessage((e as Error).message)); }, [db]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -471,6 +474,7 @@ function Moderation({ db }: { db: Firestore }) {
     if (!(await confirm({ title: `Unpublish "${title}"?`, body: <p>It disappears from the community; the publisher keeps their own copy.</p>, action: "Unpublish" }))) return;
     try {
       await deleteDoc(doc(db, "community", publishedId));
+      await deleteDoc(doc(db, "underReview", publishedId)).catch(() => {});
       if (reportId) await updateDoc(doc(db, "reports", reportId), { status: "removed", resolvedAt: Date.now() });
       setMessage(`Unpublished "${title}".`);
       void logAdminAction(db, user.email, { action: "Unpublished a tool", target: title });
@@ -507,8 +511,11 @@ function Moderation({ db }: { db: Firestore }) {
     await refresh();
   }
 
-  async function dismiss(report: Pick<Report, "id">) {
+  async function dismiss(report: Pick<Report, "id" | "publishedId">) {
     await updateDoc(doc(db, "reports", report.id), { status: "dismissed", resolvedAt: Date.now() });
+    // Back into search once no report on the tool is still open.
+    const others = await getDocs(query(collection(db, "reports"), where("publishedId", "==", report.publishedId), where("status", "==", "open"), limit(1)));
+    if (others.empty) await deleteDoc(doc(db, "underReview", report.publishedId)).catch(() => {});
     void logAdminAction(db, user.email, { action: "Dismissed a report", target: report.id });
     await refresh();
   }

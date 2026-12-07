@@ -196,6 +196,7 @@ walks through it in full, including live lessons, shared routines and usernames.
 | `community/{id}` | anyone | the publisher |
 | `reviews/{toolKey__uid}` | anyone | that reviewer |
 | `reports/{id}` | admin | anyone may create |
+| `underReview/{publishedId}` | anyone | a signed-in, unbanned account may create (first report); admin deletes ([search-and-indexing](../features/search-and-indexing.md)) |
 | `analytics/{YYYY-MM-DD}` | admin | anyone may increment, but only known counters, each with a per-write maximum |
 | `admin/{docId}` | admin | admin; `admin/config.adminEmails` capped at 50 |
 | `bench/{runId}/**` | admin | admin; a result's tool HTML capped at 256 KB |

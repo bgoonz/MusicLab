@@ -141,9 +141,22 @@ Everything else is kept out of results:
   (`scripts/indexnow-changes.mjs`). It never fails a deploy; with an unreadable live sitemap it sends
   nothing. Not on publish: until the next deploy a new tool is served from `shell.html` with the
   home page's head, so pinging then would invite Bing to index the wrong title.
-- **Not done (larger):** search-ready HTML for tools published between deploys needs a server or edge
-  function to render `/community/{id}`; today Google's rendering covers them, Bing and AI crawlers
-  mostly don't until the next deploy.
+- **Reported tools leave search until reviewed** (Bryan, 7 December). The first report on a tool
+  (from a person, or the automatic check when publishing) creates `underReview/{id}` in Firestore
+  (public read; any signed-in, unbanned account can create it for a tool that exists; only admins
+  delete it). While it exists the page says `noindex` and carries `data-under-review="true"` /
+  `data-indexable="false"`, so the next build leaves the tool out of the sitemap and `llms.txt`; the tool
+  stays public for people. Admin → Moderation clears it on Unpublish, and on Dismiss once no other
+  report on the tool is open; the tool returns to the sitemap at the next deploy. Opening Moderation
+  also marks tools whose reports predate the mark. The trade-off: any signed-in person can take a
+  tool out of search by reporting it, until an admin looks.
+- **No server rendering for now** (Bryan, 7 December: "Not now"). A tool published between deploys is
+  served from `shell.html` with the home page's head until the next deploy, which pre-renders it;
+  Google's rendering covers it sooner, Bing and AI crawlers mostly don't. Deploys happen several times
+  a day, so the gap is hours. Rendering `/community/{id}` on request would need either Firebase's Blaze
+  plan (a function behind a Hosting rewrite) or turning on Cloudflare's proxy for the domain (a DNS
+  change that can upset Firebase's certificate renewal); neither is worth it at today's publishing
+  volume. Revisit if tools are published faster than deploys pick them up.
 
 The Templates catalog and practice-page share previews use screenshots of the built-in tools. The
 templates themselves appear on the practice pages alongside crawlable descriptions and instructions.

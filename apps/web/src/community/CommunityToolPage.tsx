@@ -41,13 +41,21 @@ export function CommunityToolPage() {
   // Your own copy of this tool, if you added one before.
   const [copy, setCopy] = useState<ToolRecord | null>(null);
   const [rating, setRating] = useState<RatingSummary | null>(null);
+  // A reported tool stays public but out of search until an admin has reviewed it.
+  const [reviewing, setReviewing] = useState(false);
+  const indexable = entry !== null && (entry === undefined || (searchIndexable(entry) && !reviewing));
   // A tool with a picture gives search results and link previews that picture, served by the Worker as a .jpg.
   const image = entry && showableImage(entry.image) ? communityImageUrl(entry.id) : undefined;
-  usePageMeta(entry ? `${entry.title} | Practice Lab community` : "Practice Lab community", entry?.description ?? "", { index: entry !== null && (entry === undefined || searchIndexable(entry)), ...(image ? { image } : {}) });
+  usePageMeta(entry ? `${entry.title} | Practice Lab community` : "Practice Lab community", entry?.description ?? "", { index: indexable, ...(image ? { image } : {}) });
   useCountOpened(Boolean(entry), analytics);
 
   useEffect(() => {
-    void community.get(publishedId).then(setEntry).catch(() => setEntry(null));
+    let live = true;
+    // Both before the page shows, so the pre-render reads the review state with the entry.
+    void Promise.all([community.get(publishedId), community.underReview(publishedId).catch(() => false)])
+      .then(([found, review]) => { if (live) { setReviewing(review); setEntry(found); } })
+      .catch(() => live && setEntry(null));
+    return () => { live = false; };
   }, [community, publishedId]);
 
   useEffect(() => {
@@ -77,6 +85,7 @@ export function CommunityToolPage() {
   async function report(reason: string) {
     if (!entry) return;
     await community.report({ publishedId: entry.id, reporterId: user.id, reason });
+    setReviewing(true);
     setReporting(false);
     setMessage("Thanks. The report went to the people who run Practice Lab; they'll review the tool.");
   }
@@ -97,7 +106,7 @@ export function CommunityToolPage() {
       <p className={c("crumbs back")}><Link to="/community"><Icon name="arrow" size={16} /> Back to the community</Link></p>
       {/* The data-* attributes are what the build's pre-render reads for the page's structured data and sitemap date. */}
       <Card as="article" pad="lg" className={c("head")} data-testid="community-entry"
-        data-indexable={String(searchIndexable(entry))} data-category={entry.category} data-instrument={entry.instrument ?? ""}
+        data-indexable={String(indexable)} data-under-review={String(reviewing)} data-category={entry.category} data-instrument={entry.instrument ?? ""}
         data-level={entry.level ?? ""} data-version={entry.version} data-published={isoDay(entry.publishedAt)} data-updated={isoDay(entry.updatedAt)}
         data-rating-average={rating?.average ?? ""} data-rating-count={rating?.count ?? ""}
         data-owner={entry.ownerName === "(unknown)" ? "" : entry.ownerName}>

@@ -162,6 +162,7 @@ admin can, so a successful read *is* the answer. There is no client-side list of
 | `community/{publishedId}` | anyone | publisher, and `notBanned()` | `validPublished`: title ≤ 80, HTML ≤ 256 KB |
 | `reviews/{toolKey__uid}` | anyone | that reviewer, and `notBanned()` | doc id **must** be `toolKey + '__' + uid`; rating 1–10 |
 | `reports/{id}` | admin | anyone may create; admin may change only `status`/`resolvedAt` | reason ≤ 500 chars |
+| `underReview/{publishedId}` | anyone | signed in and not banned may create, for a tool that exists; admin may delete | only `publishedId` (= the id) and `since` (int) |
 | `moderation/{uid}` | that publisher, or admin | admin only | status ∈ `warned`/`banned` |
 | `flags/public` · `announcements/current` | anyone | admin, fixed doc id | ≤ 50 flags; text ≤ 300 chars, tone ∈ `info`/`warning` |
 | `analytics/{YYYY-MM-DD}` | admin | anyone may increment | allowlisted keys with per-write caps (below) |

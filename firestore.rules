@@ -593,6 +593,19 @@ service cloud.firestore {
         && request.resource.data.reason is string && request.resource.data.reason.size() <= 500;
     }
 
+    // A reported community tool waits here, public, until an admin reviews it: while it does, its page
+    // says noindex and the build leaves it out of the sitemap (Bryan, 7 December). Whoever reports
+    // first creates it; later reports find it there. Only admins clear it (dismiss or unpublish).
+    match /underReview/{publishedId} {
+      allow read: if true;
+      allow create: if request.auth != null && notBanned()
+        && exists(/databases/$(database)/documents/community/$(publishedId))
+        && request.resource.data.keys().hasOnly(['publishedId', 'since'])
+        && request.resource.data.publishedId == publishedId
+        && request.resource.data.since is int;
+      allow delete: if isAdmin();
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }
