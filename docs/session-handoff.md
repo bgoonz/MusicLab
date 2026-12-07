@@ -337,6 +337,8 @@ They are in [rules.md](rules.md).
 
 ## Log
 
+- **7 December 2026 · Mac, Claude (orchestrator): SDK tab fixes live.** Merged `claude/sdk-tab-fixes` (`8459738`; Bryan: check and deploy each session's work as it completes): bends and slides glide in pitch (`glide`), dead notes are a scratch (`muted`), `<lab-tab>` caches `notes`, imports list what they skipped, Tab Riff Trainer uses them. Typecheck, 1133 unit, 185 Worker and 39 related browser tests passed on merged main. Sandbox `7c2d5366`, app `465a93d`, Worker `d72d73c3-465b-4aae-b32f-19a50da01349` (rollback row). Not heard on a real phone yet. Not pushed.
+
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude, funnel and checkout)
 - Bryan: "Yes, build 1–3" and "When you're done just deploy them." Built on `claude/funnel-checkout` (`510399a`), merged (`ba41da9`); typecheck, 1,131 app and 185 Worker unit tests, and the settings, library and pricing e2e pass. Deployed Worker, then the app after the black-accent deploy released the lock. Ids in Current state.
 
