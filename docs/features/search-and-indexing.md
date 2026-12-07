@@ -184,6 +184,10 @@ templates themselves appear on the practice pages alongside crawlable descriptio
 The home page, About, Guides and Community have their own share images. `npm run card-thumbs` updates
 the screenshots, and `npm run social-images` draws the site icons and the fallback `social/home.png`.
 
+### Reach monitoring and sitemap refresh
+
+The daily sitemap automation is scheduled on Bryan's Mac for 10 a.m. Eastern. It is configured to compare eligible URL and `lastmod` mappings and deploy Hosting from the source revision already live when those change. It needs the Mac and Firebase login, and its first scheduled deploy is unverified. Standard app deploys still regenerate the sitemap and prerendered pages. Check the live version and URL set after the first scheduled change. Use Search Console weekly for page, query and device data, then GA4 for observed practice on those pages. Keep indexing, traffic, and actual practice as separate observations. [Growth check](../plans/exposure-plan.md#weekly-decisions-and-economics)
+
 ## Checking after a deploy
 
 ```bash

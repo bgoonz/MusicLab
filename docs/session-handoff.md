@@ -99,8 +99,6 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 ## In flight
 
-- Bryan / Mac, Codex (growth research): `docs/plans/exposure-plan.md`, `docs/plans/exposure-research.md`, `docs/plans/competition-and-monetization.md`, `docs/plans/tester-outreach.md`, and related growth docs on `codex/growth-research`.
-
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 - **Hold (orchestrator, 7 Dec ~21:30):** don't deploy the sandbox, Worker or app from `main`. The competitor research merge `f1625318` has two failing browser tests (`templates.spec.ts:394`, `competitor-templates.spec.ts:233`); "Improve templates and SDK from competitor research" is fixing them on `claude/template-competitors`. The orchestrator lifts this when the fix is merged and deployed. **The combined app deploy must also carry `3faa54e1`** (admin change log moved to Home, merged 7 Dec, not deployed).
@@ -149,6 +147,8 @@ in the bundle); 11 worktrees under `.claude/worktrees/` and 5 deploy checkouts u
 proposals are ranked in [proposals](proposals/README.md).
 
 ## Open tasks
+
+- **Growth and sales priority (Bryan, 7 December):** start the [AI-first measurement and reliability queue](plans/exposure-plan.md#phased-execution), then the $0 organic and teacher pilot. First owner inputs are Ads delivery and aggregate Search Console, GA4 and Stripe figures (see [human tasks](human-tasks.md#growth-inputs-ai-needs-from-bryan)). No new spend or posting approved in the research pass.
 
 _Tasks only Bryan can do are kept, ranked, in [human-tasks.md](human-tasks.md). This list is for work sessions can do._
 
@@ -363,6 +363,10 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 They are in [rules.md](rules.md).
 
 ## Log
+
+### 7 December 2026 · Bryan / Mac, Codex (growth and conversion research)
+
+- Updated the existing exposure, evidence, monetization, outreach and runbook docs. Four phases start with AI-run QA and reliable telemetry. Verified the public app at `e177d6b5`, six routes on Chromium at 390 and 1440 px, silent-bar Start/Stop and 75 sitemap URLs (19 community tools). Found checkout intent fires before session creation, browser purchase depends on an unverified return, and tab-based practice deduplication misses some repeat use. Published founder and educator accounts support the teacher-assignment and playable-guide tests. Private dashboards and Practice Lab testimonials await first-party inputs. Docs and link checks only. No outreach, ads changes or deploy.
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude) (admin change log on Home)
 

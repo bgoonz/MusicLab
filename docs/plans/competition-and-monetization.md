@@ -9,7 +9,19 @@ This document extends [phase 17 (billing groundwork)](../history/roadmap.md#phas
 > sharing, recaps and completion codes that step 4 waits on are built. Pro and Teacher plans aren't.
 > Current status is in the [billing proposals](../proposals/billing-and-plans.md).
 
-## Summary
+## Current conversion priorities · 7 December 2026
+
+The existing business sells one-time credit packs, with a $5 entry pack, a free practice catalog, a limited visitor build, and two hosted builds for a signed-in account subject to the shared budget. The estimates and subscription tiers below preserve the original 1 December proposal. Use the [current credit policies and caps](../features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026) to describe the product and the [sales phases](exposure-plan.md#phased-execution) to choose work. Pricing, cost assumptions and subscriptions need a separate decision after measurement.
+
+| Order | What to test | What justifies moving on |
+| --- | --- | --- |
+| 1. Keep the funnel observable | Distinguish a successfully streamed build from a playable result used by the musician. Separate checkout intent, session creation and a verified payment. Compare settled orders and refunds with Stripe and the credit ledger. | Stable counts and a known reason for gaps. Validate retries, duplicate confirmations, missing returns and cancelled payments without a live charge. |
+| 2. Sell one successful next job | Prototype direct Workshop entry from Pricing and one completed lesson-to-tool example. Check whether the user understands what a credit pack lets them do, estimated builds at their chosen effort, and no auto-renewal. Keep the buy prompt at a genuine need. | Users complete and use a build, reach checkout for the next job, and fund their accounts. Observe refunds, actual model cost and support burden. |
+| 3. Evaluate repeat jobs before packaging | Follow teacher and musician cohorts separately. Check whether teachers repeatedly assign tools or create new ones, and whether purchasers buy another pack. Interview people who abandon the offer. | Repeat behavior and willingness to pay for a clear recurring job, plus contribution after inference, Stripe fees, refunds and support. Consider a priced plan only with that evidence and owner approval. |
+
+The buyer hypothesis is a private teacher who wants to make or adapt a specific exercise. The student's use of a free assignment and the teacher's demand for hosted builds need different measures. See the [founder and teacher interviews](exposure-research.md#first-person-accounts) and [cohort economics](exposure-plan.md#weekly-decisions-and-economics).
+
+## Original proposal summary · 1 December 2026
 
 - **No competitor generates new interactive practice tools.** Every product we found ships a fixed catalog of exercises, works on audio the musician supplies, or produces text such as notes and plans. Practice Lab is the only one that turns a lesson or an idea into a working tool, then runs it with microphone and MIDI input inside routines, recaps, and a calendar.
 - **The real substitute is a general AI assistant.** Musicians and teachers can already ask a chatbot to "make me an interval trainer", and Google Research published a generative-UI experiment for teacher-built interactives in September 2026. Our defense is everything around the generated code: the SDK, the sandbox, input handling, routines, results, and sharing.

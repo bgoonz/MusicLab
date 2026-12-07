@@ -36,7 +36,7 @@ with a line saying how it ended.
 | [Faster loading](plans/performance-next.md) | Items 1–4 live (`4cd2d3f`); item 5 (`zod/mini`, Tone in the sandbox bundle) open. |
 | [Shared code](plans/reuse-next.md) | Items 1–6 live (`4cd2d3f`); item 7 (repeated template pieces) and `publish-check.ts` open. |
 | [UX decisions, 7 December](plans/ux-decisions-2026-12-07.md) | Bryan's six answers (public-page scores, one tool name, no mic screen, mic sign on phones, YouTube links, rhythm dash): built on branch `claude/ux-decisions-893fcf`, not merged or deployed. |
-| [Exposure plan](plans/exposure-plan.md) | 90-day acquisition plan and the Google Search pilot ($150, unfunded for now). [Research](plans/exposure-research.md), [Reddit draft](plans/reddit-post.md) (not posted). Ads status is in [Google Ads](features/google-ads.md). |
+| [Reach and sales conversion](plans/exposure-plan.md#reach-and-sales-priorities--7-december-2026) | Priority plan with AI-first measurement and reliability work, a $0 organic pilot, then conversion and growth tests. [Evidence and interviews](plans/exposure-research.md#reach-and-sales-evidence--7-december-2026), [teacher pilot](plans/tester-outreach.md#first-30-days-assignments-and-testimonials), [credit conversion](plans/competition-and-monetization.md#current-conversion-priorities--7-december-2026), and [Google Ads status](features/google-ads.md). |
 
 **Not started**
 
