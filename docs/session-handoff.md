@@ -109,6 +109,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 
 
+- Bryan / Mac, desktop app (Claude, three failing e2e tests): worktree `.claude/worktrees/e2e-three` (`claude/e2e-three`): `tests/e2e/public.spec.ts`, `tests/e2e/models.spec.ts`, `tests/e2e/templates.spec.ts`, and the app or template code behind them if the app is at fault.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Work in progress
