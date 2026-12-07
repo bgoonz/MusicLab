@@ -19,19 +19,14 @@
 </script>
 
 <style>
-  .practice { display: grid; gap: 16px; }
-  .stage { text-align: center; gap: 12px; }
+  .practice { display: grid; gap: var(--lab-space-4); }
+  .stage { text-align: center; gap: var(--lab-space-3); }
   .stage p, .stage h2 { margin: 0; }
-  .phase { font-size: 1.35rem; font-weight: 700; }
-  .actions { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
-  .actions[hidden], button[hidden] { display: none !important; }
-  .tempos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0; }
-  .tempos div { border: 1px solid var(--lab-line); border-radius: 8px; padding: 8px 4px; text-align: center; }
-  .tempos strong { font-variant-numeric: tabular-nums; }
-  .tempos dd { margin: 0; font-size: 0.85rem; color: var(--lab-muted); }
-  .settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 12px; min-width: 0; margin: 0; }
-  .settings label { display: grid; gap: 4px; min-width: 0; }
-  .settings input, .settings select { width: 100%; min-width: 0; }
+  .actions { display: flex; justify-content: center; gap: var(--lab-space-2); flex-wrap: wrap; }
+  /* The three tempos (lab-tiles), each with its clean takes / attempts. */
+  .tempos { grid-template-columns: repeat(3, 1fr); margin: 0; }
+  .tempos dd { margin: 0; font-size: var(--lab-text-sm); color: var(--lab-muted); }
+  .settings { --lab-settings-min: 150px; min-width: 0; margin: 0; }
   /* Phones: the attempt and rating buttons are wide enough to hit without looking. */
   @media (max-width: 520px) {
     .actions > button { flex: 1 1 0; max-width: 320px; }
@@ -53,9 +48,9 @@
   </div>
   <div class="lab-card lab-stack" id="summary">
     <span class="lab-label">Clean takes / attempts this session</span>
-    <dl class="tempos" id="tempos"></dl>
+    <dl class="tempos lab-tiles lab-num" id="tempos"></dl>
   </div>
-  <fieldset class="lab-card settings" id="settings" aria-label="Metronome settings" disabled>
+  <fieldset class="lab-card settings lab-settings" id="settings" aria-label="Metronome settings" disabled>
     <label><span class="lab-label">Target tempo (BPM)</span><input id="target" type="number" min="55" max="185" value="90"></label>
     <label><span class="lab-label">How far apart (± BPM)</span><input id="spread" type="number" min="5" max="20" value="12"></label>
     <label><span class="lab-label">Phrase length (bars)</span><input id="bars" type="number" min="1" max="8" value="2"></label>

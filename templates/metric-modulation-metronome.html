@@ -22,27 +22,23 @@
 </script>
 
 <style>
-  .modulation { display: grid; gap: 16px; }
-  .stage { text-align: center; gap: 12px; }
+  .modulation { display: grid; gap: var(--lab-space-4); }
+  .stage { text-align: center; gap: var(--lab-space-3); }
   .stage h2, .stage p { margin: 0; }
-  .tempos { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; width: min(100%, 390px); margin-inline: auto; }
-  .tempo { display: grid; gap: 2px; padding: 8px 4px; border: 1px solid var(--lab-line); border-radius: 8px; }
-  .tempo.active { border-color: var(--lab-accent); }
-  .tempo strong { font-size: clamp(1.05rem, 4vw, 1.4rem); font-variant-numeric: tabular-nums; }
-  .phase { font-size: 1.2rem; font-weight: 700; }
-  .settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 12px; min-width: 0; margin: 0; }
-  .settings label { display: grid; gap: 4px; min-width: 0; }
-  .settings input, .settings select { width: 100%; min-width: 0; }
+  /* The two tempos (lab-tiles) with an arrow between; the one playing is filled. */
+  .tempos { grid-template-columns: 1fr auto 1fr; align-items: center; width: min(100%, 390px); margin-inline: auto; }
+  .tempos > [aria-hidden] { padding: 0; background: none; border: 0; }
+  .tempo strong { font-size: clamp(var(--lab-text-lg), 4vw, var(--lab-text-2xl)); font-variant-numeric: tabular-nums; }
+  .tempo.active { background: var(--lab-accent); color: var(--lab-accent-ink); }
+  .tempo.active > * { color: inherit; }
+  .settings { --lab-settings-min: 180px; min-width: 0; margin: 0; }
   lab-play-button { align-self: center; }
-  lab-play-button[hidden] { display: none; }
   #hint { min-height: 2.8em; }
-  #advanced summary { cursor: pointer; font-weight: 600; }
-  #advanced .settings { margin-top: 12px; }
 </style>
 
 <div class="modulation">
   <div class="lab-card lab-stack stage">
-    <div class="tempos">
+    <div class="tempos lab-tiles">
       <div class="tempo" id="from"><span class="lab-label">Starting beat</span><strong id="old-bpm">90 BPM</strong></div>
       <span aria-hidden="true">→</span>
       <div class="tempo" id="to"><span class="lab-label">New beat</span><strong id="new-bpm">60 BPM</strong></div>
@@ -52,7 +48,7 @@
     <h2 class="phase" id="phase" role="status">Ready for count-in</h2>
     <p class="lab-muted" id="hint">The wood clicks preview the new beat before the change.</p>
   </div>
-  <fieldset class="lab-card settings" id="settings" aria-label="Metronome settings" disabled>
+  <fieldset class="lab-card settings lab-settings" id="settings" aria-label="Metronome settings" disabled>
     <label><span class="lab-label">Starting tempo (BPM)</span><input id="bpm" type="number" min="40" max="180" value="90"></label>
     <label><span class="lab-label">New beat length</span><select id="pivot">
       <option value="dotted-quarter">Dotted quarter (slower)</option><option value="dotted-eighth">Dotted eighth (faster)</option>
@@ -62,7 +58,7 @@
   </fieldset>
   <details class="lab-card" id="advanced">
     <summary>Advanced</summary>
-    <div class="settings">
+    <div class="settings lab-settings">
       <label><span class="lab-label">Guide clicks before the change</span><select id="guide" disabled>
         <option value="fade">Fade over three rounds</option><option value="full">Every round</option><option value="off">Off</option>
       </select></label>

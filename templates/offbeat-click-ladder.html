@@ -22,29 +22,25 @@
 </script>
 
 <style>
-  .ladder { display: grid; gap: 16px; }
-  .stage { text-align: center; gap: 12px; }
+  .ladder { display: grid; gap: var(--lab-space-4); }
+  .stage { text-align: center; gap: var(--lab-space-3); }
   .stage h2, .stage p { margin: 0; }
-  .phase { font-size: 1.35rem; font-weight: 700; }
-  .division { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; width: min(100%, 320px); margin-inline: auto; }
-  .division span { border: 1px solid var(--lab-line); border-radius: 8px; padding: 8px; font-variant-numeric: tabular-nums; }
-  .division .selected { background: var(--lab-accent); color: var(--lab-accent-ink); border-color: transparent; font-weight: 700; }
-  .settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 12px; min-width: 0; margin: 0; }
-  .settings label { display: grid; gap: 4px; min-width: 0; }
-  .settings input, .settings select { width: 100%; min-width: 0; }
+  /* 1 e & a (lab-tiles): the syllable the click is on is filled. */
+  .division { grid-template-columns: repeat(4, 1fr); width: min(100%, 320px); margin-inline: auto; }
+  .division .selected { background: var(--lab-accent); color: var(--lab-accent-ink); font-weight: 700; }
+  .settings { --lab-settings-min: 150px; min-width: 0; margin: 0; }
   lab-play-button { align-self: center; }
-  lab-play-button[hidden] { display: none; }
   .hint { min-height: 2.8em; }
 </style>
 
 <div class="ladder">
   <div class="lab-card lab-stack stage">
     <h2 class="phase" id="phase" role="status">Ready for count-in</h2>
-    <div class="division" id="division" aria-hidden="true"><span>1</span><span>e</span><span>&amp;</span><span>a</span></div>
+    <div class="division lab-tiles lab-num" id="division" aria-hidden="true"><span>1</span><span>e</span><span>&amp;</span><span>a</span></div>
     <p class="lab-muted hint" id="hint">Play quarter notes. The highlighted syllable shows where the click goes.</p>
     <lab-play-button clock count-in="1" hidden></lab-play-button>
   </div>
-  <fieldset class="lab-card settings" id="settings" aria-label="Metronome settings" disabled>
+  <fieldset class="lab-card settings lab-settings" id="settings" aria-label="Metronome settings" disabled>
     <label><span class="lab-label">Tempo (BPM)</span><input id="bpm" type="number" min="40" max="200" value="80"></label>
     <label><span class="lab-label">Bars per offbeat</span><input id="bars" type="number" min="2" max="8" value="2"></label>
     <label><span class="lab-label">Click position</span><select id="position">

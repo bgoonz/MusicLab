@@ -23,38 +23,33 @@
 </script>
 
 <style>
-  [hidden] { display: none !important; }
-  .poly { display: grid; gap: 20px; }
-  .top { display: grid; grid-template-columns: auto 1fr 1fr; gap: 24px; align-items: center; }
-  .choose { display: grid; gap: 12px; }
-  .choose > label, .options > label { display: grid; gap: 6px; }
+  .poly { display: grid; gap: var(--lab-space-5); }
+  .top { display: grid; grid-template-columns: auto 1fr 1fr; gap: var(--lab-space-6); align-items: center; }
+  .choose { display: grid; gap: var(--lab-space-3); }
+  .choose > label { display: grid; gap: var(--lab-space-1h); }
   .choose select { width: 100%; }
-  .rows { display: grid; gap: 10px; }
-  .row { display: grid; grid-template-columns: 7.5em 1fr; gap: 10px; align-items: center; }
-  .track { position: relative; height: 34px; border-radius: 17px; background: var(--lab-surface-2); }
+  .rows { display: grid; gap: var(--lab-space-3); }
+  .row { display: grid; grid-template-columns: 7.5em 1fr; gap: var(--lab-space-2); align-items: center; }
+  .track { position: relative; height: 34px; border-radius: var(--lab-radius-pill); background: var(--lab-surface-2); }
   .dot { position: absolute; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; border: 2px solid var(--lab-accent); background: var(--lab-surface); transition: transform 0.08s; }
   .dot.first { border-width: 4px; }
   .dot.lit { background: var(--lab-accent); transform: scale(1.25); }
   .row.yours .dot { border-style: dashed; }
-  .cursor { position: absolute; top: 2px; bottom: 2px; width: 2px; background: var(--lab-ink); opacity: 0.6; display: none; }
+  .cursor { position: absolute; top: var(--lab-space-0); bottom: var(--lab-space-0); width: 2px; background: var(--lab-ink); opacity: 0.6; display: none; }
   .running .cursor { display: block; }
-  .grid { display: grid; gap: 3px; }
-  .cell { height: 26px; border-radius: 4px; background: var(--lab-surface-2); font-size: 0.75rem; display: grid; place-items: center; font-weight: 600; }
+  .grid { display: grid; gap: var(--lab-space-0); }
+  .cell { height: 26px; border-radius: var(--lab-space-1); background: var(--lab-surface-2); font-size: var(--lab-text-xs); display: grid; place-items: center; font-weight: 600; }
   .cell.a { background: color-mix(in srgb, var(--lab-accent) 45%, var(--lab-surface-2)); }
   .cell.b { background: color-mix(in srgb, var(--lab-ink) 22%, var(--lab-surface-2)); }
   .cell.both { background: var(--lab-accent); color: var(--lab-accent-ink); }
-  .pads { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
-  .pad { min-height: 96px; font-size: 1.1rem; touch-action: manipulation; }
-  .feedback { display: grid; gap: 6px; text-align: center; }
-  .feedback strong { font-size: 1.3rem; font-variant-numeric: tabular-nums; min-height: 1.4em; }
-  #advanced summary { cursor: pointer; font-weight: 600; }
-  .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; align-items: end; margin-top: 16px; }
-  .options select { width: 100%; }
-  .status { min-height: 1.3em; font-size: 0.9rem; }
+  .pads { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--lab-space-3); }
+  .feedback { display: grid; gap: var(--lab-space-1h); text-align: center; }
+  .feedback strong { font-size: var(--lab-text-2xl); }
+  .status { min-height: 1.3em; font-size: var(--lab-text-md); }
   @media (max-width: 640px) { .top { grid-template-columns: 1fr; justify-items: center; } .row { grid-template-columns: 5.5em 1fr; } }
   /* Phones: the two pickers use the card's width instead of a narrow centred column. */
   @media (max-width: 520px) {
-    .top { gap: 18px; }
+    .top { gap: var(--lab-space-4); }
     .top > .choose { justify-self: stretch; }
   }
 </style>
@@ -94,13 +89,13 @@
   </div>
 
   <div class="pads" id="pads">
-    <button class="pad" id="pad-a">High voice (F)</button>
-    <button class="pad" id="pad-b">Low voice (J)</button>
+    <button class="pad lab-pad" id="pad-a">High voice (F)</button>
+    <button class="pad lab-pad" id="pad-b">Low voice (J)</button>
   </div>
 
   <div class="lab-card feedback">
     <span class="lab-label" id="state">Press play. You get one bar of count-in.</span>
-    <strong id="last" role="status"></strong>
+    <strong class="lab-feedback lab-num" id="last" role="status"></strong>
     <span id="cycle"></span>
     <span class="lab-muted" id="session"></span>
   </div>
@@ -109,15 +104,15 @@
 
   <details class="lab-card" id="advanced">
     <summary>Advanced</summary>
-    <div class="options">
+    <div class="options lab-settings">
       <label><span class="lab-label">How you play</span>
         <select id="input">
           <option value="tap">Tap the pad or keys</option>
           <option value="mic">Clap or play (microphone, one voice)</option>
         </select>
       </label>
-      <label class="lab-row" style="gap: 6px; align-self: center"><input type="checkbox" id="listen-first" /> Listen to one cycle first</label>
-      <label class="lab-row" style="gap: 6px; align-self: center"><input type="checkbox" id="guide" /> Play my voice quietly</label>
+      <label><input type="checkbox" id="listen-first" /> Listen to one cycle first</label>
+      <label><input type="checkbox" id="guide" /> Play my voice quietly</label>
     </div>
   </details>
 </div>
