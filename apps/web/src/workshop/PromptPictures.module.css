@@ -1,18 +1,10 @@
-.pictures { display: grid; gap: 8px; }
-.picture-list { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.pictures { display: grid; gap: var(--space-2); }
+.picture-list { display: flex; flex-wrap: wrap; gap: var(--space-2); list-style: none; margin: 0; padding: 0; }
 .picture-list li { position: relative; }
 .picture-list img {
-  display: block; width: 96px; height: 72px; object-fit: cover; border-radius: 10px;
+  display: block; width: 96px; height: 72px; object-fit: cover; border-radius: var(--radius-sm);
   border: 1px solid var(--line); background: var(--surface-2);
 }
-.picture-list button {
-  position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; padding: 0;
-  border-radius: 999px; display: grid; place-items: center;
-  background: var(--surface); border: 1px solid var(--line);
-}
-.picture-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
-/* Touch screens: the remove × stays a small circle on the picture, with a larger invisible target. */
-@media (pointer: coarse) {
-  .picture-list button { min-height: 0; }
-  .picture-list button::after { content: ""; position: absolute; inset: -8px; }
-}
+/* The remove × (a small global .icon-button, with its own finger ring on touch screens) on the picture. */
+.picture-list button { position: absolute; top: var(--space-1); right: var(--space-1); }
+.picture-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }

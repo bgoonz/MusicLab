@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { classes } from "../app/classes";
+import { Button } from "../ui";
 import styles from "./full-page.module.css";
 
 const c = classes(styles);
@@ -74,7 +75,7 @@ export function useFullPage(title: string, tell: (fullPage: boolean) => void) {
   const bar = on ? (
     <div className={c("full-page-bar")} data-testid="full-page-bar">
       <span className={c("full-page-title")}>{title}</span>
-      <button type="button" onClick={leave} data-testid="full-page-exit">Exit full page</button>
+      <Button size="sm" onClick={leave} data-testid="full-page-exit">Exit full page</Button>
     </div>
   ) : null;
 

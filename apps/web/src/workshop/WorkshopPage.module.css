@@ -1,35 +1,24 @@
-.pg-toolbar { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; min-width: 0; }
-.pg-toolbar > :first-child { flex: 1 1 12rem; min-width: 0; }
-.pg-toolbar h1 { font-size: 20px; letter-spacing: -0.01em; overflow-wrap: anywhere; }
-.pg-toolbar p { color: var(--muted); overflow-wrap: anywhere; }
-/* Own row, the same width as the tool card, so the version menu can start at the card's left edge. */
-.pg-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex: 1 1 100%; flex-wrap: wrap; min-width: 0; max-width: 100%; }
+/* The title (ui/PageHeader) and, under it, a row of actions the same width as the tool card, so the
+   version menu can start at the card's left edge. */
+.pg-toolbar { display: grid; gap: var(--space-3); min-width: 0; }
+.pg-toolbar h1, .pg-toolbar :global(.lede) { overflow-wrap: anywhere; }
+.pg-actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); flex-wrap: wrap; min-width: 0; max-width: 100%; }
 .pg-actions > * { flex: 0 0 auto; }
 /* Grow into free space only, so the status and buttons stay on this row when they fit. */
 .pg-actions > .pg-version { flex: 1 1 0; min-width: min(100%, 10rem); max-width: 100%; }
 .pg-version select { display: block; width: 100%; max-width: 100%; min-width: 0; }
-.pg-status {
-  font: 12px var(--mono); padding: 3px 10px; border-radius: 999px;
-  background: var(--surface-2); color: var(--muted);
-}
-.pg-status.running { color: var(--good); }
-.pg-status.unresponsive, .pg-status.navigated, .pg-status.unavailable { color: var(--bad); }
-.pg-stage:global(.tool-stage) { border-radius: 16px; }
+.pg-stage:global(.tool-stage) { border-radius: var(--radius-lg); }
 .pg-stage.idle { height: 560px; }
-.pg-panels { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; }
-.pg-panel { border: 1px solid var(--line); border-radius: 16px; background: var(--surface); padding: 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.pg-panel-head { display: flex; align-items: center; justify-content: space-between; }
-.pg-panel h2 { font-size: 14px; }
-.pg-panel textarea {
-  width: 100%; height: 320px; resize: vertical; padding: 10px; border-radius: 10px;
-  font: 12.5px/1.5 var(--mono); color: var(--ink); background: var(--surface-2); border: 1px solid var(--line); tab-size: 2;
-}
-.pg-error { color: var(--bad); font-size: 13px; }
+.pg-panels { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: var(--space-4); }
+.pg-panel-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.pg-panel-head h2 { font-size: var(--text-xl); }
+/* The tool file and the console: the same sunken box as every field, in the code font. */
+.pg-panel textarea { width: 100%; height: 320px; resize: vertical; font: var(--text-sm)/1.5 var(--mono); tab-size: 2; }
 .pg-console {
-  list-style: none; margin: 0; padding: 8px; height: 320px; overflow: auto; border-radius: 10px;
-  background: var(--surface-2); font: 12.5px/1.45 var(--mono);
+  list-style: none; margin: 0; padding: var(--space-2); height: 320px; overflow: auto; border-radius: var(--radius);
+  background: var(--field-bg); border: 1px solid var(--field-line); font: var(--text-sm)/1.45 var(--mono);
 }
-.pg-console li { padding: 3px 4px; border-bottom: 1px solid var(--line); white-space: pre-wrap; word-break: break-word; }
+.pg-console li { padding: var(--space-1); border-bottom: 1px solid var(--line); white-space: pre-wrap; word-break: break-word; }
 .pg-console li.empty { color: var(--muted); border: 0; }
 .pg-console li:global(.warn) { color: var(--warn); }
 .pg-console li:global(.error) { color: var(--bad); }
@@ -38,34 +27,31 @@
   .pg-panels { grid-template-columns: 1fr; }
 }
 @media (max-width: 720px) {
-  .pg-stage:global(.tool-stage) { border-radius: 12px; }
+  .pg-stage:global(.tool-stage) { border-radius: var(--radius); }
   .pg-stage.idle { height: calc(100dvh - 160px); min-height: 420px; }
-  /* In a column, the flex-basis of 12rem was a height: an empty 190px under the title. */
-  .pg-toolbar { flex-direction: column; gap: 12px; }
-  .pg-toolbar > :first-child, .pg-actions { flex: none; width: 100%; }
-  .pg-toolbar h1 { font-size: 28px; }
-  .pg-actions { flex-wrap: wrap; justify-content: flex-start; }
+  .pg-actions { justify-content: flex-start; }
   /* Restart, Stop, Export and Show code share the row evenly, each a finger wide. */
   .pg-actions > button { flex: 1 1 0; min-width: max-content; min-height: 44px; }
-  .pg-actions > .pg-status { flex-basis: 100%; padding: 0 2px; background: none; }
+  /* The status on its own line above them, as plain text. */
+  .pg-actions > .pg-status.pg-status { flex-basis: 100%; padding: 0 var(--space-0); background: none; }
   .pg-actions > .pg-version { flex-basis: 100%; }
   .pg-panel textarea, .pg-console { height: 260px; }
 }
 .pg-stage.idle.tall { height: max(560px, calc(100dvh - 300px)); }
-.pg-error-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 8px 12px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--bad) 40%, var(--line)); background: color-mix(in srgb, var(--bad) 8%, var(--surface)); font-size: 13px; }
-.pg-error-bar > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--bad); }
+/* The tool's last error on one line, beside Fix with AI and Show console (ui/Notice tone="bad"). */
+.pg-error-bar { padding: var(--space-2) var(--space-3); font-size: var(--text-sm); }
+.pg-error-text { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--bad); }
 
 /* Wide screens: the tool on the left, the AI panel on the right and in view while you scroll. */
-.pg-toolbar h1 { font-size: 34px; letter-spacing: 0; }
 @media (min-width: 1200px) {
   :global(.page.workshop) {
-    display: grid; grid-template-columns: minmax(0, 1fr) 340px; column-gap: 24px; row-gap: 16px; align-items: start;
+    display: grid; grid-template-columns: minmax(0, 1fr) 340px; column-gap: var(--space-6); row-gap: var(--space-4); align-items: start;
     grid-auto-flow: row dense;
   }
   :global(.page.workshop) > * { grid-column: 1; }
   /* The title row stays above the side panel, so Stop and Export are not painted under it. */
   :global(.page.workshop) > .pg-toolbar { position: relative; z-index: 2; }
   :global(.page.workshop) > :global([data-ai-bar]) {
-    grid-column: 2; grid-row: 1 / span 12; position: sticky; top: 16px;
+    grid-column: 2; grid-row: 1 / span 12; position: sticky; top: var(--space-4);
   }
 }

@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import { classes } from "../app/classes";
 import { formatTime } from "../services/takes";
 import type { TakeHost } from "./takes";
+import { Button } from "../ui";
+import { StatusPill, StatusPillButton } from "./StatusPill";
 import styles from "./TakesPanel.module.css";
 
 const c = classes(styles);
@@ -66,17 +68,17 @@ export function TakesPanel({ host, state, version, onDelete }: {
               {take.note && <span className={c("muted take-note")}>{take.note}</span>}
               <span className={c("take-actions")}>
                 {playing
-                  ? <button type="button" onClick={run(() => host.stop())}>Stop</button>
-                  : <button type="button" onClick={run(() => host.playFromApp(take.id))} disabled={state.status === "recording" || state.status === "waiting"} aria-label={`Play ${take.name}`}>Play</button>}
-                <button type="button" onClick={() => { setDraft(take.name); setEditing(take.id); }} aria-label={`Rename ${take.name}`}>Rename</button>
-                <button type="button" onClick={run(() => host.download(take.id))} aria-label={`Save ${take.name}`}>Save</button>
-                <button type="button" className={c("danger-link")} onClick={run(async () => { if (await onDelete(take)) await host.remove(take.id); })} aria-label={`Delete ${take.name}`}>Delete</button>
+                  ? <Button size="sm" onClick={run(() => host.stop())}>Stop</Button>
+                  : <Button size="sm" onClick={run(() => host.playFromApp(take.id))} disabled={state.status === "recording" || state.status === "waiting"} aria-label={`Play ${take.name}`}>Play</Button>}
+                <Button size="sm" onClick={() => { setDraft(take.name); setEditing(take.id); }} aria-label={`Rename ${take.name}`}>Rename</Button>
+                <Button size="sm" onClick={run(() => host.download(take.id))} aria-label={`Save ${take.name}`}>Save</Button>
+                <Button size="sm" variant="danger" onClick={run(async () => { if (await onDelete(take)) await host.remove(take.id); })} aria-label={`Delete ${take.name}`}>Delete</Button>
               </span>
             </li>
           );
         })}
       </ul>
-      {error && <p className={c("error")} role="alert">{error}</p>}
+      {error && <p className={c("error takes-error")} role="alert">{error}</p>}
     </details>
   );
 }
@@ -85,10 +87,9 @@ export function TakesPanel({ host, state, version, onDelete }: {
 export function RecordingIndicator({ state, onStop }: { state: TakesState; onStop: () => void }) {
   if (state.status !== "recording" && state.status !== "waiting") return null;
   return (
-    <div className={c("recording")} role="status" data-testid="recording">
-      <span className={c("recording-dot")} aria-hidden="true" />
+    <StatusPill place="takes" testId="recording">
       {state.status === "waiting" ? "Recording starts in a moment" : state.take === null ? "Listening (not kept)" : `Recording a take ${formatTime(Math.max(0, state.time)).replace(/\.\d$/, "")}`}
-      <button type="button" onClick={onStop}>Stop</button>
-    </div>
+      <StatusPillButton onClick={onStop}>Stop</StatusPillButton>
+    </StatusPill>
   );
 }
