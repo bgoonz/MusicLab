@@ -381,6 +381,9 @@ They are in [rules.md](rules.md).
 - Tests: typecheck, 1101 unit, 161 Worker, the trainer/tab/excerpt e2e. New e2e: palette position and moves in the editor test; `<lab-tab>` room test in `notation.spec.ts`. Flaky under 2 workers, pass alone: rhythm reading marks, spaced-repetition quiz; the bars-per-line test now retries its "Play the whole riff" tap.
 - A local dev server for Bryan may still run on ports 5203/5204 from `.claude/worktrees/mobile-performance-12aa5f` (untracked `.claude/launch.json` entry `riff-local`).
 
+### 7 December 2026 · Bryan / Mac, desktop app (Claude, misc tasks: build reliability merge)
+- Bryan, in this session: "Merge and deploy" for `claude/build-reliability`. Merged into `main` as `5489268` (clean); typecheck and 1,157 unit tests (Worker and generator included) pass. **Not deployed:** main is held by the orchestrator until quick-wins' e2e failures are fixed; handed to the orchestrator for its combined deploy (Worker, then app; no D1 migration or `wrangler.toml` change). Bryan's paid-hold questions (`PAID_HOLD_USD`, full-hold charges) still open; see [build-reliability.md](plans/build-reliability.md).
+
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude, misc tasks: easy win)
 - Orchestrator's easy-wins round: `/dev/admin` System group now shows the change log, and `tests/e2e/admin-panel.spec.ts` checks it (pages of 25, Next Page, search by hash, Details opens/closes). admin-panel and admin-grids e2e pass (11). These two files landed inside another session's merge commit `73ee4f5` (I had staged them while its merge was in progress in the main checkout); the content is as tested. App deploy only for `/dev/admin`, which is dev-only, so nothing user-visible: no deploy needed.
 
