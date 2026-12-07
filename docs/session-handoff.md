@@ -20,12 +20,9 @@ others' conversations. This file is how they know where things stand.
 
 ## Current state
 
-- **Live now (7 December, ~00:50 UTC):** app `b77f83b`, sandbox `5ea4bf8c` (built from `3bb6c4e`), Worker
-  `2586018b-43f8-498d-945f-3501d416ba5e`, all built from `main`. D1 migrations through `0013`.
-  [Rollback](rollback.md) records the release. `BILLING_LIVE = "true"` and `APP_CHECK = "true"`;
-  admin chat spends up to `ADMIN_CHAT_MONTHLY_USD` ($10) a month. Not pushed to GitHub.
-  The release-by-release history that used to sit here is in the
-  [session log, 1–4 December](history/session-log-2026-12-01-to-04.md).
+- **Live now (7 December, ~03:21 UTC):** app `96cf77e`, sandbox `f81a7ece` (built from `e9af067`), Worker from bug hunt 2 (`e836d96`, id in its log entry), all built from `main`. D1 migrations through `0013`. [Rollback](rollback.md) records the release. `BILLING_LIVE = "true"` and `APP_CHECK = "true"`; admin chat spends up to `ADMIN_CHAT_MONTHLY_USD` ($10) a month. Not pushed to GitHub.
+
+- **Design system** (live 7 December ~03:21 UTC, app `96cf77e`, sandbox `f81a7ece`; rollback: see [rollback.md](rollback.md)): one theme for the site and every tool. Rules, tokens and components: [design-system.md](design-system.md). App: spacing, type, radius, shadow and colour tokens in `global.css`; components in `apps/web/src/ui/` (Button, ButtonLink, IconButton, Card, Section, PageHeader, Field, FieldRow, Badge, Notice, EmptyState, Segmented); every page moved onto them (headers, cards, fields, badges, notices, empty states); one dialog box and pop-up look. Tools: the SDK's `--lab-*` tokens mirror the app (a vitest drift test fails if they diverge), Inter / Space Grotesk / JetBrains Mono served from the sandbox, 12px buttons, dark-mode contrast fixed on right/wrong answers and marks, shared tool classes (`lab-settings`, `lab-feedback`, `lab-stats`, `lab-readout`, `lab-choices`, `lab-pad`, `lab-chips`, `lab-segmented`, `lab-progress`, `lab-tiles`, …) in REFERENCE.md; all 41 templates use them (no version bumps; CSS only). Checked: 256 screenshots (desktop and iPhone, light and dark) before and after, full e2e with no new failures, live page. Not checked: signed-in pages (admin, live room, billing panel), states during play, a real phone.
 
 - **iPhone website fixes** (live 7 December ~00:05 UTC: app `3e5a31e`, sandbox `d8aaa406` then `658d63bd`; rollback: app `3d50a63`, sandbox `6d633939`): a WebKit review of every page, tool and pop-up on three iPhones, [iphone-review.md](plans/iphone-review.md). On touch screens the "?" buttons are round again (the 44px `min-height` had made them ovals) with an invisible 44px ring, fields are 16px+ so Safari doesn't zoom, selects and fields drop iOS's native look (drawn chevron), the menu covers Share and "?", page tops leave them room, ratings wrap 5+5; SDK Tap tempo stays in its pill, Advanced is finger-sized; Scale ear no sideways scroll. Tool frames no longer throw a SyntaxError in Safari on the `capacitor://localhost` origin (`de0a14d`). Check: `tests/e2e/iphone.spec.ts` (WebKit, 63 tests). Not checked on a real iPhone.
 - **Vibrato and Range Coach v3** (live 6 December 20:42 UTC: app `96c4fa3`, Worker `6b039d4f-5613-48c6-951d-875b80120cf0`; rollback: app `d5a60e5`, Worker `b7595278-3068-4cf8-bd50-6619879e30b5`; not yet sung into a real microphone): a guided round. Choose even vibrato or straight tone, Play my note (piano; mic readings ignored while it sounds), sing it back on "ah" until a bar fills (3 s), then plain-word meters (speed slow/even/fast, width narrow/even/wide, steadiness, on the note flat/on it/sharp), a tip, and Next note a half step up (turning at the top of the range). A too-short try or a wrong note is named, not scored. Find my range is two steps (slide down, slide up) and starts notes a third of the way up. Play my note, the note (− / +), Find my range and the goal sit at the top; voice, hold time, note names and an optional drone while singing (headphones) are under a closed Advanced, as in the friction pass. v3 on top of the friction pass's v2. Page copy in `seo.ts`/`search-details.ts`, `template-images.ts` updated; its e2e is in `friction-intonation.spec.ts` (stubs `lab.mic.start` so the fake mic's A4 stays out).
@@ -108,6 +105,8 @@ its one handoff-only commit `e0b13d3` is in `~/Documents/Practice Lab backups/20
 (its `.claude/launch.json` beside it). Start new app work from a fresh worktree of `main`.
 
 **Stashes:** none.
+
+**Merged agent worktrees (design system, 7 Dec), safe to remove with Bryan's OK:** `.claude/worktrees/agent-{aa50efa0368dfa842,a1ef8ea64c0da8fd6,a67339d2fb229fa73,ada841845bf0a66cc,a34f7ceadf93067c6,a36714c121c16f1a9,a8abd7c2135426e84,aac1ca9438827d677,aeb3ba8c263429406}` and their `worktree-agent-*` branches; every commit is merged into `main`.
 
 **Worktrees still open, nothing unshipped:** `.claude/worktrees/mobile-performance-12aa5f` (branch
 `claude/tab-import`, merged) and `brave-feistel-9b2bd8` (branch `claude/docs-reorg-f90283`, merged): their
@@ -214,6 +213,9 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 
 ## Decisions and gotchas
 
+- **Design system (7 Dec):** style new UI with `apps/web/src/ui` components and the tokens in [design-system.md](design-system.md), and tools with the SDK `lab-*` classes; no raw colours, radii, font sizes or shadows in modules or templates. Old SDK class names are never removed (AI-made tools use them).
+- **Agent worktrees (7 Dec):** `isolation: worktree` agents start at an old commit (`44ec3f6` here), not `main`'s tip: tell them to reset to `main` first. Symlinking the main checkout's `node_modules` makes `@practice-lab/*` (SDK, protocol) resolve to the main checkout, so an agent changing the SDK sees main's copy in its sandbox build, and `packages/protocol/src/secrets.test.ts` fails there (passes in the main checkout).
+- **Clicks into a tool right after it grows (7 Dec):** opening Advanced or the tool's web fonts loading can resize the frame under Playwright's click; in specs use `press("Enter")` on the button instead.
 - **Stop goes through `lab.sound.cancelScheduled()` (7 Dec):** sounds asked for more than 0.15 s ahead reach Web Audio
   only ~0.1 s before they're due (`packages/sdk/src/cancelable.ts`), and everything but drones plays through a music bus
   that Stop fades out. Code that schedules audio some other way won't be cut by Stop. An engine made inside
@@ -314,6 +316,11 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 They are in [rules.md](rules.md).
 
 ## Log
+
+### 7 December 2026 · Bryan / Mac, desktop app (Claude, design consistency)
+
+- Design system live (sandbox `f81a7ece` from `e9af067`; the app went live as `96cf77e` through bug hunt 2's deploy, which built from `main` after this work was merged). Two audits (in the side-session notes folder), tokens and `ui/` components (`a6b603a`), nine agent branches merged (pages, shell, frame, beta pages, library, SDK, three template batches), global follow-ups. e2e: 74 failures before, same set after (clock, mic, audio and Firebase-less tests) apart from two click-timing specs fixed in `d03dbb1`. Templates spec fix `b29f89b` (Gap Click Ramp slider: pre-existing lost click, not the mobile-first commits).
+- Follow-ups: promote `library/SearchField` and `sandbox/StatusPill` into `ui/`; `PageHeader` for tool pages (needs the phone order rules); a compact `.lab-tiles-sm` with a selected state; a captioned `lab-play-button`; the Worker's next deploy ships the new REFERENCE.md to the builder.
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude, bug hunt 2)
 
