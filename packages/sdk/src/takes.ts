@@ -18,7 +18,7 @@ export type { TakeSummary, TakesState } from "@practice-lab/protocol";
 export interface RecordOptions {
   /** Beats of count-in clicks before the take begins (0–8), at `bpm`. Ignored when `at` is given. */
   countIn?: number;
-  /** Tempo for the count-in, and kept with the take (default lab.clock.bpm). */
+  /** Tempo for the count-in, and kept with the take (default: clicks at the tempo as played, lab.clock.bpm kept). */
   bpm?: number;
   /** Audio-clock time (lab.clock / lab.sound time) when the take's music begins: line it up with a bar. */
   at?: number;
@@ -51,8 +51,10 @@ export interface TakesDeps {
   toWall(time: number): number;
   /** Wall-clock ms → audio-clock time. */
   fromWall(ms: number): number;
-  /** The clock's tempo, for count-ins. */
+  /** The clock's written tempo, kept with the take. */
   bpm(): number;
+  /** The tempo count-in clicks go at: as played (practice speed) in the meter's own beats. Default bpm(). */
+  countInBpm?(): number;
   /** A count-in click. */
   click(time: number, accent: boolean): void;
 }
@@ -104,7 +106,9 @@ export function createTakes(
       const bpm = options.bpm ?? deps.bpm();
       let at = options.at;
       const beats = countInBeats(options.countIn);
-      if (at === undefined && beats > 0) at = clickCountIn(deps, beats, bpm);
+      // Like lab.looper: clicks follow what's played (speed, x/8 meters); the take keeps the written tempo.
+      const clickBpm = options.bpm ?? deps.countInBpm?.() ?? bpm;
+      if (at === undefined && beats > 0) at = clickCountIn(deps, beats, clickBpm);
       if (options.name !== undefined && !TakeNameSchema.safeParse(options.name).success) throw new RangeError("A take's name is 1 to 60 characters.");
       const result = (await send({
         action: "record",

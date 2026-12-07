@@ -221,7 +221,7 @@ lab.sound.sequence(["C4", "E4", "G4"], { time: t, gap: 0.5 });
 await lab.takes.play(take, { at: t + 1.5 });
 ```
 
-- `record(options)` → `{ id, at }`. Options: `countIn` (0–8 clicks at `bpm`, default `lab.clock.bpm`),
+- `record(options)` → `{ id, at }`. Options: `countIn` (0–8 clicks; at `bpm` if given, otherwise at the tempo as played: practice speed included, in the meter's own beats, so 6/8 counts eighths, like `lab.looper`),
   `at` (a `lab.clock`/`lab.sound` time when the take's music begins, e.g. a downbeat from `onBeat`;
   at most 30 s ahead), `name`, `startBar`, `bpm` (kept with the take), `maxSeconds` (default 300, at most
   600), `withReference: true` (also starts `lab.media`'s recording from its loop start, so the take is

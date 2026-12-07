@@ -241,6 +241,8 @@ function createLab(host: LabHost) {
       toWall: audioTimeToWallClock,
       fromWall: wallClockToAudioTime,
       bpm: () => clock.bpm,
+      // Count-in clicks in the meter's own beats, as played (same as lab.looper below).
+      countInBpm: () => clock.bpm * clock.speed * (clock.meter.unit / 4),
       click: (time, accent) => sound.click(time, { accent }),
     }),
     /**
