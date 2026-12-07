@@ -91,6 +91,7 @@ _Last updated: 6 December 2026, 15:12 UTC._
 ## In flight
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
+- Claude / Mac, desktop app (monetization release): in worktree `.claude/worktrees/monetization-fixes` (`apps/worker/src/app.ts` free fallback, `packages/protocol/src/generate.ts`, `apps/web/src/app/{ai,free-ai,PricingPage,AiOptions}.tsx`, tests), then merging `claude/monetization-fixes` and `claude/purchase-conversion` into `main` and deploying Worker + app with Bryan's OK.
 - Bryan / Mac, desktop app (Claude, tab editor palette, branch `claude/tab-editor-palette` in `.claude/worktrees/mobile-performance-12aa5f`): Tab Riff Trainer editor (`templates/tab-riff-trainer.html`) with the note palette under the edited line; `<lab-tab>` `room()`/`roomTop` (`packages/sdk/src/ui/elements/tab.ts`), REFERENCE.md `<lab-tab>`. For Bryan's review before merge; not deploying.
 
 - Claude / Mac, desktop app (admin decisions): worktree `.claude/worktrees/admin-decisions`, branch `claude/admin-decisions`, building Bryan's 7 Dec answers in [admin-panel.md](proposals/admin-panel.md#decisions-7-december): `apps/worker/src/{upstream,app,index,admin-reports,alerts}.ts`, a D1 migration, `apps/worker/wrangler.toml` (cron), `apps/web/src/admin/*`, `apps/web/public/` (IndexNow key file), tests. Review before merge; no deploy without Bryan's OK. The old `admin-panel` worktree and branch are deleted (Bryan's OK).
