@@ -230,15 +230,21 @@ test("groove pads: the groove library loads onto the pads, and an older five-row
   expect(await sandbox.evaluate("fill([[1, 0], [0]]).length")).toBe(7);
 });
 
-test("interval and chord ear: a fixed root, and going on by itself after a right answer only", async ({ page }) => {
-  for (const [file, rootOf, nameOf, fixedRoot] of [
-    ["interval-ear", "current.root", "current.interval.name", 60],
-    ["chord-quality-ear", "current.root", "current.quality.name", "C"],
-  ] as const) {
+for (const [file, rootOf, nameOf, fixedRoot] of [
+  ["interval-ear", "current.root", "current.interval.name", 60],
+  ["chord-quality-ear", "current.root", "current.quality.name", "C"],
+] as const) {
+  test(`${file}: a fixed root, and going on by itself after a right answer only`, async ({ page }) => {
     const frame = await openTemplate(page, file);
     const sandbox = sandboxFrame(page);
     await page.waitForTimeout(500); // the saved settings finish loading
     await frame.locator("details#advanced > summary").click();
+    // Opening Advanced makes the tool taller and the app resizes its frame: wait until the frame
+    // and the page around it stop moving, or a click lands where the checkbox was.
+    const iframe = page.locator('iframe[data-testid="tool-iframe"]');
+    const where = async () => JSON.stringify([await iframe.boundingBox(), await frame.locator("#fixed").boundingBox()]);
+    let last = "";
+    await expect.poll(async () => { const now = await where(); const same = now === last; last = now; return same; }, { intervals: [250] }).toBe(true);
     await frame.locator("#fixed").check();
     await frame.locator("#auto").check();
     await frame.locator("#start").click();
@@ -263,5 +269,5 @@ test("interval and chord ear: a fixed root, and going on by itself after a right
     await expect(status(page)).toHaveText("running", { timeout: 20_000 });
     await expect(toolFrame(page).locator("#fixed")).toBeChecked();
     await expect(toolFrame(page).locator("#auto")).toBeChecked();
-  }
-});
+  });
+}
