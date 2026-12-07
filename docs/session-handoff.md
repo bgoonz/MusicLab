@@ -99,6 +99,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 
 
+- Bryan / Mac, desktop app (Claude, refund fix, worktree `bug-hunt-832d26`, branch `claude/refund-fix-3050b4`): bug-hunt A and B, `apps/worker/src/app.ts` (refund route, `refundToCards`, dispute webhook), `apps/worker/src/ledger.ts`, their tests, `docs/features/credits.md`, `docs/plans/bug-hunt-2026-12-06.md`.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Work in progress
