@@ -21,7 +21,8 @@ export function keyFifths(key: string | null): number {
   if (!key) return 0;
   const minor = key.endsWith("m");
   const tonic = minor ? key.slice(0, -1) : key;
-  const fifths = MAJOR_FIFTHS[tonic];
+  // G#m, D#m and A#m have no major key of the same name in the table (5, 6 and 7 sharps).
+  const fifths = MAJOR_FIFTHS[tonic] ?? (minor ? ({ "G#": 8, "D#": 9, "A#": 10 } as Record<string, number>)[tonic] : undefined);
   if (fifths === undefined) return 0;
   return minor ? fifths - 3 : fifths;
 }

@@ -1,4 +1,5 @@
 import { Chord } from "tonal";
+import { splitSlash } from "./chord-symbol";
 import { readStyle, type SectionStyle } from "./patterns";
 import type { Meter, TempoMark } from "./position";
 
@@ -75,7 +76,7 @@ function readBar(text: string, beatsPerBar: number, barNumber: number, previous:
       return;
     }
     const symbol = NO_CHORD.test(token) ? "" : token;
-    if (symbol && Chord.get(symbol.split("/")[0]!).empty) throw new RangeError(`chart: bar ${barNumber}: "${token}" isn't a chord symbol`);
+    if (symbol && Chord.get(splitSlash(symbol)[0]).empty) throw new RangeError(`chart: bar ${barNumber}: "${token}" isn't a chord symbol`);
     chords.push({ symbol, beat: i * share, beats: share });
   });
   return { chords };

@@ -38,6 +38,8 @@ describe("lab.excerpt", () => {
     ] };
     expect(excerptToAbc(flat)).toBe("X:1\nM:4/4\nL:1/16\nK:F clef=treble\nB4- B =B3 C,8 |]");
     expect([keyFifths("G"), keyFifths("Bb"), keyFifths("Em"), keyFifths("Cm"), keyFifths(null)]).toEqual([1, -2, 1, -3, 0]);
+    // Minor keys whose relative major has no same-named major key in the table.
+    expect([keyFifths("G#m"), keyFifths("D#m"), keyFifths("A#m")]).toEqual([5, 6, 7]);
   });
 
   it("gives expected notes for scoring and a tempo map for the clock", () => {

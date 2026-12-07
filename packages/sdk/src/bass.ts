@@ -1,4 +1,5 @@
 import { Chord, Interval, Note } from "tonal";
+import { splitSlash } from "./chord-symbol";
 
 /** The bass register: E1 (a bass's open E) to G3. */
 const LOW = 28;
@@ -12,7 +13,7 @@ function chromaOf(name: string | undefined): number | null {
 
 /** The bass note's pitch class: the slash bass if there is one, else the chord's root. */
 function rootOf(symbol: string): number | null {
-  const [main, slash] = symbol.split("/");
+  const [main, slash] = splitSlash(symbol);
   const chord = Chord.get(main!);
   if (chord.empty) return null;
   return chromaOf(slash ?? chord.tonic ?? undefined);
@@ -27,7 +28,7 @@ function nearest(chroma: number, near: number) {
 
 /** Semitones above the chord's root of each of its tones (0 = root), from the symbol. */
 function toneSet(symbol: string): Set<number> {
-  const chord = Chord.get(symbol.split("/")[0]!);
+  const chord = Chord.get(splitSlash(symbol)[0]);
   return new Set(chord.intervals.map((interval) => ((Interval.semitones(interval) ?? 0) % 12 + 12) % 12));
 }
 
@@ -38,7 +39,7 @@ function toneSet(symbol: string): Set<number> {
  * the symbol win (C7b9 has a b2, Cm6 a major 6th). [] for something that isn't a chord. Pure.
  */
 export function chordScale(symbol: string): number[] {
-  if (Chord.get(symbol.split("/")[0]!).empty) return [];
+  if (Chord.get(splitSlash(symbol)[0]).empty) return [];
   const has = toneSet(symbol);
   const minor = has.has(3) && !has.has(4);
   const fifth = has.has(7) ? 7 : has.has(6) ? 6 : has.has(8) ? 8 : 7;
@@ -101,7 +102,7 @@ export function walkingBass(symbol: string, next: string, options: WalkingOption
   const bar = Math.max(0, Math.floor(options.bar ?? 0));
 
   // The chord's own root (not a slash bass) anchors its tones and scale.
-  const tonic = chromaOf(Chord.get(symbol.split("/")[0]!).tonic ?? undefined) ?? rootChroma;
+  const tonic = chromaOf(Chord.get(splitSlash(symbol)[0]).tonic ?? undefined) ?? rootChroma;
   const chordTones = ladder([rootChroma, ...[...toneSet(symbol)].map((t) => (tonic + t) % 12)]);
   const scaleTones = ladder([rootChroma, ...chordScale(symbol).map((t) => (tonic + t) % 12)]);
 

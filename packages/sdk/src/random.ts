@@ -57,7 +57,8 @@ export function createRandom(next: () => number = Math.random) {
 
     /** Pick an item that differs from `previous` when possible, so quizzes don't repeat. */
     pickNew<T>(items: readonly T[], previous: T | undefined): T {
-      if (items.length < 2) return random.pick(items);
+      // Every item equal to `previous` (["a", "a"]) would loop forever.
+      if (items.length < 2 || items.every((item) => item === previous)) return random.pick(items);
       let item = random.pick(items);
       while (item === previous) item = random.pick(items);
       return item;

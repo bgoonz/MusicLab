@@ -1,4 +1,5 @@
 import { Chord, Interval, Note } from "tonal";
+import { splitSlash } from "./chord-symbol";
 
 /**
  * Reusable patterns: rhythms, drum grooves, comping and melodies as beat-relative events.
@@ -70,7 +71,7 @@ function transposePitch(pitch: string | number, semitones: number): string | num
 
 /** Transpose a chord symbol by semitones, keeping its quality and any slash bass: "Dm7" + 2 → "Em7". */
 export function transposeChord(symbol: string, semitones: number): string {
-  const [main, bass] = symbol.split("/");
+  const [main, bass] = splitSlash(symbol);
   const chord = Chord.get(main!);
   if (chord.empty || !chord.tonic) return symbol;
   const step = ((semitones % 12) + 12) % 12;
@@ -119,7 +120,7 @@ export function pattern(events: readonly PatternEvent[], options: { beats?: numb
       return result;
     },
     slice(from, to) {
-      return pattern(sorted.filter((e) => e.beat >= from - EPSILON && e.beat < to - EPSILON).map((e) => ({ ...e, beat: e.beat - from })), { beats: to - from });
+      return pattern(sorted.filter((e) => e.beat >= from - EPSILON && e.beat < to - EPSILON).map((e) => ({ ...e, beat: e.beat - from, ...(e.duration !== undefined ? { duration: Math.min(e.duration, to - e.beat) } : {}) })), { beats: to - from });
     },
     filter(keep) {
       return pattern(sorted.filter(keep), { beats });

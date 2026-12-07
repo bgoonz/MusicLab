@@ -1,4 +1,5 @@
 import * as Tone from "tone";
+import { splitSlash } from "./chord-symbol";
 import type { BeatInfo, Clock } from "./clock";
 import { walkingBass } from "./bass";
 import { parseChart, type Chart } from "./charts";
@@ -263,7 +264,7 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
 
     function update(next: BandOptions) {
       const own = expandStyle(next);
-      const chords = (next.chords ?? options.chords).filter((symbol) => !Chord.get(symbol.split("/")[0]!).empty);
+      const chords = (next.chords ?? options.chords).filter((symbol) => !Chord.get(splitSlash(symbol)[0]).empty);
       const chart = next.chart === undefined ? options.chart : typeof next.chart === "string" ? parseChart(next.chart, { beatsPerBar: clock.meter.beats }) : next.chart;
       const sections = next.sections === undefined ? options.sections : next.sections;
       const expanded: Record<string, Omit<BandStyle, "style">> = {};
@@ -360,8 +361,8 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
           }
         }
       } else if (settings.bass && symbol && (beat === 0 || (beats === 4 && beat === 2))) {
-        const chord = Chord.get(symbol.split("/")[0]!);
-        const root = symbol.includes("/") ? symbol.split("/")[1]! : chord.tonic!;
+        const chord = Chord.get(splitSlash(symbol)[0]);
+        const root = splitSlash(symbol)[1] ?? chord.tonic!;
         const rootMidi = Note.midi(`${root}2`) ?? 36;
         // "two-beat" answers the root with the fifth below (above when that's too low).
         const note = settings.bass === "two-beat" && beat !== 0 ? (rootMidi - 5 >= 28 ? rootMidi - 5 : rootMidi + 7) : rootMidi;
