@@ -106,7 +106,7 @@ its one handoff-only commit `e0b13d3` is in `~/Documents/Practice Lab backups/20
 
 **Stashes:** none.
 
-**Merged agent worktrees (design system, 7 Dec), safe to remove with Bryan's OK:** `.claude/worktrees/agent-{aa50efa0368dfa842,a1ef8ea64c0da8fd6,a67339d2fb229fa73,ada841845bf0a66cc,a34f7ceadf93067c6,a36714c121c16f1a9,a8abd7c2135426e84,aac1ca9438827d677,aeb3ba8c263429406}` and their `worktree-agent-*` branches; every commit is merged into `main`.
+**Design system agent worktrees:** the nine `.claude/worktrees/agent-*` worktrees and their merged `worktree-agent-*` branches were removed 7 December with Bryan's OK (only `node_modules` was uncommitted).
 
 **Worktrees still open, nothing unshipped:** `.claude/worktrees/mobile-performance-12aa5f` (branch
 `claude/tab-import`, merged) and `brave-feistel-9b2bd8` (branch `claude/docs-reorg-f90283`, merged): their
