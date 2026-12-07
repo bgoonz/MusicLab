@@ -350,6 +350,11 @@ They are in [rules.md](rules.md).
 
 ## Log
 
+### 7 December 2026 · Bryan / Mac, desktop app (orchestrator: reported tools out of search live)
+
+- `claude/reported-out-of-search` (`6f934c1`, Exposure) merged as `b437908`. Typecheck, 1,215 unit tests and the rules dry run pass. Playwright: 474 passed; `media.spec.ts:41` failed (known), and 4 others failed under load but passed alone twice each (`community.spec.ts:105`, `friction-ear.spec.ts:190`, `merge-note-reader.spec.ts:118`, `quick-wins.spec.ts:6`).
+- **Deployed** rules, then the app, from `17133f4e` (live `deploy-meta.json` shows it). Rollback rows added. The branch is kept.
+
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude, template competitor research)
 
 - Triaged all 41 templates (8 worth improving, 33 left alone, a reason for each), researched competitors and open-source trainers, and built the improvements on `claude/template-competitors` (`86e9b85`). See [template-competitor-research.md](plans/template-competitor-research.md). Not merged or deployed. Not checked: real audio by ear, real pitch detection beyond the fake A4 mic, iPhone WebKit, MIDI.
