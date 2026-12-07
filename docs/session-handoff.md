@@ -92,7 +92,6 @@ _Last updated: 6 December 2026, 15:12 UTC._
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
 - Bryan / Mac, desktop app (Claude, bug hunt 4): branch `claude/bug-hunt-832d26` plus helper worktrees. Fixing the third pass AA–AL (Bryan: "do this pass now"): Worker `app.ts`/`ledger.ts`/`store.ts`, `firestore.rules` (community entries), app `SettingsPage`, `firebase-auth.ts`, `shared-routines.ts`, `data.ts`, `move.ts`, `LibraryPage`, `community.ts`, `prerender-snapshots.ts`, `sandbox/ToolFrame.tsx`, `ConfirmDialog.tsx`, `RecordInputPicker.tsx`, `AudioPracticePage.tsx`, sandbox `run.ts`, SDK `input/mic.ts`/`midi.ts`. Will deploy.
-- Claude / Mac, desktop app (admin panel build): worktree `.claude/worktrees/admin-panel`, branch `claude/admin-panel`, building [the admin panel proposal](proposals/admin-panel.md) for Bryan to review: `apps/web/src/admin/*`, new staff routes in `apps/worker/src/app.ts` (+ a new `apps/worker/src/admin-*.ts`), tests. Not merged or deployed without Bryan's OK.
 
 
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
@@ -103,7 +102,10 @@ _Every unfinished piece of work that isn't merged into `main`: branches, worktre
 session that stops with unfinished work lists it here with its branch and next step. Never delete a branch,
 worktree or stash without Bryan's OK. Cleaned up 6 December ~22:50 UTC with Bryan's OK (see below)._
 
-**Unmerged branches:** none. `capacitor-app` was removed 6 December with Bryan's OK: all its code is on `main`;
+**Unmerged branches:** `claude/admin-panel` (worktree `.claude/worktrees/admin-panel`, 7 Dec): the admin panel
+proposal built for Bryan's review: six groups with a Home, read-only Money, Setup, audit log (`adminLog`, new
+`firestore.rules` block), Worker routes `/free/admin/overview` and `/free/admin/money`. Tests and e2e pass; preview
+with made-up data at `/dev/admin`. Next: Bryan reviews; merging needs a Firestore rules, app and Worker deploy. Others: `capacitor-app` was removed 6 December with Bryan's OK: all its code is on `main`;
 its one handoff-only commit `e0b13d3` is in `~/Documents/Practice Lab backups/2026-12-06-capacitor-app.bundle`
 (its `.claude/launch.json` beside it). Start new app work from a fresh worktree of `main`.
 
