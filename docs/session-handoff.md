@@ -102,11 +102,11 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 
 
-- Bryan / Mac, desktop app (Claude, stale-chunk fix, branch `claude/stale-chunk-fix-621297`): `apps/web/src/main.tsx`, `app/lazy-route.tsx`, `app/PageErrorBoundary.tsx`, `UpdateBanner`, the other `lazy()` imports, a new chunk-recovery module and tests.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Work in progress
 
+- **`claude/stale-chunk-fix-621297`** (worktree `.claude/worktrees/stale-chunk-fix-621297`; not merged, not deployed): a deploy never leaves an open tab on a broken page. A missing page chunk reloads the same address once per build (keeps router state), else "Practice Lab was just updated, Reload"; the next page change after a newer deploy is a full load; `deploy.mjs app` keeps the live deploy's `assets/` for one more deploy. Next: the orchestrator merges, adds a rollback row, deploys the app (`deploy.mjs` itself changed), with Bryan's OK.
 - **`claude/ux-batch-2`** (worktree `.claude/worktrees/mobile-performance-12aa5f`, commits `c1eb171`, `672e586`, `4a52b4c`, `ffda621` on top of `bcbabe1`; not merged, not deployed): UX batch 2 from `ux-research/RANKED.md` (count-in on screen, tempo kept after reload, no jumps on phones after Start, K/Space start-stop and 1–9 answers, Space on the page goes to the tool). Next: the orchestrator merges, adds a rollback row, deploys sandbox, Worker (REFERENCE.md) and app, with Bryan's OK.
 - **`claude/community-seo`** (worktree `.claude/worktrees/brave-feistel-9b2bd8`, not merged, not deployed): community tools in web and AI search: quality gate (thin tools `noindex`), richer JSON-LD, sitemap dates, related practice links, `/llms.txt`, IndexNow of changed pages after each app deploy. Next: the orchestrator merges and deploys the app; Bryan's decisions are listed in [search-and-indexing.md](features/search-and-indexing.md#community-tools-in-web-and-ai-search-branch-claudecommunity-seo-7-december).
 - **`claude/live-lessons-9db6f8`**: merged into `main` (`25a66f3`) and live in app `4943c63` (Bryan: "Deploy live lessons"). Worktree `.claude/worktrees/ag-grid-tables-fe8e7a` still there; delete it and the branch only with Bryan's OK.
@@ -239,6 +239,7 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 
 ## Decisions and gotchas
 
+- **Code-split with `lazyChunk`, not bare `lazy()` (7 Dec):** `lazyChunk(() => import("./X"), (m) => m.X)` and `lazyRoute(load, pick)` (`app/chunk-recovery.ts`) turn a chunk missing after a deploy into a reload of the same address, or a "just updated" message; a bare `lazy()` shows "Something went wrong". Don't `preventDefault` `vite:preloadError`: the importer then gets an empty module.
 - **Long Worker streams must be in `waitUntil` from the start (7 Dec):** Cloudflare cancels a request's unfinished promises when the browser disconnects. Settling only in `finally` stranded runs (slot or hold kept for 15 minutes, then a "busy" refusal). See [build-reliability.md](plans/build-reliability.md).
 
 - **Rollback commits (7 Dec):** start the subject with `Rollback row` (or `Handoff`): the admin change log hides those as notes (`isHandoffNote` in `apps/web/src/admin/change-log.ts`), as Bryan asked.
@@ -346,6 +347,12 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 They are in [rules.md](rules.md).
 
 ## Log
+
+### 7 December 2026 · Bryan / Mac, desktop app (Claude) (stale chunks after a deploy, branch only)
+
+- Cause of Bryan's "failed to load" on Create (~18:25 UTC, after app deploys at 18:16 and 18:22): the tab asked for the Workshop's old hashed chunk, which the deploy removed. `main.tsx` reloaded on `vite:preloadError` only once a minute (a timestamp in sessionStorage); inside that window, or when the failure didn't come through Vite's helper, `PageErrorBoundary` showed "Something went wrong". Reproduced with a local production build (rename the chunk, then navigate to `/new`): outside the window it reloads and keeps the prompt; inside it, the broken page.
+- Fix on `claude/stale-chunk-fix-621297`: `app/chunk-recovery.ts` (reload once per build, keyed on the entry script's hashed URL, retry the same build after 10 minutes); `lazyRoute(load, pick)` and `lazyChunk` for `DataGrid`, `KeySettings`/`SignInCard`, `HelpPanel`, `HomeIntro`, `RelatedPractice`; `PageErrorBoundary` shows "Practice Lab was just updated" (Reload); `ChunkBoundary` around the AI dialogs and help panel; `UpdateBanner` shows the same when stuck, and after it sees a newer deploy the next page change is a full load (`ReloadOnNavigate`); `scripts/carry-live-assets.mjs` from `deploy.mjs app` downloads the live deploy's hashed files the new build lacks into `dist/assets` (from the live site, so it's right from any computer; fails soft).
+- Checked: typecheck; vitest (`admin-chat.test.ts` docs bundle fails on the base commit too); new unit tests; `tests/e2e/stale-chunk.spec.ts`; full Playwright on spare ports: 469 passed; failures `media.spec.ts:41` (known), `models.spec.ts:34` and `public.spec.ts:40` (fail on the base commit too), `community.spec.ts:105` and `friction-reading.spec.ts:177` (flaky, pass on rerun; the first also flaky on base); a dry run of `carryLiveAssets` against the live site (79 files kept, ~10 s). Not checked: `ReloadOnNavigate` (needs two live deploys), a real deploy with the carried files.
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude) (live lessons follow-on, branch only)
 
