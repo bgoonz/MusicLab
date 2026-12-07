@@ -167,8 +167,8 @@ An SDK change ships to the sandbox and the Worker (REFERENCE.md feeds the AI bui
 
 | Template | Version | Changes |
 |---|---|---|
-| `interval-ear` | 2 → 3 | "Your intervals" card (closed) with accuracy per interval, summary naming the two weakest; missed intervals asked more often (can be turned off); compound intervals (9ths to two octaves, with their usual names); Mixed direction. |
-| `chord-quality-ear` | 2 → 3 | Sus2, sus4, 6, m6, dim7, minor-major 7th, 7sus4 (new "Sus, sixths, more 7ths" set); Voicing: root position, inversions too (named in the answer), open; accuracy per chord type and weighting. |
+| `interval-ear` | 2 → 4 | "Your intervals" card (closed) with accuracy per interval, summary naming the two weakest; missed intervals asked more often (can be turned off); compound intervals (9ths to two octaves, with their usual names); Mixed direction. v4: under Advanced, always start from C, and go on by itself 1.5 s after a right answer (a wrong one still waits for Next). |
+| `chord-quality-ear` | 2 → 4 | Sus2, sus4, 6, m6, dim7, minor-major 7th, 7sus4 (new "Sus, sixths, more 7ths" set); Voicing: root position, inversions too (named in the answer), open; accuracy per chord type and weighting. v4: always build on C, and go on by itself after a right answer. |
 | `functional-ear` | 2 → 3 | Notes per question (1–3, under Advanced), named in order with "Now note 2 of 3", resolving from the last note; the session chips became a saved accuracy card per degree and mode, with weighting. |
 | `scale-ear` | 3 → 4 | Accuracy card per scale and weighting only. |
 | `fretboard-finder` | 2 → 3 | Name it / Find it; Find it by tapping the fret or, with Listen, playing it (any octave counts; near misses get "1 fret too high" hints, not a wrong answer); Show me; guitar, bass, ukulele; strings to practise; accuracy per string and weighting. Adds the microphone permission (asked only on Listen). |
@@ -182,7 +182,7 @@ Existing tests updated for intended changes: `friction-ear.spec.ts` (functional 
 ### Checked
 
 - `npm run typecheck`, `npx vitest run` (1220 passed), Worker tests (191 passed).
-- e2e on spare ports: the new spec (8 tests, 3 repeats clean), `friction-ear`, `-reading`, `-rhythm`,
+- e2e on spare ports: the new spec (9 tests; 3 repeats clean, the fixed-root/auto-advance one 2 repeats), `friction-ear`, `-reading`, `-rhythm`,
   `-intonation`, `merge-gap-click-ramp`, `quick-wins`, `ux-batch-2`, `mobile`, `resume`, `full-screen`,
   `settings`, `today`, `calendar`, `lessons`, `library` (one export test flaked under load and passed alone).
 - Screenshots of all eight at 1280 and 390 px, light and dark: no sideways scroll, new cards readable in both.
@@ -194,7 +194,6 @@ Existing tests updated for intended changes: `friction-ear.spec.ts` (functional 
 
 ### Left for later (from the research, not built)
 
-- Fixed root and auto-advance in the interval and chord trainers (ToneDear has both).
 - A sampled cello drone (needs a long sustained sample; ours is an oscillator).
 - Tempo automation by time and random muted beats in the metronome.
 - Groove fills and humanize in Groove Pads; triplet-feel grooves (shuffle, 12/8) need a 12-step grid.

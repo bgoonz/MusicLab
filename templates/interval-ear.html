@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
 {
   "id": "interval-ear",
-  "version": 3,
+  "version": 4,
   "sdkVersion": "0",
   "title": "Interval Ear Trainer",
   "description": "Hear two notes and name the distance between them, up to two octaves. Choose ascending, descending, mixed or both notes together; it keeps your accuracy per interval and asks the weak ones more often.",
@@ -24,6 +24,8 @@
   .pick { border: 1px solid var(--lab-line); border-radius: var(--lab-radius); padding: var(--lab-space-2) var(--lab-space-3); }
   .pick > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--lab-space-1h) var(--lab-space-3); }
   .pick label { display: flex; gap: var(--lab-space-1h); align-items: center; }
+  .options { display: grid; gap: var(--lab-space-2); }
+  .options label { display: flex; gap: var(--lab-space-1h); align-items: center; }
   #progress summary .lab-muted { font-weight: 400; }
   #progress lab-accuracy { margin-top: var(--lab-space-3); }
   .weighting { display: flex; gap: var(--lab-space-1h); align-items: center; margin-top: var(--lab-space-3); font-size: var(--lab-text-sm); }
@@ -80,6 +82,13 @@
     <lab-accuracy id="accuracy"></lab-accuracy>
     <label class="weighting"><input type="checkbox" id="weighted" checked /> Ask the ones I miss more often</label>
   </details>
+  <details class="lab-card" id="advanced">
+    <summary>Advanced</summary>
+    <div class="options">
+      <label><input type="checkbox" id="fixed" /> Always start from C</label>
+      <label><input type="checkbox" id="auto" /> Go on to the next one after a right answer</label>
+    </div>
+  </details>
 </div>
 
 <script>
@@ -113,13 +122,19 @@
   // The intervals picked under "Choose your own…", in semitones.
   let custom = [3, 4, 7];
   const allowed = () => ($("focus").value === "custom" ? custom : FOCUS[$("focus").value] ?? FOCUS.all);
-  const preferences = () => ({ best, sound: $("sound").value, direction: $("direction").value, focus: $("focus").value, custom, weighted: $("weighted").checked, tally: tally.toJSON() });
+  const preferences = () => ({ best, sound: $("sound").value, direction: $("direction").value, focus: $("focus").value, custom, weighted: $("weighted").checked, fixed: $("fixed").checked, auto: $("auto").checked, tally: tally.toJSON() });
+  // Go on by itself after a right answer (a wrong one waits for Next, so the answer can be compared).
+  // Tapping an answer to compare, or Next, cancels it.
+  let autoNext = 0;
+  const cancelAuto = () => window.clearTimeout(autoNext);
 
   // A routine opens the trainer with its own settings; otherwise use the player's last choices.
   lab.load().then((saved) => {
     best = saved?.best ?? 0;
     tally = lab.tally(saved?.tally);
     if (saved?.weighted === false) $("weighted").checked = false;
+    $("fixed").checked = saved?.fixed === true;
+    $("auto").checked = saved?.auto === true;
     const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
     $("sound").value = start.sound;
     $("direction").value = start.direction;
@@ -133,7 +148,7 @@
     lab.sound.load($("sound").value);
     render();
   });
-  for (const id of ["sound", "direction", "focus", "weighted"]) {
+  for (const id of ["sound", "direction", "focus", "weighted", "fixed", "auto"]) {
     $(id).addEventListener("change", () => {
       if (id === "sound") lab.sound.load($("sound").value);
       if (id === "focus") applyFocus();
@@ -220,6 +235,7 @@
   }
 
   function next() {
+    cancelAuto();
     const pool = INTERVALS.filter((i) => allowed().includes(i.semitones));
     const review = REVIEW.length && lab.random.chance(0.5) ? lab.random.pick(REVIEW) : null;
     // The ones missed lately come up more often, unless the player turned that off.
@@ -228,7 +244,8 @@
     const chosen = $("direction").value;
     const direction = review?.direction ?? (chosen === "mixed" ? lab.random.pick(["up", "down"]) : chosen);
     // Keep both notes in a comfortable range: lower roots for intervals past the octave.
-    const root = interval.semitones > 12 ? lab.random.int(45, 57) : lab.random.int(52, 67);
+    // A fixed root (C, as some trainers offer) makes the top note the only thing that changes.
+    const root = $("fixed").checked ? (interval.semitones > 12 ? 48 : 60) : interval.semitones > 12 ? lab.random.int(45, 57) : lab.random.int(52, 67);
     current = { root, interval, direction };
     applyFocus();
     // A reviewed interval outside the current focus still needs its answer button.
@@ -247,7 +264,7 @@
   }
 
   function answer(interval, button) {
-    if (answered) return play(interval);
+    if (answered) { cancelAuto(); return play(interval); }
     answered = true;
     total += 1;
     const isRight = interval === current.interval;
@@ -273,6 +290,7 @@
     // The choices stay live: each now plays its own interval from the same note.
     $("start").disabled = false;
     render();
+    if (isRight && $("auto").checked) autoNext = window.setTimeout(next, 1500);
   }
 
   $("start").addEventListener("click", next);

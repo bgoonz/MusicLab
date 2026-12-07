@@ -229,3 +229,39 @@ test("groove pads: the groove library loads onto the pads, and an older five-row
   expect(((await sandbox.evaluate("pads.value")) as number[][])[6]!.some((v) => v > 0)).toBe(true);
   expect(await sandbox.evaluate("fill([[1, 0], [0]]).length")).toBe(7);
 });
+
+test("interval and chord ear: a fixed root, and going on by itself after a right answer only", async ({ page }) => {
+  for (const [file, rootOf, nameOf, fixedRoot] of [
+    ["interval-ear", "current.root", "current.interval.name", 60],
+    ["chord-quality-ear", "current.root", "current.quality.name", "C"],
+  ] as const) {
+    const frame = await openTemplate(page, file);
+    const sandbox = sandboxFrame(page);
+    await page.waitForTimeout(500); // the saved settings finish loading
+    await frame.locator("details#advanced > summary").click();
+    await frame.locator("#fixed").check();
+    await frame.locator("#auto").check();
+    await frame.locator("#start").click();
+    for (let i = 0; i < 3; i += 1) {
+      expect(await sandbox.evaluate(rootOf)).toBe(fixedRoot);
+      const name = (await sandbox.evaluate(nameOf)) as string;
+      await frame.locator("#choices button:not([hidden])", { hasText: new RegExp(`^${name}$`) }).click();
+      await expect(frame.locator("#feedback")).toHaveText(/^Correct/);
+      // The next question comes by itself.
+      await expect(frame.locator("#feedback")).not.toHaveText(/^Correct/, { timeout: 4_000 });
+      await expect(frame.locator("#start")).toBeDisabled();
+    }
+    // A wrong answer waits for Next.
+    const name = (await sandbox.evaluate(nameOf)) as string;
+    await frame.locator("#choices button:not([hidden])").filter({ hasNotText: new RegExp(`^${name}$`) }).first().click();
+    await expect(frame.locator("#feedback")).toHaveText(/^That was/);
+    await page.waitForTimeout(2_500);
+    await expect(frame.locator("#feedback")).toHaveText(/^That was/);
+    // Kept for next time.
+    await page.waitForTimeout(600);
+    await page.reload();
+    await expect(status(page)).toHaveText("running", { timeout: 20_000 });
+    await expect(toolFrame(page).locator("#fixed")).toBeChecked();
+    await expect(toolFrame(page).locator("#auto")).toBeChecked();
+  }
+});
