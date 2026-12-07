@@ -102,11 +102,11 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 
 
-- Bryan / Mac, desktop app (Claude, AI build failures, branch `claude/build-reliability` in `.claude/worktrees/build-reliability`): build validation/repair/retry guards in `apps/worker/src/` build code and `packages/protocol/src/generate.ts`, app build flow (`app/ai.tsx`, `workshop/`), new `docs/plans/build-reliability.md`, related tests. Not deploying without Bryan.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Work in progress
 
+- **`claude/build-reliability`** (worktree `.claude/worktrees/build-reliability`, commit `7ca47bb`, not merged, not deployed): AI build failure guards. Next step: Bryan reviews [build-reliability.md](plans/build-reliability.md) and the diff, then merge, add a rollback row, and deploy the Worker and then the app. Two paid-hold questions in that doc are his to decide.
 - **`claude/admin-decisions`**: merged into `main` (`23a99c8`) and live. The worktree `.claude/worktrees/admin-decisions` is still there (its `node_modules` are symlinks); delete it and the branch only with Bryan's OK.
 
 _Every unfinished piece of work that isn't merged into `main`: branches, worktrees with changes, stashes. A
@@ -233,6 +233,8 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 
 ## Decisions and gotchas
 
+- **Long Worker streams must be in `waitUntil` from the start (7 Dec):** Cloudflare cancels a request's unfinished promises when the browser disconnects. Settling only in `finally` stranded runs (slot or hold kept for 15 minutes, then a "busy" refusal). See [build-reliability.md](plans/build-reliability.md).
+
 - **Rollback commits (7 Dec):** start the subject with `Rollback row` (or `Handoff`): the admin change log hides those as notes (`isHandoffNote` in `apps/web/src/admin/change-log.ts`), as Bryan asked.
 - **Tables use `DataGrid`** (`apps/web/src/ui/DataGrid.tsx`; import from `ui/DataGrid`, not `ui/index`, so the grid stays lazy). Build columns in `useMemo` and use `initialSort`, not `sort`, or a re-render resets the user's sort; keep callbacks stable. AG Grid v36 DOM has no `.ag-center-cols-container`: in e2e use `.ag-row` for data rows and `.ag-cell-last-left-pinned` for the pinned column. Community has no master/detail, so row details go in a panel under the grid.
 - **Design system (7 Dec):** style new UI with `apps/web/src/ui` components and the tokens in [design-system.md](design-system.md), and tools with the SDK `lab-*` classes; no raw colours, radii, font sizes or shadows in modules or templates. Old SDK class names are never removed (AI-made tools use them).
@@ -338,6 +340,14 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 They are in [rules.md](rules.md).
 
 ## Log
+
+### 7 December 2026 · Bryan / Mac, desktop app (Claude) (AI build failures, branch only)
+
+- **Measured (read-only, live):** Admin Growth, 30 days: 48 builds started, 26 finished, **14 failed (29%)**, 8 neither. 10 of the failures were on 4 December. D1: 7 of 37 server runs were stranded unsettled (2 free "Timed out" after ~27 min, 1 visitor run still open, 4 paid holds "expired").
+- **Main cause:** `respond()` only gave settling to `waitUntil`. When a browser went away, Cloudflare cancelled the run before its `finally`, so the slot or hold stayed taken for 15 minutes and the next builds were refused as "busy". Also: no retry on OpenRouter 429/5xx or dropped streams (a drop was reported as "ran out of output space"), visitors' automatic fixes were refused (`signed_out`), and truncated scripts passed validation.
+- **Built on `claude/build-reliability` (`7ca47bb`):** the whole run in `waitUntil`; `completeWithRetry` (2 retries, then `BUILD_FALLBACK_MODEL`, Sonnet 5.5 by default); a compact-file retry at the output limit; `structureProblems` (truncated or unbalanced scripts; no false alarms on all 43 templates); visitors may fix their own trial tool; a paid HTTP refusal no longer blocks the retry; "broken after 2 fixes" now counts as `gen_failed`. Diagnosis and table: [build-reliability.md](plans/build-reliability.md).
+- **For Bryan:** paid builds stop new calls at half the $1 hold, so a paid Opus build ($0.60–0.85) can't retry a bad file. Also, 6 of 12 successful paid runs were charged the full $1 (cost unknown). Free AI: $7.82 of $15 this month; paid key: $276.04 of $300, expires 31 May 2027.
+- Tests: typecheck, root vitest 1,153, Worker 190 (5 new), e2e `generate.spec.ts` 9 (1 new; the tall preview flake passed alone). Not run: `models.spec.ts` (needs `.env.local`), a real OpenRouter build. Not merged, pushed or deployed.
 
 - **7 December 2026 · Mac, Claude (orchestrator): easy wins live (app `c117933`).** Merged Exposure's Admin Advertising snapshot (Dec 7: 462 impressions, 4 clicks, $2.33, keyword reset; `4d4a12e`, merge `73ee4f5`) over Monetization's older copy, plus Monetization's pricing wording (`273cc43`), Exposure's About/guest home intro (`1983230`) and the dev admin change log. Monetization's `930ced3` reverted the snapshot after the merge and an app build went out from it (16:36); restored in `c117933` and redeployed (16:39). Typecheck, 1135 unit tests and the about, admin, library and pricing browser specs passed. Rollback row "Easy wins batch" (roll back to `465a93d`). Not pushed.
 
