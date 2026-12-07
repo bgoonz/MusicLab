@@ -108,6 +108,16 @@ test("a Guitar Pro file's tracks, strings, frets and techniques reach the Tab Ri
     .toEqual(["Drop D Riff, bars 1–2", [38, 45, 50, 55, 59, 64], "Em", [{ string: 6, fret: 0 }, { string: 5, fret: 0 }, { string: 4, fret: 0 }]]);
 });
 
+test("the public practice page has the same import, and the song reaches the tool", async ({ page }) => {
+  test.skip(!ENABLE_TAB_RIFF_TRAINER, "Tab Riff Trainer is off in the default build");
+  await page.goto("/practice/guitar-tab-riff-trainer");
+  await expect(page.getByTestId("excerpt-picker")).toBeVisible();
+  await importPassage(page, "tab.musicxml", "1", "2");
+  const frame = toolFrame(page);
+  await expect(frame.locator("#riff")).toHaveValue("score", { timeout: 10_000 });
+  await expect(frame.locator("lab-tab .lab-tab-note text").first()).toHaveText("2");
+});
+
 test("paste text tab and practice it in the Tab Riff Trainer", async ({ page }) => {
   test.skip(!ENABLE_TAB_RIFF_TRAINER, "Tab Riff Trainer is off in the default build");
   await page.goto("/templates/tab-riff-trainer");

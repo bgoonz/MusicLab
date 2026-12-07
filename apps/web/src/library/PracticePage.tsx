@@ -1,4 +1,6 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import type { Excerpt } from "@practice-lab/protocol";
+import { ExcerptPicker } from "../excerpts/ExcerptPicker";
 import { IS_NATIVE } from "../platform";
 import { useAiOff } from "../app/settings";
 import { Link, useParams } from "react-router";
@@ -43,6 +45,9 @@ export function PracticePage() {
   const tool = useTemplateTool(page && manifest ? page.file : null);
   const { progress, analytics, user } = useServices();
   const { theme } = useTheme();
+  // Tools that take a passage (Tab Riff Trainer): the same import as on the template page, kept under the
+  // same key, so a song opened on either page is there on both. Undefined until the saved one is read.
+  const [excerpt, setExcerpt] = useState<Excerpt | null | undefined>(undefined);
   usePageMeta(page ? practicePageTitle(page) : "Not found | Practice Lab", page?.description ?? "", { index: Boolean(page), ...(page ? { image: shareImage(practiceImageSrc(page)) } : {}) });
   useCountOpened(Boolean(tool), analytics);
   useEffect(() => {
@@ -74,8 +79,11 @@ export function PracticePage() {
         </div>
       </div>
       <ToolIntro permissions={manifest.permissions} instructions={manifest.instructions} />
+      {manifest.excerpt && <div className="tool-before"><ExcerptPicker toolKey={`template:${page.file}`} onChange={setExcerpt} /></div>}
       <div className={c("tool-stage")}>
-        {tool ? <ToolFrame tool={tool} theme={theme} progress={progress} onEvent={isGapClick ? onGapClickResult : undefined} /> : <p className={c("muted")} role="status">Loading the tool…</p>}
+        {tool && (!manifest.excerpt || excerpt !== undefined)
+          ? <ToolFrame tool={tool} theme={theme} progress={progress} excerpt={excerpt ?? null} onEvent={isGapClick ? onGapClickResult : undefined} />
+          : <p className={c("muted")} role="status">Loading the tool…</p>}
       </div>
       <div className={c("practice-copy")}>
         <section>
