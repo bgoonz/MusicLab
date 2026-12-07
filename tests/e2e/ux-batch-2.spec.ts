@@ -84,7 +84,7 @@ test("keys: K and Space press the main button, 1–9 the visible answers", async
   const frame = toolFrame(page);
   const said = frame.locator("#said");
   // With a mouse, each visible answer shows its key (the hidden one is skipped in the count).
-  const badge = (name: string) => frame.getByRole("button", { name, exact: true }).evaluate((b) => getComputedStyle(b, "::before").content);
+  const badge = (name: string) => frame.getByRole("button", { name, exact: true }).evaluate((b) => getComputedStyle(b, "::after").content);
   expect(await badge("Beta")).toBe("counter(lab-choice)");
   await said.click();
   await page.keyboard.press("2");

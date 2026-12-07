@@ -171,7 +171,7 @@ label:has(> :is(input, select, textarea):disabled) { color: var(--lab-muted); cu
 @media (hover: hover) and (pointer: fine) {
   .lab-choices { counter-reset: lab-choice; }
   .lab-choices > button:not([hidden], .placeholder) { position: relative; counter-increment: lab-choice; }
-  .lab-choices > button:nth-child(-n + 9 of :not([hidden], .placeholder))::before {
+  .lab-choices > button:nth-child(-n + 9 of :not([hidden], .placeholder))::after {
     content: counter(lab-choice); position: absolute; top: 3px; left: 6px;
     font: 600 10px/1 var(--lab-mono); opacity: 0.55; pointer-events: none;
   }
