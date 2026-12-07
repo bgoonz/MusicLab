@@ -92,6 +92,7 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- Claude / Mac, desktop app (admin decisions): worktree `.claude/worktrees/admin-decisions`, branch `claude/admin-decisions`, building Bryan's 7 Dec answers in [admin-panel.md](proposals/admin-panel.md#decisions-7-december): `apps/worker/src/{upstream,app,index,admin-reports,alerts}.ts`, a D1 migration, `apps/worker/wrangler.toml` (cron), `apps/web/src/admin/*`, `apps/web/public/` (IndexNow key file), tests. Review before merge; no deploy without Bryan's OK. The old `admin-panel` worktree and branch are deleted (Bryan's OK).
 
 
 
