@@ -110,7 +110,6 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 ## Work in progress
 
-- **`claude/paid-hold`** (worktree `.claude/worktrees/paid-hold`, commit `d69f5f9`, not merged, not deployed): Bryan's paid-hold decisions: a $2 build hold, a paid retry after a drop within the hold, only the known cost charged, visitor fixes outside the daily limit. Worker only, plus `wrangler.toml` `PAID_BUILD_HOLD_USD`; no migration. Next step: the orchestrator checks, merges, adds a rollback row and deploys the Worker. Details in [credits.md](features/credits.md#paid-hold-decisions-7-december-2026).
 - **Merged, worktree kept while its session is open:** `claude/live-precall` (worktree `.claude/worktrees/ag-grid-tables-fe8e7a`, Live lessons session) and `claude/community-seo` (worktree `.claude/worktrees/brave-feistel-9b2bd8`, Exposure session). Both are live. Remove each when its session is archived.
 
 _Every unfinished piece of work that isn't merged into `main`: branches, worktrees with changes, stashes. A
@@ -348,6 +347,12 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 They are in [rules.md](rules.md).
 
 ## Log
+
+### 7 December 2026 · Bryan / Mac, desktop app (orchestrator: paid hold decisions live)
+
+- Bryan answered the pending decisions form: build hold about $2, a paid retry after a drop within the hold, only the known cost charged, visitor fixes outside the daily limit, server rendering not now, reported tools out of search, public page scores ask to sign in, a short name in the tool with search titles kept, no separate mic screen, the mic sign over the frame on phones, other YouTube link forms accepted, and "-" after a rest extends it (after a template check).
+- `claude/paid-hold` (`d69f5f9`, from "Find why AI builds fail") merged into `main`. Typecheck, 1,215 unit tests and 198 Worker tests pass. **Worker deployed** from `9a2b436`: live version `d2f90a16-d12e-43ad-b684-a0ce571f259c` (roll back to `8f92cbbf-3644-4c0a-b4c7-92233b77788f`); `/free/offer` answers. Branch kept, not deleted.
+- Exposure: `claude/reported-out-of-search` (`6f934c1`) is ready for review; it needs rules, then app. UX decisions 7 to 12 are with the new session "UX decisions" (`ux-decisions` worktree).
 
 ### 7 December 2026 · Bryan / Mac, Codex (release checks deploy)
 
