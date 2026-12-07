@@ -1,5 +1,5 @@
 import { GUITAR_PRO_EXTENSION, hasGuitarProHeader, parseGuitarPro } from "./guitar-pro";
-import { parseMusicXml, readScoreText, SCORE_FILE_LIMITS, type ParsedScore } from "./musicxml";
+import { decodeText, parseMusicXml, readScoreText, SCORE_FILE_LIMITS, type ParsedScore } from "./musicxml";
 import { parseTextTab, TEXT_TAB_EXTENSION } from "./text-tab";
 
 /**
@@ -29,7 +29,7 @@ export async function scoreFormatOf(name: string, bytes: Uint8Array): Promise<Sc
       return GUITAR_PRO_EXTENSION.test(name) ? "guitar-pro" : "musicxml";
     }
   }
-  const start = new TextDecoder().decode(bytes.subarray(0, 512)).replace(/^﻿/, "").trimStart();
+  const start = decodeText(bytes.subarray(0, 512)).replace(/^﻿/, "").trimStart();
   if (start.startsWith("<")) return "musicxml";
   if (GUITAR_PRO_EXTENSION.test(name)) return "guitar-pro";
   if (MUSICXML_EXTENSION.test(name)) return "musicxml";
@@ -47,7 +47,7 @@ export async function readScoreFile(file: ScoreFile): Promise<ParsedScore> {
   const format = await scoreFormatOf(file.name, bytes);
   if (format === "guitar-pro") return parseGuitarPro(bytes, baseName(file.name));
   if (format === "musicxml") return parseMusicXml(await readScoreText({ name: file.name, size: bytes.length, arrayBuffer: async () => buffer }));
-  const text = new TextDecoder().decode(bytes);
+  const text = decodeText(bytes);
   if (text.length > SCORE_FILE_LIMITS.textChars) throw new Error("This score is too large to read.");
   try {
     return parseTextTab(text, baseName(file.name));

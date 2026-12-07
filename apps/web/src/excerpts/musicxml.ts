@@ -302,6 +302,13 @@ export const SCORE_FILE_LIMITS = { fileBytes: 20 * 1024 * 1024, textChars: 50 * 
 /** Read an imported file: MusicXML (.musicxml, .xml, .mxl), Guitar Pro or text tab (see read-score.ts). */
 export { readScoreFile } from "./read-score";
 
+/** A file's text: UTF-16 when it starts with a UTF-16 byte order mark (some notation programs save MusicXML that way), otherwise UTF-8. */
+export function decodeText(bytes: Uint8Array): string {
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder("utf-16le").decode(bytes);
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return new TextDecoder("utf-16be").decode(bytes);
+  return new TextDecoder().decode(bytes);
+}
+
 /** The MusicXML text of an imported file, unzipped when it's .mxl, within the same limits. */
 export async function readScoreText(file: { name: string; size?: number; arrayBuffer(): Promise<ArrayBuffer> }): Promise<string> {
   const tooBig = "This score file is too large (at most 20 MB).";
@@ -314,7 +321,7 @@ export async function readScoreText(file: { name: string; size?: number; arrayBu
     const { musicXmlFromMxl } = await import("@practice-lab/sdk/zip");
     text = await musicXmlFromMxl(bytes);
   } else {
-    text = new TextDecoder().decode(bytes);
+    text = decodeText(bytes);
   }
   if (text.length > SCORE_FILE_LIMITS.textChars) throw new Error("This score is too large to read.");
   return text;

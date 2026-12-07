@@ -139,4 +139,15 @@ describe("MusicXML", () => {
     expect(() => parseXml("<a><b></a>")).toThrow(/doesn't match/);
     expect(() => parseXml("<a>")).toThrow(/never closed/);
   });
+
+  it("reads MusicXML saved as UTF-16 (little- or big-endian, with a byte order mark)", async () => {
+    const xml = fixture("melody.musicxml").toString("utf8").replace(/encoding="UTF-8"/i, 'encoding="UTF-16"');
+    const le = Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(xml, "utf16le")]);
+    const be = Buffer.from(le); be.swap16();
+    for (const [name, bytes] of [["melody.musicxml", le], ["melody.xml", be], ["no-extension", le]] as const) {
+      const score = await readScoreFile({ name, arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer });
+      expect(score.title).toBe("Little Tune & Friends");
+    }
+  });
 });
+
