@@ -115,6 +115,7 @@ export function clampLoop(start: number, end: number, duration: number): { start
 }
 
 export function formatTime(seconds: number) {
-  const s = Math.max(0, seconds);
+  // Round to tenths first, so 59.96 reads 1:00.0, not 0:60.0.
+  const s = Math.round(Math.max(0, seconds) * 10) / 10;
   return `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, "0")}`;
 }

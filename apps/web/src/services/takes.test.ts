@@ -35,5 +35,7 @@ describe("helpers", () => {
   it("keys files by name, size and date, and formats times", () => {
     expect(fileKey({ name: "song.mp3", size: 10, lastModified: 5 })).toBe("song.mp3::10::5");
     expect(formatTime(75.25)).toBe("1:15.3");
+    // Rounding up to the next minute carries over instead of showing ":60".
+    expect([formatTime(59.96), formatTime(119.97)]).toEqual(["1:00.0", "2:00.0"]);
   });
 });
