@@ -12,8 +12,10 @@ import {
 } from "../services/public-profiles";
 import { classes } from "../app/classes";
 import { useConfirm } from "../app/ConfirmDialog";
+import { Button, ButtonLink, Field, PageHeader } from "../ui";
+import styles from "./Profiles.module.css";
 
-const c = classes();
+const c = classes(styles);
 
 /** /posts/:postId: one post with its tools, ratings out of 10 (like tools) and comments. */
 export function PostPage() {
@@ -47,7 +49,7 @@ export function PostPage() {
   }, [db, postId, user, community]);
 
   if (post === undefined) return <main className={c("page")} />;
-  if (!post || !db) return <main className={c("page narrow")}><h1>Post not found</h1><p><Link to="/discover">Discover</Link></p></main>;
+  if (!post || !db) return <main className={c("page narrow")}><PageHeader title="Post not found" lede={<Link to="/discover">Discover</Link>} /></main>;
 
   const mine = post.uid === user.id;
   const video = youtubeId(post.youtube);
@@ -66,19 +68,19 @@ export function PostPage() {
   return (
     <main className={c("page narrow")} data-testid="post">
       {dialog}
-      <p className={c("crumbs")}><Link to={`/u/${post.username}`}>{post.displayName}</Link></p>
-      <h1>{post.title}</h1>
-      <p className={c("muted small")}>
-        {new Date(post.createdAt).toLocaleDateString(undefined, { dateStyle: "medium" })}
-        {post.status === "draft" && " · Draft (only you can see it)"}
-      </p>
+      <PageHeader crumbs={[{ label: post.displayName, to: `/u/${post.username}` }]} title={post.title}>
+        <p className={c("muted small")}>
+          {new Date(post.createdAt).toLocaleDateString(undefined, { dateStyle: "medium" })}
+          {post.status === "draft" && " · Draft (only you can see it)"}
+        </p>
+      </PageHeader>
       {mine && (
         <p className={c("row")}>
-          <Link to={`/posts/${post.id}/edit`} className={c("button")}>Edit</Link>
-          <button type="button" className={c("danger")} onClick={() => void confirm({ title: "Delete this post?", body: <p>Its comments go too.</p>, action: "Delete post" }).then((ok) => { if (ok) void deletePost(db, post.id).then(() => navigate(`/u/${post.username}`)); })}>Delete</button>
+          <ButtonLink to={`/posts/${post.id}/edit`}>Edit</ButtonLink>
+          <Button variant="danger" onClick={() => void confirm({ title: "Delete this post?", body: <p>Its comments go too.</p>, action: "Delete post" }).then((ok) => { if (ok) void deletePost(db, post.id).then(() => navigate(`/u/${post.username}`)); })}>Delete</Button>
         </p>
       )}
-      {post.body.split(/\n{2,}/).map((paragraph, i) => <p key={i} style={{ whiteSpace: "pre-line" }}>{paragraph}</p>)}
+      {post.body.split(/\n{2,}/).map((paragraph, i) => <p key={i} className={c("pre-line")}>{paragraph}</p>)}
       {video && (
         <p><a href={`https://www.youtube.com/watch?v=${video}`} target="_blank" rel="noopener noreferrer nofollow">Watch on YouTube</a></p>
       )}
@@ -105,12 +107,12 @@ export function PostPage() {
           ))}
         </ul>
         {!user.isGuest ? (
-          <form onSubmit={(event) => { event.preventDefault(); void comment(); }} style={{ display: "grid", gap: 6 }}>
-            {replyTo && <span className={c("small")}>Replying to {comments.find((x) => x.id === replyTo)?.name} <button type="button" className={c("link")} onClick={() => setReplyTo(null)}>Cancel</button></span>}
+          <form className={c("comment-form")} onSubmit={(event) => { event.preventDefault(); void comment(); }}>
+            {replyTo && <span className={c("small")}>Replying to {comments.find((x) => x.id === replyTo)?.name} <Button variant="link" onClick={() => setReplyTo(null)}>Cancel</Button></span>}
             <textarea rows={2} maxLength={POST_LIMITS.comment} value={draft} placeholder="Add a comment" aria-label="Comment" data-testid="comment-text" onChange={(event) => setDraft(event.target.value)} />
-            <span><button type="submit" disabled={!draft.trim()} data-testid="comment-send">Comment</button></span>
+            <Button type="submit" disabled={!draft.trim()} data-testid="comment-send">Comment</Button>
           </form>
-        ) : auth.canSignIn ? <p><button type="button" className={c("link")} onClick={() => void auth.signIn().catch(() => {})}>Sign in</button> to comment.</p> : null}
+        ) : auth.canSignIn ? <p><Button variant="link" onClick={() => void auth.signIn().catch(() => {})}>Sign in</Button> to comment.</p> : null}
       </section>
     </main>
   );
@@ -120,10 +122,10 @@ function CommentLine({ comment, canRemove, onReply, onRemove }: { comment: PostC
   return (
     <div>
       <strong>{comment.name}</strong> <span className={c("muted small")}>{new Date(comment.createdAt).toLocaleDateString()}</span>
-      <div style={{ whiteSpace: "pre-line" }}>{comment.text}</div>
+      <div className={c("pre-line")}>{comment.text}</div>
       <span className={c("row small")}>
-        {onReply && <button type="button" className={c("link")} onClick={onReply}>Reply</button>}
-        {canRemove && <button type="button" className={c("link")} onClick={onRemove}>Delete</button>}
+        {onReply && <Button variant="link" onClick={onReply}>Reply</Button>}
+        {canRemove && <Button variant="link" onClick={onRemove}>Delete</Button>}
       </span>
     </div>
   );
@@ -162,7 +164,7 @@ export function PostEditorPage() {
   }, [db, user, postId]);
 
   if (profile === undefined) return <main className={c("page")} />;
-  if (!profile) return <main className={c("page narrow")}><h1>Posts</h1><p className={c("muted")}>Make a <Link to="/profile">public profile</Link> first; posts appear on it.</p></main>;
+  if (!profile) return <main className={c("page narrow")}><PageHeader size="small" title="Posts" lede={<>Make a <Link to="/profile">public profile</Link> first; posts appear on it.</>} /></main>;
   if (!post) return <main className={c("page")} />;
 
   async function save(status: Post["status"]) {
@@ -182,11 +184,10 @@ export function PostEditorPage() {
 
   return (
     <main className={c("page narrow")}>
-      <p className={c("crumbs")}><Link to={`/u/${profile.username}`}>Your profile</Link></p>
-      <h1>{postId ? "Edit post" : "New post"}</h1>
-      <label><span>Title</span><input type="text" maxLength={POST_LIMITS.title} value={post.title} data-testid="post-title" onChange={(event) => set("title", event.target.value)} /></label>
-      <label><span>Post</span><textarea rows={10} maxLength={POST_LIMITS.body} value={post.body} data-testid="post-body" placeholder="What you're working on, a practice tip, how a tool helped…" onChange={(event) => set("body", event.target.value)} /></label>
-      <label><span>YouTube link (optional)</span><input type="url" value={post.youtube} placeholder="https://youtu.be/…" onChange={(event) => set("youtube", event.target.value)} /></label>
+      <PageHeader size="small" crumbs={[{ label: "Your profile", to: `/u/${profile.username}` }]} title={postId ? "Edit post" : "New post"} />
+      <Field label="Title"><input type="text" maxLength={POST_LIMITS.title} value={post.title} data-testid="post-title" onChange={(event) => set("title", event.target.value)} /></Field>
+      <Field label="Post"><textarea rows={10} maxLength={POST_LIMITS.body} value={post.body} data-testid="post-body" placeholder="What you're working on, a practice tip, how a tool helped…" onChange={(event) => set("body", event.target.value)} /></Field>
+      <Field label="YouTube link (optional)"><input type="url" value={post.youtube} placeholder="https://youtu.be/…" onChange={(event) => set("youtube", event.target.value)} /></Field>
       {post.youtube && !youtubeId(post.youtube) && <p className={c("error small")}>That isn't a YouTube link; it won't be shown.</p>}
       {myTools.length > 0 && (
         <fieldset>
@@ -201,8 +202,8 @@ export function PostEditorPage() {
         </fieldset>
       )}
       <div className={c("row")}>
-        <button type="button" className={c("primary")} disabled={busy || !post.title.trim()} data-testid="post-publish" onClick={() => void save("published")}>Publish</button>
-        <button type="button" disabled={busy || !post.title.trim()} onClick={() => void save("draft")}>Save draft</button>
+        <Button variant="primary" disabled={busy || !post.title.trim()} data-testid="post-publish" onClick={() => void save("published")}>Publish</Button>
+        <Button disabled={busy || !post.title.trim()} onClick={() => void save("draft")}>Save draft</Button>
       </div>
       {error && <p className={c("error")} role="alert">{error}</p>}
     </main>

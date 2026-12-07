@@ -1,9 +1,6 @@
-.feedback-form { display: grid; gap: 14px; }
-.feedback-form label { display: grid; gap: 4px; font-size: 13px; font-weight: 500; }
-.feedback-form textarea, .feedback-form input { padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-size: 15px; font-weight: 400; }
-.feedback-sent { padding: 10px 14px; border-radius: 10px; background: color-mix(in srgb, var(--good, #2f8f5b) 14%, var(--surface)); }
-.feedback-sent p { margin: 0; }
-.feedback-sent p + p { margin-top: 4px; }
-.reward-mine { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
-.reward-mine li { padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; }
-.reward-mine p { margin: 4px 0 0; white-space: pre-wrap; }
+/* The contact and feedback forms (ContactForm, RewardFeedbackForm): fields are ui Field, the sent message a Notice. */
+.feedback-form { display: grid; gap: var(--space-3); }
+.feedback-sent :global(.notice-body) > p + p { margin-top: var(--space-1); }
+.reward-mine { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--space-2); }
+.reward-mine > li:global(.ui-card) { gap: var(--space-1); }
+.reward-mine p { white-space: pre-wrap; }

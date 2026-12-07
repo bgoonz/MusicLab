@@ -10,6 +10,7 @@ import { classes } from "./classes";
 import { BILLING as T } from "./Credits.messages";
 import { Text } from "./RichText";
 import styles from "./Billing.module.css";
+import { Badge, Button, Card, Notice, PageHeader } from "../ui";
 
 const c = classes(styles);
 
@@ -131,10 +132,10 @@ export function BillingPanel() {
     return (
       <div className={c("billing")} data-testid="billing">
         <BillingHeader />
-        <div className={c("billing-card")}>
+        <Card className={c("billing-card")}>
           <p>{T.guest.body}</p>
-          {auth.canSignIn && <button type="button" className={c("primary")} onClick={() => void auth.signIn().catch(() => {})}>{T.guest.signIn}</button>}
-        </div>
+          {auth.canSignIn && <Button variant="primary" onClick={() => void auth.signIn().catch(() => {})}>{T.guest.signIn}</Button>}
+        </Card>
       </div>
     );
   }
@@ -146,12 +147,12 @@ export function BillingPanel() {
   return (
     <div className={c("billing")} data-testid="billing">
       <BillingHeader />
-      {returned === "bought" && <p className={c("billing-notice")} role="status">{T.returned.bought}</p>}
-      {returned === "cancelled" && <p className={c("billing-notice")} role="status">{T.returned.cancelled}</p>}
+      {returned === "bought" && <Notice role="status">{T.returned.bought}</Notice>}
+      {returned === "cancelled" && <Notice role="status">{T.returned.cancelled}</Notice>}
 
       <div className={c("billing-summary")}>
-        <section className={c("billing-card")} aria-labelledby="plan-title">
-          <span className={c("billing-label")} id="plan-title">{T.plan.label}</span>
+        <Card as="section" className={c("billing-card")} aria-labelledby="plan-title">
+          <span className="eyebrow" id="plan-title">{T.plan.label}</span>
           <strong className={c("billing-value")}>{T.plan.name}</strong>
           {ownKey ? (
             <p className={c("muted small")}>{T.plan.ownKey}</p>
@@ -173,19 +174,19 @@ export function BillingPanel() {
               </ul>
             </details>
           )}
-        </section>
+        </Card>
 
-        <section className={c("billing-card")} aria-labelledby="credits-title" data-testid="credits">
-          <span className={c("billing-label")} id="credits-title">{T.credits.label}</span>
+        <Card as="section" className={c("billing-card")} aria-labelledby="credits-title" data-testid="credits">
+          <span className="eyebrow" id="credits-title">{T.credits.label}</span>
           <strong className={c("billing-value")} data-testid="credits-balance">{loaded ? count(credits(balance)) : T.credits.loading}</strong>
           <p className={c("muted small")}>
             {balance > 0 ? T.credits.balance(builds(balance)) : T.credits.none}
           </p>
           {state && balance === 0 && state.history.length > 0 && <p className={c("small warn")} role="status" data-testid="credits-low">{T.credits.out}</p>}
-        </section>
+        </Card>
       </div>
 
-      <section className={c("billing-section")} aria-labelledby="buy-title">
+      <Card as="section" aria-labelledby="buy-title">
         <h3 id="buy-title">{T.buy.title}</h3>
         <ul className={c("billing-options")}>
           {state?.purchasesOpen && state.packs.map((pack) => (
@@ -198,9 +199,9 @@ export function BillingPanel() {
                 <span className={c("billing-price")}>{money(pack.priceCents)}</span>
                 <span className={c("muted small")}>{state.packPricesIncludeTax ? T.buy.taxIncluded : T.buy.plusTax}</span>
               </div>
-              <button type="button" className={c("primary")} disabled={Boolean(busy)} data-testid={`buy-${pack.id}`} onClick={() => void buy(pack.id)}>
+              <Button variant="primary" disabled={Boolean(busy)} data-testid={`buy-${pack.id}`} onClick={() => void buy(pack.id)}>
                 {busy === pack.id ? T.buy.opening : T.buy.button}
-              </button>
+              </Button>
             </li>
           ))}
           {loaded && !state?.purchasesOpen && (
@@ -216,21 +217,21 @@ export function BillingPanel() {
               <strong>{T.buy.membershipTitle}</strong>
               <span className={c("small")}>{T.buy.membership}</span>
             </div>
-            <span className={c("billing-badge")}>{T.buy.soon}</span>
+            <Badge>{T.buy.soon}</Badge>
           </li>
         </ul>
         {state?.purchasesOpen && <p className={c("muted small")}>{T.buy.checkout}</p>}
         {error && <p className={c("error small")} role="alert">{error}</p>}
-      </section>
+      </Card>
 
-      <section className={c("billing-section")} aria-labelledby="uses-title">
+      <Card as="section" aria-labelledby="uses-title">
         <h3 id="uses-title">{T.uses.title}</h3>
         <ol className={c("small")} data-testid="credits-explainer">
           {T.uses.steps.map((step) => <li key={step}><Text>{step}</Text></li>)}
         </ol>
-      </section>
+      </Card>
 
-      <section className={c("billing-section")} aria-labelledby="activity-title">
+      <Card as="section" className={c("billing-activity")} aria-labelledby="activity-title">
         <h3 id="activity-title">{T.activity.title}</h3>
         {state && state.history.length > 0 ? (
           <table className={c("billing-table")} data-testid="credits-history" data-help-private>
@@ -248,18 +249,18 @@ export function BillingPanel() {
         ) : (
           <p className={c("muted small")}>{loaded ? T.activity.empty : T.activity.loading}</p>
         )}
-      </section>
+      </Card>
 
-      <section className={c("billing-section")} aria-labelledby="refund-title" data-testid="refunds">
+      <Card as="section" aria-labelledby="refund-title" data-testid="refunds">
         <h3 id="refund-title">{T.refunds.title}</h3>
         <ul className={c("billing-policy small")}>
           {T.refunds.policy.map((line) => <li key={line}><Text>{line}</Text></li>)}
         </ul>
         {typeof refund === "object" ? (
-          <p className={c("billing-notice")} role="status" data-testid="refund-done" data-help-private>
+          <Notice role="status" data-testid="refund-done" data-help-private>
             {refund.refundedCents > 0 && T.refunds.refunded(money(refund.refundedCents))}
             {refund.pendingMicro > 0 && T.refunds.pending(count(credits(refund.pendingMicro)))}
-          </p>
+          </Notice>
         ) : balance > 0 && (
           <div className={c("billing-option")}>
             <div data-help-private>
@@ -267,12 +268,12 @@ export function BillingPanel() {
               <span className={c("muted small")}>{T.refunds.unusedValue(money(credits(balance)))}</span>
             </div>
             <span />
-            <button type="button" data-testid="refund-request" disabled={refund === "busy"} onClick={() => void confirmRefund()}>
+            <Button data-testid="refund-request" disabled={refund === "busy"} onClick={() => void confirmRefund()}>
               {refund === "busy" ? T.refunds.busy : T.refunds.button}
-            </button>
+            </Button>
           </div>
         )}
-      </section>
+      </Card>
       {dialog}
     </div>
   );
@@ -280,10 +281,7 @@ export function BillingPanel() {
 
 function BillingHeader() {
   return (
-    <div className={c("billing-header")}>
-      <h1>{T.title}</h1>
-      <p className={c("muted")}><Text>{T.intro}</Text></p>
-    </div>
+    <PageHeader size="small" title={T.title} lede={<Text>{T.intro}</Text>} />
   );
 }
 

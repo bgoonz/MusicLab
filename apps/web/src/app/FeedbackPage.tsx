@@ -3,6 +3,7 @@ import { ContactForm } from "./ContactForm";
 import { usePageMeta } from "./page-meta";
 import { PAID_LIMIT_TOPIC } from "./PaidLimitNotice";
 import { RewardFeedbackForm } from "./RewardFeedbackForm";
+import { PageHeader } from "../ui";
 
 export { FEEDBACK_FORM } from "./ContactForm";
 
@@ -19,7 +20,7 @@ export function FeedbackPage() {
   if (state?.topic === PAID_LIMIT_TOPIC) {
     return (
       <main className="page narrow feedback">
-        <h1>Report the AI limit</h1>
+        <PageHeader size="small" title="Report the AI limit" />
         <RewardFeedbackForm
           topic="paid-limit"
           page={from}
@@ -39,7 +40,7 @@ export function FeedbackPage() {
   if (search.has("reward")) {
     return (
       <main className="page narrow feedback">
-        <h1>Brutal, actionable feedback</h1>
+        <PageHeader size="small" title="Brutal, actionable feedback" />
         <RewardFeedbackForm
           topic="promotion"
           page={from}
@@ -62,7 +63,7 @@ export function FeedbackPage() {
 
   return (
     <main className="page narrow feedback">
-      <h1>Send feedback</h1>
+      <PageHeader size="small" title="Send feedback" />
       <ContactForm
         subject="Practice Lab feedback"
         page={from}
