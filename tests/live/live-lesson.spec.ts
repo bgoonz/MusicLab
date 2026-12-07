@@ -43,6 +43,23 @@ async function signedIn(browser: Browser, email: string): Promise<Page> {
   return page;
 }
 
+/** Past the pre-call check: the first time a page opens an open lesson, it checks sound and picture first. */
+async function joinCall(page: Page) {
+  await expect(page.getByTestId("live-precall")).toBeVisible();
+  // Clicked again if the check is still there: the dev server can reload a page on its first visit in a
+  // browser (new dependencies), which brings the check back before the join reaches the room.
+  await expect(async () => {
+    await page.getByTestId("live-join").click({ timeout: 5_000 });
+    await expect(page.getByTestId("live-precall")).toHaveCount(0, { timeout: 5_000 });
+  }).toPass({ timeout: 30_000 });
+}
+
+/** Start a lesson from /live and join it. */
+async function startLesson(page: Page) {
+  await page.getByTestId("live-start").click();
+  await joinCall(page);
+}
+
 /** Whether the remote video is actually playing frames from the other side. */
 const remotePlaying = (page: Page) =>
   page.getByTestId("remote-video").evaluate((video: HTMLVideoElement) => video.srcObject !== null && video.videoWidth > 0 && !video.paused);
@@ -53,7 +70,7 @@ test("two people start, join and connect a live lesson", async ({ browser }) => 
   const student = await person(browser, `student-${run}@example.com`);
 
   await teacher.getByTestId("live-title").fill("Barre chords");
-  await teacher.getByTestId("live-start").click();
+  await startLesson(teacher);
   await expect(teacher).toHaveURL(/\/live\/[A-Za-z0-9]{20}$/);
   await expect(teacher.getByTestId("live-status")).toContainText("Waiting for the other person");
   const link = await teacher.getByLabel("Lesson link").inputValue();
@@ -62,6 +79,7 @@ test("two people start, join and connect a live lesson", async ({ browser }) => 
   // The student opens the link the teacher sent, signed out, and signs in there.
   await student.goto(new URL(link).pathname);
   await signIn(student, `student-${run}@example.com`);
+  await joinCall(student);
   await expect(student.getByRole("heading", { name: "Barre chords" })).toBeVisible();
 
   for (const page of [teacher, student]) {
@@ -108,7 +126,7 @@ async function silenceHost(host: Page) {
 
 async function hostWaiting(browser: Browser, run: number) {
   const host = await signedIn(browser, `quiet-host-${run}@example.com`);
-  await host.getByTestId("live-start").click();
+  await startLesson(host);
   await expect(host.getByTestId("live-status")).toContainText("Waiting for the other person");
   return host;
 }
@@ -117,6 +135,7 @@ async function guestJoins(browser: Browser, host: Page, run: number) {
   const guest = await person(browser, `quiet-guest-${run}@example.com`);
   await guest.goto(new URL(host.url()).pathname);
   await signIn(guest, `quiet-guest-${run}@example.com`);
+  await joinCall(guest);
   await expect(guest.getByTestId("live-status")).toContainText("Connecting");
   return guest;
 }
@@ -154,7 +173,7 @@ test("the same account on a second device asks before taking over, and can sign 
   const run = Date.now();
   const email = `solo-${run}@example.com`;
   const first = await signedIn(browser, email);
-  await first.getByTestId("live-start").click();
+  await startLesson(first);
   await expect(first).toHaveURL(/\/live\/[A-Za-z0-9]{20}$/);
   await expect(first.getByTestId("live-account")).toHaveText(email);
   const second = await person(browser, email);
@@ -168,6 +187,7 @@ test("the same account on a second device asks before taking over, and can sign 
   // Signing out there and in with another account joins as the guest, and the call connects.
   await second.getByTestId("live-elsewhere-sign-out").click();
   await signIn(second, `other-${run}@example.com`);
+  await joinCall(second);
   for (const page of [first, second]) await expect(page.getByTestId("live-status")).toContainText("Connected", { timeout: 30_000 });
 });
 
@@ -175,12 +195,13 @@ test("the same account can move the lesson to another device on purpose", async 
   const run = Date.now();
   const email = `mover-${run}@example.com`;
   const first = await signedIn(browser, email);
-  await first.getByTestId("live-start").click();
+  await startLesson(first);
   await expect(first).toHaveURL(/\/live\/[A-Za-z0-9]{20}$/);
   const second = await person(browser, email);
   await second.goto(new URL(first.url()).pathname);
   await signIn(second, email);
   await second.getByTestId("live-elsewhere-take-over").click();
+  await joinCall(second);
   await expect(second.getByTestId("live-status")).toContainText("Waiting for the other person");
   await expect(first.getByTestId("live-superseded")).toContainText("sign in with a different Google account");
   // A reload of the page that holds the lesson doesn't ask again.
@@ -217,11 +238,12 @@ test("full screen keeps the call and its controls in reach, on a computer and on
   const run = Date.now();
   const teacher = await signedIn(browser, `fs-teacher-${run}@example.com`);
   await teacher.setViewportSize({ width: 1280, height: 800 });
-  await teacher.getByTestId("live-start").click();
+  await startLesson(teacher);
   await expect(teacher).toHaveURL(/\/live\/[A-Za-z0-9]{20}$/);
   const student = await phone(browser, `fs-student-${run}@example.com`);
   await student.goto(new URL(teacher.url()).pathname);
   await signIn(student, `fs-student-${run}@example.com`);
+  await joinCall(student);
   for (const page of [teacher, student]) await expect(page.getByTestId("live-status")).toContainText("Connected", { timeout: 30_000 });
 
   // A computer: the browser's own full screen, on the call (video and controls) only.
@@ -271,10 +293,11 @@ test("a third person can't take a full lesson", async ({ browser }) => {
   const student = await signedIn(browser, `guest-${run}@example.com`);
   const other = await signedIn(browser, `other-${run}@example.com`);
 
-  await teacher.getByTestId("live-start").click();
+  await startLesson(teacher);
   await expect(teacher).toHaveURL(/\/live\/[A-Za-z0-9]{20}$/);
   const path = new URL(teacher.url()).pathname;
   await student.goto(path);
+  await joinCall(student);
   await expect(student.getByTestId("live-status")).toBeVisible();
   await other.goto(path);
   await expect(other.getByRole("alert")).toContainText("already has two people");
@@ -296,11 +319,12 @@ for (const [hostEngine, guestEngine] of [["chromium", "webkit"], ["webkit", "fir
     const [hostBrowser, guestBrowser] = await Promise.all([engines[hostEngine](), engines[guestEngine]()]);
     try {
       const host = await signedIn(hostBrowser, `${hostEngine}-host-${run}@example.com`);
-      await host.getByTestId("live-start").click();
+      await startLesson(host);
       await expect(host).toHaveURL(/\/live\/[A-Za-z0-9]{20}$/);
       const guest = await person(guestBrowser, `${guestEngine}-guest-${run}@example.com`);
       await guest.goto(host.url());
       await signIn(guest, `${guestEngine}-guest-${run}@example.com`);
+      await joinCall(guest);
       for (const page of [host, guest]) {
         await expect(page.getByTestId("live-status")).toContainText("Connected", { timeout: 30_000 });
         await expect.poll(() => remotePlaying(page), { timeout: 15_000 }).toBe(true);
@@ -335,10 +359,11 @@ async function connectedPair(browser: Browser, name: string) {
   await trackPeers(teacher);
   await trackPeers(student);
   await teacher.reload();
-  await teacher.getByTestId("live-start").click();
+  await startLesson(teacher);
   await expect(teacher.getByTestId("live-status")).toContainText("Waiting for the other person");
   await student.goto(new URL(teacher.url()).pathname);
   await signIn(student, `${name}-student-${run}@example.com`);
+  await joinCall(student);
   for (const page of [teacher, student]) await expect(page.getByTestId("live-status")).toContainText("Connected", { timeout: 30_000 });
   return { teacher, student, run };
 }
@@ -426,4 +451,81 @@ test("recording in the browser saves pieces as it goes, with the click, and down
   expect(size).toBeGreaterThan(10_000);
   // The metronome keeps going on the shared audio context after the recording lets go of it.
   await expect(teacher.getByRole("button", { name: "Stop click" })).toBeVisible();
+});
+
+test("the pre-call check shows your level and devices, and nobody is called until you join", async ({ browser, browserName }) => {
+  const run = Date.now();
+  const teacher = await signedIn(browser, `check-teacher-${run}@example.com`);
+  await startLesson(teacher);
+  const student = await person(browser, `check-student-${run}@example.com`);
+  await student.goto(new URL(teacher.url()).pathname);
+  await signIn(student, `check-student-${run}@example.com`);
+  const check = student.getByTestId("live-precall");
+  await expect(check).toContainText(`check-teacher-${run} is already here.`);
+  await expect(check.getByRole("checkbox", { name: /Music mode/ })).toBeChecked();
+  if (browserName === "chromium") await expect(check.getByLabel("Microphone")).toBeVisible();
+  // The preview is live: the student's own camera plays.
+  await expect.poll(() => check.locator("video").evaluate((v: HTMLVideoElement) => v.videoWidth > 0)).toBe(true);
+  // Still checking: the teacher isn't offered a call yet.
+  await teacher.waitForTimeout(1500);
+  await expect(teacher.getByTestId("live-status")).toContainText("Waiting for the other person");
+  await joinCall(student);
+  for (const page of [teacher, student]) await expect(page.getByTestId("live-status")).toContainText("Connected", { timeout: 30_000 });
+  // A reload goes straight back into the call.
+  await student.reload();
+  await expect(student.getByTestId("live-precall")).toHaveCount(0);
+  for (const page of [teacher, student]) await expect(page.getByTestId("live-status")).toContainText("Connected", { timeout: 30_000 });
+});
+
+test("talking while muted says you're muted, and unmuting from the hint works", async ({ browser, browserName }) => {
+  test.skip(browserName !== "chromium", "The steady test tone is fed through Chromium's getUserMedia.");
+  const run = Date.now();
+  const teacher = await signedIn(browser, `mute-teacher-${run}@example.com`);
+  // A steady tone instead of the fake microphone's short beeps, so the microphone is plainly "in use".
+  await teacher.addInitScript(() => {
+    const original = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+    navigator.mediaDevices.getUserMedia = async (constraints) => {
+      const stream = await original(constraints);
+      if (!constraints?.audio) return stream;
+      const context = new AudioContext();
+      const osc = context.createOscillator();
+      const gain = context.createGain();
+      gain.gain.value = 0.5;
+      const out = context.createMediaStreamDestination();
+      osc.connect(gain).connect(out);
+      osc.start();
+      for (const track of stream.getAudioTracks()) { stream.removeTrack(track); track.stop(); }
+      stream.addTrack(out.stream.getAudioTracks()[0]!);
+      return stream;
+    };
+  });
+  await teacher.reload();
+  await startLesson(teacher);
+  await expect(teacher.getByTestId("live-status")).toContainText("Waiting for the other person");
+  await expect(teacher.getByTestId("live-muted-hint")).toHaveCount(0);
+  await teacher.keyboard.press("m");
+  await expect(teacher.getByTestId("live-muted-hint")).toBeVisible({ timeout: 5_000 });
+  await teacher.getByTestId("live-muted-hint").getByRole("button", { name: /Unmute/ }).click();
+  await expect(teacher.getByTestId("live-mute")).toHaveText("Mute");
+  await expect(teacher.getByTestId("live-muted-hint")).toHaveCount(0);
+});
+
+test("smoother sound holds the other person's audio and video back a little", async ({ browser, browserName }) => {
+  test.skip(browserName === "webkit", "Safari has no jitterBufferTarget, so the setting isn't shown there.");
+  const { teacher } = await connectedPair(browser, "smooth");
+  await teacher.getByTestId("live-settings").locator("summary").click();
+  const box = teacher.getByTestId("live-smooth");
+  await expect(box).not.toBeChecked();
+  const targets = () => teacher.evaluate(() => (window as unknown as { __peers: RTCPeerConnection[] }).__peers.at(-1)!.getReceivers()
+    .map((r) => (r as RTCRtpReceiver & { jitterBufferTarget: number | null }).jitterBufferTarget));
+  await box.check();
+  await expect.poll(targets).toEqual([200, 200]);
+  // Kept for the next lesson on this device.
+  await teacher.reload();
+  await expect(teacher.getByTestId("live-status")).toContainText("Connected", { timeout: 30_000 });
+  await teacher.getByTestId("live-settings").locator("summary").click();
+  await expect(teacher.getByTestId("live-smooth")).toBeChecked();
+  await expect.poll(targets, { timeout: 15_000 }).toEqual([200, 200]);
+  await teacher.getByTestId("live-smooth").uncheck();
+  await expect.poll(targets).not.toEqual([200, 200]);
 });

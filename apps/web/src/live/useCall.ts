@@ -61,6 +61,26 @@ export interface Devices {
 }
 
 const DEVICE_KEY = { audio: "practice-lab:live-mic", video: "practice-lab:live-camera" } as const;
+const SMOOTH_KEY = "practice-lab:live-smooth";
+
+/**
+ * "Smoother sound" holds the other person's audio and video back a little longer (a bigger jitter
+ * buffer), which hides the gaps an uneven network leaves, at the cost of that much extra delay.
+ * Browsers already pick the smallest buffer that copes, so this can only add delay: off by default.
+ * Chrome, Edge and Firefox have `jitterBufferTarget`; elsewhere the setting isn't shown.
+ */
+export const SMOOTH_BUFFER_MS = 200;
+export const canSmooth = () => typeof RTCRtpReceiver !== "undefined" && "jitterBufferTarget" in RTCRtpReceiver.prototype;
+
+function applySmooth(peer: RTCPeerConnection | null, on: boolean) {
+  for (const receiver of peer?.getReceivers() ?? []) {
+    try {
+      (receiver as RTCRtpReceiver & { jitterBufferTarget: number | null }).jitterBufferTarget = on ? SMOOTH_BUFFER_MS : null;
+    } catch {
+      // Out of range or unsupported: the browser keeps its own choice.
+    }
+  }
+}
 function savedDevice(kind: "audio" | "video") {
   try { return localStorage.getItem(DEVICE_KEY[kind]); } catch { return null; }
 }
@@ -107,6 +127,11 @@ export function useCall({ db, room, role, uid, session, music, active, iceServer
   /** "Show detail": keep the picture sharp (sheet music, fingering) and let the frame rate give way. */
   const [detail, setDetail] = useState(false);
   const [sharing, setSharing] = useState(false);
+  const [smooth, setSmoothState] = useState(() => {
+    try { return localStorage.getItem(SMOOTH_KEY) === "on"; } catch { return false; }
+  });
+  const smoothRef = useRef(smooth);
+  smoothRef.current = smooth;
   /** Set while the video is sent smaller because the network or the computer can't keep up. */
   const [videoReduced, setVideoReduced] = useState(false);
   /** A data channel beside the media, for the shared metronome, clock sync and saying goodbye. */
@@ -360,6 +385,7 @@ export function useCall({ db, room, role, uid, session, music, active, iceServer
         setEverConnected(true);
         void raiseAudioBitrate(peer);
         void tuneVideo(peer);
+        applySmooth(peer, smoothRef.current);
       } else if (state === "disconnected") {
         setStatus("reconnecting");
         // Often a blip that heals by itself; if not, the host repairs the route.
@@ -550,6 +576,12 @@ export function useCall({ db, room, role, uid, session, music, active, iceServer
     if (peerRef.current) void tuneVideo(peerRef.current);
   }, [detail, sharing, tuneVideo]);
 
+  useEffect(() => applySmooth(peerRef.current, smooth), [smooth]);
+  const setSmooth = useCallback((on: boolean) => {
+    setSmoothState(on);
+    try { localStorage.setItem(SMOOTH_KEY, on ? "on" : "off"); } catch { /* lasts for this page */ }
+  }, []);
+
   const toggleMic = useCallback(() => {
     const next = !micOnRef.current;
     for (const track of localRef.current?.getAudioTracks() ?? []) track.enabled = next;
@@ -602,7 +634,7 @@ export function useCall({ db, room, role, uid, session, music, active, iceServer
     local, remote, status, stats, mediaError, micOn, cameraOn, toggleMic, toggleCamera, hangUp, channel, everConnected,
     devices, audioInput, setAudioInput, videoInput, setVideoInput, detail, setDetail, sharing, toggleShare,
     canShare: typeof (navigator.mediaDevices as { getDisplayMedia?: unknown } | undefined)?.getDisplayMedia === "function",
-    videoReduced,
+    videoReduced, smooth, setSmooth, canSmooth: canSmooth(),
   };
 }
 

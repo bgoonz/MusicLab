@@ -83,3 +83,20 @@
   .start-row { flex-wrap: wrap; }
   .start-row > input { flex: 1 1 100%; }
 }
+
+/* "You're muted" over the call when you talk or play without unmuting. */
+.muted-hint {
+  position: absolute; left: var(--space-3); top: var(--space-3); display: flex; align-items: center; gap: var(--space-2);
+  padding: var(--space-1h) var(--space-3); border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--stage-bg, #000) 80%, transparent); color: var(--stage-ink, #eee);
+}
+
+/* The pre-call check: your picture beside the settings, stacked on phones. */
+.precall { display: grid; gap: var(--space-3); }
+.precall h2 { margin: 0; }
+.precall-grid { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; }
+@media (max-width: 760px) { .precall-grid { grid-template-columns: 1fr; } }
+.precall-preview video { transform: scaleX(-1); }
+.precall-controls { display: grid; gap: var(--space-3); }
+.precall-controls label:not(.row) { display: grid; gap: var(--space-1); }
+.precall-controls select { width: 100%; }
