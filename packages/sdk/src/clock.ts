@@ -300,6 +300,8 @@ export function createClock(sound: Sound) {
       if (followerId !== null) transport.clear(followerId);
       followerId = null;
       draw.cancel(0);
+      // Notes the tool (or lab.band) queued ahead would otherwise play on after Stop.
+      sound.cancelScheduled();
       // A range that changed the tempo puts back the tempo play was pressed at.
       if (tempoBeforeRange !== null) {
         transport.bpm.cancelScheduledValues(0);
@@ -337,6 +339,7 @@ export function createClock(sound: Sound) {
       if (!running) return;
       running = false;
       transport.pause();
+      sound.cancelScheduled();
       emit("stop");
     },
 

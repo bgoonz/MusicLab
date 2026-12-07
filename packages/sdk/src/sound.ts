@@ -1,5 +1,6 @@
 import * as Tone from "tone";
 import { Chord, Note } from "tonal";
+import { createCancelable } from "./cancelable";
 import { createEffects, type Effects, type EffectsInput, type FxFactory } from "./effects";
 import { createSampleLibrary } from "./samples";
 import { DRUM_KIT, SAMPLED_INSTRUMENTS, type SampledDrum, type SampledInstrumentId } from "./sound-catalog";
@@ -137,7 +138,54 @@ function pool<T>(create: () => T, size: number) {
 
 export function createSound() {
   let output: Tone.Volume | null = null;
-  const out = () => (output ??= new Tone.Volume(0).toDestination());
+  /** Master volume, straight to the speakers. Drones play here. */
+  const master = () => (output ??= new Tone.Volume(0).toDestination());
+  let musicBus: Tone.Gain | null = null;
+  /** Everything else plays through this, so Stop can silence what's already sounding or on its way. */
+  const out = () => (musicBus ??= new Tone.Gain(1).connect(master()));
+  /** Until when (audio time) Stop has silenced the music bus; the next sound opens it sooner. */
+  let silencedUntil = 0;
+  const queued = createCancelable({
+    now: () => Tone.now(),
+    setTimeout: (callback, seconds) => Tone.getContext().setTimeout(callback, seconds),
+    clearTimeout: (id) => void Tone.getContext().clearTimeout(id),
+  });
+
+  /** Play a sound at `at`, through the queue Stop can cancel, opening the music bus after a Stop. */
+  function play(at: number, start: () => void) {
+    const now = Tone.immediate();
+    if (silencedUntil > now) {
+      silencedUntil = 0;
+      const gain = out().gain;
+      gain.cancelScheduledValues(now);
+      gain.setValueAtTime(0, Math.max(now, at - 0.01));
+      gain.linearRampToValueAtTime(1, Math.max(now + 0.01, at));
+    }
+    queued.run(at, start);
+  }
+
+  /** Release every note, drop queued ones and fade the music bus out (drones carry on). */
+  function cancelScheduled() {
+    queued.cancel();
+    for (const synth of instruments.values()) synth.releaseAll();
+    for (const voices of busVoices.values()) {
+      for (const voice of voices.values()) if (!(voice instanceof Tone.Volume)) voice.releaseAll();
+    }
+    library.releaseAll();
+    for (const source of openHats) source.stop();
+    openHats.clear();
+    // Notes already handed to Web Audio, release tails and effect echoes: fade them in 30 ms. The bus
+    // opens again with the next sound, or after 2.5 s (by then the longest release has died away).
+    if (!musicBus) return;
+    const gain = musicBus.gain;
+    const now = Tone.immediate();
+    gain.cancelScheduledValues(now);
+    gain.setValueAtTime(gain.getValueAtTime(now), now);
+    gain.linearRampToValueAtTime(0, now + 0.03);
+    gain.setValueAtTime(0, now + 2.5);
+    gain.linearRampToValueAtTime(1, now + 2.52);
+    silencedUntil = now + 2.5;
+  }
 
   const instruments = new Map<SynthInstrument, Tone.PolySynth>();
   const drones = new Set<Drone>();
@@ -305,10 +353,10 @@ export function createSound() {
 
     /** Master volume from 0 to 1. */
     get volume() {
-      return Tone.dbToGain(out().volume.value);
+      return Tone.dbToGain(master().volume.value);
     },
     set volume(value: number) {
-      out().volume.value = Tone.gainToDb(clamp01(value, 1));
+      master().volume.value = Tone.gainToDb(clamp01(value, 1));
     },
 
     /**
@@ -320,16 +368,18 @@ export function createSound() {
       const velocity = clamp01(options.volume, 1) * (options.accent ? 1 : 0.6);
       const sampled = { woodblock: options.accent ? "woodblock-high" : "woodblock-low", claves: "claves", rim: "rim" } as const;
       const kind = options.sound ?? "beep";
-      if (kind === "woodblock" || kind === "claves" || kind === "rim") {
-        // These are quiet in a drum mix; lift them so they work as a click.
-        if (playSample(sampled[kind], at, velocity, 3)) return;
-        void library.load("drums");
-        wood().triggerAttackRelease(options.accent ? 1250 : 900, 0.03, at, velocity);
-      } else if (kind === "wood") {
-        wood().triggerAttackRelease(options.accent ? 1250 : 900, 0.03, at, velocity);
-      } else {
-        beep().triggerAttackRelease(options.accent ? 1760 : 1175, 0.03, at, velocity);
-      }
+      play(at, () => {
+        if (kind === "woodblock" || kind === "claves" || kind === "rim") {
+          // These are quiet in a drum mix; lift them so they work as a click.
+          if (playSample(sampled[kind], at, velocity, 3)) return;
+          void library.load("drums");
+          wood().triggerAttackRelease(options.accent ? 1250 : 900, 0.03, at, velocity);
+        } else if (kind === "wood") {
+          wood().triggerAttackRelease(options.accent ? 1250 : 900, 0.03, at, velocity);
+        } else {
+          beep().triggerAttackRelease(options.accent ? 1760 : 1175, 0.03, at, velocity);
+        }
+      });
     },
 
     /**
@@ -337,13 +387,19 @@ export function createSound() {
      * the sampled "piano"; see `lab.sound.instruments` for all of them.
      */
     note(pitch: Pitch, duration: string | number = "8n", time?: number, options: NoteOptions = {}) {
-      voice(options.instrument, options.bus).triggerAttackRelease(toFrequency(pitch), duration, time ?? Tone.now(), clamp01(options.velocity, 0.8));
+      const instrument = voice(options.instrument, options.bus);
+      const frequency = toFrequency(pitch);
+      const at = time ?? Tone.now();
+      play(at, () => instrument.triggerAttackRelease(frequency, duration, at, clamp01(options.velocity, 0.8)));
     },
 
     /** Play several notes together. */
     notes(pitches: Pitch[], duration: string | number = "2n", time?: number, options: NoteOptions = {}) {
       if (pitches.length === 0) return;
-      voice(options.instrument, options.bus).triggerAttackRelease(pitches.map(toFrequency), duration, time ?? Tone.now(), clamp01(options.velocity, 0.7));
+      const instrument = voice(options.instrument, options.bus);
+      const frequencies = pitches.map(toFrequency);
+      const at = time ?? Tone.now();
+      play(at, () => instrument.triggerAttackRelease(frequencies, duration, at, clamp01(options.velocity, 0.7)));
     },
 
     /** Every instrument name: the sampled ones, then the synths. */
@@ -401,23 +457,25 @@ export function createSound() {
       if (!(name in DRUM_KIT)) throw new RangeError(`Unknown drum "${String(name)}". Use one of: ${DRUMS.join(", ")}`);
       const at = time ?? Tone.now();
       const velocity = clamp01(options.velocity, 0.9);
-      if (playSample(name, at, velocity, 1, options.bus)) return;
-      void library.load("drums");
-      // The synth stand-ins play dry until the kit arrives.
-      switch (DRUM_STAND_IN[name]) {
-        case "kick": kick().triggerAttackRelease("C1", "8n", at, velocity); break;
-        case "snare": snare().triggerAttackRelease("16n", at, velocity); break;
-        case "hat": hat().triggerAttackRelease("32n", at, velocity); break;
-        case "openhat": openhat().triggerAttackRelease("8n", at, velocity); break;
-        case "clap": clap().triggerAttackRelease("16n", at, velocity); break;
-        case "rim": rim().triggerAttackRelease("E5", "32n", at, velocity); break;
-      }
+      play(at, () => {
+        if (playSample(name, at, velocity, 1, options.bus)) return;
+        void library.load("drums");
+        // The synth stand-ins play dry until the kit arrives.
+        switch (DRUM_STAND_IN[name]) {
+          case "kick": kick().triggerAttackRelease("C1", "8n", at, velocity); break;
+          case "snare": snare().triggerAttackRelease("16n", at, velocity); break;
+          case "hat": hat().triggerAttackRelease("32n", at, velocity); break;
+          case "openhat": openhat().triggerAttackRelease("8n", at, velocity); break;
+          case "clap": clap().triggerAttackRelease("16n", at, velocity); break;
+          case "rim": rim().triggerAttackRelease("E5", "32n", at, velocity); break;
+        }
+      });
     },
 
     /** A sustained reference tone. Returns a handle to change or stop it. */
     drone(pitch: Pitch, options: DroneOptions = {}): Drone {
       const fade = options.fade ?? 0.15;
-      const gain = new Tone.Gain(0).connect(out());
+      const gain = new Tone.Gain(0).connect(master());
       const oscillator = new Tone.Oscillator(toFrequency(pitch), options.waveform ?? "sine").connect(gain).start();
       const level = (volume: number | undefined) => clamp01(volume, 0.4) * 0.6;
       gain.gain.rampTo(level(options.volume), fade);
@@ -458,15 +516,15 @@ export function createSound() {
       return effects.ready();
     },
 
-    /** Release every playing note and stop all drones. */
+    /**
+     * Silence the music: drop notes queued ahead, release playing ones and fade out their tails and
+     * effect echoes. Drones carry on. lab.clock's stop and pause call this.
+     */
+    cancelScheduled,
+
+    /** Silence the music (cancelScheduled) and stop all drones. */
     stopAll() {
-      for (const synth of instruments.values()) synth.releaseAll();
-      for (const voices of busVoices.values()) {
-        for (const voice of voices.values()) if (!(voice instanceof Tone.Volume)) voice.releaseAll();
-      }
-      library.releaseAll();
-      for (const source of openHats) source.stop();
-      openHats.clear();
+      cancelScheduled();
       for (const drone of [...drones]) drone.stop(0.05);
     },
   };
