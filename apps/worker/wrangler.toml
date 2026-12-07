@@ -50,8 +50,8 @@ ASSIST_RESERVE_USD = "0.05"
 # dollars at most, so a busy day can't use up the month's $15.
 VISITOR_DAILY_BUILDS = "10"
 # A visitor's one trial build, as model:effort:1. The first AI result a visitor sees, so it's on the best
-# model (7 December; it used the FREE_ASSISTS model, DeepSeek, before). Unset, it falls back to FREE_ASSISTS.
-VISITOR_TIER = "anthropic/claude-opus-5.5:medium:1"
+# model at high effort, like the account builds (7 December, Bryan: no weaker free builds; it used DeepSeek before). Unset, it falls back to FREE_ASSISTS.
+VISITOR_TIER = "anthropic/claude-opus-5.5:high:1"
 # Paid credits (phase 19). On since 2 December 2026, with live Stripe keys (STRIPE_SECRET_KEY, a "full access
 # except sensitive operations" key, and STRIPE_WEBHOOK_SECRET for "Practice Lab Worker (live)"); webhook URL:
 # /stripe/webhook. "false" limits buying to STAFF_UIDS.
