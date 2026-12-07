@@ -25,6 +25,7 @@ import { TunerDialog } from "./TunerDialog";
 import { useFullPage } from "./full-page";
 import { ToolBar, useBackLeavesFullPage } from "./tool-bar";
 import { StatusPill, StatusPillButton } from "./StatusPill";
+import { LevelMeter } from "./LevelMeter";
 import { Button } from "../ui";
 
 // Loaded only for tools with the "record" permission, as the frame starts. The media and video panels
@@ -98,6 +99,7 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
   // The browser's Back leaves full page (and full screen) before it leaves the page.
   useBackLeavesFullPage(fullPage.on, fullPage.leave);
   const getController = useCallback(() => controller.current, []);
+  const subscribeLevel = useCallback((listener: (level: number) => void) => controller.current?.onLevel(listener), []);
   const latest = useRef({ theme, onEvent, onActivity, onSnapshot });
   latest.current = { theme, onEvent, onActivity, onSnapshot };
   const playing = useRef<Playing>({ ...NOTHING_PLAYING });
@@ -385,6 +387,7 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
       {(listening.microphone || listening.midi) && (
         <StatusPill place="listening" testId="listening" dot="sm">
           {listening.microphone && listening.midi ? "Listening to the microphone and MIDI" : listening.microphone ? "Listening to the microphone" : "Listening to MIDI"}
+          {listening.microphone && <LevelMeter subscribe={subscribeLevel} />}
           {listening.microphone && <StatusPillButton onClick={() => controller.current?.stopInput("microphone")}>Stop mic</StatusPillButton>}
           {listening.midi && <StatusPillButton onClick={() => controller.current?.stopInput("midi")}>Stop MIDI</StatusPillButton>}
         </StatusPill>

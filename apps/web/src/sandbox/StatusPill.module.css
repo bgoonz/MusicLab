@@ -20,3 +20,7 @@
   .at-takes { top: 48px; left: auto; right: var(--space-2); }
   .at-looper { top: 86px; }
 }
+
+/* The microphone's live level in the listening sign (LevelMeter.tsx). */
+.level-meter { flex: none; width: 36px; height: 6px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--rec-ink) 30%, transparent); overflow: hidden; }
+.level-meter-bar { display: block; height: 100%; width: 100%; background: var(--rec-ink); transform-origin: left; transform: scaleX(var(--level, 0)); transition: transform 60ms linear; }

@@ -93,13 +93,24 @@ export function fretboard({ sound }: Pick<Deps, "sound">) {
           if (hit) cell.classList.add(mark);
         });
       }
-      // On a neck wider than the screen, bring a single marked position into view.
-      const only = !Array.isArray(target) || target.length === 1 ? this.querySelectorAll<HTMLElement>(`.lab-fret.${mark}`) : [];
-      if (only.length === 1 && this.scrollWidth > this.clientWidth) {
-        const cell = only[0]!;
-        const box = cell.getBoundingClientRect();
-        const left = this.scrollLeft + box.left - this.getBoundingClientRect().left - this.clientWidth / 2 + box.width / 2;
-        this.scrollTo({ left: Math.max(0, left), behavior: "smooth" });
+      // On a neck wider than the screen, bring the marked position(s) into view, but only when they are
+      // (nearly) out of it: panning on every note makes the neck slide under the eyes, like a hand that
+      // never settles. A chord counts as one position (its frets' middle).
+      // Only for one position or a chord's positions: every A on the neck, or a scale, isn't one place.
+      const items = Array.isArray(target) ? target : [target];
+      const marked = [...this.querySelectorAll<HTMLElement>(`.lab-fret.${mark}`)];
+      const onePlace = marked.length === 1 || (items.length <= 6 && items.every((item) => typeof item === "object"));
+      if (marked.length && onePlace && this.scrollWidth > this.clientWidth) {
+        const host = this.getBoundingClientRect();
+        const boxes = marked.map((cell) => cell.getBoundingClientRect());
+        const lo = Math.min(...boxes.map((b) => b.left)) - host.left;
+        const hi = Math.max(...boxes.map((b) => b.right)) - host.left;
+        const margin = 24;
+        if (lo < 48 + margin || hi > this.clientWidth - margin) {
+          const left = this.scrollLeft + (lo + hi) / 2 - this.clientWidth / 2;
+          const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+          this.scrollTo({ left: Math.max(0, left), behavior: still ? "auto" : "smooth" });
+        }
       }
     }
     clear(mark?: Mark) {

@@ -97,7 +97,7 @@ test("one note: sung in any octave, judged in cents, the result right under the 
   await frame.getByLabel("I'm playing an instrument").press("Space");
   await expect(frame.locator("#mode-label")).toHaveText("Play back");
   await frame.getByRole("button", { name: "Done" }).click();
-  await expect(frame.locator("#verdict")).toHaveText(/^Not quite: [A-G]♯?\d wasn't heard\. Hold each note about half a second\.$/);
+  await expect(frame.locator("#verdict")).toHaveText(/^Not quite: [A-G]♯?\d wasn't heard\. (Heard only short sounds: hold each note about half a second|Nothing was heard: check the microphone \(its level shows in the Listening sign\), or sing or play louder)\.$/);
   await expect(frame.locator("#score")).toHaveText("1 / 3");
   await frame.getByRole("button", { name: "Next" }).click();
   await expect(frame.locator("#prompt")).toHaveText("Now play it: 1 note", { timeout: 6_000 });
@@ -154,6 +154,11 @@ test("the sing-back check judges each sung note in cents and moves the level", a
   await sandbox.evaluate("for (let i = 0; i < 2; i++) { current = { mode: 'interval', notes: [60, 65], label: 'perfect 4th up' }; sung = [60]; listening = true; finish(); }");
   await expect(frame.locator("#verdict")).toHaveText("1 of 2 in tune (a perfect 4th up): F4 wasn't heard. Hold each note about half a second. Back to level 1 for a while.");
   expect(await sandbox.evaluate("[...missed.keys()]")).toContain("perfect 4th up");
+  // Why a note wasn't heard: only short sounds, or nothing at all.
+  await sandbox.evaluate("current = { mode: 'note', notes: [60], label: 'C4' }; sung = []; brief = 2; listening = true; finish()");
+  await expect(frame.locator("#verdict")).toHaveText("Not quite: C4 wasn't heard. Heard only short sounds: hold each note about half a second.");
+  await sandbox.evaluate("current = { mode: 'note', notes: [60], label: 'C4' }; sung = []; brief = 0; listening = true; finish()");
+  await expect(frame.locator("#verdict")).toHaveText(/^Not quite: C4 wasn't heard\. Nothing was heard: check the microphone/);
 
   // A melody, every note in tune.
   await frame.locator("#mode").selectOption("melody");

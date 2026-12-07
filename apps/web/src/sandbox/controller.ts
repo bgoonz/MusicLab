@@ -172,6 +172,8 @@ export class SandboxController {
   #exporting = false;
   /** While measuring latency for the tool, its own microphone would hear the clicks; hold its attacks back. */
   #calibrating: AbortController | null = null;
+  /** The app's level meter (LevelMeter.tsx): the microphone's level, as the tool gets it. */
+  #levelListeners = new Set<(level: number) => void>();
   /** A new latency measured anywhere on this device reaches a running tool that listens. */
   #stopLatencyWatch = onLatencyChange((latency) => {
     if (!this.#options.tool.manifest.permissions.includes("microphone")) return;
@@ -241,6 +243,12 @@ export class SandboxController {
   sendVideoState(state: VideoState) {
     if (!this.#options.tool.manifest.permissions.includes("video")) return;
     if (this.#ready && this.#status === "running") this.#post({ type: "input", event: { kind: "video", state } });
+  }
+
+  /** Hear the microphone's level (0–1, about 40 times a second) while it's open. Returns a cleanup. */
+  onLevel(listener: (level: number) => void): () => void {
+    this.#levelListeners.add(listener);
+    return () => { this.#levelListeners.delete(listener); };
   }
 
   /** Pass a shortcut key (Space, K, 1–9) pressed on the page to the tool. False when it isn't running. */
@@ -532,6 +540,7 @@ export class SandboxController {
   #broker() {
     this.#input ??= new InputBroker(
       (event) => {
+        if (event.kind === "level") for (const listener of this.#levelListeners) listener(event.value);
         if (this.#calibrating && event.kind === "onset") return;
         if (this.#ready && this.#status === "running") this.#post({ type: "input", event });
       },
