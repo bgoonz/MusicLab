@@ -364,6 +364,11 @@ They are in [rules.md](rules.md).
 
 ## Log
 
+### 7 December 2026 · Bryan / Mac, Codex desktop (loading and status visibility)
+
+- Web status visibility is ready on `main` (merge `9cbe52c7`, UI commit `4db21f7`). Shared loading strips use a larger spinner, stronger text and a marigold edge, with a static ring under reduced motion. Workshop has matching completion and error notices. The reload banner uses the same highlight.
+- Bryan asked to include this in the combined release. The production hold stays in place. This change needs Hosting only. Typecheck, 1,239 unit tests, 198 Worker tests, and Workshop browser tests passed. The tests linked to the release hold passed on a focused rerun, along with an intonation test that timed out in the parallel run. Previewed a mocked Workshop update in desktop light mode and phone-width dark mode. No live browser checks for this change.
+
 ### 7 December 2026 · Bryan / Mac, Codex (growth and conversion research)
 
 - Updated the existing exposure, evidence, monetization, outreach and runbook docs. Four phases start with AI-run QA and reliable telemetry. Verified the public app at `e177d6b5`, six routes on Chromium at 390 and 1440 px, silent-bar Start/Stop and 75 sitemap URLs (19 community tools). Found checkout intent fires before session creation, browser purchase depends on an unverified return, and tab-based practice deduplication misses some repeat use. Published founder and educator accounts support the teacher-assignment and playable-guide tests. Private dashboards and Practice Lab testimonials await first-party inputs. Docs and link checks only. No outreach, ads changes or deploy.
