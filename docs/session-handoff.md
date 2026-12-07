@@ -109,11 +109,11 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 
 
-- Bryan / Mac, desktop app (Claude, three failing e2e tests): worktree `.claude/worktrees/e2e-three` (`claude/e2e-three`): `tests/e2e/public.spec.ts`, `tests/e2e/models.spec.ts`, `tests/e2e/templates.spec.ts`, and the app or template code behind them if the app is at fault.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Work in progress
 
+- **`claude/e2e-three`** (worktree `.claude/worktrees/e2e-three`, commit `bd2c640e` from `main` `4ff0e046`; NOT merged, pushed or deployed): fixes the three e2e tests that failed on every run (see the Log). App change: `/dev/models` only (dev-only page). **Next:** Bryan OKs the merge; it can ride the next app deploy, nothing live changes.
 - **Merged and deployed 7 Dec:** `claude/one-version` (worktree `.claude/worktrees/one-version`, merge `c30cd5ec`, app `ba05f2d5`). Worktree and branch kept; remove with Bryan's OK.
 - **Merged and deployed 7 Dec:** `claude/search-images-ff66df` (`ea645dfe`, app `e177d6b5`), `claude/paid-hold` (Worker `d2f90a16`), `claude/reported-out-of-search` (rules + app `17133f4e`), `claude/ux-decisions-893fcf` and `claude/live-float` (`46cf27fb`). Branches kept.
 - **UI polish (merged into `main` as `ceb1f337` 7 Dec, not deployed; goes out in the orchestrator's combined deploy after the template test fix):** `claude/ui-polish-ac8530` (worktree `.claude/worktrees/ui-polish-ac8530`). Paper, ink and a marigold strip (palette unchanged): resting card shadows, tactile primary button, quiet disabled primary, notice strips, motion tokens, `text-wrap`. App only, no SDK change. Proposal and screenshots: [proposals/ui-polish.md](proposals/ui-polish.md). Also `9647567`: tool cards take a picture of any tool with none (imports, community and hand-made tools; template copies excluded). After that deploy, open Bryan's four unpictured tools once (three "From Community" Fretboard Intervals and Chord Play-Along copies, and Unkink Log) so they get pictures; the other eight were pictured on 7 December by opening them on the live site.
@@ -343,7 +343,8 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 - **Run `npm ci` in a new worktree:** without its own `node_modules`, `@practice-lab/*` imports resolve to the
   main checkout's packages, so tests and typecheck quietly use the wrong code.
 - **In a worktree without `apps/web/.env.local`**, `public.spec.ts` "posting asks you to sign in" fails: with no
-  Firebase the local community store lets anyone post. Run that test from the main checkout.
+  Firebase the local community store lets anyone post. Run that test from the main checkout. Fixed on
+  `claude/e2e-three` (the test checks `hasAccounts(page)` from `tests/e2e/helpers.ts`); drop this line once merged.
 
 - **Wrangler is pinned** (4.170.0, a dev dependency of `apps/worker`): run `npx wrangler …`, not
   `npx --yes wrangler@4`. Root `overrides` hold `@grpc/grpc-js`, `tar` and `ws` above their advisories; if
@@ -359,7 +360,11 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 - **App Check is on demand:** every Worker request it guards must spread `await appCheckHeaders()`;
   `services/protected-requests.test.ts` lists them, so add a new one there.
 - **E2E in a worktree without `apps/web/.env.local`:** `models.spec.ts` (the `/dev/models` comparison) and
-  `public.spec.ts` "posting asks you to sign in" fail, because they need Firebase configured.
+  `public.spec.ts` "posting asks you to sign in" fail, because they need Firebase configured. Both pass
+  without it on `claude/e2e-three`; once merged, update this line and the matching one in rules.md (Bryan's call).
+- **Clicks inside a tool frame can land on the page heading** when the frame resizes during the click (Playwright
+  scrolls to the button, the page jumps back). The trace's click point shows it (`templates.spec.ts:515`: y 121
+  instead of 615). Press Enter on the button instead of clicking.
 
 - **A worktree under `.claude/worktrees/` without its own `npm ci` imports `@practice-lab/*` from the main
   checkout's `packages/`** (uncommitted edits included): typecheck, tests and builds there can use the wrong
@@ -370,6 +375,14 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 They are in [rules.md](rules.md).
 
 ## Log
+
+### 7 December ~23:15 UTC, Claude (three failing e2e tests)
+
+- Branch `claude/e2e-three` (`bd2c640e`), not merged or deployed. All three failed only in worktrees or under load; all three pass on the main checkout.
+- `public.spec.ts:41` (test was wrong): without `.env.local` there are no accounts and reviews stay on the device, so the button rightly says "Post review". The test now expects the label for the setup it runs in.
+- `models.spec.ts:34` (app was too strict): `/dev/models` refused the whole page without Firebase, though local `npm run bench` files don't need it. It now lists and plays them; starting, saving, importing and scoring stay Firebase-only.
+- `templates.spec.ts:515` (test was wrong): the time-mode Start click missed (page scrolled back as the frame resized); it presses Enter now. Every earlier failure folder showed the same `expected.length` 0.
+- Checked in the worktree (no `.env.local`): each test passed twice (one worker), plus all of `public.spec.ts` and `models.spec.ts`, typecheck, admin unit tests. Not checked: the two with Firebase configured after the change (the Firebase paths are unchanged), a full e2e run.
 
 ### 7 December ~22:20 UTC, Claude (one version per tool)
 
