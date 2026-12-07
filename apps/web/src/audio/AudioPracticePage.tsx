@@ -3,6 +3,8 @@ import { usePageMeta } from "../app/page-meta";
 import { classes } from "../app/classes";
 import { loadLatency } from "../services/latency";
 import { rawAudio, stopTracks } from "../services/raw-mic";
+import { RecordingSession } from "./recording-session";
+import { decodeAudio } from "../services/decode-audio";
 import {
   clampLoop, deleteLoop, deleteTake, fileKey, formatTime, listLoops, listTakes, newId, refTimeFor, saveLoop, saveTake, takeCovers, takeTimeFor, waveformPeaks,
   type SavedLoop, type Take,
@@ -67,6 +69,9 @@ export function AudioPracticePage() {
   const fileInput = useRef<HTMLInputElement>(null);
   const takeUrls = useRef(new Map<string, string>());
   const recorder = useRef<{ media: MediaRecorder; stream: MediaStream; started: number; refStart: number; rate: number } | null>(null);
+  // One take at a time; Stop and leaving the page let go of its microphone, recorder and count-in.
+  const session = useRef(new RecordingSession());
+  useEffect(() => () => session.current.end(), []);
 
   const activeTake = takes.find((t) => t.id === source) ?? null;
 
@@ -89,9 +94,7 @@ export function AudioPracticePage() {
     setLoop(null);
     setPeaks([]);
     try {
-      const context = new AudioContext();
-      const buffer = await context.decodeAudioData(await next.arrayBuffer());
-      void context.close();
+      const buffer = await decodeAudio(next.arrayBuffer());
       setDuration(buffer.duration);
       setPeaks(waveformPeaks(Array.from({ length: buffer.numberOfChannels }, (_, i) => buffer.getChannelData(i)), BUCKETS));
     } catch {
@@ -212,14 +215,25 @@ export function AudioPracticePage() {
   async function startRecording() {
     const ref = reference.current;
     if (!ref) return;
+    // A second click while the first take starts is ignored.
+    const run = session.current.begin();
+    if (!run) return;
     setError("");
     pause();
     setSource("reference");
+    setRecording("count-in");
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: rawAudio() });
     } catch (e) {
+      session.current.end();
+      setRecording("idle");
       setError(`Couldn't open the microphone: ${(e as Error).message}`);
+      return;
+    }
+    // Stopped, or the page left, while the browser asked.
+    if (!run.alive) {
+      stopTracks(stream);
       return;
     }
     const refStart = loop?.start ?? ref.currentTime;
@@ -243,16 +257,21 @@ export function AudioPracticePage() {
       await saveTake(take);
       setTakes(await listTakes(key));
     };
+    // Ending the take: what was recorded is kept (onstop saves it); during the count-in only the mic goes.
+    run.onEnd(() => {
+      if (media.state === "recording") media.stop();
+      else stopTracks(stream);
+    });
 
     // Count in, then start the reference and the recording together.
-    setRecording("count-in");
     const context = new AudioContext();
+    run.onEnd(() => { if (context.state !== "closed") void context.close().catch(() => {}); });
     const beat = 60 / bpm;
     const start = context.currentTime + 0.1;
     for (let i = 0; i < countIn; i++) click(context, start + i * beat, i === 0);
     const begin = (start + countIn * beat - context.currentTime) * 1000;
-    setTimeout(() => {
-      void context.close();
+    run.later(() => {
+      if (context.state !== "closed") void context.close().catch(() => {});
       media.start();
       recorder.current = { media, stream, started: performance.now(), refStart, rate };
       setRecording("recording");
@@ -264,7 +283,8 @@ export function AudioPracticePage() {
     reference.current?.pause();
     setPlaying(false);
     setRecording("idle");
-    if (recorder.current?.media.state === "recording") recorder.current.media.stop();
+    // Cancels a count-in, stops the recorder (its take is saved) and lets the microphone go.
+    session.current.end();
   }
 
   async function keepLoop() {

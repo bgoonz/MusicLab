@@ -280,6 +280,7 @@ export function renderMidiVoices(voices: MidiVoice[], sampleRate: number, frames
 export class LooperHost {
   readonly #o: LooperHostOptions;
   #ctx: LooperContext | null = null;
+  #creating: Promise<LooperContext> | null = null;
   #master: GainLike | null = null;
   #volume = 1;
   #layers: Layer[] = [];
@@ -1112,14 +1113,19 @@ export class LooperHost {
 
   // ---------- internals ----------
 
-  async #context() {
-    if (this.#ctx) return this.#ctx;
+  /** The looper's one AudioContext; calls made while it's being created share it. */
+  #context(): Promise<LooperContext> {
+    if (this.#ctx) return Promise.resolve(this.#ctx);
+    this.#creating ??= this.#createContext().finally(() => { this.#creating = null; });
+    return this.#creating;
+  }
+
+  async #createContext(): Promise<LooperContext> {
     const ctx = await this.#o.env.context();
     if (this.#disposed) {
-      void ctx.close?.();
+      void ctx.close?.()?.catch(() => {});
       throw new Error("The tool was closed.");
     }
-    if (this.#ctx) return this.#ctx;
     this.#ctx = ctx;
     this.#master = ctx.createGain();
     this.#master.gain.value = this.#volume;
