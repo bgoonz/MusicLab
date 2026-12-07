@@ -20,6 +20,8 @@ others' conversations. This file is how they know where things stand.
 
 ## Current state
 
+- **Guides header (Hosting app `cad62be2`, live 7 December 22:09 UTC):** removed the header illustration from /guides. Guide card art and the social image are retained. Rollback is app `ef6c90ac`.
+
 - **Release checks (Hosting app `354e367`, live 7 December 19:48 UTC):** merged test coverage and handoff findings, then redeployed Hosting at Bryan’s request. Rollback is app `1a34bb6`. Live Chromium smoke passed on the homepage, Workshop and pricing.
 
 - **Live lessons follow-on** (app `62a34e2`, live 7 December 18:22 UTC; merge of `e6b51c7`): pre-call check before joining (the side is claimed only on Join), "You're muted" hint, Smoother sound setting (`jitterBufferTarget` 200 ms, off by default). Built from `62a34e2`, **not** the tip of `main`: `claude/community-seo` and `claude/ux-batch-2` are merged but not live. A real two-device call is still Bryan's to do. See [live-lessons.md](features/live-lessons.md#follow-on-7-december-2026).
@@ -98,8 +100,6 @@ _Last updated: 6 December 2026, 15:12 UTC._
   (account `k4qec00ld4x1`) is linked from the admin page and from the exposure plan. That link does not approve spend.
 
 ## In flight
-
-- Bryan / Mac, Codex desktop: remove the header illustration from /guides and deploy Hosting.
 
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
@@ -366,6 +366,10 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 They are in [rules.md](rules.md).
 
 ## Log
+
+### 7 December 2026 · Bryan / Mac, Codex desktop (Guides header image)
+
+- Deployed the /guides header illustration removal as Hosting app `cad62be2`. Typecheck, app and Worker unit tests, and two focused Guides browser checks passed. Live Chromium confirmed the heading and guide card images still render at 900px and 390px, with the header illustration removed and the social image metadata retained.
 
 ### 7 December 2026 · Bryan / Mac, desktop app (orchestrator: combined release live; hold lifted)
 
