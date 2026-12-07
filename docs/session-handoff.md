@@ -20,6 +20,7 @@ others' conversations. This file is how they know where things stand.
 
 ## Current state
 
+- **One version per tool (app `ba05f2d5`, live 7 December 22:17 UTC; merge `c30cd5ec`; rollback: app `cad62be2`, see [rollback.md](rollback.md)):** Change this tool and Fix with AI save the result with `replaces` and the Workshop asks **Keep change** / **Undo**; both leave the tool one version (`keepOnly` in both stores). Automatic fixes, hand edits and imports replace the version outright; the version picker and version counts are gone. Older tools with several versions show the bar ("This tool has older versions saved") until answered. Details in [07-data-model.md](code-architecture/07-data-model.md). Also carried the card-picture fix for copies (`7c0b9c49`).
 - **Guides header (Hosting app `cad62be2`, live 7 December 22:09 UTC):** removed the header illustration from /guides. Guide card art and the social image are retained. Rollback is app `ef6c90ac`.
 
 - **Release checks (Hosting app `354e367`, live 7 December 19:48 UTC):** merged test coverage and handoff findings, then redeployed Hosting at Bryan’s request. Rollback is app `1a34bb6`. Live Chromium smoke passed on the homepage, Workshop and pricing.
@@ -107,11 +108,11 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 
 
-- Claude (one version per tool, 7 Dec ~22:30): `claude/one-version` (worktree `.claude/worktrees/one-version`): `apps/web/src/services/tools.ts`, `services/firestore.ts`, `workshop/useToolVersions.ts`, `workshop/useGeneration.ts`, `workshop/WorkshopPage.tsx`, e2e `generate.spec.ts`/`library.spec.ts`. AI changes ask Keep/Undo; one version per tool. Merges and deploys the app after the hold lifts (Bryan: "Just deploy when done").
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Work in progress
 
+- **Merged and deployed 7 Dec:** `claude/one-version` (worktree `.claude/worktrees/one-version`, merge `c30cd5ec`, app `ba05f2d5`). Worktree and branch kept; remove with Bryan's OK.
 - **Merged and deployed 7 Dec:** `claude/search-images-ff66df` (`ea645dfe`, app `e177d6b5`), `claude/paid-hold` (Worker `d2f90a16`), `claude/reported-out-of-search` (rules + app `17133f4e`), `claude/ux-decisions-893fcf` and `claude/live-float` (`46cf27fb`). Branches kept.
 - **UI polish (merged into `main` as `ceb1f337` 7 Dec, not deployed; goes out in the orchestrator's combined deploy after the template test fix):** `claude/ui-polish-ac8530` (worktree `.claude/worktrees/ui-polish-ac8530`). Paper, ink and a marigold strip (palette unchanged): resting card shadows, tactile primary button, quiet disabled primary, notice strips, motion tokens, `text-wrap`. App only, no SDK change. Proposal and screenshots: [proposals/ui-polish.md](proposals/ui-polish.md). Also `9647567`: tool cards take a picture of any tool with none (imports, community and hand-made tools; template copies excluded). After that deploy, open Bryan's four unpictured tools once (three "From Community" Fretboard Intervals and Chord Play-Along copies, and Unkink Log) so they get pictures; the other eight were pictured on 7 December by opening them on the live site.
 - **Merged, worktree kept while its session is open:** `claude/live-precall` (worktree `.claude/worktrees/ag-grid-tables-fe8e7a`, Live lessons session) and `claude/community-seo` (worktree `.claude/worktrees/brave-feistel-9b2bd8`, Exposure session). Both are live. Remove each when its session is archived.
@@ -367,6 +368,11 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 They are in [rules.md](rules.md).
 
 ## Log
+
+### 7 December ~22:20 UTC, Claude (one version per tool)
+
+- Bryan: an AI change should be approved or discarded, one version per tool. Built on `claude/one-version`, merged `c30cd5ec`, deployed app `ba05f2d5` on his "Just deploy when done".
+- Full browser run on the branch: 482 passed; of 10 failures, 7 pass on rerun. Still failing, outside this change (not touching tool versions): `public.spec.ts:41` ("Sign in to post" shows "Post review"), `models.spec.ts:34` (`bench-run` never appears on `/dev/models`), `templates.spec.ts:515` (wait-mode play-along). Worth a look by whoever owns them.
 
 ### 7 December 2026 · Bryan / Mac, desktop app (tool memory)
 
