@@ -20,7 +20,7 @@ describe("layoutColumns", () => {
   it("hides columns below their width and pins a narrow first column on phones", () => {
     const out = layoutColumns(columns, 375);
     expect(out.map((c) => c.hide)).toEqual([false, true, true]);
-    expect(out[0]).toMatchObject({ pinned: "left", width: PINNED_WIDTH, minWidth: PINNED_WIDTH, flex: undefined });
+    expect(out[0]).toMatchObject({ pinned: "left", width: PINNED_WIDTH, minWidth: PINNED_WIDTH, flex: 0 });
     expect(layoutColumns(columns, PHONE_PIN)[0]!.pinned).toBeNull();
   });
 
@@ -30,6 +30,16 @@ describe("layoutColumns", () => {
     const own = layoutColumns<Row>([{ field: "a", pinned: "left", minWidth: 170 }, { field: "b" }, { field: "c" }], 375);
     expect(own[0]).toMatchObject({ pinned: "left", minWidth: 170 });
     expect(own[1]!.pinned).toBeNull();
+  });
+
+  it("gives a fixed (flex 0) column its minimum width", () => {
+    expect(layoutColumns<Row>([{ field: "a", flex: 0, minWidth: 90 }, { field: "b", flex: 0, minWidth: 90, width: 120 }], 1200).map((c) => c.width)).toEqual([90, 120]);
+  });
+
+  it("gives a fixed column its phone width on phones", () => {
+    const fixed: GridColumn<Row>[] = [{ field: "a" }, { field: "b" }, { field: "c", flex: 0, minWidth: 300, phoneWidth: 170 }];
+    expect(layoutColumns(fixed, 1200)[2]!.width).toBe(300);
+    expect(layoutColumns(fixed, 375)[2]).toMatchObject({ width: 170, minWidth: 170 });
   });
 
   it("waits for a measured width before hiding anything", () => {

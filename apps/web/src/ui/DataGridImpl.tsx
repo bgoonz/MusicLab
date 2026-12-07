@@ -33,7 +33,8 @@ ModuleRegistry.registerModules([
 
 const theme = themeQuartz.withParams(GRID_THEME_PARAMS);
 
-const DEFAULT_COLUMN: ColDef = { sortable: true, resizable: true, minWidth: 80, suppressMovable: true };
+// flex 1 by default: without it a column is 200px wide and grids outgrow their card.
+const DEFAULT_COLUMN: ColDef = { sortable: true, resizable: true, minWidth: 80, flex: 1, suppressMovable: true };
 
 export default function DataGridImpl<T>({ rows, columns, rowId, label, testId, search, pinnedBottom, pageSize, rowClass }: DataGridProps<T>) {
   const box = useRef<HTMLDivElement>(null);

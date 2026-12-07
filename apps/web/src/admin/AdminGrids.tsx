@@ -22,7 +22,8 @@ const ago = (p: Value) => (typeof p.value === "number" && p.value ? timeAgo(p.va
 const exact = (value: unknown) => (typeof value === "number" && value ? new Date(value).toLocaleString() : undefined);
 const number = { type: "rightAligned", valueFormatter: (p: Value) => (typeof p.value === "number" ? p.value.toLocaleString() : String(p.value ?? "")) } as const;
 const wrap = { wrapText: true, autoHeight: true } as const;
-const actions = { headerName: "", sortable: false, resizable: false, autoHeight: true } as const;
+// Button columns keep their own width (flex 0); the rest share what's left.
+const actions = { headerName: "", sortable: false, resizable: false, autoHeight: true, flex: 0 } as const;
 
 // ---------- admins ----------
 
@@ -69,8 +70,9 @@ export function TotalsGrid({ rows }: { rows: TotalRow[] }) {
 
 export function DaysGrid({ rows }: { rows: DayRow[] }) {
   const columns = useMemo<GridColumn<DayRow>[]>(() => [
-    { field: "day", headerName: "Day", minWidth: 110, initialSort: "desc" },
-    ...DAY_COLUMNS.map(([key, label]): GridColumn<DayRow> => ({ field: key, headerName: label, minWidth: 90, flex: 1, ...number })),
+    { field: "day", headerName: "Day", minWidth: 120, initialSort: "desc" },
+    // Social and Direct (also in the totals above) make room below a wide screen.
+    ...DAY_COLUMNS.map(([key, label]): GridColumn<DayRow> => ({ field: key, headerName: label, minWidth: 90, flex: 1, ...number, ...(key === "visits_social" || key === "visits_direct" ? { hideBelow: 1040 } : {}) })),
   ], []);
   return <DataGrid rows={rows} columns={columns} rowId={(r) => r.day} label="Analytics by day" testId="analytics-days" pageSize={14} />;
 }
@@ -82,9 +84,9 @@ export function AccountsGrid({ profiles, open, onToggle }: { profiles: Profile[]
     { field: "name", headerName: "Name", minWidth: 140, flex: 1.5 },
     { field: "uid", headerName: "Id", minWidth: 100, cellRenderer: (p: Cell<Profile>) => <code>{String(p.value).slice(0, 8)}</code>, hideBelow: 520 },
     { field: "createdAt", headerName: "First seen", minWidth: 110, valueFormatter: (p) => new Date(p.value as number).toLocaleDateString(), hideBelow: 640 },
-    { field: "lastActiveAt", headerName: "Last active", minWidth: 120, initialSort: "desc", valueFormatter: ago, tooltipValueGetter: (p) => exact(p.value) },
+    { field: "lastActiveAt", headerName: "Last active", minWidth: 100, initialSort: "desc", valueFormatter: ago, tooltipValueGetter: (p) => exact(p.value) },
     { field: "lastPracticedAt", headerName: "Last practiced", minWidth: 130, valueFormatter: ago, tooltipValueGetter: (p) => exact(p.value), hideBelow: 760 },
-    { ...actions, colId: "details", minWidth: 100, cellRenderer: (p: Cell<Profile>) => (
+    { ...actions, colId: "details", minWidth: 80, cellRenderer: (p: Cell<Profile>) => (
       <div className="grid-actions"><button type="button" className="link" aria-expanded={open === p.data?.uid} onClick={() => onToggle(p.data!.uid)}>{open === p.data?.uid ? "Hide" : "Details"}</button></div>
     ) },
   ], [open, onToggle]);
@@ -97,8 +99,8 @@ export interface HealthRow { check: string; status: ReactNode; testId?: string }
 
 export function HealthGrid({ rows }: { rows: HealthRow[] }) {
   const columns = useMemo<GridColumn<HealthRow>[]>(() => [
-    { field: "check", headerName: "Check", minWidth: 150, flex: 1, ...wrap },
-    { colId: "status", headerName: "Status", minWidth: 200, flex: 2.5, sortable: false, ...wrap, cellRenderer: (p: Cell<HealthRow>) => <span data-testid={p.data?.testId}>{p.data?.status}</span> },
+    { field: "check", headerName: "Check", minWidth: 110, flex: 1, ...wrap },
+    { colId: "status", headerName: "Status", minWidth: 180, flex: 2.5, sortable: false, ...wrap, cellRenderer: (p: Cell<HealthRow>) => <span data-testid={p.data?.testId}>{p.data?.status}</span> },
   ], []);
   return <DataGrid rows={rows} columns={columns} rowId={(r) => r.check} label="Deployment health" testId="health-grid" />;
 }
@@ -112,10 +114,10 @@ export function ReportsGrid({ rows, onDismiss, onUnpublish }: { rows: ReportRow[
     { colId: "tool", headerName: "Tool", minWidth: 160, flex: 1.2, valueGetter: (p) => p.data?.entry?.title ?? "(already unpublished)", ...wrap,
       cellRenderer: (p: Cell<ReportRow>) => (p.data?.entry ? <Link to={`/community/${p.data.entry.id}`}>{p.data.entry.title}</Link> : <span className="muted">{p.value}</span>) },
     { colId: "publisher", headerName: "Publisher", minWidth: 120, flex: 1, valueGetter: (p) => p.data?.entry?.ownerName ?? "", hideBelow: 560 },
-    { field: "reason", headerName: "Reason", minWidth: 200, flex: 2, ...wrap },
+    { field: "reason", headerName: "Reason", minWidth: 170, flex: 2, ...wrap },
     { field: "createdAt", headerName: "Reported", minWidth: 110, initialSort: "desc", valueFormatter: ago, tooltipValueGetter: (p) => exact(p.value), hideBelow: 700 },
-    { field: "reporterId", headerName: "By", minWidth: 100, cellRenderer: (p: Cell<ReportRow>) => <code>{String(p.value).slice(0, 8)}</code>, hideBelow: 860 },
-    { ...actions, colId: "actions", minWidth: 190, cellRenderer: (p: Cell<ReportRow>) => (
+    { field: "reporterId", headerName: "By", minWidth: 100, cellRenderer: (p: Cell<ReportRow>) => <code>{String(p.value).slice(0, 8)}</code>, hideBelow: 1100 },
+    { ...actions, colId: "actions", minWidth: 215, phoneWidth: 120, cellRenderer: (p: Cell<ReportRow>) => (
       <div className="grid-actions">
         <button type="button" onClick={() => onDismiss(p.data!)}>Dismiss</button>
         {p.data?.entry && <button type="button" className="danger" onClick={() => onUnpublish(p.data!)}>Unpublish</button>}
@@ -131,7 +133,7 @@ export function PublishedGrid({ rows, onWarn, onBan, onUnpublish }: { rows: Publ
     { field: "ownerName", headerName: "Publisher", minWidth: 120, flex: 1, hideBelow: 520 },
     { field: "version", headerName: "Version", minWidth: 90, ...number, valueFormatter: (p) => `v${p.value}`, hideBelow: 760 },
     { field: "updatedAt", headerName: "Updated", minWidth: 110, initialSort: "desc", valueFormatter: ago, tooltipValueGetter: (p) => exact(p.value), hideBelow: 640 },
-    { ...actions, colId: "actions", minWidth: 280, cellRenderer: (p: Cell<PublishedTool>) => (
+    { ...actions, colId: "actions", minWidth: 300, phoneWidth: 170, cellRenderer: (p: Cell<PublishedTool>) => (
       <div className="grid-actions">
         <button type="button" className="danger" onClick={() => onWarn(p.data!)}>Warn…</button>
         <button type="button" className="danger" onClick={() => onBan(p.data!)}>Ban…</button>
