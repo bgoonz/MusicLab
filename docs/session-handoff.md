@@ -107,7 +107,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 ## Work in progress
 
-- **`claude/live-lessons-9db6f8`** (worktree `.claude/worktrees/ag-grid-tables-fe8e7a`, commit `fef3dd5`, not merged, not deployed): holistic live-lessons pass (ICE restart, goodbye on leave, audio-first video, one AudioContext, device pickers, screen share, level meter, quality indicator, metronome on the audio clock with tempo change, recording on new frames only). Details in [live-lessons.md](features/live-lessons.md#holistic-pass-7-december-2026). Next step: Bryan tries it (ideally two real devices), then merge, add a rollback row and deploy the app. No rules, Worker or sandbox change.
+- **`claude/live-lessons-9db6f8`**: merged into `main` (`25a66f3`) and live in app `4943c63` (Bryan: "Deploy live lessons"). Worktree `.claude/worktrees/ag-grid-tables-fe8e7a` still there; delete it and the branch only with Bryan's OK.
 - **`claude/build-reliability`** (worktree `.claude/worktrees/build-reliability`, commit `7ca47bb`, not merged, not deployed): AI build failure guards. Next step: Bryan reviews [build-reliability.md](plans/build-reliability.md) and the diff, then merge, add a rollback row, and deploy the Worker and then the app. Two paid-hold questions in that doc are his to decide.
 - **`claude/admin-decisions`**: merged into `main` (`23a99c8`) and live. The worktree `.claude/worktrees/admin-decisions` is still there (its `node_modules` are symlinks); delete it and the branch only with Bryan's OK.
 
@@ -344,6 +344,8 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 They are in [rules.md](rules.md).
 
 ## Log
+
+- **7 December 2026 · Mac, Claude (orchestrator): live lessons pass live (app `4943c63`).** Bryan: "Deploy live lessons", before a real two-device call. Merged `claude/live-lessons-9db6f8` (`25a66f3`). Typecheck, 1161 unit tests, and the live suite `npm run test:e2e:live` passed (32 passed, 10 single-engine skipped; it needs Java on the PATH: `export PATH="/opt/homebrew/opt/openjdk@21/bin:$PATH"`). Rollback row (roll back to `361a437`). Still to do: a real two-device call (task 1/1a), the pre-join check, a choice between lower delay and smoother sound, a "you're muted" hint. Not pushed.
 
 - **7 December 2026 · Mac, Claude (orchestrator): UX quick wins + AI build reliability live.** Merged `claude/quick-wins` (`1ccd45d`, test fixes `dc13253`) and shipped it with `claude/build-reliability` (`5489268`, Bryan's "Merge and deploy" in Misc tasks). Sandbox `fe136720`, Worker `9a974f7b-f795-4df1-8fd5-994aabfb6fd1`, app `361a437` (rollback row). Typecheck, 1157 unit, 190 Worker tests passed; full browser run 457 passed, 3 failed, all flaky under load: two Rhythm Reading tests (`friction-rhythm.spec.ts:211`, `:240`, 5 of 6 on repeat; clicks while the frame resizes) and `merge-chord-play-along.spec.ts:149` (passed alone). `public.spec.ts:40` expects "Sign in to post", but the local community store's `canWrite()` is always true; a test-setup issue, not live. Wake lock, tempo typing and taps-not-swipes not tried on a real phone. Not pushed.
 
