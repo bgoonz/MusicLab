@@ -55,7 +55,7 @@ test("routines can be planned on days, moved, removed, and days marked as rest",
   await page.reload();
   await expect(page.getByTestId(`day-${day}`)).toContainText("10-minute warm-up");
 
-  // Move it to another day of this week (Monday if today isn't Monday, otherwise Tuesday).
+  // Move it to a later day of this week (Sunday, unless today is Sunday: past days can't be planned).
   const target = page.getByTestId("week").locator('section[data-testid^="day-"]').filter({ hasNot: page.getByText("Today") }).last();
   const targetLabel = (await target.getAttribute("aria-label"))!.split(",")[0]!;
   await card.getByRole("button", { name: "More for 10-minute warm-up" }).click();
@@ -68,12 +68,19 @@ test("routines can be planned on days, moved, removed, and days marked as rest",
     const y = Math.min(Math.max(box.top + Math.min(box.height * 0.75, box.height - 4), 0), window.innerHeight - 1);
     return el.contains(document.elementFromPoint(x, y));
   })).toBe(true);
-  await card.getByRole("menuitem", { name: targetLabel }).click();
-  await expect(page.getByTestId(`day-${day}`).getByTestId("slot")).toHaveCount(0);
-  await expect(target.getByTestId("slot")).toContainText("10-minute warm-up");
-  await target.getByRole("button", { name: "More for 10-minute warm-up" }).click();
-  await target.getByRole("menuitem", { name: "Remove" }).click();
-  await expect(target.getByTestId("slot")).toHaveCount(0);
+  if (new Date().getDay() !== 0) {
+    await card.getByRole("menuitem", { name: targetLabel }).click();
+    await expect(page.getByTestId(`day-${day}`).getByTestId("slot")).toHaveCount(0);
+    await expect(target.getByTestId("slot")).toContainText("10-minute warm-up");
+    await target.getByRole("button", { name: "More for 10-minute warm-up" }).click();
+    await target.getByRole("menuitem", { name: "Remove" }).click();
+    await expect(target.getByTestId("slot")).toHaveCount(0);
+  } else {
+    // On a Sunday every other day of the week is past, so there's nowhere to move it: remove it instead.
+    await expect(card.getByRole("menuitem", { name: targetLabel })).toHaveCount(0);
+    await card.getByRole("menuitem", { name: "Remove" }).click();
+    await expect(card.getByTestId("slot")).toHaveCount(0);
+  }
 
   await page.getByTestId(`day-${day}`).getByRole("button", { name: /^Options for/ }).click();
   await page.getByRole("menuitem", { name: "Mark as rest day" }).click();
@@ -138,7 +145,7 @@ test("the planner proposes changes that apply only when accepted", async ({ page
   await expect(proposals.nth(1)).toContainText("Done");
 
   // Tomorrow may be next week; open it if so.
-  if (!(await page.getByTestId(`day-${tomorrow}`).count())) await page.getByRole("button", { name: "Next week" }).click();
+  if (!(await page.getByTestId(`day-${tomorrow}`).count())) await page.getByRole("button", { name: "Next week", exact: true }).click();
   const day = page.getByTestId(`day-${tomorrow}`);
   await expect(day).toContainText("10-minute warm-up");
   await expect(day).toContainText("Fifths and fourths");
@@ -151,6 +158,8 @@ test("the planner proposes changes that apply only when accepted", async ({ page
 
 /** Drags with real mouse moves (Playwright's dragTo sometimes doesn't start an HTML drag). */
 async function drag(page: Page, from: Locator, to: Locator) {
+  // The month grid scrolls sideways when the planner sits beside it, so bring the target's column into view.
+  await to.evaluate((e) => e.scrollIntoView({ block: "nearest", inline: "nearest" }));
   // The week is a list of days, so bring both ends of the drag into the window together.
   const [top, bottom] = await Promise.all([from, to].map((l) => l.evaluate((e) => e.getBoundingClientRect().top + scrollY))).then(([f, t]) => [Math.min(f!, t!), Math.max(f!, t!)]);
   await page.evaluate(([t, b]) => scrollTo(0, (t! + b!) / 2 - innerHeight / 2), [top, bottom]);
@@ -159,7 +168,10 @@ async function drag(page: Page, from: Locator, to: Locator) {
   await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
   await page.mouse.down();
   const x = b.x + b.width / 2;
-  const y = b.y + Math.min(b.height / 2, 60);
+  // Aim inside the part of the target that's on screen: on a Sunday the tray and Sunday's card are more
+  // than a window apart, and a point below the window drops nowhere.
+  const bottomEdge = Math.min(b.y + b.height, page.viewportSize()!.height) - 1;
+  const y = Math.min(b.y + Math.min(b.height / 2, 60), (b.y + bottomEdge) / 2);
   await page.mouse.move(x, y, { steps: 8 });
   // Hover over the target for a moment, as a hand does, so it gets a dragover before the drop.
   await page.mouse.move(x + 4, y + 2, { steps: 2 });
