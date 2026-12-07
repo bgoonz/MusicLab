@@ -101,6 +101,7 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
+- Bryan / Mac, desktop app (Claude, live lessons pop-out): the call keeps going in a movable mini window while you browse the site, branch `claude/live-float` in `.claude/worktrees/ag-grid-tables-fe8e7a`: `apps/web/src/live/**`, `apps/web/src/app/App.tsx` (a provider and the mini window), `tests/live/`, `docs/features/live-lessons.md`. Deploying the app (Bryan asked).
 
 
 
