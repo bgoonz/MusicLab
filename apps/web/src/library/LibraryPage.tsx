@@ -7,6 +7,7 @@ import { shareImage, usePageMeta } from "../app/page-meta";
 import { useServices } from "../app/services";
 import { useAiOff, useBetaShown } from "../app/settings";
 import { moveDeviceLessons, moveDeviceTools } from "../services/move";
+import { moveCalendarWeeks } from "../services/calendar";
 import { moveRecords } from "../services/records";
 import type { DrillSource } from "../services/routines";
 import { lastOpened } from "../services/recent";
@@ -52,7 +53,7 @@ export function LibraryPage() {
     // Signed in: tools still on this device from guest use can be moved into the account.
     if (!user.isGuest) {
       let active = true;
-      void Promise.all([device.tools.list(), device.lessons.list(), device.routines.list(), device.videos.list(), device.playlists.list()])
+      void Promise.all([device.tools.list(), device.lessons.list(), device.routines.list(), device.sessions.list(), device.calendar.list(), device.excerpts.list(), device.videos.list(), device.playlists.list()])
         .then((lists) => { if (active) setDeviceCount(lists.reduce((count, list) => count + list.length, 0)); });
       return () => { active = false; };
     }
@@ -77,7 +78,7 @@ export function LibraryPage() {
       const follow = (source: DrillSource): DrillSource => (source.kind === "tool" && renamed.has(source.id) ? { kind: "tool", id: renamed.get(source.id)! } : source);
       await moveRecords(device.routines, services.routines, (r) => ({ ...r, drills: r.drills.map((d) => ({ ...d, source: follow(d.source) })) }));
       await moveRecords(device.sessions, services.sessions, (s) => ({ ...s, drills: s.drills.map((d) => ({ ...d, source: follow(d.source) })) }));
-      await moveRecords(device.calendar, services.calendar);
+      await moveCalendarWeeks(device.calendar, services.calendar);
       await moveRecords(device.excerpts, services.excerpts);
       for (const video of await device.videos.list()) {
         if (!(await services.videos.get(video.id))) await services.videos.save(video);

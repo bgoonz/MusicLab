@@ -1,6 +1,6 @@
 import "fake-indexeddb/auto";
 import { describe, expect, it } from "vitest";
-import { addDays, emptyWeek, practicedDays, weekId, weekStart, weekdayOf } from "./calendar";
+import { addDays, emptyWeek, moveCalendarWeeks, practicedDays, weekId, weekStart, weekdayOf } from "./calendar";
 import { applyPlannerAction, buildPlannerContext, describeAction, mondayOfWeekId } from "./planner";
 import { IndexedDbRecords } from "./records";
 import { starterRoutine, type RoutineRecord, type SessionRecord } from "./routines";
@@ -93,3 +93,33 @@ describe("replaceSlot", () => {
     expect(replaceSlot(day, "missing", "b")).toBe(day);
   });
 });
+
+describe("moving a guest's weeks into an account", () => {
+  it("keeps the account's plan for a week and adds the device's days to it", async () => {
+    n += 1;
+    const device = new IndexedDbRecords<CalendarWeek>("guest", "calendar", `move-device-${n}`);
+    const account = new IndexedDbRecords<CalendarWeek>("acct", "calendar", `move-account-${n}`);
+    const planned = emptyWeek("2026-W49", "acct");
+    planned.days.mon = { slots: [{ routineId: "scales" }], rest: false, note: "Lesson at 5" };
+    planned.days.wed = { slots: [], rest: true, note: "" };
+    planned.chat = [{ role: "user", text: "plan my week", at: 2 }];
+    await account.save(planned);
+    const guest = emptyWeek("2026-W49", "guest");
+    guest.days.mon = { slots: [{ routineId: "scales" }, { routineId: "chords" }], rest: false, note: "Warm up" };
+    guest.days.tue = { slots: [{ routineId: "reading" }], rest: false, note: "" };
+    guest.chat = [{ role: "user", text: "hi", at: 1 }];
+    await device.save(guest);
+    await device.save(emptyWeek("2026-W50", "guest"));
+
+    expect(await moveCalendarWeeks(device, account)).toBe(2);
+    const week = (await account.get("2026-W49"))!;
+    expect(week.days.mon.slots.map((s) => s.routineId)).toEqual(["scales", "chords"]);
+    expect(week.days.mon.note).toBe("Lesson at 5\nWarm up");
+    expect(week.days.tue.slots.map((s) => s.routineId)).toEqual(["reading"]);
+    expect(week.days.wed.rest).toBe(true);
+    expect(week.chat.map((m) => m.text)).toEqual(["hi", "plan my week"]);
+    expect(await account.get("2026-W50")).not.toBeNull();
+    expect(await device.list()).toEqual([]);
+  });
+});
+

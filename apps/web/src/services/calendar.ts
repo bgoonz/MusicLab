@@ -1,5 +1,5 @@
 import type { PlannerAction } from "@practice-lab/protocol";
-import type { OwnedRecord } from "./records";
+import type { OwnedRecord, RecordRepository } from "./records";
 import type { RoutineRecord, SessionRecord } from "./routines";
 
 /**
@@ -120,3 +120,44 @@ export const removeSlot = (day: CalendarDay, routineId: string): CalendarDay => 
   const index = day.slots.findIndex((s) => s.routineId === routineId);
   return index < 0 ? day : { ...day, slots: day.slots.filter((_, i) => i !== index) };
 };
+
+const EMPTY_DAY: CalendarDay = { slots: [], rest: false, note: "" };
+
+/** Both plans for one day: the account's slots, then the device's that aren't already there (a routine planned twice stays twice). */
+function mergeDay(account: CalendarDay = EMPTY_DAY, device: CalendarDay = EMPTY_DAY): CalendarDay {
+  const unmatched = account.slots.map((slot) => slot.routineId);
+  const added = device.slots.filter((slot) => {
+    const at = unmatched.indexOf(slot.routineId);
+    if (at < 0) return true;
+    unmatched.splice(at, 1);
+    return false;
+  });
+  const slots = [...account.slots, ...added];
+  const notes = [account.note, device.note].map((note) => (note ?? "").trim()).filter(Boolean);
+  return { slots, rest: slots.length === 0 && (account.rest || device.rest), note: [...new Set(notes)].join("\n") };
+}
+
+/** One week holding both plans, for moving a guest's week into an account that already planned the same week. */
+export function mergeWeeks(account: CalendarWeek, device: CalendarWeek): CalendarWeek {
+  const days = Object.fromEntries(WEEKDAYS.map((d): [Weekday, CalendarDay] => [d, mergeDay(account.days[d], device.days[d])])) as Record<Weekday, CalendarDay>;
+  const seen = new Set<string>();
+  const chat = [...(device.chat ?? []), ...(account.chat ?? [])]
+    .filter((m) => { const key = `${m.at}:${m.role}:${m.text}`; if (seen.has(key)) return false; seen.add(key); return true; })
+    .sort((a, b) => a.at - b.at)
+    .slice(-MAX_CHAT);
+  return { ...account, days, chat };
+}
+
+/**
+ * Move a guest's weeks from the device into the account. Weeks have fixed ids ("2026-W49"), so a week the
+ * account already planned (on another device) is merged day by day rather than overwritten.
+ */
+export async function moveCalendarWeeks(from: RecordRepository<CalendarWeek>, to: RecordRepository<CalendarWeek>) {
+  const weeks = await from.list();
+  for (const week of weeks) {
+    const existing = await to.get(week.id);
+    await to.save(existing ? mergeWeeks(existing, week) : week);
+    await from.remove(week.id);
+  }
+  return weeks.length;
+}
