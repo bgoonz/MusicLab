@@ -295,11 +295,6 @@ a.button.disabled { opacity: 0.5; pointer-events: none; }
 .admin-section { display: grid; gap: 12px; padding: 20px 24px; border-radius: 20px; background: var(--surface); border: 1px solid var(--line); scroll-margin-top: 80px; }
 .admin-section h2 { font-size: 18px; }
 .admin-section h3 { margin: 4px 0 0; font-size: 15px; }
-.admin-table { width: 100%; border-collapse: collapse; font-size: 14px; }
-.admin-table th, .admin-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
-.admin-table th { font-weight: 500; color: var(--muted); }
-.admin-table td { font-variant-numeric: tabular-nums; }
-.admin-table.users, .admin-table.by-day { display: block; overflow-x: auto; }
 .admin-section input[type="email"] { padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); min-width: 240px; }
 .good { color: var(--good); }
 .small-button { font-size: 13px; padding: 4px 12px; }
@@ -520,3 +515,20 @@ input[type="range"], input[type="checkbox"], input[type="radio"], progress { acc
 .crumbs a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .page-tip button.link { text-decoration: none; padding: 4px 2px; font-size: 13px; }
 .page-tip button.link:hover { text-decoration: underline; }
+
+/* Data grids (ui/DataGrid.tsx, AG Grid Community): colours and fonts come from the theme params in
+   ui/data-grid.ts; this is only the frame. The grid scrolls sideways inside its own box, never the page. */
+.data-grid { display: grid; gap: var(--space-2); min-width: 0; max-width: 100%; }
+.data-grid .ag-root-wrapper { max-width: 100%; }
+.data-grid-search { max-width: 360px; }
+.data-grid .ag-cell { font-variant-numeric: tabular-nums; }
+.data-grid .ag-cell-wrap-text { line-height: 1.45; padding-block: var(--space-1h); word-break: normal; overflow-wrap: anywhere; }
+.data-grid .num, .data-grid .ag-right-aligned-cell { text-align: right; }
+.data-grid code { font-size: var(--text-xs); }
+.grid-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1h); min-height: 100%; padding-block: var(--space-1); }
+.grid-actions button, .grid-actions .ui-button { font-size: var(--text-sm); padding: var(--space-0) var(--space-3); }
+.grid-stack { display: grid; gap: var(--space-0); padding-block: var(--space-1h); line-height: 1.35; }
+.grid-row-open { background: color-mix(in srgb, var(--accent) 8%, var(--surface)) !important; }
+.grid-detail { display: grid; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-2); }
+/* AG Grid keeps 150px of room under short auto-height grids (for its overlays); ours size to their rows. */
+.data-grid .ag-grid-scrolling-rows.ag-layout-auto-height { min-height: 0; }
