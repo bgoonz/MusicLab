@@ -622,7 +622,7 @@ export function createFreeApp(deps: FreeAppDeps) {
       if (billingFor(uid) && deps.ledger) return paidRun(c, work, failure, chosen);
       return c.json({ error: "Paid credits aren't available for this account. Buy credits in Settings, or choose free AI or your own key.", code: "no_credits" }, 402);
     }
-    const reserveMicro = toMicro(visitor || kind === "assist" ? config.assistReserveUsd : config.reserveUsd);
+    const reserveMicro = toMicro(kind === "assist" ? config.assistReserveUsd : config.reserveUsd);
     const id = newId();
     const wantsReplace = c.req.header("X-Replace-Running") === "1";
     // Visitors' trial builds, all together, are capped per UTC day (VISITOR_DAILY_BUILDS).
@@ -654,7 +654,7 @@ export function createFreeApp(deps: FreeAppDeps) {
     // (their 3rd build, the 3rd slot), a fix the model that made the tool, and anything on the
     // fallback the backup model. The user's slot is held now, so their counts can't change.
     const { builds } = await store.usage(uid);
-    const tier = visitor || kind === "assist" ? config.assists : kind === "repair" ? repairTier! : tierFor(config.tiers, builds);
+    const tier = visitor ? config.visitor : kind === "assist" ? config.assists : kind === "repair" ? repairTier! : tierFor(config.tiers, builds);
     return respond(c, tier, work, failure, reserveMicro, (outcome, costMicro) =>
       store.finish({ id, uid, kind, period, reserveMicro, costMicro, ...outcome, model: tier.model, now: now().getTime() }), undefined, deps.chat, false, { uid, runId: id });
   }

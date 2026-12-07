@@ -1,11 +1,13 @@
 import type { FreeOffer, FreeStatus, FreeTier } from "@practice-lab/protocol";
 import { useAiOff } from "./settings";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { Link } from "react-router";
 import { guideFor } from "../workshop/model-guide";
 import { useAi, useFreeOffer } from "./ai";
 import { useServices } from "./services";
 import { useWarmAppCheck } from "./useWarmAppCheck";
+import { BuyCreditsButton } from "./BuyCredits";
+import { reportFunnelOnce } from "../services/funnel";
 import { classes } from "./classes";
 import styles from "./free-ai.module.css";
 
@@ -74,8 +76,13 @@ export function AiUsage({ kind, explain = true, compact = false, children }: { k
   const freeOffer = useFreeOffer(aiOff ? "never" : compact ? "idle" : "now");
   // Next to an AI feature (not the Library's one-line summary), a signed-in person may use free AI or credits.
   useWarmAppCheck(!compact && !aiOff && !user.isGuest);
-  if (!ai.ready || aiOff) return null;
   const source = kind === "build" ? ai.toolSource : ai.assistSource;
+  // A signed-in person whose free builds are used and who isn't on their own key or credits: the paid moment.
+  const outOfBuilds = Boolean(ai.ready && !aiOff && kind === "build" && !user.isGuest && ai.free && ai.free.remaining === 0 && (source === "free" || source === "none"));
+  useEffect(() => {
+    if (outOfBuilds) reportFunnelOnce("free_builds_used");
+  }, [outOfBuilds]);
+  if (!ai.ready || aiOff) return null;
   const why = kind === "build" ? ai.freeMessage : ai.assistMessage;
   const what = kind === "build" ? "Building tools" : "Lesson notes and the planner";
   const note = explain && (ai.free || freeOffer) ? <FreeAiNote status={ai.free} offer={freeOffer} /> : null;
@@ -91,7 +98,7 @@ export function AiUsage({ kind, explain = true, compact = false, children }: { k
     line = kind === "build"
       ? ai.free.remaining > 0
         ? <>Free build: {ai.free.remaining} of {ai.free.limit} left. Fixing a tool the free AI made is free ({ai.free.repairsPerBuild} per build).</>
-        : <>Your {ai.free.limit} free tool builds are used. Fixing errors in them stays free ({ai.free.repairsRemaining ?? 0} left); for a new build or a change, <Link to="/settings#billing">buy credits</Link> or add your own key.</>
+        : <>Your {ai.free.limit} free tool builds are used. Fixing errors in them stays free ({ai.free.repairsRemaining ?? 0} left); for a new build or a change, buy credits or <button type="button" className={c("link")} onClick={ai.openKeySettings}>add your own key</button>. <BuyCreditsButton offer={freeOffer} placement="free_builds_used" /></>
       : <>Free AI request: {ai.free.assists.remaining} of {ai.free.assists.limit} left for lesson notes and the planner.</>;
   } else if (source === "free" && kind === "build" && user.isGuest) {
     // A visitor's one trial build runs on the free AI without an account: say so, not "needs a key".
@@ -102,6 +109,7 @@ export function AiUsage({ kind, explain = true, compact = false, children }: { k
         {why ?? `${what} needs an OpenRouter API key.`}{" "}
         {user.isGuest && auth.canSignIn && freeOffer && <><button type="button" className={c("link")} onClick={() => void auth.signIn()}>Sign in</button>{" · "}</>}
         <button type="button" className={c("link")} onClick={ai.openKeySettings}>Add a key</button>
+        {outOfBuilds && <> <BuyCreditsButton offer={freeOffer} placement="free_builds_used" /></>}
       </>
     );
   }

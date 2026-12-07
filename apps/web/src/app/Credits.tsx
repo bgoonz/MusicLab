@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { FREE_API } from "../services/generation";
 import { workerFetch } from "../services/worker-request";
 import { reportCreditPurchase } from "../services/firebase";
+import { checkoutParams, reportFunnel, reportFunnelOnce } from "../services/funnel";
 import { purchaseFromReturn, withoutPurchaseDetails } from "../services/purchase-measurement";
 import { useAi, useFreeOffer } from "./ai";
 import { useConfirm } from "./ConfirmDialog";
@@ -83,6 +84,7 @@ export function BillingPanel() {
   // Back from Stripe with a pack bought: count it once for Google Analytics (and the Google Ads conversion),
   // then drop the pack and price from the address so a reload or a copied link doesn't count it again.
   useEffect(() => {
+    if (new URLSearchParams(location.search).get("credits") === "cancelled") reportFunnelOnce("checkout_cancelled");
     const purchase = purchaseFromReturn(location.search);
     if (!purchase) return;
     reportCreditPurchase(purchase);
@@ -135,6 +137,8 @@ export function BillingPanel() {
   async function buy(pack: string) {
     setBusy(pack);
     setError("");
+    const priced = state?.packs?.find((p) => p.id === pack);
+    if (priced) reportFunnel("begin_checkout", checkoutParams(priced, "settings"));
     try {
       location.assign(await startCheckout(await auth.idToken(), pack, T.buy.failed));
     } catch (e) {

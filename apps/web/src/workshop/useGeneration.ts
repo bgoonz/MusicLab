@@ -5,6 +5,7 @@ import { useServices } from "../app/services";
 import { ServerError } from "../services/paid-limit";
 import type { VersionKind } from "../services/tools";
 import { finishBuild, startBuild } from "../services/build-history";
+import { failureReason, reportFunnel } from "../services/funnel";
 import type { GenerationState } from "./AiBar";
 
 /** Automatic repair attempts after a generated tool fails on load. */
@@ -63,12 +64,16 @@ export function useGeneration(deps: GenerationDeps) {
       baseToolId: "base" in request ? request.base.manifest.id : undefined,
     });
     analytics.count("gen_started");
+    // Who pays: a visitor's trial, the free allowance, credits, or the musician's own key.
+    const funnel = { mode: request.mode, source: generator.kind === "free" && user.isGuest ? "visitor" : generator.kind === "free" ? ai.payer : generator.kind };
+    reportFunnel("build_start", funnel);
     try {
       const result = await generator.generate({ ...request, model: ai.model, effort: ai.effort, ...(ai.about ? { about: ai.about } : {}) }, (event) => {
         if (event.type === "status") setState((s) => ({ ...s, message: event.message }));
         if (event.type === "progress") setState((s) => ({ ...s, chars: event.chars }));
       }, controller.signal, replace ? { replace: true } : undefined);
       analytics.count("gen_completed");
+      reportFunnel("build_done", funnel);
       analytics.count("gen_ms", performance.now() - started);
       if (result.usage?.cost) analytics.count("gen_cost_micro_usd", result.usage.cost * 1e6);
       const kind: VersionKind = request.mode === "create" ? "created" : request.mode === "repair" ? "repaired" : "changed";
@@ -81,7 +86,10 @@ export function useGeneration(deps: GenerationDeps) {
       const images = request.images;
       deps.watch((errors) => latest.current.autoFix(errors, prompt, images, attempt, saved));
     } catch (error) {
-      if (!controller.signal.aborted) analytics.count("gen_failed");
+      if (!controller.signal.aborted) {
+        analytics.count("gen_failed");
+        reportFunnel("build_failed", { ...funnel, reason: failureReason(error) });
+      }
       finishBuild(owner, history.id, controller.signal.aborted ? { status: "cancelled" } : { status: "failed", error: (error as Error).message });
       setState({
         busy: false,
