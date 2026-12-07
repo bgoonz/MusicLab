@@ -94,6 +94,7 @@ _Last updated: 6 December 2026, 15:12 UTC._
 ## In flight
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
+- Claude / Mac, desktop app (admin decisions release): merged `claude/admin-decisions` (`23a99c8`), deploying app then Worker from `main` with Bryan's OK; `docs/rollback.md`, `docs/session-handoff.md`.
 
 
 
