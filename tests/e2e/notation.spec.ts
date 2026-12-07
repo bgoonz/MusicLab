@@ -436,3 +436,26 @@ test("<lab-lanes> lights each word of a timed lyric line as it's sung, quietly",
   await sandbox.evaluate(`document.getElementById("ln").time = 3.7`);
   await expect(frame.locator('.lab-lane-item[data-lane="1"][aria-current="true"] .lab-lane-word-current')).toHaveText("there");
 });
+
+test("<lab-tab> keeps room under the cursor's line, and the room follows the cursor", async ({ page }) => {
+  const bar = "0@6:1/2 3@6:1/2 5@6:1/2 3@6:1/2 0@5:1/2 2@5:1/2 3@5:1/2 2@5:1/2";
+  await runTool(page, toolFile("tab-room", `<lab-tab id="t" bars-per-line="1" notes="${bar} | ${bar} | ${bar}"></lab-tab>`));
+  const frame = toolFrame(page);
+  const sandbox = page.frames().find((f) => f.url().includes("/run"))!;
+  await expect(frame.locator("#t svg")).toBeVisible();
+  const height = () => frame.locator("#t svg").evaluate((svg) => svg.getBoundingClientRect().height);
+  const plain = await height();
+  expect(await sandbox.evaluate(`document.getElementById("t").roomTop`)).toBeNull();
+  // Room under line 1 (the cursor's): the drawing grows by it, and it starts under line 1's strings.
+  await sandbox.evaluate(`(() => { const t = document.getElementById("t"); t.cursor(0, 6); t.room(100); })()`);
+  expect(await height()).toBeGreaterThan(plain + 95);
+  const first = await sandbox.evaluate(`document.getElementById("t").roomTop`) as number;
+  expect(first).toBeGreaterThan(0);
+  expect(first).toBeLessThan(plain / 3 + 20);
+  // The cursor on line 3: the room moves under it.
+  await sandbox.evaluate(`document.getElementById("t").cursor(16, 1)`);
+  expect(await sandbox.evaluate(`document.getElementById("t").roomTop`)).toBeGreaterThan(first + plain / 2);
+  await sandbox.evaluate(`document.getElementById("t").room(0)`);
+  expect(await sandbox.evaluate(`document.getElementById("t").roomTop`)).toBeNull();
+  expect(Math.abs((await height()) - plain)).toBeLessThan(2);
+});

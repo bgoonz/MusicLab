@@ -661,6 +661,12 @@ test("the tab riff trainer's editor writes tab from keys and the keypad, adds ba
   await text.fill("z:1 z:1 z:1 z:1");
   await text.dispatchEvent("change");
   await expect(frame.locator("#status")).toContainText("No notes to play yet");
+  // Step by step here; "Move on after each fret" (on by default) is checked further down.
+  await expect(frame.locator("#advance")).toBeChecked();
+  await expect(async () => {
+    await frame.locator("#advance").setChecked(false, { timeout: 1000 });
+    await expect(frame.locator("#advance")).not.toBeChecked({ timeout: 500 });
+  }).toPass();
 
   // Keys: the cursor starts on the first beat, top string; down to string 6, type 3, add a hammer-on.
   await frame.locator("#tab").focus();
@@ -692,6 +698,31 @@ test("the tab riff trainer's editor writes tab from keys and the keypad, adds ba
   await frame.locator("#bar-less").click();
   await expect(frame.locator("#bar-count")).toHaveText("1");
 
+  // The palette sits just under the line being edited and says where the cursor is.
+  const gap = await frame.locator("#app").evaluate(() => {
+    const cursor = document.querySelector("lab-tab .lab-tab-cursor")!.getBoundingClientRect();
+    return document.getElementById("palette")!.getBoundingClientRect().top - cursor.bottom;
+  });
+  expect(gap).toBeGreaterThan(0);
+  expect(gap).toBeLessThan(60);
+  await frame.locator("#tab").press("End");
+  await expect(frame.locator("#where")).toContainText("Bar 1, note 4 of 4 · string 6 (E)");
+  // ▶ past the last note adds a bar to write into; ▲ goes to a higher string.
+  await frame.locator("#go-right").click();
+  await expect(frame.locator("#bar-count")).toHaveText("2");
+  await expect(frame.locator("#where")).toContainText("Bar 2, note 1 of 8");
+  await frame.locator("#go-up").click();
+  await expect(frame.locator("#where")).toContainText("string 5 (A)");
+  // With "Move on" the keypad steps to the next note after each fret.
+  await expect(async () => {
+    await frame.locator("#advance").setChecked(true, { timeout: 1000 });
+    await expect(frame.locator("#advance")).toBeChecked({ timeout: 500 });
+  }).toPass();
+  await frame.locator("#frets button[data-fret='2']").click();
+  await expect(frame.locator("#where")).toContainText("Bar 2, note 2 of 8");
+  await frame.locator("#bar-less").click();
+  await expect(frame.locator("#bar-count")).toHaveText("1");
+
   // Saving puts it in My riffs and starts a fresh draft of two empty bars.
   await frame.locator("#name").fill("Test lick");
   await frame.locator("#save").click();
@@ -700,6 +731,10 @@ test("the tab riff trainer's editor writes tab from keys and the keypad, adds ba
   await frame.locator("#riff").selectOption("custom");
   await expect(frame.locator("#bar-count")).toHaveText("2");
   await expect(frame.locator("#status")).toContainText("No notes to play yet");
+  // Done goes back to Practice and puts the palette away.
+  await frame.locator("#done").click();
+  await expect(frame.locator("#palette")).toBeHidden();
+  await expect(frame.locator("#mode-practice")).toHaveAttribute("aria-pressed", "true");
 });
 
 test("the tab riff trainer sets bars per line, loops the bars you tap and speeds up each loop", async ({ page }) => {

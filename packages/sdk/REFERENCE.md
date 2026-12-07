@@ -1223,7 +1223,7 @@ Theme sizes match the site: `--lab-space-1`…`-12` (4px steps), `--lab-radius-x
 | `<lab-staff notes="C4 E4+G4 \| z" clef key meter scale tab tuning capo>` | `+` joins a chord, `z` is a rest, `:2` after one makes it two beats long | `.show(notes)`; or set `abc` for raw ABC |
 | `<lab-staff-input value="E4 G4:2" clef key meter rhythm>` | The musician writes notes (below) | `.value` (text as `<lab-staff notes>` takes), `.notes` → `[{ pitches, midi, beats, rest }]`, `.clear()`; `change` → `{ value, notes }` |
 | `<lab-staff-input key-signature value="F# C#" clef>` | The musician writes a key signature (below) | `.value` (`"F# C# G#"`, in the order written), `.signature` → `{ accidentals, sharps, flats, inOrder, key, minor }`, `.clear()`; `change` → `{ value, signature }` |
-| `<lab-tab notes="3@6 G3@4 \| C3@5+E3+G3:2 z 5@3h 7@3" tab="guitar" tuning capo written scale bars-per-line numbers>` | Guitar or bass tab on its own, each note on the string given, with bends, slides, hammer-ons, pull-offs, vibrato, dead notes, palm mutes and harmonics, wrapped into numbered lines (below) | `.show(notes)`, `.notes` → `[{ positions: [{ string, fret, midi, bend?, hammer?, pull?, slide?, vibrato?, mute?, palmMute?, harmonic? }], midi, beats, rest, bar }]`, `.bars`, `.lines`, `.highlight(i, mark)`, `.clear()`, `.loop(from, to)`, `.cursor(i, string)`, `.noteElement(i)`, `pick` event |
+| `<lab-tab notes="3@6 G3@4 \| C3@5+E3+G3:2 z 5@3h 7@3" tab="guitar" tuning capo written scale bars-per-line numbers>` | Guitar or bass tab on its own, each note on the string given, with bends, slides, hammer-ons, pull-offs, vibrato, dead notes, palm mutes and harmonics, wrapped into numbered lines (below) | `.show(notes)`, `.notes` → `[{ positions: [{ string, fret, midi, bend?, hammer?, pull?, slide?, vibrato?, mute?, palmMute?, harmonic? }], midi, beats, rest, bar }]`, `.bars`, `.lines`, `.highlight(i, mark)`, `.clear()`, `.loop(from, to)`, `.cursor(i, string)`, `.room(px)`, `.roomTop`, `.noteElement(i)`, `pick` event |
 | `<lab-score abc="…" clock start-bar="0" selectable hide="current" layout="line" tab="guitar">` (or `notes`, `clef`, `key`, `meter`, `length`, `tuning`, `capo` like `<lab-staff>`) | Interactive score (below) | `.notes`, `.expected()`, `.mark(result)`, `.highlight()`, `.clear()`, `.select()`, `.selection`, `.measureBox(m)`; `select` → `{ from, to }`, `render` |
 | `<lab-sheet controls picker wait instrument="piano">` | A whole MusicXML score from a notation program (several parts, pages, repeats), drawn properly and played with a cursor (below). For short generated passages use `<lab-score>` | `await .load(text \| File \| bytes)` → `{ title, bars, parts, bpm }`, `.play({ from, to, loop, countIn, click, rate, ramp, rampTo })`, `.stop()`, `.configure(options)`, `.options`, `.wait({ from, to, loop, parts })`, `.expected`, `.mute(part, on)`, `.zoom`, `.layout`, `.setFullPage(on)`, `.fullPage`, `.info`, `.xml`, `.fileName`, `.playing`; `load`, `layout`, `move` → `{ bar, pass, rate, notes }`, `played` → `{ midi, result }`, `stop` → `{ right, wrong }` after wait mode |
 | `<lab-lanes source="media" seconds="8" editable>` (`source` is `media`, `video` or `clock`; without one, set `.time`) | Timed chords, lyrics or cues in named lanes, sliding past a playhead a quarter of the way in; what's sounding is highlighted (`aria-current`). Tapping an item seeks the player there. With `editable`, a focused item moves with ← → (Shift: a second) and Delete removes it | `.show([{ name, items: [{ time, end?, text, words? }] }])` (seconds; an item lasts until the next unless it has `end`; a lyric line can add `words: [{ time, text }]`, each word's start in seconds, and the word being sung lights up karaoke-style, `.lab-lane-word-current`, with those already sung `.lab-lane-word-sung`; screen readers hear the line, not each word), `.place(lane, text, time = now)` to tap chords in while listening, `.seek(s)`, `.time`, `.lanes`; `seek` → `{ time }`, `change` → `{ lanes }` (save them with `lab.save`) |
@@ -1316,7 +1316,16 @@ clears it. `.cursor(index, string)` draws an editing cursor on note `index`, str
 scrolls it into view; `.cursor(null)` hides it. Tapping the tab fires `pick` with
 `{ index, bar, string }`: the nearest note, its bar and the string tapped. `.noteElement(index)` is
 a note's drawn group, e.g. to scroll the playing note into view. Give it `tabindex="0"` to take
-keys for an editor.
+keys for an editor. `.room(px)` leaves `px` of empty space under the line with the cursor (the lines
+below move down, and the space follows the cursor to its line); `.roomTop` is where that space
+starts, in px from the element's top (or `null`). Put an editing palette there so it always sits
+under the note being edited:
+
+```js
+palette.style.position = "absolute"; // in a position: relative wrapper with the tab
+function place() { tab.room(palette.offsetHeight + 12); palette.style.top = `${tab.offsetTop + tab.roomTop}px`; }
+tab.cursor(index, string); place();
+```
 
 ```js
 const riff = document.querySelector("lab-tab");

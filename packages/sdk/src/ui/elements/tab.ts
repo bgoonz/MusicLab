@@ -32,6 +32,10 @@ export function tab() {
     #loop: { from: number; to: number } | null = null;
     #width = 0;
     #notesKey = "";
+    /** Empty room (CSS px) kept under the cursor's line, for an editing palette; the line it's under. */
+    #room = 0;
+    #roomLine = -1;
+    #roomTop: number | null = null;
 
     protected build() { this.#render(); }
     protected subscribe() {
@@ -91,8 +95,26 @@ export function tab() {
     /** Show an editing cursor on note `index` (in .notes) and `string`; null hides it. */
     cursor(index: number | null, string?: number) {
       this.#cursor = index === null ? null : { index, string: string ?? 1 };
-      this.#drawOverlays();
+      // The room follows the cursor to its line.
+      const found = index === null ? null : this.#column(index);
+      const line = found ? this.#lines.indexOf(found.line) : -1;
+      if (this.#room && line !== this.#roomLine) this.#render();
+      else this.#drawOverlays();
       this.#column(index ?? -1)?.element?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    }
+    /**
+     * Keep `px` of empty room under the line with the cursor (lines below move down), e.g. for an editing
+     * palette placed there; 0 removes it. `.roomTop` is where the room starts, in px from the top.
+     */
+    room(px: number) {
+      const next = Math.max(0, Math.round(px));
+      if (next === this.#room) return;
+      this.#room = next;
+      this.#render();
+    }
+    /** Where the room under the cursor's line starts (px from the element's top), or null. */
+    get roomTop() {
+      return this.#roomTop;
     }
     /** The drawn group of note `index`, for scrolling it into view. */
     noteElement(index: number) {
@@ -173,8 +195,12 @@ export function tab() {
       const lineHeight = top + staffHeight + LINE_SPACING;
       // Lines but the last fill the width (as printed tab does); a short last line keeps its size.
       const fill = Number.isFinite(room) ? room : Math.max(...lines.map((l) => l.width));
+      // Room under the cursor's line, in drawing units (the drawing is `scale` px per unit).
+      const cursorNote = this.#cursor?.index;
+      this.#roomLine = this.#room && cursorNote !== undefined ? lines.findIndex((l) => l.bars.some((b) => b.columns.some((c) => c.note === cursorNote))) : -1;
+      const roomUnits = this.#roomLine >= 0 ? this.#room / scale : 0;
       lines.forEach((line, i) => {
-        line.y = i * lineHeight;
+        line.y = i * lineHeight + (this.#roomLine >= 0 && i > this.#roomLine ? roomUnits : 0);
         const stretch = lines.length > 1 && (i < lines.length - 1 || line.width > fill * 0.6) ? fill / line.width : 1;
         line.stretch = Math.max(1, stretch);
         let x = LEFT;
@@ -269,10 +295,16 @@ export function tab() {
         index++;
       });
 
-      const height = lines.length * lineHeight - LINE_SPACING + TOP;
+      const height = lines.length * lineHeight - LINE_SPACING + TOP + roomUnits;
       const label = `Tab, ${strings} strings${lines.length > 1 ? `, ${this.bars} bars on ${lines.length} lines` : ""}${tokens.length ? `: ${spoken.join("; ")}` : ", empty"}`;
       this.innerHTML = `<svg viewBox="0 0 ${total} ${height}" width="${Math.round(total * scale)}" height="${Math.round(height * scale)}" role="img" aria-label="${escapeHtml(label)}">`
         + `<g class="lab-tab-overlays"></g>` + moves.join("") + parts.join("") + "</svg>";
+      // The room starts just under the cursor line's lowest string (the drawing may be scaled to fit).
+      if (this.#roomLine >= 0) {
+        const drawn = this.querySelector("svg")?.getBoundingClientRect().height || height * scale;
+        const unit = drawn / height;
+        this.#roomTop = Math.round((lines[this.#roomLine]!.y + top + staffHeight + 16) * unit);
+      } else this.#roomTop = null;
       this.#paint();
       this.#drawOverlays();
     }

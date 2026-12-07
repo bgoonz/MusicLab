@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
 {
   "id": "tab-riff-trainer",
-  "version": 4,
+  "version": 5,
   "sdkVersion": "0",
   "title": "Tab Riff Trainer",
   "description": "Learn a guitar or bass riff from tab: write it, import it, or pick one, loop the bars you need, and let the speed trainer raise the tempo as it gets clean.",
@@ -36,6 +36,14 @@
   .keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: var(--lab-space-1h); }
   .keys button { min-height: 44px; min-width: 44px; padding: 0 var(--lab-space-1h); font-variant-numeric: tabular-nums; }
   .keys button[aria-pressed="true"] { background: var(--lab-accent); color: var(--lab-accent-ink); border-color: var(--lab-accent); }
+  .tab-wrap { position: relative; }
+  .palette { position: absolute; left: 0; right: 0; z-index: 2; display: grid; gap: var(--lab-space-2); padding: var(--lab-space-2) var(--lab-space-3); box-shadow: 0 6px 20px rgb(0 0 0 / 0.12); }
+  .palette-head { display: flex; flex-wrap: wrap; gap: var(--lab-space-2); align-items: center; justify-content: space-between; }
+  .palette-head .nav { display: inline-flex; gap: var(--lab-space-1h); }
+  .palette-head .nav button { min-width: 44px; min-height: 44px; }
+  .techs { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
+  .techs button { white-space: nowrap; padding: 0 var(--lab-space-1); }
+  .palette-foot { justify-content: space-between; }
   .hint { font-size: var(--lab-text-sm); color: var(--lab-muted); margin: 0; }
   lab-note-highway { height: 150px; }
   .status { min-height: 1.5em; font-weight: 600; }
@@ -65,28 +73,12 @@
     </select></label>
   </div>
 
-  <lab-tab id="tab" tabindex="0"></lab-tab>
   <div class="editor lab-card" id="editor" hidden>
     <div class="bar-row">
       <label>Bars <button id="bar-less" aria-label="One bar fewer">−</button> <strong id="bar-count">2</strong> <button id="bar-more" aria-label="One bar more">+</button></label>
       <label>Grid <select id="grid"><option value="1">Quarter notes</option><option value="0.5" selected>Eighth notes</option><option value="0.25">Sixteenth notes</option><option value="0.3333333333333333">Eighth-note triplets</option></select></label>
       <label>Instrument <select id="instrument"><option value="guitar">Guitar</option><option value="dropd">Guitar, drop D</option><option value="bass">Bass</option></select></label>
-      <label><input type="checkbox" id="advance" /> Move on after each fret</label>
     </div>
-    <div class="keys" id="frets" aria-label="Fret for the selected string"></div>
-    <div class="keys" id="moves" aria-label="Techniques">
-      <button data-tech="hammer" aria-pressed="false" title="Hammer-on to the next note (H)">H</button>
-      <button data-tech="pull" aria-pressed="false" title="Pull-off to the next note (P)">P</button>
-      <button data-tech="slide" aria-pressed="false" title="Slide to the next note (S)">Slide</button>
-      <button data-tech="bend" aria-pressed="false" title="Bend: full, then half, then one and a half steps (B)">Bend</button>
-      <button data-tech="vibrato" aria-pressed="false" title="Vibrato (V)">Vib</button>
-      <button data-tech="mute" aria-pressed="false" title="Dead note (X)">X</button>
-      <button data-tech="palmMute" aria-pressed="false" title="Palm mute (M)">PM</button>
-      <button data-tech="harmonic" aria-pressed="false" title="Natural harmonic (N)">Harm</button>
-      <button id="erase" title="Clear this string (Delete)">Clear</button>
-      <button id="undo" title="Undo (Ctrl+Z)">Undo</button>
-    </div>
-    <p class="hint" id="edit-hint">Tap the tab, then type a fret. Arrow keys move; H P S B V X M N add techniques; Delete clears.</p>
     <div class="bar-row">
       <label>Name <input id="name" type="text" maxlength="60" placeholder="My riff" style="min-height:44px" /></label>
       <button id="save">Save to my riffs</button>
@@ -97,6 +89,40 @@
       <label class="lab-label" for="custom">fret@string (string 1 is the highest), :1/2 for an eighth, | between bars; letters after the string for techniques (7@2b bend, 5@3h hammer-on)</label>
       <input id="custom" type="text" maxlength="2000" spellcheck="false" />
     </details>
+  </div>
+
+  <div class="tab-wrap">
+    <lab-tab id="tab" tabindex="0"></lab-tab>
+    <!-- The note palette sits in the room <lab-tab> leaves under the line being edited. -->
+    <div class="palette lab-card" id="palette" hidden>
+      <div class="palette-head">
+        <strong id="where"></strong>
+        <span class="nav">
+          <button id="go-left" aria-label="Previous note" title="Previous note (←)">◀</button>
+          <button id="go-up" aria-label="Higher string" title="Higher string (↑)">▲</button>
+          <button id="go-down" aria-label="Lower string" title="Lower string (↓)">▼</button>
+          <button id="go-right" aria-label="Next note" title="Next note (→); past the end adds a bar">▶</button>
+          <button id="done" class="lab-primary">Done</button>
+        </span>
+      </div>
+      <div class="keys" id="frets" role="group" aria-label="Fret for this string"></div>
+      <div class="keys techs" id="moves" role="group" aria-label="Techniques">
+        <button data-tech="hammer" aria-pressed="false" title="Hammer-on to the next note (H)">Hammer-on</button>
+        <button data-tech="pull" aria-pressed="false" title="Pull-off to the next note (P)">Pull-off</button>
+        <button data-tech="slide" aria-pressed="false" title="Slide to the next note (S)">Slide</button>
+        <button data-tech="bend" aria-pressed="false" title="Bend: full, then half, then one and a half steps (B)">Bend</button>
+        <button data-tech="vibrato" aria-pressed="false" title="Vibrato (V)">Vibrato</button>
+        <button data-tech="mute" aria-pressed="false" title="Dead note (X)">Dead note</button>
+        <button data-tech="palmMute" aria-pressed="false" title="Palm mute (M)">Palm mute</button>
+        <button data-tech="harmonic" aria-pressed="false" title="Natural harmonic (N)">Harmonic</button>
+        <button id="erase" title="Clear this string (Delete)">Clear</button>
+        <button id="undo" title="Undo (Ctrl+Z)">Undo</button>
+      </div>
+      <div class="bar-row palette-foot">
+        <label><input type="checkbox" id="advance" checked /> Move on after each fret</label>
+        <span class="hint" id="edit-hint">Keys: 0–9 frets, arrows move, H P S B V X M N techniques, Delete clears.</span>
+      </div>
+    </div>
   </div>
   <div class="bar-row" id="copy-row" hidden>
     <button id="copy">Edit a copy as my own tab</button>
@@ -297,12 +323,13 @@
     $("app").classList.toggle("editing", mode === "edit");
     $("loop-note").hidden = mode === "edit";
     $("editor").hidden = mode !== "edit" || !current().editable;
+    $("palette").hidden = $("editor").hidden;
     if (mode === "edit" && !current().editable) {
       // Editing a preset or score passage starts from a copy of it.
       copyToDraft();
       return;
     }
-    if (mode === "edit") { lab.clock.stop(); showCursor(); tab.focus(); } else tab.cursor(null);
+    if (mode === "edit") { stop(); showCursor(); tab.focus(); } else { tab.cursor(null); placePalette(); }
   }
   $("mode-practice").addEventListener("click", () => setMode("practice"));
   $("mode-edit").addEventListener("click", () => setMode("edit"));
@@ -320,6 +347,7 @@
     load();
     persist();
     setMode("edit");
+    $("status").textContent = `Editing your own copy, saved in My riffs as "${name}".`;
   }
   $("copy").addEventListener("click", copyToDraft);
 
@@ -368,14 +396,35 @@
     const count = Math.max(1, Math.round(4 / unit));
     return Array.from({ length: count }, () => ({ positions: new Map(), beats: unit, bar }));
   }
+  /** Keep room under the edited line and put the palette in it. */
+  function placePalette() {
+    const palette = $("palette");
+    if (palette.hidden) { tab.room(0); return; }
+    tab.room(palette.offsetHeight + 12);
+    if (tab.roomTop !== null) palette.style.top = `${tab.offsetTop + tab.roomTop}px`;
+  }
+  if (typeof ResizeObserver !== "undefined") {
+    const observer = new ResizeObserver(() => placePalette());
+    observer.observe($("palette"));
+    observer.observe(tab);
+  }
+  const stringName = (string) => {
+    const names = tuningOf(current()).split(" ");
+    return (names[names.length - string] ?? "").replace(/\d+$/, "");
+  };
   function showCursor() {
     const total = tab.notes.length;
-    if (!total) return tab.cursor(null);
+    if (!total) { tab.cursor(null); placePalette(); return; }
     cursor.index = Math.max(0, Math.min(total - 1, cursor.index));
     const strings = tuningOf(current()).split(" ").length;
     cursor.string = Math.max(1, Math.min(strings, cursor.string));
     tab.cursor(cursor.index, cursor.string);
-    const here = tab.notes[cursor.index]?.positions.find((p) => p.string === cursor.string);
+    const all = tab.notes;
+    const note = all[cursor.index];
+    const inBar = all.filter((n) => n.bar === note.bar);
+    $("where").textContent = `Bar ${note.bar + 1}, note ${inBar.indexOf(note) + 1} of ${inBar.length} · string ${cursor.string} (${stringName(cursor.string)})`;
+    placePalette();
+    const here = note.positions.find((p) => p.string === cursor.string);
     for (const button of document.querySelectorAll("#moves [data-tech]")) {
       const key = button.dataset.tech;
       button.setAttribute("aria-pressed", String(Boolean(here && (key === "bend" ? here.bend !== undefined : here[key]))));
@@ -418,6 +467,11 @@
     lab.announce(tech === "bend" ? (p.bend ? `Bend ${p.bend} semitones` : "No bend") : `${tech} ${p[tech] ? "on" : "off"}`);
   }
   function move(d, dString = 0) {
+    // Moving on past the last note adds a bar to write into.
+    if (d === 1 && cursor.index >= tab.notes.length - 1 && mode === "edit" && current().editable) {
+      addBar();
+      lab.announce(`Added bar ${tab.bars}`);
+    }
     cursor.index += d;
     cursor.string += dString;
     typed = { at: 0, text: "" };
@@ -450,11 +504,16 @@
     load({ keepCursor: true });
     lab.announce("Undone");
   }
-  $("bar-more").addEventListener("click", () => {
+  function addBar() {
     const list = slots();
     commit(list.length ? [...list, ...emptyBar(tab.bars)] : emptyBar(0));
-    lab.announce(`${tab.bars} bars`);
-  });
+  }
+  $("bar-more").addEventListener("click", () => { addBar(); lab.announce(`${tab.bars} bars`); });
+  $("go-left").addEventListener("click", () => { move(-1); tab.focus(); });
+  $("go-right").addEventListener("click", () => { move(1); tab.focus(); });
+  $("go-up").addEventListener("click", () => { move(0, -1); tab.focus(); });
+  $("go-down").addEventListener("click", () => { move(0, 1); tab.focus(); });
+  $("done").addEventListener("click", () => setMode("practice"));
   $("bar-less").addEventListener("click", () => {
     const last = tab.bars - 1;
     if (last < 1) return;
@@ -570,7 +629,7 @@
     riff: $("riff").value, custom: draft.tab, draftTuning: draft.tuning, mine, bpm: Number($("tempo").value), sound: $("sound").checked,
     tone: $("tone").value, click: $("click").checked, countIn: $("countin").checked, perLine: $("per-line").value,
     trainer: { on: $("trainer").checked, step: Number($("step").value), every: Number($("every").value), top: Number($("top").value) },
-    loop, bestBpm,
+    loop, bestBpm, advance: $("advance").checked,
   });
 
   /** The beats being played: the loop's bars, or the whole riff. */
@@ -737,7 +796,7 @@
     persist();
   });
   $("trainer").addEventListener("change", () => { $("trainer-row").hidden = !$("trainer").checked; persist(); if (lab.clock.running) restart(); });
-  for (const id of ["sound", "click", "countin", "step", "every", "top"]) $(id).addEventListener("change", persist);
+  for (const id of ["sound", "click", "countin", "step", "every", "top", "advance"]) $(id).addEventListener("change", persist);
 
   // A routine opens it with its own riff and tempo; otherwise use the player's last ones.
   lab.load().then((saved) => {
@@ -754,6 +813,7 @@
     $("tone").value = TONES[saved?.tone] ? saved.tone : "acoustic";
     $("click").checked = saved?.click !== false;
     $("countin").checked = saved?.countIn !== false;
+    $("advance").checked = saved?.advance !== false;
     $("per-line").value = saved?.perLine ?? "0";
     if (Number($("per-line").value)) tab.setAttribute("bars-per-line", $("per-line").value);
     const trainer = saved?.trainer ?? {};
