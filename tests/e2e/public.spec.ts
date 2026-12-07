@@ -14,7 +14,8 @@ test("each built-in tool has a public practice page that plays without an accoun
 
   // A related page (sharing the most skills) is one click away.
   await page.getByRole("link", { name: /Sing-Back Ear Training/ }).click();
-  await expect(page.getByTestId("practice-title")).toHaveText(/Sing-Back Ear Training/);
+  // One short tool name on the page; the longer search phrase stays in the page title.
+  await expect(page.getByTestId("practice-title")).toHaveText("Sing-Back Intervals and Melodies");
   await page.getByRole("link", { name: "Customize with AI" }).click();
   await expect(page).toHaveURL(/\/templates\/sing-back\/edit$/);
   await expect(page).toHaveTitle("Build a tool | Practice Lab"); // the next page sets its own title

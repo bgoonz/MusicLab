@@ -1,0 +1,34 @@
+import type { SessionResult } from "@practice-lab/protocol";
+
+/**
+ * "Sign in to keep your score" on the public tool pages (/practice/:slug and /community/:id), Bryan's
+ * decision of 7 December 2026: a signed-out visitor who finishes a scored run is asked to sign in,
+ * instead of the score being kept on the device without a word. The tool still saves to this browser
+ * while they play (it needs that to work); signing in from the prompt moves that one entry into the
+ * account, and anything else waits for the Library's "move to your account" offer.
+ */
+
+/** sessionStorage: "Not now" was pressed, so this visit asks no more. */
+export const KEEP_SCORE_DISMISSED = "practice-lab:keep-score:dismissed";
+/** sessionStorage: the progress key to move into the account once the sign-in finishes. */
+export const KEEP_SCORE_PENDING = "practice-lab:keep-score:pending";
+/** How long the tool must be quiet (no new result, no new sound) after a score before asking. */
+export const KEEP_SCORE_QUIET_MS = 2_000;
+
+/** A result with something to keep: answers, reps or a measurement (a summary line alone isn't a score). */
+export function isScoredResult(result: SessionResult): boolean {
+  return Boolean(result.attempts || result.reps || Object.keys(result.measurements ?? {}).length);
+}
+
+/** Session storage that never throws (private windows and blocked storage just forget). */
+export const session = {
+  get(key: string): string | null {
+    try { return sessionStorage.getItem(key); } catch { return null; }
+  },
+  set(key: string, value: string) {
+    try { sessionStorage.setItem(key, value); } catch { /* forgotten */ }
+  },
+  remove(key: string) {
+    try { sessionStorage.removeItem(key); } catch { /* forgotten */ }
+  },
+};
