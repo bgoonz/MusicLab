@@ -96,6 +96,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
+- Bryan / Mac, desktop app (Claude, purchase conversion): worktree `.claude/worktrees/purchase-conversion` on `claude/purchase-conversion`: GA4 `purchase` event on return from Stripe (Worker successUrl, Credits.tsx, firebase.ts), privacy policy line. Nothing on `main` until Bryan reviews.
 
 ## Work in progress
 
