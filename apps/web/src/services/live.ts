@@ -271,7 +271,7 @@ export function tuneOpus(sdp: string, kbps = 256): string {
   const payload = lines.map((line) => /^a=rtpmap:(\d+) opus\/48000/i.exec(line)?.[1]).find(Boolean);
   if (!payload) return sdp;
   const prefix = `a=fmtp:${payload} `;
-  const wanted: Record<string, string> = { stereo: "1", "sprop-stereo": "1", maxaveragebitrate: String(kbps * 1000), useinbandfec: "1", usedtx: "0" };
+  const wanted: Record<string, string> = { stereo: "1", "sprop-stereo": "1", maxaveragebitrate: String(kbps * 1000), maxplaybackrate: "48000", useinbandfec: "1", usedtx: "0" };
   const index = lines.findIndex((line) => line.startsWith(prefix));
   const params = new Map<string, string>();
   if (index >= 0) {

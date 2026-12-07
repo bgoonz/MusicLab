@@ -312,3 +312,118 @@ for (const [hostEngine, guestEngine] of [["chromium", "webkit"], ["webkit", "fir
     }
   });
 }
+
+/** Keep each page's peer connections reachable from the test (window.__peers). */
+async function trackPeers(page: Page) {
+  await page.addInitScript(() => {
+    const Native = window.RTCPeerConnection;
+    const peers: RTCPeerConnection[] = [];
+    (window as unknown as { __peers: RTCPeerConnection[] }).__peers = peers;
+    window.RTCPeerConnection = class extends Native {
+      constructor(config?: RTCConfiguration) {
+        super(config);
+        peers.push(this);
+      }
+    } as typeof RTCPeerConnection;
+  });
+}
+
+async function connectedPair(browser: Browser, name: string) {
+  const run = Date.now();
+  const teacher = await signedIn(browser, `${name}-teacher-${run}@example.com`);
+  const student = await person(browser, `${name}-student-${run}@example.com`);
+  await trackPeers(teacher);
+  await trackPeers(student);
+  await teacher.reload();
+  await teacher.getByTestId("live-start").click();
+  await expect(teacher.getByTestId("live-status")).toContainText("Waiting for the other person");
+  await student.goto(new URL(teacher.url()).pathname);
+  await signIn(student, `${name}-student-${run}@example.com`);
+  for (const page of [teacher, student]) await expect(page.getByTestId("live-status")).toContainText("Connected", { timeout: 30_000 });
+  return { teacher, student, run };
+}
+
+test("when the other person leaves, the call waits for them instead of reporting a network fault", async ({ browser }) => {
+  const { teacher, student, run } = await connectedPair(browser, "leave");
+  await student.getByTestId("live-end").click();
+  await expect(student.getByText("You left the lesson.")).toBeVisible();
+  // Said straight away (not after the 30-second network timeout), and no relay is offered.
+  await expect(teacher.getByTestId("live-status")).toContainText(`leave-student-${run}`, { timeout: 5_000 });
+  await expect(teacher.getByTestId("live-status")).toContainText("left");
+  await expect(teacher.getByTestId("relay-offer")).toHaveCount(0);
+  // Rejoining brings the call back.
+  await student.getByRole("button", { name: "Rejoin" }).click();
+  for (const page of [teacher, student]) await expect(page.getByTestId("live-status")).toContainText("Connected", { timeout: 30_000 });
+});
+
+test("a dropped connection is repaired in place with an ICE restart", async ({ browser, browserName }) => {
+  test.skip(browserName !== "chromium", "One engine is enough for the signalling path.");
+  const { teacher, student } = await connectedPair(browser, "restart");
+  const ufrag = () => teacher.evaluate(() => /a=ice-ufrag:(\S+)/.exec((window as unknown as { __peers: RTCPeerConnection[] }).__peers.at(-1)!.localDescription!.sdp)?.[1]);
+  const before = await ufrag();
+  // Make the host's connection report "failed", as it would after the network dropped for a while.
+  await teacher.evaluate(() => {
+    const peer = (window as unknown as { __peers: RTCPeerConnection[] }).__peers.at(-1)!;
+    Object.defineProperty(peer, "connectionState", { get: () => "failed", configurable: true });
+    peer.onconnectionstatechange?.(new Event("connectionstatechange"));
+  });
+  await expect(teacher.getByTestId("live-status")).toContainText("Reconnecting");
+  // The host sends a fresh offer with new ICE credentials, and the guest answers it on the same connection.
+  await expect.poll(ufrag, { timeout: 15_000 }).not.toBe(before);
+  await expect.poll(() => teacher.evaluate(() => (window as unknown as { __peers: RTCPeerConnection[] }).__peers.at(-1)!.signalingState), { timeout: 15_000 }).toBe("stable");
+  expect(await student.evaluate(() => (window as unknown as { __peers: RTCPeerConnection[] }).__peers.length)).toBe(1);
+  await teacher.evaluate(() => {
+    const peer = (window as unknown as { __peers: RTCPeerConnection[] }).__peers.at(-1)!;
+    delete (peer as unknown as Record<string, unknown>).connectionState;
+    peer.onconnectionstatechange?.(new Event("connectionstatechange"));
+  });
+  await expect(teacher.getByTestId("live-status")).toContainText("Connected");
+  await expect.poll(() => remotePlaying(student), { timeout: 15_000 }).toBe(true);
+});
+
+test("devices, the mute key and the shared click's tempo change", async ({ browser, browserName }) => {
+  const { teacher, student } = await connectedPair(browser, "controls");
+  // M mutes and unmutes (not while typing in a field).
+  await teacher.keyboard.press("m");
+  await expect(teacher.getByTestId("live-mute")).toHaveText("Unmute");
+  await teacher.keyboard.press("m");
+  await expect(teacher.getByTestId("live-mute")).toHaveText("Mute");
+  // The microphone can be chosen (an audio interface is often not the default).
+  await teacher.getByTestId("live-settings").locator("summary").click();
+  if (browserName === "chromium") {
+    const mic = teacher.getByLabel("Microphone");
+    await expect(mic).toBeVisible();
+    const option = await mic.locator("option").nth(1).getAttribute("value");
+    if (option) {
+      await mic.selectOption(option);
+      await expect(teacher.getByTestId("live-status")).toContainText("Connected");
+    }
+  }
+  // The click starts for both, shows its beat, and follows a tempo change without stopping.
+  await expect(student.getByText("Each side plays its own click at the same moment")).toBeVisible();
+  await teacher.getByRole("button", { name: "Start click for both" }).click();
+  for (const page of [teacher, student]) await expect(page.getByRole("button", { name: "Stop click" })).toBeVisible();
+  await teacher.getByLabel("Metronome tempo in BPM").fill("120");
+  await expect(student.getByRole("button", { name: "Stop click" })).toBeVisible();
+  await teacher.getByRole("button", { name: "Stop click" }).click();
+  await expect(student.getByRole("button", { name: "Start click for both" })).toBeVisible();
+});
+
+test("recording in the browser saves pieces as it goes, with the click, and downloads one video", async ({ browser, browserName }) => {
+  test.skip(browserName !== "chromium", "MediaRecorder formats differ; Chromium covers the shared audio and frame clock.");
+  const { teacher } = await connectedPair(browser, "record");
+  await teacher.getByRole("button", { name: "Start click for both" }).click();
+  await teacher.getByTestId("record-browser").click();
+  await teacher.getByRole("button", { name: "Start recording" }).click();
+  await expect(teacher.getByTestId("recording-status")).toBeVisible();
+  // A piece is saved every 4 seconds while recording.
+  await expect(teacher.getByTestId("recording-status")).not.toContainText(" 0 MB", { timeout: 15_000 });
+  const download = teacher.waitForEvent("download");
+  await teacher.getByRole("button", { name: "Stop recording" }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(/\.webm$/);
+  const size = (await (await import("node:fs/promises")).stat((await file.path())!)).size;
+  expect(size).toBeGreaterThan(10_000);
+  // The metronome keeps going on the shared audio context after the recording lets go of it.
+  await expect(teacher.getByRole("button", { name: "Stop click" })).toBeVisible();
+});

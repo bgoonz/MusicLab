@@ -97,10 +97,87 @@ real networks (which may need the relay).
 - **Signal cleanup.** The host deletes candidates from earlier connections when it offers a new one, and all of them when the lesson ends.
 - **Shared metronome.** A data channel beside the call lines up the two clocks (NTP-style pings, best half of the samples) and agrees a start time in the host's clock; each side plays its own click at the same moment. Both people hear the beat together, though each still hears the other's playing late by the network delay.
 
+## Holistic pass (7 December 2026)
+
+What changed after reading the source of Jitsi (lib-jitsi-meet), Galène, MiroTalk, SonoBus and Jamulus, and auditing ours.
+
+**Reliability**
+- **ICE restart instead of a dead call** (as Galène and Jitsi do). When the connection drops for 4 s, or fails, the host
+  sends a fresh offer (`createOffer({ iceRestart: true })`) on the same connection. It uses the same key, so the
+  Firestore rules are unchanged. The guest answers any new offer for its key. The tracks keep playing, and nobody
+  reloads. After 4 tries the call says it failed.
+- **Leaving says goodbye.** **Leave**, closing the tab or reloading sends `{t:"bye"}` on the data channel. The other side shows
+  "*Name* left. The call comes back when they return." and goes back to waiting. Before, it showed "Couldn't connect"
+  after about 30 s and offered the paid relay. A connection that drops after it had connected now says "Lost the
+  connection" rather than blaming a network that blocks direct calls.
+- **Unplugged devices.** A headset or camera that is unplugged ends its track; the call opens the default device and
+  swaps it in (`replaceTrack`, no renegotiation).
+- Fixed: turning music mode on or off while toggling mute could lose the switch (the effect was cancelled midway).
+
+**Audio first when things are tight** (`useCall.ts`)
+- The video sender is capped at 1.5 Mbps with low priority. Audio stays at 256 kbps with high priority.
+- When the browser reports that the network or CPU is limiting the video (`qualityLimitationReason`), or audio loss
+  goes above 5 %, for 6 s, the video is sent at half size, then quarter size (`scaleResolutionDownBy`). It goes back
+  up after 30 s of calm. The page says "Your video is being sent smaller for now, so the sound stays clear."
+- Track hints: `contentHint` is `music` on the microphone in music mode, so Chrome and Safari skip speech tuning.
+  On the camera it is `motion` by default and `detail` in **Show detail** mode or while sharing the screen. Sharp
+  modes also set `degradationPreference: maintain-resolution`, as Galène's "blackboard mode" and Jitsi's screen share do.
+- The Opus SDP also asks for `maxplaybackrate=48000`.
+
+**Several things at once** (call + transcript + recording + metronome)
+- **One AudioContext** (`live/audio.ts`) instead of three. The metronome, the recording mix and the level meter
+  share it. Each context runs its own audio thread.
+- **The room page re-renders less.** Stats only update state when a number changes, and are skipped while the tab is
+  hidden. The transcript text is memoized. The status line, video stage and transcript are `memo` components, so the
+  speech recognizer's interim results (several a second) no longer re-render the video.
+- **The transcript scrolls its own box**, and only while you're reading the end. Before, `scrollIntoView` could scroll
+  the whole page on every interim word.
+- **Recording draws only new frames.** `requestVideoFrameCallback` marks when either video has a new frame. Hidden tabs
+  and browsers without it always redraw. A 2D canvas without alpha, and a frame clock in a Worker, keep the pace in a
+  background tab, where page timers are slowed to about once a second.
+- **The metronome runs on the audio clock.** The start is turned into an audio-clock time once, and every beat is
+  counted from there, so clicks don't jitter when the main thread is busy. Clicks play early by the output latency
+  (`baseLatency + outputLatency`; Bluetooth adds 150 ms or more), so both people hear the beat at the agreed moment.
+  The scheduling window widens in a hidden tab.
+
+**Experience**
+- **Microphone, camera and sound** settings under the call:
+  - Microphone and camera pickers, remembered on this device. An audio interface often isn't the default.
+  - **Their volume**, to balance the other person against your own instrument.
+  - **Show detail**.
+- **Share screen** (sheet music, a score, a DAW) in place of the camera, and back. The shared screen isn't mirrored in
+  your self-view. Needs a camera track to replace (computers only; iOS has no screen capture).
+- **Level meter** along your picture: proof the other side can hear you, and a guide to setting an interface's gain.
+  It turns red when clipping. It updates the DOM directly, not React state.
+- **Connection quality** in the status line: *Good*, *Fair: some glitches* or *Poor: expect gaps*. It's based on audio
+  loss, concealed (made-up) audio and round trip, with Jitsi's thresholds. It also shows the incoming video size and
+  frame rate, and "relayed" when either end uses TURN. The route is read from the transport's selected pair.
+- **Shared metronome:**
+  - Changing the tempo while it runs lands on the next beat, for both people.
+  - A beat light, timed by CSS.
+  - A click volume control.
+  - The click is in the recording.
+- **The screen stays on** during the call (Wake Lock).
+- **M** mutes and unmutes, **V** turns the camera off and on.
+- The invite link button says **Copied**, and on phones offers the share sheet.
+- Camera and microphone errors say what to do: blocked, not found, or busy in another app (a DAW, Zoom).
+
+**Tests:** `call-stats.test.ts`, more metronome and `tuneOpus` cases, and four new live e2e tests: leaving and
+rejoining, the ICE restart path (a simulated failure; the host sends new ICE credentials and the guest answers on the
+same connection), devices with the mute key and a tempo change, and recording in the browser. Not tested by automation:
+a real network drop, a real unplugged device, screen share (it needs a person to pick a screen), and Safari/iOS
+playing early by `outputLatency`.
+
+**Left for later:**
+- A pre-call check (device test before joining).
+- A latency/smoothness choice through `receiver.jitterBufferTarget` (Chromium only).
+- A "you're muted" hint while you're talking.
+- Turning video off automatically on very poor networks.
+- Compositing the recording in a worker (`MediaStreamTrackProcessor`, Chromium only).
+
 ## Known gaps
 
 - **Latency is a browser call's.** Talking and playing in turns works well, and the shared metronome gives both a common pulse; tight ensemble playing still won't line up.
 - **One-to-one only.** Group lessons need a media server (SFU) such as Cloudflare Realtime SFU.
 - **The transcript is speech-only and not perfect.** Recognition also picks up some sung or played sounds, which AI cleanup mostly drops. Firefox has no built-in recognizer. Chrome sends the audio to Google's speech service.
-- **Recording in a background tab.** Browsers slow timers in hidden tabs, so the video frame rate can drop while the tab isn't visible (audio is unaffected).
 - **Housekeeping.** Old `signals` documents aren't deleted, and rooms stay listed forever.

@@ -11,3 +11,12 @@ describe("clock sync", () => {
     expect(bestOffset([])).toBe(0);
   });
 });
+
+describe("tempo changes", () => {
+  it("land on the next beat of the running pattern", async () => {
+    const { nextBeatAt } = await import("./useSharedMetronome");
+    expect(nextBeatAt(1000, 500, 1600)).toBe(2000);
+    expect(nextBeatAt(1000, 500, 2000)).toBe(2000);
+    expect(nextBeatAt(1000, 500, 900)).toBe(1000);
+  });
+});
