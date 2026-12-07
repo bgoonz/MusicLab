@@ -145,10 +145,13 @@ export function createSound() {
   const out = () => (musicBus ??= new Tone.Gain(1).connect(master()));
   /** Until when (audio time) Stop has silenced the music bus; the next sound opens it sooner. */
   let silencedUntil = 0;
+  // lab.render.wav builds an engine inside Tone's offline context, whose timers never fire while it
+  // renders: there, every sound is handed over straight away (nothing can press Stop mid-render).
+  const context = Tone.getContext();
   const queued = createCancelable({
-    now: () => Tone.now(),
-    setTimeout: (callback, seconds) => Tone.getContext().setTimeout(callback, seconds),
-    clearTimeout: (id) => void Tone.getContext().clearTimeout(id),
+    now: () => (context.isOffline ? Infinity : context.now()),
+    setTimeout: (callback, seconds) => context.setTimeout(callback, seconds),
+    clearTimeout: (id) => void context.clearTimeout(id),
   });
 
   /** Play a sound at `at`, through the queue Stop can cancel, opening the music bus after a Stop. */
