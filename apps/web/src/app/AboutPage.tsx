@@ -27,7 +27,6 @@ export function AboutPage() {
   return (
     <main className={c("page narrow about")}>
       <h1>{TITLE}</h1>
-      <img className="search-art" src={PAGE_ART.about} alt="A quiet practice desk with a notebook and a metronome" width={1200} height={630} decoding="async" />
       <p className={c("about-lead")}>
         Practice Lab Music turns a lesson or an idea into a practice tool made for you. Describe what you want to work on, and AI
         builds a small app for it: a metronome that drops out, an ear trainer for the chords you keep missing, a drill
