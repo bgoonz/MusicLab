@@ -310,3 +310,33 @@ test("a community tool with almost nothing written about it stays public but is 
   await expect(page.getByTestId("community-entry")).toHaveAttribute("data-indexable", "false");
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
 });
+
+test("a reported community tool stays public but leaves search until it has been reviewed", async ({ page }) => {
+  const instructions = "Set a slow tempo and press Start. Play the chord tones in order as the drill names them, then check each one against the drone before moving on to the next.";
+  await runTool(page, toolFile("chord-tones-abc123", `<p id="ok">Chord tones</p>`, { title: "Chord Tone Steps", description: "Find and play the root, third and fifth of each chord over a drone.", category: "Theory", instructions }));
+  await page.goto("/t/chord-tones-abc123");
+  await page.getByTestId("publish").click();
+  await page.getByTestId("publish-name").fill("Sam");
+  await page.getByTestId("confirm-publish").click();
+  await expect(page.getByTestId("publish-panel")).toContainText("Published (version 1)");
+
+  await page.goto("/community");
+  await switchPerson(page);
+  await page.getByTestId("community-list").getByRole("link", { name: /Chord Tone Steps/ }).first().click();
+  const entry = page.getByTestId("community-entry");
+  await expect(entry).toHaveAttribute("data-indexable", "true");
+  await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+
+  await page.getByTestId("report").click();
+  await page.getByTestId("report-form").getByRole("radio", { name: "Spam or misleading" }).check();
+  await page.getByTestId("report-details").fill("Copied from another tool.");
+  await page.getByTestId("report-send").click();
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+
+  // Still there for people after a reload, and still out of search: what the build's pre-render reads.
+  await page.reload();
+  await expect(entry).toHaveAttribute("data-under-review", "true");
+  await expect(entry).toHaveAttribute("data-indexable", "false");
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+  await expect(page.getByTestId("report")).toBeVisible();
+});

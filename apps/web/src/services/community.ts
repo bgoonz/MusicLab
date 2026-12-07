@@ -167,7 +167,10 @@ export interface CommunityRepository {
   reviews(toolKey: string, limit?: number): Promise<Review[]>;
   saveReview(review: Omit<Review, "id" | "createdAt" | "updatedAt">): Promise<Review>;
   removeReview(toolKey: string, uid: string): Promise<void>;
+  /** Sends a report; the tool is then under review (out of search) until an admin dismisses it or unpublishes. */
   report(input: { publishedId: string; reporterId: string; reason: string }): Promise<void>;
+  /** Whether a report is waiting for an admin's review. */
+  underReview(id: string): Promise<boolean>;
   /** Unpublish everything this person published and delete their reviews. */
   removeAllBy(uid: string): Promise<void>;
 }
@@ -266,6 +269,13 @@ export class FirestoreCommunity implements CommunityRepository {
   async report(input: { publishedId: string; reporterId: string; reason: string }) {
     const [db, { setDoc, doc, collection }] = await Promise.all([this.loadDb(), import("firebase/firestore")]);
     await setDoc(doc(collection(db, "reports")), { ...input, reason: input.reason.slice(0, 500), createdAt: Date.now(), status: "open" });
+    // The first report marks the tool; for later ones the mark is already there and the rules refuse the write.
+    await setDoc(doc(db, "underReview", input.publishedId), { publishedId: input.publishedId, since: Date.now() }).catch(() => {});
+  }
+
+  async underReview(id: string) {
+    const [db, { getDoc, doc }] = await Promise.all([this.loadDb(), import("firebase/firestore")]);
+    return (await getDoc(doc(db, "underReview", id))).exists();
   }
 
   async removeAllBy(uid: string) {
@@ -350,6 +360,11 @@ export class DeviceCommunity implements CommunityRepository {
 
   async report(input: { publishedId: string; reporterId: string; reason: string }) {
     await (await this.#db).add("reports", { ...input, createdAt: Date.now() });
+  }
+
+  async underReview(id: string) {
+    // Nobody reviews reports kept on this device, so a reported tool stays under review here.
+    return ((await (await this.#db).getAll("reports")) as { publishedId: string }[]).some((r) => r.publishedId === id);
   }
 
   async removeAllBy(uid: string) {
