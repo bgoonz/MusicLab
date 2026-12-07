@@ -89,7 +89,8 @@ test("the keyboard note finder names the lit key", async ({ page }) => {
   await frame.locator("#direction").selectOption("name");
   await expect(frame.locator("#note")).toHaveText("?");
   const midi = Number(await frame.locator("lab-keyboard .lab-key.active").getAttribute("data-midi"));
-  await frame.locator(`#names button[data-chroma="${midi % 12}"]`).click();
+  // The name buttons appear as the frame grows to fit them, so a click can miss: press Enter on it instead.
+  await frame.locator(`#names button[data-chroma="${midi % 12}"]`).press("Enter");
   await expect(frame.locator("#feedback")).toHaveText(/^Yes/);
   await expect(frame.locator("#streak")).toHaveText("1");
 });
