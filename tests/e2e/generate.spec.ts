@@ -88,6 +88,9 @@ test("changing a template saves your own copy, and the model is remembered", asy
   await expect(page.getByTestId("template-banner")).toBeVisible();
   await page.getByTestId("ai-options").click();
   await page.getByTestId("ai-model").selectOption("anthropic/claude-haiku-5.5");
+  // Options is a popover over the bar; close it to reach the button under it.
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("ai-options-panel")).toHaveCount(0);
   await page.getByTestId("ai-prompt").fill("add a swing control");
   await page.getByTestId("ai-refine").click();
   await expect(toolFrame(page).locator("#ok")).toHaveText("Gap Click Ramp+ works");

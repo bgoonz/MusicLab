@@ -177,8 +177,11 @@ test("the sight-reading test's Start becomes Stop, and stopping doesn't score th
 test("the flashcards wait for Next after a miss, and a session can be ended early", async ({ page }) => {
   const frame = await openTemplate(page, "spaced-repetition-quiz", "Spaced-Repetition Theory Quiz");
   const sandbox = sandboxFrame(page);
-  await frame.locator("#start").click();
-  await expect(frame.locator("#choices button")).toHaveCount(4);
+  // A click while the frame is still sizing itself to the tool can miss, so retry until the session starts.
+  await expect(async () => {
+    if ((await frame.locator("#start").textContent()) === "Start session") await frame.locator("#start").click();
+    await expect(frame.locator("#choices button")).toHaveCount(4, { timeout: 1_000 });
+  }).toPass();
   await expect(frame.locator("#start")).toHaveText("Next");
   await expect(frame.locator("#start")).toBeDisabled();
   await expect(frame.locator("#end")).toBeVisible();

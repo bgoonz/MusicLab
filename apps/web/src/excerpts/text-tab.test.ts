@@ -214,6 +214,13 @@ E|--3--|
     expect(part.notes.map((n) => [n.start, n.pitches])).toEqual([[0, [48, 52, 55, 60, 64]], [4, [43, 47, 50, 55, 59, 67]]]);
   });
 
+  it("joins systems with no blank line between when the top and bottom strings are both labelled E", () => {
+    const system = "E|--0--|\nB|--1--|\nG|--0--|\nD|--2--|\nA|--3--|\nE|-----|";
+    const part = only(`${system}\n${system}\n${system}`);
+    expect(part.measures).toHaveLength(3);
+    expect(part.notes.map((n) => [n.start, n.pitches])).toEqual([0, 4, 8].map((start) => [start, [48, 52, 55, 60, 64]]));
+  });
+
   it("uses a written time signature, and triplets when they fit", () => {
     const waltz = only(`Time: 3/4
 e|-0-----0-----|
