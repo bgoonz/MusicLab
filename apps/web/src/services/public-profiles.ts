@@ -1,5 +1,6 @@
 import { isPublishedToolAvailable } from "../../../../templates/feature-flags";
 import { collection, deleteDoc, doc, getDoc, getDocs, limit, orderBy, query, runTransaction, setDoc, where, type Firestore } from "firebase/firestore";
+import { youtubeVideoId } from "@practice-lab/protocol";
 import { validPublished, type PublishedTool } from "./community";
 
 /**
@@ -171,10 +172,10 @@ export const POST_LIMITS = { title: 120, body: 10_000, tools: 6, comment: 1000 }
 
 const postsCol = (db: Firestore) => collection(db, "posts");
 
-/** A YouTube watch, short or embed link, as its video id, or null. */
+/** A YouTube link (any form the video library accepts) as its video id, or null. A bare id isn't a link. */
 export function youtubeId(link: string): string | null {
-  const match = /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/.exec(link.trim());
-  return match?.[1] ?? null;
+  const id = youtubeVideoId(link);
+  return id && id !== link.trim() ? id : null;
 }
 
 /** Comments with their replies under them, oldest first (replies to a missing parent go top level). */

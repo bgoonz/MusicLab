@@ -90,6 +90,41 @@ describe("YouTube player requests", () => {
     expect(youtubeVideoId(`https://youtube.com@evil.example/watch?v=${videoId}`)).toBeNull();
   });
 
+  it("accepts the other link forms people paste, with extra query parameters", () => {
+    for (const source of [
+      `https://youtu.be/${videoId}?si=AbCdEf12345&t=42`,
+      `https://www.youtube.com/shorts/${videoId}?feature=share`,
+      `https://youtube.com/shorts/${videoId}/`,
+      `https://music.youtube.com/watch?v=${videoId}&list=RDAMVM${videoId}`,
+      `https://m.youtube.com/watch?app=desktop&v=${videoId}&feature=youtu.be`,
+      `https://www.youtube.com/embed/${videoId}?start=30&autoplay=1`,
+      `https://www.youtube.com/v/${videoId}?version=3`,
+      `https://www.youtube.com/watch?feature=shared&v=${videoId}#t=1m2s`,
+      `  https://www.youtube.com/watch?v=${videoId}  `,
+      `http://www.youtube.com/watch?v=${videoId}`,
+      `youtu.be/${videoId}`,
+      `www.youtube.com/watch?v=${videoId}`,
+      `music.youtube.com/watch?v=${videoId}`,
+      `HTTPS://WWW.YOUTUBE.COM/watch?v=${videoId}`,
+    ]) expect(youtubeVideoId(source), source).toBe(videoId);
+  });
+
+  it("rejects links that only look like YouTube", () => {
+    for (const source of [
+      `https://www.youtube.com/watch?v=${videoId.slice(1)}`,
+      `https://www.youtube.com/watch?v=${videoId}x`,
+      `https://www.youtube.com/channel/${videoId}`,
+      `https://www.youtube.com/playlist?list=PL${videoId}`,
+      `https://notyoutube.com/watch?v=${videoId}`,
+      `https://music.youtube.com.evil.example/watch?v=${videoId}`,
+      `https://www.youtube.com:8080/watch?v=${videoId}`,
+      `ftp://youtu.be/${videoId}`,
+      `javascript:alert("${videoId}")`,
+      `https://youtu.be/${videoId}/extra`,
+      "",
+    ]) expect(youtubeVideoId(source), source).toBeNull();
+  });
+
   it("validates IDs and playback options at the host boundary", () => {
     expect(offer({ videoId, start: 12, end: 28 }).success).toBe(true);
     expect(offer({ videoId, loop: true }).success).toBe(true);

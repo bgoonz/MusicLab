@@ -43,6 +43,12 @@ describe("posts", () => {
     expect(youtubeId("https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=10")).toBe("dQw4w9WgXcQ");
     expect(youtubeId("https://youtu.be/dQw4w9WgXcQ")).toBe("dQw4w9WgXcQ");
     expect(youtubeId("https://example.com/video")).toBeNull();
+    expect(youtubeId("https://music.youtube.com/watch?v=dQw4w9WgXcQ&si=x")).toBe("dQw4w9WgXcQ");
+    expect(youtubeId("https://youtube.com/shorts/dQw4w9WgXcQ?feature=share")).toBe("dQw4w9WgXcQ");
+    // Only YouTube's own hosts, not any address that contains "youtube.com/watch".
+    expect(youtubeId("https://evil.example/youtube.com/watch?v=dQw4w9WgXcQ")).toBeNull();
+    // A bare id is not a link.
+    expect(youtubeId("dQw4w9WgXcQ")).toBeNull();
   });
   it("threads replies under their comment, one level", () => {
     const c = (id: string, parentId: string | null, createdAt: number) => ({ id, uid: "u", name: "n", text: id, parentId, createdAt });
