@@ -315,8 +315,8 @@ They are in [rules.md](rules.md).
   templates, reviewed here. Commits `9b7af58` (app), `30ba8b3` (SDK, 26 templates), rollback row `3bb6c4e`.
 - Live: sandbox `5ea4bf8c`, app from `3bb6c4e` (also ships the orchestrator's About picture removal). Live
   WebKit and Chromium check passed (full page one bar, clock runs, no page errors). Worker not deployed.
-- Open: Gap Click Ramp silent on Bryan's iPhone (ringer on), not reproducible in WebKit; the SDK now resumes
-  audio on every tap. Bryan to retest on the phone.
+- Gap Click Ramp "no sound" on Bryan's iPhone was Bluetooth headphones, not a bug. The SDK's extra
+  audio-resume listeners stay (harmless).
 - e2e failing on `main` before this work too (checked on a clean worktree): `calendar.spec.ts` (4,
   date-dependent around the week boundary) and `generate.spec.ts:84` (AI options cover Change). `media.spec.ts`
   128/41/61 fail only in the shared folder (pass on a clean worktree with these changes).
