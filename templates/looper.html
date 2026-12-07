@@ -683,7 +683,7 @@
     const context = canvas.getContext("2d");
     const { width, height } = canvas;
     context.clearRect(0, 0, width, height);
-    context.fillStyle = getComputedStyle(document.body).getPropertyValue("--lab-accent") || "#3b82f6";
+    context.fillStyle = getComputedStyle(document.body).getPropertyValue("--lab-accent") || "#3b4bdb";
     const step = width / Math.max(1, peaks.length);
     peaks.forEach((peak, i) => {
       const h = Math.max(2, peak * height);

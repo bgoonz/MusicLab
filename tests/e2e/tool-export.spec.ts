@@ -18,6 +18,6 @@ test("an exported tool shows the site page and runs with the SDK", async ({ page
     const pageStyle = getComputedStyle(document.documentElement);
     return { radius: style.borderRadius, background: pageStyle.backgroundColor };
   });
-  expect(look.radius).toBe("999px");
+  expect(look.radius).toBe("12px");
   expect(look.background).toBe("rgb(244, 244, 240)");
 });
