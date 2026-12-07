@@ -102,6 +102,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 
 
+- Bryan / Mac, desktop app (Claude, AI build failures, branch `claude/build-reliability` in `.claude/worktrees/build-reliability`): build validation/repair/retry guards in `apps/worker/src/` build code and `packages/protocol/src/generate.ts`, app build flow (`app/ai.tsx`, `workshop/`), new `docs/plans/build-reliability.md`, related tests. Not deploying without Bryan.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Work in progress
