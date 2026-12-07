@@ -52,6 +52,8 @@ import { useConfirm } from "../app/ConfirmDialog";
 import { AdminHome, AdminLogList, LimitsCard, useOverview } from "./AdminHome";
 import { AdminMoneySection } from "./AdminMoney";
 import { SetupStatus } from "./SetupStatus";
+import { AccountPage, AccountSearch } from "./AdminAccount";
+import { SearchEngines } from "./SearchEngines";
 import { logAdminAction, recentAdminLog, type AdminLogEntry } from "./audit-log";
 import { GROUPS, groupOf, type GroupId } from "./home";
 import styles from "./AdminPage.module.css";
@@ -77,7 +79,7 @@ const SECTION_GROUP: Record<string, GroupId> = {
 export function AdminPage() {
   const { db } = useServices();
   const isAdmin = useIsAdmin();
-  const { group: param } = useParams();
+  const { group: param, uid } = useParams();
   const { hash } = useLocation();
   usePageMeta("Admin | Practice Lab", "", { index: false });
   const group = groupOf(param);
@@ -93,16 +95,17 @@ export function AdminPage() {
   // Old links (/admin#flags) go to the section's group.
   const old = hash.slice(1);
   if (!param && old && SECTION_GROUP[old] && SECTION_GROUP[old] !== "home") return <Navigate replace to={`/admin/${SECTION_GROUP[old]}${hash}`} />;
-  if (!group) return <Navigate replace to="/admin" />;
+  if (!group || (uid && group !== "people")) return <Navigate replace to="/admin" />;
   return (
     <main className={c("page admin-page")} data-help-private>
       <PageHeader size="small" title="Admin" />
       <GroupBar group={group} />
       {group === "home" && <AdminHome db={db} />}
-      {group === "people" && <><Users db={db} /><Moderation db={db} /><Admins db={db} /></>}
+      {group === "people" && uid && <AccountPage key={uid} db={db} uid={uid} />}
+      {group === "people" && !uid && <><AccountSearch db={db} /><Users db={db} /><Moderation db={db} /><Admins db={db} /></>}
       {group === "money" && <><MoneyLimits /><AdminMoneySection /><FeedbackRewards db={db} /></>}
       {group === "messages" && <><Announcements db={db} /><FlagsSection db={db} /></>}
-      {group === "growth" && <><Usage db={db} /><Analytics db={db} /><Advertising /></>}
+      {group === "growth" && <><Usage db={db} /><Analytics db={db} /><SearchEngines db={db} /><Advertising /></>}
       {group === "system" && <><SetupStatus db={db} /><Health /><AdminLog db={db} /><Services /><ModelLab db={db} /><Changelog /><AdminChat /></>}
     </main>
   );
@@ -203,7 +206,48 @@ function Admins({ db }: { db: Firestore }) {
         <button type="submit" disabled={!draft.trim() || emails === null}>Add admin</button>
       </form>
       {message && <p className={c("small")} role="status">{message}</p>}
+      <StaffList db={db} />
     </Card>
+  );
+}
+
+/**
+ * The Worker's staff list (STAFF_UIDS), read only (Bryan, 7 December: keep both lists, show this one
+ * here). Staff see payments, Worker numbers and Award buttons; admins without it see "staff only".
+ */
+function StaffList({ db }: { db: Firestore }) {
+  const overview = useOverview();
+  const staff = typeof overview === "object" && overview ? overview.staff ?? [] : null;
+  const [names, setNames] = useState<Record<string, string>>({});
+  useEffect(() => {
+    if (!staff?.length) return;
+    let live = true;
+    void Promise.all(staff.map((id) => getDoc(doc(db, "users", id)).then((s) => [id, String((s.data() as { name?: string } | undefined)?.name ?? "")] as const).catch(() => [id, ""] as const)))
+      .then((pairs) => live && setNames(Object.fromEntries(pairs)));
+    return () => { live = false; };
+  }, [db, staff?.join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <div data-testid="staff-list">
+      <h3>Staff accounts (Worker)</h3>
+      <p className={c("muted small")}>
+        These accounts also see payments, Worker numbers and the Award buttons. The list is the Worker's STAFF_UIDS
+        secret; change it with <code>wrangler secret put STAFF_UIDS</code> (account ids, comma-separated).
+      </p>
+      {overview === "staff" ? <p className={c("muted small")}>Only staff can see this list.</p>
+        : overview === "none" ? <p className={c("muted small")}>No Worker configured here.</p>
+        : staff === null ? <p className={c("muted")}>Loading…</p>
+        : staff.length === 0 ? <p className={c("muted small")}>Nobody: STAFF_UIDS isn't set.</p>
+        : (
+          <ul className={c("admin-list")}>
+            {staff.map((id) => (
+              <li key={id}>
+                <Link to={`/admin/people/${id}`}>{names[id] || "(no profile)"}</Link>
+                <code className={c("muted small")}>{id.slice(0, 8)}</code>
+              </li>
+            ))}
+          </ul>
+        )}
+    </div>
   );
 }
 
@@ -375,7 +419,7 @@ function UserDetail({ db, profile }: { db: Firestore; profile: Profile }) {
 
   return (
     <div className={c("grid-detail")} data-testid="user-detail" role="region" aria-label={`${profile.name}'s details`}>
-      <strong>{profile.name} <code className={c("muted")}>{profile.uid}</code></strong>
+      <strong>{profile.name} <code className={c("muted")}>{profile.uid}</code> <Link to={`/admin/people/${profile.uid}`}>Account page</Link></strong>
       {!detail ? <span className={c("muted")}>Loading…</span> : (
         <>
           <span>{Object.entries(detail.counts).map(([name, n]) => `${n} ${name}`).join(" · ") || "No data"}</span>

@@ -9,7 +9,12 @@ export type UpstreamLevel = "ok" | "low" | "out" | "unknown";
 
 export interface UpstreamCredit {
   level: UpstreamLevel;
+  /** The smaller of the two below: what paid AI can still spend. */
   remainingUsd: number | null;
+  /** The OpenRouter account's credit (needs the management key). */
+  accountUsd: number | null;
+  /** What's left of the key's own limit (the paid key: $300 total). */
+  keyUsd: number | null;
   checkedAt: number;
 }
 
@@ -23,6 +28,22 @@ export function levelFor(remainingUsd: number | null, lowUsd: number, stopUsd: n
   return remainingUsd <= lowUsd ? "low" : "ok";
 }
 
+/** One OpenRouter read; null when it fails or answers something that isn't JSON (bug-hunt N). */
+async function readJson<T>(doFetch: typeof fetch, url: string, key: string): Promise<T | null> {
+  try {
+    const response = await doFetch(url, { headers: { Authorization: `Bearer ${key}` } });
+    if (!response.ok) return null;
+    return (await response.json()) as T;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Reads both the account's credit (with a management key) and the key's own limit, and takes the
+ * smaller: either running out stops paid AI (bug-hunt M: the key's $300 limit was skipped whenever
+ * the management key was set). Unknown only when neither is visible.
+ */
 export async function upstreamCredit(options: {
   apiKey: string;
   managementKey?: string;
@@ -33,22 +54,17 @@ export async function upstreamCredit(options: {
 }): Promise<UpstreamCredit> {
   if (cache && options.now - cache.checkedAt < CACHE_MS) return cache;
   const doFetch = options.fetch ?? fetch;
-  let remainingUsd: number | null = null;
-  try {
-    if (options.managementKey) {
-      const response = await doFetch(`${API}/credits`, { headers: { Authorization: `Bearer ${options.managementKey}` } });
-      const json = (await response.json()) as { data?: { total_credits?: number; total_usage?: number } };
-      if (response.ok && typeof json.data?.total_credits === "number" && typeof json.data.total_usage === "number") remainingUsd = json.data.total_credits - json.data.total_usage;
-    }
-    if (remainingUsd === null) {
-      const response = await doFetch(`${API}/key`, { headers: { Authorization: `Bearer ${options.apiKey}` } });
-      const json = (await response.json()) as { data?: { limit_remaining?: number | null } };
-      if (response.ok && typeof json.data?.limit_remaining === "number") remainingUsd = json.data.limit_remaining;
-    }
-  } catch {
-    // Can't tell right now; don't block on a network hiccup.
-  }
-  cache = { level: levelFor(remainingUsd, options.lowUsd, options.stopUsd), remainingUsd, checkedAt: options.now };
+  const [credits, key] = await Promise.all([
+    options.managementKey
+      ? readJson<{ data?: { total_credits?: number; total_usage?: number } }>(doFetch, `${API}/credits`, options.managementKey)
+      : Promise.resolve(null),
+    readJson<{ data?: { limit_remaining?: number | null } }>(doFetch, `${API}/key`, options.apiKey),
+  ]);
+  const accountUsd = typeof credits?.data?.total_credits === "number" && typeof credits.data.total_usage === "number" ? credits.data.total_credits - credits.data.total_usage : null;
+  const keyUsd = typeof key?.data?.limit_remaining === "number" ? key.data.limit_remaining : null;
+  const known = [accountUsd, keyUsd].filter((n): n is number => n !== null);
+  const remainingUsd = known.length ? Math.min(...known) : null;
+  cache = { level: levelFor(remainingUsd, options.lowUsd, options.stopUsd), remainingUsd, accountUsd, keyUsd, checkedAt: options.now };
   return cache;
 }
 

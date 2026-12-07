@@ -177,16 +177,20 @@ export function LimitsCard({ overview, now }: { overview: AdminOverview; now: nu
           note="Spends the paid key." />
         <div className={c("limit")}>
           <span className={c("stat-label")}>Paid OpenRouter key</span>
-          <strong className={c(days <= 14 ? "error" : days <= 60 ? "warn" : "")}>{days > 0 ? `Expires in ${days} days` : "Expired"}</strong>
-          <span className={c("muted small")}>{usdN(paidKey.limitUsd)} total limit, expires {paidKey.expiresOn}. What's left of the $300 isn't read yet (bug-hunt item M).</span>
+          <strong className={c(days <= 14 ? "error" : days <= 60 ? "warn" : "")}>
+            {upstream.keyUsd == null ? "" : `${usdN(upstream.keyUsd)} of ${usdN(paidKey.limitUsd)} left · `}{days > 0 ? `expires in ${days} days` : "expired"}
+          </strong>
+          <span className={c("muted small")} data-testid="paid-key-note">
+            {usdN(paidKey.limitUsd)} total limit, expires {paidKey.expiresOn}.{upstream.keyUsd == null ? " What's left couldn't be read just now." : " The Worker checks this before paid AI runs."}
+          </span>
         </div>
         <div className={c("limit")}>
           <span className={c("stat-label")}>OpenRouter credit</span>
           <strong className={c(upstream.level === "out" ? "error" : upstream.level === "low" ? "warn" : "")}>
-            {upstream.remainingUsd === null ? "Unknown" : `${usdN(upstream.remainingUsd)} left`}
+            {upstream.accountUsd != null ? `${usdN(upstream.accountUsd)} left` : upstream.remainingUsd === null ? "Unknown" : `${usdN(upstream.remainingUsd)} left`}
           </strong>
           <span className={c("muted small")}>
-            {upstream.remainingUsd === null ? "Needs the OPENROUTER_MANAGEMENT_KEY secret." : `Warns under ${usdN(upstream.lowUsd)}; paid AI pauses at ${usdN(upstream.stopUsd)}.`}
+            {upstream.accountUsd == null ? "The account's balance needs the OPENROUTER_MANAGEMENT_KEY secret." : `Warns under ${usdN(upstream.lowUsd)}; paid AI pauses at ${usdN(upstream.stopUsd)}.`}
           </span>
         </div>
       </div>

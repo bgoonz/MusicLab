@@ -29,10 +29,14 @@ adds columns or actions to it, not a second table component.
 | 13 | **Daily rolled-up stats and trend charts** (already proposed, AS phase C) | Counts get dearer as data grows; trends beat totals | M | |
 | 14 | **Disputes:** record Stripe `charge.dispute.*` webhooks and show them on Home | A dispute has a deadline; today only Stripe's email tells Bryan | M | 💲 |
 
-**Being built on branch `claude/admin-panel`** (7 December, not merged or deployed; Bryan reviews first):
-ideas 1, 2, 4 (without the paid key's remaining dollars, which waits for bug-hunt fix M), 5, 6, 8 (group bar,
-`window.prompt` replaced) and 3 read-only. None of the 💲 buttons are built. Preview with made-up data at
-`/dev/admin` in `npm run dev`; e2e in `tests/e2e/admin-panel.spec.ts`.
+**Live since 7 December:** ideas 1, 2, 4 (then without the paid key's dollars), 5, 6, 8 and 3 read-only.
+
+**On branch `claude/admin-decisions`** (7 December, not merged or deployed; Bryan reviews first), the
+decisions below: bug-hunt fixes M and N (the paid key's remaining dollars now shown), **Mark refunded** plus
+**Refund in Stripe** on open refund requests, card disputes on Money and Home, the Worker's staff list on the
+Admins card, **Tell search engines** (IndexNow) under Growth, account search and the account page
+(`/admin/people/<id>`), and the daily alert cron ([admin-alerts.md](../features/admin-alerts.md); the email
+needs Bryan's one-time Email Routing setup). Preview with made-up data at `/dev/admin`.
 
 Suggested order: 2 and 8 together (structure and phones), then 1 with 4 and 6 (the Home), then 5, then 3 and
 7, then the rest.

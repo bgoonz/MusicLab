@@ -116,6 +116,7 @@ const LAZY_PAGES: [string, LazyRoute][] = [
   ["/settings", SettingsPage],
   ["/admin", AdminPage],
   ["/admin/:group", AdminPage],
+  ["/admin/:group/:uid", AdminPage],
   ["/templates/:file", ToolPage],
   ["/templates/:file/edit", WorkshopPage],
 ];
@@ -260,6 +261,7 @@ export function App({ platform }: { platform: Platform }) {
                 <Route path="/settings" element={<SettingsPage />} />
                 <Route path="/admin" element={<AdminPage />} />
                 <Route path="/admin/:group" element={<AdminPage />} />
+                <Route path="/admin/:group/:uid" element={<AdminPage />} />
                 {DevModelsPage && <Route path="/dev/models" element={<Suspense fallback={null}><DatabaseRoute><DevModelsPage /></DatabaseRoute></Suspense>} />}
                 {DevGridsPage && <Route path="/dev/grids" element={<Suspense fallback={null}><DevGridsPage /></Suspense>} />}
                 {DevAdminPage && <Route path="/dev/admin" element={<Suspense fallback={null}><DevAdminPage /></Suspense>} />}

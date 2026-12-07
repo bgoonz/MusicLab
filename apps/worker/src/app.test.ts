@@ -29,7 +29,7 @@ const fix = (base: unknown) => ({ mode: "repair", base, errors: ["Oops"] });
 const LESSON_REPLY = "```json\n" + JSON.stringify({ title: "Ear training", summary: "We worked on fifths.", topics: ["intervals"], notes: "## Fifths", plan: [] }) + "\n```";
 const PLAN_REPLY = '```json\n{"reply":"Rest tomorrow.","actions":[]}\n```';
 
-function setup(options: { config?: Partial<FreeConfig>; reply?: string | ((request: CompletionRequest) => string); cost?: number; now?: Date; ledger?: CreditLedger; payments?: PaymentRecords; stripe?: { secretKey: string; webhookSecret: string; fetch?: typeof fetch }; codeSecret?: string; staff?: string[]; turn?: { keyId: string; apiToken: string; fetch?: typeof fetch; lessonRooms?: ReadLessonRoom }; paidChat?: ChatModel; chat?: ChatModel; adminReports?: boolean; runDeadlineMs?: number } = {}) {
+function setup(options: { config?: Partial<FreeConfig>; reply?: string | ((request: CompletionRequest) => string); cost?: number; now?: Date; ledger?: CreditLedger; payments?: PaymentRecords; stripe?: { secretKey: string; webhookSecret: string; fetch?: typeof fetch }; codeSecret?: string; staff?: string[]; turn?: { keyId: string; apiToken: string; fetch?: typeof fetch; lessonRooms?: ReadLessonRoom }; paidChat?: ChatModel; chat?: ChatModel; adminReports?: boolean; runDeadlineMs?: number; indexNow?: { key: string; fetch?: typeof fetch } } = {}) {
   const config: FreeConfig = {
     ...readConfig({ FIREBASE_PROJECT_ID: "p", APP_ORIGINS: APP, LAUNCH_ENDS: "2026-12-31" }),
     ...options.config,
@@ -61,6 +61,7 @@ function setup(options: { config?: Partial<FreeConfig>; reply?: string | ((reque
     ...(options.paidChat ? { paidChat: options.paidChat } : {}),
     ...(options.adminReports ? { adminReports: new AdminReports(db), setup: { paidKey: true, relay: false } } : {}),
     ...(options.runDeadlineMs ? { runDeadlineMs: options.runDeadlineMs } : {}),
+    ...(options.indexNow ? { indexNow: options.indexNow } : {}),
     now: () => clock,
   });
   const request = (path: string, init: { user?: string; body?: unknown; origin?: string; replace?: boolean } = {}) =>
@@ -89,7 +90,7 @@ function setup(options: { config?: Partial<FreeConfig>; reply?: string | ((reque
     if (!response.headers.get("content-type")?.includes("ndjson")) return { status: response.status, json: (await response.json()) as { error: string; code: string } };
     return { status: response.status, events: (await response.text()).trim().split("\n").map((line) => JSON.parse(line) as { type: string }) };
   };
-  return { request, status, build, assist, calls, store, app, setClock: (next: Date) => { clock = next; } };
+  return { request, status, build, assist, calls, store, db, app, setClock: (next: Date) => { clock = next; } };
 }
 
 /** A signed-out visitor's build from `ip`, read to the end. */
@@ -1167,5 +1168,33 @@ describe("admin overview and money (staff only, read only)", () => {
     expect(body.freeBudget.capMicro).toBeGreaterThan(0);
     const money = (await (await t.request("/free/admin/money", { user: "bryan" })).json()) as { enabled: boolean; purchases: unknown[] };
     expect(money).toMatchObject({ enabled: true, purchases: [] });
+  });
+
+  it("lets staff mark a refund done once, read one account, and tell search engines", async () => {
+    const t = setup({ staff: ["bryan"], adminReports: true });
+    await t.db.prepare("INSERT INTO refund_requests (id, uid, amount_micro, reason, status, created_at) VALUES ('r1', 'u1', 2000000, 'requested', 'open', 1)").run();
+    expect((await t.request("/free/admin/refunds/done", { user: "a", body: { id: "r1" } })).status).toBe(403);
+    expect((await t.request("/free/admin/refunds/done", { user: "bryan", body: { nope: 1 } })).status).toBe(400);
+    expect((await t.request("/free/admin/refunds/done", { user: "bryan", body: { id: "r1" } })).status).toBe(200);
+    expect((await t.request("/free/admin/refunds/done", { user: "bryan", body: { id: "r1" } })).status).toBe(409);
+
+    expect((await t.request("/free/admin/account?uid=u1", { user: "a" })).status).toBe(403);
+    expect((await t.request("/free/admin/account?uid=bad%20id", { user: "bryan" })).status).toBe(400);
+    const account = (await (await t.request("/free/admin/account?uid=u1", { user: "bryan" })).json()) as { enabled: boolean; refunds: { status: string }[] };
+    expect(account).toMatchObject({ enabled: true, refunds: [{ status: "done" }] });
+
+    expect((await t.request("/free/admin/indexnow", { user: "bryan", body: {} })).status).toBe(503);
+    const sent: string[] = [];
+    const fake = (async (url: string | URL | Request, init?: RequestInit) => {
+      sent.push(String(url));
+      if (String(url).endsWith("/sitemap.xml")) return new Response(`<urlset><url><loc>${APP}/</loc></url><url><loc>${APP}/library</loc></url></urlset>`);
+      return new Response(null, { status: init?.method === "POST" ? 202 : 404 });
+    }) as typeof fetch;
+    const withKey = setup({ staff: ["bryan"], adminReports: true, indexNow: { key: "k123", fetch: fake } });
+    expect((await withKey.request("/free/admin/indexnow", { user: "a", body: {} })).status).toBe(403);
+    const response = await withKey.request("/free/admin/indexnow", { user: "bryan", body: {} });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ ok: true, status: 202, urls: 2 });
+    expect(sent).toEqual([`${APP}/sitemap.xml`, "https://api.indexnow.org/indexnow"]);
   });
 });

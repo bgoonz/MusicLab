@@ -5,7 +5,7 @@ import { createFeedbackApp } from "./feedback";
 import { appCheckVerifier, firebaseVerifier } from "./auth";
 import { firestoreLessonRooms } from "./lesson-room";
 import { communityImage, isCommunityImagePath } from "./community-image";
-import { readConfig } from "./config";
+import { budgetPeriod, readConfig } from "./config";
 import { sources } from "./sources";
 import { FreeStore, type D1Database } from "./store";
 import { CreditLedger } from "./ledger";
@@ -15,6 +15,7 @@ import { upstreamCredit } from "./upstream";
 import { buildAdminContext, type AdminContext } from "./admin-context";
 import { adminDocs } from "./admin-docs";
 import { deployMeta } from "./deploy-meta";
+import { runDailyAlert, sendAlert, type SendEmail } from "./alerts";
 
 /** The admin chat's docs bundle, built once per Worker instance from the docs bundled at build time. */
 let adminContext: AdminContext | undefined;
@@ -35,6 +36,8 @@ interface Env {
   STRIPE_SECRET_KEY?: string;
   STRIPE_WEBHOOK_SECRET?: string;
   PRACTICE_CODE_SECRET?: string;
+  /** Optional Cloudflare Email Routing binding for the daily alert, with ALERT_TO and ALERT_FROM (docs/features/admin-alerts.md). */
+  ALERT_EMAIL?: SendEmail;
   [name: string]: unknown;
 }
 
@@ -73,6 +76,7 @@ export default {
       ledger: new CreditLedger(env.DB),
       rewardFeedback: new RewardFeedbackStore(env.DB),
       adminReports: new AdminReports(env.DB),
+      ...(env.INDEXNOW_KEY ? { indexNow: { key: String(env.INDEXNOW_KEY) } } : {}),
       // Yes/no only, for the admin page's Setup list: never a value.
       setup: {
         paidKey: Boolean(env.OPENROUTER_PAID_KEY),
@@ -103,5 +107,31 @@ export default {
         : {}),
     });
     return app.fetch(request);
+  },
+  /** The daily admin alert (cron in wrangler.toml): emails only when something needs Bryan. */
+  async scheduled(_controller: unknown, env: Env, context: ExecutionContext): Promise<void> {
+    const config = readConfig(env);
+    const store = new FreeStore(env.DB);
+    const reports = new AdminReports(env.DB);
+    const to = String(env.ALERT_TO ?? "");
+    const from = String(env.ALERT_FROM ?? "");
+    const apiKey = env.OPENROUTER_PAID_KEY ?? env.OPENROUTER_API_KEY;
+    context.waitUntil(
+      runDailyAlert(
+        {
+          overview: (now) => reports.overview(now),
+          budget: async (now) => {
+            const { period, capMicro } = budgetPeriod(config, now);
+            return { period, capMicro, ...(await store.budget(period)) };
+          },
+          ...(apiKey
+            ? { upstream: () => upstreamCredit({ apiKey, ...(env.OPENROUTER_MANAGEMENT_KEY ? { managementKey: env.OPENROUTER_MANAGEMENT_KEY } : {}), lowUsd: config.billing.upstreamLowUsd, stopUsd: config.billing.upstreamStopUsd, now: Date.now() }) }
+            : {}),
+          adminUrl: `${config.appOrigins[0] ?? "https://practicelabmusic.com"}/admin`,
+          ...(env.ALERT_EMAIL && to && from ? { send: (subject: string, text: string) => sendAlert(env.ALERT_EMAIL!, from, to, subject, text, new Date()) } : {}),
+        },
+        new Date(),
+      ).then(() => undefined, (error: unknown) => console.error("daily alert failed", error)),
+    );
   },
 };

@@ -16,9 +16,12 @@ test("admin Home lists what needs attention, worst first, and the limits", async
   await page.goto("/dev/admin");
   const attention = page.getByTestId("admin-attention").getByRole("listitem");
   await expect(attention.first()).toContainText("1 refund request");
-  await expect(attention.nth(1)).toContainText("Free AI is 83% used");
+  await expect(attention.nth(1)).toContainText("1 card dispute");
+  await expect(attention.nth(2)).toContainText("Free AI is 83% used");
   await expect(page.getByTestId("admin-attention").getByRole("link", { name: /open reports/ })).toHaveAttribute("href", "/admin/people");
   await expect(page.getByTestId("admin-limits")).toContainText("$300.00 total limit, expires 2027-05-31");
+  await expect(page.getByTestId("admin-limits")).toContainText("$142.50 of $300.00 left");
+  await expect(page.getByTestId("admin-limits")).not.toContainText("bug-hunt");
   await expect(page.getByTestId("admin-log")).toContainText("Warned a publisher");
 });
 
@@ -35,8 +38,18 @@ for (const [name, size] of [["phone", { width: 375, height: 812 }], ["desktop", 
       await page.getByRole("link", { name: "Money" }).click();
       await expect(page.getByTestId("money-refunds")).toContainText("Open");
       await expect(page.getByTestId("money-purchases").getByRole("link", { name: "Stripe" }).first()).toHaveAttribute("href", /dashboard\.stripe\.com\/payments\/pi_/);
+      await expect(page.getByTestId("money-refunds").getByRole("link", { name: "Refund in Stripe" })).toHaveAttribute("href", "https://dashboard.stripe.com/payments/pi_3Test1");
+      await expect(page.getByTestId("money-refunds").getByRole("button", { name: "Mark refunded" })).toBeVisible();
+      await expect(page.getByTestId("money-disputes")).toContainText("Open");
       await noSidewaysScroll(page);
       await shot(page, `money-${name}-${scheme}`);
+
+      await page.getByRole("link", { name: "People" }).click();
+      await expect(page.getByTestId("account-results").getByRole("link", { name: "Ada Lovelace" })).toHaveAttribute("href", "/admin/people/u1aaaaaaaaaaaaaaaaaaaa");
+      await expect(page.getByTestId("account-page")).toContainText("Free builds used");
+      await expect(page.getByTestId("account-entries")).toContainText("Bought");
+      await noSidewaysScroll(page);
+      await shot(page, `account-${name}-${scheme}`);
 
       await page.getByRole("link", { name: "System" }).click();
       await expect(page.getByTestId("admin-setup")).toContainText("Not set");
