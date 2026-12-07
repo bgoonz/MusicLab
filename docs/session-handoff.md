@@ -93,6 +93,7 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- Bryan / Mac, desktop app (Claude, bug hunt 2): branch `claude/bug-hunt-832d26`. Fixes in `apps/web/src/services/takes.ts`, `apps/web/src/practice/PlayRoutinePage.tsx`, `packages/sdk/src/{notation,excerpt,patterns,bass,parts,random}.ts` and their tests; investigating audio that keeps playing after Stop/Reset in tools. Will deploy (Bryan's OK).
 
 - Bryan / Mac, desktop app (Claude, design consistency): audit, then design tokens (spacing, radius, type scale) in `global.css` and shared presentation components in `apps/web/src/ui/` (new); pages move onto them in small batches. SDK tool styles (`packages/sdk/src/ui/styles.ts`) aligned to the same tokens. Will coordinate with the Capacitor session on shared page files.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
