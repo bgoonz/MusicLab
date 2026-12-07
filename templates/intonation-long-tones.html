@@ -25,35 +25,31 @@
 </script>
 
 <style>
-  .tones { display: grid; gap: 20px; }
+  .tones { display: grid; gap: var(--lab-space-5); }
   /* One Start/Stop for the microphone and the drone, so the tuner's own Start button stays out of the way. */
   #tuner .lab-tuner-start { display: none; }
-  .controls { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: end; }
-  .controls label.pick { display: grid; gap: 6px; flex: 1 1 140px; }
+  .controls { display: flex; flex-wrap: wrap; gap: var(--lab-space-3) var(--lab-space-4); align-items: end; }
+  .controls label.pick { display: grid; gap: var(--lab-space-1h); flex: 1 1 140px; }
   .controls select { width: 100%; }
-  .controls label.toggle { display: flex; gap: 8px; align-items: center; min-height: 40px; }
-  .top { display: grid; grid-template-columns: 1fr auto; gap: 20px; align-items: center; }
-  .hold { display: grid; justify-items: center; gap: 6px; }
+  .controls label.toggle { display: flex; gap: var(--lab-space-2); align-items: center; min-height: 40px; }
+  .top { display: grid; grid-template-columns: 1fr auto; gap: var(--lab-space-5); align-items: center; }
+  .hold { display: grid; justify-items: center; gap: var(--lab-space-1h); }
   .ring { --progress: 0; width: 120px; height: 120px; border-radius: 50%; display: grid; place-items: center; position: relative;
     background: conic-gradient(var(--lab-accent) calc(var(--progress) * 1turn), var(--lab-surface-2) 0); }
-  .ring::before { content: ""; position: absolute; inset: 10px; border-radius: 50%; background: var(--lab-surface); }
-  .ring strong { position: relative; font-size: 1.4rem; font-variant-numeric: tabular-nums; }
-  .advanced { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; align-items: end; }
-  .advanced label { display: grid; gap: 6px; }
-  .advanced select, .advanced input { width: 100%; }
-  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--lab-line); }
+  .ring::before { content: ""; position: absolute; inset: var(--lab-space-2); border-radius: 50%; background: var(--lab-surface); }
+  .ring strong { position: relative; font: 700 var(--lab-text-2xl)/1.1 var(--lab-display); }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: var(--lab-space-1h) var(--lab-space-2); border-bottom: 1px solid var(--lab-line); }
   td.sharp { color: var(--lab-bad); }
   td.flat { color: var(--lab-accent); }
-  .lean { display: inline-block; width: 60px; height: 8px; background: var(--lab-surface-2); position: relative; vertical-align: middle; margin-left: 6px; border-radius: 4px; }
-  .lean i { position: absolute; top: 0; bottom: 0; background: currentColor; border-radius: 4px; }
-  .last { min-height: 1.5em; font-weight: 600; margin: 0; }
+  .lean { display: inline-block; width: 60px; height: 8px; background: var(--lab-surface-2); position: relative; vertical-align: middle; margin-left: var(--lab-space-1h); border-radius: var(--lab-radius-pill); }
+  .lean i { position: absolute; top: 0; bottom: 0; background: currentColor; border-radius: var(--lab-radius-pill); }
   @media (max-width: 640px) { .top { grid-template-columns: 1fr; justify-items: center; } }
   /* Phones: the results table fits 375px with its lean bars. */
   @media (max-width: 520px) {
-    th, td { padding: 8px 4px; }
-    th { font-size: 0.9rem; }
-    .lean { width: 40px; margin-left: 4px; }
+    th, td { padding: var(--lab-space-2) var(--lab-space-1); }
+    th { font-size: var(--lab-text-md); }
+    .lean { width: 40px; margin-left: var(--lab-space-1); }
   }
 </style>
 
@@ -71,18 +67,18 @@
     </label>
     <label class="toggle"><input type="checkbox" id="with-drone" checked /> Drone</label>
   </div>
-  <p class="last" id="last" role="status">Press Start, then hold a note for a few seconds to measure it.</p>
+  <p class="lab-feedback" id="last" role="status">Press Start, then hold a note for a few seconds to measure it.</p>
 
   <div class="top">
     <lab-tuner id="tuner" tolerance="10"></lab-tuner>
     <div class="hold">
       <span class="lab-label">Held</span>
-      <div class="ring" id="ring"><strong id="held">0.0 s</strong></div>
+      <div class="ring" id="ring"><strong class="lab-num" id="held">0.0 s</strong></div>
     </div>
   </div>
 
   <div class="lab-card">
-    <table>
+    <table class="lab-num">
       <thead><tr><th>Note</th><th>Times</th><th>Sharp or flat</th><th>Steady within</th></tr></thead>
       <tbody id="map"><tr><td colspan="4" class="lab-muted">Nothing measured yet.</td></tr></tbody>
     </table>
@@ -91,7 +87,7 @@
 
   <details class="lab-card" id="advanced">
     <summary>Advanced</summary>
-    <div class="advanced">
+    <div class="lab-settings">
       <label><span class="lab-label">Tuning</span>
         <select id="temperament">
           <option value="just">Pure against the drone (just)</option>

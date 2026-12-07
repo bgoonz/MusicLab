@@ -23,39 +23,31 @@
 </script>
 
 <style>
-  [hidden] { display: none !important; }
-  .placement { display: grid; gap: 18px; }
+  .placement { display: grid; gap: var(--lab-space-5); }
   .placement > * { min-width: 0; }
   /* The eight levels on one line: passed ones ticked, the current one outlined. */
-  .levels { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; padding: 0; margin: 0; list-style: none; }
-  .levels li { padding: 2px 0; border-radius: 6px; background: var(--lab-surface-2); font-size: 0.8rem; text-align: center; font-variant-numeric: tabular-nums; }
+  .levels { display: grid; grid-template-columns: repeat(8, 1fr); gap: var(--lab-space-1); padding: 0; margin: 0; list-style: none; }
+  .levels li { padding: var(--lab-space-0) 0; border-radius: var(--lab-radius-sm); background: var(--lab-surface-2); font-size: var(--lab-text-xs); text-align: center; font-variant-numeric: tabular-nums; }
   .levels li.passed { background: color-mix(in srgb, var(--lab-good) 22%, var(--lab-surface-2)); }
   .levels li.passed span[aria-hidden]::after { content: " ✓"; }
   .levels li.current { outline: 2px solid var(--lab-accent); }
-  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .controls { align-items: end; }
-  .controls label { display: grid; gap: 4px; }
-  .head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
-  .head strong { font-size: 1.15rem; }
+  .controls label { display: grid; gap: var(--lab-space-1); }
+  .head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--lab-space-3); flex-wrap: wrap; }
+  .head strong { font-size: var(--lab-text-xl); }
   lab-score { display: block; min-height: 140px; }
-  .phase { text-align: center; font-weight: 600; min-height: 1.4em; }
-  .verdict { text-align: center; font-size: 1.1rem; font-weight: 600; min-height: 1.5em; }
-  .placed { text-align: center; font-size: 1.4rem; font-weight: 700; min-height: 1.4em; }
-  .pad { width: 100%; min-height: 88px; font-size: 1.1rem; touch-action: manipulation; }
-  #advanced summary { cursor: pointer; font-weight: 600; }
-  #advanced[open] summary { margin-bottom: 12px; }
-  .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; align-items: end; }
-  .options > label { display: grid; gap: 6px; }
-  .options select, .options input { width: 100%; }
-  .status { min-height: 1.3em; font-size: 0.9rem; }
+  .verdict { font-size: var(--lab-text-xl); }
+  .placed { font-size: var(--lab-text-2xl); font-weight: 700; }
+  .lab-settings { --lab-settings-min: 150px; }
+  .status { min-height: 1.3em; font-size: var(--lab-text-md); }
   /* Phones: Start gets its own full-width row above the two settings; level boxes readable;
      empty result lines take no room until there is something to show. */
   @media (max-width: 520px) {
-    .placement { gap: 14px; }
-    .controls { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; }
+    .placement { gap: var(--lab-space-4); }
+    .controls { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--lab-space-3); }
     .controls > #play, .controls > #restart { grid-column: 1 / -1; width: 100%; }
     .controls select { width: 100%; }
-    .levels li { padding: 6px 0; font-size: 0.9rem; }
+    .levels li { padding: var(--lab-space-1h) 0; font-size: var(--lab-text-md); }
     lab-score { min-height: 96px; }
     .verdict:empty, .placed:empty, #history:empty, .status:empty { display: none; }
   }
@@ -76,22 +68,22 @@
       </label>
       <button id="restart" hidden>Restart the test</button>
     </div>
-    <div class="phase" id="phase" role="status">Press Start: one bar of count-in, then play the passage once.</div>
+    <div class="lab-feedback" id="phase" role="status">Press Start: one bar of count-in, then play the passage once.</div>
     <div class="head"><strong id="level-name">Level 1</strong><span class="lab-muted" id="level-info"></span></div>
     <ol class="levels" id="levels" aria-label="Levels"></ol>
     <lab-score id="score" clock start-bar="0"></lab-score>
     <div class="lab-muted" style="text-align: center" id="last"></div>
   </div>
-  <button class="pad" id="pad">Tap the rhythm (Space)</button>
+  <button class="lab-pad" id="pad">Tap the rhythm (Space)</button>
   <lab-keyboard id="keys" from="C2" to="C6" sound labels="c" hidden></lab-keyboard>
-  <div class="verdict" id="verdict"></div>
-  <div class="placed" id="placement" role="status"></div>
+  <div class="lab-feedback verdict" id="verdict"></div>
+  <div class="lab-feedback placed" id="placement" role="status"></div>
   <p class="lab-muted" id="history"></p>
   <div class="status lab-bad" id="error" role="status"></div>
 
   <details class="lab-card" id="advanced">
     <summary>Advanced</summary>
-    <div class="options">
+    <div class="lab-settings">
       <label><span class="lab-label">Start at level</span><select id="startLevel"></select></label>
       <label><span class="lab-label">Score needed to pass</span>
         <select id="pass"><option value="70">70%</option><option value="75">75%</option><option value="80">80%</option><option value="85">85%</option><option value="90">90%</option></select>
@@ -258,7 +250,7 @@
       number.setAttribute("aria-hidden", "true");
       number.textContent = i + 1;
       const name = document.createElement("span");
-      name.className = "sr";
+      name.className = "lab-sr-only";
       name.textContent = `Level ${i + 1}: ${spec.name}${i + 1 <= passed ? ", passed" : ""}`;
       item.append(number, name);
       return item;

@@ -34,29 +34,25 @@
 </script>
 
 <style>
-  [hidden] { display: none !important; }
-  .warmup { display: grid; gap: 16px; }
-  .now { display: grid; gap: 12px; }
+  .warmup { display: grid; gap: var(--lab-space-4); }
+  .now { display: grid; gap: var(--lab-space-3); }
   .now h2 { margin: 0; }
-  .key { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
-  .key strong { font-size: 2.2rem; line-height: 1.1; }
-  .phase { font-weight: 600; min-height: 1.5em; margin: 0; }
+  .key { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--lab-space-1) var(--lab-space-3); }
+  .phase { text-align: start; }
   .phase.sing { color: var(--lab-good); }
-  .notes { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
-  .notes li { min-width: 44px; padding: 8px 10px; text-align: center; border-radius: 10px; background: var(--lab-surface-2);
+  .notes { display: flex; flex-wrap: wrap; gap: var(--lab-space-1h); margin: 0; padding: 0; list-style: none; }
+  .notes li { min-width: 44px; padding: var(--lab-space-2); text-align: center; border-radius: var(--lab-radius-sm); background: var(--lab-surface-2);
     border: 1px solid var(--lab-line); font-variant-numeric: tabular-nums; font-weight: 600; }
-  .notes li.glide { min-width: 0; padding: 8px 2px; background: none; border: none; color: var(--lab-muted); }
+  .notes li.glide { min-width: 0; padding: var(--lab-space-2) var(--lab-space-0); background: none; border: none; color: var(--lab-muted); }
   .notes li.on { background: var(--lab-accent); color: var(--lab-accent-ink); border-color: transparent; }
-  .track { position: relative; height: 12px; border-radius: 999px; background: var(--lab-surface-2); overflow: hidden; }
-  .fill { position: absolute; inset: 0 auto 0 0; background: var(--lab-accent); border-radius: 999px; }
-  .fit { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--lab-accent) 45%, transparent); border-radius: 999px; }
-  .ends { display: flex; justify-content: space-between; gap: 8px; font-size: 0.9rem; }
+  /* Where the step sits in the range: the same bar as lab-progress, with a window instead of a fill. */
+  .track { position: relative; height: 8px; border-radius: var(--lab-radius-pill); background: var(--lab-surface-2); overflow: hidden; }
+  .fit { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--lab-accent) 45%, transparent); border-radius: var(--lab-radius-pill); }
+  .ends { display: flex; justify-content: space-between; gap: var(--lab-space-2); font-size: var(--lab-text-md); }
   .warmup button, .warmup select { min-height: 44px; min-width: 44px; }
-  .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; align-items: end; }
-  .fields label { display: grid; gap: 6px; }
-  .fields select { width: 100%; min-height: 44px; }
-  .heard strong { font-size: 1.3rem; }
-  @media (max-width: 420px) { .key strong { font-size: 1.8rem; } .controls button { flex: 1 1 auto; } }
+  .lab-settings { --lab-settings-min: 160px; }
+  .heard strong { font-size: var(--lab-text-xl); }
+  @media (max-width: 420px) { .key strong { --lab-readout-size: var(--lab-text-3xl); } .controls button { flex: 1 1 auto; } }
 </style>
 
 <div class="warmup">
@@ -64,14 +60,14 @@
     <h2 id="exercise-name">Lip trill 1-3-5-3-1</h2>
     <p class="lab-muted" id="how"></p>
     <div class="key" aria-live="polite">
-      <strong id="key">–</strong>
+      <strong class="lab-readout lab-readout-sm" id="key">–</strong>
       <span class="lab-muted" id="where"></span>
     </div>
     <ol class="notes" id="notes" aria-label="Notes in this step"></ol>
-    <p class="phase" id="phase">Press Start to begin at the bottom of your range.</p>
+    <p class="lab-feedback phase" id="phase">Press Start to begin at the bottom of your range.</p>
     <div class="lab-stack">
       <span class="lab-label" id="step">Step – of –</span>
-      <div class="track" aria-hidden="true"><div class="fill" id="fill"></div></div>
+      <div class="lab-progress" aria-hidden="true"><div id="fill"></div></div>
       <span class="lab-label">Where this step sits in your range</span>
       <div class="track" aria-hidden="true"><div class="fit" id="fit"></div></div>
       <div class="ends lab-muted"><span id="range-low"></span><span id="range-high"></span></div>
@@ -84,7 +80,7 @@
     <p class="lab-muted" id="session"></p>
   </section>
 
-  <section class="lab-card fields" aria-label="Exercise">
+  <section class="lab-card lab-settings" aria-label="Exercise">
     <label><span class="lab-label">Exercise</span>
       <select id="exercise">
         <option value="siren">Siren (octave slide)</option>
@@ -101,7 +97,7 @@
 
   <section class="lab-card lab-stack" aria-labelledby="range-title">
     <h2 id="range-title">Your range</h2>
-    <div class="fields">
+    <div class="lab-settings">
       <label><span class="lab-label">Voice</span>
         <select id="voice">
           <option value="mine">My own range</option>
@@ -230,7 +226,7 @@
   }
   function setPhase(text, singing = false) {
     $("phase").textContent = text;
-    $("phase").className = `phase ${singing ? "sing" : ""}`;
+    $("phase").className = `lab-feedback phase ${singing ? "sing" : ""}`;
   }
 
   // ---------- Playing a step ----------

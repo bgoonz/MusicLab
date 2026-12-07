@@ -24,35 +24,26 @@
 </script>
 
 <style>
-  [hidden], .sing [hidden] { display: none !important; }
-  .sing { display: grid; gap: 16px; max-width: 760px; margin: 0 auto; }
+  .sing { display: grid; gap: var(--lab-space-4); max-width: 760px; margin: 0 auto; }
   .sing > * { min-width: 0; }
   .start-row { justify-content: center; align-items: end; }
-  .start-row label { display: grid; gap: 6px; }
+  .start-row label { display: grid; gap: var(--lab-space-1h); }
   .level { text-align: center; }
-  .prompt { text-align: center; font-size: 1.3rem; font-weight: 600; min-height: 1.5em; }
-  .notes { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; padding: 0; margin: 0; list-style: none; }
-  .notes li { display: grid; justify-items: center; gap: 2px; min-width: 74px; padding: 8px 10px; border-radius: 10px; background: var(--lab-surface-2); border: 2px solid transparent; }
-  .notes li strong { font-size: 1.2rem; }
+  .prompt { text-align: center; font-size: var(--lab-text-xl); font-weight: 600; min-height: 1.5em; }
+  .notes { display: flex; justify-content: center; gap: var(--lab-space-2); flex-wrap: wrap; padding: 0; margin: 0; list-style: none; }
+  .notes li { display: grid; justify-items: center; gap: var(--lab-space-0); min-width: 74px; padding: var(--lab-space-2) var(--lab-space-3); border-radius: var(--lab-radius); background: var(--lab-surface-2); border: 2px solid transparent; }
+  .notes li strong { font-family: var(--lab-display); font-size: var(--lab-text-xl); }
   .notes li small { font-variant-numeric: tabular-nums; }
   .notes li.heard { border-color: var(--lab-accent); }
   .notes li.good { border-color: var(--lab-good); }
   .notes li.bad { border-color: var(--lab-bad); }
   .notes li.good small::after { content: " ✓"; }
   .notes li.bad small::after { content: " ✗"; }
-  .verdict { text-align: center; font-weight: 600; min-height: 1.5em; }
   lab-pitch-trace { height: 150px; }
   lab-staff { width: 100%; max-width: 440px; margin: 0 auto; }
-  .stats { display: flex; justify-content: center; gap: 18px; flex-wrap: wrap; }
-  .stats div { text-align: center; }
-  .stats strong { display: block; font-size: 1.3rem; font-variant-numeric: tabular-nums; }
-  details.lab-card > summary { cursor: pointer; font-weight: 600; }
-  details.lab-card[open] > summary { margin-bottom: 10px; }
-  .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; align-items: end; }
-  .options > label { display: grid; gap: 6px; }
-  .options select { width: 100%; }
-  .check { display: flex !important; align-items: center; gap: 8px; }
-  .takes-row { margin-top: 12px; }
+  .lab-settings { --lab-settings-min: 160px; }
+  .takes-row { margin-top: var(--lab-space-3); }
+  .takes-row .check { display: flex; align-items: center; gap: var(--lab-space-2); }
 </style>
 
 <div class="sing">
@@ -68,10 +59,10 @@
   <div class="level" id="level-line"><strong id="level-name">Level 1</strong> <span class="lab-muted" id="level-info"></span></div>
   <div class="prompt" id="prompt">Press Start to hear the first one.</div>
   <ol class="notes" id="notes" aria-label="Notes"></ol>
-  <div class="verdict" id="verdict" role="status"></div>
+  <div class="lab-feedback" id="verdict" role="status"></div>
   <lab-pitch-trace id="trace" live seconds="6" tolerance="25" hidden></lab-pitch-trace>
   <lab-staff id="staff" hidden></lab-staff>
-  <div class="stats" id="stats" hidden>
+  <div class="lab-stats" id="stats" hidden>
     <div><span class="lab-label">In tune</span><strong id="score">0 / 0</strong></div>
     <div><span class="lab-label">Average off</span><strong id="average">–</strong></div>
     <div><span class="lab-label">Streak</span><strong id="streak">0</strong></div>
@@ -80,7 +71,7 @@
 
   <details class="lab-card" id="advanced">
     <summary>Advanced</summary>
-    <div class="options">
+    <div class="lab-settings">
       <label><span class="lab-label">Range</span>
         <select id="range">
           <option value="48-60">Low voice (C3–C4)</option>

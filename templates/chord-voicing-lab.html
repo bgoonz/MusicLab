@@ -18,28 +18,29 @@
 </script>
 
 <style>
-  .lab-voicing { display: grid; gap: 16px; }
+  .lab-voicing { display: grid; gap: var(--lab-space-4); }
   .lab-voicing > *, .top > *, .detail > * { min-width: 0; }
-  .top { display: grid; gap: 14px; }
-  .transport { display: flex; gap: 16px; align-items: center; }
-  .transport label { flex: 1; display: grid; gap: 6px; min-width: 0; }
-  #progression { width: 100%; min-width: 0; font-size: 1.1rem; }
-  .choices { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: end; }
-  .choices > label:first-child { display: grid; gap: 6px; }
-  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(130px, 100%), 1fr)); gap: 10px; }
-  .card { display: grid; gap: 6px; padding: 10px; border-radius: 12px; background: var(--lab-surface-2); border: 2px solid transparent; cursor: pointer; text-align: left; font: inherit; color: inherit; min-width: 0; }
+  .top { display: grid; gap: var(--lab-space-3); }
+  .transport { display: flex; gap: var(--lab-space-4); align-items: center; }
+  .transport label { flex: 1; display: grid; gap: var(--lab-space-1h); min-width: 0; }
+  #progression { width: 100%; min-width: 0; font-size: var(--lab-text-xl); }
+  .choices { display: flex; flex-wrap: wrap; gap: var(--lab-space-3) var(--lab-space-5); align-items: end; }
+  .choices > label:first-child { display: grid; gap: var(--lab-space-1h); }
+  .choices > label.lab-row { gap: var(--lab-space-1h); }
+  /* One card per chord: the picked one outlined, the one sounding tinted. */
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(130px, 100%), 1fr)); gap: var(--lab-space-2); }
+  .card { display: grid; gap: var(--lab-space-1h); padding: var(--lab-space-3); border-radius: var(--lab-radius); background: var(--lab-surface-2); border: 2px solid transparent; cursor: pointer; text-align: left; font: inherit; color: inherit; min-width: 0; }
   .card.selected { border-color: var(--lab-accent); }
   .card.playing { background: var(--lab-accent-soft); }
-  .card strong { font-size: 1.3rem; }
-  .card .shape { font-family: var(--lab-mono); font-size: 1rem; letter-spacing: 0.08em; overflow-wrap: anywhere; }
-  .card .notes { font-size: 0.8rem; color: var(--lab-muted); }
-  .detail { display: grid; gap: 12px; }
-  .detail-head { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
-  .error { font-size: 0.9rem; }
+  .card strong { font: 700 var(--lab-text-2xl)/1.1 var(--lab-display); }
+  .card .shape { font-family: var(--lab-mono); font-size: var(--lab-text-lg); letter-spacing: 0.08em; overflow-wrap: anywhere; }
+  .card .notes { font-size: var(--lab-text-xs); color: var(--lab-muted); }
+  .detail { display: grid; gap: var(--lab-space-3); }
+  .detail-head { display: flex; gap: var(--lab-space-3); align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .error { font-size: var(--lab-text-md); }
   .error:empty { display: none; }
   .spelled { margin: 0; line-height: 1.5; }
-  #advanced summary { cursor: pointer; font-weight: 600; }
-  #advanced lab-tempo { margin-top: 16px; max-width: 360px; min-width: 0; }
+  #advanced lab-tempo { max-width: 360px; min-width: 0; }
   /* Touch screens: the one-symbol buttons are circles, not wide pills. */
   @media (pointer: coarse) { #prev, #next { padding: 0; } }
 </style>
@@ -53,7 +54,7 @@
     <div class="choices">
       <label><span class="lab-label">Instrument</span>
         <select id="instrument"><option value="guitar">Guitar</option><option value="ukulele">Ukulele</option><option value="keyboard">Keyboard</option></select></label>
-      <label class="lab-row" style="gap: 6px"><input type="checkbox" id="smooth" checked /> Smooth voice leading</label>
+      <label class="lab-row"><input type="checkbox" id="smooth" checked /> Smooth voice leading</label>
     </div>
   </div>
   <div class="error lab-bad" id="error" role="status"></div>
