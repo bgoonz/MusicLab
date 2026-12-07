@@ -9,8 +9,10 @@ import {
 } from "../services/public-profiles";
 import { classes } from "../app/classes";
 import { CommunityToolCards } from "./CommunityToolCards";
+import { Button, ButtonLink, Field, PageHeader } from "../ui";
+import styles from "./Profiles.module.css";
 
-const c = classes();
+const c = classes(styles);
 
 const LEVEL_NAMES: Record<Level, string> = { beginner: "Beginner", intermediate: "Intermediate", advanced: "Advanced", professional: "Professional" };
 
@@ -44,38 +46,35 @@ export function ProfilePage() {
   if (!profile) {
     return (
       <main className={c("page narrow")}>
-        <h1>Musician not found</h1>
-        <p className={c("muted")}>No one has the name @{username}. <Link to="/discover">Discover musicians</Link>.</p>
+        <PageHeader title="Musician not found" lede={<>No one has the name @{username}. <Link to="/discover">Discover musicians</Link>.</>} />
       </main>
     );
   }
 
   return (
     <main className={c("page narrow")} data-testid="profile">
-      <div>
-        <p className={c("crumbs")}><Link to="/discover">Discover</Link></p>
-        <h1>{profile.displayName}</h1>
+      <PageHeader crumbs={[{ label: "Discover", to: "/discover" }]} title={profile.displayName}>
         <p className={c("muted small")}>
           @{profile.username}
           {profile.level && ` · ${LEVEL_NAMES[profile.level]}`}
           {profile.instruments.length > 0 && ` · ${profile.instruments.join(", ")}`}
           {profile.city && ` · ${profile.city}`}
         </p>
-      </div>
-      {profile.bio && <p style={{ whiteSpace: "pre-line" }}>{profile.bio}</p>}
+      </PageHeader>
+      {profile.bio && <p className={c("pre-line")}>{profile.bio}</p>}
       {profile.links.some((link) => publicLinkHost(link)) && (
-        <ul className={c("row")} aria-label="Links">
+        <ul className={c("row links")} aria-label="Links">
           {profile.links.map((link) => {
             const host = publicLinkHost(link);
             if (!host) return null;
-            return <li key={link} style={{ listStyle: "none" }}><a href={link} rel="nofollow noopener noreferrer ugc" target="_blank">{host}</a></li>;
+            return <li key={link}><a href={link} rel="nofollow noopener noreferrer ugc" target="_blank">{host}</a></li>;
           })}
         </ul>
       )}
       {profile.uid === user.id && (
         <p className={c("row")}>
-          <Link to="/profile" className={c("button")}>Edit your profile</Link>
-          <Link to="/posts/new" className={c("button primary")} data-testid="new-post">Write a post</Link>
+          <ButtonLink to="/profile">Edit your profile</ButtonLink>
+          <ButtonLink to="/posts/new" variant="primary" data-testid="new-post">Write a post</ButtonLink>
         </p>
       )}
       {posts.length > 0 && (
@@ -127,13 +126,18 @@ export function EditProfilePage() {
     return () => { live = false; };
   }, [db, user]);
 
-  if (!db || !auth.canSignIn) return <main className={c("page narrow")}><h1>Your profile</h1><p className={c("muted")}>Profiles need accounts, which aren't set up on this copy of the app.</p></main>;
+  if (!db || !auth.canSignIn) {
+    return (
+      <main className={c("page narrow")}>
+        <PageHeader size="small" title="Your profile" lede="Profiles need accounts, which aren't set up on this copy of the app." />
+      </main>
+    );
+  }
   if (user.isGuest) {
     return (
       <main className={c("page narrow")}>
-        <h1>Your profile</h1>
-        <p className={c("muted")}>Sign in to make a public profile that shows the tools you publish.</p>
-        <button type="button" className={c("primary")} onClick={() => void auth.signIn().catch(() => {})}>Sign in with Google</button>
+        <PageHeader size="small" title="Your profile" lede="Sign in to make a public profile that shows the tools you publish."
+          actions={<Button variant="primary" onClick={() => void auth.signIn().catch(() => {})}>Sign in with Google</Button>} />
       </main>
     );
   }
@@ -157,46 +161,39 @@ export function EditProfilePage() {
 
   return (
     <main className={c("page narrow")}>
-      <h1>Your public profile</h1>
-      <p className={c("muted small")}>Anyone can see this, and it's listed on Discover. Your practice history and private tools never appear on it.</p>
-      <form className={c("settings-form")} style={{ display: "grid", gap: 12 }} onSubmit={(event) => { event.preventDefault(); void save(); }}>
-        <label>
-          <span>Username</span>
+      <PageHeader size="small" title="Your public profile"
+        lede="Anyone can see this, and it's listed on Discover. Your practice history and private tools never appear on it." />
+      <form className={c("form")} onSubmit={(event) => { event.preventDefault(); void save(); }}>
+        <Field label="Username" error={nameProblem}
+          hint={nameProblem ? undefined : "You can change it once every 30 days, so links to your page keep working."}>
           <input type="text" required maxLength={24} value={form.username} placeholder="sam-plays-bass" data-testid="profile-username"
             onChange={(event) => set("username", event.target.value.toLowerCase())} />
-          {nameProblem ? <span className={c("error small")}>{nameProblem}</span> : <span className={c("muted small")}>You can change it once every 30 days, so links to your page keep working.</span>}
-        </label>
-        <label>
-          <span>Name to show</span>
+        </Field>
+        <Field label="Name to show">
           <input type="text" required maxLength={PROFILE_LIMITS.displayName} value={form.displayName} onChange={(event) => set("displayName", event.target.value)} />
-        </label>
-        <label>
-          <span>About you</span>
+        </Field>
+        <Field label="About you">
           <textarea rows={4} maxLength={PROFILE_LIMITS.bio} value={form.bio} onChange={(event) => set("bio", event.target.value)} />
-        </label>
-        <label>
-          <span>Instruments (comma-separated)</span>
+        </Field>
+        <Field label="Instruments (comma-separated)">
           <input type="text" value={instruments} placeholder="bass, guitar" onChange={(event) => setInstruments(event.target.value)} />
-        </label>
-        <label>
-          <span>Level</span>
+        </Field>
+        <Field label="Level">
           <select value={form.level ?? ""} onChange={(event) => set("level", (event.target.value || null) as Level | null)}>
             <option value="">Don't say</option>
             {LEVELS.map((level) => <option key={level} value={level}>{LEVEL_NAMES[level]}</option>)}
           </select>
-        </label>
-        <label>
-          <span>City (optional)</span>
+        </Field>
+        <Field label="City (optional)">
           <input type="text" maxLength={PROFILE_LIMITS.city} value={form.city} onChange={(event) => set("city", event.target.value)} />
-        </label>
-        <label>
-          <span>Links (https, up to {PROFILE_LIMITS.links}, one per line)</span>
+        </Field>
+        <Field label={<>Links (https, up to {PROFILE_LIMITS.links}, one per line)</>}>
           <textarea rows={3} value={links} placeholder="https://youtube.com/@you" onChange={(event) => setLinks(event.target.value)} />
-        </label>
+        </Field>
         <div className={c("row")}>
-          <button type="submit" className={c("primary")} disabled={busy || !form.username || Boolean(nameProblem) || !form.displayName.trim()} data-testid="profile-save">
+          <Button type="submit" variant="primary" disabled={busy || !form.username || Boolean(nameProblem) || !form.displayName.trim()} data-testid="profile-save">
             {busy ? "Saving…" : "Save profile"}
-          </button>
+          </Button>
           {form.username && !nameProblem && <span className={c("muted small")}>Your page: /u/{form.username}</span>}
         </div>
         {error && <p className={c("error")} role="alert">{error}</p>}
@@ -228,13 +225,9 @@ export function DiscoverPage() {
 
   return (
     <main className={c("page")}>
-      <div className={c("tool-head")}>
-        <div>
-          <h1>Discover musicians</h1>
-          <p className={c("muted")}>Musicians who made a public profile, most recently updated first. Open one to see the tools they published.</p>
-        </div>
-        {!user.isGuest && <Link to="/profile" className={c("button")}>Your profile</Link>}
-      </div>
+      <PageHeader title="Discover musicians"
+        lede="Musicians who made a public profile, most recently updated first. Open one to see the tools they published."
+        actions={!user.isGuest && <ButtonLink to="/profile">Your profile</ButtonLink>} />
       <div className={c("row")}>
         <input type="search" className={c("grow")} value={search} placeholder="Search names, instruments, cities…" aria-label="Search musicians" onChange={(event) => setSearch(event.target.value)} />
         <select value={instrument} aria-label="Instrument" onChange={(event) => setInstrument(event.target.value)}>

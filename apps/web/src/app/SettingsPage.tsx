@@ -19,6 +19,7 @@ import { SETTINGS as T } from "./SettingsPage.messages";
 import { Text } from "./RichText";
 import { IS_NATIVE } from "../platform";
 import { FEEDBACK_FORM } from "./ContactForm";
+import { Button, Card, Field, Notice, PageHeader } from "../ui";
 
 const c = classes(styles);
 
@@ -134,12 +135,8 @@ export function SettingsPage() {
         </>
       ) : (
       <>
-      <div>
-        <h1>{T.title}</h1>
-        <p className={c("muted")}>
-          {user.isGuest ? (IS_NATIVE ? T.savedGuestApp : T.savedGuest) : T.savedAccount}{" "}{T.savesAsYouGo}
-        </p>
-      </div>
+      <PageHeader size="small" title={T.title}
+        lede={<>{user.isGuest ? (IS_NATIVE ? T.savedGuestApp : T.savedGuest) : T.savedAccount}{" "}{T.savesAsYouGo}</>} />
       <div className={c("settings-layout")}>
         <nav className={c("settings-nav")} aria-label={T.nav.label}>
           {SECTIONS.filter(([id]) => !(IS_NATIVE && id === "ai")).map(([id, label]) => <a key={id} href={`#${id}`}>{label}</a>)}
@@ -147,7 +144,7 @@ export function SettingsPage() {
         </nav>
 
         <div className={c("settings-sections")}>
-          <section id="beta" className={c("settings-section")} aria-labelledby="beta-title" data-testid="beta-features">
+          <Card as="section" id="beta" className={c("settings-section")} aria-labelledby="beta-title" data-testid="beta-features">
             <h2 id="beta-title">{T.beta.title}</h2>
             <p className={c("muted small")}>{IS_NATIVE ? T.beta.introApp : T.beta.intro}</p>
             <div className={c("settings-grid")}>
@@ -164,15 +161,15 @@ export function SettingsPage() {
                 </label>
               ))}
             </div>
-          </section>
+          </Card>
 
-          <section id="account" className={c("settings-section")} aria-labelledby="account-title">
+          <Card as="section" id="account" className={c("settings-section")} aria-labelledby="account-title">
             <h2 id="account-title">{T.account.title}</h2>
             {user.isGuest ? (
               auth.canSignIn ? (
                 <p>
                   {T.account.guestBefore}{" "}
-                  <button type="button" className={c("link")} onClick={() => void auth.signIn().catch(() => {})}>{T.account.signIn}</button>{" "}
+                  <Button variant="link" onClick={() => void auth.signIn().catch(() => {})}>{T.account.signIn}</Button>{" "}
                   {T.account.guestAfter}
                 </p>
               ) : (
@@ -189,20 +186,20 @@ export function SettingsPage() {
                   </div>
                 </div>
                 <div className={c("row")}>
-                  <button type="button" onClick={() => void auth.signOut()}>{T.account.signOut}</button>
+                  <Button onClick={() => void auth.signOut()}>{T.account.signOut}</Button>
                   <a href="#danger" className={c("muted small")}>{T.account.deleteLink}</a>
                 </div>
               </>
             )}
-          </section>
+          </Card>
 
-          <section id="practice" className={c("settings-section")} aria-labelledby="practice-title">
+          <Card as="section" id="practice" className={c("settings-section")} aria-labelledby="practice-title">
             <h2 id="practice-title">{T.practice.title}</h2>
             <p className={c("muted small applies")}>{T.practice.applies}</p>
             <p className={c("muted small")}>{T.practice.intro}</p>
             <div className={c("settings-grid")}>
-              <label>
-                <span>{T.practice.tempo}</span>
+              <label className="field">
+                <span className="field-label">{T.practice.tempo}</span>
                 <div className={c("row")}>
                   <select aria-label={T.practice.tempo} value={settings.defaultTempo === null ? "" : "custom"} data-testid="pref-tempo-mode"
                     onChange={(event) => set("defaultTempo")(event.target.value ? settings.defaultTempo ?? 80 : null)}>
@@ -215,34 +212,31 @@ export function SettingsPage() {
                   )}
                 </div>
               </label>
-              <label>
-                <span>{T.practice.clef}</span>
+              <Field label={T.practice.clef}>
                 <select value={settings.clef ?? ""} data-testid="pref-clef" onChange={(event) => set("clef")((event.target.value || null) as UserSettings["clef"])}>
                   <option value="">{T.practice.toolsOwn}</option>
                   <option value="treble">{T.practice.clefs.treble}</option>
                   <option value="bass">{T.practice.clefs.bass}</option>
                 </select>
-              </label>
-              <label>
-                <span>{T.practice.sound}</span>
+              </Field>
+              <Field label={T.practice.sound}>
                 <select value={settings.sound ?? ""} data-testid="pref-sound" onChange={(event) => set("sound")((event.target.value || null) as UserSettings["sound"])}>
                   <option value="">{T.practice.toolsOwn}</option>
                   {PREFERRED_SOUNDS.map((sound) => <option key={sound} value={sound}>{T.practice.sounds[sound]}</option>)}
                 </select>
-              </label>
-              <label>
-                <span>{T.practice.timer}</span>
+              </Field>
+              <Field label={T.practice.timer}>
                 <select value={settings.timerMode} onChange={(event) => set("timerMode")(event.target.value as UserSettings["timerMode"])}>
                   <option value="count-down">{T.practice.timerModes["count-down"]}</option>
                   <option value="count-up">{T.practice.timerModes["count-up"]}</option>
                 </select>
-              </label>
+              </Field>
             </div>
-          </section>
+          </Card>
 
           {/* The app leaves AI out altogether, so it has nothing to set here. */}
           {!IS_NATIVE && (
-          <section id="ai" className={c("settings-section")} aria-labelledby="ai-title">
+          <Card as="section" id="ai" className={c("settings-section")} aria-labelledby="ai-title">
             <h2 id="ai-title">{T.ai.title}</h2>
             <label className={c("inline")} data-testid="pref-ai-off-row">
               <input type="checkbox" checked={settings.aiOff} data-testid="pref-ai-off" onChange={(event) => set("aiOff")(event.target.checked)} />
@@ -257,45 +251,41 @@ export function SettingsPage() {
             <AiUsage kind="build" explain={false} />
             <AiUsage kind="assist" />
             <div className={c("settings-grid")}>
-              <label>
-                <span>{T.ai.instrument}</span>
+              <Field label={T.ai.instrument}>
                 <input type="text" maxLength={40} value={settings.instrument} placeholder={T.ai.instrumentPlaceholder} data-testid="pref-instrument"
                   onChange={(event) => set("instrument")(event.target.value)} />
-              </label>
+              </Field>
               <div className={c("settings-model")}>
-                <div className={c("settings-field")}>
-                  <span>{T.ai.model}</span>
+                <div className="field">
+                  <span className="field-label">{T.ai.model}</span>
                   <ModelSelect models={models} value={ai.model} onChange={ai.setModel} label={T.ai.model} testId="pref-model" />
                 </div>
                 <ModelGuide models={models} current={ai.model} onPick={ai.setModel} />
               </div>
-              <div className={c("settings-field")}>
-                <span>{T.ai.plannerModel}</span>
+              <div className="field">
+                <span className="field-label">{T.ai.plannerModel}</span>
                 <ModelSelect models={models} value={settings.plannerModel ?? ""} onChange={(id) => set("plannerModel")(id || null)} label={T.ai.plannerModel}
                   testId="pref-planner-model" defaultLabel={T.ai.plannerDefault(guideFor(DEFAULT_PLANNER_MODEL)?.name ?? DEFAULT_PLANNER_MODEL)} />
               </div>
-              <label>
-                <span>{T.ai.effort}</span>
+              <Field label={T.ai.effort}>
                 <select value={ai.effort} data-testid="pref-effort" onChange={(event) => ai.setEffort(event.target.value as (typeof EFFORTS)[number])}>
                   {EFFORTS.map((effort) => <option key={effort} value={effort}>{effort[0]!.toUpperCase() + effort.slice(1)}</option>)}
                 </select>
-              </label>
+              </Field>
             </div>
-            <label className={c("settings-wide")}>
-              <span>{T.ai.aboutYou}</span>
+            <Field label={T.ai.aboutYou} hint={T.ai.aboutYouNote(500 - settings.generationInstructions.length)}>
               <textarea rows={3} maxLength={500} value={settings.generationInstructions} data-testid="pref-instructions"
                 placeholder={T.ai.aboutYouPlaceholder}
                 onChange={(event) => set("generationInstructions")(event.target.value)} />
-              <span className={c("muted small")}>{T.ai.aboutYouNote(500 - settings.generationInstructions.length)}</span>
-            </label>
+            </Field>
             <h3>{T.ai.key}</h3>
             <KeySettings inline savedKey={ai.key.saved} server={ai.key.server} onSave={ai.key.save} onRemove={ai.key.remove} />
               </>
             )}
-          </section>
+          </Card>
           )}
 
-          <section id="appearance" className={c("settings-section")} aria-labelledby="appearance-title">
+          <Card as="section" id="appearance" className={c("settings-section")} aria-labelledby="appearance-title">
             <h2 id="appearance-title">{T.appearance.title}</h2>
             <p className={c("muted small applies")}>{T.appearance.applies}</p>
             <div className={c("settings-grid")}>
@@ -319,42 +309,42 @@ export function SettingsPage() {
                   {settings.pageTips && settings.hiddenTips.length > 0 && (
                     <>
                       {" · "}
-                      <button type="button" className="link" data-testid="pref-tips-reset" onClick={() => update({ hiddenTips: [] })}>
+                      <Button variant="link" data-testid="pref-tips-reset" onClick={() => update({ hiddenTips: [] })}>
                         {T.appearance.showHidden(settings.hiddenTips.length)}
-                      </button>
+                      </Button>
                     </>
                   )}
                 </span>
               </label>
               <p className={c("muted small")}><Text>{T.appearance.guides}</Text></p>
             </div>
-          </section>
+          </Card>
 
-          <section id="data" className={c("settings-section")} aria-labelledby="data-title">
+          <Card as="section" id="data" className={c("settings-section")} aria-labelledby="data-title">
             <h2 id="data-title">{T.data.title}</h2>
             <div className={c("data-actions")}>
               <div>
                 <strong>{T.data.exportTitle}</strong>
                 <p className={c("muted small")}>{T.data.exportBody}</p>
-                <button type="button" data-testid="export-all" onClick={() => void run(T.data.exporting, async () => { downloadExport(await exportAll(stores)); return T.data.exported; })}>{T.data.exportButton}</button>
+                <Button data-testid="export-all" onClick={() => void run(T.data.exporting, async () => { downloadExport(await exportAll(stores)); return T.data.exported; })}>{T.data.exportButton}</Button>
               </div>
               <div>
                 <strong>{T.data.importTitle}</strong>
                 <p className={c("muted small")}>{T.data.importBody}</p>
-                <button type="button" onClick={() => importInput.current?.click()}>{T.data.importButton}</button>
+                <Button onClick={() => importInput.current?.click()}>{T.data.importButton}</Button>
                 <input ref={importInput} type="file" accept=".json,application/json" hidden data-testid="import-all" onChange={(event) => void onImport(event.target.files?.[0])} />
               </div>
               {!user.isGuest && (
                 <div>
                   <strong>{T.data.clearTitle}</strong>
                   <p className={c("muted small")}>{T.data.clearBody}</p>
-                  <button type="button" onClick={() => void clearDevice()}>{T.data.clearButton}</button>
+                  <Button onClick={() => void clearDevice()}>{T.data.clearButton}</Button>
                 </div>
               )}
             </div>
-          </section>
+          </Card>
 
-          <section id="danger" className={c("settings-section danger-zone")} aria-labelledby="danger-title">
+          <Card as="section" id="danger" className={c("settings-section danger-zone")} aria-labelledby="danger-title">
             <h2 id="danger-title">{T.danger.title}</h2>
             <p className={c("muted small")}>{T.danger.intro}</p>
             <div className={c("data-actions")}>
@@ -362,34 +352,34 @@ export function SettingsPage() {
                 <strong>{T.danger.bulkTitle}</strong>
                 <p className={c("muted small")}>{T.danger.bulkBody}</p>
                 <div className={c("row")}>
-                  <button type="button" className={c("danger")} data-testid="delete-tools" onClick={() => void confirmDelete(T.danger.bulk.tools.what, T.danger.bulk.tools.action, () => deleteAllTools(stores))}>{T.danger.bulk.tools.action}</button>
-                  <button type="button" className={c("danger")} data-testid="delete-lessons" onClick={() => void confirmDelete(T.danger.bulk.lessons.what, T.danger.bulk.lessons.action, () => deleteAllLessons(stores))}>{T.danger.bulk.lessons.action}</button>
-                  <button type="button" className={c("danger")} data-testid="delete-routines" onClick={() => void confirmDelete(T.danger.bulk.routines.what, T.danger.bulk.routines.action, () => deleteAllRoutines(stores))}>{T.danger.bulk.routines.action}</button>
+                  <Button variant="danger" data-testid="delete-tools" onClick={() => void confirmDelete(T.danger.bulk.tools.what, T.danger.bulk.tools.action, () => deleteAllTools(stores))}>{T.danger.bulk.tools.action}</Button>
+                  <Button variant="danger" data-testid="delete-lessons" onClick={() => void confirmDelete(T.danger.bulk.lessons.what, T.danger.bulk.lessons.action, () => deleteAllLessons(stores))}>{T.danger.bulk.lessons.action}</Button>
+                  <Button variant="danger" data-testid="delete-routines" onClick={() => void confirmDelete(T.danger.bulk.routines.what, T.danger.bulk.routines.action, () => deleteAllRoutines(stores))}>{T.danger.bulk.routines.action}</Button>
                 </div>
               </div>
               {!user.isGuest && (
                 <div>
                   <strong>{T.danger.accountTitle}</strong>
                   <p className={c("muted small")}>{T.danger.accountBody}</p>
-                  <button type="button" className={c("danger")} data-testid="delete-account" onClick={() => void deleteAccount()}>{T.danger.accountButton}</button>
+                  <Button variant="danger" data-testid="delete-account" onClick={() => void deleteAccount()}>{T.danger.accountButton}</Button>
                 </div>
               )}
             </div>
-          </section>
+          </Card>
 
           {!IS_NATIVE && !user.isGuest && (
-            <Link to={{ hash: "billing" }} className={c("settings-section billing-link")} data-testid="open-billing">
+            <Card as={Link} interactive to={{ hash: "billing" }} className={c("billing-link")} data-testid="open-billing">
               <span>
                 <strong>{T.billingLink.title}</strong>
                 <span className={c("muted small")}>{T.billingLink.body}</span>
               </span>
               <span aria-hidden="true">→</span>
-            </Link>
+            </Card>
           )}
 
           {/* The app has no site footer, so its About, Guides, terms and privacy links live here. */}
           {IS_NATIVE && (
-            <section id="about" className={c("settings-section")} aria-labelledby="about-title" data-testid="app-about">
+            <Card as="section" id="about" className={c("settings-section")} aria-labelledby="about-title" data-testid="app-about">
               <h2 id="about-title">About</h2>
               <nav className={c("app-links")} aria-label="About Practice Lab">
                 <Link to="/about">About Practice Lab</Link>
@@ -398,14 +388,15 @@ export function SettingsPage() {
                 <Link to="/terms">Terms of use</Link>
                 <Link to="/privacy">Privacy policy</Link>
               </nav>
-            </section>
+            </Card>
           )}
 
           {dialog}
           {status.kind !== "idle" && (
-            <p className={c(`settings-status ${status.kind}`)} role={status.kind === "error" ? "alert" : "status"} data-testid="settings-status">
+            <Notice tone={status.kind === "error" ? "bad" : status.kind === "done" ? "good" : "info"} className={c("settings-status")}
+              role={status.kind === "error" ? "alert" : "status"} data-testid="settings-status">
               {status.kind === "error" ? T.failed(status.message) : status.message}
-            </p>
+            </Notice>
           )}
           <p className={c("muted small")}><Text>{T.feedback}</Text></p>
         </div>

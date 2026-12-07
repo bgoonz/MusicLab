@@ -9,6 +9,7 @@ import { PAGE_ART, SITE_NAME } from "../library/site-meta";
 import { ABOUT_FAQ } from "./public-faq";
 import { classes } from "./classes";
 import styles from "./AboutPage.module.css";
+import { PageHeader, Section } from "../ui";
 
 const c = classes(styles);
 
@@ -26,16 +27,14 @@ export function AboutPage() {
 
   return (
     <main className={c("page narrow about")}>
-      <h1>{TITLE}</h1>
-      <p className={c("about-lead")}>
+      <PageHeader title={TITLE} lede={<>
         Practice Lab Music turns a lesson or an idea into a practice tool made for you. Describe what you want to work on, and AI
         builds a small app for it: a metronome that drops out, an ear trainer for the chords you keep missing, a drill
         with a countdown.
-      </p>
+      </>} />
 
       {demo && (
-        <section id="demo" aria-labelledby="demo-title">
-          <h2 id="demo-title">Try one right here</h2>
+        <Section id="demo" title="Try one right here" headingId="demo-title">
           <p>
             This is a real Practice Lab tool, running on this page: the Interval Ear Trainer. Press Start, listen, and pick the
             interval. No account needed.
@@ -47,11 +46,10 @@ export function AboutPage() {
             Every tool works like this. Keep the ones you like, put them in a routine with a few minutes each, and plan the routine
             on your calendar. <Link to="/guides">How it all fits together</Link> · <Link to="/practice/interval-ear-training">Open it full size</Link>
           </p>
-        </section>
+        </Section>
       )}
 
-      <section>
-        <h2>What you can do</h2>
+      <Section title="What you can do">
         <ul>
           <li><strong>Build a tool</strong> from a sentence, or start from one of the <Link to="/templates">ready-made templates</Link>.</li>
           <li><strong>Turn a lesson into a plan.</strong> <Link to="/lessons/new">Paste your notes or a transcript</Link> to get clean notes and drills.</li>
@@ -63,16 +61,14 @@ export function AboutPage() {
           <Link to="/guides/practice-routines">practicing with routines</Link>, <Link to="/guides/lessons-to-routines">turning a lesson into a routine</Link>{" "}
           and <Link to="/guides/save-and-share">saving and sharing</Link>. Developers: see the <Link to="/guides/developers">developer guide</Link>.
         </p>
-      </section>
+      </Section>
 
-      <section>
-        <h2>{ABOUT_FAQ.cost.question}</h2>
+      <Section title={ABOUT_FAQ.cost.question}>
         <p>{ABOUT_FAQ.cost.answer}</p>
         <p><Link to="/templates">Browse the free practice tools</Link></p>
-      </section>
+      </Section>
 
-      <section>
-        <h2>Your data</h2>
+      <Section title="Your data">
         <h3>{ABOUT_FAQ.data.question}</h3>
         <p>{ABOUT_FAQ.data.answer}</p>
         <ul>
@@ -83,10 +79,9 @@ export function AboutPage() {
           </li>
           <li>You can export or delete everything from <Link to="/settings">Settings</Link>. <Link to="/guides/your-data">Where your data goes</Link> explains each place it's kept, and the <Link to="/privacy">privacy policy</Link> has the details.</li>
         </ul>
-      </section>
+      </Section>
 
-      <section id="contact">
-        <h2>Get in touch</h2>
+      <Section id="contact" title="Get in touch">
         <ContactForm
           subject="Practice Lab: message from the About page"
           page="/about"
@@ -98,7 +93,7 @@ export function AboutPage() {
           }
           sent={<p data-testid="feedback-sent">Thanks! Your message was sent. You can send another below.</p>}
         />
-      </section>
+      </Section>
     </main>
   );
 }

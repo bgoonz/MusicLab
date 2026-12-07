@@ -1,0 +1,6 @@
+/* Public profiles, Discover and posts (ProfilePages, PostPages). Headers are ui PageHeader, fields ui Field. */
+.pre-line { white-space: pre-line; }
+.links { list-style: none; margin: 0; padding: 0; }
+.form { display: grid; gap: var(--space-3); }
+.comment-form { display: grid; gap: var(--space-1h); justify-items: start; }
+.comment-form > textarea { width: 100%; }
