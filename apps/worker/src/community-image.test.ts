@@ -59,4 +59,14 @@ describe("community images", () => {
     expect(again.status).toBe(200);
     expect(second.calls).toHaveLength(0);
   });
+
+  it("ignores the query string when using the cache, so ?x=1 can't force a Firestore read", async () => {
+    const stored = new Map<string, Response>();
+    const cache = { match: async (r: Request) => stored.get(r.url)?.clone(), put: async (r: Request, res: Response) => { stored.set(r.url, res); } };
+    await communityImage(get("/community-image/ada-drill-1.jpg"), { projectId: "p", fetch: firestore(JPEG).send, cache });
+    const second = firestore(JPEG);
+    const again = await communityImage(get("/community-image/ada-drill-1.jpg?v=" + Math.random()), { projectId: "p", fetch: second.send, cache });
+    expect(again.status).toBe(200);
+    expect(second.calls).toHaveLength(0);
+  });
 });

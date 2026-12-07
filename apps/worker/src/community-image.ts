@@ -41,7 +41,9 @@ export async function communityImage(request: Request, options: { projectId: str
   const id = PATH.exec(new URL(request.url).pathname)?.[1];
   if (!id || !PUBLISHED_ID.test(id)) return new Response("Not found", { status: 404 });
 
-  const cacheKey = new Request(new URL(request.url).toString(), { method: "GET" });
+  // Keyed on the path alone, so a made-up query string can't skip the cache and cost a Firestore read.
+  const address = new URL(request.url);
+  const cacheKey = new Request(address.origin + address.pathname, { method: "GET" });
   const cached = await options.cache?.match(cacheKey).catch(() => undefined);
   if (cached) return request.method === "HEAD" ? new Response(null, cached) : cached;
 
