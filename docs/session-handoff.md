@@ -102,6 +102,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 
 
+- Bryan / Mac, desktop app (Claude, stale-chunk fix, branch `claude/stale-chunk-fix-621297`): `apps/web/src/main.tsx`, `app/lazy-route.tsx`, `app/PageErrorBoundary.tsx`, `UpdateBanner`, the other `lazy()` imports, a new chunk-recovery module and tests.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Work in progress
