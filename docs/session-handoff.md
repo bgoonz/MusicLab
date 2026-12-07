@@ -327,6 +327,7 @@ They are in [rules.md](rules.md).
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude, bug hunt 3)
 
 - Fixed C, D, E, H, I, J, O, T from the first two passes (Bryan's OK), each with a test that fails before: guest weeks merge into the account's (C), month grid fits beside the planner (D), UTF-16 MusicXML (E), speed never changes the written tempo (H; the played tempo may now be 5–800), swing keeps x/8 beats (I), notes spelled as the key does (J, new `packages/sdk/src/spelling.ts`), community image cache ignores query strings (O), triplets as ABC tuplets (T). Third pass for bigger problems: AA–AL in [bug-hunt-2026-12-06.md](plans/bug-hunt-2026-12-06.md#third-pass-the-bigger-problems-same-day).
+- **Deploy:** the app part went live in the AG Grid session's deploy of `b39de6b` (05:03 UTC). The sandbox (SDK: E in `.mxl`/`<lab-sheet>`, H, I, J, T) and Worker (O) are **not deployed**: this session's deploy was refused by its permission check. Next: `node scripts/deploy.mjs sandbox`, then `worker`, from `main`; rollback row "Bug hunt 3".
 - Tests: typecheck, 1024 unit, 141 Worker; e2e 419 passed, 6 failed (two need `.env.local`; three passed alone; the tall Workshop preview is the known lost-click flake, 2 of 3 alone). After `git merge main` a worktree needs `npm install` (AG Grid arrived as a new dependency; `admin-grids.spec.ts` fails without it).
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude, AG Grid tables)
