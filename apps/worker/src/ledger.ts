@@ -13,7 +13,9 @@ import type { D1Database } from "./store";
  * - Failed requests cost the musician nothing: the hold is released and the platform absorbs
  *   what the model charged. Automatic repairs of a failed build are free the same way.
  * - A hold left open (the Worker was stopped mid-request) expires after HOLD_TIMEOUT_MS and is
- *   released without a charge.
+ *   released without a charge. Requests stop well before that (RUN_DEADLINE_MS in app.ts), but if
+ *   one still settles after its hold expired, a settle with `late` charges it then, once, capped at
+ *   the hold and at the credit available at that moment.
  * - Balances can't go below zero (a CHECK constraint); an adjustment that would is refused.
  */
 
@@ -155,12 +157,12 @@ export class CreditLedger {
    * End a hold. A successful request is charged its real cost, never more than was held; a failed
    * or expired one is charged nothing. Settling twice changes nothing.
    */
-  async settle(settle: { id: string; costMicro: number; upstreamMicro?: number; ok: boolean; now: number; outcome?: "ok" | "failed" | "expired" }): Promise<{ chargedMicro: number } | null> {
+  async settle(settle: { id: string; costMicro: number; upstreamMicro?: number; ok: boolean; now: number; outcome?: "ok" | "failed" | "expired"; late?: boolean }): Promise<{ chargedMicro: number } | null> {
     const hold = await this.db
       .prepare("SELECT uid, amount_micro AS amountMicro FROM credit_holds WHERE id = ? AND settled_at IS NULL")
       .bind(settle.id)
       .first<{ uid: string; amountMicro: number }>();
-    if (!hold) return null;
+    if (!hold) return settle.late ? this.settleExpired(settle) : null;
     const charged = settle.ok ? Math.max(0, Math.min(hold.amountMicro, Math.round(settle.costMicro))) : 0;
     const outcome = settle.outcome ?? (settle.ok ? "ok" : "failed");
     // One transaction: claim the hold (exactly once, even if two settles race), then release the
@@ -190,6 +192,60 @@ export class CreditLedger {
     const [claimed] = await this.db.batch(statements);
     if (claimed?.meta.changes !== 1) return null;
     return { chargedMicro: charged };
+  }
+
+  /**
+   * Settle a hold that expired (released, uncharged) while its request was still running: record
+   * what the request really did. A success is charged its cost, capped at the hold and at the credit
+   * available now (the reservation is gone, and other holds' reservations stay untouched). An expired
+   * hold is claimed once, so a hold is never charged twice (its usage entry's ref is the hold id too).
+   * Null if the hold isn't an expired one, or another settle claimed it first.
+   */
+  private async settleExpired(settle: { id: string; costMicro: number; upstreamMicro?: number; ok: boolean; now: number }): Promise<{ chargedMicro: number } | null> {
+    const hold = await this.db
+      .prepare("SELECT uid, amount_micro AS amountMicro FROM credit_holds WHERE id = ? AND outcome = 'expired'")
+      .bind(settle.id)
+      .first<{ uid: string; amountMicro: number }>();
+    if (!hold) return null;
+    const { availableMicro } = await this.balance(hold.uid);
+    const charged = settle.ok ? Math.max(0, Math.min(hold.amountMicro, Math.round(settle.costMicro), availableMicro)) : 0;
+    const claim = `late:${this.newId()}`;
+    const entryId = this.newId();
+    const claimedHere = "EXISTS (SELECT 1 FROM credit_holds WHERE id = ?1 AND outcome = ?2)";
+    const charge = "EXISTS (SELECT 1 FROM credit_entries WHERE id = ?3)";
+    const statements = [
+      this.db
+        .prepare("UPDATE credit_holds SET outcome = ?2, upstream_micro = COALESCE(?3, upstream_micro) WHERE id = ?1 AND outcome = 'expired'")
+        .bind(settle.id, claim, settle.upstreamMicro ?? null),
+    ];
+    if (charged > 0) {
+      statements.push(
+        // Only if the credit is still there when the batch runs (checked against the same row).
+        this.db
+          .prepare(
+            `INSERT INTO credit_entries (id, uid, kind, amount_micro, balance_after_micro, ref, note, created_at)
+             SELECT ?3, ?4, 'usage', -?5, balance_micro - ?5, ?1, 'Charged after the request ran long', ?6 FROM credit_accounts
+             WHERE uid = ?4 AND balance_micro - reserved_micro >= ?5 AND ${claimedHere}`,
+          )
+          .bind(settle.id, claim, entryId, hold.uid, charged, settle.now),
+        this.db
+          .prepare(`UPDATE credit_accounts SET balance_micro = balance_micro - ?5, updated_at = ?6 WHERE uid = ?4 AND ${charge}`)
+          .bind(settle.id, claim, entryId, hold.uid, charged, settle.now),
+      );
+    }
+    statements.push(
+      this.db
+        .prepare(`UPDATE credit_holds SET outcome = ?4, charged_micro = CASE WHEN ${charge} THEN ?5 ELSE 0 END, settled_at = ?6 WHERE id = ?1 AND outcome = ?2`)
+        .bind(settle.id, claim, entryId, settle.ok ? "ok" : "failed", charged, settle.now),
+    );
+    try {
+      const [claimed] = await this.db.batch(statements);
+      if (claimed?.meta.changes !== 1) return null;
+    } catch (error) {
+      if (isUniqueViolation(error) || isCheckViolation(error)) return null;
+      throw error;
+    }
+    return { chargedMicro: (await this.entry(entryId)) ? charged : 0 };
   }
 
   /**

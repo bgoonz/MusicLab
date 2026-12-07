@@ -1,11 +1,12 @@
+import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { ChatModel, CompletionRequest } from "@practice-lab/generator";
 import type { FreeStatus, GenerateEvent } from "@practice-lab/protocol";
 import { OpenRouterError } from "@practice-lab/generator";
-import { createFreeApp, validIceServers } from "./app";
+import { RUN_DEADLINE_MS, createFreeApp, validIceServers } from "./app";
 import { budgetPeriod, parseTiers, readConfig, tierFor, type FreeConfig } from "./config";
 import { FreeStore, RUN_TIMEOUT_MS } from "./store";
-import { CreditLedger } from "./ledger";
+import { CreditLedger, HOLD_TIMEOUT_MS } from "./ledger";
 import type { LessonRoom, ReadLessonRoom } from "./lesson-room";
 import { PaymentRecords } from "./payments";
 import { stripeSignature } from "./stripe";
@@ -28,7 +29,7 @@ const fix = (base: unknown) => ({ mode: "repair", base, errors: ["Oops"] });
 const LESSON_REPLY = "```json\n" + JSON.stringify({ title: "Ear training", summary: "We worked on fifths.", topics: ["intervals"], notes: "## Fifths", plan: [] }) + "\n```";
 const PLAN_REPLY = '```json\n{"reply":"Rest tomorrow.","actions":[]}\n```';
 
-function setup(options: { config?: Partial<FreeConfig>; reply?: string | ((request: CompletionRequest) => string); cost?: number; now?: Date; ledger?: CreditLedger; payments?: PaymentRecords; stripe?: { secretKey: string; webhookSecret: string; fetch?: typeof fetch }; codeSecret?: string; staff?: string[]; turn?: { keyId: string; apiToken: string; fetch?: typeof fetch; lessonRooms?: ReadLessonRoom }; paidChat?: ChatModel; chat?: ChatModel; adminReports?: boolean } = {}) {
+function setup(options: { config?: Partial<FreeConfig>; reply?: string | ((request: CompletionRequest) => string); cost?: number; now?: Date; ledger?: CreditLedger; payments?: PaymentRecords; stripe?: { secretKey: string; webhookSecret: string; fetch?: typeof fetch }; codeSecret?: string; staff?: string[]; turn?: { keyId: string; apiToken: string; fetch?: typeof fetch; lessonRooms?: ReadLessonRoom }; paidChat?: ChatModel; chat?: ChatModel; adminReports?: boolean; runDeadlineMs?: number } = {}) {
   const config: FreeConfig = {
     ...readConfig({ FIREBASE_PROJECT_ID: "p", APP_ORIGINS: APP, LAUNCH_ENDS: "2026-12-31" }),
     ...options.config,
@@ -59,6 +60,7 @@ function setup(options: { config?: Partial<FreeConfig>; reply?: string | ((reque
     ...(options.staff ? { staff: options.staff } : {}),
     ...(options.paidChat ? { paidChat: options.paidChat } : {}),
     ...(options.adminReports ? { adminReports: new AdminReports(db), setup: { paidKey: true, relay: false } } : {}),
+    ...(options.runDeadlineMs ? { runDeadlineMs: options.runDeadlineMs } : {}),
     now: () => clock,
   });
   const request = (path: string, init: { user?: string; body?: unknown; origin?: string; replace?: boolean } = {}) =>
@@ -90,6 +92,16 @@ function setup(options: { config?: Partial<FreeConfig>; reply?: string | ((reque
   return { request, status, build, assist, calls, store, app, setClock: (next: Date) => { clock = next; } };
 }
 
+/** A signed-out visitor's build from `ip`, read to the end. */
+async function visitFrom(app: ReturnType<typeof createFreeApp>, ip: string) {
+  const response = await app.request("/free/generate", {
+    method: "POST",
+    headers: { Origin: APP, "Content-Type": "application/json", "CF-Connecting-IP": ip, "X-Firebase-AppCheck": "visitor-check" },
+    body: JSON.stringify({ mode: "create", prompt: "a drone" }),
+  });
+  return { status: response.status, body: await response.text() };
+}
+
 describe("free builds", () => {
   it("gives a verified visitor one build without using their account allowance", async () => {
     const t = setup();
@@ -106,6 +118,32 @@ describe("free builds", () => {
     expect(t.calls).toHaveLength(1);
     expect((await t.status("ann")).remaining).toBe(12);
   });
+  it("gives one visitor trial per IPv6 /64, and treats an IPv4-mapped address as the IPv4 one (bug hunt AF)", async () => {
+    const t = setup();
+    const visit = (ip: string) => visitFrom(t.app, ip);
+    expect((await visit("2001:db8:a:b::1")).status).toBe(200);
+    expect((await visit("2001:db8:a:b:ffff::2")).status).toBe(401);
+    expect((await visit("2001:0db8:000a:000b:1:2:3:4")).status).toBe(401);
+    expect((await visit("2001:db8:a:c::1")).status).toBe(200);
+    expect((await visit("192.0.2.1")).status).toBe(200);
+    expect((await visit("::ffff:192.0.2.1")).status).toBe(401);
+  });
+
+  it("caps visitor trial builds for the whole service per UTC day (bug hunt AF)", async () => {
+    const t = setup({ config: { visitorDailyBuilds: 2 }, now: new Date("2026-12-05T23:00:00Z") });
+    const visit = (ip: string) => visitFrom(t.app, ip);
+    expect((await visit("192.0.2.1")).status).toBe(200);
+    expect((await visit("192.0.2.2")).status).toBe(200);
+    const refused = await visit("192.0.2.3");
+    expect(refused.status).toBe(429);
+    expect(JSON.parse(refused.body)).toMatchObject({ code: "visitor_daily_limit", error: expect.stringContaining("Sign in") });
+    expect(t.calls).toHaveLength(2);
+    // A refused visitor didn't use their trial, and signed-in accounts aren't affected.
+    expect((await t.build("ann")).events?.at(-1)).toMatchObject({ type: "tool" });
+    t.setClock(new Date("2026-12-06T00:00:01Z"));
+    expect((await visit("192.0.2.3")).status).toBe(200);
+  });
+
   it("gives a signed-in user 2 builds on Opus, then 10 on GPT, whatever model they asked for", async () => {
     const t = setup();
     expect(await t.status("ann")).toMatchObject({
@@ -225,6 +263,26 @@ describe("free builds", () => {
     expect(preflight.status).toBe(401);
   });
 
+  it("lets the browser send every header the web app sends (CORS preflight)", async () => {
+    const t = setup();
+    // Every custom "X-…" header the web app sets anywhere, plus the standard ones it sends.
+    const web = new URL("../../web/src/", import.meta.url);
+    const custom = new Set<string>();
+    for (const file of readdirSync(web, { recursive: true }) as string[]) {
+      if (!/\.tsx?$/.test(file) || /\.test\.tsx?$/.test(file)) continue;
+      for (const match of readFileSync(new URL(file, web), "utf8").matchAll(/["'](X-[A-Za-z-]+)["']\s*:/g)) custom.add(match[1]!);
+    }
+    expect([...custom]).toEqual(expect.arrayContaining(["X-Firebase-AppCheck", "X-Replace-Running"]));
+    const sent = ["Authorization", "Content-Type", ...custom];
+    const preflight = await t.app.request("/free/generate", {
+      method: "OPTIONS",
+      headers: { Origin: APP, "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": sent.join(", ").toLowerCase() },
+    });
+    expect(preflight.headers.get("access-control-allow-origin")).toBe(APP);
+    const allowed = (preflight.headers.get("access-control-allow-headers") ?? "").toLowerCase().split(/\s*,\s*/);
+    for (const header of sent) expect(allowed).toContain(header.toLowerCase());
+  });
+
   it("doesn't count a build that fails, but charges what it cost", async () => {
     const t = setup({ reply: "No tool here, sorry.", cost: 0.2 });
     const failed = await t.build("ann");
@@ -301,6 +359,91 @@ describe("free builds", () => {
     expect(budget.reservedMicro).toBe(0);
     expect(budget.spentMicro).toBe(500_000 + 100_000);
     expect(await t.status("ann")).toMatchObject({ used: 1 });
+  });
+});
+
+describe("long requests (bug hunt AE)", () => {
+  const START = Date.parse("2026-12-05T12:00:00Z");
+  const done = (request: CompletionRequest) => ({ text: TOOL_REPLY, finishReason: "stop" as const, usage: { model: request.model, promptTokens: 10, completionTokens: 20, cachedTokens: 0, cost: 0.1 } });
+  /** A model whose first call waits until it's let go (or aborted); later calls answer at once. */
+  function slowFirstCall(): { chat: ChatModel; started: () => boolean; release: () => void } {
+    let calls = 0;
+    let release = () => {};
+    const chat: ChatModel = {
+      async complete(request) {
+        if (++calls > 1) return done(request);
+        return new Promise((resolve, reject) => {
+          release = () => resolve(done(request));
+          request.signal?.addEventListener("abort", () => reject(new Error("aborted")), { once: true });
+        });
+      },
+    };
+    return { chat, started: () => calls > 0, release: () => release() };
+  }
+  const waitFor = async (condition: () => boolean) => {
+    for (let i = 0; i < 100 && !condition(); i++) await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(condition()).toBe(true);
+  };
+  const paidConfig = { billing: { ...readConfig({ FIREBASE_PROJECT_ID: "p" }).billing, live: true, holdUsd: 1, paidModels: ["openai/gpt-6.2-sol"], paidMaxTokens: 32_000 } };
+  const credits = { mode: "create", prompt: "a drone", payWith: "credits" };
+
+  it("stops every request comfortably before its hold or run could be reclaimed", () => {
+    expect(RUN_DEADLINE_MS).toBeLessThanOrEqual(Math.min(HOLD_TIMEOUT_MS, RUN_TIMEOUT_MS) - 2 * 60_000);
+  });
+
+  it("stops a free build at the deadline, says so, and frees the slot and the reservation", async () => {
+    const slow = slowFirstCall();
+    const t = setup({ chat: slow.chat, runDeadlineMs: 50 });
+    const result = await t.build("ann");
+    expect(result.events?.at(-1)).toMatchObject({ type: "error", message: expect.stringContaining("took too long") });
+    expect(await t.store.budget("launch")).toMatchObject({ reservedMicro: 0 });
+    expect(await t.store.usage("ann")).toMatchObject({ builds: 0, failures: 1 });
+    expect((await t.build("ann")).events?.at(-1)).toMatchObject({ type: "tool" });
+  });
+
+  it("stops a paid build at the deadline and charges nothing", async () => {
+    const slow = slowFirstCall();
+    const ledger = new CreditLedger(d1());
+    await ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
+    const t = setup({ chat: slow.chat, ledger, config: paidConfig, runDeadlineMs: 50 });
+    const result = await t.build("a", credits);
+    expect(result.events?.at(-1)).toMatchObject({ type: "error", message: expect.stringContaining("took too long") });
+    expect(await ledger.balance("a")).toEqual({ balanceMicro: 5_000_000, reservedMicro: 0, availableMicro: 5_000_000 });
+  });
+
+  it("still charges a paid build whose hold expired while it ran", async () => {
+    const slow = slowFirstCall();
+    const ledger = new CreditLedger(d1());
+    await ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
+    await ledger.credit({ uid: "b", kind: "grant", amountMicro: 5_000_000, now: 1 });
+    const t = setup({ chat: slow.chat, ledger, config: paidConfig, now: new Date(START) });
+    const first = t.build("a", credits);
+    await waitFor(slow.started);
+    // Someone else's request after the hold timeout expires a's hold while a's build is running.
+    t.setClock(new Date(START + HOLD_TIMEOUT_MS + 60_000));
+    expect((await t.build("b", credits)).events?.at(-1)).toMatchObject({ type: "tool" });
+    expect(await ledger.balance("a")).toMatchObject({ reservedMicro: 0 });
+    slow.release();
+    expect((await first).events?.at(-1)).toMatchObject({ type: "tool" });
+    expect(await ledger.balance("a")).toEqual({ balanceMicro: 4_900_000, reservedMicro: 0, availableMicro: 4_900_000 });
+    expect((await ledger.history("a")).filter((e) => e.kind === "usage").map((e) => e.amountMicro)).toEqual([-100_000]);
+  });
+
+  it("counts a free build that worked after the reclaimer closed it as timed out", async () => {
+    const slow = slowFirstCall();
+    const t = setup({ chat: slow.chat, now: new Date(START) });
+    const first = t.build("ann");
+    await waitFor(slow.started);
+    t.setClock(new Date(START + RUN_TIMEOUT_MS + 60_000));
+    expect((await t.build("bob")).events?.at(-1)).toMatchObject({ type: "tool" });
+    expect(await t.store.usage("ann")).toMatchObject({ builds: 0, failures: 1 });
+    slow.release();
+    const tool = toolOf(await first);
+    expect(await t.store.usage("ann")).toMatchObject({ builds: 1, failures: 0 });
+    // Charged what it cost, not its whole reservation; and fixing the tool is a fix, not a build.
+    expect(await t.store.budget("launch")).toEqual({ spentMicro: 200_000, reservedMicro: 0 });
+    expect((await t.build("ann", fix(tool))).events?.at(-1)).toMatchObject({ type: "tool" });
+    expect(await t.store.usage("ann")).toMatchObject({ builds: 1, repairs: 1 });
   });
 });
 
