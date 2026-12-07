@@ -52,7 +52,7 @@ function ShareButton({ page }: { page: Page }) {
       <button ref={trigger} className="page-share-toggle" type="button" aria-expanded={open} aria-controls={open ? id : undefined}
         onClick={() => { setMessage(""); setOpen(!open); }}>Share</button>
       {open && (
-        <div className="page-share-panel" id={id} role="group" aria-label="Share this page">
+        <div className="page-share-panel pop-surface" id={id} role="group" aria-label="Share this page">
           {socialLinks(page).map(({ name, href }) => (
             <a key={name} href={href} target="_blank" rel="noopener noreferrer">Share on {name}</a>
           ))}

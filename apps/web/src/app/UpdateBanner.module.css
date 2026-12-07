@@ -1,7 +1,9 @@
+/* A strip across the top in the info notice's tint (the same as the site banners). */
 .update-banner {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-2) var(--space-3);
   /* The right padding keeps the buttons clear of the page's Share and ? buttons (.page-actions). */
-  padding: 8px 132px 8px 16px; font-size: 14px; color: var(--ink); text-align: center;
-  background: color-mix(in srgb, var(--accent) 14%, var(--surface)); border-bottom: 1px solid var(--line);
+  padding: var(--space-2) 132px var(--space-2) var(--space-4); font-size: var(--text-md); color: var(--ink); text-align: center;
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 28%, var(--line));
 }
 .change { display: block; font-weight: 600; }
