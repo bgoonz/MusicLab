@@ -92,6 +92,8 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- Bryan / Mac, desktop app (Claude, orchestrator): unhiding Tab Riff Trainer (`templates/feature-flags.ts`, `templates/README.md`, `docs/plans/tab-riff-trainer.md`); app and Worker deploy.
+
 
 
 
