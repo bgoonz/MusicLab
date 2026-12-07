@@ -258,9 +258,9 @@ Shows daily counters, an account browser, moderation reports, deployment health
 
 Two more sections, at the top:
 
-- **Change log** (`admin/Changelog.tsx`): the commits this build was made from, by day, in collapsible
-  groups. The section itself starts **closed** (it is long), with the number of new changes shown in its
-  summary. Commits since you last opened the page (in this browser, `localStorage`) are marked New, and
+- **Change log** (`admin/Changelog.tsx`): the commits this build was made from, in a paged, searchable
+  `DataGrid` (Details shows a commit's message). It sits at the bottom of the admin **Home** (since 7
+  December), open to start with; its summary folds it away and shows the number of new changes. Commits since you last opened the page (in this browser, `localStorage`) are marked New, and
   the last 7 days are outlined. The list comes from `git log` at build time through a Vite plugin
   (`apps/web/changelog-plugin.ts`, `virtual:practice-lab-changelog`, its own lazy chunk), with commit
   trailers and email addresses removed (`admin/change-log.ts`). Handoff-note commits are hidden by default.
