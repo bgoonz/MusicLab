@@ -90,6 +90,7 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- Bryan / Mac, desktop app (Claude, bug hunt 3): branch `claude/bug-hunt-832d26`. Fixing C, D, E, H, I, J, O, T (Bryan's OK): `services/records.ts`, `CalendarPage.module.css`, `excerpts/musicxml.ts`, `excerpts/read-score.ts`, SDK `clock.ts`, `theory.ts`, `sound.ts`, `voicings.ts`, `notation.ts`, Worker `community-image.ts`, and tests; third bug pass. Will deploy.
 
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 - Bryan / Mac, desktop app (Claude, Capacitor app): branch `capacitor-app` in a worktree, merged into main 6 December; more work continues there. Everything app-only sits behind `IS_NATIVE` (`apps/web/src/platform.ts`) or in `apps/web/src/native/` and `apps/mobile/`; the website build has none of it. Shared files it touches: `app/App.tsx`, `app/settings.tsx`, `app/SettingsPage*`, `app/PageBack.tsx`, `app/Sidebar.module.css`, `global.css`, `main.tsx`, `vite.config.ts`, `prerender.ts`, the Library/Templates/Your tools/Community pages, `package-lock.json`. No deploy.
