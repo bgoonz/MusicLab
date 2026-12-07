@@ -20,6 +20,7 @@ others' conversations. This file is how they know where things stand.
 
 ## Current state
 
+- **Tables on AG Grid Community (merged on `main`, not deployed; deploy needs Bryan's OK):** every table is `ui/DataGrid.tsx` (ag-grid-community + ag-grid-react v36, MIT, lazy chunk ~240 kB gzip that only Admin and the billing history load; first-visit `index` unchanged). Admin: page help, analytics (one filterable totals grid + all 30 days by day), accounts, health, admins, open reports, published tools, warned/banned, services, feedback rewards, model comparison (+ new totals-by-model grid); Settings: billing history. Details/Read open a panel under the grid. Inventory and what stays: [ag-grid-tables.md](plans/ag-grid-tables.md). Dev-only `/dev/grids` shows every admin grid with fixtures (`tests/e2e/admin-grids.spec.ts`). Not checked: real Admin signed in, real billing rows, a real phone.
 - **Live now (7 December, ~04:58 UTC):** app `ba07319` (design system checks), sandbox `f81a7ece` (built from `e9af067`), Worker from bug hunt 2 (`e836d96`, id in its log entry), all built from `main`. D1 migrations through `0013`. [Rollback](rollback.md) records the release. `BILLING_LIVE = "true"` and `APP_CHECK = "true"`; admin chat spends up to `ADMIN_CHAT_MONTHLY_USD` ($10) a month. Not pushed to GitHub.
 
 - **Design system** (live 7 December ~03:21 UTC, app `96cf77e`, sandbox `f81a7ece`; rollback: see [rollback.md](rollback.md)): one theme for the site and every tool. Rules, tokens and components: [design-system.md](design-system.md). App: spacing, type, radius, shadow and colour tokens in `global.css`; components in `apps/web/src/ui/` (Button, ButtonLink, IconButton, Card, Section, PageHeader, Field, FieldRow, Badge, Notice, EmptyState, Segmented); every page moved onto them (headers, cards, fields, badges, notices, empty states); one dialog box and pop-up look. Tools: the SDK's `--lab-*` tokens mirror the app (a vitest drift test fails if they diverge), Inter / Space Grotesk / JetBrains Mono served from the sandbox, 12px buttons, dark-mode contrast fixed on right/wrong answers and marks, shared tool classes (`lab-settings`, `lab-feedback`, `lab-stats`, `lab-readout`, `lab-choices`, `lab-pad`, `lab-chips`, `lab-segmented`, `lab-progress`, `lab-tiles`, …) in REFERENCE.md; all 41 templates use them (no version bumps; CSS only). Checked: 256 screenshots (desktop and iPhone, light and dark) before and after, full e2e with no new failures, live page. Checked on 7 December too: every tool while running (desktop and 393px, light and dark) and the signed-in pages on the Firebase emulators (admin, settings, your tools, live, lessons, calendar, videos, community); fixes live in app `ba07319`. Not checked: billing panel and live room in a call (need the Worker / two people), a real phone.
@@ -92,7 +93,6 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 
 
-- Claude / Mac, desktop app (AG Grid tables): worktree branch `claude/ag-grid-tables-fe8e7a`. Moving tables (mostly Admin) to AG Grid Community, lazy-loaded: new `apps/web/src/ui/DataGrid*`, `apps/web/src/admin/*`, other pages with `<table>`, `docs/plans/ag-grid-tables.md`, `apps/web/package.json` + `package-lock.json` (adds `ag-grid-community`, `ag-grid-react`), tests. No deploy without Bryan's OK.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 - Bryan / Mac, desktop app (Claude, Capacitor app): branch `capacitor-app` in a worktree, merged into main 6 December; more work continues there. Everything app-only sits behind `IS_NATIVE` (`apps/web/src/platform.ts`) or in `apps/web/src/native/` and `apps/mobile/`; the website build has none of it. Shared files it touches: `app/App.tsx`, `app/settings.tsx`, `app/SettingsPage*`, `app/PageBack.tsx`, `app/Sidebar.module.css`, `global.css`, `main.tsx`, `vite.config.ts`, `prerender.ts`, the Library/Templates/Your tools/Community pages, `package-lock.json`. No deploy.
 
@@ -215,6 +215,7 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 
 ## Decisions and gotchas
 
+- **Tables use `DataGrid`** (`apps/web/src/ui/DataGrid.tsx`; import from `ui/DataGrid`, not `ui/index`, so the grid stays lazy). Build columns in `useMemo` and use `initialSort`, not `sort`, or a re-render resets the user's sort; keep callbacks stable. AG Grid v36 DOM has no `.ag-center-cols-container`: in e2e use `.ag-row` for data rows and `.ag-cell-last-left-pinned` for the pinned column. Community has no master/detail, so row details go in a panel under the grid.
 - **Design system (7 Dec):** style new UI with `apps/web/src/ui` components and the tokens in [design-system.md](design-system.md), and tools with the SDK `lab-*` classes; no raw colours, radii, font sizes or shadows in modules or templates. Old SDK class names are never removed (AI-made tools use them).
 - **Agent worktrees (7 Dec):** `isolation: worktree` agents start at an old commit (`44ec3f6` here), not `main`'s tip: tell them to reset to `main` first. Symlinking the main checkout's `node_modules` makes `@practice-lab/*` (SDK, protocol) resolve to the main checkout, so an agent changing the SDK sees main's copy in its sandbox build, and `packages/protocol/src/secrets.test.ts` fails there (passes in the main checkout).
 - **Clicks into a tool right after it grows (7 Dec):** opening Advanced or the tool's web fonts loading can resize the frame under Playwright's click; in specs use `press("Enter")` on the button instead.
@@ -318,6 +319,12 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 They are in [rules.md](rules.md).
 
 ## Log
+
+### 7 December 2026 · Bryan / Mac, desktop app (Claude, AG Grid tables)
+
+- Moved every table to AG Grid Community and put Admin's table-like lists into grids (`49c183c`, merged `bf8af0f`). Plan and inventory: [ag-grid-tables.md](plans/ag-grid-tables.md); staying as they are, with reasons: Usage stat tiles, Change log, Feature flags, Advertising, the model guide `<dl>`, and the Intonation Long Tones note map (sandboxed one-file tool, a few rows).
+- Checked: typecheck, all vitest (1013) and Worker tests, e2e `admin-grids` (375 and 1280 px, light and dark: no page sideways scroll, grid colours from tokens), `models`, `public` from `main`. Screenshots looked at.
+- Not deployed (needs Bryan's OK and a rollback row). Not checked: real Admin signed in, billing history with real rows, a real phone. The dev Firebase project answered `resource-exhausted` to review counts during e2e (quota; unrelated).
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude, design system checks)
 
