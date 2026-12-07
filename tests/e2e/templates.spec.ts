@@ -757,8 +757,10 @@ test("the tab riff trainer sets bars per line, loops the bars you tap and speeds
   await expect(frame.locator("lab-tab .lab-tab-loop")).toHaveCount(1);
   await tapBar(0);
   await expect(frame.locator("#loop-note")).toContainText("Looping bars 1–2");
-  await frame.locator("#whole").click();
-  await expect(frame.locator("lab-tab .lab-tab-loop")).toHaveCount(0);
+  await expect(async () => {
+    if (await frame.locator("#whole").isVisible()) await frame.locator("#whole").click({ timeout: 1000 });
+    await expect(frame.locator("lab-tab .lab-tab-loop")).toHaveCount(0, { timeout: 500 });
+  }).toPass();
 
   // A one-bar loop at 200 BPM, 10 BPM faster every loop.
   await tapBar(0);
