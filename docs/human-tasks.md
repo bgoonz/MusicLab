@@ -99,7 +99,7 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
   - Source: [session-handoff.md](session-handoff.md), Open tasks.
 
 - [ ] **A12. Answer the question waiting in "Make the UI impeccable on mobile and desktop"** (~5 min). That session has been waiting on you.
-  - Then, after its app deploy, sign in as yourself and open your four tools that have no picture (three "From Community" copies and Unkink Log) so they get one.
+  - Then, after the combined deploy (UI polish, `ceb1f337`), sign in as yourself and open the four tools that still have no picture: the "From Community" Fretboard Intervals copies `04b3fa` and `3f1a62`, `chord-play-along-0ee3f3`, and `unkink-log-a18947`. Opening them gives them a picture.
 
 - [ ] **A13. Narrow the GitHub feedback token** (~10 min).
   - Make it issue-creation only, on this one repository.
