@@ -177,17 +177,17 @@ both at $15 through December means spending already recorded this month stays on
 ### The visitor trial
 
 A request with **no `Authorization` header** but a valid App Check token may run one
-`POST /free/generate` with `mode: "create"`, keyed `visitor:{sha256(network)}`, where the network is the IPv4 address or the IPv6 /64 (`visitor.ts`). It gets
+`POST /free/generate` with `mode: "create"` (and, since 7 December, fixes of the tool it built), keyed `visitor:{sha256(network)}`, where the network is the IPv4 address or the IPv6 /64 (`visitor.ts`). It gets
 `{ ...limits, builds: 1, failures: 1 }`, always the assist model, and the assist reservation.
-Changing or fixing a tool answers `signed_out`. It spends the same shared free budget, and all visitors together get at
-most `VISITOR_DAILY_BUILDS` (100) trial builds a UTC day (`visitor_daily_limit`, 429).
+Changing a tool, or fixing one it didn't build, answers `signed_out`. It spends the same shared free budget, and all visitors together get at
+most `VISITOR_DAILY_BUILDS` (10) trial builds a UTC day (`visitor_daily_limit`, 429); fixes don't count toward it.
 
 ### Two keys, two kinds of cap
 
 | Key (Wrangler secret) | Pays for | Bounded by |
 |---|---|---|
 | `OPENROUTER_API_KEY` | Free AI and the publish-time check | The Worker's `LAUNCH_CAP_USD` / `MONTHLY_CAP_USD`, set below the key's own monthly limit |
-| `OPENROUTER_PAID_KEY` | Requests paid with credits (`paidChat` in `app.ts`) | A hold per request (`PAID_HOLD_USD`, `PAID_MODELS`, `PAID_MAX_TOKENS`) and the key's own limit and expiry |
+| `OPENROUTER_PAID_KEY` | Requests paid with credits (`paidChat` in `app.ts`) | A hold per request (`PAID_HOLD_USD`, or `PAID_BUILD_HOLD_USD` for builds; `PAID_MODELS`, `PAID_MAX_TOKENS`); only the reported cost is charged and the key's own limit and expiry |
 
 A paid request blocked by an OpenRouter limit answers `paid_limit` and uses no credits. The limits,
 the expiry and what to do about them are in

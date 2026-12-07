@@ -45,6 +45,8 @@ export interface FreeConfig {
     creditsPerUsd: number;
     /** Held from a paid request's credit while it runs; it's charged its real cost, at most this. */
     holdUsd: number;
+    /** A paid tool build or fix holds up to this much (PAID_BUILD_HOLD_USD, $2), or the buyer's available credit if less, but at least `holdUsd`. */
+    buildHoldUsd: number;
     /** Stripe Tax on checkout (STRIPE_TAX="true"); needs Stripe Tax turned on in the dashboard. */
     automaticTax: boolean;
     /** Paid checkout needs a Firebase App Check token too (APP_CHECK="true"; decision 15). */
@@ -115,6 +117,7 @@ export function readConfig(env: Record<string, unknown>): FreeConfig {
       packs,
       creditsPerUsd: packs[0] ? packs[0].priceCents / (packs[0].creditMicro / 1_000_000) : 100,
       holdUsd: number("PAID_HOLD_USD", 1),
+      buildHoldUsd: number("PAID_BUILD_HOLD_USD", 2),
       automaticTax: String(env.STRIPE_TAX ?? "") === "true",
       appCheck: String(env.APP_CHECK ?? "") === "true",
       turnHourUsd: number("TURN_HOUR_USD", 1),

@@ -48,8 +48,11 @@ export type BeginResult = { ok: true } | { ok: false; reason: "used_up" | "busy"
 
 /** Signed-out visitors' uids start with this (app.ts: `visitor:` + a hash of their network). */
 export const VISITOR_PREFIX = "visitor:";
-/** SQL counting visitor runs started since a parameter (a range on uid, so free_runs_uid is used). */
-const VISITOR_RUNS_SINCE = (since: string) => `SELECT COUNT(*) FROM free_runs WHERE uid >= 'visitor:' AND uid < 'visitor;' AND started_at >= ${since}`;
+/**
+ * SQL counting visitor builds started since a parameter (a range on uid, so free_runs_uid is used).
+ * Fixes of a trial tool aren't counted (Bryan, 7 December: "Count builds only").
+ */
+const VISITOR_RUNS_SINCE = (since: string) => `SELECT COUNT(*) FROM free_runs WHERE uid >= 'visitor:' AND uid < 'visitor;' AND started_at >= ${since} AND kind = 'build'`;
 
 /**
  * How long a run may hold its user's slot and its budget reservation before it's presumed dead.
@@ -108,7 +111,7 @@ export class FreeStore {
    * keeps its row until it finishes; it no longer owns the slot, so its finish won't clear the new one.
    */
   /**
-   * With `visitorCap`, a signed-out visitor's run also needs fewer than `max` visitor runs (every
+   * With `visitorCap` (builds only), a visitor's build also needs fewer than `max` visitor builds (every
    * uid starting VISITOR_PREFIX, however they ended) started since `since`, checked in the same
    * transaction as the budget, so many visitors at once can't pass it together.
    */

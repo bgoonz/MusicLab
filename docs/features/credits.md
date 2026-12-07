@@ -4,7 +4,7 @@ Phase 17 groundwork, on branch `phase-17-credit-ledger`. Nothing is sold yet: th
 
 - `POST /free/checkout {pack}` → Stripe Checkout URL (only when `BILLING_LIVE` is `true` and both Stripe secrets are set).
 - `POST /stripe/webhook` → verified with `STRIPE_WEBHOOK_SECRET` (5-minute tolerance). `checkout.session.completed` (paid) adds the pack's credit with the payment intent as `ref`; `charge.refunded` (full or partial) takes back credit in proportion to the amount refunded so far, less earlier refunds and never more than is left; the `ref` is `payment_intent:cumulative_refunded_cents`, so each refund state applies once.
-- When the free allowance is used up, `/free/generate`, `/free/lesson` and `/free/plan` hold `PAID_HOLD_USD` of credit and run on the model and effort the request names (`402 no_credits` without enough).
+- When the free allowance is used up, `/free/lesson` and `/free/plan` hold `PAID_HOLD_USD` ($1) of credit, and `/free/generate` (a build or a fix) holds `PAID_BUILD_HOLD_USD` ($2), or the buyer's available credit if that is less but at least $1. They run on the model and effort the request names (`402 no_credits` with less than $1 available).
 
 ## Units
 
@@ -22,7 +22,7 @@ Amounts are integers in millionths of a US dollar of **model cost** (what OpenRo
 
 1. **One transaction per change.** A balance update and its ledger entry are written in one D1 batch, and the entry records the balance after it.
 2. **Exactly once.** An entry with a `ref` (a Stripe event id, a hold id) is applied once; repeating it returns `duplicate` and changes nothing.
-3. **Reserve, then reconcile.** A paid request places a hold for the most it may cost; the hold fails if the available balance is too low (counting other holds). When the request ends, the hold is settled with the real cost, **capped at the hold**, and released. Settling is exactly-once: the hold is claimed with a conditional update before the balance changes.
+3. **Reserve, then reconcile.** A paid request places a hold for the most it may cost; the hold fails if the available balance is too low (counting other holds). When the request ends, the hold is settled with the real cost, **capped at the hold**, and released; the unused part of the hold goes back to the buyer. A call whose cost OpenRouter doesn't report is **not charged**: the buyer pays only the known cost (Bryan, 7 December). The hold still records what it may have cost upstream (`upstream_micro`, the whole hold then). Settling is exactly-once: the hold is claimed with a conditional update before the balance changes.
 4. **Failures are free.** A request that fails, is cancelled, or needs automatic repairs that don't succeed is settled with no charge; the platform absorbs the model cost. Successful automatic repairs are part of the same request and the same hold.
 5. **Crashes don't charge.** A hold still open after 15 minutes (`HOLD_TIMEOUT_MS`, the Worker was stopped) is released without a charge the next time any hold is placed.
 6. **No negative balances.** A refund or negative adjustment that would take the balance below zero is refused (`insufficient`); handle it by hand (for example, a partial refund).
@@ -76,7 +76,7 @@ Amounts are integers in millionths of a US dollar of **model cost** (what OpenRo
 - **Atomic ledger.** A hold, a settlement and a refund request are each one D1 transaction, and the database refuses reserved credit above the balance (migration 0007).
 - **Payments reconciled.** Checkout records what it sold (`stripe_checkouts`); a paid session adds credit only when it matches. Each webhook event is handled once (`stripe_events`), one payment at a time (`payment_locks`). A refund or dispute that arrives before its purchase is answered 503 so Stripe retries. Disputes take credit back and a won dispute restores it, as a positive `refund` entry under `pi_…:dispute-won` (before 7 December it was an `adjustment`, which `refundedFor` missed: bug hunt B), so a later refund of the same payment takes it back. Credit that was already spent is recorded in `credit_shortfalls` (migration 0008); check it with
   `npx wrangler d1 execute practice-lab-free --remote --command "SELECT * FROM credit_shortfalls WHERE resolved_at IS NULL"`
-- **Paid AI bounded.** Only `PAID_MODELS`, at most `PAID_MAX_TOKENS` per call, no new call after half the hold is spent, one paid request per account at a time, and each hold records the real upstream cost (migration 0009).
+- **Paid AI bounded.** Only `PAID_MODELS`, at most `PAID_MAX_TOKENS` per call, no new call after half the hold is used (a call with an unreported cost, such as one that dropped part-way, counts as a quarter of the hold, so a build retries a dropped connection once or twice but stays within the hold), one paid request per account at a time, and each hold records the real upstream cost (migration 0009).
 - **OpenRouter credit.** Customers' credit all draws on one OpenRouter balance, kept funded by OpenRouter's **auto top-up** (its credit settings charge a saved card when the balance falls below a threshold); set that threshold above `UPSTREAM_LOW_USD`. Decided 2 December: the Worker doesn't buy OpenRouter credit itself. OpenRouter's machine-payment API (`POST /api/v1/credits/purchases`) would need a management key that can spend money stored in an internet-facing Worker, and adds a fee and a failure point to every pack. The Worker reads the remaining credit (`GET /free/upstream`, shown on the admin page): below `UPSTREAM_LOW_USD` it warns, at `UPSTREAM_STOP_USD` paid AI pauses. To read the account balance it needs a management key (`npx wrangler secret put OPENROUTER_MANAGEMENT_KEY`, created under OpenRouter → Settings → Management keys); without one it uses the API key's own credit limit, if the key has one.
 
 ## Free AI cost and the two OpenRouter keys (decided 2 December 2026)
@@ -146,3 +146,17 @@ expires 31 May 2027). Like every grant, it isn't refundable.
 - **Funnel events** (`apps/web/src/services/funnel.ts`, Google Analytics on the live site only): `sign_up` / `login`, `build_start` / `build_done` / `build_failed` (mode, who pays: visitor, free, credits, browser or server key; a failure's code, never its message), `free_builds_used` (once a tab), `begin_checkout` (pack, price, where: `settings` or `free_builds_used`), `checkout_cancelled`, and `purchase` (`purchase-measurement.ts`). No account, email, prompt or payment detail is sent.
 - **Inline buy button** (`app/BuyCredits.tsx`): where a signed-in person's free builds run out, "Buy 500 credits, $5.00" goes straight to Stripe Checkout for the smallest pack on sale (`GET /free/offer` packs), with "Other packs" linking to Plan & billing. Not in the iOS and Android apps.
 - **Visitor trial on Opus:** a signed-out visitor's one trial build uses `VISITOR_TIER` (`anthropic/claude-opus-5.5:medium:1`) instead of the DeepSeek assists model, and `VISITOR_DAILY_BUILDS` went from 100 to 10 so trials can't use up the $15 month in a day.
+
+## Paid hold decisions (7 December 2026)
+
+Bryan's answers to the questions in [build reliability](../plans/build-reliability.md#not-changed-for-bryan-to-decide):
+
+| Question | Answer | What it does (`apps/worker/src/app.ts`) |
+|---|---|---|
+| Paid build hold | "About $2" | `PAID_BUILD_HOLD_USD = 2` for builds and fixes (`buildHold` → `paidRun` `holdUpToUsd`). With less available, the hold is what's available, down to `PAID_HOLD_USD` ($1). Lesson notes and the planner still hold $1. New calls stop at half the hold, so an Opus build ($0.60–0.85 a call) can now retry a file that failed the checks. |
+| Paid retry after a dropped connection | "Yes, within the hold" | `metered()` counts an unreported call at a quarter of the hold instead of refusing every further call. With $2 held, a dropped call leaves room for one retry; two drops stop the request. |
+| Full hold charge | "Charge only the known cost" | `respond()` charges a paid request the cost OpenRouter reported, never the whole hold. Free runs still count the whole reservation against the free budget when a cost is unknown, to stay under the $15 cap. |
+| Visitor fixes count | "Count builds only" | `VISITOR_DAILY_BUILDS` counts visitor builds only (`store.ts`), and a visitor's fix isn't checked against it. The shared free budget still caps visitor spending. |
+
+Tests: `apps/worker/src/app.test.ts` "paid hold decisions".
+
