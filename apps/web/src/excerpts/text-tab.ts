@@ -233,7 +233,14 @@ export function parseTextTab(source: string, fallbackTitle = "Pasted tab"): Pars
     }
     if (run.length >= 4 && run.length <= 8) { systems.push(run); continue; }
     if (run.length > 8) {
-      // Systems written with no blank line between: split where the top label comes round again.
+      // Systems written with no blank line between. When every line is labelled and the labels repeat
+      // whole, split by that repeat: "E B G D A E" twice mustn't be cut at the low E.
+      const size = [4, 5, 6, 7, 8].find((n) => run.length % n === 0 && run.every((line, j) => line.label && line.label === run[j % n]!.label));
+      if (size) {
+        for (let j = 0; j < run.length; j += size) systems.push(run.slice(j, j + size));
+        continue;
+      }
+      // Otherwise split where the top label comes round again.
       const top = run[0]!.label;
       let chunk: TabLine[] = [];
       for (const line of run) {
