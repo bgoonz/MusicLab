@@ -205,6 +205,7 @@ try {
       updated: data.updated ?? "",
       ratingAverage: data.ratingAverage ?? "",
       ratingCount: data.ratingCount ?? "",
+      owner: data.owner ?? "",
       image: picture,
     };
     published.push(facts);

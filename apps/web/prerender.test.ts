@@ -16,18 +16,18 @@ const SITE = "https://practicelabmusic.com";
 const tool = (extra: Partial<CommunityFacts> = {}): CommunityFacts => ({
   path: "/community/sam-drill-1", title: "Swing Drill", description: "Practice swung eighths against a ride pattern.", indexable: true,
   category: "Rhythm", instrument: "drums and percussion", level: "beginner", version: "3", published: "2026-11-30", updated: "2026-12-07",
-  ratingAverage: "", ratingCount: "0", ...extra,
+  ratingAverage: "", ratingCount: "0", owner: "Sam", ...extra,
 });
 type Graph = { "@graph": Record<string, unknown>[] };
 
 describe("communityJsonLd", () => {
-  it("describes the tool with its category, audience, dates and breadcrumb, without the publisher's name", () => {
+  it("describes the tool with its category, audience, dates, publisher and breadcrumb", () => {
     const [app, crumbs] = (communityJsonLd(tool(), SITE) as Graph)["@graph"];
     expect(app).toMatchObject({
       "@type": "WebApplication", name: "Swing Drill", url: `${SITE}/community/sam-drill-1`, applicationSubCategory: "Rhythm",
       softwareVersion: "3", datePublished: "2026-11-30", dateModified: "2026-12-07", audience: { audienceType: "drums and percussion, beginner" },
     });
-    expect(app).not.toHaveProperty("author");
+    expect(app).toMatchObject({ author: { "@type": "Person", name: "Sam" } });
     expect(app).not.toHaveProperty("aggregateRating");
     expect((crumbs!.itemListElement as { item: string }[]).map((i) => i.item)).toEqual([`${SITE}/`, `${SITE}/community`, `${SITE}/community/sam-drill-1`]);
   });
@@ -41,11 +41,12 @@ describe("communityJsonLd", () => {
   });
 
   it("leaves out dates and versions it can't trust", () => {
-    const [app] = (communityJsonLd(tool({ published: "", updated: "soon", version: "x", instrument: "", level: "" }), SITE) as Graph)["@graph"];
+    const [app] = (communityJsonLd(tool({ published: "", updated: "soon", version: "x", instrument: "", level: "", owner: " " }), SITE) as Graph)["@graph"];
     expect(app).not.toHaveProperty("datePublished");
     expect(app).not.toHaveProperty("dateModified");
     expect(app).not.toHaveProperty("softwareVersion");
     expect(app).not.toHaveProperty("audience");
+    expect(app).not.toHaveProperty("author");
   });
 });
 

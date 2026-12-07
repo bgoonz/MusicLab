@@ -126,8 +126,9 @@ Everything else is kept out of results:
 - **Structured data.** `communityJsonLd` in `apps/web/prerender.ts`: `WebApplication` with category
   (`applicationSubCategory`), instrument and level (`audience`), version, published and updated dates,
   its picture, `isPartOf` the Community page, plus a `BreadcrumbList`. `aggregateRating` only with at
-  least 3 real ratings out of 10 (publishers can't rate their own tools). The publisher's name is
-  deliberately left out until Bryan decides (it is shown on the page). The pre-render reads these facts
+  least 3 real ratings out of 10 (publishers can't rate their own tools); Bryan confirmed 3 on 7 December.
+  `author` is the publisher's name as the page shows it ("by …"), Bryan's OK on 7 December. Bryan also
+  chose to keep allowing every crawler, AI ones included, in `robots.txt`. The pre-render reads these facts
   from the page's `data-*` attributes (`data-testid="community-entry"` in `CommunityToolPage.tsx`) and
   stops the build if they're missing, so the tools never silently drop out of search.
 - **Sitemap dates.** Community tools now carry `<lastmod>` from their last update.
