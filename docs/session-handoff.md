@@ -106,9 +106,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 ## Work in progress
 
-- **`claude/ux-batch-2`** (worktree `.claude/worktrees/mobile-performance-12aa5f`, commits `c1eb171`, `672e586`, `4a52b4c`, `ffda621` on top of `bcbabe1`; not merged, not deployed): UX batch 2 from `ux-research/RANKED.md` (count-in on screen, tempo kept after reload, no jumps on phones after Start, K/Space start-stop and 1–9 answers, Space on the page goes to the tool). Next: the orchestrator merges, adds a rollback row, deploys sandbox, Worker (REFERENCE.md) and app, with Bryan's OK.
-- **`claude/live-lessons-9db6f8`**: merged into `main` (`25a66f3`) and live in app `4943c63` (Bryan: "Deploy live lessons"). Worktree `.claude/worktrees/ag-grid-tables-fe8e7a` still there; delete it and the branch only with Bryan's OK.
-- **`claude/admin-decisions`**: merged into `main` (`23a99c8`) and live. The worktree `.claude/worktrees/admin-decisions` is still there (its `node_modules` are symlinks); delete it and the branch only with Bryan's OK.
+- **Merged, worktree kept while its session is open:** `claude/live-precall` (worktree `.claude/worktrees/ag-grid-tables-fe8e7a`, Live lessons session) and `claude/community-seo` (worktree `.claude/worktrees/brave-feistel-9b2bd8`, Exposure session). Both are live. Remove each when its session is archived.
 
 _Every unfinished piece of work that isn't merged into `main`: branches, worktrees with changes, stashes. A
 session that stops with unfinished work lists it here with its branch and next step. Never delete a branch,
@@ -122,10 +120,9 @@ its one handoff-only commit `e0b13d3` is in `~/Documents/Practice Lab backups/20
 
 **Design system agent worktrees:** the nine `.claude/worktrees/agent-*` worktrees and their merged `worktree-agent-*` branches were removed 7 December with Bryan's OK (only `node_modules` was uncommitted).
 
-**Worktrees still open, nothing unshipped:** `.claude/worktrees/mobile-performance-12aa5f` (branch
-`claude/tab-import`, merged) and `brave-feistel-9b2bd8` (branch `claude/docs-reorg-f90283`, merged): their
-sessions are still open; remove both after those sessions are archived. The five T3 worktrees under
-`~/.t3/worktrees/Music Tool/` belong to the T3 app and were left alone.
+**Codex and T3 worktrees** under `~/.codex/worktrees/` and `~/.t3/worktrees/Music Tool/` belong to those apps and were left alone (`codex/release-checks` is unmerged).
+
+**Removed 7 December ~19:45 UTC (Bryan: "Can you cleanup whatever is done"), backed up first** in `~/Documents/Practice Lab backups/2026-12-07-cleanup.bundle` (verified): 59 branches merged into `main` (every merged `claude/*`, `worktree-agent-*`, `refactor/*`, `rewrite`, `ui-redesign`; `codex/*` and `t3/*` left alone), and 9 clean worktrees (`admin-decisions`, four `agent-*` (each held only a scratch `zz-pw.config.ts`, saved beside the bundle), `build-reliability`, `mobile-performance-12aa5f`, `stale-chunk-fix-621297`, and a deploy checkout under `/private/tmp`). Archived chats: Fix refund bugs, Never show a broken page, Monetization fixes, SDK first wave.
 
 **Removed 6 December (Bryan approved), all backed up first** in
 `~/Documents/Practice Lab backups/2026-12-06-cleanup.bundle` (verified; restore a branch with
