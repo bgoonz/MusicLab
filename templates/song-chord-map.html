@@ -16,12 +16,12 @@
 }
 </script>
 <style>
-  .song-map { display: grid; gap: 12px; min-width: 0; }
+  .song-map { display: grid; gap: var(--lab-space-3); min-width: 0; }
   .song-map p { margin: 0; overflow-wrap: anywhere; }
   .song-map lab-lanes { min-width: 0; }
   #status:empty { display: none; }
-  #changes { display: flex; gap: 6px; flex-wrap: wrap; }
-  #changes button { display: grid; gap: 3px; min-width: 64px; }
+  #changes { display: flex; gap: var(--lab-space-1h); flex-wrap: wrap; }
+  #changes button { display: grid; gap: var(--lab-space-0); min-width: 64px; }
   #changes small { color: var(--lab-muted); font-variant-numeric: tabular-nums; }
   #changes [aria-current="true"] { border-color: var(--lab-accent); }
   /* Phones: before a recording is open, its one action is a full-width button. */

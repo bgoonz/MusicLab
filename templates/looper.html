@@ -24,31 +24,28 @@
 </script>
 
 <style>
-  [hidden] { display: none !important; }
-  .looper { display: grid; gap: 16px; max-width: 860px; margin: 0 auto; }
+  .looper { display: grid; gap: var(--lab-space-4); max-width: 860px; margin: 0 auto; }
   .looper > * { min-width: 0; }
-  .deck { display: grid; gap: 14px; justify-items: center; text-align: center; }
+  .deck { display: grid; gap: var(--lab-space-4); justify-items: center; text-align: center; }
   .deck > * { max-width: 100%; }
-  .status-line { width: 100%; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; text-align: left; }
-  .status-line strong { font-size: 1.3rem; }
-  .numbers { font-variant-numeric: tabular-nums; }
+  .status-line { width: 100%; display: flex; justify-content: space-between; align-items: baseline; gap: var(--lab-space-3); flex-wrap: wrap; text-align: left; }
+  .status-line strong { font: 700 var(--lab-text-2xl)/1.2 var(--lab-display); }
 
-  /* How to loop: two big choices, then the few settings that matter for the chosen one. */
-  .modes { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; border: 0; padding: 0; margin: 0; }
-  .modes legend, .lengths legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .chip { position: relative; display: inline-flex; }
+  /* How to loop: two big choices (lab-chips), then the few settings that matter for the chosen one. */
+  .modes, .lengths { border: 0; padding: 0; margin: 0; min-width: 0; }
+  .modes { justify-content: center; }
+  .lengths { gap: var(--lab-space-1h); }
+  .chip { position: relative; }
   .chip input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
-  .chip span { display: inline-block; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--lab-line); background: var(--lab-surface); }
   /* A chosen setting is outlined, never filled: the filled control is the pedal. */
-  .chip input:checked + span { background: color-mix(in srgb, var(--lab-accent) 14%, var(--lab-surface)); border-color: var(--lab-accent); box-shadow: inset 0 0 0 1px var(--lab-accent); font-weight: 600; }
-  .chip input:focus-visible + span { outline: 2px solid var(--lab-accent); outline-offset: 2px; }
-  .chip input:disabled + span { opacity: 0.55; }
-  .modes .chip span { padding: 10px 18px; font-weight: 600; }
-  .quick { display: flex; flex-wrap: wrap; gap: 10px 16px; justify-content: center; align-items: center; }
-  .quick .tempo { display: flex; align-items: center; gap: 6px; }
+  .chip:has(> input:checked) { box-shadow: inset 0 0 0 1px var(--lab-accent); font-weight: 600; }
+  .chip:has(> input:focus-visible) { outline: 2px solid var(--lab-accent); outline-offset: 2px; }
+  .chip:has(> input:disabled) { opacity: 0.55; }
+  .modes .chip { padding: var(--lab-space-2) var(--lab-space-4); font-size: var(--lab-text-base); font-weight: 600; }
+  .quick { display: flex; flex-wrap: wrap; gap: var(--lab-space-2) var(--lab-space-4); justify-content: center; align-items: center; }
+  .quick .tempo { display: flex; align-items: center; gap: var(--lab-space-1h); }
   .quick .tempo input { width: 5.5em; }
-  .lengths { display: flex; flex-wrap: wrap; gap: 6px; border: 0; padding: 0; margin: 0; }
-  .check { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+  .check { display: inline-flex; align-items: center; gap: var(--lab-space-2); white-space: nowrap; }
 
   /* The pedal: one big button with the loop going round it. */
   .pedal { position: relative; width: 190px; height: 190px; border-radius: 50%; padding: 0; display: grid; place-items: center;
@@ -58,68 +55,62 @@
   .pedal .track { fill: none; stroke: var(--lab-line); stroke-width: 6; }
   .pedal .ring { fill: none; stroke: var(--ring); stroke-width: 6; stroke-linecap: round; stroke-dasharray: 289.03; stroke-dashoffset: 289.03; }
   .pedal .face { position: absolute; inset: 14px; border-radius: 50%; background: var(--ring); opacity: 0.14; }
-  .pedal .words { position: relative; display: grid; gap: 4px; padding: 0 22px; }
-  .pedal .big { font-size: 1.45rem; font-weight: 700; line-height: 1.15; }
+  .pedal .words { position: relative; display: grid; gap: var(--lab-space-1); padding: 0 var(--lab-space-5); }
+  .pedal .big { font: 700 var(--lab-text-2xl)/1.15 var(--lab-display); }
   .pedal .big.count { font-size: 3.2rem; }
-  .pedal .small { font-size: 0.85rem; color: var(--lab-muted); }
+  .pedal .small { font-size: var(--lab-text-sm); color: var(--lab-muted); }
   /* Ready to record: the pedal is the one filled control on the screen. */
   .pedal[data-state="empty"] { background: var(--lab-accent); color: var(--lab-accent-ink); }
   .pedal[data-state="empty"] .face { opacity: 0; }
   .pedal[data-state="empty"] .small { color: inherit; opacity: 0.85; }
   .pedal[data-state="empty"] .ring { stroke: var(--lab-accent-ink); }
-  .pedal[data-state="waiting"], .pedal[data-state="listening"] { --ring: #d69e2e; }
+  .pedal[data-state="waiting"], .pedal[data-state="listening"] { --ring: var(--lab-warn); }
   .pedal[data-state="recording"] { --ring: var(--lab-bad); }
-  .pedal[data-state="overdubbing"] { --ring: #e07b1f; }
+  .pedal[data-state="overdubbing"] { --ring: color-mix(in srgb, var(--lab-warn) 55%, var(--lab-bad)); }
   .pedal[data-state="playing"] { --ring: var(--lab-good); }
   .pedal[data-state="stopped"] { --ring: var(--lab-muted); }
   .pedal[data-state="listening"] .face { animation: breathe 1.4s ease-in-out infinite; }
   @keyframes breathe { 50% { opacity: 0.32; } }
   @media (prefers-reduced-motion: reduce) { .pedal[data-state="listening"] .face { animation: none; opacity: 0.25; } }
-  .beats { display: flex; gap: 8px; min-height: 14px; }
+  .beats { display: flex; gap: var(--lab-space-2); min-height: 14px; }
   .beats i { width: 12px; height: 12px; border-radius: 50%; background: var(--lab-line); }
   .beats i.on { background: var(--lab-accent); }
   .beats i.on.first { background: var(--lab-bad); }
-  .beats i.on.counting { background: #d69e2e; }
+  .beats i.on.counting { background: var(--lab-warn); }
   .hint { margin: 0; min-height: 2.9em; max-width: 46ch; }
   meter { width: min(320px, 100%); height: 10px; }
-  .transport { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .transport { display: flex; flex-wrap: wrap; gap: var(--lab-space-2); justify-content: center; }
   .transport button { min-width: 92px; min-height: 48px; }
-  .tools button[aria-pressed="true"], .source button[aria-pressed="true"] { background: var(--lab-accent); color: var(--lab-accent-ink); border-color: transparent; }
+  /* Toggles in the toolbar light up like chips, so they never outrank the pedal. */
+  .tools button[aria-pressed="true"] { background: var(--lab-accent-soft); border-color: var(--lab-accent); }
   /* The click is a switch: a light that is on or off, so it never outranks the pedal. */
-  #click { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  #click { display: inline-flex; align-items: center; justify-content: center; gap: var(--lab-space-2); }
   #click .led { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--lab-muted); }
   #click[aria-pressed="true"] { border-color: var(--lab-accent); }
   #click[aria-pressed="true"] .led { background: var(--lab-accent); border-color: var(--lab-accent); }
-  .keys { text-align: center; font-size: 0.85rem; margin: 0; }
-  kbd { font: inherit; font-size: 0.8rem; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--lab-line, #ccc); }
+  .keys { text-align: center; font-size: var(--lab-text-sm); margin: 0; }
+  kbd { font: inherit; font-size: var(--lab-text-xs); padding: 1px var(--lab-space-1h); border-radius: var(--lab-space-1); border: 1px solid var(--lab-line); }
   /* Keyboard shortcuts only where there is a keyboard. */
   @media (hover: none), (max-width: 640px) { .keys { display: none; } }
 
   .message { min-height: 1.4em; text-align: center; margin: 0; }
-  .layers { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-  .layers li { display: grid; grid-template-columns: auto 1fr auto; gap: 6px 10px; align-items: center; padding: 8px 10px; border-radius: 10px; background: var(--lab-surface-2); }
+  .layers { display: grid; gap: var(--lab-space-2); margin: 0; padding: 0; list-style: none; }
+  .layers li { display: grid; grid-template-columns: auto 1fr auto; gap: var(--lab-space-1h) var(--lab-space-3); align-items: center; padding: var(--lab-space-2) var(--lab-space-3); border-radius: var(--lab-radius); background: var(--lab-surface-2); }
   .layers li.muted canvas { opacity: 0.35; }
   .layers canvas { width: 100%; height: 36px; display: block; }
-  .layers .layer-tools { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-  .layers .layer-tools label { display: flex; align-items: center; gap: 6px; flex: 1 1 140px; }
+  .layers .layer-tools { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--lab-space-2); align-items: center; }
+  .layers .layer-tools label { display: flex; align-items: center; gap: var(--lab-space-1h); flex: 1 1 140px; }
   .layers input[type="range"] { flex: 1; min-width: 80px; }
-  .tools { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; }
-  .heard p { margin: 6px 0 0; }
+  .tools { display: flex; flex-wrap: wrap; gap: var(--lab-space-2); justify-content: center; align-items: center; }
+  .heard p { margin: var(--lab-space-1h) 0 0; }
 
-  details.lab-card > summary { cursor: pointer; font-weight: 600; }
-  details.lab-card[open] > summary { margin-bottom: 10px; }
-  .input-card { display: grid; gap: 10px; }
-  .source { display: flex; flex-wrap: wrap; gap: 8px; }
-  .device-row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: end; }
-  .device-row label { display: grid; gap: 6px; flex: 1 1 180px; }
+  .input-card { display: grid; gap: var(--lab-space-3); }
+  .device-row { display: flex; flex-wrap: wrap; gap: var(--lab-space-2) var(--lab-space-3); align-items: end; }
+  .device-row label { display: grid; gap: var(--lab-space-1h); flex: 1 1 180px; }
   .device-row select { width: 100%; }
-  .check-row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-top: 10px; }
+  .check-row { display: flex; flex-wrap: wrap; gap: var(--lab-space-2) var(--lab-space-3); align-items: center; margin-top: var(--lab-space-3); }
   .check-row meter { flex: 1 1 160px; height: 16px; }
   .check-row .lab-muted { flex-basis: 100%; }
-  .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; align-items: end; }
-  .options > label { display: grid; gap: 6px; }
-  .options input[type="number"], .options select { width: 100%; }
-  .options > label.check { display: flex; align-items: center; gap: 8px; align-self: center; }
   @media (max-width: 480px) {
     .pedal { width: 170px; height: 170px; }
     .transport button { flex: 1 1 40%; }
@@ -128,9 +119,9 @@
   /* Phones: the two ways to loop are equal full-width choices; the four lengths fit on one row. */
   @media (max-width: 520px) {
     .modes { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; }
-    .modes .chip span { width: 100%; }
+    .modes .chip { justify-content: center; }
     .lengths { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; }
-    .lengths .chip span { width: 100%; padding: 10px 4px; text-align: center; white-space: nowrap; }
+    .lengths .chip { justify-content: center; padding: var(--lab-space-2) var(--lab-space-1); white-space: nowrap; }
   }
 </style>
 
@@ -138,7 +129,7 @@
   <section class="lab-card deck" aria-label="Looper">
     <div class="status-line">
       <strong id="status">Ready to record</strong>
-      <span class="lab-muted numbers" id="numbers">–</span>
+      <span class="lab-muted lab-num" id="numbers">–</span>
     </div>
 
     <button class="pedal" id="pedal" data-state="empty" aria-label="Record">
@@ -150,16 +141,16 @@
     <p class="lab-muted hint" id="hint"></p>
     <label id="level-row" hidden><span class="lab-label" id="level-name">Input level</span> <meter id="level" min="0" max="1" low="0.25" high="0.9" optimum="0.5" value="0"></meter></label>
 
-    <fieldset class="modes" id="modes">
-      <legend>How to loop</legend>
+    <fieldset class="modes lab-chips" id="modes">
+      <legend class="lab-sr-only">How to loop</legend>
       <label class="chip"><input type="radio" name="mode" value="click" id="mode-click" /><span>With a click</span></label>
       <label class="chip"><input type="radio" name="mode" value="free" id="mode-free" /><span>Free: starts when I play</span></label>
     </fieldset>
 
     <div class="quick" id="quick-click">
       <span class="tempo"><label for="bpm">Tempo</label><input type="number" id="bpm" min="40" max="240" step="1" aria-label="Tempo (BPM)" /><button type="button" id="tap">Tap tempo</button></span>
-      <fieldset class="lengths" id="lengths">
-        <legend>Loop length</legend>
+      <fieldset class="lengths lab-chips" id="lengths">
+        <legend class="lab-sr-only">Loop length</legend>
         <label class="chip"><input type="radio" name="length" value="1" /><span>1 bar</span></label>
         <label class="chip"><input type="radio" name="length" value="2" /><span>2 bars</span></label>
         <label class="chip"><input type="radio" name="length" value="4" /><span>4 bars</span></label>
@@ -203,7 +194,7 @@
   <details class="lab-card" id="input-details">
     <summary>Input: <span id="input-summary">Microphone</span></summary>
     <div class="input-card">
-      <div class="source" role="group" aria-label="Input source">
+      <div class="source lab-segmented" role="group" aria-label="Input source">
         <button type="button" id="src-mic" aria-pressed="true">Microphone</button>
         <button type="button" id="src-midi" aria-pressed="false">MIDI</button>
         <button type="button" id="src-file" aria-pressed="false">Audio file</button>
@@ -235,8 +226,8 @@
 
   <details class="lab-card" id="more-options">
     <summary>Advanced</summary>
-    <div class="options">
-      <label class="check"><input type="checkbox" id="countIn" /> Count in one bar</label>
+    <div class="options lab-settings">
+      <label><input type="checkbox" id="countIn" /> Count in one bar</label>
       <label><span class="lab-label">Beats in a bar</span><input type="number" id="beats-per-bar" min="2" max="7" step="1" /></label>
       <label><span class="lab-label">Overdub length</span>
         <select id="passes">

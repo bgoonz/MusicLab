@@ -24,28 +24,21 @@
 </script>
 
 <style>
-  [hidden] { display: none !important; }
-  .layout { display: grid; gap: 16px; }
-  .wave { position: relative; height: 64px; border-radius: 10px; background: var(--lab-surface-2); cursor: crosshair; touch-action: none; }
+  .layout { display: grid; gap: var(--lab-space-4); }
+  .wave { position: relative; height: 64px; border-radius: var(--lab-radius); background: var(--lab-surface-2); cursor: crosshair; touch-action: none; }
   .wave canvas { width: 100%; height: 100%; display: block; }
-  .file { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+  .file { display: flex; gap: var(--lab-space-2); align-items: baseline; flex-wrap: wrap; }
   .file #file { font-weight: 600; overflow-wrap: anywhere; }
-  .now { display: flex; gap: 24px; flex-wrap: wrap; }
-  .now div { display: grid; gap: 2px; }
-  .markers { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  .markers { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--lab-space-1h); }
   .markers button.phrase { font-variant-numeric: tabular-nums; }
-  .markers button.phrase[aria-pressed="true"] { border-color: var(--lab-accent); background: color-mix(in srgb, var(--lab-accent) 14%, var(--lab-surface)); }
-  textarea { width: 100%; min-height: 90px; box-sizing: border-box; font: inherit; padding: 8px; border-radius: 8px; border: 1px solid var(--lab-line); background: var(--lab-surface); color: var(--lab-ink); }
+  .markers button.phrase[aria-pressed="true"] { border-color: var(--lab-accent); background: var(--lab-accent-soft); }
+  textarea { width: 100%; min-height: 90px; }
   #status:empty { display: none; }
   .guess p { margin: 0; }
-  details.lab-card > summary { cursor: pointer; font-weight: 600; }
-  details.lab-card[open] > summary { margin-bottom: 10px; }
-  .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
-  .options label { display: grid; gap: 4px; }
+  .options { --lab-settings-min: 150px; }
   /* Phones: before a recording is open, its one action is a full-width button. */
   @media (max-width: 520px) {
     #open { width: 100%; }
-    .now { gap: 16px; }
   }
 </style>
 
@@ -65,10 +58,10 @@
       <label><input id="trainer" type="checkbox" /> Speed up each pass</label>
       <button id="mark" type="button">Add marker</button>
     </div>
-    <div class="now">
-      <div><span class="lab-label">Speed</span><span class="lab-big" id="speed">–</span></div>
-      <div><span class="lab-label">Passes</span><span class="lab-big" id="passes">0</span></div>
-      <div id="best-box" hidden><span class="lab-label">Best full pass</span><span class="lab-big" id="best">–</span></div>
+    <div class="now lab-stats">
+      <div><span class="lab-label">Speed</span><strong id="speed">–</strong></div>
+      <div><span class="lab-label">Passes</span><strong id="passes">0</strong></div>
+      <div id="best-box" hidden><span class="lab-label">Best full pass</span><strong id="best">–</strong></div>
     </div>
     <ul class="markers" id="markers" aria-label="Phrases: pick one to loop it"></ul>
     <p id="status" role="status"></p>
@@ -92,7 +85,7 @@
 
   <details class="lab-card" id="advanced" hidden>
     <summary>Advanced</summary>
-    <div class="options">
+    <div class="options lab-settings">
       <label>Speed up to (%) <input id="to" type="number" min="25" max="200" step="5" value="100" /></label>
       <label>Speed-up per pass (%) <input id="step" type="number" min="1" max="50" value="5" /></label>
     </div>
