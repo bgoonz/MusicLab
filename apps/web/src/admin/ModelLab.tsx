@@ -28,7 +28,7 @@ const k = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
  * Model comparison: the same tool prompts through several models and effort levels, each result
  * playable and scored by you, to choose the default generation model (and re-check new models).
  */
-export function ModelLab({ db }: { db: Firestore }) {
+export function ModelLab({ db }: { db: Firestore | null }) {
   const [runs, setRuns] = useState<RunSummary[] | null>(null);
   const [selected, setSelected] = useState<{ id: string; where: "account" | "local" } | null>(null);
   const [run, setRun] = useState<BenchRun | null>(null);
@@ -36,7 +36,7 @@ export function ModelLab({ db }: { db: Firestore }) {
   const fileInput = useRef<HTMLInputElement>(null);
 
   async function refreshRuns(select?: { id: string; where: "account" | "local" }) {
-    const [account, local] = await Promise.all([listRuns(db).catch(() => []), listLocalRuns()]);
+    const [account, local] = await Promise.all([db ? listRuns(db).catch(() => []) : [], listLocalRuns()]);
     const all = [...account, ...local.filter((l) => !account.some((a) => a.id === l.id) && !l.dry)];
     setRuns(all);
     const next = select ?? selected ?? (all[0] ? { id: all[0].id, where: all[0].where } : null);
@@ -48,14 +48,14 @@ export function ModelLab({ db }: { db: Firestore }) {
     if (!selected) return;
     let live = true;
     setRun(null);
-    (selected.where === "account" ? loadRun(db, selected.id) : loadLocalRun(selected.id))
+    (selected.where === "account" ? (db ? loadRun(db, selected.id) : Promise.resolve(null)) : loadLocalRun(selected.id))
       .then((found) => live && setRun(found))
       .catch((e: unknown) => live && setMessage((e as Error).message));
     return () => { live = false; };
   }, [db, selected]);
 
   async function saveToAccount() {
-    if (!run) return;
+    if (!run || !db) return;
     setMessage("Saving…");
     await importRun(db, run);
     setMessage(`Saved "${run.title}" to your account; it shows on the live dashboard too.`);
@@ -63,7 +63,7 @@ export function ModelLab({ db }: { db: Firestore }) {
   }
 
   async function importFile(file: File | undefined) {
-    if (!file) return;
+    if (!file || !db) return;
     try {
       const imported = normalizeRun(JSON.parse(await file.text()) as BenchRun);
       if (!imported.id || !imported.results.length) throw new Error("That file isn't a benchmark run.");
@@ -85,9 +85,9 @@ export function ModelLab({ db }: { db: Firestore }) {
         to choose the default model. Add any OpenRouter model to try new ones.
       </p>
 
-      <NewComparison db={db} onStarted={(id) => void refreshRuns({ id, where: "account" })} onResult={(id, result) => {
+      {db && <NewComparison db={db} onStarted={(id) => void refreshRuns({ id, where: "account" })} onResult={(id, result) => {
         setRun((current) => (current?.id === id ? { ...current, results: [...current.results.filter((r) => resultKey(r.promptId, r.setupId) !== resultKey(result.promptId, result.setupId)), result] } : current));
-      }} />
+      }} />}
 
       <div className={c("row")}>
         <label className={c("row small")}>
@@ -104,12 +104,12 @@ export function ModelLab({ db }: { db: Firestore }) {
             ))}
           </select>
         </label>
-        {selected?.where === "local" && run && <button type="button" data-testid="bench-save" onClick={() => void saveToAccount()}>Save to account</button>}
-        <button type="button" onClick={() => fileInput.current?.click()}>Import a run file</button>
+        {db && selected?.where === "local" && run && <button type="button" data-testid="bench-save" onClick={() => void saveToAccount()}>Save to account</button>}
+        {db && <button type="button" onClick={() => fileInput.current?.click()}>Import a run file</button>}
         <input ref={fileInput} type="file" accept=".json,application/json" hidden onChange={(event) => void importFile(event.target.files?.[0])} />
       </div>
       {message && <p className={c("small")} role="status">{message}</p>}
-      {run ? <RunView db={db} run={run} scorable={selected?.where === "account"} onScored={(result) => setRun((current) => current && {
+      {run ? <RunView db={db} run={run} scorable={!!db && selected?.where === "account"} onScored={(result) => setRun((current) => current && {
         ...current,
         results: current.results.map((r) => (resultKey(r.promptId, r.setupId) === resultKey(result.promptId, result.setupId) ? result : r)),
       })} /> : runs?.length ? <LoadingStatus>Loading…</LoadingStatus> : null}
@@ -249,7 +249,7 @@ function NewComparison({ db, onStarted, onResult }: { db: Firestore; onStarted: 
 
 // ---------- looking at a run ----------
 
-function RunView({ db, run, scorable, onScored }: { db: Firestore; run: BenchRun; scorable: boolean; onScored: (result: BenchResult) => void }) {
+function RunView({ db, run, scorable, onScored }: { db: Firestore | null; run: BenchRun; scorable: boolean; onScored: (result: BenchResult) => void }) {
   const { progress } = useServices();
   const { theme } = useTheme();
   const [open, setOpen] = useState<string | null>(null);
@@ -291,6 +291,7 @@ function RunView({ db, run, scorable, onScored }: { db: Firestore; run: BenchRun
               <button type="button" onClick={() => openCell(key, true)}>Code</button>
             </div>
             <Score result={result} disabled={!scorable} onSave={async (score, note) => {
+              if (!db) return;
               await saveScore(db, run.id, result, score, note);
               onScored({ ...result, score: score ?? undefined, note });
             }} />
