@@ -5,9 +5,19 @@
   border: 1px solid var(--line); background: var(--surface); color: var(--muted);
 }
 .page-back svg { transform: scaleX(-1); }
-.page-back:hover { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+/* Only where there's a real pointer: a tap on a phone leaves :hover stuck, drawing it filled black. */
+@media (hover: hover) {
+  .page-back:hover { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+}
 @media (max-width: 640px) {
   .page-back { left: 12px; }
+}
+/* Phones: the page starts below the row of ←, Share and ?, so the arrow never sits on the title or the
+   breadcrumb (the page's own top padding is only 16px there). */
+@media (max-width: 720px) {
+  .page-back ~ :global(.page), .page-back ~ * > :global(.page) { padding-top: 48px; }
+  /* Below that row, the first line no longer needs to stop short of Share and ? (global.css). */
+  .page-back ~ :global(.page) :is(:global(.crumbs), :global(.eyebrow), h1) { padding-right: 0; }
 }
 :global(:root[data-full-page]) .page-back { display: none; }
 @media (pointer: coarse) {

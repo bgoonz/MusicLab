@@ -98,3 +98,11 @@ test("dialogs come up from the bottom as sheets on a phone", async ({ page }) =>
   expect(Math.round(box.width)).toBe(page.viewportSize()!.width);
   expect(Math.round(box.y + box.height)).toBe(page.viewportSize()!.height);
 });
+
+test("the back arrow, after moving between pages, sits above the title, not on it", async ({ page }) => {
+  await open(page, "/");
+  await page.getByRole("link", { name: "About" }).first().click();
+  const back = (await page.getByTestId("page-back").boundingBox())!;
+  const title = (await page.locator("main h1").first().boundingBox())!;
+  expect(title.y).toBeGreaterThanOrEqual(back.y + back.height);
+});

@@ -300,7 +300,8 @@ a.button.disabled { opacity: 0.5; pointer-events: none; }
   display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border-radius: 50%;
   border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 13px; font-weight: 700; line-height: 1;
 }
-.page-tip-mark:hover, .page-tip.open .page-tip-mark { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+@media (hover: hover) { .page-tip-mark:hover { background: var(--ink); border-color: var(--ink); color: var(--bg); } }
+.page-tip.open .page-tip-mark { background: var(--ink); border-color: var(--ink); color: var(--bg); }
 /* padding-top bridges the gap to the "?" so the pointer can move onto the card without it closing. */
 .page-tip-body {
   position: absolute; top: 100%; right: 0; width: min(360px, calc(100vw - 24px)); padding-top: 8px;
