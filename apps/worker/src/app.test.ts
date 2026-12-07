@@ -253,6 +253,8 @@ describe("free builds", () => {
     const offer = await t.request("/free/offer");
     expect(offer.status).toBe(200);
     expect(await offer.json()).toMatchObject({ limit: 12, tiers: [{ builds: 2 }, { builds: 10 }], assists: { model: "deepseek/deepseek-v4.1-flash", builds: 10 } });
+    // No Stripe here, so nothing is on sale.
+    expect(((await (await t.request("/free/offer")).json()) as { packs: unknown[] }).packs).toEqual([]);
   });
 
   it("refuses requests that aren't signed in or don't come from the app", async () => {
@@ -703,6 +705,12 @@ describe("buying and spending credits", () => {
     const db = d1();
     return { ledger: new CreditLedger(db), payments: new PaymentRecords(db) };
   };
+
+  it("lists the packs on sale in the public offer, for the pricing page", async () => {
+    const t = live(books().ledger);
+    const offer = (await (await t.request("/free/offer")).json()) as { packs: unknown[] };
+    expect(offer.packs).toEqual([{ id: "small", priceCents: 500, creditMicro: 2_500_000 }]);
+  });
   const signed = async (event: unknown) => {
     const payload = JSON.stringify(event);
     const t = Math.floor(new Date("2026-12-05T12:00:00Z").getTime() / 1000);

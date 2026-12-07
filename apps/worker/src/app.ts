@@ -283,7 +283,8 @@ export function createFreeApp(deps: FreeAppDeps) {
 
   // What every account gets, for people who haven't signed in yet. Public: it's the same for everyone.
   app.get("/free/offer", (c) => {
-    const offer: FreeOffer = { limit: config.limits.builds, tiers: config.tiers, assists: config.assists };
+    const packs = purchasesAreOpen("") ? config.billing.packs.map(({ id, priceCents, creditMicro }) => ({ id, priceCents, creditMicro })) : [];
+    const offer: FreeOffer = { limit: config.limits.builds, tiers: config.tiers, assists: config.assists, packs };
     c.header("Cache-Control", "public, max-age=300");
     return c.json(offer);
   });

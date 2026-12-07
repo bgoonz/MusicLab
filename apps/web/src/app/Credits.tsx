@@ -36,11 +36,7 @@ interface CreditsState {
   history: HistoryEntry[];
 }
 
-/** Benchmarked cost of one tool on Claude Opus 5.5 at medium effort (model-guide.ts). */
-const OPUS_BUILD_MICRO = 170_000;
-const builds = (micro: number) => Math.floor(micro / OPUS_BUILD_MICRO);
-const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
-const count = (n: number) => n.toLocaleString();
+import { count, estimatedBuilds as builds, money } from "./credit-math";
 
 /**
  * Credits as people see them. The ledger keeps model cost in millionths of a dollar; on screen that

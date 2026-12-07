@@ -26,6 +26,11 @@ function tierList(tiers: { model: string; builds: number }[]) {
   return tiers.map((tier, i) => `${i === 0 ? (tiers.length > 1 ? "the first " : "") : "then "}${tier.builds} on ${withTag(tier.model)}`).join(", ");
 }
 
+/** "2 free AI tool builds on Claude Opus 5.5 (best quality)", for the pricing page. */
+export function freeBuildsSummary(offer: FreeOffer) {
+  return `${sum(offer.tiers)} free AI tool ${sum(offer.tiers) === 1 ? "build" : "builds"}: ${tierList(offer.tiers)}`;
+}
+
 /** The whole offer, point by point, for "How free AI works". */
 export function explainFree(offer: FreeOffer & { repairsPerBuild?: number }) {
   const fixes = offer.repairsPerBuild ?? 2;

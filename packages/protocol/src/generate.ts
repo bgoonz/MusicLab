@@ -121,6 +121,8 @@ export interface FreeOffer {
   tiers: FreeTier[];
   /** Free requests for everything else (lesson notes, the planner): `builds` is how many. */
   assists: FreeTier;
+  /** Credit packs on sale to everyone, for the public pricing page; empty or missing when sales are closed. */
+  packs?: { id: string; priceCents: number; creditMicro: number }[];
 }
 
 /** A signed-in user's free AI tool builds, paid for with the app's key (apps/worker). */

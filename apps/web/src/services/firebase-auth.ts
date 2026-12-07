@@ -55,7 +55,16 @@ function toAppUser(user: User): AppUser {
     email: user.email ?? undefined,
     photoUrl: user.photoURL ?? undefined,
     isGuest: false,
+    returning: returningSignIn(user.metadata.creationTime, user.metadata.lastSignInTime),
   };
+}
+
+/** Whether this sign-in came after the one that created the account (Firebase's metadata strings). */
+export function returningSignIn(creationTime: string | undefined, lastSignInTime: string | undefined): boolean {
+  const created = creationTime ? Date.parse(creationTime) : NaN;
+  const last = lastSignInTime ? Date.parse(lastSignInTime) : NaN;
+  // Both are second-precision; the first sign-in records the same second (or one later) for both.
+  return Number.isFinite(created) && Number.isFinite(last) && last - created > 1_000;
 }
 
 type Resolver = { _initialize?: (auth: Auth) => Promise<unknown> };

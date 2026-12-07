@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { deleteAccountInOrder, SIGN_IN_NOT_CONFIRMED, type AccountDeletionSteps } from "./delete-account";
-import { RECENT_SIGN_IN_MS, signedInRecently } from "./firebase-auth";
+import { RECENT_SIGN_IN_MS, returningSignIn, signedInRecently } from "./firebase-auth";
 
 function fakeSteps(signIn: () => Promise<void>) {
   const calls: string[] = [];
@@ -47,5 +47,16 @@ describe("signedInRecently", () => {
     expect(signedInRecently(new Date(now - RECENT_SIGN_IN_MS - 1000).toUTCString(), now)).toBe(false);
     expect(signedInRecently(new Date(now + 60_000).toUTCString(), now)).toBe(false);
     expect(signedInRecently(undefined, now)).toBe(false);
+  });
+});
+
+describe("returningSignIn", () => {
+  it("is false on the sign-in that created the account, true on a later one", () => {
+    const created = new Date(Date.UTC(2026, 11, 1, 10, 0, 0));
+    expect(returningSignIn(created.toUTCString(), created.toUTCString())).toBe(false);
+    expect(returningSignIn(created.toUTCString(), new Date(created.getTime() + 1000).toUTCString())).toBe(false);
+    expect(returningSignIn(created.toUTCString(), new Date(created.getTime() + 86_400_000).toUTCString())).toBe(true);
+    expect(returningSignIn(undefined, created.toUTCString())).toBe(false);
+    expect(returningSignIn(created.toUTCString(), undefined)).toBe(false);
   });
 });
