@@ -47,10 +47,10 @@ test("metric modulation explains the change in plain words and keeps the guide c
   await frame.locator("#advanced summary").press("Enter");
   await expect(frame.getByLabel("Guide clicks before the change")).toBeEnabled();
   await frame.getByLabel("Guide clicks before the change").selectOption("off");
-  // Nothing changes under you while it plays.
-  await frame.getByRole("button", { name: "Play" }).click();
+  // Nothing changes under you while it plays. (Enter, not a click: the frame is still growing after Advanced opened.)
+  await frame.getByRole("button", { name: "Play" }).press("Enter");
   await expect(frame.getByLabel("Guide clicks before the change")).toBeDisabled();
-  await frame.getByRole("button", { name: "Stop" }).click();
+  await frame.getByRole("button", { name: "Stop" }).press("Enter");
   await expect(frame.getByLabel("Guide clicks before the change")).toBeEnabled();
 });
 
