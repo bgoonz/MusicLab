@@ -97,6 +97,7 @@ _Last updated: 6 December 2026, 15:12 UTC._
 ## In flight
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
+- Bryan / Mac, desktop app (Claude, live lessons follow-on): pre-call check, muted hint, smoother-sound setting on branch `claude/live-precall` — `apps/web/src/live/**`, `tests/live/`, `docs/features/live-lessons.md`.
 - Bryan / Mac, desktop app (Claude, UX batch 2 from `ux-research/RANKED.md`: count-in on screen, tempo remembered, no layout jumps on phones, Space/K start-stop and quiz number keys; branch `claude/ux-batch-2` in `.claude/worktrees/mobile-performance-12aa5f`): SDK `play-button`, `beats`, `shared`, styles; host `ToolFrame`/controller and protocol (a key message); templates `gap-click-ramp`, `rhythm-reading`, `improv-jam-tracks`, `polyrhythm*`, `flashcards*`, `sing-back`, `functional-ear` and the ear quizzes. Not deploying.
 
 
