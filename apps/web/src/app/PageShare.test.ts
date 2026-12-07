@@ -1,6 +1,6 @@
 import { expect, it, vi } from "vitest";
 import { canonicalPageUrl } from "./page-meta";
-import { sharePage } from "./PageShare";
+import { messageLinks, sharePage, socialLinks } from "./PageShare";
 
 const page = { title: "About Practice Lab", url: "https://example.org/about" };
 
@@ -23,4 +23,23 @@ it("quietly handles cancellation", async () => {
   expect(await sharePage(page, { clipboard, share } as unknown as Navigator)).toBe("");
   expect(share).toHaveBeenCalledWith(page);
   expect(clipboard.writeText).not.toHaveBeenCalled();
+});
+
+it("builds private message links for an invite, with the sentence and the link, spaces as %20", () => {
+  const invite = { title: "Lesson with Sam", url: "https://example.org/live/abc", text: "Join my live lesson \"Lesson with Sam\" on Practice Lab:" };
+  const links = Object.fromEntries(messageLinks(invite).map((target) => [target.name, target.href]));
+  expect(Object.keys(links)).toEqual(["Text message", "Email", "WhatsApp", "Telegram"]);
+  const body = `${invite.text} ${invite.url}`;
+  expect(links["Text message"]).toBe(`sms:?&body=${encodeURIComponent(body)}`);
+  expect(links["Text message"]).not.toContain("+");
+  expect(links.Email).toBe(`mailto:?subject=Lesson%20with%20Sam&body=${encodeURIComponent(body)}`);
+  expect(new URL(links.WhatsApp!).searchParams.get("text")).toBe(body);
+  const telegram = new URL(links.Telegram!).searchParams;
+  expect([telegram.get("url"), telegram.get("text")]).toEqual([invite.url, invite.text]);
+});
+
+it("falls back to the title when an invite has no sentence, and keeps the social targets' labels", () => {
+  const [sms] = messageLinks(page);
+  expect(decodeURIComponent(sms!.href)).toBe(`sms:?&body=${page.title} ${page.url}`);
+  expect(socialLinks(page).map((target) => target.label)).toEqual(["Share on X", "Share on Facebook", "Share on Reddit", "Share on Bluesky", "Share on LinkedIn"]);
 });

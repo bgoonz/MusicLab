@@ -7,6 +7,7 @@ import type { Firestore } from "firebase/firestore";
 import { useServices } from "../app/services";
 import { useAiOff } from "../app/settings";
 import { usePageMeta } from "../app/page-meta";
+import { ShareMenu, messageLinks } from "../app/PageShare";
 import { classes } from "../app/classes";
 import { useConfirm } from "../app/ConfirmDialog";
 import { setLiveCallInProgress, useLiveDock, type DockView } from "../app/live-dock";
@@ -834,7 +835,11 @@ function BeatLight({ startedAt, bpm }: { startedAt: number; bpm: number }) {
   return <span key={`${startedAt}:${bpm}`} className={c("beat-light")} aria-hidden="true" style={{ animationDuration: `${beat}s`, animationDelay: `${delay}s` }} />;
 }
 
-/** Copy the invite link, or hand it to the phone's share sheet, and say it worked. */
+/**
+ * Copy the invite link, or send it from here: the same Share menu as every page, with message targets
+ * (text message, email, WhatsApp, Telegram, and the device's share sheet: Messages, AirDrop…), so the
+ * host never has to leave the lesson to invite someone.
+ */
 function CopyLink({ link, title }: { link: string; title: string }) {
   const [done, setDone] = useState(false);
   useEffect(() => {
@@ -842,11 +847,11 @@ function CopyLink({ link, title }: { link: string; title: string }) {
     const timer = setTimeout(() => setDone(false), 2000);
     return () => clearTimeout(timer);
   }, [done]);
-  const share = typeof navigator.share === "function" && matchMedia("(pointer: coarse)").matches;
+  const invite = { title, url: link, text: `Join my live lesson "${title}" on Practice Lab:` };
   return (
     <>
       <Button onClick={() => void navigator.clipboard.writeText(link).then(() => setDone(true)).catch(() => {})}>{done ? "Copied" : "Copy"}</Button>
-      {share && <Button onClick={() => void navigator.share({ title, url: link }).catch(() => {})}>Share…</Button>}
+      <ShareMenu page={invite} targets={messageLinks(invite)} panelLabel="Send the lesson link" toggleClassName="" />
     </>
   );
 }

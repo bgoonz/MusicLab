@@ -517,9 +517,10 @@ dialog:modal::backdrop { animation: fade-in var(--dur-2) var(--ease-out); }
 .page-share { position: relative; }
 .page-share-toggle { padding: 3px 10px; min-height: 26px; border-radius: var(--radius-pill); background: var(--surface); border: 1px solid var(--line); color: var(--ink); font-size: 13px; }
 .page-share-panel {
-  position: absolute; top: calc(100% + 6px); right: 0; width: min(220px, calc(100vw - 56px));
+  position: absolute; top: calc(100% + 6px); right: 0; width: min(220px, calc(100vw - 56px)); z-index: 20;
   display: grid; gap: var(--space-0); padding: var(--space-1h);
 }
+.page-share-panel[data-align="start"] { right: auto; left: 0; }
 .page-share-panel a, .page-share-panel button {
   display: flex; align-items: center; width: 100%; min-height: 40px;
   padding: 8px 10px; border: 0; border-radius: 6px; background: transparent;
