@@ -20,6 +20,8 @@ others' conversations. This file is how they know where things stand.
 
 ## Current state
 
+- **Release checks (Hosting app `354e367`, live 7 December 19:48 UTC):** merged test coverage and handoff findings, then redeployed Hosting at Bryan’s request. Rollback is app `1a34bb6`. Live Chromium smoke passed on the homepage, Workshop and pricing.
+
 - **Live lessons follow-on** (app `62a34e2`, live 7 December 18:22 UTC; merge of `e6b51c7`): pre-call check before joining (the side is claimed only on Join), "You're muted" hint, Smoother sound setting (`jitterBufferTarget` 200 ms, off by default). Built from `62a34e2`, **not** the tip of `main`: `claude/community-seo` and `claude/ux-batch-2` are merged but not live. A real two-device call is still Bryan's to do. See [live-lessons.md](features/live-lessons.md#follow-on-7-december-2026).
 - **Funnel events, inline buy button, Opus visitor trial (live 7 December ~15:55 UTC: Worker `87f997d4-929f-4fcf-a29c-46dd3133780b`, app `2274bbe`; rollback: Worker `b225e87d-3afb-45eb-8e3e-ff26ea403b0c`, app `269a59f`, see [rollback.md](rollback.md)):** Google Analytics gets `sign_up`/`login`, `build_start`/`build_done`/`build_failed` (mode, who pays, failure code), `free_builds_used` (once a tab), `begin_checkout` (pack, price, placement), `checkout_cancelled`, plus the existing `purchase` (`services/funnel.ts`). Where a signed-in person's free builds run out, "Buy 500 credits, $5.00" opens Stripe Checkout directly (`app/BuyCredits.tsx`). A visitor's trial build uses `VISITOR_TIER` (Opus 5.5 high since Worker `4379b01d-349f-4abd-96e5-3a10f1d5fbd3`, ~16:30 UTC; was medium); `VISITOR_DAILY_BUILDS` 100 → 10. Checked live: the homepage loads Analytics with no console errors. Not checked: the events arriving in GA4 (DebugView), the buy button signed in, a visitor trial build on Opus. Bryan OK'd (7 December) starring `free_builds_used` and `begin_checkout` as GA4 key events and importing `begin_checkout` into Ads as a secondary conversion; not done yet because neither event had reached GA4 by ~17:00 UTC (GA4 only stars events it has seen). Do it once they show under Admin → Events → Recent events. Its worktree and branch `claude/funnel-checkout` were removed with Bryan's OK.
 - **Admin decisions (live 7 December ~07:10 UTC from `main` `89e7f99`, merge `23a99c8`: app, then Worker `b03f7772-1140-4844-a37d-3c311ba24186`; rollback: app `b123dee`, Worker `c7b77ff3-d66a-423a-b5c3-df621fdff859`, see [rollback.md](rollback.md)):** Bryan's answers in [admin-panel.md](proposals/admin-panel.md#decisions-7-december). The paid key check uses the smaller of the account balance and what's left of the key's $300, and a failed fetch no longer throws (bug-hunt M, N); AI keys and limits shows "$X of $300 left". Money: **Refund in Stripe** and **Mark refunded** on open refund requests (`POST /free/admin/refunds/done`, audit-logged), card disputes grid; Home lists open disputes. Admins card shows STAFF_UIDS (read only). Growth: **Tell search engines** (IndexNow, `POST /free/admin/indexnow`, key file served at `/fa1fd02abd93888cd65b992868737663.txt`). People: account search and `/admin/people/<id>` (`GET /free/admin/account`). Daily alert cron `0 13 * * *` ([admin-alerts.md](features/admin-alerts.md)) only logs until Bryan sets up Email Routing (Open tasks). Checked live signed out (routes 401, `/admin/people/<id>` shows the Admins-only gate, key file 200) and with `/dev/admin` fixtures; not checked signed in as staff, the IndexNow button not pressed yet.
@@ -97,7 +99,6 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 ## In flight
 
-- Bryan / Mac, Codex (release checks): merging browser coverage and deploying Hosting.
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
@@ -345,6 +346,10 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 They are in [rules.md](rules.md).
 
 ## Log
+
+### 7 December 2026 · Bryan / Mac, Codex (release checks deploy)
+
+- Merged `codex/release-checks` into `main` and published app `354e367` to Hosting. Firestore rules compiled in the dry run. Verified the live version marker and loaded `/`, `/new` and `/pricing` in Chromium without page errors.
 
 ### 7 December 2026 · Bryan / Mac, Codex (release checks)
 
