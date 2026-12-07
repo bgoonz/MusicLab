@@ -37,6 +37,24 @@ ideas 1, 2, 4 (without the paid key's remaining dollars, which waits for bug-hun
 Suggested order: 2 and 8 together (structure and phones), then 1 with 4 and 6 (the Home), then 5, then 3 and
 7, then the rest.
 
+## Decisions (7 December)
+
+Bryan's answers on the decision page:
+
+| Question | Answer |
+|---|---|
+| Paid key check (bug-hunt M, N) | Fix now; show what's left of the $300 |
+| Refunds from the panel | **Mark refunded** plus a button to the payment in Stripe (refund there). A panel refund with a second sign-in factor was asked about: possible with Firebase multi-factor (needs Identity Platform), not needed while automatic refunds cover normal cases |
+| Grant credits | No (keep the script and the feedback Award) |
+| One admin list | Keep both; show the staff list on the Admins card |
+| Alerts | Daily email, only when something's wrong; key expiry reminders at 60/30/14/7 days |
+| Warning thresholds | Keep: 60/14 days, 80 %, $20 |
+| Disputes | Show on Home |
+| IndexNow | Yes, a "Tell search engines" button |
+| GA4 | Link out only |
+| Account search and page | Build next, on a branch for review |
+| `admin-panel` worktree | Deleted |
+
 ## What's there today
 
 One long page, `/admin` (`AdminPage.tsx`, 917 lines), web only (the app shows "web only"). Access is a
