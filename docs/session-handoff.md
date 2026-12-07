@@ -104,7 +104,6 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
-- Bryan / Mac, desktop app (orchestrator: invite link share menu): `apps/web/src/app/PageShare.tsx`, `apps/web/src/live/LiveRoomPage.tsx` (CopyLink), `global.css` (page-share), tests.
 
 
 
@@ -376,6 +375,7 @@ They are in [rules.md](rules.md).
 
 ## Log
 
+- **7 December, invite link share menu live (app `d48fd6dc`).** On a live lesson, Share now sits beside Copy for the invite link. It opens a menu with Text message (`sms:`), Email (`mailto:`), WhatsApp, Telegram and Copy link, plus the phone's own share sheet where there is one. Nothing leaves the page. The page header Share now uses the same `ShareMenu` (`apps/web/src/app/PageShare.tsx`) and flips left near the screen edge. Checks: typecheck, vitest 1243, Playwright 490 (3 timing tests passed when rerun alone), live suite 47 (new invite test in all 3 browsers). Rollback: app `ba05f2d5`.
 ### 7 December ~23:15 UTC, Claude (three failing e2e tests)
 
 - Branch `claude/e2e-three` (`bd2c640e`), not merged or deployed. All three failed only in worktrees or under load; all three pass on the main checkout.
