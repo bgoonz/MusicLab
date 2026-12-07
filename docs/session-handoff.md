@@ -91,6 +91,7 @@ _Last updated: 6 December 2026, 15:12 UTC._
 ## In flight
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
+- Claude / Mac, desktop app (misc tasks): admin change log as a paginated table (`apps/web/src/admin/Changelog.tsx`, `Changelog.module.css`), then deploying the app with Bryan's OK.
 - Claude / Mac, desktop app (monetization release): in worktree `.claude/worktrees/monetization-fixes` (`apps/worker/src/app.ts` free fallback, `packages/protocol/src/generate.ts`, `apps/web/src/app/{ai,free-ai,PricingPage,AiOptions}.tsx`, tests), then merging `claude/monetization-fixes` and `claude/purchase-conversion` into `main` and deploying Worker + app with Bryan's OK.
 - Bryan / Mac, desktop app (Claude, tab editor palette, branch `claude/tab-editor-palette` in `.claude/worktrees/mobile-performance-12aa5f`): Tab Riff Trainer editor (`templates/tab-riff-trainer.html`) with the note palette under the edited line; `<lab-tab>` `room()`/`roomTop` (`packages/sdk/src/ui/elements/tab.ts`), REFERENCE.md `<lab-tab>`. For Bryan's review before merge; not deploying.
 
