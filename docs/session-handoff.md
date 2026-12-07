@@ -104,6 +104,7 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
+- Bryan / Mac, desktop app (orchestrator: invite link share menu): `apps/web/src/app/PageShare.tsx`, `apps/web/src/live/LiveRoomPage.tsx` (CopyLink), `global.css` (page-share), tests.
 
 
 
