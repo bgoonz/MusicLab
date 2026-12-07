@@ -431,6 +431,8 @@ lab-note-highway .lab-highway-line { position: absolute; left: 0; right: 0; bott
 @media (prefers-reduced-motion: reduce) { lab-note-highway .lab-highway-note { transition: none; } }
 /* Over a <lab-fretboard>: the fret number on each note, a colour per string (1 is the highest). */
 lab-note-highway .lab-highway-note[data-string] { display: flex; align-items: flex-end; justify-content: center; padding-bottom: 2px; color: #fff; font: 700 12px/1 var(--lab-font); }
+/* The string number in the note's corner, so the string doesn't depend on telling colours apart. */
+lab-note-highway .lab-highway-note[data-string]::before { content: attr(data-string); position: absolute; left: 3px; top: 2px; font: 600 9px/1 var(--lab-font); opacity: 0.85; }
 lab-note-highway .lab-highway-note[data-string="1"] { background: #b91c1c; }
 lab-note-highway .lab-highway-note[data-string="2"] { background: #a16207; }
 lab-note-highway .lab-highway-note[data-string="3"] { background: #4d7c0f; }
