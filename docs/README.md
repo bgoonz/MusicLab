@@ -63,6 +63,7 @@ with a line saying how it ended.
 | [Search and indexing](features/search-and-indexing.md) | Public pages, Search Console, Bing, sitemaps, and checking a deploy. |
 | [Admin alerts](features/admin-alerts.md) | The daily email when something needs Bryan: what it checks and the one-time Email Routing setup. |
 | [Google Ads](features/google-ads.md) | Dated notes for the $50 Practice Lab Campaign: status, billing, and what to check before it spends. |
+| [Tool memory](features/tool-memory.md) | `lab.memory` and `<lab-shelf>`: what tools keep between visits (riffs, scores, files), where it's stored, limits, and Score Player v3. |
 
 ## Security
 

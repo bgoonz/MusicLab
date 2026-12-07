@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
 import { status, toolFrame } from "./helpers";
@@ -112,4 +113,83 @@ test("on a phone the score fits the width, shows as pages, and goes full page wi
   await page.getByTestId("full-page-exit").click();
   await expect(page.getByTestId("full-page-bar")).toHaveCount(0);
   await expect(sheet).not.toHaveAttribute("full-page", "");
+});
+
+test("every score opened is kept under Your scores with its own speed, and can be renamed and deleted", async ({ page }) => {
+  await page.goto("/templates/score-player/edit");
+  await expect(status(page)).toHaveText("running");
+  let frame = toolFrame(page);
+  const library = () => toolFrame(page).locator("#library");
+  await expect(library()).toBeHidden();
+
+  await frame.locator('lab-sheet input[type="file"]').setInputFiles(fixture("trio.musicxml"));
+  await expect(frame.locator("lab-sheet svg").first()).toBeVisible({ timeout: 20_000 });
+  await expect(library()).toBeVisible();
+  await expect(library().locator(".lab-shelf-item")).toHaveCount(1);
+  // This score at 60%.
+  await frame.locator('lab-sheet [data-f="speed"]').fill("60");
+
+  await frame.locator('lab-sheet input[type="file"]').setInputFiles(fixture("melody.mxl"));
+  await expect(frame.locator("#note")).toContainText("1 part", { timeout: 20_000 });
+  await expect(library().locator(".lab-shelf-item")).toHaveCount(2);
+  // The one open now is marked, newest first.
+  await expect(library().locator('.lab-shelf-item[aria-current="true"]')).toHaveCount(1);
+  await expect(library().locator(".lab-shelf-item").first()).toHaveAttribute("aria-current", "true");
+
+  // Opening the same file again doesn't keep a second copy.
+  await frame.locator('lab-sheet input[type="file"]').setInputFiles(fixture("melody.mxl"));
+  await expect(library().locator(".lab-shelf-item")).toHaveCount(2);
+
+  // Next visit: the last score comes back, and the other is one press away with its own speed.
+  await page.reload();
+  await expect(status(page)).toHaveText("running");
+  frame = toolFrame(page);
+  await expect(frame.locator("#note")).toContainText("from last time", { timeout: 20_000 });
+  await expect(library().locator(".lab-shelf-item")).toHaveCount(2);
+  await expect(library().locator('.lab-shelf-item[aria-current="true"]')).toContainText("Little Tune");
+  // Keys, not clicks: the tool frame resizes as the score draws.
+  await library().locator('.lab-shelf-item:not([aria-current="true"]) .lab-shelf-open').press("Enter");
+  await expect(frame.locator("#note")).toContainText("3 parts", { timeout: 20_000 });
+  await expect.poll(() => frame.locator("lab-sheet").evaluate((el) => (el as HTMLElement & { options: { rate: number } }).options.rate)).toBeCloseTo(0.6);
+
+  // Rename, then delete with a second press.
+  const trio = library().locator('.lab-shelf-item[aria-current="true"]');
+  await trio.getByRole("button", { name: /^Rename/ }).press("Enter");
+  await library().locator("input[name=name]").fill("Trio for practice");
+  await library().locator("input[name=name]").press("Enter");
+  await expect(library().locator(".lab-shelf-name").filter({ hasText: "Trio for practice" })).toHaveCount(1);
+  await library().locator(".lab-shelf-item").filter({ hasText: "Trio for practice" }).getByRole("button", { name: /^Delete/ }).press("Enter");
+  await library().getByRole("button", { name: "Delete", exact: true }).press("Enter");
+  await expect(library().locator(".lab-shelf-item")).toHaveCount(1);
+
+  // Settings lists what the tool keeps, and can delete it.
+  await page.goto("/settings");
+  const row = page.getByTestId("tool-memory-row");
+  await expect(row).toHaveCount(1);
+  await expect(row).toContainText("Score Player");
+  await expect(row).toContainText("1 item");
+  await row.getByRole("button", { name: "Delete what Score Player keeps" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByTestId("tool-memory-empty")).toBeVisible();
+});
+
+test("a score kept by version 2 moves onto Your scores", async ({ page }) => {
+  await page.goto("/templates/score-player/edit");
+  await expect(status(page)).toHaveText("running");
+  const realm = () => page.frames().find((f) => f.url().includes("/run.html"))!;
+  // What version 2 saved: one score, gzipped and base64-encoded, with its speed.
+  await realm().evaluate(async (xml) => {
+    const bytes = new Uint8Array(await new Response(new Blob([xml]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer());
+    let binary = "";
+    for (const byte of bytes) binary += String.fromCharCode(byte);
+    await (window as unknown as { lab: { save(data: unknown): Promise<void> } }).lab.save({ name: "trio.musicxml", gz: btoa(binary), rate: 0.75, loop: false, ramp: 0 });
+  }, readFileSync(fixture("trio.musicxml"), "utf8"));
+  await page.reload();
+  await expect(status(page)).toHaveText("running");
+  const frame = toolFrame(page);
+  await expect(frame.locator("#note")).toContainText("from last time", { timeout: 20_000 });
+  await expect(frame.locator("#library .lab-shelf-item")).toHaveCount(1);
+  await expect(frame.locator('#library .lab-shelf-item[aria-current="true"]')).toContainText("trio.musicxml");
+  expect(await realm().evaluate("lab.load().then((s) => s.gz ?? null)")).toBeNull();
+  await expect.poll(() => frame.locator("lab-sheet").evaluate((el) => (el as HTMLElement & { options: { rate: number } }).options.rate)).toBeCloseTo(0.75);
 });

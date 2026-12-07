@@ -1,10 +1,12 @@
 import { createScreenAwake } from "./wake-lock";
 import { passPageKeys } from "./page-keys";
-import { LOOPER_EMPTY, TAKES_IDLE, settingDefaultsFromPreferences, type LooperState, type Excerpt, type ReviewItem, type InputSource, type MediaControl, type MediaOffer, type MediaState, type SettingValues, type TakesState, type Theme, type Tool, type Video, type VideoControl } from "@practice-lab/protocol";
+import { LOOPER_EMPTY, TAKES_IDLE, createMemoryBackendInPage, settingDefaultsFromPreferences, type MemoryBackend, type LooperState, type Excerpt, type ReviewItem, type InputSource, type MediaControl, type MediaOffer, type MediaState, type SettingValues, type TakesState, type Theme, type Tool, type Video, type VideoControl } from "@practice-lab/protocol";
 import { useUserSettings } from "../app/settings";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { SANDBOX_ORIGIN } from "../config";
 import type { ProgressRepository } from "../services/progress";
+import { memoryBackend } from "../services/memory";
+import { useOptionalServices } from "../app/services";
 import { SandboxController, type SandboxEvent, type SandboxStatus } from "./controller";
 import { classes } from "../app/classes";
 import styles from "./ToolFrame.module.css";
@@ -88,6 +90,36 @@ const MAX_CONTENT_HEIGHT = 3_000;
 const MIC_PURPOSE =
   "Your browser is asking to use the microphone. Choose Allow so this tool can hear the notes and beats you play. The sound stays on this device: the tool gets only the notes and beats, never the recording.";
 
+/** lab.memory for a frame shown outside the app's services (kept until the page reloads). */
+let pageMemory: MemoryBackend | null = null;
+
+/**
+ * lab.memory for the person using the app now: their items (account or device) and this device's
+ * files. Stable across sign-in changes, so the tool isn't restarted; each request uses whoever is
+ * signed in when it arrives.
+ */
+function useToolMemory(): MemoryBackend {
+  const services = useOptionalServices();
+  const current = useRef<MemoryBackend | null>(null);
+  current.current = services
+    ? memoryBackend(services.memory, services.memoryFiles, services.memory !== services.device.memory)
+    : (pageMemory ??= createMemoryBackendInPage());
+  const stable = useRef<MemoryBackend | null>(null);
+  stable.current ??= {
+    get synced() { return current.current!.synced; },
+    list: (tool) => current.current!.list(tool),
+    get: (id) => current.current!.get(id),
+    put: (record) => current.current!.put(record),
+    remove: (id) => current.current!.remove(id),
+    readFile: (id) => current.current!.readFile(id),
+    writeFile: (id, tool, bytes) => current.current!.writeFile(id, tool, bytes),
+    removeFile: (id) => current.current!.removeFile(id),
+    filesHere: (ids) => current.current!.filesHere(ids),
+    fileBytes: (tool) => current.current!.fileBytes(tool),
+  };
+  return stable.current;
+}
+
 /** Runs a tool in an isolated iframe and shows a recovery screen if it has to be stopped. */
 export function ToolFrame({ tool, theme, progress, storageKey, settings, review, excerpt, onEvent, onActivity, onSnapshot, className, toolbar = true }: ToolFrameProps) {
   const settingsKey = settings ? JSON.stringify(settings) : "";
@@ -98,6 +130,7 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
   const defaultsKey = JSON.stringify(settingDefaultsFromPreferences(preferences));
   const container = useRef<HTMLDivElement>(null);
   const controller = useRef<SandboxController | null>(null);
+  const memory = useToolMemory();
   // lab.view: the tool shown over the whole window, with the app's Exit bar.
   const fullPage = useFullPage(tool.manifest.title, (on) => controller.current?.sendView(on));
   // The browser's Back leaves full page (and full screen) before it leaves the page.
@@ -274,6 +307,7 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
       tool,
       theme: latest.current.theme,
       progress,
+      memory,
       ...(storageKey ? { storageKey } : {}),
       settings: settingsKey ? (JSON.parse(settingsKey) as SettingValues) : null,
       review: reviewKey ? (JSON.parse(reviewKey) as (string | ReviewItem)[]) : null,
@@ -375,7 +409,7 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
   const reset = async () => {
     const ok = await confirm({
       title: `Reset ${tool.manifest.title}?`,
-      body: "The tool starts over and forgets everything it saved on this device: scores and streaks, the settings you chose, and what was due for review. Recorded takes and loops are kept.",
+      body: "The tool starts over and forgets everything it saved on this device: scores and streaks, the settings you chose, and what was due for review. Recorded takes, loops and what it keeps for you (like saved riffs or scores) stay; delete those in Settings.",
       action: "Reset",
       tone: "danger",
     });

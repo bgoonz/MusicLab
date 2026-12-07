@@ -28,6 +28,10 @@
 .data-actions { display: grid; gap: var(--space-4); }
 .data-actions > div { display: grid; gap: var(--space-1h); justify-items: start; padding-bottom: var(--space-3); border-bottom: 1px solid var(--line); }
 .data-actions > div:last-child { border-bottom: 0; padding-bottom: 0; }
+/* Settings → Your data → Kept by tools: one row per tool, its Delete at the end. */
+.tool-memory-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); justify-self: stretch; }
+.tool-memory-list > li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-width: 0; }
+.tool-memory-list > li > span { min-width: 0; overflow-wrap: anywhere; }
 /* The result of an export, import or delete stays in view at the bottom of the window. */
 .settings-status { position: sticky; bottom: var(--space-3); box-shadow: var(--shadow-pop); }
 @media (max-width: 720px) {

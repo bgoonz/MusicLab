@@ -258,6 +258,24 @@ lab-accuracy .lab-accuracy-figure { text-align: end; font-weight: 600; }
 lab-accuracy .weak .lab-accuracy-name { font-weight: 600; }
 lab-accuracy .none { color: var(--lab-muted); }
 
+/* lab-shelf: what a tool keeps on one lab.memory shelf, newest first. */
+lab-shelf { display: block; }
+lab-shelf .lab-shelf-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--lab-space-1); }
+lab-shelf .lab-shelf-item { display: flex; align-items: center; gap: var(--lab-space-2); min-width: 0; padding: var(--lab-space-1); border: 1px solid transparent; border-radius: var(--lab-radius); }
+lab-shelf .lab-shelf-item[aria-current="true"] { background: var(--lab-surface-2); border-color: var(--lab-line); }
+lab-shelf .lab-shelf-open { flex: 1; min-width: 0; display: grid; gap: 2px; text-align: start; background: none; border-color: transparent; padding: var(--lab-space-1h) var(--lab-space-2); }
+lab-shelf .lab-shelf-open:hover:not(:disabled) { border-color: var(--lab-line-strong); }
+lab-shelf .lab-shelf-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+lab-shelf .lab-shelf-details { font-size: var(--lab-text-xs); }
+lab-shelf .lab-shelf-actions { display: flex; gap: var(--lab-space-1); flex: none; }
+lab-shelf .lab-shelf-small { padding: var(--lab-space-1) var(--lab-space-2); font-size: var(--lab-text-sm); }
+lab-shelf .lab-shelf-danger { background: var(--lab-bad); color: var(--lab-bad-ink); border-color: transparent; }
+lab-shelf .lab-shelf-ask { flex: 1; min-width: 0; padding-inline-start: var(--lab-space-2); font-weight: 600; overflow-wrap: anywhere; }
+lab-shelf .lab-shelf-rename { flex: 1; display: flex; flex-wrap: wrap; gap: var(--lab-space-1); min-width: 0; }
+lab-shelf .lab-shelf-rename input { flex: 1 1 10em; min-width: 0; }
+lab-shelf .lab-shelf-empty { margin: 0; font-size: var(--lab-text-sm); }
+lab-shelf .lab-shelf-error { margin: var(--lab-space-1) 0 0; color: var(--lab-bad); font-size: var(--lab-text-sm); }
+
 /* lab-slider */
 lab-slider { display: block; min-width: 160px; }
 lab-slider .lab-slider-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }

@@ -7,6 +7,7 @@ import { useAi, useFreeOffer, useModels } from "./ai";
 import { AiUsage } from "./free-ai";
 import { BillingPanel, requestCreditRefund } from "./Credits";
 import { KeySettings } from "./KeySettings";
+import { ToolMemoryPanel } from "./ToolMemory";
 import { useConfirm } from "./ConfirmDialog";
 import { useServices } from "./services";
 import { deletePublicProfile } from "../services/public-profiles";
@@ -352,6 +353,7 @@ export function SettingsPage() {
                 <Button onClick={() => importInput.current?.click()}>{T.data.importButton}</Button>
                 <input ref={importInput} type="file" accept=".json,application/json" hidden data-testid="import-all" onChange={(event) => void onImport(event.target.files?.[0])} />
               </div>
+              <ToolMemoryPanel />
               {!user.isGuest && (
                 <div>
                   <strong>{T.data.clearTitle}</strong>

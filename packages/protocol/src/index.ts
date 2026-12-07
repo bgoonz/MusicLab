@@ -20,4 +20,5 @@ export * from "./export";
 export * from "./takes";
 export * from "./transcribe";
 export * from "./looper";
+export * from "./memory";
 export * from "./secrets";

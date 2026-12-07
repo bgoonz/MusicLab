@@ -67,7 +67,8 @@ test("Score Player: Try a sample score plays without a file of your own", async 
   await sheet.getByRole("button", { name: "Stop" }).press("Enter");
   await expect(sheet).not.toHaveAttribute("playing", "");
   // The sample isn't kept as the musician's own score.
-  expect(await toolRealm(page).evaluate("lab.load().then((s) => s?.gz ?? null)")).toBeNull();
+  expect(await toolRealm(page).evaluate("lab.memory('scores').list().then((items) => items.length)")).toBe(0);
+  await expect(frame.locator("#library")).toBeHidden();
 });
 
 test("Score Player: no sideways scrolling on a phone before a score is open", async ({ page }) => {

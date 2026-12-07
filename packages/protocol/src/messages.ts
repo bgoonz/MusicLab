@@ -27,9 +27,10 @@ export type StorageMethod = (typeof STORAGE_METHODS)[number];
  * Requests a tool can make of the host: its storage, musical input the host listens to for it, and
  * measuring this device's microphone latency (the host plays clicks and listens; needs "microphone"),
  * saving a file the musician confirms in the app's own dialog ("file.export", see export.ts), and
- * recording and replaying takes in the app ("takes", see takes.ts), and the app's looper ("looper", see looper.ts).
+ * recording and replaying takes in the app ("takes", see takes.ts), the app's looper ("looper", see looper.ts),
+ * and the items a tool keeps between visits ("memory", see memory.ts).
  */
-export const REQUEST_METHODS = [...STORAGE_METHODS, "input.start", "input.stop", "latency.calibrate", "youtube.player", "audio.player", "audio.control", "video.player", "video.control", "media.player", "media.control", "media.transcribe", "file.export", "takes", "looper", "view"] as const;
+export const REQUEST_METHODS = [...STORAGE_METHODS, "input.start", "input.stop", "latency.calibrate", "youtube.player", "audio.player", "audio.control", "video.player", "video.control", "media.player", "media.control", "media.transcribe", "file.export", "takes", "looper", "memory", "view"] as const;
 export type RequestMethod = (typeof REQUEST_METHODS)[number];
 
 /**

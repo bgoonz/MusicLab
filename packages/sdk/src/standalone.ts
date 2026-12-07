@@ -2,7 +2,8 @@
 // The site's sandbox does this job inside the app. Here there is no host window, so storage
 // stays in this browser and saving a file downloads it. Microphone, video and recording still
 // need the app.
-import { LIMITS, jsonByteLength, parseToolFile, prepareExport, type RequestMethod, type Tool } from "@practice-lab/protocol";
+import { LIMITS, MemoryRequestSchema, handleMemoryRequest, jsonByteLength, parseToolFile, prepareExport, type RequestMethod, type Tool } from "@practice-lab/protocol";
+import { createStandaloneMemory } from "./standalone-memory";
 import { installLab } from "./index";
 
 const STORAGE_PREFIX = "practice-lab:exported-tool:";
@@ -57,6 +58,7 @@ export function bootDownloadedTool() {
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme);
   document.title = tool.manifest.title;
   const storageKey = STORAGE_PREFIX + tool.manifest.id;
+  const memory = createStandaloneMemory();
 
   installLab({
     manifest: tool.manifest,
@@ -87,6 +89,11 @@ export function bootDownloadedTool() {
         if (!prepared.ok) throw new Error(prepared.error);
         downloadBytes(prepared.file.name, prepared.file.bytes, prepared.file.mime);
         return { saved: true, name: prepared.file.name };
+      }
+      if (method === "memory") {
+        const parsed = MemoryRequestSchema.safeParse(params);
+        if (!parsed.success) throw new Error(`Invalid lab.memory request: ${parsed.error.issues[0]?.message ?? "unknown"}`);
+        return handleMemoryRequest(memory, tool.manifest.id, parsed.data);
       }
       // A saved tool file is already the whole page; there is no app around it to cover.
       if (method === "view") return false;

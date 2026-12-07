@@ -15,6 +15,7 @@ import type { ScoreRecord } from "../services/scores";
 import type { SavedVideo, VideoPlaylist } from "../services/youtube-library";
 import { LocalSettingsRepository, type SettingsRepository } from "../services/user-settings";
 import { LocalProgressRepository, type ProgressRepository } from "../services/progress";
+import { DeviceMemoryRepository, MemoryFileStore, type MemoryRepository } from "../services/memory";
 import { BrowserSecretStore, type SecretStore } from "../services/secrets";
 import { IndexedDbToolRepository, type ToolRepository } from "../services/tools";
 import type { Firestore } from "firebase/firestore";
@@ -29,6 +30,10 @@ export interface Services {
   user: AppUser;
   tools: ToolRepository;
   progress: ProgressRepository;
+  /** What tools keep with lab.memory: with the account when signed in, on this device for a guest. */
+  memory: MemoryRepository;
+  /** Files tools keep with lab.memory, on this device (owned by the account when signed in). */
+  memoryFiles: MemoryFileStore;
   lessons: LessonRepository;
   routines: EditableRecords<RoutineRecord>;
   sessions: RecordRepository<SessionRecord>;
@@ -55,6 +60,8 @@ export interface Services {
   device: {
     tools: ToolRepository;
     progress: ProgressRepository;
+    memory: MemoryRepository;
+    memoryFiles: MemoryFileStore;
     lessons: LessonRepository;
     routines: EditableRecords<RoutineRecord>;
     sessions: RecordRepository<SessionRecord>;
@@ -168,6 +175,8 @@ export function ServicesProvider({ platform, children }: { platform: Platform; c
     return {
       tools: new IndexedDbToolRepository(guest.id) as ToolRepository,
       progress: new LocalProgressRepository() as ProgressRepository,
+      memory: new DeviceMemoryRepository(guest.id) as MemoryRepository,
+      memoryFiles: new MemoryFileStore(guest.id),
       lessons: new IndexedDbLessonRepository(guest.id) as LessonRepository,
       routines: new IndexedDbRecords<RoutineRecord>(guest.id, "routines"),
       sessions: new IndexedDbRecords<SessionRecord>(guest.id, "sessions") as RecordRepository<SessionRecord>,
@@ -194,6 +203,8 @@ export function ServicesProvider({ platform, children }: { platform: Platform; c
       device,
       ...(cloud?.repositories(user.id) ?? device),
       scores: user.isGuest ? device.scores : new IndexedDbRecords<ScoreRecord>(user.id, "scores") as RecordRepository<ScoreRecord>,
+      // Files belong to whoever owns the items: the account once its storage is here.
+      memoryFiles: cloud ? new MemoryFileStore(user.id) : device.memoryFiles,
     };
     // Rebuild repositories when the account or its storage changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -209,6 +220,11 @@ export function ServicesProvider({ platform, children }: { platform: Platform; c
   // Signed-in reads and writes must use the account repositories as soon as pages mount.
   if (!user.isGuest && platform.account && !account) return <DatabaseStatus failed={accountFailed} />;
   return <ServicesContext.Provider value={services}>{children}</ServicesContext.Provider>;
+}
+
+/** The services, or null outside <ServicesProvider> (a tool frame shown on its own). */
+export function useOptionalServices(): Services | null {
+  return useContext(ServicesContext);
 }
 
 export function useServices(): Services {

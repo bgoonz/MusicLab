@@ -11,6 +11,7 @@ import {
   serverTimestamp,
   setDoc,
   updateDoc,
+  where,
   writeBatch,
   type Firestore,
 } from "firebase/firestore";
@@ -24,6 +25,8 @@ import { sortLessons, type LessonRecord, type LessonRepository } from "./lessons
 import type { EditableRecords, OwnedRecord } from "./records";
 import type { SettingsRepository } from "./user-settings";
 import type { ProgressRepository } from "./progress";
+import type { MemoryRepository, StoredMemoryRecord } from "./memory";
+import type { MemoryRecord } from "@practice-lab/protocol";
 import type { NewVersion, ToolRecord, ToolRepository, ToolThumbnail, ToolVersionRecord } from "./tools";
 
 /**
@@ -174,6 +177,45 @@ export class FirestoreProgressRepository implements ProgressRepository {
   }
 }
 
+/**
+ * What tools keep with lab.memory, per account: users/{uid}/memory/{itemId}, one document per item,
+ * the data as JSON text. Files aren't here: they stay on the device (services/memory.ts).
+ */
+export class FirestoreMemoryRepository implements MemoryRepository {
+  constructor(private readonly db: Firestore, private readonly uid: string) {}
+
+  #collection() {
+    return collection(this.db, "users", this.uid, "memory");
+  }
+
+  async listFor(tool: string) {
+    return (await getDocs(query(this.#collection(), where("tool", "==", tool)))).docs.map((d) => d.data() as StoredMemoryRecord);
+  }
+
+  async list() {
+    return (await getDocs(this.#collection())).docs.map((d) => d.data() as StoredMemoryRecord);
+  }
+
+  async get(id: string) {
+    const snapshot = await getDoc(doc(this.#collection(), id));
+    return snapshot.exists() ? (snapshot.data() as StoredMemoryRecord) : null;
+  }
+
+  async save(record: MemoryRecord) {
+    const saved: StoredMemoryRecord = {
+      id: record.id, ownerId: this.uid, tool: record.tool, shelf: record.shelf, name: record.name,
+      json: record.json, size: record.size, file: record.file ? { name: record.file.name, type: record.file.type, size: record.file.size } : null,
+      createdAt: record.createdAt, updatedAt: record.updatedAt,
+    };
+    await setDoc(doc(this.#collection(), record.id), saved);
+    return saved;
+  }
+
+  async remove(id: string) {
+    await deleteDoc(doc(this.#collection(), id));
+  }
+}
+
 export class FirestoreRecords<T extends OwnedRecord> implements EditableRecords<T> {
   constructor(private readonly db: Firestore, private readonly uid: string, private readonly name: string) {}
 
@@ -291,6 +333,7 @@ export function createAccountStorage(db: Firestore) {
       return {
         tools: new FirestoreToolRepository(db, uid),
         progress: new FirestoreProgressRepository(db, uid),
+        memory: new FirestoreMemoryRepository(db, uid) as MemoryRepository,
         lessons: new FirestoreLessonRepository(db, uid),
         routines: new FirestoreRecords<RoutineRecord>(db, uid, "routines"),
         sessions: new FirestoreRecords<SessionRecord>(db, uid, "sessions"),
