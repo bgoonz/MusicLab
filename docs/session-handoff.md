@@ -96,7 +96,6 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
-- Bryan / Mac, desktop app (Claude, monetization fixes): worktree `.claude/worktrees/monetization-fixes` on `claude/monetization-fixes`: `/pricing` page, homepage hero copy, promotion banner audience, `FREE_TIERS` (2 Opus high), About FAQ link. Nothing on `main` until Bryan reviews.
 
 ## Work in progress
 
@@ -109,6 +108,9 @@ its one handoff-only commit `e0b13d3` is in `~/Documents/Practice Lab backups/20
 (its `.claude/launch.json` beside it). Start new app work from a fresh worktree of `main`.
 
 **Stashes:** none.
+
+**`claude/monetization-fixes`** (worktree `.claude/worktrees/monetization-fixes`, commit `5717f9b`, unmerged, waiting for Bryan's review): a public `/pricing` page linked from the About FAQ (pre-rendered, in the sitemap, web only), `GET /free/offer` lists the packs on sale, homepage hero "From lesson notes to a daily routine, in minutes.", the feedback-for-credits banner only for signed-in people on their second sign-in or later, and `FREE_TIERS` = 2 Opus 5.5 builds at high effort. Next: Bryan reviews; merge into `main`; deploy the **Worker first** (new allowance and offer packs), then the app. Not checked: the pricing page with live pack numbers (locally there's no Worker, so it shows its no-numbers fallback), the pre-rendered `/pricing`, and the banner signed in. Open questions for Bryan: after the 2 builds, free building still carries on with the 10 DeepSeek requests (`FREE_ASSISTS`), which delays the paid moment; and someone who stays signed in after their first sign-in never sees the banner.
+
 
 **Design system agent worktrees:** the nine `.claude/worktrees/agent-*` worktrees and their merged `worktree-agent-*` branches were removed 7 December with Bryan's OK (only `node_modules` was uncommitted).
 
@@ -327,6 +329,10 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 They are in [rules.md](rules.md).
 
 ## Log
+
+### 7 December 2026 · Bryan / Mac, desktop app (Claude, monetization fixes)
+- Research: since launch, 5 signed-in accounts (2 staff), 0 outside purchases, about 760 visits in 8 days with 525 tools opened but 7 routines. Visitors play a free drill and leave; nobody outside reached the paid moment.
+- Bryan's decisions, built on `claude/monetization-fixes` (`5717f9b`, see Work in progress): pricing page, loop-first homepage headline, banner for returning sign-ins, 2 free Opus-high builds. Typecheck, 1,095 app and 161 Worker unit tests, and the pricing, feedback and library e2e specs pass. Nothing merged, pushed or deployed. A `monetization-fixes` preview entry was added to the untracked `.claude/launch.json` (ports 5193/5194).
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude, orchestrator: Tab Riff Trainer public)
 - Bryan: "Unhide it." `ENABLE_TAB_RIFF_TRAINER` is on (`8c27163`); `templates/README.md` row back; the plan note says it's public. Live: app `298b5b7` (05:56 UTC) and Worker `7f65fee2-8cb5-41ad-aa6a-c96227069c1e`, so the builder's examples include it. Rollback: app `aa49638`, Worker `3b4499a4`.
