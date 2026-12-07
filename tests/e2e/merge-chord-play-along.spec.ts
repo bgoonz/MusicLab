@@ -158,7 +158,7 @@ test("the play-along reads a chart with sections and repeats, walks the bass, an
   await frame.locator("#bass").selectOption("walking");
   await sandbox.evaluate(`(() => { window.bassNotes = []; const part = lab.parts.get("bass"); const note = part.note.bind(part); part.note = (n, ...rest) => { bassNotes.push(n % 12); return note(n, ...rest); }; })()`);
   await frame.locator("lab-tempo input[type=range]").fill("200");
-  await frame.locator("lab-play-button button").click();
+  await frame.locator("lab-play-button button").press("Enter"); // a click can miss while the frame grows
   await expect(frame.locator("#current")).toHaveText("Dm7", { timeout: 6_000 });
   await expect(frame.locator("#bar")).toContainText("A · Bar 1 of 5");
   await expect(frame.locator("#grid .cell.current")).toHaveText("ADm7");

@@ -214,7 +214,12 @@ test("rhythm reading at a practice speed plays slower and still scores in millis
   await openAdvanced(frame);
   await frame.locator("#speed").selectOption("50");
   await expect(frame.locator("#speed-info")).toHaveText("Playing at 70 BPM (50% of 140)");
-  await frame.locator("lab-play-button button").click();
+  // Start, and press again if it didn't take (the frame can still be growing from Advanced).
+  const play = frame.locator("lab-play-button button");
+  await expect(async () => {
+    if ((await play.getAttribute("data-playing")) !== "true") await play.press("Enter");
+    await expect(play).toHaveAttribute("data-playing", "true", { timeout: 1_000 });
+  }).toPass();
   await expect(frame.locator("#phase")).toHaveText(/Your turn/, { timeout: 12_000 });
   const sandbox = sandboxFrame(page);
   // The beat is 60/70 s long: the clock plays the written 140 BPM at half speed.
@@ -222,7 +227,7 @@ test("rhythm reading at a practice speed plays slower and still scores in millis
   await expect.poll(() => sandbox.evaluate("expected.length"), { timeout: 4_000 }).toBeGreaterThan(0);
   await sandbox.evaluate("tap(expected[0].time + 0.02)");
   await expect(frame.locator("#last")).toHaveText("20 ms late");
-  await frame.locator("lab-play-button button").click();
+  await frame.locator("lab-play-button button").press("Enter"); // a click can miss while the frame grows
 });
 
 test("rhythm reading offers to measure the microphone's timing and explains a failed measurement", async ({ page }) => {
@@ -246,7 +251,7 @@ test("rhythm reading's one-take mode reads a seeded passage, plays it once and m
   const sandbox = sandboxFrame(page);
   // The same passage number always gives the same passage; the next one differs.
   const abc = await frame.locator("#passage-score").getAttribute("abc");
-  await frame.locator("#new").click();
+  await frame.locator("#new").press("Enter"); // a click can miss while the frame grows
   await expect(frame.locator("#passage")).toHaveValue("2");
   expect(await frame.locator("#passage-score").getAttribute("abc")).not.toBe(abc);
   await frame.locator("#passage").fill("1");
@@ -255,7 +260,7 @@ test("rhythm reading's one-take mode reads a seeded passage, plays it once and m
 
   await frame.locator("#scan").fill("1");
   await frame.locator("lab-tempo input[type=range]").fill("140");
-  await frame.locator("#take").click();
+  await frame.locator("#take").press("Enter"); // a click can miss while the frame grows
   await expect(frame.locator("#phase")).toHaveText("Read it: 1…");
   await expect(frame.locator("#phase")).toHaveText(/Bar 1 of 4/, { timeout: 6_000 });
   // Play the first note 15 ms late, then nothing: the beat carries on to the end.
