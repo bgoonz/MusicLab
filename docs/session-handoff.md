@@ -101,7 +101,6 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
-- Bryan / Mac, desktop app (Claude, live lessons pop-out): the call keeps going in a movable mini window while you browse the site, branch `claude/live-float` in `.claude/worktrees/ag-grid-tables-fe8e7a`: `apps/web/src/live/**`, `apps/web/src/app/App.tsx` (a provider and the mini window), `tests/live/`, `docs/features/live-lessons.md`. Deploying the app (Bryan asked).
 
 
 
@@ -122,7 +121,7 @@ worktree or stash without Bryan's OK. Cleaned up 6 December ~22:50 UTC with Brya
 its one handoff-only commit `e0b13d3` is in `~/Documents/Practice Lab backups/2026-12-06-capacitor-app.bundle`
 (its `.claude/launch.json` beside it). Start new app work from a fresh worktree of `main`.
 
-**Waiting for the orchestrator:** `claude/ux-decisions-893fcf` (worktree `.claude/worktrees/ux-decisions-893fcf`): Bryan's six UX decisions of 7 December, see [ux-decisions-2026-12-07.md](plans/ux-decisions-2026-12-07.md). Next: review and merge; it ships in sandbox (SDK `rhythm()`), app, and Worker (`REFERENCE.md`).
+**Merged and deployed 7 Dec (orchestrator):** `claude/ux-decisions-893fcf` (worktree `.claude/worktrees/ux-decisions-893fcf`): Bryan's six UX decisions of 7 December, see [ux-decisions-2026-12-07.md](plans/ux-decisions-2026-12-07.md). Next: review and merge; it ships in sandbox (SDK `rhythm()`), app, and Worker (`REFERENCE.md`).
 
 **Stashes:** none.
 
@@ -353,6 +352,12 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 They are in [rules.md](rules.md).
 
 ## Log
+
+### 7 December 2026 · Bryan / Mac, desktop app (orchestrator: UX decisions and live pop-out live)
+
+- Merged `claude/ux-decisions-893fcf` (`c7dce57a`) and `claude/live-float` (`ee66a3da`, from Live lessons). Typecheck and 1,220 unit tests pass, and the Worker suite passes (198). Full Playwright: 480 passed; `media.spec.ts:61` failed (known), and `templates.spec.ts:515` passed alone. Live suite: 44 passed, 13 skipped. Community, public and UX specs: 22 of 22.
+- **Deployed** from `46cf27fb`: sandbox `88c46818`, Worker `36d8d7b0-cb88-48db-938a-c03ffce6ad72`, then the app (live `deploy-meta.json` shows `46cf27fb`). IndexNow sent 8 pages. Checked live: a practice page's H1 is the short tool name and its `<title>` is unchanged. Rollback rows added. Branches kept.
+- Not checked live: the keep-score card's sign-in-and-move flow, and the pop-out call with two real devices (Bryan).
 
 ### 7 December 2026 · Bryan / Mac, desktop app (orchestrator: reported tools out of search live)
 
