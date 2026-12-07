@@ -1,7 +1,7 @@
 import "fake-indexeddb/auto";
 import { describe, expect, it } from "vitest";
 import { parseToolFile } from "@practice-lab/protocol";
-import { IndexedDbToolRepository, asNewTool } from "./tools";
+import { IndexedDbToolRepository, asNewTool, reviewBase } from "./tools";
 
 const tool = (id: string, title = "Drill") =>
   parseToolFile(`<script type="application/lab-manifest">{"id":"${id}","version":1,"sdkVersion":"0","title":"${title}","description":"A drill.","category":"Rhythm"}</script><p>${title}</p>`);
@@ -34,6 +34,42 @@ describe("IndexedDbToolRepository", () => {
     // A version saved after going back is still numbered after the others.
     const third = await tools.addVersion({ tool: tool("drill-1"), label: "v3", kind: "edited" });
     expect(third.version.number).toBe(3);
+  });
+
+  it("keeps only the chosen version: Keep deletes the earlier one, Undo deletes the change", async () => {
+    const tools = repo();
+    const first = await tools.addVersion({ tool: tool("drill-1"), label: "Built", kind: "created" });
+    await tools.setThumbnail("drill-1", { image: "data:image/jpeg;base64,AA==", versionId: first.version.id, takenAt: 1 });
+    const change = await tools.addVersion({ tool: tool("drill-1", "Louder Drill"), label: "Changed: louder", kind: "changed", replaces: first.version.id });
+    expect(change.version.replaces).toBe(first.version.id);
+    expect(reviewBase(await tools.versions("drill-1"), change.version)?.id).toBe(first.version.id);
+
+    // Keep: the change is the only version, and the picture of the old one goes.
+    const kept = await tools.keepOnly("drill-1", change.version.id);
+    expect(kept.record).toMatchObject({ title: "Louder Drill", currentVersionId: change.version.id, versionCount: 2 });
+    expect(kept.record.thumbnail).toBeUndefined();
+    const left = await tools.versions("drill-1");
+    expect(left.map((v) => v.id)).toEqual([change.version.id]);
+    expect(reviewBase(left, left[0]!)).toBeNull();
+
+    // Undo: back to the version the change would have replaced.
+    const again = await tools.addVersion({ tool: tool("drill-1", "Quiet Drill"), label: "Changed: quieter", kind: "changed", replaces: change.version.id });
+    const undone = await tools.keepOnly("drill-1", change.version.id);
+    expect(undone.record).toMatchObject({ title: "Louder Drill", currentVersionId: change.version.id });
+    expect((await tools.versions("drill-1")).map((v) => v.id)).toEqual([change.version.id]);
+    expect(again.version.number).toBe(3);
+    await expect(tools.keepOnly("drill-1", again.version.id)).rejects.toThrow("Version not found.");
+  });
+
+  it("treats an older tool with several versions as waiting on the newest other one", async () => {
+    const tools = repo();
+    await tools.addVersion({ tool: tool("drill-1"), label: "v1", kind: "created" });
+    const second = await tools.addVersion({ tool: tool("drill-1"), label: "v2", kind: "changed" });
+    const third = await tools.addVersion({ tool: tool("drill-1"), label: "v3", kind: "changed" });
+    const versions = await tools.versions("drill-1");
+    expect(reviewBase(versions, third.version)?.id).toBe(second.version.id);
+    expect(reviewBase(versions, versions[0]!)?.id).toBe(third.version.id);
+    expect(reviewBase(versions, null)).toBeNull();
   });
 
   it("orders tools by most recent change", async () => {

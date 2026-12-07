@@ -28,7 +28,7 @@ can find and migrate leftover guest data.
 
 | Data | Guest | Account | Notes |
 |---|---|---|---|
-| Tools + versions | IndexedDB `practice-lab` | `users/{uid}/tools/{id}` + `/versions/{vid}` | Full history, never pruned |
+| Tools + versions | IndexedDB `practice-lab` | `users/{uid}/tools/{id}` + `/versions/{vid}` | One version per tool (plus an AI change waiting for Keep or Undo) |
 | Tool progress (`lab.save`) | `localStorage["practice-lab:progress:{toolId}"]` | `users/{uid}/progress/{toolId}` | Firestore stores it as a **JSON string** |
 | Lessons | IndexedDB `practice-lab-lessons` | `users/{uid}/lessons/{id}` | |
 | Routines | IndexedDB `practice-lab-routines` | `users/{uid}/routines/{id}` | |
@@ -93,10 +93,21 @@ interface ToolVersionRecord {
   tool: Tool;              // the complete manifest + html
   createdAt: number;
   usage?: GenerateUsage;   // tokens and cost, when AI made it
+  replaces?: string;       // an AI change waiting for Keep or Undo: the version it would replace
 }
 ```
 
 Rules both implementations enforce identically:
+
+- **One version per tool** (Bryan, 7 December). An AI change to a saved tool (Change this tool, Fix with AI)
+  is saved with `replaces` and the Workshop asks **Keep change** / **Undo**; both call `keepOnly`, which
+  deletes every other version (Keep keeps the change, Undo the version it replaced) and drops a card
+  picture of a deleted version. Automatic fixes and hand edits made while a change waits join it; with
+  nothing waiting, they, a new build's automatic fixes, and an import over an existing tool replace the
+  version outright. `versionCount` and the version `number` keep counting up (Community compares the
+  published version with `versionCount`). Tools saved earlier with several versions show the bar too
+  (`reviewBase` falls back to the newest other version). Moving a guest's tools and restoring a backup
+  still copy every version they're given.
 
 - `addVersion` rewrites `tool.manifest.version` to the new version number — the manifest and the
   record can never disagree.

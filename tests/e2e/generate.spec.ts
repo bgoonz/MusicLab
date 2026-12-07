@@ -70,15 +70,13 @@ test("generates through the server, then repairs a tool that fails on load", asy
 
   await expect(status(page)).toHaveText("running");
   await expect(page.getByTestId("ai-status")).toContainText("29.0k cached");
-  const versions = page.getByTestId("versions");
-  await expect(versions.locator("option")).toHaveText(["v1 · Built: a tapping game", "v2 · Fixed errors"]);
-
-  // Going back to v1 runs the broken version again, by hand: no automatic repair this time.
-  await versions.selectOption({ index: 0 });
-  await expect(toolFrame(page).locator("#ok")).toHaveText("broken");
+  // The automatic fix of a new build replaces it: nothing to keep or undo, one version.
+  await expect(page.getByTestId("revision-review")).toHaveCount(0);
+  await page.reload();
+  await expect(toolFrame(page).locator("#ok")).toHaveText("Tap Trainer works");
+  await expect(page.getByTestId("revision-review")).toHaveCount(0);
   await page.waitForTimeout(2_500);
   expect(bodies).toHaveLength(2);
-  await expect(page.getByTestId("fix-with-ai")).toBeVisible();
 });
 
 test("changing a template saves your own copy, and the model is remembered", async ({ page }) => {
@@ -275,9 +273,9 @@ test("a build keeps going after leaving the Workshop, says so elsewhere, and sav
   await expect(page.getByTestId("build-notice")).toContainText("Tap Trainer", { timeout: 15_000 });
   await page.getByTestId("build-notice").getByRole("link", { name: "Open" }).click();
   await expect(toolFrame(page).locator("#ok")).toHaveText("Tap Trainer works");
-  // One build, one version: no version picker.
-  await expect(page.getByTestId("versions")).toHaveCount(0);
-  // The Library card is the tool's history: when it was made and its versions.
+  // A new build has nothing to keep or undo.
+  await expect(page.getByTestId("revision-review")).toHaveCount(0);
+  // The Library card says when it was made.
   await page.goto("/");
-  await expect(page.getByTestId("tool-card").filter({ hasText: "Tap Trainer" })).toContainText(/Made \w+ \d+(, \d{4})? · v1/);
+  await expect(page.getByTestId("tool-card").filter({ hasText: "Tap Trainer" })).toContainText(/Made \w+ \d+(, \d{4})?/);
 });

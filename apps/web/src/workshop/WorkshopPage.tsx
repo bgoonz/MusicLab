@@ -99,7 +99,18 @@ export function WorkshopPage() {
     startRun(next);
   }, [startRun, clearTool]);
 
-  const { subject, versions, versionId, version, save, saveEdited, choose: chooseVersion, editable } = useToolVersions({ id, file, show });
+  const { subject, version, review, save, saveEdited, keep, undo, editable } = useToolVersions({ id, file, show });
+  const [deciding, setDeciding] = useState(false);
+  async function decide(action: () => Promise<void>) {
+    setDeciding(true);
+    try {
+      await action();
+    } catch (error) {
+      setGen((g) => ({ ...g, error: (error as Error).message }));
+    } finally {
+      setDeciding(false);
+    }
+  }
   const { failure: linkFailure, link: linkToLesson } = useLessonLink(lessonLink);
   const generation = useGeneration({ save, show, watch: run.watch, linkCreated: linkToLesson });
   const { state: gen, setState: setGen } = generation;
@@ -205,6 +216,21 @@ export function WorkshopPage() {
         </Notice>
       )}
 
+      {/* An AI change to your tool waits here: keep it (the earlier version goes) or undo it. */}
+      {review && !gen.busy && (
+        <Notice data-testid="revision-review" role="status"
+          action={
+            <div className={c("row")}>
+              <Button size="sm" variant="primary" data-testid="keep-change" disabled={deciding} onClick={() => void decide(keep)}>{review.change.replaces === review.base.id ? "Keep change" : "Keep this one"}</Button>
+              <Button size="sm" data-testid="undo-change" disabled={deciding} onClick={() => void decide(undo)}>{review.change.replaces === review.base.id ? "Undo" : "Go back"}</Button>
+            </div>
+          }>
+          {review.change.replaces === review.base.id
+            ? <><strong>Keep this change?</strong> Try it first. Keep replaces the earlier version; Undo puts it back.</>
+            : <><strong>This tool has older versions saved.</strong> Tools now keep one version: keep this one, or go back to the one before it.</>}
+        </Notice>
+      )}
+
       {/* The first tool saved on this device is the moment to offer an account, once. */}
       {subject.kind === "saved" && tool && !gen.busy && <SignInNudge />}
 
@@ -222,15 +248,6 @@ export function WorkshopPage() {
           lede={tool && <>{tool.manifest.description} <PermissionBadges permissions={tool.manifest.permissions} /></>}
         />
         <div className={c("pg-actions")}>
-          {versions.length > 1 && (
-            <div className={c("pg-version")}>
-              <select aria-label="Version" data-testid="versions" value={versionId ?? ""} onChange={(event) => void chooseVersion(event.target.value)}>
-                {versions.map((v) => (
-                  <option key={v.id} value={v.id}>{`v${v.number} · ${v.label}`}</option>
-                ))}
-              </select>
-            </div>
-          )}
           {tool && <Badge tone={STATUS_TONES[statusLabel] ?? "neutral"} className={c("pg-status")} data-testid="status">{statusLabel}</Badge>}
           {tool && <button type="button" onClick={() => startRun(tool)}>Restart</button>}
           {tool && <button type="button" onClick={run.stop} disabled={!running}>Stop</button>}

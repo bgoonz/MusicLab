@@ -88,10 +88,9 @@ export function ToolCard({ tool, source = "yours", lastPracticed }: { tool: Tool
   }
 
   const label = SOURCE_LABELS[source];
-  // The card is the tool's history: when it was made, how many versions, and the latest change.
+  // When it was made and when it last changed (a tool keeps one version; the count only grows).
   const meta = [
     `Made ${day(tool.createdAt)}`,
-    `v${tool.versionCount}`,
     tool.versionCount > 1 ? `changed ${timeAgo(tool.updatedAt)}` : null,
   ].filter(Boolean).join(" · ");
 

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { useServices } from "../app/services";
 import { TEMPLATES, currentTemplate, loadTemplate, type Template } from "../library/templates";
-import { asNewTool, type ToolRecord, type ToolVersionRecord, type VersionKind } from "../services/tools";
+import { asNewTool, reviewBase, type ToolRecord, type ToolVersionRecord, type VersionKind } from "../services/tools";
 
 export interface VersionItem {
   id: string;
@@ -26,6 +26,10 @@ const toItem = (version: ToolVersionRecord): VersionItem => ({ id: version.id, n
  * The tool the route points at (/new, /t/:id/edit or /templates/:file/edit) and its versions.
  * `show` is called with the version to display (null for a new, empty tool); it must be stable.
  * Saving a version keeps the page on the tool it belongs to, navigating if it's a new one.
+ *
+ * A tool keeps one version. An AI change to it (`review`) is saved beside the version it would
+ * replace until the musician picks Keep (the earlier one goes) or Undo (the change goes); further
+ * fixes and edits made meanwhile join that change. Anything else saved replaces the version outright.
  */
 export function useToolVersions({ id, file, show }: { id?: string; file?: string; show: (tool: Tool | null) => void }) {
   const { tools } = useServices();
@@ -85,16 +89,36 @@ export function useToolVersions({ id, file, show }: { id?: string; file?: string
     return () => { live = false; };
   }, [id, file, tools, show]);
 
-  /** Save a version of the tool; returns the tool as saved. */
-  async function save(next: Tool, label: string, kind: VersionKind, extra: { usage?: GenerateUsage; basedOn?: string } = {}) {
-    const { record, version } = await tools.addVersion({ tool: next, label, kind, ...extra });
-    const current = subjectRef.current;
-    const sameTool = current.kind === "saved" && current.record.id === record.id;
+  const recordsRef = useRef<ToolVersionRecord[]>(versionRecords);
+  recordsRef.current = versionRecords;
+  const versionIdRef = useRef<string | null>(versionId);
+  versionIdRef.current = versionId;
+
+  function keepOnlyLocally(record: ToolRecord, version: ToolVersionRecord) {
     setSubject({ kind: "saved", record });
     setVersionId(version.id);
-    if (sameTool) {
+    setVersions([toItem(version)]);
+    setVersionRecords([version]);
+  }
+
+  /** Save a version of the tool; returns the tool as saved. */
+  async function save(next: Tool, label: string, kind: VersionKind, { review, ...extra }: { usage?: GenerateUsage; basedOn?: string; review?: boolean } = {}) {
+    const current = subjectRef.current;
+    const sameTool = current.kind === "saved" && current.record.id === next.manifest.id;
+    const shown = sameTool ? recordsRef.current.find((v) => v.id === versionIdRef.current) ?? null : null;
+    // An AI change already waiting for Keep or Undo: anything saved now joins it.
+    const waiting = sameTool ? reviewBase(recordsRef.current, shown) : null;
+    const replaces = waiting?.id ?? (review && shown ? shown.id : undefined);
+    const { record, version } = await tools.addVersion({ tool: next, label, kind, ...extra, ...(replaces ? { replaces } : {}) });
+    setSubject({ kind: "saved", record });
+    setVersionId(version.id);
+    if (sameTool && replaces) {
       setVersions((list) => [...list, toItem(version)]);
       setVersionRecords((list) => [...list, version]);
+    } else if (sameTool) {
+      // Nothing to choose between: this version replaces the one before.
+      const kept = await tools.keepOnly(record.id, version.id);
+      keepOnlyLocally(kept.record, kept.version);
     } else {
       const saved = await tools.versions(record.id);
       setVersions(saved.map(toItem));
@@ -115,14 +139,25 @@ export function useToolVersions({ id, file, show }: { id?: string; file?: string
     return save(own, current.kind === "template" ? "Copied and edited by hand" : "Written by hand", "edited", { basedOn: isTemplateId ? parsed.manifest.id : undefined });
   }
 
-  /** Show an earlier (or later) version, and make it the tool's current one. */
-  async function choose(versionIdToShow: string) {
+  const version = versionRecords.find((item) => item.id === versionId) ?? null;
+  /** The version an AI change waiting for Keep or Undo would replace. */
+  const base = subject.kind === "saved" ? reviewBase(versionRecords, version) : null;
+
+  /** Keep the change: it becomes the tool's only version. */
+  async function keep() {
     const current = subjectRef.current;
-    const version = versions.find((v) => v.id === versionIdToShow);
-    if (!version) return;
-    setVersionId(version.id);
-    if (current.kind === "saved") setSubject({ kind: "saved", record: await tools.setCurrent(current.record.id, version.id) });
-    show(version.tool);
+    if (current.kind !== "saved" || !version) return;
+    const kept = await tools.keepOnly(current.record.id, version.id);
+    keepOnlyLocally(kept.record, kept.version);
+  }
+
+  /** Undo the change: back to the version it would have replaced, which becomes the only one. */
+  async function undo() {
+    const current = subjectRef.current;
+    if (current.kind !== "saved" || !base) return;
+    const kept = await tools.keepOnly(current.record.id, base.id);
+    keepOnlyLocally(kept.record, kept.version);
+    show(kept.version.tool);
   }
 
   /** The tool to change: yours as it is, or a fresh copy of a template. */
@@ -132,6 +167,5 @@ export function useToolVersions({ id, file, show }: { id?: string; file?: string
     return { base: asNewTool(tool), basedOn: tool.manifest.id };
   }
 
-  const version = versionRecords.find((item) => item.id === versionId) ?? null;
-  return { subject, versions, versionId, version, save, saveEdited, choose, editable };
+  return { subject, versions, versionId, version, review: base && version ? { base, change: version } : null, save, saveEdited, keep, undo, editable };
 }
