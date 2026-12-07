@@ -1092,6 +1092,20 @@ describe("paid requests stay within bounds", () => {
     expect((await t.ledger.balance("a")).balanceMicro).toBe(5_000_000);
   });
 
+  it("says the connection dropped, not that a cost limit was reached, when a paid call fails part-way", async () => {
+    let calls = 0;
+    const dropping: ChatModel = { complete: async () => { calls++; throw new OpenRouterError("The connection to the model dropped before the reply finished.", undefined, true); } };
+    const t = paidSetup(0.1, undefined, dropping);
+    await t.ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
+    const result = await t.build("a");
+    // Its cost is unknown, so no further call is made (a retry could run past the hold).
+    expect(calls).toBe(1);
+    const text = JSON.stringify(result.events);
+    expect(text).toContain("connection to the model dropped");
+    expect(text).not.toContain("cost limit");
+    expect((await t.ledger.balance("a")).balanceMicro).toBe(5_000_000);
+  });
+
   it("sends paid requests through the paid key and free ones through the free key", async () => {
     const paidCalls: CompletionRequest[] = [];
     const paidChat: ChatModel = {

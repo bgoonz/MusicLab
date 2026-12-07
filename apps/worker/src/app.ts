@@ -182,8 +182,13 @@ export function refundCredit(creditMicro: number, paidCents: number, refundedCen
  */
 function metered(chat: ChatModel, limits?: { stopAtUsd: number; maxTokens: number }) {
   const totals = { costUsd: 0, unknown: false };
+  // Why the cost became unknown (a call that failed part-way), to say so instead of "cost limit".
+  let unknownBecause = "";
   const model: ChatModel = {
     async complete(request) {
+      if (limits && totals.unknown && unknownBecause) {
+        throw new Error(`${unknownBecause} This paid request stopped there, so it can't cost more than it holds. Try again.`);
+      }
       if (limits && (totals.unknown || totals.costUsd >= limits.stopAtUsd)) throw new Error("This request reached its cost limit. Try a smaller change, or a lower effort.");
       if (limits) request = { ...request, maxTokens: Math.min(request.maxTokens ?? limits.maxTokens, limits.maxTokens) };
       try {
@@ -194,7 +199,10 @@ function metered(chat: ChatModel, limits?: { stopAtUsd: number; maxTokens: numbe
       } catch (error) {
         // A call that failed part-way may still have been billed. One refused with an HTTP error
         // before anything streamed (overloaded, rate limited) was not, so a retry may still run.
-        if (!(error instanceof OpenRouterError && error.status !== undefined)) totals.unknown = true;
+        if (!(error instanceof OpenRouterError && error.status !== undefined)) {
+          totals.unknown = true;
+          unknownBecause ||= (error as Error).message;
+        }
         throw error;
       }
     },
