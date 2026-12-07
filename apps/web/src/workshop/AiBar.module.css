@@ -22,6 +22,16 @@
 .ai-lesson-pick { gap: 12px; }
 @media (max-width: 720px) {
   .ai-actions, .ai-settings, .ai-model { width: 100%; }
+  .ai-input textarea { font-size: 16px; min-height: 96px; }
+  /* The main button (Build tool / Change this tool) full width, the second choice beside + Lesson notes. */
+  .ai-actions > :global(.row) { width: 100%; }
+  .ai-actions > :global(.row) > button:global(.primary) { flex: 1 1 100%; min-height: 48px; font-size: 16px; }
+  .ai-actions > :global(.row) > button:not(:global(.primary)):not(:global(.link)) { flex: 1 1 auto; }
+  .ai-actions > :global(.row) > button:global(.link) { min-height: 44px; }
+  /* Options reads as a settings row: the label, then who pays, across the card. */
+  .ai-settings :global([data-ai-options]) { flex: 1 1 100%; }
+  .ai-settings :global([data-ai-options]) > button { width: 100%; min-height: 44px; display: flex; justify-content: space-between; align-items: center; }
+  .ai-status:empty { min-height: 0; }
 }
 .ai-advanced { position: relative; font-size: 13px; }
 .ai-advanced summary { cursor: pointer; color: var(--muted); padding: 6px 4px; }

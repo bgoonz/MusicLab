@@ -16,3 +16,7 @@ button.with-thumb span { text-decoration: underline; text-underline-offset: 3px;
 .practice-player h2 { margin: 0 0 8px; overflow-wrap: anywhere; }
 .practice-player > :global(.row) { margin-top: 12px; }
 .practice-player::backdrop { background: rgb(0 0 0 / .65); }
+@media (max-width: 720px) {
+  .form label, .picker label { font-size: 14px; }
+  .form button:global(.primary), .form button[type="submit"] { width: 100%; min-height: 48px; }
+}

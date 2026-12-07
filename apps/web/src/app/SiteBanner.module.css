@@ -30,13 +30,16 @@
   border: 0; border-radius: 50%; background: transparent; color: var(--muted);
 }
 .close:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); }
+/* Phones: one compact row per banner (icon, one line of text with More, the action, ×), so two banners take
+   about a hundred pixels instead of half the first screen. More still shows the whole text. */
 @media (max-width: 640px) {
-  .inner { flex-wrap: wrap; gap: 8px 10px; padding: 10px 12px; }
-  .icon { width: 26px; height: 26px; }
-  .body { flex-basis: calc(100% - 80px); }
-  .body :global(.announcement-text.clamped) { -webkit-line-clamp: 2; line-clamp: 2; }
-  .action { order: 4; margin-left: 36px; }
-  .close { order: 3; }
+  .inner { gap: 8px; padding: 6px 6px 6px 12px; min-height: 48px; }
+  .icon { width: 24px; height: 24px; }
+  .icon :global(svg) { width: 14px; height: 14px; }
+  .site-banner { font-size: 13.5px; }
+  .body { line-height: 1.35; }
+  .action :global(a.button), .action button { position: relative; padding: 5px 12px; font-size: 13px; min-height: 32px; }
+  .action :global(a.button)::after, .action button::after { content: ""; position: absolute; inset: -6px -2px; }
 }
 /* Touch screens: More and × keep their size (the 44px minimum pushed the text below the icon's line); an
    invisible ring makes each a finger-sized target. */

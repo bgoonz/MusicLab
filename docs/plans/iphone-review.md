@@ -76,3 +76,37 @@ inside a tool.
 
 Live 7 December 2026: app `3e5a31e` (Firebase Hosting), sandbox `d8aaa406` (from `3e5a31e`), then
 `658d63bd` (from `9a753b3`, item 26). Rollback: app `3d50a63`, sandbox `6d633939`.
+
+## Part 2: every iOS browser, short screens, mobile first (7 December 2026)
+
+Bryan: "Not just safari", then "I just want the website to look like it was designed mobile first."
+Every iPhone browser (Chrome, Firefox, Edge, in-app browsers) is WebKit underneath; what differs is
+the bars around the page, so the visible height. Added views: **h560** (375×560, an in-app browser with
+both bars), **h660**, **h720** (393 wide), and **chr** (Chromium, Pixel 7 at 393×760, the Android
+cross-check). Chromium drew every page and tool the same as WebKit; no engine-only bug was found.
+
+Source column: **all** = every view; **short** = h560/h660 (the in-app browsers); **iPhone** = found on
+Bryan's own phone.
+
+| # | Page or tool | Issue | Source | Severity | Fix |
+|---|---|---|---|---|---|
+| 27 | Every page | Two banners took 175px: on a 560–660px screen the title started at ~280 and a tool at ~470 (item 16). | short | High | Each banner is one 48px row on phones (text cut with "…", More opens the rest); the title starts at ~170. |
+| 28 | Every tool page | Breadcrumb, title, a description, category and badges came before the tool. | all | High | On phones the title stays above the tool; the description, category and badges move just under it. |
+| 29 | Every tool | Tool bar (Open tuner, Reset, Full screen) wrapped to two rows at 375. | all | Med | One slim row on phones. |
+| 30 | Full screen, every tool | The Exit bar and the Reset bar were two rows, and the tool's last row sat under the iPhone's rounded corners and home bar. | iPhone | High | One bar (title, Reset, Exit full page); a 24px gap at the bottom on touch screens. |
+| 31 | All dialogs (sign-in, key, tuner, calendar, confirm) | Centred cards, buttons mid-screen. | all | Med | Bottom sheets on phones (full width, from the bottom, 24px under the buttons). The menu, help panel and live call also keep 20–24px off the bottom. |
+| 32 | Help panel ×, key dialog ×, Workshop picture ×, calendar mini-month days, Settings "AI" pill | Stretched into ovals or tall rectangles by the 44px touch minimum (as item 1). | all | Med | Keep their drawn size with an invisible 44px ring; pills get a minimum width. |
+| 33 | Settings, Account and other sentences | Inline link buttons ("Sign in with Google") opened 44px gaps inside paragraphs. | all | Low | Inline link buttons keep the line height, with a ring as the target. |
+| 34 | App pages | Squeezed desktop layouts: Settings nav in two wrapped rows, small checkboxes, Templates cards 245px tall (3 a screen), Calendar view switch, Community filters, Library and Workshop buttons, Terms/Privacy with no paragraph spacing. | all | Med | Phone layouts (≤720px) for each: scrolling pill rows, 22px checkboxes in 44px rows, compact template rows (~6 a screen), full-width main buttons, segmented calendar switch, readable legal text. |
+| 35 | All tools (SDK) | Main controls small: Play 64px, tempo slider ~110px, Start/Check ordinary pills, sliders different in Safari and Chrome, only the word "Advanced" tappable. | all | High | On phones: Play 76px, tempo control full width (52px steppers), primary buttons 52px, one 28px slider thumb in every engine, the whole Advanced header tappable, answer grids 52px. |
+| 36 | 26 templates | Start squeezed beside selects, answers in loose columns, narrow sliders, empty lines holding space. | all | Med | Per-template phone blocks: Start on its own row, answers two or three per row at 52px+, sliders full width, empty status lines collapse (no copy or behaviour changed). |
+| 37 | Gap Click Ramp (and any tool) | No sound on Bryan's iPhone with the ringer on. Not reproducible in WebKit or Chromium (the audio clock starts on tap, locally and live). | iPhone | High | Likely cause: Safari doesn't count a finger going down as a gesture, so audio only resumed if the Play click reached it; an interrupted audio session (call, lock screen) never came back. The SDK now resumes audio on every tap (down, up, touchend, click, key). **Needs checking on the phone.** |
+
+Not changed (proposals): Templates "Recently opened" strip; Community two-up compact cards; Calendar
+planner in a collapsible panel; Workshop on phones with the tool first and the prompt in a bottom sheet;
+Rhythm reading's timing chart folded under "Your timing"; answer buttons shown only after Start (interval
+and chord ear); a larger staff on touch screens for Key signature (`lab-staff-input` scale); slider fill
+in Safari/Chrome (needs the elements to set a fill value); pitch-trace labels cut at the edges (item 22).
+
+Checks added to `tests/e2e/iphone.spec.ts`: full page is one bar and leaves the bottom clear; dialogs
+are bottom sheets.

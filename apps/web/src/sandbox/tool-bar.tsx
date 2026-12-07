@@ -8,16 +8,22 @@ const c = classes(styles);
  * The bar the app draws above every tool: Reset and Full screen, plus anything a tool earns (the tuner
  * button). It is the app's own, outside the sandbox, so every tool gets it without changing its code.
  */
-export function ToolBar({ fullPage, onFullScreen, onReset, children }: {
-  /** True while the tool covers the window; its own Exit bar is on top then, so Full screen hides. */
+export function ToolBar({ fullPage, title, onExit, onFullScreen, onReset, children }: {
+  /**
+   * True while the tool covers the window. The bar then becomes full page's own one-row bar: the tool's
+   * title, Reset and Exit full page (the tuner shortcut waits until full page ends).
+   */
   fullPage: boolean;
+  title?: string;
+  onExit?: () => void;
   onFullScreen: () => void;
   onReset: () => void;
   /** Extra buttons, drawn first (left). */
   children?: ReactNode;
 }) {
   return (
-    <div className={c("tool-bar")} data-testid="tool-bar">
+    <div className={c(`tool-bar ${fullPage ? "tool-bar-full-page" : ""}`)} data-testid={fullPage ? "full-page-bar" : "tool-bar"}>
+      {fullPage && <span className={c("tool-bar-title")}>{title}</span>}
       {children}
       <span className={c("tool-bar-gap")} />
       <button type="button" className={c("tool-bar-button")} onClick={onReset} data-testid="tool-reset">
@@ -34,6 +40,7 @@ export function ToolBar({ fullPage, onFullScreen, onReset, children }: {
           Full screen
         </button>
       )}
+      {fullPage && <button type="button" className={c("tool-bar-button")} onClick={onExit} data-testid="full-page-exit">Exit full page</button>}
     </div>
   );
 }

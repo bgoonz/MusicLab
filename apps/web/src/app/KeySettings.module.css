@@ -31,3 +31,8 @@
 .sign-in-card p { margin: 0; }
 .sign-in-card-button { justify-self: stretch; padding: 12px 16px; font-size: 16px; }
 .sign-in-card-key { justify-self: center; font-size: 13px; }
+/* Touch screens: the × stays square (not stretched by the 44px minimum), with an invisible 44px target. */
+@media (pointer: coarse) {
+  .modal-head button { min-height: 0; position: relative; }
+  .modal-head button::after { content: ""; position: absolute; inset: -6px; }
+}

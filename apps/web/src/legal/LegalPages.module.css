@@ -1,0 +1,12 @@
+/* Terms and Privacy. Desktop keeps the shared narrow page; phones get readable long-form text. */
+@media (max-width: 720px) {
+  .legal { gap: 0; }
+  .legal h1 { font-size: 32px; margin-bottom: 12px; }
+  .legal > p:global(.small) { font-size: 14px; line-height: 1.5; }
+  .legal section { padding-top: 26px; }
+  .legal section h2 { font-size: 20px; line-height: 1.25; margin-bottom: 8px; }
+  .legal section p, .legal section li { font-size: 16px; line-height: 1.6; }
+  .legal section p + p, .legal section p + ul, .legal section ul + p { margin-top: 12px; }
+  .legal section ul { padding-left: 20px; display: grid; gap: 6px; }
+  .legal > p:last-child { padding-top: 28px; }
+}

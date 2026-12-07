@@ -34,3 +34,12 @@
 .shared { display: grid; gap: 6px; max-height: 40%; overflow: auto; }
 .shared p { margin: 0; color: var(--muted); }
 .shared pre { margin: 0; padding: 8px; font-size: 11px; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--surface-2); border-radius: 8px; }
+/* Touch screens: the close button stays a 32px circle (the 44px touch minimum would make it an oval),
+   with an invisible ring as the finger target; the sheet keeps clear of the home bar. */
+@media (pointer: coarse) {
+  .close { min-height: 0; position: relative; }
+  .close::after { content: ""; position: absolute; inset: -6px; }
+}
+@media (pointer: coarse) and (max-width: 767px) {
+  .panel { height: min(72dvh, 560px); padding-bottom: max(24px, calc(14px + env(safe-area-inset-bottom))); }
+}

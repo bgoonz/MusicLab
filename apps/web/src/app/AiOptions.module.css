@@ -40,3 +40,7 @@
 .model-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; min-width: 0; }
 .effort { display: grid; gap: 4px; font-size: 13px; color: var(--muted); min-width: 0; }
 .effort select { width: 100%; max-width: 100%; min-width: 0; font-size: 14px; color: var(--ink); }
+/* Phones: "Options" then who pays, set apart, so the button doesn't read as "Options Your key". */
+@media (max-width: 720px) {
+  .options-current { margin-left: 10px; padding-left: 10px; border-left: 1px solid var(--line-strong); color: var(--muted); font-weight: 400; }
+}

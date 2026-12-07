@@ -32,9 +32,34 @@
 .settings-status { position: sticky; bottom: 12px; padding: 10px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 8px 24px rgb(0 0 0 / 0.12); }
 .settings-status:global(.error) { color: var(--bad); }
 @media (max-width: 720px) {
-  .settings-layout { grid-template-columns: 1fr; }
-  .settings-nav { position: static; display: flex; flex-wrap: wrap; }
-  .settings-section { padding: 14px; }
+  .settings-layout { grid-template-columns: 1fr; gap: 16px; }
+  /* Phones: the sections as one row of finger-sized pills that scrolls sideways, not two rows of small links. */
+  .settings-nav {
+    position: static; display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto; scrollbar-width: none;
+    margin: 0 -16px; padding: 2px 16px; scroll-padding: 0 16px; -webkit-overflow-scrolling: touch;
+  }
+  .settings-nav::-webkit-scrollbar { display: none; }
+  .settings-nav a {
+    flex: none; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 60px; padding: 0 16px; border-radius: 999px;
+    background: var(--surface); border: 1px solid var(--line); color: var(--ink); font-size: 15px; white-space: nowrap;
+  }
+  .settings-nav .settings-nav-billing { margin: 0; padding: 0 16px; border-top: 1px solid var(--line); border-radius: 999px; }
+  .settings-section { padding: 16px; }
+  .settings-section > p:global(.small), .settings-section :global(.muted.small) { font-size: 14px; }
+  /* Checkboxes and radios: bigger boxes, a clear gap from their text, and a full-width row to tap. */
+  .settings-page .settings-sections label:global(.inline) {
+    display: flex; align-items: flex-start; gap: 12px; min-height: 44px; padding: 10px 0; font-size: 15px; line-height: 1.4;
+  }
+  .settings-page .settings-sections label:global(.inline) > input { flex: none; width: 22px; height: 22px; margin: 0; }
+  .settings-grid { grid-template-columns: minmax(0, 1fr); gap: 4px 14px; }
+  .settings-grid > label:not(:global(.inline)), .settings-grid > .settings-field, .settings-model { margin-bottom: 10px; }
+  .settings-grid input:not([type="checkbox"], [type="radio"]), .settings-grid select, .settings-wide textarea { width: 100%; min-height: 44px; }
+  .settings-grid input[type="number"] { width: 100%; }
+  .settings-grid > label { font-size: 14px; }
+  .settings-grid > label > :global(.row) { flex-wrap: nowrap; }
+  .settings-grid > label > :global(.row) > * { flex: 1 1 0; min-width: 0; }
+  .data-actions :global(.row) > button { flex: 1 1 100%; }
+  .profile { align-items: flex-start; }
 }
 
 /* The app's About links (the app has no site footer). */

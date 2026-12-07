@@ -78,3 +78,23 @@ test("fields are 16px or larger, so Safari doesn't zoom in on them", async ({ pa
   const tool = page.frames().find((f) => f.url().includes("/run.html"))!;
   expect(await small(tool), "tool").toEqual([]);
 });
+
+test("full page is one bar (title, Reset, Exit) and keeps the tool clear of the bottom edge", async ({ page }) => {
+  await open(page, "/practice/metronome-with-silent-bars");
+  await page.getByTestId("tool-full-screen").click();
+  const bar = page.getByTestId("full-page-bar");
+  await expect(bar.getByTestId("full-page-exit")).toBeVisible();
+  await expect(bar.getByTestId("tool-reset")).toBeVisible();
+  expect((await bar.boundingBox())!.height).toBeLessThanOrEqual(64);
+  const tool = (await page.locator('iframe[data-testid="tool-iframe"]').boundingBox())!;
+  // An iPhone's rounded corners and home bar would cut off the tool's last row.
+  expect(tool.y + tool.height).toBeLessThanOrEqual(page.viewportSize()!.height - 20);
+});
+
+test("dialogs come up from the bottom as sheets on a phone", async ({ page }) => {
+  await open(page, "/practice/one-minute-chord-changes");
+  await page.getByTestId("open-tuner").click();
+  const box = (await page.getByRole("dialog").boundingBox())!;
+  expect(Math.round(box.width)).toBe(page.viewportSize()!.width);
+  expect(Math.round(box.y + box.height)).toBe(page.viewportSize()!.height);
+});

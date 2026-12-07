@@ -380,7 +380,7 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
       data-full-page={fullPage.on || undefined}
       style={contentHeight ? ({ "--content-height": `${contentHeight}px` } as CSSProperties) : undefined}
     >
-      {fullPage.bar}
+      {!showBar && fullPage.bar}
       {mediaOffer && !failure && (
         <MediaPanel offer={mediaOffer.offer} mode={mediaOffer.mode} commands={mediaCommands}
           onFile={(file) => { mediaFile.current = file; }}
@@ -393,10 +393,10 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
           onClose={() => { setVideo(null); setPlaying("video", false); }} />
       )}
       {showBar && (
-        <ToolBar fullPage={fullPage.on} onFullScreen={enterFullScreen} onReset={() => void reset()}>
+        <ToolBar fullPage={fullPage.on} title={tool.manifest.title} onExit={fullPage.leave} onFullScreen={enterFullScreen} onReset={() => void reset()}>
           {/* In the bar's own row, so listening and recording signs never cover Reset or Full screen. */}
           <span className={c("tool-bar-status")}>{statusPills}</span>
-          {offersTuner(tool) && (
+          {offersTuner(tool) && !fullPage.on && (
             <button type="button" className={c("tool-bar-button")} onClick={() => setTunerOpen(true)} aria-haspopup="dialog" data-testid="open-tuner">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true">
                 <path d="M4 10v4M8 6v12M12 3v18M16 6v12M20 10v4" />

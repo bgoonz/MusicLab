@@ -103,9 +103,29 @@
 
 @media (max-width: 720px) {
   .community { gap: 24px; }
+  .intro { gap: 16px; }
+  .intro-text { gap: 10px; }
+  .intro h1 { font-size: 30px; }
   .lede { font-size: 16px; }
-  .finder { padding: 14px; }
+  .publish-link { width: 100%; justify-content: center; }
+  /* A compact finder: search across, then Category and More filters side by side. */
+  .finder { padding: 12px; gap: 10px; grid-template-columns: minmax(0, 1fr) auto; align-items: center; border-radius: 16px; }
+  .finder-search { grid-column: 1 / -1; }
+  :global(.app) .finder-search input[type="search"] { height: 48px; font-size: 16px; }
+  .finder-search svg { top: 14px; }
+  .finder > .finder-filters { grid-template-columns: minmax(0, 1fr); }
+  .finder { align-items: end; }
+  .finder > .finder-filters label { gap: 4px; }
+  .more-filters summary {
+    min-height: 44px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: 12px; color: var(--ink); white-space: nowrap;
+  }
+  .more-filters[open] { grid-column: 1 / -1; }
+  .more-filters[open] summary { display: inline-flex; }
   .finder-filters { grid-template-columns: 1fr 1fr; }
-  .tool { padding: 18px; }
+  .tool { padding: 18px; gap: 12px; }
+  .picture { margin: -18px -18px 0; }
+  .tool-text h3 { font-size: 19px; }
+  .tool-actions > :global(.button), .tool-actions > button:not(:global(.link)) { flex: 1 1 auto; justify-content: center; white-space: nowrap; }
   .published { padding: 18px; }
+  .published-actions > :global(.button) { flex: 1 1 auto; justify-content: center; min-height: 44px; }
 }

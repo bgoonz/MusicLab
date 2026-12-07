@@ -20,3 +20,9 @@
 @media (max-width: 560px) {
   .video-fields { grid-template-columns: minmax(0, 1fr); }
 }
+@media (max-width: 720px) {
+  .video-form label, .category-filter { font-size: 14px; }
+  .video-form input { min-height: 44px; }
+  .video-form button:global(.primary), .video-form button[type="submit"] { width: 100%; min-height: 48px; }
+  .saved-row > :not(.video-open) { flex: 1 1 auto; }
+}

@@ -5,6 +5,14 @@
   border-bottom: 1px solid var(--line); background: var(--surface-2);
 }
 .tool-bar-gap { flex: 1; }
+/* Full page: one row with the tool's name, Reset and Exit full page, under the phone's status bar. */
+.tool-bar.tool-bar-full-page {
+  flex-wrap: nowrap; min-height: 52px;
+  padding-top: max(8px, env(safe-area-inset-top));
+  padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right));
+}
+.tool-bar-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 0 1 auto; }
+.tool-bar-full-page .tool-bar-gap { flex: 1 0 0; min-width: 4px; }
 /* Listening and recording signs sit in the bar's row (left), not floating over its buttons. */
 .tool-bar-status { display: contents; }
 .tool-bar-status > * { position: static !important; inset: auto !important; box-shadow: none !important; margin: 0 !important; }
@@ -17,6 +25,12 @@
   min-height: 44px; font-size: 14px; font-weight: 600;
 }
 .tool-bar-button svg { width: 18px; height: 18px; flex: none; }
+/* Phones: one slim row (Open tuner, Reset, Full screen fit side by side at 375px), so the tool starts sooner. */
+@media (max-width: 520px) {
+  .tool-bar { gap: 6px; padding: 6px 8px; flex-wrap: nowrap; }
+  .tool-bar-button { gap: 6px; padding: 6px 10px; font-size: 13px; white-space: nowrap; }
+  .tool-bar-button svg { width: 16px; height: 16px; }
+}
 .tuner-dialog {
   width: min(720px, calc(100% - 32px)); max-height: calc(100dvh - 32px); overflow: auto;
   padding: 16px 18px 20px; border-radius: 16px; border: 1px solid var(--line);

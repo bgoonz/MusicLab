@@ -31,3 +31,30 @@
   letter-spacing: 0.04em; color: var(--muted);
 }
 .empty { margin: 0; padding: 18px; border: 1px dashed var(--line-strong); border-radius: 14px; text-align: center; color: var(--muted); }
+@media (max-width: 720px) {
+  .templates-page { gap: 22px; }
+  .head { gap: 10px; }
+  .search { max-width: none; }
+  :global(.app) .search input[type="search"] { height: 48px; }
+  /* Categories: one row of finger-sized pills that scrolls sideways, instead of three wrapped rows. */
+  .jump { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 2px 16px; }
+  .jump::-webkit-scrollbar { display: none; }
+  .jump-link { flex: none; min-height: 44px; white-space: nowrap; }
+  .groups { gap: 26px; }
+  .group h2 { font-size: 19px; }
+  /* Each template is a row: its picture small on the left, name and what it does beside it, so a screen
+     shows five or six of them instead of two. */
+  .templates-page :global(.cards:not(.compact)) { gap: 8px; }
+  .templates-page :global(.cards:not(.compact) .card) {
+    display: grid; grid-template-columns: 112px minmax(0, 1fr); grid-auto-rows: auto; column-gap: 12px; row-gap: 2px;
+    align-content: center; align-items: start; padding: 10px; border-radius: 14px; min-height: 80px;
+  }
+  .templates-page :global(.cards:not(.compact) .card-art) {
+    grid-column: 1; grid-row: 1 / span 3; align-self: center; width: 112px; height: 59px; aspect-ratio: auto; border-radius: 8px;
+  }
+  .templates-page :global(.cards:not(.compact) .card) > :not(:global(.card-art)) { grid-column: 2; }
+  .templates-page :global(.cards:not(.compact) .card:not(:has(.card-art))) { grid-template-columns: minmax(0, 1fr); }
+  .templates-page :global(.cards:not(.compact) .card:not(:has(.card-art))) > * { grid-column: 1; }
+  .templates-page :global(.cards:not(.compact) .card strong) { font-size: 16px; line-height: 1.25; }
+  .templates-page :global(.cards:not(.compact) .card-description) { font-size: 14px; line-height: 1.4; }
+}

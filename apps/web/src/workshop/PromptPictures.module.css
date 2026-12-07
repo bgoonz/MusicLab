@@ -11,3 +11,8 @@
   background: var(--surface); border: 1px solid var(--line);
 }
 .picture-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+/* Touch screens: the remove × stays a small circle on the picture, with a larger invisible target. */
+@media (pointer: coarse) {
+  .picture-list button { min-height: 0; }
+  .picture-list button::after { content: ""; position: absolute; inset: -8px; }
+}

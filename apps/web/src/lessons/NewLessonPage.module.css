@@ -2,3 +2,13 @@
 .lesson-paste { display: grid; gap: 4px; font-size: 13px; font-weight: 500; }
 .lesson-paste textarea { padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-size: 15px; font-weight: 400; }
 .lesson-paste textarea { resize: vertical; min-height: 240px; line-height: 1.5; }
+@media (max-width: 720px) {
+  .lesson-new h1 { font-size: 30px; }
+  .lesson-paste { font-size: 14px; }
+  /* A shorter box (it still grows), so Clean up with AI is on the first screen once text is in. */
+  .lesson-paste textarea { min-height: 180px; height: 220px; }
+  /* Clean up with AI full width; Options and Save without AI share the row under it. */
+  .lesson-new > :global(.row) > button:global(.primary) { flex: 1 1 100%; min-height: 50px; font-size: 16px; }
+  .lesson-new > :global(.row) > :not(:global(.primary)) { flex: 1 1 auto; }
+  .lesson-new > :global(.row) :global([data-ai-options]) > button { width: 100%; }
+}

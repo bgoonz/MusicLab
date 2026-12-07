@@ -16,5 +16,11 @@
 }
 .full-page-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .full-page-bar button { min-height: 44px; flex: none; }
-/* The score gets the room: the tuner shortcut waits until full page ends. */
-.full-page > :has(> [data-testid="open-tuner"]) { display: none !important; }
+/*
+ * Touch screens: keep the tool clear of the bottom edge, where an iPhone's rounded corners and home bar
+ * (and Safari's toolbar, when it slides back) would cut off its last row. env() is 0 on the website
+ * (no viewport-fit=cover), so a fixed gap stands in for it there.
+ */
+@media (pointer: coarse) {
+  .full-page { padding-bottom: max(24px, env(safe-area-inset-bottom)) !important; }
+}

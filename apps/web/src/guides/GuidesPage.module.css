@@ -115,3 +115,15 @@
 .glossary > div { padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
 .glossary dt { font-weight: 600; margin-bottom: 4px; }
 .glossary dd { margin: 0; color: var(--muted); font-size: 15px; }
+/* One guide (/guides/:slug) on a phone: easy-to-read steps and More guides as finger-sized rows. */
+@media (max-width: 720px) {
+  .guide { gap: 16px; }
+  .guide > p, .guide > ol li, .guide > ul li { font-size: 16px; line-height: 1.6; }
+  .guide > ol, .guide > ul { padding-left: 22px; display: grid; gap: 8px; }
+  .guide nav[aria-label] { padding-top: 8px; }
+  .guide nav[aria-label] h2 { margin-bottom: 4px; }
+  .guide nav[aria-label] ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+  .guide nav[aria-label] li { border-bottom: 1px solid var(--line); }
+  .guide nav[aria-label] a { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 10px 2px; font-size: 16px; line-height: 1.35; }
+  .guide nav[aria-label] a::after { content: "›"; display: inline-block; text-decoration: none; flex: none; color: var(--subtle); font-size: 20px; }
+}

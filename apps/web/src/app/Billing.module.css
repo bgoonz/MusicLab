@@ -46,3 +46,12 @@
   .billing-option { grid-template-columns: minmax(0, 1fr) auto; }
   .billing-option button { grid-column: 1 / -1; }
 }
+@media (max-width: 720px) {
+  .billing-card, .billing-section { padding: 16px; }
+  .billing-card > button { justify-self: stretch; min-height: 44px; }
+  .billing-option button { min-height: 44px; }
+  .billing-meter-label { font-size: 14px; }
+  .billing-details summary { min-height: 44px; display: flex; align-items: center; }
+  /* The history table scrolls inside its card rather than widening the page. */
+  .billing-section:has(.billing-table) { overflow-x: auto; }
+}

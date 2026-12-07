@@ -157,6 +157,24 @@
   .day-card { grid-template-columns: 44px minmax(0, 1fr) auto; column-gap: 12px; padding: 14px; }
   .day-number { width: 36px; height: 36px; font-size: 16px; }
   .panel-head, .routine-tray { padding-left: 14px; padding-right: 14px; }
+  /* Controls: the view switch is a full-width segmented control under the week arrows. */
+  .calendar-controls { width: 100%; }
+  .segmented { order: 1; flex: 1 1 100%; }
+  .segmented button { flex: 1 1 0; min-height: 44px; padding: 0 8px; }
+  .calendar-controls > [data-testid="add-to-calendar"] { order: 2; }
+  /* Agenda: an empty day is one line (date, then "No practice"), so the week fits on a screen or two. */
+  .agenda-list { gap: 8px; }
+  .agenda-day { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; padding: 12px 14px; border-radius: 14px; }
+  .agenda-day h3 { margin: 0; }
+  .agenda-day > p { margin: 0; }
+  .agenda-day > ul { flex: 1 1 100%; gap: 8px; }
+  .agenda-day > ul:empty { display: none; }
+  .agenda-day > p:global(.small):not(:global(.muted)) { flex: 1 1 100%; }
+  .agenda-day li :global(.small-button) { min-height: 40px; display: inline-flex; align-items: center; }
+  .agenda > :global(.row) :global(.small-button) { min-height: 40px; padding: 0 16px; }
+  .today-start { padding: 16px; }
+  .today-start-button { width: 100%; justify-content: center; }
+  .planner { padding: 18px 16px; }
 }
 
 .picker-search {
@@ -198,3 +216,7 @@
 /* The month takes dropped routines too */
 .month-cell.drop { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
 .month-grid.dragging .month-cell.past { opacity: 0.45; cursor: not-allowed; }
+/* Touch screens: mini-month days keep their 34px squares (seven fit at 375px), not stretched to 44px tall. */
+@media (pointer: coarse) {
+  .mini-day { min-height: 0; }
+}

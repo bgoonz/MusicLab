@@ -40,8 +40,16 @@
 @media (max-width: 720px) {
   .pg-stage:global(.tool-stage) { border-radius: 12px; }
   .pg-stage.idle { height: calc(100dvh - 160px); min-height: 420px; }
-  .pg-toolbar { flex-direction: column; }
-  .pg-actions { flex-wrap: wrap; }
+  /* In a column, the flex-basis of 12rem was a height: an empty 190px under the title. */
+  .pg-toolbar { flex-direction: column; gap: 12px; }
+  .pg-toolbar > :first-child, .pg-actions { flex: none; width: 100%; }
+  .pg-toolbar h1 { font-size: 28px; }
+  .pg-actions { flex-wrap: wrap; justify-content: flex-start; }
+  /* Restart, Stop, Export and Show code share the row evenly, each a finger wide. */
+  .pg-actions > button { flex: 1 1 0; min-width: max-content; min-height: 44px; }
+  .pg-actions > .pg-status { flex-basis: 100%; padding: 0 2px; background: none; }
+  .pg-actions > .pg-version { flex-basis: 100%; }
+  .pg-panel textarea, .pg-console { height: 260px; }
 }
 .pg-stage.idle.tall { height: max(560px, calc(100dvh - 300px)); }
 .pg-error-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 8px 12px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--bad) 40%, var(--line)); background: color-mix(in srgb, var(--bad) 8%, var(--surface)); font-size: 13px; }

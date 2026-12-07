@@ -53,3 +53,8 @@
 .recording { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
 .live-invite { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .live-invite input { flex: 1; min-width: 220px; font-size: 13px; }
+/* Touch screens: the call's controls stay clear of the phone's home bar and rounded corners (env() is 0
+   on the website, which doesn't use viewport-fit=cover). */
+@media (pointer: coarse) {
+  .call.full { padding-bottom: max(20px, env(safe-area-inset-bottom)); }
+}
