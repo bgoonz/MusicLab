@@ -148,6 +148,8 @@ proposals are ranked in [proposals](proposals/README.md).
 
 ## Open tasks
 
+- **Growth and sales priority (Bryan, 7 December):** start the [AI-first measurement and reliability queue](plans/exposure-plan.md#phased-execution), then the $0 organic and teacher pilot. First owner inputs are Ads delivery and aggregate Search Console, GA4 and Stripe figures (see [human tasks](human-tasks.md#growth-inputs-ai-needs-from-bryan)). No new spend or posting approved in the research pass.
+
 _Tasks only Bryan can do are kept, ranked, in [human-tasks.md](human-tasks.md). This list is for work sessions can do._
 
 - **Flashcards on iPhone WebKit:** At 390 px, on `b55e9a2` the Start session button moves down 30.1 px when it becomes Next. Reproduced with a tap three times after fonts loaded, measuring inside the tool frame. Chromium meets the existing 3 px tolerance. Review the phone layout in `templates/spaced-repetition-quiz.html`.
@@ -361,6 +363,10 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 They are in [rules.md](rules.md).
 
 ## Log
+
+### 7 December 2026 · Bryan / Mac, Codex (growth and conversion research)
+
+- Updated the existing exposure, evidence, monetization, outreach and runbook docs. Four phases start with AI-run QA and reliable telemetry. Verified the public app at `e177d6b5`, six routes on Chromium at 390 and 1440 px, silent-bar Start/Stop and 75 sitemap URLs (19 community tools). Found checkout intent fires before session creation, browser purchase depends on an unverified return, and tab-based practice deduplication misses some repeat use. Published founder and educator accounts support the teacher-assignment and playable-guide tests. Private dashboards and Practice Lab testimonials await first-party inputs. Docs and link checks only. No outreach, ads changes or deploy.
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude) (admin change log on Home)
 

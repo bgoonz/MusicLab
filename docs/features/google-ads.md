@@ -81,6 +81,10 @@ Review performance promises such as faster improvement and instant builds for ac
 
 The ad table's clickable URL is **`http://www.practicelabmusic.com/`**; the display path is `/practice`. A display path does not establish the actual final URL. Inspect the final URL in the ad editor and verify redirects to the canonical **`https://practicelabmusic.com/`**, including tracking parameters. No ad click was purchased or final destination redirect chain validated in this audit. Geography, language, location presence mode, final published keyword match types, conversion import, Enhanced Conversions implementation, auto-tagging and account verification status were not conclusively rechecked.
 
+### Growth decision for the current campaign · 7 December 2026
+
+Recheck the enabled campaign's actual delivery and billed spend now. The latest settings documented here are a dated snapshot. Page views are a traffic diagnostic. Keep `begin_checkout` as secondary observation when imported, considering the click fires before checkout is created. A verified purchase can be a primary sales goal when reconciliation and volume support bidding. The existing client return event needs verification against Stripe. For a small intent test, use a separately approved Search-only setup around one drill and interpret completed practice as a learning outcome. [Phased plan](../plans/exposure-plan.md#phased-execution) · [Google Ads conversion action optimization](https://support.google.com/google-ads/answer/10993988)
+
 ## Reporting and daily operation
 
 1. Open [Campaigns](https://ads.google.com/aw/campaigns?ocid=667684736), confirm customer number and campaign name.

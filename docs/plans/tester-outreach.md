@@ -18,6 +18,23 @@ Researched December 6, 2026. 150 distinct destinations in 15 batches of 10. Each
 
 Track date, post URL, completed first practices, and any sign of people returning. For venues that allow tagged URLs, use a distinct lowercase source per destination and keep the campaign tied to the exercise. The [exposure plan](exposure-plan.md) already defines the timing drill's practice events.
 
+## First 30 days: assignments and testimonials
+
+Use the 150 leads as a research inventory. Start with **three teacher invitations, one owned tutorial, and replies to the live posts**. The [phase plan](exposure-plan.md#phased-execution) ties each route to a completed action. AI can recheck rules, identify matches from the existing list, draft individual notes, prepare exercise assets, and summarize public or explicitly supplied feedback. Bryan approves sends, submissions and publication. Keep one row per outreach attempt, with permission status and a dated outcome.
+
+| Step | What to do | What counts |
+| --- | --- | --- |
+| Recruit | Start with one known teacher if possible, then select two from the existing timing teacher list. Match one live exercise to a lesson they already teach. Draft a short invitation with a direct tagged link and one ask. | Teacher agrees to try an exercise with an adult learner or on their own. |
+| Observe | Give the person the link with minimal instruction. Ask them to show how they would start, complete, and use it in a real lesson. For builders, observe from a lesson correction through the first usable tool. | First practice, successful build plus use, or a concrete failure with route, device and step. |
+| Check next lesson | Ask what was repeated, assigned again, or dropped. For a teacher who built twice, ask how they would handle the same job today, what they would pay for, and whether the current credit offer fits. | Repeat practice or assignment, a specific missing capability, or a real purchase where independently confirmed. Record an honest refusal too. |
+| Request a testimonial | After actual use, ask permission to quote their own wording. Send the exact quote, attribution and proposed placement for approval. Keep unattributed research feedback separate. | Explicit approval for the actual text and placement, with material connections disclosed. Keep feedback credits independent of public reviews and sentiment. [FTC guidance](https://www.ftc.gov/business-guidance/resources/consumer-reviews-testimonials-rule-questions-answers) |
+
+**Interview prompts.** “Tell me about the last time you assigned or practised this skill.” “Show me what you used.” “What did you do when you reached this step?” “What happened before the next lesson?” “What would make you use it again?” Ask about past behavior first. If they bought something, ask what they bought and why. Include people who stopped, alongside successful users. The existing [interview guide](../reference/practice-lab-music-interview-guide.pdf) gives the wider discovery prompts.
+
+**Capture privately.** Date, participant role, exercise and device, existing method, observed task and result, second use, their exact words if permission allows, incentive or relationship, quote approval status, and next step. In shared planning docs use aggregate evidence or approved attribution. Keep student names, lesson content, recordings and unapproved quotes out of the repository.
+
+**Quote permission draft.** “Thanks for trying the exercise. May we quote the sentence below on the Practice Lab page for this exercise? Please check the wording, whether we may use your name or role, and whether you'd prefer to keep it private. Your feedback is welcome either way.”
+
 ## Batch 1 · Musician adoption first
 
 - [ ] **1. Drummerworld** · [Gap click](https://practicelabmusic.com/practice/metronome-with-silent-bars). Ask staff about a Playing Technique thread; link one 80 BPM silent-bar challenge, with a worked drill in the post. **Recheck link.** [Destination](https://www.drummerworld.com/forums/index.php). [Supporting source](https://www.drummerworld.com/forums/index.php?threads/livebpm-is-dead.189487/page-2).

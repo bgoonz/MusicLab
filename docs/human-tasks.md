@@ -14,6 +14,12 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
 
 ---
 
+## Growth inputs AI needs from Bryan
+
+- **Now.** Recheck the enabled Google Ads campaign's actual delivery, spend, networks and Page views goal under [A5](#a5). Approve any campaign changes or additional spend separately.
+- **This week.** Supply aggregate Search Console landing page/query/device data, GA4 funnel and acquisition data, Ads delivery, and Stripe totals from the windows in the [first-week queue](plans/exposure-plan.md#phased-execution). Use an authorized session or exports with customer details removed. These inputs let AI reconcile the baseline without running a paid build or transaction.
+- **At the first organic pilot.** Play the timing drill on an iPhone and Android handset, and approve the first three teacher invitations and tutorial separately. When a real participant tries the assignment, ask about the next lesson and request publishing permission separately if their words would help explain the workflow. [Teacher pilot](plans/tester-outreach.md#first-30-days-assignments-and-testimonials)
+
 ## Dates to know
 
 | By | What | Item |
@@ -66,7 +72,7 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
 <a id="a5"></a>
 - [ ] **A5. Google Ads: check before the campaign ends 30 Dec** (~20 min). Account 541-016-8637, "Practice Lab Campaign", $50 for 5–30 Dec.
   - Is the ad approved and serving?
-  - Is it Search only? There should be no Search partners, Display or AI Max, and Maximize clicks with a $1.25 cap.
+  - What networks, AI Max, bidding and conversion goals are actually serving? Compare them with the narrower proposal before deciding whether to change the running campaign. The $1.25 CPC in the pilot is an illustration, based on a $5 learning target and assumed 25% activation.
   - Is the backup payment method assigned?
   - Which Google Cloud payments profile does the account bill?
   - Delete the leftover Performance Max draft.
