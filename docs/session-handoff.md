@@ -357,6 +357,12 @@ They are in [rules.md](rules.md).
 
 ## Log
 
+### 7 December 2026 · Bryan / Mac, desktop app (orchestrator: search thumbnails live)
+
+- Bryan asked why Google shows no thumbnail or icon for his results, then said "Yes, send it". The new session "Google thumbnails" built `claude/search-images-ff66df` (`6ab41179`), merged as `ea645dfe`. Typecheck, 1,226 unit tests and the community, public and UX specs (23 of 23) pass.
+- **Deployed app** from `e177d6b5`. Checked live: indexable pages say `max-image-preview:large`, `app.html` still says noindex, and sitemap.xml has the image namespace with 66 `<image:loc>` entries across 75 URLs. IndexNow sent 1 page.
+- Bryan to do: in Search Console, request indexing for the homepage and `/guides`, and resubmit the sitemap. The generic globe icon is Google's slow favicon refresh after the domain move; the favicon setup itself is correct.
+
 ### 7 December 2026 · Bryan / Mac, desktop app (orchestrator: UX decisions and live pop-out live)
 
 - Merged `claude/ux-decisions-893fcf` (`c7dce57a`) and `claude/live-float` (`ee66a3da`, from Live lessons). Typecheck and 1,220 unit tests pass, and the Worker suite passes (198). Full Playwright: 480 passed; `media.spec.ts:61` failed (known), and `templates.spec.ts:515` passed alone. Live suite: 44 passed, 13 skipped. Community, public and UX specs: 22 of 22.
