@@ -96,7 +96,6 @@ _Last updated: 6 December 2026, 15:12 UTC._
 ## In flight
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
-- Claude / Mac, desktop app (exposure, branch `claude/exposure-3fb68e` in `.claude/worktrees/brave-feistel-9b2bd8`): About page tools-first redesign (`apps/web/src/app/AboutPage.tsx`, `.module.css`), a crawlable "About Practice Lab Music" block on the guest home page (`apps/web/src/library/LibraryPage.tsx`, its CSS). Not deploying without Bryan.
 - Bryan / Mac, desktop app (Claude, SDK tab fixes, branch `claude/sdk-tab-fixes` in `.claude/worktrees/mobile-performance-12aa5f`): pitch glide on `part.note`/`lab.sound` (`packages/sdk/src/sound.ts`, `parts.ts`), dead-note sound, `<lab-tab>` notes caching and cursor scrolling (`ui/elements/tab.ts`), import skipped-items notice (`apps/web/src/excerpts/{guitar-pro,text-tab,ExcerptPicker}`), Tab Riff Trainer sound, REFERENCE.md. Four read-only research agents write to the shared notes folder `ux-research/`. Not deploying without Bryan.
 - Claude / Mac, desktop app (funnel and checkout): worktree `.claude/worktrees/funnel-checkout`, branch `claude/funnel-checkout`: funnel Analytics events (`apps/web/src/services/firebase.ts`, new `services/funnel.ts`, sign-in, build, checkout call sites), visitor trial build on Opus (`apps/worker/src/app.ts`, `wrangler.toml`), a direct buy button where free builds run out (`apps/web/src/app/free-ai.tsx`, `Credits.tsx`). For Bryan's review; not deploying.
 
@@ -107,6 +106,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 ## Work in progress
 
+- **`claude/exposure-3fb68e`** (worktree `.claude/worktrees/brave-feistel-9b2bd8`): About page leads with tools (header buttons + a six-tool grid) and the guest home page gains a "What is Practice Lab Music?" block linking the same tools (shared `library/PopularTools.tsx`, lazy `library/HomeIntro.tsx`), plus Google Ads notes. Not merged, not deployed. Next: Bryan reviews; on his yes, merge into `main`, add a rollback row, deploy the app.
 - **`claude/refund-fix-3050b4`** (worktree `.claude/worktrees/bug-hunt-832d26`): bug-hunt A and B fixed in the Worker (`52ec712`), docs updated; not merged, not deployed. Next: Bryan reviews; on his own yes, merge into `main`, add a rollback row, `node scripts/deploy.mjs worker`.
 - **`claude/admin-decisions`**: merged into `main` (`23a99c8`) and live. The worktree `.claude/worktrees/admin-decisions` is still there (its `node_modules` are symlinks); delete it and the branch only with Bryan's OK.
 
@@ -339,6 +339,12 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 They are in [rules.md](rules.md).
 
 ## Log
+
+### 7 December 2026 · Bryan / Mac, desktop app (Claude) (exposure: ads and About page)
+
+- **Google Ads (live, account changes, no spend change):** clicks were song-chord lookups from broad `chords`. Paused all 14 broad chord keywords; added drill keywords (several later turned Eligible; `silent bar metronome` and `metronome that goes silent` stay low-volume), `"online metronome"`, `"metronome online"`, five campaign negatives; the ad now lands on `/practice/metronome-with-silent-bars` with silent-bar headlines. Details in the [Ads runbook](features/google-ads.md) log.
+- **Search Console (Dec 1–5):** About's clicks were brand searches ("practice lab", position ~9). The live home page pre-renders only ~150 words and its h1 doesn't name the site; About has ~490 and does. Hence the home intro block.
+- **Branch `claude/exposure-3fb68e`:** About redesign + guest home intro (see Work in progress). Typecheck, 421 web unit tests, and e2e `about` (new test), `pricing`, `page-share`, `library`, `iphone` passed. Not merged, not deployed, not pushed. The prerendered word count wasn't rechecked with a production build.
 
 - **7 December 2026 · Mac, Claude (orchestrator): refund fix live.** Merged `claude/refund-fix-3050b4` (`d9059db`, Bryan: "Merge and deploy"): paid credit is spent first, so refunds pay back only unused purchased credit (bug hunt A); a won dispute's restored credit counts in refund accounting (bug hunt B). Worker `b225e87d-3afb-45eb-8e3e-ff26ea403b0c` (rollback row; roll back to `b03f7772`). Typecheck and Worker tests (184) passed on merged main. Not pushed.
 

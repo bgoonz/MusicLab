@@ -1,5 +1,5 @@
 import { IS_NATIVE } from "../platform";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { Suspense, lazy, useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { useAi } from "../app/ai";
 import { AiUsage } from "../app/free-ai";
@@ -27,6 +27,8 @@ import { promptWithPictures } from "../workshop/prompt-images";
 import styles from "./LibraryPage.module.css";
 
 const c = classes(styles);
+
+const HomeIntro = lazy(() => import("./HomeIntro").then((m) => ({ default: m.HomeIntro })));
 
 const TEMPLATE_IDS = new Set(TEMPLATES.flatMap((t) => (t.tool ? [t.tool.manifest.id] : [])));
 const PREVIEW_COUNT = 5;
@@ -201,6 +203,8 @@ export function LibraryPage() {
           </ButtonLink>
         </Card>
       </section>
+
+      {user.isGuest && !IS_NATIVE && <Suspense fallback={null}><HomeIntro aiOff={aiOff} /></Suspense>}
 
       {deviceCount > 0 && (
         <Notice data-testid="move-banner" action={<>
