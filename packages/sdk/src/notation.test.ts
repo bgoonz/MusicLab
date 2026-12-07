@@ -80,3 +80,27 @@ describe("spelling against the key signature", () => {
     expect(body(["F#4", "F4"], "none")).toBe("^F =F");
   });
 });
+
+describe("lengths in thirds", () => {
+  /** What abcjs reads: warnings, and each note's sounding length in quarter notes. */
+  async function read(abc: string) {
+    const { default: abcjs } = await import("abcjs");
+    const [tune] = abcjs.parseOnly(abc) as unknown as { warnings?: string[]; lines: { staff?: { voices: { el_type: string; duration: number; startTriplet?: number; endTriplet?: boolean }[][] }[] }[] }[];
+    let factor = 1;
+    const lengths: number[] = [];
+    for (const element of tune!.lines.flatMap((l) => l.staff ?? []).flatMap((s) => s.voices.flat())) {
+      if (element.el_type !== "note") continue;
+      if (element.startTriplet) factor = 2 / 3;
+      lengths.push(Math.round(element.duration * 4 * factor * 1000) / 1000);
+      if (element.endTriplet) factor = 1;
+    }
+    return { warnings: tune!.warnings ?? [], lengths };
+  }
+
+  it("writes triplets as ABC tuplets that abcjs reads at the right lengths", async () => {
+    const abc = notesToAbc(["C4:1/3", "D4:1/3", "E4:1/3", "F4", "|", "G4:2/3", "z:1/3", ["C4", "E4:1/3"], "A4:2"]);
+    const { warnings, lengths } = await read(abc);
+    expect(warnings).toEqual([]);
+    expect(lengths).toEqual([0.333, 0.333, 0.333, 1, 0.667, 0.333, 0.333, 2]);
+  });
+});

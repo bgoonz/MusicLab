@@ -149,14 +149,19 @@ export function abcLength(value: number) {
   return written.startsWith("1/") ? written.slice(1) : written;
 }
 
-/** Split "E4:2" into the note and its ABC length suffix ("2"); "E4" has none. */
-function withLength(item: string): [string, string] {
+/** Split "E4:2" into the note and its length (2); "E4" is 1. */
+function withLength(item: string): [string, number] {
   const at = item.indexOf(":");
-  if (at < 0) return [item, ""];
+  if (at < 0) return [item, 1];
   const value = parseLength(item.slice(at + 1));
   if (value === null) throw new RangeError(`Unknown length in "${item}": use a number of beats like 2 or 1/2`);
-  return [item.slice(0, at), abcLength(value)];
+  return [item.slice(0, at), value];
 }
+
+/** True for a length ABC writes as a plain note: a whole number of 1/16s (abcjs draws nothing shorter). */
+const plainLength = (value: number) => Math.abs(value * 16 - Math.round(value * 16)) < 1e-9;
+/** True for a triplet length (1/3, 2/3, 1/6…): one that is plain once written at 3/2 inside a "(3" group. */
+const tripletLength = (value: number) => !plainLength(value) && plainLength((value * 3) / 2);
 
 /**
  * Build an ABC tune from notes. Each item is a note ("E4"), a chord (["C4","E4","G4"]),
@@ -167,19 +172,41 @@ function withLength(item: string): [string, string] {
 export function notesToAbc(items: (string | string[] | null)[], options: StaffOptions = {}): string {
   // Spelled against the key, so each note sounds as written: F4 in G gets a natural sign.
   const spell = keySpeller(options.key ?? "C");
-  const body = items.map((item) => {
-    if (item === null) return "z";
+  // Each note (or chord, or rest) without its length, and the length; bar lines as null.
+  const written = items.map((item): [string, number] | null => {
+    if (item === null) return ["z", 1];
     if (item === "|") {
       spell.bar();
-      return "|";
+      return null;
     }
     if (Array.isArray(item)) {
       const [last, length] = withLength(item.at(-1) ?? "");
-      return `[${[...item.slice(0, -1), last].map((note) => spell.note(note)).join("")}]${length}`;
+      return [`[${[...item.slice(0, -1), last].map((note) => spell.note(note)).join("")}]`, length];
     }
     const [note, length] = withLength(item);
-    return (note === "z" ? "z" : spell.note(note)) + length;
-  }).join(" ");
+    return [note === "z" ? "z" : spell.note(note), length];
+  });
+  // Notes in thirds of a beat are written in a tuplet: "(3:2:n" plays the next n notes at 2/3 of
+  // their written length, so a 1/3-beat note is written as 1/2 inside it.
+  const tokens: string[] = [];
+  let triplet: string[] = [];
+  const endTriplet = () => {
+    if (triplet.length) tokens.push(`(3:2:${triplet.length} ${triplet.join(" ")}`);
+    triplet = [];
+  };
+  for (const entry of written) {
+    if (entry === null) {
+      endTriplet();
+      tokens.push("|");
+    } else if (tripletLength(entry[1])) {
+      triplet.push(entry[0] + abcLength((entry[1] * 3) / 2));
+    } else {
+      endTriplet();
+      tokens.push(entry[0] + abcLength(entry[1]));
+    }
+  }
+  endTriplet();
+  const body = tokens.join(" ");
   const header = [
     "X:1",
     options.title ? `T:${options.title}` : null,
