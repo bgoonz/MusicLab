@@ -63,3 +63,9 @@
 @media (pointer: coarse) {
   .call.full { padding-bottom: max(20px, env(safe-area-inset-bottom)); }
 }
+
+/* Phones: the title takes the whole line and the button goes under it, so neither is squeezed. */
+@media (max-width: 520px) {
+  .start-row { flex-wrap: wrap; }
+  .start-row > input { flex: 1 1 100%; }
+}

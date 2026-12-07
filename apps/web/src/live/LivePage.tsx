@@ -100,7 +100,7 @@ function LiveHome({ db, user }: { db: Firestore; user: AppUser }) {
 
       <Card as="section" aria-labelledby="start-heading">
         <h2 id="start-heading">Start a lesson</h2>
-        <div className={c("row")}>
+        <div className={c("row start-row")}>
           <input
             type="text"
             className={c("grow")}

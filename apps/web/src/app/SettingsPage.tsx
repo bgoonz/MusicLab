@@ -249,7 +249,8 @@ export function SettingsPage() {
               <p className={c("muted small")} data-testid="settings-free-ai">{T.ai.freeModels}</p>
             )}
             <AiUsage kind="build" explain={false} />
-            <AiUsage kind="assist" />
+            {/* With no way to pay for either, both lines would say the same thing: say it once. */}
+            {!(ai.toolSource === "none" && ai.assistSource === "none" && ai.freeMessage === ai.assistMessage) && <AiUsage kind="assist" />}
             <div className={c("settings-grid")}>
               <Field label={T.ai.instrument}>
                 <input type="text" maxLength={40} value={settings.instrument} placeholder={T.ai.instrumentPlaceholder} data-testid="pref-instrument"
