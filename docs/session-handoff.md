@@ -107,6 +107,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 
 - Claude (tool memory, 7 Dec ~22:00): `lab.memory` for tools on `claude/tool-memory` (worktree `.claude/worktrees/tool-memory`): `packages/sdk`, `packages/protocol`, `apps/web/src/sandbox/controller.ts`, new `apps/web/src/services/memory*.ts`, `firestore.rules`, a few templates. Not merging or deploying.
+- Claude (one version per tool, 7 Dec ~22:30): `claude/one-version` (worktree `.claude/worktrees/one-version`): `apps/web/src/services/tools.ts`, `services/firestore.ts`, `workshop/useToolVersions.ts`, `workshop/useGeneration.ts`, `workshop/WorkshopPage.tsx`, e2e `generate.spec.ts`/`library.spec.ts`. AI changes ask Keep/Undo; one version per tool. Merges and deploys the app after the hold lifts (Bryan: "Just deploy when done").
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Work in progress
