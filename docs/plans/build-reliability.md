@@ -78,6 +78,12 @@ In order of how much they explain:
 - A visitor's automatic fixes count toward `VISITOR_DAILY_BUILDS` (10 a day, all visitors). That keeps the
   free budget safe ($15/month, $7.82 used this month), but a busy day could refuse a visitor's fix.
 
+**Decided 7 December** (Bryan, through the orchestrator's decisions form). Built on branch `claude/paid-hold`:
+a paid build holds about $2 (`PAID_BUILD_HOLD_USD`); a paid build retries after a dropped connection,
+within the hold; only the known cost is charged; visitor fixes don't count toward the daily visitor limit.
+Details: [credits.md](../features/credits.md#paid-hold-decisions-7-december-2026). Still open: why OpenRouter
+reports no cost for some paid calls. Those calls are now charged nothing, so the platform absorbs them.
+
 ## The guards (branch `claude/build-reliability`)
 
 | Failure class | Guard | Where | Tests |

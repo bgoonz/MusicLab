@@ -174,33 +174,41 @@ export function refundCredit(creditMicro: number, paidCents: number, refundedCen
   return Math.round(creditMicro * Math.min(1, Math.max(0, refundedCents) / paidCents));
 }
 
-/** Counts what each model call costs, including calls in a run that fails. */
 /**
- * Count what a request's model calls cost. With limits (paid requests), each call's output is
- * capped, and no new call starts once the request has spent `stopAtUsd`, so repairs can't run
- * the upstream bill far past what the request holds.
+ * Count what a request's model calls cost, including calls in a run that fails. With limits (paid
+ * requests), each call's output is capped, and no new call starts once the request has used
+ * `stopAtUsd` of its hold, so retries and repairs stay within what it holds.
+ *
+ * A call whose cost OpenRouter didn't report (one that dropped part-way, or a reply without a cost)
+ * is counted at `unknownCallUsd` for that check, so a paid build may retry after a dropped
+ * connection while the hold still covers it (Bryan, 7 December: "Yes, within the hold"). What the
+ * buyer is charged is only the known cost (`costUsd`); see respond().
  */
-function metered(chat: ChatModel, limits?: { stopAtUsd: number; maxTokens: number }) {
-  const totals = { costUsd: 0, unknown: false };
+function metered(chat: ChatModel, limits?: { stopAtUsd: number; maxTokens: number; unknownCallUsd: number }) {
+  const totals = { costUsd: 0, unknown: false, unknownCalls: 0 };
   // Why the cost became unknown (a call that failed part-way), to say so instead of "cost limit".
   let unknownBecause = "";
   const model: ChatModel = {
     async complete(request) {
-      if (limits && totals.unknown && unknownBecause) {
-        throw new Error(`${unknownBecause} This paid request stopped there, so it can't cost more than it holds. Try again.`);
+      if (limits && totals.costUsd + totals.unknownCalls * limits.unknownCallUsd >= limits.stopAtUsd) {
+        if (unknownBecause) throw new Error(`${unknownBecause} This paid request stopped there, so it can't cost more than it holds. Try again.`);
+        throw new Error("This request reached its cost limit. Try a smaller change, or a lower effort.");
       }
-      if (limits && (totals.unknown || totals.costUsd >= limits.stopAtUsd)) throw new Error("This request reached its cost limit. Try a smaller change, or a lower effort.");
       if (limits) request = { ...request, maxTokens: Math.min(request.maxTokens ?? limits.maxTokens, limits.maxTokens) };
       try {
         const result = await chat.complete(request);
         if (result.usage?.cost !== undefined) totals.costUsd += result.usage.cost;
-        else totals.unknown = true;
+        else {
+          totals.unknown = true;
+          totals.unknownCalls += 1;
+        }
         return result;
       } catch (error) {
         // A call that failed part-way may still have been billed. One refused with an HTTP error
         // before anything streamed (overloaded, rate limited) was not, so a retry may still run.
         if (!(error instanceof OpenRouterError && error.status !== undefined)) {
           totals.unknown = true;
+          totals.unknownCalls += 1;
           unknownBecause ||= (error as Error).message;
         }
         throw error;
@@ -630,21 +638,22 @@ export function createFreeApp(deps: FreeAppDeps) {
     const limits = visitor ? { ...config.limits, builds: 1, failures: 1 } : config.limits;
     // Paid credits, chosen in the app: don't touch the one-time free allowance.
     if (!visitor && chosen?.payWith === "credits") {
-      if (billingFor(uid) && deps.ledger) return paidRun(c, work, failure, chosen);
+      if (billingFor(uid) && deps.ledger) return paidRun(c, work, failure, chosen, buildHold(kind));
       return c.json({ error: "Paid credits aren't available for this account. Buy credits in Settings, or choose free AI or your own key.", code: "no_credits" }, 402);
     }
     const reserveMicro = toMicro(kind === "assist" ? config.assistReserveUsd : config.reserveUsd);
     const id = newId();
     const wantsReplace = c.req.header("X-Replace-Running") === "1";
     // Visitors' trial builds, all together, are capped per UTC day (VISITOR_DAILY_BUILDS).
-    const visitorCap = visitor ? { since: Date.UTC(at.getUTCFullYear(), at.getUTCMonth(), at.getUTCDate()), max: config.visitorDailyBuilds } : undefined;
+    // Only builds count toward the visitors' daily limit; fixing a trial tool doesn't (Bryan, 7 December).
+    const visitorCap = visitor && kind === "build" ? { since: Date.UTC(at.getUTCFullYear(), at.getUTCMonth(), at.getUTCDate()), max: config.visitorDailyBuilds } : undefined;
     const begin = (replace = false) => store.begin({ id, uid, kind, period, capMicro, reserveMicro, limits, now: at.getTime(), replace, ...(visitorCap ? { visitorCap } : {}) });
     let begun = await begin();
     if (visitor && !begun.ok && (begun.reason === "used_up" || begun.reason === "failing")) {
       return c.json({ error: "This network’s visitor trial has been used. Sign in for more free builds.", code: "signed_out" }, 401);
     }
     // Choosing free AI never falls through onto paid credits. Omitting payWith keeps the old order.
-    if (!begun.ok && begun.reason === "used_up" && chosen?.payWith !== "free" && billingFor(uid) && deps.ledger) return paidRun(c, work, failure, chosen);
+    if (!begun.ok && begun.reason === "used_up" && chosen?.payWith !== "free" && billingFor(uid) && deps.ledger) return paidRun(c, work, failure, chosen, buildHold(kind));
     // The person asked to stop the run that's going and start this one. The slot is taken here;
     // the run that had it notices and stops.
     if (!begun.ok && begun.reason === "busy" && wantsReplace) begun = await begin(true);
@@ -670,6 +679,9 @@ export function createFreeApp(deps: FreeAppDeps) {
       store.finish({ id, uid, kind, period, reserveMicro, costMicro, ...outcome, model: tier.model, now: now().getTime() }), undefined, deps.chat, false, { uid, runId: id });
   }
 
+  /** A paid tool build or fix holds up to PAID_BUILD_HOLD_USD; lesson notes and the planner the usual hold. */
+  const buildHold = (kind: RunKind) => (kind === "assist" ? {} : { holdUpToUsd: config.billing.buildHoldUsd });
+
   /**
    * A paid run (phase 19), once the free allowance is used up: hold credit for the most it may
    * cost, run on the model the musician chose (from the server's list), then charge the real cost
@@ -685,7 +697,7 @@ export function createFreeApp(deps: FreeAppDeps) {
      * For page help: a fixed model, a smaller hold, an id prefix for its holds, and not exclusive
      * (help may run while a build does). Builds, lessons and the planner leave this out.
      */
-    options: { model?: string; effort?: Effort; holdUsd?: number; maxTokens?: number; prefix?: string; exclusive?: boolean; noCredits?: string } = {},
+    options: { model?: string; effort?: Effort; holdUsd?: number; holdUpToUsd?: number; maxTokens?: number; prefix?: string; exclusive?: boolean; noCredits?: string } = {},
   ) {
     const ledger = deps.ledger!;
     const uid = c.get("uid");
@@ -694,8 +706,14 @@ export function createFreeApp(deps: FreeAppDeps) {
       return c.json({ error: PAID_LIMIT, code: "paid_limit" }, 503);
     }
     const holdId = `${options.prefix ?? ""}${newId()}`;
-    const holdUsd = options.holdUsd ?? config.billing.holdUsd;
-    const holdMicro = toMicro(holdUsd);
+    // A build holds up to PAID_BUILD_HOLD_USD (about $2, Bryan 7 December) so an Opus build has room
+    // to retry. Someone with less credit than that, but at least the usual hold, holds what they have.
+    let holdMicro = toMicro(options.holdUsd ?? config.billing.holdUsd);
+    if (options.holdUpToUsd && toMicro(options.holdUpToUsd) > holdMicro) {
+      const { availableMicro } = await ledger.balance(uid);
+      holdMicro = Math.max(holdMicro, Math.min(toMicro(options.holdUpToUsd), Math.floor(availableMicro)));
+    }
+    const holdUsd = holdMicro / 1_000_000;
     const held = await ledger.hold({ id: holdId, uid, amountMicro: holdMicro, now: now().getTime(), exclusive: options.exclusive ?? true });
     if (!held.ok && held.reason === "busy") return c.json({ error: "Another paid request of yours is still running. Wait for it to finish.", code: "busy" }, 429);
     if (!held.ok) {
@@ -705,10 +723,11 @@ export function createFreeApp(deps: FreeAppDeps) {
     const model = options.model ?? (requested?.model && allowed.includes(requested.model) ? requested.model : allowed[0] ?? config.tiers[0]!.model);
     const tier: FreeTier = { model, effort: options.effort ?? requested?.effort ?? "medium", builds: 0 };
     c.header("X-Paid", "1");
-    return respond(c, tier, work, failure, holdMicro, async (outcome, costMicro) => {
+    return respond(c, tier, work, failure, holdMicro, async (outcome, costMicro, upstreamMicro) => {
       // `late`: if the hold expired meanwhile, a delivered result is still charged (capped at the hold).
-      await ledger.settle({ id: holdId, costMicro, upstreamMicro: costMicro, ok: outcome.ok, now: now().getTime(), late: true });
-    }, { stopAtUsd: holdUsd / 2, maxTokens: options.maxTokens ?? config.billing.paidMaxTokens }, deps.paidChat ?? deps.chat, true);
+      // The buyer pays only the known cost; `upstreamMicro` also counts calls whose cost wasn't reported.
+      await ledger.settle({ id: holdId, costMicro, upstreamMicro, ok: outcome.ok, now: now().getTime(), late: true });
+    }, { stopAtUsd: holdUsd / 2, unknownCallUsd: holdUsd / 4, maxTokens: options.maxTokens ?? config.billing.paidMaxTokens }, deps.paidChat ?? deps.chat, true);
   }
 
   /** Stream the work's events, then settle what it cost however it ended. */
@@ -718,8 +737,8 @@ export function createFreeApp(deps: FreeAppDeps) {
     work: (tier: FreeTier, chat: ChatModel, signal: AbortSignal, send: (event: E) => Promise<unknown>) => Promise<{ title: string; outputHash?: string }>,
     failure: string,
     reserveMicro: number,
-    settle: (outcome: { ok: boolean; title?: string; error?: string; outputHash?: string }, costMicro: number) => Promise<unknown>,
-    limits?: { stopAtUsd: number; maxTokens: number },
+    settle: (outcome: { ok: boolean; title?: string; error?: string; outputHash?: string }, costMicro: number, upstreamMicro: number) => Promise<unknown>,
+    limits?: { stopAtUsd: number; maxTokens: number; unknownCallUsd: number },
     upstreamChat: ChatModel = deps.chat,
     paid = false,
     /** Set for a free run, so a newer request can take the slot and this one stops. */
@@ -809,9 +828,13 @@ export function createFreeApp(deps: FreeAppDeps) {
         clearTimeout(deadline);
         watchAbort.abort();
         await watch?.catch(() => {});
-        // Charge what OpenRouter reported; if a call's cost is unknown, charge the whole reservation.
-        const costMicro = totals.unknown ? Math.max(reserveMicro, toMicro(totals.costUsd)) : toMicro(totals.costUsd);
-        const settled = settle(outcome, costMicro);
+        // Charge what OpenRouter reported. A paid request charges the buyer only that, even when a
+        // call's cost went unreported (Bryan, 7 December: "Charge only the known cost"); the free
+        // budget, our own money, still counts the whole reservation then, to stay under its cap.
+        const knownMicro = toMicro(totals.costUsd);
+        const upstreamMicro = totals.unknown ? Math.max(reserveMicro, knownMicro) : knownMicro;
+        const costMicro = paid ? knownMicro : upstreamMicro;
+        const settled = settle(outcome, costMicro, upstreamMicro);
         deps.waitUntil?.(settled);
         await settled;
       }

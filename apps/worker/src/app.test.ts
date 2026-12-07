@@ -716,7 +716,7 @@ describe("buying and spending credits", () => {
       config: { billing: BILLING },
       stripe: { secretKey: "sk_test", webhookSecret: "whsec_test", ...(fetcher ? { fetch: fetcher } : {}) },
     });
-  const BILLING: FreeConfig["billing"] = { live: true, holdUsd: 1, automaticTax: false, appCheck: false, turnHourUsd: 1, turnDailyHours: 4, turnServiceDailyHours: 100, paidModels: ["openai/gpt-6.2-sol"], paidMaxTokens: 32_000, upstreamLowUsd: 20, upstreamStopUsd: 5, packs: [{ id: "small", priceCents: 500, creditMicro: 2_500_000 }], creditsPerUsd: 200 };
+  const BILLING: FreeConfig["billing"] = { live: true, holdUsd: 1, buildHoldUsd: 2, automaticTax: false, appCheck: false, turnHourUsd: 1, turnDailyHours: 4, turnServiceDailyHours: 100, paidModels: ["openai/gpt-6.2-sol"], paidMaxTokens: 32_000, upstreamLowUsd: 20, upstreamStopUsd: 5, packs: [{ id: "small", priceCents: 500, creditMicro: 2_500_000 }], creditsPerUsd: 200 };
   const checkoutFetch = (async () => Response.json({ id: "cs_1", url: "https://checkout.stripe.com/pay" })) as unknown as typeof fetch;
   /** A ledger and payment records on one database, like the Worker's D1. */
   const books = () => {
@@ -1021,7 +1021,7 @@ describe("buying and spending credits", () => {
     await ledger.credit({ uid: "ann", kind: "grant", amountMicro: 2_000_000, now: 1 });
     const t = setup({
       ledger,
-      config: { billing: { live: true, holdUsd: 1, automaticTax: false, appCheck: false, turnHourUsd: 1, turnDailyHours: 4, turnServiceDailyHours: 100, paidModels: ["anthropic/claude-opus-5.5", "openai/gpt-6.2-sol"], paidMaxTokens: 32_000, upstreamLowUsd: 20, upstreamStopUsd: 5, packs: [{ id: "small", priceCents: 500, creditMicro: 2_500_000 }], creditsPerUsd: 200 } },
+      config: { billing: { live: true, holdUsd: 1, buildHoldUsd: 2, automaticTax: false, appCheck: false, turnHourUsd: 1, turnDailyHours: 4, turnServiceDailyHours: 100, paidModels: ["anthropic/claude-opus-5.5", "openai/gpt-6.2-sol"], paidMaxTokens: 32_000, upstreamLowUsd: 20, upstreamStopUsd: 5, packs: [{ id: "small", priceCents: 500, creditMicro: 2_500_000 }], creditsPerUsd: 200 } },
     });
     const paid = await t.build("ann", { mode: "create", prompt: "a drone", model: "anthropic/claude-opus-5.5", effort: "high", payWith: "credits" });
     expect(paid.status).toBe(200);
@@ -1080,26 +1080,26 @@ describe("paid requests stay within bounds", () => {
     expect(t.calls.at(-1)?.maxTokens).toBeLessThanOrEqual(32_000);
   });
 
-  it("starts no new model call once the request has spent half its hold", async () => {
-    // A reply that isn't a working tool makes the generator try repairs; the first call already
-    // spent past half the hold, so no repair call is made and the request ends with an error.
+  it("starts no new model call once the request has used half its hold", async () => {
+    // A reply that isn't a working tool makes the generator try again. A build holds $2 here, so
+    // after one $0.60 call there's room for a second; after two ($1.20) there isn't.
     const t = paidSetup(0.6, "this is not a tool");
     await t.ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
     const result = await t.build("a", { mode: "create", prompt: "a drone", model: "openai/gpt-6.2-sol", effort: "high" });
-    expect(t.calls.length).toBe(1);
-    expect(JSON.stringify(result)).toContain("cost limit");
+    expect(t.calls.length).toBe(2);
+    expect(JSON.stringify(result)).toContain("still had problems");
     // A failed request is charged nothing.
     expect((await t.ledger.balance("a")).balanceMicro).toBe(5_000_000);
   });
 
-  it("says the connection dropped, not that a cost limit was reached, when a paid call fails part-way", async () => {
+  it("says the connection dropped, not that a cost limit was reached, when paid calls keep failing part-way", async () => {
     let calls = 0;
     const dropping: ChatModel = { complete: async () => { calls++; throw new OpenRouterError("The connection to the model dropped before the reply finished.", undefined, true); } };
     const t = paidSetup(0.1, undefined, dropping);
     await t.ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
     const result = await t.build("a");
-    // Its cost is unknown, so no further call is made (a retry could run past the hold).
-    expect(calls).toBe(1);
+    // Each dropped call counts as a quarter of the $2 hold, so one retry runs, then it stops at half.
+    expect(calls).toBe(2);
     const text = JSON.stringify(result.events);
     expect(text).toContain("connection to the model dropped");
     expect(text).not.toContain("cost limit");
@@ -1460,5 +1460,124 @@ describe("build reliability guards (docs/plans/build-reliability.md)", () => {
     expect(result.events?.at(-1)).toMatchObject({ type: "tool" });
     expect(n).toBe(2);
     expect((await ledger.balance("a")).balanceMicro).toBe(5_000_000 - 200_000);
+  });
+});
+
+describe("paid hold decisions (Bryan, 7 December; docs/features/credits.md)", () => {
+  const paid = (paidChat: ChatModel, billing: Partial<FreeConfig["billing"]> = {}) => {
+    const ledgerDb = d1();
+    const ledger = new CreditLedger(ledgerDb);
+    const t = setup({
+      ledger,
+      paidChat,
+      config: { billing: { ...readConfig({ FIREBASE_PROJECT_ID: "p" }).billing, live: true, holdUsd: 1, buildHoldUsd: 2, paidModels: ["anthropic/claude-opus-5.5"], paidMaxTokens: 32_000, ...billing } },
+    });
+    Object.assign(t.store, { begin: async () => ({ ok: false as const, reason: "used_up" as const }) });
+    const holds = async () => (await ledgerDb.prepare("SELECT amount_micro AS amount, charged_micro AS charged, upstream_micro AS upstream, outcome FROM credit_holds ORDER BY created_at").all()).results as { amount: number; charged: number; upstream: number | null; outcome: string }[];
+    return { ...t, ledger, holds };
+  };
+  const answering = (...costs: (number | undefined | "drop")[]): ChatModel & { calls: number } => {
+    const model = {
+      calls: 0,
+      async complete(request: CompletionRequest) {
+        const cost = costs[model.calls++];
+        if (cost === "drop") throw new OpenRouterError("The connection to the model dropped before the reply finished.", undefined, true);
+        return { text: TOOL_REPLY, finishReason: "stop", usage: { model: request.model, promptTokens: 1, completionTokens: 1, cachedTokens: 0, ...(cost === undefined ? {} : { cost }) } };
+      },
+    };
+    return model;
+  };
+
+  it("holds $2 for a paid build, or what the buyer has between $1 and $2, and $1 for lesson notes", async () => {
+    const rich = paid(answering(0.7));
+    await rich.ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
+    expect((await rich.build("a")).events?.at(-1)).toMatchObject({ type: "tool" });
+    expect(await rich.holds()).toEqual([expect.objectContaining({ amount: 2_000_000, charged: 700_000, outcome: "ok" })]);
+    // Unused hold goes back: only the cost is taken.
+    expect(await rich.ledger.balance("a")).toMatchObject({ balanceMicro: 4_300_000, availableMicro: 4_300_000 });
+
+    const some = paid(answering(0.7));
+    await some.ledger.credit({ uid: "b", kind: "grant", amountMicro: 1_500_000, now: 1 });
+    expect((await some.build("b")).events?.at(-1)).toMatchObject({ type: "tool" });
+    expect(await some.holds()).toEqual([expect.objectContaining({ amount: 1_500_000, charged: 700_000 })]);
+
+    const short = paid(answering(0.7));
+    await short.ledger.credit({ uid: "c", kind: "grant", amountMicro: 800_000, now: 1 });
+    expect(await short.build("c")).toMatchObject({ status: 402, json: { code: "no_credits" } });
+
+    const notes = paid({ complete: async (request) => ({ text: LESSON_REPLY, finishReason: "stop", usage: { model: request.model, promptTokens: 1, completionTokens: 1, cachedTokens: 0, cost: 0.01 } }) });
+    await notes.ledger.credit({ uid: "d", kind: "grant", amountMicro: 5_000_000, now: 1 });
+    await notes.assist("d", "/free/lesson");
+    expect(await notes.holds()).toEqual([expect.objectContaining({ amount: 1_000_000 })]);
+  });
+
+  it("lets a paid Opus build retry a file that failed the checks (it couldn't with a $1 hold)", async () => {
+    let n = 0;
+    const chat: ChatModel = {
+      async complete(request) {
+        n += 1;
+        return { text: n === 1 ? "this is not a tool" : TOOL_REPLY, finishReason: "stop", usage: { model: request.model, promptTokens: 1, completionTokens: 1, cachedTokens: 0, cost: 0.7 } };
+      },
+    };
+    const t = paid(chat);
+    await t.ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
+    expect((await t.build("a")).events?.at(-1)).toMatchObject({ type: "tool" });
+    expect(n).toBe(2);
+    expect(await t.holds()).toEqual([expect.objectContaining({ amount: 2_000_000, charged: 1_400_000 })]);
+  });
+
+  it("retries a paid build after a dropped connection, and charges only the call that answered", async () => {
+    const chat = answering("drop", 0.6);
+    const t = paid(chat);
+    await t.ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
+    expect((await t.build("a")).events?.at(-1)).toMatchObject({ type: "tool" });
+    expect(chat.calls).toBe(2);
+    const [hold] = await t.holds();
+    expect(hold).toMatchObject({ charged: 600_000, outcome: "ok" });
+    // What it may have cost upstream is still recorded on the hold, for the paid key's books.
+    expect(hold!.upstream).toBe(2_000_000);
+  });
+
+  it("charges only the known cost when a call doesn't report one, not the whole hold", async () => {
+    const t = paid(answering(undefined));
+    await t.ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
+    expect((await t.build("a")).events?.at(-1)).toMatchObject({ type: "tool" });
+    expect(await t.holds()).toEqual([expect.objectContaining({ charged: 0, outcome: "ok" })]);
+    expect((await t.ledger.balance("a")).balanceMicro).toBe(5_000_000);
+  });
+
+  it("still counts the whole reservation against the free budget when a free call's cost is unknown", async () => {
+    const t = setup({ chat: answering(undefined) });
+    await t.build("ann");
+    const budget = await t.store.budget("launch");
+    expect(budget.spentMicro).toBe(1_000_000);
+  });
+
+  it("counts only visitor builds toward the daily visitor limit, not fixes of a trial tool", async () => {
+    const t = setup({ reply: numberedTools(), config: { visitorDailyBuilds: 2 } });
+    const visit = (ip: string, body: unknown) => t.app.request("/free/generate", {
+      method: "POST",
+      headers: { Origin: APP, "Content-Type": "application/json", "CF-Connecting-IP": ip, "X-Firebase-AppCheck": "visitor-check" },
+      body: JSON.stringify(body),
+    });
+    const events = async (response: Response) => (await response.text()).trim().split("\n").map((line) => JSON.parse(line) as GenerateEvent);
+    const tool = toolOf({ events: await events(await visit("192.0.2.10", { mode: "create", prompt: "a drone" })) });
+    // Two fixes of the first visitor's tool…
+    const fixed = toolOf({ events: await events(await visit("192.0.2.10", fix(tool))) });
+    expect((await visit("192.0.2.10", fix(fixed))).status).toBe(200);
+    // …leave room for a second visitor's build, and the limit still stops a third.
+    expect((await visit("192.0.2.11", { mode: "create", prompt: "a drone" })).status).toBe(200);
+    expect((await visit("192.0.2.12", { mode: "create", prompt: "a drone" })).status).toBe(429);
+  });
+
+  it("lets a visitor fix their trial tool after the day's visitor builds are used up", async () => {
+    const t = setup({ reply: numberedTools(), config: { visitorDailyBuilds: 1 } });
+    const visit = (body: unknown) => t.app.request("/free/generate", {
+      method: "POST",
+      headers: { Origin: APP, "Content-Type": "application/json", "CF-Connecting-IP": "192.0.2.20", "X-Firebase-AppCheck": "visitor-check" },
+      body: JSON.stringify(body),
+    });
+    const built = (await (await visit({ mode: "create", prompt: "a drone" })).text()).trim().split("\n").map((line) => JSON.parse(line) as GenerateEvent);
+    expect((await visit(fix(toolOf({ events: built })))).status).toBe(200);
   });
 });
