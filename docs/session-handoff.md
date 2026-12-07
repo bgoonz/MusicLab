@@ -352,7 +352,7 @@ They are in [rules.md](rules.md).
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude, monetization release)
 - Bryan: "Do whatever you think is best for all of these. Then deploy." Builds and fixes stop falling back onto the DeepSeek requests (`4ba5ac2`); the banner also shows for day-old accounts. Merged `claude/monetization-fixes` (`3d5cf81`) and `claude/purchase-conversion` (`ba605e3`) into `main`; typecheck, 1,101 app and 161 Worker unit tests, and the pricing, feedback, settings and library e2e pass. Deployed Worker then app (ids in Current state). Another session's `3c6b853` (admin change-log table) landed during the app build and went out with it; its unit tests pass.
-- Their worktrees `.claude/worktrees/monetization-fixes` and `.claude/worktrees/purchase-conversion` and branches are fully merged; remove them only with Bryan's OK.
+- Worktrees `.claude/worktrees/monetization-fixes` and `.claude/worktrees/purchase-conversion` and branches `claude/monetization-fixes` and `claude/purchase-conversion` removed with Bryan's OK (both clean and fully merged); the `monetization-fixes` entry is gone from `.claude/launch.json`.
 - Seen in e2e logs: Firestore answers `resource-exhausted` for review aggregation queries (the free-tier quota), the same thing behind Admin's "Quota exceeded" cards.
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude, monetization fixes)
