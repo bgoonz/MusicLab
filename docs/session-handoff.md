@@ -97,7 +97,6 @@ _Last updated: 6 December 2026, 15:12 UTC._
 ## In flight
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
-- Bryan / Mac, desktop app (Claude, live lessons): holistic live-lessons pass on branch `claude/live-lessons-9db6f8` — `apps/web/src/live/**`, `apps/web/src/services/live.ts`, `apps/web/src/services/recordings.ts`, live-lessons e2e, `docs/features/live-lessons.md`.
 - Claude / Mac, orchestrator: `claude/quick-wins` is merged into main but **not deployed**: 4 browser tests fail (sing-back wording, today.spec interval wording, generate.spec tall preview). The SDK session is fixing them on the branch; I deploy sandbox, app and Worker after. Don't deploy the sandbox or app from main until then.
 
 
@@ -107,6 +106,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 ## Work in progress
 
+- **`claude/live-lessons-9db6f8`** (worktree `.claude/worktrees/ag-grid-tables-fe8e7a`, commit `fef3dd5`, not merged, not deployed): holistic live-lessons pass (ICE restart, goodbye on leave, audio-first video, one AudioContext, device pickers, screen share, level meter, quality indicator, metronome on the audio clock with tempo change, recording on new frames only). Details in [live-lessons.md](features/live-lessons.md#holistic-pass-7-december-2026). Next step: Bryan tries it (ideally two real devices), then merge, add a rollback row and deploy the app. No rules, Worker or sandbox change.
 - **`claude/build-reliability`** (worktree `.claude/worktrees/build-reliability`, commit `7ca47bb`, not merged, not deployed): AI build failure guards. Next step: Bryan reviews [build-reliability.md](plans/build-reliability.md) and the diff, then merge, add a rollback row, and deploy the Worker and then the app. Two paid-hold questions in that doc are his to decide.
 - **`claude/admin-decisions`**: merged into `main` (`23a99c8`) and live. The worktree `.claude/worktrees/admin-decisions` is still there (its `node_modules` are symlinks); delete it and the branch only with Bryan's OK.
 
@@ -341,6 +341,13 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 They are in [rules.md](rules.md).
 
 ## Log
+
+### 7 December 2026 · Bryan / Mac, desktop app (Claude) (live lessons holistic pass, branch only)
+
+- Read the source of Jitsi, Galène, MiroTalk, SonoBus and Jamulus, and audited `apps/web/src/live`. Committed `fef3dd5` on `claude/live-lessons-9db6f8` (not merged, not deployed). What changed is in [live-lessons.md](features/live-lessons.md#holistic-pass-7-december-2026).
+- Checked: typecheck, all unit tests (1161), and the live e2e suite in Chromium, Firefox and WebKit (31 passed, 4 new tests). One mixed pair (Firefox host, Chromium guest) failed once late in the long run with "ICE failed", then passed 4 of 4 alone: watch it.
+- Not checked: a real network drop, a real unplugged device, screen share by hand, iPhone/Safari.
+- Gotcha: the room's `offer`/`answer` fields only allow `key` and `sdp` (rules), so an ICE restart reuses the key and each side tracks the last SDP it applied.
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude) (AI build failures, branch only)
 
