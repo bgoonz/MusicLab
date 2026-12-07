@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { afterStartup } from "../services/after-startup";
+import { isStuck, markNewerBuildLive, onRecoveryChange } from "./chunk-recovery";
 import { classes } from "./classes";
 import { Button } from "../ui";
 import styles from "./UpdateBanner.module.css";
@@ -26,9 +27,14 @@ async function deployed(): Promise<DeployMeta | null> {
  * app until it's reloaded. This notices a newer deploy (on returning to the tab, and every few
  * minutes) and offers to reload, naming the newest change from the same log as the admin page.
  * Only on the live site, which has deploy-meta.json. Dismissing hides that deploy on this device.
+ * Once a newer deploy is known, the next page change is a full page load (ReloadOnNavigate), so the old
+ * app never asks for page code the deploy removed.
  */
 export function UpdateBanner() {
   const [update, setUpdate] = useState<DeployMeta | null>(null);
+  // Part of the app failed to load after a deploy and couldn't reload by itself (chunk-recovery.ts).
+  const [stuck, setStuck] = useState(isStuck);
+  useEffect(() => onRecoveryChange(() => setStuck(isStuck())), []);
   const [dismissed, setDismissed] = useState(() => {
     try {
       return localStorage.getItem(DISMISSED) ?? "";
@@ -45,7 +51,10 @@ export function UpdateBanner() {
       const meta = await deployed();
       if (!live || !meta?.commit) return;
       if (loaded === null) loaded = meta.commit;
-      else if (meta.commit !== loaded) setUpdate(meta);
+      else if (meta.commit !== loaded) {
+        markNewerBuildLive();
+        setUpdate(meta);
+      }
     };
     // The first check records the deployed commit; it waits until the page is on screen.
     const cancel = afterStartup(() => void check());
@@ -60,6 +69,14 @@ export function UpdateBanner() {
     };
   }, []);
 
+  if (stuck) {
+    return (
+      <div className={c("update-banner")} role="alert" data-testid="update-banner">
+        <span>Practice Lab was just updated. Reload to get the new version; anything you were building carries on.</span>
+        <Button variant="primary" size="sm" onClick={() => location.reload()}>Reload</Button>
+      </div>
+    );
+  }
   if (!update?.commit || dismissed === update.commit) return null;
   const commit = update.commit;
   return (
