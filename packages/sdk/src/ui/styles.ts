@@ -482,6 +482,15 @@ lab-pads { container-type: inline-size; }
   .lab-big { font-size: 2.6rem; }
 }
 
+/* Selects: the same drawn arrow on every screen (desktop browsers drew their own, phones this one). */
+select {
+  -webkit-appearance: none; appearance: none; padding-right: 2em;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%234a4f5c' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 0.7em center; background-size: 12px 8px;
+}
+:root[data-theme="dark"] select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23b3b7c0' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
 /* Touch screens: controls big enough for a finger, labels readable from a music stand. */
 @media (pointer: coarse) {
   .lab-label { font-size: 0.8125rem; }
@@ -494,14 +503,6 @@ lab-pads { container-type: inline-size; }
   /* The same fields and arrow on every phone, instead of iOS's grey native ones. Only the fields this
      sheet styles: an unstyled one would lose its only border. */
   input[type="text"], input[type="number"], textarea { -webkit-appearance: none; appearance: none; }
-  select {
-    -webkit-appearance: none; appearance: none; padding-right: 2em;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%234a4f5c' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-    background-repeat: no-repeat; background-position: right 0.7em center; background-size: 12px 8px;
-  }
-  :root[data-theme="dark"] select {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23b3b7c0' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  }
   summary { padding-block: 10px; }
   /* About 44 px per target, with room between neighbours (transport, answer buttons). */
   button { min-height: 44px; min-width: 44px; }

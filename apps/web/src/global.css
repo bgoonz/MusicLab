@@ -259,22 +259,22 @@ a.button.disabled { opacity: 0.5; pointer-events: none; }
     border-radius: 18px 18px 0 0; padding-bottom: max(24px, env(safe-area-inset-bottom));
   }
 }
+/* Selects: one drawn arrow on every screen, phone and desktop (the native one differs by browser). */
+select {
+  -webkit-appearance: none; appearance: none; padding-right: 32px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%234a4f5c' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important; background-position: right 12px center !important; background-size: 12px 8px !important;
+}
+:root[data-theme="dark"] select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23b3b7c0' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
+}
 @media (pointer: coarse) {
   button, a.button, select, .app input[type="text"], .app input[type="number"], .app input[type="date"], .app input[type="email"], .app input[type="search"], .app input:not([type]) { min-height: 44px; }
   /* iPhone Safari zooms the page in when a field under 16px gets focus. Phones and tablets only, so the
      desktop keeps its 15px fields; !important because pages set smaller sizes in their own modules. */
   input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="button"], [type="submit"]), select, textarea { font-size: max(16px, 1em) !important; }
-  /* iOS draws its own grey, rounded, inner-shadowed fields and a native select; ours look the same on
-     every phone. The select gets the arrow back as a background image. */
+  /* iOS draws its own grey, rounded, inner-shadowed fields; ours look the same on every phone. */
   .app :is(input[type="text"], input[type="search"], input[type="email"], input[type="number"], input[type="password"], input[type="url"], input:not([type]), textarea) { -webkit-appearance: none; appearance: none; }
-  select {
-    -webkit-appearance: none; appearance: none; padding-right: 32px !important;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%234a4f5c' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
-    background-repeat: no-repeat !important; background-position: right 12px center !important; background-size: 12px 8px !important;
-  }
-  :root[data-theme="dark"] select {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23b3b7c0' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
-  }
   /* Small round icon buttons keep their size (the 44px minimum above turned the "?" into an oval); an
      invisible ring around them makes the finger target about 44px instead. */
   .page-share-toggle { position: relative; }
