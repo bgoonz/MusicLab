@@ -40,11 +40,14 @@ export const THUMBNAIL_MAX_CHARS = 400_000;
 const AI_KINDS: readonly VersionKind[] = ["created", "changed", "repaired"];
 
 /**
- * Whether this version should get a new picture: it was built with AI, and the tool has no picture
- * of it yet. A template copy keeps the template's look (and its label) until AI changes it.
+ * Whether this version should get a new picture: it was built with AI and the tool has no picture of
+ * it yet, or the tool has no picture at all (an import, a hand-made or community tool), so its card
+ * isn't left with a bare label. A template copy keeps the template's look until AI changes it, and a
+ * hand edit keeps the picture it had.
  */
 export const wantsThumbnail = (record: ToolRecord, version: Pick<ToolVersionRecord, "id" | "kind">) =>
-  AI_KINDS.includes(version.kind) && record.thumbnail?.versionId !== version.id;
+  record.thumbnail?.versionId !== version.id &&
+  (AI_KINDS.includes(version.kind) || (!record.thumbnail && version.kind !== "copied"));
 
 /** Whether a stored picture is one the app shows (a JPEG data: URL of a sane size); anything else is ignored. */
 export const showableImage = (image: unknown): image is string =>

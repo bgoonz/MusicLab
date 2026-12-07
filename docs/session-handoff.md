@@ -111,8 +111,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 ## Work in progress
 
 - **Merged and deployed 7 Dec:** `claude/search-images-ff66df` (`ea645dfe`, app `e177d6b5`), `claude/paid-hold` (Worker `d2f90a16`), `claude/reported-out-of-search` (rules + app `17133f4e`), `claude/ux-decisions-893fcf` and `claude/live-float` (`46cf27fb`). Branches kept.
-- **`claude/ui-polish-ac8530`** (worktree `.claude/worktrees/ui-polish-ac8530`, 5 commits, not merged): "Make the UI impeccable on mobile and desktop" (started by Misc tasks), still working and waiting for Bryan's answer.
-
+- **UI polish (merged 7 Dec, app deploy in progress):** `claude/ui-polish-ac8530` (worktree `.claude/worktrees/ui-polish-ac8530`). Paper, ink and a marigold strip (palette unchanged): resting card shadows, tactile primary button, quiet disabled primary, notice strips, motion tokens, `text-wrap`. App only, no SDK change. Proposal and screenshots: [proposals/ui-polish.md](proposals/ui-polish.md). Also `9647567`: tool cards take a picture of any tool with none (imports, community and hand-made tools; template copies excluded). **Next:** Bryan reviews, then merge into `main` and deploy the app (no sandbox deploy needed). After that deploy, open Bryan's four unpictured tools once (three "From Community" Fretboard Intervals and Chord Play-Along copies, and Unkink Log) so they get pictures; the other eight were pictured on 7 December by opening them on the live site.
 - **Merged, worktree kept while its session is open:** `claude/live-precall` (worktree `.claude/worktrees/ag-grid-tables-fe8e7a`, Live lessons session) and `claude/community-seo` (worktree `.claude/worktrees/brave-feistel-9b2bd8`, Exposure session). Both are live. Remove each when its session is archived.
 
 _Every unfinished piece of work that isn't merged into `main`: branches, worktrees with changes, stashes. A
@@ -253,6 +252,8 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 - **Code-split with `lazyChunk`, not bare `lazy()` (7 Dec):** `lazyChunk(() => import("./X"), (m) => m.X)` and `lazyRoute(load, pick)` (`app/chunk-recovery.ts`) turn a chunk missing after a deploy into a reload of the same address, or a "just updated" message; a bare `lazy()` shows "Something went wrong". Don't `preventDefault` `vite:preloadError`: the importer then gets an empty module.
 - **Long Worker streams must be in `waitUntil` from the start (7 Dec):** Cloudflare cancels a request's unfinished promises when the browser disconnects. Settling only in `finally` stranded runs (slot or hold kept for 15 minutes, then a "busy" refusal). See [build-reliability.md](plans/build-reliability.md).
 
+- **Screenshots of tools on phones (7 Dec):** Chromium's emulated `deviceScaleFactor: 2` doesn't reach the cross-site tool iframe, so the tool renders at half width (178px in a 356px frame). It's not a real bug; shoot phones in WebKit (`scripts/shots/`). And port 5283 is often another session's dev server: `reuseExistingServer` silently screenshots *their* code, so pick unusual spare ports (5391/5392).
+- **Motion (7 Dec, UI polish branch):** dialogs animate in (`dialog-in`, phone `sheet-in`), so specs that measure a dialog's box must `expect.poll` it (see `iphone.spec.ts` sheets). Buttons press with `translate`, not `transform`, so a module's own `transform` survives `:active`.
 - **Rollback commits (7 Dec):** start the subject with `Rollback row` (or `Handoff`): the admin change log hides those as notes (`isHandoffNote` in `apps/web/src/admin/change-log.ts`), as Bryan asked.
 - **Tables use `DataGrid`** (`apps/web/src/ui/DataGrid.tsx`; import from `ui/DataGrid`, not `ui/index`, so the grid stays lazy). Build columns in `useMemo` and use `initialSort`, not `sort`, or a re-render resets the user's sort; keep callbacks stable. AG Grid v36 DOM has no `.ag-center-cols-container`: in e2e use `.ag-row` for data rows and `.ag-cell-last-left-pinned` for the pinned column. Community has no master/detail, so row details go in a panel under the grid.
 - **Design system (7 Dec):** style new UI with `apps/web/src/ui` components and the tokens in [design-system.md](design-system.md), and tools with the SDK `lab-*` classes; no raw colours, radii, font sizes or shadows in modules or templates. Old SDK class names are never removed (AI-made tools use them).
@@ -358,6 +359,10 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 They are in [rules.md](rules.md).
 
 ## Log
+
+### 7 December 2026 · Bryan / Mac, desktop app (Claude) (UI polish, branch only)
+
+- Audit of 15 pages × phone/desktop × light/dark (60 screenshots, no sideways scrolling), proposal with before/after in [proposals/ui-polish.md](proposals/ui-polish.md), built through tokens: `global.css` (`--shadow-xs`, `--edge`, `--ease-out`, `--dur-1..3`, notices, disabled primary, links, `text-wrap`, dialog motion, reduced motion), `Sidebar.module.css` (marigold marker), `ToolFrame.module.css` (lighter bar), `design-system.md`, and `scripts/shots/` (screenshot harness). `iphone.spec.ts` sheet test now polls (the sheet slides up). Bryan then clarified that theme changes are optional, so the palette (both themes) and the SDK stay unchanged: a warm graphite dark was tried and reverted (listed as an option in the proposal). Typecheck and 1,215 unit tests pass; full e2e 472/483 on spare ports: `models` and the `public` sign-in test need `.env.local` (known), and four audio/lesson tests were flaky under load and pass on rerun (Song Chord Map 4/4 serially). Commit `0ed0723`. Not merged or deployed.
 
 ### 7 December 2026 · Bryan / Mac, desktop app (orchestrator: cleanup)
 

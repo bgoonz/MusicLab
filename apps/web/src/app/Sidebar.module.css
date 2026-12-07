@@ -23,7 +23,12 @@
 }
 .nav-link svg, .more-button svg { flex: none; color: var(--side-muted); }
 .nav-link:hover, .more-button:hover:not(:disabled) { background: var(--side-hover); color: var(--side-ink); border-color: transparent; }
-.nav-link:global(.active) { background: var(--side-active); border-color: var(--side-line); font-weight: 600; }
+.nav-link { position: relative; transition: background-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out); }
+.nav-link:global(.active) { background: var(--side-active); border-color: var(--side-line); font-weight: 600; box-shadow: var(--shadow-xs), var(--edge); }
+/* The picked page: a short strip of the logo's marigold at the item's left edge. */
+.nav-link:global(.active)::before {
+  content: ""; position: absolute; left: -1px; top: 11px; bottom: 11px; width: 3px; border-radius: 0 3px 3px 0; background: var(--highlight);
+}
 .nav-link:global(.active) svg { color: var(--accent); }
 .more-button { color: var(--side-muted); font-size: var(--text-md); margin-top: var(--space-1h); }
 .more-button svg { transition: transform 0.15s; transform: rotate(-90deg); }

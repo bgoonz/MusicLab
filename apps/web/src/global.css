@@ -10,7 +10,7 @@
  * class as :global(.name). Add a class here only when several components really share it.
  */
 :root {
-  /* Warm paper, near-black ink, an electric blue accent and a marigold highlight on dark panels. */
+  /* Warm paper, near-black ink as the accent, and one marigold highlight (the logo, the picked nav item, notices). */
   --bg: #f4f4f0;
   --surface: #ffffff;
   --surface-2: #f0f0eb;
@@ -63,6 +63,11 @@
   --shadow-sm: 0 1px 2px rgb(22 24 29 / 0.06);
   --shadow-pop: 0 1px 2px rgb(22 24 29 / 0.06), 0 12px 32px -8px rgb(22 24 29 / 0.22);
   --shadow-modal: 0 24px 64px -16px rgb(22 24 29 / 0.35);
+  /* A resting card: a hairline shadow under it and a lit top edge, so it sits on the paper. */
+  --shadow-xs: 0 1px 0 rgb(22 24 29 / 0.03), 0 1px 3px rgb(22 24 29 / 0.05);
+  --edge: inset 0 1px 0 rgb(255 255 255 / 0.7);
+  /* Motion: one easing curve and three durations (press, hover/fade, dialogs). Reduced motion turns them off. */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1); --dur-1: 120ms; --dur-2: 200ms; --dur-3: 280ms;
   /* Fields, the recording sign, the dialog backdrop, artwork waiting to load. */
   --field-bg: var(--sunken); --field-line: var(--line-strong);
   --danger: var(--bad);
@@ -109,6 +114,8 @@
   --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.3);
   --shadow-pop: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 32px -8px rgb(0 0 0 / 0.6);
   --shadow-modal: 0 24px 64px -16px rgb(0 0 0 / 0.7);
+  --shadow-xs: 0 1px 0 rgb(0 0 0 / 0.25), 0 1px 3px rgb(0 0 0 / 0.2);
+  --edge: inset 0 1px 0 rgb(255 255 255 / 0.04);
   --rec: #e5484d; --rec-ink: #ffffff;
   --backdrop: rgb(0 0 0 / 0.6);
   --art-placeholder: #2a2e36;
@@ -141,16 +148,31 @@ button {
 }
 h1, h2, h3, h4 { font-family: var(--display); font-weight: 700; letter-spacing: -0.01em; color: var(--ink); }
 h1 { line-height: 1.05; letter-spacing: -0.025em; }
+/* Headings break into even lines; paragraphs avoid a lone last word. */
+h1, h2, h3 { text-wrap: balance; }
+p, li, .lede { text-wrap: pretty; }
+::selection { background: color-mix(in srgb, var(--highlight) 55%, transparent); color: var(--ink); }
+:root { scrollbar-color: var(--line-strong) transparent; }
 button:hover:not(:disabled) { border-color: var(--ink); }
 button:disabled { opacity: 0.5; cursor: default; }
 button.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; font-weight: 600; }
 button.primary:hover:not(:disabled), a.button.primary:hover { background: var(--accent-hover); border-color: transparent; }
+button, a.button {
+  transition: background-color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out),
+    color var(--dur-1) var(--ease-out), box-shadow var(--dur-2) var(--ease-out), transform var(--dur-1) var(--ease-out);
+}
+/* translate, not transform, so a button a module positions with transform keeps its place when pressed. */
+:where(button, a.button):active:not(:disabled) { translate: 0 1px; }
+/* The primary button is a key you press: a lit top edge and a short shadow under it. */
+button.primary, a.button.primary { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), 0 1px 2px rgb(22 24 29 / 0.22); }
+/* A primary button that can't be pressed yet is a quiet outline, not a grey slab. */
+button.primary:disabled, a.button.primary.disabled { background: var(--surface-2); color: var(--subtle); border-color: var(--line); opacity: 1; box-shadow: none; }
 /* A small uppercase label above a heading. */
 .eyebrow { margin: 0; font-family: var(--mono); font-size: 13px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--subtle); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .app { min-height: 100vh; background: var(--bg); color: var(--ink); }
-a { color: var(--accent); }
-a:hover { color: var(--accent-hover); }
+a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 0.22em; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); }
+a:hover { color: var(--accent-hover); text-decoration-color: currentColor; }
 a.button {
   display: inline-flex; align-items: center; gap: 8px; text-decoration: none; color: var(--ink); font-weight: 500;
   border: 1px solid var(--line-strong); border-radius: var(--radius); padding: 8px 16px; background: var(--surface);
@@ -169,7 +191,7 @@ button.danger:hover { border-color: var(--bad); }
 .page h1 { font-size: clamp(34px, 4vw, 48px); }
 .crumbs { font-size: 13px; color: var(--muted); margin-bottom: 2px; }
 .crumbs a { color: var(--muted); }
-.banner { padding: 12px 16px; border-radius: 14px; background: color-mix(in srgb, var(--accent) 12%, var(--surface)); border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line)); font-size: 14px; }
+.banner { padding: var(--space-3) var(--space-4); border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); box-shadow: inset 3px 0 0 var(--highlight), var(--shadow-xs); font-size: var(--text-md); }
 .ideas { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-width: 760px; }
 .chip { font-size: 14px; color: var(--ink); background: var(--surface); border-radius: 999px; padding: 7px 14px; }
 .shelf { display: grid; gap: 14px; }
@@ -180,9 +202,10 @@ button.danger:hover { border-color: var(--bad); }
 .card {
   display: flex; flex-direction: column; gap: 6px; padding: 18px 20px; border-radius: 18px;
   background: var(--surface); border: 1px solid var(--line); color: var(--ink); text-decoration: none;
-  transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
+  box-shadow: var(--shadow-xs), var(--edge);
+  transition: border-color var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out);
 }
-a.card:hover { border-color: var(--ink); color: var(--ink); transform: translateY(-1px); box-shadow: var(--shadow); }
+a.card:hover { border-color: color-mix(in srgb, var(--ink) 45%, var(--line)); color: var(--ink); transform: translateY(-2px); box-shadow: var(--shadow), var(--edge); }
 .card strong { font-family: var(--display); font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
 .card-category { font-family: var(--mono); font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em; color: var(--subtle); }
 .card-description { color: var(--muted); font-size: 14px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -195,7 +218,7 @@ a.card:hover { border-color: var(--ink); color: var(--ink); transform: translate
 .tool-head h1 { font-size: clamp(30px, 3.6vw, 42px); }
 .instructions { padding: 14px 18px; border-radius: 14px; background: var(--surface-2); font-size: 14px; }
 /* The stage is as tall as the tool (ToolFrame sizes it), so the whole tool shows with no scrollbar inside it. */
-.tool-stage { border: 1px solid var(--line); border-radius: 20px; overflow: hidden; background: var(--surface); }
+.tool-stage { border: 1px solid var(--line); border-radius: var(--radius-xl); overflow: hidden; background: var(--surface); box-shadow: var(--shadow-xs), var(--edge); }
 .pg-stopped { height: 100%; display: grid; place-content: center; justify-items: center; gap: 12px; color: var(--muted); padding: 16px; text-align: center; }
 .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .muted { color: var(--muted); }
@@ -206,6 +229,8 @@ input, select, textarea { font: inherit; color: var(--ink); }
 textarea { background: var(--sunken); border: 1px solid var(--line-strong); border-radius: 12px; }
 .app input[type="text"], .app input[type="search"], .app input[type="email"], .app input[type="number"], .app input[type="date"], .app input:not([type]), .app input[type="password"], .app input[type="url"], .app input[type="tel"], .app select { background: var(--field-bg); border: 1px solid var(--field-line); border-radius: var(--radius); padding: var(--space-2) var(--space-3); }
 .app input:focus-visible, .app select:focus-visible, .app textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.app :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea) { transition: border-color var(--dur-1) var(--ease-out); }
+.app :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea):hover:not(:disabled, :focus) { border-color: color-mix(in srgb, var(--ink) 30%, var(--field-line)); }
 .spinner { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--accent); animation: spin 0.8s linear infinite; }
 .grow { flex: 1; min-width: 0; }
 .row.spread { justify-content: space-between; }
@@ -340,19 +365,20 @@ button svg, a.button svg { flex: none; }
 .ui-card {
   display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-5);
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); color: var(--ink);
+  box-shadow: var(--shadow-xs), var(--edge);
 }
 .ui-card:where(.pad-sm) { padding: var(--space-3) var(--space-4); gap: var(--space-2); border-radius: var(--radius); }
 .ui-card:where(.pad-lg) { padding: var(--space-6); gap: var(--space-4); border-radius: var(--radius-xl); }
-.ui-card:where(.tone-sunken) { background: var(--sunken); }
-.ui-card:where(.tone-muted) { background: var(--surface-2); border-color: transparent; }
+.ui-card:where(.tone-sunken) { background: var(--sunken); box-shadow: none; }
+.ui-card:where(.tone-muted) { background: var(--surface-2); border-color: transparent; box-shadow: none; }
 .ui-card:where(.tone-accent) { background: color-mix(in srgb, var(--accent) 8%, var(--surface)); border-color: color-mix(in srgb, var(--accent) 28%, var(--line)); }
 .ui-card:where(.tone-panel) { background: var(--panel); border-color: var(--panel-line); color: var(--panel-ink); }
 .ui-card:where(.tone-panel) :is(h2, h3, h4) { color: var(--panel-ink); }
 .ui-card:where(.tone-panel) .muted { color: var(--panel-muted); }
 :where(a).ui-card { text-decoration: none; }
-.ui-card:where(.lifted) { box-shadow: var(--shadow); }
-.ui-card:where(.interactive) { transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s; }
-.ui-card:where(.interactive):hover { border-color: var(--ink); color: var(--ink); transform: translateY(-1px); box-shadow: var(--shadow); }
+.ui-card:where(.lifted) { box-shadow: var(--shadow), var(--edge); }
+.ui-card:where(.interactive) { transition: border-color var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out); }
+.ui-card:where(.interactive):hover { border-color: color-mix(in srgb, var(--ink) 45%, var(--line)); color: var(--ink); transform: translateY(-2px); box-shadow: var(--shadow), var(--edge); }
 .ui-card > :is(h2, h3) { margin: 0; font-size: var(--text-xl); }
 .ui-card > * { min-width: 0; }
 @media (max-width: 720px) {
@@ -372,6 +398,11 @@ button svg, a.button svg { flex: none; }
 .page-header-text { display: grid; gap: var(--space-2); min-width: 0; flex: 1 1 280px; }
 .page-header-text > * { margin: 0; }
 .page-header h1 { font-size: var(--title-page); }
+/* A page's eyebrow starts with a short strip of marigold, the site's one colour. */
+.page-header .eyebrow::before {
+  content: ""; display: inline-block; width: 14px; height: 3px; margin-right: var(--space-2); border-radius: 2px;
+  background: var(--highlight); vertical-align: middle; translate: 0 -1px;
+}
 .page-header.size-tool h1 { font-size: var(--title-tool); }
 .page-header.size-small h1 { font-size: var(--text-3xl); }
 .lede { font-size: var(--text-lg); color: var(--muted); max-width: 64ch; margin: 0; }
@@ -411,12 +442,14 @@ button svg, a.button svg { flex: none; }
 .notice {
   display: flex; align-items: center; gap: var(--space-2) var(--space-3); flex-wrap: wrap; padding: var(--space-3) var(--space-4);
   border-radius: var(--radius); font-size: var(--text-md); color: var(--ink);
-  background: color-mix(in srgb, var(--accent) 10%, var(--surface)); border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--line));
+  /* A strip of marigold "tape" on the left marks it as a note; the tones colour the strip and tint the box. */
+  --notice-mark: var(--highlight);
+  background: var(--surface); border: 1px solid var(--line); box-shadow: inset 3px 0 0 var(--notice-mark), var(--shadow-xs);
 }
 .notice > .notice-body { flex: 1 1 240px; min-width: 0; }
-.notice.tone-good { background: var(--good-soft); border-color: var(--good-line); }
-.notice.tone-warn { background: color-mix(in srgb, var(--warn) 10%, var(--surface)); border-color: color-mix(in srgb, var(--warn) 35%, var(--line)); }
-.notice.tone-bad { background: color-mix(in srgb, var(--bad) 8%, var(--surface)); border-color: color-mix(in srgb, var(--bad) 35%, var(--line)); }
+.notice.tone-good { --notice-mark: var(--good); background: var(--good-soft); border-color: var(--good-line); }
+.notice.tone-warn { --notice-mark: var(--warn); background: color-mix(in srgb, var(--warn) 8%, var(--surface)); border-color: color-mix(in srgb, var(--warn) 30%, var(--line)); }
+.notice.tone-bad { --notice-mark: var(--bad); background: color-mix(in srgb, var(--bad) 6%, var(--surface)); border-color: color-mix(in srgb, var(--bad) 30%, var(--line)); }
 .notice.tone-bad > .notice-body { color: var(--ink); }
 
 /* Nothing here yet: a dashed box with a line or two and maybe a button. */
@@ -425,6 +458,11 @@ button svg, a.button svg { flex: none; }
   border: 1px dashed var(--line-strong); border-radius: var(--radius-lg); color: var(--muted);
 }
 .empty-state > strong { color: var(--ink); font-family: var(--display); font-size: var(--text-xl); }
+/* Five hairlines, a blank stave: the one drawn motif, kept for "nothing here yet". */
+.empty-state::before {
+  content: ""; width: 40px; height: 17px; margin-bottom: var(--space-1);
+  background: repeating-linear-gradient(to bottom, var(--line-strong) 0 1px, transparent 1px 4px);
+}
 .empty-state > * { margin: 0; max-width: 52ch; }
 
 /* A row of choices where one is picked (Day / Week, Practice / Edit). */
@@ -432,7 +470,7 @@ button svg, a.button svg { flex: none; }
   display: inline-flex; padding: var(--space-0); gap: var(--space-0); border-radius: var(--radius);
   background: var(--surface-2); border: 1px solid var(--line);
 }
-.segmented > button { border: 0; background: transparent; border-radius: calc(var(--radius) - 3px); padding: var(--space-1h) var(--space-3); color: var(--muted); font-size: var(--text-md); }
+.segmented > button { border: 0; background: transparent; box-shadow: none; border-radius: calc(var(--radius) - 3px); padding: var(--space-1h) var(--space-3); color: var(--muted); font-size: var(--text-md); }
 .segmented > button:hover:not(:disabled) { color: var(--ink); }
 .segmented > button[aria-pressed="true"], .segmented > button[aria-selected="true"], .segmented > button[aria-checked="true"] {
   background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm); font-weight: 600;
@@ -445,6 +483,20 @@ button svg, a.button svg { flex: none; }
 }
 :where(dialog)::backdrop { background: var(--backdrop); }
 .pop-surface { background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-pop); }
+/* Dialogs rise in (sheets slide up on phones), the backdrop fades, pop-ups drop in. */
+dialog:modal { animation: dialog-in var(--dur-3) var(--ease-out); }
+dialog:modal::backdrop { animation: fade-in var(--dur-2) var(--ease-out); }
+.pop-surface { animation: pop-in var(--dur-2) var(--ease-out); }
+@keyframes dialog-in { from { opacity: 0; transform: translateY(8px) scale(0.985); } }
+@keyframes sheet-in { from { transform: translateY(32px); opacity: 0.6; } }
+@keyframes pop-in { from { opacity: 0; transform: translateY(-4px); } }
+@keyframes fade-in { from { opacity: 0; } }
+@media (max-width: 640px) { dialog:modal { animation-name: sheet-in; } }
+/* Reduced motion: no movement anywhere in the app (tools follow the same setting in the SDK). */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  .spinner { animation-duration: 0.8s !important; animation-iteration-count: infinite !important; }
+}
 
 /* Page tips (app/PageTip.tsx) and the "How it fits together" page (app/StartPage.tsx). */
 /* The page tip: a "?" in the page's top-right corner, outside the layout, that opens a card below it. */
