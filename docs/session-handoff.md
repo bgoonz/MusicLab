@@ -97,6 +97,8 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 ## In flight
 
+- Bryan / Mac, Codex (release checks): checkout funnel e2e, homepage JS measurement, and UX smoke on `codex/release-checks`.
+
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
 
