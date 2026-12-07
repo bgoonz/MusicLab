@@ -66,6 +66,8 @@ export function createClock(sound: Sound) {
   // Our own flag: the transport only reports "started" once its scheduled start time arrives,
   // a few milliseconds after start() returns.
   let running = false;
+  // The subdivision swing applies to, in ticks (Tone's default "8n").
+  let swingTicks = transport.PPQ / 2;
 
   transport.bpm.value = 100;
   transport.timeSignature = [meter.beats, meter.unit];
@@ -98,8 +100,27 @@ export function createClock(sound: Sound) {
     for (const subscription of beatSubscriptions) if (subscription.step !== step) scheduleBeats(subscription);
   }
 
-  function infoAt(time: number, stepTicks?: number): BeatInfo {
-    const position = positionAt(transport.getTicksAtTime(time), {
+  /** How late (in ticks) Tone plays a tick with swing on: the off-beat of each pair of subdivisions (Transport.js). */
+  function swingDelay(tick: number) {
+    if (!(transport.swing > 0) || tick % transport.PPQ === 0 || tick % (swingTicks * 2) === 0) return 0;
+    const progress = (tick % (swingTicks * 2)) / (swingTicks * 2);
+    return ((swingTicks * 2) / 3) * Math.sin(progress * Math.PI) * transport.swing;
+  }
+
+  /**
+   * The tick a repeating callback every `step` ticks was scheduled for, from the time it was called with.
+   * With swing on, that time is late, so reading the tick back from it would land between beats.
+   */
+  function scheduledTick(time: number, step: number) {
+    const heard = transport.getTicksAtTime(time);
+    if (!(transport.swing > 0)) return heard;
+    let tick = Math.floor((heard + 0.5) / step) * step;
+    for (let i = 0; i < 4 && tick >= 0; i++, tick -= step) if (Math.abs(tick + swingDelay(tick) - heard) < 2) return tick;
+    return heard;
+  }
+
+  function infoAt(time: number, stepTicks?: number, ticks = transport.getTicksAtTime(time)): BeatInfo {
+    const position = positionAt(ticks, {
       ppq: transport.PPQ,
       meter,
       countInBars,
@@ -249,6 +270,7 @@ export function createClock(sound: Sound) {
     /** Swing with a chosen subdivision: "8n" (default) or "16n" for sixteenth-note grooves. */
     setSwing(amount: number, subdivision: "8n" | "16n" = "8n") {
       transport.swingSubdivision = subdivision;
+      swingTicks = subdivision === "16n" ? transport.PPQ / 4 : transport.PPQ / 2;
       transport.swing = Math.min(1, Math.max(0, amount));
     },
 
@@ -275,12 +297,13 @@ export function createClock(sound: Sound) {
         scheduleRange();
         if (countInBars > 0) {
           const first = spans[0]!.meter;
+          const perBeat = ticksPerBeat(transport.PPQ, first);
           countInId = transport.scheduleRepeat(
             (time) => {
-              const info = infoAt(time);
+              const info = infoAt(time, undefined, scheduledTick(time, perBeat));
               if (info.countingIn) sound.click(time, { accent: info.beat === 0 });
             },
-            `${ticksPerBeat(transport.PPQ, first)}i`,
+            `${perBeat}i`,
             0,
             `${countInBars * ticksPerBar(transport.PPQ, first)}i`,
           );
@@ -359,7 +382,7 @@ export function createClock(sound: Sound) {
       const stepTicks = Tone.Time(interval).toTicks();
       if (!(stepTicks > 0)) throw new RangeError(`Invalid interval "${interval}"`);
       const id = transport.scheduleRepeat((time) => {
-        const info = infoAt(time, stepTicks);
+        const info = infoAt(time, stepTicks, scheduledTick(time, stepTicks));
         if (info.done || (info.countingIn && !options.duringCountIn)) return;
         try {
           callback(info);
@@ -441,7 +464,7 @@ export function createClock(sound: Sound) {
       id: null as number | null,
       step: 0,
       run: (time: number) => {
-        const info = infoAt(time);
+        const info = infoAt(time, undefined, scheduledTick(time, subscription.step));
         if (!info.onBeat || (bars && !info.isDownbeat) || info.done || (info.countingIn && !options.duringCountIn)) return;
         try {
           callback(info);
