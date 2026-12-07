@@ -97,6 +97,13 @@ for (const [name, size] of [["phone", { width: 375, height: 812 }], ["desktop", 
         await expect(page.getByTestId("accounts-grid").locator(".ag-cell-last-left-pinned").filter({ hasText: "Ada Player" })).toBeVisible();
       } else {
         await expect(page.getByTestId("accounts-grid").getByRole("columnheader", { name: "Last practiced" })).toBeVisible();
+        // On a desktop every grid fits its card: no column (and no button) hidden off to the right.
+        const wide = await page.locator(".data-grid").evaluateAll((grids) => grids
+          .filter((g) => { const v = g.querySelector(".ag-grid-viewport, .ag-body-viewport") as HTMLElement | null; return v && v.scrollWidth > v.clientWidth + 1; })
+          .map((g) => g.getAttribute("data-testid")));
+        expect(wide).toEqual([]);
+        await page.getByTestId("reward-open").first().scrollIntoViewIfNeeded();
+        await expect(page.getByTestId("reward-open").first()).toBeInViewport({ ratio: 1 });
       }
       await shot(page, `grids-${name}-${scheme}`);
     });
