@@ -12,8 +12,13 @@ index.html → src/main.tsx
 ```
 
 Until that render, the pre-rendered page stays on screen. A guest never waits for Firestore: its SDK
-isn't in the entry chunk at all (see [deferred Firestore](#deferred-firestore)). If a page's code is gone after a deploy
-(`vite:preloadError`), the tab reloads itself, at most once a minute.
+isn't in the entry chunk at all (see [deferred Firestore](#deferred-firestore)). If a page's code is gone after a deploy,
+the tab reloads the same address (keeping `history.state`), once per build; if that doesn't help, the page
+says "Practice Lab was just updated" with Reload instead of "Something went wrong" (`app/chunk-recovery.ts`:
+`lazyRoute`, `lazyChunk` for any other `lazy()`, `PageErrorBoundary`, `ChunkBoundary` outside pages). Use
+`lazyChunk(() => import("./X"), (m) => m.X)` rather than bare `lazy()`. Once `UpdateBanner` sees a newer
+deploy, the next page change is a full page load. `deploy.mjs app` also keeps the live deploy's hashed
+files for one more deploy (`scripts/carry-live-assets.mjs`).
 
 `createPlatform()` (in `app/services.tsx`) runs **once**, before React, and decides the long-lived
 pieces from the environment:

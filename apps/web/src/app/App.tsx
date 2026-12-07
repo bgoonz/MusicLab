@@ -1,6 +1,6 @@
-import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { PageBack } from "./PageBack";
-import { PageErrorBoundary } from "./PageErrorBoundary";
+import { ChunkBoundary, PageErrorBoundary } from "./PageErrorBoundary";
 import { useFeature, type UnfinishedFeature } from "./features";
 import { BrowserRouter, Link, Navigate, Route, Routes, matchPath, useLocation, useNavigationType } from "react-router";
 import { LibraryPage } from "../library/LibraryPage";
@@ -9,6 +9,7 @@ import { practiceFile } from "../library/practice-routes";
 import { loadTemplate } from "../library/templates";
 import { FEEDBACK_FORM } from "./ContactForm";
 import { lazyRoute, type LazyRoute } from "./lazy-route";
+import { isNewerBuildLive, lazyChunk, recoverFromStaleChunk } from "./chunk-recovery";
 import { BuildNotice } from "../history/BuildHistory";
 import { Sidebar } from "./Sidebar";
 import { TabBar } from "./TabBar";
@@ -48,37 +49,37 @@ const WEB_ONLY: LazyRoute = Object.assign(WebOnlyPage, { preload: () => Promise.
 
 // The home page and the templates come with the app. Every other page loads its code when it's
 // opened; when a visit lands on one, main.tsx loads it before the first render (preloadPage).
-const PracticePage = lazyRoute(() => import("../library/PracticePage").then((m) => m.PracticePage));
-const WorkshopPage = IS_NATIVE ? WEB_ONLY : lazyRoute(() => import("../workshop/WorkshopPage").then((m) => m.WorkshopPage));
-const CalendarPage = lazyRoute(() => import("../calendar/CalendarPage").then((m) => m.CalendarPage));
-const RoutinePage = lazyRoute(() => import("../practice/RoutinePage").then((m) => m.RoutinePage));
-const PlayRoutinePage = lazyRoute(() => import("../practice/PlayRoutinePage").then((m) => m.PlayRoutinePage));
-const SharedRoutinePage = lazyRoute(() => import("../practice/SharedRoutinePage").then((m) => m.SharedRoutinePage));
-const LessonsPage = lazyRoute(() => import("../lessons/LessonsPage").then((m) => m.LessonsPage));
-const YouTubeLibraryPage = lazyRoute(() => import("../library/YouTubeLibraryPage").then((m) => m.YouTubeLibraryPage));
-const YourToolsPage = lazyRoute(() => import("../library/YourToolsPage").then((m) => m.YourToolsPage));
-const NewLessonPage = lazyRoute(() => import("../lessons/NewLessonPage").then((m) => m.NewLessonPage));
-const LessonPage = lazyRoute(() => import("../lessons/LessonPage").then((m) => m.LessonPage));
-const LivePage = lazyRoute(() => import("../live/LivePage").then((m) => m.LivePage));
-const LiveRoomPage = lazyRoute(() => import("../live/LiveRoomPage").then((m) => m.LiveRoomPage));
-const AudioPracticePage = lazyRoute(() => import("../audio/AudioPracticePage").then((m) => m.AudioPracticePage));
-const ToolPage = lazyRoute(() => import("../tool/ToolPage").then((m) => m.ToolPage));
-const FeedbackPage = lazyRoute(() => import("./FeedbackPage").then((m) => m.FeedbackPage));
-const AboutPage = lazyRoute(() => import("./AboutPage").then((m) => m.AboutPage));
-const PricingPage = IS_NATIVE ? WEB_ONLY : lazyRoute(() => import("./PricingPage").then((m) => m.PricingPage));
-const GuidesPage = lazyRoute(() => import("../guides/GuidesPage").then((m) => m.GuidesPage));
-const GuidePage = lazyRoute(() => import("../guides/GuidesPage").then((m) => m.GuidePage));
-const TermsPage = lazyRoute(() => import("../legal/LegalPages").then((m) => m.TermsPage));
-const PrivacyPage = lazyRoute(() => import("../legal/LegalPages").then((m) => m.PrivacyPage));
-const CommunityPage = lazyRoute(() => import("../community/CommunityPage").then((m) => m.CommunityPage));
-const CommunityToolPage = lazyRoute(() => import("../community/CommunityToolPage").then((m) => m.CommunityToolPage));
-const DiscoverPage = lazyRoute(() => import("../profiles/ProfilePages").then((m) => m.DiscoverPage));
-const ProfilePage = lazyRoute(() => import("../profiles/ProfilePages").then((m) => m.ProfilePage));
-const EditProfilePage = lazyRoute(() => import("../profiles/ProfilePages").then((m) => m.EditProfilePage));
-const PostEditorPage = lazyRoute(() => import("../profiles/PostPages").then((m) => m.PostEditorPage));
-const PostPage = lazyRoute(() => import("../profiles/PostPages").then((m) => m.PostPage));
-const SettingsPage = lazyRoute(() => import("./SettingsPage").then((m) => m.SettingsPage));
-const AdminPage = IS_NATIVE ? WEB_ONLY : lazyRoute(() => import("../admin/AdminPage").then((m) => m.AdminPage));
+const PracticePage = lazyRoute(() => import("../library/PracticePage"), (m) => m.PracticePage);
+const WorkshopPage = IS_NATIVE ? WEB_ONLY : lazyRoute(() => import("../workshop/WorkshopPage"), (m) => m.WorkshopPage);
+const CalendarPage = lazyRoute(() => import("../calendar/CalendarPage"), (m) => m.CalendarPage);
+const RoutinePage = lazyRoute(() => import("../practice/RoutinePage"), (m) => m.RoutinePage);
+const PlayRoutinePage = lazyRoute(() => import("../practice/PlayRoutinePage"), (m) => m.PlayRoutinePage);
+const SharedRoutinePage = lazyRoute(() => import("../practice/SharedRoutinePage"), (m) => m.SharedRoutinePage);
+const LessonsPage = lazyRoute(() => import("../lessons/LessonsPage"), (m) => m.LessonsPage);
+const YouTubeLibraryPage = lazyRoute(() => import("../library/YouTubeLibraryPage"), (m) => m.YouTubeLibraryPage);
+const YourToolsPage = lazyRoute(() => import("../library/YourToolsPage"), (m) => m.YourToolsPage);
+const NewLessonPage = lazyRoute(() => import("../lessons/NewLessonPage"), (m) => m.NewLessonPage);
+const LessonPage = lazyRoute(() => import("../lessons/LessonPage"), (m) => m.LessonPage);
+const LivePage = lazyRoute(() => import("../live/LivePage"), (m) => m.LivePage);
+const LiveRoomPage = lazyRoute(() => import("../live/LiveRoomPage"), (m) => m.LiveRoomPage);
+const AudioPracticePage = lazyRoute(() => import("../audio/AudioPracticePage"), (m) => m.AudioPracticePage);
+const ToolPage = lazyRoute(() => import("../tool/ToolPage"), (m) => m.ToolPage);
+const FeedbackPage = lazyRoute(() => import("./FeedbackPage"), (m) => m.FeedbackPage);
+const AboutPage = lazyRoute(() => import("./AboutPage"), (m) => m.AboutPage);
+const PricingPage = IS_NATIVE ? WEB_ONLY : lazyRoute(() => import("./PricingPage"), (m) => m.PricingPage);
+const GuidesPage = lazyRoute(() => import("../guides/GuidesPage"), (m) => m.GuidesPage);
+const GuidePage = lazyRoute(() => import("../guides/GuidesPage"), (m) => m.GuidePage);
+const TermsPage = lazyRoute(() => import("../legal/LegalPages"), (m) => m.TermsPage);
+const PrivacyPage = lazyRoute(() => import("../legal/LegalPages"), (m) => m.PrivacyPage);
+const CommunityPage = lazyRoute(() => import("../community/CommunityPage"), (m) => m.CommunityPage);
+const CommunityToolPage = lazyRoute(() => import("../community/CommunityToolPage"), (m) => m.CommunityToolPage);
+const DiscoverPage = lazyRoute(() => import("../profiles/ProfilePages"), (m) => m.DiscoverPage);
+const ProfilePage = lazyRoute(() => import("../profiles/ProfilePages"), (m) => m.ProfilePage);
+const EditProfilePage = lazyRoute(() => import("../profiles/ProfilePages"), (m) => m.EditProfilePage);
+const PostEditorPage = lazyRoute(() => import("../profiles/PostPages"), (m) => m.PostEditorPage);
+const PostPage = lazyRoute(() => import("../profiles/PostPages"), (m) => m.PostPage);
+const SettingsPage = lazyRoute(() => import("./SettingsPage"), (m) => m.SettingsPage);
+const AdminPage = IS_NATIVE ? WEB_ONLY : lazyRoute(() => import("../admin/AdminPage"), (m) => m.AdminPage);
 
 /** Which lazy page each address opens, for preloading the landing page's code (same paths as <Routes>). */
 const LAZY_PAGES: [string, LazyRoute][] = [
@@ -176,14 +177,28 @@ function ScrollToTop() {
   return null;
 }
 
-const HelpPanel = lazy(() => import("../help/HelpPanel").then((m) => ({ default: m.HelpPanel })));
+/**
+ * Once UpdateBanner knows a newer deploy is live, the next page change loads the new version with a
+ * full page load (same address, same router state) instead of asking the old app for page code the
+ * deploy removed. Runs before paint, so the old app never draws the new page.
+ */
+function ReloadOnNavigate() {
+  const { pathname } = useLocation();
+  const first = useRef(pathname);
+  useLayoutEffect(() => {
+    if (pathname !== first.current && isNewerBuildLive()) recoverFromStaleChunk();
+  }, [pathname]);
+  return null;
+}
+
+const HelpPanel = lazyChunk(() => import("../help/HelpPanel"), (m) => m.HelpPanel);
 
 /** Page help's panel, loaded the first time it's opened. */
 function Help() {
   const { open } = useHelp();
   const [wanted, setWanted] = useState(open);
   useEffect(() => { if (open) setWanted(true); }, [open]);
-  return wanted ? <Suspense fallback={null}><HelpPanel /></Suspense> : null;
+  return wanted ? <ChunkBoundary><Suspense fallback={null}><HelpPanel /></Suspense></ChunkBoundary> : null;
 }
 
 /** A page of an unfinished feature: "Not found" until its flag is switched on (app/features.ts). */
@@ -235,6 +250,7 @@ export function App({ platform }: { platform: Platform }) {
         <AiProvider>
           <BrowserRouter>
             <ScrollToTop />
+            {!IS_NATIVE && <ReloadOnNavigate />}
             <div className={`${c("app")} app`}>
               <SkipLink />
               <Sidebar />

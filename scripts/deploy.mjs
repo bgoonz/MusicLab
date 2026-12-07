@@ -18,6 +18,7 @@ import { execSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { hostname } from "node:os";
 import { isAbsolute, join } from "node:path";
+import { carryLiveAssets, liveAssetsDir } from "./carry-live-assets.mjs";
 import { changedUrls, fetchSitemap, indexNowKey, notifyIndexNow } from "./indexnow-changes.mjs";
 import { acquireLock, describeLock, evaluate, fetchLive, git, gitFacts, lockPath, markerUrl, parseArgs, readLock, releaseLock } from "./deploy-guard.mjs";
 
@@ -114,6 +115,12 @@ try {
     // The sitemap as it was live before this deploy, to tell IndexNow only what changed.
     const liveSitemap = await fetchSitemap(site);
     run("node scripts/build-prod.mjs app");
+    // Tabs opened before this deploy keep finding their page code (scripts/carry-live-assets.mjs).
+    try {
+      console.log(await carryLiveAssets({ site, assetsDir: liveAssetsDir(root) }));
+    } catch (error) {
+      console.warn(`Live files not kept (open tabs will reload instead): ${error instanceof Error ? error.message : error}`);
+    }
     run(`npx firebase deploy --only hosting --project ${config.firebaseProject}`);
     // The app is live by now, so a problem here is reported, never a failed deploy.
     try {

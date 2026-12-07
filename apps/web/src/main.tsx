@@ -9,19 +9,17 @@ import { createRoot } from "react-dom/client";
 import { App, preloadPage } from "./app/App";
 import { createPlatform } from "./app/services";
 import { IS_NATIVE } from "./platform";
+import { recoverFromStaleChunk } from "./app/chunk-recovery";
 
 /** The longest the pre-rendered page waits for the app before the app draws anyway. */
 const START_WAIT_MS = 4000;
-const RELOADED = "practice-lab:reloaded-for-chunk";
 
-// After a deploy, a tab opened before it asks for page code that no longer exists. Load the page
-// again (once a minute at most, so a real outage can't loop) to get the new version.
-window.addEventListener("vite:preloadError", (event) => {
-  const last = Number(sessionStorage.getItem(RELOADED) ?? 0);
-  if (Date.now() - last < 60_000) return;
-  sessionStorage.setItem(RELOADED, String(Date.now()));
-  event.preventDefault();
-  location.reload();
+// After a deploy, a tab opened before it asks for page code that no longer exists. Reload the same
+// address (which keeps history.state) to get the new version: once per build, so a real outage can't
+// loop (app/chunk-recovery.ts). The error still reaches the page, which shows "just updated" if the
+// reload can't happen. Not cancelled: a cancelled preload error hands the importer an empty module.
+window.addEventListener("vite:preloadError", () => {
+  recoverFromStaleChunk();
 });
 
 const platform = createPlatform();

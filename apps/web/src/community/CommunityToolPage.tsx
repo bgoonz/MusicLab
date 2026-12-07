@@ -1,4 +1,5 @@
-import { Suspense, lazy, useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+import { lazyChunk } from "../app/chunk-recovery";
 import { IS_NATIVE } from "../platform";
 import { Link, useNavigate, useParams } from "react-router";
 import { useServices } from "../app/services";
@@ -20,7 +21,7 @@ import styles from "./CommunityToolPage.module.css";
 
 const c = classes(styles);
 
-const RelatedPractice = lazy(() => import("../library/RelatedPractice").then((m) => ({ default: m.RelatedPractice })));
+const RelatedPractice = lazyChunk(() => import("../library/RelatedPractice"), (m) => m.RelatedPractice);
 
 /** A day as YYYY-MM-DD (UTC), for <time> and the sitemap's lastmod. */
 const isoDay = (time: number) => new Date(time).toISOString().slice(0, 10);

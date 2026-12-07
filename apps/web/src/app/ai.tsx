@@ -1,13 +1,15 @@
 import { DEFAULT_EFFORT, DEFAULT_MODEL } from "@practice-lab/generator";
 import { EFFORTS, ModelIdSchema, aboutTheMusician, type Effort, type FreeOffer, type FreeStatus, type ModelInfo, type PayWith, type ServerStatus } from "@practice-lab/protocol";
-import { Suspense, createContext, lazy, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Suspense, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { afterStartup } from "../services/after-startup";
 import { FREE_API, browserGenerator, fetchFreeOffer, fetchFreeStatus, fetchModels, fetchServerStatus, freeGenerator, serverGenerator, type ToolGenerator } from "../services/generation";
 import { modelName } from "./free-ai";
+import { lazyChunk } from "./chunk-recovery";
+import { ChunkBoundary } from "./PageErrorBoundary";
 
 // The key dialog and the sign-in card load when they're opened.
-const KeySettings = lazy(() => import("./KeySettings").then((m) => ({ default: m.KeySettings })));
-const SignInCard = lazy(() => import("./SignInCard").then((m) => ({ default: m.SignInCard })));
+const KeySettings = lazyChunk(() => import("./KeySettings"), (m) => m.KeySettings);
+const SignInCard = lazyChunk(() => import("./SignInCard"), (m) => m.SignInCard);
 import { useServices } from "./services";
 import { useUserSettings } from "./settings";
 
@@ -275,6 +277,7 @@ export function AiProvider({ children }: { children: ReactNode }) {
   return (
     <AiContext.Provider value={value}>
       {children}
+      <ChunkBoundary key={keyOpen || "closed"}>
       <Suspense fallback={null}>
         {keyOpen === "sign-in" && (
           <SignInCard
@@ -296,6 +299,7 @@ export function AiProvider({ children }: { children: ReactNode }) {
           />
         )}
       </Suspense>
+      </ChunkBoundary>
     </AiContext.Provider>
   );
 }

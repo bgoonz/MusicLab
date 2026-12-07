@@ -1,5 +1,6 @@
 import { IS_NATIVE } from "../platform";
-import { Suspense, lazy, useEffect, useMemo, useState, type FormEvent } from "react";
+import { Suspense, useEffect, useMemo, useState, type FormEvent } from "react";
+import { lazyChunk } from "../app/chunk-recovery";
 import { Link, useNavigate } from "react-router";
 import { useAi } from "../app/ai";
 import { AiUsage } from "../app/free-ai";
@@ -28,7 +29,7 @@ import styles from "./LibraryPage.module.css";
 
 const c = classes(styles);
 
-const HomeIntro = lazy(() => import("./HomeIntro").then((m) => ({ default: m.HomeIntro })));
+const HomeIntro = lazyChunk(() => import("./HomeIntro"), (m) => m.HomeIntro);
 
 const TEMPLATE_IDS = new Set(TEMPLATES.flatMap((t) => (t.tool ? [t.tool.manifest.id] : [])));
 const PREVIEW_COUNT = 5;

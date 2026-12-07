@@ -1,4 +1,5 @@
-import { lazy, Suspense, type ComponentType, type ReactNode } from "react";
+import { Suspense, type ComponentType, type ReactNode } from "react";
+import { lazyChunk } from "../app/chunk-recovery";
 import type { GridColumn } from "./data-grid";
 
 export type { GridColumn } from "./data-grid";
@@ -24,7 +25,7 @@ export interface DataGridProps<T> {
 }
 
 // AG Grid is its own chunk, loaded only when a grid is on screen.
-const Impl = lazy(() => import("./DataGridImpl")) as unknown as ComponentType<DataGridProps<unknown>>;
+const Impl = lazyChunk(() => import("./DataGridImpl"), (m) => m.default) as unknown as ComponentType<DataGridProps<unknown>>;
 
 /**
  * A sortable data table: AG Grid Community, themed with the design system's tokens. Use it for any
