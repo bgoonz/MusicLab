@@ -107,6 +107,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 - Bryan / Mac, desktop app (Claude, template competitor research): worktree `.claude/worktrees/template-competitors` on `claude/template-competitors`: `docs/plans/template-competitor-research.md` (new), `templates/*.html` (the ones the doc lists), `packages/sdk`, new `tests/e2e/competitor-*.spec.ts`.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
+- Bryan / Mac, desktop app (Claude, UX decisions): worktree `.claude/worktrees/ux-decisions-893fcf` on `claude/ux-decisions-893fcf`: `apps/web/src/library/PracticePage.tsx`, `apps/web/src/community/CommunityToolPage.tsx`, a new keep-score prompt in `apps/web/src/tool/`, `apps/web/src/services/move.ts`, `apps/web/src/sandbox/ToolFrame.*` (mic note, listening sign on phones), `packages/protocol/src/youtube.ts`, `rhythm()` in `packages/sdk/src/patterns.ts` (+ its tests and REFERENCE.md lines), `apps/web/src/services/public-profiles.ts`, related e2e specs.
 
 ## Work in progress
 
