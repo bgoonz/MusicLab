@@ -20,8 +20,9 @@ others' conversations. This file is how they know where things stand.
 
 ## Current state
 
+- **Admin panel in six groups (live 7 December ~05:18 UTC: rules released, Worker `dfa0cf13-d623-47d3-9b7e-ae4bd670d379` and app `2502e6e`, then app `090b6f1` with the `/admin/**` Hosting rewrite; rollback: app `e74298b`, Worker `299b4ee4-0942-4b28-8170-e2a1cf73fad4`, see [rollback.md](rollback.md)):** `/admin` is Home, People, Money, Messages, Growth, System at `/admin/<group>` ([proposal](proposals/admin-panel.md)). Home: Needs attention, 7-day numbers, AI keys and limits (paid key countdown to 31 May 2027), recent admin actions. Money (read only): purchases, refund requests, shortfalls, credit given, from staff-only `GET /free/admin/overview` and `/free/admin/money`. System → Setup: Worker secrets as yes/no, hand checks in `admin/setup`. Audit log: Firestore `adminLog` (admins add, nobody edits). The change log hides `Rollback row` commits. Dev preview `/dev/admin`; e2e `tests/e2e/admin-panel.spec.ts`. Checked live signed out only (`/admin/money` loads the "Admins only" gate; Worker route answers 401). Not checked signed in as staff, or on a real phone.
 - **Tables on AG Grid Community (live 7 December ~05:06 UTC, app `e74298b`; first went out in `b39de6b` at 05:03, then the fit fixes `c86f561`; rollback: app `ba07319`, see [rollback.md](rollback.md)):** every table is `ui/DataGrid.tsx` (ag-grid-community + ag-grid-react v36, MIT, lazy chunk ~240 kB gzip that only Admin and the billing history load; first-visit `index` unchanged). Admin: page help, analytics (one filterable totals grid + all 30 days by day), accounts, health, admins, open reports, published tools, warned/banned, services, feedback rewards, model comparison (+ new totals-by-model grid); Settings: billing history. Details/Read open a panel under the grid. Inventory and what stays: [ag-grid-tables.md](plans/ag-grid-tables.md). Dev-only `/dev/grids` shows every admin grid with fixtures (`tests/e2e/admin-grids.spec.ts`). Not checked: real Admin signed in, real billing rows, a real phone.
-- **Live now (7 December, ~05:10 UTC):** app `e74298b` (AG Grid tables), sandbox `4f9f1e77` and Worker `299b4ee4-0942-4b28-8170-e2a1cf73fad4` (both built from `4c7546d`, bug hunt 3), all built from `main`. D1 migrations through `0013`. [Rollback](rollback.md) records the release. `BILLING_LIVE = "true"` and `APP_CHECK = "true"`; admin chat spends up to `ADMIN_CHAT_MONTHLY_USD` ($10) a month. Not pushed to GitHub.
+- **Live now (7 December, ~05:18 UTC):** app `090b6f1` (admin panel), Worker `dfa0cf13-d623-47d3-9b7e-ae4bd670d379` (built from `2502e6e`), sandbox `4f9f1e77` (built from `4c7546d`, bug hunt 3), all built from `main`. D1 migrations through `0013`. [Rollback](rollback.md) records the release. `BILLING_LIVE = "true"` and `APP_CHECK = "true"`; admin chat spends up to `ADMIN_CHAT_MONTHLY_USD` ($10) a month. Not pushed to GitHub.
 
 - **Design system** (live 7 December ~03:21 UTC, app `96cf77e`, sandbox `f81a7ece`; rollback: see [rollback.md](rollback.md)): one theme for the site and every tool. Rules, tokens and components: [design-system.md](design-system.md). App: spacing, type, radius, shadow and colour tokens in `global.css`; components in `apps/web/src/ui/` (Button, ButtonLink, IconButton, Card, Section, PageHeader, Field, FieldRow, Badge, Notice, EmptyState, Segmented); every page moved onto them (headers, cards, fields, badges, notices, empty states); one dialog box and pop-up look. Tools: the SDK's `--lab-*` tokens mirror the app (a vitest drift test fails if they diverge), Inter / Space Grotesk / JetBrains Mono served from the sandbox, 12px buttons, dark-mode contrast fixed on right/wrong answers and marks, shared tool classes (`lab-settings`, `lab-feedback`, `lab-stats`, `lab-readout`, `lab-choices`, `lab-pad`, `lab-chips`, `lab-segmented`, `lab-progress`, `lab-tiles`, …) in REFERENCE.md; all 41 templates use them (no version bumps; CSS only). Checked: 256 screenshots (desktop and iPhone, light and dark) before and after, full e2e with no new failures, live page. Checked on 7 December too: every tool while running (desktop and 393px, light and dark) and the signed-in pages on the Firebase emulators (admin, settings, your tools, live, lessons, calendar, videos, community); fixes live in app `ba07319`. Not checked: billing panel and live room in a call (need the Worker / two people), a real phone.
 
@@ -102,10 +103,7 @@ _Every unfinished piece of work that isn't merged into `main`: branches, worktre
 session that stops with unfinished work lists it here with its branch and next step. Never delete a branch,
 worktree or stash without Bryan's OK. Cleaned up 6 December ~22:50 UTC with Bryan's OK (see below)._
 
-**Unmerged branches:** `claude/admin-panel` (worktree `.claude/worktrees/admin-panel`, 7 Dec): the admin panel
-proposal built for Bryan's review: six groups with a Home, read-only Money, Setup, audit log (`adminLog`, new
-`firestore.rules` block), Worker routes `/free/admin/overview` and `/free/admin/money`. Tests and e2e pass; preview
-with made-up data at `/dev/admin`. Next: Bryan reviews; merging needs a Firestore rules, app and Worker deploy. Others: `capacitor-app` was removed 6 December with Bryan's OK: all its code is on `main`;
+**Unmerged branches:** none of this session's (`claude/admin-panel` is merged in `c6b65fe`; its worktree `.claude/worktrees/admin-panel` can go once Bryan OKs it). Others: `capacitor-app` was removed 6 December with Bryan's OK: all its code is on `main`;
 its one handoff-only commit `e0b13d3` is in `~/Documents/Practice Lab backups/2026-12-06-capacitor-app.bundle`
 (its `.claude/launch.json` beside it). Start new app work from a fresh worktree of `main`.
 
@@ -328,6 +326,10 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 They are in [rules.md](rules.md).
 
 ## Log
+
+### 7 December 2026 · Bryan / Mac, desktop app (Claude, admin panel)
+
+Bryan asked to hide rollback rows from the change log (`e74298b`) and to build the [admin panel proposal](proposals/admin-panel.md) on a worktree; after review he approved merging and deploying. Merged `claude/admin-panel` in `c6b65fe`; rollback rows `2502e6e`, `090b6f1`. Deployed rules, Worker `dfa0cf13-…` and app `2502e6e`, then app `090b6f1` (Hosting rewrite for `/admin/**`, which answered 404 on reload). Not built (Bryan decides): any button that moves money, Grant credits, one admin list, email alerts; the paid key's remaining dollars wait for bug-hunt fix M. Not checked signed in as staff. Bug hunt 4 was told its branch overlaps `firestore.rules`, Worker `app.ts` and `ConfirmDialog.tsx`.
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude, bug hunt 3)
 
