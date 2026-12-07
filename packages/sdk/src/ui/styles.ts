@@ -116,7 +116,10 @@ input[type="text"], input[type="number"], select, textarea {
 }
 select { max-width: 100%; }
 input[type="range"] { accent-color: var(--lab-accent); width: 100%; }
-input[type="checkbox"], input[type="radio"] { accent-color: var(--lab-accent); }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--lab-accent); width: 18px; height: 18px; }
+/* A field that can't be changed right now looks it (its label too), not just ignores the press. */
+:is(input, select, textarea):disabled { opacity: 0.5; cursor: not-allowed; }
+label:has(> :is(input, select, textarea):disabled) { color: var(--lab-muted); cursor: not-allowed; }
 
 .lab-card { background: var(--lab-sunken); border: 1px solid var(--lab-line); border-radius: var(--lab-radius-lg); padding: var(--lab-space-5); }
 .lab-row { display: flex; gap: var(--lab-space-3); align-items: center; flex-wrap: wrap; }
@@ -223,8 +226,11 @@ lab-play-button .lab-play svg { width: 26px; height: 26px; fill: currentColor; }
 /* lab-tempo */
 lab-tempo { display: block; min-width: 240px; }
 lab-tempo .lab-tempo-top { display: flex; align-items: center; justify-content: center; gap: 14px; }
-lab-tempo .lab-tempo-value { text-align: center; min-width: 4.5ch; }
-lab-tempo .lab-tempo-value strong { display: block; font-family: var(--lab-display); font-size: 2.6rem; line-height: 1; font-variant-numeric: tabular-nums; }
+lab-tempo .lab-tempo-value { display: block; text-align: center; min-width: 4.5ch; }
+lab-tempo .lab-tempo-number { display: block; width: 4ch; margin: 0 auto; padding: 0; border: 1px solid transparent; border-radius: var(--lab-radius-sm); background: transparent; color: inherit; text-align: center; font-family: var(--lab-display); font-size: 2.6rem; line-height: 1; font-variant-numeric: tabular-nums; -moz-appearance: textfield; appearance: textfield; }
+lab-tempo .lab-tempo-number::-webkit-outer-spin-button, lab-tempo .lab-tempo-number::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+lab-tempo .lab-tempo-number:hover { border-color: var(--lab-line-strong); }
+lab-tempo .lab-tempo-number:focus { border-color: var(--lab-accent); outline: none; }
 lab-tempo .lab-tempo-step { width: 40px; height: 40px; padding: 0; border-radius: 50%; font-size: 1.3rem; line-height: 1; }
 lab-tempo .lab-tempo-bottom { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
 lab-tempo .lab-tempo-tap { flex: none; padding: 0.35em 0.9em; font-size: 0.85rem; white-space: nowrap; }
@@ -541,7 +547,7 @@ select {
   /* The tempo control takes the card's width, so its slider is long enough to set a tempo. */
   lab-tempo { width: 100%; max-width: 360px; min-width: 0; margin-inline: auto; }
   lab-tempo .lab-tempo-top { gap: 20px; }
-  lab-tempo .lab-tempo-value strong { font-size: 3rem; }
+  lab-tempo .lab-tempo-number { font-size: 3rem; }
   lab-tempo .lab-tempo-step { width: 52px; height: 52px; font-size: 1.5rem; }
   lab-tempo .lab-tempo-bottom { gap: 14px; margin-top: 12px; }
   lab-slider { min-width: 0; }
@@ -553,6 +559,9 @@ select {
   lab-tuner .lab-tuner-note strong { font-size: 4.5rem; }
   lab-tuner .lab-tuner-scale { height: 52px; }
   lab-lanes .lab-lane { grid-template-columns: 56px 1fr; gap: 6px; }
+  /* Beat dots big enough to follow at arm's length. */
+  lab-beats .lab-beat { width: 24px; height: 24px; }
+  lab-beats .lab-beat.accent { width: 30px; height: 30px; }
 }
 `;
 

@@ -162,6 +162,9 @@ export class SandboxController {
   #invalidMessages = 0;
   #requestWindow = { start: 0, count: 0 };
   #sizeWindow = { start: 0, count: 0 };
+  /** The newest height held back by the rate limit, sent when the window ends (so the last one counts). */
+  #sizeLate: number | null = null;
+  #sizeTimer = 0;
   #timers: number[] = [];
   #input: InputBroker | null = null;
   /** A file the musician is being asked about; one at a time, so a tool can't queue up dialogs. */
@@ -289,6 +292,9 @@ export class SandboxController {
   }
 
   #teardown() {
+    window.clearTimeout(this.#sizeTimer);
+    this.#sizeTimer = 0;
+    this.#sizeLate = null;
     // Closing a tool always stops listening for it.
     this.#calibrating?.abort();
     this.#stopLatencyWatch();
@@ -466,7 +472,19 @@ export class SandboxController {
         const now = performance.now();
         if (now - this.#sizeWindow.start > 1_000) this.#sizeWindow = { start: now, count: 0 };
         this.#sizeWindow.count += 1;
-        if (this.#sizeWindow.count <= MAX_SIZES_PER_SECOND) this.#options.onEvent({ kind: "size", height: message.height });
+        if (this.#sizeWindow.count <= MAX_SIZES_PER_SECOND) {
+          this.#options.onEvent({ kind: "size", height: message.height });
+          break;
+        }
+        // Over the limit: keep only the newest, and send it when this window ends.
+        this.#sizeLate = message.height;
+        this.#sizeTimer ||= window.setTimeout(() => {
+          this.#sizeTimer = 0;
+          const height = this.#sizeLate;
+          this.#sizeLate = null;
+          this.#sizeWindow = { start: performance.now(), count: 1 };
+          if (height !== null) this.#options.onEvent({ kind: "size", height });
+        }, Math.max(0, this.#sizeWindow.start + 1_000 - now));
         break;
       }
     }

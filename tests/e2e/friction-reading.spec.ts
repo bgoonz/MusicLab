@@ -189,7 +189,7 @@ test("the flashcards wait for Next after a miss, and a session can be ended earl
   await expect(frame.locator("#deck")).toBeDisabled();
   const right = (await sandbox.evaluate("card.answer")) as string;
   await frame.locator("#choices button").filter({ hasNotText: new RegExp(`^${right}$`) }).first().click();
-  await expect(frame.locator("#feedback")).toHaveText(`It's ${right}. Back to box 1: you'll see it again this session.`);
+  await expect(frame.locator("#feedback")).toHaveText(`It's ${right}. You'll see it again this session.`);
   await page.waitForTimeout(3_000);
   await expect(frame.locator("#feedback")).toContainText(`It's ${right}`);
   await expect(frame.locator("#start")).toBeEnabled();

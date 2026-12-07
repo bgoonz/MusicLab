@@ -12,7 +12,7 @@ const c = classes(styles);
 export function ToolBar({ fullPage, title, onExit, onFullScreen, onReset, children }: {
   /**
    * True while the tool covers the window. The bar then becomes full page's own one-row bar: the tool's
-   * title, Reset and Exit full page (the tuner shortcut waits until full page ends).
+   * title, Reset and Exit full screen (the tuner shortcut waits until full page ends).
    */
   fullPage: boolean;
   title?: string;
@@ -41,7 +41,7 @@ export function ToolBar({ fullPage, title, onExit, onFullScreen, onReset, childr
           Full screen
         </Button>
       )}
-      {fullPage && <Button size="sm" className={c("tool-bar-button")} onClick={onExit} data-testid="full-page-exit">Exit full page</Button>}
+      {fullPage && <Button size="sm" className={c("tool-bar-button")} onClick={onExit} data-testid="full-page-exit">Exit full screen</Button>}
     </div>
   );
 }

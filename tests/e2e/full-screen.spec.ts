@@ -81,7 +81,7 @@ test("Reset asks, then forgets what the tool saved and starts it again", async (
   expect(await saved()).toHaveLength(1);
 
   await page.getByTestId("tool-reset").click();
-  await expect(page.getByRole("dialog")).toContainText("forgets what it saved");
+  await expect(page.getByRole("dialog")).toContainText("forgets everything it saved");
   await page.getByRole("dialog").getByRole("button", { name: "Reset" }).click();
   await expect.poll(saved).toHaveLength(0);
   expect(await page.evaluate(() => localStorage.getItem("practice-lab:progress:another-tool"))).toBe('"kept"');

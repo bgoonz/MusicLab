@@ -1,3 +1,4 @@
+import { createScreenAwake } from "./wake-lock";
 import { LOOPER_EMPTY, TAKES_IDLE, settingDefaultsFromPreferences, type LooperState, type Excerpt, type ReviewItem, type InputSource, type MediaControl, type MediaOffer, type MediaState, type SettingValues, type TakesState, type Theme, type Tool, type Video, type VideoControl } from "@practice-lab/protocol";
 import { useUserSettings } from "../app/settings";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
@@ -99,17 +100,26 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
   const latest = useRef({ theme, onEvent, onActivity, onSnapshot });
   latest.current = { theme, onEvent, onActivity, onSnapshot };
   const playing = useRef<Playing>({ ...NOTHING_PLAYING });
+  // The screen stays on while the tool plays or listens.
+  const awake = useRef<ReturnType<typeof createScreenAwake> | null>(null);
+  useEffect(() => {
+    const screen = createScreenAwake();
+    awake.current = screen;
+    return () => { screen.dispose(); awake.current = null; };
+  }, []);
   /** Record whether one source is playing, and report when the tool as a whole starts or stops. */
   const setPlaying = useCallback((source: keyof Playing, active: boolean) => {
     const before = Object.values(playing.current).some(Boolean);
     playing.current = { ...playing.current, [source]: active };
     const now = Object.values(playing.current).some(Boolean);
+    if (now !== before) awake.current?.set(now);
     if (now && !before) latest.current.onActivity?.("start");
     else if (before && !now) latest.current.onActivity?.("stop");
   }, []);
   const stopPlaying = useCallback(() => {
     const before = Object.values(playing.current).some(Boolean);
     playing.current = { ...NOTHING_PLAYING };
+    awake.current?.set(false);
     if (before) latest.current.onActivity?.("stop");
   }, []);
   const [generation, setGeneration] = useState(0);
@@ -352,7 +362,7 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
   const reset = async () => {
     const ok = await confirm({
       title: `Reset ${tool.manifest.title}?`,
-      body: "The tool starts over and forgets what it saved on this device, such as scores and streaks. Recorded takes and loops are kept.",
+      body: "The tool starts over and forgets everything it saved on this device: scores and streaks, the settings you chose, and what was due for review. Recorded takes and loops are kept.",
       action: "Reset",
       tone: "danger",
     });

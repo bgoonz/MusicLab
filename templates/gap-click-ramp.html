@@ -13,6 +13,7 @@
     { "key": "on", "label": "Bars with clicks", "type": "number", "default": 2, "min": 1, "max": 8, "unit": "bars" },
     { "key": "off", "label": "Silent bars", "type": "number", "default": 2, "min": 0, "max": 8, "unit": "bars" },
     { "key": "step", "label": "Speed up each cycle by", "type": "number", "default": 0, "min": 0, "max": 10, "unit": "BPM" },
+    { "key": "top", "label": "Speed up to", "type": "number", "default": 220, "min": 40, "max": 220, "unit": "BPM" },
     { "key": "countIn", "label": "Count-in", "type": "number", "default": 1, "min": 0, "max": 2, "unit": "bars" },
     { "key": "clickSound", "label": "Click sound", "type": "select", "default": "beep",
       "options": [{ "value": "beep", "label": "Beep" }, { "value": "woodblock", "label": "Woodblock" }, { "value": "claves", "label": "Claves" }, { "value": "rim", "label": "Rim click" }] },
@@ -62,6 +63,7 @@
       <lab-slider id="on" label="Clicks on" min="1" max="8" value="2" unit="bars"></lab-slider>
       <lab-slider id="off" label="Silent" min="0" max="8" value="2" unit="bars"></lab-slider>
       <lab-slider id="step" label="Speed up each cycle by" min="0" max="10" value="0" unit="BPM"></lab-slider>
+      <lab-slider id="top" label="Up to" min="40" max="220" value="220" unit="BPM"></lab-slider>
       <label><span class="lab-label">Count-in</span>
         <select id="countIn">
           <option value="0">None</option>
@@ -90,7 +92,7 @@
 
 <script>
   const $ = (id) => document.getElementById(id);
-  const on = $("on"), off = $("off"), step = $("step"), countIn = $("countIn"), clickSound = $("clickSound"), input = $("input");
+  const on = $("on"), off = $("off"), step = $("step"), upTo = $("top"), countIn = $("countIn"), clickSound = $("clickSound"), input = $("input");
   const beats = $("beats"), state = $("state"), pad = $("pad"), verdict = $("verdict"), chart = $("chart"), summary = $("summary");
   const playButton = document.querySelector("lab-play-button");
 
@@ -153,7 +155,7 @@
   const useCountIn = () => { playButton.setAttribute("count-in", countIn.value); if (!lab.clock.running) idle(); };
 
   const preferences = () => ({
-    best, clickSound: clickSound.value, bpm: lab.clock.bpm, on: on.value, off: off.value, step: step.value,
+    best, clickSound: clickSound.value, bpm: lab.clock.bpm, on: on.value, off: off.value, step: step.value, top: upTo.value,
     countIn: Number(countIn.value), input: input.value,
   });
 
@@ -181,6 +183,7 @@
     on.value = start.on;
     off.value = start.off;
     step.value = start.step;
+    upTo.value = start.top ?? 220;
     countIn.value = String(Math.min(2, Math.max(0, Math.round(start.countIn ?? 1))));
     clickSound.value = start.clickSound;
     input.value = start.input === "mic" ? "mic" : "tap";
@@ -192,7 +195,7 @@
   });
   clickSound.addEventListener("change", () => { useClick(); lab.save(preferences()); });
   countIn.addEventListener("change", () => { useCountIn(); lab.save(preferences()); });
-  for (const slider of [on, off, step]) slider.addEventListener("change", () => { hint(); lab.save(preferences()); });
+  for (const slider of [on, off, step, upTo]) slider.addEventListener("change", () => { hint(); lab.save(preferences()); });
   // A cycle measured across a change of length would mean nothing: start measuring again.
   for (const slider of [on, off]) slider.addEventListener("input", () => { cycleBeats = []; pending = null; });
 
@@ -300,8 +303,9 @@
     if (newCycle) gapCycle = silentBars > 0 ? { start: bar, clicksOn, silentBars } : null;
 
     // Each new cycle after the first starts a little faster, exactly on its downbeat.
-    if (newCycle && bar > 0 && step.value > 0) {
-      reached = Math.round(bpm + step.value);
+    // It stops at "Up to" and stays there.
+    if (newCycle && bar > 0 && step.value > 0 && bpm < upTo.value) {
+      reached = Math.min(upTo.value, Math.round(bpm + step.value));
       lab.clock.setBpm(reached, time);
     }
     if (!silent) lab.sound.click(time, { accent: beat === 0, sound: clickSound.value });

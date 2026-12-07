@@ -34,12 +34,12 @@ test("the metronome clock runs and counts in", async ({ page }) => {
   const frame = await openTemplate(page, "Gap Click Ramp");
   const play = frame.locator("lab-play-button button");
   await play.click();
-  await expect(play).toHaveAttribute("aria-pressed", "true");
+  await expect(play).toHaveAttribute("data-playing", "true");
   await expect(frame.locator("#state")).toHaveText(/Count-in|Bar \d/);
   await expect(frame.locator("#state")).toHaveText(/Bar \d of 2/, { timeout: 6_000 });
   await expect(frame.locator("lab-beats .lab-beat.on")).toHaveCount(1);
   await play.click();
-  await expect(play).toHaveAttribute("aria-pressed", "false");
+  await expect(play).toHaveAttribute("data-playing", "false");
   await expect(frame.locator("#state")).toHaveText(/Press play/);
 });
 
@@ -142,7 +142,7 @@ test("rhythm reading renders the bar, plays it, and scores taps", async ({ page 
   }).toPass({ timeout: 8_000 });
   // After four tapping bars the run ends with a summary.
   await expect(frame.locator("#phase")).toHaveText(/hits|Clean run/, { timeout: 12_000 });
-  await expect(frame.locator("lab-play-button button")).toHaveAttribute("aria-pressed", "false");
+  await expect(frame.locator("lab-play-button button")).toHaveAttribute("data-playing", "false");
 });
 
 test("rhythm reading marks each note early or late, bar by bar", async ({ page }) => {
@@ -470,7 +470,7 @@ test("the spaced-repetition quiz schedules cards with FSRS and saves them", asyn
   // FSRS decides the first wait for a new card; the quiz shows it and files the card by that wait.
   const first = (await sandbox.evaluate("lab.spaced.review(null, true)")) as { days: number; box: number };
   await frame.locator("#choices button", { hasText: new RegExp(`^${answer}$`) }).click();
-  await expect(frame.locator("#feedback")).toHaveText(`Correct. Box ${first.box}: back ${first.days === 1 ? "tomorrow" : `in ${first.days} days`}.`);
+  await expect(frame.locator("#feedback")).toHaveText(`Correct: back ${first.days === 1 ? "tomorrow" : `in ${first.days} days`}.`);
   await expect(frame.locator(`#box-${first.box} strong`)).toHaveText("1");
   await expect(frame.locator("#box-0 strong")).toHaveText("47");
   // A miss goes to box 1 and comes back later in the session.
@@ -478,7 +478,7 @@ test("the spaced-repetition quiz schedules cards with FSRS and saves them", asyn
   const missed = (await sandbox.evaluate("card.prompt")) as string;
   const right = (await sandbox.evaluate("card.answer")) as string;
   await frame.locator("#choices button").filter({ hasNotText: new RegExp(`^${right}$`) }).first().click();
-  await expect(frame.locator("#feedback")).toHaveText(`It's ${right}. Back to box 1: you'll see it again this session.`);
+  await expect(frame.locator("#feedback")).toHaveText(`It's ${right}. You'll see it again this session.`);
   await expect(frame.locator("#box-1 strong")).toHaveText("1");
   expect(await sandbox.evaluate("session.queue.map((c) => c.prompt)")).toContain(missed);
   // Saved a moment later; box 1 is due today.

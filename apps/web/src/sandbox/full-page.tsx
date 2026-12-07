@@ -75,7 +75,7 @@ export function useFullPage(title: string, tell: (fullPage: boolean) => void) {
   const bar = on ? (
     <div className={c("full-page-bar")} data-testid="full-page-bar">
       <span className={c("full-page-title")}>{title}</span>
-      <Button size="sm" onClick={leave} data-testid="full-page-exit">Exit full page</Button>
+      <Button size="sm" onClick={leave} data-testid="full-page-exit">Exit full screen</Button>
     </div>
   ) : null;
 

@@ -173,6 +173,8 @@
   const TUNINGS = { guitar: "E2 A2 D3 G3 B3 E4", dropd: "D2 A2 D3 G3 B3 E4", bass: "E1 A1 D2 G2" };
   // A passage of the musician's own score, when its file says which strings and frets to play.
   const fromScore = lab.excerpt?.hasTab ? lab.excerpt.toTab() : null;
+  // Which score passage the saved tempo belongs to: a new one starts at its own marked tempo.
+  let scoreKey = null;
   if (fromScore) {
     RIFFS.score = {
       name: `From your score: ${lab.excerpt.title}`,
@@ -629,10 +631,15 @@
     riff: $("riff").value, custom: draft.tab, draftTuning: draft.tuning, mine, bpm: Number($("tempo").value), sound: $("sound").checked,
     tone: $("tone").value, click: $("click").checked, countIn: $("countin").checked, perLine: $("per-line").value,
     trainer: { on: $("trainer").checked, step: Number($("step").value), every: Number($("every").value), top: Number($("top").value) },
-    loop, bestBpm, advance: $("advance").checked,
+    loop, bestBpm, advance: $("advance").checked, scoreKey,
   });
 
   /** The beats being played: the loop's bars, or the whole riff. */
+  /** Beats in a bar: an imported score keeps its time signature (quarter-note meters; others count in 4). */
+  function perBar() {
+    const meter = $("riff").value === "score" ? lab.excerpt?.meter : null;
+    return meter && meter.unit === 4 && meter.beats >= 1 && meter.beats <= 12 ? meter.beats : 4;
+  }
   function span() {
     if (!loop) return { from: 0, to: beats };
     return { from: barStarts[loop.from] ?? 0, to: barStarts[loop.to + 1] ?? beats };
@@ -701,7 +708,7 @@
       $("tempo").value = effective;
       $("status").textContent = `Loop ${pass + 1} at ${effective} BPM${bestBpm ? ` · best ${bestBpm}` : ""}`;
     });
-  });
+  }, { duringCountIn: true });
   const strings = () => tuningOf(current()).split(" ").length;
 
   // The note sounding now lights up on the tab and the neck, from the time the listener hears.
@@ -730,14 +737,16 @@
     const bpm = Number($("tempo").value);
     lab.clock.bpm = bpm;
     const { from, to } = span();
-    lab.clock.setMeter(4, 4);
+    const meter = perBar();
+    lab.clock.setMeter(meter, 4);
     lab.clock.setRange({
-      from: { bar: Math.floor(from / 4), beat: from % 4 },
+      from: { bar: Math.floor(from / meter), beat: from % meter },
       beats: Math.max(0.25, to - from),
       ...($("trainer").checked ? { tempo: { passes: trainerPasses(bpm) } } : {}),
     });
     setTone();
     showRunning(true);
+    if ($("sound").checked && !lab.sound.isLoaded(voice.instrument)) $("status").textContent = "Loading the sound…";
     await lab.sound.load(voice.instrument);
     // Stop pressed while the sound was loading.
     if ($("start").getAttribute("aria-pressed") !== "true") return;
@@ -818,6 +827,15 @@
     fillRiffs(riff);
     draft.tab = typeof start.custom === "string" && start.custom.trim() ? start.custom : EMPTY;
     $("tempo").value = Number(start.bpm);
+    scoreKey = saved?.scoreKey ?? null;
+    const thisScore = fromScore ? `${lab.excerpt.title}|${lab.excerpt.measures?.length ?? ""}` : null;
+    if (riff === "score" && thisScore && thisScore !== scoreKey && !lab.settings.preset && lab.excerpt.tempo >= 40) {
+      // The song's own tempo, and the speed trainer goes up to it.
+      const marked = Math.min(240, Math.round(lab.excerpt.tempo));
+      $("tempo").value = marked;
+      if (!saved?.trainer?.top || saved.trainer.top < marked) saved = { ...saved, trainer: { ...(saved?.trainer ?? {}), top: marked } };
+    }
+    if (thisScore) scoreKey = thisScore;
     $("sound").checked = start.sound !== false;
     $("tone").value = TONES[saved?.tone] ? saved.tone : "acoustic";
     $("click").checked = saved?.click !== false;

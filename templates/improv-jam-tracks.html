@@ -269,6 +269,10 @@
     if (select.order.value === "random") build();
   });
 
+  // The count-in, beat by beat, so it's clear the band is about to come in.
+  lab.clock.onBeat(({ beat, countingIn, ui }) => {
+    if (countingIn) ui(() => { $("coming").textContent = `Count-in: ${beat + 1}`; });
+  }, { duringCountIn: true });
   lab.clock.onBeat(({ bar, beat, countingIn, ui }) => {
     if (countingIn || beat !== 0) return;
     const per = barsPerKey();

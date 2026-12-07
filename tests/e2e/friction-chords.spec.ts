@@ -141,11 +141,11 @@ test("the chord voicing lab plays from the top, marks only the shape and keeps t
   await expect(frame.locator("lab-fretboard .lab-fret span:not(:empty)")).toHaveCount(0);
   await expect(async () => {
     if (!(await sandboxFrame(page).evaluate("lab.clock.running"))) await play.click();
-    await expect(play).toHaveAttribute("aria-pressed", "true", { timeout: 1_500 });
+    await expect(play).toHaveAttribute("data-playing", "true", { timeout: 1_500 });
   }).toPass();
   await expect(frame.locator(".card.playing")).toHaveCount(1, { timeout: 4_000 });
   await play.click();
-  await expect(play).toHaveAttribute("aria-pressed", "false");
+  await expect(play).toHaveAttribute("data-playing", "false");
   await expect(frame.locator(".card.playing")).toHaveCount(0);
   await openAdvanced(frame);
   await expect(frame.locator("lab-tempo")).toBeVisible();

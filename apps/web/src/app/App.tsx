@@ -200,6 +200,33 @@ function NotFound() {
   );
 }
 
+/**
+ * The first thing Tab reaches: jumps past the sidebar and page header to the tool (when the page has
+ * one) or to the page's content. Hidden until it has keyboard focus.
+ */
+function SkipLink() {
+  const [label, setLabel] = useState("Skip to content");
+  const target = () => document.querySelector<HTMLElement>('iframe[data-testid="tool-iframe"]') ?? document.querySelector<HTMLElement>("main");
+  return (
+    <a
+      href="#"
+      className={c("skip-link")}
+      data-testid="skip-link"
+      onFocus={() => setLabel(document.querySelector('iframe[data-testid="tool-iframe"]') ? "Skip to the tool" : "Skip to content")}
+      onClick={(event) => {
+        event.preventDefault();
+        const to = target();
+        if (!to) return;
+        if (to.tagName !== "IFRAME" && !to.hasAttribute("tabindex")) to.setAttribute("tabindex", "-1");
+        to.scrollIntoView({ block: "start" });
+        to.focus();
+      }}
+    >
+      {label}
+    </a>
+  );
+}
+
 export function App({ platform }: { platform: Platform }) {
   return (
     <ServicesProvider platform={platform}>
@@ -209,6 +236,7 @@ export function App({ platform }: { platform: Platform }) {
           <BrowserRouter>
             <ScrollToTop />
             <div className={`${c("app")} app`}>
+              <SkipLink />
               <Sidebar />
               <div className={c("app-main")}>
               {!IS_NATIVE && <UpdateBanner />}
