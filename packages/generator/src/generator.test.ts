@@ -168,6 +168,23 @@ describe("OpenRouter client", () => {
     expect((init.headers as Record<string, string>).Authorization).toBe("Bearer sk-or-test");
   });
 
+  it("treats a stream that ends with no finish_reason and no [DONE] as cut off", async () => {
+    const request = { model: "m/x", effort: "low" as const, messages: [] };
+    const cut = sse(['data: {"choices":[{"delta":{"content":"```html\\n<p>half a tool"}}]}']);
+    expect(await createOpenRouterModel({ apiKey: "k", fetch: cut }).complete(request)).toMatchObject({ text: "```html\n<p>half a tool", finishReason: "length" });
+    // A finish_reason, or [DONE], is a stream that ended normally.
+    const done = sse(['data: {"choices":[{"delta":{"content":"Hi"}}]}', "data: [DONE]"]);
+    expect(await createOpenRouterModel({ apiKey: "k", fetch: done }).complete(request)).toMatchObject({ text: "Hi", finishReason: null });
+    const stopped = sse(['data: {"choices":[{"delta":{"content":"Hi"},"finish_reason":"stop"}]}']);
+    expect(await createOpenRouterModel({ apiKey: "k", fetch: stopped }).complete(request)).toMatchObject({ text: "Hi", finishReason: "stop" });
+  });
+
+  it("refuses a tool from a stream that was cut off", async () => {
+    const cut = sse([`data: ${JSON.stringify({ choices: [{ delta: { content: "```html\n<script>lab.sound.drone('A3')</script>" } }] })}`]);
+    const chat = createOpenRouterModel({ apiKey: "k", fetch: cut });
+    await expect(generateTool({ mode: "create", prompt: "a drone", model: "m/x", effort: "low" }, { chat, sources: { reference: "r", conventions: "c", templates: [] } })).rejects.toThrow(/ran out of output space/);
+  });
+
   it("turns HTTP and mid-stream errors into readable messages", async () => {
     const unauthorized = vi.fn(async () => Response.json({ error: { message: "No auth" } }, { status: 401 }));
     await expect(createOpenRouterModel({ apiKey: "bad", fetch: unauthorized }).complete({ model: "m/x", effort: "low", messages: [] })).rejects.toThrow(/rejected the API key/);

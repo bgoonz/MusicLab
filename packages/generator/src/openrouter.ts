@@ -107,6 +107,7 @@ export function createOpenRouterModel(options: { apiKey: string; appTitle?: stri
 
       let text = "";
       let finishReason: string | null = null;
+      let finished = false;
       let usage: GenerateUsage | undefined;
       let buffer = "";
       const reader = response.body.getReader();
@@ -116,6 +117,7 @@ export function createOpenRouterModel(options: { apiKey: string; appTitle?: stri
         // Lines starting with ":" are keep-alive comments such as ": OPENROUTER PROCESSING".
         if (!line.startsWith("data:")) return;
         const data = line.slice(5).trim();
+        if (data === "[DONE]") finished = true;
         if (!data || data === "[DONE]") return;
         const chunk = JSON.parse(data) as StreamChunk;
         if (chunk.error) throw new OpenRouterError(`The model stopped with an error: ${chunk.error.message ?? chunk.error.code}`);
@@ -147,6 +149,9 @@ export function createOpenRouterModel(options: { apiKey: string; appTitle?: stri
         if (done) break;
       }
       if (buffer.trim()) handle(buffer.trim());
+      // A stream that just stopped, with no finish_reason and no [DONE] (a dropped connection, a
+      // provider cut off), may hold half an answer: treat it as cut off, like running out of tokens.
+      if (!finishReason && !finished) finishReason = "length";
       return { text, finishReason, usage };
     },
   };
