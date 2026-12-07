@@ -79,8 +79,7 @@ export function ExcerptPicker({ toolKey, onChange }: { toolKey: string; onChange
   }
 
   function startEditing(score: ParsedScore, fileName: string) {
-    const part = score.parts[0]!;
-    setEditing({ mode: "new", score, fileName, part: 0, from: 0, to: Math.min(part.measures.length - 1, 7), title: null });
+    setEditing({ mode: "new", score, fileName, part: 0, ...firstBars(score.parts[0]!), title: null });
   }
 
   async function onFile(file: File | undefined) {
@@ -186,8 +185,7 @@ export function ExcerptPicker({ toolKey, onChange }: { toolKey: string; onChange
             <Field label="Part">
               <select value={editing.part} data-testid="excerpt-part" onChange={(event) => {
                 const part = Number(event.target.value);
-                const count = editing.score.parts[part]!.measures.length;
-                setEditing({ ...editing, part, from: Math.min(editing.from, count - 1), to: Math.min(editing.to, count - 1) });
+                setEditing({ ...editing, part, ...firstBars(editing.score.parts[part]!) });
               }}>
                 {editing.score.parts.map((part, i) => <option key={part.id} value={i}>{part.name}</option>)}
               </select>
@@ -204,6 +202,11 @@ export function ExcerptPicker({ toolKey, onChange }: { toolKey: string; onChange
               onChange={(event) => setEditing({ ...editing, title: event.target.value } as Editing)} />
           </Field>
           <span className={c("muted small")}>{editingPart.measures.length} bars in all; {noteCount} notes chosen.</span>
+          {noteCount === 0 && (
+            <p className={c("muted small")} data-testid="excerpt-empty">
+              Bars {editingPart.measures[editing.from]?.number}–{editingPart.measures[editing.to]?.number} have no notes in this part: choose other bars{editing.mode === "new" && editing.score.parts.length > 1 ? " or another part" : ""}.
+            </p>
+          )}
           {editingPart.skipped?.length ? (
             <p className={c("muted small")} data-testid="excerpt-skipped">
               Not in the passage: {editingPart.skipped.join(", ")}. The rest plays as written.
@@ -221,4 +224,12 @@ export function ExcerptPicker({ toolKey, onChange }: { toolKey: string; onChange
       )}
     </Card>
   );
+}
+
+/** Up to eight bars starting at the part's first note (a score often opens with empty bars). */
+function firstBars(part: ParsedPart): { from: number; to: number } {
+  const last = part.measures.length - 1;
+  const first = part.notes.reduce((lowest, note) => Math.min(lowest, note.measure), Infinity);
+  const from = Number.isFinite(first) ? Math.min(last, Math.max(0, first)) : 0;
+  return { from, to: Math.min(last, from + 7) };
 }

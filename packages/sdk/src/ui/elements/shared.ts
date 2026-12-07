@@ -96,6 +96,34 @@ export function arrowKeys(host: HTMLElement, selector: string, options: {
  * For an element that scrolls sideways inside itself (a long neck, a wide pad grid): keeps
  * data-scroll at "none", "start", "middle" or "end", so the styles can fade the edge with more to see.
  */
+/**
+ * Call `handler` on a press that is a tap, not the start of a scroll. A mouse or pen acts on press (an
+ * instrument should sound when the button goes down); a finger acts when it lifts having moved less
+ * than 10 px, so swiping across a tab or neck on a phone scrolls without picking. Returns a cleanup.
+ */
+export function onTap(element: HTMLElement, handler: (event: PointerEvent) => void) {
+  let start: { id: number; x: number; y: number } | null = null;
+  const down = (event: PointerEvent) => {
+    if (event.pointerType !== "touch") { if (event.button === 0) handler(event); return; }
+    start = { id: event.pointerId, x: event.clientX, y: event.clientY };
+  };
+  const up = (event: PointerEvent) => {
+    if (!start || event.pointerId !== start.id) return;
+    const moved = Math.hypot(event.clientX - start.x, event.clientY - start.y);
+    start = null;
+    if (moved < 10) handler(event);
+  };
+  const cancel = () => { start = null; };
+  element.addEventListener("pointerdown", down);
+  element.addEventListener("pointerup", up);
+  element.addEventListener("pointercancel", cancel);
+  return () => {
+    element.removeEventListener("pointerdown", down);
+    element.removeEventListener("pointerup", up);
+    element.removeEventListener("pointercancel", cancel);
+  };
+}
+
 export function scrollCue(host: HTMLElement): () => void {
   const update = () => {
     const max = host.scrollWidth - host.clientWidth;

@@ -70,6 +70,9 @@ for (const title of ["Chord Quality Ear Trainer", "Scale & Mode Ear Trainer"]) {
     await expect(frame.locator("#feedback")).toHaveText(/^(Correct|That was)/);
     await expect(frame.locator("#choices .lab-correct")).toHaveCount(1);
     await expect(frame.locator("#score")).toHaveText(/\d \/ 1/);
+    // After the answer, a choice plays its own sound to compare: it doesn't count again.
+    await frame.locator("#choices button").last().click();
+    await expect(frame.locator("#score")).toHaveText(/\d \/ 1/);
   });
 }
 

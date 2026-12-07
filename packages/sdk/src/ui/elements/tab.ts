@@ -1,5 +1,5 @@
 import { bendLabel, nextOnString, parseTab, speakPosition, tabTuning, type TabPosition, type TabToken } from "../tab-model";
-import { escapeHtml, LabElement, MARKS, numberAttr, type Mark } from "./shared";
+import { escapeHtml, LabElement, MARKS, numberAttr, onTap, type Mark } from "./shared";
 
 /** Drawing units: between strings, per beat, and the narrowest a note's column gets. */
 const LINE_GAP = 12;
@@ -48,9 +48,7 @@ export function tab() {
       });
       observer.observe(this);
       this.cleanups.push(() => observer.disconnect());
-      const pick = (event: PointerEvent) => this.#pick(event);
-      this.addEventListener("pointerdown", pick);
-      this.cleanups.push(() => this.removeEventListener("pointerdown", pick));
+      this.cleanups.push(onTap(this, (event) => this.#pick(event)));
     }
     attributeChangedCallback() { if (this.built) this.#render(); }
 

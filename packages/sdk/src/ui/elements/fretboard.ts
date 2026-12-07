@@ -1,6 +1,6 @@
 import { Note } from "tonal";
 import type { Instrument, Pitch } from "../../sound";
-import { LabElement, numberAttr, toMidi, pitchClassOnly, emit, arrowKeys, scrollCue, MARKS, type Deps, type Mark } from "./shared";
+import { LabElement, numberAttr, toMidi, pitchClassOnly, emit, arrowKeys, scrollCue, onTap, MARKS, type Deps, type Mark } from "./shared";
 
 /** The <lab-fretboard> element, given the SDK services it uses. */
 export function fretboard({ sound }: Pick<Deps, "sound">) {
@@ -49,11 +49,12 @@ export function fretboard({ sound }: Pick<Deps, "sound">) {
         if (this.hasAttribute("sound")) sound.note(midi, "4n", undefined, { instrument: (this.getAttribute("instrument") ?? "nylon-guitar") as Instrument });
         emit(this, "note", { string, fret, midi, note: Note.fromMidi(midi), pitchClass: Note.pitchClass(Note.fromMidi(midi)) });
       };
-      this.addEventListener("pointerdown", (event) => {
+      onTap(this, (event) => {
         const cell = (event.target as HTMLElement).closest<HTMLElement>(".lab-fret");
         if (!cell || !this.contains(cell)) return;
         cell.classList.add("pressed");
-        window.addEventListener("pointerup", () => cell.classList.remove("pressed"), { once: true });
+        if (event.type === "pointerup") window.setTimeout(() => cell.classList.remove("pressed"), 120);
+        else window.addEventListener("pointerup", () => cell.classList.remove("pressed"), { once: true });
         play(cell);
       });
       // Left/Right along the string, Up/Down to the next higher or lower string (as drawn).

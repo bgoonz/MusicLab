@@ -367,7 +367,9 @@
     $("replay").disabled = false;
     const missed = result.missed + result.extra;
     const avg = result.meanAbsOffsetMs;
-    const tendency = result.tendency === "late" ? "you tend to be late" : result.tendency === "early" ? "you tend to rush" : "nicely centered";
+    // Which way, and by how much on average: "you drag by 25 ms" says what to fix.
+    const lean = Math.abs(result.meanOffsetMs ?? 0);
+    const tendency = result.tendency === "late" ? `you drag by ${lean} ms` : result.tendency === "early" ? `you rush by ${lean} ms` : "nicely centered";
     const worst = result.bars.filter((b) => b.notes).sort((a, b) => a.score - b.score)[0];
     $("phase").textContent = missed === 0 && avg !== null
       ? `Clean run: ${avg} ms average, ${tendency}. Score ${result.score}.`
