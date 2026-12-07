@@ -30,6 +30,8 @@ export interface StartOptions {
 }
 
 const MIN_BPM = 20;
+// Written tempos are kept to 20–400; the played tempo is the written one times speed (5–800), so changing
+// speed never changes the written tempo.
 const clampBpm = (bpm: number) => Math.min(MAX_BPM, Math.max(MIN_BPM, bpm));
 const MAX_BPM = 400;
 
@@ -129,7 +131,7 @@ export function createClock(sound: Sound) {
     const at = (ticks: number) => positionAt(ticks, { ppq: transport.PPQ, meter, countInBars, range, spans });
     if (tempoMap?.length || (range?.length && rangeOptions?.tempo)) {
       tempoBeforeRange = base;
-      transport.bpm.value = clampBpm(tempoFor(at(offset)) * speed); // the count-in is at the first beat's tempo
+      transport.bpm.value = clampBpm(tempoFor(at(offset))) * speed; // the count-in is at the first beat's tempo
       emit("tempo");
     }
     // One tick before each beat, so the change is in place when callbacks on that beat ask for the
@@ -148,7 +150,7 @@ export function createClock(sound: Sound) {
       const written = tempoFor(next);
       if (ticks - perBeat >= offset && written === tempoFor(previous)) return;
       const boundary = time + 60 / transport.bpm.getValueAtTime(time) / transport.PPQ - 1e-6;
-      transport.bpm.setValueAtTime(clampBpm(written * speed), boundary);
+      transport.bpm.setValueAtTime(clampBpm(written) * speed, boundary);
       draw.schedule(() => emit("tempo"), boundary);
     }, `${perBeat}i`, `${perBeat - 1}i`);
     if (range && range.length !== null && range.repeat !== Infinity) {
@@ -166,7 +168,7 @@ export function createClock(sound: Sound) {
     set bpm(value: number) {
       if (!Number.isFinite(value)) return;
       transport.bpm.cancelScheduledValues(Tone.now());
-      transport.bpm.value = clampBpm(clampBpm(value) * speed);
+      transport.bpm.value = clampBpm(value) * speed;
       emit("tempo");
     },
 
@@ -182,7 +184,7 @@ export function createClock(sound: Sound) {
       const written = transport.bpm.value / speed;
       speed = Math.min(2, Math.max(0.25, value));
       transport.bpm.cancelScheduledValues(Tone.now());
-      transport.bpm.value = clampBpm(written * speed);
+      transport.bpm.value = clampBpm(written) * speed;
       emit("tempo");
     },
 
@@ -220,7 +222,7 @@ export function createClock(sound: Sound) {
         clock.bpm = bpm;
         return;
       }
-      transport.bpm.setValueAtTime(clampBpm(bpm * speed), time);
+      transport.bpm.setValueAtTime(bpm * speed, time);
       draw.schedule(() => emit("tempo"), time);
     },
 
@@ -305,7 +307,7 @@ export function createClock(sound: Sound) {
       // A range that changed the tempo puts back the tempo play was pressed at.
       if (tempoBeforeRange !== null) {
         transport.bpm.cancelScheduledValues(0);
-        transport.bpm.value = clampBpm(tempoBeforeRange * speed);
+        transport.bpm.value = clampBpm(tempoBeforeRange) * speed;
         tempoBeforeRange = null;
         emit("tempo");
       }
@@ -377,7 +379,7 @@ export function createClock(sound: Sound) {
 
     /** Glide the tempo to `bpm` over `seconds`. */
     rampTo(bpm: number, seconds: number) {
-      transport.bpm.rampTo(clampBpm(clampBpm(bpm) * speed), Math.max(0, seconds));
+      transport.bpm.rampTo(clampBpm(bpm) * speed, Math.max(0, seconds));
       emit("tempo");
     },
 

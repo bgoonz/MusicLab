@@ -400,7 +400,7 @@ the `time` you are given, and do visual updates inside `ui()`.
 
 | API | |
 |---|---|
-| `lab.clock.bpm` | Get/set the written tempo (20–400). The clock plays it times `speed`. |
+| `lab.clock.bpm` | Get/set the written tempo (20–400). The clock plays it times `speed`, and changing `speed` never changes it. |
 | `lab.clock.speed` | Practice speed 0.25–2 (default 1): `0.7` plays every written tempo (bpm, tempo map, a range's tempo plan) at 70%. Show the player the effective BPM. |
 | `lab.clock.setTempoMap([{ bar, beat?, bpm?, meter? }, …])` / `.tempoAt(bar, beat?)` / `.meterAt(bar)` | Written tempo and time-signature changes through a piece, landing exactly on their beat (bars from 0). `meter` (`[3, 4]` or `{ beats, unit }`) starts a bar. `null` removes it. Loops replay the marks in their range. Below. |
 | `lab.clock.setBpm(bpm, time?)` | Set tempo; with `time` the change lands exactly on that beat. |
