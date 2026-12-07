@@ -338,11 +338,11 @@ They are in [rules.md](rules.md).
 
 ## Log
 
-### 7 December 2026 · Bryan / Mac, desktop app (Claude) (exposure: ads and About page)
+### 7 December 2026 · Bryan / Mac, desktop app (Claude) (exposure: ads and About page, live)
 
 - **Google Ads (live, account changes, no spend change):** clicks were song-chord lookups from broad `chords`. Paused all 14 broad chord keywords; added drill keywords (several later turned Eligible; `silent bar metronome` and `metronome that goes silent` stay low-volume), `"online metronome"`, `"metronome online"`, five campaign negatives; the ad now lands on `/practice/metronome-with-silent-bars` with silent-bar headlines. Details in the [Ads runbook](features/google-ads.md) log.
 - **Search Console (Dec 1–5):** About's clicks were brand searches ("practice lab", position ~9). The live home page pre-renders only ~150 words and its h1 doesn't name the site; About has ~490 and does. Hence the home intro block.
-- **Branch `claude/exposure-3fb68e`:** About redesign + guest home intro (see Work in progress). Typecheck, 421 web unit tests, and e2e `about` (new test), `pricing`, `page-share`, `library`, `iphone` passed. Not merged, not deployed, not pushed. The prerendered word count wasn't rechecked with a production build.
+- **About leads with free tools; guest home intro: live** (Bryan: "Merge and deploy"). Merged `claude/exposure-3fb68e` (`adb0bbb`), app deployed from `main` `d2cc5d0` (rollback row; roll back to app `465a93d`). Live pre-render: home 153 → 388 words with a "What is Practice Lab Music?" section, About 486 → 677 words; each links 6 practice pages. Typecheck, 421 web unit tests and e2e `about` (new), `pricing`, `page-share`, `library`, `iphone` passed before the merge. Not pushed. Worktree `.claude/worktrees/brave-feistel-9b2bd8` and its branch remain; delete only with Bryan's OK. Next: recheck Search Console in about two weeks for which page brand searches land on.
 
 - **7 December 2026 · Mac, Claude (orchestrator): SDK tab fixes live.** Merged `claude/sdk-tab-fixes` (`8459738`; Bryan: check and deploy each session's work as it completes): bends and slides glide in pitch (`glide`), dead notes are a scratch (`muted`), `<lab-tab>` caches `notes`, imports list what they skipped, Tab Riff Trainer uses them. Typecheck, 1133 unit, 185 Worker and 39 related browser tests passed on merged main. Sandbox `7c2d5366`, app `465a93d`, Worker `d72d73c3-465b-4aae-b32f-19a50da01349` (rollback row). Not heard on a real phone yet. Not pushed.
 
