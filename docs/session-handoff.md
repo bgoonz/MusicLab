@@ -96,7 +96,6 @@ _Last updated: 6 December 2026, 15:12 UTC._
 ## In flight
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
-- Bryan / Mac, desktop app (Claude, SDK tab fixes, branch `claude/sdk-tab-fixes` in `.claude/worktrees/mobile-performance-12aa5f`): pitch glide on `part.note`/`lab.sound` (`packages/sdk/src/sound.ts`, `parts.ts`), dead-note sound, `<lab-tab>` notes caching and cursor scrolling (`ui/elements/tab.ts`), import skipped-items notice (`apps/web/src/excerpts/{guitar-pro,text-tab,ExcerptPicker}`), Tab Riff Trainer sound, REFERENCE.md. Four read-only research agents write to the shared notes folder `ux-research/`. Not deploying without Bryan.
 
 
 
