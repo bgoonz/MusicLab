@@ -7,6 +7,13 @@ export const APP_HOME_TITLE = `${SITE_NAME} · Music Practice Tools`;
 export const APP_HOME_DESCRIPTION =
   "Free metronomes, ear trainers, rhythm and reading drills, plus practice tools shared by the community.";
 
+/**
+ * The robots meta rule for a page. Indexable pages allow large image previews, so search results can show
+ * the page's picture as a thumbnail rather than a small one (Google's default without this rule); pages
+ * kept out of search say noindex.
+ */
+export const robotsContent = (index: boolean) => (index ? "max-image-preview:large" : "noindex");
+
 /** Share images for the public pages that are not a single practice tool. */
 export const PAGE_ART = {
   home: "/social/home.jpg",
