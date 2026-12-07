@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { addChunk, extensionFor, finishRecording, recordingBlob, safeFileName, startRecording } from "../services/recordings";
 import { downloadBlob } from "../services/download";
+import { liveAudio, resumeLiveAudio } from "./audio";
 
 /**
  * Records the lesson as it happens: both people's video side by side in one frame (the other
@@ -40,10 +41,11 @@ export const canSaveToFolder = () => Boolean(directoryPicker());
 interface Session {
   recorder: MediaRecorder;
   audio: AudioContext;
+  click: GainNode;
   destination: MediaStreamAudioDestinationNode;
   sources: { local: MediaStreamAudioSourceNode | null; remote: MediaStreamAudioSourceNode | null };
   videos: { local: HTMLVideoElement; remote: HTMLVideoElement };
-  timer: ReturnType<typeof setInterval>;
+  timer: { stop(): void };
   writes: Promise<void>;
   pieces: number;
   mimeType: string;
@@ -51,6 +53,48 @@ interface Session {
   folder: DirectoryHandle | null;
   recordingId: string;
   baseName: string;
+}
+
+/**
+ * A steady frame clock. A Worker's timer keeps its pace while the tab is in the background, where
+ * the page's own timers are slowed to once a second (or less) and the recording would stutter.
+ */
+function frameClock(ms: number, tick: () => void): { stop(): void } {
+  try {
+    const url = URL.createObjectURL(new Blob([`setInterval(() => postMessage(0), ${ms});`], { type: "text/javascript" }));
+    const worker = new Worker(url);
+    URL.revokeObjectURL(url);
+    worker.onmessage = tick;
+    return { stop: () => worker.terminate() };
+  } catch {
+    const timer = setInterval(tick, ms);
+    return { stop: () => clearInterval(timer) };
+  }
+}
+
+type FrameVideo = HTMLVideoElement & { requestVideoFrameCallback?: (cb: () => void) => number };
+
+/**
+ * Whether either video has shown a new frame since the last draw. Redrawing an unchanged picture
+ * still costs a full 1280×720 copy and a video frame for the encoder; when the other person's
+ * camera runs at 15 fps (or is off), most of that is wasted. Browsers without frame callbacks, and
+ * hidden tabs (where they don't fire), always redraw.
+ */
+function newFrames(videos: FrameVideo[]) {
+  const supported = videos.every((v) => typeof v.requestVideoFrameCallback === "function");
+  let fresh = true;
+  if (supported) {
+    for (const video of videos) {
+      const watch = () => video.requestVideoFrameCallback!(() => { fresh = true; watch(); });
+      watch();
+    }
+  }
+  return () => {
+    if (!supported || document.visibilityState === "hidden") return true;
+    const was = fresh;
+    fresh = false;
+    return was;
+  };
 }
 
 function offscreenVideo() {
@@ -136,13 +180,16 @@ export function useRecorder({ local, remote, title, roomId }: { local: MediaStre
     const canvas = document.createElement("canvas");
     canvas.width = WIDTH;
     canvas.height = HEIGHT;
-    const ctx = canvas.getContext("2d");
+    // No transparency to blend, so the browser can skip that work on every frame.
+    const ctx = canvas.getContext("2d", { alpha: false });
     if (!ctx) {
       setError("This browser can't draw the recording.");
       return;
     }
     const videos = { local: offscreenVideo(), remote: offscreenVideo() };
+    const changed = newFrames([videos.local, videos.remote]);
     const draw = () => {
+      if (!changed()) return;
       ctx.fillStyle = "#000";
       ctx.fillRect(0, 0, WIDTH, HEIGHT);
       const hasRemote = drawFitted(ctx, videos.remote, 0, 0, WIDTH, HEIGHT);
@@ -156,11 +203,15 @@ export function useRecorder({ local, remote, title, roomId }: { local: MediaStre
       } else drawFitted(ctx, videos.local, 0, 0, WIDTH, HEIGHT);
     };
     // A timer rather than animation frames, so recording carries on while the tab is in the background.
-    const timer = setInterval(draw, FRAME_MS);
+    const timer = frameClock(FRAME_MS, draw);
 
-    const audio = new AudioContext({ sampleRate: 48_000 });
+    // The lesson's one audio context, shared with the metronome, whose click goes into the mix too.
+    const { context: audio, clickBus } = liveAudio();
+    resumeLiveAudio();
     const destination = audio.createMediaStreamDestination();
     destination.channelCount = 2;
+    const click = audio.createGain();
+    clickBus.connect(click).connect(destination);
 
     const mixed = new MediaStream([...canvas.captureStream(30).getVideoTracks(), ...destination.stream.getAudioTracks()]);
     const recorder = new MediaRecorder(mixed, { mimeType, videoBitsPerSecond: 2_500_000, audioBitsPerSecond: 192_000 });
@@ -168,7 +219,7 @@ export function useRecorder({ local, remote, title, roomId }: { local: MediaStre
     if (target === "browser") await startRecording({ id: recordingId, roomId, title, mimeType, startedAt: Date.now() });
 
     const s: Session = {
-      recorder, audio, destination, sources: { local: null, remote: null }, videos, timer,
+      recorder, audio, click, destination, sources: { local: null, remote: null }, videos, timer,
       writes: Promise.resolve(), pieces: 0, mimeType, target, folder, recordingId, baseName,
     };
     session.current = s;
@@ -213,10 +264,12 @@ export function useRecorder({ local, remote, title, roomId }: { local: MediaStre
           s.recorder.stop();
         });
       }
-      clearInterval(s.timer);
+      s.timer.stop();
       s.sources.local?.disconnect();
       s.sources.remote?.disconnect();
-      void s.audio.close();
+      try { liveAudio().clickBus.disconnect(s.click); } catch { /* already apart */ }
+      s.click.disconnect();
+      s.destination.disconnect();
       s.videos.local.srcObject = null;
       s.videos.remote.srcObject = null;
       await s.writes;

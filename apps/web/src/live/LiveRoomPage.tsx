@@ -1,5 +1,5 @@
 import { LESSON_LIMITS } from "@practice-lab/protocol";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import type { Firestore } from "firebase/firestore";
 import { useServices } from "../app/services";
@@ -19,7 +19,9 @@ import { downloadBlob } from "../services/download";
 import { toDateKey } from "../services/calendar";
 import { CleanupStatus, useLessonCleanup } from "../lessons/useCleanup";
 import { LiveGate } from "./LivePage";
-import { useCall, type CallStats, type CallStatus } from "./useCall";
+import { useCall, type CallStats, type CallStatus, type Devices } from "./useCall";
+import { closeLiveAudio, liveAudio, resumeLiveAudio } from "./audio";
+import { createScreenAwake } from "../sandbox/wake-lock";
 import { useTranscriber } from "./useTranscriber";
 import { useIceServers, type RelayOffer } from "./useIceServers";
 import { toCredits } from "../app/Credits";
@@ -38,7 +40,6 @@ export function LiveRoomPage() {
   return <LiveGate>{(db, user) => <Room key={`${roomId}:${user.id}`} db={db} roomId={roomId} user={user} />}</LiveGate>;
 }
 
-/** The day a lesson happened, in the user's time zone, as YYYY-MM-DD. */
 /** This tab's last session id for a room (kept across reloads), so a reload isn't mistaken for another device. */
 const sessionKey = (roomId: string, userId: string) => `practice-lab:live-session:${roomId}:${userId}`;
 function lastSession(roomId: string, userId: string) {
@@ -129,11 +130,48 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
   useStaleSync({ db, roomId, room, setRoom, watching: Boolean(role), connected: call.status === "connected" || !active });
   const metronome = useSharedMetronome(call.channel, role);
   const [metroBpm, setMetroBpm] = useState(80);
+  /** How loud the other person is here (their video element's volume), to balance against your own instrument. */
+  const [volume, setVolume] = useState(1);
+  // Tempo changes while the click runs land on its next beat, once typing pauses.
+  const { running: metroRunning, bpm: runningBpm, start: startMetronome } = metronome;
+  useEffect(() => {
+    if (!metroRunning || runningBpm === metroBpm) return;
+    const timer = setTimeout(() => startMetronome(metroBpm), 400);
+    return () => clearTimeout(timer);
+  }, [metroRunning, runningBpm, metroBpm, startMetronome]);
   const onPhrase = useCallback((text: string) => void addSegment(db, roomId, user, text).catch(() => {}), [db, roomId, user]);
   const transcriber = useTranscriber(active && transcribe && call.micOn, onPhrase);
   const recorder = useRecorder({ local: call.local, remote: call.remote, title: room?.title ?? "Lesson", roomId });
   const callRef = useRef<HTMLDivElement>(null);
   const fullScreen = useFullScreen(callRef);
+
+  // The screen stays on during the call: a tablet on a music stand shouldn't dim mid-lesson.
+  useEffect(() => {
+    if (!active) return;
+    const awake = createScreenAwake();
+    awake.set(true);
+    return () => awake.dispose();
+  }, [active]);
+
+  // The lesson's shared audio context goes with the page.
+  useEffect(() => () => closeLiveAudio(), []);
+
+  // M mutes, V turns the camera on and off (not while typing).
+  const { toggleMic, toggleCamera } = call;
+  useEffect(() => {
+    if (!active) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey || event.repeat) return;
+      const target = event.target as HTMLElement | null;
+      if (target?.closest("input, textarea, select, [contenteditable]")) return;
+      if (event.key === "m" || event.key === "M") toggleMic();
+      else if (event.key === "v" || event.key === "V") toggleCamera();
+      else return;
+      event.preventDefault();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [active, toggleMic, toggleCamera]);
 
   // Recording starts only once the other person has been told: the notice is written first, and if
   // it can't be, nothing is recorded. When recording stops, the notice is cleared.
@@ -176,7 +214,8 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
   const [lessonId, setLessonId] = useState<string | null>(() => localStorage.getItem(savedKey));
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
-  const text = transcriptText(segments);
+  // Worked out once per change, not on every render (the call re-renders often while it runs).
+  const text = useMemo(() => transcriptText(segments), [segments]);
   const lessonDate = room ? toDateKey(new Date(room.createdAt)) : toDateKey(new Date());
   const lessonTitle = room?.title ?? "Live lesson";
 
@@ -279,9 +318,12 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
           <h1 data-help-private>{room.title}</h1>
           <p className={c("muted small")} data-help-private>{other ? `With ${other}` : role === "host" ? <>Waiting for the other person to join, signed in with their own account (not <span data-testid="live-account">{user.email ?? user.name}</span>).</> : ""}</p>
         </div>
-        {!ended && <div className={c("page-header-actions")}><StatusLine status={call.status} stats={call.stats} /></div>}
+        {!ended && <div className={c("page-header-actions")}><StatusLine status={call.status} stats={call.stats} other={other} everConnected={call.everConnected} /></div>}
       </header>
       {!ended && <RelayNote relay={relay} failed={call.status === "failed"} />}
+      {!ended && call.videoReduced && (
+        <p className={c("muted small")} role="status" data-testid="live-video-reduced">Your video is being sent smaller for now, so the sound stays clear.</p>
+      )}
 
       {problem && <Notice tone="bad" role="alert">{problem}</Notice>}
       {call.mediaError && <Notice tone="bad" role="alert">{call.mediaError}</Notice>}
@@ -303,7 +345,7 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
         <Notice action={
           <span className={c("live-invite grow")}>
             <input readOnly value={inviteLink} aria-label="Lesson link" data-help-private onFocus={(event) => event.currentTarget.select()} />
-            <Button onClick={() => void navigator.clipboard.writeText(inviteLink)}>Copy</Button>
+            <CopyLink link={inviteLink} title={room.title} />
           </span>
         }>
           Send this link to your student or teacher:
@@ -325,10 +367,17 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
                     <span className={c("rec-dot")} aria-hidden="true" /> <span data-help-private>{room.recordingBy}</span> is recording this lesson.
                   </Notice>
                 )}
-                <Stage remote={call.remote} local={call.local} cameraOn={call.cameraOn} status={call.status} other={other} />
+                <Stage remote={call.remote} local={call.local} cameraOn={call.cameraOn} status={call.status} other={other} sharing={call.sharing} volume={volume} />
                 <div className={c("controls")}>
-                  <button type="button" aria-pressed={call.micOn} onClick={call.toggleMic}>{call.micOn ? "Mute" : "Unmute"}</button>
-                  <button type="button" aria-pressed={call.cameraOn} onClick={call.toggleCamera}>{call.cameraOn ? "Camera off" : "Camera on"}</button>
+                  <button type="button" aria-pressed={!call.micOn} title="M" data-testid="live-mute" onClick={call.toggleMic}>{call.micOn ? "Mute" : "Unmute"}</button>
+                  <button type="button" aria-pressed={!call.cameraOn} title="V" onClick={call.toggleCamera}>{call.cameraOn ? "Camera off" : "Camera on"}</button>
+                  {call.canShare && (
+                    <button type="button" className={c(call.sharing && "on")} aria-pressed={call.sharing} data-testid="live-share"
+                      title="Show your screen (sheet music, a score, a DAW) instead of your camera"
+                      disabled={!call.local?.getVideoTracks().length && !call.sharing} onClick={() => void call.toggleShare()}>
+                      {call.sharing ? "Stop sharing" : "Share screen"}
+                    </button>
+                  )}
                   <button
                     type="button"
                     className={c(music && "on")}
@@ -364,13 +413,20 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
                   {metronome.running ? (
                     <button type="button" onClick={metronome.stop}>Stop click</button>
                   ) : (
-                    <button type="button" disabled={!metronome.available || !metronome.synced} onClick={() => metronome.start(metroBpm)}>Start click for both</button>
+                    <button type="button" disabled={!metronome.available || !metronome.synced} onClick={() => { resumeLiveAudio(); metronome.start(metroBpm); }}>Start click for both</button>
                   )}
+                  {metronome.running && metronome.startedAt !== null && <BeatLight startedAt={metronome.startedAt} bpm={metronome.bpm} />}
+                  <label className={c("small row")}>
+                    Click volume
+                    <input type="range" min={0} max={1} step={0.05} value={metronome.volume} aria-label="Click volume"
+                      onChange={(event) => metronome.setVolume(Number(event.target.value))} />
+                  </label>
                   <span className={c("muted small")}>
                     {!metronome.available ? "Available once connected" : !metronome.synced ? "Lining up clocks…" : "Each side plays its own click at the same moment"}
                   </span>
                 </div>
               </div>
+              <CallSettings call={call} volume={volume} setVolume={setVolume} />
               {music && <p className={c("muted small")}>Music mode is on: wear headphones so your speakers don't echo back into the call.</p>}
               <p className={c("muted small")}>
                 Talking and playing in turns works like being in the room. Playing at the same time as each other won't line
@@ -565,37 +621,55 @@ function RelayNote({ relay, failed }: { relay: ReturnType<typeof useIceServers>;
   );
 }
 
-function StatusLine({ status, stats }: { status: CallStatus; stats: CallStats | null }) {
-  const label: Record<CallStatus, string> = {
-    starting: "Starting camera and microphone…",
-    waiting: "Waiting for the other person",
-    connecting: "Connecting…",
-    connected: "Connected",
-    reconnecting: "Reconnecting…",
-    failed: "Couldn't connect. One of your networks may block direct calls.",
-    ended: "Ended",
-  };
-  const tone = status === "connected" ? "good" : status === "failed" ? "bad" : status === "reconnecting" || status === "connecting" ? "warn" : "";
+const STATUS_LABEL: Record<CallStatus, string> = {
+  starting: "Starting camera and microphone…",
+  waiting: "Waiting for the other person",
+  connecting: "Connecting…",
+  connected: "Connected",
+  reconnecting: "Reconnecting…",
+  left: "The other person left. The call comes back when they return.",
+  failed: "Couldn't connect. One of your networks may block direct calls.",
+  ended: "Ended",
+};
+
+const QUALITY_LABEL = { good: "Good connection", fair: "Fair connection: some glitches", poor: "Poor connection: expect gaps" } as const;
+
+/**
+ * Where the call stands, with the figures a musician can act on: the delay, glitches in the sound,
+ * and the route. Memoized: the room page re-renders for every transcript phrase.
+ */
+const StatusLine = memo(function StatusLine({ status, stats, other, everConnected }: { status: CallStatus; stats: CallStats | null; other: string | null; everConnected: boolean }) {
+  const quality = status === "connected" ? stats?.quality ?? null : null;
+  const tone = status === "connected" ? (quality === "poor" ? "bad" : quality === "fair" ? "warn" : "good") : status === "failed" ? "bad" : status === "reconnecting" || status === "connecting" || status === "left" ? "warn" : "";
   const route = stats?.route === "host" ? "same network" : stats?.route === "relay" ? "relayed" : stats?.route ? "direct" : null;
+  let label = STATUS_LABEL[status];
+  if (status === "left" && other) label = `${other} left. The call comes back when they return.`;
+  if (status === "failed" && everConnected) label = "Lost the connection. Check your internet; if it keeps happening, one of your networks may block direct calls.";
+  if (status === "connected" && quality && quality !== "good") label = QUALITY_LABEL[quality];
+  const glitches = stats && ((stats.lossPct ?? 0) >= 1 || (stats.glitchPct ?? 0) >= 1) ? Math.max(stats.lossPct ?? 0, stats.glitchPct ?? 0) : null;
   return (
-    <div className={c("status")} role="status" data-testid="live-status">
+    <div className={c("status")} role="status" data-testid="live-status" data-quality={quality ?? undefined}>
       <span className={c(`dot ${tone}`)} aria-hidden="true" />
       <span>
-        {label[status]}
+        {label}
         {status === "connected" && stats && (
           <span className={c("muted")}>
             {stats.rttMs !== null && ` · ${stats.rttMs} ms round trip`}
             {stats.bufferMs !== null && ` · ${stats.bufferMs} ms buffer`}
             {stats.audioKbps !== null && ` · audio ${stats.audioKbps} kbps`}
+            {glitches !== null && ` · ${glitches}% audio lost`}
+            {stats.videoIn && ` · video ${stats.videoIn.height}p${stats.videoIn.fps ? ` ${stats.videoIn.fps} fps` : ""}`}
             {route && ` · ${route}`}
           </span>
         )}
       </span>
     </div>
   );
-}
+});
 
-function Stage({ remote, local, cameraOn, status, other }: { remote: MediaStream | null; local: MediaStream | null; cameraOn: boolean; status: CallStatus; other: string | null }) {
+const Stage = memo(function Stage({ remote, local, cameraOn, status, other, sharing, volume }: {
+  remote: MediaStream | null; local: MediaStream | null; cameraOn: boolean; status: CallStatus; other: string | null; sharing: boolean; volume: number;
+}) {
   const remoteRef = useRef<HTMLVideoElement>(null);
   const localRef = useRef<HTMLVideoElement>(null);
   const [blocked, setBlocked] = useState(false);
@@ -608,6 +682,10 @@ function Stage({ remote, local, cameraOn, status, other }: { remote: MediaStream
   }, [remote]);
 
   useEffect(() => {
+    if (remoteRef.current) remoteRef.current.volume = volume;
+  }, [volume]);
+
+  useEffect(() => {
     const video = localRef.current;
     if (video && video.srcObject !== local) video.srcObject = local;
   }, [local]);
@@ -617,37 +695,157 @@ function Stage({ remote, local, cameraOn, status, other }: { remote: MediaStream
       <video ref={remoteRef} autoPlay playsInline data-testid="remote-video" />
       {!remote && (
         <div className={c("stage-empty")}>
-          {status === "waiting" ? <>Waiting for <span data-help-private>{other ?? "the other person"}</span> to join…</> : status === "starting" ? "Starting your camera…" : "Connecting…"}
+          {status === "waiting" ? <>Waiting for <span data-help-private>{other ?? "the other person"}</span> to join…</>
+            : status === "left" ? <><span data-help-private>{other ?? "The other person"}</span> left. Waiting for them to come back…</>
+            : status === "starting" ? "Starting your camera…" : "Connecting…"}
         </div>
       )}
       {blocked && (
         <div className={c("play-blocked")}>
-          <Button variant="primary" onClick={() => remoteRef.current?.play().then(() => setBlocked(false)).catch(() => {})}>
+          <Button variant="primary" onClick={() => { resumeLiveAudio(); void remoteRef.current?.play().then(() => setBlocked(false)).catch(() => {}); }}>
             Click to hear <span data-help-private>{other ?? "the other person"}</span>
           </Button>
         </div>
       )}
-      <div className={c("self")} hidden={!local || !cameraOn}>
-        <video ref={localRef} autoPlay playsInline muted />
+      <div className={c("self")} hidden={!local || (!cameraOn && !sharing)}>
+        {/* Your own picture is mirrored like a mirror; a shared screen isn't, so its text reads. */}
+        <video ref={localRef} autoPlay playsInline muted className={c(sharing && "unmirrored")} />
+        <LevelMeter stream={local} />
       </div>
     </div>
   );
+});
+
+/**
+ * Your microphone's level, as a thin bar on your picture: proof the other person can hear you, and
+ * a guide to setting an interface's gain. Drawn straight onto the element (no React state) while
+ * the page is visible, from the lesson's shared audio context.
+ */
+function LevelMeter({ stream }: { stream: MediaStream | null }) {
+  const bar = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!stream?.getAudioTracks().length) return;
+    const { context } = liveAudio();
+    const source = context.createMediaStreamSource(new MediaStream(stream.getAudioTracks()));
+    const analyser = context.createAnalyser();
+    analyser.fftSize = 512;
+    source.connect(analyser);
+    const data = new Float32Array(analyser.fftSize);
+    let frame = 0;
+    let shown = -1;
+    const tick = () => {
+      frame = requestAnimationFrame(tick);
+      analyser.getFloatTimeDomainData(data);
+      let peak = 0;
+      for (const v of data) peak = Math.max(peak, Math.abs(v));
+      // dB from -60 to 0 across the bar; only touch the DOM when it moves visibly.
+      const level = Math.round(Math.max(0, Math.min(1, (20 * Math.log10(peak || 1e-6) + 60) / 60)) * 50) / 50;
+      if (level !== shown && bar.current) {
+        shown = level;
+        bar.current.style.transform = `scaleX(${level})`;
+        bar.current.dataset.clip = peak > 0.98 ? "true" : "false";
+      }
+    };
+    tick();
+    return () => {
+      cancelAnimationFrame(frame);
+      source.disconnect();
+    };
+  }, [stream]);
+  return <span className={c("level")} aria-hidden="true"><span ref={bar} /></span>;
 }
 
-function TranscriptLines({ segments, interim, me }: { segments: TranscriptSegment[]; interim: string; me: string }) {
-  const end = useRef<HTMLDivElement>(null);
-  useEffect(() => { end.current?.scrollIntoView({ block: "nearest" }); }, [segments.length, interim]);
+/** Microphone and camera pickers (an audio interface is often not the default), detail mode and their volume. */
+function CallSettings({ call, volume, setVolume }: { call: ReturnType<typeof useCall>; volume: number; setVolume: (v: number) => void }) {
+  return (
+    <details className={c("call-settings")} data-testid="live-settings">
+      <summary>Microphone, camera and sound</summary>
+      <div className={c("settings-grid")}>
+        <DevicePicker label="Microphone" kind="audio" devices={call.devices} value={call.audioInput} onChange={call.setAudioInput} />
+        <DevicePicker label="Camera" kind="video" devices={call.devices} value={call.videoInput} onChange={call.setVideoInput} />
+        <label className={c("small")}>
+          Their volume
+          <input type="range" min={0} max={1} step={0.05} value={volume} onChange={(event) => setVolume(Number(event.target.value))} />
+        </label>
+        <label className={c("small row")}>
+          <input type="checkbox" checked={call.detail} onChange={(event) => call.setDetail(event.target.checked)} />
+          Show detail: keep the picture sharp (sheet music, fingering) and let the frame rate drop instead
+        </label>
+      </div>
+    </details>
+  );
+}
+
+function DevicePicker({ label, kind, devices, value, onChange }: { label: string; kind: keyof Devices; devices: Devices; value: string | null; onChange: (id: string | null) => void }) {
+  const list = devices[kind];
+  if (!list.length) return null;
+  const known = list.some((d) => d.deviceId === value);
+  return (
+    <label className={c("small")}>
+      {label}
+      <select data-help-private value={known ? value ?? "" : ""} onChange={(event) => onChange(event.target.value || null)}>
+        <option value="">Default</option>
+        {list.filter((d) => d.deviceId && d.deviceId !== "default").map((d) => <option key={d.deviceId} value={d.deviceId}>{d.label}</option>)}
+      </select>
+    </label>
+  );
+}
+
+/** A light on each beat of the shared click, timed by CSS from when beat one falls (no work per beat). */
+function BeatLight({ startedAt, bpm }: { startedAt: number; bpm: number }) {
+  const beat = 60 / bpm;
+  const since = (Date.now() - startedAt) / 1000;
+  const delay = since >= 0 ? -(since % beat) : -since;
+  return <span key={`${startedAt}:${bpm}`} className={c("beat-light")} aria-hidden="true" style={{ animationDuration: `${beat}s`, animationDelay: `${delay}s` }} />;
+}
+
+/** Copy the invite link, or hand it to the phone's share sheet, and say it worked. */
+function CopyLink({ link, title }: { link: string; title: string }) {
+  const [done, setDone] = useState(false);
+  useEffect(() => {
+    if (!done) return;
+    const timer = setTimeout(() => setDone(false), 2000);
+    return () => clearTimeout(timer);
+  }, [done]);
+  const share = typeof navigator.share === "function" && matchMedia("(pointer: coarse)").matches;
+  return (
+    <>
+      <Button onClick={() => void navigator.clipboard.writeText(link).then(() => setDone(true)).catch(() => {})}>{done ? "Copied" : "Copy"}</Button>
+      {share && <Button onClick={() => void navigator.share({ title, url: link }).catch(() => {})}>Share…</Button>}
+    </>
+  );
+}
+
+/**
+ * The transcript, following new lines only while you're reading the end: scrolled up to read back,
+ * it stays put. It scrolls its own box, never the page.
+ */
+const TranscriptLines = memo(function TranscriptLines({ segments, interim, me }: { segments: TranscriptSegment[]; interim: string; me: string }) {
+  const box = useRef<HTMLDivElement>(null);
+  const following = useRef(true);
+  useEffect(() => {
+    const el = box.current;
+    if (el && following.current) el.scrollTop = el.scrollHeight;
+  }, [segments.length, interim]);
   if (!segments.length && !interim) return <p className={c("muted small")}>What you both say appears here.</p>;
   return (
-    <div className={c("lines")} data-testid="transcript-lines" aria-live="polite" data-help-private>
+    <div
+      ref={box}
+      className={c("lines")}
+      data-testid="transcript-lines"
+      aria-live="polite" data-help-private
+      onScroll={(event) => {
+        const el = event.currentTarget;
+        following.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+      }}
+    >
       {segments.map((segment) => (
         <p key={segment.id}><strong>{segment.speakerName}:</strong> {segment.text}</p>
       ))}
       {interim && <p className={c("interim")}><strong>{me}:</strong> {interim}</p>}
-      <div ref={end} />
     </div>
   );
-}
+});
 
 function useNow(running: boolean) {
   const [now, setNow] = useState(Date.now());

@@ -16,6 +16,20 @@
   border: 2px solid color-mix(in srgb, var(--stage-ink, #eee) 60%, transparent); background: var(--stage-bar, #111);
 }
 .self video { transform: scaleX(-1); }
+.self video.unmirrored { transform: none; }
+/* Your microphone level along the bottom of your picture; red at the top of the range (clipping). */
+.level { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: color-mix(in srgb, var(--stage-bg, #000) 60%, transparent); }
+.level > span { display: block; height: 100%; background: var(--good); transform: scaleX(0); transform-origin: left; transition: transform 60ms linear; }
+.level > span[data-clip="true"] { background: var(--bad); }
+/* One flash per beat of the shared click, driven by CSS alone. */
+.beat-light { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); opacity: .15; animation: beat-flash linear infinite; }
+@keyframes beat-flash { 0% { opacity: 1; } 25% { opacity: .15; } 100% { opacity: .15; } }
+@media (prefers-reduced-motion: reduce) { .beat-light { animation: none; opacity: .6; } }
+.call-settings { margin-top: var(--space-2); }
+.call-settings summary { cursor: pointer; font-size: var(--text-sm); }
+.settings-grid { display: grid; gap: var(--space-2); grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-top: var(--space-2); }
+.settings-grid label:not(.row) { display: grid; gap: var(--space-1); }
+.settings-grid select, .settings-grid input[type="range"] { width: 100%; }
 .play-blocked { position: absolute; inset: 0; display: grid; place-items: center; background: var(--backdrop); }
 
 /* The call (video and its controls); full screen shows only this, above everything else on the page

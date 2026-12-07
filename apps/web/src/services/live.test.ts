@@ -35,7 +35,7 @@ describe("tuneOpus", () => {
 
   it("asks for stereo at the given bitrate and keeps existing parameters", () => {
     const tuned = tuneOpus(sdp, 192);
-    expect(tuned).toContain("a=fmtp:111 minptime=10;useinbandfec=1;stereo=1;sprop-stereo=1;maxaveragebitrate=192000;usedtx=0");
+    expect(tuned).toContain("a=fmtp:111 minptime=10;useinbandfec=1;stereo=1;sprop-stereo=1;maxaveragebitrate=192000;maxplaybackrate=48000;usedtx=0");
     expect(tuned.split("\r\n")).toHaveLength(sdp.split("\r\n").length);
   });
 
