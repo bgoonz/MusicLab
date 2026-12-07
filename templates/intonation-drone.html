@@ -20,7 +20,8 @@
 </script>
 
 <style>
-  .drone { display: grid; gap: 24px; justify-items: center; }
+  .drone { display: grid; gap: var(--lab-space-6); justify-items: center; }
+  .drone > .lab-card { width: 100%; }
   .orb {
     --progress: 0;
     position: relative; width: 200px; height: 200px; border-radius: 50%;
@@ -28,36 +29,31 @@
     background: conic-gradient(var(--lab-accent) calc(var(--progress) * 1turn), var(--lab-surface-2) 0);
     transition: transform 0.4s;
   }
-  .orb::before { content: ""; position: absolute; inset: 12px; border-radius: 50%; background: var(--lab-surface); }
+  .orb::before { content: ""; position: absolute; inset: var(--lab-space-3); border-radius: 50%; background: var(--lab-surface); }
   .orb > div { position: relative; }
-  .orb strong { display: block; font-size: 3.4rem; line-height: 1; }
+  .orb strong { display: block; }
   .orb .lab-label { display: block; font-variant-numeric: tabular-nums; }
   .orb.playing { transform: scale(1.03); }
-  .phase { min-height: 1.5em; font-weight: 600; }
-  .transport { display: grid; gap: 8px; justify-items: center; text-align: center; }
-  .settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; width: 100%; align-items: end; }
-  .settings label { display: grid; gap: 6px; }
-  .settings label.toggle { display: flex; gap: 8px; align-items: center; min-height: 40px; }
-  #advanced { width: 100%; box-sizing: border-box; }
+  .transport { display: grid; gap: var(--lab-space-2); justify-items: center; text-align: center; }
+  .lab-settings { --lab-settings-min: 150px; }
   /* Phones: Note and Octave share a row; the rest take the full width. */
   @media (max-width: 520px) {
-    .drone { gap: 18px; }
-    .lab-card.settings { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .lab-card.settings > :nth-child(n + 3) { grid-column: 1 / -1; }
-    .settings select { width: 100%; }
+    .drone { gap: var(--lab-space-4); }
+    .lab-card.lab-settings { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .lab-card.lab-settings > :nth-child(n + 3) { grid-column: 1 / -1; }
   }
 </style>
 
 <div class="drone">
   <div class="transport">
     <lab-play-button id="play" play-label="Start drone" stop-label="Stop drone"></lab-play-button>
-    <div class="phase" id="phase">Press play to start the drone.</div>
+    <div class="lab-feedback" id="phase">Press play to start the drone.</div>
   </div>
   <div class="orb" id="orb">
-    <div><strong id="name">A</strong><span class="lab-label" id="pitch">A3 · 220.0 Hz</span><span class="lab-label" id="extra">drone</span></div>
+    <div><strong class="lab-readout lab-readout-md" id="name">A</strong><span class="lab-label" id="pitch">A3 · 220.0 Hz</span><span class="lab-label" id="extra">drone</span></div>
   </div>
 
-  <div class="lab-card settings">
+  <div class="lab-card lab-settings">
     <label><span class="lab-label">Note</span><select id="root"></select></label>
     <label><span class="lab-label">Octave</span>
       <select id="octave"><option>2</option><option selected>3</option><option>4</option></select>
@@ -71,12 +67,12 @@
         <option value="octave">Octave</option>
       </select>
     </label>
-    <label class="toggle"><input type="checkbox" id="pace" /> Long-tone timer</label>
+    <label><input type="checkbox" id="pace" /> Long-tone timer</label>
   </div>
 
   <details class="lab-card" id="advanced">
     <summary>Advanced</summary>
-    <div class="settings">
+    <div class="lab-settings">
       <label><span class="lab-label">Tone</span>
         <select id="wave">
           <option value="sine">Pure (sine)</option>

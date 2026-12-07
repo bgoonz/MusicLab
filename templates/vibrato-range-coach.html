@@ -21,45 +21,33 @@
 </script>
 
 <style>
-  .coach { display: grid; gap: 20px; }
-  .step-title { margin: 0; font-size: 1rem; }
+  .coach { display: grid; gap: var(--lab-space-5); }
+  .step-title { margin: 0; }
   .top { align-items: center; }
-  .goals { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
-  .goal { display: inline-flex; gap: 6px; align-items: center; padding: 6px 12px; border: 1px solid var(--lab-line, currentColor); border-radius: 999px; cursor: pointer; }
-  .goal:has(input:checked) { border-color: var(--lab-accent); background: color-mix(in srgb, var(--lab-accent) 10%, transparent); }
-  .target { display: inline-flex; gap: 8px; align-items: center; margin-left: auto; }
-  .target strong { font-size: 1.6rem; min-width: 4ch; text-align: center; font-variant-numeric: tabular-nums; }
-  .target .step { width: 36px; height: 36px; padding: 0; font-size: 1.1rem; }
+  /* Working on: two radio chips (lab-chips) after their label. */
+  .goals { align-items: center; column-gap: var(--lab-space-3); }
+  .target { display: inline-flex; gap: var(--lab-space-2); align-items: center; margin-left: auto; }
+  .target strong { font-family: var(--lab-display); font-size: var(--lab-text-2xl); min-width: 4ch; text-align: center; }
+  .target .step { width: 36px; height: 36px; padding: 0; font-size: var(--lab-text-xl); }
   @media (max-width: 640px) { .target { margin-left: 0; } }
-  .prompt { margin: 0; font-size: 1.25rem; font-weight: 600; min-height: 1.5em; }
-  .progress { height: 10px; border-radius: 999px; background: var(--lab-surface-2); overflow: hidden; }
-  .progress i { display: block; height: 100%; width: 0; background: var(--lab-accent); transition: width 0.1s linear; }
-  .progress.done i { background: var(--lab-good, var(--lab-accent)); }
-  .now { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
-  .now strong { font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+  .prompt { margin: 0; font-size: var(--lab-text-xl); font-weight: 600; min-height: 1.5em; }
+  .lab-progress.done > i { background: var(--lab-good); }
+  .now { display: flex; gap: var(--lab-space-3); align-items: baseline; flex-wrap: wrap; }
+  .now strong { font-family: var(--lab-display); font-size: var(--lab-text-2xl); }
   lab-pitch-trace { display: block; height: 140px; }
-  .meters { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
-  .meter { display: grid; gap: 6px; }
-  .meter[hidden] { display: none; }
-  .meter-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
-  .meter-head strong { font-variant-numeric: tabular-nums; }
-  .bar { position: relative; display: grid; height: 12px; border-radius: 999px; overflow: hidden; }
+  /* The three-zone meters: a grey bar, its middle (good) zone tinted, a mark where this note landed. */
+  .meters { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--lab-space-4); }
+  .meter { display: grid; gap: var(--lab-space-1h); }
+  .meter-head { display: flex; justify-content: space-between; gap: var(--lab-space-2); align-items: baseline; }
+  .bar { position: relative; display: grid; height: 12px; border-radius: var(--lab-radius-pill); overflow: hidden; }
   .bar i { background: var(--lab-surface-2); }
-  .bar i.ok { background: color-mix(in srgb, var(--lab-good, var(--lab-accent)) 35%, transparent); }
-  .bar b { position: absolute; top: -2px; width: 4px; height: 16px; margin-left: -2px; border-radius: 2px; background: var(--lab-ink, currentColor); }
-  .bar b[hidden] { display: none; }
-  .ends { display: flex; justify-content: space-between; font-size: 0.8rem; }
-  .verdict { margin: 0; min-height: 1.5em; font-weight: 600; }
-  .log { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
-  .range { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
-  .range strong { font-size: 1.4rem; }
-  #advanced { width: 100%; box-sizing: border-box; }
-  #advanced .settings { margin-top: 12px; }
-  .settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; align-items: end; }
-  .settings label { display: grid; gap: 6px; }
-  .settings select { width: 100%; }
-  .check { display: flex !important; gap: 8px; align-items: center; }
-  [hidden] { display: none !important; }
+  .bar i.ok { background: color-mix(in srgb, var(--lab-good) 35%, transparent); }
+  .bar b { position: absolute; top: -2px; width: 4px; height: 16px; margin-left: -2px; border-radius: var(--lab-radius-pill); background: var(--lab-ink); }
+  .ends { display: flex; justify-content: space-between; font-size: var(--lab-text-xs); }
+  .verdict { text-align: start; }
+  .log { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--lab-space-1); }
+  .range { display: flex; gap: var(--lab-space-3); align-items: baseline; flex-wrap: wrap; }
+  .range strong { font-family: var(--lab-display); font-size: var(--lab-text-2xl); }
   /* Phones: Play my note is a full-width button; the note steppers are finger-sized. */
   @media (max-width: 520px) {
     .top > #go, .top > #again, .top > #done { flex: 1 1 100%; }
@@ -76,26 +64,26 @@
       <span class="target">
         <span class="lab-label">Your note</span>
         <button class="step" id="down" aria-label="A half step lower">−</button>
-        <strong id="target" aria-live="polite">A3</strong>
+        <strong class="lab-num" id="target" aria-live="polite">A3</strong>
         <button class="step" id="up" aria-label="A half step higher">+</button>
       </span>
       <button id="find">Find my range</button>
     </div>
-    <div class="goals" role="radiogroup" aria-label="What are you working on?">
+    <div class="goals lab-chips" role="radiogroup" aria-label="What are you working on?">
       <span class="lab-label">Working on</span>
       <label class="goal"><input type="radio" name="goal" value="vibrato" checked> Even vibrato</label>
       <label class="goal"><input type="radio" name="goal" value="straight"> Straight tone</label>
       <span class="lab-muted" id="goal-hint"></span>
     </div>
     <p class="prompt" id="prompt" role="status">Press Play my note to hear it, then sing it back.</p>
-    <div class="progress" id="progress" aria-hidden="true"><i></i></div>
-    <div class="now"><span class="lab-label">You're singing</span><strong id="now">–</strong><span class="lab-muted" id="cents"></span><span class="lab-muted" id="status"></span></div>
+    <div class="lab-progress" id="progress" aria-hidden="true"><i></i></div>
+    <div class="now"><span class="lab-label">You're singing</span><strong class="lab-num" id="now">–</strong><span class="lab-muted" id="cents"></span><span class="lab-muted" id="status"></span></div>
     <lab-pitch-trace id="trace" live seconds="4" tolerance="25"></lab-pitch-trace>
   </div>
 
   <div class="lab-card lab-stack">
     <h2 class="step-title">How that note went</h2>
-    <div class="meters">
+    <div class="meters lab-num">
       <div class="meter" id="m-rate">
         <div class="meter-head"><span class="lab-label">Vibrato speed</span><strong>–</strong></div>
         <div class="bar"></div><div class="ends lab-muted"><span>slow</span><span>even</span><span>fast</span></div>
@@ -113,7 +101,7 @@
         <div class="bar"></div><div class="ends lab-muted"><span>flat</span><span>on it</span><span>sharp</span></div>
       </div>
     </div>
-    <p class="verdict" id="verdict">Sing a note to see how it went.</p>
+    <p class="lab-feedback verdict" id="verdict">Sing a note to see how it went.</p>
     <p class="lab-muted" id="tip"></p>
     <ul class="log" id="log" aria-label="Notes this session"></ul>
   </div>
@@ -126,7 +114,7 @@
 
   <details class="lab-card" id="advanced">
     <summary>Advanced</summary>
-    <div class="settings">
+    <div class="lab-settings">
     <label><span class="lab-label">Voice</span>
       <select id="voice"><option value="low">Low (bass, baritone)</option><option value="middle" selected>Middle (tenor, alto)</option><option value="high">High (soprano, mezzo)</option></select>
     </label>
@@ -340,7 +328,7 @@
     if (result.wrongNote) {
       const sung = Math.round(result.s.mean);
       $("verdict").textContent = `You sang ${name(sung)}; the note was ${name(target)}.`;
-      $("verdict").className = "verdict";
+      $("verdict").className = "lab-feedback verdict";
       $("tip").textContent = "Listen again and match the piano before holding the note.";
       $("prompt").textContent = "Not quite the same note. Hear it again and try once more.";
       showMeters(result);
@@ -350,7 +338,7 @@
     }
     const octave = result.octaves ? ` (an octave ${result.octaves > 0 ? "up" : "down"}, which is fine)` : "";
     $("verdict").textContent = `${name(target)}${octave}: ${result.message}, ${result.tuning}.`;
-    $("verdict").className = `verdict ${result.good ? "lab-good" : ""}`;
+    $("verdict").className = `lab-feedback verdict ${result.good ? "lab-good" : ""}`;
     $("tip").textContent = result.good ? "That's it. Go on to the next note." : result.tip;
     $("prompt").textContent = result.good ? "Nicely done." : "Measured. Try it again, or go on.";
     showMeters(result);

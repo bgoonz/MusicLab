@@ -21,42 +21,39 @@
 </script>
 
 <style>
-  .writer { display: grid; gap: 14px; }
-  .prompt { font-size: 1.6rem; font-weight: 700; margin: 0; }
-  .feedback { min-height: 1.5em; font-weight: 600; }
-  .options { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-  /* The staff's keyboard shortcuts stay for screen readers (aria-describedby) but not on screen:
-     the How to practice line says letters work. */
+  .writer { display: grid; gap: var(--lab-space-4); }
+  .prompt { font-family: var(--lab-display); font-size: var(--lab-text-3xl); font-weight: 700; margin: 0; }
   /* Phones: each setting on its own line, the slider full width. */
   @media (max-width: 520px) {
-    .options > label { flex: 1 1 100%; display: flex; gap: 10px; align-items: center; }
-    .options lab-slider { flex: 1 1 100%; }
+    .lab-settings { grid-template-columns: minmax(0, 1fr); }
   }
+  /* The staff's keyboard shortcuts stay for screen readers (aria-describedby) but not on screen:
+     the How to practice line says letters work. */
   #entry .lab-staff-input-help { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>
 
 <div class="writer">
   <div class="lab-row" style="justify-content: space-between">
     <p class="prompt" id="prompt" aria-live="polite">…</p>
-    <span><span class="lab-label">Streak</span> <strong id="streak">0</strong> · <span class="lab-label">Best</span> <strong id="best">0</strong></span>
+    <span class="lab-num"><span class="lab-label">Streak</span> <strong id="streak">0</strong> · <span class="lab-label">Best</span> <strong id="best">0</strong></span>
   </div>
   <lab-staff-input id="entry" key-signature clef="treble"></lab-staff-input>
-  <div class="feedback" id="feedback" role="status"></div>
+  <div class="lab-feedback" id="feedback" role="status"></div>
   <div class="lab-row">
     <button class="lab-primary" id="check">Check</button>
     <button id="show">Show me</button>
     <button id="next" hidden>Next key</button>
   </div>
-  <div class="options">
-    <label>Clef
+  <div class="lab-settings">
+    <label><span class="lab-label">Clef</span>
       <select id="clef">
         <option value="treble">Treble</option><option value="bass">Bass</option><option value="alto">Alto</option><option value="tenor">Tenor</option>
       </select>
     </label>
-    <label>Keys
+    <label><span class="lab-label">Keys</span>
       <select id="kinds"><option value="sharps">Sharp keys</option><option value="flats">Flat keys</option><option value="both">Sharps and flats</option></select>
     </label>
-    <label>Major or minor
+    <label><span class="lab-label">Major or minor</span>
       <select id="modes"><option value="major">Major</option><option value="minor">Minor</option><option value="both">Both</option></select>
     </label>
     <lab-slider id="most" label="Most sharps or flats" min="1" max="7" value="4"></lab-slider>
@@ -113,7 +110,7 @@
     entry.clear();
     $("prompt").textContent = keyName(key);
     $("feedback").textContent = "Write its key signature.";
-    $("feedback").className = "feedback";
+    $("feedback").className = "lab-feedback";
     $("next").hidden = true;
     $("check").disabled = false;
     $("show").disabled = false;
@@ -129,7 +126,7 @@
     if (streak > best) { best = streak; persist(); }
     report();
     $("feedback").textContent = message;
-    $("feedback").className = `feedback ${right ? "lab-good" : "lab-bad"}`;
+    $("feedback").className = `lab-feedback ${right ? "lab-good" : "lab-bad"}`;
     $("streak").textContent = streak;
     $("best").textContent = best;
     $("check").disabled = true;
@@ -145,7 +142,7 @@
     // An empty staff is an answer only when the key has no sharps or flats (C major, A minor).
     if (want.length && !wrote.accidentals.length) {
       $("feedback").textContent = "Add sharps or flats first.";
-      $("feedback").className = "feedback";
+      $("feedback").className = "lab-feedback";
       entry.querySelector(".lab-staff-input-staff")?.focus();
       return;
     }
