@@ -26,6 +26,11 @@ function tierList(tiers: { model: string; builds: number }[]) {
   return tiers.map((tier, i) => `${i === 0 ? (tiers.length > 1 ? "the first " : "") : "then "}${tier.builds} on ${withTag(tier.model)}`).join(", ");
 }
 
+/** "2 free AI tool builds on Claude Opus 5.5 (best quality)", for the pricing page. */
+export function freeBuildsSummary(offer: FreeOffer) {
+  return `${sum(offer.tiers)} free AI tool ${sum(offer.tiers) === 1 ? "build" : "builds"}: ${tierList(offer.tiers)}`;
+}
+
 /** The whole offer, point by point, for "How free AI works". */
 export function explainFree(offer: FreeOffer & { repairsPerBuild?: number }) {
   const fixes = offer.repairsPerBuild ?? 2;
@@ -33,7 +38,7 @@ export function explainFree(offer: FreeOffer & { repairsPerBuild?: number }) {
   return [
     `Every account gets ${sum(offer.tiers)} free AI tool builds: ${tierList(offer.tiers)}. Building or changing a tool counts as one.`,
     `Fixing errors in a tool the free AI made for you is free: ${fixes} fixes per build, on the model that built it. Fixing any other tool (a template, or one you've edited) counts as a build.`,
-    `You also get ${offer.assists.builds} free AI requests on ${backup} for lesson notes and the practice planner. Once your tool builds, or a tool's free fixes, run out, building and fixing carry on with these.`,
+    `You also get ${offer.assists.builds} free AI requests on ${backup} for lesson notes and the practice planner. They don't cover building: after your free builds, build with paid credits (packs from $5) or your own OpenRouter key.`,
     "Requests that fail don't use up anything, but after several, free AI pauses for your account.",
     "Your free builds and requests are once per account. They do not come back next month, or ever.",
     "Free AI always uses these models, whatever you pick. Practice Lab pays for them from a monthly budget shared by everyone. That shared budget can come back next month for people who still have their own allowance. To choose the model yourself, use Options and pick your key or paid credits.",
@@ -79,14 +84,14 @@ export function AiUsage({ kind, explain = true, compact = false, children }: { k
   if (source === "browser") line = <>Uses your OpenRouter key: you pay OpenRouter for each request, at the model you choose. {children}</>;
   else if (source === "server") line = <>Uses this server's OpenRouter key. {children}</>;
   else if (source === "credits") line = <>Uses your paid credits, at the model and effort in Options. <Link to="/settings#billing">Plan &amp; billing</Link> shows what's left. {children}</>;
-  else if (source === "free" && ai.free && (kind === "build" ? ai.free.remaining + ai.free.assists.remaining : ai.free.assists.remaining) === 0) {
+  else if (source === "free" && ai.free && (kind === "build" ? ai.free.remaining + (ai.free.repairsRemaining ?? 0) : ai.free.assists.remaining) === 0) {
     // The free allowance is used up and the account has credits: the same service now charges them.
     line = <>Your free AI is used up, so this uses your credits. <Link to="/settings#billing">Plan &amp; billing</Link> shows what's left. {children}</>;
   } else if (source === "free" && ai.free) {
     line = kind === "build"
       ? ai.free.remaining > 0
         ? <>Free build: {ai.free.remaining} of {ai.free.limit} left. Fixing a tool the free AI made is free ({ai.free.repairsPerBuild} per build).</>
-        : <>Your {ai.free.limit} free tool builds are used up, so building and fixing now use your free AI requests: {ai.free.assists.remaining} of {ai.free.assists.limit} left.</>
+        : <>Your {ai.free.limit} free tool builds are used. Fixing errors in them stays free ({ai.free.repairsRemaining ?? 0} left); for a new build or a change, <Link to="/settings#billing">buy credits</Link> or add your own key.</>
       : <>Free AI request: {ai.free.assists.remaining} of {ai.free.assists.limit} left for lesson notes and the planner.</>;
   } else if (source === "free" && kind === "build" && user.isGuest) {
     // A visitor's one trial build runs on the free AI without an account: say so, not "needs a key".
@@ -110,7 +115,9 @@ export function AiUsage({ kind, explain = true, compact = false, children }: { k
     } else if (source === "free" && ai.free) {
       short = kind === "build" && ai.free.remaining > 0
         ? <>{ai.free.remaining} of {ai.free.limit} free tool builds left · {billing}</>
-        : ai.free.assists.remaining > 0
+        : kind === "build"
+          ? <>Your {ai.free.limit} free tool builds are used · <Link to="/settings#billing">Buy credits</Link> to keep building</>
+          : ai.free.assists.remaining > 0
           ? <>{ai.free.assists.remaining} of {ai.free.assists.limit} free AI requests left · {billing}</>
           : <>Your free AI is used up, so building uses your credits · {billing}</>;
     } else if (user.isGuest) {

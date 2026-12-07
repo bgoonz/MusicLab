@@ -63,6 +63,7 @@ const PAGES: { path: string; image?: string; jsonLd?: (meta: PageMeta) => object
     image: `${site}${guideArt(slug)}`,
     jsonLd: ({ title, description, url }: PageMeta) => ({ "@context": "https://schema.org", "@type": "TechArticle", headline: title.split(" · ")[0], description: guideDetail(slug), abstract: description, url, image: `${site}${guideArt(slug)}` }),
   })),
+  { path: "/pricing", jsonLd: ({ title, description, url }: PageMeta) => ({ "@context": "https://schema.org", "@type": "WebPage", name: title, description, url }) },
   { path: "/terms", jsonLd: ({ title, description, url }: PageMeta) => ({ "@context": "https://schema.org", "@type": "WebPage", name: title, description: TERMS_DETAIL, abstract: description, url }) },
   { path: "/privacy", jsonLd: ({ title, description, url }: PageMeta) => ({ "@context": "https://schema.org", "@type": "WebPage", name: title, description: PRIVACY_DETAIL, abstract: description, url }) },
   { path: "/community", image: `${site}${PAGE_ART.community}`, jsonLd: ({ title, description, url }) => ({ "@context": "https://schema.org", "@type": "CollectionPage", name: title, description: COMMUNITY_DETAIL, abstract: description, url, image: `${site}${PAGE_ART.community}` }) },

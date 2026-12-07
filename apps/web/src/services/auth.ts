@@ -11,6 +11,11 @@ export interface AppUser {
   email?: string;
   photoUrl?: string;
   isGuest: boolean;
+  /**
+   * Signed in again after the sign-in that created the account (Firebase's lastSignInTime is later than
+   * its creationTime), or the account is a day old. False on the first day's first sign-in.
+   */
+  returning?: boolean;
 }
 
 export interface AuthService {
