@@ -101,7 +101,7 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
-- **Hold (orchestrator, 7 Dec ~21:30):** don't deploy the sandbox, Worker or app from `main`. The competitor research merge `f1625318` has two failing browser tests (`templates.spec.ts:394`, `competitor-templates.spec.ts:233`); "Improve templates and SDK from competitor research" is fixing them on `claude/template-competitors`. The orchestrator lifts this when the fix is merged and deployed. **The combined app deploy must also carry `3faa54e1`** (admin change log moved to Home, merged 7 Dec, not deployed).
+- **Hold (orchestrator, 7 Dec ~22:10): don't merge into or deploy `main` until the orchestrator's combined release is out.** It covers the competitor-research fixes (`c7de5a18`), UI polish (`ceb1f337`) and status visibility (`9cbe52c7`), and the full test run is going now. A merge in the middle of a run makes its results meaningless.
 
 
 
