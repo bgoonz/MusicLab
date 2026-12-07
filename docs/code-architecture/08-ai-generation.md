@@ -106,6 +106,20 @@ HTML fits in 256 KB, no lint rule fires, and — for `refine`/`repair` — the m
 matches the base. The message handed back is the **exact list of problems**, which is what makes
 the second attempt usually succeed.
 
+Guards around that loop (see [build reliability](../plans/build-reliability.md)):
+
+- **Transient errors are retried.** Each call goes through `completeWithRetry`. An `OpenRouterError` with
+  `transient` set (408/425/429/5xx, an error chunk, a network failure, a garbled chunk, a stream that dropped)
+  is tried twice more, then once on `fallbackModel` (the Worker's `BUILD_FALLBACK_MODEL`, Sonnet 5.5 by
+  default). Retries don't count as attempts.
+- **A reply cut off at the output limit** (`finishReason: "length"`) is asked for again, more compactly,
+  without sending the long reply back. Only the last attempt gives up.
+- **`structureProblems`** (`structure.ts`) rejects a file cut off inside `<script>`, or a script with
+  unbalanced brackets or an unterminated string, template literal, comment or regex. It is a bracket scanner,
+  not a parser, because Workers can't run `new Function`. It is checked against every template for false alarms.
+- **The Worker keeps the whole run in `waitUntil`**, so a browser that goes away no longer strands the run
+  unsettled (the user's slot or credit held for 15 minutes).
+
 Usage (tokens and cost) is accumulated across attempts by `addUsage` and stored on the resulting
 version, so the Workshop can show what a build cost.
 

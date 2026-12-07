@@ -49,9 +49,24 @@ export interface ChatModel {
 
 export class OpenRouterError extends Error {
   override name = "OpenRouterError";
-  constructor(message: string, readonly status?: number) {
+  /**
+   * True for errors worth trying again: the provider overloaded or down (408, 429, 5xx), an error
+   * the provider sent mid-stream, a network failure, or a stream that dropped before finishing.
+   */
+  readonly transient: boolean;
+  constructor(message: string, readonly status?: number, transient?: boolean) {
     super(message);
+    this.transient = transient ?? (status !== undefined && isTransientStatus(status));
   }
+}
+
+/** HTTP statuses that mean "try again": timeouts, rate limits, and the provider's own failures. */
+export function isTransientStatus(status: number) {
+  return status === 408 || status === 425 || status === 429 || status >= 500;
+}
+
+function isAbort(error: unknown) {
+  return (error as { name?: string } | null)?.name === "AbortError";
 }
 
 function explain(status: number, message: string) {
@@ -78,7 +93,9 @@ export function createOpenRouterModel(options: { apiKey: string; appTitle?: stri
   const doFetch = options.fetch ?? globalThis.fetch.bind(globalThis);
   return {
     async complete(request) {
-      const response = await doFetch(`${API}/chat/completions`, {
+      let response: Response;
+      try {
+        response = await doFetch(`${API}/chat/completions`, {
         method: "POST",
         signal: request.signal,
         headers: {
@@ -98,7 +115,11 @@ export function createOpenRouterModel(options: { apiKey: string; appTitle?: stri
           usage: { include: true },
           stream_options: { include_usage: true },
         }),
-      });
+        });
+      } catch (error) {
+        if (isAbort(error) || request.signal?.aborted) throw error;
+        throw new OpenRouterError(`Couldn't reach the model service: ${(error as Error).message}`, undefined, true);
+      }
 
       if (!response.ok || !response.body) {
         const body = (await response.json().catch(() => null)) as { error?: { message?: string } } | null;
@@ -119,8 +140,13 @@ export function createOpenRouterModel(options: { apiKey: string; appTitle?: stri
         const data = line.slice(5).trim();
         if (data === "[DONE]") finished = true;
         if (!data || data === "[DONE]") return;
-        const chunk = JSON.parse(data) as StreamChunk;
-        if (chunk.error) throw new OpenRouterError(`The model stopped with an error: ${chunk.error.message ?? chunk.error.code}`);
+        let chunk: StreamChunk;
+        try {
+          chunk = JSON.parse(data) as StreamChunk;
+        } catch {
+          throw new OpenRouterError("The model service sent a garbled reply.", undefined, true);
+        }
+        if (chunk.error) throw new OpenRouterError(`The model stopped with an error: ${chunk.error.message ?? chunk.error.code}`, undefined, true);
         const choice = chunk.choices?.[0];
         if (choice?.delta?.content) {
           text += choice.delta.content;
@@ -139,7 +165,14 @@ export function createOpenRouterModel(options: { apiKey: string; appTitle?: stri
       };
 
       for (;;) {
-        const { done, value } = await reader.read();
+        let done: boolean;
+        let value: Uint8Array | undefined;
+        try {
+          ({ done, value } = await reader.read());
+        } catch (error) {
+          if (isAbort(error) || request.signal?.aborted) throw error;
+          throw new OpenRouterError(`The connection to the model dropped: ${(error as Error).message}`, undefined, true);
+        }
         buffer += decoder.decode(value, { stream: !done });
         let newline: number;
         while ((newline = buffer.indexOf("\n")) >= 0) {
@@ -150,8 +183,8 @@ export function createOpenRouterModel(options: { apiKey: string; appTitle?: stri
       }
       if (buffer.trim()) handle(buffer.trim());
       // A stream that just stopped, with no finish_reason and no [DONE] (a dropped connection, a
-      // provider cut off), may hold half an answer: treat it as cut off, like running out of tokens.
-      if (!finishReason && !finished) finishReason = "length";
+      // provider cut off), holds half an answer at best: worth asking again, not a "too long" reply.
+      if (!finishReason && !finished) throw new OpenRouterError("The connection to the model dropped before the reply finished.", undefined, true);
       return { text, finishReason, usage };
     },
   };

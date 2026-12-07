@@ -115,6 +115,10 @@ export function useGeneration(deps: GenerationDeps) {
   /** A generated tool reported errors as it started: send them back, or give up after MAX_REPAIRS. */
   function autoFix(errors: string[], prompt: string | undefined, images: string[] | undefined, attempt: number, tool: Tool) {
     if (attempt >= MAX_REPAIRS) {
+      // Each request "finished", but the tool still doesn't run: count it, or the admin numbers
+      // would call it a success (docs/plans/build-reliability.md).
+      analytics.count("gen_failed");
+      reportFunnel("build_failed", { mode: "repair", source: "auto_fix", reason: "runtime_errors" });
       setState((s) => ({ ...s, error: `The tool still has errors after ${MAX_REPAIRS} automatic fixes. Use "Fix with AI" to try again, or change your request.` }));
       return;
     }

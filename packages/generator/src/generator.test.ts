@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { parseToolFile, type GenerateEvent } from "@practice-lab/protocol";
-import { buildMessages, buildSystemPrompt, createOpenRouterModel, extractToolFile, finalizeTool, generateTool, type ChatModel, type CompletionRequest } from "./index";
+import { buildMessages, buildSystemPrompt, createOpenRouterModel, extractToolFile, finalizeTool, generateTool, OpenRouterError, type ChatModel, type CompletionRequest, type CompletionResult } from "./index";
+
+const noSleep = async () => {};
 
 const SOURCES = {
   reference: "# SDK reference\nlab.clock …",
@@ -136,7 +138,7 @@ describe("generateTool", () => {
 
 describe("OpenRouter client", () => {
   function sse(lines: string[], status = 200) {
-    const body = new ReadableStream<Uint8Array>({
+    const body = () => new ReadableStream<Uint8Array>({
       start(controller) {
         // Split mid-line to exercise buffering.
         const text = lines.join("\n") + "\n";
@@ -146,7 +148,7 @@ describe("OpenRouter client", () => {
         controller.close();
       },
     });
-    return vi.fn(async () => new Response(body, { status }));
+    return vi.fn(async () => new Response(body(), { status }));
   }
 
   it("streams text, ignores keep-alive comments and reads usage", async () => {
@@ -168,10 +170,12 @@ describe("OpenRouter client", () => {
     expect((init.headers as Record<string, string>).Authorization).toBe("Bearer sk-or-test");
   });
 
-  it("treats a stream that ends with no finish_reason and no [DONE] as cut off", async () => {
+  it("treats a stream that ends with no finish_reason and no [DONE] as a dropped connection, worth retrying", async () => {
     const request = { model: "m/x", effort: "low" as const, messages: [] };
     const cut = sse(['data: {"choices":[{"delta":{"content":"```html\\n<p>half a tool"}}]}']);
-    expect(await createOpenRouterModel({ apiKey: "k", fetch: cut }).complete(request)).toMatchObject({ text: "```html\n<p>half a tool", finishReason: "length" });
+    const dropped = await createOpenRouterModel({ apiKey: "k", fetch: cut }).complete(request).catch((error: unknown) => error);
+    expect(dropped).toBeInstanceOf(OpenRouterError);
+    expect(dropped).toMatchObject({ transient: true, message: expect.stringMatching(/dropped/) });
     // A finish_reason, or [DONE], is a stream that ended normally.
     const done = sse(['data: {"choices":[{"delta":{"content":"Hi"}}]}', "data: [DONE]"]);
     expect(await createOpenRouterModel({ apiKey: "k", fetch: done }).complete(request)).toMatchObject({ text: "Hi", finishReason: null });
@@ -179,10 +183,31 @@ describe("OpenRouter client", () => {
     expect(await createOpenRouterModel({ apiKey: "k", fetch: stopped }).complete(request)).toMatchObject({ text: "Hi", finishReason: "stop" });
   });
 
-  it("refuses a tool from a stream that was cut off", async () => {
+  it("refuses a tool from a stream that keeps getting cut off, after retrying", async () => {
     const cut = sse([`data: ${JSON.stringify({ choices: [{ delta: { content: "```html\n<script>lab.sound.drone('A3')</script>" } }] })}`]);
     const chat = createOpenRouterModel({ apiKey: "k", fetch: cut });
-    await expect(generateTool({ mode: "create", prompt: "a drone", model: "m/x", effort: "low" }, { chat, sources: { reference: "r", conventions: "c", templates: [] } })).rejects.toThrow(/ran out of output space/);
+    await expect(generateTool({ mode: "create", prompt: "a drone", model: "m/x", effort: "low" }, { chat, sources: { reference: "r", conventions: "c", templates: [] }, sleep: noSleep })).rejects.toThrow(/dropped/);
+  });
+
+  it("marks network failures, garbled chunks and 5xx/429 answers as transient, and key or credit problems as not", async () => {
+    const request = { model: "m/x", effort: "low" as const, messages: [] };
+    const offline = vi.fn(async () => { throw new TypeError("fetch failed"); });
+    await expect(createOpenRouterModel({ apiKey: "k", fetch: offline }).complete(request)).rejects.toMatchObject({ transient: true });
+    const garbled = sse(["data: {not json"]);
+    await expect(createOpenRouterModel({ apiKey: "k", fetch: garbled }).complete(request)).rejects.toMatchObject({ transient: true });
+    for (const status of [429, 500, 502, 503, 504, 529]) {
+      const failing = vi.fn(async () => Response.json({ error: { message: "x" } }, { status }));
+      await expect(createOpenRouterModel({ apiKey: "k", fetch: failing }).complete(request)).rejects.toMatchObject({ transient: true, status });
+    }
+    for (const status of [400, 401, 402, 403, 404]) {
+      const refused = vi.fn(async () => Response.json({ error: { message: "model x" } }, { status }));
+      await expect(createOpenRouterModel({ apiKey: "k", fetch: refused }).complete(request)).rejects.toMatchObject({ transient: false, status });
+    }
+    // Cancelling is never turned into a retryable error.
+    const controller = new AbortController();
+    controller.abort();
+    const aborting = vi.fn(async () => { throw new DOMException("Aborted", "AbortError"); });
+    await expect(createOpenRouterModel({ apiKey: "k", fetch: aborting }).complete({ ...request, signal: controller.signal })).rejects.toMatchObject({ name: "AbortError" });
   });
 
   it("turns HTTP and mid-stream errors into readable messages", async () => {
@@ -190,5 +215,85 @@ describe("OpenRouter client", () => {
     await expect(createOpenRouterModel({ apiKey: "bad", fetch: unauthorized }).complete({ model: "m/x", effort: "low", messages: [] })).rejects.toThrow(/rejected the API key/);
     const midStream = sse(['data: {"error":{"code":502,"message":"Provider overloaded"},"choices":[{"finish_reason":"error"}]}']);
     await expect(createOpenRouterModel({ apiKey: "k", fetch: midStream }).complete({ model: "m/x", effort: "low", messages: [] })).rejects.toThrow(/Provider overloaded/);
+  });
+});
+
+describe("build guards", () => {
+  const sources = { reference: "r", conventions: "c", templates: [] };
+  /** A model whose calls answer, or throw, in the order given. */
+  function flaky(...answers: (string | Error | CompletionResult)[]) {
+    const calls: string[] = [];
+    const chat: ChatModel = {
+      async complete(request) {
+        calls.push(request.model);
+        const next = answers.shift() ?? "";
+        if (next instanceof Error) throw next;
+        if (typeof next !== "string") return next;
+        return { text: next, finishReason: "stop", usage: { model: request.model, promptTokens: 1, completionTokens: 1, cachedTokens: 0, cost: 0.01 } };
+      },
+    };
+    return { chat, calls };
+  }
+  const overloaded = () => new OpenRouterError("OpenRouter error 503: overloaded", 503);
+  const dropped = () => new OpenRouterError("The connection to the model dropped before the reply finished.", undefined, true);
+
+  it("retries a provider error and a dropped stream, then succeeds", async () => {
+    const { chat, calls } = flaky(overloaded(), dropped(), toolReply());
+    const events: GenerateEvent[] = [];
+    const result = await generateTool({ mode: "create", prompt: "x", model: "a/opus" }, { chat, sources, sleep: noSleep, onEvent: (e) => events.push(e) });
+    expect(result.tool.manifest.title).toBe("Pulse Check");
+    expect(calls).toEqual(["a/opus", "a/opus", "a/opus"]);
+    expect(events).toContainEqual({ type: "status", message: expect.stringMatching(/trying again/) });
+    // Only the call that answered is in the usage.
+    expect(result.usage?.cost).toBe(0.01);
+  });
+
+  it("falls back to the backup model when the chosen one keeps failing", async () => {
+    const { chat, calls } = flaky(overloaded(), overloaded(), overloaded(), toolReply());
+    const result = await generateTool({ mode: "create", prompt: "x", model: "a/opus" }, { chat, sources, sleep: noSleep, fallbackModel: "a/sonnet" });
+    expect(result.tool.manifest.title).toBe("Pulse Check");
+    expect(calls).toEqual(["a/opus", "a/opus", "a/opus", "a/sonnet"]);
+  });
+
+  it("doesn't retry errors that won't go away (a bad key, no credit)", async () => {
+    const { chat, calls } = flaky(new OpenRouterError("OpenRouter rejected the API key.", 401), toolReply());
+    await expect(generateTool({ mode: "create", prompt: "x", model: "a/opus" }, { chat, sources, sleep: noSleep, fallbackModel: "a/sonnet" })).rejects.toThrow(/rejected/);
+    expect(calls).toEqual(["a/opus"]);
+  });
+
+  it("stops retrying when the request is cancelled", async () => {
+    const controller = new AbortController();
+    const { chat, calls } = flaky(overloaded(), toolReply());
+    const sleep = async () => { controller.abort(); throw new DOMException("Aborted", "AbortError"); };
+    await expect(generateTool({ mode: "create", prompt: "x", model: "a/opus" }, { chat, sources, sleep, signal: controller.signal })).rejects.toMatchObject({ name: "AbortError" });
+    expect(calls).toEqual(["a/opus"]);
+  });
+
+  it("asks again, more compactly, when the reply hits the output limit", async () => {
+    const longReply: CompletionResult = { text: "```html\n" + "x".repeat(5000), finishReason: "length" };
+    const { chat } = flaky(longReply, toolReply());
+    const seen: CompletionRequest[] = [];
+    const recording: ChatModel = { complete: (request) => { seen.push(request); return chat.complete(request); } };
+    const result = await generateTool({ mode: "create", prompt: "x", model: "a/opus" }, { chat: recording, sources, sleep: noSleep });
+    expect(result.tool.manifest.title).toBe("Pulse Check");
+    const retry = seen[1]!.messages.slice(-2);
+    expect(retry[0]!.content).not.toContain("xxxxx"); // the cut-off reply isn't sent back
+    expect(String(retry[1]!.content)).toMatch(/more compactly/);
+  });
+
+  it("still gives up with a clear message when every attempt hits the output limit", async () => {
+    const longReply = (): CompletionResult => ({ text: "x", finishReason: "length" });
+    const { chat } = flaky(longReply(), longReply());
+    await expect(generateTool({ mode: "create", prompt: "x", model: "a/opus" }, { chat, sources, sleep: noSleep })).rejects.toThrow(/ran out of output space/);
+  });
+
+  it("sends a truncated script back to the model and accepts the whole file", async () => {
+    const truncated = toolReply("Pulse Check", "<button id='go'>Go</button>\n<script>\nfunction tick() {\n  if (lab.clock.bpm > 60) {\n    go();\n</script>");
+    const { chat } = flaky(truncated, toolReply());
+    const seen: CompletionRequest[] = [];
+    const recording: ChatModel = { complete: (request) => { seen.push(request); return chat.complete(request); } };
+    const result = await generateTool({ mode: "create", prompt: "x", model: "a/opus" }, { chat: recording, sources, sleep: noSleep });
+    expect(result.tool.manifest.title).toBe("Pulse Check");
+    expect(String(seen[1]!.messages.at(-1)!.content)).toMatch(/never closed/);
   });
 });
