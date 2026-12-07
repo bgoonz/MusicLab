@@ -141,6 +141,8 @@
   let current = null;          // { notes: [midi], label, mode }
   let asked = 0;               // bumps on every play, so a stale "start listening" timer does nothing
   let listening = false, sung = [], segment = [], listenStart = 0, lastCommit = 0, heardAt = 0;
+  /** Sounds heard this try that were too short to count as a note (to tell "too short" from "silent"). */
+  let brief = 0;
   let micError = "", skippedText = "";
   let tries = 0, right = 0, streak = 0, misses = 0, centsOff = [];
   const missed = new Map();
@@ -337,6 +339,7 @@
     const question = ++asked;
     listening = false;
     sung = [];
+    brief = 0;
     segment = [];
     buttons("playing");
     $("prompt").textContent = "Listen…";
@@ -359,6 +362,7 @@
       if (question !== asked || !current || listening) return;
       listening = true;
       sung = [];
+      brief = 0;
       segment = [];
       listenStart = lastCommit = performance.now();
       const count = current.notes.length;
@@ -408,7 +412,7 @@
       sung.push(median(settled));
       lastCommit = performance.now();
       drawNotes();
-    }
+    } else if (segment.length >= 2) brief += 1;
     segment = [];
     if (listening && sung.length >= current.notes.length) finish();
   }
@@ -476,7 +480,10 @@
       ? `${pretty(r.target)} wasn't heard`
       : Math.abs(r.cents) >= 50 ? `${pretty(r.target)} came out as ${pretty(r.sung)}` : `${pretty(r.target)} was ${Math.abs(r.cents)} cents ${r.cents > 0 ? "sharp" : "flat"}`).join("; ");
     // A note too short to measure counts as not heard: say how to fix that, not just that it happened.
-    const hint = results.some((r) => r.sung === null) ? " Hold each note about half a second." : "";
+    const hint = !results.some((r) => r.sung === null) ? ""
+      : brief ? " Heard only short sounds: hold each note about half a second."
+      : sung.length ? " Hold each note about half a second."
+      : " Nothing was heard: check the microphone (its level shows in the Listening sign), or sing or play louder.";
     if (mode === "note") {
       $("verdict").textContent = allRight ? `In tune: ${what}, within ${tolerance} cents.` : `Not quite: ${detail}.${hint}`;
     } else {
