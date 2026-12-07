@@ -106,6 +106,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 
 
+- Bryan / Mac, desktop app (Claude, admin change log to home): `apps/web/src/admin/DevAdminPage.tsx`, `tests/e2e/admin-panel.spec.ts`; then app deploy (branch `claude/angry-kapitsa-ef0746`).
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Work in progress
