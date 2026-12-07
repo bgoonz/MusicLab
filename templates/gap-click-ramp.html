@@ -158,6 +158,12 @@
     best, clickSound: clickSound.value, bpm: lab.clock.bpm, on: on.value, off: off.value, step: step.value, top: upTo.value,
     countIn: Number(countIn.value), input: input.value,
   });
+  // A tempo change is saved as it happens (once the − / + hold settles), so a reload keeps it.
+  let tempoSave = 0;
+  document.querySelector("lab-tempo").addEventListener("change", () => {
+    window.clearTimeout(tempoSave);
+    tempoSave = window.setTimeout(() => { if (!lab.clock.running) lab.save(preferences()); }, 400);
+  });
 
   const idle = () => {
     const bars = Number(countIn.value);

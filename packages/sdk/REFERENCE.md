@@ -1213,10 +1213,10 @@ Theme sizes match the site: `--lab-space-1`…`-12` (4px steps), `--lab-radius-x
 
 | Element | Attributes | API / events |
 |---|---|---|
-| `<lab-play-button clock count-in="1" play-label="Start drone" stop-label="Stop drone">` | `clock` controls `lab.clock`; otherwise emits `toggle`. Labels name the button in each state (default Play / Stop); the label is the state, so it has no `aria-pressed` | `.playing` |
+| `<lab-play-button clock count-in="1" play-label="Start drone" stop-label="Stop drone">` | `clock` controls `lab.clock`; otherwise emits `toggle`. Labels name the button in each state (default Play / Stop); the label is the state, so it has no `aria-pressed`. During a count-in the button shows the beat number (1 2 3 4) | `.playing` |
 | `<lab-tempo clock min max value>` | `clock` binds to `lab.clock.bpm` | `.value`; `change` → `{ bpm }`. The number can be typed (Enter to set, Escape to undo); − and + repeat while held; tap tempo counts on press and averages up to 8 taps. |
 | `<lab-slider label min max step value unit>` | | `.value` (number); native `input`/`change` |
-| `<lab-beats clock beats>` | `clock` lights beats automatically | `.highlight(i, { dim })`, `.clear()` |
+| `<lab-beats clock beats>` | `clock` lights beats automatically; during a count-in the lit dot shows its number | `.highlight(i, { dim })`, `.clear()` |
 | `<lab-pads rows="Kick,Snare" steps="16" pattern="x...\|..X.">` | `x` on, `X` accent | `.value` (rows × steps of 0/1/2), `.highlight(step)`, `.clear()`; `change`. A pad keeps focus as it cycles, and screen readers hear "accent" |
 | `<lab-keyboard from="C4" to="B5" sound instrument="piano" labels="c\|all\|none" midi>` | `sound` plays pressed keys; `midi` also takes keys from a MIDI keyboard (after `lab.midi.start()`) | `.highlight(notes, "active"\|"good"\|"bad"\|"hint")`, `.clear(mark?)`; `note` → `{ note, midi, pitchClass, source: "pointer" \| "midi" }` |
 | `<lab-fretboard tuning="E2 A2 D3 G3 B3 E4" frets="12" sound labels>` | string 0 = lowest (players call the highest string 1; the board's labels do). Inlays, fret numbers and arrow-key play are built in | `.mark({ string, fret } \| "A" \| "A3", mark)`, `.clear(mark?)`; `note` → `{ string, fret, note, midi, pitchClass }` |

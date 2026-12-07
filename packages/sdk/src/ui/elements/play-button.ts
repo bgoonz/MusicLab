@@ -9,6 +9,8 @@ export function playButton({ clock }: Pick<Deps, "clock">) {
   class PlayButton extends LabElement {
     #button!: HTMLButtonElement;
     #playing = false;
+    /** The count-in beat showing in the button (1-based), or null. */
+    #count: number | null = null;
     get playing() { return this.#playing; }
     set playing(value: boolean) {
       this.#playing = value;
@@ -29,15 +31,23 @@ export function playButton({ clock }: Pick<Deps, "clock">) {
     }
     protected subscribe() {
       if (!this.hasAttribute("clock")) return;
-      const sync = () => { this.playing = clock.running; };
-      this.cleanups.push(clock.on("start", sync), clock.on("stop", sync));
+      const sync = () => { this.#count = null; this.playing = clock.running; };
+      // The count-in, beat by beat, in place of the Stop icon: the button is where the eyes are.
+      const counting = clock.onBeat(({ beat, countingIn, ui }) => ui(() => {
+        const next = countingIn ? beat + 1 : null;
+        if (next !== this.#count) { this.#count = next; this.#render(); }
+      }), { duringCountIn: true });
+      this.cleanups.push(clock.on("start", sync), clock.on("stop", sync), counting);
       sync();
     }
     #render() {
       if (!this.#button) return;
       // play-label / stop-label name each state ("Start drone" / "Stop drone"); label names both.
       const label = this.getAttribute(this.#playing ? "stop-label" : "play-label") ?? this.getAttribute("label") ?? (this.#playing ? "Stop" : "Play");
-      this.#button.innerHTML = this.#playing ? STOP_ICON : PLAY_ICON;
+      this.#button.innerHTML = this.#playing && this.#count !== null
+        ? `<span class="lab-play-count" aria-hidden="true">${this.#count}</span>`
+        : this.#playing ? STOP_ICON : PLAY_ICON;
+      this.#button.classList.toggle("counting", this.#playing && this.#count !== null);
       // The label already says what a press does ("Stop"), so no aria-pressed: a toggle state on top
       // of a changing label reads as "Stop, pressed" (WAI-ARIA warns against using both).
       this.#button.setAttribute("aria-label", label);

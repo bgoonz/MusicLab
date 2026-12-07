@@ -246,6 +246,10 @@ lab-beats .lab-beat { width: 18px; height: 18px; border-radius: 50%; background:
 lab-beats .lab-beat.accent { width: 24px; height: 24px; }
 lab-beats .lab-beat.on { background: var(--lab-accent); border-color: var(--lab-accent); transform: scale(1.15); }
 lab-beats .lab-beat.on.dim { background: transparent; border-color: var(--lab-accent); }
+/* Count-in: the lit dot shows its number, in the highlight colour, so it reads as "not yet". */
+lab-beats.counting .lab-beat { display: inline-grid; place-items: center; font: 700 11px/1 var(--lab-font); }
+lab-beats.counting .lab-beat.on { background: var(--lab-warn); border-color: var(--lab-warn); color: var(--lab-warn-ink); }
+lab-play-button .lab-play.counting .lab-play-count { font: 700 1.9rem/1 var(--lab-display, var(--lab-font)); font-variant-numeric: tabular-nums; }
 
 /* Wide instruments scroll only inside themselves; the edge with more to see fades out. */
 lab-pads, lab-fretboard { max-width: 100%; overscroll-behavior-x: contain; }

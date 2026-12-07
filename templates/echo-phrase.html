@@ -183,7 +183,7 @@
 
   lab.clock.onBeat(({ time, bar, beat, pass, ui }) => {
     if (bar < 0) {
-      ui(() => { $("phase").textContent = "Count-in"; });
+      ui(() => { $("phase").textContent = `Count-in: ${beat + 1}`; });
       return;
     }
     if (beat >= phrase.length) return;
@@ -196,7 +196,7 @@
       expected.push({ time, beat });
       ui(() => { $("phase").textContent = "Your turn: tap the rhythm"; showButtons(); });
     }
-  });
+  }, { duringCountIn: true });
   lab.clock.on("stop", finishRhythm);
 
   function tap() {

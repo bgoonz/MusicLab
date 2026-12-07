@@ -148,6 +148,7 @@
   retry.addEventListener("click", () => { void start(true); });
 
   lab.clock.onBeat(({ time, bar, beat, countingIn, ui }) => {
+    if (take && countingIn) return ui(() => { phase.textContent = `Count-in: ${beat + 1} · ${take.bpm} BPM`; });
     if (!take || countingIn || bar > config.bars) return;
     if (bar === config.bars) {
       if (beat === 0) ui(() => {
