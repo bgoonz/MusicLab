@@ -102,7 +102,7 @@ test("what a drill missed comes back the next time the routine runs", async ({ p
     if ((await frame.locator("#feedback").textContent())?.startsWith("That was")) break;
     await frame.getByRole("button", { name: "Next" }).click();
   }
-  const missed = (await frame.locator("#feedback").textContent())!.match(/That was a (.+)\./)![1]!;
+  const missed = (await frame.locator("#feedback").textContent())!.match(/That was an? (.+?)\./)![1]!;
   await practiceOverASecond(page);
   await page.getByText("End the session now").click();
   await expect(page.getByTestId("recap")).toContainText(`${missed} ascending`);

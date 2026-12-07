@@ -95,7 +95,7 @@ test("one note: sung in any octave, judged in cents, the result right under the 
   await frame.getByLabel("I'm playing an instrument").press("Space");
   await expect(frame.locator("#mode-label")).toHaveText("Play back");
   await frame.getByRole("button", { name: "Done" }).click();
-  await expect(frame.locator("#verdict")).toHaveText(/^Not quite: [A-G]♯?\d wasn't heard\.$/);
+  await expect(frame.locator("#verdict")).toHaveText(/^Not quite: [A-G]♯?\d wasn't heard\. Hold each note about half a second\.$/);
   await expect(frame.locator("#score")).toHaveText("1 / 3");
   await frame.getByRole("button", { name: "Next" }).click();
   await expect(frame.locator("#prompt")).toHaveText("Now play it: 1 note", { timeout: 6_000 });
@@ -150,7 +150,7 @@ test("the sing-back check judges each sung note in cents and moves the level", a
   await expect(frame.locator("#level-name")).toHaveText("Level 2 of 5");
   await expect(frame.locator("#best")).toHaveText("1");
   await sandbox.evaluate("for (let i = 0; i < 2; i++) { current = { mode: 'interval', notes: [60, 65], label: 'perfect 4th up' }; sung = [60]; listening = true; finish(); }");
-  await expect(frame.locator("#verdict")).toHaveText("1 of 2 in tune (a perfect 4th up): F4 wasn't heard. Back to level 1 for a while.");
+  await expect(frame.locator("#verdict")).toHaveText("1 of 2 in tune (a perfect 4th up): F4 wasn't heard. Hold each note about half a second. Back to level 1 for a while.");
   expect(await sandbox.evaluate("[...missed.keys()]")).toContain("perfect 4th up");
 
   // A melody, every note in tune.

@@ -74,7 +74,7 @@ test("the chord quality ear trainer starts on major and minor, broken, and offer
   // The frame grows as Advanced opens (and the tool's fonts load), so a click can miss: press Enter instead.
   await frame.locator("#start").press("Enter");
   await expect(frame.locator("#replay")).toBeVisible();
-  await frame.locator("#choices button").first().click();
+  await frame.locator("#choices button").first().press("Enter"); // a click can miss while the frame grows
   await expect(frame.locator("#feedback")).toHaveText(/^(Correct|That was)/);
   await expect(frame.locator("#choices .lab-correct")).toHaveCount(1);
 });
