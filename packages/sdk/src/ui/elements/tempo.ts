@@ -41,15 +41,17 @@ export function tempo({ clock }: Pick<Deps, "clock">) {
         if (event.key === "Escape") { this.#label.value = String(this.#value); this.#label.blur(); }
       });
       this.#label.addEventListener("focus", () => this.#label.select());
+      // Leaving the field without typing (e.g. to press + or Tap) fires no change: show the tempo now.
+      this.#label.addEventListener("blur", () => { this.#label.value = String(this.#value); });
       const [slower, faster] = this.querySelectorAll<HTMLButtonElement>(".lab-tempo-step");
       this.#holdToRepeat(slower!, -1);
       this.#holdToRepeat(faster!, 1);
       this.#range.addEventListener("input", () => this.#set(Number(this.#range.value), true));
       // Tap on press, not release: a tap is a beat, and the beat is when the finger lands.
       const tap = this.querySelector<HTMLButtonElement>(".lab-tempo-tap")!;
-      let pressed = false;
-      tap.addEventListener("pointerdown", (event) => { if (event.button === 0) { pressed = true; this.#tap(); } });
-      tap.addEventListener("click", () => { if (!pressed) this.#tap(); pressed = false; });
+      tap.addEventListener("pointerdown", (event) => { if (event.button === 0) this.#tap(); });
+      // A click from the keyboard (detail 0) taps; one after a press was already counted on pointerdown.
+      tap.addEventListener("click", (event) => { if (event.detail === 0) this.#tap(); });
       const initial = this.hasAttribute("clock") && !this.hasAttribute("value") ? clock.bpm : numberAttr(this, "value", 100);
       this.#set(initial, this.hasAttribute("clock"));
     }
@@ -80,7 +82,6 @@ export function tempo({ clock }: Pick<Deps, "clock">) {
     /** − and +: a press steps once; held, it repeats faster and faster. Keys and clicks step once. */
     #holdToRepeat(button: HTMLButtonElement, step: number) {
       let timer = 0;
-      let pressed = false;
       const stop = () => { window.clearTimeout(timer); timer = 0; };
       const repeat = (delay: number) => {
         // A pause before repeating (so a press is one step), then about 10 a second, speeding up.
@@ -88,13 +89,14 @@ export function tempo({ clock }: Pick<Deps, "clock">) {
       };
       button.addEventListener("pointerdown", (event) => {
         if (event.button !== 0) return;
-        pressed = true;
         this.#set(this.#value + step, true);
         stop();
         repeat(400);
       });
       for (const type of ["pointerup", "pointerleave", "pointercancel"]) button.addEventListener(type, stop);
-      button.addEventListener("click", () => { if (!pressed) this.#set(this.#value + step, true); pressed = false; });
+      // Keys (detail 0) step here; a pointer press already stepped on pointerdown. (A "pressed" flag
+      // stuck on when the press ended off the button, swallowing the next keyboard press.)
+      button.addEventListener("click", (event) => { if (event.detail === 0) this.#set(this.#value + step, true); });
       this.cleanups.push(stop);
     }
     #tap() {
