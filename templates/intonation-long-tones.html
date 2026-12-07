@@ -49,6 +49,12 @@
   .lean i { position: absolute; top: 0; bottom: 0; background: currentColor; border-radius: 4px; }
   .last { min-height: 1.5em; font-weight: 600; margin: 0; }
   @media (max-width: 640px) { .top { grid-template-columns: 1fr; justify-items: center; } }
+  /* Phones: the results table fits 375px with its lean bars. */
+  @media (max-width: 520px) {
+    th, td { padding: 8px 4px; }
+    th { font-size: 0.9rem; }
+    .lean { width: 40px; margin-left: 4px; }
+  }
 </style>
 
 <div class="tones">

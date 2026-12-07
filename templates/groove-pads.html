@@ -34,6 +34,12 @@
   #advanced summary { cursor: pointer; font-weight: 600; }
   lab-tempo .lab-tempo-tap { white-space: nowrap; }
   @media (max-width: 640px) { .dropout { grid-template-columns: 1fr; } }
+  /* Phones: swing and the groove picker use the card's width instead of a narrow centred column. */
+  @media (max-width: 520px) {
+    .controls { gap: 18px; }
+    .controls > .lab-stack { justify-self: stretch; }
+    #preset { width: 100%; }
+  }
 </style>
 
 <div class="groove">

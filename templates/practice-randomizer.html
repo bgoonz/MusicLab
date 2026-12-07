@@ -73,6 +73,11 @@
   .options label { display: grid; gap: 6px; }
   .options select, .options input { width: 100%; }
   .status { min-height: 1.3em; }
+  /* Phones: settings one to a row so no select is cut off; chords two to a row, no orphan. */
+  @media (max-width: 520px) {
+    .options { grid-template-columns: minmax(0, 1fr); }
+    .chords { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
 </style>
 
 <div class="roll">

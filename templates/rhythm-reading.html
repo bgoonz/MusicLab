@@ -73,6 +73,15 @@
   #passage-score { min-height: 120px; }
   [data-source="excerpt"] .generated-only, [data-source="generated"] .excerpt-only { display: none !important; }
   .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
+  /* Phones: play, tempo and New rhythm stack centred the same way at every width; score in 2 x 2;
+     the timing rows give the track more of the width. */
+  @media (max-width: 520px) {
+    .top, .top > .lab-row { justify-content: center; }
+    .top > .lab-row { width: 100%; }
+    .stats { grid-template-columns: repeat(2, 1fr); row-gap: 14px; }
+    .last:empty { display: none; }
+    .tl-row { grid-template-columns: 2.8em 1fr 2.8em; gap: 6px; }
+  }
 </style>
 
 <div class="rhythm" id="root" data-mode="practice" data-source="generated">

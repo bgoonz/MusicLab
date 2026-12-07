@@ -47,6 +47,13 @@
   .check { display: flex !important; align-items: center; gap: 8px; }
   .status { font-size: 0.9rem; text-align: center; }
   .status:empty { display: none; }
+  /* Phones: Start and Hear it are wide; Hand and Mode share a row so the music comes up sooner. */
+  @media (max-width: 520px) {
+    .transport > button { flex: 1 1 0; }
+    .last:empty, .verdict:empty { display: none; }
+    .lab-stack > .options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .lab-stack > .options > label:has(#passage), #hand-row[hidden] + label { grid-column: 1 / -1; }
+  }
 </style>
 
 <div class="along">

@@ -36,7 +36,11 @@
   .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; align-items: end; }
   .options > label { display: grid; gap: 6px; }
   .options select { width: 100%; }
-  @media (max-width: 520px) { .prompt { font-size: 1.25rem; } }
+  @media (max-width: 520px) {
+    .prompt { font-size: 1.25rem; }
+    .choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .choices button { min-height: 52px; }
+  }
 </style>
 
 <div class="srs">

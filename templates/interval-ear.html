@@ -30,6 +30,17 @@
   .pick { border: 1px solid var(--lab-line); border-radius: 12px; padding: 10px 14px; }
   .pick > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 12px; }
   .pick label { display: flex; gap: 6px; align-items: center; }
+  /* Phones: Start (and Replay) get their own row above the settings; answers are thumb-sized pads. */
+  @media (max-width: 520px) {
+    .ear { gap: 16px; }
+    #start, #replay { flex: 1 1 40%; max-width: 280px; }
+    .ear > .lab-row { row-gap: 10px; }
+    .ear > .lab-row select { flex: 1 1 40%; min-width: 0; }
+    #focus { flex-basis: 100%; order: 1; }
+    #direction, #sound { order: 2; }
+    .choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .choices button { min-height: 52px; }
+  }
 </style>
 
 <div class="ear">

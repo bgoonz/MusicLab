@@ -63,6 +63,12 @@
   .options select { width: 100%; }
   .feedback { min-height: 1.5em; font-weight: 600; text-align: center; }
   [hidden] { display: none !important; }
+  /* Phones: answers two to a row so they all fit near the Play button. */
+  @media (max-width: 520px) {
+    .choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .choices button { min-height: 64px; }
+    .stats { gap: 24px; }
+  }
 </style>
 
 <div class="ear">

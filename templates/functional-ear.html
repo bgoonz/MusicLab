@@ -39,6 +39,12 @@
   .options select { width: 100%; }
   .degrees { display: flex; flex-wrap: wrap; gap: 6px; }
   .degrees span { padding: 3px 8px; border-radius: 999px; background: var(--lab-surface-2); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+  /* Phones: tighter rhythm, and each degree a thumb-sized pad (four to a row with the whole scale). */
+  @media (max-width: 520px) {
+    .fet { gap: 16px; }
+    .choices { grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); }
+    .choices button { min-height: 56px; }
+  }
 </style>
 
 <div class="fet">

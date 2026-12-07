@@ -48,6 +48,17 @@
   .options > label { display: grid; gap: 6px; }
   .options select, .options input { width: 100%; }
   .status { min-height: 1.3em; font-size: 0.9rem; }
+  /* Phones: Start gets its own full-width row above the two settings; level boxes readable;
+     empty result lines take no room until there is something to show. */
+  @media (max-width: 520px) {
+    .placement { gap: 14px; }
+    .controls { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; }
+    .controls > #play, .controls > #restart { grid-column: 1 / -1; width: 100%; }
+    .controls select { width: 100%; }
+    .levels li { padding: 6px 0; font-size: 0.9rem; }
+    lab-score { min-height: 96px; }
+    .verdict:empty, .placed:empty, #history:empty, .status:empty { display: none; }
+  }
 </style>
 
 <div class="placement">

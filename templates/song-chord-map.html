@@ -24,6 +24,10 @@
   #changes button { display: grid; gap: 3px; min-width: 64px; }
   #changes small { color: var(--lab-muted); font-variant-numeric: tabular-nums; }
   #changes [aria-current="true"] { border-color: var(--lab-accent); }
+  /* Phones: before a recording is open, its one action is a full-width button. */
+  @media (max-width: 520px) {
+    #open { flex: 1 1 100%; }
+  }
 </style>
 <section class="lab-card song-map">
   <div class="lab-row">

@@ -47,6 +47,11 @@
   .keys-row span.current { background: var(--lab-accent); color: var(--lab-accent-ink); }
   .status { font-size: 0.9rem; }
   .status:empty { display: none; }
+  /* Phones: the twelve keys as two even rows of six instead of a ragged wrap. */
+  @media (max-width: 520px) {
+    .keys-row { gap: 6px; }
+    .keys-row span { flex: 0 0 calc((100% - 30px) / 6); box-sizing: border-box; text-align: center; padding: 6px 0; font-size: 0.95rem; }
+  }
   @media (max-width: 640px) { .controls { grid-template-columns: 1fr; justify-items: center; } .controls > label { justify-self: stretch; } .now strong { font-size: 2.3rem; } }
 </style>
 

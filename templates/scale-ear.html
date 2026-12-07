@@ -31,6 +31,11 @@
   .field select { min-width: 0; }
   #advanced summary { cursor: pointer; font-weight: 600; }
   .settings { display: grid; gap: 12px; margin-top: 12px; }
+  /* Phones: less space between the parts so the answers sit closer to Start. */
+  @media (max-width: 520px) {
+    .ear { gap: 14px; }
+    .choices button { min-height: 52px; }
+  }
 </style>
 
 <div class="ear">

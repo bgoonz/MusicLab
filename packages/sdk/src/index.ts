@@ -412,9 +412,13 @@ export function installLab(host: LabHost): Lab {
   installStyles();
   defineComponents(lab);
 
-  // Browsers only start audio after a user gesture; resume on the first one.
-  const unlock = () => { void lab.sound.unlock(); };
-  document.addEventListener("pointerdown", unlock, { capture: true });
-  document.addEventListener("keydown", unlock, { capture: true });
+  // Browsers only start audio after a user gesture; resume on each one. On a touch screen a finger
+  // going down doesn't count as one (Safari waits for it to lift), so the lift and the click also
+  // resume it, and an iPhone whose audio was interrupted (a call, the lock screen, another app) gets
+  // it back on the next tap.
+  const unlock = () => { void lab.sound.unlock().catch(() => undefined); };
+  for (const type of ["pointerdown", "pointerup", "touchend", "click", "keydown"]) {
+    document.addEventListener(type, unlock, { capture: true });
+  }
   return lab;
 }

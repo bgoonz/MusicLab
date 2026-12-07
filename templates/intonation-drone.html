@@ -39,6 +39,13 @@
   .settings label { display: grid; gap: 6px; }
   .settings label.toggle { display: flex; gap: 8px; align-items: center; min-height: 40px; }
   #advanced { width: 100%; box-sizing: border-box; }
+  /* Phones: Note and Octave share a row; the rest take the full width. */
+  @media (max-width: 520px) {
+    .drone { gap: 18px; }
+    .lab-card.settings { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .lab-card.settings > :nth-child(n + 3) { grid-column: 1 / -1; }
+    .settings select { width: 100%; }
+  }
 </style>
 
 <div class="drone">

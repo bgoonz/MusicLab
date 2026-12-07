@@ -60,6 +60,11 @@
   .settings select { width: 100%; }
   .check { display: flex !important; gap: 8px; align-items: center; }
   [hidden] { display: none !important; }
+  /* Phones: Play my note is a full-width button; the note steppers are finger-sized. */
+  @media (max-width: 520px) {
+    .top > #go, .top > #again, .top > #done { flex: 1 1 100%; }
+    .target .step { width: 44px; height: 44px; }
+  }
 </style>
 
 <div class="coach">

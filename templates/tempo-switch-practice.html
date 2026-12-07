@@ -32,6 +32,10 @@
   .settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 12px; min-width: 0; margin: 0; }
   .settings label { display: grid; gap: 4px; min-width: 0; }
   .settings input, .settings select { width: 100%; min-width: 0; }
+  /* Phones: the attempt and rating buttons are wide enough to hit without looking. */
+  @media (max-width: 520px) {
+    .actions > button { flex: 1 1 0; max-width: 320px; }
+  }
 </style>
 
 <div class="practice">

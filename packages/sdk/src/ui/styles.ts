@@ -387,6 +387,46 @@ lab-pads { container-type: inline-size; }
   lab-pads .lab-pad { height: 44px; }
   lab-fretboard .lab-fret { height: 36px; }
   lab-fretboard .lab-fret span { min-width: 26px; height: 26px; }
+  /* A closed <details> card: the whole card is the tap target, not just its word. */
+  details.lab-card > summary { margin: -20px; padding: 20px; min-height: 44px; cursor: pointer; }
+  details.lab-card[open] > summary { margin-bottom: 4px; padding-bottom: 8px; }
+  /* Range sliders: one big thumb drawn the same in Safari and Chrome (Chrome's native one is ~16px). */
+  input[type="range"] { -webkit-appearance: none; appearance: none; height: 36px; background: transparent; cursor: pointer; }
+  input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--lab-muted) 28%, var(--lab-surface-2)); }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; width: 28px; height: 28px; margin-top: -11px; border-radius: 50%;
+    background: var(--lab-accent); border: 3px solid var(--lab-surface); box-shadow: 0 1px 4px rgb(0 0 0 / 0.3);
+  }
+  input[type="range"]::-moz-range-track { height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--lab-muted) 28%, var(--lab-surface-2)); }
+  input[type="range"]::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--lab-accent); }
+  input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: var(--lab-accent); border: 3px solid var(--lab-surface); box-shadow: 0 1px 4px rgb(0 0 0 / 0.3); }
+  input[type="range"]:disabled { opacity: 0.5; cursor: not-allowed; }
+  lab-staff-input .lab-staff-input-tools { gap: 8px; }
+  lab-staff-input .lab-staff-input-tools button { font-size: 1rem; padding: 0.4em 1em; }
+  lab-keyboard .lab-keys-nav button { min-height: 44px; padding: 0.4em 1.1em; font-size: 0.95rem; }
+}
+/* Phones: the main control of each tool is big and obvious, answers are easy to hit with a thumb. */
+@media (max-width: 520px) {
+  details.lab-card > summary { margin: -14px; padding: 14px; }
+  details.lab-card[open] > summary { margin-bottom: 4px; padding-bottom: 8px; }
+  button.lab-primary { min-height: 52px; padding: 0.6em 1.6em; font-size: 1.0625rem; }
+  lab-play-button .lab-play { width: 76px; height: 76px; }
+  lab-play-button .lab-play svg { width: 30px; height: 30px; }
+  /* The tempo control takes the card's width, so its slider is long enough to set a tempo. */
+  lab-tempo { width: 100%; max-width: 360px; min-width: 0; margin-inline: auto; }
+  lab-tempo .lab-tempo-top { gap: 20px; }
+  lab-tempo .lab-tempo-value strong { font-size: 3rem; }
+  lab-tempo .lab-tempo-step { width: 52px; height: 52px; font-size: 1.5rem; }
+  lab-tempo .lab-tempo-bottom { gap: 14px; margin-top: 12px; }
+  lab-slider { min-width: 0; }
+  /* Answer grids: two or three to a row, each a full thumb-sized pad. */
+  .lab-grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
+  .lab-grid > button { min-height: 52px; }
+  .lab-row > button { min-height: 44px; }
+  lab-keyboard .lab-keys { height: 180px; }
+  lab-tuner .lab-tuner-note strong { font-size: 4.5rem; }
+  lab-tuner .lab-tuner-scale { height: 52px; }
+  lab-lanes .lab-lane { grid-template-columns: 56px 1fr; gap: 6px; }
 }
 `;
 

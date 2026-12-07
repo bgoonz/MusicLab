@@ -29,6 +29,12 @@
   .types label { display: flex; gap: 6px; align-items: center; font-size: 0.9rem; }
   .field { display: flex; gap: 6px; align-items: center; }
   #advanced summary { cursor: pointer; font-weight: 600; }
+  /* Phones: tighter rhythm, and answers as thumb-sized pads two to a row. */
+  @media (max-width: 520px) {
+    .ear { gap: 16px; }
+    .choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .choices button { min-height: 52px; }
+  }
 </style>
 
 <div class="ear">

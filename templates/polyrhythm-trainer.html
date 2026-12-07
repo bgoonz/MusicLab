@@ -52,6 +52,11 @@
   .options select { width: 100%; }
   .status { min-height: 1.3em; font-size: 0.9rem; }
   @media (max-width: 640px) { .top { grid-template-columns: 1fr; justify-items: center; } .row { grid-template-columns: 5.5em 1fr; } }
+  /* Phones: the two pickers use the card's width instead of a narrow centred column. */
+  @media (max-width: 520px) {
+    .top { gap: 18px; }
+    .top > .choose { justify-self: stretch; }
+  }
 </style>
 
 <div class="poly" id="poly">

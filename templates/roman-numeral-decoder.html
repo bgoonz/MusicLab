@@ -25,6 +25,11 @@
   .answers button { font-size: 1.15rem; padding: 12px 8px; }
   .feedback { min-height: 1.5em; font-weight: 600; text-align: center; }
   .tally { font-variant-numeric: tabular-nums; }
+  /* Phones: answers three to a row so all seven fit under the numeral. */
+  @media (max-width: 520px) {
+    .answers { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .answers button { min-height: 52px; padding: 10px 4px; }
+  }
 </style>
 
 <div class="decoder">

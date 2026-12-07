@@ -27,6 +27,11 @@
   .options { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
   /* The staff's keyboard shortcuts stay for screen readers (aria-describedby) but not on screen:
      the How to practice line says letters work. */
+  /* Phones: each setting on its own line, the slider full width. */
+  @media (max-width: 520px) {
+    .options > label { flex: 1 1 100%; display: flex; gap: 10px; align-items: center; }
+    .options lab-slider { flex: 1 1 100%; }
+  }
   #entry .lab-staff-input-help { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>
 

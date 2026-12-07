@@ -57,9 +57,13 @@
   #advanced summary { cursor: pointer; font-weight: 600; }
   .settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-top: 16px; align-items: end; }
   .settings > label { display: grid; gap: 6px; }
-  @media (max-width: 520px) { .pair { gap: 8px; } .swap { padding-inline: 0.7em; } }
+  @media (max-width: 520px) { .pair { gap: 8px; } .swap { padding-inline: 0.7em; } .choices { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } }
   /* Touch screens: the one-symbol button is a circle, not a wide pill. */
   @media (pointer: coarse) { .swap { padding: 0; } }
+  /* Phones: the chord names are plain inputs; give them the same field look as the selects below. */
+  @media (max-width: 520px), (pointer: coarse) {
+    .pair input { background: var(--lab-surface); border: 1px solid var(--lab-line); border-radius: 10px; padding: 0.3em 0.6em; min-height: 44px; -webkit-appearance: none; appearance: none; }
+  }
 </style>
 
 <div class="minute">
