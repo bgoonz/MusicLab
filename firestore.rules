@@ -521,26 +521,48 @@ service cloud.firestore {
     }
 
     // Community: tools people chose to publish. Anyone can read; only the publisher can change one.
+    // Every entry is shown to everyone, so the rules check its whole shape (bug hunt AG): one bad
+    // entry used to be able to blank /community, or a far-future updatedAt to push every real tool
+    // off the list.
     match /community/{publishedId} {
       allow read: if true;
-      allow create: if request.auth != null && notBanned()
-        && request.resource.data.id == publishedId
-        && request.resource.data.ownerId == request.auth.uid
-        && validPublished(request.resource.data);
-      allow update: if request.auth != null && notBanned()
-        && resource.data.ownerId == request.auth.uid
-        && request.resource.data.ownerId == request.auth.uid
-        && request.resource.data.id == publishedId
-        && validPublished(request.resource.data);
+      allow create, update: if request.auth != null && notBanned()
+        && (resource == null || resource.data.ownerId == request.auth.uid)
+        && validPublished(request.resource.data, publishedId, request.auth.uid);
       allow delete: if request.auth != null && (resource.data.ownerId == request.auth.uid || isAdmin());
     }
 
-    function validPublished(data) {
-      return data.title is string && data.title.size() <= 80
+    // Matches publishVersion and PublishedTool in apps/web/src/services/community.ts. The lists are
+    // CATEGORIES (packages/protocol/src/manifest.ts), INSTRUMENTS and LEVELS (community.ts).
+    function validPublished(data, publishedId, uid) {
+      let now = request.time.toMillis();
+      // The id is publishedId(ownerId, toolId): up to 10 letters and digits of the owner's uid, lower
+      // case, then "-" and the publisher's own tool id.
+      let prefix = uid.replace('[^a-zA-Z0-9]', '').lower();
+      let head = publishedId.split('-')[0];
+      return data.keys().hasAll(['id', 'ownerId', 'ownerName', 'toolId', 'version', 'title', 'description', 'category', 'tool', 'publishedAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'ownerName', 'toolId', 'version', 'title', 'description', 'category', 'instrument', 'level', 'image', 'tool', 'publishedAt', 'updatedAt'])
+        && data.id == publishedId
+        && data.ownerId == uid
+        && data.toolId is string && data.toolId.matches('^[a-z0-9][a-z0-9-]{1,79}$')
+        && head.matches('^[a-z0-9]{0,10}$')
+        && ((prefix.size() >= 10 && head.size() == 10) || (prefix.size() < 10 && head.size() == prefix.size()))
+        && prefix.matches('^' + head + '.*$')
+        && publishedId == head + '-' + data.toolId
+        && data.title is string && data.title.size() <= 80
         && data.description is string && data.description.size() <= 300
         && data.ownerName is string && data.ownerName.size() <= 40
+        && data.version is int && data.version >= 1
+        && data.category in ['Metronome', 'Play-along', 'Rhythm', 'Ear training', 'Technique', 'Sight-reading', 'Theory']
+        && (!('instrument' in data) || data.instrument in ['piano and keys', 'guitar', 'bass', 'voice', 'strings', 'winds and brass', 'drums and percussion'])
+        && (!('level' in data) || data.level in ['beginner', 'intermediate', 'advanced'])
+        && data.tool is map && data.tool.manifest is map
         && data.tool.html is string && data.tool.html.size() <= 256000
-        && data.version is int
+        // The app's clock: a few minutes ahead at most, so nobody can pin an entry to the top of the
+        // list (sorted by updatedAt); up to a day behind for a slow clock.
+        && data.updatedAt is int && data.updatedAt <= now + 300000 && data.updatedAt >= now - 86400000
+        // Kept from the first publish when republishing.
+        && data.publishedAt is int && data.publishedAt > 0 && data.publishedAt <= now + 300000
         // The card and search picture (a JPEG data: URL), when the tool has one.
         && (!('image' in data) || (data.image is string && data.image.size() <= 400000));
     }

@@ -27,7 +27,7 @@ import { timeAgo } from "../library/files";
 import { COUNTERS, dayKey, type Counter } from "../services/analytics";
 import { AccountsGrid, AdminsGrid, DaysGrid, HealthGrid, HelpGrid, PublishedGrid, RecordsGrid, ReportsGrid, ServicesGrid, TotalsGrid, type HelpPeriod, type ReportRow } from "./AdminGrids";
 import { analyticsTotals, dayRows, sumDays, type DayCounts } from "./admin-grids";
-import type { PublishedTool } from "../services/community";
+import { forModeration, type PublishedTool } from "../services/community";
 import { firebaseConfig } from "../services/firebase";
 import type { Profile } from "../services/profiles";
 import { FLAG_NAME, setFlags, watchFlags, type Flags } from "../services/moderation";
@@ -414,8 +414,11 @@ function Moderation({ db }: { db: Firestore }) {
     ]);
     const list = open.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Report, "id">) }));
     setReports(list);
-    setPublished(all.docs.map((d) => d.data() as PublishedTool));
-    const entries = await Promise.all(list.map(async (r) => [r.publishedId, ((await getDoc(doc(db, "community", r.publishedId))).data() as PublishedTool | undefined) ?? null] as const));
+    setPublished(all.docs.map((d) => forModeration(d.id, d.data())));
+    const entries = await Promise.all(list.map(async (r) => {
+      const snapshot = await getDoc(doc(db, "community", r.publishedId));
+      return [r.publishedId, snapshot.exists() ? forModeration(r.publishedId, snapshot.data()) : null] as const;
+    }));
     setTitles(Object.fromEntries(entries));
   }
   useEffect(() => { void refresh().catch((e: unknown) => setMessage((e as Error).message)); }, [db]); // eslint-disable-line react-hooks/exhaustive-deps

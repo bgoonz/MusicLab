@@ -19,7 +19,7 @@ import { createServer } from "node:http";
 import { extname, join, normalize, resolve } from "node:path";
 import { GUIDE_SLUGS } from "./src/guides/slugs";
 import { chromium } from "@playwright/test";
-import { headTags, homeJsonLd, practiceJsonLd, sitemapEntry, sitemapUrl } from "./prerender.ts";
+import { fillShell, headTags, homeJsonLd, practiceJsonLd, sitemapEntry, sitemapUrl } from "./prerender.ts";
 import { ABOUT_FAQ, GUIDES_FAQ } from "./src/app/public-faq.ts";
 import { HOME_DESCRIPTION, HOME_TITLE, PAGE_ART, PRACTICE_PAGES, guideArt, practiceImageSrc } from "./src/library/seo.ts";
 import { ABOUT_DETAIL, COMMUNITY_DETAIL, GUIDES_DETAIL, PRIVACY_DETAIL, TEMPLATES_DETAIL, TERMS_DETAIL, guideDetail } from "./src/library/search-details.ts";
@@ -155,9 +155,7 @@ function write(path: string, html: string) {
 const page = (snap: Snapshot, path: string, jsonLd?: (meta: PageMeta) => object, image = `${site}/social/home.png`) => {
   const url = sitemapUrl(site, path);
   const meta = { title: snap.title, description: snap.description, url };
-  return shell
-    .replace(PAGE_META, headTags({ ...meta, image, jsonLd: jsonLd?.(meta) }))
-    .replace('<div id="root"></div>', `<div id="root">${snap.html}</div>`);
+  return fillShell(shell, PAGE_META, headTags({ ...meta, image, jsonLd: jsonLd?.(meta) }), snap.html);
 };
 
 const { origin, close } = await serve();
@@ -197,7 +195,7 @@ try {
   if (community.length) {
     const sitemap = join(dist, "sitemap.xml");
     const entries = community.map((path) => sitemapEntry(site, path)).join("\n");
-    writeFileSync(sitemap, readFileSync(sitemap, "utf8").replace("</urlset>", `${entries}\n</urlset>`));
+    writeFileSync(sitemap, readFileSync(sitemap, "utf8").replace("</urlset>", () => `${entries}\n</urlset>`));
   }
   console.log(`Sitemap: ${community.length} community tools added.`);
 } finally {

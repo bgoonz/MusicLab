@@ -242,3 +242,31 @@ test("the Community page publishes one of your tools, lists it under yours, and 
   await page.getByTestId("community-card").filter({ hasText: "Alternate Picking Drill" }).getByTestId("card-add").click();
   await expect(page).toHaveURL(/\/t\/alternate-picking-drill-[0-9a-f]{6}$/);
 });
+
+test("one broken entry from another account doesn't take down the Community page (bug hunt AG)", async ({ page }) => {
+  await runTool(page, toolFile("tidy-drill-aa1111", `<p>tidy</p>`, { title: "Tidy Drill", category: "Technique" }));
+  await page.goto("/t/tidy-drill-aa1111");
+  await page.getByTestId("publish").click();
+  await page.getByTestId("confirm-publish").click();
+  await page.getByTestId("view-published").click();
+  await expect(page.getByTestId("community-title")).toHaveText("Tidy Drill");
+
+  // Someone writes an entry the app would never write: a number where the instrument goes.
+  await page.evaluate(() => new Promise<void>((done, fail) => {
+    const open = indexedDB.open("practice-lab-community", 1);
+    open.onerror = () => fail(open.error);
+    open.onsuccess = () => {
+      const tx = open.result.transaction("community", "readwrite");
+      const store = tx.objectStore("community");
+      const all = store.getAll();
+      all.onsuccess = () => store.put({ ...all.result[0], id: "broken-entry", title: "Broken Entry", instrument: 7 });
+      tx.oncomplete = () => { open.result.close(); done(); };
+      tx.onerror = () => fail(tx.error);
+    };
+  }));
+
+  await page.goto("/community");
+  await expect(page.getByTestId("community-list")).toContainText("Tidy Drill");
+  await expect(page.getByTestId("community-list")).not.toContainText("Broken Entry");
+  await expect(page.getByTestId("page-error")).toHaveCount(0);
+});

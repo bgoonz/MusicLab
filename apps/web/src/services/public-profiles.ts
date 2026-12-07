@@ -1,6 +1,6 @@
 import { isPublishedToolAvailable } from "../../../../templates/feature-flags";
 import { collection, deleteDoc, doc, getDoc, getDocs, limit, orderBy, query, runTransaction, setDoc, where, type Firestore } from "firebase/firestore";
-import type { PublishedTool } from "./community";
+import { validPublished, type PublishedTool } from "./community";
 
 /**
  * Public musician profiles (phase 15), separate from the private account record in users/{uid}.
@@ -119,8 +119,8 @@ export async function saveProfile(db: Firestore, input: Omit<PublicProfile, "cre
 /** Tools this musician published, newest first: the shelf on their profile. */
 export async function publishedBy(db: Firestore, uid: string): Promise<PublishedTool[]> {
   const snapshot = await getDocs(query(collection(db, "community"), where("ownerId", "==", uid)));
-  return snapshot.docs.filter((doc) => isPublishedToolAvailable(doc.id))
-    .map((doc) => doc.data() as PublishedTool).sort((a, b) => b.updatedAt - a.updatedAt);
+  return validPublished(snapshot.docs.filter((doc) => isPublishedToolAvailable(doc.id)).map((doc) => ({ id: doc.id, data: doc.data() })))
+    .sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
 /** Recently updated profiles for Discover. */
