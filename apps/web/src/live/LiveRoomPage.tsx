@@ -135,6 +135,11 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
   const [volume, setVolume] = useState(1);
   // Tempo changes while the click runs land on its next beat, once typing pauses.
   const { running: metroRunning, bpm: runningBpm, start: startMetronome } = metronome;
+  // A click started or changed by the other side shows its tempo here. Without this, the box's
+  // old tempo looked like an edit and was sent back, and the two sides swapped tempos forever.
+  useEffect(() => {
+    if (metroRunning) setMetroBpm(runningBpm);
+  }, [metroRunning, runningBpm]);
   useEffect(() => {
     if (!metroRunning || runningBpm === metroBpm) return;
     const timer = setTimeout(() => startMetronome(metroBpm), 400);
