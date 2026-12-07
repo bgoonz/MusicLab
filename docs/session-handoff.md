@@ -107,7 +107,6 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 
 
-- Claude (tool memory, 7 Dec ~22:00): `lab.memory` for tools on `claude/tool-memory` (worktree `.claude/worktrees/tool-memory`): `packages/sdk`, `packages/protocol`, `apps/web/src/sandbox/controller.ts`, new `apps/web/src/services/memory*.ts`, `firestore.rules`, a few templates. Not merging or deploying.
 - Claude (one version per tool, 7 Dec ~22:30): `claude/one-version` (worktree `.claude/worktrees/one-version`): `apps/web/src/services/tools.ts`, `services/firestore.ts`, `workshop/useToolVersions.ts`, `workshop/useGeneration.ts`, `workshop/WorkshopPage.tsx`, e2e `generate.spec.ts`/`library.spec.ts`. AI changes ask Keep/Undo; one version per tool. Merges and deploys the app after the hold lifts (Bryan: "Just deploy when done").
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
@@ -120,6 +119,8 @@ _Who is changing what right now. One line per session; remove yours when you've 
 _Every unfinished piece of work that isn't merged into `main`: branches, worktrees with changes, stashes. A
 session that stops with unfinished work lists it here with its branch and next step. Never delete a branch,
 worktree or stash without Bryan's OK. Cleaned up 6 December ~22:50 UTC with Bryan's OK (see below)._
+
+**`claude/tool-memory`** (NOT merged, pushed or deployed; worktree `.claude/worktrees/tool-memory`, commit `9fbc4f5f` from `main` `c2cac4f2`): `lab.memory("shelf")`, one interface for things tools keep between visits (add, list, get, update, put, remove, file, clear, onChange, usage), and `<lab-shelf>` to list a shelf with Open, Rename, Delete. Names and data go with the account (Firestore `users/{uid}/memory`, new rule) when signed in and stay on the device for guests; files (≤ 10 MB) stay on the device they were added on. Guest items move into the account on sign-in; Settings → Your data → Kept by tools lists and deletes them. Score Player v3 keeps every opened score under Your scores with its own speed and loop. How it works: [tool-memory.md](features/tool-memory.md). Checked: typecheck, 1,254 unit tests, 199 browser tests (templates, competitor, friction, Score Player, settings, export, takes, public; 5 timing flakes passed alone; `public.spec.ts:41` fails only because the worktree has no `.env.local`, and passes on `main`), desktop and phone in light and dark. Not checked: signed in against Firestore (no Java here for the emulator), so the new rule is unchecked. **Next:** Bryan or the orchestrator reviews and merges, then deploys the Firestore rules first, then sandbox, Worker (REFERENCE.md) and app together.
 
 **`claude/template-competitors`** (MERGED into `main` 7 Dec as `f1625318`, NOT deployed: two browser tests to fix first, see In flight) (worktree `.claude/worktrees/template-competitors`, commits `86e9b85` and `e34656c` (interval and chord ear v4: fixed root, auto-advance), from `main` `47227a7`; no overlap with newer `main` commits): competitor research for the templates. Triage, sources and changes in [template-competitor-research.md](plans/template-competitor-research.md). SDK: `lab.tally`, `<lab-accuracy>`, `<lab-beats editable>`. Eight templates bumped (interval, chord quality, functional and scale ear; Fretboard Finder; Intonation Drone; Gap Click Ramp; Groove Pads). Tests: typecheck, vitest, Worker tests, new `competitor-templates.spec.ts` plus the friction specs. **Next:** Bryan or the orchestrator reviews, merges, then deploys sandbox, Worker and app together (SDK change). Not merged, pushed or deployed.
 
@@ -366,6 +367,10 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 They are in [rules.md](rules.md).
 
 ## Log
+
+### 7 December 2026 · Bryan / Mac, desktop app (tool memory)
+
+- Bryan asked for memory in the SDK, so tools can keep progress or files between sessions, in an organized and safe way, with one simple interface. It's built on `claude/tool-memory` (`9fbc4f5f`), not merged; see Work in progress and [tool-memory.md](features/tool-memory.md). Files stay on the device; syncing them would need Firebase Storage set up by Bryan, which is a follow-up there.
 
 ### 7 December 2026 · Bryan / Mac, Codex desktop (Guides header image)
 
