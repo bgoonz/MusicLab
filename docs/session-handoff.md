@@ -93,6 +93,8 @@ _Last updated: 6 December 2026, 15:12 UTC._
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
 
+- Claude / Mac, desktop app (select arrow on desktop): the drawn select chevron on every screen, `global.css` and `packages/sdk/src/ui/styles.ts`; then a deploy (sandbox, app).
+
 
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
