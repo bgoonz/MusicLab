@@ -15,6 +15,7 @@ import { ReportForm } from "./ReportForm";
 import type { ToolRecord } from "../services/tools";
 import { Icon } from "../app/icons";
 import { classes } from "../app/classes";
+import { Badge, Button, ButtonLink, Card, Notice, PageHeader } from "../ui";
 import styles from "./CommunityToolPage.module.css";
 
 const c = classes(styles);
@@ -52,8 +53,7 @@ export function CommunityToolPage() {
   if (entry === null) {
     return (
       <main className="page narrow">
-        <h1>Not found</h1>
-        <p className="muted">This tool isn't published any more. <Link to="/community">Back to the community</Link>.</p>
+        <PageHeader title="Not found" lede={<>This tool isn't published any more. <Link to="/community">Back to the community</Link>.</>} />
       </main>
     );
   }
@@ -88,14 +88,14 @@ export function CommunityToolPage() {
   return (
     <main className="page tool-page">
       <p className={c("crumbs back")}><Link to="/community"><Icon name="arrow" size={16} /> Back to the community</Link></p>
-      <article className={c("head")}>
+      <Card as="article" pad="lg" className={c("head")}>
         <div className={c("pills")}>
-          <span className={c("pill dark")}>{entry.category}</span>
-          {tags.map((tag) => <span key={tag} className={c("pill")}>{tag}</span>)}
-          {mine && <span className={c("pill yours")}>Yours</span>}
+          <Badge>{entry.category}</Badge>
+          {tags.map((tag) => <Badge key={tag}>{tag}</Badge>)}
+          {mine && <Badge tone="accent">Yours</Badge>}
         </div>
         <h1 data-testid="community-title">{entry.title}</h1>
-        <p className={c("description")}>{entry.description}</p>
+        <p className="lede">{entry.description}</p>
         <p className={c("byline")}>
           by {mine ? "you" : entry.ownerName} · version {entry.version} · updated {new Date(entry.updatedAt).toLocaleDateString()}
         </p>
@@ -104,27 +104,27 @@ export function CommunityToolPage() {
           {mine ? (
             // Your own published tool: you edit the original, which you can republish.
             <>
-              {!IS_NATIVE && <Link to={`/t/${entry.toolId}/edit`} className={c("button primary")} data-testid="edit-original">Edit your original</Link>}
-              <Link to={`/t/${entry.toolId}`} className={c("button")}>Open in your library</Link>
+              {!IS_NATIVE && <ButtonLink to={`/t/${entry.toolId}/edit`} variant="primary" size="lg" data-testid="edit-original">Edit your original</ButtonLink>}
+              <ButtonLink to={`/t/${entry.toolId}`} size="lg">Open in your library</ButtonLink>
             </>
           ) : copy ? (
             <>
-              <Link to={`/t/${copy.id}`} className={c("button")} data-testid="open-copy">Open your copy</Link>
-              <button type="button" data-testid="add-to-library" onClick={() => void addToLibrary()}><Icon name="plus" size={18} /> Add another copy</button>
+              <ButtonLink to={`/t/${copy.id}`} size="lg" data-testid="open-copy">Open your copy</ButtonLink>
+              <Button size="lg" data-testid="add-to-library" icon={<Icon name="plus" size={18} />} onClick={() => void addToLibrary()}>Add another copy</Button>
             </>
           ) : (
             // Secondary, so the tool below stays the first thing to use; the title says what a copy is.
-            <button type="button" data-testid="add-to-library" title={COPY_NOTE} onClick={() => void addToLibrary()}><Icon name="plus" size={18} /> Add a copy to my library</button>
+            <Button size="lg" data-testid="add-to-library" title={COPY_NOTE} icon={<Icon name="plus" size={18} />} onClick={() => void addToLibrary()}>Add a copy to my library</Button>
           )}
-          <button type="button" className={c("ghost")} onClick={() => void copyLink()}><Icon name="link" size={18} /> {copied ? "Link copied" : "Copy link"}</button>
+          <Button variant="ghost" size="lg" icon={<Icon name="link" size={18} />} onClick={() => void copyLink()}>{copied ? "Link copied" : "Copy link"}</Button>
           {!mine && community.canWrite(user) && !reporting && (
-            <button type="button" className={c("ghost")} data-testid="report" onClick={() => { setMessage(""); setReporting(true); }}><Icon name="flag" size={18} /> Report</button>
+            <Button variant="ghost" size="lg" data-testid="report" icon={<Icon name="flag" size={18} />} onClick={() => { setMessage(""); setReporting(true); }}>Report</Button>
           )}
         </div>
         {mine && <p className={c("note")}>You published this. Edit your original, then choose which version is public from its page.</p>}
-      </article>
+      </Card>
       {reporting && <ReportForm onSend={report} onCancel={() => setReporting(false)} />}
-      {message && <p className="banner" role="status">{message}</p>}
+      {message && <Notice role="status">{message}</Notice>}
       <ToolIntro permissions={entry.tool.manifest.permissions} instructions={entry.tool.manifest.instructions} />
       <div className="tool-stage">
         <ToolFrame tool={entry.tool} theme={theme} progress={progress} storageKey={`community:${entry.id}`} />

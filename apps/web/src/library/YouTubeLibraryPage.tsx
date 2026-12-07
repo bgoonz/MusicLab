@@ -9,6 +9,7 @@ import { appendVideo, RESOURCE_VIDEO_MAX, savedVideoId, VIDEO_CATEGORY_MAX, VIDE
 import { PlaylistLibrary } from "../videos/PlaylistLibrary";
 import { VideoThumbnail } from "../videos/VideoThumbnail";
 import { YouTubePlayer, type VideoQueue } from "../videos/YouTubePlayer";
+import { Button, Card, EmptyState, Field, PageHeader } from "../ui";
 import styles from "./YouTubeLibraryPage.module.css";
 
 const c = classes(styles);
@@ -87,25 +88,25 @@ function YouTubeLibrary() {
     <main className={c("page video-library")}>
       {dialog}
       {queue && <YouTubePlayer queue={queue} onClose={() => setQueue(null)} />}
-      <div>
-        <p className={c("crumbs")}><Link to="/">Library</Link></p>
-        <h1>YouTube library</h1>
-        <p className={c("muted")}>
+      <PageHeader
+        crumbs={[{ label: "Library", to: "/" }]}
+        title="YouTube library"
+        lede={<>
           Organize videos into playlists for your <Link to="/lessons">lessons</Link> and <Link to="/calendar">routines</Link>.
           {user.isGuest && " Your library is saved on this device."}
-        </p>
-      </div>
+        </>}
+      />
 
       <PlaylistLibrary savedVideos={items ?? []} onPlay={setQueue} />
 
-      {loadError ? <p role="alert" className={c("error")}>{loadError} <button onClick={() => setAttempt((value) => value + 1)}>Try again</button></p>
+      {loadError ? <p role="alert" className={c("error request-error")}>{loadError} <Button size="sm" onClick={() => setAttempt((value) => value + 1)}>Try again</Button></p>
         : items === null ? <p role="status" className={c("muted")}>Loading your videos…</p>
         : (
           <>
-            <section className={c("video-card")} aria-labelledby="save-video-heading">
+            <Card as="section" aria-labelledby="save-video-heading">
               <h2 id="save-video-heading">Save a video</h2>
               <VideoForm categoriesId={categoriesId} onSave={save} />
-            </section>
+            </Card>
             <datalist id={categoriesId} data-help-private>
               {categories.map((name) => <option key={name} value={name} />)}
             </datalist>
@@ -114,25 +115,23 @@ function YouTubeLibrary() {
               <div className={c("row wrap spread")}>
                 <h2 id="saved-videos-heading">Saved videos</h2>
                 {categories.length > 0 && (
-                  <label className={c("category-filter")}>
-                    <span>Filter by category</span>
+                  <Field label="Filter by category" className={c("category-filter")}>
                     <select value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)} data-help-private>
                       <option value="">All categories</option>
                       {categories.map((name) => <option key={name} value={name.toLowerCase()}>{name}</option>)}
                     </select>
-                  </label>
+                  </Field>
                 )}
               </div>
-              {items.length > 0 && <label className={c("category-filter")}>
-                <span>Find a saved video</span>
+              {items.length > 0 && <Field label="Find a saved video" className={c("category-filter")}>
                 <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} data-help-private />
-              </label>}
+              </Field>}
               {removeError && <p role="alert" className={c("error")}>{removeError}</p>}
-              {items.length === 0 ? <p className={c("muted")}>No saved videos yet.</p>
-                : shown.length === 0 ? <p className={c("muted")}>No saved videos match.</p> : (
+              {items.length === 0 ? <EmptyState>No saved videos yet.</EmptyState>
+                : shown.length === 0 ? <EmptyState>No saved videos match.</EmptyState> : (
                 <ul className={c("video-list")}>
                   {shown.map((video) => (
-                    <li key={video.id} className={c("video-card")}>
+                    <Card as="li" pad="sm" key={video.id}>
                       {editing === video.id ? (
                         <VideoForm video={video} categoriesId={categoriesId} onSave={save} onCancel={() => setEditing(null)} />
                       ) : (
@@ -145,14 +144,14 @@ function YouTubeLibrary() {
                             </span>
                           </button>
                           <div className={c("row wrap")}>
-                            <button type="button" disabled={deleting !== null} onClick={() => setEditing(video.id)}>Edit</button>
-                            <button type="button" aria-expanded={attaching === video.id} onClick={() => setAttaching(attaching === video.id ? null : video.id)}>Add to lesson or routine</button>
-                            <button type="button" className={c("danger")} disabled={deleting !== null} onClick={() => void remove(video)}>Remove</button>
+                            <Button disabled={deleting !== null} onClick={() => setEditing(video.id)}>Edit</Button>
+                            <Button aria-expanded={attaching === video.id} onClick={() => setAttaching(attaching === video.id ? null : video.id)}>Add to lesson or routine</Button>
+                            <Button variant="danger" disabled={deleting !== null} onClick={() => void remove(video)}>Remove</Button>
                           </div>
                         </div>
                       )}
                       {attaching === video.id && <VideoDestination video={video} />}
-                    </li>
+                    </Card>
                   ))}
                 </ul>
               )}
@@ -204,25 +203,29 @@ function VideoDestination({ video }: { video: SavedVideo }) {
     }
   }
 
-  return <form className={c("row wrap")} onSubmit={(event) => { event.preventDefault(); void add(); }}>
-    <label>Destination <select value={kind} disabled={busy} onChange={(event) => {
-      setKind(event.target.value === "routine" ? "routine" : "lesson");
-      setChoices(null);
-      setId("");
-      setError("");
-      setAdded(false);
-    }}>
-      <option value="lesson">Lesson</option><option value="routine">Practice routine</option>
-    </select></label>
-    <label>Choose a {kind === "lesson" ? "lesson" : "practice routine"} <select aria-label={kind === "lesson" ? "Lesson" : "Practice routine"} value={id} disabled={busy || !choices?.length} onChange={(event) => {
-      setId(event.target.value);
-      setAdded(false);
-      setError("");
-    }} data-help-private>
-      <option value="">{!choices ? "Loading…" : choices.length ? "Choose…" : `No saved ${kind}s`}</option>
-      {choices?.map(({ id, title }) => <option key={id} value={id}>{title}</option>)}
-    </select></label>
-    <button type="submit" disabled={busy || !id || added}>Add video</button>
+  return <form className="field-row" onSubmit={(event) => { event.preventDefault(); void add(); }}>
+    <Field label="Destination">
+      <select value={kind} disabled={busy} onChange={(event) => {
+        setKind(event.target.value === "routine" ? "routine" : "lesson");
+        setChoices(null);
+        setId("");
+        setError("");
+        setAdded(false);
+      }}>
+        <option value="lesson">Lesson</option><option value="routine">Practice routine</option>
+      </select>
+    </Field>
+    <Field label={`Choose a ${kind === "lesson" ? "lesson" : "practice routine"}`}>
+      <select aria-label={kind === "lesson" ? "Lesson" : "Practice routine"} value={id} disabled={busy || !choices?.length} onChange={(event) => {
+        setId(event.target.value);
+        setAdded(false);
+        setError("");
+      }} data-help-private>
+        <option value="">{!choices ? "Loading…" : choices.length ? "Choose…" : `No saved ${kind}s`}</option>
+        {choices?.map(({ id, title }) => <option key={id} value={id}>{title}</option>)}
+      </select>
+    </Field>
+    <Button type="submit" disabled={busy || !id || added}>Add video</Button>
     {error && <p role="alert">{error}</p>}
     {added && <p role="status">Video added to the {kind}.</p>}
   </form>;
@@ -261,15 +264,15 @@ function VideoForm({ video, categoriesId, onSave, onCancel }: {
 
   return (
     <form className={c("video-form")} onSubmit={(event) => { event.preventDefault(); void submit(); }}>
-      {!video && <label><span>YouTube link</span><input value={url} onChange={(event) => setUrl(event.target.value)} required maxLength={2048} inputMode="url" disabled={saving} data-help-private /></label>}
+      {!video && <Field label="YouTube link"><input value={url} onChange={(event) => setUrl(event.target.value)} required maxLength={2048} inputMode="url" disabled={saving} data-help-private /></Field>}
       {previewId && <VideoThumbnail videoId={previewId} />}
       <div className={c("video-fields")}>
-        <label><span>Title</span><input value={title} onChange={(event) => setTitle(event.target.value)} required maxLength={VIDEO_TITLE_MAX} disabled={saving} data-help-private /></label>
-        <label><span>Category (optional)</span><input value={category} onChange={(event) => setCategory(event.target.value)} list={categoriesId} maxLength={VIDEO_CATEGORY_MAX} disabled={saving} data-help-private /></label>
+        <Field label="Title"><input value={title} onChange={(event) => setTitle(event.target.value)} required maxLength={VIDEO_TITLE_MAX} disabled={saving} data-help-private /></Field>
+        <Field label="Category (optional)"><input value={category} onChange={(event) => setCategory(event.target.value)} list={categoriesId} maxLength={VIDEO_CATEGORY_MAX} disabled={saving} data-help-private /></Field>
       </div>
       <div className={c("row wrap")}>
-        <button type="submit" className={c("primary")} disabled={saving}>{saving ? "Saving…" : video ? "Save changes" : "Save video"}</button>
-        {onCancel && <button type="button" disabled={saving} onClick={onCancel}>Cancel</button>}
+        <Button type="submit" variant="primary" className={c("save-button")} disabled={saving}>{saving ? "Saving…" : video ? "Save changes" : "Save video"}</Button>
+        {onCancel && <Button disabled={saving} onClick={onCancel}>Cancel</Button>}
       </div>
       {error && <p role="alert" className={c("error")}>{error}</p>}
     </form>

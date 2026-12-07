@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type HTMLAttributes } from "react";
 import { IS_NATIVE } from "../platform";
 import { useAiOff } from "../app/settings";
 import { Link, useNavigate } from "react-router";
@@ -9,6 +9,7 @@ import { communityKey, publishVersion, publishedId, type RatingSummary } from ".
 import { showableImage, type ToolRecord } from "../services/tools";
 import { downloadTool, timeAgo } from "./files";
 import { classes } from "../app/classes";
+import { Badge } from "../ui";
 import styles from "./ToolCard.module.css";
 import { useConfirm } from "../app/ConfirmDialog";
 
@@ -110,7 +111,7 @@ export function ToolCard({ tool, source = "yours", lastPracticed }: { tool: Tool
           <strong>{tool.title}</strong>
           <span className={c("tool-line")}>
             <span className={c("clip")}>{tool.category}</span>
-            {label && <span className={c("source-label")} data-testid="card-source">{label}</span>}
+            {label && <Badge className={c("source-label")} data-testid="card-source">{label}</Badge>}
           </span>
           {/* When it was practiced matters most, so it comes first and the history is what gets cut short. */}
           <span className={c("tool-line")}>
@@ -143,4 +144,9 @@ export function ToolCard({ tool, source = "yours", lastPracticed }: { tool: Tool
       </div>
     </div>
   );
+}
+
+/** The list of ToolCard rows (the Library's preview and Your tools), edge to edge with the page's text. */
+export function ToolList({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
+  return <div className={c("tool-list", className)} {...rest} />;
 }

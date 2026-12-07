@@ -1,8 +1,8 @@
 /* The action sits beside the title block; center it on that text instead of pinning it to the top. */
 .practice-head { align-items: center; }
-.practice-copy { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); padding: 8px 0 24px; }
-.practice-copy h2 { font-size: 17px; margin-bottom: 6px; }
-.practice-copy ul { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.practice-copy { display: grid; gap: var(--space-5); grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); padding: var(--space-2) 0 var(--space-6); }
+.practice-copy h2 { font-size: var(--text-xl); margin-bottom: var(--space-1h); }
+.practice-copy ul { margin: 0; padding-left: var(--space-5); display: grid; gap: var(--space-1); }
 @media (max-width: 720px) {
   .practice-copy { grid-template-columns: 1fr; }
 }

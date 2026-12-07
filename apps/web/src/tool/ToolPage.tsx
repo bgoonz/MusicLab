@@ -20,6 +20,7 @@ import { useCountOpened } from "./useCountOpened";
 import { usePageMeta } from "../app/page-meta";
 import { forgetOpened, rememberOpened } from "../services/recent";
 import { useConfirm } from "../app/ConfirmDialog";
+import { Button, ButtonLink, PageHeader } from "../ui";
 
 type Loaded =
   | { kind: "loading" }
@@ -82,8 +83,7 @@ export function ToolPage() {
   if (loaded.kind === "missing") {
     return (
       <main className="page narrow">
-        <h1>Tool not found</h1>
-        <p className="muted">It may have been deleted. <Link to="/">Back to the library</Link>.</p>
+        <PageHeader title="Tool not found" lede={<>It may have been deleted. <Link to="/">Back to the library</Link>.</>} />
       </main>
     );
   }
@@ -120,11 +120,11 @@ export function ToolPage() {
           </p>
         </div>
         <div className="row">
-          {!IS_NATIVE && <Link to={editPath} className="button primary" data-testid="edit-tool">
+          {!IS_NATIVE && <ButtonLink to={editPath} variant="primary" data-testid="edit-tool">
             {loaded.kind === "template" ? "Customize" : aiOff ? "Edit" : "Change with AI"}
-          </Link>}
-          <button type="button" onClick={() => downloadTool(tool)}>Export</button>
-          {loaded.kind === "saved" && <button type="button" className="danger" onClick={() => void remove()}>Delete</button>}
+          </ButtonLink>}
+          <Button onClick={() => downloadTool(tool)}>Export</Button>
+          {loaded.kind === "saved" && <Button variant="danger" onClick={() => void remove()}>Delete</Button>}
         </div>
       </div>
       {!IS_NATIVE && loaded.kind === "saved" && <PublishPanel record={loaded.record} version={loaded.version} />}

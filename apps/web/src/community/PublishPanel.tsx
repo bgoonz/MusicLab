@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { useWarmAppCheck } from "../app/useWarmAppCheck";
-import { Link } from "react-router";
 import { useServices } from "../app/services";
 import { useAiOff } from "../app/settings";
 import { checkBeforePublish } from "../services/publish-check";
@@ -11,6 +10,7 @@ import { INSTRUMENTS, LEVELS, communityKey, publicName, publishVersion, publishe
 import type { ToolRecord, ToolVersionRecord } from "../services/tools";
 import { RatingBadge } from "./Ratings";
 import { classes } from "../app/classes";
+import { Button, ButtonLink, Field, FieldRow } from "../ui";
 import styles from "./PublishPanel.module.css";
 import { useConfirm } from "../app/ConfirmDialog";
 
@@ -58,7 +58,8 @@ export function PublishPanel({ record, version, onChange, inline = false }: { re
 
   if (published === undefined) return null;
 
-  const frame = inline ? "publish-inline" : "publish-panel";
+  // On a tool's page the panel is a small card; in the workshop it sits on its own line.
+  const frame = inline ? "publish-inline" : "ui-card pad-sm";
 
   if (moderation?.status === "banned") {
     return (
@@ -71,7 +72,7 @@ export function PublishPanel({ record, version, onChange, inline = false }: { re
   if (!community.canWrite(user)) {
     return (
       <p className={c(frame, "muted small")}>
-        <button type="button" className={c("link")} onClick={() => void auth.signIn().catch(() => {})}>Sign in</button> to share this tool with the community.
+        <Button variant="link" onClick={() => void auth.signIn().catch(() => {})}>Sign in</Button> to share this tool with the community.
       </p>
     );
   }
@@ -117,11 +118,11 @@ export function PublishPanel({ record, version, onChange, inline = false }: { re
           <span className={c("small")}>
             <strong>Published</strong> (version {published.version}) as {published.ownerName} · <RatingBadge summary={summary} />
           </span>
-          <Link to={`/community/${published.id}`} className={c("button")} data-testid="view-published">View in community</Link>
+          <ButtonLink to={`/community/${published.id}`} data-testid="view-published">View in community</ButtonLink>
           {published.version !== version.number && (
-            <button type="button" disabled={state.kind === "busy"} onClick={() => void publish()}>Publish version {version.number} instead</button>
+            <Button disabled={state.kind === "busy"} onClick={() => void publish()}>Publish version {version.number} instead</Button>
           )}
-          <button type="button" className={c("danger")} disabled={state.kind === "busy"} onClick={() => void unpublish()}>Unpublish</button>
+          <Button variant="danger" disabled={state.kind === "busy"} onClick={() => void unpublish()}>Unpublish</Button>
         </div>
       ) : open ? (
         <form className={c("publish-form")} onSubmit={(event) => { event.preventDefault(); void publish(); }}>
@@ -130,43 +131,39 @@ export function PublishPanel({ record, version, onChange, inline = false }: { re
             description and code. Your saved progress and other versions stay private.
           </p>
           {warning && <p className={c("small error")} role="status" data-testid="publish-warning">Note from the admins: {warning}</p>}
-          <label>
-            <span className={c("small")}>Show my name as</span>
+          <Field label="Show my name as" className={c("name-field")}>
             <input type="text" maxLength={40} value={name} data-testid="publish-name" onChange={(event) => setName(event.target.value)} />
-          </label>
-          <div className={c("row")}>
-            <label>
-              <span className={c("small")}>Category</span>
+          </Field>
+          <FieldRow>
+            <Field label="Category">
               <select value={category} data-testid="publish-category" onChange={(event) => setCategory(event.target.value as Category)}>
                 {CATEGORIES.map((cat) => <option key={cat} value={cat}>{cat}</option>)}
               </select>
-            </label>
-            <label>
-              <span className={c("small")}>For (optional)</span>
+            </Field>
+            <Field label="For (optional)">
               <select value={instrument} data-testid="publish-instrument" onChange={(event) => setInstrument(event.target.value)}>
                 <option value="">Any instrument</option>
                 {INSTRUMENTS.map((i) => <option key={i} value={i}>{i}</option>)}
               </select>
-            </label>
-            <label>
-              <span className={c("small")}>Level (optional)</span>
+            </Field>
+            <Field label="Level (optional)">
               <select value={level} data-testid="publish-level" onChange={(event) => setLevel(event.target.value)}>
                 <option value="">Any level</option>
                 {LEVELS.map((l) => <option key={l} value={l}>{l}</option>)}
               </select>
-            </label>
-          </div>
+            </Field>
+          </FieldRow>
           <div className={c("row")}>
-            <button type="submit" className={c("primary")} data-testid="confirm-publish" disabled={state.kind === "busy"}>Publish</button>
-            <button type="button" onClick={() => setOpen(false)}>Cancel</button>
+            <Button type="submit" variant="primary" data-testid="confirm-publish" disabled={state.kind === "busy"}>Publish</Button>
+            <Button onClick={() => setOpen(false)}>Cancel</Button>
           </div>
         </form>
       ) : inline ? (
-        <button type="button" data-testid="publish" onClick={() => setOpen(true)}>Publish to community</button>
+        <Button data-testid="publish" onClick={() => setOpen(true)}>Publish to community</Button>
       ) : (
         <div className={c("row publish-closed")}>
           <span className={c("muted small")}>Not published. Share it in the Community so other musicians can use it.</span>
-          <button type="button" data-testid="publish" onClick={() => setOpen(true)}>Publish to community</button>
+          <Button data-testid="publish" onClick={() => setOpen(true)}>Publish to community</Button>
         </div>
       )}
       {state.kind === "error" && <p className={c("error small")} role="alert">Couldn't publish: {state.message}</p>}
