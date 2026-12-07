@@ -9,7 +9,11 @@ import { PAGE_ART, SITE_NAME } from "../library/site-meta";
 import { ABOUT_FAQ } from "./public-faq";
 import { classes } from "./classes";
 import styles from "./AboutPage.module.css";
-import { PageHeader, Section } from "../ui";
+import { ButtonLink, PageHeader, Section } from "../ui";
+import { Icon } from "./icons";
+import { useAiOff } from "./settings";
+import { PopularTools } from "../library/PopularTools";
+import { PRACTICE_PAGES } from "../library/seo";
 
 const c = classes(styles);
 
@@ -24,14 +28,30 @@ export function AboutPage() {
   const { theme } = useTheme();
   // The demo is a real tool, live: it shows what Practice Lab makes better than a video, and never goes stale.
   const demo = useTemplateTool("interval-ear");
+  const aiOff = useAiOff();
 
   return (
     <main className={c("page narrow about")}>
       <PageHeader title={TITLE} lede={<>
-        Practice Lab Music turns a lesson or an idea into a practice tool made for you. Describe what you want to work on, and AI
-        builds a small app for it: a metronome that drops out, an ear trainer for the chords you keep missing, a drill
-        with a countdown.
-      </>} />
+        Practice Lab Music is a set of free music practice tools that run in your browser: metronomes, ear trainers, tuners and
+        rhythm drills, with no account needed.{" "}
+        {aiOff
+          ? "Keep the ones you like, put them in a routine, and plan it on your calendar."
+          : "When you need something more specific, describe it and AI builds a practice tool made for you."}
+      </>} actions={
+        <div className={c("about-actions")}>
+          <ButtonLink to="/practice/metronome-with-silent-bars" variant="primary" size="lg" icon={<Icon name="play" size={18} />} data-testid="about-start-drill">
+            Try a two-minute drill
+          </ButtonLink>
+          <ButtonLink to="/templates" size="lg" data-testid="about-browse">Browse {PRACTICE_PAGES.length} free tools</ButtonLink>
+          {!aiOff && <ButtonLink to="/" variant="ghost" icon={<Icon name="build" size={18} />} data-testid="about-build">Build your own tool</ButtonLink>}
+        </div>
+      } />
+
+      <Section id="start" title="Start practicing" headingId="start-title"
+        sub="Each tool opens straight away, free and without signing in. Your progress is saved in this browser.">
+        <PopularTools testId="about-popular" />
+      </Section>
 
       {demo && (
         <Section id="demo" title="Try one right here" headingId="demo-title">

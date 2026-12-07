@@ -25,6 +25,33 @@ test("admin Home lists what needs attention, worst first, and the limits", async
   await expect(page.getByTestId("admin-log")).toContainText("Warned a publisher");
 });
 
+test("admin change log is a paged, searchable table with each commit's message on request", async ({ page }) => {
+  // The real git history of this checkout, read when the dev server built the page.
+  await page.goto("/dev/admin");
+  await page.getByRole("navigation", { name: "Admin sections" }).getByRole("link", { name: "System" }).click();
+  const log = page.getByTestId("changelog");
+  await log.locator("summary").first().click();
+  const table = page.getByTestId("changelog-table");
+  const summary = table.locator(".ag-paging-row-summary-panel");
+  await expect(summary).toContainText(/1 to 25 of \d+/);
+  await table.getByRole("button", { name: "Next Page" }).click();
+  await expect(summary).toContainText(/26 to \d+ of \d+/);
+
+  // Search narrows to one commit by its hash.
+  const hash = (await table.getByRole("gridcell").locator("code").first().innerText()).trim();
+  await table.getByRole("searchbox").fill(hash);
+  await expect(table.getByRole("gridcell").locator("code")).toHaveCount(1);
+  await expect(summary).toContainText("1 to 1 of 1");
+
+  // Details opens the message under the table; Close hides it.
+  await table.getByRole("searchbox").fill("");
+  const details = table.getByRole("button", { name: "Details" }).first();
+  await details.click();
+  await expect(page.getByTestId("changelog-body")).toBeVisible();
+  await table.getByRole("button", { name: "Close" }).click();
+  await expect(page.getByTestId("changelog-body")).toBeHidden();
+});
+
 for (const [name, size] of [["phone", { width: 375, height: 812 }], ["desktop", { width: 1280, height: 900 }]] as const) {
   for (const scheme of ["light", "dark"] as const) {
     test(`admin groups fit a ${name} screen in ${scheme}`, async ({ page }) => {

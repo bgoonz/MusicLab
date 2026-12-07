@@ -1,12 +1,12 @@
 /** Manual audit only. Never present these values as live Google Ads API data. */
 export const ADS_REVIEW = {
-  checked: "December 5, 2026",
+  checked: "December 7, 2026",
   account: "541-016-8637",
   campaign: "Practice Lab Campaign",
   budget: "$50 campaign total",
   dates: "December 5–30, 2026 (Google Ads account time zone: GMT)",
-  status: "Enabled · Eligible (Learning)",
-  delivery: "Billing blocker cleared on recheck · Ad pending review",
+  status: "Enabled · Search only · Maximize clicks, $1.25 max CPC",
+  delivery: "Serving · 462 impressions, 4 clicks, $2.33 to Dec 7 · Ad edited Dec 7, no policy issues",
 };
 const ads = "https://ads.google.com/aw";
 const account = "ocid=667684736";
@@ -19,10 +19,9 @@ export const ADS_LINKS = [
   { label: "Management runbook", url: "https://github.com/bgoonz/MusicLab/blob/main/docs/features/google-ads.md" },
 ];
 export const ADS_ISSUES = [
-  { title: "Billing updated; backup assignment needs confirmation", detail: "After the owner updated payment methods, a fresh billing page no longer showed the account billing blocker. Summary lists a $10 manual payment on Dec 5, $0 balance and no upcoming payment. Settings still showed No backup payment method; adding a method does not confirm its backup assignment. Ad review is still pending." },
-  { title: "Ad is under review", detail: "The enabled responsive search ad is Pending / Under review and cannot run yet. Ad strength is Poor; that score is a copy recommendation, not a disapproval." },
-  { title: "Traffic extends beyond Google Search", detail: "Search partners and Display Network are checked, and AI Max is on. Review these before spending the small pilot budget; they differ from the earlier Search-only plan." },
-  { title: "Bidding and measurement need review", detail: "Target ROAS is 200% and the account-default goal is Page views. Confirm the goal fires correctly and has meaningful values before relying on return-based bidding. A page view is not a completed practice or purchase." },
-  { title: "Copy and destination need a final pass", detail: "Published copy differs from the draft and includes AI and faster-improvement claims. The ad table links to http://www.practicelabmusic.com/. Confirm the final HTTPS destination and redirects in Ads; review every asset combination for accuracy." },
+  { title: "Keywords reset to the drill on Dec 7", detail: "All four early clicks came from song-chord lookups on broad \"chords\". All 14 broad chord keywords are paused; phrase and exact drill keywords, \"online metronome\" and \"metronome online\" were added, plus negatives (lyrics, tabs, song, \"chords for\", \"ultimate guitar\"). \"silent bar metronome\" and \"metronome that goes silent\" are Not eligible for low search volume. Watch search terms for a few days." },
+  { title: "Ad now lands on the silent-bar drill", detail: "Final URL is https://practicelabmusic.com/practice/metronome-with-silent-bars, with silent-bar headlines and descriptions. Broad ear-training and music-lab keywords still run and land on the same page, which may not match what those searchers want." },
+  { title: "Conversions are new", detail: "practice_activated and purchase are imported from GA4 as primary conversions; the old About Us page-view action is secondary. Bidding stays Maximize clicks until conversions accumulate." },
+  { title: "Backup payment assignment unconfirmed", detail: "The billing blocker cleared on Dec 5. Settings showed No backup payment method; adding a method does not confirm its backup assignment." },
   { title: "Payment profile scope remains unverified", detail: "This Ads balance does not establish the balance of linked Google Cloud accounts. Verify the payments profile and linked Cloud billing account before treating the card as isolated from other Google services." },
 ];

@@ -11,3 +11,16 @@ test("the About page explains the app and is linked from the footer", async ({ p
   await expect(page.getByRole("heading", { name: "Your data" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Get in touch" })).toBeVisible();
 });
+
+test("About and the guest home page lead straight to free tools", async ({ page }) => {
+  await page.goto("/about");
+  await expect(page.getByTestId("about-start-drill")).toHaveAttribute("href", "/practice/metronome-with-silent-bars");
+  const aboutTools = page.getByTestId("about-popular").getByRole("link");
+  await expect(aboutTools.first()).toBeVisible();
+  await aboutTools.first().click();
+  await expect(page).toHaveURL(/\/practice\/metronome-with-silent-bars$/);
+
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "What is Practice Lab Music?" })).toBeVisible();
+  await expect(page.getByTestId("home-popular").getByRole("link")).toHaveCount(6);
+});

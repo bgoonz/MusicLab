@@ -63,7 +63,7 @@ export function PricingPage() {
             <ul data-testid="pricing-packs">
               {packs.map((pack) => (
                 <li key={pack.id}>
-                  <strong>{money(pack.priceCents)}</strong>: {count(pack.priceCents)} credits, about {count(estimatedBuilds(pack.creditMicro))} tool builds on {modelName("anthropic/claude-opus-5.5")}
+                  <strong>{money(pack.priceCents)}</strong>: {count(pack.priceCents)} credits, about {count(estimatedBuilds(pack.creditMicro))} tool builds on {modelName("anthropic/claude-opus-5.5")} at medium effort
                 </li>
               ))}
             </ul>
