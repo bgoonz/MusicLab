@@ -20,7 +20,7 @@ others' conversations. This file is how they know where things stand.
 
 ## Current state
 
-- **Live now (7 December, ~00:50 UTC):** app `3bb6c4e`, sandbox `5ea4bf8c` (built from `3bb6c4e`), Worker
+- **Live now (7 December, ~00:50 UTC):** app `1e5870a`, sandbox `5ea4bf8c` (built from `3bb6c4e`), Worker
   `2586018b-43f8-498d-945f-3501d416ba5e`, all built from `main`. D1 migrations through `0013`.
   [Rollback](rollback.md) records the release. `BILLING_LIVE = "true"` and `APP_CHECK = "true"`;
   admin chat spends up to `ADMIN_CHAT_MONTHLY_USD` ($10) a month. Not pushed to GitHub.
@@ -213,6 +213,11 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 
 ## Decisions and gotchas
 
+- **Local runs use the real Firestore (7 Dec):** the shared folder's `apps/web/.env.local` points the dev
+  server at the live Firebase project, so big screenshot sweeps or e2e runs spend the live site's
+  Firestore quota (ratings load on every tool page). Keep sweeps small, or run them from a clean worktree
+  (no `.env.local`, so no Firestore).
+
 - **Phones (7 Dec):** phone layout changes go in `@media (max-width: 720px)` (app) or `(max-width: 520px)` /
   `(pointer: coarse)` (tools). Full page's bar is the tool bar itself (`tool-bar.tsx`, `fullPage` prop: title,
   Reset, Exit full page). The website has no `viewport-fit=cover`, so `env(safe-area-inset-*)` is 0: fixed
@@ -315,6 +320,12 @@ They are in [rules.md](rules.md).
 - e2e failing on `main` before this work too (checked on a clean worktree): `calendar.spec.ts` (4,
   date-dependent around the week boundary) and `generate.spec.ts:84` (AI options cover Change). `media.spec.ts`
   128/41/61 fail only in the shared folder (pass on a clean worktree with these changes).
+- Then (Bryan's screenshot): the ← back arrow sat on the page title after moving between pages; the sweeps
+  had opened every page directly, so it never showed. Phones now start the page below the ←/Share/? row;
+  hover fills gated to `(hover: hover)`. `22a0d90`, app live from `1e5870a`, checked live.
+- **Firestore quota:** during the last sweeps the local dev server's Firestore calls (the real project,
+  via `apps/web/.env.local`) started returning `resource-exhausted` on the ratings queries. Hundreds of
+  screenshot views each load ratings, so the sweeps likely used up the quota that the live site shares.
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude, iPhone website review)
 
