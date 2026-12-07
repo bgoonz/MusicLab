@@ -558,17 +558,23 @@ test("the call follows you around the site in a window you can move, and comes b
   await teacher.mouse.move(grab.x + 40, grab.y + grab.height / 2);
   await teacher.mouse.down();
   await teacher.mouse.move(grab.x - 300, grab.y - 200, { steps: 8 });
-  await teacher.mouse.move(-500, -500, { steps: 4 });
   await teacher.mouse.up();
   const moved = (await float.boundingBox())!;
   expect(moved.x).toBeLessThan(before.x);
-  expect(moved.x).toBeGreaterThanOrEqual(0);
-  expect(moved.y).toBeGreaterThanOrEqual(0);
+  expect(moved.y).toBeLessThan(before.y);
   await teacher.getByRole("link", { name: "Settings" }).first().click();
   await expect(teacher).toHaveURL(/\/settings$/);
   const there = (await float.boundingBox())!;
   expect(Math.round(there.x)).toBe(Math.round(moved.x));
   expect(Math.round(there.y)).toBe(Math.round(moved.y));
+  // The arrow keys move it too, and it never goes off the screen.
+  await bar.focus();
+  for (let i = 0; i < 12; i++) await teacher.keyboard.press("Shift+ArrowUp");
+  for (let i = 0; i < 12; i++) await teacher.keyboard.press("Shift+ArrowLeft");
+  const corner = (await float.boundingBox())!;
+  expect(corner.x).toBeGreaterThanOrEqual(0);
+  expect(corner.y).toBeGreaterThanOrEqual(0);
+  expect(corner.x).toBeLessThan(moved.x);
 
   // Folded down to its bar, the sound keeps playing.
   await teacher.getByTestId("live-float-fold").click();
