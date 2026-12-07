@@ -1,0 +1,402 @@
+# Bryan's task list: things only you can do
+
+_Compiled 7 December 2026 from a full sweep of `docs/` (111 files) plus the sessions' memory notes, then checked
+against what is live: the Worker's secret list, `deploy-meta.json`, and merged branches. Items the docs still
+call open but that are already done are listed at the bottom, so they don't come back._
+
+**How it's ordered:** quick, high-impact things come first, and effort wins when impact and effort pull apart.
+Anything with a deadline is in the dates table first. Testing that needs a real phone, two devices or your ears
+is grouped into sittings, so one session clears many items. Tick items off here (`[x]`), or tell a session and
+it will.
+
+**Sessions:** when you finish something, say so in chat and the orchestrator will update this file, the
+handoff and memory. Sessions add new human-only items here, not only in the handoff.
+
+---
+
+## Dates to know
+
+| By | What | Item |
+|---|---|---|
+| **now, campaign ends 30 Dec** | Google Ads: check settings, approval and payments while the $50 is still spending | [A5](#a5) |
+| **before 21 Dec** | Search Console: which page brand searches land on (two weeks after the domain move) | [D3](#d3) |
+| **31 Dec 2026** | Free AI launch period ends; the cap becomes $15/month automatically (no action expected, just glance) | [G9](#g9) |
+| **1 Jan 2027** | Download the NJ Business Registration and Sales Tax Certificate (not mailed) | [A3](#a3) |
+| **20 Jan 2027** | First NJ ST-50 sales tax return (Q4 2026), even if $0 | [B1](#b1) |
+| **1 Feb 2027** | Google Play trader status (only if you go ahead with Android) | [F6](#f6) |
+| **1 Mar 2027** | Play shows an individual's address and phone, so get a non-home address first (Android only) | [F6](#f6) |
+| **~1 Apr 2027** | Paid OpenRouter key expiry alerts start (once alert email is set up) | [A2](#a2) |
+| **31 May 2027** | Paid OpenRouter key expires, or sooner if the $300 runs out | [A2](#a2) |
+
+---
+
+## A. Quick and high impact (15 minutes or less each): do these first
+
+<a id="a1"></a>
+- [ ] **A1. Turn on the alert email** (~20 min). You asked to be reminded about this first.
+  - Steps:
+    1. Cloudflare › practicelabmusic.com › Email › Email Routing: enable it.
+    2. Add your address and click the link in Cloudflare's verification email.
+    3. Run `wrangler secret put ALERT_TO` and `ALERT_FROM` (neither is set today).
+    4. Tell a session. It adds the `[[send_email]]` binding and redeploys the Worker.
+  - Why: until then, refund requests, card disputes, low OpenRouter credit and key-expiry warnings reach no one. The check only writes to the logs.
+  - Source: [admin-alerts.md](features/admin-alerts.md).
+
+<a id="a2"></a>
+- [ ] **A2. Check the paid OpenRouter key's headroom, and replace the key** (~15 min).
+  - Check usage: OpenRouter › Keys › "MusicLabPaidAutoTopUp". The docs disagree on whether $276 is used or left.
+  - Replace the key: it was pasted into a chat on 2 December. Make a new key with a higher limit, then run `wrangler secret put OPENROUTER_PAID_KEY`.
+  - Make sure auto top-up is on, with its threshold above `UPSTREAM_LOW_USD`.
+  - Why: when the limit runs out (31 May 2027 at the latest), paid AI stops for paying customers.
+  - Sources: [credits.md](features/credits.md), [build-reliability.md](plans/build-reliability.md), notes/maintenance.md.
+
+<a id="a3"></a>
+- [ ] **A3. Download the two NJ documents** (Business Registration, Sales Tax Certificate of Authority) from the NJ portal (~10 min).
+  - Deadline: before **1 January 2027**. They aren't mailed, and may not be retrievable later.
+  - Source: notes/maintenance.md.
+
+- [ ] **A4. Search Console** (~15 min).
+  - Resubmit `sitemap.xml`. It now lists 66 page images.
+  - Request indexing for `/` and `/guides`.
+  - Run the Rich Results Test on a practice page.
+  - Use **Change of Address** from the old `web.app` property, if you haven't already.
+  - Why: this speeds up thumbnails and the site icon (the globe you saw) after the 30 November domain move.
+  - Sources: [search-and-indexing.md](features/search-and-indexing.md); memory note on the domain switch.
+
+<a id="a5"></a>
+- [ ] **A5. Google Ads: check before the campaign ends 30 Dec** (~20 min). Account 541-016-8637, "Practice Lab Campaign", $50 for 5–30 Dec.
+  - Is the ad approved and serving?
+  - Is it Search only? There should be no Search partners, Display or AI Max, and Maximize clicks with a $1.25 cap.
+  - Is the backup payment method assigned?
+  - Which Google Cloud payments profile does the account bill?
+  - Delete the leftover Performance Max draft.
+  - Why: otherwise the $50 can go to untracked traffic.
+  - Source: [google-ads.md](features/google-ads.md).
+
+- [ ] **A6. Firestore 30-day deletion for live lessons** (~10 min): run the one `gcloud` TTL command in Google Cloud Shell.
+  - Why: the privacy policy already promises 30-day deletion, but nothing enforces it yet.
+  - Sources: [security/remaining.md](security/remaining.md), [live-lessons.md](features/live-lessons.md).
+
+- [ ] **A7. Approve the page-help privacy sentence** (~10 min). It's `PAGE_HELP_PRIVACY_DRAFT` in `apps/web/src/legal/messages.ts`.
+  - Why: the "?" help chat is built and deployed, but stays off until you approve this sentence.
+  - Source: [page-help-chat.md](plans/page-help-chat.md).
+
+- [ ] **A8. `OPENROUTER_MANAGEMENT_KEY`** (~10 min): create a management key in OpenRouter, then run `wrangler secret put OPENROUTER_MANAGEMENT_KEY` (it isn't set today).
+  - Why: Admin can then show the live OpenRouter balance, and the paid-AI stop check can see the paid key's limit (bug hunt M).
+  - Sources: [admin-panel.md](proposals/admin-panel.md), [bug-hunt](plans/bug-hunt-2026-12-06.md).
+
+- [ ] **A9. `PRACTICE_CODE_SECRET`** (~5 min): run `wrangler secret put PRACTICE_CODE_SECRET` with any long random string (it isn't set today).
+  - Why: teachers' completion codes can't be verified on the live site without it.
+  - Source: [teaching-and-lessons.md](proposals/teaching-and-lessons.md).
+
+- [ ] **A10. GA4 key events** (~10 min, once the data appears). Property 566350845, on your second Google account.
+  - When `free_builds_used` and `begin_checkout` show under Admin › Events, star both as key events.
+  - In Google Ads: Goals › Conversions › Import › GA4 › `begin_checkout`, set as **Secondary**.
+  - You already OK'd this. It's only waiting for the events to arrive.
+  - Source: memory note on the GA key events.
+
+- [ ] **A11. Say when and where the build-reliability check may read D1** (~2 min). It's a read-only look at failed builds since the 7 December deploys.
+  - Source: [session-handoff.md](session-handoff.md), Open tasks.
+
+- [ ] **A12. Answer the question waiting in "Make the UI impeccable on mobile and desktop"** (~5 min). That session has been waiting on you.
+  - Then, after its app deploy, sign in as yourself and open your four tools that have no picture (three "From Community" copies and Unkink Log) so they get one.
+
+- [ ] **A13. Narrow the GitHub feedback token** (~10 min).
+  - Make it issue-creation only, on this one repository.
+  - Note its expiry date here, so it gets renewed before feedback quietly stops becoming issues.
+  - Sources: [security/remaining.md](security/remaining.md), [13-integrated-services.md](code-architecture/13-integrated-services.md).
+
+- [ ] **A14. Close GitHub issue #12** (~5 min). The "$5 pack charged $5.33" report is the tax-inclusive price, which is now live. Reply and close.
+
+- [ ] **A15. Approve worktree and branch housekeeping** (~2 min). These merged worktrees can be removed: `admin-panel`, `deploy-precall`, `brave-feistel-9b2bd8`, `ag-grid-tables-fe8e7a`, `paid-hold`, `ux-decisions-893fcf`, `template-competitors` (after its fix is deployed) and the rest of today's merged ones.
+  - A session backs them up to a bundle first, as on 6 and 7 December.
+
+## B. Money and legal with fixed dates (short, but can't slip)
+
+<a id="b1"></a>
+- [ ] **B1. File the NJ ST-50 every quarter, including $0 quarters** (~30–60 min each). The totals are in Stripe Tax › Reports.
+  - The first one is Q4 2026, due **20 January 2027**.
+  - Add the liabilities to Gov2Go reminders.
+  - Why: Stripe collects the tax but doesn't file it, and missed filings bring penalties.
+  - Sources: notes/maintenance.md, [billing-and-plans.md](proposals/billing-and-plans.md).
+- [ ] **B2. Check a real invoice PDF and the refund path in Stripe** (~30 min): the tax-inclusive invoice wasn't checked in the sandbox.
+  - Source: [billing-and-plans.md](proposals/billing-and-plans.md).
+- [ ] **B3. Live-lesson recording consent** (~1–2 h, possibly a lawyer). Today only a banner tells the other person about recording. Some places require everyone's consent, and Chrome's transcript sends audio to Google.
+  - Decide whether the Terms or Privacy wording needs changing, or whether calls need an explicit consent step.
+  - Source: [live-lessons.md](features/live-lessons.md).
+
+## C. Test sittings: batch these (real phones, two devices, ears)
+
+Each sitting clears many items. Do them in this order, since earlier sittings cover the parts of the site people
+pay for or land on.
+
+- [ ] **C1. Phone sitting, about 1 hour, with an iPhone (Safari) and an Android phone (Chrome).** Use the live site, signed out first, then signed in.
+  - The silent-bar drill, opened the way the ads open it: hear the click drop out and come back, then stop and start again. Note the phone model and browser.
+  - Google sign-in as the first tap of a fresh visit, and again on a returning visit.
+  - **"Sign in to keep your score"**: finish a scored run signed out, sign in from the card, and check the score carried over.
+  - Re-sign-in before deleting an account (use a throwaway account), Stop sharing, and the Share sheet.
+  - The record gate and first take on a slow connection, and the Looper with headphones.
+  - The inline Buy button, and checkout with App Check. A real purchase also confirms the GA4/Ads `purchase` event.
+  - Score Player pinch zoom, the Tab Riff Trainer editor, wake lock, typing a tempo, taps not registering as swipes, full screen, Reset, `.ics` import, and YouTube, TikTok and Facebook links.
+  - Sources: [performance-next.md](plans/performance-next.md), [mobile-performance.md](plans/mobile-performance.md), [exposure-plan.md](plans/exposure-plan.md), handoff Open tasks 8, 10 and 12.
+- [ ] **C2. Two-device live lesson, about 45 minutes: two Google accounts, ideally a computer and a phone on two different networks.**
+  - Camera, mic, the pre-call check, and "Play a test sound" (it should come through the headphones, not the room).
+  - The shared metronome in time on both ends.
+  - Transcript opt-in, the recording notice, and recording in Chrome and Safari, including closing the tab mid-recording.
+  - **The new pop-out window**: browse to another page mid-call, drag the window, use Back to lesson, and End.
+  - Reload each side mid-call, and screen share.
+  - An iPhone or iPad in full screen, and desktop Safari with a real camera.
+  - Source: [live-lessons.md](features/live-lessons.md), its manual checklist and "still for a person" list.
+- [ ] **C3. Listening sitting, about 1–2 hours, on headphones or speakers.**
+  - Backing styles: country, funk, two-beat bass, Jam Tracks feel, and the Chart Play-Along examples.
+  - Practice-speed presets at half speed, SDK effects (balance, drive loudness) and Vocal Warm-Ups with a real voice.
+  - The vibrato coach sung live, and the tuner on a real instrument.
+  - Strum a real chord into "Check my chord" and Song Chord Map.
+  - The competitor-research templates once deployed: pure vs equal drones, subdivisions, and interval and chord ear v4.
+  - Group D templates (polyrhythm, functional ear, chord-change minute, sight-reading).
+  - Sources: handoff Open tasks 15 and 17, [template-competitor-research.md](plans/template-competitor-research.md), history/autonomous-tasks.md.
+- [ ] **C4. Hardware and files sitting, about 45 minutes.**
+  - A USB MIDI keyboard in wait mode.
+  - Real Guitar Pro files (GP3/4/5/GPX/GP8) and text tabs.
+  - A teacher's real `.mxl` file.
+  - About 10 of your own recordings with chords marked by hand, for Song Chord Map.
+  - The Looper and takes through a real audio interface.
+  - Sources: [song-chord-map-robust.md](plans/song-chord-map-robust.md), history/plans/alphatab-spike.md.
+- [ ] **C5. Staff sitting, about 30 minutes, signed in as staff.**
+  - Admin Home, Money, People and Growth; the AG Grid tables with real rows; the billing history panel.
+  - The Page help table, and one real admin-chat question (it spends up to $10 a month).
+  - Press Admin › Growth › "Tell search engines" once, then check Bing's IndexNow report the next day.
+  - Send one real feedback message, to check the email and GitHub-issue split.
+  - Feedback rewards end to end, with a second account.
+  - Sources: [ag-grid-tables.md](plans/ag-grid-tables.md), [admin-and-operations.md](proposals/admin-and-operations.md), handoff Open task 16.
+- [ ] **C6. Accessibility sitting, about 1 hour, on a phone with VoiceOver.**
+  - `<lab-staff-input>`, the lyrics lanes and the staff.
+  - Routine Play scrolling, export and save, and markers on real video embeds.
+  - Bluetooth and MIDI disconnects.
+  - Sources: [ux-and-accessibility.md](proposals/ux-and-accessibility.md), history/pending-work-branches.md (phase 20 checklist).
+
+## D. Short dashboard and setup work (15–60 minutes, medium impact)
+
+- [ ] **D1. TURN relay** (~20–30 min): create a Cloudflare Realtime TURN key, then run `wrangler secret put TURN_KEY_ID` and `TURN_KEY_API_TOKEN` (neither is set). Then make one call through the relay.
+  - Why: calls on networks that block direct connections fail today, and the paid relay can't be sold.
+  - Sources: [live-lessons.md](features/live-lessons.md), [13-integrated-services.md](code-architecture/13-integrated-services.md).
+- [ ] **D2. GA4 cleanup** (~20 min).
+  - Register `exercise_slug` as a custom dimension.
+  - Make `practice_activated` count once per session.
+  - Reconcile the `exposure_preflight` QA sessions, and start the 7-day organic baseline report.
+  - Remove the unrelated 2023 `lambda-prep` link.
+  - Source: [exposure-plan.md](plans/exposure-plan.md).
+<a id="d3"></a>
+- [ ] **D3. Search Console recheck, around 21 December** (~15 min).
+  - Which page do brand searches land on now?
+  - Check the Page indexing report.
+  - Run a `site:practicelabmusic.com` search.
+  - Source: handoff Log.
+- [ ] **D4. Bing** (~15 min).
+  - Recheck `/community` in URL Inspection.
+  - Look at the Search Performance and AI Performance reports.
+  - Check the IndexNow report. Deploys now ping IndexNow automatically.
+  - Source: [search-and-indexing.md](features/search-and-indexing.md).
+- [ ] **D5. Compare the live config with the repo, once** (~1 h).
+  - In the Firebase console: Firestore rules, TTL and App Check enforcement.
+  - Also the Cloudflare, Stripe, OpenRouter and GitHub settings. They have never been opened for a check.
+  - Sources: [security/audit-2026-12-01.md](security/audit-2026-12-01.md), [mobile-performance.md](plans/mobile-performance.md).
+- [ ] **D6. Firestore quota** (~10 min to decide). The Admin page has shown "Quota exceeded" on the free Spark plan.
+  - Decide whether to move to the pay-as-you-go Blaze plan with a budget alert.
+  - Source: handoff Log.
+- [ ] **D7. Add the canonical site link to the GitHub repo description and your social profiles** (~15 min).
+  - Source: [growth-and-search.md](proposals/growth-and-search.md).
+- [ ] **D8. Ask the three "Fretboard Intervals" publishers** to make their tools distinct or merge them (~15 min). The duplicates hurt search.
+  - Source: [search-and-indexing.md](features/search-and-indexing.md).
+
+## E. Decisions: one sitting each (5–30 minutes), product and risk
+
+Quick yes/no calls a session can act on straight away. Sessions can bring these to you as a form.
+
+- [ ] **E1. Bug-hunt items still open:**
+  - a non-JSON `/credits` answer skips the fallback (N);
+  - takes copied from the community lose their restriction;
+  - takes are keyed by device, not account;
+  - App Check tokens aren't limited-use;
+  - planner and page help accept a cut-off reply;
+  - `/free/moderate` has no per-user rate limit.
+  - Source: [bug-hunt-2026-12-06.md](plans/bug-hunt-2026-12-06.md).
+- [ ] **E2. Security product calls:**
+  - a non-AI publish gate, and mandatory vs advisory moderation;
+  - reviewing feedback before it becomes a public issue;
+  - author names taken from profiles;
+  - separate admin roles, with a fresh sign-in for sensitive actions;
+  - an account-deletion job that removes rooms, recaps, comments and likes;
+  - session-only OpenRouter keys;
+  - when to **enforce the CSP** (someone watches the live console first).
+  - Sources: [security/remaining.md](security/remaining.md), history/roadmap.md.
+- [ ] **E3. Free AI budget.** Stay at $15/month, or spend $75–250/month as acquisition cost.
+  - Source: [competition-and-monetization.md](plans/competition-and-monetization.md).
+- [ ] **E4. More ad spend.** The $150 Google Search pilot (plus a $150 reserve) is unfunded, and Reddit Ads is linked but has no approved spend. The current budget is about $50 to 5 January.
+  - The pilot's gate: the real-phone sitting C1 and GA4 attribution pass first.
+  - Sources: [exposure-plan.md](plans/exposure-plan.md), [growth-and-search.md](proposals/growth-and-search.md).
+- [ ] **E5. Approve the paid benchmark** of the new models (`npm run bench`), and how much it may spend.
+  - Source: handoff Open task 5.
+- [ ] **E6. One paid build with Worker logs** (about $1), to find out why OpenRouter reports no cost for some paid calls. Those calls are now charged nothing.
+  - Source: [build-reliability.md](plans/build-reliability.md).
+- [ ] **E7. Feature flags.**
+  - Turn page help on once A7 is done and a staff trial has been run.
+  - Turn `profiles` on once the author-name fix and an end-to-end trial are done.
+  - Decide whether to keep `audio` hidden.
+  - Sources: [page-help-chat.md](plans/page-help-chat.md), [community-and-social.md](proposals/community-and-social.md).
+- [ ] **E8. Feedback rewards:** keep or remove the current announcement, and republish it if the button isn't showing.
+  - Source: handoff Open tasks.
+- [ ] **E9. Score Player:** is cloud storage for scores worth the cost (Pro or Teacher only)? Should phases 1–5 be free, or recording sync behind Pro?
+  - Source: [score-player.md](plans/score-player.md).
+- [ ] **E10. Song Chord Map:** is a paid server-side model worth it? Check Essentia.js's AGPL licence before using it.
+  - Source: [song-chord-map-robust.md](plans/song-chord-map-robust.md).
+- [ ] **E11. Template merges.** Friction review section 8 lists overlapping templates; decide which to merge.
+  - Source: [friction-review.md](plans/friction-review.md).
+- [ ] **E12. iPhone review proposals not built yet:**
+  - a Templates "Recently opened" strip;
+  - Community cards two across;
+  - the planner collapsible;
+  - the Workshop with the tool first on phones;
+  - the rhythm chart folded;
+  - answer buttons only after Start;
+  - a larger key-signature staff;
+  - slider fill;
+  - the faint disabled buttons.
+  - Also the Apple report's "six larger bets".
+  - Sources: [iphone-review.md](plans/iphone-review.md), handoff Open task 11.
+- [ ] **E13. zod to zod/mini** (about a week of session work for speed): approve or defer.
+  - Source: [performance-next.md](plans/performance-next.md).
+- [ ] **E14. Admin panel leftovers:**
+  - ranked ideas 7 and 9–14;
+  - whether the panel may ever start a refund itself (the default is no);
+  - a GA4 Data API credential (deferred).
+  - Source: [admin-panel.md](proposals/admin-panel.md).
+- [ ] **E15. Hosting rules:** a `/social/**` cache header (a 1-day stale picture or no-cache), and leftover root files (`app/`, `dist/`, `firebase-debug 2.log`) that can be deleted.
+  - Sources: [performance-next.md](plans/performance-next.md), [02-repository-map.md](code-architecture/02-repository-map.md).
+- [ ] **E16. Open Music Theory proposal (Cursor):** commit it or drop it once it's written.
+
+## F. Bigger pieces (hours to days): high impact, more effort
+
+- [ ] **F1. Email the three drum educators** (~45 min; the notes are drafted): That Swedish Drummer, Confident Drummer and Drum Ambition. Start with a teacher you know, if there is one.
+  - Source: [exposure-plan.md](plans/exposure-plan.md).
+- [ ] **F2. Reply to comments on the three Reddit posts** (r/alphaandbetausers, r/SideProject, r/IMadeThis) and note device feedback.
+  - Decide whether to post the generic draft in [reddit-post.md](plans/reddit-post.md).
+  - Source: [outreach-posting-log.md](plans/outreach-posting-log.md).
+- [ ] **F3. OSMD "Built with" showcase pull request** (~20 min): the fork is ready. Upload the screenshot and logo, then open the upstream pull request.
+  - Source: [tester-outreach.md](plans/tester-outreach.md), item 141.
+- [ ] **F4. Pricing: Pro (~$6/month) and Teacher (~$15/month)** (1–2 h to decide, then 30 min in Stripe).
+  - Decide what each includes, whether to offer a trial, and student-pays.
+  - Then a **10–20 teacher pilot**, which is your best first paying customer.
+  - Sources: [competition-and-monetization.md](plans/competition-and-monetization.md), [billing-and-plans.md](proposals/billing-and-plans.md).
+- [ ] **F5. Policies before the Teacher plan and international sales** (hours, possibly a lawyer):
+  - minors and student accounts (only parents or teachers pay; data rules);
+  - VAT and international tax from the first non-US sale;
+  - later, FERPA and COPPA if schools ask;
+  - CAN-SPAM (a postal address and opt-out) before any marketing email;
+  - FTC disclosure of any paid creator endorsements.
+  - Sources: [billing-and-plans.md](proposals/billing-and-plans.md), [exposure-research.md](plans/exposure-research.md).
+<a id="f6"></a>
+- [ ] **F6. Mobile app track**, only if you're going ahead. Decided so far: Capacitor, Library/Community/Templates only, no AI builder, individual developer accounts.
+  - Accounts and tools:
+    - Sign in to Xcode with your Apple ID. You already have the Apple Developer account.
+    - Create the App Store Connect record.
+    - Open a Google Play Console account ($25 plus an identity check).
+    - Recruit 12–20 Android testers for the 14-day closed test. This is the longest wait in the plan.
+    - Install Android Studio. Have a real iPhone, an Android phone, wired and Bluetooth headphones and a MIDI keyboard ready.
+  - Decisions: the open Capacitor questions #3, #5–#13 ([capacitor-app.md](plans/capacitor-app.md) decisions table). The **bundle ID is permanent**.
+  - Name: check "Practice Lab Music" is available as an App Store name and as a trademark.
+  - Before **1 Feb 2027**: declare Play trader status.
+  - Before **1 Mar 2027**: get a non-home address (P.O. box or virtual).
+  - Console setup:
+    - Firebase iOS and Android apps, App Attest, Play Integrity and SHA-256 keys;
+    - the API key's restrictions, and Formspree's allowed domains;
+    - Sign in with Apple (Services ID and key).
+  - Signing: an App Store Connect API key, a fastlane match passphrase, and the Android keystore with an offline backup.
+  - Later:
+    - the Phase 1 spike on real phones (days);
+    - Apple's free-apps agreement;
+    - Terms and Privacy changes, store listings, privacy labels and Data safety;
+    - age ratings, a demo account, screenshots, TestFlight and Play closed test reviews, and launch posts.
+  - Sources: [capacitor-app.md](plans/capacitor-app.md), [mobile-app.md](plans/mobile-app.md).
+- [ ] **F7. Content to publish:**
+  - two 15–25 s vertical clips (silent click, four-second lick) and a YouTube Short;
+  - a DEV article on the metronome with intentional silence (needs your sign-in);
+  - a Medium lesson on keeping time through rests.
+  - Source: [tester-outreach.md](plans/tester-outreach.md).
+- [ ] **F8. Forum and teacher permission asks:**
+  - Drummerworld, TalkBass, Jazz Guitar Online;
+  - Midnight Music and Confident Drummer;
+  - about 12 independent teachers, in batches.
+  - Sources: [tester-outreach.md](plans/tester-outreach.md) "Start here", [exposure-plan.md](plans/exposure-plan.md).
+- [ ] **F9. The rest of the 150-destination outreach checklist:**
+  - forums, Discord servers, educator associations and publishers;
+  - article sites, social, AI directories, NYC groups, pedagogy journals;
+  - directories: AlternativeTo, WebCatalog, SaaSHub, Peerlist and others;
+  - Product Hunt, once the builder demo is solid and you can answer comments that day;
+  - r/VibeCodeDevs, which requires a human-written post.
+  - All permission-first.
+  - Source: [tester-outreach.md](plans/tester-outreach.md).
+- [ ] **F10. Usability tests:** watch 5–8 people try a first visit, then three a month.
+  - Paid tester services (BetaList, Maze, UserTesting and others) are a spend decision.
+  - Sources: [ux-and-accessibility.md](proposals/ux-and-accessibility.md), [tester-outreach.md](plans/tester-outreach.md).
+- [ ] **F11. Home page simplification:** pick "the one job", approve the new order and the removals, then sign off.
+  - Source: [home-page-simplification.md](plans/home-page-simplification.md).
+- [ ] **F12. Pick what to build next** from the ranked proposals list (39 rows), and approve starting the routine editor and lesson-context plan.
+  - Sources: [proposals/README.md](proposals/README.md), [routine-editor-and-lesson-context.md](plans/routine-editor-and-lesson-context.md).
+- [ ] **F13. Dev environment:** a second Firebase project, Stripe test mode, a $5 OpenRouter dev key, and the dev host and privacy choice.
+  - Why: tests would stop touching real money and real users.
+  - Source: [dev-environment.md](plans/dev-environment.md).
+- [ ] **F14. Credit economics, later:** grow the free pool with revenue, and pay OpenRouter from the Stripe balance (a Stripe Issuing card).
+  - Source: [credits.md](features/credits.md).
+
+## G. Recurring (put these on a calendar)
+
+- [ ] **G1. Daily until 30 Dec, about 10 min: Google Ads.** Cost against the $50, search terms, network and device, and outcomes. Near the end, reconcile the final bill.
+- [ ] **G2. Weekly, about 15 min: money.** Stripe payments, webhook deliveries, `refund_requests` and `credit_shortfalls`.
+- [ ] **G3. Weekly, about 15 min: search.** Search Console impressions and queries, Bing Search and AI Performance, and the weekly scorecard (Ads, GA4, Stripe, admin counters).
+- [ ] **G4. Every few weeks, about 15 min: ask Google AI mode, ChatGPT and Perplexity** about "practice lab music" plus a feature, and keep a dated log.
+- [ ] **G5. Monthly, about 5 min: OpenRouter.** The paid key's total and expiry, and the free key's $20/month limit staying above the $15 cap.
+- [ ] **G6. Quarterly: NJ ST-50** ([B1](#b1)).
+- [ ] **G7. As alerts arrive** (once A1 is done):
+  - refund requests: refund in Stripe, then Admin › Money › Mark refunded;
+  - **card disputes**: answer in Stripe before each deadline;
+  - credit shortfalls: write off or adjust;
+  - feedback rewards: Award or Not used;
+  - community reports: Admin › Moderation, within 24 hours (also an App Store rule if the app ships).
+- [ ] **G8. Daily while posts are live, about 15 min:** reply to comments on Reddit and forums, and update the posting log.
+<a id="g9"></a>
+- [ ] **G9. 31 Dec, 2 min:** glance that the free AI cap moved from the launch counter to $15/month.
+- [ ] **G10. As sales grow:** register with Stripe Tax in new jurisdictions when you cross their thresholds.
+
+## Standing approvals (not tasks, but nothing moves without them)
+
+- Every **deploy, push, live database change, payment or refund, and any spend**. "Cleanup" covers deploy and push for finished work.
+- **Secrets**: you paste every secret (`wrangler secret put`) and sign in to Firebase and Wrangler yourself. On a new machine or worktree, copy `.env` and `apps/web/.env.local` by hand.
+- **Deleting** a branch, worktree or stash.
+- **Granting access**: add staff with the `STAFF_UIDS` secret and admins by email on the admin page, and give Bing access to any new maintainer.
+- **Rollbacks** through the Cloudflare or Firebase dashboards, if a session can't do one.
+- Sources: [rules.md](rules.md), [setup.md](setup.md), [rollback.md](rollback.md).
+
+---
+
+## Already done, but the docs may still say otherwise
+
+So these don't come back onto the list:
+
+- **Merged and live:**
+  - the refund fix, build reliability, the paid hold ($2, retry within the hold, known cost only, visitor fixes not counted);
+  - bug hunt 5, admin-decisions, purchase-conversion, community SEO;
+  - reported tools leave search, search thumbnails, live lessons and the pop-out, and the six UX decisions (7 Dec).
+- **Decided:**
+  - bug hunt S (YouTube links: accept them) and Y ("-" after a rest extends the rest);
+  - server rendering (not now);
+  - AI crawlers allowed, an author name in structured data, and the 3-rating minimum.
+- **Accounts:**
+  - Google Search Console verified and the sitemap submitted (4 Dec);
+  - Bing verified with its sitemap imported (5 Dec);
+  - the Ads billing blocker cleared;
+  - you already have the Apple Developer account.
+- **Stripe live:** NJ registration, Stripe Tax, App Check, live keys and webhook, and a real $5 purchase and refund.
+- **Java (openjdk@21) is installed**, so the rules and live-lesson emulator tests run without you.
+- **"No sound" on your iPhone** was Bluetooth headphones, not a bug.
+- **Waiting on a session, not you:** the competitor-research templates, merged but held on two failing tests. Its session is fixing them, and the orchestrator deploys when they pass.

@@ -5,6 +5,7 @@ Which file to open for what. Every kind of document has one home.
 | You want to know… | Open |
 |---|---|
 | What's live, who is changing what, open tasks, unfinished branches | [session-handoff.md](session-handoff.md) (Current state, In flight, Work in progress, Open tasks). Read it first, update it last. |
+| What only Bryan can do (dashboards, secrets, decisions, real-device tests, outreach), ranked | [human-tasks.md](human-tasks.md). Add any new human-only item there, not only in the handoff. |
 | How to work here: In flight, committing, deploying | [rules.md](rules.md) |
 | What was live before each deploy, and how to roll back | [rollback.md](rollback.md). Add a row before every deploy. |
 | How to set up a computer and publish | [setup.md](setup.md) |

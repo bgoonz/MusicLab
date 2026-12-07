@@ -148,6 +148,8 @@ proposals are ranked in [proposals](proposals/README.md).
 
 ## Open tasks
 
+_Tasks only Bryan can do are kept, ranked, in [human-tasks.md](human-tasks.md). This list is for work sessions can do._
+
 - **Flashcards on iPhone WebKit:** At 390 px, on `b55e9a2` the Start session button moves down 30.1 px when it becomes Next. Reproduced with a tap three times after fonts loaded, measuring inside the tool frame. Chromium meets the existing 3 px tolerance. Review the phone layout in `templates/spaced-repetition-quiz.html`.
 
 - **Remind Bryan first thing at his next new task (he asked, 7 December): turn on the alert email.** Cloudflare › practicelabmusic.com › Email › Email Routing: enable, add and verify his address; add `[[send_email]] name = "ALERT_EMAIL"` to `apps/worker/wrangler.toml`; `wrangler secret put ALERT_TO` and `ALERT_FROM`; redeploy the Worker. Steps in [admin-alerts.md](features/admin-alerts.md). Until then the daily check only logs. Also worth doing once, signed in as staff: press Admin › Growth › Tell search engines, and check Bing's IndexNow report the next day.
