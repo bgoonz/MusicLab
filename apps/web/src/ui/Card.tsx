@@ -11,12 +11,14 @@ type CardProps = HTMLAttributes<HTMLElement> & {
   pad?: CardPad;
   /** Lifts on hover: for a card that is itself a link or a button. */
   interactive?: boolean;
+  /** Raised off the page with a shadow: the one card a page is about (the Library prompt, the Community finder). */
+  lifted?: boolean;
   [prop: string]: unknown;
 };
 
 /** The app's card: a surface with a hairline border, the same corners and padding everywhere. */
-export function Card({ as: As = "div", tone = "plain", pad = "md", interactive, className, ...rest }: CardProps) {
-  const cls = ["ui-card", tone !== "plain" && `tone-${tone}`, pad !== "md" && `pad-${pad}`, interactive && "interactive", className]
+export function Card({ as: As = "div", tone = "plain", pad = "md", interactive, lifted, className, ...rest }: CardProps) {
+  const cls = ["ui-card", tone !== "plain" && `tone-${tone}`, pad !== "md" && `pad-${pad}`, interactive && "interactive", lifted && "lifted", className]
     .filter(Boolean).join(" ");
   return <As className={cls} {...rest} />;
 }
