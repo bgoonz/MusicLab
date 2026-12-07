@@ -97,8 +97,6 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 ## In flight
 
-- Bryan / Mac, Codex (release checks): checkout funnel e2e, homepage JS measurement, and UX smoke on `codex/release-checks`.
-
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
 
@@ -107,6 +105,8 @@ _Who is changing what right now. One line per session; remove yours when you've 
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Work in progress
+
+- **`codex/release-checks`** (Codex worktree `~/.codex/worktrees/release-checks/Music Tool`, test commit `7f192bd`): checkout funnel regression coverage and release-check findings. Ready for review. The branch is separate from `main`.
 
 - **`claude/ux-batch-3`** (worktree `.claude/worktrees/mobile-performance-12aa5f`, commits `fc61e7a`, `0acc1b9`, `403682e`, `3659d05`, `0a4cb64` on top of `c849b2c`; not merged, not deployed): mic level bar in the listening sign and Sing-Back's "short sounds" vs "nothing heard"; score/tab import on `/practice/` pages; neck pans only when needed; "60% of the song's 100"; string number on falling notes. Next: the orchestrator merges, adds a rollback row, deploys sandbox, Worker (REFERENCE.md) and app, with Bryan's OK.
 - **`claude/ux-batch-2`** (worktree `.claude/worktrees/mobile-performance-12aa5f`, commits `c1eb171`, `672e586`, `4a52b4c`, `ffda621` on top of `bcbabe1`; not merged, not deployed): UX batch 2 from `ux-research/RANKED.md` (count-in on screen, tempo kept after reload, no jumps on phones after Start, K/Space start-stop and 1–9 answers, Space on the page goes to the tool). Next: the orchestrator merges, adds a rollback row, deploys sandbox, Worker (REFERENCE.md) and app, with Bryan's OK.
@@ -144,6 +144,8 @@ in the bundle); 11 worktrees under `.claude/worktrees/` and 5 deploy checkouts u
 proposals are ranked in [proposals](proposals/README.md).
 
 ## Open tasks
+
+- **Flashcards on iPhone WebKit:** At 390 px, on `b55e9a2` the Start session button moves down 30.1 px when it becomes Next. Reproduced with a tap three times after fonts loaded, measuring inside the tool frame. Chromium meets the existing 3 px tolerance. Review the phone layout in `templates/spaced-repetition-quiz.html`.
 
 - **Remind Bryan first thing at his next new task (he asked, 7 December): turn on the alert email.** Cloudflare › practicelabmusic.com › Email › Email Routing: enable, add and verify his address; add `[[send_email]] name = "ALERT_EMAIL"` to `apps/worker/wrangler.toml`; `wrangler secret put ALERT_TO` and `ALERT_FROM`; redeploy the Worker. Steps in [admin-alerts.md](features/admin-alerts.md). Until then the daily check only logs. Also worth doing once, signed in as staff: press Admin › Growth › Tell search engines, and check Bing's IndexNow report the next day.
 
@@ -348,6 +350,13 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 They are in [rules.md](rules.md).
 
 ## Log
+
+### 7 December 2026 · Bryan / Mac, Codex (release checks)
+
+- On `codex/release-checks` (`7f192bd`), two signed-in Chromium tests passed with Firebase emulators, mocked Worker/checkout, and event capture at the sender. Run with `npx playwright test -c playwright.funnel.config.ts` with Java on PATH. Verified build failure reporting, the once-per-tab limit event, the starter-pack payload and redirect. Live GA4 receipt and Stripe remain unchecked.
+- Cold homepage at 390 px on `b55e9a2`, using the existing synthetic measurement script and including idle downloads: 339.7 KiB Brotli, 39.7 KiB above budget. The Firestore chunk accounts for 142.4 KiB. Hosting transfer size remains unchecked.
+- UX batches 2 and 3 plus import and Sing-Back: 24 Chromium checks passed. iPhone WebKit: 83 passed, three batch 2 assertions failed. The Flashcards jump reproduced on three touch retests. The count-in passed three touch retests. The shortcut test expects a mouse-only badge on a touch device. Microphone signal was checked in Chromium with a fake input. No physical device check.
+- Typecheck passed, with 1,208 root unit tests and 191 Worker tests passing. No product changes or deploy.
 
 - **7 December 2026 · Mac, Claude (orchestrator): stale-chunk fix live (app `93439c4`).** Bryan pressed Create on the Library and got a broken page; cause: a deploy replaced the chunks under his open tab and the 60 s reload guard showed "Something went wrong". Merged `claude/stale-chunk-fix-621297` (`090abc5`). Typecheck, 1208 unit tests and 475 browser tests passed (no failures). The first deploy with the new step kept 71 files of the live deploy; checked live: the previous deploy's chunk is still served (200), the one from two deploys ago is gone (404), as designed. Not yet seen: `ReloadOnNavigate` on a real tab across two deploys. Rollback row (roll back to `f301528`). Not pushed.
 
