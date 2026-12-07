@@ -102,7 +102,7 @@ description, canonical link, share image, structured data and text before any Ja
   by `apps/web/prerender-snapshots.ts`, which `scripts/build-prod.mjs` runs after the build, so the
   HTML always matches the app's scoped CSS-module class names. The community tools are read from
   Firestore at build time, so a deploy picks up newly published ones.
-- `sitemap.xml` lists all of these; `robots.txt` points to it.
+- `sitemap.xml` lists all of these (thin community tools excepted); `robots.txt` points to it; `llms.txt` maps them for AI search.
 - The home page describes Practice Lab Music in `WebSite`, `Organization` and `WebApplication` data.
   About and Guides use visible answers from a shared content source for their `FAQPage` data.
 
@@ -116,6 +116,33 @@ Everything else is kept out of results:
   for people but returns 404 to search engines: add new public routes to the rewrites.
 - Community tools published after the last deploy are served from `shell.html` (indexable); the app
   sets their title and canonical link.
+
+### Community tools in web and AI search (branch `claude/community-seo`, 7 December)
+
+- **Quality gate.** `searchIndexable` in `apps/web/src/services/community.ts`: a tool needs a description
+  of at least 8 words and at least 30 words across title, description and practice instructions. A
+  thinner tool stays public for people but its page says `noindex` (in the app and in the pre-render),
+  and it is left out of the sitemap and `llms.txt`. On 7 December all 19 live tools passed.
+- **Structured data.** `communityJsonLd` in `apps/web/prerender.ts`: `WebApplication` with category
+  (`applicationSubCategory`), instrument and level (`audience`), version, published and updated dates,
+  its picture, `isPartOf` the Community page, plus a `BreadcrumbList`. `aggregateRating` only with at
+  least 3 real ratings out of 10 (publishers can't rate their own tools). The publisher's name is
+  deliberately left out until Bryan decides (it is shown on the page). The pre-render reads these facts
+  from the page's `data-*` attributes (`data-testid="community-entry"` in `CommunityToolPage.tsx`) and
+  stops the build if they're missing, so the tools never silently drop out of search.
+- **Sitemap dates.** Community tools now carry `<lastmod>` from their last update.
+- **Links.** Each community tool page links up to three built-in practice pages for the same kind of
+  practice ("Free tools for the same practice", `apps/web/src/library/RelatedPractice.tsx`), pre-rendered.
+- **`/llms.txt`** ([llmstxt.org](https://llmstxt.org)): written by the pre-render. Site summary, every
+  practice page and guide, and the indexable community tools, each with its description.
+- **IndexNow after each app deploy.** `scripts/deploy.mjs` reads the live sitemap before building and,
+  after `firebase deploy`, sends only the pages that were added, removed or re-dated
+  (`scripts/indexnow-changes.mjs`). It never fails a deploy; with an unreadable live sitemap it sends
+  nothing. Not on publish: until the next deploy a new tool is served from `shell.html` with the
+  home page's head, so pinging then would invite Bing to index the wrong title.
+- **Not done (larger):** search-ready HTML for tools published between deploys needs a server or edge
+  function to render `/community/{id}`; today Google's rendering covers them, Bing and AI crawlers
+  mostly don't until the next deploy.
 
 The Templates catalog and practice-page share previews use screenshots of the built-in tools. The
 templates themselves appear on the practice pages alongside crawlable descriptions and instructions.

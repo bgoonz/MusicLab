@@ -1,11 +1,11 @@
-import { useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { IS_NATIVE } from "../platform";
 import { Link, useNavigate, useParams } from "react-router";
 import { useServices } from "../app/services";
 import { useTheme } from "../app/theme";
 import { usePageMeta } from "../app/page-meta";
 import { ToolFrame } from "../sandbox/ToolFrame";
-import { communityImageUrl, communityKey, type PublishedTool } from "../services/community";
+import { communityImageUrl, communityKey, searchIndexable, type PublishedTool, type RatingSummary } from "../services/community";
 import { asNewTool, showableImage } from "../services/tools";
 import { ToolIntro } from "../tool/ToolIntro";
 import { PermissionBadges } from "../tool/PermissionBadges";
@@ -19,6 +19,11 @@ import { Badge, Button, ButtonLink, Card, Notice, PageHeader } from "../ui";
 import styles from "./CommunityToolPage.module.css";
 
 const c = classes(styles);
+
+const RelatedPractice = lazy(() => import("../library/RelatedPractice").then((m) => ({ default: m.RelatedPractice })));
+
+/** A day as YYYY-MM-DD (UTC), for <time> and the sitemap's lastmod. */
+const isoDay = (time: number) => new Date(time).toISOString().slice(0, 10);
 
 const COPY_NOTE = "A copy is yours to change. The published original stays as its creator made it.";
 
@@ -34,9 +39,10 @@ export function CommunityToolPage() {
   const [copied, setCopied] = useState(false);
   // Your own copy of this tool, if you added one before.
   const [copy, setCopy] = useState<ToolRecord | null>(null);
+  const [rating, setRating] = useState<RatingSummary | null>(null);
   // A tool with a picture gives search results and link previews that picture, served by the Worker as a .jpg.
   const image = entry && showableImage(entry.image) ? communityImageUrl(entry.id) : undefined;
-  usePageMeta(entry ? `${entry.title} | Practice Lab community` : "Practice Lab community", entry?.description ?? "", { index: entry !== null, ...(image ? { image } : {}) });
+  usePageMeta(entry ? `${entry.title} | Practice Lab community` : "Practice Lab community", entry?.description ?? "", { index: entry !== null && (entry === undefined || searchIndexable(entry)), ...(image ? { image } : {}) });
   useCountOpened(Boolean(entry), analytics);
 
   useEffect(() => {
@@ -88,7 +94,11 @@ export function CommunityToolPage() {
   return (
     <main className="page tool-page">
       <p className={c("crumbs back")}><Link to="/community"><Icon name="arrow" size={16} /> Back to the community</Link></p>
-      <Card as="article" pad="lg" className={c("head")}>
+      {/* The data-* attributes are what the build's pre-render reads for the page's structured data and sitemap date. */}
+      <Card as="article" pad="lg" className={c("head")} data-testid="community-entry"
+        data-indexable={String(searchIndexable(entry))} data-category={entry.category} data-instrument={entry.instrument ?? ""}
+        data-level={entry.level ?? ""} data-version={entry.version} data-published={isoDay(entry.publishedAt)} data-updated={isoDay(entry.updatedAt)}
+        data-rating-average={rating?.average ?? ""} data-rating-count={rating?.count ?? ""}>
         <div className={c("pills")}>
           <Badge>{entry.category}</Badge>
           {tags.map((tag) => <Badge key={tag}>{tag}</Badge>)}
@@ -97,7 +107,7 @@ export function CommunityToolPage() {
         <h1 data-testid="community-title">{entry.title}</h1>
         <p className="lede">{entry.description}</p>
         <p className={c("byline")}>
-          by {mine ? "you" : entry.ownerName} · version {entry.version} · updated {new Date(entry.updatedAt).toLocaleDateString()}
+          by {mine ? "you" : entry.ownerName} · version {entry.version} · updated <time dateTime={isoDay(entry.updatedAt)}>{new Date(entry.updatedAt).toLocaleDateString()}</time>
         </p>
         <PermissionBadges permissions={entry.tool.manifest.permissions} />
         <div className={c("actions")}>
@@ -129,7 +139,8 @@ export function CommunityToolPage() {
       <div className="tool-stage">
         <ToolFrame tool={entry.tool} theme={theme} progress={progress} storageKey={`community:${entry.id}`} />
       </div>
-      <Ratings toolKey={communityKey(entry.id)} ownerId={entry.ownerId} />
+      <Ratings toolKey={communityKey(entry.id)} ownerId={entry.ownerId} onChange={setRating} />
+      {!IS_NATIVE && <Suspense fallback={null}><RelatedPractice category={entry.category} instrument={entry.instrument} /></Suspense>}
     </main>
   );
 }

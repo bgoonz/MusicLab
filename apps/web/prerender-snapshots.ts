@@ -7,6 +7,8 @@
  * text and links before any JavaScript runs (static pre-rendering: the search benefit of server
  * rendering without a server). It covers the home page, About, Guides, Templates, Terms, Privacy, the Community list and
  * every built-in tool's practice page, and every published community tool.
+ * Community tools too thin to be useful in search are marked noindex and left out of the sitemap.
+ * It also writes llms.txt, a plain-text map of the public pages for AI search (llmstxt.org).
  *
  * It also writes the shells the hosting rewrites serve (firebase.json):
  * - shell.html: public pages that aren't pre-rendered (community tools published after the build);
@@ -19,7 +21,7 @@ import { createServer } from "node:http";
 import { extname, join, normalize, resolve } from "node:path";
 import { GUIDE_SLUGS } from "./src/guides/slugs";
 import { chromium } from "@playwright/test";
-import { fillShell, headTags, homeJsonLd, practiceJsonLd, sitemapEntry, sitemapUrl } from "./prerender.ts";
+import { communityJsonLd, fillShell, headTags, homeJsonLd, llmsTxt, practiceJsonLd, sitemapEntry, sitemapUrl, type CommunityFacts } from "./prerender.ts";
 import { ABOUT_FAQ, GUIDES_FAQ } from "./src/app/public-faq.ts";
 import { HOME_DESCRIPTION, HOME_TITLE, PAGE_ART, PRACTICE_PAGES, guideArt, practiceImageSrc } from "./src/library/seo.ts";
 import { ABOUT_DETAIL, COMMUNITY_DETAIL, GUIDES_DETAIL, PRIVACY_DETAIL, TEMPLATES_DETAIL, TERMS_DETAIL, guideDetail } from "./src/library/search-details.ts";
@@ -106,6 +108,8 @@ interface Snapshot {
   image: string;
   html: string;
   links: string[];
+  /** A community tool page's data-* attributes (see CommunityToolPage), else null. */
+  entry: Record<string, string> | null;
 }
 
 async function snapshot(browser: import("@playwright/test").Browser, url: string): Promise<Snapshot> {
@@ -140,6 +144,10 @@ async function snapshot(browser: import("@playwright/test").Browser, url: string
         image: document.querySelector('meta[property="og:image"]')?.getAttribute("content") ?? "",
         html: root.innerHTML,
         links: [...document.querySelectorAll("#root a[href]")].map((a) => a.getAttribute("href")),
+        entry: (() => {
+          const article = document.querySelector('[data-testid="community-entry"]');
+          return article ? { ...article.dataset } : null;
+        })(),
       };
     })()`);
   } finally {
@@ -153,22 +161,25 @@ function write(path: string, html: string) {
   writeFileSync(join(dir, "index.html"), html);
 }
 
-const page = (snap: Snapshot, path: string, jsonLd?: (meta: PageMeta) => object, image = `${site}/social/home.png`) => {
+const page = (snap: Snapshot, path: string, jsonLd?: (meta: PageMeta) => object, image = `${site}/social/home.png`, noindex = false) => {
   const url = sitemapUrl(site, path);
   const meta = { title: snap.title, description: snap.description, url };
-  return fillShell(shell, PAGE_META, headTags({ ...meta, image, jsonLd: jsonLd?.(meta) }), snap.html);
+  return fillShell(shell, PAGE_META, headTags({ ...meta, image, jsonLd: jsonLd?.(meta), noindex }), snap.html);
 };
 
 const { origin, close } = await serve();
 const browser = await chromium.launch();
 try {
   const community: string[] = [];
+  const guides: { path: string; title: string }[] = [];
+  const published: CommunityFacts[] = [];
   for (const { path, jsonLd, image } of PAGES) {
     const snap = await snapshot(browser, `${origin}${path}`);
     if (!snap.html.includes("<h1")) throw new Error(`${path} rendered without a heading; is the build broken?`);
     if (snap.title.startsWith("Not found")) throw new Error(`${path} rendered "Not found": does its template still exist?`);
     write(path, page(snap, path, jsonLd, image));
     console.log(`Pre-rendered ${path}: ${snap.title}`);
+    if (path.startsWith("/guides")) guides.push({ path, title: snap.title.split(" · ")[0]!.split(" | ")[0]! });
     if (path === "/community") community.push(...new Set(snap.links.filter((href) => /^\/community\/[\w-]+$/.test(href))));
   }
 
@@ -177,28 +188,39 @@ try {
     if (snap.title === "Practice Lab community") continue; // not found any more
     // A tool built with AI has a picture of itself (served by the Worker); others keep the site's.
     const picture = /\/community-image\/[\w-]+\.jpg$/.test(snap.image) ? snap.image : undefined;
-    write(path, page(snap, path, ({ title, description, url }) => ({
-      "@context": "https://schema.org",
-      "@type": "WebApplication",
-      name: title.replace(/ \| Practice Lab community$/, ""),
-      description,
-      url,
-      applicationCategory: "EducationalApplication",
-      operatingSystem: "Any (web browser)",
-      isAccessibleForFree: true,
-      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
-      ...(picture ? { image: picture, screenshot: picture } : {}),
-    }), picture));
-    console.log(`Pre-rendered ${path}: ${snap.title}`);
+    // Without its data-* attributes every tool would quietly drop out of search; stop the build instead.
+    if (!snap.entry) throw new Error(`${path} rendered without its community-entry details; did CommunityToolPage change?`);
+    const data = snap.entry;
+    const facts: CommunityFacts = {
+      path,
+      title: snap.title.replace(/ \| Practice Lab community$/, ""),
+      description: snap.description,
+      // Thin pages stay up for people but are kept out of search (searchIndexable in services/community.ts).
+      indexable: data.indexable === "true",
+      category: data.category ?? "",
+      instrument: data.instrument ?? "",
+      level: data.level ?? "",
+      version: data.version ?? "",
+      published: data.published ?? "",
+      updated: data.updated ?? "",
+      ratingAverage: data.ratingAverage ?? "",
+      ratingCount: data.ratingCount ?? "",
+      image: picture,
+    };
+    published.push(facts);
+    write(path, page(snap, path, () => communityJsonLd(facts, site), picture, !facts.indexable));
+    console.log(`Pre-rendered ${path}: ${snap.title}${facts.indexable ? "" : " (thin: noindex, not in the sitemap)"}`);
   }
 
-  // Published community tools join the sitemap that prerender.ts wrote.
-  if (community.length) {
+  // Published community tools join the sitemap that prerender.ts wrote, dated by their last update.
+  const listed = published.filter((tool) => tool.indexable);
+  if (listed.length) {
     const sitemap = join(dist, "sitemap.xml");
-    const entries = community.map((path) => sitemapEntry(site, path)).join("\n");
+    const entries = listed.map((tool) => sitemapEntry(site, tool.path, /^\d{4}-\d{2}-\d{2}$/.test(tool.updated) ? tool.updated : undefined)).join("\n");
     writeFileSync(sitemap, readFileSync(sitemap, "utf8").replace("</urlset>", () => `${entries}\n</urlset>`));
   }
-  console.log(`Sitemap: ${community.length} community tools added.`);
+  writeFileSync(join(dist, "llms.txt"), llmsTxt(site, { practice: PRACTICE_PAGES, guides, community: published }));
+  console.log(`Sitemap and llms.txt: ${listed.length} of ${published.length} community tools added.`);
 } finally {
   await browser.close();
   close();

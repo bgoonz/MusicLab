@@ -136,6 +136,20 @@ export const templateKey = (file: string) => `template:${file}`;
 export const postKey = (postId: string) => `post:${postId}`;
 export const reviewId = (toolKey: string, uid: string) => `${toolKey}__${uid}`;
 /** One entry per publisher and tool, so publishing again updates it. */
+/** Fewest words of its own (title, description and practice instructions) a tool needs to be offered to search engines. */
+export const INDEXABLE_MIN_WORDS = 30;
+
+/**
+ * Whether a published tool's page may be indexed by search engines. A page with almost nothing written
+ * about the tool (a bare title, a one-line description and no instructions) is thin content: it stays
+ * public for people but is marked noindex and left out of the sitemap and llms.txt.
+ */
+export function searchIndexable(entry: Pick<PublishedTool, "title" | "description" | "tool">): boolean {
+  const words = (text: string | undefined) => (text ?? "").split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word)).length;
+  if (words(entry.description) < 8) return false;
+  return words(entry.title) + words(entry.description) + words(entry.tool.manifest.instructions) >= INDEXABLE_MIN_WORDS;
+}
+
 export const publishedId = (ownerId: string, toolId: string) => `${ownerId.replace(/[^a-zA-Z0-9]/g, "").slice(0, 10).toLowerCase()}-${toolId}`;
 /** A short public name from an account name: the first name only. */
 export const publicName = (user: AppUser) => (user.isGuest ? "Guest" : user.name.split(/\s+/)[0]!.slice(0, 40) || "Musician");

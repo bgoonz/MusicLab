@@ -1,5 +1,6 @@
 // Builds and publishes the live site from deploy.json:
-//   node scripts/deploy.mjs app       the app on Firebase Hosting (needs `firebase login`)
+//   node scripts/deploy.mjs app       the app on Firebase Hosting (needs `firebase login`), then tells
+//                                     IndexNow which sitemap pages changed (scripts/indexnow-changes.mjs)
 //   node scripts/deploy.mjs sandbox   the sandbox and sounds on Cloudflare Pages (needs `npx wrangler login`)
 //   node scripts/deploy.mjs worker    the free-builds API on Cloudflare Workers (needs `npx wrangler login`)
 //   node scripts/deploy.mjs rules     the Firestore security rules and indexes (needs `firebase login`)
@@ -17,6 +18,7 @@ import { execSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { hostname } from "node:os";
 import { isAbsolute, join } from "node:path";
+import { changedUrls, fetchSitemap, indexNowKey, notifyIndexNow } from "./indexnow-changes.mjs";
 import { acquireLock, describeLock, evaluate, fetchLive, git, gitFacts, lockPath, markerUrl, parseArgs, readLock, releaseLock } from "./deploy-guard.mjs";
 
 const root = join(import.meta.dirname, "..");
@@ -108,8 +110,18 @@ try {
 
   if (which === "app") {
     checkRules();
+    const site = String(config.siteUrl).replace(/\/$/, "");
+    // The sitemap as it was live before this deploy, to tell IndexNow only what changed.
+    const liveSitemap = await fetchSitemap(site);
     run("node scripts/build-prod.mjs app");
     run(`npx firebase deploy --only hosting --project ${config.firebaseProject}`);
+    // The app is live by now, so a problem here is reported, never a failed deploy.
+    try {
+      const built = readFileSync(join(root, "apps/web/dist/sitemap.xml"), "utf8");
+      console.log(await notifyIndexNow({ site, key: indexNowKey(root), urls: changedUrls(liveSitemap, built, site) }));
+    } catch (error) {
+      console.warn(`IndexNow skipped: ${error instanceof Error ? error.message : error}`);
+    }
   } else if (which === "rules") {
     checkRules();
     run(`npx firebase deploy --only firestore:rules,firestore:indexes --project ${config.firebaseProject}`);
