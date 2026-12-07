@@ -97,7 +97,6 @@ _Last updated: 6 December 2026, 15:12 UTC._
 ## In flight
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
-- Bryan / Mac, desktop app (Claude, live lessons follow-on): pre-call check, muted hint, smoother-sound setting on branch `claude/live-precall` — `apps/web/src/live/**`, `tests/live/`, `docs/features/live-lessons.md`.
 - Bryan / Mac, desktop app (Claude, UX batch 2 from `ux-research/RANKED.md`: count-in on screen, tempo remembered, no layout jumps on phones, Space/K start-stop and quiz number keys; branch `claude/ux-batch-2` in `.claude/worktrees/mobile-performance-12aa5f`): SDK `play-button`, `beats`, `shared`, styles; host `ToolFrame`/controller and protocol (a key message); templates `gap-click-ramp`, `rhythm-reading`, `improv-jam-tracks`, `polyrhythm*`, `flashcards*`, `sing-back`, `functional-ear` and the ear quizzes. Not deploying.
 
 
@@ -107,6 +106,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 ## Work in progress
 
+- **`claude/live-precall`** (worktree `.claude/worktrees/ag-grid-tables-fe8e7a`, commit `e6b51c7`, not merged, not deployed): live lessons follow-on (pre-call check, "you're muted" hint, Smoother sound setting). App only; no rules, Worker or sandbox change. Details in [live-lessons.md](features/live-lessons.md#follow-on-7-december-2026). Next step: the orchestrator checks, merges and deploys the app.
 - **`claude/bug-hunt-5`** (worktree `.claude/worktrees/bug-hunt-5`): bug hunt fourth pass, 8 fixes (F, G, K, L and today's merges: live lessons click tempo and stray audio context, `<lab-tempo>` presses, paid-build error message, a Guitar Pro wording). Not merged or deployed; waiting for Bryan's review. Ships in sandbox, app and Worker. Two decisions for Bryan in [bug-hunt-2026-12-06.md](plans/bug-hunt-2026-12-06.md#fourth-pass-code-merged-on-7-december-same-day).
 - **`claude/live-lessons-9db6f8`**: merged into `main` (`25a66f3`) and live in app `4943c63` (Bryan: "Deploy live lessons"). Worktree `.claude/worktrees/ag-grid-tables-fe8e7a` still there; delete it and the branch only with Bryan's OK.
 - **`claude/build-reliability`** (worktree `.claude/worktrees/build-reliability`, commit `7ca47bb`, not merged, not deployed): AI build failure guards. Next step: Bryan reviews [build-reliability.md](plans/build-reliability.md) and the diff, then merge, add a rollback row, and deploy the Worker and then the app. Two paid-hold questions in that doc are his to decide.
@@ -345,6 +345,12 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 They are in [rules.md](rules.md).
 
 ## Log
+
+### 7 December 2026 · Bryan / Mac, desktop app (Claude) (live lessons follow-on, branch only)
+
+- `e6b51c7` on `claude/live-precall`: pre-call check before joining (claims the room side only on Join), "you're muted" hint from a cloned mic track, Smoother sound (`jitterBufferTarget` 200 ms, off by default). Not merged or deployed.
+- Checked: typecheck; unit tests (1160 pass; `apps/worker/src/admin-chat.test.ts` docs bundle fails on `main` too, not from this branch); `npm run test:e2e:live` 38 passed, 13 skipped as intended, in Chromium, Firefox and WebKit.
+- Gotcha: the live e2e tests now go through the pre-call check (`joinCall`/`startLesson` helpers). `joinCall` clicks again if the dev server reloads the page on its first visit in a browser.
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude) (bug hunt, fourth pass)
 
