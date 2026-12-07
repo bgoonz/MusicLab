@@ -1,41 +1,38 @@
-.rating-badge { font-size: 13px; white-space: nowrap; }
-.star { color: #e8a317; }
-.ratings { display: grid; gap: 22px; padding: 28px 32px; border-radius: 24px; background: var(--surface); border: 1px solid var(--line); }
-.ratings-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
-.ratings-head h2 { font-size: 24px; }
-.ratings-summary { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-.ratings-summary strong { font-family: var(--display); font-size: 40px; line-height: 1; }
-.summary-count { font-family: var(--mono); font-size: 13px; color: var(--subtle); }
-/* Rating and review: a sunken panel with the ten score buttons. */
-.review-form { display: grid; gap: 12px; padding: 20px; border-radius: 16px; background: var(--sunken); border: 1px solid var(--line); }
-.form-label { font-weight: 600; font-size: 15px; }
-.review-form textarea { width: 100%; padding: 12px 14px; font-size: 15px; line-height: 1.5; background: var(--surface); resize: vertical; }
-.form-actions { justify-content: flex-start; }
-.score-input { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; max-width: 560px; }
+.rating-badge { font-size: var(--text-sm); white-space: nowrap; }
+.star { color: var(--star); }
+.ratings { gap: var(--space-5); }
+.ratings-head { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--space-4); flex-wrap: wrap; }
+.ratings-head h2 { font-size: var(--title-section); }
+.ratings-summary { display: flex; align-items: baseline; gap: var(--space-2); flex-wrap: wrap; }
+.ratings-summary strong { font-family: var(--display); font-size: var(--title-tool); line-height: 1; }
+.summary-count { font-family: var(--mono); font-size: var(--text-sm); color: var(--subtle); }
+/* Rating and review: a sunken card with the ten score buttons. */
+:global(.app) .review-form textarea { padding: var(--space-3); line-height: 1.5; background: var(--surface); resize: vertical; }
+.score-input { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: var(--space-1h); max-width: 560px; }
 .score-input button {
-  min-height: 44px; padding: 0; border-radius: 10px; font-family: var(--mono); font-size: 14px; font-weight: 500;
+  min-height: 44px; padding: 0; border-radius: var(--radius-sm); font-family: var(--mono); font-size: var(--text-md); font-weight: 500;
   background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong);
 }
 .score-input button.below { background: var(--surface-2); }
-.score-input button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+/* The picked score: filled like a primary button. */
+.score-input button.on { background: var(--accent); color: var(--accent-ink); border-color: transparent; font-weight: 600; }
 .review-list { list-style: none; margin: 0; padding: 0; display: grid; }
-.review-list li { display: flex; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.review-list li { display: flex; gap: var(--space-4); padding: var(--space-4) 0; border-bottom: 1px solid var(--line); }
 .review-list li:last-child { border-bottom: 0; }
 .review-score {
-  flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 11px;
-  background: var(--surface-2); border: 1px solid var(--line); font-family: var(--display); font-weight: 700; font-size: 18px;
+  flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--radius);
+  background: var(--surface-2); border: 1px solid var(--line); font-family: var(--display); font-weight: 700; font-size: var(--text-xl);
 }
-.review-body { display: grid; gap: 4px; min-width: 0; }
-.review-head { font-size: 14px; }
+.review-body { display: grid; gap: var(--space-1); min-width: 0; }
+.review-head { font-size: var(--text-md); }
 .review-head span { color: var(--subtle); }
-.review-body p { margin: 0; font-size: 15px; overflow-wrap: anywhere; }
+.review-body p { margin: 0; font-size: var(--text-base); overflow-wrap: anywhere; }
 @media (max-width: 720px) {
-  .ratings { padding: 18px; border-radius: 18px; }
-  .review-form { padding: 14px; }
-  .score-input { gap: 4px; }
-  .score-input button { font-size: 13px; }
+  .ratings-head h2 { font-size: var(--text-2xl); }
+  .score-input { gap: var(--space-1); }
+  .score-input button { font-size: var(--text-sm); }
 }
 /* Small phones: two rows of five, so each score is wide enough for a finger. */
 @media (max-width: 420px) {
-  .score-input { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+  .score-input { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-1h); }
 }

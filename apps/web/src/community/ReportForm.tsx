@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { classes } from "../app/classes";
+import { Button, Card, Field } from "../ui";
 import styles from "./CommunityPage.module.css";
 
 const c = classes(styles);
@@ -35,7 +36,7 @@ export function ReportForm({ onSend, onCancel }: { onSend: (reason: string) => P
   }
 
   return (
-    <form className={c("report-form")} data-testid="report-form" aria-labelledby="report-title" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
+    <Card as="form" className={c("report-form")} data-testid="report-form" aria-labelledby="report-title" onSubmit={(event: FormEvent) => { event.preventDefault(); void submit(); }}>
       <h2 id="report-title">Report this tool</h2>
       <fieldset className="choice-group">
         <legend>What's wrong?</legend>
@@ -45,19 +46,18 @@ export function ReportForm({ onSend, onCancel }: { onSend: (reason: string) => P
           </label>
         ))}
       </fieldset>
-      <label className={c("report-details")}>
-        Details (optional)
+      <Field label="Details (optional)">
         <textarea rows={3} maxLength={400} value={details} data-testid="report-details" onChange={(event) => setDetails(event.target.value)} />
-      </label>
+      </Field>
       <p className="muted small">
         Reports go privately to the people who run Practice Lab, not to the publisher. If the tool breaks the rules it is taken down;
         the publisher isn't told who reported it.
       </p>
       {error && <p className="error" role="alert">{error}</p>}
       <div className="row">
-        <button type="submit" className="primary" data-testid="report-send" disabled={!reason || busy}>{busy ? "Sending…" : "Send report"}</button>
-        <button type="button" onClick={onCancel} disabled={busy}>Cancel</button>
+        <Button type="submit" variant="primary" data-testid="report-send" disabled={!reason || busy}>{busy ? "Sending…" : "Send report"}</Button>
+        <Button onClick={onCancel} disabled={busy}>Cancel</Button>
       </div>
-    </form>
+    </Card>
   );
 }

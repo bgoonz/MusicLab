@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { Button, Card, Field } from "../ui";
 import { useServices } from "../app/services";
 import { RATING_MAX, REVIEW_MAX_CHARS, formatRating, publicName, type RatingSummary, type Review } from "../services/community";
 import { classes } from "../app/classes";
@@ -107,7 +108,7 @@ export function Ratings({ toolKey, ownerId, onChange, subject = "tool" }: { tool
   }
 
   return (
-    <section className={c("ratings")} aria-labelledby={`ratings-${toolKey}`} data-testid="ratings">
+    <Card as="section" pad="lg" className={c("ratings")} aria-labelledby={`ratings-${toolKey}`} data-testid="ratings">
       <div className={c("ratings-head")}>
         <h2 id={`ratings-${toolKey}`}>Ratings and reviews</h2>
         {summary && (
@@ -121,22 +122,23 @@ export function Ratings({ toolKey, ownerId, onChange, subject = "tool" }: { tool
       {isOwner ? (
         <p className={c("muted small")}>{subject === "post" ? "You wrote this post" : "You published this tool"}, so you can't rate it.</p>
       ) : (
-        <form className={c("review-form")} onSubmit={(event) => { event.preventDefault(); void save(); }}>
-          <span className={c("form-label")}>{mine ? "Your rating" : `Rate this ${subject} from 1 to ${RATING_MAX}`}</span>
+        <Card as="form" tone="sunken" className={c("review-form")} onSubmit={(event: FormEvent) => { event.preventDefault(); void save(); }}>
+          <span className="field-label">{mine ? "Your rating" : `Rate this ${subject} from 1 to ${RATING_MAX}`}</span>
           <ScoreInput value={rating} onChange={(value) => { setRating(value); setState({ kind: "idle" }); }} />
-          <label htmlFor={`review-${toolKey}`} className={c("form-label")}>Short review</label>
-          <textarea id={`review-${toolKey}`} rows={3} maxLength={REVIEW_MAX_CHARS} value={text} placeholder="What did it help you practice? (optional)" data-testid="review-text"
-            onChange={(event) => { setText(event.target.value); setState({ kind: "idle" }); }} />
-          <div className={c("row form-actions")}>
-            <button type="submit" className={c("primary")} data-testid="save-review" disabled={!rating || state.kind === "saving"}>
+          <Field label="Short review">
+            <textarea id={`review-${toolKey}`} rows={3} maxLength={REVIEW_MAX_CHARS} value={text} placeholder="What did it help you practice? (optional)" data-testid="review-text"
+              onChange={(event) => { setText(event.target.value); setState({ kind: "idle" }); }} />
+          </Field>
+          <div className={c("row")}>
+            <Button type="submit" variant="primary" data-testid="save-review" disabled={!rating || state.kind === "saving"}>
               {!canWrite ? "Sign in to post" : mine ? "Update review" : "Post review"}
-            </button>
+            </Button>
             {!canWrite && <span className={c("muted small")}>Ratings are posted under your first name.</span>}
-            {mine && <button type="button" onClick={() => void remove()}>Delete my review</button>}
+            {mine && <Button onClick={() => void remove()}>Delete my review</Button>}
             {state.kind === "saved" && <span className={c("muted small")} role="status">Thanks! Your review is posted as {publicName(user)}.</span>}
             {state.kind === "error" && <span className={c("error small")} role="alert">{state.message}</span>}
           </div>
-        </form>
+        </Card>
       )}
 
       {reviews.filter((r) => r.text).length > 0 && (
@@ -152,6 +154,6 @@ export function Ratings({ toolKey, ownerId, onChange, subject = "tool" }: { tool
           ))}
         </ul>
       )}
-    </section>
+    </Card>
   );
 }

@@ -1,5 +1,6 @@
 import type { Permission } from "@practice-lab/protocol";
 import { classes } from "../app/classes";
+import { Badge } from "../ui";
 import styles from "./PermissionBadges.module.css";
 
 const c = classes(styles);
@@ -30,9 +31,9 @@ export function PermissionBadges({ permissions }: { permissions: readonly Permis
   return (
     <span className={c("permission-badges")} data-testid="permissions">
       {permissions.map((permission) => (
-        <span key={permission} className={c("permission-badge")} title={TITLES[permission] ?? "The app listens for the tool and sends it only musical events, never audio."}>
+        <Badge key={permission} title={TITLES[permission] ?? "The app listens for the tool and sends it only musical events, never audio."}>
           {LABELS[permission]}
-        </span>
+        </Badge>
       ))}
     </span>
   );

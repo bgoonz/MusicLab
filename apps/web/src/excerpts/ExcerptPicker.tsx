@@ -7,6 +7,7 @@ import type { ParsedPart, ParsedScore } from "./musicxml";
 import { readPastedTab, readScoreFile } from "./read-score";
 import styles from "./ExcerptPicker.module.css";
 import { useConfirm } from "../app/ConfirmDialog";
+import { Button, Card, Field } from "../ui";
 
 const c = classes(styles);
 
@@ -142,11 +143,11 @@ export function ExcerptPicker({ toolKey, onChange }: { toolKey: string; onChange
   const measureOptions = editingPart?.measures.map((m, i) => <option key={i} value={i}>{m.number}</option>);
 
   return (
-    <section className={c("excerpt-picker")} data-testid="excerpt-picker" aria-label="Passage of music">
+    <Card as="section" pad="sm" className={c("excerpt-picker")} data-testid="excerpt-picker" aria-label="Passage of music">
       {dialog}
       <div className={c("row excerpt-row")}>
         <label className={c("excerpt-choice")}>
-          <span>Music</span>
+          <span className="field-label">Music</span>
           <select value={current ? selected : ""} data-testid="excerpt-select" onChange={(event) => choose(event.target.value)} disabled={records === null}>
             <option value="">The tool's own</option>
             {records?.map((record) => <option key={record.id} value={record.id}>{record.title}</option>)}
@@ -155,27 +156,26 @@ export function ExcerptPicker({ toolKey, onChange }: { toolKey: string; onChange
         {current && (
           <>
             <span className={c("muted small")} data-testid="excerpt-summary">{current.source.name} · {barsLabel(current)}</span>
-            <button type="button" className={c("small-button")} onClick={() => setEditing({ mode: "edit", record: current, from: current.from, to: current.to, title: current.title })}>Change bars</button>
-            <button type="button" className={c("small-button danger")} onClick={() => void remove(current)}>Delete</button>
+            <Button size="sm" onClick={() => setEditing({ mode: "edit", record: current, from: current.from, to: current.to, title: current.title })}>Change bars</Button>
+            <Button size="sm" variant="danger" onClick={() => void remove(current)}>Delete</Button>
           </>
         )}
-        <button type="button" className={c("small-button")} data-testid="excerpt-import" disabled={busy} onClick={() => fileInput.current?.click()}
-          title="MusicXML (.musicxml, .mxl), Guitar Pro (.gp, .gp5, .gpx…) or text tab (.txt)">Import score or tab…</button>
-        <button type="button" className={c("small-button")} data-testid="excerpt-paste" aria-expanded={pasting} disabled={busy} onClick={() => { setPasting(!pasting); setError(null); }}>Paste tab</button>
+        <Button size="sm" data-testid="excerpt-import" disabled={busy} onClick={() => fileInput.current?.click()}
+          title="MusicXML (.musicxml, .mxl), Guitar Pro (.gp, .gp5, .gpx…) or text tab (.txt)">Import score or tab…</Button>
+        <Button size="sm" data-testid="excerpt-paste" aria-expanded={pasting} disabled={busy} onClick={() => { setPasting(!pasting); setError(null); }}>Paste tab</Button>
         <input ref={fileInput} type="file" hidden accept={SCORE_ACCEPT} data-testid="excerpt-file"
           onChange={(event) => void onFile(event.target.files?.[0])} />
       </div>
 
       {pasting && (
         <div className={c("excerpt-paste")}>
-          <label>
-            <span>Paste text tab (one line per string)</span>
+          <Field label="Paste text tab (one line per string)">
             <textarea data-testid="excerpt-paste-text" rows={8} spellCheck={false} autoCapitalize="off" autoCorrect="off" placeholder={PASTE_EXAMPLE}
               value={pasted} onChange={(event) => setPasted(event.target.value)} />
-          </label>
+          </Field>
           <div className={c("row")}>
-            <button type="button" className={c("primary")} data-testid="excerpt-paste-read" disabled={!pasted.trim()} onClick={readPasted}>Read tab</button>
-            <button type="button" onClick={() => { setPasting(false); setError(null); }}>Cancel</button>
+            <Button variant="primary" data-testid="excerpt-paste-read" disabled={!pasted.trim()} onClick={readPasted}>Read tab</Button>
+            <Button onClick={() => { setPasting(false); setError(null); }}>Cancel</Button>
           </div>
         </div>
       )}
@@ -183,8 +183,7 @@ export function ExcerptPicker({ toolKey, onChange }: { toolKey: string; onChange
       {editing && editingPart && (
         <div className={c("excerpt-form")} data-testid="excerpt-form">
           {editing.mode === "new" && editing.score.parts.length > 1 && (
-            <label>
-              <span>Part</span>
+            <Field label="Part">
               <select value={editing.part} data-testid="excerpt-part" onChange={(event) => {
                 const part = Number(event.target.value);
                 const count = editing.score.parts[part]!.measures.length;
@@ -192,32 +191,29 @@ export function ExcerptPicker({ toolKey, onChange }: { toolKey: string; onChange
               }}>
                 {editing.score.parts.map((part, i) => <option key={part.id} value={i}>{part.name}</option>)}
               </select>
-            </label>
+            </Field>
           )}
-          <label>
-            <span>From bar</span>
+          <Field label="From bar">
             <select value={editing.from} data-testid="excerpt-from" onChange={(event) => { const from = Number(event.target.value); setEditing({ ...editing, from, to: Math.max(from, editing.to) }); }}>{measureOptions}</select>
-          </label>
-          <label>
-            <span>To bar</span>
+          </Field>
+          <Field label="To bar">
             <select value={editing.to} data-testid="excerpt-to" onChange={(event) => { const to = Number(event.target.value); setEditing({ ...editing, to, from: Math.min(to, editing.from) }); }}>{measureOptions}</select>
-          </label>
-          <label className={c("excerpt-title")}>
-            <span>Name</span>
+          </Field>
+          <Field label="Name" className={c("excerpt-title")}>
             <input type="text" maxLength={120} data-testid="excerpt-title" value={editing.mode === "new" ? editing.title ?? defaultTitle : editing.title}
               onChange={(event) => setEditing({ ...editing, title: event.target.value } as Editing)} />
-          </label>
+          </Field>
           <span className={c("muted small")}>{editingPart.measures.length} bars in all; {noteCount} notes chosen.</span>
           <div className={c("row")}>
-            <button type="button" className={c("primary")} data-testid="excerpt-save" disabled={busy || noteCount === 0} onClick={() => void save()}>Use these bars</button>
-            <button type="button" onClick={() => setEditing(null)}>Cancel</button>
+            <Button variant="primary" data-testid="excerpt-save" disabled={busy || noteCount === 0} onClick={() => void save()}>Use these bars</Button>
+            <Button onClick={() => setEditing(null)}>Cancel</Button>
           </div>
         </div>
       )}
-      {error && <p className={c("excerpt-error")} role="alert" data-testid="excerpt-error">{error}</p>}
+      {error && <p className="error" role="alert" data-testid="excerpt-error">{error}</p>}
       {!current && !editing && !pasting && (
         <p className={c("muted small")}>This tool can work with a passage of real music. Import MusicXML (.musicxml or .mxl) exported from MuseScore, Sibelius, Finale or Dorico, a Guitar Pro file (.gp, .gp5, .gpx…) or a text tab (.txt), or paste tab copied from a tab site.</p>
       )}
-    </section>
+    </Card>
   );
 }

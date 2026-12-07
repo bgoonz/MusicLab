@@ -1,56 +1,36 @@
-.library { max-width: 1240px; gap: 64px; padding-top: 40px; padding-bottom: 56px; }
+.library { gap: var(--space-12); }
 
 /* Build: the prompt on the left, your library beside it. */
-.build { display: flex; flex-wrap: wrap; gap: 40px; align-items: flex-start; }
-.hero { flex: 999 1 540px; min-width: 0; display: flex; flex-direction: column; gap: 26px; }
-.hero-intro { display: grid; gap: 14px; }
-.hero h1 { font-size: clamp(36px, 4.6vw, 60px); line-height: 1.04; letter-spacing: -0.025em; max-width: 720px; }
+.build { display: flex; flex-wrap: wrap; gap: var(--space-10); align-items: flex-start; }
+.hero { flex: 999 1 540px; min-width: 0; display: flex; flex-direction: column; gap: var(--space-6); }
+.hero-intro :global(.page-header-text) { gap: var(--space-3); }
+.hero-intro h1 { max-width: 720px; }
 /* Keep the largest text block on the same font before and after React takes over. */
-.hero-lede { font-family: system-ui, sans-serif; font-size: 18px; color: var(--muted); max-width: 620px; }
-.hero-form {
-  margin: 0; display: grid; gap: 14px; padding: 20px; border-radius: 20px;
-  background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow);
-}
-.hero-form label { font-weight: 600; font-size: 15px; }
-.hero-form textarea {
-  width: 100%; min-height: 120px; resize: vertical; font-size: 17px; line-height: 1.5; padding: 16px;
-  border-radius: 14px; background: var(--sunken); border: 1px solid var(--line-strong); color: var(--ink);
-}
-.hero-form textarea:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
-.hero-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.hero-actions :global(.button), .hero-actions button { min-height: 44px; gap: 8px; }
-.hero-actions button[type="submit"] { min-height: 48px; padding: 0 22px; font-size: 16px; display: inline-flex; align-items: center; gap: 10px; }
+.hero-intro :global(.lede) { font-family: system-ui, sans-serif; }
+.hero-form { margin: 0; box-shadow: var(--shadow); }
+.hero-form label { font-weight: 600; font-size: var(--text-base); }
+:global(.app) .hero-form textarea { width: 100%; min-height: 120px; resize: vertical; font-size: var(--text-lg); line-height: 1.5; padding: var(--space-4); }
+.hero-actions { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
+.build-button { display: inline-flex; align-items: center; gap: var(--space-2); }
 .browse { align-self: flex-start; }
 
 /* Your library */
-.shelf-card {
-  flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 18px; padding: 24px;
-  border-radius: 20px; background: var(--surface); border: 1px solid var(--line);
-}
-.shelf-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.shelf-card-head > div { display: flex; align-items: baseline; gap: 10px; }
-.shelf-card-head h2 { font-size: 22px; }
-.count { font-family: var(--mono); font-size: 13px; color: var(--subtle); }
-.tool-list { list-style: none; margin: 0 -10px; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
-.empty { margin: 0; padding: 18px; border: 1px dashed var(--line-strong); border-radius: 14px; text-align: center; color: var(--muted); font-size: 14px; }
-.show-more { align-self: flex-start; margin-top: -8px; }
+.shelf-card { flex: 1 1 360px; }
+.shelf-card-head { display: flex; align-items: baseline; gap: var(--space-2); flex-wrap: wrap; }
+.shelf-card-head h2 { font-size: var(--text-2xl); }
+.count { font-family: var(--mono); font-size: var(--text-sm); color: var(--subtle); }
+.show-more { align-self: flex-start; }
 @media (max-width: 720px) {
-  .library { gap: 40px; padding-top: 20px; }
-  .hero h1 { font-size: 34px; }
-  .hero-lede { font-size: 16px; }
-  .hero { gap: 20px; }
-  .hero h1 { font-size: 30px; }
-  .hero-form { padding: 14px; gap: 12px; border-radius: 16px; }
-  .hero-form textarea { min-height: 104px; padding: 12px 14px; }
+  .library { gap: var(--space-10); padding-top: var(--space-5); }
+  .hero { gap: var(--space-5); }
+  :global(.app) .hero-form textarea { min-height: 104px; padding: var(--space-3); }
   /* Build tool is the one big button, right under the prompt; Paste lesson notes follows it. */
-  .hero-actions { flex-direction: column; align-items: stretch; gap: 8px; }
-  .hero-actions button[type="submit"] { order: -1; width: 100%; justify-content: center; min-height: 52px; font-size: 17px; }
+  .hero-actions { flex-direction: column; align-items: stretch; gap: var(--space-2); }
+  .hero-actions .build-button { order: -1; width: 100%; justify-content: center; }
   .hero-actions :global(.button) { justify-content: center; }
-  .browse:not(:global(.primary)) { align-self: stretch; justify-content: center; min-height: 44px; }
-  .shelf-card { padding: 18px; }
+  .browse:not(:global(.primary)) { align-self: stretch; justify-content: center; }
   .show-more { align-self: stretch; justify-content: center; }
 }
 
-.template-suggestion { display: grid; gap: 10px; padding: 14px 16px; border: 1px solid var(--accent); border-radius: 14px; background: var(--surface-2); }
-.template-suggestion p { margin: 0; }
-.suggestion-note { font-weight: 400; opacity: 0.85; font-size: 13px; }
+.suggestion-actions { margin-top: var(--space-2); }
+.suggestion-note { font-weight: 400; opacity: 0.85; font-size: var(--text-sm); }
