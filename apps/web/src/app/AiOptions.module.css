@@ -1,7 +1,8 @@
 .options { position: relative; display: flex; }
 /* Same size, type, and corners as the buttons it sits beside (Edit, Clean up, Delete, Build). */
 .options-button { white-space: nowrap; }
-.options-current { margin-left: var(--space-1h); }
+/* "Options" then who pays, set apart, so the button doesn't read as "Options Your key". */
+.options-current { margin-left: var(--space-2); padding-left: var(--space-2); border-left: 1px solid var(--line-strong); color: var(--muted); font-weight: 400; }
 /* The surface (background, border, corners, shadow) is the shared .pop-surface; this places and lays it out. */
 .panel {
   position: absolute;
@@ -36,7 +37,3 @@
 .model-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); min-width: 0; }
 .effort { display: grid; gap: var(--space-1); font-size: var(--text-sm); color: var(--muted); min-width: 0; }
 .effort select { width: 100%; max-width: 100%; min-width: 0; font-size: var(--text-md); color: var(--ink); }
-/* Phones: "Options" then who pays, set apart, so the button doesn't read as "Options Your key". */
-@media (max-width: 720px) {
-  .options-current { margin-left: var(--space-2); padding-left: var(--space-2); border-left: 1px solid var(--line-strong); color: var(--muted); font-weight: 400; }
-}
