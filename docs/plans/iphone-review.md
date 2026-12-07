@@ -101,8 +101,11 @@ Bryan's own phone.
 | 35 | All tools (SDK) | Main controls small: Play 64px, tempo slider ~110px, Start/Check ordinary pills, sliders different in Safari and Chrome, only the word "Advanced" tappable. | all | High | On phones: Play 76px, tempo control full width (52px steppers), primary buttons 52px, one 28px slider thumb in every engine, the whole Advanced header tappable, answer grids 52px. |
 | 36 | 26 templates | Start squeezed beside selects, answers in loose columns, narrow sliders, empty lines holding space. | all | Med | Per-template phone blocks: Start on its own row, answers two or three per row at 52px+, sliders full width, empty status lines collapse (no copy or behaviour changed). |
 | 37 | Gap Click Ramp | No sound on Bryan's iPhone. | iPhone | — | **Not a bug:** the sound was going to Bluetooth headphones. The SDK change made while checking stays (audio also resumes on a finger lift, click or after an interruption), which is harmless. |
+| 38 | Every page, after moving between pages | The ← back arrow sat on the title or breadcrumb (it only shows after in-site navigation, which the sweeps never did). Tapped, it stayed filled black. | iPhone | High | Phones start the page below the ←/Share/? row; ← and ? hover fills only with a real pointer. |
+| 39 | Banners, opened with More | The text squeezed into a ~110px column beside Give feedback and ×. | all | Med | On phones the text takes the row and the action moves under it. |
+| 40 | Confirm and calendar sheets; dialogs held sideways | Small Cancel/OK pushed right; in landscape a dialog ran past the screen's bottom. | all | Med | Two big equal buttons on phones; dialogs scroll inside a short screen. |
 
-Not changed (proposals): Templates "Recently opened" strip; Community two-up compact cards; Calendar
+Not changed (proposals): Gap Click Ramp's tap pad is below the fold while playing on small phones (Full screen shows it); Templates "Recently opened" strip; Community two-up compact cards; Calendar
 planner in a collapsible panel; Workshop on phones with the tool first and the prompt in a bottom sheet;
 Rhythm reading's timing chart folded under "Your timing"; answer buttons shown only after Start (interval
 and chord ear); a larger staff on touch screens for Key signature (`lab-staff-input` scale); slider fill

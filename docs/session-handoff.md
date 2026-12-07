@@ -20,7 +20,7 @@ others' conversations. This file is how they know where things stand.
 
 ## Current state
 
-- **Live now (7 December, ~00:50 UTC):** app `1e5870a`, sandbox `5ea4bf8c` (built from `3bb6c4e`), Worker
+- **Live now (7 December, ~00:50 UTC):** app `b77f83b`, sandbox `5ea4bf8c` (built from `3bb6c4e`), Worker
   `2586018b-43f8-498d-945f-3501d416ba5e`, all built from `main`. D1 migrations through `0013`.
   [Rollback](rollback.md) records the release. `BILLING_LIVE = "true"` and `APP_CHECK = "true"`;
   admin chat spends up to `ADMIN_CHAT_MONTHLY_USD` ($10) a month. Not pushed to GitHub.
@@ -323,6 +323,9 @@ They are in [rules.md](rules.md).
 - Then (Bryan's screenshot): the ← back arrow sat on the page title after moving between pages; the sweeps
   had opened every page directly, so it never showed. Phones now start the page below the ←/Share/? row;
   hover fills gated to `(hover: hover)`. `22a0d90`, app live from `1e5870a`, checked live.
+- Then states the sweeps never reach (after taps, opened banners, dialogs, landscape), shot from a clean
+  worktree so no Firestore was used: opened banners, sheet buttons, landscape dialogs fixed (`e71df80`,
+  app live from `b77f83b`, checked live). Items 38–40 in iphone-review.md.
 - **Firestore quota:** during the last sweeps the local dev server's Firestore calls (the real project,
   via `apps/web/.env.local`) started returning `resource-exhausted` on the ratings queries. Hundreds of
   screenshot views each load ratings, so the sweeps likely used up the quota that the live site shares.
