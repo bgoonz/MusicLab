@@ -106,10 +106,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 ## Work in progress
 
-- **`claude/ux-batch-2`** (worktree `.claude/worktrees/mobile-performance-12aa5f`, commits `c1eb171`, `672e586`, `4a52b4c`, `ffda621` on top of `bcbabe1`; not merged, not deployed): UX batch 2 from `ux-research/RANKED.md` (count-in on screen, tempo kept after reload, no jumps on phones after Start, K/Space start-stop and 1–9 answers, Space on the page goes to the tool). Next: the orchestrator merges, adds a rollback row, deploys sandbox, Worker (REFERENCE.md) and app, with Bryan's OK.
-- **`claude/community-seo`** (worktree `.claude/worktrees/brave-feistel-9b2bd8`, not merged, not deployed): community tools in web and AI search: quality gate (thin tools `noindex`), richer JSON-LD, sitemap dates, related practice links, `/llms.txt`, IndexNow of changed pages after each app deploy. Next: the orchestrator merges and deploys the app; Bryan's decisions are listed in [search-and-indexing.md](features/search-and-indexing.md#community-tools-in-web-and-ai-search-branch-claudecommunity-seo-7-december).
 - **`claude/live-lessons-9db6f8`**: merged into `main` (`25a66f3`) and live in app `4943c63` (Bryan: "Deploy live lessons"). Worktree `.claude/worktrees/ag-grid-tables-fe8e7a` still there; delete it and the branch only with Bryan's OK.
-- **`claude/build-reliability`** (worktree `.claude/worktrees/build-reliability`, commit `7ca47bb`, not merged, not deployed): AI build failure guards. Next step: Bryan reviews [build-reliability.md](plans/build-reliability.md) and the diff, then merge, add a rollback row, and deploy the Worker and then the app. Two paid-hold questions in that doc are his to decide.
 - **`claude/admin-decisions`**: merged into `main` (`23a99c8`) and live. The worktree `.claude/worktrees/admin-decisions` is still there (its `node_modules` are symlinks); delete it and the branch only with Bryan's OK.
 
 _Every unfinished piece of work that isn't merged into `main`: branches, worktrees with changes, stashes. A
@@ -345,6 +342,8 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 They are in [rules.md](rules.md).
 
 ## Log
+
+- **7 December 2026 · Mac, Claude (orchestrator): bug hunt 5, community search, UX batch 2 live.** Bug hunt 5 (merge `9b30a7a`): sandbox `b7116ca7`, Worker `201ac440`, app `d828e27`. Then Live lessons deployed its follow-on itself (app `62a34e2`). Then community search (`claude/community-seo`), UX batch 2 (`725e04a`) and an admin chat docs order fix (`f301528`: `wrangler.toml`, `firebase.json` and `firestore.rules` had been squeezed out of the bundle by the longer live-lessons doc; `admin-chat.test.ts` passes again): sandbox `e65bd1a2`, Worker `dbb46f09-942b-48f0-a992-51be24280dd7`, app `f301528`; the deploy sent IndexNow 23 changed pages; `/llms.txt` and sitemap `lastmod` are live. Tests on merged main: typecheck, 1189 unit, 190 Worker, browser 471 passed (2 flaky, passed on rerun), live suite 38 passed. Waiting on Bryan: the community search decisions (AI crawlers in robots.txt, author name, rating minimum, reported tools, server rendering) in [search-and-indexing.md](features/search-and-indexing.md); Search Console resubmit and the Rich Results Test; the bug hunt 5 decisions (paid retries, visitor fixes count). The branches `claude/build-reliability`, `claude/live-precall`, `claude/community-seo` and `claude/ux-batch-2` are merged; their worktrees go only with Bryan's OK. Not pushed.
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude) (live lessons follow-on, branch only)
 
