@@ -99,6 +99,8 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 ## In flight
 
+- Bryan / Mac, Codex (growth research): `docs/plans/exposure-plan.md`, `docs/plans/exposure-research.md`, `docs/plans/competition-and-monetization.md`, `docs/plans/tester-outreach.md`, and related growth docs on `codex/growth-research`.
+
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 - **Hold (orchestrator, 7 Dec ~21:30):** don't deploy the sandbox, Worker or app from `main`. The competitor research merge `f1625318` has two failing browser tests (`templates.spec.ts:394`, `competitor-templates.spec.ts:233`); "Improve templates and SDK from competitor research" is fixing them on `claude/template-competitors`. The orchestrator lifts this when the fix is merged and deployed. **The combined app deploy must also carry `3faa54e1`** (admin change log moved to Home, merged 7 Dec, not deployed).
