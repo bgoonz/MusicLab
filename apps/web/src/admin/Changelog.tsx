@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import type { ICellRendererParams } from "ag-grid-community";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { classes } from "../app/classes";
 import { Card } from "../ui";
+import { DataGrid, type GridColumn } from "../ui/DataGrid";
 import { groupChanges, isHandoffNote, type ChangeEntry } from "./change-log";
 import styles from "./Changelog.module.css";
 import admin from "./AdminPage.module.css";
@@ -9,26 +11,32 @@ import admin from "./AdminPage.module.css";
 const c = classes(styles, admin);
 
 const SEEN_KEY = "practice-lab:changelog-seen";
-const DAYS_SHOWN = 14;
+/** Rows on one page of the table. */
+const PAGE_SIZE = 25;
 
 function readSeen(): number | null {
   const value = Number(localStorage.getItem(SEEN_KEY));
   return Number.isFinite(value) && value > 0 ? value : null;
 }
 
-const dayLabel = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
-const timeLabel = (date: string) => new Date(date).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+const whenLabel = (date: string) => new Date(date).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
+
+/** One commit, one row: `isNew` since your last visit, `recent` within the last 7 days. */
+type ChangeRow = ChangeEntry & { isNew: boolean; recent: boolean };
+type Cell = ICellRendererParams<ChangeRow>;
 
 /**
- * Change log: the commits this build was made from, by day, newest first. Changes since you last
- * opened the admin page (in this browser) are marked New, and the last 7 days are highlighted.
+ * Change log: the commits this build was made from, as a table, newest first, a page at a time.
+ * Changes since you last opened the admin page (in this browser) are marked New, and the last
+ * 7 days are highlighted.
  */
 export function Changelog() {
   const [entries, setEntries] = useState<ChangeEntry[] | null>(null);
   // When you last looked, read once: the highlights stay while you're on the page.
   const [lastSeen] = useState(readSeen);
   const [showNotes, setShowNotes] = useState(false);
-  const [showAll, setShowAll] = useState(false);
+  // The commit whose message is open under the table.
+  const [open, setOpen] = useState<string | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -42,12 +50,47 @@ export function Changelog() {
     if (newest) localStorage.setItem(SEEN_KEY, String(Math.max(newest, readSeen() ?? 0)));
   }, [entries]);
 
-  const days = useMemo(
-    () => groupChanges((entries ?? []).filter((e) => showNotes || !isHandoffNote(e)), { now: Date.now(), lastSeen }),
+  const rows = useMemo<ChangeRow[]>(
+    () => groupChanges((entries ?? []).filter((e) => showNotes || !isHandoffNote(e)), { now: Date.now(), lastSeen })
+      .flatMap((day) => day.entries),
     [entries, showNotes, lastSeen],
   );
-  const newCount = days.reduce((n, d) => n + d.newCount, 0);
-  const shown = showAll ? days : days.slice(0, DAYS_SHOWN);
+  const newCount = rows.filter((r) => r.isNew).length;
+  const opened = rows.find((r) => r.hash === open);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  // The message opens under the table: bring it into view.
+  useEffect(() => { if (open) bodyRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, [open]);
+  const toggle = useCallback((hash: string) => setOpen((current) => (current === hash ? null : hash)), []);
+
+  const columns = useMemo<GridColumn<ChangeRow>[]>(() => [
+    {
+      field: "date", headerName: "When", minWidth: 185, flex: 0, phoneWidth: 120, wrapText: true, autoHeight: true, initialSort: "desc",
+      comparator: (a: string, b: string) => Date.parse(a) - Date.parse(b),
+      valueFormatter: (p) => (typeof p.value === "string" ? whenLabel(p.value) : ""),
+    },
+    {
+      field: "subject", headerName: "Change", minWidth: 260, flex: 3, wrapText: true, autoHeight: true,
+      cellRenderer: (p: Cell) => p.data && (
+        <span className={c("change")}>
+          {p.data.isNew && <span className={c("badge tone-accent")}>New</span>}
+          {p.data.link
+            ? <Link to={p.data.link} className={c("subject")} data-testid="changelog-link">{p.data.subject}</Link>
+            : <span className={c("subject")}>{p.data.subject}</span>}
+        </span>
+      ),
+    },
+    { field: "hash", headerName: "Commit", minWidth: 100, flex: 0, width: 100, hideBelow: 640, cellRenderer: (p: Cell) => <code>{p.value}</code> },
+    {
+      colId: "details", headerName: "", sortable: false, resizable: false, flex: 0, minWidth: 100, autoHeight: true,
+      cellRenderer: (p: Cell) => p.data?.body && (
+        <div className="grid-actions">
+          <button type="button" aria-expanded={p.data.hash === open} onClick={() => toggle(p.data!.hash)}>
+            {p.data.hash === open ? "Close" : "Details"}
+          </button>
+        </div>
+      ),
+    },
+  ], [open, toggle]);
 
   return (
     <Card as="section" pad="lg" id="changes" className={c("admin-card")} aria-labelledby="changes-title" data-testid="changelog">
@@ -69,40 +112,22 @@ export function Changelog() {
               <label className={c("inline small")}>
                 <input type="checkbox" checked={showNotes} onChange={(event) => setShowNotes(event.target.checked)} /> Show handoff and rollback notes
               </label>
-              <div className={c("days")}>
-                {shown.map((day, i) => (
-                  <details key={day.day} className={c(day.recent ? "day recent" : "day")} open={i === 0 || day.newCount > 0} data-testid="changelog-day">
-                    <summary>
-                      <strong>{dayLabel(day.day)}</strong>
-                      <span className={c("muted small")}>{day.entries.length} {day.entries.length === 1 ? "change" : "changes"}</span>
-                      {day.newCount > 0 && <span className={c("badge tone-accent")}>{day.newCount} new</span>}
-                    </summary>
-                    <ul className={c("entries")}>
-                      {day.entries.map((entry) => (
-                        <li key={entry.hash} className={c(entry.isNew ? "entry new" : "entry")}>
-                          <div className={c("entry-line")}>
-                            {entry.isNew && <span className={c("badge tone-accent")}>New</span>}
-                            {entry.link
-                              ? <Link to={entry.link} className={c("subject")} data-testid="changelog-link">{entry.subject}</Link>
-                              : <span className={c("subject")}>{entry.subject}</span>}
-                            <span className={c("muted small")}><code>{entry.hash}</code> · {timeLabel(entry.date)}</span>
-                          </div>
-                          {entry.body && (
-                            <details className={c("body")}>
-                              <summary className={c("small")}>Details</summary>
-                              <p>{entry.body}</p>
-                            </details>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  </details>
-                ))}
-              </div>
-              {days.length > DAYS_SHOWN && (
-                <button type="button" className={c("link")} onClick={() => setShowAll(!showAll)}>
-                  {showAll ? "Show fewer days" : `Show all ${days.length} days`}
-                </button>
+              <DataGrid
+                rows={rows}
+                columns={columns}
+                rowId={(r) => r.hash}
+                label="Change log"
+                testId="changelog-table"
+                search="Search changes"
+                pageSize={PAGE_SIZE}
+                rowClass={(r) => (r.hash === open ? "grid-row-open" : r.isNew ? c("row-new") : r.recent ? c("row-recent") : undefined)}
+              />
+              {opened && (
+                <div className={c("body")} ref={bodyRef} data-testid="changelog-body">
+                  <strong>{opened.subject}</strong>
+                  <span className={c("muted small")}> <code>{opened.hash}</code> · {whenLabel(opened.date)}</span>
+                  <p>{opened.body}</p>
+                </div>
               )}
             </>
           )}
