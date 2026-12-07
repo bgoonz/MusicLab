@@ -341,6 +341,8 @@ They are in [rules.md](rules.md).
 
 ## Log
 
+- **7 December 2026 · Mac, Claude (orchestrator): UX quick wins + AI build reliability live.** Merged `claude/quick-wins` (`1ccd45d`, test fixes `dc13253`) and shipped it with `claude/build-reliability` (`5489268`, Bryan's "Merge and deploy" in Misc tasks). Sandbox `fe136720`, Worker `9a974f7b-f795-4df1-8fd5-994aabfb6fd1`, app `361a437` (rollback row). Typecheck, 1157 unit, 190 Worker tests passed; full browser run 457 passed, 3 failed, all flaky under load: two Rhythm Reading tests (`friction-rhythm.spec.ts:211`, `:240`, 5 of 6 on repeat; clicks while the frame resizes) and `merge-chord-play-along.spec.ts:149` (passed alone). `public.spec.ts:40` expects "Sign in to post", but the local community store's `canWrite()` is always true; a test-setup issue, not live. Wake lock, tempo typing and taps-not-swipes not tried on a real phone. Not pushed.
+
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude) (live lessons holistic pass, branch only)
 
 - Read the source of Jitsi, Galène, MiroTalk, SonoBus and Jamulus, and audited `apps/web/src/live`. Committed `fef3dd5` on `claude/live-lessons-9db6f8` (not merged, not deployed). What changed is in [live-lessons.md](features/live-lessons.md#holistic-pass-7-december-2026).
