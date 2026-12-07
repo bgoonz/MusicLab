@@ -18,28 +18,20 @@
 </script>
 
 <style>
-  .srs { display: grid; gap: 18px; max-width: 680px; margin: 0 auto; }
+  .srs { display: grid; gap: var(--lab-space-4); max-width: 680px; margin: 0 auto; }
   .top { align-items: end; }
-  .top label { display: grid; gap: 4px; }
-  .deck-state { display: grid; gap: 2px; min-width: 0; }
+  .top label { display: grid; gap: var(--lab-space-1); }
+  .deck-state { display: grid; gap: var(--lab-space-0); min-width: 0; }
   /* The boxes on one line: "48 new · 3 in box 1 · …". */
-  .boxes { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 0.85rem; color: var(--lab-muted); }
-  .box strong { color: var(--lab-text); font-variant-numeric: tabular-nums; }
+  .boxes { display: flex; flex-wrap: wrap; gap: var(--lab-space-0) var(--lab-space-3); font-size: var(--lab-text-sm); color: var(--lab-muted); }
+  .box strong { color: var(--lab-ink); font-variant-numeric: tabular-nums; }
   .due { font-weight: 600; }
-  .card { display: grid; gap: 14px; min-height: 220px; align-content: start; }
-  .prompt { font-size: 1.5rem; font-weight: 600; text-align: center; min-height: 2.4em; display: grid; place-items: center; }
-  .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
-  .choices button { border-radius: 12px; padding: 12px 8px; }
-  .feedback { min-height: 1.5em; font-weight: 600; text-align: center; }
-  #advanced summary { cursor: pointer; font-weight: 600; }
-  #advanced[open] summary { margin-bottom: 12px; }
-  .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; align-items: end; }
-  .options > label { display: grid; gap: 6px; }
-  .options select { width: 100%; }
+  .card { display: grid; gap: var(--lab-space-3); min-height: 220px; align-content: start; }
+  .prompt { font-size: var(--lab-text-2xl); font-weight: 600; text-align: center; min-height: 2.4em; display: grid; place-items: center; }
+  .lab-choices { --lab-choice-repeat: auto-fit; --lab-choice-min: 140px; }
+  .lab-settings { --lab-settings-min: 150px; }
   @media (max-width: 520px) {
-    .prompt { font-size: 1.25rem; }
-    .choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .choices button { min-height: 52px; }
+    .prompt { font-size: var(--lab-text-xl); }
   }
 </style>
 
@@ -64,8 +56,8 @@
       <span class="lab-label" id="card-box"></span>
     </div>
     <div class="prompt" id="prompt">Press Start session.</div>
-    <div class="choices" id="choices"></div>
-    <div class="feedback" id="feedback" role="status"></div>
+    <div class="lab-choices" id="choices"></div>
+    <div class="lab-feedback" id="feedback" role="status"></div>
     <div class="lab-row" style="justify-content: center">
       <button class="lab-primary" id="start">Start session</button>
       <button id="hear" hidden>Hear it</button>
@@ -74,7 +66,7 @@
   </div>
   <details class="lab-card" id="advanced">
     <summary>Advanced</summary>
-    <div class="options">
+    <div class="lab-settings">
       <label><span class="lab-label">Cards a session</span><select id="perSession"><option>10</option><option>20</option><option>30</option></select></label>
       <label><span class="lab-label">New cards a session</span><select id="newCards"><option>0</option><option>5</option><option>10</option></select></label>
     </div>
@@ -248,7 +240,7 @@
     $("card-box").textContent = s ? `Box ${s.box}` : "New card";
     $("prompt").textContent = card.prompt;
     $("feedback").textContent = "";
-    $("feedback").className = "feedback";
+    $("feedback").className = "lab-feedback";
     const choices = lab.random.shuffle(near(card.answer, [...new Set(card.pool)]));
     $("choices").replaceChildren(...choices.map((choice) => {
       const button = document.createElement("button");
@@ -288,7 +280,7 @@
     $("feedback").textContent = right
       ? `Correct. Box ${box}: back ${wait === 1 ? "tomorrow" : `in ${wait} days`}.`
       : `It's ${card.answer}. Back to box 1: you'll see it again this session.`;
-    $("feedback").className = `feedback ${right ? "lab-good" : "lab-bad"}`;
+    $("feedback").className = `lab-feedback ${right ? "lab-good" : "lab-bad"}`;
     $("card-box").textContent = `Box ${box}`;
     $("start").disabled = false;
     $("start").focus();
@@ -310,7 +302,7 @@
     const text = `Session done: ${session.right} right out of ${session.asked} answers.${tomorrow ? ` ${tomorrow} ${tomorrow === 1 ? "card comes" : "cards come"} back tomorrow.` : ""}`;
     $("prompt").textContent = "Done for now.";
     $("feedback").textContent = text;
-    $("feedback").className = "feedback";
+    $("feedback").className = "lab-feedback";
     lab.announce(text);
     $("choices").replaceChildren();
     $("progress").textContent = "Not started";

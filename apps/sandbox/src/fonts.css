@@ -1,0 +1,8 @@
+/* The app's fonts (apps/web/src/main.tsx), served from the sandbox's own origin (its CSP allows font-src
+   there), so tools match the site: Inter for text, Space Grotesk for headings and readouts, JetBrains Mono
+   for labels. The SDK's stylesheet names them first and falls back to system fonts, as exported tool
+   files do. */
+@import "@fontsource-variable/inter/wght.css";
+@import "@fontsource/space-grotesk/latin-500.css";
+@import "@fontsource/space-grotesk/latin-700.css";
+@import "@fontsource/jetbrains-mono/latin-500.css";

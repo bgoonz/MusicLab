@@ -5,49 +5,89 @@
  */
 export const BASE_CSS = String.raw`
 :root {
+  /* The app's tokens (apps/web/src/global.css :root), prefixed. styles.test.ts fails if they drift.
+     A tool sits on the app's card surface; its own cards are sunken into it, as the app's Card tone="sunken". */
   --lab-bg: #ffffff;
   --lab-surface: #ffffff;
   --lab-surface-2: #f0f0eb;
+  --lab-sunken: #fafaf8;
   --lab-ink: #16181d;
   --lab-muted: #4a4f5c;
+  --lab-subtle: #5a5f6b;
   --lab-line: #e2e2dc;
+  --lab-line-strong: #d6d6cf;
   --lab-accent: #3b4bdb;
+  --lab-accent-hover: #2a37a8;
   --lab-accent-ink: #ffffff;
   --lab-accent-soft: #e4e7fb;
   --lab-good: #3f6212;
+  --lab-good-ink: #ffffff;
   --lab-good-soft: #eef6d8;
+  --lab-good-line: #c9de8c;
+  --lab-warn: #a35a0b;
+  --lab-warn-ink: #ffffff;
   --lab-bad: #b42318;
+  --lab-bad-ink: #ffffff;
   --lab-bad-soft: #fde4e1;
-  --lab-radius: 14px;
-  --lab-font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --lab-mono: ui-monospace, "SF Mono", Consolas, monospace;
+  /* Older names some tools use. */
+  --lab-text: var(--lab-ink);
+  --lab-on-accent: var(--lab-accent-ink);
+  /* Fonts: served by the sandbox; a tool file opened on its own falls back to the system's. */
+  --lab-font: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --lab-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --lab-mono: "JetBrains Mono", ui-monospace, "SF Mono", Consolas, monospace;
+  /* Space: a 4px grid; 2 and 6 for hairline gaps inside small controls. */
+  --lab-space-0: 2px; --lab-space-1: 4px; --lab-space-1h: 6px; --lab-space-2: 8px; --lab-space-3: 12px; --lab-space-4: 16px;
+  --lab-space-5: 20px; --lab-space-6: 24px; --lab-space-8: 32px; --lab-space-10: 40px; --lab-space-12: 48px;
+  /* Corners: small chips and fields, buttons and controls (--lab-radius), cards, big stages and pads, pills. */
+  --lab-radius-sm: 8px; --lab-radius: 12px; --lab-radius-lg: 16px; --lab-radius-xl: 20px; --lab-radius-pill: 999px;
+  /* Type: 12 is the smallest; 15 is body text. */
+  --lab-text-xs: 12px; --lab-text-sm: 13px; --lab-text-md: 14px; --lab-text-base: 15px; --lab-text-lg: 16px; --lab-text-xl: 18px;
+  --lab-text-2xl: 22px; --lab-text-3xl: 28px;
+  /* Shadows: a picked segment, a lifted card, a pop-up. */
+  --lab-shadow-sm: 0 1px 2px rgb(22 24 29 / 0.06);
+  --lab-shadow: 0 1px 2px rgb(22 24 29 / 0.04), 0 12px 32px -16px rgb(22 24 29 / 0.18);
+  --lab-shadow-pop: 0 1px 2px rgb(22 24 29 / 0.06), 0 12px 32px -8px rgb(22 24 29 / 0.22);
   color-scheme: light;
 }
 :root[data-theme="dark"] {
   --lab-bg: #1a1d23;
-  --lab-surface: #22252c;
-  --lab-surface-2: #2a2e36;
+  --lab-surface: #1a1d23;
+  --lab-surface-2: #22252c;
+  --lab-sunken: #15171c;
   --lab-ink: #f1f1ec;
   --lab-muted: #b3b7c0;
+  --lab-subtle: #a3a7b0;
   --lab-line: #2c3038;
+  --lab-line-strong: #3a3f4a;
   --lab-accent: #8f9bff;
+  --lab-accent-hover: #b0b8ff;
   --lab-accent-ink: #11131a;
   --lab-accent-soft: #262c52;
   --lab-good: #a7d65a;
+  --lab-good-ink: #11131a;
   --lab-good-soft: #1f2a14;
+  --lab-good-line: #3d5220;
+  --lab-warn: #e3b25a;
+  --lab-warn-ink: #11131a;
   --lab-bad: #ff8a80;
+  --lab-bad-ink: #11131a;
   --lab-bad-soft: #3d1f1f;
+  --lab-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.3);
+  --lab-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 32px -16px rgb(0 0 0 / 0.6);
+  --lab-shadow-pop: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 32px -8px rgb(0 0 0 / 0.6);
   color-scheme: dark;
 }
 *, *::before, *::after { box-sizing: border-box; }
 html { background: var(--lab-bg); }
 body {
-  margin: 0 auto; max-width: 960px; padding: 24px;
+  margin: 0 auto; max-width: 960px; padding: var(--lab-space-6);
   background: var(--lab-bg); color: var(--lab-ink);
-  font: 16px/1.5 var(--lab-font); -webkit-font-smoothing: antialiased;
+  font: var(--lab-text-base)/1.55 var(--lab-font); -webkit-font-smoothing: antialiased;
 }
-h1, h2, h3 { line-height: 1.2; letter-spacing: -0.01em; margin: 0 0 0.4em; }
-h1 { font-size: 1.6rem; } h2 { font-size: 1.25rem; } h3 { font-size: 1.05rem; }
+[hidden] { display: none !important; }
+h1, h2, h3 { font-family: var(--lab-display); font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; margin: 0 0 0.4em; }
+h1 { font-size: var(--lab-text-3xl); } h2 { font-size: var(--lab-text-2xl); } h3 { font-size: var(--lab-text-xl); }
 p { margin: 0 0 0.75em; }
 small, .lab-muted { color: var(--lab-muted); }
 code, kbd { font-family: var(--lab-mono); font-size: 0.9em; }
@@ -55,40 +95,123 @@ code, kbd { font-family: var(--lab-mono); font-size: 0.9em; }
 
 button {
   font: inherit; font-weight: 500; color: var(--lab-ink);
-  background: var(--lab-surface); border: 1px solid var(--lab-line); border-radius: 999px;
-  padding: 0.5em 1.1em; cursor: pointer; touch-action: manipulation;
+  background: var(--lab-surface); border: 1px solid var(--lab-line-strong); border-radius: var(--lab-radius);
+  padding: var(--lab-space-2) var(--lab-space-4); cursor: pointer; touch-action: manipulation;
   transition: background-color 0.15s, border-color 0.15s, color 0.15s, transform 0.05s;
 }
-button:hover:not(:disabled) { border-color: var(--lab-muted); }
+button:hover:not(:disabled) { border-color: var(--lab-ink); }
 button:active:not(:disabled) { transform: translateY(1px); }
 button:disabled { opacity: 0.5; cursor: not-allowed; }
 button.lab-primary { background: var(--lab-accent); color: var(--lab-accent-ink); border-color: transparent; font-weight: 600; }
-button.lab-correct { background: var(--lab-good); color: #fff; border-color: transparent; }
-button.lab-wrong { background: var(--lab-bad); color: #fff; border-color: transparent; }
+button.lab-primary:hover:not(:disabled) { background: var(--lab-accent-hover); border-color: transparent; }
+button.lab-correct { background: var(--lab-good); color: var(--lab-good-ink); border-color: transparent; }
+button.lab-wrong { background: var(--lab-bad); color: var(--lab-bad-ink); border-color: transparent; }
 button.lab-correct:disabled, button.lab-wrong:disabled { opacity: 1; }
 button.lab-correct::before { content: "✓ " / "Correct: "; }
 button.lab-wrong::before { content: "✗ " / "Wrong: "; }
 
 input, select, textarea { font: inherit; color: var(--lab-ink); }
 input[type="text"], input[type="number"], select, textarea {
-  background: var(--lab-surface); border: 1px solid var(--lab-line); border-radius: 10px; padding: 0.4em 0.6em;
+  background: var(--lab-surface); border: 1px solid var(--lab-line-strong); border-radius: var(--lab-radius-sm); padding: 0.4em 0.6em;
 }
 select { max-width: 100%; }
 input[type="range"] { accent-color: var(--lab-accent); width: 100%; }
 input[type="checkbox"], input[type="radio"] { accent-color: var(--lab-accent); }
 
-.lab-card { background: var(--lab-surface); border: 1px solid var(--lab-line); border-radius: var(--lab-radius); padding: 20px; }
-.lab-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
-.lab-stack { display: flex; flex-direction: column; gap: 16px; }
-.lab-center { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 16px; }
-.lab-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
-.lab-big { font-size: 3rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
-.lab-label { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--lab-muted); }
-.lab-good { color: var(--lab-good); } .lab-bad { color: var(--lab-bad); }
+.lab-card { background: var(--lab-sunken); border: 1px solid var(--lab-line); border-radius: var(--lab-radius-lg); padding: var(--lab-space-5); }
+.lab-row { display: flex; gap: var(--lab-space-3); align-items: center; flex-wrap: wrap; }
+.lab-stack { display: flex; flex-direction: column; gap: var(--lab-space-4); }
+.lab-center { display: flex; flex-direction: column; align-items: center; text-align: center; gap: var(--lab-space-4); }
+.lab-grid { display: grid; gap: var(--lab-space-3); grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+.lab-big { font-family: var(--lab-display); font-size: 3rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+/* The app's eyebrow: small mono capitals. */
+.lab-label { font-family: var(--lab-mono); font-size: var(--lab-text-xs); font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--lab-subtle); }
+.lab-good { color: var(--lab-good); } .lab-bad { color: var(--lab-bad); } .lab-warn { color: var(--lab-warn); }
+
+/* ── Shared tool layouts (REFERENCE.md "UI components"). Additive: a tool's own <style> can still adjust them. ── */
+.lab-num { font-variant-numeric: tabular-nums; }
+.lab-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* Settings: labelled controls in a grid, the label's text above its control; checkboxes sit inline. */
+.lab-settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--lab-settings-min, 170px)), 1fr)); gap: var(--lab-space-3); align-items: end; }
+.lab-settings > * { min-width: 0; }
+.lab-settings > label { display: grid; gap: var(--lab-space-1h); }
+.lab-settings > label:has(> input[type="checkbox"], > input[type="radio"]) { display: flex; align-items: center; gap: var(--lab-space-2); align-self: center; }
+.lab-settings :is(select, input[type="text"], input[type="number"]) { width: 100%; min-width: 0; }
+.lab-settings > .lab-wide { grid-column: 1 / -1; }
+
+/* A folded card (Advanced): the summary is its title row. */
+:where(details.lab-card, details#advanced) > summary { cursor: pointer; font-weight: 600; }
+:where(details.lab-card, details#advanced)[open] > summary { margin-bottom: var(--lab-space-3); }
+
+/* The result of the last answer: centred, bold, its line kept so nothing jumps. */
+.lab-feedback { min-height: 1.55em; margin: 0; font-weight: 600; text-align: center; }
+
+/* Numbers in a row, each under a lab-label. */
+.lab-stats { display: flex; justify-content: center; flex-wrap: wrap; gap: var(--lab-space-3) var(--lab-space-8); }
+.lab-stats > * { display: grid; justify-items: center; gap: var(--lab-space-1); text-align: center; }
+.lab-stats strong { font: 700 var(--lab-text-3xl)/1.1 var(--lab-display); font-variant-numeric: tabular-nums; }
+
+/* One big thing to read: the note, numeral or time. --lab-readout-size changes its size. */
+.lab-readout { font-family: var(--lab-display); font-size: var(--lab-readout-size, 4rem); font-weight: 700; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.lab-readout-md { --lab-readout-size: 3rem; }
+.lab-readout-sm { --lab-readout-size: 2.25rem; }
+
+/* Answer buttons in a grid. --lab-choice-min sets the column width (--lab-choice-min-phone on a phone, two to a row by
+   default); --lab-choice-repeat: auto-fit stretches a few answers across the row. */
+.lab-choices { display: grid; gap: var(--lab-space-2); grid-template-columns: repeat(var(--lab-choice-repeat, auto-fill), minmax(min(var(--lab-choice-min, 130px), 100%), 1fr)); }
+.lab-choices > button { padding: var(--lab-space-3) var(--lab-space-2); min-width: 0; }
+.lab-choices > button small { display: block; font-weight: 400; color: inherit; opacity: 0.85; }
+
+/* A big tap target (tap along, "I played it"). Not the step buttons inside <lab-pads>. */
+.lab-pad:not(lab-pads .lab-pad) {
+  display: grid; place-items: center; width: 100%; min-height: 88px; padding: var(--lab-space-4);
+  border-radius: var(--lab-radius-xl); font-size: var(--lab-text-xl); font-weight: 600;
+  user-select: none; -webkit-user-select: none; touch-action: manipulation;
+}
+.lab-pad:not(lab-pads .lab-pad):is(.hit, [aria-pressed="true"]) { background: var(--lab-accent-soft); border-color: var(--lab-accent); }
+
+/* Chips: toggles that stay on (aria-pressed buttons, or labels around a checkbox or radio). */
+.lab-chips { display: flex; flex-wrap: wrap; gap: var(--lab-space-2); }
+.lab-chips > :is(button, label) {
+  display: inline-flex; align-items: center; gap: var(--lab-space-1h); padding: var(--lab-space-1h) var(--lab-space-3);
+  border: 1px solid var(--lab-line-strong); border-radius: var(--lab-radius-pill); background: var(--lab-surface);
+  font-size: var(--lab-text-md); font-weight: 500; cursor: pointer;
+}
+.lab-chips > :is(button[aria-pressed="true"], label:has(> input:checked)) { background: var(--lab-accent-soft); border-color: var(--lab-accent); }
+/* One of a few, like the app's segmented control. */
+.lab-segmented { display: inline-flex; flex-wrap: wrap; padding: var(--lab-space-0); gap: var(--lab-space-0); border-radius: var(--lab-radius); background: var(--lab-surface-2); border: 1px solid var(--lab-line); }
+.lab-segmented > button { border: 0; background: transparent; border-radius: calc(var(--lab-radius) - 3px); padding: var(--lab-space-1h) var(--lab-space-3); color: var(--lab-muted); }
+.lab-segmented > button:hover:not(:disabled) { color: var(--lab-ink); }
+.lab-segmented > button:is([aria-pressed="true"], [aria-selected="true"], [aria-checked="true"]) { background: var(--lab-surface); color: var(--lab-ink); box-shadow: var(--lab-shadow-sm); font-weight: 600; }
+
+/* A bar that fills: a child with a width, or --lab-progress on the bar. */
+.lab-progress { display: block; height: 8px; border-radius: var(--lab-radius-pill); background: var(--lab-surface-2); overflow: hidden; }
+.lab-progress > * { display: block; height: 100%; width: var(--lab-progress, 0%); border-radius: inherit; background: var(--lab-accent); transition: width 0.2s; }
+@media (prefers-reduced-motion: reduce) { .lab-progress > * { transition: none; } }
+
+/* A strip of steps (chords, bars, levels): .now is where you are, .next comes next. */
+.lab-tiles { display: grid; gap: var(--lab-space-2); grid-template-columns: repeat(auto-fit, minmax(min(var(--lab-tile-min, 96px), 100%), 1fr)); }
+.lab-tiles > * {
+  display: grid; gap: var(--lab-space-0); justify-items: center; align-content: center; text-align: center; min-width: 0;
+  padding: var(--lab-space-3) var(--lab-space-2); border-radius: var(--lab-radius); background: var(--lab-surface-2);
+  border: 2px solid transparent; color: var(--lab-ink); font: inherit;
+}
+.lab-tiles > * > strong { font: 700 var(--lab-text-2xl)/1.1 var(--lab-display); }
+.lab-tiles > * > :is(small, span) { font-size: var(--lab-text-sm); color: var(--lab-muted); }
+.lab-tiles > .next { border-color: var(--lab-accent); }
+.lab-tiles > :is(.now, [aria-current="true"], [aria-current="step"]) { background: var(--lab-accent); color: var(--lab-accent-ink); border-color: transparent; }
+.lab-tiles > :is(.now, [aria-current="true"], [aria-current="step"]) > :is(small, span, strong) { color: inherit; }
+/* Phones: answers two to a row (--lab-choice-min-phone changes that) and thumb-sized. */
+@media (max-width: 520px) {
+  .lab-choices { grid-template-columns: repeat(var(--lab-choice-repeat, auto-fill), minmax(min(var(--lab-choice-min-phone, 40%), 100%), 1fr)); }
+  .lab-choices > button { min-height: 52px; }
+  .lab-stats { column-gap: var(--lab-space-6); }
+}
 
 /* lab-play-button */
 lab-play-button { display: inline-block; }
-lab-play-button .lab-play {
+lab-play-button .lab-play { border-radius: 50%;
   width: 64px; height: 64px; padding: 0; display: grid; place-items: center;
   background: var(--lab-accent); color: var(--lab-accent-ink); border: none;
   box-shadow: 0 6px 18px color-mix(in srgb, var(--lab-accent) 35%, transparent);
@@ -99,8 +222,8 @@ lab-play-button .lab-play svg { width: 26px; height: 26px; fill: currentColor; }
 lab-tempo { display: block; min-width: 240px; }
 lab-tempo .lab-tempo-top { display: flex; align-items: center; justify-content: center; gap: 14px; }
 lab-tempo .lab-tempo-value { text-align: center; min-width: 4.5ch; }
-lab-tempo .lab-tempo-value strong { display: block; font-size: 2.6rem; line-height: 1; font-variant-numeric: tabular-nums; }
-lab-tempo .lab-tempo-step { width: 40px; height: 40px; padding: 0; font-size: 1.3rem; line-height: 1; }
+lab-tempo .lab-tempo-value strong { display: block; font-family: var(--lab-display); font-size: 2.6rem; line-height: 1; font-variant-numeric: tabular-nums; }
+lab-tempo .lab-tempo-step { width: 40px; height: 40px; padding: 0; border-radius: 50%; font-size: 1.3rem; line-height: 1; }
 lab-tempo .lab-tempo-bottom { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
 lab-tempo .lab-tempo-tap { flex: none; padding: 0.35em 0.9em; font-size: 0.85rem; white-space: nowrap; }
 
@@ -142,8 +265,8 @@ lab-keyboard .lab-key { position: relative; padding: 0; border-radius: 0 0 8px 8
 lab-keyboard .lab-key.white { flex: 1; background: #fffdf9; color: #6e675d; border: 1px solid #cfc7b9; margin-right: -1px; }
 lab-keyboard .lab-key.black { position: absolute; top: 0; height: 62%; background: #1f1c18; color: #d9d2c6; border: 1px solid #000; z-index: 1; border-radius: 0 0 6px 6px; }
 lab-keyboard .lab-key.active, lab-keyboard .lab-key.pressed { background: var(--lab-accent); color: var(--lab-accent-ink); }
-lab-keyboard .lab-key.good { background: var(--lab-good); color: #fff; }
-lab-keyboard .lab-key.bad { background: var(--lab-bad); color: #fff; }
+lab-keyboard .lab-key.good { background: var(--lab-good); color: var(--lab-good-ink); }
+lab-keyboard .lab-key.bad { background: var(--lab-bad); color: var(--lab-bad-ink); }
 lab-keyboard .lab-key.hint { box-shadow: inset 0 -6px 0 var(--lab-accent); }
 
 /* lab-fretboard */
@@ -158,8 +281,8 @@ lab-fretboard .lab-fret::before { content: ""; position: absolute; left: 0; righ
 lab-fretboard .lab-fret.open { border-right: 5px solid var(--lab-ink); }
 lab-fretboard .lab-fret span { position: relative; display: inline-grid; place-items: center; min-width: 22px; height: 22px; border-radius: 50%; }
 lab-fretboard .lab-fret.active span, lab-fretboard .lab-fret.pressed span { background: var(--lab-accent); color: var(--lab-accent-ink); }
-lab-fretboard .lab-fret.good span { background: var(--lab-good); color: #fff; }
-lab-fretboard .lab-fret.bad span { background: var(--lab-bad); color: #fff; }
+lab-fretboard .lab-fret.good span { background: var(--lab-good); color: var(--lab-good-ink); }
+lab-fretboard .lab-fret.bad span { background: var(--lab-bad); color: var(--lab-bad-ink); }
 lab-fretboard .lab-fret.hint span { box-shadow: 0 0 0 2px var(--lab-accent); }
 lab-fretboard .lab-inlays { display: grid; min-width: var(--neck-width, 560px); height: 14px; }
 lab-fretboard .lab-inlays i { display: grid; place-items: center; font-style: normal; font-size: 0.65rem; color: var(--lab-muted); }
@@ -204,7 +327,7 @@ lab-sheet[full-page] .lab-sheet-view { flex: 1 1 auto; min-height: 0; overflow: 
 lab-score { display: block; width: 100%; position: relative; }
 lab-score .lab-score-active, lab-score .lab-score-active * { fill: var(--lab-accent); }
 lab-score .lab-score-good, lab-score .lab-score-good * { fill: var(--lab-good); }
-lab-score .lab-score-ok, lab-score .lab-score-ok * { fill: #d08a1c; }
+lab-score .lab-score-ok, lab-score .lab-score-ok * { fill: var(--lab-warn); }
 lab-score .lab-score-bad, lab-score .lab-score-bad * { fill: var(--lab-bad); }
 lab-score .lab-score-hint, lab-score .lab-score-hint * { fill: var(--lab-muted); }
 lab-score[selectable] svg { cursor: pointer; }
@@ -218,7 +341,7 @@ lab-tuner { display: grid; justify-items: center; gap: 10px; width: 100%; max-wi
 lab-tuner .lab-tuner-string { font-weight: 700; letter-spacing: 0.01em; color: var(--lab-muted); }
 lab-tuner .lab-tuner-string[hidden] { display: none; }
 lab-tuner .lab-tuner-note { display: flex; align-items: baseline; gap: 10px; }
-lab-tuner .lab-tuner-note strong { font-size: 4rem; line-height: 1; font-variant-numeric: tabular-nums; }
+lab-tuner .lab-tuner-note strong { font-family: var(--lab-display); font-size: 4rem; line-height: 1; font-variant-numeric: tabular-nums; }
 lab-tuner .lab-tuner-cents { font-size: 1.3rem; font-weight: 600; color: var(--lab-muted); min-width: 7ch; text-align: end; font-variant-numeric: tabular-nums; }
 lab-tuner .lab-tuner-scale { position: relative; width: 100%; height: 44px; border-radius: 12px; background: var(--lab-surface-2); overflow: hidden; }
 lab-tuner .lab-tuner-zone { position: absolute; top: 0; bottom: 0; left: calc(50% - var(--zone) * 1%); width: calc(var(--zone) * 2%); background: var(--lab-good-soft); }
@@ -256,7 +379,7 @@ lab-staff-input .lab-staff-input-help { font-size: 0.8rem; color: var(--lab-mute
 lab-tab { display: block; background: var(--lab-surface); border-radius: 10px; padding: 4px 0; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; }
 lab-tab svg { display: block; max-width: none; }
 lab-tab .lab-tab-strings line, lab-tab .lab-tab-bar { stroke: currentColor; stroke-width: 0.8; opacity: 0.6; }
-lab-tab text { fill: currentColor; font: 600 10px system-ui, sans-serif; text-anchor: middle; dominant-baseline: central; }
+lab-tab text { fill: currentColor; font: 600 10px var(--lab-font); text-anchor: middle; dominant-baseline: central; }
 lab-tab .lab-tab-sign { font-size: 10px; font-weight: 700; stroke: var(--lab-surface); stroke-width: 4px; paint-order: stroke; }
 lab-tab .lab-tab-note rect { fill: var(--lab-surface); }
 lab-tab .lab-tab-active text { fill: var(--lab-accent); }
@@ -281,12 +404,12 @@ lab-note-highway .lab-highway-note { position: absolute; border-radius: 4px; bac
 lab-note-highway .lab-highway-note.black { background: color-mix(in srgb, var(--lab-accent) 65%, var(--lab-ink)); }
 lab-note-highway .lab-highway-note.now { box-shadow: 0 0 0 2px var(--lab-accent-soft); opacity: 1; }
 lab-note-highway .lab-highway-note.good { background: var(--lab-good); }
-lab-note-highway .lab-highway-note.ok { background: #d08a1c; }
+lab-note-highway .lab-highway-note.ok { background: var(--lab-warn); }
 lab-note-highway .lab-highway-note.bad { background: var(--lab-bad); }
 lab-note-highway .lab-highway-line { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--lab-accent); }
 @media (prefers-reduced-motion: reduce) { lab-note-highway .lab-highway-note { transition: none; } }
 /* Over a <lab-fretboard>: the fret number on each note, a colour per string (1 is the highest). */
-lab-note-highway .lab-highway-note[data-string] { display: flex; align-items: flex-end; justify-content: center; padding-bottom: 2px; color: #fff; font: 700 12px/1 system-ui, sans-serif; }
+lab-note-highway .lab-highway-note[data-string] { display: flex; align-items: flex-end; justify-content: center; padding-bottom: 2px; color: #fff; font: 700 12px/1 var(--lab-font); }
 lab-note-highway .lab-highway-note[data-string="1"] { background: #c2410c; }
 lab-note-highway .lab-highway-note[data-string="2"] { background: #b45309; }
 lab-note-highway .lab-highway-note[data-string="3"] { background: #4d7c0f; }
@@ -294,9 +417,9 @@ lab-note-highway .lab-highway-note[data-string="4"] { background: #0e7490; }
 lab-note-highway .lab-highway-note[data-string="5"] { background: #4338ca; }
 lab-note-highway .lab-highway-note[data-string="6"] { background: #7e22ce; }
 lab-note-highway .lab-highway-note[data-string="7"] { background: #be185d; }
-lab-note-highway .lab-highway-note[data-string].good { background: var(--lab-good); }
-lab-note-highway .lab-highway-note[data-string].ok { background: #d08a1c; }
-lab-note-highway .lab-highway-note[data-string].bad { background: var(--lab-bad); }
+lab-note-highway .lab-highway-note[data-string].good { background: var(--lab-good); color: var(--lab-good-ink); }
+lab-note-highway .lab-highway-note[data-string].ok { background: var(--lab-warn); color: var(--lab-warn-ink); }
+lab-note-highway .lab-highway-note[data-string].bad { background: var(--lab-bad); color: var(--lab-bad-ink); }
 
 /* lab-lanes: timed chords and lyrics sliding past a playhead a quarter of the way in. */
 lab-lanes { display: block; }

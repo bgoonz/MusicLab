@@ -28,23 +28,14 @@
 </script>
 
 <style>
-  [hidden] { display: none !important; }
-  .reader { display: grid; gap: 10px; }
+  .reader { display: grid; gap: var(--lab-space-3); }
   .reader > * { min-width: 0; }
-  .top { display: flex; justify-content: space-between; align-items: center; gap: 10px 16px; flex-wrap: wrap; }
-  .stats strong { font-variant-numeric: tabular-nums; }
-  .staff-card { display: grid; place-items: center; padding: 2px 12px; position: relative; }
+  .top { display: flex; justify-content: space-between; align-items: center; gap: var(--lab-space-2) var(--lab-space-4); flex-wrap: wrap; }
+  .staff-card { display: grid; place-items: center; padding: var(--lab-space-0) var(--lab-space-3); position: relative; }
   lab-staff { width: min(220px, 100%); }
-  .countdown { position: absolute; inset: 0; display: grid; place-items: center; font-size: 3rem; font-weight: 700; background: color-mix(in srgb, var(--lab-surface) 85%, transparent); border-radius: inherit; }
-  .feedback { min-height: 1.5em; font-weight: 600; text-align: center; }
-  .stars { font-size: 1.6rem; letter-spacing: 0.15em; text-align: center; color: var(--lab-accent); }
+  .countdown { position: absolute; inset: 0; display: grid; place-items: center; background: color-mix(in srgb, var(--lab-surface) 85%, transparent); border-radius: inherit; }
+  .stars { font-size: var(--lab-text-3xl); letter-spacing: 0.15em; text-align: center; color: var(--lab-accent); }
   .listen { justify-content: center; }
-  details.lab-card > summary { cursor: pointer; font-weight: 600; }
-  details.lab-card[open] > summary { margin-bottom: 10px; }
-  .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; align-items: end; }
-  .options > label { display: grid; gap: 6px; }
-  .options > label.check { display: flex; align-items: center; align-self: center; }
-  .options select { width: 100%; }
 </style>
 
 <div class="reader">
@@ -58,12 +49,12 @@
       <button id="connect">Use a MIDI keyboard</button>
       <button id="race-button">Race</button>
     </div>
-    <div class="lab-row stats" id="practice-stats">
+    <div class="lab-row stats lab-num" id="practice-stats">
       <span><span class="lab-label">Streak</span> <strong id="streak">0</strong></span>
       <span><span class="lab-label">Avg</span> <strong id="avg">–</strong></span>
       <span><span class="lab-label">Best streak</span> <strong id="best">0</strong></span>
     </div>
-    <div class="lab-row stats" id="race-stats" hidden>
+    <div class="lab-row stats lab-num" id="race-stats" hidden>
       <span><span class="lab-label">Notes</span> <strong id="count">0</strong></span>
       <span><span class="lab-label">Time</span> <strong id="time">0.0</strong></span>
       <span><span class="lab-label">Mistakes</span> <strong id="mistakes">0</strong></span>
@@ -72,9 +63,9 @@
   </div>
   <div class="lab-card staff-card">
     <lab-staff id="staff" clef="treble" scale="1.6"></lab-staff>
-    <div class="countdown" id="countdown" hidden></div>
+    <div class="countdown lab-readout lab-readout-md" id="countdown" hidden></div>
   </div>
-  <div class="feedback" id="feedback" role="status">Find this note on the keyboard.</div>
+  <div class="lab-feedback" id="feedback" role="status">Find this note on the keyboard.</div>
   <div class="stars" id="stars" aria-hidden="true" hidden></div>
   <lab-keyboard id="keys" from="C3" to="B5" sound labels="c" midi></lab-keyboard>
   <div class="lab-row listen" id="listen-row" hidden>
@@ -82,7 +73,7 @@
   </div>
   <details class="lab-card" id="advanced">
     <summary>Advanced</summary>
-    <div class="options">
+    <div class="lab-settings">
       <label><span class="lab-label">Answer with</span>
         <select id="input">
           <option value="keys">Keys on screen or MIDI</option>
@@ -248,7 +239,7 @@
       if (running) {
         done += 1;
         $("feedback").textContent = "";
-        $("feedback").className = "feedback";
+        $("feedback").className = "lab-feedback";
         $("count").textContent = select.race.value === "20" ? `${done} / 20` : done;
         report();
         if (select.race.value === "20" && done >= 20) finish();
@@ -261,7 +252,7 @@
       if (streak > best) { best = streak; persist(); }
       report();
       $("feedback").textContent = `Yes, ${pretty(lab.theory.Note.pitchClass(target))}.`;
-      $("feedback").className = "feedback lab-good";
+      $("feedback").className = "lab-feedback lab-good";
       waiting = true;
       setTimeout(() => { if (!racing) next(); }, 450);
     } else {
@@ -279,7 +270,7 @@
       }
       const name = lab.theory.Note.fromMidiSharps(midi);
       $("feedback").textContent = `That's ${pretty(select.octave.value === "exact" ? name : lab.theory.Note.pitchClass(name))} — try again`;
-      $("feedback").className = "feedback lab-bad";
+      $("feedback").className = "lab-feedback lab-bad";
       keys.highlight(midi, "bad");
     }
     $("streak").textContent = streak;
@@ -319,7 +310,7 @@
       return true;
     } catch (error) {
       $("feedback").textContent = `${error.message} Choose Keys on screen under Advanced instead.`;
-      $("feedback").className = "feedback lab-bad";
+      $("feedback").className = "lab-feedback lab-bad";
       return false;
     }
   }
@@ -327,7 +318,7 @@
     if (lab.mic.active) { lab.mic.stop(); showListening(); return; }
     if (await startMic()) {
       $("feedback").textContent = "Play or sing each note, one clear note at a time.";
-      $("feedback").className = "feedback";
+      $("feedback").className = "lab-feedback";
     }
   });
 
@@ -355,7 +346,7 @@
     $("mistakes").textContent = "0";
     $("time").textContent = select.race.value === "60s" ? "60.0" : "0.0";
     $("feedback").textContent = "Get ready…";
-    $("feedback").className = "feedback";
+    $("feedback").className = "lab-feedback";
     lockOptions(true);
     // A short count-down so the first note isn't a surprise.
     const countdown = $("countdown");
@@ -404,7 +395,7 @@
       ? `${done} ${done === 1 ? "note" : "notes"} in ${seconds.toFixed(1)} s with ${mistakes} ${mistakes === 1 ? "mistake" : "mistakes"}: ${perNote.toFixed(2)} s a note, ${stars} ${stars === 1 ? "star" : "stars"}.${isBest ? " A new best!" : ""}`
       : "No notes this time. Press Race to try again.";
     endRace(verdict);
-    $("feedback").className = "feedback";
+    $("feedback").className = "lab-feedback";
     lab.announce(verdict);
   }
 

@@ -23,32 +23,25 @@
 </script>
 
 <style>
-  .fet { display: grid; gap: 20px; max-width: 680px; margin: 0 auto; }
-  .stats { display: flex; justify-content: center; gap: 32px; flex-wrap: wrap; }
-  .stats div { text-align: center; }
-  .stats strong { display: block; font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+  .fet { display: grid; gap: var(--lab-space-5); max-width: 680px; margin: 0 auto; }
   .key { text-align: center; font-weight: 600; }
-  .choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; }
-  .choices button { border-radius: 12px; padding: 10px 6px; display: grid; gap: 2px; }
-  .choices button small { font-weight: 400; color: var(--lab-muted); }
-  .feedback { min-height: 3em; font-weight: 600; text-align: center; }
-  .field { display: flex; gap: 6px; align-items: center; }
-  #advanced summary { cursor: pointer; font-weight: 600; }
-  .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 12px; }
-  .options > label { display: grid; gap: 6px; }
-  .options select { width: 100%; }
-  .degrees { display: flex; flex-wrap: wrap; gap: 6px; }
-  .degrees span { padding: 3px 8px; border-radius: 999px; background: var(--lab-surface-2); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
-  /* Phones: tighter rhythm, and each degree a thumb-sized pad (four to a row with the whole scale). */
+  /* Each degree a small pad, the scale degree's name under its number. */
+  .lab-choices { --lab-choice-repeat: auto-fit; --lab-choice-min: 78px; --lab-choice-min-phone: 72px; }
+  .lab-choices > button { padding: var(--lab-space-2) var(--lab-space-1h); display: grid; gap: var(--lab-space-0); }
+  #feedback { min-height: 3em; }
+  .field { display: flex; gap: var(--lab-space-1h); align-items: center; }
+  .lab-settings { --lab-settings-min: 200px; }
+  .degrees { display: flex; flex-wrap: wrap; gap: var(--lab-space-1h); }
+  .degrees span { padding: var(--lab-space-0) var(--lab-space-2); border-radius: var(--lab-radius-pill); background: var(--lab-surface-2); font-size: var(--lab-text-sm); font-variant-numeric: tabular-nums; }
+  /* Phones: a tighter rhythm, and each degree a thumb-sized pad (four to a row with the whole scale). */
   @media (max-width: 520px) {
-    .fet { gap: 16px; }
-    .choices { grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); }
-    .choices button { min-height: 56px; }
+    .fet { gap: var(--lab-space-4); }
+    .lab-choices > button { min-height: 56px; }
   }
 </style>
 
 <div class="fet">
-  <div class="stats">
+  <div class="lab-stats">
     <div><span class="lab-label">Score</span><strong id="score">0 / 0</strong></div>
     <div><span class="lab-label">Streak</span><strong id="streak">0</strong></div>
     <div><span class="lab-label">Best streak</span><strong id="best">0</strong></div>
@@ -76,12 +69,12 @@
       </select>
     </label>
   </div>
-  <div class="feedback" id="feedback" role="status">A few chords set the key, then one note plays. Which degree is it?</div>
-  <div class="choices" id="choices"></div>
+  <div class="lab-feedback" id="feedback" role="status">A few chords set the key, then one note plays. Which degree is it?</div>
+  <div class="lab-choices" id="choices"></div>
   <div class="degrees" id="per-degree" aria-label="This session, by degree"></div>
   <details class="lab-card" id="advanced">
     <summary>Advanced</summary>
-    <div class="options">
+    <div class="lab-settings">
       <label><span class="lab-label">Mode</span>
         <select id="mode"><option value="major">Major</option><option value="minor">Minor</option></select>
       </label>
@@ -255,7 +248,7 @@
     answered = false;
     buildChoices();
     $("feedback").textContent = withCadence ? "Listen to the key, then the note. Which degree?" : "Which degree is this note?";
-    $("feedback").className = "feedback";
+    $("feedback").className = "lab-feedback";
     $("start").textContent = "Next";
     $("start").disabled = true;
     $("replay").hidden = false;
@@ -291,7 +284,7 @@
     lab.sound.sequence(path.map((s) => tonicMidi + s), { gap: 0.45, duration: 0.5, instrument: select.sound.value, time: lab.clock.now() + 0.05 });
     const walk = path.length > 1 ? ` It resolves ${names.join(" → ")}.` : " It's home already.";
     $("feedback").textContent = (right ? `Correct: ${current.degree.name} (${current.degree.syllable}).` : `That was ${current.degree.name} (${current.degree.syllable}).`) + walk;
-    $("feedback").className = `feedback ${right ? "lab-good" : "lab-bad"}`;
+    $("feedback").className = `lab-feedback ${right ? "lab-good" : "lab-bad"}`;
     $("start").disabled = false;
     render();
   }
