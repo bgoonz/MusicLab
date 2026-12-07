@@ -407,7 +407,10 @@ service cloud.firestore {
           && request.resource.data.name is string && request.resource.data.name.size() <= 40
           && request.resource.data.drills is list && request.resource.data.drills.size() <= 30
           && request.resource.data.pickUp is string && request.resource.data.pickUp.size() <= 2000;
-        allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+        // The student who sent it, or the share's owner (Stop sharing, deleting the routine or the account).
+        allow delete: if request.auth != null
+          && (resource.data.uid == request.auth.uid
+            || get(/databases/$(database)/documents/sharedRoutines/$(shareId)).data.ownerId == request.auth.uid);
       }
     }
 
