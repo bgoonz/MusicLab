@@ -36,6 +36,7 @@ import { createBand, createParts } from "./parts";
 import { COMPING, GROOVES, RHYTHMS, STYLES, drums, melody, pattern, readStyle, rhythm, transposeChord } from "./patterns";
 import { random } from "./random";
 import { spaced } from "./spaced";
+import { createTally, type TallyOptions } from "./tally";
 import { randomizer } from "./randomizer";
 import { STANDARD_TUNING, chordParts, guitar, keyboard, keyboardVoicings, movement, nearest, voiceLead } from "./voicings";
 import { createSound } from "./sound";
@@ -71,6 +72,9 @@ export type { LabExcerpt } from "./excerpt";
 export type { YouTubeOptions } from "./youtube";
 export type { Chart, ChartBar, ChartChord } from "./charts";
 export type { DriftBeat, DriftResult } from "./input/drift";
+export type { Tally, TallyOptions, TallyStats } from "./tally";
+export type { AccuracyEntry } from "./ui/elements/accuracy";
+export type { BeatLevel } from "./ui/elements/beats";
 export type { Stability, TracePoint, Vibrato } from "./input/trace";
 export type { NoteNames, TemperamentName, TunedReading, TuningOptions } from "./tuning";
 export type { TunerCourse, TunerInstrument } from "./tuner-instruments";
@@ -192,6 +196,12 @@ function createLab(host: LabHost) {
      * days, box }; keep memory with lab.save. recall(memory), fromBox(box, seen). See REFERENCE.md.
      */
     spaced,
+    /**
+     * Per-item accuracy kept across sessions: lab.tally(saved?.tally) → add(item, right), stats(item),
+     * entries(items), weakest(n), pick(items, key?, previous?) leaning toward weak items, toJSON() for
+     * lab.save. Show it with <lab-accuracy>. See REFERENCE.md.
+     */
+    tally: (saved?: unknown, options?: TallyOptions) => createTally(saved, options),
     /**
      * Roll a progression, a one-bar rhythm or a scale lick. lab.randomizer.seeded(seed) repeats a
      * roll; prompt() builds all three from one seed. See REFERENCE.md.

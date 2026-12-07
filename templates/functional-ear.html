@@ -1,12 +1,12 @@
 <script type="application/lab-manifest">
 {
   "id": "functional-ear",
-  "version": 2,
+  "version": 3,
   "sdkVersion": "0",
   "title": "Functional Ear Trainer",
-  "description": "A cadence sets the key, then one note plays. Name its scale degree, then hear it resolve to the tonic, the way you'd hear a note's pull inside a song.",
+  "description": "A cadence sets the key, then one note plays. Name its scale degree, then hear it resolve to the tonic, the way you'd hear a note's pull inside a song. Move on to two- and three-note melodies; it keeps your accuracy per degree and asks the weak ones more often.",
   "category": "Ear training",
-  "instructions": "Press Start, listen to the chords that set the key, then name the single note's scale degree. After you answer it walks home to the tonic: sing along. Start with 1, 3 and 5, then the whole scale, then every note.",
+  "instructions": "Press Start, listen to the chords that set the key, then name the single note's scale degree. After you answer it walks home to the tonic: sing along. Start with 1, 3 and 5, then the whole scale, then every note. When single notes are easy, set Notes per question (under Advanced) to 2 or 3 and name each note in order.",
   "review": true,
   "settings": [
     { "key": "key", "label": "Key", "type": "select", "default": "random",
@@ -17,7 +17,9 @@
     { "key": "cadence", "label": "Play the cadence", "type": "select", "default": "every",
       "options": [{ "value": "every", "label": "Before every note" }, { "value": "key", "label": "Only when the key changes" }] },
     { "key": "sound", "label": "Instrument", "type": "select", "default": "piano",
-      "options": [{ "value": "piano", "label": "Piano" }, { "value": "electric-piano", "label": "Electric piano" }, { "value": "nylon-guitar", "label": "Guitar" }, { "value": "strings", "label": "Strings" }] }
+      "options": [{ "value": "piano", "label": "Piano" }, { "value": "electric-piano", "label": "Electric piano" }, { "value": "nylon-guitar", "label": "Guitar" }, { "value": "strings", "label": "Strings" }] },
+    { "key": "length", "label": "Notes per question", "type": "select", "default": "1",
+      "options": [{ "value": "1", "label": "One note" }, { "value": "2", "label": "Two notes" }, { "value": "3", "label": "Three notes" }] }
   ]
 }
 </script>
@@ -31,8 +33,9 @@
   #feedback { min-height: 3em; }
   .field { display: flex; gap: var(--lab-space-1h); align-items: center; }
   .lab-settings { --lab-settings-min: 200px; }
-  .degrees { display: flex; flex-wrap: wrap; gap: var(--lab-space-1h); }
-  .degrees span { padding: var(--lab-space-0) var(--lab-space-2); border-radius: var(--lab-radius-pill); background: var(--lab-surface-2); font-size: var(--lab-text-sm); font-variant-numeric: tabular-nums; }
+  #progress summary .lab-muted { font-weight: 400; }
+  #progress lab-accuracy { margin-top: var(--lab-space-3); }
+  .weighting { display: flex; gap: var(--lab-space-1h); align-items: center; margin-top: var(--lab-space-3); font-size: var(--lab-text-sm); }
   /* Phones: a tighter rhythm, and each degree a thumb-sized pad (four to a row with the whole scale). */
   @media (max-width: 520px) {
     .fet { gap: var(--lab-space-4); }
@@ -49,7 +52,7 @@
   <div class="key" id="key-name">Key: –</div>
   <div class="lab-row" style="justify-content: center">
     <button class="lab-primary" id="start">Start</button>
-    <button id="replay" disabled>Hear the note again</button>
+    <button id="replay" disabled>Hear the notes again</button>
     <button id="cadence-again" disabled>Hear the key again</button>
   </div>
   <div class="lab-row" style="justify-content: center">
@@ -71,7 +74,11 @@
   </div>
   <div class="lab-feedback" id="feedback" role="status">A few chords set the key, then one note plays. Which degree is it?</div>
   <div class="lab-choices" id="choices"></div>
-  <div class="degrees" id="per-degree" aria-label="This session, by degree"></div>
+  <details class="lab-card" id="progress">
+    <summary>Your degrees <span class="lab-muted" id="weak"></span></summary>
+    <lab-accuracy id="accuracy"></lab-accuracy>
+    <label class="weighting"><input type="checkbox" id="weighted" checked /> Ask the ones I miss more often</label>
+  </details>
   <details class="lab-card" id="advanced">
     <summary>Advanced</summary>
     <div class="lab-settings">
@@ -80,6 +87,9 @@
       </label>
       <label><span class="lab-label">Play the key chords</span>
         <select id="cadence"><option value="every">Before every note</option><option value="key">When the key changes</option></select>
+      </label>
+      <label><span class="lab-label">Notes per question</span>
+        <select id="length"><option value="1">One note</option><option value="2">Two notes</option><option value="3">Three notes</option></select>
       </label>
       <label><span class="lab-label">Instrument</span>
         <select id="sound">
@@ -113,26 +123,30 @@
   };
   const KEYS = ["C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
   const SHOW = (name) => name.replace("b", "♭").replace("#", "♯");
-  const select = { key: $("key"), mode: $("mode"), degrees: $("degrees"), cadence: $("cadence"), sound: $("sound") };
+  const select = { key: $("key"), mode: $("mode"), degrees: $("degrees"), cadence: $("cadence"), sound: $("sound"), length: $("length") };
 
   // With a new key every 10, the first key is picked now so the key shown is the key you hear.
   let tonic = lab.random.pick(KEYS), tonicMidi = 60, asked = 0, keyChanged = true;
   let current = null, answered = true;
   let correct = 0, total = 0, streak = 0, best = 0, sessionBest = 0;
   const missed = new Map();
-  const perDegree = new Map(); // name → [right, asked]
+  // How each degree has gone in each mode ("♭3 in minor"), kept across sessions (the last 20 answers each).
+  let tally = lab.tally();
 
   const mode = () => select.mode.value;
   const label = (degree) => `${degree.name} in ${mode()}`;
   const allowed = () => SETS[select.degrees.value][mode()];
-  const preferences = () => ({ best, key: select.key.value, mode: mode(), degrees: select.degrees.value, cadence: select.cadence.value, sound: select.sound.value });
+  const preferences = () => ({ best, key: select.key.value, mode: mode(), degrees: select.degrees.value, cadence: select.cadence.value, sound: select.sound.value, length: select.length.value, weighted: $("weighted").checked, tally: tally.toJSON() });
+  const noteCount = () => Number(select.length.value) || 1;
 
   lab.load().then((saved) => {
     best = saved?.best ?? 0;
+    tally = lab.tally(saved?.tally);
+    if (saved?.weighted === false) $("weighted").checked = false;
     const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
     for (const [key, element] of Object.entries(select)) {
       element.value = start[key];
-      if (!element.value) element.value = lab.settings.values[key];
+      if (!element.value) element.value = lab.settings.values[key] ?? element.options[0].value;
     }
     chooseTonic();
     lab.sound.load(select.sound.value);
@@ -163,9 +177,11 @@
     return degree && SCALE[reviewMode] ? [{ degree, mode: reviewMode }] : [];
   });
 
+  $("weighted").addEventListener("change", () => lab.save(preferences()));
+
   function buildChoices() {
     const pool = allowed();
-    $("choices").replaceChildren(...DEGREES.filter((d) => pool.includes(d.semitones) || current?.degree === d).map((degree) => {
+    $("choices").replaceChildren(...DEGREES.filter((d) => pool.includes(d.semitones) || current?.degrees.includes(d)).map((degree) => {
       const button = document.createElement("button");
       button.dataset.name = degree.name;
       button.innerHTML = `<strong>${degree.name}</strong><small>${degree.syllable}</small>`;
@@ -181,12 +197,11 @@
     $("streak").textContent = streak;
     $("best").textContent = best;
     $("key-name").textContent = `Key: ${SHOW(tonic)} ${mode()}`;
-    $("per-degree").replaceChildren(...DEGREES.filter((d) => perDegree.has(d.name)).map((d) => {
-      const [right, of] = perDegree.get(d.name);
-      const chip = document.createElement("span");
-      chip.textContent = `${d.name}: ${right}/${of}`;
-      return chip;
-    }));
+    // Accuracy for the degrees being practised, in this mode.
+    const pool = DEGREES.filter((d) => allowed().includes(d.semitones));
+    $("accuracy").show(pool.map((d) => ({ ...tally.stats(label(d)), label: `${d.name} (${d.syllable})` })));
+    const weak = tally.weakest(2, pool.map(label)).map((item) => item.split(" ")[0]);
+    $("weak").textContent = weak.length ? `· work on ${weak.join(" and ")}` : "";
   }
 
   function report() {
@@ -211,20 +226,21 @@
     return voiced.map((notes, i) => [bass[i] + (bass[i] < 40 ? 12 : 0), ...notes]);
   }
 
-  /** Play the cadence (if wanted) then the note; returns when the note starts, in audio time. */
+  /** Play the cadence (if wanted) then the note or melody. */
   function play({ withCadence }) {
     const instrument = select.sound.value;
     let at = lab.clock.now() + 0.05;
     if (withCadence) {
       at = lab.sound.sequence([...cadenceVoicings(), null], { gap: 0.75, duration: 0.7, instrument, time: at });
     }
-    lab.sound.note(current.midi, 1.2, at, { instrument });
+    if (current.midis.length === 1) lab.sound.note(current.midis[0], 1.2, at, { instrument });
+    else lab.sound.sequence(current.midis, { gap: 0.7, duration: 0.65, instrument, time: at });
   }
 
   /** The note walking stepwise through the scale to the nearest tonic: down from 1–4, up from 5–7. */
   function resolution() {
     const scale = SCALE[mode()];
-    const s = current.degree.semitones;
+    const s = current.degrees[current.degrees.length - 1].semitones;
     const steps = s < 7 ? [...scale, 12].filter((t) => t < s).reverse() : [...scale, 12].filter((t) => t > s);
     return [s, ...(s === 0 ? [] : steps)];
   }
@@ -240,14 +256,18 @@
     const reviewable = REVIEW.filter((r) => r.mode === mode());
     const review = reviewable.length && lab.random.chance(0.5) ? lab.random.pick(reviewable) : null;
     const pool = DEGREES.filter((d) => allowed().includes(d.semitones));
-    const degree = review ? review.degree : lab.random.pickNew(pool, current?.degree);
+    // One note, or a short melody of different notes; the weak degrees come up more often.
+    const choose = (previous) => ($("weighted").checked ? tally.pick(pool, label, previous) : lab.random.pickNew(pool, previous));
+    const degrees = [review ? review.degree : choose(current?.degrees.at(-1))];
+    while (degrees.length < noteCount()) degrees.push(choose(degrees.at(-1)));
     const withCadence = keyChanged || select.cadence.value === "every";
     keyChanged = false;
     asked += 1;
-    current = { degree, midi: tonicMidi + degree.semitones };
+    current = { degrees, midis: degrees.map((d) => tonicMidi + d.semitones), step: 0, misses: 0 };
     answered = false;
     buildChoices();
-    $("feedback").textContent = withCadence ? "Listen to the key, then the note. Which degree?" : "Which degree is this note?";
+    const what = degrees.length === 1 ? "the note" : `${degrees.length} notes`;
+    $("feedback").textContent = withCadence ? `Listen to the key, then ${what}. ${degrees.length === 1 ? "Which degree?" : "Name each in order."}` : degrees.length === 1 ? "Which degree is this note?" : `Name the ${degrees.length} notes in order.`;
     $("feedback").className = "lab-feedback";
     $("start").textContent = "Next";
     $("start").disabled = true;
@@ -259,31 +279,55 @@
 
   function answer(degree, button) {
     if (answered) return;
+    const expected = current.degrees[current.step];
+    const right = degree === expected;
+    tally.add(label(expected), right);
+    if (!right) {
+      button.classList.add("lab-wrong");
+      const name = label(expected);
+      missed.set(name, (missed.get(name) ?? 0) + 1);
+    }
+    current.step += 1;
+    // In a melody, a right note moves on to the next one; a wrong one ends the question.
+    if (right && current.step < current.degrees.length) {
+      const named = current.degrees.slice(0, current.step).map((d) => d.name).join(" ");
+      $("feedback").textContent = `Yes: ${named}. Now note ${current.step + 1} of ${current.degrees.length}.`;
+      $("feedback").className = "lab-feedback lab-good";
+      render();
+      return;
+    }
+    finish(right, button);
+  }
+
+  /** The question is over: score it, show the answer and walk the last note home. */
+  function finish(right, button) {
     answered = true;
     total += 1;
-    const right = degree === current.degree;
-    const tally = perDegree.get(current.degree.name) ?? [0, 0];
-    perDegree.set(current.degree.name, [tally[0] + (right ? 1 : 0), tally[1] + 1]);
     if (right) {
       correct += 1;
       streak += 1;
       sessionBest = Math.max(sessionBest, streak);
-      if (streak > best) { best = streak; lab.save(preferences()); }
+      if (streak > best) best = streak;
     } else {
       streak = 0;
-      button.classList.add("lab-wrong");
-      const name = label(current.degree);
-      missed.set(name, (missed.get(name) ?? 0) + 1);
     }
     report();
-    $("choices").querySelector(`[data-name="${current.degree.name}"]`).classList.add("lab-correct");
+    lab.save(preferences());
+    const last = current.degrees[current.degrees.length - 1];
+    if (current.degrees.length === 1 || !right) {
+      const shown = current.degrees[Math.min(current.step - 1, current.degrees.length - 1)];
+      $("choices").querySelector(`[data-name="${CSS.escape(shown.name)}"]`)?.classList.add("lab-correct");
+    }
     for (const choice of $("choices").children) choice.disabled = true;
-    // Hear where it wants to go: the note, then each step to the tonic.
+    // Hear where it wants to go: the last note, then each step to the tonic.
     const path = resolution();
     const names = path.map((s) => DEGREES.find((d) => d.semitones === s % 12).name);
     lab.sound.sequence(path.map((s) => tonicMidi + s), { gap: 0.45, duration: 0.5, instrument: select.sound.value, time: lab.clock.now() + 0.05 });
     const walk = path.length > 1 ? ` It resolves ${names.join(" → ")}.` : " It's home already.";
-    $("feedback").textContent = (right ? `Correct: ${current.degree.name} (${current.degree.syllable}).` : `That was ${current.degree.name} (${current.degree.syllable}).`) + walk;
+    const answerText = current.degrees.length === 1
+      ? `${last.name} (${last.syllable})`
+      : current.degrees.map((d) => `${d.name} (${d.syllable})`).join(", ");
+    $("feedback").textContent = (right ? `Correct: ${answerText}.` : `That was ${answerText}.`) + walk;
     $("feedback").className = `lab-feedback ${right ? "lab-good" : "lab-bad"}`;
     $("start").disabled = false;
     render();

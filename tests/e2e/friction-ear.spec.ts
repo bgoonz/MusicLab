@@ -111,7 +111,7 @@ test("the functional ear trainer starts on 1, 3 and 5 and shows the key it will 
   await expect(frame.locator("#key-name")).toHaveText(before!);
   await expect(frame.locator("#replay")).toBeVisible();
   await expect(frame.locator("#cadence-again")).toBeVisible();
-  const name = (await sandbox.evaluate("current.degree.name")) as string;
+  const name = (await sandbox.evaluate("current.degrees[0].name")) as string;
   await frame.locator(`#choices button[data-name="${name}"]`).click();
   await expect(frame.locator("#feedback")).toHaveText(new RegExp(`^Correct: ${name} `));
   // A fixed key shows at once.

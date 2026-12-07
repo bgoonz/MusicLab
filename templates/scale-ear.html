@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
 {
   "id": "scale-ear",
-  "version": 3,
+  "version": 4,
   "sdkVersion": "0",
   "title": "Scale & Mode Ear Trainer",
   "description": "Hear a scale played from a random root and name it, from major and minor up to modes, pentatonics, the blues scale and the symmetric collections: whole tone, octatonic and hexatonic.",
@@ -25,6 +25,9 @@
   .field { display: flex; gap: var(--lab-space-1h); align-items: center; min-width: 0; max-width: 100%; }
   .field select { min-width: 0; }
   .settings { display: grid; gap: var(--lab-space-3); }
+  #progress summary .lab-muted { font-weight: 400; }
+  #progress lab-accuracy { margin-top: var(--lab-space-3); }
+  .weighting { display: flex; gap: var(--lab-space-1h); align-items: center; margin-top: var(--lab-space-3); font-size: var(--lab-text-sm); }
   /* Phones: less space between the parts so the answers sit closer to Start. */
   @media (max-width: 520px) {
     .ear { gap: var(--lab-space-3); }
@@ -59,6 +62,11 @@
   <div class="lab-feedback" id="feedback" role="status"></div>
   <div class="notes" id="notes"></div>
   <div class="lab-choices" id="choices"></div>
+  <details class="lab-card" id="progress">
+    <summary>Your scales <span class="lab-muted" id="weak"></span></summary>
+    <lab-accuracy id="accuracy"></lab-accuracy>
+    <label class="weighting"><input type="checkbox" id="weighted" checked /> Ask the ones I miss more often</label>
+  </details>
   <details class="lab-card" id="advanced">
     <summary>Advanced</summary>
     <div class="settings">
@@ -123,8 +131,19 @@
   }
 
   const enabled = () => SCALES.filter((s) => s.on);
+  // How each scale has gone, kept across sessions (the last 20 answers each).
+  let tally = lab.tally();
+
+  /** The accuracy per scale in the current set, and the weakest named in the summary. */
+  function showProgress() {
+    const names = enabled().map((scale) => scale.name);
+    $("accuracy").show(tally.entries(names));
+    const weak = tally.weakest(2, names);
+    $("weak").textContent = weak.length ? `· work on ${weak.join(" and ").toLowerCase()}` : "";
+  }
 
   function buildChoices() {
+    showProgress();
     $("choices").replaceChildren(...enabled().map((scale) => {
       const button = document.createElement("button");
       button.textContent = scale.name;
@@ -194,7 +213,8 @@
   function next() {
     current = {
       root: lab.random.pick(["C", "D", "Eb", "E", "F", "G", "A", "Bb"]),
-      scale: REVIEW.length && lab.random.chance(0.5) ? lab.random.pick(REVIEW) : lab.random.pickNew(enabled(), current?.scale),
+      scale: REVIEW.length && lab.random.chance(0.5) ? lab.random.pick(REVIEW)
+        : $("weighted").checked ? tally.pick(enabled(), (s) => s.name, current?.scale) : lab.random.pickNew(enabled(), current?.scale),
     };
     answered = false;
     buildChoices();
@@ -212,17 +232,20 @@
     answered = true;
     total += 1;
     const right = scale === current.scale;
+    tally.add(current.scale.name, right);
     if (right) {
       correct += 1;
       streak += 1;
       sessionBest = Math.max(sessionBest, streak);
-      if (streak > best) { best = streak; persist(); }
+      if (streak > best) best = streak;
     } else {
       streak = 0;
       button.classList.add("lab-wrong");
       missed.set(current.scale.name, (missed.get(current.scale.name) ?? 0) + 1);
     }
     report();
+    persist();
+    showProgress();
     [...$("choices").children].forEach((choice, i) => {
       if (enabled()[i] === current.scale) choice.classList.add("lab-correct");
     });
@@ -235,18 +258,21 @@
   }
 
   function persist() {
-    lab.save({ best, enabled: enabled().map((s) => s.scale), direction: $("direction").value, drone: $("drone").checked });
+    lab.save({ best, enabled: enabled().map((s) => s.scale), direction: $("direction").value, drone: $("drone").checked, weighted: $("weighted").checked, tally: tally.toJSON() });
   }
 
   $("start").addEventListener("click", next);
   $("replay").addEventListener("click", () => current && play());
   $("direction").addEventListener("change", persist);
   $("drone").addEventListener("change", persist);
+  $("weighted").addEventListener("change", persist);
   $("set").addEventListener("change", () => useSet($("set").value));
 
   // A routine opens the trainer with its own scales; otherwise use the player's last choices.
   lab.load().then((saved) => {
     best = saved?.best ?? 0;
+    tally = lab.tally(saved?.tally);
+    if (saved?.weighted === false) $("weighted").checked = false;
     const values = lab.settings.values;
     const scales = lab.settings.preset ? SCALE_SETS[values.scales] : saved?.enabled?.length >= 2 ? saved.enabled : SCALE_SETS[values.scales];
     SCALES.forEach((s) => { s.on = scales.includes(s.scale) || REVIEW.includes(s); });

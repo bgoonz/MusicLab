@@ -25,7 +25,7 @@ own: the SDK pieces share one clock, one audio engine and one look, and they wor
 | **The musician's own audio or video file** (MP3, M4A, WAV, MP4, MOV…) to slow down, loop, transpose | `lab.media` | `"media"` |
 | **Recording the musician** and playing the take back, lined up with the click or a recording | `lab.takes` | `"record"` |
 | **A looper pedal**: record a loop, overdub layers, mute, undo, half speed, reverse, save a WAV | `lab.looper` | `"record"` |
-| Presets from a routine, results, bringing back missed items, flashcard scheduling | `lab.settings`, `lab.result`, `lab.review`, `lab.spaced` | — |
+| Presets from a routine, results, bringing back missed items, flashcard scheduling, accuracy per answer (asking weak ones more) | `lab.settings`, `lab.result`, `lab.review`, `lab.spaced`, `lab.tally`, `<lab-accuracy>` | — |
 | Saving progress | `lab.save`, `lab.load` | — |
 | **Giving the musician a file**: MIDI, WAV audio of a passage, MusicXML, ABC, SVG, PNG, CSV, text | `lab.export`, `lab.notation.toMidi`, `lab.render.wav` | `"export"` |
 | Ready-made controls: play button, tempo, beats, pads, keyboard, fretboard, staff, score, tuner, pitch trace | `<lab-*>` elements | — |
@@ -1182,6 +1182,35 @@ lab.save({ cards });
 
 A card is due when `Date.now() >= due`. Ask due cards lowest box first, then a few new ones.
 
+## `lab.tally`: accuracy per item, and practising the weak ones
+
+A quiz with a fixed set of answers (intervals, chord qualities, scale degrees, strings) keeps how each
+one is going across sessions with `lab.tally`, saved in the tool's own data, shows it with
+`<lab-accuracy>`, and asks the weak ones more often:
+
+```js
+const saved = await lab.load();
+const tally = lab.tally(saved?.tally);                // each item keeps its last 20 answers
+const pool = INTERVALS.filter(allowed);
+current = tally.pick(pool, (i) => i.name, current);   // missed lately → asked more; not the same twice
+// after an answer:
+tally.add(current.name, right);
+$("accuracy").show(tally.entries(pool.map((i) => i.name)));
+lab.save({ ...preferences, tally: tally.toJSON() });  // { "minor 3rd": "1101…" }: small
+```
+
+- `lab.tally(saved?, { keep = 20, random })`: `saved` is a previous `toJSON()` (anything else starts empty).
+- `add(item, right)`; `stats(item)` → `{ item, right, total, accuracy }` (`accuracy` null until asked);
+  `entries(items?)` → those for `items` in order (default every item seen).
+- `pick(items, key?, previous?)`: an item answered wrong every time is about four times as likely as
+  one always right, one never asked about three times. `key` names an object item (default `String`).
+- `weakest(n = 3, items?, min = 3)` → up to `n` names answered at least `min` times, lowest accuracy
+  first (only those below 100%), e.g. for "Work on: minor 6th, tritone".
+- `weight(item)`, `reset(item?)`, `toJSON()`.
+
+Use it alongside `lab.review` (which brings items back across a routine's sessions), not instead: report
+`missed` and `correctItems` with `lab.result` as before.
+
 ## UI components
 
 **Shortcut keys, built in.** K starts and stops (the first visible `<lab-play-button>`, else the first
@@ -1222,7 +1251,7 @@ Theme sizes match the site: `--lab-space-1`…`-12` (4px steps), `--lab-radius-x
 | `<lab-play-button clock count-in="1" play-label="Start drone" stop-label="Stop drone">` | `clock` controls `lab.clock`; otherwise emits `toggle`. Labels name the button in each state (default Play / Stop); the label is the state, so it has no `aria-pressed`. During a count-in the button shows the beat number (1 2 3 4) | `.playing` |
 | `<lab-tempo clock min max value>` | `clock` binds to `lab.clock.bpm` | `.value`; `change` → `{ bpm }`. The number can be typed (Enter to set, Escape to undo); − and + repeat while held; tap tempo counts on press and averages up to 8 taps. |
 | `<lab-slider label min max step value unit>` | | `.value` (number); native `input`/`change` |
-| `<lab-beats clock beats>` | `clock` lights beats automatically; during a count-in the lit dot shows its number | `.highlight(i, { dim })`, `.clear()` |
+| `<lab-beats clock beats editable levels="X..-">` | `clock` lights beats automatically; during a count-in the lit dot shows its number. Each beat has a level: accent (big dot), normal, or silent (dashed ring); beat 1 is the accent by default, and `levels` sets them, one character a beat (`X` accent, `.` normal, `-` silent). With `editable` each dot is a button: tapping it goes normal → accent → silent, as on a metronome app | `.highlight(i, { dim })`, `.clear()`, `.levels` (array of 2/1/0, one per beat; set it to restore saved ones), `.level(beat)` (wraps); `change` → `{ levels, beat }`. Play the click from it: `const level = beats.level(beat); if (level) lab.sound.click(time, { accent: level === 2 })` |
 | `<lab-pads rows="Kick,Snare" steps="16" pattern="x...\|..X.">` | `x` on, `X` accent | `.value` (rows × steps of 0/1/2), `.highlight(step)`, `.clear()`; `change`. A pad keeps focus as it cycles, and screen readers hear "accent" |
 | `<lab-keyboard from="C4" to="B5" sound instrument="piano" labels="c\|all\|none" midi>` | `sound` plays pressed keys; `midi` also takes keys from a MIDI keyboard (after `lab.midi.start()`) | `.highlight(notes, "active"\|"good"\|"bad"\|"hint")`, `.clear(mark?)`; `note` → `{ note, midi, pitchClass, source: "pointer" \| "midi" }` |
 | `<lab-fretboard tuning="E2 A2 D3 G3 B3 E4" frets="12" sound labels>` | string 0 = lowest (players call the highest string 1; the board's labels do). Inlays, fret numbers and arrow-key play are built in | `.mark({ string, fret } \| "A" \| "A3", mark)`, `.clear(mark?)`; `note` → `{ string, fret, note, midi, pitchClass }` |
@@ -1235,6 +1264,7 @@ Theme sizes match the site: `--lab-space-1`…`-12` (4px steps), `--lab-radius-x
 | `<lab-lanes source="media" seconds="8" editable>` (`source` is `media`, `video` or `clock`; without one, set `.time`) | Timed chords, lyrics or cues in named lanes, sliding past a playhead a quarter of the way in; what's sounding is highlighted (`aria-current`). Tapping an item seeks the player there. With `editable`, a focused item moves with ← → (Shift: a second) and Delete removes it | `.show([{ name, items: [{ time, end?, text, words? }] }])` (seconds; an item lasts until the next unless it has `end`; a lyric line can add `words: [{ time, text }]`, each word's start in seconds, and the word being sung lights up karaoke-style, `.lab-lane-word-current`, with those already sung `.lab-lane-word-sung`; screen readers hear the line, not each word), `.place(lane, text, time = now)` to tap chords in while listening, `.seek(s)`, `.time`, `.lanes`; `seek` → `{ time }`, `change` → `{ lanes }` (save them with `lab.save`) |
 | `<lab-note-highway for="keys" lead="3">` (or `from`/`to` like `<lab-keyboard>`) | Notes fall onto a line and land when they should be played, Synthesia-style. Put it right above a `<lab-keyboard id="keys">`: with `for`, each note falls over its own key (and follows the keyboard's octave window on a phone). Or put it right above a `<lab-fretboard id="neck">` with `for="neck"`: each note falls onto its fret, shows the fret number (and the string number in its corner) and is coloured by string; give `{ string, fret }` (string 0 is the lowest, as `<lab-fretboard>`'s `mark` takes it) or just a pitch, which goes on the highest string that reaches it (notes off the neck are left out). Moves while `lab.clock` runs; screen readers hear the next note ("G2, string 6 fret 3") | `.show([{ time, pitch, duration?, id?, string?, fret? }])` (audio-clock times, as `score.expected()` and clock callbacks give), `.mark(result)` colours by `lab.score.match` id, `.clear()`, `.notes` |
 | `<lab-pitch-trace live seconds="6" targets="A4 C5" tolerance="20" from="G3" to="D5">` | Pitch over time, newest at the right: a line on every semitone, target notes with a shaded band of ± `tolerance` cents, the trace green where it sits on a target. `live` follows `lab.mic` (needs the microphone permission and `lab.mic.start()`); `from`/`to` fix the range (otherwise it fits the targets and what was heard). Screen readers hear the last note and how far off it was | `.add({ time, pitch, clarity? })` (pitch as fractional MIDI, as in `lab.analysis`), `.show(points)`, `.clear()`, `.points` |
+| `<lab-accuracy empty="No answers yet">` | How often each item was answered right: one row per item with its name, a bar and a percentage, coloured good (85% and up), fair (60–84%) or weak (below 60%); an item not asked yet shows –. Screen readers hear "minor 3rd: 7 of 10 right". Before any rows it shows the `empty` text | `.show(entries)` with `[{ item, label?, right, total }]`, which `lab.tally`'s `entries(items)` gives (add `label` for a friendlier name), `.entries`, `.clear()` |
 | `<lab-tuner target="A4" tolerance="10" reference="442" temperament="just" key="D" transpose="Bb" names="solfege" history="4" instrument="guitar">` | Needs the microphone permission. Shows the note, whole cents (as hardware tuners do) and an in-tune zone; has its own Start listening button. The needle eases over about a quarter of a second so a held note doesn't flicker, and jumps when the note actually changes. Tuning attributes as in `lab.tuning` (on top of `lab.tuning.set`); `target` is written pitch and wins over `instrument`. `instrument` is an id from `lab.tuning.instruments`: open strings, or written pitch for a wind. `history` adds a small strip of the last 4 seconds of cents (`history="8"`: 2–30 s) with the in-tune zone shaded; the line breaks at silences and note changes, and screen readers hear a summary (time in tune, average sharp or flat, wobble) at most once a second | `pitch` → `{ note, name, written, hz, cents, inTune, string }`; `cents` is whole cents; `string` is the course name, or null. `.clearHistory()` |
 
 ### `<lab-staff-input>`: writing notes on a staff

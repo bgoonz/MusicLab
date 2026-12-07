@@ -156,7 +156,7 @@ test("the drone starts, paces long tones and stops", async ({ page }) => {
   await frame.getByLabel("Long-tone timer", { exact: true }).check();
   await expect(frame.locator("#phase")).toHaveText(/Hold/);
   await frame.locator("#add").selectOption("fifth");
-  await expect(frame.locator("#extra")).toHaveText("+ fifth");
+  await expect(frame.locator("#extra")).toHaveText("+ pure fifth");
   await frame.getByLabel("Long-tone timer", { exact: true }).uncheck();
   await expect(frame.locator("#phase")).toHaveText(/^Drone playing/);
   await play.click();
