@@ -261,7 +261,7 @@ export function createFreeApp(deps: FreeAppDeps) {
   }
   const app = new Hono<Env>();
 
-  app.use("/free/*", cors({ origin: config.appOrigins, allowMethods: ["GET", "POST", "OPTIONS"], allowHeaders: ["Authorization", "Content-Type", "X-Firebase-AppCheck"], maxAge: 86_400 }));
+  app.use("/free/*", cors({ origin: config.appOrigins, allowMethods: ["GET", "POST", "OPTIONS"], allowHeaders: ["Authorization", "Content-Type", "X-Firebase-AppCheck", "X-Replace-Running"], maxAge: 86_400 }));
 
   // What every account gets, for people who haven't signed in yet. Public: it's the same for everyone.
   app.get("/free/offer", (c) => {

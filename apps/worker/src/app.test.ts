@@ -1,3 +1,4 @@
+import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { ChatModel, CompletionRequest } from "@practice-lab/generator";
 import type { FreeStatus, GenerateEvent } from "@practice-lab/protocol";
@@ -221,6 +222,26 @@ describe("free builds", () => {
     expect((await t.request("/free/status", { user: "ann", origin: "https://evil.example" })).status).toBe(403);
     const preflight = await t.request("/free/status", { origin: APP });
     expect(preflight.status).toBe(401);
+  });
+
+  it("lets the browser send every header the web app sends (CORS preflight)", async () => {
+    const t = setup();
+    // Every custom "X-…" header the web app sets anywhere, plus the standard ones it sends.
+    const web = new URL("../../web/src/", import.meta.url);
+    const custom = new Set<string>();
+    for (const file of readdirSync(web, { recursive: true }) as string[]) {
+      if (!/\.tsx?$/.test(file) || /\.test\.tsx?$/.test(file)) continue;
+      for (const match of readFileSync(new URL(file, web), "utf8").matchAll(/["'](X-[A-Za-z-]+)["']\s*:/g)) custom.add(match[1]!);
+    }
+    expect([...custom]).toEqual(expect.arrayContaining(["X-Firebase-AppCheck", "X-Replace-Running"]));
+    const sent = ["Authorization", "Content-Type", ...custom];
+    const preflight = await t.app.request("/free/generate", {
+      method: "OPTIONS",
+      headers: { Origin: APP, "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": sent.join(", ").toLowerCase() },
+    });
+    expect(preflight.headers.get("access-control-allow-origin")).toBe(APP);
+    const allowed = (preflight.headers.get("access-control-allow-headers") ?? "").toLowerCase().split(/\s*,\s*/);
+    for (const header of sent) expect(allowed).toContain(header.toLowerCase());
   });
 
   it("doesn't count a build that fails, but charges what it cost", async () => {
