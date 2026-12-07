@@ -241,7 +241,9 @@ test("the fretboard numbers strings like players do, draws inlays, and plays fro
 test("sliders are named for screen readers, with their units", async ({ page }) => {
   const frame = await openTemplate(page, "Gap Click Ramp");
   await expect(frame.getByRole("slider", { name: "Tempo" })).toHaveAttribute("aria-valuetext", /^\d+ BPM$/);
-  await frame.locator("#advanced summary").click();
+  // The frame grows as the tool loads, so a click can miss: press Enter on the summary instead.
+  await frame.locator("#advanced summary").press("Enter");
+  await expect(frame.locator("#advanced")).toHaveAttribute("open", "");
   await expect(frame.getByRole("slider", { name: /clicks/i })).toHaveAttribute("aria-valuetext", /bars?$/);
 });
 
@@ -255,7 +257,8 @@ test("results are announced politely and answers are marked with more than color
   await frame.locator("#pick label").filter({ hasText: /^Perfect 5th$|^perfect 5th$/i }).locator("input").uncheck();
   await expect(frame.locator("#choices button:not([hidden])")).toHaveCount(2);
   await frame.locator("#start").click();
-  await frame.locator("#choices button:not([hidden])").first().click();
+  // Same as above: the answer buttons can move as the frame grows, so press Enter rather than click.
+  await frame.locator("#choices button:not([hidden])").first().press("Enter");
   await expect(frame.locator("#feedback")).toHaveText(/^(Correct|That was)/);
   const mark = await frame.locator("#choices .lab-correct").evaluate((button) => getComputedStyle(button, "::before").content);
   expect(mark).toContain("✓");
