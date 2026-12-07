@@ -93,8 +93,9 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- Bryan / Mac, desktop app (Claude, bug hunt 2): branch `claude/bug-hunt-832d26`. Fixes in `apps/web/src/services/takes.ts`, `apps/web/src/practice/PlayRoutinePage.tsx`, `packages/sdk/src/{notation,excerpt,patterns,bass,parts,random}.ts` and their tests; investigating audio that keeps playing after Stop/Reset in tools. Will deploy (Bryan's OK).
 
-- Bryan / Mac, desktop app (Claude, bug hunt, worktree `bug-hunt-832d26`, branch `claude/bug-hunt-832d26`): small certain bug fixes with regression tests, report in `docs/plans/bug-hunt-2026-12-06.md`. Avoids the iPhone review's files. Merges to main; the orchestrator deploys.
+- Bryan / Mac, desktop app (Claude, design consistency): audit, then design tokens (spacing, radius, type scale) in `global.css` and shared presentation components in `apps/web/src/ui/` (new); pages move onto them in small batches. SDK tool styles (`packages/sdk/src/ui/styles.ts`) aligned to the same tokens. Will coordinate with the Capacitor session on shared page files.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 - Bryan / Mac, desktop app (Claude, Capacitor app): branch `capacitor-app` in a worktree, merged into main 6 December; more work continues there. Everything app-only sits behind `IS_NATIVE` (`apps/web/src/platform.ts`) or in `apps/web/src/native/` and `apps/mobile/`; the website build has none of it. Shared files it touches: `app/App.tsx`, `app/settings.tsx`, `app/SettingsPage*`, `app/PageBack.tsx`, `app/Sidebar.module.css`, `global.css`, `main.tsx`, `vite.config.ts`, `prerender.ts`, the Library/Templates/Your tools/Community pages, `package-lock.json`. No deploy.
 
@@ -130,6 +131,8 @@ proposals are ranked in [proposals](proposals/README.md).
 ## Open tasks
 
 - **Feedback rewards, try it live:** deployed (see Current state); the banner is off until an admin turns it on in Admin → Feedback rewards. Signed in as staff: turn the banner on, send feedback from a second account, award it, and check that account's credits in Settings › Plan & billing. Bryan may want to remove the current announcement, which already asks for feedback by email for credits. Signed-in flows were only covered by Worker tests.
+
+- **Bug hunt follow-ups (7 December):** 12 bugs written up, not fixed, in [bug-hunt-2026-12-06.md](plans/bug-hunt-2026-12-06.md#not-fixed); two touch refunds (A, B). Bryan decides which to fix.
 
 - **Polyrhythm release:** the template v2 keyboard fix stayed in the hosting release `d4b085b` (it was in `3235b33`). Existing saved copies still need an explicit update rather than being overwritten. Space and F/J were verified in the release tests, and the live script matches that build; they were not replayed in a browser on the production page.
 
@@ -306,6 +309,19 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 They are in [rules.md](rules.md).
 
 ## Log
+
+### 7 December 2026 · Bryan / Mac, desktop app (Opus, orchestrator) (bug hunt deploy)
+
+- Bug hunt (`4b0a495`) live: app `d998e43` (01:05 UTC), Worker `8f89f07a-c194-4a85-9821-1f012477f89b` (no migrations). Rollback row `d998e43` (app `b77f83b`, Worker `2586018b`). The Worker also carries `main`'s SDK `REFERENCE.md` and templates since its last deploy. Not pushed.
+- Open from the bug hunt: 12 written-up findings in `plans/bug-hunt-2026-12-06.md` (two on refunds); `tests/e2e/templates.spec.ts:241` (Gap Click Ramp slider aria-valuetext) fails after the mobile-first changes, for the iPhone review.
+
+### 7 December 2026 · Bryan / Mac, desktop app (Claude, bug hunt)
+
+- Bug hunt over the app, sandbox/SDK, Worker and Firestore rules; report in [bug-hunt-2026-12-06.md](plans/bug-hunt-2026-12-06.md). Merged into `main` as `4b0a495`; **not deployed** (the orchestrator deploys app and Worker).
+- Fixed: `cdd1114` (Worker) a paid build short of credit said "busy" while a page help question ran; `bc8572a` (app) text tab systems with `E` on top and bottom, written without a blank line, were read as one 5-string system. Each has a test that failed before.
+- Stale e2e fixed (no product change): calendar ×4 failed only on Sundays; the generate test pressed a button the AI Options popover covers; flashcards, phone tall tool and note finder lost their first click while the frame resized.
+- Written up, not fixed (Bryan to decide): reward credit refundable as cash; a won dispute leaves restored credit outside refund accounting; Move to account overwrites the account's calendar weeks; month grid cuts off Sunday at 1280px with the planner; UTF-16 MusicXML rejected; practice speed can change the written tempo; swing skips beats in x/8; chord/scale names spelled with flats in sharp keys; takes count-in ignores speed.
+- Checks on merged `main`: typecheck, 990 unit, 140 Worker pass. `templates.spec.ts:241` (Gap Click Ramp "clicks" slider units) fails 3/3 after the mobile-first commits; not investigated (iPhone review's area).
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude, iPhone review part 2: mobile first)
 
