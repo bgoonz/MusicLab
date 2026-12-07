@@ -98,7 +98,6 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 - Claude / Mac, desktop app (visitor trial on Opus high): `apps/worker/wrangler.toml` `VISITOR_TIER`, rollback row, Worker deploy (Bryan's OK).
-- Claude / Mac, desktop app (misc tasks, easy win): change log on the dev admin System group (`apps/web/src/admin/DevAdminPage.tsx`) and an e2e test (`tests/e2e/admin-panel.spec.ts`). Not deploying.
 - Bryan / Mac, desktop app (Claude, UX quick wins from the research list, branch `claude/quick-wins` in `.claude/worktrees/mobile-performance-12aa5f`): SDK elements `play-button`, `tempo`, `pads`, `pitch-trace` and styles; host `ToolFrame`/controller resize, skip link, full-screen label, Reset dialog, wake lock; templates `tab-riff-trainer`, `interval-ear`, `chromatic-tuner`, `gap-click`, `spaced-repetition-quiz`, `sing-back`, `improv-jam-tracks`. Not deploying without Bryan.
 
 
@@ -370,6 +369,9 @@ They are in [rules.md](rules.md).
 - Bryan: the editor panel should sit next to what's being edited, and the tool should be more intuitive. Built on `claude/tab-editor-palette`, merged `main` twice (waited for the monetization app deploy to land first), fast-forwarded `main`, rollback row, deployed sandbox, app, Worker with Bryan's OK.
 - Tests: typecheck, 1101 unit, 161 Worker, the trainer/tab/excerpt e2e. New e2e: palette position and moves in the editor test; `<lab-tab>` room test in `notation.spec.ts`. Flaky under 2 workers, pass alone: rhythm reading marks, spaced-repetition quiz; the bars-per-line test now retries its "Play the whole riff" tap.
 - A local dev server for Bryan may still run on ports 5203/5204 from `.claude/worktrees/mobile-performance-12aa5f` (untracked `.claude/launch.json` entry `riff-local`).
+
+### 7 December 2026 · Bryan / Mac, desktop app (Claude, misc tasks: easy win)
+- Orchestrator's easy-wins round: `/dev/admin` System group now shows the change log, and `tests/e2e/admin-panel.spec.ts` checks it (pages of 25, Next Page, search by hash, Details opens/closes). admin-panel and admin-grids e2e pass (11). These two files landed inside another session's merge commit `73ee4f5` (I had staged them while its merge was in progress in the main checkout); the content is as tested. App deploy only for `/dev/admin`, which is dev-only, so nothing user-visible: no deploy needed.
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude, misc tasks: black accent)
 - Bryan: "I don't like this blue color in our design system. Can you make it black. Also I think the size of the button is slightly too big." Committed (not deployed): `--accent` black `#16181d` (dark: `#f1f1ec`) in `global.css`, the SDK `--lab-*` mirror (tools; needs a sandbox deploy too), `youtube.css`, the looper fallback; admin tabs 36px, small text. Typecheck and 1,124 unit tests pass; checked home and dev admin (light, dark) and three tools by screenshot. Deployed on Bryan's "Yes, deploy" (~15:52 UTC): sandbox `264a1548` then app `269a59f`; live CSS and the sandbox SDK carry `--accent:#16181d`/`#f1f1ec`. Rollback row in [rollback.md](rollback.md). Not checked on a real phone or signed in.
