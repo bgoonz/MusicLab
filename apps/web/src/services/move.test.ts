@@ -1,8 +1,10 @@
 import "fake-indexeddb/auto";
 import { describe, expect, it } from "vitest";
 import { parseToolFile } from "@practice-lab/protocol";
-import { moveDeviceTools } from "./move";
+import { moveDeviceProgress, moveDeviceTools, otherProgressCount } from "./move";
 import type { ProgressRepository } from "./progress";
+import { IndexedDbRecords, moveRecords } from "./records";
+import type { ScoreRecord } from "./scores";
 import { IndexedDbToolRepository } from "./tools";
 
 const tool = (id: string, title: string, body = title) =>
@@ -85,5 +87,39 @@ describe("moveDeviceTools", () => {
     await moveDeviceTools(device, account);
     expect((await account.tools.list()).map((t) => t.id)).toEqual(["solo"]);
     expect((await account.tools.versions("solo")).length).toBe(1);
+  });
+});
+
+describe("moving the rest of a guest's progress and scores", () => {
+  it("moves what templates and community tools saved, keeping what the account already has", async () => {
+    const device = store("guest-p");
+    const account = store("uid-p");
+    await device.tools.addVersion({ tool: tool("drill", "Drill"), label: "Built", kind: "created" });
+    await device.progress.save("drill", { best: 1 });
+    await device.progress.save("gap-click-ramp", { tempo: 90 });
+    await device.progress.save("community:abc", { level: 3 });
+    await device.progress.save("interval-ear", { device: true });
+    await account.progress.save("interval-ear", { account: true });
+
+    // The move offer counts progress that doesn't move with a guest tool.
+    expect(await otherProgressCount(device.progress, (await device.tools.list()).map((t) => t.id))).toBe(3);
+
+    await moveDeviceTools(device, account);
+    expect(await moveDeviceProgress(device.progress, account.progress)).toBe(2);
+    expect(await account.progress.load("drill")).toEqual({ best: 1 });
+    expect(await account.progress.load("gap-click-ramp")).toEqual({ tempo: 90 });
+    expect(await account.progress.load("community:abc")).toEqual({ level: 3 });
+    expect(await account.progress.load("interval-ear")).toEqual({ account: true });
+    expect(await device.progress.list()).toEqual([]);
+  });
+
+  it("re-owns a guest's lesson scores so they show on the moved lessons", async () => {
+    const name = `move-scores-${++n}`;
+    const guest = new IndexedDbRecords<ScoreRecord>("guest-s", "scores", name);
+    const account = new IndexedDbRecords<ScoreRecord>("uid-s", "scores", name);
+    await guest.save({ id: "score-1", ownerId: "guest-s", updatedAt: 0, createdAt: 1, lessonId: "lesson-1", title: "Etude", fileName: "etude.musicxml", xml: "<score-partwise/>" });
+    expect(await moveRecords(guest, account)).toBe(1);
+    expect(await guest.list()).toEqual([]);
+    expect((await account.list()).map((s) => [s.id, s.lessonId, s.ownerId])).toEqual([["score-1", "lesson-1", "uid-s"]]);
   });
 });

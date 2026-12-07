@@ -62,6 +62,8 @@ export interface Services {
     excerpts: RecordRepository<ExcerptRecord>;
     videos: RecordRepository<SavedVideo>;
     playlists: EditableRecords<VideoPlaylist>;
+    /** The guest's lesson scores (re-owned by the account when lessons are moved). */
+    scores: RecordRepository<ScoreRecord>;
     settings: SettingsRepository;
   };
 }
@@ -173,6 +175,7 @@ export function ServicesProvider({ platform, children }: { platform: Platform; c
       excerpts: new IndexedDbRecords<ExcerptRecord>(guest.id, "excerpts") as RecordRepository<ExcerptRecord>,
       videos: new IndexedDbRecords<SavedVideo>(guest.id, "videos"),
       playlists: new IndexedDbRecords<VideoPlaylist>(guest.id, "playlists"),
+      scores: new IndexedDbRecords<ScoreRecord>(guest.id, "scores") as RecordRepository<ScoreRecord>,
       settings: new LocalSettingsRepository() as SettingsRepository,
     };
   }, []);
@@ -190,7 +193,7 @@ export function ServicesProvider({ platform, children }: { platform: Platform; c
       loadDb: platform.loadDb,
       device,
       ...(cloud?.repositories(user.id) ?? device),
-      scores: new IndexedDbRecords<ScoreRecord>(user.id, "scores") as RecordRepository<ScoreRecord>,
+      scores: user.isGuest ? device.scores : new IndexedDbRecords<ScoreRecord>(user.id, "scores") as RecordRepository<ScoreRecord>,
     };
     // Rebuild repositories when the account or its storage changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
