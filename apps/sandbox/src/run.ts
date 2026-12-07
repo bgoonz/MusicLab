@@ -49,7 +49,17 @@ function send(message: SandboxToHost) {
   }
   // Before the host has spoken we only know which origins may embed us. postMessage drops the
   // message unless the target origin matches, so this reaches only an allowed host.
-  for (const origin of allowedOrigins) window.parent.postMessage(message, origin);
+  for (const origin of allowedOrigins) postTo(message, origin);
+}
+
+/** Safari (WebKit) throws a SyntaxError for a target origin it can't parse, such as the iOS app's
+ *  capacitor://localhost; skip that one instead of stopping, so the origins after it still get the message. */
+function postTo(message: unknown, origin: string) {
+  try {
+    window.parent.postMessage(message, origin);
+  } catch {
+    // Not a host this browser can be embedded by.
+  }
 }
 
 function clip(value: string) {

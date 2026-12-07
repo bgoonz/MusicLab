@@ -186,4 +186,7 @@ window.addEventListener("message", (event) => {
 new ResizeObserver(() => send({})).observe(document.body);
 
 // Say we're ready to each app origin; only the real parent's origin receives it.
-for (const origin of allowed) window.parent.postMessage({ type: "lab-score-ready" }, origin);
+// Safari throws for an origin it can't parse (the iOS app's capacitor://localhost); skip that one.
+for (const origin of allowed) {
+  try { window.parent.postMessage({ type: "lab-score-ready" }, origin); } catch { /* not a host here */ }
+}
