@@ -45,7 +45,9 @@ test("sing-back opens on one simple screen: Start, what to sing, and Advanced cl
   await expect(frame.locator("#prompt")).toHaveText("Press Start to hear the first one.");
   await expect(frame.locator("#advanced")).not.toHaveAttribute("open");
   for (const id of ["#range", "#tolerance", "#record", "#instrument"]) await expect(frame.locator(id)).toBeHidden();
-  for (const id of ["#done", "#skip", "#replay", "#trace", "#stats", "#level-line"]) await expect(frame.locator(id)).toBeHidden();
+  for (const id of ["#done", "#trace", "#stats", "#level-line"]) await expect(frame.locator(id)).toBeHidden();
+  // Hear it again and Skip hold their places (disabled), so the row doesn't jump on a phone after Start.
+  for (const id of ["#skip", "#replay"]) await expect(frame.locator(id)).toBeDisabled();
   await openAdvanced(frame);
   await expect(frame.locator("#range")).toBeVisible();
   await expect(frame.getByLabel("I'm playing an instrument")).toBeVisible();

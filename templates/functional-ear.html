@@ -49,8 +49,8 @@
   <div class="key" id="key-name">Key: –</div>
   <div class="lab-row" style="justify-content: center">
     <button class="lab-primary" id="start">Start</button>
-    <button id="replay" hidden>Hear the note again</button>
-    <button id="cadence-again" hidden>Hear the key again</button>
+    <button id="replay" disabled>Hear the note again</button>
+    <button id="cadence-again" disabled>Hear the key again</button>
   </div>
   <div class="lab-row" style="justify-content: center">
     <label class="field"><span class="lab-label">Notes</span>
@@ -251,8 +251,8 @@
     $("feedback").className = "lab-feedback";
     $("start").textContent = "Next";
     $("start").disabled = true;
-    $("replay").hidden = false;
-    $("cadence-again").hidden = false;
+    $("replay").disabled = false;
+    $("cadence-again").disabled = false;
     render();
     play({ withCadence });
   }

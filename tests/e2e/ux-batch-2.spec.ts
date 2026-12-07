@@ -39,3 +39,35 @@ for (const slug of ["metronome-with-silent-bars", "rhythm-reading-practice", "ja
     await expect(toolFrame(page).locator("lab-tempo .lab-tempo-number").first()).toHaveValue("97");
   });
 }
+
+// On a phone, the buttons under the thumb stay put when a session starts and after an answer.
+const phoneCases: { slug: string; start: string; keep: string[]; answer?: string }[] = [
+  { slug: "music-theory-flashcards", start: "#start", keep: ["#start", "#choices"], answer: "#choices button" },
+  { slug: "functional-ear-training", start: "#start", keep: ["#start", "#replay", "#choices"], answer: "#choices button" },
+  { slug: "sing-back-intervals-melodies", start: "#next", keep: ["#replay", "#skip", "#prompt"] },
+];
+for (const { slug, start, keep, answer } of phoneCases) {
+  test(`at phone width, ${slug} keeps its buttons in place after Start`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/practice/${slug}`);
+    const frame = toolFrame(page);
+    await expect(frame.locator(start)).toBeEnabled();
+    // Inside the tool (the app's own bar may add a line for the listening sign, above the tool), within 3 px.
+    const iframe = page.locator('iframe[data-testid="tool-iframe"]');
+    const ys = async () => {
+      const top = (await iframe.boundingBox())!.y;
+      return Promise.all(keep.map(async (s) => (await frame.locator(s).boundingBox())!.y - top));
+    };
+    const still = (now: number[], then: number[]) => now.forEach((y, i) => expect(Math.abs(y - then[i]), `${keep[i]} moved`).toBeLessThanOrEqual(3));
+    const before = await ys();
+    await frame.locator(start).press("Enter");
+    await expect(frame.locator("#replay, #choices button:not(.placeholder)").first()).toBeVisible();
+    await page.waitForTimeout(1500);
+    still(await ys(), before);
+    if (answer) {
+      await frame.locator(answer).first().press("Enter");
+      await page.waitForTimeout(800);
+      still(await ys(), before);
+    }
+  });
+}

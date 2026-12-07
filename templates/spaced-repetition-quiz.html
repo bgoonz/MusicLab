@@ -32,7 +32,12 @@
   .lab-settings { --lab-settings-min: 150px; }
   @media (max-width: 520px) {
     .prompt { font-size: var(--lab-text-xl); }
+    /* Phones: the deck's state has its own line and room for two, and so does the feedback, so
+       nothing below jumps when a session starts or an answer comes back. */
+    .deck-state { flex-basis: 100%; }
+    .due, .prompt, .card .lab-feedback { min-height: 2lh; }
   }
+  .lab-choices button.placeholder { visibility: hidden; }
 </style>
 
 <div class="srs">
@@ -191,6 +196,18 @@
 
   /** Plain names for the five boxes, so the musician never has to learn what "box 3" means. */
   const LEVELS = ["New", "Learning", "Familiar", "Good", "Strong", "Mastered"];
+  /** Between sessions: four invisible answer buttons hold the answers' room, so Start becomes Next in place. */
+  function noChoices() {
+    $("choices").replaceChildren(...Array.from({ length: 4 }, () => {
+      const button = document.createElement("button");
+      button.className = "placeholder";
+      button.disabled = true;
+      button.setAttribute("aria-hidden", "true");
+      button.textContent = "–";
+      return button;
+    }));
+  }
+  noChoices();
   function drawBoxes() {
     const counts = [0, 0, 0, 0, 0, 0];
     let due = 0;
@@ -308,7 +325,7 @@
     $("feedback").textContent = text;
     $("feedback").className = "lab-feedback";
     lab.announce(text);
-    $("choices").replaceChildren();
+    noChoices();
     $("progress").textContent = "Not started";
     $("card-box").textContent = "";
     $("start").textContent = "Start session";

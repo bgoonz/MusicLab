@@ -53,8 +53,8 @@
     </label>
     <button class="lab-primary" id="next">Start</button>
     <button class="lab-primary" id="done" hidden>Done</button>
-    <button id="replay" hidden>Hear it again</button>
-    <button id="skip" hidden>Skip</button>
+    <button id="replay" disabled>Hear it again</button>
+    <button id="skip" disabled>Skip</button>
   </div>
   <div class="level" id="level-line"><strong id="level-name">Level 1</strong> <span class="lab-muted" id="level-info"></span></div>
   <div class="prompt" id="prompt">Press Start to hear the first one.</div>
@@ -286,8 +286,9 @@
     $("next").hidden = phase === "listening";
     $("next").disabled = phase === "playing";
     $("done").hidden = phase !== "listening";
-    $("replay").hidden = !current;
-    $("skip").hidden = phase === "idle";
+    // Disabled rather than hidden, so the row does not reflow under the finger on a phone.
+    $("replay").disabled = !current;
+    $("skip").disabled = phase === "idle";
   }
 
   async function next() {
