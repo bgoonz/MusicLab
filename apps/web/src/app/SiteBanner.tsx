@@ -4,6 +4,7 @@ import { BannerText } from "./BannerText";
 import { classes } from "./classes";
 import { Icon, type IconName } from "./icons";
 import { useServices } from "./services";
+import { IconButton } from "../ui";
 import styles from "./SiteBanner.module.css";
 
 const c = classes(styles);
@@ -99,9 +100,9 @@ export function SiteBanner({ tone, icon, text, whole, action, onDismiss, dismiss
         <span className={c("icon")}><Icon name={icon} size={18} /></span>
         <div className={c("body")}><BannerText text={text} whole={whole} /></div>
         {action && <div className={c("action")}>{action}</div>}
-        <button type="button" className={c("close")} aria-label={dismissLabel} title="Dismiss" onClick={onDismiss}>
+        <IconButton label={dismissLabel} title="Dismiss" ghost className={c("close")} onClick={onDismiss}>
           <Icon name="close" size={16} />
-        </button>
+        </IconButton>
       </div>
     </div>
   );

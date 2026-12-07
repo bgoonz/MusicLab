@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useServices } from "./services";
+import { Button, Notice } from "../ui";
 
 const SHOWN = "practice-lab:sign-in-nudge";
 
@@ -17,10 +18,15 @@ export function SignInNudge() {
     setDone(true);
   };
   return (
-    <p className="banner row sign-in-nudge" data-testid="sign-in-nudge">
-      <span>Keep this on all your devices:</span>
-      <button type="button" className="primary" onClick={() => { retire(); void auth.signIn().catch(() => {}); }}>Sign in</button>
-      <button type="button" className="link" onClick={retire}>Not now</button>
-    </p>
+    <Notice
+      className="sign-in-nudge"
+      data-testid="sign-in-nudge"
+      action={<span className="row">
+        <Button variant="primary" onClick={() => { retire(); void auth.signIn().catch(() => {}); }}>Sign in</Button>
+        <Button variant="link" onClick={retire}>Not now</Button>
+      </span>}
+    >
+      Keep this on all your devices:
+    </Notice>
   );
 }

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { classes } from "./classes";
 import { Modal } from "./Modal";
+import { Button, IconButton } from "../ui";
 import { useServices } from "./services";
 import { explainSignInError } from "./sign-in-error";
 import styles from "./KeySettings.module.css";
@@ -25,14 +26,14 @@ export function SignInCard({ builds, onClose, onUseKey }: { builds: number; onCl
     <Modal className={c("modal sign-in-card")} aria-labelledby="sign-in-card-title" data-testid="sign-in-card" onClose={onClose}>
       <div className={c("modal-head")}>
         <h2 id="sign-in-card-title">Build your first tool</h2>
-        <button type="button" aria-label="Close" onClick={onClose}>×</button>
+        <IconButton label="Close" ghost className={c("close")} onClick={onClose}>×</IconButton>
       </div>
       <p>
         Sign in to get {builds > 0 ? `${builds} free AI tool builds` : "free AI tool builds"}. Anything you've already saved on this device comes with you.
       </p>
-      <button type="button" className={c("primary sign-in-card-button")} data-testid="sign-in-card-button" autoFocus onClick={signIn}>Sign in</button>
+      <Button variant="primary" size="lg" block data-testid="sign-in-card-button" autoFocus onClick={signIn}>Sign in</Button>
       {error && <p className={c("key-message bad")} role="alert">{error}</p>}
-      <button type="button" className={c("link sign-in-card-key")} data-testid="sign-in-card-key" onClick={onUseKey}>Use my own OpenRouter key</button>
+      <Button variant="link" size="sm" className={c("sign-in-card-key")} data-testid="sign-in-card-key" onClick={onUseKey}>Use my own OpenRouter key</Button>
     </Modal>
   );
 }

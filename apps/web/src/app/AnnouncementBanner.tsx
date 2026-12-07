@@ -1,4 +1,5 @@
 import { Link, useLocation } from "react-router";
+import { buttonClass } from "../ui";
 import { announcementButton, announcementLive, type Announcement } from "../services/announcement";
 import { SiteBanner, useBannerDoc, useDismissed } from "./SiteBanner";
 
@@ -17,7 +18,7 @@ export function AnnouncementBanner() {
       text={announcement.text}
       whole={warning}
       action={button && location.pathname + location.search !== button.to
-        ? <Link to={button.to} state={{ from: location.pathname }} className="button primary" data-testid="announcement-link">{button.text}</Link>
+        ? <Link to={button.to} state={{ from: location.pathname }} className={buttonClass({ variant: "primary", size: "sm" }, "button")} data-testid="announcement-link">{button.text}</Link>
         : undefined}
       onDismiss={dismiss}
       dismissLabel="Dismiss announcement"

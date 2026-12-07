@@ -1,4 +1,5 @@
 import { Link, useLocation, useNavigate } from "react-router";
+import { Button, buttonClass } from "../ui";
 import { PROMOTION_LINK, effectivePromotion, promotionLive, type Promotion } from "../services/announcement";
 import { useServices } from "./services";
 import { SiteBanner, useBannerDoc, useDismissed } from "./SiteBanner";
@@ -19,9 +20,9 @@ export function PromotionBanner() {
   const label = promotion.linkText || "Give feedback";
   const open = () => navigate(PROMOTION_LINK, { state: { from: location.pathname } });
   const action = user.isGuest ? (
-    <button
-      type="button"
-      className="primary"
+    <Button
+      variant="primary"
+      size="sm"
       data-testid="promotion-link"
       onClick={() => {
         // Google sign-in has to open from this click. The form opens behind it at the same time and
@@ -31,9 +32,9 @@ export function PromotionBanner() {
       }}
     >
       {label}
-    </button>
+    </Button>
   ) : (
-    <Link to={PROMOTION_LINK} state={{ from: location.pathname }} className="button primary" data-testid="promotion-link">{label}</Link>
+    <Link to={PROMOTION_LINK} state={{ from: location.pathname }} className={buttonClass({ variant: "primary", size: "sm" }, "button")} data-testid="promotion-link">{label}</Link>
   );
 
   return (

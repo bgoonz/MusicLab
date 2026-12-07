@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router";
 import { onPaidLimit } from "../services/paid-limit";
 import { classes } from "./classes";
 import { Modal } from "./Modal";
+import { Button } from "../ui";
 import { requestCreditRefund } from "../services/billing";
 import { useServices } from "./services";
 import styles from "./ConfirmDialog.module.css";
@@ -61,11 +62,11 @@ function Notice({ message, onClose }: { message: string; onClose: () => void }) 
         {refund.kind === "error" && <p role="alert">{refund.text}</p>}
       </div>
       <div className={c("row confirm-actions")}>
-        <button type="button" onClick={onClose}>Close</button>
-        <button type="button" data-testid="paid-limit-refund" disabled={refund.kind === "busy" || refund.kind === "done"} onClick={() => void askRefund()}>
+        <Button onClick={onClose}>Close</Button>
+        <Button data-testid="paid-limit-refund" disabled={refund.kind === "busy" || refund.kind === "done"} onClick={() => void askRefund()}>
           {refund.kind === "busy" ? "Refunding…" : "Refund unused credits"}
-        </button>
-        <button type="button" className={c("primary")} data-testid="paid-limit-report" onClick={report}>Report it, get $5 of credits</button>
+        </Button>
+        <Button variant="primary" data-testid="paid-limit-report" onClick={report}>Report it, get $5 of credits</Button>
       </div>
     </Modal>
   );

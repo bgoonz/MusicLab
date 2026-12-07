@@ -1,6 +1,7 @@
 import { useLocation, useNavigate } from "react-router";
 import { classes } from "./classes";
 import { Icon } from "./icons";
+import { IconButton } from "../ui";
 import { IS_NATIVE } from "../platform";
 import { TAB_PATHS } from "./TabBar";
 import styles from "./PageBack.module.css";
@@ -19,9 +20,9 @@ export function PageBack() {
   // In the app, a tab's own page is a starting point, like the first page of a visit: the tab bar moves between them.
   if (IS_NATIVE && TAB_PATHS.includes(location.pathname)) return null;
   return (
-    <button type="button" className={c("page-back")} aria-label="Back" title="Back to the previous page" data-testid="page-back"
+    <IconButton label="Back" title="Back to the previous page" size="sm" className={c("page-back")} data-testid="page-back"
       onClick={() => void navigate(-1)}>
       <Icon name="arrow" size={16} />
-    </button>
+    </IconButton>
   );
 }

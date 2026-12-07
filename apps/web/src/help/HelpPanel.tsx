@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { Link, useLocation } from "react-router";
+import { useLocation } from "react-router";
 import { HELP_MAX_MESSAGE, HELP_MAX_TURNS, type HelpRequest } from "@practice-lab/protocol";
 import { useServices } from "../app/services";
 import { useUserSettings } from "../app/settings";
@@ -8,6 +8,7 @@ import { useWarmAppCheck } from "../app/useWarmAppCheck";
 import { ServerError } from "../services/paid-limit";
 import { askHelp, fetchCredits, helpAvailable } from "../services/help";
 import { classes } from "../app/classes";
+import { Button, ButtonLink, Card, IconButton } from "../ui";
 import { Answer } from "./Answer";
 import { toolsForHelp } from "./context";
 import { readPage } from "./snapshot";
@@ -144,8 +145,8 @@ export function HelpPanel() {
       <header className={c("head")}>
         <strong>Page help</strong>
         <span className={c("head-actions")}>
-          {messages.length > 0 && <button type="button" className="link" onClick={clearHelp} data-testid="help-clear">Clear</button>}
-          <button type="button" className={c("close")} aria-label="Close page help" onClick={closeHelp} data-testid="help-close">✕</button>
+          {messages.length > 0 && <Button variant="link" onClick={clearHelp} data-testid="help-clear">Clear</Button>}
+          <IconButton label="Close page help" onClick={closeHelp} data-testid="help-close">✕</IconButton>
         </span>
       </header>
 
@@ -156,7 +157,7 @@ export function HelpPanel() {
         {messages.map((message, i) => <Message key={i} message={message} onShow={i === lastAnswer(messages) ? show : undefined} signIn={() => void auth.signIn().catch(() => {})} />)}
         {busy && (
           <p className={c("busy")} data-testid="help-busy">
-            {busy} <button type="button" className="link" onClick={() => abort.current?.abort()}>Stop</button>
+            {busy} <Button variant="link" onClick={() => abort.current?.abort()}>Stop</Button>
           </p>
         )}
       </div>
@@ -179,15 +180,15 @@ export function HelpPanel() {
             }
           }}
         />
-        <button type="submit" className="primary" disabled={!draft.trim() || Boolean(busy)} data-testid="help-send">Ask</button>
+        <Button type="submit" variant="primary" disabled={!draft.trim() || Boolean(busy)} data-testid="help-send">Ask</Button>
       </form>
       <p className={c("foot")}>
         <span data-testid="help-credits">
           {credits ? `Each question uses a few credits · ${credits.available.toLocaleString("en-US")} left` : "Page help uses credits."}
         </span>
-        <button type="button" className="link" data-testid="help-what" onClick={() => setShared(shared ? null : outline().text)}>
+        <Button variant="link" data-testid="help-what" onClick={() => setShared(shared ? null : outline().text)}>
           {shared ? "Hide" : "What's shared?"}
-        </button>
+        </Button>
       </p>
       {shared && (
         <div className={c("shared")} data-testid="help-shared">
@@ -204,11 +205,11 @@ function Message({ message, onShow, signIn }: { message: HelpMessage; onShow?: (
   if (message.role === "user") return <p className={c("question")} data-testid="help-question">{message.text}</p>;
   if (message.role === "card") {
     return (
-      <div className={c("card")} data-testid={`help-card-${message.card ?? "error"}`}>
+      <Card tone="muted" pad="sm" className={c("card")} data-testid={`help-card-${message.card ?? "error"}`}>
         <p>{message.text}</p>
-        {message.card === "sign-in" && <button type="button" className="primary" onClick={signIn}>Sign in</button>}
-        {message.card === "credits" && <Link className="button primary" to="/settings#billing">Add credits</Link>}
-      </div>
+        {message.card === "sign-in" && <Button variant="primary" onClick={signIn}>Sign in</Button>}
+        {message.card === "credits" && <ButtonLink variant="primary" to="/settings#billing">Add credits</ButtonLink>}
+      </Card>
     );
   }
   return (

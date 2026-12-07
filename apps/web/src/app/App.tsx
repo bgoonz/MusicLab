@@ -17,6 +17,7 @@ import { SettingsProvider } from "./settings";
 import { ThemeProvider } from "./theme";
 import { usePageMeta } from "./page-meta";
 import { classes } from "./classes";
+import { PageHeader } from "../ui";
 import styles from "./App.module.css";
 import { UpdateBanner } from "./UpdateBanner";
 import { PaidLimitNotice } from "./PaidLimitNotice";
@@ -38,8 +39,7 @@ function WebOnlyPage() {
   usePageMeta("On the website | Practice Lab", "", { index: false });
   return (
     <main className={c("page narrow")}>
-      <h1>On the website</h1>
-      <p className={c("muted")}>Building and editing tools isn't part of the app. Your tools and the templates are all here to practise with. <Link to="/">Back to the library</Link>.</p>
+      <PageHeader title="On the website" lede={<>Building and editing tools isn't part of the app. Your tools and the templates are all here to practise with. <Link to="/">Back to the library</Link>.</>} />
     </main>
   );
 }
@@ -188,8 +188,7 @@ function NotFound() {
   usePageMeta("Not found | Practice Lab", "", { index: false });
   return (
     <main className={c("page narrow")}>
-      <h1>Not found</h1>
-      <p className={c("muted")}>That page doesn't exist. <Link to="/">Back to the library</Link>.</p>
+      <PageHeader title="Not found" lede={<>That page doesn't exist. <Link to="/">Back to the library</Link>.</>} />
     </main>
   );
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Popover } from "./Popover";
+import { Button, IconButton } from "../ui";
 import { Link, useLocation } from "react-router";
 import { useServices } from "./services";
 import { useAiOff, useUserSettings } from "./settings";
@@ -51,17 +52,19 @@ export function PageTip() {
       onPointerEnter={(event) => { if (event.pointerType === "mouse") setHovered(true); }}
       onPointerLeave={(event) => { if (event.pointerType === "mouse") setHovered(false); }}
     >
-      <button
-        type="button"
+      {/* No tooltip: hovering already opens the tip. */}
+      <IconButton
+        size="sm"
         className="page-tip-mark"
-        aria-label={`About this page: ${tip.title}`}
+        label={`About this page: ${tip.title}`}
+        title=""
         aria-expanded={open}
         aria-controls="page-tip-body"
         data-testid="page-tip-toggle"
         onClick={toggle}
       >
         ?
-      </button>
+      </IconButton>
       {open && (
         <div className="page-tip-body" id="page-tip-body">
           <strong className="page-tip-title">{tip.title}</strong>
@@ -106,12 +109,12 @@ export function PageTip() {
                 onFocus={() => setPinned(true)}
                 onChange={(event) => setQuestion(event.target.value)}
               />
-              <button type="submit" data-testid="page-tip-ask-send">Ask</button>
+              <Button type="submit" data-testid="page-tip-ask-send">Ask</Button>
             </form>
           )}
           <p className="small page-tip-foot">
             <Link to="/guides" data-testid="page-tip-start">How everything fits together →</Link>
-            <button type="button" className="link" data-testid="page-tip-hide" onClick={hide}>Hide on this page</button>
+            <Button variant="link" data-testid="page-tip-hide" onClick={hide}>Hide on this page</Button>
           </p>
           <p className="small muted">Turn tips off in <Link to="/settings#appearance">Settings</Link>.</p>
         </div>

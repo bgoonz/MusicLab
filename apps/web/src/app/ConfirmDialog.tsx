@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { classes } from "./classes";
 import { Modal } from "./Modal";
+import { Button } from "../ui";
 import styles from "./ConfirmDialog.module.css";
 
 const c = classes(styles);
@@ -59,7 +60,7 @@ function ConfirmDialog({ request, onClose }: { request: ConfirmRequest; onClose:
         )}
         <div className={c("row confirm-actions")}>
           <button ref={cancelButton} type="button" onClick={() => onClose(false)} data-testid="confirm-cancel">Cancel</button>
-          <button type="submit" className={c(request.tone ?? "danger")} disabled={!ready} data-testid="confirm-ok">{request.action}</button>
+          <Button type="submit" variant={request.tone ?? "danger"} disabled={!ready} data-testid="confirm-ok">{request.action}</Button>
         </div>
       </form>
     </Modal>

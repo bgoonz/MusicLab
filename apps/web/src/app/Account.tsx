@@ -34,7 +34,7 @@ export function AccountButton() {
         </button>
         {/* The one standing reminder: quiet, beside the button that fixes it. */}
         <p className={c("device-status")} data-testid="device-status">Saved on this device</p>
-        {error && <p className={c("account-error")} role="alert">{error}</p>}
+        {error && <p className={c("account-error pop-surface")} role="alert">{error}</p>}
       </div>
     );
   }
@@ -46,7 +46,7 @@ export function AccountButton() {
         <span className={c("account-name")}>{user.name}</span>
       </button>
       {open && (
-        <div className={c("account-menu")} role="menu">
+        <div className={c("account-menu pop-surface")} role="menu">
           <strong data-help-private>{user.name}</strong>
           {user.email && <span className={c("muted small")} data-help-private>{user.email}</span>}
           <span className={c("muted small")}>Your tools are saved to your account.</span>
