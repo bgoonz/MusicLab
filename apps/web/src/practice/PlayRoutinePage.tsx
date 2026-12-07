@@ -150,31 +150,33 @@ export function PlayRoutinePage() {
     );
   }
 
-  const outcomes = (): DrillOutcome[] =>
+  // `skippedNow` lets finish() see a skip React hasn't applied yet.
+  const outcomes = (skippedNow: Set<string> = skipped): DrillOutcome[] =>
     routine.drills.map((d, i) => ({
       drillId: d.id,
       title: drillTools[i]?.manifest.title ?? d.title,
       source: d.source,
       plannedMinutes: d.minutes,
       seconds: Math.round(seconds[i] ?? 0),
-      skipped: skipped.has(d.id) || (seconds[i] ?? 0) < 1,
+      skipped: skippedNow.has(d.id) || (seconds[i] ?? 0) < 1,
       result: results[d.id] ?? null,
       ...(reviews[i]?.length ? { reviewed: reviews[i]!.map((item) => item.item) } : {}),
     }));
 
   function advance(skip: boolean) {
     if (!routine || !drill) return;
-    if (skip) setSkipped((current) => new Set(current).add(drill.id));
+    const nextSkipped = skip ? new Set(skipped).add(drill.id) : skipped;
+    if (skip) setSkipped(nextSkipped);
     setTimer(READY_TIMER);
     if (index + 1 < routine.drills.length) setIndex(index + 1);
-    else finish();
+    else finish(nextSkipped);
   }
 
-  function finish() {
-    setPickUp(suggestPickUp(outcomes()));
+  function finish(skippedNow = skipped) {
+    setPickUp(suggestPickUp(outcomes(skippedNow)));
     setPhase("recap");
     if (routine?.sharedFrom && proofStart.current && !proof) {
-      const total = outcomes().reduce((sum, o) => sum + o.seconds, 0);
+      const total = outcomes(skippedNow).reduce((sum, o) => sum + o.seconds, 0);
       void proofStart.current.then(async (token) => {
         if (!token) return;
         const done = await finishPractice(FREE_API, await auth.idToken().catch(() => null), token, total, routine.title);
@@ -186,15 +188,20 @@ export function PlayRoutinePage() {
   async function save() {
     if (!routine) return;
     setSaving(true);
-    const session = { ...newSession(user.id, routine), startedAt: startedAt.current, endedAt: Date.now(), drills: outcomes(), pickUp: pickUp.trim().slice(0, 2000) };
-    await sessions.save(session);
-    await routines.patch(routine.id, { lastPracticedAt: session.endedAt });
-    if (sendToTeacher && routine.sharedFrom && db && !user.isGuest) {
-      await sendRecap(db, routine.sharedFrom.id, { ...recapFrom(session, user, user.name), ...(proof ? { proof: proof.code } : {}) }).catch(() => {});
+    try {
+      const session = { ...newSession(user.id, routine), startedAt: startedAt.current, endedAt: Date.now(), drills: outcomes(), pickUp: pickUp.trim().slice(0, 2000) };
+      await sessions.save(session);
+      // The routine may have been deleted while it was played; the session is saved either way.
+      await routines.patch(routine.id, { lastPracticedAt: session.endedAt }).catch(() => {});
+      if (sendToTeacher && routine.sharedFrom && db && !user.isGuest) {
+        await sendRecap(db, routine.sharedFrom.id, { ...recapFrom(session, user, user.name), ...(proof ? { proof: proof.code } : {}) }).catch(() => {});
+      }
+      analytics.count("session_completed");
+      void profiles.practiced(user).catch(() => {});
+      navigate("/calendar");
+    } finally {
+      setSaving(false);
     }
-    analytics.count("session_completed");
-    void profiles.practiced(user).catch(() => {});
-    navigate("/calendar");
   }
 
   if (phase === "recap") {
@@ -329,7 +336,7 @@ export function PlayRoutinePage() {
           <div className={c("pg-stopped")}><p>This drill's tool couldn't be found. Skip it, or fix the routine.</p></div>
         ) : null}
       </div>
-      <p className={c("muted small")}><button type="button" className={c("link")} onClick={finish}>End the session now</button></p>
+      <p className={c("muted small")}><button type="button" className={c("link")} onClick={() => finish()}>End the session now</button></p>
     </main>
   );
 }
