@@ -99,6 +99,8 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 ## In flight
 
+- Bryan / Mac, Codex desktop: remove the header illustration from /guides and deploy Hosting.
+
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
