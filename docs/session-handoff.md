@@ -91,14 +91,17 @@ _Last updated: 6 December 2026, 15:12 UTC._
 ## In flight
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
+- Claude / Mac, desktop app (monetization release): in worktree `.claude/worktrees/monetization-fixes` (`apps/worker/src/app.ts` free fallback, `packages/protocol/src/generate.ts`, `apps/web/src/app/{ai,free-ai,PricingPage,AiOptions}.tsx`, tests), then merging `claude/monetization-fixes` and `claude/purchase-conversion` into `main` and deploying Worker + app with Bryan's OK.
+- Bryan / Mac, desktop app (Claude, tab editor palette, branch `claude/tab-editor-palette` in `.claude/worktrees/mobile-performance-12aa5f`): Tab Riff Trainer editor (`templates/tab-riff-trainer.html`) with the note palette under the edited line; `<lab-tab>` `room()`/`roomTop` (`packages/sdk/src/ui/elements/tab.ts`), REFERENCE.md `<lab-tab>`. For Bryan's review before merge; not deploying.
 
-- Claude / Mac, desktop app (admin decisions): worktree `.claude/worktrees/admin-decisions`, branch `claude/admin-decisions`, building Bryan's 7 Dec answers in [admin-panel.md](proposals/admin-panel.md#decisions-7-december): `apps/worker/src/{upstream,app,index,admin-reports,alerts}.ts`, a D1 migration, `apps/worker/wrangler.toml` (cron), `apps/web/src/admin/*`, `apps/web/public/` (IndexNow key file), tests. Review before merge; no deploy without Bryan's OK. The old `admin-panel` worktree and branch are deleted (Bryan's OK).
 
 
 
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Work in progress
+
+- **`claude/admin-decisions`** (worktree `.claude/worktrees/admin-decisions`, commit `1f0d3e2`, from `main` `012d745`): Bryan's 7 December answers in [admin-panel.md](proposals/admin-panel.md#decisions-7-december). Paid key fix (bug-hunt M and N, $ left of the $300 shown), Refund in Stripe and Mark refunded on open refund requests, card disputes (Money and Home), the STAFF_UIDS list on the Admins card, Tell search engines (IndexNow; key file in `apps/web/public`), account search and `/admin/people/<id>`, and a daily alert cron ([admin-alerts.md](features/admin-alerts.md)). No D1 migration. Worker 171 tests, typecheck, `admin-panel.spec.ts` pass. Checked with `/dev/admin` fixtures only (phone and desktop, light and dark); not checked signed in as staff or against real D1. Next: Bryan reviews; then deploy the app before the Worker (IndexNow key file first). The email needs his one-time Email Routing setup. In this worktree `packages/protocol/src/secrets.test.ts` fails only because `node_modules` is a symlink to the main checkout.
 
 - **`claude/purchase-conversion`** (worktree `.claude/worktrees/purchase-conversion`, commit `0c3c493`): GA4 `purchase` event when Stripe returns a buyer to Settings (Worker success URL adds `pack` and `cents`; `services/purchase-measurement.ts`), privacy policy line on Analytics ↔ Ads (legal date 7 December). Typecheck, all unit tests and `settings.spec.ts` pass; the event only fires on the live site, not checked there. Next: Bryan reviews; deploy Worker and app together (the app ignores returns without `pack`).
 

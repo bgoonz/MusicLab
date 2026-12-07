@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { FREE_API } from "../services/generation";
 import { workerFetch } from "../services/worker-request";
+import { reportCreditPurchase } from "../services/firebase";
+import { purchaseFromReturn, withoutPurchaseDetails } from "../services/purchase-measurement";
 import { useAi, useFreeOffer } from "./ai";
 import { useConfirm } from "./ConfirmDialog";
 import { explainFree } from "./free-ai";
@@ -36,11 +38,7 @@ interface CreditsState {
   history: HistoryEntry[];
 }
 
-/** Benchmarked cost of one tool on Claude Opus 5.5 at medium effort (model-guide.ts). */
-const OPUS_BUILD_MICRO = 170_000;
-const builds = (micro: number) => Math.floor(micro / OPUS_BUILD_MICRO);
-const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
-const count = (n: number) => n.toLocaleString();
+import { count, estimatedBuilds as builds, money } from "./credit-math";
 
 /**
  * Credits as people see them. The ledger keeps model cost in millionths of a dollar; on screen that
@@ -81,6 +79,15 @@ export function BillingPanel() {
   const [refund, setRefund] = useState<"idle" | "busy" | RefundResult>("idle");
   const { confirm, dialog } = useConfirm();
   const returned = new URLSearchParams(location.search).get("credits");
+
+  // Back from Stripe with a pack bought: count it once for Google Analytics (and the Google Ads conversion),
+  // then drop the pack and price from the address so a reload or a copied link doesn't count it again.
+  useEffect(() => {
+    const purchase = purchaseFromReturn(location.search);
+    if (!purchase) return;
+    reportCreditPurchase(purchase);
+    history.replaceState(history.state, "", `${location.pathname}${withoutPurchaseDetails(location.search)}${location.hash}`);
+  }, []);
 
   useEffect(() => {
     if (!FREE_API || user.isGuest) { setLoaded(true); return; }

@@ -62,31 +62,17 @@ test("the promotion's feedback form asks a signed-out visitor to sign in first",
   await expect(page.getByRole("heading", { name: "Send feedback" })).toBeVisible();
 });
 
-test("the promotion banner stays up, opens the reward form, and stays dismissed", async ({ page }) => {
-  // No database here: the banner comes from the copy this browser saw last, and must not flash away.
+test("signed-out visitors never see the promotion banner, even when it's live", async ({ page }) => {
+  // The promotion is for signed-in people on their second sign-in or later (PromotionBanner.tsx).
   await page.route(/firestore\.googleapis\.com/, (route) => route.abort());
   await page.addInitScript(() => {
     localStorage.setItem("practice-lab:banner:promotion", JSON.stringify({ text: "Brutal feedback wanted.", linkText: "Give feedback", active: true, updatedAt: 7 }));
   });
-  await page.goto("/templates");
-  const banner = page.getByTestId("promotion");
-  await expect(banner).toBeVisible();
-  await page.waitForTimeout(2500);
-  await expect(banner).toBeVisible();
-  await expect(banner.getByRole("button", { name: "More" })).toHaveCount(0);
-
-  await banner.getByTestId("promotion-link").click();
-  await expect(page).toHaveURL(/\/feedback\?reward$/);
-  await expect(page.getByRole("heading", { name: "Brutal, actionable feedback" })).toBeVisible();
-  // Not on the form it links to.
-  await expect(page.getByTestId("promotion")).toHaveCount(0);
-
-  await page.goto("/templates");
-  await page.getByRole("button", { name: "Dismiss promotion" }).click();
-  await expect(page.getByTestId("promotion")).toHaveCount(0);
-  await page.reload();
-  await page.waitForTimeout(1500);
-  await expect(page.getByTestId("promotion")).toHaveCount(0);
+  for (const path of ["/", "/templates", "/community"]) {
+    await page.goto(path);
+    await page.waitForTimeout(1000);
+    await expect(page.getByTestId("promotion")).toHaveCount(0);
+  }
 });
 
 test("an announcement can carry a button to the feedback form", async ({ page }) => {
@@ -101,19 +87,4 @@ test("an announcement can carry a button to the feedback form", async ({ page })
   // On the page it opens, the banner stays but the button doesn't repeat it.
   await expect(page.getByTestId("announcement")).toBeVisible();
   await expect(page.getByTestId("announcement-link")).toHaveCount(0);
-});
-
-test("a new signed-out visitor sees the promotion, and its button asks them to sign in, then opens the form", async ({ page }) => {
-  // Nothing saved by an admin (and no database here): the default promotion shows.
-  await page.route(/firestore\.googleapis\.com/, (route) => route.abort());
-  await page.goto("/community");
-  const banner = page.getByTestId("promotion");
-  await expect(banner).toBeVisible();
-  await expect(banner).toContainText("brutal but actionable feedback");
-  // Google's sign-in pop-up opens from the click; closing it still lands on the form, which offers sign-in again.
-  const popup = page.waitForEvent("popup", { timeout: 5_000 }).catch(() => null);
-  await banner.getByTestId("promotion-link").click();
-  await (await popup)?.close();
-  await expect(page).toHaveURL(/\/feedback\?reward$/);
-  await expect(page.getByRole("heading", { name: "Brutal, actionable feedback" })).toBeVisible();
 });

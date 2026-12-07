@@ -65,6 +65,7 @@ const AudioPracticePage = lazyRoute(() => import("../audio/AudioPracticePage").t
 const ToolPage = lazyRoute(() => import("../tool/ToolPage").then((m) => m.ToolPage));
 const FeedbackPage = lazyRoute(() => import("./FeedbackPage").then((m) => m.FeedbackPage));
 const AboutPage = lazyRoute(() => import("./AboutPage").then((m) => m.AboutPage));
+const PricingPage = IS_NATIVE ? WEB_ONLY : lazyRoute(() => import("./PricingPage").then((m) => m.PricingPage));
 const GuidesPage = lazyRoute(() => import("../guides/GuidesPage").then((m) => m.GuidesPage));
 const GuidePage = lazyRoute(() => import("../guides/GuidesPage").then((m) => m.GuidePage));
 const TermsPage = lazyRoute(() => import("../legal/LegalPages").then((m) => m.TermsPage));
@@ -99,6 +100,7 @@ const LAZY_PAGES: [string, LazyRoute][] = [
   ["/t/:id/edit", WorkshopPage],
   ["/feedback", FeedbackPage],
   ["/about", AboutPage],
+  ["/pricing", PricingPage],
   ["/guides", GuidesPage],
   ["/guides/:slug", GuidePage],
   ["/terms", TermsPage],
@@ -242,6 +244,7 @@ export function App({ platform }: { platform: Platform }) {
                 <Route path="/practice/:slug" element={<PracticePage />} />
                 <Route path="/feedback" element={<FeedbackPage />} />
                 <Route path="/about" element={<AboutPage />} />
+                <Route path="/pricing" element={<PricingPage />} />
                 <Route path="/start" element={<Navigate to="/guides" replace />} />
                 <Route path="/guides" element={<GuidesPage />} />
                 <Route path="/guides/:slug" element={<GuidePage />} />

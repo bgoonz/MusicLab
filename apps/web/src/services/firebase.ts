@@ -2,6 +2,7 @@ import { initializeApp, type FirebaseApp, type FirebaseOptions } from "firebase/
 import { setAppCheckApp } from "./app-check";
 import type { Firestore } from "firebase/firestore";
 import { createGapClickMeasurement } from "./gap-click-measurement";
+import { purchaseEventParams, type PurchaseReturn } from "./purchase-measurement";
 
 /**
  * Firebase is used only when its web config is present (apps/web/.env.local). Without it the
@@ -109,6 +110,15 @@ const measureGapClick = createGapClickMeasurement(
     }).catch(() => { /* measurement is best effort */ });
   },
 );
+
+/** A credit pack bought (Stripe's return to Settings): GA4's `purchase` event, a Google Ads conversion. */
+export function reportCreditPurchase(purchase: PurchaseReturn) {
+  if (!liveMeasurement || !handles?.app.options.measurementId) return;
+  const app = handles.app;
+  void startGoogleAnalytics(app).then((google) => {
+    if (google) google.logEvent(google.analytics, "purchase", purchaseEventParams(purchase, crypto.randomUUID()));
+  }).catch(() => { /* measurement is best effort */ });
+}
 
 export function reportGapClickPractice(completed: 0 | 1) {
   if (handles?.app.options.measurementId) measureGapClick(completed);

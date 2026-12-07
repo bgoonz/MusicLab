@@ -19,8 +19,9 @@ FIREBASE_PROJECT_ID = "practice-lab-dev-9d0aa3"
 APP_ORIGINS = "https://practicelabmusic.com,https://practice-lab-dev-9d0aa3.web.app,https://practice-lab-dev-9d0aa3.firebaseapp.com,capacitor://localhost,https://localhost"
 # Messages from the feedback form become issues here, labelled "feedback".
 FEEDBACK_REPO = "bgoonz/MusicLab"
-# Free builds per user, in order, as model:effort:count. 2 on Claude Opus 5.5, then 10 on GPT-6.2 Sol.
-FREE_TIERS = "anthropic/claude-opus-5.5:low:2,openai/gpt-6.2-sol:medium:10"
+# Free builds per user, in order, as model:effort:count. 2 on Claude Opus 5.5 at high effort (Bryan, 7 December;
+# was 2 Opus low + 10 GPT-6.2 Sol). Visitor trial builds use FREE_ASSISTS, not these.
+FREE_TIERS = "anthropic/claude-opus-5.5:high:2"
 FREE_REPAIRS_PER_BUILD = "2"
 # Free requests for everything else (lesson notes, the planner), as model:effort:count.
 FREE_ASSISTS = "deepseek/deepseek-v4.1-flash:medium:10"
