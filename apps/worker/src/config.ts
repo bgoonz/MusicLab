@@ -25,6 +25,11 @@ export interface FreeConfig {
    * a script with many addresses can't spend the shared free budget in a day (bug hunt AF).
    */
   visitorDailyBuilds: number;
+  /**
+   * Asked once when a build's own model keeps failing with provider errors (BUILD_FALLBACK_MODEL;
+   * Claude Sonnet 5.5 when unset, "none" to turn it off).
+   */
+  buildFallbackModel?: string;
   /** The low-cost model for the publish-time check, as model:effort (MODERATION_MODEL). */
   moderation: { model: string; effort: FreeTier["effort"] };
   firebaseProjectId: string;
@@ -101,6 +106,7 @@ export function readConfig(env: Record<string, unknown>): FreeConfig {
     reserveUsd: number("RESERVE_USD", 1),
     assistReserveUsd: number("ASSIST_RESERVE_USD", 0.05),
     visitorDailyBuilds: number("VISITOR_DAILY_BUILDS", 100),
+    buildFallbackModel: buildFallback(String(env.BUILD_FALLBACK_MODEL ?? "")),
     moderation: moderationModel(String(env.MODERATION_MODEL ?? ""), assists[0]!.model),
     firebaseProjectId: projectId,
     appOrigins: String(env.APP_ORIGINS ?? "").split(",").map((o) => o.trim()).filter(Boolean),
@@ -133,6 +139,13 @@ export function readConfig(env: Record<string, unknown>): FreeConfig {
       monthlyCapUsd: number("ADMIN_CHAT_MONTHLY_USD", 10),
     },
   };
+}
+
+/** The build fallback model: the setting, Sonnet 5.5 when unset, nothing for "none". */
+export function buildFallback(value: string): string | undefined {
+  const model = value.trim();
+  if (model.toLowerCase() === "none") return undefined;
+  return model || "anthropic/claude-sonnet-5.5";
 }
 
 /** The admin chat's models when ADMIN_CHAT_MODELS is unset: a good default first, then a cheaper and a stronger one. */

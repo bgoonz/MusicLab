@@ -29,7 +29,7 @@ const fix = (base: unknown) => ({ mode: "repair", base, errors: ["Oops"] });
 const LESSON_REPLY = "```json\n" + JSON.stringify({ title: "Ear training", summary: "We worked on fifths.", topics: ["intervals"], notes: "## Fifths", plan: [] }) + "\n```";
 const PLAN_REPLY = '```json\n{"reply":"Rest tomorrow.","actions":[]}\n```';
 
-function setup(options: { config?: Partial<FreeConfig>; reply?: string | ((request: CompletionRequest) => string); cost?: number; now?: Date; ledger?: CreditLedger; payments?: PaymentRecords; stripe?: { secretKey: string; webhookSecret: string; fetch?: typeof fetch }; codeSecret?: string; staff?: string[]; turn?: { keyId: string; apiToken: string; fetch?: typeof fetch; lessonRooms?: ReadLessonRoom }; paidChat?: ChatModel; chat?: ChatModel; adminReports?: boolean; runDeadlineMs?: number; indexNow?: { key: string; fetch?: typeof fetch } } = {}) {
+function setup(options: { config?: Partial<FreeConfig>; reply?: string | ((request: CompletionRequest) => string); cost?: number; now?: Date; ledger?: CreditLedger; payments?: PaymentRecords; stripe?: { secretKey: string; webhookSecret: string; fetch?: typeof fetch }; codeSecret?: string; staff?: string[]; turn?: { keyId: string; apiToken: string; fetch?: typeof fetch; lessonRooms?: ReadLessonRoom }; paidChat?: ChatModel; chat?: ChatModel; adminReports?: boolean; runDeadlineMs?: number; indexNow?: { key: string; fetch?: typeof fetch }; waitUntil?: (promise: Promise<unknown>) => void } = {}) {
   const config: FreeConfig = {
     ...readConfig({ FIREBASE_PROJECT_ID: "p", APP_ORIGINS: APP, LAUNCH_ENDS: "2026-12-31" }),
     ...options.config,
@@ -62,6 +62,8 @@ function setup(options: { config?: Partial<FreeConfig>; reply?: string | ((reque
     ...(options.adminReports ? { adminReports: new AdminReports(db), setup: { paidKey: true, relay: false } } : {}),
     ...(options.runDeadlineMs ? { runDeadlineMs: options.runDeadlineMs } : {}),
     ...(options.indexNow ? { indexNow: options.indexNow } : {}),
+    ...(options.waitUntil ? { waitUntil: options.waitUntil } : {}),
+    retrySleep: async () => {},
     now: () => clock,
   });
   const request = (path: string, init: { user?: string; body?: unknown; origin?: string; replace?: boolean } = {}) =>
@@ -1341,5 +1343,108 @@ describe("admin overview and money (staff only, read only)", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ ok: true, status: 202, urls: 2 });
     expect(sent).toEqual([`${APP}/sitemap.xml`, "https://api.indexnow.org/indexnow"]);
+  });
+});
+
+describe("build reliability guards (docs/plans/build-reliability.md)", () => {
+  /** A model that waits until its request is cancelled. */
+  const hanging = (): ChatModel & { started: number } => {
+    const model = {
+      started: 0,
+      async complete(request: CompletionRequest) {
+        model.started += 1;
+        return new Promise<never>((_resolve, reject) => {
+          const fail = () => reject(new DOMException("Aborted", "AbortError"));
+          if (request.signal?.aborted) fail();
+          else request.signal?.addEventListener("abort", fail, { once: true });
+        });
+      },
+    };
+    return model;
+  };
+
+  it("keeps the whole run alive with waitUntil, not only its settling", async () => {
+    const chat = hanging();
+    const kept: Promise<unknown>[] = [];
+    const t = setup({ chat, waitUntil: (promise) => kept.push(promise) });
+    const controller = new AbortController();
+    const response = await t.app.request("/free/generate", {
+      method: "POST",
+      signal: controller.signal,
+      headers: { Origin: APP, Authorization: "Bearer good-ann", "Content-Type": "application/json" },
+      body: JSON.stringify({ mode: "create", prompt: "a drone" }),
+    });
+    for (let i = 0; i < 50 && chat.started === 0; i++) await new Promise((resolve) => setTimeout(resolve, 10));
+    // The model call is still running, and the run is already in waitUntil's hands.
+    expect(chat.started).toBe(1);
+    expect(kept.length).toBeGreaterThan(0);
+    // The browser goes away: the run stops, settles, and frees the slot.
+    controller.abort();
+    await response.body?.cancel().catch(() => {});
+    await Promise.allSettled(kept);
+    for (let i = 0; i < 20; i++) await Promise.allSettled(kept);
+    const [row] = await t.db.prepare("SELECT finished_at, ok FROM free_runs WHERE uid = 'ann'").all().then((r) => r.results as { finished_at: number | null; ok: number }[]);
+    expect(row?.finished_at).not.toBeNull();
+    expect(row?.ok).toBe(0);
+    // The next build isn't refused as busy.
+    Object.assign(chat, { complete: async (request: CompletionRequest) => ({ text: TOOL_REPLY, finishReason: "stop", usage: { model: request.model, promptTokens: 1, completionTokens: 1, cachedTokens: 0, cost: 0.1 } }) });
+    expect((await t.build("ann")).events?.at(-1)).toMatchObject({ type: "tool" });
+  });
+
+  it("retries a provider error, then builds on the backup model, recording the run as a success", async () => {
+    const models: string[] = [];
+    const chat: ChatModel = {
+      async complete(request) {
+        models.push(request.model);
+        if (request.model !== "anthropic/claude-sonnet-5.5") throw new OpenRouterError("OpenRouter error 503: overloaded", 503);
+        return { text: TOOL_REPLY, finishReason: "stop", usage: { model: request.model, promptTokens: 1, completionTokens: 1, cachedTokens: 0, cost: 0.1 } };
+      },
+    };
+    const t = setup({ chat, config: { tiers: [{ model: "anthropic/claude-opus-5.5", effort: "high", builds: 2 }] } });
+    const result = await t.build("ann");
+    expect(result.events?.at(-1)).toMatchObject({ type: "tool" });
+    expect(models).toEqual(["anthropic/claude-opus-5.5", "anthropic/claude-opus-5.5", "anthropic/claude-opus-5.5", "anthropic/claude-sonnet-5.5"]);
+    expect(await t.store.usage("ann")).toMatchObject({ builds: 1, failures: 0 });
+  });
+
+  it("uses no backup model when BUILD_FALLBACK_MODEL is none", async () => {
+    expect(readConfig({ FIREBASE_PROJECT_ID: "p", BUILD_FALLBACK_MODEL: "none" }).buildFallbackModel).toBeUndefined();
+    expect(readConfig({ FIREBASE_PROJECT_ID: "p" }).buildFallbackModel).toBe("anthropic/claude-sonnet-5.5");
+  });
+
+  it("lets a visitor's trial tool be fixed automatically, but nothing else", async () => {
+    const t = setup({ reply: numberedTools() });
+    const visit = (body: unknown) => t.app.request("/free/generate", {
+      method: "POST",
+      headers: { Origin: APP, "Content-Type": "application/json", "CF-Connecting-IP": "192.0.2.77", "X-Firebase-AppCheck": "visitor-check" },
+      body: JSON.stringify(body),
+    });
+    const built = (await (await visit({ mode: "create", prompt: "a drone" })).text()).trim().split("\n").map((line) => JSON.parse(line) as GenerateEvent);
+    const tool = toolOf({ events: built });
+    const fixed = await visit(fix(tool));
+    expect(fixed.status).toBe(200);
+    expect(await fixed.text()).toContain('"type":"tool"');
+    // Fixing a tool it didn't build, or changing one, still needs an account.
+    expect((await visit(fix(BASE_TOOL))).status).toBe(401);
+    expect((await visit({ mode: "refine", prompt: "faster", base: tool })).status).toBe(401);
+  });
+
+  it("lets a paid build retry a provider refusal that cost nothing", async () => {
+    const ledger = new CreditLedger(d1());
+    let n = 0;
+    const paidChat: ChatModel = {
+      async complete(request) {
+        n += 1;
+        if (n === 1) throw new OpenRouterError("OpenRouter error 429: rate limited", 429);
+        return { text: TOOL_REPLY, finishReason: "stop", usage: { model: request.model, promptTokens: 1, completionTokens: 1, cachedTokens: 0, cost: 0.2 } };
+      },
+    };
+    const t = setup({ ledger, paidChat, config: { billing: { ...readConfig({ FIREBASE_PROJECT_ID: "p" }).billing, live: true, holdUsd: 1, paidModels: ["openai/gpt-6.2-sol"], paidMaxTokens: 32_000 } } });
+    Object.assign(t.store, { begin: async () => ({ ok: false as const, reason: "used_up" as const }) });
+    await ledger.credit({ uid: "a", kind: "grant", amountMicro: 5_000_000, now: 1 });
+    const result = await t.build("a", { mode: "create", prompt: "a drone", model: "openai/gpt-6.2-sol", effort: "high" });
+    expect(result.events?.at(-1)).toMatchObject({ type: "tool" });
+    expect(n).toBe(2);
+    expect((await ledger.balance("a")).balanceMicro).toBe(5_000_000 - 200_000);
   });
 });

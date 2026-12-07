@@ -1,7 +1,7 @@
 import type { Effort, GenerateEvent, GenerateRequest, GenerateUsage, Tool } from "@practice-lab/protocol";
 import { extractToolFile, finalizeTool } from "./extract";
-import type { ChatMessage, ChatModel } from "./openrouter";
-import { DEFAULT_MODEL } from "./openrouter";
+import type { ChatMessage, ChatModel, CompletionRequest, CompletionResult } from "./openrouter";
+import { DEFAULT_MODEL, OpenRouterError } from "./openrouter";
 import { buildMessages, type GeneratorSources } from "./prompt";
 
 export class GenerationError extends Error {
@@ -17,6 +17,61 @@ export interface GenerateOptions {
   signal?: AbortSignal;
   /** Model calls per request, counting retries for files that fail validation. */
   maxAttempts?: number;
+  /**
+   * Tries again after a transient error (provider overloaded or down, rate limited, a dropped
+   * connection) before giving up, per call. Default 2. These don't count against `maxAttempts`.
+   */
+  transientRetries?: number;
+  /** Asked once, after the retries, when the chosen model's service keeps failing. */
+  fallbackModel?: string;
+  /** Waits between retries; tests pass one that doesn't. */
+  sleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
+}
+
+/** How long to wait before each retry of a transient error. */
+export const RETRY_DELAYS_MS = [1_500, 4_000, 8_000];
+
+function defaultSleep(ms: number, signal?: AbortSignal) {
+  return new Promise<void>((resolve, reject) => {
+    if (signal?.aborted) return reject(signal.reason ?? new DOMException("Aborted", "AbortError"));
+    const timer = setTimeout(resolve, ms);
+    signal?.addEventListener("abort", () => { clearTimeout(timer); reject(signal.reason ?? new DOMException("Aborted", "AbortError")); }, { once: true });
+  });
+}
+
+export function isTransient(error: unknown) {
+  return error instanceof OpenRouterError && error.transient;
+}
+
+/**
+ * One model call that survives a provider hiccup: a transient error is retried after a pause, then
+ * tried once on the fallback model; any other error (a bad key, no credit, a cost limit) is thrown
+ * at once. Usage is that of the call that answered.
+ */
+export async function completeWithRetry(
+  chat: ChatModel,
+  request: CompletionRequest,
+  options: { retries?: number; fallbackModel?: string; sleep?: GenerateOptions["sleep"]; onRetry?: (message: string) => void },
+): Promise<CompletionResult & { model: string }> {
+  const retries = options.retries ?? 2;
+  const sleep = options.sleep ?? defaultSleep;
+  const models = [...Array(retries + 1).fill(request.model) as string[]];
+  if (options.fallbackModel && options.fallbackModel !== request.model) models.push(options.fallbackModel);
+  let lastError: unknown;
+  for (let i = 0; i < models.length; i++) {
+    const model = models[i]!;
+    if (i > 0) {
+      options.onRetry?.(model !== request.model ? "The model service is having trouble; trying a backup model…" : "The model service hiccuped; trying again…");
+      await sleep(RETRY_DELAYS_MS[Math.min(i - 1, RETRY_DELAYS_MS.length - 1)]!, request.signal);
+    }
+    try {
+      return { ...(await chat.complete({ ...request, model })), model };
+    } catch (error) {
+      if (!isTransient(error) || request.signal?.aborted) throw error;
+      lastError = error;
+    }
+  }
+  throw lastError;
 }
 
 export interface GenerateResult {
@@ -59,17 +114,35 @@ export async function generateTool(request: GenerateRequest, options: GenerateOp
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     emit({ type: "status", message: attempt === 1 ? STATUS[request.mode] : "Fixing problems in the generated file…" });
-    const result = await options.chat.complete({
+    const result = await completeWithRetry(options.chat, {
       model,
       effort,
       messages,
       signal: options.signal,
       onText: (chars) => emit({ type: "progress", chars }),
+    }, {
+      retries: options.transientRetries,
+      fallbackModel: options.fallbackModel,
+      sleep: options.sleep,
+      onRetry: (message) => emit({ type: "status", message }),
     });
     usage = addUsage(usage, result.usage);
 
     if (result.finishReason === "length") {
-      throw new GenerationError("The model ran out of output space before finishing the tool. Try a lower effort or a simpler request.");
+      // Cut off at the output limit: ask once more for a tighter file, without sending the long
+      // reply back (that would only cost more and leave less room).
+      if (attempt === maxAttempts) {
+        throw new GenerationError("The model ran out of output space before finishing the tool. Try a lower effort or a simpler request.");
+      }
+      lastProblems = ["The reply was cut off at the output limit before the file was finished."];
+      messages.push(
+        { role: "assistant", content: "(The reply was cut off at the output limit and is not repeated here.)" },
+        {
+          role: "user",
+          content: "Your reply was too long and was cut off before the file was complete. Return the complete tool again in one ```html block, written more compactly: one short sentence before it, no comments, shorter CSS, and markup built in loops rather than repeated.",
+        },
+      );
+      continue;
     }
     const extracted = extractToolFile(result.text);
     const finalized = extracted

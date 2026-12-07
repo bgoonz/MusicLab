@@ -6,3 +6,4 @@ export * from "./lesson";
 export * from "./planner";
 export * from "./errors";
 export * from "./help";
+export * from "./structure";

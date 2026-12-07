@@ -91,8 +91,10 @@ export interface FreeAppDeps {
   stripe?: { secretKey: string; webhookSecret: string; fetch?: typeof fetch };
   now?: () => Date;
   newId?: () => string;
-  /** Keeps the Worker alive until settling finishes after the response has ended. */
+  /** Keeps the Worker alive until a run has finished and settled, even if the browser has gone. */
   waitUntil?: (promise: Promise<unknown>) => void;
+  /** The pause between retries of a provider error (tests make it instant). */
+  retrySleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
   /**
    * The admin chat (staff only): OpenRouter with the paid key (OPENROUTER_PAID_KEY), and the docs
    * bundle it answers from. Absent without the paid key.
@@ -190,8 +192,9 @@ function metered(chat: ChatModel, limits?: { stopAtUsd: number; maxTokens: numbe
         else totals.unknown = true;
         return result;
       } catch (error) {
-        // A call that failed part-way may still have been billed.
-        totals.unknown = true;
+        // A call that failed part-way may still have been billed. One refused with an HTTP error
+        // before anything streamed (overloaded, rate limited) was not, so a retry may still run.
+        if (!(error instanceof OpenRouterError && error.status !== undefined)) totals.unknown = true;
         throw error;
       }
     },
@@ -718,7 +721,16 @@ export function createFreeApp(deps: FreeAppDeps) {
     const { model: chat, totals } = metered(upstreamChat, limits);
     c.header("Content-Type", "application/x-ndjson; charset=utf-8");
     c.header("Cache-Control", "no-store");
-    return stream(c, async (out) => {
+    // The whole run is kept alive with waitUntil, not only its settling: if the browser goes away
+    // (a closed tab, a reload, a phone locking), Cloudflare cancels the request's own promises,
+    // which used to strand the run unsettled, holding the user's slot or credit for 15 minutes and
+    // refusing their next build as "busy" (docs/plans/build-reliability.md).
+    return stream(c, (out) => {
+      const done = runStream(out);
+      deps.waitUntil?.(done.catch(() => {}));
+      return done;
+    });
+    async function runStream(out: Parameters<Parameters<typeof stream>[1]>[0]) {
       const controller = new AbortController();
       const watchAbort = new AbortController();
       out.onAbort(() => controller.abort());
@@ -795,7 +807,7 @@ export function createFreeApp(deps: FreeAppDeps) {
         deps.waitUntil?.(settled);
         await settled;
       }
-    });
+    }
   }
 
   /** Read and check a JSON body, or answer with what's wrong. */
@@ -809,15 +821,17 @@ export function createFreeApp(deps: FreeAppDeps) {
   app.post("/free/generate", bodyLimit({ maxSize: 2 * 1024 * 1024 }), async (c) => {
     const read = await body(c, GenerateRequestSchema);
     if ("response" in read) return read.response;
-    if (c.get("visitor") && read.data.mode !== "create") {
-      return c.json({ error: "Sign in to change or fix a tool with AI.", code: "signed_out" }, 401);
-    }
     // A fix is free only for a tool the free AI made for this user, and uses the model that made it.
     // Fixing anything else (a template, your own edits, a tool from your own key) is a build.
     let kind: RunKind = "build";
     let repairTier: FreeTier | undefined;
+    const madeWith = read.data.mode === "repair" ? await store.madeBy(c.get("uid"), await fingerprint(read.data.base.html)) : null;
+    // A visitor may only build, and have the app fix the errors of the trial tool it just built for
+    // them (before this, that automatic fix was refused and the trial ended on a broken tool).
+    if (c.get("visitor") && read.data.mode !== "create" && !madeWith) {
+      return c.json({ error: "Sign in to change or fix a tool with AI.", code: "signed_out" }, 401);
+    }
     if (read.data.mode === "repair") {
-      const madeWith = await store.madeBy(c.get("uid"), await fingerprint(read.data.base.html));
       if (madeWith) {
         kind = "repair";
         repairTier = [...config.tiers, config.assists].find((tier) => tier.model === madeWith) ?? config.tiers.at(-1)!;
@@ -825,7 +839,10 @@ export function createFreeApp(deps: FreeAppDeps) {
     }
     return run<GenerateEvent>(c, kind, async (tier, chat, signal, send) => {
       const request = { ...read.data, model: tier.model, effort: tier.effort };
-      const result = await generateTool(request, { chat, sources: deps.sources, signal, onEvent: (event) => void send(event) });
+      // Only after the chosen model's service has failed three times in a row (generate.ts); a paid
+      // build still stays within its hold (metered).
+      const fallbackModel = config.buildFallbackModel;
+      const result = await generateTool(request, { chat, sources: deps.sources, signal, fallbackModel, ...(deps.retrySleep ? { sleep: deps.retrySleep } : {}), onEvent: (event) => void send(event) });
       await send({ type: "tool", tool: result.tool, summary: result.summary, usage: result.usage });
       return { title: result.tool.manifest.title, outputHash: await fingerprint(result.tool.html) };
     }, "Generation failed", repairTier, { model: read.data.model, effort: read.data.effort, payWith: read.data.payWith });

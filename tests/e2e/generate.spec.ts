@@ -177,6 +177,44 @@ test("a key entered in the browser is stored encrypted and used directly with Op
   await expect(page.getByTestId("ai-key")).toHaveText("Add API key");
 });
 
+test("a build survives a provider error and a cut-off script, and shows a working tool", async ({ page }) => {
+  // docs/plans/build-reliability.md: the first call is refused (503, retried after a pause), the
+  // second returns a tool whose script was cut off (sent back to the model), the third is whole.
+  await mockServer(page, false);
+  const TEST_KEY = "sk-or-v1-test-0123456789abcdef";
+  const sent: string[] = [];
+  await page.route("https://openrouter.ai/api/v1/key", (route) => route.fulfill({ json: { data: { limit_remaining: 4.5 } } }));
+  await page.route("https://openrouter.ai/api/v1/chat/completions", async (route) => {
+    const body = route.request().postDataJSON() as { messages: { content: unknown }[] };
+    sent.push(JSON.stringify(body.messages.at(-1)?.content ?? ""));
+    if (sent.length === 1) return route.fulfill({ status: 503, json: { error: { message: "Provider overloaded" } } });
+    const file = sent.length === 2
+      ? toolFile("Steady Tapper", `<p id="ok">cut off</p><script>function tick() {\n  if (lab.clock.bpm > 60) {\n    lab.clock.bpm = 96;\n</script>`)
+      : healthy("Steady Tapper");
+    const chunk = (data: unknown) => `data: ${JSON.stringify(data)}\n\n`;
+    await route.fulfill({
+      contentType: "text/event-stream",
+      body: chunk({ choices: [{ delta: { content: `Built it.\n\n\`\`\`html\n${file}\n\`\`\`` } }] })
+        + chunk({ choices: [{ delta: { content: "" }, finish_reason: "stop" }], model: "anthropic/claude-opus-5.5", usage: { prompt_tokens: 100, completion_tokens: 20, cost: 0.002 } })
+        + "data: [DONE]\n\n",
+    });
+  });
+
+  await page.goto("/new");
+  await page.getByTestId("ai-options").click();
+  await page.getByTestId("ai-key").click();
+  await page.getByLabel("Your key").fill(TEST_KEY);
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
+  await page.getByRole("button", { name: "Close" }).click();
+
+  await page.getByTestId("ai-prompt").fill("a steady tapping game");
+  await page.getByTestId("ai-create").click();
+  await expect(toolFrame(page).locator("#ok")).toHaveText("Steady Tapper works", { timeout: 20_000 });
+  expect(sent).toHaveLength(3);
+  expect(sent[2]).toContain("never closed");
+});
+
 test("without a server, new tools start at medium effort, and a chosen effort is kept", async ({ page }) => {
   await page.route("**/api/status", (route) => route.fulfill({ status: 404, body: "" }));
   await page.route("**/api/models", (route) => route.fulfill({ status: 404, body: "" }));

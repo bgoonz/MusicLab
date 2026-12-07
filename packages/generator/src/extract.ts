@@ -1,4 +1,5 @@
 import { ToolFileError, lintToolHtml, parseToolFile, type Tool } from "@practice-lab/protocol";
+import { structureProblems } from "./structure";
 
 const MANIFEST = /<script\s+type=["']application\/lab-manifest["']\s*>([\s\S]*?)<\/script>/i;
 
@@ -63,5 +64,6 @@ export function finalizeTool(file: string, base?: Tool): Finalized {
   }
   const lint = lintToolHtml(tool.html).map((problem) => problem.message);
   if (!/<script[\s>]/i.test(tool.html)) lint.push("The tool has no <script>; it needs code to do anything.");
+  lint.push(...structureProblems(tool.html));
   return lint.length ? { ok: false, problems: lint } : { ok: true, tool, warnings: [] };
 }
