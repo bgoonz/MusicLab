@@ -10,6 +10,7 @@ import type { LessonRoom, ReadLessonRoom } from "./lesson-room";
 import { PaymentRecords } from "./payments";
 import { stripeSignature } from "./stripe";
 import { d1 } from "./test-d1";
+import { AdminReports } from "./admin-reports";
 
 const TOOL_REPLY = `Done.\n\`\`\`html\n<script type="application/lab-manifest">{"id":"x","version":1,"sdkVersion":"0","title":"Drone Lab","category":"Technique","description":"A drone.","instructions":"Play long tones against it."}</script>\n<script>lab.sound.drone("A3")</script>\n\`\`\``;
 const APP = "https://practice-lab.example";
@@ -27,7 +28,7 @@ const fix = (base: unknown) => ({ mode: "repair", base, errors: ["Oops"] });
 const LESSON_REPLY = "```json\n" + JSON.stringify({ title: "Ear training", summary: "We worked on fifths.", topics: ["intervals"], notes: "## Fifths", plan: [] }) + "\n```";
 const PLAN_REPLY = '```json\n{"reply":"Rest tomorrow.","actions":[]}\n```';
 
-function setup(options: { config?: Partial<FreeConfig>; reply?: string | ((request: CompletionRequest) => string); cost?: number; now?: Date; ledger?: CreditLedger; payments?: PaymentRecords; stripe?: { secretKey: string; webhookSecret: string; fetch?: typeof fetch }; codeSecret?: string; staff?: string[]; turn?: { keyId: string; apiToken: string; fetch?: typeof fetch; lessonRooms?: ReadLessonRoom }; paidChat?: ChatModel; chat?: ChatModel } = {}) {
+function setup(options: { config?: Partial<FreeConfig>; reply?: string | ((request: CompletionRequest) => string); cost?: number; now?: Date; ledger?: CreditLedger; payments?: PaymentRecords; stripe?: { secretKey: string; webhookSecret: string; fetch?: typeof fetch }; codeSecret?: string; staff?: string[]; turn?: { keyId: string; apiToken: string; fetch?: typeof fetch; lessonRooms?: ReadLessonRoom }; paidChat?: ChatModel; chat?: ChatModel; adminReports?: boolean } = {}) {
   const config: FreeConfig = {
     ...readConfig({ FIREBASE_PROJECT_ID: "p", APP_ORIGINS: APP, LAUNCH_ENDS: "2026-12-31" }),
     ...options.config,
@@ -57,6 +58,7 @@ function setup(options: { config?: Partial<FreeConfig>; reply?: string | ((reque
     ...(options.turn ? { turn: options.turn } : {}),
     ...(options.staff ? { staff: options.staff } : {}),
     ...(options.paidChat ? { paidChat: options.paidChat } : {}),
+    ...(options.adminReports ? { adminReports: new AdminReports(db), setup: { paidKey: true, relay: false } } : {}),
     now: () => clock,
   });
   const request = (path: string, init: { user?: string; body?: unknown; origin?: string; replace?: boolean } = {}) =>
@@ -991,5 +993,27 @@ describe("completion codes (decision 8)", () => {
   it("says not set up without a secret", async () => {
     const t = setup();
     expect((await t.request("/free/practice/start", { user: "stu", body: { shareId: "s" } })).status).toBe(503);
+  });
+});
+
+describe("admin overview and money (staff only, read only)", () => {
+  it("refuses anyone not on the staff list", async () => {
+    const t = setup({ staff: ["bryan"], adminReports: true });
+    expect((await t.request("/free/admin/overview")).status).toBe(401);
+    expect((await t.request("/free/admin/overview", { user: "a" })).status).toBe(403);
+    expect((await t.request("/free/admin/money", { user: "a" })).status).toBe(403);
+  });
+
+  it("gives staff the budget, the paid key's limits, setup flags and the D1 counts", async () => {
+    const t = setup({ staff: ["bryan"], adminReports: true });
+    const body = (await (await t.request("/free/admin/overview", { user: "bryan" })).json()) as {
+      freeBudget: { capMicro: number }; paidKey: { limitUsd: number; expiresOn: string }; setup: Record<string, boolean>; reports: { refunds: { open: number } };
+    };
+    expect(body.paidKey).toEqual({ limitUsd: 300, expiresOn: "2027-05-31" });
+    expect(body.setup).toEqual({ paidKey: true, relay: false });
+    expect(body.reports.refunds.open).toBe(0);
+    expect(body.freeBudget.capMicro).toBeGreaterThan(0);
+    const money = (await (await t.request("/free/admin/money", { user: "bryan" })).json()) as { enabled: boolean; purchases: unknown[] };
+    expect(money).toMatchObject({ enabled: true, purchases: [] });
   });
 });

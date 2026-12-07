@@ -4,7 +4,7 @@
 .confirm-body { display: grid; gap: var(--space-2); font-size: var(--text-md); line-height: 1.5; }
 .confirm-body p, .confirm-body ul { margin: 0; }
 .confirm-type { display: grid; gap: var(--space-1); margin-top: var(--space-3); font-size: var(--text-sm); }
-.confirm-type input { font-size: var(--text-base); }
+.confirm-type :is(input, textarea) { font-size: var(--text-base); }
 .confirm-actions { justify-content: flex-end; margin-top: var(--space-4); }
 /* Phones (where dialogs are bottom sheets): the choices share the row as two big, equal buttons. */
 @media (max-width: 640px) {

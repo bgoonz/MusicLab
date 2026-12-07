@@ -1,3 +1,4 @@
+import { PAID_KEY, type AdminReports } from "./admin-reports";
 import {
   OpenRouterError,
   digestLesson,
@@ -97,6 +98,10 @@ export interface FreeAppDeps {
   adminChat?: { chat: ChatModel; context: AdminContext };
   /** Feedback that can earn credits (the promotion banner, the paid-limit report); staff award it. */
   rewardFeedback?: RewardFeedbackStore;
+  /** Read-only D1 numbers for the admin page's Home and Money (staff only). */
+  adminReports?: AdminReports;
+  /** Which secrets and settings are in place, as yes/no only (never values), for the admin Setup list. */
+  setup?: Readonly<Record<string, boolean>>;
 }
 
 type Env = { Variables: { uid: string; visitor: boolean } };
@@ -849,6 +854,38 @@ export function createFreeApp(deps: FreeAppDeps) {
   // ADMIN_CHAT_MONTHLY_USD a month, counted in free_budget under
   // "admin-chat:YYYY-MM", apart from the free AI's budget.
   const staffOnly = (c: Context<Env>) => (deps.staff?.includes(c.get("uid")) ? null : c.json({ error: "Staff only.", code: "staff_only" }, 403));
+
+  // The admin page's Home and Money (docs/proposals/admin-panel.md): counts and lists, read only.
+  app.get("/free/admin/overview", async (c) => {
+    c.header("Cache-Control", "no-store");
+    const refused = staffOnly(c);
+    if (refused) return refused;
+    const at = now();
+    const { period, capMicro, resetsAt } = budgetPeriod(config, at);
+    const [budget, chatBudget, credit, reports] = await Promise.all([
+      store.budget(period),
+      store.budget(adminChatPeriod(at)),
+      deps.upstream ? deps.upstream().catch(() => null) : Promise.resolve(null),
+      deps.adminReports ? deps.adminReports.overview(at.getTime()) : Promise.resolve(null),
+    ]);
+    return c.json({
+      freeBudget: { period, capMicro, resetsAt, ...budget },
+      adminChat: { spentMicro: chatBudget.spentMicro, capUsd: config.adminChat.monthlyCapUsd },
+      upstream: { level: credit?.level ?? "unknown", remainingUsd: credit?.remainingUsd ?? null, lowUsd: config.billing.upstreamLowUsd, stopUsd: config.billing.upstreamStopUsd },
+      paidKey: PAID_KEY,
+      billingLive: config.billing.live,
+      setup: deps.setup ?? {},
+      reports,
+    });
+  });
+
+  app.get("/free/admin/money", async (c) => {
+    c.header("Cache-Control", "no-store");
+    const refused = staffOnly(c);
+    if (refused) return refused;
+    if (!deps.adminReports) return c.json({ enabled: false });
+    return c.json({ enabled: true, creditsPerUsd: config.billing.creditsPerUsd, ...(await deps.adminReports.money()) });
+  });
 
   app.get("/free/admin/chat", async (c) => {
     c.header("Cache-Control", "no-store");

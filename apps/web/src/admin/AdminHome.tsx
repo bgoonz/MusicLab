@@ -1,0 +1,210 @@
+import { collection, documentId, getCountFromServer, getDocs, query, where, type Firestore } from "firebase/firestore";
+import { useEffect, useState } from "react";
+import { Link } from "react-router";
+import { useServices } from "../app/services";
+import { classes } from "../app/classes";
+import { SANDBOX_ORIGIN } from "../config";
+import { timeAgo } from "../library/files";
+import { dayKey, type Counter } from "../services/analytics";
+import { FREE_API } from "../services/generation";
+import { workerFetch } from "../services/worker-request";
+import { Badge, Card, Notice } from "../ui";
+import { ADS_REVIEW } from "./advertising";
+import { recentAdminLog, type AdminLogEntry } from "./audit-log";
+import { attentionItems, daysUntil, usd, type AdminOverview, type AttentionItem } from "./home";
+import styles from "./AdminPage.module.css";
+
+const c = classes(styles);
+const DAY = 86_400_000;
+
+/** GET /free/admin/overview: the overview, "staff" when this account isn't in STAFF_UIDS, "none" without a Worker. */
+export function useOverview(): AdminOverview | null | "staff" | "none" {
+  const { auth } = useServices();
+  const [overview, setOverview] = useState<AdminOverview | null | "staff" | "none">(null);
+  useEffect(() => {
+    if (!FREE_API) { setOverview("none"); return; }
+    let live = true;
+    void auth.idToken().then(async (token) => {
+      const response = await workerFetch("/free/admin/overview", { idToken: token, appCheck: false });
+      if (!live) return;
+      if (response.status === 403) return setOverview("staff");
+      setOverview(response.ok ? ((await response.json()) as AdminOverview) : "none");
+    }).catch(() => live && setOverview("none"));
+    return () => { live = false; };
+  }, [auth]);
+  return overview;
+}
+
+export interface HomeNumbers {
+  active7: number | null;
+  practiced7: number | null;
+  new7: number | null;
+  builds7: number | null;
+  failed7: number | null;
+}
+
+/** Home: what needs attention, the numbers that matter, the AI limits, and the last admin actions. */
+export function AdminHome({ db }: { db: Firestore }) {
+  const overview = useOverview();
+  const [openReports, setOpenReports] = useState<number | null>(null);
+  const [numbers, setNumbers] = useState<HomeNumbers>({ active7: null, practiced7: null, new7: null, builds7: null, failed7: null });
+  const [sandboxOk, setSandboxOk] = useState<boolean | null>(null);
+  const [log, setLog] = useState<AdminLogEntry[] | null>(null);
+
+  useEffect(() => {
+    const users = collection(db, "users");
+    const since = Date.now() - 7 * DAY;
+    const count = (q: ReturnType<typeof query>) => getCountFromServer(q).then((s) => s.data().count).catch(() => null);
+    void count(query(collection(db, "reports"), where("status", "==", "open"))).then(setOpenReports);
+    void Promise.all([
+      count(query(users, where("lastActiveAt", ">=", since))),
+      count(query(users, where("lastPracticedAt", ">=", since))),
+      count(query(users, where("createdAt", ">=", since))),
+      getDocs(query(collection(db, "analytics"), where(documentId(), ">=", dayKey(new Date(since))))).catch(() => null),
+    ]).then(([active7, practiced7, new7, days]) => {
+      const sum = (key: Counter) => (days ? days.docs.reduce((n, d) => n + (((d.data() as Partial<Record<Counter, number>>)[key]) ?? 0), 0) : null);
+      setNumbers({ active7, practiced7, new7, builds7: sum("gen_started"), failed7: sum("gen_failed") });
+    });
+    fetch(`${SANDBOX_ORIGIN}/sounds/ms-basic/manifest.json`, { cache: "no-store" }).then((r) => setSandboxOk(r.ok)).catch(() => setSandboxOk(false));
+    recentAdminLog(db, 10).then(setLog).catch(() => setLog([]));
+  }, [db]);
+
+  const now = Date.now();
+  const items = attentionItems({
+    overview: typeof overview === "object" ? overview : null,
+    openReports,
+    sandboxOk,
+    adsCheckedAt: Date.parse(ADS_REVIEW.checked) || null,
+    now,
+  });
+  const loading = overview === null || openReports === null || sandboxOk === null;
+  return <HomeView items={items} loading={loading} overview={overview} numbers={numbers} log={log} now={now} />;
+}
+
+/** The Home screen without data loading, so /dev/admin can show it with made-up numbers. */
+export function HomeView({ items, loading, overview, numbers, log, now }: {
+  items: AttentionItem[];
+  loading: boolean;
+  overview: AdminOverview | null | "staff" | "none";
+  numbers: HomeNumbers;
+  log: AdminLogEntry[] | null;
+  now: number;
+}) {
+  const reports = typeof overview === "object" ? overview?.reports : null;
+  const tone = { danger: "bad", warning: "warn", info: "accent" } as const;
+  return (
+    <>
+      <Card as="section" pad="lg" id="attention" className={c("admin-card")} aria-labelledby="attention-title" data-testid="admin-attention">
+        <h2 id="attention-title">Needs attention</h2>
+        {items.length === 0
+          ? <p className={c("muted")}>{loading ? "Checking…" : "Nothing waiting. All clear."}</p>
+          : (
+            <ul className={c("attention-list")}>
+              {items.map((item) => (
+                <li key={item.id}>
+                  <Badge tone={tone[item.tone]}>{item.tone === "danger" ? "Now" : item.tone === "warning" ? "Soon" : "To do"}</Badge>
+                  <Link to={`/admin/${item.group}`}>{item.text}</Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        {overview === "staff" && <p className={c("muted small")}>Money and Worker items need this account in <code>STAFF_UIDS</code> on the Worker.</p>}
+      </Card>
+
+      <Card as="section" pad="lg" id="numbers" className={c("admin-card")} aria-labelledby="numbers-title">
+        <h2 id="numbers-title">Last 7 days</h2>
+        <div className={c("stats")} data-testid="admin-numbers">
+          <Tile label="Active accounts" value={numbers.active7} />
+          <Tile label="Practiced" value={numbers.practiced7} />
+          <Tile label="New accounts" value={numbers.new7} />
+          <Tile label="AI builds" value={numbers.builds7} note={numbers.failed7 ? `${numbers.failed7} failed` : undefined} />
+          {reports && <Tile label="Sales, 30 days" value={`$${(reports.purchases30d.cents / 100).toFixed(2)}`} note={`${reports.purchases30d.count} purchases`} />}
+          {reports && <Tile label="Credit people hold" value={usd(reports.outstandingMicro)} />}
+        </div>
+      </Card>
+
+      {typeof overview === "object" && overview && <LimitsCard overview={overview} now={now} />}
+
+      <Card as="section" pad="lg" id="recent" className={c("admin-card")} aria-labelledby="recent-title">
+        <h2 id="recent-title">Recent admin actions</h2>
+        <AdminLogList log={log} />
+      </Card>
+    </>
+  );
+}
+
+function Tile({ label, value, note }: { label: string; value: number | string | null; note?: string | undefined }) {
+  return (
+    <div className={c("ui-card tone-muted pad-sm stat")}>
+      <span className={c("stat-value")}>{value === null ? "…" : typeof value === "number" ? value.toLocaleString() : value}</span>
+      <span className={c("stat-label")}>{label}</span>
+      {note && <span className={c("muted small")}>{note}</span>}
+    </div>
+  );
+}
+
+export function AdminLogList({ log }: { log: AdminLogEntry[] | null }) {
+  if (log === null) return <p className={c("muted")}>Loading…</p>;
+  if (log.length === 0) return <p className={c("muted small")}>No actions logged yet. Flags, banners, admins and moderation are logged from this release on.</p>;
+  return (
+    <ul className={c("admin-list")} data-testid="admin-log">
+      {log.map((entry) => (
+        <li key={entry.id ?? `${entry.at}-${entry.action}`}>
+          <div className={c("issue-copy")}>
+            <span><strong>{entry.action}</strong>: {entry.target}</span>
+            {entry.detail && <p className={c("small")}>{entry.detail}</p>}
+            <p className={c("small")}>{timeAgo(entry.at)} by {entry.by}</p>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The two AI spending limits Bryan has to watch, plus OpenRouter's balance and the admin chat. */
+export function LimitsCard({ overview, now }: { overview: AdminOverview; now: number }) {
+  const { freeBudget, paidKey, upstream, adminChat } = overview;
+  const freeUsed = freeBudget.spentMicro + freeBudget.reservedMicro;
+  const days = daysUntil(paidKey.expiresOn, now);
+  const usdN = (n: number) => `$${n.toFixed(2)}`;
+  return (
+    <Card as="section" pad="lg" id="limits" className={c("admin-card")} aria-labelledby="limits-title" data-testid="admin-limits">
+      <h2 id="limits-title">AI keys and limits</h2>
+      <div className={c("limits")}>
+        <Meter label="Free AI this month" value={freeUsed} max={freeBudget.capMicro} text={`${usd(freeUsed)} of ${usd(freeBudget.capMicro)}`}
+          note={`Resets ${new Date(freeBudget.resetsAt).toLocaleDateString()}. New people are refused when it's gone.`} />
+        <Meter label="Admin chat this month" value={adminChat.spentMicro} max={adminChat.capUsd * 1e6} text={`${usd(adminChat.spentMicro)} of ${usdN(adminChat.capUsd)}`}
+          note="Spends the paid key." />
+        <div className={c("limit")}>
+          <span className={c("stat-label")}>Paid OpenRouter key</span>
+          <strong className={c(days <= 14 ? "error" : days <= 60 ? "warn" : "")}>{days > 0 ? `Expires in ${days} days` : "Expired"}</strong>
+          <span className={c("muted small")}>{usdN(paidKey.limitUsd)} total limit, expires {paidKey.expiresOn}. What's left of the $300 isn't read yet (bug-hunt item M).</span>
+        </div>
+        <div className={c("limit")}>
+          <span className={c("stat-label")}>OpenRouter credit</span>
+          <strong className={c(upstream.level === "out" ? "error" : upstream.level === "low" ? "warn" : "")}>
+            {upstream.remainingUsd === null ? "Unknown" : `${usdN(upstream.remainingUsd)} left`}
+          </strong>
+          <span className={c("muted small")}>
+            {upstream.remainingUsd === null ? "Needs the OPENROUTER_MANAGEMENT_KEY secret." : `Warns under ${usdN(upstream.lowUsd)}; paid AI pauses at ${usdN(upstream.stopUsd)}.`}
+          </span>
+        </div>
+      </div>
+      {!overview.billingLive && <Notice tone="warn">Selling credit is off for everyone except staff (BILLING_LIVE).</Notice>}
+    </Card>
+  );
+}
+
+function Meter({ label, value, max, text, note }: { label: string; value: number; max: number; text: string; note: string }) {
+  const share = max ? Math.min(1, value / max) : 0;
+  return (
+    <div className={c("limit")}>
+      <span className={c("stat-label")}>{label}</span>
+      <strong>{text}</strong>
+      <span className={c("meter")} role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={max} aria-valuenow={value}>
+        <span className={c(share >= 1 ? "meter-fill bad" : share >= 0.8 ? "meter-fill warn" : "meter-fill")} style={{ width: `${Math.round(share * 100)}%` }} />
+      </span>
+      <span className={c("muted small")}>{note}</span>
+    </div>
+  );
+}

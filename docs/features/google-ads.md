@@ -98,6 +98,6 @@ The ad table's clickable URL is **`http://www.practicelabmusic.com/`**; the disp
 
 ## Admin implementation and maintenance
 
-`/admin#advertising` presents this dated snapshot, problems and daily steps, with links to Google Ads. Services includes the same account links. `advertising.ts` owns the snapshot and issue list; `AdvertisingPanel.tsx` renders it behind existing Admin access checks. There is **no Ads API, live balance polling, pause control, automatic budget enforcement or alert**. Updating this local code does not update the deployed website; deploy only when requested, from a clean committed checkout per the session handoff. Runbook links to GitHub require the docs to be pushed before they resolve there.
+`/admin/growth#advertising` presents this dated snapshot, problems and daily steps, with links to Google Ads. Services includes the same account links. `advertising.ts` owns the snapshot and issue list; `AdvertisingPanel.tsx` renders it behind existing Admin access checks. There is **no Ads API, live balance polling, pause control, automatic budget enforcement or alert**. Updating this local code does not update the deployed website; deploy only when requested, from a clean committed checkout per the session handoff. Runbook links to GitHub require the docs to be pushed before they resolve there.
 
 On the next check, update the date and replace resolved issues. Keep Google as the source of truth. Never label the snapshot as live or show an old balance as current.

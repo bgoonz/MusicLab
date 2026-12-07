@@ -1,3 +1,4 @@
+import { AdminReports } from "./admin-reports";
 import { createOpenRouterModel } from "@practice-lab/generator";
 import { createFreeApp } from "./app";
 import { createFeedbackApp } from "./feedback";
@@ -71,6 +72,18 @@ export default {
       store: new FreeStore(env.DB),
       ledger: new CreditLedger(env.DB),
       rewardFeedback: new RewardFeedbackStore(env.DB),
+      adminReports: new AdminReports(env.DB),
+      // Yes/no only, for the admin page's Setup list: never a value.
+      setup: {
+        paidKey: Boolean(env.OPENROUTER_PAID_KEY),
+        managementKey: Boolean(env.OPENROUTER_MANAGEMENT_KEY),
+        relay: Boolean(env.TURN_KEY_ID && env.TURN_KEY_API_TOKEN),
+        stripe: Boolean(env.STRIPE_SECRET_KEY),
+        stripeWebhook: Boolean(env.STRIPE_WEBHOOK_SECRET),
+        completionCodes: Boolean(env.PRACTICE_CODE_SECRET),
+        feedbackIssues: Boolean(env.GITHUB_TOKEN),
+        staff: Boolean(String(env.STAFF_UIDS ?? "").trim()),
+      },
       payments: new PaymentRecords(env.DB),
       ...(env.STRIPE_SECRET_KEY && env.STRIPE_WEBHOOK_SECRET ? { stripe: { secretKey: env.STRIPE_SECRET_KEY, webhookSecret: env.STRIPE_WEBHOOK_SECRET } } : {}),
       ...(env.PRACTICE_CODE_SECRET ? { codeSecret: env.PRACTICE_CODE_SECRET } : {}),
