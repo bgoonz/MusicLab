@@ -10,6 +10,7 @@ import { KeySettings } from "./KeySettings";
 import { useConfirm } from "./ConfirmDialog";
 import { useServices } from "./services";
 import { deletePublicProfile } from "../services/public-profiles";
+import { deleteAccountInOrder } from "../services/delete-account";
 import { useUserSettings } from "./settings";
 import { ModelGuide, ModelSelect } from "../workshop/ModelGuide";
 import { guideFor } from "../workshop/model-guide";
@@ -68,7 +69,15 @@ export function SettingsPage() {
     await run(T.danger.deleting, async () => { await task(); return T.danger.deleted(what); });
   }
 
+  /** Signed in: stop every link shared with students (and their recaps) before the routines go. */
+  const db = services.db;
+  const unshareAllRoutines = db && !user.isGuest
+    ? async () => { await (await import("../services/shared-routines")).unshareAll(db, user.id); }
+    : undefined;
+
   async function deleteAccount() {
+    // Deleting needs a fresh Google sign-in; set its popup up now so it opens on the confirming click.
+    auth.preparePopup();
     const counts = await countAll(stores);
     const text = T.danger.accountConfirm;
     const ok = await confirm({
@@ -84,13 +93,21 @@ export function SettingsPage() {
       typeToConfirm: text.typeToConfirm,
     });
     if (!ok) return;
+    // No await between the confirming click and deleteAccountInOrder: it asks for the fresh sign-in
+    // first, and phones and Safari only open that popup within the click. Nothing is deleted before it.
     await run(T.danger.deletingAccount, async () => {
-      // Decision 13: unused credit is refunded when an account is deleted (set aside here, refunded in Stripe).
-      await requestCreditRefund(await auth.idToken().catch(() => null), "account_deleted").catch(() => null);
-      await deleteEverything(stores, { repository: services.community, uid: user.id });
-      await services.profiles.remove(user.id);
-      if (services.db) await deletePublicProfile(services.db, user.id).catch(() => {});
-      await auth.deleteAccount();
+      await deleteAccountInOrder({
+        confirmSignIn: () => auth.confirmRecentSignIn(),
+        deleteData: async () => {
+          await deleteEverything(stores, { repository: services.community, uid: user.id, unshare: unshareAllRoutines });
+          await services.profiles.remove(user.id);
+          if (db) await deletePublicProfile(db, user.id).catch(() => {});
+        },
+        // Decision 13: unused credit is refunded when an account is deleted (set aside here, refunded in
+        // Stripe). It needs the ID token, so it's filed while the account still exists.
+        requestRefund: async () => { await requestCreditRefund(await auth.idToken().catch(() => null), "account_deleted"); },
+        deleteUser: () => auth.deleteAccount(),
+      });
       navigate("/");
       return T.danger.accountDeleted;
     });
@@ -355,7 +372,7 @@ export function SettingsPage() {
                 <div className={c("row")}>
                   <Button variant="danger" data-testid="delete-tools" onClick={() => void confirmDelete(T.danger.bulk.tools.what, T.danger.bulk.tools.action, () => deleteAllTools(stores))}>{T.danger.bulk.tools.action}</Button>
                   <Button variant="danger" data-testid="delete-lessons" onClick={() => void confirmDelete(T.danger.bulk.lessons.what, T.danger.bulk.lessons.action, () => deleteAllLessons(stores))}>{T.danger.bulk.lessons.action}</Button>
-                  <Button variant="danger" data-testid="delete-routines" onClick={() => void confirmDelete(T.danger.bulk.routines.what, T.danger.bulk.routines.action, () => deleteAllRoutines(stores))}>{T.danger.bulk.routines.action}</Button>
+                  <Button variant="danger" data-testid="delete-routines" onClick={() => void confirmDelete(T.danger.bulk.routines.what, T.danger.bulk.routines.action, () => deleteAllRoutines(stores, unshareAllRoutines))}>{T.danger.bulk.routines.action}</Button>
                 </div>
               </div>
               {!user.isGuest && (

@@ -142,8 +142,10 @@ export const SETTINGS = {
         `${n.lessons} lessons, ${n.routines} routines and ${n.sessions} practice sessions`,
         `${n.videos} saved YouTube videos and ${n.playlists} playlists`,
         "Your settings, and anything you published or reviewed in the community",
+        "Routines you shared with students (their links stop working) and the recaps sent back",
       ],
       after: [
+        "Google may ask you to sign in again first. Nothing is deleted until you do.",
         "It can't be undone. Your OpenRouter key stays in this browser until you remove it.",
         "Any unused credits you bought are refunded to the card you paid with.",
       ],

@@ -2,7 +2,9 @@ import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it } from "vitest";
 import { parseToolFile } from "@practice-lab/protocol";
 import { addSlot, emptyWeek, withDay, type CalendarWeek } from "./calendar";
-import { deleteEverything, exportAll, importAll, parseExport } from "./data";
+import type { CommunityRepository } from "./community";
+import { deleteAllLessons, deleteEverything, exportAll, importAll, parseExport } from "./data";
+import type { ScoreRecord } from "./scores";
 import { IndexedDbLessonRepository, newLesson } from "./lessons";
 import type { ProgressRepository } from "./progress";
 import { IndexedDbRecords } from "./records";
@@ -129,5 +131,24 @@ describe("export and import", () => {
     expect(await source.lessons.list()).toEqual([]);
     expect(await source.routines.list()).toEqual([]);
     expect(await source.progress.list()).toEqual([]);
+  });
+
+  it("deletes lesson scores with the lessons, and stops shared routines before deleting routines", async () => {
+    const scores = new IndexedDbRecords<ScoreRecord>("a", "scores", `data-scores-${n}`);
+    const lesson = (await source.lessons.list())[0]!;
+    await scores.save({ id: "score-1", ownerId: "a", updatedAt: 0, createdAt: 0, lessonId: lesson.id, title: "Etude", fileName: "etude.musicxml", xml: "<score-partwise/>" });
+    await deleteAllLessons({ lessons: source.lessons, scores });
+    expect(await scores.list()).toEqual([]);
+
+    await scores.save({ id: "score-2", ownerId: "a", updatedAt: 0, createdAt: 0, lessonId: "l", title: "Etude", fileName: "etude.musicxml", xml: "<score-partwise/>" });
+    const order: string[] = [];
+    const real = source.routines;
+    const routines = {
+      list: () => real.list(), get: (id: string) => real.get(id), save: (r: RoutineRecord) => real.save(r),
+      remove: async (id: string) => { order.push("routine"); await real.remove(id); },
+    };
+    await deleteEverything({ ...source, scores, routines }, { repository: { removeAllBy: async () => {} } as unknown as CommunityRepository, uid: "a", unshare: async () => { order.push("unshare"); } });
+    expect(order).toEqual(["unshare", "routine"]);
+    expect(await scores.list()).toEqual([]);
   });
 });

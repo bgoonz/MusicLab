@@ -65,6 +65,7 @@ describe("loading Firebase Auth only when needed", () => {
       }),
       signOut: vi.fn(async () => {}),
       deleteAccount: vi.fn(async () => {}),
+      confirmRecentSignIn: vi.fn(async () => {}),
       idToken: vi.fn(async () => (current.isGuest ? null : "token")),
       preparePopup: vi.fn(),
     };

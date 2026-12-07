@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useServices } from "../app/services";
 import type { RoutineRecord } from "../services/routines";
-import { shareOf, shareRoutine, SHARE_LIMITS, type SharedRoutine } from "../services/shared-routines";
+import { shareOf, shareRoutine, stopSharing, SHARE_LIMITS, type SharedRoutine } from "../services/shared-routines";
+import { useConfirm } from "../app/ConfirmDialog";
 import { classes } from "../app/classes";
 import { hasVideoResources } from "../services/youtube-library";
 import { siteUrl } from "../platform";
@@ -20,6 +21,7 @@ export function SharePanel({ routine, flush }: { routine: RoutineRecord; flush: 
   const [only, setOnly] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const { confirm, dialog } = useConfirm();
 
   useEffect(() => {
     if (!db || user.isGuest) return;
@@ -62,6 +64,27 @@ export function SharePanel({ routine, flush }: { routine: RoutineRecord; flush: 
     }
   }
 
+  async function stop() {
+    if (!db || !shared) return;
+    const ok = await confirm({
+      title: "Stop sharing this routine?",
+      body: <p>The link stops working, and the recaps students sent you through it are deleted. Copies students already added stay theirs.</p>,
+      action: "Stop sharing",
+    });
+    if (!ok) return;
+    setBusy(true);
+    setError("");
+    try {
+      await stopSharing(db, shared.id);
+      setShared(null);
+      setNote("");
+    } catch (e) {
+      setError(`Couldn't stop sharing: ${(e as Error).message}`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   if (!open) {
     return (
       <p className={c("small")}>
@@ -72,6 +95,7 @@ export function SharePanel({ routine, flush }: { routine: RoutineRecord; flush: 
 
   return (
     <Card as="section" tone="accent" pad="sm" data-testid="share-panel" aria-label="Share this routine">
+      {dialog}
       <p className={c("small")}>
         Anyone with the link can add a copy of this routine, with each drill's settings, minutes and goal. Drills on your own tools
         need the tool published to the community. Students choose whether to send you their recap; when they finish, they can include a completion code—a signed time report of time with the routine open, not proof they practiced.
@@ -99,6 +123,7 @@ export function SharePanel({ routine, flush }: { routine: RoutineRecord; flush: 
           <input readOnly value={link} aria-label="Share link" className={c("grow")} data-testid="share-link" onFocus={(event) => event.currentTarget.select()} />
           <button type="button" onClick={() => void navigator.clipboard.writeText(link)}>Copy</button>
           <Link to={`/shared/${shared.id}`}>Recaps from students</Link>
+          <Button variant="danger" size="sm" disabled={busy} data-testid="stop-sharing" onClick={() => void stop()}>Stop sharing</Button>
         </div>
       )}
       {error && <p className={c("error small")} role="alert">{error}</p>}

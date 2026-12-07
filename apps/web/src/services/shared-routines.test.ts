@@ -2,7 +2,62 @@ import { describe, expect, it } from "vitest";
 import type { CommunityRepository, PublishedTool } from "./community";
 import { publishedId } from "./community";
 import { newDrill } from "./routines";
-import { recapFrom, toSharedDrills, UnpublishedToolsError } from "./shared-routines";
+import { recapFrom, stopSharing, toSharedDrills, unshareAll, unshareRoutine, UnpublishedToolsError, type ShareStore } from "./shared-routines";
+
+/** A ShareStore in memory; `denyRecaps` acts like rules that don't let the teacher delete recaps. */
+function fakeShares(shares: { id: string; ownerId: string; routineId: string; recaps: string[] }[], denyRecaps = false) {
+  const log: string[] = [];
+  const store: ShareStore = {
+    async sharesOf(ownerId) { return shares.filter((s) => s.ownerId === ownerId).map(({ id, routineId }) => ({ id, routineId })); },
+    async recapIds(shareId) { return [...(shares.find((s) => s.id === shareId)?.recaps ?? [])]; },
+    async deleteRecap(shareId, recapId) {
+      if (denyRecaps) throw Object.assign(new Error("Missing or insufficient permissions."), { code: "permission-denied" });
+      const share = shares.find((s) => s.id === shareId)!;
+      share.recaps = share.recaps.filter((r) => r !== recapId);
+      log.push(`recap ${shareId}/${recapId}`);
+    },
+    async deleteShare(shareId) {
+      shares.splice(shares.findIndex((s) => s.id === shareId), 1);
+      log.push(`share ${shareId}`);
+    },
+  };
+  return { store, shares, log };
+}
+
+describe("unsharing", () => {
+  const sample = () => [
+    { id: "a", ownerId: "teacher", routineId: "r1", recaps: ["s1_x", "s2_y"] },
+    { id: "b", ownerId: "teacher", routineId: "r1--drill-1", recaps: [] },
+    { id: "c", ownerId: "teacher", routineId: "r10", recaps: ["s1_z"] },
+    { id: "d", ownerId: "other", routineId: "r1", recaps: ["s3_w"] },
+  ];
+
+  it("unshareRoutine deletes the routine's recaps, then its share and single-drill shares, and nothing else", async () => {
+    const { store, shares, log } = fakeShares(sample());
+    await unshareRoutine(store, "teacher", "r1");
+    expect(log).toEqual(["recap a/s1_x", "recap a/s2_y", "share a", "share b"]);
+    expect(shares.map((s) => s.id)).toEqual(["c", "d"]);
+  });
+
+  it("unshareAll removes every share the owner made, with its recaps", async () => {
+    const { store, shares } = fakeShares(sample());
+    await unshareAll(store, "teacher");
+    expect(shares.map((s) => s.id)).toEqual(["d"]);
+  });
+
+  it("stopSharing still takes the link down when the rules keep the recaps", async () => {
+    const { store, shares } = fakeShares(sample(), true);
+    expect(await stopSharing(store, "a")).toBe(2);
+    expect(shares.map((s) => s.id)).toEqual(["b", "c", "d"]);
+  });
+
+  it("keeps the share when deleting a recap fails for another reason", async () => {
+    const { store, shares } = fakeShares(sample());
+    store.deleteRecap = async () => { throw new Error("offline"); };
+    await expect(stopSharing(store, "a")).rejects.toThrow("offline");
+    expect(shares.map((s) => s.id)).toContain("a");
+  });
+});
 
 const communityWith = (ids: string[]) => ({ get: async (id: string) => (ids.includes(id) ? ({ id } as PublishedTool) : null) }) as unknown as CommunityRepository;
 
