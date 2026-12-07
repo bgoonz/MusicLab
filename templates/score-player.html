@@ -25,10 +25,8 @@
 </script>
 
 <style>
-  .player { display: grid; gap: 12px; min-width: 0; }
+  .player { display: grid; gap: var(--lab-space-3); min-width: 0; }
   .player > * { min-width: 0; }
-  /* lab-keyboard sets its own display, which would beat the plain hidden attribute. */
-  [hidden] { display: none !important; }
   .note { margin: 0; }
 </style>
 

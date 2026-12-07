@@ -22,48 +22,39 @@
 </script>
 
 <style>
-  [hidden] { display: none !important; }
-  .minute { display: grid; gap: 16px; }
+  .minute { display: grid; gap: var(--lab-space-4); }
   .minute > *, .run > * { min-width: 0; }
-  .run { display: grid; gap: 14px; }
-  .run-head { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
-  .now { display: grid; gap: 2px; min-width: 0; }
-  .now strong { font-size: 2.6rem; line-height: 1; font-variant-numeric: tabular-nums; }
-  .stats { display: flex; gap: 12px 28px; flex-wrap: wrap; }
-  .stats strong { display: block; font-size: 1.5rem; font-variant-numeric: tabular-nums; }
-  .pad { width: 100%; min-height: 88px; font-size: 1.15rem; border-radius: var(--lab-radius); white-space: normal; overflow-wrap: anywhere; touch-action: manipulation; }
+  .run { display: grid; gap: var(--lab-space-4); }
+  .run-head { display: flex; gap: var(--lab-space-4); align-items: center; flex-wrap: wrap; }
+  .now { display: grid; gap: var(--lab-space-0); min-width: 0; }
+  /* The pad (lab-pad): long text wraps rather than overflowing. */
+  .pad { white-space: normal; overflow-wrap: anywhere; }
   @media (pointer: coarse) { .key-hint { display: none; } }
-  .verdict { margin: 0; font-weight: 600; }
   .verdict:empty { display: none; }
-  .pair { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 12px; align-items: end; }
-  .pair label, .choices label { display: grid; gap: 6px; min-width: 0; }
-  .pair input { width: 100%; min-width: 0; font-size: 1.2rem; font-weight: 600; }
-  .choices { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
-  .choices select, #advanced select { width: 100%; }
-  .shapes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 12px; }
-  .shape { display: grid; gap: 6px; padding: 12px; border-radius: 12px; background: var(--lab-surface-2); border: 2px solid transparent; min-width: 0; }
+  .pair { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: var(--lab-space-3); align-items: end; }
+  .pair label { display: grid; gap: var(--lab-space-1h); min-width: 0; }
+  .pair input { width: 100%; min-width: 0; font-size: var(--lab-text-xl); font-weight: 600; }
+  .choices { grid-column: 1 / -1; --lab-settings-min: 140px; }
+  .shapes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: var(--lab-space-3); }
+  .shape { display: grid; gap: var(--lab-space-1h); padding: var(--lab-space-3); border-radius: var(--lab-radius); background: var(--lab-surface-2); border: 2px solid transparent; min-width: 0; }
   .shape > * { min-width: 0; }
   .shape.next { border-color: var(--lab-accent); }
   .shape h3 { margin: 0; display: flex; justify-content: space-between; align-items: baseline; }
-  .shape h3 small { font: 600 0.9rem var(--lab-mono); color: var(--lab-muted); }
-  .history { display: flex; gap: 4px; align-items: end; height: 60px; }
-  .history span { flex: 1; max-width: 28px; background: var(--lab-accent); border-radius: 3px 3px 0 0; min-height: 2px; }
+  .shape h3 small { font: 600 var(--lab-text-md) var(--lab-mono); color: var(--lab-muted); }
+  .history { display: flex; gap: var(--lab-space-1); align-items: end; height: 60px; }
+  .history span { flex: 1; max-width: 28px; background: var(--lab-accent); border-radius: var(--lab-space-1) var(--lab-space-1) 0 0; min-height: 2px; }
   .history-card:has(.history:empty) { display: none; }
   .check { justify-self: start; }
   .heard { min-height: 1.3em; margin: 0; }
   .heard:empty { display: none; }
-  .status { font-size: 0.9rem; }
+  .status { font-size: var(--lab-text-md); }
   .status:empty { display: none; }
-  #advanced summary { cursor: pointer; font-weight: 600; }
-  .settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-top: 16px; align-items: end; }
-  .settings > label { display: grid; gap: 6px; }
-  @media (max-width: 520px) { .pair { gap: 8px; } .swap { padding-inline: 0.7em; } .choices { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } }
+  #advanced .lab-settings { --lab-settings-min: 180px; }
+  @media (max-width: 520px) { .pair { gap: var(--lab-space-2); } .swap { padding-inline: var(--lab-space-3); } }
   /* Touch screens: the one-symbol button is a circle, not a wide pill. */
   @media (pointer: coarse) { .swap { padding: 0; } }
-  /* Phones: the chord names are plain inputs; give them the same field look as the selects below. */
-  @media (max-width: 520px), (pointer: coarse) {
-    .pair input { background: var(--lab-surface); border: 1px solid var(--lab-line); border-radius: 10px; padding: 0.3em 0.6em; min-height: 44px; -webkit-appearance: none; appearance: none; }
-  }
+  /* Phones: the chord names are thumb-sized fields, like the selects below. */
+  @media (max-width: 520px), (pointer: coarse) { .pair input { min-height: 44px; -webkit-appearance: none; appearance: none; } }
 </style>
 
 <div class="minute">
@@ -72,23 +63,23 @@
       <button class="lab-primary" id="start" aria-pressed="false">Start</button>
       <div class="now">
         <span class="lab-label" id="prompt">Press Start, then change and tap</span>
-        <strong id="now">–</strong>
+        <strong class="lab-readout lab-readout-sm" id="now">–</strong>
       </div>
     </div>
-    <div class="stats">
+    <div class="lab-stats">
       <div><span class="lab-label">Changes</span><strong id="count">0</strong></div>
       <div><span class="lab-label">Time left</span><strong id="left">1:00</strong></div>
       <div><span class="lab-label">Best for this pair</span><strong id="best">–</strong></div>
     </div>
-    <button class="pad" id="pad" disabled>Tap after each clean change<span class="key-hint"> (Space)</span></button>
-    <p class="verdict" id="verdict" role="status"></p>
+    <button class="pad lab-pad" id="pad" disabled><span>Tap after each clean change<span class="key-hint"> (Space)</span></span></button>
+    <p class="verdict lab-feedback" id="verdict" role="status"></p>
   </div>
 
   <div class="lab-card pair">
-    <label><span class="lab-label">First chord</span><input id="chordA" value="C" maxlength="12" autocomplete="off" spellcheck="false" /></label>
+    <label><span class="lab-label">First chord</span><input type="text" id="chordA" value="C" maxlength="12" autocomplete="off" spellcheck="false" /></label>
     <button class="swap" id="swap" aria-label="Swap the chords">⇄</button>
-    <label><span class="lab-label">Second chord</span><input id="chordB" value="G" maxlength="12" autocomplete="off" spellcheck="false" /></label>
-    <div class="choices">
+    <label><span class="lab-label">Second chord</span><input type="text" id="chordB" value="G" maxlength="12" autocomplete="off" spellcheck="false" /></label>
+    <div class="choices lab-settings">
       <label><span class="lab-label">Instrument</span>
         <select id="instrument"><option value="guitar">Guitar</option><option value="ukulele">Ukulele</option><option value="keyboard">Keyboard</option></select>
       </label>
@@ -114,7 +105,7 @@
 
   <details class="lab-card" id="advanced">
     <summary>Advanced</summary>
-    <div class="settings">
+    <div class="lab-settings">
       <label><span class="lab-label">Common pairs</span>
         <select id="pairs">
           <option value="">Choose…</option>
@@ -130,7 +121,7 @@
           <option value="F Bb">F ↔ B♭</option>
         </select>
       </label>
-      <label class="lab-row" style="gap: 6px; align-self: center"><input type="checkbox" id="click" /> Pace click</label>
+      <label><input type="checkbox" id="click" /> Pace click</label>
       <lab-tempo clock min="30" max="200" value="60"></lab-tempo>
     </div>
   </details>

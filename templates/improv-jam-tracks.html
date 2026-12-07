@@ -26,33 +26,28 @@
 </script>
 
 <style>
-  [hidden] { display: none !important; }
-  .jam { display: grid; gap: 18px; }
+  .jam { display: grid; gap: var(--lab-space-4); }
   .jam > * { min-width: 0; }
-  .now { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; text-align: center; }
-  .now strong { display: block; font-size: 3rem; line-height: 1.05; letter-spacing: -0.02em; }
-  .coming { text-align: center; font-weight: 600; min-height: 1.4em; }
+  .now { display: grid; grid-template-columns: 1fr 1fr; gap: var(--lab-space-3); text-align: center; }
+  .now strong { display: block; }
   .coming.soon { color: var(--lab-accent); }
-  .scale { text-align: center; font: 600 1.05rem var(--lab-mono); }
-  .controls { display: grid; grid-template-columns: auto 1fr minmax(150px, 220px); gap: 24px; align-items: center; }
-  .controls > label { display: grid; gap: 6px; }
+  .scale { text-align: center; font: 600 var(--lab-text-lg) var(--lab-mono); }
+  .controls { display: grid; grid-template-columns: auto 1fr minmax(150px, 220px); gap: var(--lab-space-6); align-items: center; }
+  .controls > label { display: grid; gap: var(--lab-space-1h); }
   .controls select { width: 100%; }
-  #advanced > summary { cursor: pointer; font-weight: 600; }
-  .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; align-items: end; margin-top: 14px; }
-  .options > label { display: grid; gap: 6px; }
-  .options select { width: 100%; }
-  .keys-row { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; }
-  .keys-row span { padding: 3px 8px; border-radius: 6px; background: var(--lab-surface-2); font-size: 0.85rem; font-weight: 600; }
+  .options { --lab-settings-min: 160px; }
+  .keys-row { display: flex; gap: var(--lab-space-1); flex-wrap: wrap; justify-content: center; }
+  .keys-row span { padding: var(--lab-space-1) var(--lab-space-2); border-radius: var(--lab-radius-sm); background: var(--lab-surface-2); font-size: var(--lab-text-sm); font-weight: 600; }
   .keys-row span.done { opacity: 0.5; }
   .keys-row span.current { background: var(--lab-accent); color: var(--lab-accent-ink); }
-  .status { font-size: 0.9rem; }
+  .status { font-size: var(--lab-text-md); }
   .status:empty { display: none; }
   /* Phones: the twelve keys as two even rows of six instead of a ragged wrap. */
   @media (max-width: 520px) {
-    .keys-row { gap: 6px; }
-    .keys-row span { flex: 0 0 calc((100% - 30px) / 6); box-sizing: border-box; text-align: center; padding: 6px 0; font-size: 0.95rem; }
+    .keys-row { gap: var(--lab-space-1h); }
+    .keys-row span { flex: 0 0 calc((100% - 5 * var(--lab-space-1h)) / 6); box-sizing: border-box; text-align: center; padding: var(--lab-space-1h) 0; font-size: var(--lab-text-base); }
   }
-  @media (max-width: 640px) { .controls { grid-template-columns: 1fr; justify-items: center; } .controls > label { justify-self: stretch; } .now strong { font-size: 2.3rem; } }
+  @media (max-width: 640px) { .controls { grid-template-columns: 1fr; justify-items: center; } .controls > label { justify-self: stretch; } .now strong { --lab-readout-size: 2.25rem; } }
 </style>
 
 <div class="jam">
@@ -70,11 +65,11 @@
       </select>
     </label>
   </div>
-  <div class="coming" id="coming" role="status">Press play: one bar of count-in, then the band.</div>
+  <div class="coming lab-feedback" id="coming" role="status">Press play: one bar of count-in, then the band.</div>
   <div class="status lab-bad" id="error" role="status"></div>
   <div class="lab-card now">
-    <div><span class="lab-label">Key</span><strong id="key">C</strong></div>
-    <div><span class="lab-label">Chord</span><strong id="chord">–</strong></div>
+    <div><span class="lab-label">Key</span><strong class="lab-readout lab-readout-md" id="key">C</strong></div>
+    <div><span class="lab-label">Chord</span><strong class="lab-readout lab-readout-md" id="chord">–</strong></div>
   </div>
   <div class="scale" id="scale"></div>
   <div id="view"></div>
@@ -82,7 +77,7 @@
 
   <details class="lab-card" id="advanced">
     <summary>Advanced</summary>
-    <div class="options">
+    <div class="options lab-settings">
       <label><span class="lab-label">Feel</span>
         <select id="feel">
           <option value="vamp">The vamp's own</option>
@@ -121,7 +116,7 @@
       <label><span class="lab-label">Show the scale on</span>
         <select id="show"><option value="keyboard">Keyboard</option><option value="fretboard">Guitar fretboard</option><option value="none">Nothing (by ear)</option></select>
       </label>
-      <label class="lab-row" style="gap: 6px; align-self: center"><input type="checkbox" id="pentatonic" /> Simpler scale (pentatonic)</label>
+      <label><input type="checkbox" id="pentatonic" /> Simpler scale (pentatonic)</label>
     </div>
   </details>
 </div>

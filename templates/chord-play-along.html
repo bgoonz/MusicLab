@@ -36,36 +36,32 @@
 </script>
 
 <style>
-  .along { display: grid; gap: 16px; }
-  .now { display: grid; justify-items: center; gap: 4px; }
-  .now strong { font-size: 4rem; line-height: 1; letter-spacing: -0.02em; min-height: 1em; }
+  .along { display: grid; gap: var(--lab-space-4); }
+  .now { display: grid; justify-items: center; gap: var(--lab-space-1); }
+  .now strong { min-height: 1em; }
   .now strong.count { color: var(--lab-accent); }
-  .transport { display: grid; grid-template-columns: auto 1fr; gap: 20px; align-items: center; }
-  .entry { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: end; }
-  .entry > label { display: grid; gap: 6px; min-width: 0; }
-  #progression { width: 100%; min-height: 2.8em; font: 1.05rem/1.5 var(--lab-mono); resize: vertical; box-sizing: border-box; }
-  .error { min-height: 1.3em; font-size: 0.9rem; }
-  .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-  .grid .cell { position: relative; margin: 0; padding: 12px 8px 8px; border-radius: 8px; border: 2px solid transparent; background: var(--lab-surface-2); color: var(--lab-ink); font: inherit; font-weight: 600; display: flex; gap: 8px; justify-content: space-around; min-height: 2.8em; align-items: end; cursor: pointer; }
+  .transport { display: grid; grid-template-columns: auto 1fr; gap: var(--lab-space-5); align-items: center; }
+  .tempo-stack { gap: var(--lab-space-1); }
+  .entry { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--lab-space-3); align-items: end; }
+  .entry > label { display: grid; gap: var(--lab-space-1h); min-width: 0; }
+  #progression { width: 100%; min-height: 2.8em; font: var(--lab-text-lg)/1.5 var(--lab-mono); resize: vertical; box-sizing: border-box; }
+  .error { min-height: 1.3em; font-size: var(--lab-text-md); }
+  .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--lab-space-1h); }
+  .grid .cell { position: relative; margin: 0; padding: var(--lab-space-3) var(--lab-space-2) var(--lab-space-2); border-radius: var(--lab-radius-sm); border: 2px solid transparent; background: var(--lab-surface-2); color: var(--lab-ink); font: inherit; font-weight: 600; display: flex; gap: var(--lab-space-2); justify-content: space-around; min-height: 2.8em; align-items: end; cursor: pointer; }
   .grid .cell.current { background: var(--lab-accent); color: var(--lab-accent-ink); }
   .grid .cell.next { border-color: var(--lab-accent); }
   .grid .cell.in-loop { box-shadow: inset 0 -4px 0 var(--lab-accent); }
-  .grid .cell .section { position: absolute; top: 2px; left: 6px; font-size: 0.7rem; color: var(--lab-muted); font-weight: 700; }
+  .grid .cell .section { position: absolute; top: var(--lab-space-0); left: var(--lab-space-1h); font-size: var(--lab-text-xs); color: var(--lab-muted); font-weight: 700; }
   .grid .cell.current .section { color: inherit; }
-  .loop-summary:not([hidden]) { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
-  details.lab-card > summary { cursor: pointer; font-weight: 600; }
-  details.lab-card[open] > summary { margin-bottom: 12px; }
-  .advanced { display: grid; gap: 20px; }
-  .advanced h3 { margin: 0; font-size: 0.95rem; }
-  .group { display: grid; gap: 10px; }
-  .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; align-items: end; }
-  .options > * { min-width: 0; }
-  .options > label { display: grid; gap: 6px; }
-  .options select, .options input[type=number] { width: 100%; box-sizing: border-box; }
-  .toggles { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
-  .toggles label { display: flex; gap: 6px; align-items: center; }
+  .loop-summary:not([hidden]) { display: flex; gap: var(--lab-space-3); align-items: center; flex-wrap: wrap; }
+  .advanced { display: grid; gap: var(--lab-space-5); }
+  .advanced h3 { margin: 0; }
+  .group { display: grid; gap: var(--lab-space-2); }
+  .options { --lab-settings-min: 160px; }
+  .toggles { display: flex; gap: var(--lab-space-4); flex-wrap: wrap; align-items: center; }
+  .toggles label { display: flex; gap: var(--lab-space-1h); align-items: center; }
+  .toggles.lab-chips { gap: var(--lab-space-2); }
   .group[data-on="false"] .loop-detail { opacity: 0.5; }
-  .pass { font-variant-numeric: tabular-nums; }
   @media (max-width: 640px) {
     .transport { grid-template-columns: 1fr; justify-items: center; }
     .entry { grid-template-columns: 1fr; }
@@ -83,14 +79,14 @@
 <div class="along">
   <div class="now" aria-live="off">
     <span class="lab-label" id="bar">Ready</span>
-    <strong id="current">–</strong>
+    <strong class="lab-readout" id="current">–</strong>
     <span class="lab-muted" id="next">&nbsp;</span>
   </div>
 
   <div class="lab-card lab-stack">
     <div class="transport">
       <lab-play-button clock count-in="1"></lab-play-button>
-      <div class="lab-stack" style="gap: 4px">
+      <div class="lab-stack tempo-stack">
         <lab-tempo clock min="40" max="280" value="90"></lab-tempo>
         <span class="lab-muted" id="speed-info"></span>
       </div>
@@ -99,7 +95,7 @@
       <label><span class="lab-label">Chords or chart</span>
         <textarea id="progression" rows="1" spellcheck="false" maxlength="1000">C G Am F</textarea>
       </label>
-      <label class="lab-stack" style="gap: 6px"><span class="lab-label">Examples</span>
+      <label><span class="lab-label">Examples</span>
         <select id="examples">
           <option value="">Choose…</option>
           <optgroup label="Progressions">
@@ -128,7 +124,7 @@
 
   <div class="grid" id="grid" aria-label="The bars in playing order. Click the first and last bar of a hard spot to loop it."></div>
   <div class="loop-summary" id="loop-summary" hidden>
-    <span class="lab-muted pass" id="loop-line"></span>
+    <span class="lab-muted lab-num" id="loop-line"></span>
     <button type="button" id="loop-off">Stop looping</button>
   </div>
 
@@ -138,7 +134,7 @@
       <div class="group" id="loop-card" data-on="false">
         <h3>Loop the hard part</h3>
         <div class="toggles"><label><input type="checkbox" id="loop" /> Loop these bars</label></div>
-        <div class="options loop-detail">
+        <div class="options lab-settings loop-detail">
           <label><span class="lab-label">From bar</span><input type="number" id="loopFrom" min="1" max="64" value="1" /></label>
           <label><span class="lab-label">To bar</span><input type="number" id="loopTo" min="1" max="64" value="2" /></label>
           <label><span class="lab-label">Times through</span>
@@ -149,12 +145,12 @@
           </label>
           <label><span class="lab-label">Up to</span><input type="number" id="rampTo" min="40" max="280" value="120" /></label>
         </div>
-        <div class="lab-muted pass" id="loop-info">Click a bar to start the loop there, then another to end it.</div>
+        <div class="lab-muted lab-num" id="loop-info">Click a bar to start the loop there, then another to end it.</div>
       </div>
 
       <div class="group">
         <h3>Speed and keys</h3>
-        <div class="options">
+        <div class="options lab-settings">
           <label><span class="lab-label">Practice speed</span>
             <select id="speed">
               <option value="50">50%</option><option value="60">60%</option><option value="70">70%</option><option value="80">80%</option>
@@ -177,7 +173,7 @@
 
       <div class="group">
         <h3>The band</h3>
-        <div class="options">
+        <div class="options lab-settings">
           <label><span class="lab-label">Groove</span>
             <select id="drums">
               <option value="off">No drums</option>
@@ -226,7 +222,7 @@
           </label>
           <lab-slider id="drumVolume" label="Drum volume" min="0" max="100" value="70" unit="%"></lab-slider>
         </div>
-        <div class="toggles">
+        <div class="toggles lab-chips">
           <span class="lab-label">Band plays</span>
           <label><input type="checkbox" id="chords" checked /> Chords</label>
           <label><input type="checkbox" id="drumsOn" checked /> Drums</label>
