@@ -2,6 +2,7 @@ import { parseUserSettings, type UserSettings } from "@practice-lab/protocol";
 import {
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getDoc,
   getDocs,
@@ -24,7 +25,7 @@ import { sortLessons, type LessonRecord, type LessonRepository } from "./lessons
 import type { EditableRecords, OwnedRecord } from "./records";
 import type { SettingsRepository } from "./user-settings";
 import type { ProgressRepository } from "./progress";
-import type { NewVersion, ToolRecord, ToolRepository, ToolThumbnail, ToolVersionRecord } from "./tools";
+import { keptRecord, type NewVersion, type ToolRecord, type ToolRepository, type ToolThumbnail, type ToolVersionRecord } from "./tools";
 
 /**
  * The account's tools in Firestore, mirroring IndexedDbToolRepository:
@@ -78,6 +79,7 @@ export class FirestoreToolRepository implements ToolRepository {
     const version: ToolVersionRecord = {
       id: versionRef.id, toolId: id, number, label: input.label.slice(0, 500), kind: input.kind, tool, createdAt: now,
       ...(input.usage ? { usage: input.usage } : {}),
+      ...(input.replaces ? { replaces: input.replaces } : {}),
     };
     const basedOn = existing?.basedOn ?? input.basedOn;
     const record: ToolRecord = {
@@ -108,6 +110,31 @@ export class FirestoreToolRepository implements ToolRepository {
     const updated: ToolRecord = { ...record, currentVersionId: versionId, title: manifest.title, description: manifest.description, category: manifest.category, updatedAt: Date.now() };
     await updateDoc(this.#tool(toolId), { currentVersionId: versionId, title: manifest.title, description: manifest.description, category: manifest.category, updatedAt: updated.updatedAt });
     return updated;
+  }
+
+  async keepOnly(toolId: string, versionId: string) {
+    const [record, snapshot, all] = await Promise.all([this.get(toolId), getDoc(doc(this.#versions(toolId), versionId)), getDocs(this.#versions(toolId))]);
+    if (!record || !snapshot.exists()) throw new Error("Version not found.");
+    const version = snapshot.data() as ToolVersionRecord;
+    const kept = keptRecord(record, version);
+    const others = all.docs.filter((d) => d.id !== versionId);
+    // Batches hold up to 500 writes.
+    for (let i = 0; i < others.length; i += 450) {
+      const batch = writeBatch(this.db);
+      for (const v of others.slice(i, i + 450)) batch.delete(v.ref);
+      await batch.commit();
+    }
+    const batch = writeBatch(this.db);
+    batch.update(this.#tool(toolId), {
+      currentVersionId: kept.currentVersionId,
+      title: kept.title,
+      description: kept.description,
+      category: kept.category,
+      updatedAt: kept.updatedAt,
+      ...(kept.thumbnail ? {} : { thumbnail: deleteField() }),
+    });
+    await batch.commit();
+    return { record: kept, version };
   }
 
   async setThumbnail(toolId: string, thumbnail: ToolThumbnail) {

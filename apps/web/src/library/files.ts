@@ -73,8 +73,8 @@ export async function downloadAllTools(entries: { title: string; tool: Tool }[])
 }
 
 /**
- * Add a tool file to the library. A file whose id is already one of your tools becomes a new
- * version of it; anything else is saved as a new tool.
+ * Add a tool file to the library. A file whose id is already one of your tools replaces it (a tool
+ * keeps one version); anything else is saved as a new tool.
  */
 export async function importToolFile(file: File, tools: ToolRepository, templateIds: Set<string>): Promise<ToolRecord> {
   if (file.size > EXPORTED_TOOL_BYTES) throw new Error("That file is too large to be a tool file.");
@@ -86,8 +86,8 @@ export async function importToolFile(file: File, tools: ToolRepository, template
   const existing = await tools.get(parsed.manifest.id);
   // Never import under a template's id, so a copy can't be confused with the original.
   const tool = templateIds.has(parsed.manifest.id) ? asNewTool(parsed) : parsed;
-  const { record } = await tools.addVersion({ tool, label: existing ? `Imported ${file.name}` : `Imported from ${file.name}`, kind: "imported" });
-  return record;
+  const { record, version } = await tools.addVersion({ tool, label: existing ? `Imported ${file.name}` : `Imported from ${file.name}`, kind: "imported" });
+  return existing ? (await tools.keepOnly(record.id, version.id)).record : record;
 }
 
 /** "just now", "5 min ago", "3 h ago", "2 days ago", or a date. */

@@ -93,10 +93,10 @@ export function ToolPage() {
 
   async function remove() {
     if (loaded.kind !== "saved") return;
-    const { title, versionCount } = loaded.record;
+    const { title } = loaded.record;
     if (!(await confirm({
       title: `Delete "${title}"?`,
-      body: <p>{`All ${versionCount} of its versions go too. This can't be undone.`}</p>,
+      body: <p>This can't be undone.</p>,
       action: "Delete tool",
     }))) return;
     await tools.remove(loaded.record.id);
@@ -115,7 +115,7 @@ export function ToolPage() {
           <p className="muted small">
             {loaded.kind === "template"
               ? `${tool.manifest.category} · Template`
-              : `${tool.manifest.category} · Version ${loaded.version.number} of ${loaded.record.versionCount} · saved ${timeAgo(loaded.version.createdAt)}`}
+              : `${tool.manifest.category} · saved ${timeAgo(loaded.version.createdAt)}`}
             {" "}<PermissionBadges permissions={tool.manifest.permissions} />
           </p>
         </div>

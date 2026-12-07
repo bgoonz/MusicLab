@@ -67,6 +67,12 @@ export interface ToolVersionRecord {
   tool: Tool;
   createdAt: number;
   usage?: GenerateUsage;
+  /**
+   * An AI change waiting for the musician's Keep or Undo: the version it would replace. Keep deletes
+   * that version (and any others); Undo goes back to it and deletes this one. A tool keeps one version,
+   * so once the version it names is gone, this means nothing.
+   */
+  replaces?: string;
 }
 
 export interface NewVersion {
@@ -75,6 +81,7 @@ export interface NewVersion {
   kind: VersionKind;
   usage?: GenerateUsage;
   basedOn?: string;
+  replaces?: string;
 }
 
 export interface ToolRepository {
@@ -89,6 +96,12 @@ export interface ToolRepository {
   addVersion(input: NewVersion): Promise<{ record: ToolRecord; version: ToolVersionRecord }>;
   /** Switch which version a tool shows. */
   setCurrent(toolId: string, versionId: string): Promise<ToolRecord>;
+  /**
+   * Keep only this version: make it current, delete every other one, and drop the card picture if it
+   * showed a deleted version. Versions are written once, so a kept change keeps its `replaces`; with
+   * no other version left, it no longer waits for review.
+   */
+  keepOnly(toolId: string, versionId: string): Promise<{ record: ToolRecord; version: ToolVersionRecord }>;
   /** Keep a picture of the tool (its card image). */
   setThumbnail(toolId: string, thumbnail: ToolThumbnail): Promise<void>;
   /** Delete a tool and all its versions. */
@@ -149,6 +162,7 @@ export class IndexedDbToolRepository implements ToolRepository {
     const version: ToolVersionRecord = {
       id: newId(), toolId: id, number, label: input.label, kind: input.kind, tool, createdAt: now,
       ...(input.usage ? { usage: input.usage } : {}),
+      ...(input.replaces ? { replaces: input.replaces } : {}),
     };
     const record: ToolRecord = {
       id,
@@ -190,6 +204,21 @@ export class IndexedDbToolRepository implements ToolRepository {
     return updated;
   }
 
+  async keepOnly(toolId: string, versionId: string) {
+    const db = await this.#db;
+    const tx = db.transaction(["tools", "versions"], "readwrite");
+    const record = await tx.objectStore("tools").get(toolId);
+    const version = await tx.objectStore("versions").get(versionId);
+    if (!record || record.ownerId !== this.ownerId || !version || version.toolId !== toolId) throw new Error("Version not found.");
+    for (const key of await tx.objectStore("versions").index("byTool").getAllKeys(toolId)) {
+      if (key !== versionId) await tx.objectStore("versions").delete(key);
+    }
+    const kept = keptRecord(record, version);
+    await tx.objectStore("tools").put(kept);
+    await tx.done;
+    return { record: kept, version };
+  }
+
   async setThumbnail(toolId: string, thumbnail: ToolThumbnail) {
     const db = await this.#db;
     const tx = db.transaction("tools", "readwrite");
@@ -208,6 +237,32 @@ export class IndexedDbToolRepository implements ToolRepository {
     await tx.objectStore("tools").delete(toolId);
     await tx.done;
   }
+}
+
+/** The tool record once only `version` is left: it's current, and a picture of a deleted version goes. */
+export function keptRecord(record: ToolRecord, version: ToolVersionRecord, now = Date.now()): ToolRecord {
+  const { thumbnail, ...rest } = record;
+  return {
+    ...rest,
+    currentVersionId: version.id,
+    title: version.tool.manifest.title,
+    description: version.tool.manifest.description,
+    category: version.tool.manifest.category,
+    updatedAt: now,
+    ...(thumbnail && thumbnail.versionId === version.id ? { thumbnail } : {}),
+  };
+}
+
+/**
+ * The version an AI change would replace, when the current one is waiting for Keep or Undo: the one
+ * it names, or (for a tool saved before one version per tool) the newest other version.
+ */
+export function reviewBase(versions: readonly ToolVersionRecord[], current: ToolVersionRecord | null): ToolVersionRecord | null {
+  if (!current || versions.length < 2) return null;
+  const named = current.replaces ? versions.find((v) => v.id === current.replaces) : undefined;
+  if (named) return named;
+  const others = versions.filter((v) => v.id !== current.id);
+  return others.length ? others.reduce((a, b) => (b.number > a.number ? b : a)) : null;
 }
 
 /** A manifest id for a new tool: a readable slug plus a random suffix. */

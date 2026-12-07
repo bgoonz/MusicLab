@@ -47,7 +47,7 @@ test("a picture of a tool is sent with the build", async ({ page }) => {
   expect(images).toEqual([expect.stringMatching(/^data:image\/jpeg;base64,/)]);
 });
 
-test("a tool built from the library is saved, with its versions, across reloads", async ({ page }) => {
+test("a tool built from the library is saved across reloads, and an AI change is kept or undone", async ({ page }) => {
   await mockGeneration(page);
   await page.goto("/");
   await page.getByTestId("hero-prompt").fill("a simple beat keeper");
@@ -60,27 +60,39 @@ test("a tool built from the library is saved, with its versions, across reloads"
   await page.getByTestId("ai-prompt").fill("make it better");
   await page.getByTestId("ai-refine").click();
   await expect(toolFrame(page).locator("#ok")).toHaveText("Beat Keeper Plus");
-  await expect(page.getByTestId("versions").locator("option")).toHaveText(["v1 · Built: a simple beat keeper", "v2 · Changed: make it better"]);
+  const review = page.getByTestId("revision-review");
+  await expect(review).toContainText("Keep this change?");
 
-  // Everything is still there after a reload.
+  // The question is still there after a reload, until it's answered.
   await page.reload();
   await expect(toolFrame(page).locator("#ok")).toHaveText("Beat Keeper Plus");
-  await expect(page.getByTestId("versions").locator("option")).toHaveCount(2);
+  await expect(review).toBeVisible();
 
-  // Going back to v1 sticks too.
-  await page.getByTestId("versions").selectOption({ index: 0 });
+  // Undo goes back to how it was, and that sticks; the change is gone.
+  await page.getByTestId("undo-change").click();
   await expect(toolFrame(page).locator("#ok")).toHaveText("Beat Keeper");
+  await expect(review).toHaveCount(0);
   await page.reload();
   await expect(toolFrame(page).locator("#ok")).toHaveText("Beat Keeper");
+  await expect(review).toHaveCount(0);
+
+  // Another change, kept this time: the earlier version goes.
+  await page.getByTestId("ai-prompt").fill("make it better");
+  await page.getByTestId("ai-refine").click();
+  await expect(toolFrame(page).locator("#ok")).toHaveText("Beat Keeper Plus");
+  await page.getByTestId("keep-change").click();
+  await expect(review).toHaveCount(0);
+  await page.reload();
+  await expect(toolFrame(page).locator("#ok")).toHaveText("Beat Keeper Plus");
+  await expect(review).toHaveCount(0);
 
   // The library lists it, and its page runs it.
   await page.goto("/");
   const card = page.getByTestId("my-tools").getByRole("link", { name: /Beat Keeper/ });
-  await expect(card).toContainText("v2");
   await card.click();
   await expect(page).toHaveURL(/\/t\/beat-keeper-1a2b3c$/);
-  await expect(page.getByTestId("tool-title")).toHaveText("Beat Keeper");
-  await expect(toolFrame(page).locator("#ok")).toHaveText("Beat Keeper");
+  await expect(page.getByTestId("tool-title")).toHaveText("Beat Keeper Plus");
+  await expect(toolFrame(page).locator("#ok")).toHaveText("Beat Keeper Plus");
 });
 
 test("a request a template already covers offers the template first, and building anyway still works", async ({ page }) => {
@@ -132,11 +144,13 @@ test("tools export to a file, import back as a new version, and can be deleted",
   const path = await download.path();
   expect(readFileSync(path, "utf8")).toContain('"title": "Shareable Drill"');
 
-  // Importing a file for a tool you already have adds a version to it.
+  // Importing a file for a tool you already have replaces it: still one version, nothing to review.
   await page.goto("/tools");
   await page.getByTestId("import-file").setInputFiles(path);
   await expect(page).toHaveURL(/\/t\/shareable-drill$/);
-  await expect(page.getByText(/Version 2 of 2/)).toBeVisible();
+  await page.goto("/t/shareable-drill/edit");
+  await expect(status(page)).toHaveText("running");
+  await expect(page.getByTestId("revision-review")).toHaveCount(0);
 
   // Importing a template's file makes your own copy instead.
   await page.goto("/tools");

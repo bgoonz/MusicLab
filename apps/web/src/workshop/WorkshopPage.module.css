@@ -5,8 +5,6 @@
 .pg-actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); flex-wrap: wrap; min-width: 0; max-width: 100%; }
 .pg-actions > * { flex: 0 0 auto; }
 /* Grow into free space only, so the status and buttons stay on this row when they fit. */
-.pg-actions > .pg-version { flex: 1 1 0; min-width: min(100%, 10rem); max-width: 100%; }
-.pg-version select { display: block; width: 100%; max-width: 100%; min-width: 0; }
 .pg-stage:global(.tool-stage) { border-radius: var(--radius-lg); }
 .pg-stage.idle { height: 560px; }
 .pg-panels { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: var(--space-4); }
@@ -34,7 +32,6 @@
   .pg-actions > button { flex: 1 1 0; min-width: max-content; min-height: 44px; }
   /* The status on its own line above them, as plain text. */
   .pg-actions > .pg-status.pg-status { flex-basis: 100%; padding: 0 var(--space-0); background: none; }
-  .pg-actions > .pg-version { flex-basis: 100%; }
   .pg-panel textarea, .pg-console { height: 260px; }
 }
 .pg-stage.idle.tall { height: max(560px, calc(100dvh - 300px)); }

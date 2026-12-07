@@ -15,7 +15,8 @@ type Editable = { base: Tool; basedOn?: string };
 
 interface GenerationDeps {
   /** Save the result as a version; returns the tool as saved. */
-  save: (tool: Tool, label: string, kind: VersionKind, extra: { usage?: GenerateUsage; basedOn?: string }) => Promise<Tool>;
+  /** `review`: an AI change to a saved tool, which waits for the musician's Keep or Undo. */
+  save: (tool: Tool, label: string, kind: VersionKind, extra: { usage?: GenerateUsage; basedOn?: string; review?: boolean }) => Promise<Tool>;
   /** Show and run a tool. */
   show: (tool: Tool) => void;
   /** Hear the errors of the run just started, once it has had a moment. */
@@ -33,10 +34,10 @@ export function useGeneration(deps: GenerationDeps) {
   const { analytics, user } = useServices();
   const [state, setState] = useState<GenerationState>({ busy: false });
   const abort = useRef<AbortController | null>(null);
-  const last = useRef<{ request: GenerateRequest; label: string; attempt: number; basedOn?: string } | null>(null);
+  const last = useRef<{ request: GenerateRequest; label: string; attempt: number; basedOn?: string; review: boolean } | null>(null);
 
-  async function generate(request: GenerateRequest, label: string, attempt: number, basedOn?: string, replace = false) {
-    last.current = { request, label, attempt, basedOn };
+  async function generate(request: GenerateRequest, label: string, attempt: number, basedOn?: string, review = false, replace = false) {
+    last.current = { request, label, attempt, basedOn, review };
     const generator = ai.toolGenerator();
     if (!generator) {
       ai.askForAi();
@@ -77,7 +78,7 @@ export function useGeneration(deps: GenerationDeps) {
       analytics.count("gen_ms", performance.now() - started);
       if (result.usage?.cost) analytics.count("gen_cost_micro_usd", result.usage.cost * 1e6);
       const kind: VersionKind = request.mode === "create" ? "created" : request.mode === "repair" ? "repaired" : "changed";
-      const saved = await deps.save(result.tool, label, kind, { usage: result.usage, basedOn });
+      const saved = await deps.save(result.tool, label, kind, { usage: result.usage, basedOn, review });
       const linked = request.mode === "create" && (await deps.linkCreated(saved.manifest.id));
       setState({ busy: false, summary: `${result.summary || "Your tool is ready."}${linked ? " It's linked to your lesson plan." : ""}`, usage: result.usage });
       finishBuild(owner, history.id, { status: "done", toolId: saved.manifest.id, title: saved.manifest.title });
@@ -102,14 +103,14 @@ export function useGeneration(deps: GenerationDeps) {
     }
   }
 
-  function repair(errors: string[], prompt: string | undefined, images: string[] | undefined, attempt: number, { base, basedOn }: Editable) {
+  function repair(errors: string[], prompt: string | undefined, images: string[] | undefined, attempt: number, { base, basedOn }: Editable, review = false) {
     void generate({
       mode: "repair",
       base,
       errors: errors.slice(0, 20),
       prompt,
       ...(images?.length ? { images } : {}),
-    }, attempt > 1 ? `Automatic fix ${attempt}` : "Fixed errors", attempt, basedOn);
+    }, attempt > 1 ? `Automatic fix ${attempt}` : "Fixed errors", attempt, basedOn, review);
   }
 
   /** A generated tool reported errors as it started: send them back, or give up after MAX_REPAIRS. */
@@ -134,14 +135,15 @@ export function useGeneration(deps: GenerationDeps) {
     state,
     setState,
     create: (prompt: string, lesson?: string, images?: string[]) => void generate({ mode: "create", prompt, lesson, ...(images?.length ? { images } : {}) }, `Built: ${prompt}`, 0),
-    refine: (prompt: string, { base, basedOn }: Editable, images?: string[]) => void generate({ mode: "refine", prompt, base, ...(images?.length ? { images } : {}) }, `Changed: ${prompt}`, 0, basedOn),
-    /** "Fix with AI": send these errors back for a fix. */
-    fix: (errors: string[], editable: Editable) => repair(errors, undefined, undefined, 1, editable),
+    // A change to your own tool waits for Keep or Undo; a change to a template makes a new tool of yours.
+    refine: (prompt: string, { base, basedOn }: Editable, images?: string[]) => void generate({ mode: "refine", prompt, base, ...(images?.length ? { images } : {}) }, `Changed: ${prompt}`, 0, basedOn, !basedOn),
+    /** "Fix with AI": send these errors back for a fix (also kept or undone, like any AI change). */
+    fix: (errors: string[], editable: Editable) => repair(errors, undefined, undefined, 1, editable, !editable.basedOn),
     cancel: () => abort.current?.abort(),
     /** Stop the free run that's already going and start the request that was just refused. */
     replaceRunning: () => {
       const saved = last.current;
-      if (saved) void generate(saved.request, saved.label, saved.attempt, saved.basedOn, true);
+      if (saved) void generate(saved.request, saved.label, saved.attempt, saved.basedOn, saved.review, true);
     },
   };
 }
