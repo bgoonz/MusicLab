@@ -94,9 +94,10 @@ test("full page is one bar (title, Reset, Exit) and keeps the tool clear of the 
 test("dialogs come up from the bottom as sheets on a phone", async ({ page }) => {
   await open(page, "/practice/one-minute-chord-changes");
   await page.getByTestId("open-tuner").click();
-  const box = (await page.getByRole("dialog").boundingBox())!;
-  expect(Math.round(box.width)).toBe(page.viewportSize()!.width);
-  expect(Math.round(box.y + box.height)).toBe(page.viewportSize()!.height);
+  // The sheet slides up (global.css sheet-in), so measure once it has settled.
+  const dialog = page.getByRole("dialog");
+  await expect.poll(async () => { const b = (await dialog.boundingBox())!; return [Math.round(b.width), Math.round(b.y + b.height)]; })
+    .toEqual([page.viewportSize()!.width, page.viewportSize()!.height]);
 });
 
 test("the back arrow, after moving between pages, sits above the title, not on it", async ({ page }) => {
