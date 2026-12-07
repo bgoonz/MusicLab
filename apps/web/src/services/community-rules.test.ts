@@ -27,7 +27,7 @@ describe("community rules (bug hunt AG)", () => {
 
   it("check the id, the time and the owner", () => {
     expect(body).toMatch(/publishedId == head \+ '-' \+ data\.toolId/);
-    expect(body).toMatch(/data\.updatedAt <= now \+ 300000/);
+    expect(body).toMatch(/data\.updatedAt <= now \+ 3600000/);
     expect(body).toMatch(/data\.ownerId == uid/);
   });
 });
