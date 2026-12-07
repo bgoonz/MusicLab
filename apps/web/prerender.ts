@@ -158,6 +158,8 @@ export interface CommunityFacts {
   updated: string;
   ratingAverage: string;
   ratingCount: string;
+  /** The publisher's name as the page shows it ("by …"); "" when unknown. */
+  owner?: string;
   /** The tool's own picture (served by the Worker), when it has one. */
   image?: string;
 }
@@ -169,8 +171,8 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * Structured data for a published community tool: the app, with its category, who it's for, dates and
- * (only with enough real ratings) its average out of 10, and where it sits on the site. The publisher's
- * name is not included (a decision for Bryan; it is shown on the page).
+ * (only with enough real ratings) its average out of 10, the publisher's name as the page shows it (Bryan,
+ * 7 December), and where it sits on the site.
  */
 export function communityJsonLd(tool: CommunityFacts, site: string) {
   const url = sitemapUrl(site, tool.path);
@@ -178,6 +180,7 @@ export function communityJsonLd(tool: CommunityFacts, site: string) {
   const average = Number(tool.ratingAverage);
   const rated = tool.ratingAverage !== "" && Number.isInteger(count) && count >= MIN_RATINGS_FOR_STRUCTURED_DATA && average >= 1 && average <= 10;
   const audience = [tool.instrument, tool.level].filter(Boolean).join(", ");
+  const owner = tool.owner?.trim();
   return {
     "@context": "https://schema.org",
     "@graph": [
@@ -195,6 +198,7 @@ export function communityJsonLd(tool: CommunityFacts, site: string) {
         ...(DAY.test(tool.published) ? { datePublished: tool.published } : {}),
         ...(DAY.test(tool.updated) ? { dateModified: tool.updated } : {}),
         ...(audience ? { audience: { "@type": "Audience", audienceType: audience } } : {}),
+        ...(owner ? { author: { "@type": "Person", name: owner } } : {}),
         ...(tool.image ? { image: tool.image, screenshot: tool.image } : {}),
         ...(rated ? { aggregateRating: { "@type": "AggregateRating", ratingValue: Math.round(average * 10) / 10, ratingCount: count, bestRating: 10, worstRating: 1 } } : {}),
         isPartOf: { "@type": "CollectionPage", name: "Community tools", url: `${site}/community` },

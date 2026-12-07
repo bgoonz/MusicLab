@@ -286,6 +286,8 @@ test("a community tool page links related free tools and is offered to search en
   await expect(entry).toHaveAttribute("data-indexable", "true");
   await expect(entry).toHaveAttribute("data-category", "Ear training");
   await expect(entry).toHaveAttribute("data-updated", /^\d{4}-\d{2}-\d{2}$/);
+  // The publisher's name, as the page shows it, for the structured data's author.
+  await expect(entry).toHaveAttribute("data-owner", /\S/);
   await expect(entry.locator("time")).toHaveAttribute("datetime", /^\d{4}-\d{2}-\d{2}$/);
   await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
   // Related built-in tools are plain links to their practice pages.

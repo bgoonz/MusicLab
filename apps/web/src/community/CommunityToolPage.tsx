@@ -98,7 +98,8 @@ export function CommunityToolPage() {
       <Card as="article" pad="lg" className={c("head")} data-testid="community-entry"
         data-indexable={String(searchIndexable(entry))} data-category={entry.category} data-instrument={entry.instrument ?? ""}
         data-level={entry.level ?? ""} data-version={entry.version} data-published={isoDay(entry.publishedAt)} data-updated={isoDay(entry.updatedAt)}
-        data-rating-average={rating?.average ?? ""} data-rating-count={rating?.count ?? ""}>
+        data-rating-average={rating?.average ?? ""} data-rating-count={rating?.count ?? ""}
+        data-owner={entry.ownerName === "(unknown)" ? "" : entry.ownerName}>
         <div className={c("pills")}>
           <Badge>{entry.category}</Badge>
           {tags.map((tag) => <Badge key={tag}>{tag}</Badge>)}
