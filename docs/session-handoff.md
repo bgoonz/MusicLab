@@ -97,7 +97,6 @@ _Last updated: 6 December 2026, 15:12 UTC._
 ## In flight
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
-- Bryan / Mac, desktop app (Claude, UX batch 2 from `ux-research/RANKED.md`: count-in on screen, tempo remembered, no layout jumps on phones, Space/K start-stop and quiz number keys; branch `claude/ux-batch-2` in `.claude/worktrees/mobile-performance-12aa5f`): SDK `play-button`, `beats`, `shared`, styles; host `ToolFrame`/controller and protocol (a key message); templates `gap-click-ramp`, `rhythm-reading`, `improv-jam-tracks`, `polyrhythm*`, `flashcards*`, `sing-back`, `functional-ear` and the ear quizzes. Not deploying.
 
 
 
@@ -106,6 +105,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 ## Work in progress
 
+- **`claude/ux-batch-2`** (worktree `.claude/worktrees/mobile-performance-12aa5f`, commits `c1eb171`, `672e586`, `4a52b4c`, `ffda621` on top of `bcbabe1`; not merged, not deployed): UX batch 2 from `ux-research/RANKED.md` (count-in on screen, tempo kept after reload, no jumps on phones after Start, K/Space start-stop and 1–9 answers, Space on the page goes to the tool). Next: the orchestrator merges, adds a rollback row, deploys sandbox, Worker (REFERENCE.md) and app, with Bryan's OK.
 - **`claude/live-precall`** (worktree `.claude/worktrees/ag-grid-tables-fe8e7a`, commit `e6b51c7`, not merged, not deployed): live lessons follow-on (pre-call check, "you're muted" hint, Smoother sound setting). App only; no rules, Worker or sandbox change. Details in [live-lessons.md](features/live-lessons.md#follow-on-7-december-2026). Next step: the orchestrator checks, merges and deploys the app.
 - **`claude/bug-hunt-5`** (worktree `.claude/worktrees/bug-hunt-5`): bug hunt fourth pass, 8 fixes (F, G, K, L and today's merges: live lessons click tempo and stray audio context, `<lab-tempo>` presses, paid-build error message, a Guitar Pro wording). Not merged or deployed; waiting for Bryan's review. Ships in sandbox, app and Worker. Two decisions for Bryan in [bug-hunt-2026-12-06.md](plans/bug-hunt-2026-12-06.md#fourth-pass-code-merged-on-7-december-same-day).
 - **`claude/live-lessons-9db6f8`**: merged into `main` (`25a66f3`) and live in app `4943c63` (Bryan: "Deploy live lessons"). Worktree `.claude/worktrees/ag-grid-tables-fe8e7a` still there; delete it and the branch only with Bryan's OK.
