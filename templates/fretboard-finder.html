@@ -1,14 +1,19 @@
 <script type="application/lab-manifest">
 {
   "id": "fretboard-finder",
-  "version": 2,
+  "version": 3,
   "sdkVersion": "0",
   "title": "Fretboard Finder",
-  "description": "Name the marked note on the guitar neck, then see every place that note appears.",
+  "description": "Learn the notes on the neck of a guitar, bass or ukulele: name the marked fret, or find a named note by tapping it or playing it on your instrument. Practise the strings you choose, and see how you're doing on each one.",
   "category": "Theory",
-  "instructions": "Pick the name of the highlighted fret; after you answer, every position of that note lights up. It starts on the first five frets: raise Up to fret (under Advanced) to cover more of the neck.",
+  "permissions": ["microphone"],
+  "instructions": "Name it: pick the name of the marked fret; after you answer, every place that note appears lights up. Find it: tap the named note on the string it asks for, or press Listen and play it on your instrument. Start on the first five frets and a couple of strings, then widen both under Advanced. The strings you miss come up more often.",
   "review": true,
   "settings": [
+    { "key": "mode", "label": "Mode", "type": "select", "default": "name",
+      "options": [{ "value": "name", "label": "Name the marked note" }, { "value": "find", "label": "Find a named note" }] },
+    { "key": "instrument", "label": "Instrument", "type": "select", "default": "guitar",
+      "options": [{ "value": "guitar", "label": "Guitar" }, { "value": "bass", "label": "Bass" }, { "value": "ukulele", "label": "Ukulele" }] },
     { "key": "maxFret", "label": "Up to fret", "type": "number", "default": 5, "min": 3, "max": 12 },
     { "key": "play", "label": "Play the note", "type": "boolean", "default": true }
   ]
@@ -19,54 +24,98 @@
   .finder { display: grid; gap: var(--lab-space-3); }
   .finder > * { min-width: 0; }
   .question { justify-content: space-between; align-items: center; min-height: 44px; }
+  .modes { justify-content: space-between; align-items: center; }
   .lab-choices { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--lab-space-1h); }
   .lab-choices > button { padding: var(--lab-space-2) 0; }
   #feedback { flex: 1 1 14em; text-align: start; }
+  #progress summary .lab-muted { font-weight: 400; }
+  #progress lab-accuracy { margin-top: var(--lab-space-3); }
+  .weighting { display: flex; gap: var(--lab-space-1h); align-items: center; margin-top: var(--lab-space-3); font-size: var(--lab-text-sm); }
+  .advanced { display: grid; gap: var(--lab-space-3); }
   /* On a phone the names wrap to two rows and the whole neck fits the screen instead of scrolling sideways. */
   @media (max-width: 640px) {
     .lab-choices { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-    #neck .lab-frets, #neck .lab-inlays { min-width: 0; }
-    #neck .lab-fret span { min-width: 18px; height: 18px; }
+    lab-fretboard .lab-frets, lab-fretboard .lab-inlays { min-width: 0; }
+    lab-fretboard .lab-fret span { min-width: 18px; height: 18px; }
   }
 </style>
 
 <div class="finder">
+  <div class="lab-row modes">
+    <div class="lab-segmented" role="group" aria-label="Mode">
+      <button type="button" id="mode-name" aria-pressed="true">Name it</button>
+      <button type="button" id="mode-find" aria-pressed="false">Find it</button>
+    </div>
+    <button type="button" id="listen" hidden>Listen</button>
+  </div>
   <div class="lab-row question">
     <div class="lab-feedback" id="feedback" role="status">What note is this?</div>
+    <button type="button" id="reveal" hidden>Show me</button>
     <button class="lab-primary" id="next" hidden>Next</button>
     <span class="lab-num"><span class="lab-label">Streak</span> <strong id="streak">0</strong> · <span class="lab-label">Best</span> <strong id="best">0</strong></span>
   </div>
   <div class="lab-choices" id="names" role="group" aria-label="Note names"></div>
-  <lab-fretboard id="neck" frets="12"></lab-fretboard>
+  <div id="neck-slot"></div>
+  <details class="lab-card" id="progress">
+    <summary>Your strings <span class="lab-muted" id="weak"></span></summary>
+    <lab-accuracy id="accuracy"></lab-accuracy>
+    <label class="weighting"><input type="checkbox" id="weighted" checked /> Ask the strings I miss more often</label>
+  </details>
   <details class="lab-card" id="advanced">
     <summary>Advanced</summary>
-    <div class="lab-row">
-      <lab-slider id="maxFret" label="Up to fret" min="3" max="12" value="5"></lab-slider>
-      <label class="lab-row" style="gap: 6px"><input type="checkbox" id="play" checked /> Play the note</label>
+    <div class="advanced">
+      <label class="lab-row" style="gap: var(--lab-space-2)"><span class="lab-label">Instrument</span>
+        <select id="instrument">
+          <option value="guitar">Guitar</option>
+          <option value="bass">Bass</option>
+          <option value="ukulele">Ukulele</option>
+        </select>
+      </label>
+      <div>
+        <span class="lab-label">Strings to practise</span>
+        <div class="lab-chips" id="strings" role="group" aria-label="Strings to practise"></div>
+      </div>
+      <div class="lab-row">
+        <lab-slider id="maxFret" label="Up to fret" min="3" max="12" value="5"></lab-slider>
+        <label class="lab-row" style="gap: 6px"><input type="checkbox" id="play" checked /> Play the note</label>
+      </div>
     </div>
   </details>
 </div>
 
 <script>
   const NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
-  const TUNING = ["E2", "A2", "D3", "G3", "B3", "E4"].map((n) => lab.theory.Note.midi(n));
+  // Strings from the lowest-sounding (string 0, as <lab-fretboard> counts them) up, with the names players use.
+  const INSTRUMENTS = {
+    guitar: { tuning: ["E2", "A2", "D3", "G3", "B3", "E4"], strings: ["low E", "A", "D", "G", "B", "high E"], sound: "nylon-guitar" },
+    bass: { tuning: ["E1", "A1", "D2", "G2"], strings: ["E", "A", "D", "G"], sound: "electric-bass" },
+    ukulele: { tuning: ["G4", "C4", "E4", "A4"], strings: ["G", "C", "E", "A"], sound: "nylon-guitar" },
+  };
   const $ = (id) => document.getElementById(id);
-  const neck = $("neck");
-  lab.sound.load("nylon-guitar");
+  let instrument = INSTRUMENTS.guitar, instrumentId = "guitar", tuning = [];
+  let neck = null;
+  let mode = "name";
   let current = null, answered = false, streak = 0, best = 0;
-  const STRINGS = ["low E", "A", "D", "G", "B", "high E"];
-  const label = ({ string, midi }) => `${NAMES[midi % 12]} on the ${STRINGS[string]} string`;
+  // Which strings are practised, per instrument (string indexes).
+  let chosen = { guitar: [0, 1, 2, 3, 4, 5], bass: [0, 1, 2, 3], ukulele: [0, 1, 2, 3] };
+  // How each string has gone, kept across sessions: "guitar: D string" → its last 20 answers.
+  let tally = lab.tally();
   // This session, for the practice recap.
   let attempts = 0, correct = 0, sessionBest = 0;
   const missed = new Map();
 
-  // Positions missed in recent sessions ("G on the D string") come back about half the time.
+  const stringName = (string) => `${instrument.strings[string]} string`;
+  const tallyItem = (string) => `${instrumentId}: ${stringName(string)}`;
+  // Guitar positions keep the label lab.review already knows ("G on the D string"); others say the instrument.
+  const label = ({ string, midi }) => `${NAMES[midi % 12]} on the ${stringName(string)}${instrumentId === "guitar" ? "" : ` (${instrumentId})`}`;
+
+  // Positions missed in recent sessions ("G on the D string") come back about half the time on guitar.
   const REVIEW = lab.review.flatMap((item) => {
     const match = /^([A-G]#?) on the (.+) string$/.exec(item);
-    const string = match ? STRINGS.indexOf(match[2]) : -1;
+    const string = match ? INSTRUMENTS.guitar.strings.indexOf(match[2]) : -1;
     if (string < 0) return [];
-    const fret = (NAMES.indexOf(match[1]) - (TUNING[string] % 12) + 12) % 12;
-    return [{ string, fret }];
+    const open = lab.theory.Note.midi(INSTRUMENTS.guitar.tuning[string]);
+    return [{ string, fret: (NAMES.indexOf(match[1]) - (open % 12) + 12) % 12 }];
   });
 
   function report() {
@@ -75,72 +124,234 @@
       attempts,
       correct,
       measurements: { "best streak": sessionBest },
-      missed: [...missed.entries()].sort((a, b) => b[1] - a[1]).map(([item]) => item),
+      missed: [...missed.entries()].sort((a, b) => b[1] - a[1]).slice(0, 30).map(([item]) => item),
     });
   }
-  const persist = () => lab.save({ best, maxFret: $("maxFret").value, play: $("play").checked });
-
-  // A routine opens the finder with its own fret range; otherwise use the player's last ones.
-  lab.load().then((saved) => {
-    best = saved?.best ?? 0;
-    $("best").textContent = best;
-    const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
-    $("maxFret").value = Number(start.maxFret);
-    $("play").checked = Boolean(start.play);
-    next();
+  const persist = () => lab.save({
+    best, mode, instrument: instrumentId, strings: chosen, maxFret: $("maxFret").value, play: $("play").checked,
+    weighted: $("weighted").checked, tally: tally.toJSON(),
   });
+
+  /** A new neck for the instrument (its tuning is read when the element is built). */
+  function buildNeck() {
+    instrument = INSTRUMENTS[instrumentId];
+    tuning = instrument.tuning.map((note) => lab.theory.Note.midi(note));
+    lab.sound.load(instrument.sound);
+    neck = document.createElement("lab-fretboard");
+    neck.id = "neck";
+    neck.setAttribute("frets", "12");
+    neck.setAttribute("tuning", instrument.tuning.join(" "));
+    neck.addEventListener("note", onFret);
+    $("neck-slot").replaceChildren(neck);
+    buildStrings();
+  }
+
+  /** One chip per string, highest string first as players number them; at least one stays on. */
+  function buildStrings() {
+    const list = chosen[instrumentId];
+    $("strings").replaceChildren(...instrument.strings.map((name, string) => {
+      const chip = document.createElement("label");
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.checked = list.includes(string);
+      box.addEventListener("change", () => {
+        const next = instrument.strings.map((_, i) => i).filter((i) => (i === string ? box.checked : list.includes(i)));
+        if (!next.length) { box.checked = true; return; }
+        chosen[instrumentId] = next;
+        persist();
+        buildStrings();
+        next_();
+      });
+      chip.append(box, ` ${name}`);
+      return chip;
+    }).reverse());
+  }
+
+  /** The accuracy per chosen string, and the weakest named in the summary. */
+  function showProgress() {
+    const strings = chosen[instrumentId];
+    $("accuracy").show(strings.map((string) => ({ ...tally.stats(tallyItem(string)), label: stringName(string) })).reverse());
+    const weak = tally.weakest(2, strings.map(tallyItem)).map((item) => item.split(": ")[1]);
+    $("weak").textContent = weak.length ? `· work on the ${weak.join(" and ")}` : "";
+  }
+
+  function setMode(next) {
+    mode = next;
+    $("mode-name").setAttribute("aria-pressed", String(mode === "name"));
+    $("mode-find").setAttribute("aria-pressed", String(mode === "find"));
+    $("names").hidden = mode !== "name";
+    $("listen").hidden = mode !== "find";
+    if (mode !== "find" && lab.mic.active) lab.mic.stop();
+    persist();
+    next_();
+  }
 
   for (const name of NAMES) {
     const button = document.createElement("button");
     button.textContent = name;
-    button.addEventListener("click", () => answer(name, button));
+    button.addEventListener("click", () => nameAnswer(name, button));
     $("names").append(button);
   }
 
-  function next() {
+  function next_() {
     const maxFret = $("maxFret").value;
+    const strings = chosen[instrumentId];
     let position;
-    if (REVIEW.length && lab.random.chance(0.5)) position = lab.random.pick(REVIEW);
-    else do {
-      position = { string: lab.random.int(0, 5), fret: lab.random.int(0, maxFret) };
-    } while (current && position.string === current.string && position.fret === current.fret);
-    current = { ...position, midi: TUNING[position.string] + position.fret };
+    const review = instrumentId === "guitar" ? REVIEW.filter((r) => strings.includes(r.string) && r.fret <= maxFret) : [];
+    if (review.length && lab.random.chance(0.5)) position = lab.random.pick(review);
+    else {
+      // The strings missed lately come up more often; a different fret from the last question.
+      let tries = 0;
+      do {
+        const string = $("weighted").checked ? tally.pick(strings, tallyItem) : lab.random.pick(strings);
+        position = { string, fret: lab.random.int(0, maxFret) };
+        tries += 1;
+      } while (tries < 20 && current && position.string === current.string && position.fret === current.fret);
+    }
+    current = { ...position, midi: tuning[position.string] + position.fret };
     answered = false;
     neck.clear();
-    neck.mark(position, "active");
-    $("feedback").textContent = "What note is this?";
-    $("feedback").className = "lab-feedback";
     $("next").hidden = true;
+    $("feedback").className = "lab-feedback";
     for (const button of $("names").children) button.classList.remove("lab-correct", "lab-wrong");
-    if ($("play").checked) lab.sound.note(current.midi, "4n", undefined, { instrument: "nylon-guitar" });
+    if (mode === "name") {
+      neck.mark(position, "active");
+      $("feedback").textContent = "What note is this?";
+      $("reveal").hidden = true;
+      if ($("play").checked) lab.sound.note(current.midi, "4n", undefined, { instrument: instrument.sound });
+    } else {
+      $("feedback").textContent = `Find ${NAMES[current.midi % 12]} on the ${stringName(current.string)}${lab.mic.active ? ": play it" : ""}.`;
+      $("reveal").hidden = false;
+    }
+    showProgress();
   }
 
-  function answer(name, button) {
-    if (answered) return;
+  /** Score an answer (once per question), light every place the note is, and wait for Next. */
+  function settle(right, message) {
     answered = true;
-    const correctName = NAMES[current.midi % 12];
-    const right = name === correctName;
     streak = right ? streak + 1 : 0;
     attempts += 1;
     if (right) correct += 1;
     else missed.set(label(current), (missed.get(label(current)) ?? 0) + 1);
+    tally.add(tallyItem(current.string), right);
     sessionBest = Math.max(sessionBest, streak);
-    if (streak > best) { best = streak; persist(); }
+    best = Math.max(best, streak);
     report();
-    button.classList.add(right ? "lab-correct" : "lab-wrong");
-    if (!right) [...$("names").children].find((b) => b.textContent === correctName).classList.add("lab-correct");
+    persist();
+    const name = NAMES[current.midi % 12];
     neck.clear();
-    neck.mark(correctName, "hint");
+    neck.mark(name, "hint");
     neck.mark(current, right ? "good" : "bad");
-    $("feedback").textContent = right ? `Yes, ${correctName}. Here is every ${correctName} on the neck.` : `That was ${correctName}. Here is every ${correctName} on the neck.`;
+    $("feedback").textContent = `${message} Here is every ${name} on the neck.`;
     $("feedback").className = `lab-feedback ${right ? "lab-good" : "lab-bad"}`;
     $("streak").textContent = streak;
     $("best").textContent = best;
+    $("reveal").hidden = true;
     $("next").hidden = false;
     $("next").focus({ preventScroll: true });
+    showProgress();
   }
 
-  $("next").addEventListener("click", next);
-  $("maxFret").addEventListener("change", () => { persist(); next(); });
+  function nameAnswer(name, button) {
+    if (answered || mode !== "name") return;
+    const correctName = NAMES[current.midi % 12];
+    const right = name === correctName;
+    button.classList.add(right ? "lab-correct" : "lab-wrong");
+    if (!right) [...$("names").children].find((b) => b.textContent === correctName).classList.add("lab-correct");
+    settle(right, right ? `Yes, ${correctName}.` : `That was ${correctName}.`);
+  }
+
+  /** Find it: a tap on the asked string counts; a tap on another string only says which string it was. */
+  function onFret(event) {
+    if (mode !== "find" || answered) return;
+    const { string, fret, midi } = event.detail;
+    if ($("play").checked) lab.sound.note(midi, "4n", undefined, { instrument: instrument.sound });
+    const name = NAMES[current.midi % 12];
+    if (string !== current.string) {
+      $("feedback").textContent = `That's the ${stringName(string)}. Find ${name} on the ${stringName(current.string)}.`;
+      return;
+    }
+    const right = midi % 12 === current.midi % 12;
+    if (!right) neck.mark({ string, fret }, "bad");
+    settle(right, right ? `Yes, ${name} is fret ${fret} on the ${stringName(string)}.` : `That's ${NAMES[midi % 12]}; ${name} is fret ${current.fret}.`);
+  }
+
+  // Find it by playing: a note counts once it's held steady for three readings (about 75 ms). The right
+  // note an octave off, or a fret or two away, gets a hint instead of a wrong answer, so noise can't fail you.
+  let heard = null, steady = 0, lastReading = 0, held = null;
+  lab.mic.onPitch((reading) => {
+    if (mode !== "find" || answered) return;
+    const now = performance.now();
+    if (now - lastReading > 150) { held = null; steady = 0; }
+    lastReading = now;
+    steady = reading.midi === heard ? steady + 1 : 1;
+    heard = reading.midi;
+    if (steady < 3 || reading.midi === held) return;
+    held = reading.midi;
+    const name = NAMES[current.midi % 12];
+    // Any octave of the note counts: on most strings the asked fret is the only one in reach.
+    if (reading.midi % 12 === current.midi % 12) {
+      settle(true, `Yes, ${name}${reading.midi === current.midi ? "" : " (another octave)"}: fret ${current.fret} on the ${stringName(current.string)}.`);
+      return;
+    }
+    const off = reading.midi - current.midi;
+    const away = Math.abs(off) <= 2 ? ` That's ${Math.abs(off)} fret${Math.abs(off) > 1 ? "s" : ""} ${off > 0 ? "too high" : "too low"}.` : "";
+    $("feedback").textContent = `I heard ${NAMES[reading.midi % 12]}.${away} Find ${name} on the ${stringName(current.string)}.`;
+  });
+  const showListening = () => { $("listen").textContent = lab.mic.active ? "Stop listening" : "Listen"; };
+  lab.mic.onChange(showListening);
+  $("listen").addEventListener("click", async () => {
+    if (lab.mic.active) { lab.mic.stop(); showListening(); return; }
+    try {
+      await lab.mic.start();
+      held = lab.mic.pitch?.midi ?? null;
+      showListening();
+      if (!answered) $("feedback").textContent = `Find ${NAMES[current.midi % 12]} on the ${stringName(current.string)}: play it.`;
+    } catch (error) {
+      $("feedback").textContent = `${error.message} You can tap the fret instead.`;
+      $("feedback").className = "lab-feedback lab-bad";
+    }
+  });
+
+  $("reveal").addEventListener("click", () => {
+    if (answered) return;
+    settle(false, `${NAMES[current.midi % 12]} is fret ${current.fret} on the ${stringName(current.string)}.`);
+  });
+  $("next").addEventListener("click", next_);
+  $("mode-name").addEventListener("click", () => setMode("name"));
+  $("mode-find").addEventListener("click", () => setMode("find"));
+  $("maxFret").addEventListener("change", () => { persist(); next_(); });
   $("play").addEventListener("change", persist);
+  $("weighted").addEventListener("change", persist);
+  $("instrument").addEventListener("change", () => {
+    instrumentId = $("instrument").value;
+    buildNeck();
+    persist();
+    next_();
+  });
+
+  // A routine opens the finder with its own mode, instrument and fret range; otherwise use the player's last ones.
+  lab.load().then((saved) => {
+    best = saved?.best ?? 0;
+    $("best").textContent = best;
+    tally = lab.tally(saved?.tally);
+    if (saved?.weighted === false) $("weighted").checked = false;
+    if (saved?.strings && typeof saved.strings === "object") {
+      for (const id of Object.keys(chosen)) {
+        const list = saved.strings[id];
+        if (Array.isArray(list)) {
+          const valid = list.filter((i) => Number.isInteger(i) && i >= 0 && i < INSTRUMENTS[id].strings.length);
+          if (valid.length) chosen[id] = valid;
+        }
+      }
+    }
+    const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
+    instrumentId = INSTRUMENTS[start.instrument] ? start.instrument : "guitar";
+    $("instrument").value = instrumentId;
+    $("maxFret").value = Number(start.maxFret) || 5;
+    $("play").checked = Boolean(start.play);
+    buildNeck();
+    mode = start.mode === "find" ? "find" : "name";
+    setMode(mode);
+  });
 </script>

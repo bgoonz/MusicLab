@@ -244,6 +244,20 @@ lab-tempo .lab-tempo-step { width: 40px; height: 40px; padding: 0; border-radius
 lab-tempo .lab-tempo-bottom { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
 lab-tempo .lab-tempo-tap { flex: none; padding: 0.35em 0.9em; font-size: 0.85rem; white-space: nowrap; }
 
+/* lab-accuracy: one row per item, a bar that fills with the share right. */
+lab-accuracy { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: var(--lab-space-1h) var(--lab-space-4); }
+lab-accuracy .lab-accuracy-empty { grid-column: 1 / -1; margin: 0; text-align: center; font-size: var(--lab-text-sm); }
+lab-accuracy .lab-accuracy-row { display: grid; grid-template-columns: minmax(0, 7.5em) 1fr 3.2em; align-items: center; gap: var(--lab-space-2); font-size: var(--lab-text-sm); }
+lab-accuracy .lab-accuracy-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+lab-accuracy .lab-accuracy-bar { display: block; height: 8px; border-radius: var(--lab-radius-pill); background: var(--lab-surface-2); overflow: hidden; }
+lab-accuracy .lab-accuracy-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--lab-line-strong); }
+lab-accuracy .good .lab-accuracy-bar > span { background: var(--lab-good); }
+lab-accuracy .fair .lab-accuracy-bar > span { background: var(--lab-warn); }
+lab-accuracy .weak .lab-accuracy-bar > span { background: var(--lab-bad); }
+lab-accuracy .lab-accuracy-figure { text-align: end; font-weight: 600; }
+lab-accuracy .weak .lab-accuracy-name { font-weight: 600; }
+lab-accuracy .none { color: var(--lab-muted); }
+
 /* lab-slider */
 lab-slider { display: block; min-width: 160px; }
 lab-slider .lab-slider-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
@@ -255,6 +269,14 @@ lab-beats .lab-beat { width: 18px; height: 18px; border-radius: 50%; background:
 lab-beats .lab-beat.accent { width: 24px; height: 24px; }
 lab-beats .lab-beat.on { background: var(--lab-accent); border-color: var(--lab-accent); transform: scale(1.15); }
 lab-beats .lab-beat.on.dim { background: transparent; border-color: var(--lab-accent); }
+/* A silent beat: a dashed ring, so it reads as "rest" even when lit. */
+lab-beats .lab-beat.mute { background: transparent; border-style: dashed; }
+lab-beats .lab-beat.mute.on { background: transparent; border-color: var(--lab-accent); }
+/* Editable beats are buttons: no button chrome, a bigger dot to tap, and a focus ring. */
+lab-beats button.lab-beat { padding: 0; width: 26px; height: 26px; border-radius: 50%; border-width: 2px; border-color: var(--lab-line-strong); }
+lab-beats button.lab-beat.accent { width: 34px; height: 34px; }
+lab-beats button.lab-beat:active:not(:disabled) { transform: scale(0.94); }
+lab-beats button.lab-beat:focus-visible { outline: 2px solid var(--lab-accent); outline-offset: 3px; }
 /* Count-in: the lit dot shows its number, in the highlight colour, so it reads as "not yet". */
 lab-beats.counting .lab-beat { display: inline-grid; place-items: center; font: 700 11px/1 var(--lab-font); }
 lab-beats.counting .lab-beat.on { background: var(--lab-warn); border-color: var(--lab-warn); color: var(--lab-warn-ink); }

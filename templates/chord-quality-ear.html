@@ -1,18 +1,20 @@
 <script type="application/lab-manifest">
 {
   "id": "chord-quality-ear",
-  "version": 2,
+  "version": 3,
   "sdkVersion": "0",
   "title": "Chord Quality Ear Trainer",
-  "description": "Hear a chord and name its quality: major, minor, diminished, augmented and the common sevenths.",
+  "description": "Hear a chord and name its quality: major, minor, diminished, augmented, suspended, sixths and sevenths, in root position or inverted. It keeps your accuracy per chord type and asks the weak ones more often.",
   "category": "Ear training",
-  "instructions": "Press Start and name each chord. Begin with major and minor, broken then block; add diminished and augmented, then the sevenths from the Chords menu.",
+  "instructions": "Press Start and name each chord. Begin with major and minor, broken then block; add diminished and augmented, then the sevenths from the Chords menu. When root position is easy, turn on inversions so you hear the quality whatever note is on the bottom.",
   "review": true,
   "settings": [
     { "key": "types", "label": "Chord types", "type": "select", "default": "major-minor",
-      "options": [{ "value": "major-minor", "label": "Major and minor" }, { "value": "triads", "label": "All four triads" }, { "value": "sevenths", "label": "Seventh chords" }, { "value": "all", "label": "Triads and sevenths" }] },
+      "options": [{ "value": "major-minor", "label": "Major and minor" }, { "value": "triads", "label": "All four triads" }, { "value": "sevenths", "label": "Seventh chords" }, { "value": "colors", "label": "Sus, sixths and more sevenths" }, { "value": "all", "label": "Triads and sevenths" }] },
     { "key": "mode", "label": "How to play the chord", "type": "select", "default": "broken",
-      "options": [{ "value": "block", "label": "Block chord" }, { "value": "broken", "label": "Broken, then block" }] }
+      "options": [{ "value": "block", "label": "Block chord" }, { "value": "broken", "label": "Broken, then block" }] },
+    { "key": "voicing", "label": "Voicing", "type": "select", "default": "root",
+      "options": [{ "value": "root", "label": "Root position" }, { "value": "inversions", "label": "Inversions too" }, { "value": "open", "label": "Open (spread out)" }] }
   ]
 }
 </script>
@@ -23,6 +25,9 @@
   .types { display: flex; flex-wrap: wrap; gap: var(--lab-space-1h) var(--lab-space-4); }
   .types label { display: flex; gap: var(--lab-space-1h); align-items: center; font-size: var(--lab-text-md); }
   .field { display: flex; gap: var(--lab-space-1h); align-items: center; }
+  #progress summary .lab-muted { font-weight: 400; }
+  #progress lab-accuracy { margin-top: var(--lab-space-3); }
+  .weighting { display: flex; gap: var(--lab-space-1h); align-items: center; margin-top: var(--lab-space-3); font-size: var(--lab-text-sm); }
   /* Phones: a tighter rhythm. */
   @media (max-width: 520px) {
     .ear { gap: var(--lab-space-4); }
@@ -45,6 +50,7 @@
         <option value="major-minor">Major and minor</option>
         <option value="triads">All four triads</option>
         <option value="sevenths">Seventh chords</option>
+        <option value="colors">Sus, sixths, more 7ths</option>
         <option value="all">Triads and sevenths</option>
         <option value="custom">Choose your own…</option>
       </select>
@@ -55,6 +61,13 @@
         <option value="broken" selected>Broken, then block</option>
       </select>
     </label>
+    <label class="field"><span class="lab-label">Voicing</span>
+      <select id="voicing">
+        <option value="root">Root position</option>
+        <option value="inversions">Inversions too</option>
+        <option value="open">Open</option>
+      </select>
+    </label>
   </div>
   <div class="lab-feedback" id="feedback" role="status"></div>
   <div class="lab-choices" id="choices"></div>
@@ -62,6 +75,11 @@
     <summary>Advanced</summary>
     <p class="lab-label" style="margin: 0 0 var(--lab-space-2)">Chord types (at least two)</p>
     <div class="types" id="types"></div>
+  </details>
+  <details class="lab-card" id="progress">
+    <summary>Your chords <span class="lab-muted" id="weak"></span></summary>
+    <lab-accuracy id="accuracy"></lab-accuracy>
+    <label class="weighting"><input type="checkbox" id="weighted" checked /> Ask the ones I miss more often</label>
   </details>
 </div>
 
@@ -75,10 +93,20 @@
     { name: "Dominant 7th", symbol: "7", on: false },
     { name: "Minor 7th", symbol: "m7", on: false },
     { name: "Half-diminished", symbol: "m7b5", on: false },
+    { name: "Sus2", symbol: "sus2", on: false },
+    { name: "Sus4", symbol: "sus4", on: false },
+    { name: "Major 6th", symbol: "6", on: false },
+    { name: "Minor 6th", symbol: "m6", on: false },
+    { name: "Diminished 7th", symbol: "dim7", on: false },
+    { name: "Minor-major 7th", symbol: "mMaj7", on: false },
+    { name: "7sus4", symbol: "7sus4", on: false },
   ];
   const $ = (id) => document.getElementById(id);
   lab.sound.load("piano");
   let current = null, answered = true, correct = 0, total = 0, streak = 0, best = 0, sessionBest = 0;
+  // How each chord type has gone, kept across sessions (the last 20 answers each).
+  let tally = lab.tally();
+  const INVERSION_NAMES = ["root position", "first inversion", "second inversion", "third inversion"];
   const missed = new Map();
 
   // Chord-type sets a routine can preset.
@@ -86,7 +114,8 @@
     "major-minor": ["M", "m"],
     triads: ["M", "m", "dim", "aug"],
     sevenths: ["maj7", "7", "m7", "m7b5"],
-    all: QUALITIES.map((quality) => quality.symbol),
+    colors: ["sus2", "sus4", "6", "m6", "dim7", "mMaj7", "7sus4"],
+    all: ["M", "m", "dim", "aug", "maj7", "7", "m7", "m7b5"],
   };
   // Chord qualities missed in recent sessions come back about half the time.
   const REVIEW = QUALITIES.filter((quality) => lab.review.includes(quality.name));
@@ -104,7 +133,16 @@
 
   const enabled = () => QUALITIES.filter((quality) => quality.on);
 
+  /** The accuracy per chord type in the current set, and the weakest named in the summary. */
+  function showProgress() {
+    const names = enabled().map((quality) => quality.name);
+    $("accuracy").show(tally.entries(names));
+    const weak = tally.weakest(2, names);
+    $("weak").textContent = weak.length ? `· work on ${weak.join(" and ").toLowerCase()}` : "";
+  }
+
   function buildChoices() {
+    showProgress();
     $("choices").replaceChildren(...enabled().map((quality) => {
       const button = document.createElement("button");
       button.textContent = quality.name;
@@ -158,7 +196,7 @@
 
   /** Play the question; after an answer, any choice plays on the same root so you can compare. */
   function play(quality = current.quality) {
-    const notes = lab.theory.chordNotes(current.root + quality.symbol, 3);
+    const notes = voice(lab.theory.chordNotes(current.root + quality.symbol, 3).map((note) => lab.theory.Note.midi(note)));
     if ($("mode").value === "broken") {
       const end = lab.sound.sequence(notes, { gap: 0.32, duration: 0.45 });
       lab.sound.notes(notes, "2n", end + 0.15);
@@ -167,10 +205,30 @@
     }
   }
 
+  /**
+   * The chord as heard: in root position, inverted (the lowest notes moved up an octave, so another
+   * chord tone is on the bottom), or open (the third moved up an octave). Compared answers use the same.
+   */
+  function voice(midis) {
+    const notes = [...midis];
+    if (current.voicing === "open" && notes.length >= 3) notes.push(notes.splice(1, 1)[0] + 12);
+    for (let i = 0; i < Math.min(current.inversion, notes.length - 1); i += 1) notes.push(notes.shift() + 12);
+    // Inverted chords climb; bring a high one down so it stays in the middle of the piano.
+    while (notes[0] > 57) for (let i = 0; i < notes.length; i += 1) notes[i] -= 12;
+    return notes.sort((a, b) => a - b);
+  }
+
   function next() {
+    const pool = enabled();
+    const voicing = $("voicing").value;
+    const quality = REVIEW.length && lab.random.chance(0.5) ? lab.random.pick(REVIEW)
+      : $("weighted").checked ? tally.pick(pool, (q) => q.name, current?.quality) : lab.random.pickNew(pool, current?.quality);
+    const tones = lab.theory.chordNotes(`C${quality.symbol}`, 3).length;
     current = {
       root: lab.random.pick(["C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"]),
-      quality: REVIEW.length && lab.random.chance(0.5) ? lab.random.pick(REVIEW) : lab.random.pickNew(enabled(), current?.quality),
+      quality,
+      voicing,
+      inversion: voicing === "inversions" ? lab.random.int(0, tones - 1) : 0,
     };
     answered = false;
     buildChoices();
@@ -187,22 +245,25 @@
     answered = true;
     total += 1;
     const right = quality === current.quality;
+    tally.add(current.quality.name, right);
     if (right) {
       correct += 1;
       streak += 1;
       sessionBest = Math.max(sessionBest, streak);
-      if (streak > best) { best = streak; persist(); }
+      if (streak > best) best = streak;
     } else {
       streak = 0;
       button.classList.add("lab-wrong");
       missed.set(current.quality.name, (missed.get(current.quality.name) ?? 0) + 1);
     }
     report();
+    persist();
+    showProgress();
     [...$("choices").children].forEach((choice, i) => {
       if (enabled()[i] === current.quality) choice.classList.add("lab-correct");
     });
     // The choices stay live: each now plays its own chord on the same root.
-    const chordName = `${current.root} ${current.quality.name.toLowerCase()}`;
+    const chordName = `${current.root} ${current.quality.name.toLowerCase()}${current.inversion ? `, ${INVERSION_NAMES[current.inversion]}` : ""}`;
     $("feedback").textContent = right ? `Correct: ${chordName}.` : `That was ${chordName}. Tap your answer to hear the difference.`;
     $("feedback").className = `lab-feedback ${right ? "lab-good" : "lab-bad"}`;
     $("start").disabled = false;
@@ -210,20 +271,25 @@
   }
 
   function persist() {
-    lab.save({ best, enabled: enabled().map((quality) => quality.symbol), mode: $("mode").value });
+    lab.save({ best, enabled: enabled().map((quality) => quality.symbol), mode: $("mode").value, voicing: $("voicing").value, weighted: $("weighted").checked, tally: tally.toJSON() });
   }
 
   $("start").addEventListener("click", next);
   $("replay").addEventListener("click", () => current && play());
   $("mode").addEventListener("change", persist);
+  $("voicing").addEventListener("change", persist);
+  $("weighted").addEventListener("change", persist);
   $("set").addEventListener("change", () => useSet($("set").value));
 
   // A routine opens the trainer with its own chord types; otherwise use the player's last choices.
   lab.load().then((saved) => {
     best = saved?.best ?? 0;
+    tally = lab.tally(saved?.tally);
+    if (saved?.weighted === false) $("weighted").checked = false;
     const symbols = lab.settings.preset ? TYPE_SETS[lab.settings.values.types] : saved?.enabled?.length >= 2 ? saved.enabled : TYPE_SETS[lab.settings.values.types];
     QUALITIES.forEach((quality) => { quality.on = symbols.includes(quality.symbol) || REVIEW.includes(quality); });
     $("mode").value = lab.settings.preset ? lab.settings.values.mode : saved?.mode ?? lab.settings.values.mode;
+    $("voicing").value = (lab.settings.preset ? lab.settings.values.voicing : saved?.voicing ?? lab.settings.values.voicing) || "root";
     $("set").value = matchingSet();
     buildTypes();
     buildChoices();
