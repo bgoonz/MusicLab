@@ -27,10 +27,17 @@
 @media (max-width: 520px) {
   .tool-bar { gap: var(--space-1h); padding: var(--space-1h) var(--space-2); flex-wrap: nowrap; }
   .tool-bar-button { gap: var(--space-1h); padding: var(--space-1h) var(--space-2); white-space: nowrap; }
-  /* While listening or recording, the sign takes its own line above the buttons, so it doesn't wrap into a
-     tall block and push Reset and Full screen off the edge. */
-  .tool-bar:has(.tool-bar-status > *) { flex-wrap: wrap; }
-  .tool-bar-status > * { flex: 1 1 100%; order: -1; justify-content: space-between; }
+  /* While listening or recording, the sign floats over the top of the tool, just under the bar, so
+     pressing Start moves nothing: the bar keeps one row and the tool stays where it was (Bryan,
+     7 December 2026; matches UX batch 2's "buttons stay put"). Never over Reset or Full screen. */
+  .tool-bar { position: relative; }
+  .tool-bar-status {
+    display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-1);
+    position: absolute; top: calc(100% + var(--space-1h)); right: var(--space-2); z-index: 3;
+    max-width: calc(100% - 2 * var(--space-2)); pointer-events: none;
+  }
+  .tool-bar-status:empty { display: none; }
+  .tool-bar-status > * { pointer-events: auto; max-width: 100%; box-shadow: var(--shadow-pop) !important; }
 }
 /* The box, shadow and backdrop are every dialog's (global.css); this sets only its size. */
 .tuner-dialog { width: min(720px, calc(100% - 32px)); max-height: calc(100dvh - 32px); overflow: auto; padding: var(--space-4) var(--space-5) var(--space-5); }

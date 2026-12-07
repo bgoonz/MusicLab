@@ -98,7 +98,8 @@ test("while the browser asks for the microphone, the app says why", async ({ pag
   const purpose = page.getByTestId("mic-purpose");
   await expect(purpose).toBeHidden();
   await toolFrame(page).locator("#listen").click();
-  await expect(purpose).toContainText("to hear the notes and beats you play");
+  await expect(purpose).toContainText("Your browser is asking to use the microphone. Choose Allow");
+  await expect(purpose).toContainText("hear the notes and beats you play");
   await page.evaluate(() => (window as unknown as { allowMic: () => void }).allowMic());
   await expect(page.getByTestId("listening")).toBeVisible();
   await expect(purpose).toBeHidden();

@@ -80,9 +80,13 @@ const FAILURE_TITLES: Partial<Record<SandboxStatus, string>> = {
 };
 
 const MAX_CONTENT_HEIGHT = 3_000;
-/** Shown while the browser asks for the microphone (Apple report fix 8): why, and what stays private. */
+/**
+ * Shown while the browser asks for the microphone (Apple report fix 8): why, and what stays private.
+ * This note is the whole explanation: there is no separate "Allow microphone" screen before the
+ * browser's prompt (Bryan, 7 December 2026), so it names the prompt and the button to press.
+ */
 const MIC_PURPOSE =
-  "This tool needs the microphone to hear the notes and beats you play. The sound stays on this device; the tool gets only the notes and beats, never the sound itself.";
+  "Your browser is asking to use the microphone. Choose Allow so this tool can hear the notes and beats you play. The sound stays on this device: the tool gets only the notes and beats, never the recording.";
 
 /** Runs a tool in an isolated iframe and shows a recovery screen if it has to be stopped. */
 export function ToolFrame({ tool, theme, progress, storageKey, settings, review, excerpt, onEvent, onActivity, onSnapshot, className, toolbar = true }: ToolFrameProps) {
