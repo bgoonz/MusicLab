@@ -137,6 +137,7 @@ Built 3 December and already marked built in the README table: markers `ec388cc`
 |---|---|
 | [Billing and plans](billing-and-plans.md) | Payments, Pro and Teacher plans, later revenue |
 | [Admin and operations](admin-and-operations.md) | Admin page, metrics, outside services |
+| [Admin panel](admin-panel.md) | Ranked ideas for the admin page (6 Dec): six groups with a Home, Money page, audit log, AI key limits, alerts, phone fixes |
 | [Security and privacy](security-and-privacy.md) | Open audit items, and privacy rules for the new SDK capabilities |
 | [Growth and search](growth-and-search.md) | Search discoverability, links and content |
 

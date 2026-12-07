@@ -1,6 +1,7 @@
 import { EFFORTS, ModelIdSchema, type Effort } from "@practice-lab/protocol";
 import type { Firestore } from "firebase/firestore";
-import { useEffect, useMemo, useRef, useState } from "react";
+import type { ICellRendererParams } from "ag-grid-community";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAi } from "../app/ai";
 import { useServices } from "../app/services";
 import { useTheme } from "../app/theme";
@@ -9,6 +10,8 @@ import { BENCH_PROMPTS, BENCH_SETUPS, resultKey, runId, setupId, type BenchPromp
 import { importRun, listLocalRuns, listRuns, loadLocalRun, loadRun, normalizeRun, saveResult, saveRunMeta, saveScore, type RunSummary } from "./bench-store";
 import { classes } from "../app/classes";
 import { Card } from "../ui";
+import { DataGrid, type GridColumn } from "../ui/DataGrid";
+import { benchTotals, type BenchTotal } from "./admin-grids";
 import styles from "./ModelLab.module.css";
 import admin from "./AdminPage.module.css";
 
@@ -254,21 +257,58 @@ function RunView({ db, run, scorable, onScored }: { db: Firestore; run: BenchRun
   const byKey = useMemo(() => new Map(run.results.map((r) => [resultKey(r.promptId, r.setupId), r])), [run.results]);
   const opened = open ? byKey.get(open) : undefined;
 
-  const totals = run.setups.map((setup) => {
-    const list = run.results.filter((r) => r.setupId === setup.id);
-    const ok = list.filter((r) => r.ok);
-    const scored = list.filter((r) => typeof r.score === "number");
-    return {
-      setup,
-      ok: ok.length,
-      total: list.length,
-      seconds: ok.length ? ok.reduce((n, r) => n + r.seconds, 0) / ok.length : null,
-      cost: list.reduce((n, r) => n + (r.usage?.cost ?? 0), 0),
-      out: ok.length ? ok.reduce((n, r) => n + (r.usage?.completionTokens ?? 0), 0) / ok.length : null,
-      fixed: ok.filter((r) => r.attempts > 1).length,
-      score: scored.length ? scored.reduce((n, r) => n + r.score!, 0) / scored.length : null,
-    };
-  });
+  const totals = useMemo(() => benchTotals(run), [run]);
+
+  const openCell = useCallback((key: string, code: boolean) => { setOpen(key); setShowCode(code); }, []);
+  const columns = useMemo<GridColumn<BenchPrompt>[]>(() => [
+    { field: "text", headerName: "Prompt", minWidth: 170, flex: 1.2, pinned: "left", wrapText: true, autoHeight: true, cellClass: c("bench-prompt") },
+    ...run.setups.map((setup): GridColumn<BenchPrompt> => ({
+      colId: setup.id,
+      headerName: setup.label,
+      headerTooltip: setup.model,
+      minWidth: 210,
+      flex: 1,
+      autoHeight: true,
+      // Sorts by your score, then by whether it built.
+      valueGetter: (p) => { const r = p.data && byKey.get(resultKey(p.data.id, setup.id)); return r ? (r.score ?? 0) + (r.ok ? 0.5 : 0) : -1; },
+      cellClass: (p) => c(`bench-cell${p.data && open === resultKey(p.data.id, setup.id) ? " open" : ""}`),
+      // The score menu and note box take their own keys.
+      suppressKeyboardEvent: () => true,
+      cellRenderer: (p: ICellRendererParams<BenchPrompt>) => {
+        const key = resultKey(p.data!.id, setup.id);
+        const result = byKey.get(key);
+        if (!result) return <span className={c("muted small")}>Waiting…</span>;
+        if (!result.ok) return <span className={c("error small")} title={result.error}>Failed: {result.error?.slice(0, 120)}</span>;
+        return (
+          <div className={c("grid-stack")}>
+            <strong className={c("small")}>{result.tool?.manifest.title}</strong>
+            <span className={c("muted small")}>
+              {Math.round(result.seconds)}s · {money(result.usage?.cost ?? 0)} · {k(result.usage?.completionTokens ?? 0)} out{result.attempts > 1 ? " · fixed once" : ""}
+            </span>
+            <div className={c("grid-actions")}>
+              <button type="button" className={c("primary")} data-testid="bench-open" onClick={() => openCell(key, false)}>Play</button>
+              <button type="button" onClick={() => openCell(key, true)}>Code</button>
+            </div>
+            <Score result={result} disabled={!scorable} onSave={async (score, note) => {
+              await saveScore(db, run.id, result, score, note);
+              onScored({ ...result, score: score ?? undefined, note });
+            }} />
+          </div>
+        );
+      },
+    })),
+  ], [run, byKey, open, scorable, db, onScored, openCell]);
+
+  const totalColumns = useMemo<GridColumn<BenchTotal>[]>(() => [
+    { colId: "setup", headerName: "Model", minWidth: 160, flex: 1.4, valueGetter: (p) => p.data?.setup.label, wrapText: true, autoHeight: true,
+      cellRenderer: (p: ICellRendererParams<BenchTotal>) => <div className={c("grid-stack")}><span>{p.value}</span><code className={c("muted")}>{p.data!.setup.model}</code></div> },
+    { field: "score", headerName: "Your score", minWidth: 110, type: "rightAligned", valueFormatter: (p) => (typeof p.value === "number" ? `${p.value.toFixed(1)}/10` : "–") },
+    { colId: "built", headerName: "Built", minWidth: 130, valueGetter: (p) => (p.data && p.data.total ? p.data.ok / p.data.total : 0),
+      cellRenderer: (p: ICellRendererParams<BenchTotal>) => <span data-testid="bench-total">{p.data!.ok}/{p.data!.total} built{p.data!.fixed ? ` (${p.data!.fixed} fixed once)` : ""}</span> },
+    { field: "seconds", headerName: "Average time", minWidth: 120, type: "rightAligned", valueFormatter: (p) => (typeof p.value === "number" ? `${Math.round(p.value)}s` : "–") },
+    { field: "cost", headerName: "Cost", minWidth: 90, type: "rightAligned", valueFormatter: (p) => money(Number(p.value ?? 0)) },
+    { field: "out", headerName: "Tokens out (avg)", minWidth: 140, type: "rightAligned", valueFormatter: (p) => (typeof p.value === "number" ? k(Math.round(p.value)) : "–"), hideBelow: 520 },
+  ], []);
 
   return (
     <div className={c("bench-run")}>
@@ -294,63 +334,9 @@ function RunView({ db, run, scorable, onScored }: { db: Firestore; run: BenchRun
         </div>
       )}
 
-      <div className={c("bench-table-wrap")}>
-        <table className={c("admin-table bench-table")} data-testid="bench-table">
-          <thead>
-            <tr>
-              <th>Prompt</th>
-              {run.setups.map((s) => <th key={s.id}>{s.label}<div className={c("muted small")}><code>{s.model}</code></div></th>)}
-            </tr>
-          </thead>
-          <tbody>
-            {run.prompts.map((prompt) => (
-              <tr key={prompt.id}>
-                <th className={c("bench-prompt")}>{prompt.text}</th>
-                {run.setups.map((setup) => {
-                  const key = resultKey(prompt.id, setup.id);
-                  const result = byKey.get(key);
-                  return (
-                    <td key={setup.id} className={c(`bench-cell${open === key ? " open" : ""}`)}>
-                      {!result ? <span className={c("muted small")}>Waiting…</span> : result.ok ? (
-                        <>
-                          <strong className={c("small")}>{result.tool?.manifest.title}</strong>
-                          <div className={c("muted small")}>
-                            {Math.round(result.seconds)}s · {money(result.usage?.cost ?? 0)} · {k(result.usage?.completionTokens ?? 0)} out{result.attempts > 1 ? " · fixed once" : ""}
-                          </div>
-                          <div className={c("row")}>
-                            <button type="button" className={c("small-button primary")} data-testid="bench-open" onClick={() => { setOpen(key); setShowCode(false); }}>Play</button>
-                            <button type="button" className={c("small-button")} onClick={() => { setOpen(key); setShowCode(true); }}>Code</button>
-                          </div>
-                          <Score result={result} disabled={!scorable} onSave={async (score, note) => {
-                            await saveScore(db, run.id, result, score, note);
-                            onScored({ ...result, score: score ?? undefined, note });
-                          }} />
-                        </>
-                      ) : (
-                        <span className={c("error small")} title={result.error}>Failed: {result.error?.slice(0, 120)}</span>
-                      )}
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-          <tfoot>
-            <tr>
-              <th>Totals</th>
-              {totals.map((t) => (
-                <td key={t.setup.id} className={c("small")} data-testid="bench-total">
-                  <div><strong>{t.score !== null ? `${t.score.toFixed(1)}/10` : "–"}</strong> your score</div>
-                  <div>{t.ok}/{t.total} built{t.fixed ? ` (${t.fixed} fixed once)` : ""}</div>
-                  <div>{t.seconds !== null ? `${Math.round(t.seconds)}s` : "–"} average</div>
-                  <div>{money(t.cost)} total</div>
-                  <div>{t.out !== null ? `${k(Math.round(t.out))}` : "–"} tokens out on average</div>
-                </td>
-              ))}
-            </tr>
-          </tfoot>
-        </table>
-      </div>
+      <DataGrid rows={run.prompts} columns={columns} rowId={(p) => p.id} label="Results by prompt and model" testId="bench-table" />
+      <h3>Totals by model</h3>
+      <DataGrid rows={totals} columns={totalColumns} rowId={(t) => t.setup.id} label="Totals by model" testId="bench-totals" />
       {!scorable && <p className={c("muted small")}>This run is a local file from <code>npm run bench</code>. Save it to your account to score it.</p>}
     </div>
   );

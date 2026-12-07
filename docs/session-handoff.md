@@ -20,9 +20,10 @@ others' conversations. This file is how they know where things stand.
 
 ## Current state
 
-- **Live now (7 December, ~03:21 UTC):** app `96cf77e`, sandbox `f81a7ece` (built from `e9af067`), Worker from bug hunt 2 (`e836d96`, id in its log entry), all built from `main`. D1 migrations through `0013`. [Rollback](rollback.md) records the release. `BILLING_LIVE = "true"` and `APP_CHECK = "true"`; admin chat spends up to `ADMIN_CHAT_MONTHLY_USD` ($10) a month. Not pushed to GitHub.
+- **Tables on AG Grid Community (merged on `main`, not deployed; deploy needs Bryan's OK):** every table is `ui/DataGrid.tsx` (ag-grid-community + ag-grid-react v36, MIT, lazy chunk ~240 kB gzip that only Admin and the billing history load; first-visit `index` unchanged). Admin: page help, analytics (one filterable totals grid + all 30 days by day), accounts, health, admins, open reports, published tools, warned/banned, services, feedback rewards, model comparison (+ new totals-by-model grid); Settings: billing history. Details/Read open a panel under the grid. Inventory and what stays: [ag-grid-tables.md](plans/ag-grid-tables.md). Dev-only `/dev/grids` shows every admin grid with fixtures (`tests/e2e/admin-grids.spec.ts`). Not checked: real Admin signed in, real billing rows, a real phone.
+- **Live now (7 December, ~04:58 UTC):** app `ba07319` (design system checks), sandbox `f81a7ece` (built from `e9af067`), Worker from bug hunt 2 (`e836d96`, id in its log entry), all built from `main`. D1 migrations through `0013`. [Rollback](rollback.md) records the release. `BILLING_LIVE = "true"` and `APP_CHECK = "true"`; admin chat spends up to `ADMIN_CHAT_MONTHLY_USD` ($10) a month. Not pushed to GitHub.
 
-- **Design system** (live 7 December ~03:21 UTC, app `96cf77e`, sandbox `f81a7ece`; rollback: see [rollback.md](rollback.md)): one theme for the site and every tool. Rules, tokens and components: [design-system.md](design-system.md). App: spacing, type, radius, shadow and colour tokens in `global.css`; components in `apps/web/src/ui/` (Button, ButtonLink, IconButton, Card, Section, PageHeader, Field, FieldRow, Badge, Notice, EmptyState, Segmented); every page moved onto them (headers, cards, fields, badges, notices, empty states); one dialog box and pop-up look. Tools: the SDK's `--lab-*` tokens mirror the app (a vitest drift test fails if they diverge), Inter / Space Grotesk / JetBrains Mono served from the sandbox, 12px buttons, dark-mode contrast fixed on right/wrong answers and marks, shared tool classes (`lab-settings`, `lab-feedback`, `lab-stats`, `lab-readout`, `lab-choices`, `lab-pad`, `lab-chips`, `lab-segmented`, `lab-progress`, `lab-tiles`, …) in REFERENCE.md; all 41 templates use them (no version bumps; CSS only). Checked: 256 screenshots (desktop and iPhone, light and dark) before and after, full e2e with no new failures, live page. Not checked: signed-in pages (admin, live room, billing panel), states during play, a real phone.
+- **Design system** (live 7 December ~03:21 UTC, app `96cf77e`, sandbox `f81a7ece`; rollback: see [rollback.md](rollback.md)): one theme for the site and every tool. Rules, tokens and components: [design-system.md](design-system.md). App: spacing, type, radius, shadow and colour tokens in `global.css`; components in `apps/web/src/ui/` (Button, ButtonLink, IconButton, Card, Section, PageHeader, Field, FieldRow, Badge, Notice, EmptyState, Segmented); every page moved onto them (headers, cards, fields, badges, notices, empty states); one dialog box and pop-up look. Tools: the SDK's `--lab-*` tokens mirror the app (a vitest drift test fails if they diverge), Inter / Space Grotesk / JetBrains Mono served from the sandbox, 12px buttons, dark-mode contrast fixed on right/wrong answers and marks, shared tool classes (`lab-settings`, `lab-feedback`, `lab-stats`, `lab-readout`, `lab-choices`, `lab-pad`, `lab-chips`, `lab-segmented`, `lab-progress`, `lab-tiles`, …) in REFERENCE.md; all 41 templates use them (no version bumps; CSS only). Checked: 256 screenshots (desktop and iPhone, light and dark) before and after, full e2e with no new failures, live page. Checked on 7 December too: every tool while running (desktop and 393px, light and dark) and the signed-in pages on the Firebase emulators (admin, settings, your tools, live, lessons, calendar, videos, community); fixes live in app `ba07319`. Not checked: billing panel and live room in a call (need the Worker / two people), a real phone.
 
 - **iPhone website fixes** (live 7 December ~00:05 UTC: app `3e5a31e`, sandbox `d8aaa406` then `658d63bd`; rollback: app `3d50a63`, sandbox `6d633939`): a WebKit review of every page, tool and pop-up on three iPhones, [iphone-review.md](plans/iphone-review.md). On touch screens the "?" buttons are round again (the 44px `min-height` had made them ovals) with an invisible 44px ring, fields are 16px+ so Safari doesn't zoom, selects and fields drop iOS's native look (drawn chevron), the menu covers Share and "?", page tops leave them room, ratings wrap 5+5; SDK Tap tempo stays in its pill, Advanced is finger-sized; Scale ear no sideways scroll. Tool frames no longer throw a SyntaxError in Safari on the `capacitor://localhost` origin (`de0a14d`). Check: `tests/e2e/iphone.spec.ts` (WebKit, 63 tests). Not checked on a real iPhone.
 - **Vibrato and Range Coach v3** (live 6 December 20:42 UTC: app `96c4fa3`, Worker `6b039d4f-5613-48c6-951d-875b80120cf0`; rollback: app `d5a60e5`, Worker `b7595278-3068-4cf8-bd50-6619879e30b5`; not yet sung into a real microphone): a guided round. Choose even vibrato or straight tone, Play my note (piano; mic readings ignored while it sounds), sing it back on "ah" until a bar fills (3 s), then plain-word meters (speed slow/even/fast, width narrow/even/wide, steadiness, on the note flat/on it/sharp), a tip, and Next note a half step up (turning at the top of the range). A too-short try or a wrong note is named, not scored. Find my range is two steps (slide down, slide up) and starts notes a third of the way up. Play my note, the note (− / +), Find my range and the goal sit at the top; voice, hold time, note names and an optional drone while singing (headphones) are under a closed Advanced, as in the friction pass. v3 on top of the friction pass's v2. Page copy in `seo.ts`/`search-details.ts`, `template-images.ts` updated; its e2e is in `friction-intonation.spec.ts` (stubs `lab.mic.start` so the fake mic's A4 stays out).
@@ -92,8 +93,8 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 - Bryan / Mac, desktop app (Claude, bug hunt 3): branch `claude/bug-hunt-832d26`. Fixing C, D, E, H, I, J, O, T (Bryan's OK): `services/records.ts`, `CalendarPage.module.css`, `excerpts/musicxml.ts`, `excerpts/read-score.ts`, SDK `clock.ts`, `theory.ts`, `sound.ts`, `voicings.ts`, `notation.ts`, Worker `community-image.ts`, and tests; third bug pass. Will deploy.
 
+
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
-- Bryan / Mac, desktop app (Claude, Capacitor app): branch `capacitor-app` in a worktree, merged into main 6 December; more work continues there. Everything app-only sits behind `IS_NATIVE` (`apps/web/src/platform.ts`) or in `apps/web/src/native/` and `apps/mobile/`; the website build has none of it. Shared files it touches: `app/App.tsx`, `app/settings.tsx`, `app/SettingsPage*`, `app/PageBack.tsx`, `app/Sidebar.module.css`, `global.css`, `main.tsx`, `vite.config.ts`, `prerender.ts`, the Library/Templates/Your tools/Community pages, `package-lock.json`. No deploy.
 
 ## Work in progress
 
@@ -107,7 +108,7 @@ its one handoff-only commit `e0b13d3` is in `~/Documents/Practice Lab backups/20
 
 **Stashes:** none.
 
-**Merged agent worktrees (design system, 7 Dec), safe to remove with Bryan's OK:** `.claude/worktrees/agent-{aa50efa0368dfa842,a1ef8ea64c0da8fd6,a67339d2fb229fa73,ada841845bf0a66cc,a34f7ceadf93067c6,a36714c121c16f1a9,a8abd7c2135426e84,aac1ca9438827d677,aeb3ba8c263429406}` and their `worktree-agent-*` branches; every commit is merged into `main`.
+**Design system agent worktrees:** the nine `.claude/worktrees/agent-*` worktrees and their merged `worktree-agent-*` branches were removed 7 December with Bryan's OK (only `node_modules` was uncommitted).
 
 **Worktrees still open, nothing unshipped:** `.claude/worktrees/mobile-performance-12aa5f` (branch
 `claude/tab-import`, merged) and `brave-feistel-9b2bd8` (branch `claude/docs-reorg-f90283`, merged): their
@@ -175,15 +176,20 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
     (PageSpeed's shared API quota was used up). The popup-blocked message uses plain words
     (`app/sign-in-error.ts`). The homepage font and deferred Firestore follow-up (`a38dfcc`) shipped in `a2f6250`.
     Local follow-up `516e431` is deployed in `ea98730`. Cold homepage JS was 321.3 KiB Brotli locally, including idle downloads (21.3 KiB over the 300 KiB budget; Firestore is still 142.5 KiB). Recheck live PageSpeed, hosted transfer size, real-device audio, live sign-in and first-practice attribution. A real-phone Share sheet was not checked.
-13. **Mobile apps (in progress; branch `capacitor-app`, merged into main 6 December):** plan [capacitor-app.md](plans/capacitor-app.md)
+13. **Mobile apps (paused, all on `main`; the `capacitor-app` branch and worktree were removed 6 December):** plan [capacitor-app.md](plans/capacitor-app.md)
     (bundled Capacitor 9; no AI in the app; Library, Community, Templates, the rest behind Beta features).
     Accounts: **individual** (Bryan, 6 December). Built so far: the native web build, `apps/mobile` with
     generated iOS and Android projects, a bottom tab bar, safe areas, splash and icon, Android back button,
     iOS swipe-back, links out in an in-app browser. Runs in the iPhone 18 Pro simulator and the Android 37
-    emulator (Xcode 27.2 and Android Studio 2026.2 installed on Bryan's Mac). Next: the app origins in
-    `deploy.json` `appOrigins` and the Worker's `APP_ORIGINS` (needs Bryan's OK: sandbox and Worker deploys),
-    native sign-in, then the plan's [spike](plans/capacitor-app.md#the-spike-what-to-prove-first) on real
-    phones. Bryan opens the Apple and Google developer accounts and recruits 12+ Android testers.
+    emulator (Xcode 27.2 and Android Studio 2026.2 installed on Bryan's Mac). App origins are live (sandbox `f3aec297`, Worker `d87e2a1e`; `/free/checkout` refuses them). Tools open in
+    the iOS app (checked in the simulator; Android, sound and the mic not checked). Run steps:
+    `apps/mobile/README.md`. Start new app work in a fresh worktree from `main`. Bryan copies
+    `apps/web/.env.local` into it (without it, Community is empty), or build from the main folder.
+    **Waiting on Bryan:** sign in to Xcode with his Apple ID (the Mac has no signing identity yet), create the
+    App Store Connect record, and send a TestFlight build first. Open the Google Play account and recruit
+    12+ Android testers. **Before store review:** native sign-in (Google sign-in doesn't work in the app),
+    app wording for the "This website…" and "$5 of credits" banners, then the plan's
+    [spike](plans/capacitor-app.md#the-spike-what-to-prove-first) on real phones.
 14. **GitHub feedback:** [issue #15](https://github.com/bgoonz/MusicLab/issues/15) and the playlist follow-up are
     in the live release `b0f26df` and on `main`. Issue #12 (the $5 pack charging $5.33) is the tax-inclusive price
     already live since `f82dc53`; the GitHub issue is still open.
@@ -214,6 +220,7 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 
 ## Decisions and gotchas
 
+- **Tables use `DataGrid`** (`apps/web/src/ui/DataGrid.tsx`; import from `ui/DataGrid`, not `ui/index`, so the grid stays lazy). Build columns in `useMemo` and use `initialSort`, not `sort`, or a re-render resets the user's sort; keep callbacks stable. AG Grid v36 DOM has no `.ag-center-cols-container`: in e2e use `.ag-row` for data rows and `.ag-cell-last-left-pinned` for the pinned column. Community has no master/detail, so row details go in a panel under the grid.
 - **Design system (7 Dec):** style new UI with `apps/web/src/ui` components and the tokens in [design-system.md](design-system.md), and tools with the SDK `lab-*` classes; no raw colours, radii, font sizes or shadows in modules or templates. Old SDK class names are never removed (AI-made tools use them).
 - **Agent worktrees (7 Dec):** `isolation: worktree` agents start at an old commit (`44ec3f6` here), not `main`'s tip: tell them to reset to `main` first. Symlinking the main checkout's `node_modules` makes `@practice-lab/*` (SDK, protocol) resolve to the main checkout, so an agent changing the SDK sees main's copy in its sandbox build, and `packages/protocol/src/secrets.test.ts` fails there (passes in the main checkout).
 - **Clicks into a tool right after it grows (7 Dec):** opening Advanced or the tool's web fonts loading can resize the frame under Playwright's click; in specs use `press("Enter")` on the button instead.
@@ -317,6 +324,19 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 They are in [rules.md](rules.md).
 
 ## Log
+
+### 7 December 2026 · Bryan / Mac, desktop app (Claude, AG Grid tables)
+
+- Moved every table to AG Grid Community and put Admin's table-like lists into grids (`49c183c`, merged `bf8af0f`). Plan and inventory: [ag-grid-tables.md](plans/ag-grid-tables.md); staying as they are, with reasons: Usage stat tiles, Change log, Feature flags, Advertising, the model guide `<dl>`, and the Intonation Long Tones note map (sandboxed one-file tool, a few rows).
+- Checked: typecheck, all vitest (1013) and Worker tests, e2e `admin-grids` (375 and 1280 px, light and dark: no page sideways scroll, grid colours from tokens), `models`, `public` from `main`. Screenshots looked at.
+- Not deployed (needs Bryan's OK and a rollback row). Not checked: real Admin signed in, billing history with real rows, a real phone. The dev Firebase project answered `resource-exhausted` to review counts during e2e (quota; unrelated).
+
+### 7 December 2026 · Bryan / Mac, desktop app (Claude, design system checks)
+
+- Checks left from the design system: all 40 tools started (Start/Play pressed, quizzes answered once) at 1280 and 393px, light and dark; signed-in pages on the Firebase emulators (made-up accounts, one seeded as admin: `admin/config.adminEmails` plus `emailVerified` through the emulator REST API). The harness (Playwright, based on `playwright.live.config.ts` for the emulators) lived in a scratch worktree and wasn't kept. The emulators need Java: `export PATH=/opt/homebrew/opt/openjdk@21/bin:$PATH` (Homebrew's openjdk@21 isn't linked).
+- Fixed (`ffd54e3`, live in app `ba07319`, rollback row added): on phones the listening/recording sign takes its own line in the tool bar (it wrapped into a tall block and pushed Reset/Full screen off the edge in the tuner, long tones, sing-back, vibrato); Settings said "Add your OpenRouter key" twice when nothing could pay; Live lessons' title field squeezed beside its button on phones.
+- Related e2e (friction, full-screen, help, guidance, input, tuner, settings, timing): the same 25 mic/clock failures with and without the change.
+- Left: desktop selects in tools keep the browser's chevron while phones get the drawn one (by design since the iPhone pass, but inconsistent); billing panel and a live call not checked.
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude, design consistency)
 

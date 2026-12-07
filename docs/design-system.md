@@ -33,6 +33,7 @@ shadows. A module keeps only layout (grid, order, widths) and what is truly uniq
 | `Notice` (`tone` info/good/warn/bad, `action`, `role`) | a message on the page | `.notice .tone-*` |
 | `EmptyState` (`title`, `action`) | nothing here yet | `.empty-state` |
 | `Segmented` (`label`, `options`, `value`, `onChange`) | one-of-a-few choices | `.segmented` |
+| `DataGrid` (`ui/DataGrid.tsx`: `rows`, `columns`, `rowId`, `label`, `search`, `pageSize`, `empty`) | any list of records with columns. AG Grid Community, lazy-loaded (its own ~240 kB gzip chunk), themed from the tokens in `ui/data-grid.ts`; columns can `hideBelow` a width and the first one pins on phones. Import it from `ui/DataGrid`, not `ui/index`. See [ag-grid-tables](plans/ag-grid-tables.md). | `.data-grid .grid-actions .grid-stack .grid-detail` |
 
 Dialogs use `app/Modal.tsx` and get the shared box, shadow and backdrop from `global.css`; their module
 sets only width and layout. Pop-ups use `app/Popover.tsx` and the `.pop-surface` class.

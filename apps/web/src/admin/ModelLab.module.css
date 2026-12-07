@@ -3,13 +3,8 @@
 .bench-new-body { display: grid; gap: var(--space-3); margin-top: var(--space-2); }
 /* Fields are the shared field look. */
 .bench-new input[type="text"] { min-width: 280px; }
-.bench-table-wrap { overflow-x: auto; max-width: 100%; }
-.bench-table { display: table; min-width: 900px; }
-.bench-table th, .bench-table td { vertical-align: top; }
-.bench-prompt { min-width: 180px; max-width: 240px; font-weight: 500; color: var(--ink); }
-.bench-cell { min-width: 150px; }
+.bench-prompt { font-weight: 500; color: var(--ink); }
 .bench-cell.open { background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
-.bench-cell :global(.row) { margin: var(--space-1h) 0; }
 .bench-score { display: grid; gap: var(--space-1); }
 /* Small controls inside a busy table. */
 .bench-score select, .bench-score input { font-size: var(--text-xs); padding: var(--space-0) var(--space-1h); border-radius: var(--radius-sm); }

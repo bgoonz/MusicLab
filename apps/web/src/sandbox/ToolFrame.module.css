@@ -27,6 +27,10 @@
 @media (max-width: 520px) {
   .tool-bar { gap: var(--space-1h); padding: var(--space-1h) var(--space-2); flex-wrap: nowrap; }
   .tool-bar-button { gap: var(--space-1h); padding: var(--space-1h) var(--space-2); white-space: nowrap; }
+  /* While listening or recording, the sign takes its own line above the buttons, so it doesn't wrap into a
+     tall block and push Reset and Full screen off the edge. */
+  .tool-bar:has(.tool-bar-status > *) { flex-wrap: wrap; }
+  .tool-bar-status > * { flex: 1 1 100%; order: -1; justify-content: space-between; }
 }
 /* The box, shadow and backdrop are every dialog's (global.css); this sets only its size. */
 .tuner-dialog { width: min(720px, calc(100% - 32px)); max-height: calc(100dvh - 32px); overflow: auto; padding: var(--space-4) var(--space-5) var(--space-5); }
