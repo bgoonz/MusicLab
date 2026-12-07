@@ -43,6 +43,7 @@ updated stays updated after a rollback, and that's harmless.
 
 | When (UTC) | What | Part | New live | Roll back to | Data or coupling notes |
 |---|---|---|---|---|---|
+| 7 Dec ~22:06 | Remove the header illustration from /guides | app | app from this row’s commit | app `ef6c90ac` | Hosting only. Guide cards and social previews keep their images. |
 | 7 Dec ~22:40 | Combined release (app): the competitor-research templates (8 templates; Fretboard Finder saves once per pause), UI polish (resting cards, quiet disabled primary, notice strips, motion, a picture for every tool card; merge `ceb1f337`) and status visibility (shared `LoadingStatus`, clearer Workshop status; Codex merge `9cbe52c7`). Built from `main` (this row's commit) | app | app (id in the handoff log) | app `e177d6b5` | Deploy after the sandbox and Worker rows below. App only beyond that; no data change. |
 | 7 Dec ~22:38 | Competitor research (Worker): the AI builder's SDK `REFERENCE.md` documents `lab.tally`, `<lab-accuracy>` and `<lab-beats editable>` | Worker | Worker (id in the handoff log) | Worker `36d8d7b0-cb88-48db-938a-c03ffce6ad72` | Docs bundled for the AI only; no migration. |
 | 7 Dec ~22:35 | Competitor research (sandbox): SDK `lab.tally`, `<lab-accuracy>`, editable `<lab-beats>` (merges `f1625318`, `c7de5a18`) | sandbox | sandbox (id in the handoff log) | sandbox `88c46818-45ac-4ad5-887e-5bb8bad25881` | Additive SDK APIs; the changed templates use them, so roll back the app first, then the sandbox. Saved tallies stay in the tools' data and are ignored by older templates. |

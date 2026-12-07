@@ -43,9 +43,7 @@ export function GuidesPage() {
   return (
     <main className={c("page guides")}>
       <PageHeader className={c("head")} eyebrow={T.eyebrow} title={T.title}
-        lede={<><Text>{T.lede}</Text>{aiOff ? T.ledeEnd.aiOff : T.ledeEnd.aiOn}</>}>
-        <img className="search-art" src={PAGE_ART.guides} alt="An open practice notebook beside a metronome" width={1200} height={630} decoding="async" />
-      </PageHeader>
+        lede={<><Text>{T.lede}</Text>{aiOff ? T.ledeEnd.aiOff : T.ledeEnd.aiOn}</>} />
       <HowItFits />
       {!aiOff && GUIDES_FAQ.map(({ question, answer, slug, label }) => (
         <Section key={slug} headingId={`faq-${slug}`} title={question} sub={answer}>
