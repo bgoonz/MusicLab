@@ -529,3 +529,78 @@ test("smoother sound holds the other person's audio and video back a little", as
   await teacher.getByTestId("live-smooth").uncheck();
   await expect.poll(targets).not.toEqual([200, 200]);
 });
+
+test("the call follows you around the site in a window you can move, and comes back to its page", async ({ browser }) => {
+  const { teacher, student, run } = await connectedPair(browser, "float");
+  const peers = () => teacher.evaluate(() => (window as unknown as { __peers: RTCPeerConnection[] }).__peers.map((p) => p.connectionState));
+  const lessonUrl = teacher.url();
+
+  // Going to another page in the app keeps the call: the same connection, now in a small window.
+  await teacher.getByRole("link", { name: "Community", exact: true }).first().click();
+  await expect(teacher).toHaveURL(/\/community$/);
+  const float = teacher.getByTestId("live-float");
+  await expect(float).toBeVisible();
+  await expect(teacher.getByTestId("live-float-status")).toContainText("Connected");
+  expect(await peers()).toEqual(["connected"]);
+  await expect.poll(() => remotePlaying(teacher), { timeout: 15_000 }).toBe(true);
+  await expect(student.getByTestId("live-status")).toContainText("Connected");
+
+  // Mute from the window; the M key belongs to the page you're on, not the call.
+  await teacher.getByTestId("live-float-mute").click();
+  await expect(teacher.getByTestId("live-float-mute")).toHaveText("Unmute");
+  await teacher.keyboard.press("m");
+  await expect(teacher.getByTestId("live-float-mute")).toHaveText("Unmute");
+
+  // Dragged by its bar, it moves, stays on screen and is remembered on the next page.
+  const bar = teacher.getByTestId("live-float-bar");
+  const before = (await float.boundingBox())!;
+  const grab = (await bar.boundingBox())!;
+  await teacher.mouse.move(grab.x + 40, grab.y + grab.height / 2);
+  await teacher.mouse.down();
+  await teacher.mouse.move(grab.x - 300, grab.y - 200, { steps: 8 });
+  await teacher.mouse.move(-500, -500, { steps: 4 });
+  await teacher.mouse.up();
+  const moved = (await float.boundingBox())!;
+  expect(moved.x).toBeLessThan(before.x);
+  expect(moved.x).toBeGreaterThanOrEqual(0);
+  expect(moved.y).toBeGreaterThanOrEqual(0);
+  await teacher.getByRole("link", { name: "Settings" }).first().click();
+  await expect(teacher).toHaveURL(/\/settings$/);
+  const there = (await float.boundingBox())!;
+  expect(Math.round(there.x)).toBe(Math.round(moved.x));
+  expect(Math.round(there.y)).toBe(Math.round(moved.y));
+
+  // Folded down to its bar, the sound keeps playing.
+  await teacher.getByTestId("live-float-fold").click();
+  await expect(teacher.getByTestId("remote-video")).toBeHidden();
+  expect(await teacher.getByTestId("remote-video").evaluate((v: HTMLVideoElement) => !v.paused)).toBe(true);
+  await teacher.getByTestId("live-float-fold").click();
+
+  // Back to the lesson: the page again, the same call, still muted, and no window.
+  await teacher.getByTestId("live-float-back").click();
+  await expect(teacher).toHaveURL(lessonUrl);
+  await expect(teacher.getByTestId("live-float")).toHaveCount(0);
+  await expect(teacher.getByTestId("live-status")).toContainText("Connected");
+  await expect(teacher.getByTestId("live-mute")).toHaveText("Unmute");
+  expect(await peers()).toEqual(["connected"]);
+  await expect.poll(() => remotePlaying(teacher), { timeout: 15_000 }).toBe(true);
+
+  // The guest browses away and leaves from the window; the host hears they left, and the window says so.
+  await student.getByRole("link", { name: "Community", exact: true }).first().click();
+  await expect(student.getByTestId("live-float")).toBeVisible();
+  await student.getByTestId("live-float-end").click();
+  await expect(student.getByTestId("live-float-ended")).toContainText("You left the lesson.");
+  await expect(teacher.getByTestId("live-status")).toContainText(`float-student-${run}`, { timeout: 5_000 });
+  await student.getByTestId("live-float-close").click();
+  await expect(student.getByTestId("live-float")).toHaveCount(0);
+});
+
+test("leaving the page before joining doesn't keep a window or the camera", async ({ browser }) => {
+  const run = Date.now();
+  const teacher = await signedIn(browser, `precall-away-${run}@example.com`);
+  await teacher.getByTestId("live-start").click();
+  await expect(teacher.getByTestId("live-precall")).toBeVisible();
+  await teacher.getByRole("link", { name: "Community", exact: true }).first().click();
+  await expect(teacher).toHaveURL(/\/community$/);
+  await expect(teacher.getByTestId("live-float")).toHaveCount(0);
+});
