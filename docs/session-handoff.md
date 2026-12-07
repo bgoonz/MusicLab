@@ -20,7 +20,7 @@ others' conversations. This file is how they know where things stand.
 
 ## Current state
 
-- **Live now (7 December, ~00:05 UTC):** app `3e5a31e`, sandbox `658d63bd` (built from `9a753b3`), Worker
+- **Live now (7 December, ~00:50 UTC):** app `3bb6c4e`, sandbox `5ea4bf8c` (built from `3bb6c4e`), Worker
   `2586018b-43f8-498d-945f-3501d416ba5e`, all built from `main`. D1 migrations through `0013`.
   [Rollback](rollback.md) records the release. `BILLING_LIVE = "true"` and `APP_CHECK = "true"`;
   admin chat spends up to `ADMIN_CHAT_MONTHLY_USD` ($10) a month. Not pushed to GitHub.
@@ -94,7 +94,6 @@ _Last updated: 6 December 2026, 15:12 UTC._
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
 
-- Bryan / Mac, desktop app (Claude, iPhone review part 2: other iOS browsers, short heights, Chromium mobile): `docs/plans/iphone-review.md`, `tests/e2e/iphone.spec.ts`, mobile CSS in `apps/web/src/global.css`, app modules for dialogs/full-screen/fixed bars, `packages/sdk/src/ui/styles.ts`. Will deploy app (and sandbox if needed).
 - Bryan / Mac, desktop app (Claude, bug hunt, worktree `bug-hunt-832d26`, branch `claude/bug-hunt-832d26`): small certain bug fixes with regression tests, report in `docs/plans/bug-hunt-2026-12-06.md`. Avoids the iPhone review's files. Merges to main; the orchestrator deploys.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 - Bryan / Mac, desktop app (Claude, Capacitor app): branch `capacitor-app` in a worktree, merged into main 6 December; more work continues there. Everything app-only sits behind `IS_NATIVE` (`apps/web/src/platform.ts`) or in `apps/web/src/native/` and `apps/mobile/`; the website build has none of it. Shared files it touches: `app/App.tsx`, `app/settings.tsx`, `app/SettingsPage*`, `app/PageBack.tsx`, `app/Sidebar.module.css`, `global.css`, `main.tsx`, `vite.config.ts`, `prerender.ts`, the Library/Templates/Your tools/Community pages, `package-lock.json`. No deploy.
@@ -214,6 +213,13 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 
 ## Decisions and gotchas
 
+- **Phones (7 Dec):** phone layout changes go in `@media (max-width: 720px)` (app) or `(max-width: 520px)` /
+  `(pointer: coarse)` (tools). Full page's bar is the tool bar itself (`tool-bar.tsx`, `fullPage` prop: title,
+  Reset, Exit full page). The website has no `viewport-fit=cover`, so `env(safe-area-inset-*)` is 0: fixed
+  things at the bottom need a real gap (24px) or the iPhone's corners and home bar cut them.
+- **e2e ports collide between sessions:** another session's dev server on your `E2E_APP_PORT` makes Playwright
+  reuse it and test *their* code. Check `lsof -nP -iTCP:<port> -sTCP:LISTEN` first, or pick an unusual port.
+
 - **Touch-size minimums make round buttons ovals.** `global.css` and the SDK give every button `min-height: 44px` under `pointer: coarse`. A small round icon button needs `min-height: 0` (plus `aspect-ratio: 1; flex: none`) and an invisible `::after` ring for its target, as `.page-tip-mark` has. Fields under 16px zoom Safari; `global.css` forces 16px on touch screens (with `!important`).
 - **Safari throws on `postMessage` to an origin it can't parse** (`capacitor://localhost`): broadcast to each allowed origin in its own `try` (`apps/sandbox/src/run.ts` `postTo`). In the iOS app the frame's first "ready" can't reach the capacitor origin this way; the app should speak first.
 - **Mobile apps leave out AI (Bryan, 6 December):** the iOS and Android apps ship Library, Community and Templates; Calendar, Lessons, YouTube library and Live lessons only behind Settings → Beta features; the AI builder and every other AI feature are left out of the native build at build time. Details in [capacitor-app.md](plans/capacitor-app.md#what-the-app-ships-bryans-scope-6-december).
@@ -295,6 +301,20 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 They are in [rules.md](rules.md).
 
 ## Log
+
+### 7 December 2026 · Bryan / Mac, desktop app (Claude, iPhone review part 2: mobile first)
+
+- Every iOS browser (all WebKit; the bars differ), short screens (375×560 in-app, 393×660/720) and Chromium
+  at 393 as the Android cross-check: 371 views, every one looked at. Findings 27–37 in
+  [iphone-review.md](plans/iphone-review.md); four subagents did app pages, the SDK and two halves of the
+  templates, reviewed here. Commits `9b7af58` (app), `30ba8b3` (SDK, 26 templates), rollback row `3bb6c4e`.
+- Live: sandbox `5ea4bf8c`, app from `3bb6c4e` (also ships the orchestrator's About picture removal). Live
+  WebKit and Chromium check passed (full page one bar, clock runs, no page errors). Worker not deployed.
+- Open: Gap Click Ramp silent on Bryan's iPhone (ringer on), not reproducible in WebKit; the SDK now resumes
+  audio on every tap. Bryan to retest on the phone.
+- e2e failing on `main` before this work too (checked on a clean worktree): `calendar.spec.ts` (4,
+  date-dependent around the week boundary) and `generate.spec.ts:84` (AI options cover Change). `media.spec.ts`
+  128/41/61 fail only in the shared folder (pass on a clean worktree with these changes).
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude, iPhone website review)
 
