@@ -1,3 +1,4 @@
+import { LoadingStatus } from "../ui/LoadingStatus";
 import { LESSON_LIMITS } from "@practice-lab/protocol";
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -402,7 +403,7 @@ function Room({ db, roomId, user, view }: { db: Firestore; roomId: string; user:
   if (!room || !role) {
     return (
       <main className={c("page narrow")}>
-        <p className={c("busy")}><span className={c("spinner")} aria-hidden="true" /> Opening the lesson…</p>
+        <LoadingStatus>Opening the lesson…</LoadingStatus>
       </main>
     );
   }
@@ -941,7 +942,7 @@ function RecordingPanel({ recorder, roomId, active, start: startRecording, error
       ) : (
         <p className={c("muted small")}>Recording is available during the call.</p>
       )}
-      {recorder.busy && <p className={c("busy small")}><span className={c("spinner")} aria-hidden="true" /> Finishing the video file…</p>}
+      {recorder.busy && <LoadingStatus>Finishing the video file…</LoadingStatus>}
       {recorder.saved && <p className={c("small")} role="status">{recorder.saved}</p>}
       {recordError && <p className={c("error small")} role="alert">{recordError}</p>}
       {recorder.error && <p className={c("error small")} role="alert">{recorder.error}</p>}

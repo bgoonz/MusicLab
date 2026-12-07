@@ -1,3 +1,4 @@
+import { LoadingStatus } from "../ui/LoadingStatus";
 import { Suspense, useEffect, useState } from "react";
 import { lazyChunk } from "../app/chunk-recovery";
 import { IS_NATIVE } from "../platform";
@@ -154,7 +155,7 @@ export function CommunityToolPage() {
         {keepScore.ready
           ? <ToolFrame tool={entry.tool} theme={theme} progress={progress} storageKey={`community:${entry.id}`}
             onEvent={keepScore.onEvent} onActivity={keepScore.onActivity} />
-          : <p className="muted" role="status">Loading the tool…</p>}
+          : <LoadingStatus>Loading the tool…</LoadingStatus>}
       </div>
       {keepScore.prompt}
       <Ratings toolKey={communityKey(entry.id)} ownerId={entry.ownerId} onChange={setRating} />

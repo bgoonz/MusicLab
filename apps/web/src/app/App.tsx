@@ -1,3 +1,4 @@
+import { LoadingStatus } from "../ui/LoadingStatus";
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { PageBack } from "./PageBack";
 import { ChunkBoundary, PageErrorBoundary } from "./PageErrorBoundary";
@@ -267,7 +268,7 @@ export function App({ platform }: { platform: Platform }) {
               <PageBack />
               <div className="page-actions"><PageShare /><PageTip /></div>
               <PageErrorBoundary>
-              <Suspense fallback={<main className="page" aria-busy="true" />}>
+              <Suspense fallback={<main className="page"><LoadingStatus>Loading page…</LoadingStatus></main>}>
               <Routes>
                 <Route path="/" element={<LibraryPage />} />
                 <Route path="/tools" element={<YourToolsPage />} />

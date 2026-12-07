@@ -1,3 +1,4 @@
+import { LoadingStatus } from "../ui/LoadingStatus";
 import { useEffect, useState } from "react";
 import type { Excerpt } from "@practice-lab/protocol";
 import { ExcerptPicker } from "../excerpts/ExcerptPicker";
@@ -88,7 +89,7 @@ export function PracticePage() {
         {tool && (!manifest.excerpt || excerpt !== undefined) && keepScore.ready
           ? <ToolFrame tool={tool} theme={theme} progress={progress} excerpt={excerpt ?? null}
             onEvent={(event) => { keepScore.onEvent(event); if (isGapClick) onGapClickResult(event); }} onActivity={keepScore.onActivity} />
-          : <p className={c("muted")} role="status">Loading the tool…</p>}
+          : <LoadingStatus>Loading the tool…</LoadingStatus>}
       </div>
       {keepScore.prompt}
       <div className={c("practice-copy")}>

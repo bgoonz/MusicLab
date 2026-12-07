@@ -1,3 +1,4 @@
+import { LoadingStatus } from "../ui/LoadingStatus";
 import { IS_NATIVE } from "../platform";
 import { Suspense, useEffect, useMemo, useState, type FormEvent } from "react";
 import { lazyChunk } from "../app/chunk-recovery";
@@ -190,7 +191,7 @@ export function LibraryPage() {
             <h2 id="mine-title">Your tools</h2>
             {mine !== null && <span className={c("count")}>{mine.length} {mine.length === 1 ? "tool" : "tools"}</span>}
           </div>
-          {mine === null ? <p className={c("muted")} role="status">Loading your tools…</p> : mine.length === 0 ? (
+          {mine === null ? <LoadingStatus>Loading your tools…</LoadingStatus> : mine.length === 0 ? (
             <EmptyState>{IS_NATIVE ? "Tools you save are kept here, with every version." : "Tools you build, customize or import are saved here, with every version."}</EmptyState>
           ) : (
             <ToolList data-testid="my-tools" id="my-tools">

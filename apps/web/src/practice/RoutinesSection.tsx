@@ -1,3 +1,4 @@
+import { LoadingStatus } from "../ui/LoadingStatus";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { useServices } from "../app/services";
@@ -84,7 +85,7 @@ export function RoutinesSection({ refreshKey = 0, draggable = false, starter = t
         </Notice>
       )}
 
-      {list === null ? <p className={c("muted")} role="status">Loading your routines…</p> : list.length === 0 ? (
+      {list === null ? <LoadingStatus>Loading your routines…</LoadingStatus> : list.length === 0 ? (
         <EmptyState action={
           <div className={c("row center")}>
             {starter && (

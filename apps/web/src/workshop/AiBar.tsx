@@ -1,3 +1,5 @@
+import { Notice } from "../ui/Notice";
+import { LoadingStatus } from "../ui/LoadingStatus";
 import type { GenerateUsage, ModelInfo } from "@practice-lab/protocol";
 import { useState } from "react";
 
@@ -168,14 +170,13 @@ export function AiBar(props: AiBarProps) {
 
       <div className={c("ai-status")} role="status" data-testid="ai-status">
         {state.busy && (
-          <span className={c("busy")}>
-            <span className={c("spinner")} aria-hidden="true" />
+          <LoadingStatus announce={false}>
             {state.message ?? "Working…"}
             {state.chars ? ` · ${(state.chars / 1000).toFixed(1)}k characters written` : ""}
-          </span>
+          </LoadingStatus>
         )}
-        {!state.busy && state.error && <RequestError message={state.error} replaceable={state.replaceable} onReplace={props.onReplace} />}
-        {!state.busy && !state.error && state.summary && <span>{state.summary}</span>}
+        {!state.busy && state.error && <Notice tone="bad"><RequestError message={state.error} replaceable={state.replaceable} onReplace={props.onReplace} /></Notice>}
+        {!state.busy && !state.error && state.summary && <Notice tone="good">{state.summary}</Notice>}
 
         {!state.busy && state.usage && ownKey && <span className={c("muted usage")}>{describeUsage(state.usage)}</span>}
         {selected && !state.busy && !state.usage && ownKey && price(selected) && <span className={c("muted usage")}>{selected.name} · {price(selected)}</span>}

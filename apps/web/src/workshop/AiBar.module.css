@@ -4,6 +4,7 @@
 .ai-actions { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
 .ai-settings { position: relative; }
 .ai-status { display: flex; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; min-height: 1.4em; font-size: var(--text-sm); }
+.ai-status > :is(:global(.busy), :global(.notice)) { width: 100%; }
 .ai-status .usage { font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
 .ai-lesson-pick { gap: var(--space-3); }
 @media (max-width: 720px) {

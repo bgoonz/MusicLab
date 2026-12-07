@@ -1,3 +1,4 @@
+import { LoadingStatus } from "../ui/LoadingStatus";
 import { EFFORTS, ModelIdSchema, type Effort } from "@practice-lab/protocol";
 import type { Firestore } from "firebase/firestore";
 import type { ICellRendererParams } from "ag-grid-community";
@@ -111,7 +112,7 @@ export function ModelLab({ db }: { db: Firestore }) {
       {run ? <RunView db={db} run={run} scorable={selected?.where === "account"} onScored={(result) => setRun((current) => current && {
         ...current,
         results: current.results.map((r) => (resultKey(r.promptId, r.setupId) === resultKey(result.promptId, result.setupId) ? result : r)),
-      })} /> : runs?.length ? <p className={c("muted")}>Loading…</p> : null}
+      })} /> : runs?.length ? <LoadingStatus>Loading…</LoadingStatus> : null}
     </Card>
   );
 }

@@ -1,3 +1,4 @@
+import { LoadingStatus } from "../ui/LoadingStatus";
 import { youtubeVideoId } from "@practice-lab/protocol";
 import { useEffect, useId, useState } from "react";
 import { Link } from "react-router";
@@ -100,7 +101,7 @@ function YouTubeLibrary() {
       <PlaylistLibrary savedVideos={items ?? []} onPlay={setQueue} />
 
       {loadError ? <p role="alert" className={c("error request-error")}>{loadError} <Button size="sm" onClick={() => setAttempt((value) => value + 1)}>Try again</Button></p>
-        : items === null ? <p role="status" className={c("muted")}>Loading your videos…</p>
+        : items === null ? <LoadingStatus>Loading your videos…</LoadingStatus>
         : (
           <>
             <Card as="section" aria-labelledby="save-video-heading">

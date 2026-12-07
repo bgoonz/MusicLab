@@ -1,3 +1,4 @@
+import { LoadingStatus } from "../ui/LoadingStatus";
 import { useEffect, useId, useState } from "react";
 import { useConfirm } from "../app/ConfirmDialog";
 import { useServices } from "../app/services";
@@ -68,7 +69,7 @@ export function PlaylistLibrary({ savedVideos, onPlay }: { savedVideos: SavedVid
     action={items !== null && <Button aria-expanded={showCreate} disabled={busy} onClick={() => setShowCreate(!showCreate)}>New playlist</Button>}>
     {dialog}
     {loadError ? <Notice tone="bad" role="alert">Couldn't load your playlists. <button type="button" onClick={() => setAttempt((n) => n + 1)}>Try again</button></Notice>
-      : items === null ? <p className="muted" role="status">Loading playlists…</p> : <>
+      : items === null ? <LoadingStatus>Loading playlists…</LoadingStatus> : <>
         {showCreate && <PlaylistNameForm label="Playlist name" action="Create playlist" busy={busy} onSave={(title) => run(async () => {
           const saved = await playlists.save(newVideoPlaylist(user.id, title));
           show(saved);

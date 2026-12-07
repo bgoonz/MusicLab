@@ -1,3 +1,4 @@
+import { LoadingStatus } from "../ui/LoadingStatus";
 import { Icon } from "../app/icons";
 import { DEFAULT_PLANNER_EFFORT, DEFAULT_PLANNER_MODEL, ModelIdSchema } from "@practice-lab/protocol";
 import { useEffect, useRef, useState } from "react";
@@ -205,7 +206,7 @@ export function PlannerChat({ today, week, onWeekChange, onDataChange, routines 
             )}
           </li>
         ))}
-        {busy && <li className={c("busy small")}><span className={c("spinner")} aria-hidden="true" /> {busy}</li>}
+        {busy && <li><LoadingStatus>{busy}</LoadingStatus></li>}
       </ol>
       {error && (
         <p className={c("error small")} role="alert">
