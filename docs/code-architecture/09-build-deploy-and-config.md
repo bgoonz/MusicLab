@@ -144,7 +144,7 @@ See [`docs/features/search-and-indexing.md`](../features/search-and-indexing.md)
 
 ```bash
 npm run deploy:sandbox            # build + wrangler pages deploy (runs from apps/sandbox)
-npm run deploy:app                # compile the rules (dry run), build, firebase deploy --only hosting
+npm run deploy:app                # compile the rules (dry run), build, keep the live deploy's assets/, firebase deploy --only hosting
 node scripts/deploy.mjs worker    # d1 migrations apply --remote, then wrangler deploy
 node scripts/deploy.mjs rules     # compile, then deploy Firestore rules and indexes
 ```
