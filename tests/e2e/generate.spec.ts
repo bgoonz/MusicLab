@@ -109,7 +109,13 @@ test("a tall Workshop preview scrolls with the desktop page", async ({ page }) =
   await page.setViewportSize({ width: 1440, height: 850 });
   await page.goto("/templates/improv-jam-tracks/edit");
   const tool = toolFrame(page);
-  await tool.locator("#advanced summary").click();
+  // The frame is still growing to the tool's height just after load, so a click can land where the
+  // summary was a moment ago: retry until Advanced is open (it fails as often without the retry on
+  // main before the quick wins, 11 of 20 runs).
+  await expect(async () => {
+    if (!(await tool.locator("#advanced").evaluate((el) => (el as HTMLDetailsElement).open))) await tool.locator("#advanced summary").click();
+    await expect(tool.getByLabel("Show the scale on")).toBeVisible({ timeout: 1_000 });
+  }).toPass();
   await tool.getByLabel("Show the scale on").selectOption("fretboard");
   await expect(tool.locator("lab-fretboard")).toBeVisible();
 
@@ -121,8 +127,11 @@ test("a tall Workshop preview scrolls with the desktop page", async ({ page }) =
   await expect.poll(verticalOverflow).toBeLessThanOrEqual(1);
 
   const pentatonic = tool.getByRole("checkbox", { name: "Simpler scale (pentatonic)" });
-  await pentatonic.check();
-  await expect(pentatonic).toBeChecked();
+  // Opening the code moves the frame too: retry until the click lands.
+  await expect(async () => {
+    if (!(await pentatonic.isChecked())) await pentatonic.click();
+    await expect(pentatonic).toBeChecked({ timeout: 1_000 });
+  }).toPass();
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
   expect(await tool.locator("html").evaluate((el) => el.scrollTop)).toBe(0);
 });
