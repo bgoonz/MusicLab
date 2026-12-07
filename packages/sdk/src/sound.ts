@@ -47,6 +47,21 @@ export interface NoteOptions {
   velocity?: number;
   /** An effects bus to play through (lab.parts and lab.band set it); dry if it has never had an effect. */
   bus?: string;
+  /**
+   * Slide the note's pitch to `to` (a bend, slide or slur): it starts `after` seconds into the note
+   * (default 0) and takes `over` seconds (default 0.08). `lab.sound.note` only; chords ignore it.
+   */
+  glide?: Glide;
+  /** A dead (muted) note: a short percussive scratch with only a hint of pitch, as a guitarist's "x". */
+  muted?: boolean;
+}
+
+export interface Glide {
+  to: Pitch;
+  /** Seconds after the note starts. Default 0. */
+  after?: number;
+  /** Seconds the slide takes. Default 0.08. */
+  over?: number;
 }
 
 export interface ChordOptions extends NoteOptions {
@@ -178,6 +193,8 @@ export function createSound() {
     library.releaseAll();
     for (const source of openHats) source.stop();
     openHats.clear();
+    for (const note of gliding) note.stop();
+    gliding.clear();
     // Notes already handed to Web Audio, release tails and effect echoes: fade them in 30 ms. The bus
     // opens again with the next sound, or after 2.5 s (by then the longest release has died away).
     if (!musicBus) return;
@@ -197,6 +214,10 @@ export function createSound() {
   const drumBus = () => (drumOutput ??= new Tone.Volume(-3).connect(out()));
   let drumOutput: Tone.Volume | null = null;
   const openHats = new Set<Tone.ToneBufferSource>();
+  /** Notes with a glide play on a voice of their own; Stop silences these too. */
+  const gliding = new Set<{ stop(time?: number): void }>();
+  let scratchBuffer: Tone.ToneAudioBuffer | null = null;
+  let scratchFilter: Tone.Filter | null = null;
 
   // Effects buses (lab.parts / lab.band effects). Built only when a tool first turns an effect on.
   const toneFx: FxFactory<Tone.ToneAudioNode> = {
@@ -272,6 +293,55 @@ export function createSound() {
     if (name === "openhat") openHats.add(source);
     source.start(at, 0, undefined, Math.min(4, velocity * gain));
     return true;
+  }
+
+  /**
+   * One note whose pitch slides. A sampler or PolySynth shares its voices between notes, so the
+   * gliding note gets its own: a buffer source whose playback rate ramps, or a one-off synth voice.
+   */
+  function playGlide(instrument: Tone.PolySynth | Tone.Sampler, frequency: number, glide: Glide, duration: string | number, at: number, velocity: number) {
+    const seconds = Tone.Time(duration).toSeconds();
+    const target = toFrequency(glide.to);
+    const from = at + Math.max(0, glide.after ?? 0);
+    const until = from + Math.max(0.005, glide.over ?? 0.08);
+    // Tone keeps its output node protected; both instruments end in one, carrying their volume.
+    const output = (instrument as unknown as { output: Tone.ToneAudioNode }).output;
+    if (instrument instanceof Tone.Sampler) {
+      const sampler = instrument as unknown as { _buffers: Tone.ToneAudioBuffers; _findClosest(midi: number): number; attack: number; release: number; curve: "linear" | "exponential" };
+      const midi = Math.round(Tone.Frequency(frequency).toMidi());
+      const closest = midi - sampler._findClosest(midi);
+      const buffer = sampler._buffers.get(closest);
+      const base = Tone.Frequency(closest, "midi").toFrequency();
+      const source = new Tone.ToneBufferSource({ url: buffer, curve: sampler.curve, fadeIn: sampler.attack, fadeOut: sampler.release, playbackRate: frequency / base }).connect(output);
+      source.playbackRate.setValueAtTime(frequency / base, from);
+      source.playbackRate.exponentialRampToValueAtTime(target / base, until);
+      source.onended = () => { gliding.delete(source); source.dispose(); };
+      gliding.add(source);
+      source.start(at, 0, Math.min(seconds + sampler.release, buffer.duration), velocity);
+      return;
+    }
+    const Voice = (instrument as unknown as { voice: new (options: object) => Tone.Synth }).voice;
+    const voice = new Voice(instrument.get()).connect(output);
+    voice.triggerAttackRelease(frequency, seconds, at, velocity);
+    voice.frequency.setValueAtTime(frequency, from);
+    voice.frequency.exponentialRampToValueAtTime(target, until);
+    const note = { stop: (time?: number) => voice.triggerRelease(time) };
+    gliding.add(note);
+    const release = Tone.Time((instrument.get() as { envelope?: { release?: Tone.Unit.Time } }).envelope?.release ?? 1).toSeconds();
+    Tone.getContext().setTimeout(() => { gliding.delete(note); voice.dispose(); }, Math.max(0, at - Tone.immediate()) + seconds + release + 0.2);
+  }
+
+  /** A dead note's scratch: a short burst of band-passed noise. */
+  function playScratch(at: number, velocity: number, bus?: string) {
+    if (!scratchBuffer) {
+      const rate = Tone.getContext().sampleRate;
+      const samples = new Float32Array(Math.round(rate * 0.06));
+      for (let i = 0; i < samples.length; i++) samples[i] = (Math.random() * 2 - 1) * Math.exp(-i / (rate * 0.012));
+      scratchBuffer = Tone.ToneAudioBuffer.fromArray(samples);
+    }
+    const into = busVoice(bus, "scratch", (input) => new Tone.Volume(-4).connect(input)) ?? (scratchFilter ??= new Tone.Filter({ frequency: 2200, type: "bandpass", Q: 0.9 }).connect(out()));
+    const source = new Tone.ToneBufferSource({ url: scratchBuffer, onended: () => source.dispose() }).connect(into);
+    source.start(at, 0, undefined, Math.min(2, velocity * 1.6));
   }
 
   function synthInstrument(name: SynthInstrument): Tone.PolySynth {
@@ -394,7 +464,21 @@ export function createSound() {
       const instrument = voice(options.instrument, options.bus);
       const frequency = toFrequency(pitch);
       const at = time ?? Tone.now();
-      play(at, () => instrument.triggerAttackRelease(frequency, duration, at, clamp01(options.velocity, 0.8)));
+      const velocity = clamp01(options.velocity, 0.8);
+      if (options.muted) {
+        play(at, () => {
+          playScratch(at, velocity, options.bus);
+          instrument.triggerAttackRelease(frequency, 0.03, at, velocity * 0.35);
+        });
+        return;
+      }
+      if (options.glide) {
+        const glide = options.glide;
+        toFrequency(glide.to); // an unknown note throws now, not inside the queue
+        play(at, () => playGlide(instrument, frequency, glide, duration, at, velocity));
+        return;
+      }
+      play(at, () => instrument.triggerAttackRelease(frequency, duration, at, velocity));
     },
 
     /** Play several notes together. */
@@ -403,7 +487,15 @@ export function createSound() {
       const instrument = voice(options.instrument, options.bus);
       const frequencies = pitches.map(toFrequency);
       const at = time ?? Tone.now();
-      play(at, () => instrument.triggerAttackRelease(frequencies, duration, at, clamp01(options.velocity, 0.7)));
+      const velocity = clamp01(options.velocity, 0.7);
+      if (options.muted) {
+        play(at, () => {
+          playScratch(at, velocity, options.bus);
+          instrument.triggerAttackRelease(frequencies, 0.03, at, velocity * 0.3);
+        });
+        return;
+      }
+      play(at, () => instrument.triggerAttackRelease(frequencies, duration, at, velocity));
     },
 
     /** Every instrument name: the sampled ones, then the synths. */

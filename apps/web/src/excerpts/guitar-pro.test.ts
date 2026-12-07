@@ -94,6 +94,20 @@ describe("Guitar Pro 7 (.gp)", () => {
 });
 
 describe("choosing the reader", () => {
+  it("says what it leaves out: repeats, grace notes, let ring, tapping, artificial harmonics, whammy bar", async () => {
+    const part = (await parseGuitarPro(fixture("extras.gp"))).parts[0]!;
+    expect(part.skipped).toEqual([
+      "repeats (bars play once, in order)",
+      "1 grace note",
+      "1 let-ring note",
+      "1 tapped note",
+      "1 artificial or tapped harmonic",
+      "1 whammy-bar dip",
+    ]);
+    expect((await parseGuitarPro(fixture("riff.gp5"))).parts[0]!.skipped).toEqual(["1 grace note"]);
+    expect((await parseGuitarPro(fixture("drop-d.gp"))).parts[0]!.skipped).toBeUndefined();
+  });
+
   it("knows Guitar Pro by its header, and a .gp zip from an .mxl zip by what's inside", async () => {
     expect(hasGuitarProHeader(fixture("riff.gp5"))).toBe(true);
     expect(hasGuitarProHeader(fixture("riff.gp3"))).toBe(true);

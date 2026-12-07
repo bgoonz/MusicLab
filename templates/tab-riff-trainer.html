@@ -662,14 +662,23 @@
       if (note.rest || note.beat < from - 1e-6 || note.beat >= to - 1e-6) continue;
       const at = time + (note.beat - from) * perBeat;
       const ring = Math.min(note.ring, to - note.beat) * perBeat;
-      const sounding = note.positions.filter((p) => !p.mute).map((p) => p.midi);
-      if ($("sound").checked && sounding.length) {
-        // A palm-muted or dead note is short; a slide or bend is heard as its target pitch later in the note.
+      if ($("sound").checked) {
+        // A palm-muted note is short; a dead note is a scratch. A bend glides up to its target; a slide
+        // glides into the next note on the same string near the end of this one.
         const short = note.positions.every((p) => p.palmMute || p.mute);
-        voice.notes(sounding, Math.max(0.12, short ? Math.min(ring, perBeat * 0.35) : ring * 0.95), at);
+        const length = Math.max(0.12, short ? Math.min(ring, perBeat * 0.35) : ring * 0.95);
+        const next = notes.slice(note.index + 1).find((n) => !n.rest);
+        const plain = [];
         for (const p of note.positions) {
-          if (p.bend !== undefined) voice.note(p.midi + p.bend, Math.max(0.12, ring * 0.5), at + ring * 0.4);
+          if (p.mute) continue;
+          const slideTo = p.slide ? next?.positions.find((q) => q.string === p.string && !q.mute)?.midi : undefined;
+          if (p.bend !== undefined && p.bend > 0) voice.note(p.midi, length, at, { glide: { to: p.midi + p.bend, after: ring * 0.12, over: Math.min(0.25, ring * 0.35) } });
+          else if (slideTo !== undefined && slideTo !== p.midi) voice.note(p.midi, length, at, { glide: { to: slideTo, after: ring * 0.55, over: Math.min(0.2, ring * 0.35) } });
+          else plain.push(p.midi);
         }
+        if (plain.length) voice.notes(plain, length, at);
+        const dead = note.positions.filter((p) => p.mute).map((p) => p.midi);
+        if (dead.length) voice.notes(dead, 0.05, at, { muted: true });
       }
       for (const p of note.positions) {
         // <lab-tab> numbers strings from the top (1), the fretboard from the bottom (0). Tab counts frets

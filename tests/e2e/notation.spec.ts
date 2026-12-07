@@ -459,3 +459,18 @@ test("<lab-tab> keeps room under the cursor's line, and the room follows the cur
   expect(await sandbox.evaluate(`document.getElementById("t").roomTop`)).toBeNull();
   expect(Math.abs((await height()) - plain)).toBeLessThan(2);
 });
+
+test("<lab-tab> .notes is the same array until the notes change, and the cursor doesn't scroll a visible note", async ({ page }) => {
+  await runTool(page, toolFile("tab-cache", `<lab-tab id="t" notes="0@6 3@6 5@6 3@6"></lab-tab><div style="height: 3000px"></div>`));
+  const frame = toolFrame(page);
+  const sandbox = page.frames().find((f) => f.url().includes("/run"))!;
+  await expect(frame.locator("#t svg")).toBeVisible();
+  expect(await sandbox.evaluate(`(() => { const t = document.getElementById("t"); return t.notes === t.notes && t.notes.length; })()`)).toBe(4);
+  expect(await sandbox.evaluate(`(() => { const t = document.getElementById("t"); const before = t.notes; t.show("0@6 5@6"); return before !== t.notes && t.notes.length; })()`)).toBe(2);
+  // The note is on screen: moving the cursor leaves the page where it is.
+  await page.evaluate(() => window.scrollTo(0, 40));
+  const before = await page.evaluate(() => window.scrollY);
+  await sandbox.evaluate(`document.getElementById("t").cursor(1, 6)`);
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => window.scrollY)).toBe(before);
+});

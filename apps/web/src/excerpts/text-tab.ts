@@ -107,7 +107,8 @@ interface RawNote {
 }
 
 /** The notes on one line of tab, with their columns. */
-function notesOnLine(line: TabLine, string: number): RawNote[] {
+function notesOnLine(line: TabLine, string: number, left?: Map<string, number>): RawNote[] {
+  const leaveOut = (what: string) => left?.set(what, (left.get(what) ?? 0) + 1);
   const notes: RawNote[] = [];
   const { body } = line;
   let last: RawNote | null = null;
@@ -139,6 +140,8 @@ function notesOnLine(line: TabLine, string: number): RawNote[] {
       lastEnd = ++i;
       continue;
     }
+    // Tapping is written before the fret (t12) or after it (5t12); either way it plays as a plain note.
+    if (ch === "t") { leaveOut("tapped note"); i++; if (touching) lastEnd = i; continue; }
     if (touching && last) {
       if (ch === "h") { last.flags.hammer = true; lastEnd = ++i; continue; }
       if (ch === "p") { last.flags.pull = true; lastEnd = ++i; continue; }
@@ -152,7 +155,7 @@ function notesOnLine(line: TabLine, string: number): RawNote[] {
         i += target ? target[0].length : 1;
         // A release (r7) back down isn't a new note either.
         const release = /^r\(?\d{0,2}\)?/.exec(body.slice(i));
-        if (release) i += release[0].length;
+        if (release) { i += release[0].length; leaveOut("bend release"); }
         lastEnd = i;
         continue;
       }
@@ -219,6 +222,9 @@ function quantize(fractions: number[], quarters: number): number[] {
 export function parseTextTab(source: string, fallbackTitle = "Pasted tab"): ParsedScore {
   const lines = source.replace(/\r\n?/g, "\n").replace(/\t/g, "    ").split("\n");
   const found = lines.map((text, i) => tabLineOf(text, i));
+  /** What the passage leaves out (see ParsedPart.skipped). */
+  const left = new Map<string, number>();
+  let repeats = false;
 
   // Runs of tab lines → systems of 4–8 strings.
   const systems: TabLine[][] = [];
@@ -294,7 +300,9 @@ export function parseTextTab(source: string, fallbackTitle = "Pasted tab"): Pars
       return bars;
     });
     const barCount = Math.max(...barsPerLine.map((bars) => bars.length));
-    const notesPerLine = system.map((line, i) => notesOnLine(line, i + 1));
+    const notesPerLine = system.map((line, i) => notesOnLine(line, i + 1, left));
+    // Repeat signs (|: :|) or "x2" / "repeat" after a line: the passage plays each bar once.
+    if (system.some((line) => /\|:|:\|/.test(line.body) || /\s(?:x|×)\s?\d+\b|\brepeat/i.test(lines[line.line]?.slice(line.offset + line.body.length) ?? ""))) repeats = true;
 
     for (let bar = 0; bar < barCount; bar++) {
       const inBar = notesPerLine.flatMap((notes, line) => {
@@ -327,6 +335,10 @@ export function parseTextTab(source: string, fallbackTitle = "Pasted tab"): Pars
     }
   }
   if (!pitches.length) throw new Error("This tab has no notes in it.");
+  const skipped = [
+    ...(repeats ? ["repeats (bars play once, in order)"] : []),
+    ...[...left].map(([what, count]) => (count === 1 ? `1 ${what}` : `${count} ${what}s`)),
+  ];
 
   return {
     title: titleOf(before) ?? fallbackTitle,
@@ -338,6 +350,7 @@ export function parseTextTab(source: string, fallbackTitle = "Pasted tab"): Pars
       tempoMarks: bpm !== null && bpm >= 10 && bpm <= 500 ? [{ start: 0, bpm }] : [],
       tuning,
       ...(capo > 0 ? { capo } : {}),
+      ...(skipped.length ? { skipped } : {}),
     }],
   };
 }

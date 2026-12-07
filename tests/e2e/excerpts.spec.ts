@@ -116,6 +116,13 @@ test("paste text tab and practice it in the Tab Riff Trainer", async ({ page }) 
   await page.getByTestId("excerpt-paste-read").click();
   await expect(page.getByTestId("excerpt-error")).toHaveText(/No tab found/);
 
+  // What the passage leaves out is said before it's saved.
+  await page.getByTestId("excerpt-paste-text").fill(["e|---------|", "B|--t12p5--|", "G|-7b9r7---|  x2", "D|---------|", "A|---------|", "E|---------|"].join("\n"));
+  await page.getByTestId("excerpt-paste-read").click();
+  await expect(page.getByTestId("excerpt-skipped")).toHaveText("Not in the passage: repeats (bars play once, in order), 1 tapped note, 1 bend release. The rest plays as written.");
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await page.getByTestId("excerpt-paste").click();
+
   await page.getByTestId("excerpt-paste-text").fill(`Little Lick
 [Intro]
    Am                 G
@@ -129,6 +136,7 @@ E|---------|---------|`);
   await expect(page.getByTestId("excerpt-form")).toBeVisible();
   await expect(page.getByTestId("excerpt-from").locator("option")).toHaveText(["1", "2"]);
   await expect(page.getByTestId("excerpt-title")).toHaveValue("Little Lick, bars 1–2");
+  await expect(page.getByTestId("excerpt-skipped")).toHaveCount(0);
   await page.getByTestId("excerpt-save").click();
   await expect(page.getByTestId("excerpt-summary")).toHaveText("Text tab · bars 1–2");
   const frame = toolFrame(page);
