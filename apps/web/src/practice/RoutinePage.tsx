@@ -8,6 +8,7 @@ import type { ToolRecord } from "../services/tools";
 import { SettingsForm } from "./SettingsForm";
 import { usePageMeta } from "../app/page-meta";
 import { classes } from "../app/classes";
+import { Button, Card, Field, PageHeader } from "../ui";
 import styles from "./RoutinePage.module.css";
 import { SharePanel } from "./SharePanel";
 import { useConfirm } from "../app/ConfirmDialog";
@@ -111,8 +112,7 @@ function RoutineDetail({ routineId }: { routineId: string }) {
   if (routine === null) {
     return (
       <main className={c("page narrow")}>
-        <h1>Routine not found</h1>
-        <p className={c("muted")}>It may have been deleted. <Link to="/calendar">Back to the calendar</Link>.</p>
+        <PageHeader title="Routine not found" lede={<>It may have been deleted. <Link to="/calendar">Back to the calendar</Link>.</>} />
       </main>
     );
   }
@@ -131,11 +131,11 @@ function RoutineDetail({ routineId }: { routineId: string }) {
           </p>
         </div>
         <div className={c("row")}>
-          <button type="button" className={c("primary")} data-testid="play-routine" disabled={!routine.drills.length && !hasVideoResources(routine)}
+          <Button variant="primary" data-testid="play-routine" disabled={!routine.drills.length && !hasVideoResources(routine)}
             onClick={() => void flush().then(() => navigate(`/routines/${routine.id}/play`))}>
             Start
-          </button>
-          <button type="button" className={c("danger")} onClick={() => void remove()}>Delete</button>
+          </Button>
+          <Button variant="danger" onClick={() => void remove()}>Delete</Button>
         </div>
       </div>
 
@@ -148,7 +148,7 @@ function RoutineDetail({ routineId }: { routineId: string }) {
           const tool = entry && entry !== "loading" ? entry : null;
           const fields = tool?.manifest.settings ?? [];
           return (
-            <li key={drill.id} className={c("drill")} data-testid="drill">
+            <Card as="li" pad="sm" key={drill.id} className={c("drill")} data-testid="drill">
               <div className={c("drill-head")}>
                 <span className={c("drill-number")}>{index + 1}</span>
                 <strong>{tool?.manifest.title ?? drill.title}</strong>
@@ -161,14 +161,13 @@ function RoutineDetail({ routineId }: { routineId: string }) {
                 <div className={c("row")}>
                   <button type="button" aria-label="Move up" disabled={index === 0} onClick={() => move(index, -1)}>↑</button>
                   <button type="button" aria-label="Move down" disabled={index === routine.drills.length - 1} onClick={() => move(index, 1)}>↓</button>
-                  <button type="button" className={c("danger")} aria-label={`Remove ${drill.title}`} onClick={() => update((r) => ({ ...r, drills: r.drills.filter((d) => d.id !== drill.id) }))}>Remove</button>
+                  <Button variant="danger" aria-label={`Remove ${drill.title}`} onClick={() => update((r) => ({ ...r, drills: r.drills.filter((d) => d.id !== drill.id) }))}>Remove</Button>
                 </div>
               </div>
-              <label className={c("drill-goal")}>
-                <span>Goal</span>
+              <Field label="Goal">
                 <input type="text" maxLength={300} value={drill.goal} placeholder="What to focus on in this drill"
                   onChange={(event) => updateDrill(drill.id, { goal: event.target.value })} />
-              </label>
+              </Field>
               {tool?.manifest.review && (
                 <label className={c("settings-toggle")}>
                   <input type="checkbox" checked={drill.review !== false} onChange={(event) => updateDrill(drill.id, { review: event.target.checked })} />
@@ -180,13 +179,12 @@ function RoutineDetail({ routineId }: { routineId: string }) {
               ) : tool ? (
                 <p className={c("muted small")}>This tool has no presettable settings; it opens as you last left it.</p>
               ) : null}
-            </li>
+            </Card>
           );
         })}
       </ol>
 
-      <label className={c("add-drill")}>
-        <span>Add a drill</span>
+      <Field label="Add a drill" className={c("add-drill")}>
         <select data-testid="add-drill" value="" disabled={routine.drills.length >= MAX_DRILLS} onChange={(event) => addDrill(event.target.value)}>
           <option value="">Choose a tool…</option>
           <optgroup label="Built-in tools">
@@ -198,7 +196,7 @@ function RoutineDetail({ routineId }: { routineId: string }) {
             </optgroup>
           )}
         </select>
-      </label>
+      </Field>
       <VideoResources resources={routine} kind="routine" onChange={async (change) => {
         const saved = await routines.update(routine.id, (current) => ({ ...current, ...change(current) }));
         setRoutine((current) => current && ({ ...current, videos: saved.videos, playlistIds: saved.playlistIds }));

@@ -1,6 +1,5 @@
 :global(.row).center { justify-content: center; }
-.pick-up { font-size: 14px; }
-.routine-card :global(.row) { margin-top: 6px; }
-.routines-section { display: grid; gap: 14px; }
+.routine-card :global(.row) { margin-top: var(--space-1h); }
+:global(.ui-section).routines-section { gap: var(--space-4); }
 .routine-card.draggable { cursor: grab; }
 .routine-card.draggable:active { cursor: grabbing; }

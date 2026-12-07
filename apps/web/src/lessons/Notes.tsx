@@ -1,5 +1,6 @@
 import { Fragment, type ReactNode } from "react";
 import { classes } from "../app/classes";
+import { Card } from "../ui";
 import styles from "./Notes.module.css";
 
 const c = classes(styles);
@@ -53,7 +54,7 @@ export function parseNotes(source: string): Block[] {
 /** Lesson notes in light Markdown: headings, bullet and numbered lists, paragraphs and bold. */
 export function Notes({ source }: { source: string }) {
   return (
-    <div className={c("lesson-notes")} data-testid="lesson-notes" data-help-private>
+    <Card className={c("lesson-notes")} data-testid="lesson-notes" data-help-private>
       {parseNotes(source).map((block, i) => {
         if (block.kind === "heading") {
           const Tag = `h${block.level}` as const;
@@ -65,6 +66,6 @@ export function Notes({ source }: { source: string }) {
         }
         return <p key={i}>{inline(block.text)}</p>;
       })}
-    </div>
+    </Card>
   );
 }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from "react";
-import { Link, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 import { useServices } from "../app/services";
 import { useAiOff } from "../app/settings";
 import { usePageMeta } from "../app/page-meta";
@@ -32,6 +32,7 @@ import { Menu, MenuHeading, MenuItem } from "./Menu";
 import { PlannerChat } from "./PlannerChat";
 import { classes } from "../app/classes";
 import { Icon } from "../app/icons";
+import { Button, ButtonLink, Card, IconButton, Notice, PageHeader } from "../ui";
 import styles from "./CalendarPage.module.css";
 
 const c = classes(styles);
@@ -189,28 +190,29 @@ export function CalendarPage() {
 
   return (
     <main className={c("page calendar-page")}>
-      <div className={c("calendar-head")}>
-        <div className={c("calendar-title")}>
-          <p className={c("eyebrow")}>Plan and track</p>
-          <h1>Calendar</h1>
-          <p className={c("calendar-sub")}>{view === "month" ? monthName : `Week of ${range}`}</p>
-        </div>
-        <div className={c("calendar-controls")}>
-          <button type="button" className={c("icon-button")} aria-label={view !== "month" ? "Previous week" : "Previous month"} onClick={() => setStart(view !== "month" ? addDays(start, -7) : weekStart(toDateKey(new Date(anchor.getFullYear(), anchor.getMonth() - 1, 4))))}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
-          </button>
-          <button type="button" onClick={() => setStart(weekStart(today))}>{view !== "month" ? "This week" : "This month"}</button>
-          <button type="button" className={c("icon-button")} aria-label={view !== "month" ? "Next week" : "Next month"} onClick={() => setStart(view !== "month" ? addDays(start, 7) : weekStart(toDateKey(new Date(anchor.getFullYear(), anchor.getMonth() + 1, 4))))}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
-          </button>
-          <div className={c("segmented")} role="group" aria-label="View">
-            <button type="button" aria-pressed={view === "week"} onClick={() => setView("week")}>Week</button>
-            <button type="button" aria-pressed={view === "month"} data-testid="month-view" onClick={() => setView("month")}>Month</button>
-            <button type="button" aria-pressed={view === "agenda"} data-testid="agenda-view" onClick={() => setView("agenda")}>Agenda</button>
+      <PageHeader
+        eyebrow="Plan and track"
+        title="Calendar"
+        lede={view === "month" ? monthName : `Week of ${range}`}
+        actions={
+          <div className={c("calendar-controls")}>
+            <IconButton size="lg" label={view !== "month" ? "Previous week" : "Previous month"} onClick={() => setStart(view !== "month" ? addDays(start, -7) : weekStart(toDateKey(new Date(anchor.getFullYear(), anchor.getMonth() - 1, 4))))}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
+            </IconButton>
+            <Button onClick={() => setStart(weekStart(today))}>{view !== "month" ? "This week" : "This month"}</Button>
+            <IconButton size="lg" label={view !== "month" ? "Next week" : "Next month"} onClick={() => setStart(view !== "month" ? addDays(start, 7) : weekStart(toDateKey(new Date(anchor.getFullYear(), anchor.getMonth() + 1, 4))))}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+            </IconButton>
+            {/* The shared .segmented look, written out so Month and Agenda keep their test ids. */}
+            <div className={c("segmented view-switch")} role="group" aria-label="View">
+              <button type="button" aria-pressed={view === "week"} onClick={() => setView("week")}>Week</button>
+              <button type="button" aria-pressed={view === "month"} data-testid="month-view" onClick={() => setView("month")}>Month</button>
+              <button type="button" aria-pressed={view === "agenda"} data-testid="agenda-view" onClick={() => setView("agenda")}>Agenda</button>
+            </div>
+            <AddToCalendar start={start} visibleWeek={week} loadWeek={(wid) => calendar.get(wid)} routineById={routineById} />
           </div>
-          <AddToCalendar start={start} visibleWeek={week} loadWeek={(wid) => calendar.get(wid)} routineById={routineById} />
-        </div>
-      </div>
+        }
+      />
 
       {/* Before the first session: one big next step, not three zeros. After it: one line of progress. */}
       {loaded && firstVisit ? (
@@ -229,12 +231,12 @@ export function CalendarPage() {
         </p>
       ) : null}
 
-      {error && <p className={c("error")} role="alert">{error}</p>}
+      {error && <Notice tone="bad" role="alert">{error}</Notice>}
 
       <div className={c("calendar-layout")} onDragStartCapture={() => { setDragging(true); setNotice(""); }} onDragEndCapture={() => setDragging(false)}>
         <div className={c("calendar-main")}>
           {view === "week" ? (
-            <section className={c("panel week-panel")} aria-labelledby="week-title">
+            <Card as="section" pad="lg" className={c("panel week-panel")} aria-labelledby="week-title">
               <div className={c("panel-head")}>
                 <div>
                   <h2 id="week-title">{start === weekStart(today) ? "This week" : range}</h2>
@@ -249,10 +251,10 @@ export function CalendarPage() {
                 </div>
               </div>
               {dates[6]! < today && (
-                <div className={c("banner past-week")} data-testid="past-week">
-                  These days are in the past, so they can't be planned.{" "}
-                  <button type="button" className={c("link")} onClick={() => setStart(weekStart(today))}>Go to this week</button>
-                </div>
+                <Notice className={c("past-week")} data-testid="past-week"
+                  action={<Button variant="link" onClick={() => setStart(weekStart(today))}>Go to this week</Button>}>
+                  These days are in the past, so they can't be planned.
+                </Notice>
               )}
               <RoutineTray routines={routineList} daysLeft={dates.filter((d) => d >= today).length} onNextWeek={() => setStart(addDays(start, 7))} />
               <div className={c(`week-grid${dragging ? " dragging" : ""}`)} data-testid="week">
@@ -274,7 +276,7 @@ export function CalendarPage() {
                   />
                 ))}
               </div>
-            </section>
+            </Card>
           ) : view === "agenda" ? (
             <AgendaView
               dates={dates}
@@ -355,11 +357,11 @@ function TodayStart({ routines, planDates, today, onPlan }: {
 
   const pickedRoutine = routines.find((r) => r.id === picked);
   return (
-    <section className={c("today-start")} aria-labelledby="today-start-title" data-testid="today-start">
-      <h2 id="today-start-title">Today</h2>
-      <button type="button" className={c("primary today-start-button")} data-testid="starter-routine" onClick={() => void start()}>
-        <Icon name="play" size={20} /> Start the 10-minute warm-up
-      </button>
+    <Card as="section" pad="lg" className={c("today-start")} aria-labelledby="today-start-title" data-testid="today-start">
+      <h2 id="today-start-title" className={c("today-title")}>Today</h2>
+      <Button variant="primary" size="lg" className={c("today-start-button")} data-testid="starter-routine" icon={<Icon name="play" size={20} />} onClick={() => void start()}>
+        Start the 10-minute warm-up
+      </Button>
       <p className={c("muted small")}>Intervals, rhythm, then chord changes, each with a timer. You'll get a recap at the end.</p>
       {routines.length > 0 && planDates.length > 0 && (
         <div className={c("plan-row")} data-testid="plan-week">
@@ -373,7 +375,7 @@ function TodayStart({ routines, planDates, today, onPlan }: {
                   {date === today ? "Today" : label(date, { weekday: "short" })}
                 </button>
               ))}
-              <button type="button" className={c("link small")} onClick={() => setPicked(null)}>Cancel</button>
+              <Button variant="link" className={c("small")} onClick={() => setPicked(null)}>Cancel</Button>
             </>
           ) : (
             routines.map((r) => (
@@ -385,7 +387,7 @@ function TodayStart({ routines, planDates, today, onPlan }: {
           {planned && <span className={c("small")} role="status">{planned}</span>}
         </div>
       )}
-    </section>
+    </Card>
   );
 }
 
@@ -395,7 +397,7 @@ function RoutineTray({ routines, daysLeft, onNextWeek, hint }: { routines: Routi
   return (
     <div className={c("routine-tray")} data-testid="routine-tray">
       <span className={c("muted small")}>
-        {hint ?? (TOUCH ? "Your routines. Use + Add on a day to plan one" : "Your routines. Drag one onto a day, or use + Add")}{!hint && daysLeft <= 2 ? <>, or <button type="button" className={c("link small")} onClick={onNextWeek}>plan next week</button></> : null}:
+        {hint ?? (TOUCH ? "Your routines. Use + Add on a day to plan one" : "Your routines. Drag one onto a day, or use + Add")}{!hint && daysLeft <= 2 ? <>, or <Button variant="link" className={c("small")} onClick={onNextWeek}>plan next week</Button></> : null}:
       </span>
       {routines.map((r) => (
         <span key={r.id} className={c("tray-routine")} draggable data-testid="tray-routine" title={`Drag "${r.title}" onto a day to plan it`}
@@ -481,7 +483,7 @@ function DayCard({ date, today, day, weekDates: dates, routines, routineById, se
                           {replacements.length > 0 ? <MenuHeading>Replace with</MenuHeading> : <MenuHeading>No other routines</MenuHeading>}
                           {replacements.map((r) => <MenuItem key={r.id} onSelect={() => onChange((d) => replaceSlot(d, slot.routineId, r.id))}>{r.title}</MenuItem>)}
                         </Menu>
-                        <button type="button" className={c("small-button")} data-testid="slot-remove" onClick={() => onChange((d) => removeSlot(d, slot.routineId))}>Remove</button>
+                        <Button size="sm" data-testid="slot-remove" onClick={() => onChange((d) => removeSlot(d, slot.routineId))}>Remove</Button>
                       </span>
                     )}
                   </div>
@@ -503,7 +505,7 @@ function DayCard({ date, today, day, weekDates: dates, routines, routineById, se
                   <span className={c("muted small")}>{done ? (session?.drills.map((d) => d.result?.summary).filter(Boolean).join(" · ") || "Practiced") : `${routineMinutes(routine)} min`}</span>
                   {!done && (
                     <span className={c("slot-actions")}>
-                      {routine && date >= today && <Link to={`/routines/${routine.id}/play`} className={c("button small-button primary")}>Start</Link>}
+                      {routine && date >= today && <ButtonLink size="sm" variant="primary" to={`/routines/${routine.id}/play`}>Start</ButtonLink>}
                       <Menu label="⋯" ariaLabel={`More for ${title}`}>
                         {moveTargets.length > 0 && <MenuHeading>Move to</MenuHeading>}
                         {moveTargets.map((d) => <MenuItem key={d} onSelect={() => onMove(slot.routineId, d)}>{label(d, { weekday: "long" })}</MenuItem>)}
@@ -539,7 +541,7 @@ function DayCard({ date, today, day, weekDates: dates, routines, routineById, se
       )}
       </div>
       <div className={c("day-side")}>
-        {minutes > 0 && <span className={c(`day-minutes${minutes > LONG_DAY_MINUTES ? " warn" : ""}`)} title={minutes > LONG_DAY_MINUTES ? "That's a long session" : undefined}>{minutes} min</span>}
+        {minutes > 0 && <span className={c(`day-minutes${minutes > LONG_DAY_MINUTES ? " long" : ""}`)} title={minutes > LONG_DAY_MINUTES ? "That's a long session" : undefined}>{minutes} min</span>}
         <Menu label="⋯" ariaLabel={`Options for ${weekday}`} className={c("day-menu")}>
           {!past && <MenuItem onSelect={() => onChange((d) => ({ ...d, rest: !d.rest }))}>{day.rest ? "Not a rest day" : "Mark as rest day"}</MenuItem>}
           <MenuItem onSelect={() => setEditingNote(true)}>{day.note ? "Edit note" : "Add a note"}</MenuItem>
@@ -619,10 +621,10 @@ function MonthView({ start, today, weeks, byDate, routineById, onPick, compact =
 
   if (compact) {
     return (
-      <section className={c("panel mini-month")} aria-labelledby="mini-month-title" data-testid="mini-month">
+      <Card as="section" pad="lg" className={c("panel mini-month")} aria-labelledby="mini-month-title" data-testid="mini-month">
         <div className={c("mini-head")}>
           <h2 id="mini-month-title">{monthName}</h2>
-          {onOpenMonth && <button type="button" className={c("text-button")} onClick={onOpenMonth}>Open month view</button>}
+          {onOpenMonth && <Button variant="link" className={c("open-month")} onClick={onOpenMonth}>Open month view</Button>}
         </div>
         <div className={c("mini-grid")}>
           {WEEKDAYS.map((d, i) => <span key={`${d}${i}`} className={c("mini-weekday")} aria-hidden="true">{d.slice(0, 1)}</span>)}
@@ -642,12 +644,12 @@ function MonthView({ start, today, weeks, byDate, routineById, onPick, compact =
           <span><i className={c("key planned")} />Planned</span>
           <span><i className={c("key rest")} />Rest</span>
         </div>
-      </section>
+      </Card>
     );
   }
 
   return (
-    <section className={c("panel month")} aria-labelledby="month-title">
+    <Card as="section" pad="lg" className={c("panel month")} aria-labelledby="month-title">
       <div className={c("panel-head")}>
         <div>
           <h2 id="month-title">{monthName}</h2>
@@ -713,7 +715,7 @@ function MonthView({ start, today, weeks, byDate, routineById, onPick, compact =
         </div>
       </div>
       <p className={c("muted small")}>Pick a day to open its week{onDropRoutine ? ", or drag a routine onto a day to plan it" : ""}.</p>
-    </section>
+    </Card>
   );
 }
 
@@ -733,7 +735,7 @@ function AgendaView({ dates, today, week, routineById, byDate, onToday }: {
     <div className={c("agenda")} data-testid="agenda">
       <div className={c("row spread")}>
         <span className={c("muted small")}>Plan changes in the week view or with the planner.</span>
-        <button type="button" className={c("small-button")} data-testid="agenda-today" onClick={onToday}>Today</button>
+        <Button size="sm" data-testid="agenda-today" onClick={onToday}>Today</Button>
       </div>
       <ol className={c("agenda-list")}>
         {dates.map((date) => {
@@ -742,7 +744,7 @@ function AgendaView({ dates, today, week, routineById, byDate, onToday }: {
           const done = new Set(practiced.map((s) => s.routineId));
           const past = date < today;
           return (
-            <li key={date} id={`agenda-${date}`} className={c(`agenda-day${date === today ? " today" : ""}${past ? " past" : ""}`)}>
+            <Card as="li" key={date} id={`agenda-${date}`} className={c(`agenda-day${date === today ? " today" : ""}${past ? " past" : ""}`)}>
               <h3>
                 {label(date, { weekday: "long", month: "short", day: "numeric" })}
                 {date === today && <span className={c("tag")}>Today</span>}
@@ -758,7 +760,7 @@ function AgendaView({ dates, today, week, routineById, byDate, onToday }: {
                       <strong>{routine?.title ?? "Routine no longer available"}</strong>
                       {routine && <span className={c("muted small")}> · {routineMinutes(routine)} min</span>}
                       {routine && !done.has(slot.routineId) && date >= today && (
-                        <> <Link to={`/routines/${routine.id}/play`} className={c("button small-button primary")}>Start</Link></>
+                        <> <ButtonLink size="sm" variant="primary" to={`/routines/${routine.id}/play`}>Start</ButtonLink></>
                       )}
                     </li>
                   );
@@ -768,7 +770,7 @@ function AgendaView({ dates, today, week, routineById, byDate, onToday }: {
                 ))}
               </ul>
               {day.note && <p className={c("small")}>{day.note}</p>}
-            </li>
+            </Card>
           );
         })}
       </ol>

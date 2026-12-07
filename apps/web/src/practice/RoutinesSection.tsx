@@ -4,6 +4,7 @@ import { useServices } from "../app/services";
 import { timeAgo } from "../library/files";
 import { newRoutine, starterRoutine, totalMinutes, type RoutineRecord, type SessionRecord } from "../services/routines";
 import { classes } from "../app/classes";
+import { Button, ButtonLink, EmptyState, Field, Notice, Section } from "../ui";
 import styles from "./RoutinesSection.module.css";
 import { ROUTINE_TYPE } from "../calendar/drag";
 import { hasVideoResources } from "../services/youtube-library";
@@ -42,14 +43,12 @@ export function RoutinesSection({ refreshKey = 0, draggable = false, starter = t
   }
 
   return (
-    <div className={c("routines-section")}>
-      <div className={c("shelf-head")}>
-        <div>
-          <h2>Your routines</h2>
-          <p className={c("muted small")}>Routines open each drill with its settings and a timer, and end with a recap of what you did.</p>
-        </div>
-        {!naming && <button type="button" className={c("primary")} data-testid="new-routine" onClick={() => setNaming(true)}>New routine</button>}
-      </div>
+    <Section
+      className={c("routines-section")}
+      title="Your routines"
+      sub="Routines open each drill with its settings and a timer, and end with a recap of what you did."
+      action={!naming && <Button variant="primary" data-testid="new-routine" onClick={() => setNaming(true)}>New routine</Button>}
+    >
       {naming && (
         <form
           className={c("row")}
@@ -61,8 +60,7 @@ export function RoutinesSection({ refreshKey = 0, draggable = false, starter = t
             void create(newRoutine(user.id, title.slice(0, 120)), "edit");
           }}
         >
-          <label className={c("grow")}>
-            <span className={c("small")}>Name the routine</span>
+          <Field label="Name the routine" className={c("grow")}>
             <input
               type="text"
               autoFocus
@@ -73,31 +71,32 @@ export function RoutinesSection({ refreshKey = 0, draggable = false, starter = t
               onChange={(event) => setName(event.target.value)}
               onKeyDown={(event) => { if (event.key === "Escape") { setNaming(false); setName(""); } }}
             />
-          </label>
-          <button type="submit" className={c("primary")} disabled={!name.trim()} data-testid="create-routine">Create</button>
-          <button type="button" onClick={() => { setNaming(false); setName(""); }}>Cancel</button>
+          </Field>
+          <Button type="submit" variant="primary" disabled={!name.trim()} data-testid="create-routine">Create</Button>
+          <Button onClick={() => { setNaming(false); setName(""); }}>Cancel</Button>
         </form>
       )}
 
       {last && (
-        <section className={c("banner pick-up")} data-testid="pick-up">
+        <Notice data-testid="pick-up">
           <strong>Last time</strong>: {last.routineTitle}, {timeAgo(last.endedAt)}.{" "}
           {last.pickUp ? <>Pick up with: {last.pickUp}</> : null}
-        </section>
+        </Notice>
       )}
 
       {list === null ? <p className={c("muted")} role="status">Loading your routines…</p> : list.length === 0 ? (
-        <div className={c("empty-shelf")}>
-          <p className={c("muted")}>No routines yet. Start with a ready-made warm-up, build your own, or make one from a lesson's practice plan.</p>
+        <EmptyState action={
           <div className={c("row center")}>
             {starter && (
-              <button type="button" className={c("primary")} data-testid="starter-routine" onClick={() => void create(starterRoutine(user.id), "play")}>
+              <Button variant="primary" data-testid="starter-routine" onClick={() => void create(starterRoutine(user.id), "play")}>
                 Start the 10-minute warm-up
-              </button>
+              </Button>
             )}
             <Link to="/lessons">From a lesson</Link>
           </div>
-        </div>
+        }>
+          No routines yet. Start with a ready-made warm-up, build your own, or make one from a lesson's practice plan.
+        </EmptyState>
       ) : (
         <div className={c("cards")} data-testid="routines">
           {list.map((routine) => {
@@ -111,11 +110,11 @@ export function RoutinesSection({ refreshKey = 0, draggable = false, starter = t
                 <span className={c("card-description")}>{routine.drills.map((d) => d.title).join(" → ") || (canStart ? "YouTube practice" : "No drills yet")}</span>
                 <span className={c("card-meta")}>{routine.lastPracticedAt ? `Practiced ${timeAgo(routine.lastPracticedAt)}` : "Not practiced yet"}</span>
                 <div className={c("row")}>
-                  <Link to={`/routines/${routine.id}/play`} className={c(`button primary${canStart ? "" : " disabled"}`)} aria-disabled={!canStart}
+                  <ButtonLink variant="primary" to={`/routines/${routine.id}/play`} className={canStart ? undefined : "disabled"} aria-disabled={!canStart}
                     onClick={(event) => { if (!canStart) event.preventDefault(); }}>
                     Start
-                  </Link>
-                  <Link to={`/routines/${routine.id}`} className={c("button")}>Edit</Link>
+                  </ButtonLink>
+                  <ButtonLink to={`/routines/${routine.id}`}>Edit</ButtonLink>
                 </div>
               </div>
             );
@@ -123,6 +122,6 @@ export function RoutinesSection({ refreshKey = 0, draggable = false, starter = t
         </div>
       )}
 
-    </div>
+    </Section>
   );
 }

@@ -26,6 +26,7 @@ import { toCredits } from "../app/Credits";
 import { useSharedMetronome } from "./useSharedMetronome";
 import { useFullScreen } from "./useFullScreen";
 import { canRecord, canSaveToFolder, useRecorder } from "./useRecorder";
+import { Button, ButtonLink, Card, Notice, PageHeader } from "../ui";
 import styles from "./Live.module.css";
 import { siteUrl } from "../platform";
 
@@ -228,9 +229,8 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
   if (problem && !room) {
     return (
       <main className={c("page narrow")}>
-        <p className={c("crumbs")}><Link to="/live">Live lessons</Link></p>
-        <h1>Live lesson</h1>
-        <p className={c("error")} role="alert">{problem}</p>
+        <PageHeader crumbs={[{ label: "Live lessons", to: "/live" }]} title="Live lesson" />
+        <Notice tone="bad" role="alert">{problem}</Notice>
       </main>
     );
   }
@@ -238,8 +238,7 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
     const side = elsewhere === "host" ? "the host" : "the guest";
     return (
       <main className={c("page narrow")} data-testid="live-elsewhere">
-        <p className={c("crumbs")}><Link to="/live">Live lessons</Link></p>
-        <h1>This lesson is already open with your account</h1>
+        <PageHeader crumbs={[{ label: "Live lessons", to: "/live" }]} title="This lesson is already open with your account" />
         <p>
           You're signed in as <strong data-help-private>{user.email ?? user.name}</strong>, {side} of this lesson, and it's open
           on another device or tab with this account.
@@ -249,9 +248,9 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
           just moved to this device, use it here instead.
         </p>
         <p className={c("row")}>
-          <button type="button" className={c("primary")} data-testid="live-elsewhere-sign-out" onClick={() => void auth.signOut()}>
+          <Button variant="primary" data-testid="live-elsewhere-sign-out" onClick={() => void auth.signOut()}>
             Sign out to join as someone else
-          </button>
+          </Button>
           <button type="button" data-testid="live-elsewhere-take-over" onClick={() => setTakeOver(true)}>
             Use this device instead
           </button>
@@ -273,43 +272,42 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
   return (
     <main className={c("page live-room")}>
       {dialog}
-      <div className={c("row spread")}>
-        <div>
+      {/* The .page-header classes, written out: the h1 has to carry data-help-private itself (help/private-areas.test.ts). */}
+      <header className={c("page-header")}>
+        <div className={c("page-header-text")}>
           <p className={c("crumbs")}><Link to="/live">Live lessons</Link></p>
           <h1 data-help-private>{room.title}</h1>
           <p className={c("muted small")} data-help-private>{other ? `With ${other}` : role === "host" ? <>Waiting for the other person to join, signed in with their own account (not <span data-testid="live-account">{user.email ?? user.name}</span>).</> : ""}</p>
         </div>
-        {!ended && <StatusLine status={call.status} stats={call.stats} />}
-      </div>
+        {!ended && <div className={c("page-header-actions")}><StatusLine status={call.status} stats={call.stats} /></div>}
+      </header>
       {!ended && <RelayNote relay={relay} failed={call.status === "failed"} />}
 
-      {problem && <p className={c("error")} role="alert">{problem}</p>}
-      {call.mediaError && <p className={c("error")} role="alert">{call.mediaError}</p>}
+      {problem && <Notice tone="bad" role="alert">{problem}</Notice>}
+      {call.mediaError && <Notice tone="bad" role="alert">{call.mediaError}</Notice>}
 
       {superseded && (
-        <div className={c("banner")} data-testid="live-superseded">
-          <span>
-            This lesson is open in another tab or device with your account. To join as the other person, sign in with a
-            different Google account there; two people can't share one account in a lesson.
-          </span>
-          <button type="button" onClick={rejoin}>Use it here instead</button>
-        </div>
+        <Notice tone="warn" data-testid="live-superseded" action={<Button onClick={rejoin}>Use it here instead</Button>}>
+          This lesson is open in another tab or device with your account. To join as the other person, sign in with a
+          different Google account there; two people can't share one account in a lesson.
+        </Notice>
       )}
 
       {room.recordingBy && !recorder.recording && !ended && (
-        <div className={c("banner recording")} role="status" data-testid="other-recording">
+        <Notice className={c("rec-notice")} role="status" data-testid="other-recording">
           <span className={c("rec-dot")} aria-hidden="true" /> <span data-help-private>{room.recordingBy}</span> is recording this lesson.
-        </div>
+        </Notice>
       )}
 
       {role === "host" && !room.guestId && !ended && (
-        <div className={c("banner")}>
-          <span>Send this link to your student or teacher:</span>
+        <Notice action={
           <span className={c("live-invite grow")}>
             <input readOnly value={inviteLink} aria-label="Lesson link" data-help-private onFocus={(event) => event.currentTarget.select()} />
-            <button type="button" onClick={() => void navigator.clipboard.writeText(inviteLink)}>Copy</button>
+            <Button onClick={() => void navigator.clipboard.writeText(inviteLink)}>Copy</Button>
           </span>
-        </div>
+        }>
+          Send this link to your student or teacher:
+        </Notice>
       )}
 
       <div className={c("live-layout")}>
@@ -318,14 +316,14 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
             <>
               <div ref={callRef} className={c("call", fullScreen.on && "full")} data-testid="live-call" data-full-screen={fullScreen.mode}>
                 {fullScreen.on && (
-                  <button type="button" className={c("exit-full")} data-testid="live-exit-full-screen" title="Or press Esc" onClick={() => void fullScreen.exit()}>
+                  <Button className={c("exit-full")} data-testid="live-exit-full-screen" title="Or press Esc" onClick={() => void fullScreen.exit()}>
                     Exit full screen
-                  </button>
+                  </Button>
                 )}
                 {fullScreen.on && room.recordingBy && !recorder.recording && (
-                  <div className={c("banner recording full-notice")} role="status">
+                  <Notice className={c("rec-notice full-notice")} role="status">
                     <span className={c("rec-dot")} aria-hidden="true" /> <span data-help-private>{room.recordingBy}</span> is recording this lesson.
-                  </div>
+                  </Notice>
                 )}
                 <Stage remote={call.remote} local={call.local} cameraOn={call.cameraOn} status={call.status} other={other} />
                 <div className={c("controls")}>
@@ -354,13 +352,13 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
                   >
                     Full screen
                   </button>
-                  <button type="button" className={c("danger")} data-testid="live-end" onClick={() => void end()}>
+                  <Button variant="danger" data-testid="live-end" onClick={() => void end()}>
                     {role === "host" ? "End lesson" : "Leave"}
-                  </button>
+                  </Button>
                 </div>
                 <div className={c("controls")} data-testid="shared-metronome">
                   <span className={c("small")}>Shared metronome</span>
-                  <input type="number" min={30} max={260} value={metroBpm} aria-label="Metronome tempo in BPM" style={{ width: 70 }}
+                  <input type="number" min={30} max={260} value={metroBpm} aria-label="Metronome tempo in BPM" className={c("bpm")}
                     onChange={(event) => setMetroBpm(Math.max(30, Math.min(260, Number(event.target.value) || 80)))} />
                   <span className={c("small")}>BPM</span>
                   {metronome.running ? (
@@ -380,16 +378,15 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
               </p>
             </>
           ) : (
-            <div className={c("banner")}>
+            <Notice action={room.status === "open" && <Button onClick={rejoin}>Rejoin</Button>}>
               {room.status === "ended" ? "This lesson has ended." : "You left the lesson."}
-              {room.status === "open" && <button type="button" onClick={rejoin}>Rejoin</button>}
-            </div>
+            </Notice>
           )}
           <RecordingPanel recorder={recorder} roomId={roomId} active={active} start={startRecording} error={recordError} />
         </div>
 
         <div className={c("side")}>
-          <section className={c("transcript")} aria-labelledby="transcript-heading">
+          <Card as="section" pad="sm" className={c("transcript")} aria-labelledby="transcript-heading">
             <div className={c("row spread")}>
               <h2 id="transcript-heading">Transcript</h2>
               {transcriber.listening && <span className={c("muted small")}>Listening</span>}
@@ -399,45 +396,43 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
             )}
             {transcriber.error && <p className={c("error small")}>{transcriber.error}</p>}
             {!transcribe && transcriber.supported && !ended && (
-              <div className={c("banner")} data-testid="transcript-offer">
+              <Notice data-testid="transcript-offer" action={<Button data-testid="transcript-on" onClick={() => setTranscribe(true)}>Turn on my transcript</Button>}>
                 <p className={c("small")}>
                   <strong>Transcript is off.</strong> Turned on, your browser writes down what you say (in Chrome, your microphone
                   audio goes to Google's speech service to do it). The lines are stored with this lesson for {LIVE_KEEP_DAYS} days,
                   both of you see them, and they're saved to your Lessons when it ends. Nothing goes to an AI unless you choose it.
                 </p>
-                <button type="button" data-testid="transcript-on" onClick={() => setTranscribe(true)}>Turn on my transcript</button>
-              </div>
+              </Notice>
             )}
             <TranscriptLines segments={segments} interim={transcriber.interim} me={user.name} />
             <p className={c("muted small")}>
               Each person's browser transcribes their own microphone; in Chrome that audio goes to Google's speech service.
             </p>
             <div className={c("row")}>
-              <button type="button" className={c("small-button")} disabled={!text} onClick={() => void navigator.clipboard.writeText(text)}>Copy</button>
-              <button type="button" className={c("small-button")} disabled={!text} onClick={() => downloadBlob(`${safeFileName(`${lessonDate} ${lessonTitle}`)}.txt`, new Blob([text], { type: "text/plain" }))}>.txt</button>
-              <button type="button" className={c("small-button")} disabled={!text} onClick={() => downloadBlob(`${safeFileName(`${lessonDate} ${lessonTitle}`)}.vtt`, new Blob([transcriptVtt(segments)], { type: "text/vtt" }))}>Captions (.vtt)</button>
+              <Button size="sm" disabled={!text} onClick={() => void navigator.clipboard.writeText(text)}>Copy</Button>
+              <Button size="sm" disabled={!text} onClick={() => downloadBlob(`${safeFileName(`${lessonDate} ${lessonTitle}`)}.txt`, new Blob([text], { type: "text/plain" }))}>.txt</Button>
+              <Button size="sm" disabled={!text} onClick={() => downloadBlob(`${safeFileName(`${lessonDate} ${lessonTitle}`)}.vtt`, new Blob([transcriptVtt(segments)], { type: "text/vtt" }))}>Captions (.vtt)</Button>
             </div>
             <div className={c("row")}>
               {lessonId ? (
-                <Link to={`/lessons/${lessonId}`} className={c("button primary")} data-testid="live-open-lesson">Open the lesson notes</Link>
+                <ButtonLink variant="primary" to={`/lessons/${lessonId}`} data-testid="live-open-lesson">Open the lesson notes</ButtonLink>
               ) : (
                 <>
                   {!aiOff && (
-                    <button type="button" className={c("primary")} disabled={!text || saving} data-testid="live-save-lesson" onClick={() => void save(true)}>
+                    <Button variant="primary" disabled={!text || saving} data-testid="live-save-lesson" onClick={() => void save(true)}>
                       {ended ? "Save to Lessons with AI" : "Save to Lessons now"}
-                    </button>
+                    </Button>
                   )}
-                  <button type="button" className={c(aiOff ? "primary" : "")} disabled={!text || saving} onClick={() => void save(false)}>{aiOff ? "Save to Lessons" : "Save as is"}</button>
+                  <Button variant={aiOff ? "primary" : "secondary"} disabled={!text || saving} onClick={() => void save(false)}>{aiOff ? "Save to Lessons" : "Save as is"}</Button>
                 </>
               )}
-              <button
-                type="button"
-                className={c("link")}
+              <Button
+                variant="link"
                 disabled={!text}
                 onClick={() => navigate("/lessons/new", { state: { transcript: text, title: lessonTitle, lessonDate } })}
               >
                 Edit first
-              </button>
+              </Button>
             </div>
             {!lessonId && text && (
               <p className={c("small")} data-testid="live-keep-note">
@@ -445,9 +440,9 @@ function Room({ db, roomId, user }: { db: Firestore; roomId: string; user: AppUs
               </p>
             )}
             <CleanupStatus state={cleanup.state} onReplace={cleanup.replaceRunning} />
-            {saveError && <p className={c("error")} role="alert">{saveError}</p>}
+            {saveError && <Notice tone="bad" role="alert">{saveError}</Notice>}
             {text.length >= LESSON_LIMITS.transcript && <p className={c("muted small")}>The transcript is longer than one lesson holds; the start is kept.</p>}
-          </section>
+          </Card>
         </div>
       </div>
     </main>
@@ -554,19 +549,19 @@ function RelayNote({ relay, failed }: { relay: ReturnType<typeof useIceServers>;
   const offer = relay.offer;
   if (!offer?.available) return <p className={c("muted small")}>Try another network, or ask the other person to.</p>;
   return (
-    <div className={c("banner")} data-testid="relay-offer">
+    <Notice data-testid="relay-offer">
       <p>
         <strong>Connect through the relay?</strong> It routes the call through Cloudflare when a network blocks direct calls.
         One hour uses {relayCredits(offer)} credits, taken now (up to {offer.dailyHours} hours a day). Only one of you needs it.
       </p>
       <div className={c("row")}>
-        <button type="button" className={c("primary")} data-testid="relay-buy" disabled={relay.buying} onClick={() => void relay.buyRelay()}>
+        <Button variant="primary" data-testid="relay-buy" disabled={relay.buying} onClick={() => void relay.buyRelay()}>
           {relay.buying ? "Connecting…" : `Use the relay for 1 hour (${relayCredits(offer)} credits)`}
-        </button>
+        </Button>
         <Link to="/settings#billing">Buy credits</Link>
       </div>
       {relay.relayError && <p className={c("error")} role="alert">{relay.relayError}</p>}
-    </div>
+    </Notice>
   );
 }
 
@@ -627,9 +622,9 @@ function Stage({ remote, local, cameraOn, status, other }: { remote: MediaStream
       )}
       {blocked && (
         <div className={c("play-blocked")}>
-          <button type="button" className={c("primary")} onClick={() => remoteRef.current?.play().then(() => setBlocked(false)).catch(() => {})}>
+          <Button variant="primary" onClick={() => remoteRef.current?.play().then(() => setBlocked(false)).catch(() => {})}>
             Click to hear <span data-help-private>{other ?? "the other person"}</span>
-          </button>
+          </Button>
         </div>
       )}
       <div className={c("self")} hidden={!local || !cameraOn}>
@@ -684,7 +679,7 @@ function RecordingPanel({ recorder, roomId, active, start: startRecording, error
   }
 
   return (
-    <section className={c("recording")} aria-labelledby="recording-heading">
+    <Card as="section" pad="sm" className={c("recording")} aria-labelledby="recording-heading">
       <h2 id="recording-heading">Recording</h2>
       {recorder.recording ? (
         <div className={c("row")}>
@@ -727,13 +722,13 @@ function RecordingPanel({ recorder, roomId, active, start: startRecording, error
                 {info.finishedAt ? "" : " · didn't finish (recovered)"}
               </span>
               <span className={c("row")}>
-                <button type="button" className={c("small-button")} onClick={() => void download(info)}>Download</button>
-                <button type="button" className={c("small-button")} onClick={() => void deleteRecording(info.id).then(refresh)}>Delete from browser</button>
+                <Button size="sm" onClick={() => void download(info)}>Download</Button>
+                <Button size="sm" onClick={() => void deleteRecording(info.id).then(refresh)}>Delete from browser</Button>
               </span>
             </li>
           ))}
         </ul>
       )}
-    </section>
+    </Card>
   );
 }

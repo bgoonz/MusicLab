@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { classes } from "../app/classes";
+import { Card } from "../ui";
 import { groupChanges, isHandoffNote, type ChangeEntry } from "./change-log";
 import styles from "./Changelog.module.css";
+import admin from "./AdminPage.module.css";
 
-const c = classes(styles);
+const c = classes(styles, admin);
 
 const SEEN_KEY = "practice-lab:changelog-seen";
 const DAYS_SHOWN = 14;
@@ -48,13 +50,13 @@ export function Changelog() {
   const shown = showAll ? days : days.slice(0, DAYS_SHOWN);
 
   return (
-    <section id="changes" className={c("admin-section")} aria-labelledby="changes-title" data-testid="changelog">
+    <Card as="section" pad="lg" id="changes" className={c("admin-card")} aria-labelledby="changes-title" data-testid="changelog">
       {/* Closed to start with: it's long, and the admin page's own sections come first. The count
           of new changes is in the summary, so you can see there's something new without opening it. */}
       <details className={c("changelog")}>
         <summary>
           <h2 id="changes-title">Change log</h2>
-          {newCount > 0 && <span className={c("badge")} data-testid="changelog-new-count">{newCount} new since your last visit</span>}
+          {newCount > 0 && <span className={c("badge tone-accent")} data-testid="changelog-new-count">{newCount} new since your last visit</span>}
         </summary>
         <p className={c("muted small")}>
           The commits this build was made from, newest first, read from git when the app was built. New marks changes since you
@@ -73,13 +75,13 @@ export function Changelog() {
                     <summary>
                       <strong>{dayLabel(day.day)}</strong>
                       <span className={c("muted small")}>{day.entries.length} {day.entries.length === 1 ? "change" : "changes"}</span>
-                      {day.newCount > 0 && <span className={c("badge")}>{day.newCount} new</span>}
+                      {day.newCount > 0 && <span className={c("badge tone-accent")}>{day.newCount} new</span>}
                     </summary>
                     <ul className={c("entries")}>
                       {day.entries.map((entry) => (
                         <li key={entry.hash} className={c(entry.isNew ? "entry new" : "entry")}>
                           <div className={c("entry-line")}>
-                            {entry.isNew && <span className={c("badge")}>New</span>}
+                            {entry.isNew && <span className={c("badge tone-accent")}>New</span>}
                             {entry.link
                               ? <Link to={entry.link} className={c("subject")} data-testid="changelog-link">{entry.subject}</Link>
                               : <span className={c("subject")}>{entry.subject}</span>}
@@ -105,6 +107,6 @@ export function Changelog() {
             </>
           )}
       </details>
-    </section>
+    </Card>
   );
 }

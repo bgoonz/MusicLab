@@ -6,6 +6,7 @@ import { SavedVideoPicker, VideoLinkForm } from "./VideoForms";
 import { VideoThumbnail } from "./VideoThumbnail";
 import { PlaylistTracks } from "./VideoResources";
 import type { VideoQueue } from "./YouTubePlayer";
+import { Button, Card, EmptyState, Field, Notice, Section } from "../ui";
 import styles from "./VideoResources.module.css";
 
 const byTitle = (a: VideoPlaylist, b: VideoPlaylist) => a.title.localeCompare(b.title);
@@ -63,13 +64,10 @@ export function PlaylistLibrary({ savedVideos, onPlay }: { savedVideos: SavedVid
     });
   }
 
-  return <section className={styles.section} aria-labelledby={heading}>
+  return <Section className={styles.section} title="Playlists" headingId={heading}
+    action={items !== null && <Button aria-expanded={showCreate} disabled={busy} onClick={() => setShowCreate(!showCreate)}>New playlist</Button>}>
     {dialog}
-    <div className="row wrap spread">
-      <h2 id={heading}>Playlists</h2>
-      {items !== null && <button type="button" aria-expanded={showCreate} disabled={busy} onClick={() => setShowCreate(!showCreate)}>New playlist</button>}
-    </div>
-    {loadError ? <p className="error" role="alert">Couldn't load your playlists. <button type="button" onClick={() => setAttempt((n) => n + 1)}>Try again</button></p>
+    {loadError ? <Notice tone="bad" role="alert">Couldn't load your playlists. <button type="button" onClick={() => setAttempt((n) => n + 1)}>Try again</button></Notice>
       : items === null ? <p className="muted" role="status">Loading playlists…</p> : <>
         {showCreate && <PlaylistNameForm label="Playlist name" action="Create playlist" busy={busy} onSave={(title) => run(async () => {
           const saved = await playlists.save(newVideoPlaylist(user.id, title));
@@ -77,10 +75,10 @@ export function PlaylistLibrary({ savedVideos, onPlay }: { savedVideos: SavedVid
           setShowCreate(false);
           setEditing(saved.id);
         })} />}
-        {error && <p className="error" role="alert">{error}</p>}
-        {items.length === 0 && !showCreate && <p className="muted">No playlists yet.</p>}
+        {error && <Notice tone="bad" role="alert">{error}</Notice>}
+        {items.length === 0 && !showCreate && <EmptyState>No playlists yet.</EmptyState>}
         {items.length > 0 && <ul className={styles["video-list"]}>
-          {items.map((playlist) => <li className={styles.card} key={playlist.id}>
+          {items.map((playlist) => <Card as="li" pad="sm" key={playlist.id}>
             <div className={`row wrap spread ${styles["playlist-head"]}`}>
               <div>
                 <h3 data-help-private>{playlist.title}</h3>
@@ -89,15 +87,15 @@ export function PlaylistLibrary({ savedVideos, onPlay }: { savedVideos: SavedVid
               <div className="row wrap">
                 <button type="button" aria-expanded={editing === playlist.id} disabled={busy}
                   onClick={() => { setError(""); setEditing(editing === playlist.id ? null : playlist.id); }}>{editing === playlist.id ? "Done editing" : "Edit playlist"}</button>
-                <button type="button" className="danger" disabled={busy} onClick={() => void remove(playlist)}>Delete playlist</button>
+                <Button variant="danger" disabled={busy} onClick={() => void remove(playlist)}>Delete playlist</Button>
               </div>
             </div>
             {editing === playlist.id ? <PlaylistEditor playlist={playlist} savedVideos={savedVideos} busy={busy}
               onChange={(change) => update(playlist, change)} onPlay={onPlay} /> : <PlaylistTracks playlist={playlist} onPlay={onPlay} />}
-          </li>)}
+          </Card>)}
         </ul>}
       </>}
-  </section>;
+  </Section>;
 }
 
 function PlaylistNameForm({ label, action, title = "", busy, onSave }: {
@@ -108,8 +106,8 @@ function PlaylistNameForm({ label, action, title = "", busy, onSave }: {
     event.preventDefault();
     if (!busy && name.trim() && name.trim() !== title) void onSave(name.trim());
   }}>
-    <label><span>{label}</span><input value={name} maxLength={VIDEO_TITLE_MAX} required disabled={busy}
-      onChange={(event) => setName(event.target.value)} data-help-private /></label>
+    <Field label={label}><input value={name} maxLength={VIDEO_TITLE_MAX} required disabled={busy}
+      onChange={(event) => setName(event.target.value)} data-help-private /></Field>
     <button type="submit" disabled={busy || !name.trim() || name.trim() === title}>{action}</button>
   </form>;
 }
@@ -145,10 +143,10 @@ function PlaylistEditor({ playlist, savedVideos, busy, onChange, onPlay }: {
       <ol className={styles["video-list"]} aria-label="Playlist videos">
         {playlist.videos.map((entry, index) => <li key={entry.videoId}>
           <div className="row wrap spread">
-            <button type="button" className={`link ${styles["video-link"]} ${styles["with-thumb"]}`} onClick={() => play(index)} data-help-private>
+            <Button variant="link" className={`${styles["video-link"]} ${styles["with-thumb"]}`} onClick={() => play(index)} data-help-private>
               <VideoThumbnail videoId={entry.videoId} compact />
               <span>{entry.title}</span>
-            </button>
+            </Button>
             <div className="row wrap">
               <button type="button" aria-label={`Move ${entry.title} up`} disabled={busy || index === 0} onClick={() => void move(entry.videoId, -1)}>↑</button>
               <button type="button" aria-label={`Move ${entry.title} down`} disabled={busy || index === playlist.videos.length - 1} onClick={() => void move(entry.videoId, 1)}>↓</button>
