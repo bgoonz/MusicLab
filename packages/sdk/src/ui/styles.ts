@@ -167,6 +167,15 @@ label:has(> :is(input, select, textarea):disabled) { color: var(--lab-muted); cu
 .lab-choices { display: grid; gap: var(--lab-space-2); grid-template-columns: repeat(var(--lab-choice-repeat, auto-fill), minmax(min(var(--lab-choice-min, 130px), 100%), 1fr)); }
 .lab-choices > button { padding: var(--lab-space-3) var(--lab-space-2); min-width: 0; }
 .lab-choices > button small { display: block; font-weight: 400; color: inherit; opacity: 0.85; }
+/* With a mouse and keyboard, each of the first nine answers shows its number key (ui/keys.ts). */
+@media (hover: hover) and (pointer: fine) {
+  .lab-choices { counter-reset: lab-choice; }
+  .lab-choices > button:not([hidden], .placeholder) { position: relative; counter-increment: lab-choice; }
+  .lab-choices > button:nth-child(-n + 9 of :not([hidden], .placeholder))::before {
+    content: counter(lab-choice); position: absolute; top: 3px; left: 6px;
+    font: 600 10px/1 var(--lab-mono); opacity: 0.55; pointer-events: none;
+  }
+}
 
 /* A big tap target (tap along, "I played it"). Not the step buttons inside <lab-pads>. */
 .lab-pad:not(lab-pads .lab-pad) {

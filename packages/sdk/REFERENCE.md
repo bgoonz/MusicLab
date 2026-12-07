@@ -1184,6 +1184,12 @@ A card is due when `Date.now() >= due`. Ask due cards lowest box first, then a f
 
 ## UI components
 
+**Shortcut keys, built in.** K starts and stops (the first visible `<lab-play-button>`, else the first
+visible `button.lab-primary`); Space does the same when no control has focus. 1–9 answer in `.lab-choices`.
+They also work when pressed on the app's page around the tool. A tool that uses one of these keys itself
+(Space to tap the beat) listens on `document` and calls `event.preventDefault()`; the built-in shortcut
+then leaves that key alone.
+
 The base stylesheet styles plain `button`, `input`, `select` and headings, and adds helper
 classes: `lab-card`, `lab-row`, `lab-stack`, `lab-center`, `lab-grid`, `lab-big`, `lab-label`,
 `lab-muted`, `lab-good`, `lab-bad`, and `button.lab-primary`, `.lab-correct`, `.lab-wrong`.
@@ -1197,7 +1203,7 @@ Use these for the parts most tools share, instead of styling your own; keep only
 - `.lab-feedback`: the line that says right or wrong, centred and bold, keeping its height while empty (add `lab-good`/`lab-bad` for colour; `lab-feedback-start` aligns it left inside a left-aligned card; `lab-quiet` makes it a plain muted status line).
 - `.lab-stats`: a row of numbers, each `<div><span class="lab-label">Streak</span><strong>4</strong></div>`.
 - `.lab-readout`: one big note, numeral or time (`.lab-readout-md`, `.lab-readout-sm` or `--lab-readout-size` for smaller).
-- `.lab-choices`: a grid of answer buttons, two to a row on a phone (`--lab-choice-min`, `--lab-choice-min-phone` set the column width).
+- `.lab-choices`: a grid of answer buttons, two to a row on a phone (`--lab-choice-min`, `--lab-choice-min-phone` set the column width). Keys 1–9 press the n-th visible answer, and with a mouse each shows its number; keep answers as direct `<button>` children (hide unused ones with `hidden`).
 - `.lab-pad`: one big tap target (tap along, "I played it"); `.hit` or `aria-pressed="true"` lights it.
 - `.lab-chips`: toggles that stay on, `button[aria-pressed]` or `<label>` around a checkbox or radio; `.lab-segmented` for one of a few.
 - `.lab-progress`: a bar that fills, `<div class="lab-progress"><span style="width: 40%"></span></div>` (or set `--lab-progress`).

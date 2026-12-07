@@ -17,7 +17,8 @@ export function playButton({ clock }: Pick<Deps, "clock">) {
       this.#render();
     }
     protected build() {
-      this.innerHTML = '<button type="button" class="lab-play"></button>';
+      // K starts and stops from anywhere in the tool (ui/keys.ts); Space too, where the tool doesn't tap with it.
+      this.innerHTML = '<button type="button" class="lab-play" aria-keyshortcuts="K"></button>';
       this.#button = this.querySelector("button")!;
       this.#button.addEventListener("click", () => {
         if (this.hasAttribute("clock")) {
@@ -51,6 +52,7 @@ export function playButton({ clock }: Pick<Deps, "clock">) {
       // The label already says what a press does ("Stop"), so no aria-pressed: a toggle state on top
       // of a changing label reads as "Stop, pressed" (WAI-ARIA warns against using both).
       this.#button.setAttribute("aria-label", label);
+      this.#button.title = `${label} (K)`;
       this.#button.dataset.playing = String(this.#playing);
     }
   }

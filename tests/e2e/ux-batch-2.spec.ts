@@ -58,7 +58,7 @@ for (const { slug, start, keep, answer } of phoneCases) {
       const top = (await iframe.boundingBox())!.y;
       return Promise.all(keep.map(async (s) => (await frame.locator(s).boundingBox())!.y - top));
     };
-    const still = (now: number[], then: number[]) => now.forEach((y, i) => expect(Math.abs(y - then[i]), `${keep[i]} moved`).toBeLessThanOrEqual(3));
+    const still = (now: number[], then: number[]) => now.forEach((y, i) => expect(Math.abs(y - then[i]!), `${keep[i]} moved`).toBeLessThanOrEqual(3));
     const before = await ys();
     await frame.locator(start).press("Enter");
     await expect(frame.locator("#replay, #choices button:not(.placeholder)").first()).toBeVisible();
@@ -71,3 +71,61 @@ for (const { slug, start, keep, answer } of phoneCases) {
     }
   });
 }
+
+test("keys: K and Space press the main button, 1–9 the visible answers", async ({ page }) => {
+  await runTool(page, toolFile("keys", `
+<p id="said">-</p>
+<div class="lab-choices"><button>Alpha</button><button hidden>Hidden</button><button>Beta</button></div>
+<button class="lab-primary" id="go">Go</button>
+<script>
+  const said = document.getElementById("said");
+  document.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => { said.textContent = b.textContent; }));
+</script>`));
+  const frame = toolFrame(page);
+  const said = frame.locator("#said");
+  // With a mouse, each visible answer shows its key (the hidden one is skipped in the count).
+  const badge = (name: string) => frame.getByRole("button", { name, exact: true }).evaluate((b) => getComputedStyle(b, "::before").content);
+  expect(await badge("Beta")).toBe("counter(lab-choice)");
+  await said.click();
+  await page.keyboard.press("2");
+  await expect(said).toHaveText("Beta");
+  await page.keyboard.press("1");
+  await expect(said).toHaveText("Alpha");
+  await page.keyboard.press("3");
+  await expect(said).toHaveText("Alpha");
+  await page.keyboard.press("k");
+  await expect(said).toHaveText("Go");
+  await said.click();
+  await page.keyboard.press("1");
+  await page.keyboard.press("Space");
+  await expect(said).toHaveText("Go");
+});
+
+test("Space on a practice page starts the tool instead of scrolling, and K stops it", async ({ page }) => {
+  await page.goto("/practice/metronome-with-silent-bars");
+  const play = toolFrame(page).locator("lab-play-button button");
+  await expect(play).toHaveAttribute("data-playing", "false");
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  const scrolled = await page.evaluate(() => window.scrollY);
+  await page.keyboard.press("Space");
+  await expect(play).toHaveAttribute("data-playing", "true");
+  expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
+  // While it runs, this tool taps the beat with Space: its own use of the key wins.
+  await page.keyboard.press("Space");
+  await page.waitForTimeout(300);
+  await expect(play).toHaveAttribute("data-playing", "true");
+  await page.keyboard.press("k");
+  await expect(play).toHaveAttribute("data-playing", "false");
+});
+
+test("an ear quiz answers with number keys pressed on the page", async ({ page }) => {
+  await page.goto("/practice/interval-ear-training");
+  const frame = toolFrame(page);
+  await expect(frame.locator("#start")).toBeVisible();
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.keyboard.press("Space");
+  await expect(frame.locator("#replay")).toBeVisible();
+  await expect(frame.locator("#choices button").first()).toBeEnabled();
+  await page.keyboard.press("1");
+  await expect(frame.locator("#feedback")).toHaveText(/^(Correct!|That was)/);
+});

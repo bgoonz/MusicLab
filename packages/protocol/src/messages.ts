@@ -140,6 +140,16 @@ export const SnapshotRequestMessage = z.object({
   height: z.number().int().min(64).max(1600),
 });
 
+/**
+ * A shortcut key pressed on the app's page while nothing there had focus (Space, K, 1–9), passed to the
+ * tool so it works as if pressed inside it, instead of scrolling the page.
+ */
+export const KeyMessage = z.object({
+  type: z.literal("key"),
+  key: z.enum([" ", "k", "K", "1", "2", "3", "4", "5", "6", "7", "8", "9"]),
+});
+export type ShortcutKey = z.infer<typeof KeyMessage>["key"];
+
 export const HostToSandboxSchema = z.discriminatedUnion("type", [
   InitMessage,
   SnapshotRequestMessage,
@@ -147,6 +157,7 @@ export const HostToSandboxSchema = z.discriminatedUnion("type", [
   ResponseMessage,
   ThemeMessage,
   InputMessage,
+  KeyMessage,
 ]);
 export type HostToSandbox = z.infer<typeof HostToSandboxSchema>;
 

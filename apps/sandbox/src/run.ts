@@ -304,6 +304,12 @@ window.addEventListener("message", (event: MessageEvent<unknown>) => {
     case "theme":
       applyTheme(message.theme);
       break;
+    case "key": {
+      // As if pressed in the tool: its own listeners first, then the SDK's shortcuts (ui/keys.ts).
+      const code = message.key === " " ? "Space" : /\d/.test(message.key) ? `Digit${message.key}` : "KeyK";
+      (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent("keydown", { key: message.key, code, bubbles: true, cancelable: true }));
+      break;
+    }
     case "input":
       for (const listener of inputListeners) {
         try {
