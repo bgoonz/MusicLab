@@ -92,8 +92,6 @@ _Last updated: 6 December 2026, 15:12 UTC._
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Bryan / Mac, desktop app (Claude, orchestrator): unhiding Tab Riff Trainer (`templates/feature-flags.ts`, `templates/README.md`, `docs/plans/tab-riff-trainer.md`); app and Worker deploy.
-
 
 
 
@@ -328,6 +326,10 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 They are in [rules.md](rules.md).
 
 ## Log
+
+### 7 December 2026 · Bryan / Mac, desktop app (Claude, orchestrator: Tab Riff Trainer public)
+- Bryan: "Unhide it." `ENABLE_TAB_RIFF_TRAINER` is on (`8c27163`); `templates/README.md` row back; the plan note says it's public. Live: app `298b5b7` (05:56 UTC) and Worker `7f65fee2-8cb5-41ad-aa6a-c96227069c1e`, so the builder's examples include it. Rollback: app `aa49638`, Worker `3b4499a4`.
+- Checked: typecheck, all unit tests (1094) and Worker tests (160), the 18 trainer browser tests twice; live `/practice/guitar-tab-riff-trainer` and `/templates/tab-riff-trainer` answer 200, and Start becomes Stop on the live page. The Start/Stop test now presses Space and Enter (a click missed once while the frame grew). Not checked: a real phone, or guitarists trying it (see [tab-riff-trainer.md](plans/tab-riff-trainer.md)).
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude, select arrow on desktop)
 
