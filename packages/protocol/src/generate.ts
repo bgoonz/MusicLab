@@ -137,9 +137,11 @@ export interface FreeStatus {
   paused: boolean;
   /** Free fixes allowed per build, for tools the free AI made. */
   repairsPerBuild: number;
+  /** Free fixes still left, all builds together (builds × repairsPerBuild − fixes used). Missing from older Workers. */
+  repairsRemaining?: number;
   /** In order: e.g. 2 builds on the best model, then 10 on a faster, cheaper one. */
   tiers: FreeTier[];
-  /** The model and effort the next free build uses (the last tier's once all are used). */
+  /** The model and effort the next free build uses (the last tier's once all are used; fixes then use the model that made the tool). */
   model: string;
   effort: Effort;
   /** When the budget starts again (ISO date). */

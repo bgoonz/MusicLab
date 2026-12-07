@@ -186,7 +186,8 @@ export function AiProvider({ children }: { children: ReactNode }) {
   const canPay = {
     build: {
       key: keySource !== "none",
-      free: Boolean(FREE_API && user.isGuest && auth.canSignIn) || Boolean(allowanceOpen && free && (free.remaining > 0 || free.assists.remaining > 0)),
+      // Free builds, or free fixes for tools the free AI made. The lesson/planner requests don't cover building.
+      free: Boolean(FREE_API && user.isGuest && auth.canSignIn) || Boolean(allowanceOpen && free && (free.remaining > 0 || (free.repairsRemaining ?? 0) > 0)),
       credits: Boolean(!user.isGuest && free?.credits?.ready && !free.paused),
     },
     assist: {
@@ -220,7 +221,7 @@ export function AiProvider({ children }: { children: ReactNode }) {
     return usedUp;
   };
   const freeMessage = blocked("build",
-    `You've used all your free AI: your ${free?.limit ?? builds} tool builds and their fixes, and your ${free?.assists.limit ?? 0} requests on ${free ? modelName(free.assists.model) : "the backup model"}. It's once per account and doesn't come back. ${buyOrKey} to keep building.`,
+    `You've used your ${free?.limit ?? builds} free tool builds and their fixes. They're once per account and don't come back. ${buyOrKey} to keep building.`,
     `Sign in to get ${builds} free AI tool builds, or add your own OpenRouter key.`);
   const assistMessage = blocked("assist",
     `You've used your ${free?.assists.limit ?? 0} free AI requests for lesson notes and the planner. They're once per account and don't come back. ${buyOrKey} to keep using them.`,

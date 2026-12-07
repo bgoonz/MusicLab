@@ -59,4 +59,11 @@ describe("returningSignIn", () => {
     expect(returningSignIn(undefined, created.toUTCString())).toBe(false);
     expect(returningSignIn(created.toUTCString(), undefined)).toBe(false);
   });
+
+  it("counts someone who stayed signed in as returning once the account is a day old", () => {
+    const created = new Date(Date.UTC(2026, 11, 1, 10, 0, 0));
+    const first = created.toUTCString();
+    expect(returningSignIn(first, first, created.getTime() + 60_000)).toBe(false);
+    expect(returningSignIn(first, first, created.getTime() + 86_400_000)).toBe(true);
+  });
 });

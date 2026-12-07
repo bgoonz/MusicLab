@@ -160,16 +160,14 @@ describe("free builds", () => {
 
     for (let i = 0; i < 10; i++) expect((await t.build("ann")).events?.at(-1)).toMatchObject({ type: "tool" });
     expect(t.calls.slice(2).every((c) => c.model === "openai/gpt-6.2-sol" && c.effort === "medium")).toBe(true);
-    expect(await t.status("ann")).toMatchObject({ used: 12, remaining: 0, model: "deepseek/deepseek-v4.1-flash" });
+    expect(await t.status("ann")).toMatchObject({ used: 12, remaining: 0, model: "openai/gpt-6.2-sol" });
 
-    // Then builds carry on with the 10 DeepSeek requests, and only after those are they used up.
-    for (let i = 0; i < 10; i++) expect((await t.build("ann")).events?.at(-1)).toMatchObject({ type: "tool" });
-    expect(t.calls.slice(12).every((c) => c.model === "deepseek/deepseek-v4.1-flash")).toBe(true);
+    // Then building stops: the DeepSeek requests are for lesson notes and the planner only (7 December).
     const last = await t.build("ann");
     expect(last.status).toBe(403);
-    expect(last.json).toMatchObject({ code: "used_up", error: expect.stringContaining("used all your free AI") });
-    expect(last.json?.error).toContain("10 free requests on deepseek-v4.1-flash");
-    expect(await t.status("ann")).toMatchObject({ used: 12, remaining: 0, assists: { remaining: 0 } });
+    expect(last.json).toMatchObject({ code: "used_up", error: expect.stringContaining("Buy credits") });
+    expect(t.calls).toHaveLength(12);
+    expect(await t.status("ann")).toMatchObject({ used: 12, remaining: 0, assists: { used: 0, remaining: 10 } });
     // Each account has its own.
     expect(await t.status("bob")).toMatchObject({ remaining: 12 });
   });
@@ -198,15 +196,18 @@ describe("free builds", () => {
     expect(await t.status("ann")).toMatchObject({ used: 3, assists: { used: 0 } });
   });
 
-  it("allows 2 fixes per build, then fixes with a DeepSeek request instead of refusing", async () => {
+  it("allows 2 fixes per build, then refuses without using a DeepSeek request", async () => {
     const t = setup({ reply: numberedTools() });
     let tool = toolOf(await t.build("ann"));
+    expect(await t.status("ann")).toMatchObject({ repairsRemaining: 2 });
     for (let i = 0; i < 2; i++) tool = toolOf(await t.build("ann", fix(tool)));
     expect(t.calls.map((c) => c.model)).toEqual(Array(3).fill("anthropic/claude-opus-5.5"));
-    // The fixes are used up: the next one uses a DeepSeek request, not a tool build.
-    expect((await t.build("ann", fix(tool))).events?.at(-1)).toMatchObject({ type: "tool" });
-    expect(t.calls.at(-1)).toMatchObject({ model: "deepseek/deepseek-v4.1-flash" });
-    expect(await t.status("ann")).toMatchObject({ used: 1, remaining: 11, assists: { used: 1, remaining: 9 } });
+    expect(await t.status("ann")).toMatchObject({ repairsRemaining: 0 });
+    const refused = await t.build("ann", fix(tool));
+    expect(refused.status).toBe(403);
+    expect(refused.json).toMatchObject({ code: "used_up" });
+    expect(t.calls).toHaveLength(3);
+    expect(await t.status("ann")).toMatchObject({ used: 1, remaining: 11, assists: { used: 0, remaining: 10 } });
   });
 
   it("counts fixing a tool the free AI didn't make (a template, your edits) as a build", async () => {

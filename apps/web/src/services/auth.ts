@@ -13,7 +13,7 @@ export interface AppUser {
   isGuest: boolean;
   /**
    * Signed in again after the sign-in that created the account (Firebase's lastSignInTime is later than
-   * its creationTime). False on the first sign-in, and while that first sign-in stays signed in.
+   * its creationTime), or the account is a day old. False on the first day's first sign-in.
    */
   returning?: boolean;
 }

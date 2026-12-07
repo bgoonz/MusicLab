@@ -55,16 +55,24 @@ function toAppUser(user: User): AppUser {
     email: user.email ?? undefined,
     photoUrl: user.photoURL ?? undefined,
     isGuest: false,
-    returning: returningSignIn(user.metadata.creationTime, user.metadata.lastSignInTime),
+    returning: returningSignIn(user.metadata.creationTime, user.metadata.lastSignInTime, Date.now()),
   };
 }
 
-/** Whether this sign-in came after the one that created the account (Firebase's metadata strings). */
-export function returningSignIn(creationTime: string | undefined, lastSignInTime: string | undefined): boolean {
+/** How long after making an account someone counts as coming back, even if they never signed out. */
+export const RETURNING_AFTER_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Whether the person has come back: this sign-in came after the one that created the account
+ * (Firebase's metadata strings), or the account is at least a day old (people who stay signed in).
+ */
+export function returningSignIn(creationTime: string | undefined, lastSignInTime: string | undefined, now?: number): boolean {
   const created = creationTime ? Date.parse(creationTime) : NaN;
   const last = lastSignInTime ? Date.parse(lastSignInTime) : NaN;
+  if (!Number.isFinite(created)) return false;
+  if (now !== undefined && now - created >= RETURNING_AFTER_MS) return true;
   // Both are second-precision; the first sign-in records the same second (or one later) for both.
-  return Number.isFinite(created) && Number.isFinite(last) && last - created > 1_000;
+  return Number.isFinite(last) && last - created > 1_000;
 }
 
 type Resolver = { _initialize?: (auth: Auth) => Promise<unknown> };

@@ -6,7 +6,7 @@ import { SiteBanner, useBannerDoc, useDismissed } from "./SiteBanner";
 
 /**
  * The feedback-for-credits promotion, a banner at the top of every page for signed-in people on their
- * second sign-in or later (`AppUser.returning`). Its button opens the reward feedback form.
+ * second sign-in or later, or once the account is a day old (`AppUser.returning`). Its button opens the reward feedback form.
  * Dismissing hides that version on this device.
  */
 export function PromotionBanner() {
