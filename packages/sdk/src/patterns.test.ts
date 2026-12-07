@@ -14,6 +14,16 @@ describe("patterns", () => {
     expect(() => rhythm("x?")).toThrow(/unknown character "\?"/);
   });
 
+  it("lets a dash after a rest lengthen the rest, not the note before it", () => {
+    const r = rhythm("x.--x", { step: 0.5 });
+    expect(r.beats).toBe(2.5);
+    expect(r.events.map((e) => [e.beat, e.duration])).toEqual([[0, 0.5], [2, 0.5]]);
+    // Spaces and bar lines don't break the rest; a new note starts holding again.
+    expect(rhythm("x- | .- | x--", { step: 1 }).events.map((e) => [e.beat, e.duration])).toEqual([[0, 2], [4, 3]]);
+    // A leading dash is a rest too.
+    expect(rhythm("--x", { step: 1 }).events.map((e) => [e.beat, e.duration])).toEqual([[2, 1]]);
+  });
+
   it("builds drum grooves and melodies", () => {
     const g = drums({ kick: "x...", snare: "..x." }, { step: 1 });
     expect(g.events.map((e) => [e.beat, e.drum])).toEqual([[0, "kick"], [2, "snare"]]);
