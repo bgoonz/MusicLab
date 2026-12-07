@@ -103,11 +103,11 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 
 
-- Bryan / Mac, desktop app (Claude, bug hunt 5, branch `claude/bug-hunt-5` in `.claude/worktrees/bug-hunt-5`): bug-hunt K and L (`packages/sdk/src/index.ts` takes, `count-in.ts`), then fixes in code merged on 7 December (build reliability, live lessons, quick wins, funnel); `docs/plans/bug-hunt-2026-12-06.md`. Not deploying.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Work in progress
 
+- **`claude/bug-hunt-5`** (worktree `.claude/worktrees/bug-hunt-5`): bug hunt fourth pass, 8 fixes (F, G, K, L and today's merges: live lessons click tempo and stray audio context, `<lab-tempo>` presses, paid-build error message, a Guitar Pro wording). Not merged or deployed; waiting for Bryan's review. Ships in sandbox, app and Worker. Two decisions for Bryan in [bug-hunt-2026-12-06.md](plans/bug-hunt-2026-12-06.md#fourth-pass-code-merged-on-7-december-same-day).
 - **`claude/live-lessons-9db6f8`**: merged into `main` (`25a66f3`) and live in app `4943c63` (Bryan: "Deploy live lessons"). Worktree `.claude/worktrees/ag-grid-tables-fe8e7a` still there; delete it and the branch only with Bryan's OK.
 - **`claude/build-reliability`** (worktree `.claude/worktrees/build-reliability`, commit `7ca47bb`, not merged, not deployed): AI build failure guards. Next step: Bryan reviews [build-reliability.md](plans/build-reliability.md) and the diff, then merge, add a rollback row, and deploy the Worker and then the app. Two paid-hold questions in that doc are his to decide.
 - **`claude/admin-decisions`**: merged into `main` (`23a99c8`) and live. The worktree `.claude/worktrees/admin-decisions` is still there (its `node_modules` are symlinks); delete it and the branch only with Bryan's OK.
@@ -149,7 +149,7 @@ proposals are ranked in [proposals](proposals/README.md).
 
 - **Feedback rewards, try it live:** deployed (see Current state); the banner is off until an admin turns it on in Admin → Feedback rewards. Signed in as staff: turn the banner on, send feedback from a second account, award it, and check that account's credits in Settings › Plan & billing. Bryan may want to remove the current announcement, which already asks for feedback by email for credits. Signed-in flows were only covered by Worker tests.
 
-- **Bug hunt follow-ups (7 December):** still open in [bug-hunt-2026-12-06.md](plans/bug-hunt-2026-12-06.md): F, G, K, L from the first pass (A and B, refunds, fixed and live since `d9059db`), S, Y from the second (M and N, the paid key's own $300 limit, fixed in the admin decisions release). The third pass (AA–AL) is fixed; left from it: the community takes restriction lost on copy (needs a "from the community" flag), takes keyed by device not account, limited-use App Check tokens. Bryan decides which to fix.
+- **Bug hunt follow-ups (7 December):** still open in [bug-hunt-2026-12-06.md](plans/bug-hunt-2026-12-06.md): F, G, K, L from the first pass (fixed on `claude/bug-hunt-5`, not merged) (A and B, refunds, fixed and live since `d9059db`), S, Y from the second (M and N, the paid key's own $300 limit, fixed in the admin decisions release). The third pass (AA–AL) is fixed; left from it: the community takes restriction lost on copy (needs a "from the community" flag), takes keyed by device not account, limited-use App Check tokens. Bryan decides which to fix.
 
 - **Polyrhythm release:** the template v2 keyboard fix stayed in the hosting release `d4b085b` (it was in `3235b33`). Existing saved copies still need an explicit update rather than being overwritten. Space and F/J were verified in the release tests, and the live script matches that build; they were not replayed in a browser on the production page.
 
@@ -345,6 +345,11 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 They are in [rules.md](rules.md).
 
 ## Log
+
+### 7 December 2026 · Bryan / Mac, desktop app (Claude) (bug hunt, fourth pass)
+
+- Bryan: "Any other bugs you can find and fix?" On `claude/bug-hunt-5`: F, G, K, L from the first pass, plus fixes in code merged today (live lessons shared click swapping tempos, stray AudioContext after recording; `<lab-tempo>` stale BPM box and swallowed key presses; paid build cut off mid-reply no longer says "cost limit"; Guitar Pro "slap or pops"). Details and two decisions for Bryan (paid builds retrying a dropped connection; visitor fixes counting toward `VISITOR_DAILY_BUILDS`) in the bug-hunt doc's fourth pass.
+- Typecheck, root vitest (1170), Worker vitest (191) and 5 e2e files (32) pass. Live lessons fixes are code-read only (no two-person call). Not merged, not deployed, not pushed.
 
 - **7 December 2026 · Mac, Claude (orchestrator): live lessons pass live (app `4943c63`).** Bryan: "Deploy live lessons", before a real two-device call. Merged `claude/live-lessons-9db6f8` (`25a66f3`). Typecheck, 1161 unit tests, and the live suite `npm run test:e2e:live` passed (32 passed, 10 single-engine skipped; it needs Java on the PATH: `export PATH="/opt/homebrew/opt/openjdk@21/bin:$PATH"`). Rollback row (roll back to `361a437`). Still to do: a real two-device call (task 1/1a), the pre-join check, a choice between lower delay and smoother sound, a "you're muted" hint. Not pushed.
 
