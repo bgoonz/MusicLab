@@ -90,7 +90,7 @@ export function PromptPictures(props: Pick<PromptImageControls, "images" | "erro
           {props.images.map((src, index) => (
             <li key={`${index}-${src.length}`}>
               <img src={src} alt={`Picture ${index + 1} for the AI`} />
-              <button type="button" aria-label={`Remove picture ${index + 1}`} onClick={() => props.remove(index)}>
+              <button type="button" className="icon-button icon-sm" aria-label={`Remove picture ${index + 1}`} onClick={() => props.remove(index)}>
                 <Icon name="close" size={14} />
               </button>
             </li>

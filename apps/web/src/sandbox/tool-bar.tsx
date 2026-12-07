@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { classes } from "../app/classes";
+import { Button } from "../ui";
 import styles from "./ToolFrame.module.css";
 
 const c = classes(styles);
@@ -26,21 +27,21 @@ export function ToolBar({ fullPage, title, onExit, onFullScreen, onReset, childr
       {fullPage && <span className={c("tool-bar-title")}>{title}</span>}
       {children}
       <span className={c("tool-bar-gap")} />
-      <button type="button" className={c("tool-bar-button")} onClick={onReset} data-testid="tool-reset">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <Button size="sm" className={c("tool-bar-button")} onClick={onReset} data-testid="tool-reset"
+        icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" />
-        </svg>
+        </svg>}>
         Reset
-      </button>
+      </Button>
       {!fullPage && (
-        <button type="button" className={c("tool-bar-button")} onClick={onFullScreen} data-testid="tool-full-screen">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <Button size="sm" className={c("tool-bar-button")} onClick={onFullScreen} data-testid="tool-full-screen"
+          icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
-          </svg>
+          </svg>}>
           Full screen
-        </button>
+        </Button>
       )}
-      {fullPage && <button type="button" className={c("tool-bar-button")} onClick={onExit} data-testid="full-page-exit">Exit full page</button>}
+      {fullPage && <Button size="sm" className={c("tool-bar-button")} onClick={onExit} data-testid="full-page-exit">Exit full page</Button>}
     </div>
   );
 }

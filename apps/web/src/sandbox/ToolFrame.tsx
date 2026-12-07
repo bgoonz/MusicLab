@@ -22,6 +22,8 @@ import { offersTuner } from "./tuner-offer";
 import { TunerDialog } from "./TunerDialog";
 import { useFullPage } from "./full-page";
 import { ToolBar, useBackLeavesFullPage } from "./tool-bar";
+import { StatusPill, StatusPillButton } from "./StatusPill";
+import { Button } from "../ui";
 
 // Loaded only for tools with the "record" permission, as the frame starts. The media and video panels
 // stay in this chunk: mounting them late let a tool drive its player before the panel was there.
@@ -360,12 +362,11 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
   const statusPills = !failure && (
     <>
       {(listening.microphone || listening.midi) && (
-        <div className={c("listening")} role="status" data-testid="listening">
-          <span className={c("listening-dot")} aria-hidden="true" />
+        <StatusPill place="listening" testId="listening" dot="sm">
           {listening.microphone && listening.midi ? "Listening to the microphone and MIDI" : listening.microphone ? "Listening to the microphone" : "Listening to MIDI"}
-          {listening.microphone && <button type="button" onClick={() => controller.current?.stopInput("microphone")}>Stop mic</button>}
-          {listening.midi && <button type="button" onClick={() => controller.current?.stopInput("midi")}>Stop MIDI</button>}
-        </div>
+          {listening.microphone && <StatusPillButton onClick={() => controller.current?.stopInput("microphone")}>Stop mic</StatusPillButton>}
+          {listening.midi && <StatusPillButton onClick={() => controller.current?.stopInput("midi")}>Stop MIDI</StatusPillButton>}
+        </StatusPill>
       )}
       {recordKit && takeHost && <recordKit.RecordingIndicator state={takesState} onStop={() => void takeHost.stop()} />}
       {recordKit && looper && <recordKit.LooperRecordingIndicator state={looperState} onStop={() => looper.finish()} onStopCheck={() => looper.stopMonitor()} />}
@@ -397,12 +398,12 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
           {/* In the bar's own row, so listening and recording signs never cover Reset or Full screen. */}
           <span className={c("tool-bar-status")}>{statusPills}</span>
           {offersTuner(tool) && !fullPage.on && (
-            <button type="button" className={c("tool-bar-button")} onClick={() => setTunerOpen(true)} aria-haspopup="dialog" data-testid="open-tuner">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true">
+            <Button size="sm" className={c("tool-bar-button")} onClick={() => setTunerOpen(true)} aria-haspopup="dialog" data-testid="open-tuner"
+              icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true">
                 <path d="M4 10v4M8 6v12M12 3v18M16 6v12M20 10v4" />
-              </svg>
+              </svg>}>
               Open tuner
-            </button>
+            </Button>
           )}
         </ToolBar>
       )}
@@ -436,9 +437,9 @@ export function ToolFrame({ tool, theme, progress, storageKey, settings, review,
         <div className={c("tool-frame-failure")} role="alert">
           <strong>{FAILURE_TITLES[failure.status]}</strong>
           {failure.reason && <p>{failure.reason}</p>}
-          <button type="button" className={c("primary")} onClick={() => setGeneration((value) => value + 1)}>
+          <Button variant="primary" onClick={() => setGeneration((value) => value + 1)}>
             Restart tool
-          </button>
+          </Button>
         </div>
       )}
     </div>

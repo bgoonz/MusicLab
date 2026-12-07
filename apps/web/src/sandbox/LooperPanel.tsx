@@ -1,6 +1,8 @@
 import type { LooperState } from "@practice-lab/protocol";
 import { classes } from "../app/classes";
 import { formatTime } from "../services/takes";
+import { Button } from "../ui";
+import { StatusPill, StatusPillButton } from "./StatusPill";
 import styles from "./LooperPanel.module.css";
 
 const c = classes(styles);
@@ -10,21 +12,19 @@ export function LooperRecordingIndicator({ state, onStop, onStopCheck }: { state
   if (state.monitoring && state.status !== "waiting" && state.status !== "recording" && state.status !== "overdubbing") {
     // Checking the input: the microphone is open, though nothing is kept.
     return (
-      <div className={c("recording")} role="status" data-testid="looper-recording">
-        <span className={c("recording-dot")} aria-hidden="true" />
+      <StatusPill place="looper" testId="looper-recording">
         Looper checking the input
-        <button type="button" onClick={onStopCheck}>Stop</button>
-      </div>
+        <StatusPillButton onClick={onStopCheck}>Stop</StatusPillButton>
+      </StatusPill>
     );
   }
   if (state.status !== "waiting" && state.status !== "recording" && state.status !== "overdubbing") return null;
   const label = state.status === "waiting" ? "Looper records in a moment" : state.status === "recording" ? "Looper recording" : `Looper overdubbing layer ${state.layers.length + 1}`;
   return (
-    <div className={c("recording")} role="status" data-testid="looper-recording">
-      <span className={c("recording-dot")} aria-hidden="true" />
+    <StatusPill place="looper" testId="looper-recording">
       {label}
-      <button type="button" onClick={onStop}>Stop</button>
-    </div>
+      <StatusPillButton onClick={onStop}>Stop</StatusPillButton>
+    </StatusPill>
   );
 }
 
@@ -44,8 +44,8 @@ export function LooperPanel({ state, onStop, onClear }: { state: LooperState; on
           : state.status === "waiting" ? "first layer in a moment" : "recording the first layer"}
       </span>
       <span className={c("actions")}>
-        {state.status !== "stopped" && <button type="button" onClick={onStop}>Stop loop</button>}
-        <button type="button" onClick={onClear}>Clear loop</button>
+        {state.status !== "stopped" && <Button size="sm" onClick={onStop}>Stop loop</Button>}
+        <Button size="sm" onClick={onClear}>Clear loop</Button>
       </span>
     </div>
   );

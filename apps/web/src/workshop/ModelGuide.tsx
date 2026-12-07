@@ -3,6 +3,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties
 import { EFFORT_GUIDE, MODEL_GUIDE } from "./model-guide";
 import { Popover } from "../app/Popover";
 import { classes } from "../app/classes";
+import { Badge, Button } from "../ui";
 import styles from "./ModelGuide.module.css";
 
 const c = classes(styles);
@@ -68,7 +69,7 @@ export function ModelGuide({ models, current, onPick }: {
       <button
         type="button"
         ref={trigger}
-        className={c("model-guide-trigger")}
+        className={c("icon-button icon-sm model-guide-trigger")}
         aria-label="Which model should I use?"
         aria-expanded={open}
         aria-controls={panelId}
@@ -79,10 +80,10 @@ export function ModelGuide({ models, current, onPick }: {
         ?
       </button>
       {open && (
-        <div id={panelId} className={c("model-guide-panel")} style={place} role="dialog" aria-label="Choosing a model" data-testid="model-guide">
+        <div id={panelId} className={c("pop-surface model-guide-panel")} style={place} role="dialog" aria-label="Choosing a model" data-testid="model-guide">
           <div className={c("model-guide-head")}>
             <h3>Choosing a model</h3>
-            <button type="button" className={c("link")} onClick={close}>Close</button>
+            <Button variant="link" onClick={close}>Close</Button>
           </div>
           <p className={c("muted small")}>
             The first four were tested by building the same 4 practice tools with each. Times and costs are per tool at medium effort. Prices are OpenRouter's current ones.
@@ -95,10 +96,10 @@ export function ModelGuide({ models, current, onPick }: {
                 <li key={m.id} className={c(chosen ? "chosen" : undefined)} data-testid="model-guide-item">
                   <div className={c("model-guide-title")}>
                     <strong>{m.name}</strong>
-                    <span className={c("model-guide-tag")}>{m.tag}</span>
-                    <button type="button" className={c(chosen ? "" : "primary")} disabled={chosen} onClick={() => { onPick(m.id); close(); }} data-testid="model-guide-use">
+                    <Badge tone="accent">{m.tag}</Badge>
+                    <Button size="sm" variant={chosen ? "secondary" : "primary"} disabled={chosen} onClick={() => { onPick(m.id); close(); }} data-testid="model-guide-use">
                       {chosen ? "In use" : "Use"}
-                    </button>
+                    </Button>
                   </div>
                   <p>{m.bestFor}</p>
                   {m.watchOut && <p className={c("muted")}>{m.watchOut}</p>}

@@ -3,6 +3,7 @@ import { CALIBRATION_CLICKS } from "./calibration";
 import type { SandboxController } from "./controller";
 import { loadLatency, onLatencyChange } from "../services/latency";
 import { classes } from "../app/classes";
+import { Button } from "../ui";
 import styles from "./MicTiming.module.css";
 
 const c = classes(styles);
@@ -55,7 +56,7 @@ export function MicTiming({ controller, timing, listening }: { controller: () =>
     return (
       <div className={c("mic-timing measuring")} role="status" data-testid="mic-timing">
         <span><strong>Measuring microphone timing.</strong> Speakers on, no headphones, stay quiet: click {Math.min(state.played + 1, CALIBRATION_CLICKS)} of {CALIBRATION_CLICKS}…</span>
-        <button type="button" className={c("small-button")} onClick={() => controller()?.stopCalibrating()}>Stop</button>
+        <Button size="sm" onClick={() => controller()?.stopCalibrating()}>Stop</Button>
       </div>
     );
   }
@@ -64,8 +65,8 @@ export function MicTiming({ controller, timing, listening }: { controller: () =>
       <div className={c("mic-timing prompt")} role="alert" data-testid="mic-timing">
         <span>{state.message}</span>
         <span className={c("actions")}>
-          <button type="button" className={c("small-button primary")} onClick={() => void measure()}>Try again</button>
-          <button type="button" className={c("small-button")} onClick={() => setState({ kind: "idle" })}>Close</button>
+          <Button size="sm" variant="primary" onClick={() => void measure()}>Try again</Button>
+          <Button size="sm" onClick={() => setState({ kind: "idle" })}>Close</Button>
         </span>
       </div>
     );
@@ -79,7 +80,7 @@ export function MicTiming({ controller, timing, listening }: { controller: () =>
         <span>
           {state.kind === "done" ? "Measured: " : "Mic timing: "}{latency.latencyMs} ms on this device
         </span>
-        <button type="button" className={c("link")} data-testid="mic-recalibrate" onClick={() => void measure()}>Recalibrate</button>
+        <Button variant="link" data-testid="mic-recalibrate" onClick={() => void measure()}>Recalibrate</Button>
       </div>
     );
   }
@@ -90,8 +91,8 @@ export function MicTiming({ controller, timing, listening }: { controller: () =>
         <strong>Clicks feel late?</strong> Calibrate in 10 seconds so this tool judges your timing accurately. Speakers on, somewhere quiet.
       </span>
       <span className={c("actions")}>
-        <button type="button" className={c("small-button primary")} data-testid="mic-measure" onClick={() => void measure()}>Calibrate</button>
-        <button type="button" className={c("small-button")} data-testid="mic-later" onClick={notNow}>Not now</button>
+        <Button size="sm" variant="primary" data-testid="mic-measure" onClick={() => void measure()}>Calibrate</Button>
+        <Button size="sm" data-testid="mic-later" onClick={notNow}>Not now</Button>
       </span>
     </div>
   );
