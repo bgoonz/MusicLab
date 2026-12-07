@@ -20,6 +20,7 @@ others' conversations. This file is how they know where things stand.
 
 ## Current state
 
+- **Admin decisions (live 7 December ~07:10 UTC from `main` `89e7f99`, merge `23a99c8`: app, then Worker `b03f7772-1140-4844-a37d-3c311ba24186`; rollback: app `b123dee`, Worker `c7b77ff3-d66a-423a-b5c3-df621fdff859`, see [rollback.md](rollback.md)):** Bryan's answers in [admin-panel.md](proposals/admin-panel.md#decisions-7-december). The paid key check uses the smaller of the account balance and what's left of the key's $300, and a failed fetch no longer throws (bug-hunt M, N); AI keys and limits shows "$X of $300 left". Money: **Refund in Stripe** and **Mark refunded** on open refund requests (`POST /free/admin/refunds/done`, audit-logged), card disputes grid; Home lists open disputes. Admins card shows STAFF_UIDS (read only). Growth: **Tell search engines** (IndexNow, `POST /free/admin/indexnow`, key file served at `/fa1fd02abd93888cd65b992868737663.txt`). People: account search and `/admin/people/<id>` (`GET /free/admin/account`). Daily alert cron `0 13 * * *` ([admin-alerts.md](features/admin-alerts.md)) only logs until Bryan sets up Email Routing (Open tasks). Checked live signed out (routes 401, `/admin/people/<id>` shows the Admins-only gate, key file 200) and with `/dev/admin` fixtures; not checked signed in as staff, the IndexNow button not pressed yet.
 - **Tab Riff Trainer v5 editor** (live 7 December ~06:35 UTC from `main` `b123dee`: sandbox `2b963842`, app `b123dee`, Worker `c7b77ff3-d66a-423a-b5c3-df621fdff859`; rollback: sandbox `a7183f82`, app `3c6b853`, Worker `a11e0f5e-4350-4f33-b145-0c590a030e43`, row `c49a8ee`). In Edit, the note palette (fret keys, named technique buttons, ◀ ▲ ▼ ▶, Done, Move on after each fret, now on by default) sits in room `<lab-tab>` leaves under the line being edited, and follows the cursor; bars, grid, instrument, name and save sit above the tab; ▶ past the end adds a bar. New SDK: `<lab-tab>` `room(px)` / `roomTop` (REFERENCE.md). Live check on a phone width: palette under the line, no errors. Not tried on a real phone.
 
 - **Monetization release (live 7 December ~06:30 UTC: Worker `a11e0f5e-4350-4f33-b145-0c590a030e43` from `b3fb0e9`, app `3c6b853`; rollback: Worker `7f65fee2-8cb5-41ad-aa6a-c96227069c1e`, app `298b5b7`, see [rollback.md](rollback.md)):** free accounts get 2 tool builds on Claude Opus 5.5 at high effort (plus 2 free fixes each); building and fixing no longer fall back onto the 10 DeepSeek requests, which are for lesson notes and the planner only, so after 2 builds the app points to credits (`repairsRemaining` in `/free/status`). Public `/pricing` (packs from `GET /free/offer`, linked from the About FAQ, in the sitemap; web only). Homepage hero "From lesson notes to a daily routine, in minutes." The feedback-for-credits banner shows only to signed-in people on a later sign-in or once the account is a day old. GA4 `purchase` event when Stripe returns a buyer (`services/purchase-measurement.ts`; success URL carries `pack` and `cents`), imported into Google Ads; privacy policy dated 7 December. Checked live: `/free/offer` has the new tier and packs, `/pricing` shows $5/$10/$25, the homepage headline, no console errors. Not checked: a real purchase firing the event, the banner signed in. Accounts that already had 2+ builds now have no free builds left (limit went from 12 to 2). The app release also carried another session's admin change-log table (`3c6b853`).
@@ -94,7 +95,6 @@ _Last updated: 6 December 2026, 15:12 UTC._
 ## In flight
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
-- Claude / Mac, desktop app (admin decisions release): merged `claude/admin-decisions` (`23a99c8`), deploying app then Worker from `main` with Bryan's OK; `docs/rollback.md`, `docs/session-handoff.md`.
 
 
 
@@ -103,7 +103,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 ## Work in progress
 
-- **`claude/admin-decisions`** (worktree `.claude/worktrees/admin-decisions`, commit `1f0d3e2`, from `main` `012d745`): Bryan's 7 December answers in [admin-panel.md](proposals/admin-panel.md#decisions-7-december). Paid key fix (bug-hunt M and N, $ left of the $300 shown), Refund in Stripe and Mark refunded on open refund requests, card disputes (Money and Home), the STAFF_UIDS list on the Admins card, Tell search engines (IndexNow; key file in `apps/web/public`), account search and `/admin/people/<id>`, and a daily alert cron ([admin-alerts.md](features/admin-alerts.md)). No D1 migration. Worker 171 tests, typecheck, `admin-panel.spec.ts` pass. Checked with `/dev/admin` fixtures only (phone and desktop, light and dark); not checked signed in as staff or against real D1. Next: Bryan reviews; then deploy the app before the Worker (IndexNow key file first). The email needs his one-time Email Routing setup. In this worktree `packages/protocol/src/secrets.test.ts` fails only because `node_modules` is a symlink to the main checkout.
+- **`claude/admin-decisions`**: merged into `main` (`23a99c8`) and live. The worktree `.claude/worktrees/admin-decisions` is still there (its `node_modules` are symlinks); delete it and the branch only with Bryan's OK.
 
 _Every unfinished piece of work that isn't merged into `main`: branches, worktrees with changes, stashes. A
 session that stops with unfinished work lists it here with its branch and next step. Never delete a branch,
@@ -136,9 +136,11 @@ proposals are ranked in [proposals](proposals/README.md).
 
 ## Open tasks
 
+- **Remind Bryan first thing at his next new task (he asked, 7 December): turn on the alert email.** Cloudflare › practicelabmusic.com › Email › Email Routing: enable, add and verify his address; add `[[send_email]] name = "ALERT_EMAIL"` to `apps/worker/wrangler.toml`; `wrangler secret put ALERT_TO` and `ALERT_FROM`; redeploy the Worker. Steps in [admin-alerts.md](features/admin-alerts.md). Until then the daily check only logs. Also worth doing once, signed in as staff: press Admin › Growth › Tell search engines, and check Bing's IndexNow report the next day.
+
 - **Feedback rewards, try it live:** deployed (see Current state); the banner is off until an admin turns it on in Admin → Feedback rewards. Signed in as staff: turn the banner on, send feedback from a second account, award it, and check that account's credits in Settings › Plan & billing. Bryan may want to remove the current announcement, which already asks for feedback by email for credits. Signed-in flows were only covered by Worker tests.
 
-- **Bug hunt follow-ups (7 December):** still open in [bug-hunt-2026-12-06.md](plans/bug-hunt-2026-12-06.md): A, B, F, G, K, L from the first pass (A and B touch refunds), M, N, S, Y from the second (M and N: the paid-AI stop check can miss the paid key's own $300 limit). The third pass (AA–AL) is fixed; left from it: the community takes restriction lost on copy (needs a "from the community" flag), takes keyed by device not account, limited-use App Check tokens. Bryan decides which to fix.
+- **Bug hunt follow-ups (7 December):** still open in [bug-hunt-2026-12-06.md](plans/bug-hunt-2026-12-06.md): A, B, F, G, K, L from the first pass (A and B touch refunds), S, Y from the second (M and N, the paid key's own $300 limit, fixed in the admin decisions release). The third pass (AA–AL) is fixed; left from it: the community takes restriction lost on copy (needs a "from the community" flag), takes keyed by device not account, limited-use App Check tokens. Bryan decides which to fix.
 
 - **Polyrhythm release:** the template v2 keyboard fix stayed in the hosting release `d4b085b` (it was in `3235b33`). Existing saved copies still need an explicit update rather than being overwritten. Space and F/J were verified in the release tests, and the live script matches that build; they were not replayed in a browser on the production page.
 
@@ -332,6 +334,12 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 They are in [rules.md](rules.md).
 
 ## Log
+
+### 7 December 2026 · Bryan / Mac, desktop app (Claude) (admin decisions)
+
+- Bryan answered the admin-panel questions on a decision page; built them on `claude/admin-decisions`, reviewed by him ("Yes, merge and deploy"), merged `23a99c8` after waiting for the monetization and tab-editor releases, deployed app then Worker (see Current state and [rollback.md](rollback.md)).
+- No D1 migration: disputes come from the `stripe_events` rows the webhook already writes. Refunds stay manual in Stripe (a panel refund with a second factor was possible but not needed); no Grant credits button.
+- Bryan asked to be reminded first thing at his next task to set up the alert email (Open tasks, top).
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude) (tab editor palette)
 
