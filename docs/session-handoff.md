@@ -97,6 +97,7 @@ _Last updated: 6 December 2026, 15:12 UTC._
 ## In flight
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
+- Claude / Mac, orchestrator: `claude/quick-wins` is merged into main but **not deployed**: 4 browser tests fail (sing-back wording, today.spec interval wording, generate.spec tall preview). The SDK session is fixing them on the branch; I deploy sandbox, app and Worker after. Don't deploy the sandbox or app from main until then.
 
 
 
