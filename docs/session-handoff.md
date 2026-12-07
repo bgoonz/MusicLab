@@ -97,6 +97,7 @@ _Last updated: 6 December 2026, 15:12 UTC._
 ## In flight
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
+- Claude / Mac, desktop app (monetization easy wins, main checkout): pricing page wording (`apps/web/src/app/PricingPage.tsx`, `free-ai.tsx` `tierList`), Admin advertising snapshot (`apps/web/src/admin/advertising.ts` and its test). No deploy.
 - Bryan / Mac, desktop app (Claude, UX quick wins from the research list, branch `claude/quick-wins` in `.claude/worktrees/mobile-performance-12aa5f`): SDK elements `play-button`, `tempo`, `pads`, `pitch-trace` and styles; host `ToolFrame`/controller resize, skip link, full-screen label, Reset dialog, wake lock; templates `tab-riff-trainer`, `interval-ear`, `chromatic-tuner`, `gap-click`, `spaced-repetition-quiz`, `sing-back`, `improv-jam-tracks`. Not deploying without Bryan.
 
 
