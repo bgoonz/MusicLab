@@ -339,6 +339,8 @@ They are in [rules.md](rules.md).
 
 ## Log
 
+- **7 December 2026 · Mac, Claude (orchestrator): easy wins live (app `c117933`).** Merged Exposure's Admin Advertising snapshot (Dec 7: 462 impressions, 4 clicks, $2.33, keyword reset; `4d4a12e`, merge `73ee4f5`) over Monetization's older copy, plus Monetization's pricing wording (`273cc43`), Exposure's About/guest home intro (`1983230`) and the dev admin change log. Monetization's `930ced3` reverted the snapshot after the merge and an app build went out from it (16:36); restored in `c117933` and redeployed (16:39). Typecheck, 1135 unit tests and the about, admin, library and pricing browser specs passed. Rollback row "Easy wins batch" (roll back to `465a93d`). Not pushed.
+
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude) (exposure: ads and About page, live)
 
 - **Google Ads (live, account changes, no spend change):** clicks were song-chord lookups from broad `chords`. Paused all 14 broad chord keywords; added drill keywords (several later turned Eligible; `silent bar metronome` and `metronome that goes silent` stay low-volume), `"online metronome"`, `"metronome online"`, five campaign negatives; the ad now lands on `/practice/metronome-with-silent-bars` with silent-bar headlines. Details in the [Ads runbook](features/google-ads.md) log.
