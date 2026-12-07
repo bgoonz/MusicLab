@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 import { describe, expect, it } from "vitest";
 import { parseToolFile } from "@practice-lab/protocol";
 import { openDB } from "idb";
-import { DeviceCommunity, communityKey, forModeration, parsePublished, publishedId, templateKey, validPublished } from "./community";
+import { DeviceCommunity, communityKey, forModeration, parsePublished, publishedId, searchIndexable, templateKey, validPublished } from "./community";
 
 const tool = parseToolFile(`<script type="application/lab-manifest">{"id":"drill-abc","version":2,"sdkVersion":"0","title":"Drill","description":"A drill.","category":"Rhythm"}</script><p>x</p>`);
 let n = 0;
@@ -73,5 +73,20 @@ describe("community", () => {
       expect(entry.title).toBe("(invalid entry) bad-entry");
       expect(forModeration(good.id, good).title).toBe("Drill");
     });
+  });
+});
+
+describe("searchIndexable", () => {
+  const entry = (description: string, instructions?: string) => ({
+    title: "Swing Drill", description,
+    tool: { ...tool, manifest: { ...tool.manifest, ...(instructions ? { instructions } : {}) } },
+  });
+  it("keeps thin tools out of search and lets described ones in", () => {
+    expect(searchIndexable(entry("A drill."))).toBe(false);
+    expect(searchIndexable(entry("Practice swung eighths against a ride pattern at any tempo."))).toBe(false);
+    expect(searchIndexable(entry("Practice swung eighths against a ride pattern at any tempo.", "Start slow, count out loud, and only raise the tempo once four bars in a row feel relaxed and even."))).toBe(true);
+    // A long description needs no instructions, but a bare title and instructions aren't enough.
+    expect(searchIndexable(entry("Practice swung eighths against a ride pattern, with a count-in, an accent on two and four, and a tempo that climbs a little after every clean pass, so it keeps pushing you."))).toBe(true);
+    expect(searchIndexable(entry("Swing.", "Start slow, count out loud, and only raise the tempo once four bars in a row feel relaxed and even, then keep going."))).toBe(false);
   });
 });

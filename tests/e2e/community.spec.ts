@@ -270,3 +270,41 @@ test("one broken entry from another account doesn't take down the Community page
   await expect(page.getByTestId("community-list")).not.toContainText("Broken Entry");
   await expect(page.getByTestId("page-error")).toHaveCount(0);
 });
+
+test("a community tool page links related free tools and is offered to search engines", async ({ page }) => {
+  const instructions = "Set a slow tempo and press Start. Play each interval as the drill names it, then check it against the guide tone before moving on to the next one.";
+  await runTool(page, toolFile("interval-steps-abc123", `<p id="ok">Intervals</p>`, { title: "Interval Steps", description: "Hear and sing each interval above a drone, one step at a time.", category: "Ear training", instructions }));
+  await page.goto("/t/interval-steps-abc123");
+  await page.getByTestId("publish").click();
+  await page.getByTestId("publish-name").fill("Sam");
+  await page.getByTestId("confirm-publish").click();
+  await expect(page.getByTestId("publish-panel")).toContainText("Published (version 1)");
+
+  await page.goto("/community");
+  await page.getByTestId("community-list").getByRole("link", { name: /Interval Steps/ }).first().click();
+  const entry = page.getByTestId("community-entry");
+  await expect(entry).toHaveAttribute("data-indexable", "true");
+  await expect(entry).toHaveAttribute("data-category", "Ear training");
+  await expect(entry).toHaveAttribute("data-updated", /^\d{4}-\d{2}-\d{2}$/);
+  await expect(entry.locator("time")).toHaveAttribute("datetime", /^\d{4}-\d{2}-\d{2}$/);
+  await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+  // Related built-in tools are plain links to their practice pages.
+  const related = page.getByTestId("related-practice-links").getByRole("link");
+  await expect(related.first()).toHaveAttribute("href", /^\/practice\//);
+  expect(await related.count()).toBeGreaterThan(0);
+  await related.first().click();
+  await expect(page).toHaveURL(/\/practice\//);
+});
+
+test("a community tool with almost nothing written about it stays public but is marked noindex", async ({ page }) => {
+  await runTool(page, toolFile("bare-drill-abc123", `<p id="ok">Bare</p>`, { title: "Bare", description: "A drill.", category: "Rhythm" }));
+  await page.goto("/t/bare-drill-abc123");
+  await page.getByTestId("publish").click();
+  await page.getByTestId("publish-name").fill("Sam");
+  await page.getByTestId("confirm-publish").click();
+  await expect(page.getByTestId("publish-panel")).toContainText("Published (version 1)");
+  await page.goto("/community");
+  await page.getByTestId("community-list").getByRole("link", { name: /Bare/ }).first().click();
+  await expect(page.getByTestId("community-entry")).toHaveAttribute("data-indexable", "false");
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+});

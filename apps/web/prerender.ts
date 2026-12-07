@@ -143,6 +143,113 @@ export function practiceJsonLd(page: PracticePage, site: string) {
   };
 }
 
+/** What the pre-render reads from a community tool's page (its data-* attributes; see CommunityToolPage). */
+export interface CommunityFacts {
+  path: string;
+  title: string;
+  description: string;
+  indexable: boolean;
+  category: string;
+  instrument: string;
+  level: string;
+  version: string;
+  /** YYYY-MM-DD. */
+  published: string;
+  updated: string;
+  ratingAverage: string;
+  ratingCount: string;
+  /** The tool's own picture (served by the Worker), when it has one. */
+  image?: string;
+}
+
+/** Fewest ratings before a tool's average goes into its structured data, so one rating isn't shown as a verdict. */
+export const MIN_RATINGS_FOR_STRUCTURED_DATA = 3;
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Structured data for a published community tool: the app, with its category, who it's for, dates and
+ * (only with enough real ratings) its average out of 10, and where it sits on the site. The publisher's
+ * name is not included (a decision for Bryan; it is shown on the page).
+ */
+export function communityJsonLd(tool: CommunityFacts, site: string) {
+  const url = sitemapUrl(site, tool.path);
+  const count = Number(tool.ratingCount);
+  const average = Number(tool.ratingAverage);
+  const rated = tool.ratingAverage !== "" && Number.isInteger(count) && count >= MIN_RATINGS_FOR_STRUCTURED_DATA && average >= 1 && average <= 10;
+  const audience = [tool.instrument, tool.level].filter(Boolean).join(", ");
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        name: tool.title,
+        description: tool.description,
+        url,
+        applicationCategory: "EducationalApplication",
+        applicationSubCategory: tool.category || undefined,
+        operatingSystem: "Any (web browser)",
+        isAccessibleForFree: true,
+        offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+        ...(/^\d+$/.test(tool.version) ? { softwareVersion: tool.version } : {}),
+        ...(DAY.test(tool.published) ? { datePublished: tool.published } : {}),
+        ...(DAY.test(tool.updated) ? { dateModified: tool.updated } : {}),
+        ...(audience ? { audience: { "@type": "Audience", audienceType: audience } } : {}),
+        ...(tool.image ? { image: tool.image, screenshot: tool.image } : {}),
+        ...(rated ? { aggregateRating: { "@type": "AggregateRating", ratingValue: Math.round(average * 10) / 10, ratingCount: count, bestRating: 10, worstRating: 1 } } : {}),
+        isPartOf: { "@type": "CollectionPage", name: "Community tools", url: `${site}/community` },
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: SITE_NAME, item: `${site}/` },
+          { "@type": "ListItem", position: 2, name: "Community tools", item: `${site}/community` },
+          { "@type": "ListItem", position: 3, name: tool.title, item: url },
+        ],
+      },
+    ],
+  };
+}
+
+/**
+ * /llms.txt (https://llmstxt.org): a plain-text map of the site for AI assistants and AI search, with
+ * one line per public page they can quote. Only indexable community tools are listed.
+ */
+export function llmsTxt(site: string, options: { practice: PracticePage[]; guides: { path: string; title: string }[]; community: CommunityFacts[] }) {
+  const line = (title: string, path: string, description?: string) => `- [${title.replace(/[[\]]/g, "")}](${sitemapUrl(site, path)})${description ? `: ${description.replace(/\s+/g, " ").trim()}` : ""}`;
+  const community = options.community.filter((tool) => tool.indexable);
+  return [
+    `# ${SITE_NAME}`,
+    "",
+    `> ${HOME_DESCRIPTION}`,
+    "",
+    `${SITE_NAME} is a free, browser-based practice lab for musicians. The built-in tools below open with no account and keep progress in the browser. Musicians can also build their own tools from a sentence with AI, and share them with the community. Every tool runs in a sandbox and, when it uses the microphone, receives pitch and timing from the app, never the raw audio.`,
+    "",
+    "## Site",
+    "",
+    line("Home", "/", HOME_DESCRIPTION),
+    line("About", "/about", "What Practice Lab Music is, how data is handled, and how to get in touch."),
+    line("All free practice tools", "/templates"),
+    line("Community tools", "/community", "Practice tools other musicians built and shared, rated out of 10."),
+    line("Pricing", "/pricing"),
+    "",
+    "## Free practice tools",
+    "",
+    ...options.practice.map((page) => line(page.title, `/practice/${page.slug}`, page.description)),
+    "",
+    "## Guides",
+    "",
+    ...options.guides.map((guide) => line(guide.title, guide.path)),
+    ...(community.length ? ["", "## Community tools", "", ...community.map((tool) => line(tool.title, tool.path, tool.description))] : []),
+    "",
+    "## Optional",
+    "",
+    line("Terms of use", "/terms"),
+    line("Privacy policy", "/privacy"),
+    "",
+  ].join("\n");
+}
+
 /**
  * The app shell with a page's head tags and pre-rendered markup in place. The replacements are
  * functions, so `$&`, `` $` `` or `$'` in a page's text (a community tool's title, say) stays literal

@@ -22,8 +22,7 @@ export const popularPages = (): PracticePage[] =>
  * A grid of free practice tools, each a plain link to its /practice page with a one-line description.
  * Pre-rendered, so search engines and visitors both get real links to the tools.
  */
-export function PopularTools({ testId = "popular-tools" }: { testId?: string }) {
-  const pages = popularPages();
+export function PopularTools({ testId = "popular-tools", pages = popularPages() }: { testId?: string; pages?: PracticePage[] }) {
   if (!pages.length) return null;
   return (
     <ul className={c("popular")} data-testid={testId}>

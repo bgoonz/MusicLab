@@ -97,7 +97,6 @@ _Last updated: 6 December 2026, 15:12 UTC._
 ## In flight
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
-- Bryan / Mac, desktop app (Claude, exposure: community tools discoverable in web and AI search, branch `claude/community-seo` in `.claude/worktrees/brave-feistel-9b2bd8`): community tool pages' pre-render, meta and JSON-LD, sitemap, `robots.txt`/`llms.txt`, IndexNow on publish; `docs/features/search-and-indexing.md`. Not deploying.
 - Bryan / Mac, desktop app (Claude, live lessons follow-on): pre-call check, muted hint, smoother-sound setting on branch `claude/live-precall` — `apps/web/src/live/**`, `tests/live/`, `docs/features/live-lessons.md`.
 - Bryan / Mac, desktop app (Claude, UX batch 2 from `ux-research/RANKED.md`: count-in on screen, tempo remembered, no layout jumps on phones, Space/K start-stop and quiz number keys; branch `claude/ux-batch-2` in `.claude/worktrees/mobile-performance-12aa5f`): SDK `play-button`, `beats`, `shared`, styles; host `ToolFrame`/controller and protocol (a key message); templates `gap-click-ramp`, `rhythm-reading`, `improv-jam-tracks`, `polyrhythm*`, `flashcards*`, `sing-back`, `functional-ear` and the ear quizzes. Not deploying.
 
@@ -109,6 +108,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 ## Work in progress
 
+- **`claude/community-seo`** (worktree `.claude/worktrees/brave-feistel-9b2bd8`, not merged, not deployed): community tools in web and AI search: quality gate (thin tools `noindex`), richer JSON-LD, sitemap dates, related practice links, `/llms.txt`, IndexNow of changed pages after each app deploy. Next: the orchestrator merges and deploys the app; Bryan's decisions are listed in [search-and-indexing.md](features/search-and-indexing.md#community-tools-in-web-and-ai-search-branch-claudecommunity-seo-7-december).
 - **`claude/live-lessons-9db6f8`**: merged into `main` (`25a66f3`) and live in app `4943c63` (Bryan: "Deploy live lessons"). Worktree `.claude/worktrees/ag-grid-tables-fe8e7a` still there; delete it and the branch only with Bryan's OK.
 - **`claude/build-reliability`** (worktree `.claude/worktrees/build-reliability`, commit `7ca47bb`, not merged, not deployed): AI build failure guards. Next step: Bryan reviews [build-reliability.md](plans/build-reliability.md) and the diff, then merge, add a rollback row, and deploy the Worker and then the app. Two paid-hold questions in that doc are his to decide.
 - **`claude/admin-decisions`**: merged into `main` (`23a99c8`) and live. The worktree `.claude/worktrees/admin-decisions` is still there (its `node_modules` are symlinks); delete it and the branch only with Bryan's OK.
@@ -346,6 +346,8 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 They are in [rules.md](rules.md).
 
 ## Log
+
+- **7 December 2026 · Bryan / Mac, desktop app (Claude) (exposure: community tools in web and AI search, branch `claude/community-seo`).** Asked by the orchestrator for Bryan ("making the community tools more discoverable by browser search and ai browser search"). Audit: community tools were already pre-rendered with title, description, canonical, a basic `WebApplication` and listed in the sitemap (no dates); no `llms.txt`; no IndexNow except the Admin button; no links from a tool to related pages; tools published after a deploy get `shell.html`'s home head until the next deploy. Built: `searchIndexable` quality gate, `communityJsonLd` (category, audience, dates, version, breadcrumb, rating only with 3+ real ratings, no publisher name), sitemap `lastmod`, "Free tools for the same practice" links, `/llms.txt`, IndexNow of added/changed/removed sitemap pages after `deploy.mjs app`. A local production build pre-rendered all 19 live tools (all pass the gate). Typecheck; unit tests 1176 passed, 1 failed: `admin-chat.test.ts` docs budget, which fails on `main` too (`apps/worker/wrangler.toml` no longer fits the admin chat's docs budget). Full Playwright: 456 passed; failures: my new test timed out under load (split in two, both pass 3×), `calendar.spec.ts:45` and `friction-chords.spec.ts:135` pass alone, `media.spec.ts:41`/`:61` fail alone too with "media.transcribe timed out" (unrelated; check on `main`), `community.spec.ts:105` flakes on `main` too (1 in 6). Not deployed, not pushed.
 
 - **7 December 2026 · Mac, Claude (orchestrator): live lessons pass live (app `4943c63`).** Bryan: "Deploy live lessons", before a real two-device call. Merged `claude/live-lessons-9db6f8` (`25a66f3`). Typecheck, 1161 unit tests, and the live suite `npm run test:e2e:live` passed (32 passed, 10 single-engine skipped; it needs Java on the PATH: `export PATH="/opt/homebrew/opt/openjdk@21/bin:$PATH"`). Rollback row (roll back to `361a437`). Still to do: a real two-device call (task 1/1a), the pre-join check, a choice between lower delay and smoother sound, a "you're muted" hint. Not pushed.
 
