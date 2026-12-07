@@ -92,7 +92,6 @@ _Last updated: 6 December 2026, 15:12 UTC._
 ## In flight
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
-- Claude / Mac, desktop app (misc tasks): admin change log as a paginated table (`apps/web/src/admin/Changelog.tsx`, `Changelog.module.css`), then deploying the app with Bryan's OK.
 - Bryan / Mac, desktop app (Claude, tab editor palette, branch `claude/tab-editor-palette` in `.claude/worktrees/mobile-performance-12aa5f`): Tab Riff Trainer editor (`templates/tab-riff-trainer.html`) with the note palette under the edited line; `<lab-tab>` `room()`/`roomTop` (`packages/sdk/src/ui/elements/tab.ts`), REFERENCE.md `<lab-tab>`. For Bryan's review before merge; not deploying.
 
 
@@ -331,6 +330,9 @@ could finish alone is done ([autonomous tasks](history/autonomous-tasks.md)).
 They are in [rules.md](rules.md).
 
 ## Log
+
+### 7 December 2026 · Bryan / Mac, desktop app (Claude, misc tasks: change log table)
+- Bryan: "Changelog in admin should be a paginated table. Fix and deploy." `3c6b853`: the admin Change log (System) is now one `ui/DataGrid` row per commit (When, Change with New badge and page link, Commit, Details opening the message under the table), 25 a page, with a search box; new and last-7-day rows highlighted; handoff/rollback notes still behind the checkbox. Typecheck and 1,101 unit tests pass; checked in a dev server (paging, Details, no console errors). App `3c6b853` deploy-meta did not carry it (the commit landed mid-build); it went live in the Tab Riff release, app `b123dee` (~06:33 UTC); the live `AdminPage` chunk has `changelog-table`. No own deploy or rollback row. Not checked signed in as staff on the live site.
 
 ### 7 December 2026 · Bryan / Mac, desktop app (Claude, monetization release)
 - Bryan: "Do whatever you think is best for all of these. Then deploy." Builds and fixes stop falling back onto the DeepSeek requests (`4ba5ac2`); the banner also shows for day-old accounts. Merged `claude/monetization-fixes` (`3d5cf81`) and `claude/purchase-conversion` (`ba605e3`) into `main`; typecheck, 1,101 app and 161 Worker unit tests, and the pricing, feedback, settings and library e2e pass. Deployed Worker then app (ids in Current state). Another session's `3c6b853` (admin change-log table) landed during the app build and went out with it; its unit tests pass.
