@@ -1,3 +1,4 @@
+import { LoadingStatus } from "../ui/LoadingStatus";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { ToolFileError, type Tool } from "@practice-lab/protocol";
@@ -111,7 +112,7 @@ export function YourToolsPage() {
         )}
       </PageHeader>
 
-      {mine === null ? <p className="muted" role="status">Loading your tools…</p> : mine.length === 0 ? (
+      {mine === null ? <LoadingStatus>Loading your tools…</LoadingStatus> : mine.length === 0 ? (
         <EmptyState>{IS_NATIVE ? "Tools you save are kept here, with every version." : "Tools you build, customize or import are saved here, with every version."}</EmptyState>
       ) : shown.length === 0 ? (
         <EmptyState>None of your tools match “{query}”.</EmptyState>

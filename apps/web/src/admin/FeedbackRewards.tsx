@@ -1,3 +1,4 @@
+import { LoadingStatus } from "../ui/LoadingStatus";
 import { doc, getDoc, type Firestore } from "firebase/firestore";
 import { useCallback, useEffect, useState } from "react";
 import { useServices } from "../app/services";
@@ -152,7 +153,7 @@ function RewardList({ db }: { db: Firestore }) {
     if (ok) await act(item.id, (token) => awardRewardFeedback(token, item.id, amount));
   }
 
-  if (!list && !error) return <p className={c("muted small")}>Loading feedback…</p>;
+  if (!list && !error) return <LoadingStatus>Loading feedback…</LoadingStatus>;
   if (list && !list.enabled) {
     const why = list.reason === "staff_only"
       ? "Only staff accounts (STAFF_UIDS on the Worker) can read feedback and award credits."

@@ -1,3 +1,4 @@
+import { LoadingStatus } from "../ui/LoadingStatus";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useServices } from "../app/services";
 import { Text } from "../app/RichText";
@@ -144,7 +145,7 @@ export function AdminChat() {
                     )}
                   </div>
                 ))}
-              {busy && <p className={c("muted small")} role="status">Thinking…{busy.chars ? ` ${busy.chars.toLocaleString()} characters` : ""}</p>}
+              {busy && <LoadingStatus>Thinking…{busy.chars ? ` ${busy.chars.toLocaleString()} characters` : ""}</LoadingStatus>}
               <div ref={end} />
             </div>
 

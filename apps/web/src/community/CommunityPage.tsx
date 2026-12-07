@@ -1,3 +1,4 @@
+import { LoadingStatus } from "../ui/LoadingStatus";
 import { CATEGORIES } from "@practice-lab/protocol";
 import { IS_NATIVE, siteUrl } from "../platform";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
@@ -171,7 +172,7 @@ export function CommunityPage() {
       {error && <p className={c("error")} role="alert">Couldn't load the community: {error}</p>}
       {unpublishError && <p className={c("error")} role="alert">{unpublishError}</p>}
       {tools === null && !error ? (
-        <p className={c("muted")}>Loading…</p>
+        <LoadingStatus>Loading…</LoadingStatus>
       ) : tools?.length === 0 ? (
         <EmptyState>
           {/* The app can't publish (that stays on the website), so it doesn't ask people to. */}
@@ -335,7 +336,7 @@ function YourPublished({ mine, ratings, removing, onUnpublish, onPublished }: {
 
           <div className={c("publish-new")}>
             <h3>Publish a tool</h3>
-            {records === null ? <p className={c("muted small")}>Loading your tools…</p> : unpublished.length === 0 ? (
+            {records === null ? <LoadingStatus>Loading your tools…</LoadingStatus> : unpublished.length === 0 ? (
               <p className={c("muted small")}>
                 {records.length === 0 ? <>Build or customize a tool in your <Link to="/">library</Link> first, then publish it here.</> : "Every tool of yours is published."}
               </p>

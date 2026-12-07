@@ -1,3 +1,4 @@
+import { LoadingStatus } from "../ui/LoadingStatus";
 import {
   collection,
   collectionGroup,
@@ -123,7 +124,7 @@ function GroupBar({ group }: { group: GroupId }) {
 
 function MoneyLimits() {
   const overview = useOverview();
-  if (overview === null) return <Card as="section" pad="lg" className={c("admin-card")}><p className={c("muted")}>Loading…</p></Card>;
+  if (overview === null) return <Card as="section" pad="lg" className={c("admin-card")}><LoadingStatus>Loading…</LoadingStatus></Card>;
   if (typeof overview !== "object") return null;
   return <LimitsCard overview={overview} now={Date.now()} />;
 }
@@ -234,7 +235,7 @@ function StaffList({ db }: { db: Firestore }) {
       </p>
       {overview === "staff" ? <p className={c("muted small")}>Only staff can see this list.</p>
         : overview === "none" ? <p className={c("muted small")}>No Worker configured here.</p>
-        : staff === null ? <p className={c("muted")}>Loading…</p>
+        : staff === null ? <LoadingStatus>Loading…</LoadingStatus>
         : staff.length === 0 ? <p className={c("muted small")}>Nobody: STAFF_UIDS isn't set.</p>
         : (
           <ul className={c("admin-list")}>
@@ -344,7 +345,7 @@ function Analytics({ db }: { db: Firestore }) {
     <Card as="section" pad="lg" id="analytics" className={c("admin-card")} aria-labelledby="analytics-title">
       <h2 id="analytics-title">Analytics, last 30 days</h2>
       {error && <p className={c("error")}>{error}</p>}
-      {days === null && !error ? <p className={c("muted")}>Loading…</p> : days && (
+      {days === null && !error ? <LoadingStatus>Loading…</LoadingStatus> : days && (
         <>
           <TotalsGrid rows={totals} />
           {days.length > 0 ? (

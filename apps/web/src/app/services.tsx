@@ -219,7 +219,7 @@ export function useServices(): Services {
 
 function DatabaseStatus({ failed }: { failed: boolean }) {
   return (
-    <main className="page" aria-busy={!failed}>
+    <main className="page">
       {failed ? (
         <p role="alert">Couldn't load cloud storage. <button onClick={() => location.reload()}>Reload</button></p>
       ) : <p role="status" className="muted">Connecting to cloud storage…</p>}

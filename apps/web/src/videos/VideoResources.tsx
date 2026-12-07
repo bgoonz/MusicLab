@@ -1,3 +1,4 @@
+import { LoadingStatus } from "../ui/LoadingStatus";
 import { useEffect, useId, useState } from "react";
 import { Link } from "react-router";
 import { useServices } from "../app/services";
@@ -117,12 +118,12 @@ export function VideoResources({ resources, kind, onChange }: {
       </div>}
       {feedback && <p className={feedback.error ? "error" : "muted"} role={feedback.error ? "alert" : "status"}>{feedback.message}</p>}
       {playlistError && <Notice tone="bad" role="alert">Couldn't load your playlists. {retry}</Notice>}
-      {waitingForPlaylists && <p className="muted" role="status">Loading playlists…</p>}
+      {waitingForPlaylists && <LoadingStatus>Loading playlists…</LoadingStatus>}
       {mode === "link" && <VideoLinkForm busy={busy} onSave={saveVideo} destinations={[
         { id: "", label: `This ${kind}` }, ...(choices ?? []).map(({ id, title }) => ({ id, label: title })),
       ]} />}
       {mode === "saved" && (catalogError ? <Notice tone="bad" role="alert">Couldn't load your saved videos. {retry}</Notice>
-        : catalog === null ? <p className="muted" role="status">Loading your videos…</p>
+        : catalog === null ? <LoadingStatus>Loading your videos…</LoadingStatus>
         : <SavedVideoPicker videos={catalog.filter(({ videoId }) => !attachedIds.has(videoId))} busy={busy}
           action={`Add to ${kind}`} onAdd={(video) => saveVideo(video, "")} />)}
       {mode === "playlist" && choices !== null && !playlistError && (available.length === 0 ? (

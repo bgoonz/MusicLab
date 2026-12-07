@@ -1,3 +1,4 @@
+import { LoadingStatus } from "../ui/LoadingStatus";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useServices } from "../app/services";
@@ -48,7 +49,7 @@ export function LessonsPage() {
           Couldn't load your lessons: {error} <button type="button" onClick={() => setAttempt((n) => n + 1)}>Try again</button>
         </Notice>
       )}
-      {list === null ? <p className={c("muted")} role="status">Loading your lessons…</p> : list.length === 0 ? (
+      {list === null ? <LoadingStatus>Loading your lessons…</LoadingStatus> : list.length === 0 ? (
         <EmptyState action={<Link to="/lessons/new">Add your first lesson</Link>}>
           Paste the transcript of a lesson, or your notes from it. AI tidies it up into notes and a practice plan, and builds tools for the plan.
         </EmptyState>

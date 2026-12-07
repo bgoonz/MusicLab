@@ -1,3 +1,4 @@
+import { LoadingStatus } from "../ui/LoadingStatus";
 import { collection, documentId, getCountFromServer, getDocs, query, where, type Firestore } from "firebase/firestore";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
@@ -147,7 +148,7 @@ function Tile({ label, value, note }: { label: string; value: number | string | 
 }
 
 export function AdminLogList({ log }: { log: AdminLogEntry[] | null }) {
-  if (log === null) return <p className={c("muted")}>Loading…</p>;
+  if (log === null) return <LoadingStatus>Loading…</LoadingStatus>;
   if (log.length === 0) return <p className={c("muted small")}>No actions logged yet. Flags, banners, admins and moderation are logged from this release on.</p>;
   return (
     <ul className={c("admin-list")} data-testid="admin-log">
