@@ -112,6 +112,7 @@ const LAZY_PAGES: [string, LazyRoute][] = [
   ["/posts/:postId/edit", PostEditorPage],
   ["/settings", SettingsPage],
   ["/admin", AdminPage],
+  ["/admin/:group", AdminPage],
   ["/templates/:file", ToolPage],
   ["/templates/:file/edit", WorkshopPage],
 ];
@@ -139,6 +140,7 @@ export function preloadPage(pathname: string): Promise<void> {
 // Local development only; left out of the live site's build.
 const DevModelsPage = import.meta.env.DEV ? lazy(() => import("../admin/DevModelsPage")) : null;
 const DevGridsPage = import.meta.env.DEV ? lazy(() => import("../admin/DevGridsPage")) : null;
+const DevAdminPage = import.meta.env.DEV ? lazy(() => import("../admin/DevAdminPage")) : null;
 
 function Footer() {
   const location = useLocation();
@@ -252,8 +254,10 @@ export function App({ platform }: { platform: Platform }) {
                 <Route path="/posts/:postId/edit" element={<Unfinished feature="profiles"><DatabaseRoute><PostEditorPage /></DatabaseRoute></Unfinished>} />
                 <Route path="/settings" element={<SettingsPage />} />
                 <Route path="/admin" element={<AdminPage />} />
+                <Route path="/admin/:group" element={<AdminPage />} />
                 {DevModelsPage && <Route path="/dev/models" element={<Suspense fallback={null}><DatabaseRoute><DevModelsPage /></DatabaseRoute></Suspense>} />}
                 {DevGridsPage && <Route path="/dev/grids" element={<Suspense fallback={null}><DevGridsPage /></Suspense>} />}
+                {DevAdminPage && <Route path="/dev/admin" element={<Suspense fallback={null}><DevAdminPage /></Suspense>} />}
                 <Route path="/templates" element={<TemplatesPage />} />
                 <Route path="/templates/:file" element={<ToolPage />} />
                 <Route path="/templates/:file/edit" element={<WorkshopPage />} />

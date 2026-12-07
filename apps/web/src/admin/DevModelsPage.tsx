@@ -12,7 +12,7 @@ export default function DevModelsPage() {
   return (
     <main className="page admin-page">
       <PageHeader size="small" title="Model comparison (local)"
-        lede={<>Development only. The same section is on the <Link to="/admin#models">admin dashboard</Link>, where runs can be saved, scored and re-run.</>} />
+        lede={<>Development only. The same section is on the <Link to="/admin/system#models">admin dashboard</Link>, where runs can be saved, scored and re-run.</>} />
       {db ? <ModelLab db={db} /> : <p className="muted">Firebase isn't configured, so only the admin dashboard's storage is missing; run files still need the dev server.</p>}
     </main>
   );

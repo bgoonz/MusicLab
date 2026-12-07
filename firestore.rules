@@ -71,6 +71,20 @@ service cloud.firestore {
           && request.resource.data.get('adminEmails', []).size() <= 50));
     }
 
+    // The admin audit log (apps/web/src/admin/audit-log.ts): admins add entries signed with their own
+    // email and read them; nobody edits or deletes one.
+    match /adminLog/{entryId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['action', 'target', 'detail', 'by', 'at'])
+        && request.resource.data.by == request.auth.token.email
+        && request.resource.data.action is string && request.resource.data.action.size() <= 80
+        && request.resource.data.target is string && request.resource.data.target.size() <= 200
+        && request.resource.data.get('detail', '') is string && request.resource.data.get('detail', '').size() <= 300
+        && request.resource.data.at is int;
+      allow update, delete: if false;
+    }
+
     // Daily usage counters (analytics/{YYYY-MM-DD}): anyone may add a little to known counters, only
     // the admin can read them. No ids, addresses or text are stored.
     match /analytics/{day} {

@@ -19,7 +19,7 @@ import {
   type QueryDocumentSnapshot,
 } from "firebase/firestore";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Link } from "react-router";
+import { Link, Navigate, useLocation, useParams } from "react-router";
 import { useServices } from "../app/services";
 import { SANDBOX_ORIGIN } from "../config";
 import { usePageMeta } from "../app/page-meta";
@@ -30,7 +30,7 @@ import { analyticsTotals, dayRows, sumDays, type DayCounts } from "./admin-grids
 import type { PublishedTool } from "../services/community";
 import { firebaseConfig } from "../services/firebase";
 import type { Profile } from "../services/profiles";
-import { budgetLevel, FLAG_NAME, setFlags, watchFlags, type Flags } from "../services/moderation";
+import { FLAG_NAME, setFlags, watchFlags, type Flags } from "../services/moderation";
 import { FREE_API } from "../services/generation";
 import { workerFetch } from "../services/worker-request";
 import { ANNOUNCEMENT_LINK, announcementLive, type Announcement } from "../services/announcement";
@@ -49,6 +49,11 @@ import { FEEDBACK_FORM } from "../app/ContactForm";
 import { classes } from "../app/classes";
 import { Card, PageHeader } from "../ui";
 import { useConfirm } from "../app/ConfirmDialog";
+import { AdminHome, AdminLogList, LimitsCard, useOverview } from "./AdminHome";
+import { AdminMoneySection } from "./AdminMoney";
+import { SetupStatus } from "./SetupStatus";
+import { logAdminAction, recentAdminLog, type AdminLogEntry } from "./audit-log";
+import { GROUPS, groupOf, type GroupId } from "./home";
 import styles from "./AdminPage.module.css";
 
 const c = classes(styles);
@@ -56,16 +61,26 @@ const c = classes(styles);
 const DAY = 86_400_000;
 const since = (days: number) => Date.now() - days * DAY;
 
-/** Owner-only dashboard: usage, product analytics, accounts, moderation and deployment health. */
-const SECTIONS = [
-  ["changes", "Change log"], ["admins", "Admins"], ["chat", "Ask AI"], ["usage", "Usage"], ["analytics", "Analytics"], ["users", "Accounts"], ["models", "Model comparison"],
-  ["moderation", "Moderation"], ["announcements", "Announcement"], ["rewards", "Feedback rewards"], ["flags", "Flags"], ["health", "Deployments"], ["advertising", "Advertising"], ["services", "Services"],
-] as const;
+/**
+ * Owner-only dashboard in six groups (docs/proposals/admin-panel.md), each at its own address
+ * (/admin, /admin/people, …). Only the open group's sections mount, so only they read Firestore.
+ */
+const SECTION_GROUP: Record<string, GroupId> = {
+  attention: "home", numbers: "home", recent: "home",
+  users: "people", moderation: "people", admins: "people",
+  limits: "money", payments: "money", rewards: "money",
+  announcements: "messages", flags: "messages",
+  usage: "growth", analytics: "growth", advertising: "growth",
+  setup: "system", health: "system", services: "system", models: "system", changes: "system", chat: "system", log: "system",
+};
 
 export function AdminPage() {
   const { db } = useServices();
   const isAdmin = useIsAdmin();
+  const { group: param } = useParams();
+  const { hash } = useLocation();
   usePageMeta("Admin | Practice Lab", "", { index: false });
+  const group = groupOf(param);
 
   if (isAdmin === null) return <main className={c("page")}><p className={c("muted")}>Checking access…</p></main>;
   if (!isAdmin || !db) {
@@ -75,27 +90,52 @@ export function AdminPage() {
       </main>
     );
   }
+  // Old links (/admin#flags) go to the section's group.
+  const old = hash.slice(1);
+  if (!param && old && SECTION_GROUP[old] && SECTION_GROUP[old] !== "home") return <Navigate replace to={`/admin/${SECTION_GROUP[old]}${hash}`} />;
+  if (!group) return <Navigate replace to="/admin" />;
   return (
     <main className={c("page admin-page")} data-help-private>
-      <PageHeader size="small" title="Admin" lede="Read straight from Firestore. Counts cost one read per 1,000 documents." />
-      <nav className={c("admin-nav")} aria-label="Admin sections">
-        {SECTIONS.map(([id, label]) => <a key={id} href={`#${id}`}>{label}</a>)}
-      </nav>
-      <Changelog />
-      <Admins db={db} />
-      <AdminChat />
-      <Usage db={db} />
-      <Analytics db={db} />
-      <Users db={db} />
-      <ModelLab db={db} />
-      <Moderation db={db} />
-      <Announcements db={db} />
-      <FeedbackRewards db={db} />
-      <FlagsSection db={db} />
-      <Health />
-      <Advertising />
-      <Services />
+      <PageHeader size="small" title="Admin" />
+      <GroupBar group={group} />
+      {group === "home" && <AdminHome db={db} />}
+      {group === "people" && <><Users db={db} /><Moderation db={db} /><Admins db={db} /></>}
+      {group === "money" && <><MoneyLimits /><AdminMoneySection /><FeedbackRewards db={db} /></>}
+      {group === "messages" && <><Announcements db={db} /><FlagsSection db={db} /></>}
+      {group === "growth" && <><Usage db={db} /><Analytics db={db} /><Advertising /></>}
+      {group === "system" && <><SetupStatus db={db} /><Health /><AdminLog db={db} /><Services /><ModelLab db={db} /><Changelog /><AdminChat /></>}
     </main>
+  );
+}
+
+/** The six groups: a sticky segmented bar (it scrolls sideways on a narrow phone). */
+function GroupBar({ group }: { group: GroupId }) {
+  return (
+    <nav className={c("admin-groups")} aria-label="Admin sections">
+      {GROUPS.map((g) => (
+        <Link key={g.id} to={g.id === "home" ? "/admin" : `/admin/${g.id}`} aria-current={g.id === group ? "page" : undefined}>{g.label}</Link>
+      ))}
+    </nav>
+  );
+}
+
+function MoneyLimits() {
+  const overview = useOverview();
+  if (overview === null) return <Card as="section" pad="lg" className={c("admin-card")}><p className={c("muted")}>Loading…</p></Card>;
+  if (typeof overview !== "object") return null;
+  return <LimitsCard overview={overview} now={Date.now()} />;
+}
+
+/** The whole audit log (the newest 50). */
+function AdminLog({ db }: { db: Firestore }) {
+  const [log, setLog] = useState<AdminLogEntry[] | null>(null);
+  useEffect(() => { recentAdminLog(db, 50).then(setLog).catch(() => setLog([])); }, [db]);
+  return (
+    <Card as="section" pad="lg" id="log" className={c("admin-card")} aria-labelledby="log-title">
+      <h2 id="log-title">Admin actions</h2>
+      <p className={c("muted small")}>Who changed what on this page, newest first. Nobody can edit or delete an entry.</p>
+      <AdminLogList log={log} />
+    </Card>
   );
 }
 
@@ -121,9 +161,14 @@ function Admins({ db }: { db: Firestore }) {
 
   async function save(next: string[], done: string) {
     try {
+      const before = emails ?? [];
       await setDoc(config, { adminEmails: next }, { merge: true });
       setEmails(next);
       setMessage(done);
+      const added = next.filter((e) => !before.includes(e));
+      const removed = before.filter((e) => !next.includes(e));
+      for (const email of added) void logAdminAction(db, user.email, { action: "Added an admin", target: email });
+      for (const email of removed) void logAdminAction(db, user.email, { action: "Removed an admin", target: email });
     } catch (e) {
       setMessage(`Couldn't save: ${(e as Error).message}`);
     }
@@ -353,7 +398,7 @@ interface Report {
 }
 
 function Moderation({ db }: { db: Firestore }) {
-  const { confirm, dialog } = useConfirm();
+  const { confirm, ask, dialog } = useConfirm();
   const [reports, setReports] = useState<Report[] | null>(null);
   const [published, setPublished] = useState<PublishedTool[]>([]);
   const [titles, setTitles] = useState<Record<string, PublishedTool | null>>({});
@@ -381,6 +426,7 @@ function Moderation({ db }: { db: Firestore }) {
       await deleteDoc(doc(db, "community", publishedId));
       if (reportId) await updateDoc(doc(db, "reports", reportId), { status: "removed", resolvedAt: Date.now() });
       setMessage(`Unpublished "${title}".`);
+      void logAdminAction(db, user.email, { action: "Unpublished a tool", target: title });
       await refresh();
     } catch (e) {
       setMessage(`Couldn't unpublish: ${(e as Error).message}`);
@@ -389,16 +435,17 @@ function Moderation({ db }: { db: Firestore }) {
 
   /** Warn or ban a publisher. A ban also stops new publishing and reviews (firestore.rules). */
   async function moderate(entry: PublishedTool, status: ModerationStatus) {
-    const note = window.prompt(
-      status === "banned"
-        ? `Ban ${entry.ownerName} from publishing and reviewing? Their published tools stay until you unpublish them.\n\nNote shown to them:`
-        : `Warn ${entry.ownerName}? They see this note when they next publish.\n\nNote shown to them:`,
-      status === "banned" ? "Your account can no longer publish to the community." : "",
-    );
+    const note = await ask({
+      title: status === "banned" ? `Ban ${entry.ownerName}?` : `Warn ${entry.ownerName}?`,
+      body: <p>{status === "banned" ? "They can't publish or review any more. Their published tools stay until you unpublish them." : "They see this note when they next publish."}</p>,
+      action: status === "banned" ? "Ban publisher" : "Warn publisher",
+      note: { label: "Note shown to them", initial: status === "banned" ? "Your account can no longer publish to the community." : "", max: MODERATION_LIMITS.note },
+    });
     if (note === null) return;
     try {
       await setModeration(db, { uid: entry.ownerId, status, note: note.trim().slice(0, MODERATION_LIMITS.note), name: entry.ownerName, at: Date.now(), by: user.email ?? user.id });
       setMessage(status === "banned" ? `Banned ${entry.ownerName}.` : `Warned ${entry.ownerName}.`);
+      void logAdminAction(db, user.email, { action: status === "banned" ? "Banned a publisher" : "Warned a publisher", target: entry.ownerName, detail: note.trim() });
       await refresh();
     } catch (e) {
       setMessage(`Couldn't save: ${(e as Error).message}`);
@@ -409,11 +456,13 @@ function Moderation({ db }: { db: Firestore }) {
     if (!(await confirm({ title: `Lift the ${record.status === "banned" ? "ban on" : "warning for"} ${record.name}?`, body: <p>{record.status === "banned" ? "They can publish again straight away." : "They stop seeing the warning."}</p>, action: "Lift it", tone: "primary" }))) return;
     await liftModeration(db, record.uid);
     setMessage(`Lifted for ${record.name}.`);
+    void logAdminAction(db, user.email, { action: record.status === "banned" ? "Lifted a ban" : "Lifted a warning", target: record.name });
     await refresh();
   }
 
   async function dismiss(report: Pick<Report, "id">) {
     await updateDoc(doc(db, "reports", report.id), { status: "dismissed", resolvedAt: Date.now() });
+    void logAdminAction(db, user.email, { action: "Dismissed a report", target: report.id });
     await refresh();
   }
 
@@ -451,6 +500,7 @@ function toLocalInput(ms: number | null) {
 }
 
 function Announcements({ db }: { db: Firestore }) {
+  const { user } = useServices();
   const [current, setCurrent] = useState<Announcement | null>(null);
   const [text, setText] = useState("");
   const [tone, setTone] = useState<Announcement["tone"]>("info");
@@ -476,6 +526,7 @@ function Announcements({ db }: { db: Firestore }) {
   async function save(clear: boolean) {
     try {
       await setAnnouncement(db, clear ? null : { text, tone, until: until ? new Date(until).getTime() : null, updatedAt: Date.now(), linkText, link });
+      void logAdminAction(db, user.email, clear ? { action: "Removed the announcement", target: "Announcement" } : { action: "Published the announcement", target: "Announcement", detail: text });
       setMessage(clear ? "Removed the announcement." : "Saved. Everyone sees it on their next page load.");
     } catch (e) {
       setMessage(`Couldn't save: ${(e as Error).message}`);
@@ -531,6 +582,7 @@ function Announcements({ db }: { db: Firestore }) {
 // ---------- feature flags ----------
 
 function FlagsSection({ db }: { db: Firestore }) {
+  const { user } = useServices();
   const [flags, setLocal] = useState<Flags>({});
   const [ready, setReady] = useState(false);
   const [name, setName] = useState("");
@@ -541,6 +593,7 @@ function FlagsSection({ db }: { db: Firestore }) {
     try {
       await setFlags(db, next);
       setMessage(done);
+      void logAdminAction(db, user.email, { action: "Changed a flag", target: done });
     } catch (e) {
       setMessage(`Couldn't save: ${(e as Error).message}`);
     }
@@ -609,66 +662,12 @@ function FlagsSection({ db }: { db: Firestore }) {
   );
 }
 
-/** The shared free-AI budget for this period, from the Worker, with an alert as it runs low. */
-function useFreeBudget(): ReactNode {
-  const { auth } = useServices();
-  const [budget, setBudget] = useState<{ period: string; spentMicro: number; reservedMicro: number; capMicro: number; resetsAt: string } | null | "none">(null);
-  useEffect(() => {
-    if (!FREE_API) { setBudget("none"); return; }
-    void auth.idToken().then(async (token) => {
-      const response = await workerFetch("/free/budget", { idToken: token, appCheck: false });
-      setBudget(response.ok ? await response.json() : "none");
-    }).catch(() => setBudget("none"));
-  }, [auth]);
-  if (budget === null) return "…";
-  if (budget === "none") return <span className={c("muted")}>Not available (no free-AI Worker configured)</span>;
-  const level = budgetLevel(budget.spentMicro, budget.reservedMicro, budget.capMicro);
-  const dollars = (micro: number) => `$${(micro / 1e6).toFixed(2)}`;
-  return (
-    <span data-testid="free-budget" className={c(level === "ok" ? "" : level === "warning" ? "warn" : "error")}>
-      {dollars(budget.spentMicro + budget.reservedMicro)} of {dollars(budget.capMicro)} used ({budget.period})
-      {level !== "ok" && ` · ${level === "urgent" ? "Nearly used up" : "Running low"}: new users will be refused when it's gone. It resets ${new Date(budget.resetsAt).toLocaleDateString()}; raise MONTHLY_CAP_USD to add more.`}
-    </span>
-  );
-}
-
-/**
- * The platform's OpenRouter credit, from the Worker. Paid AI pauses at the stop level; OpenRouter's
- * auto top-up (in its credit settings) should refill it before that.
- */
-function useUpstreamCredit(): ReactNode {
-  const { auth } = useServices();
-  const [credit, setCredit] = useState<{ level: "ok" | "low" | "out" | "unknown"; remainingUsd: number | null; lowUsd: number; stopUsd: number } | null | "none">(null);
-  useEffect(() => {
-    if (!FREE_API) { setCredit("none"); return; }
-    void auth.idToken().then(async (token) => {
-      const response = await workerFetch("/free/upstream", { idToken: token, appCheck: false });
-      setCredit(response.ok ? await response.json() : "none");
-    }).catch(() => setCredit("none"));
-  }, [auth]);
-  if (credit === null) return "…";
-  if (credit === "none") return <span className={c("muted")}>Not available (no Worker configured)</span>;
-  if (credit.level === "unknown" || credit.remainingUsd === null) {
-    return <span className={c("muted")} data-testid="upstream-credit">Unknown: add an OPENROUTER_MANAGEMENT_KEY secret, or a credit limit on the API key, so the Worker can see it.</span>;
-  }
-  const usd = (n: number) => `$${n.toFixed(2)}`;
-  return (
-    <span data-testid="upstream-credit" className={c(credit.level === "ok" ? "" : credit.level === "low" ? "warn" : "error")}>
-      {usd(credit.remainingUsd)} left
-      {credit.level === "low" && ` · Running low (under ${usd(credit.lowUsd)}). Check OpenRouter's auto top-up is on.`}
-      {credit.level === "out" && ` · Paid AI is paused (under ${usd(credit.stopUsd)}). Add credit on OpenRouter.`}
-    </span>
-  );
-}
-
 // ---------- deployment health ----------
 
 function Health() {
   const [deploy, setDeploy] = useState<{ deployedAt?: string; commit?: string } | null | "none">(null);
   const [sandbox, setSandbox] = useState<{ ok: boolean; ms: number } | null>(null);
   const project = firebaseConfig()?.projectId ?? "";
-  const freeBudget = useFreeBudget();
-  const upstream = useUpstreamCredit();
 
   useEffect(() => {
     fetch("/deploy-meta.json", { cache: "no-store" })
@@ -686,8 +685,6 @@ function Health() {
       <h2 id="health-title">Deployment health</h2>
       <HealthGrid rows={[
         { check: "Last app deploy", status: deploy === null ? "…" : deploy === "none" ? "Not recorded (local development)" : `${deploy.deployedAt ? new Date(deploy.deployedAt).toLocaleString() : "?"}${deploy.commit ? ` · ${deploy.commit}` : ""}` },
-        { check: "Free AI budget", status: freeBudget },
-        { check: "OpenRouter credit", status: upstream },
         { check: `Sandbox (${SANDBOX_ORIGIN.replace(/^https?:\/\//, "")})`, status: sandbox === null ? "…" : sandbox.ok ? <span className={c("good")}>Responding ({sandbox.ms} ms)</span> : <span className={c("error")}>Not responding</span> },
       ]} />
       <ul className={c("admin-links")}>
